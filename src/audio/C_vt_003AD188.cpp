@@ -675,7 +675,7 @@ const char *GetGameBankName()
 // TODO: a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h).
 extern float g_engineDuckTime;
 
-// FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads g_currentListener into ECX, the game EDX (the one !i/!r pair left); tried inverted if, a local, an inline SetLevel (per arm: 29), per-arm m_68+flags statements (2), a float level local per arm (2), ternaries, a real-shaped 0x17310 stand-in, replay-first order (11), flags before level (19), per-arm local pointers (2), bool replay local (2), raw-pointer store in one arm (2); suspect: CurrentListener access shape (g_soundMgr+0x530 cast vs a real member); best score 2)
+// FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads g_currentListener into ECX, the game EDX (the one !i/!r pair left); tried inverted if, a local, an inline SetLevel (per arm: 29), per-arm m_68+flags statements (2), a float level local per arm (2), ternaries, a real-shaped 0x17310 stand-in, replay-first order (11), flags before level (19), per-arm local pointers (2), bool replay local (2), raw-pointer store in one arm (2); suspect: CurrentListener access shape (g_soundMgr+0x530 cast vs a real member); best score 2; esc560: still 2: the stand-in 0x17310 in game/gameobj.cpp's MATCHing form, `!= 0`/bool/u64-local net test, direct/`== 0`/int replay tests, always-true `&zero`/`&replay` guards and conditions (the 0x1298B0 lever), xmmclobber --gp (no clobber difference), 900 s permuter (300 variants); the game's temporaries rotate ECX/EDX (zero stores at the top) and the replay arm falls through into the join, which takes ECX)
 // Stops the listener and binds the control to a player (the flow and slot only in network races).
 bool C_vt_003AD188::Reset(int player)
 {

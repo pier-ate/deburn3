@@ -15387,3 +15387,38 @@ division, try the extra parentheses before anything structural.
    0x13F610, 0x9A8D0). 0x18510's loaded timestamp has no later use in the game, so its source shape is still unknown
    (stall, score 1).
 
+## esc560: SIB/lea operand order follows the CFG before the optimiser folds it; caller-interleaved register args (2026-11-06)
+
+Finishers round on four score 1-2 near misses (report docs/research/batches/esc560.txt). Three of the five functions
+were one base/index (or lea operand) order apart from the game and had resisted 25-80 address-form variants each.
+
+1. **A base/index order that no address form moves follows the CFG shape of NEARBY code, as written, before the
+   optimiser folds it.** Two MATCHes from `tools/permuter.py --gen mix` (the decomp-permuter mutator), both code-neutral:
+   - ResetRacerSlot 0x115FC0 (vehicle_006): the second loop's `[ecx+eax+0x4b2]` (counter as base) comes out when
+     the FIRST loop's test is a bool value: `bool hit = a && b && c; if (hit)` or `if ((a && b && c) != 0)`. The plain
+     `if (a && b && c)` gives `[eax+ecx]`; a `while` alone changes nothing. ~25 address forms of the state read
+     itself (esc46_sib's list and more) never moved it. Same family as esc46_sib's "the branch around the loop
+     decides", now with the branch BEFORE the loop.
+   - CPartFx::Func_1298B0 0x1298B0 (physics_002): both blocks' `lea ecx,[model + off + 0x7B0]` (the `this` of the
+     out-of-line CMatrix::operator*) need an always-true test on the multiply result's address after block 1's copy:
+     `if (j >= 0 && &r)`, `if (&r) X else X` or `if (!&r) return;` all MATCH. Code-free forms that do NOT add an edge
+     the front end keeps stay at 2: `(void)&r;`, `if (true)`, `if (&d)` (d a reference to a computed address),
+     `&r ? 1 : 1`, an empty `if (&r) {}`. One change in block 1 fixes block 2's lea as well.
+   The same family of levers (bool-valued tests, `&local` always-true guards in 8 placements) left 0x2AEA0 (score 1)
+   and 0x13FA60 (score 2) unchanged, so it is a cheap test, not a guarantee. Order to try on a 1-2 instruction SIB
+   tie: (a) `!= 0` / bool-local forms of the conditions before the address, (b) the permuter with `--gen mix`
+   (both MATCHes came from its dp mutator within 3-20 minutes), (c) an always-true `&local` test right after the
+   statement that holds the address, kept with a `// matching:` comment.
+2. **A caller that sets one register argument BETWEEN another's load and its add (`mov esi,[eax+0x40]; lea ebx,
+   [edi+0x28]; add esi,0x1060`) evaluates the interleaved one FIRST: it is a LATER parameter.** Arguments are
+   evaluated right to left, and the scheduler then hoists the other argument's load above it. SCarPartFx::Func_1318F0
+   0x1318F0: PartProbeExtents declared `(mesh, probe, out)` instead of `(out, probe, mesh)` gives the game's
+   load / lea / add (6 -> MATCH); the callee 0x131780 keeps its registers (probe=EDI, out=EBX, mesh=ESI) and its
+   MATCH. esc323 had filed this as an unreachable "ready tie" after 7 argument forms (locals, overlays, helpers).
+   This refines esc454 ("the register the game's caller loads FIRST is the LAST parameter"): count the instruction
+   that COMPLETES each argument, not the first load, since a load can be scheduled above a later argument.
+3. Stalls (details in the source notes): ReceiveSnapshot 0x2AEA0: our lea's LEFT operand is always the
+   second-loaded value whichever way the access paths order the loads (score 1 vs 5); the game's is the first-loaded.
+   C_vt_003AD188::Reset 0x13FA60: the replay arm's listener temp is ECX in ours, EDX in the game (the arm falls
+   through into the join, which uses ECX); the stand-in 0x17310 in the MATCHing gameobj.cpp form changed nothing.
+

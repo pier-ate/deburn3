@@ -648,11 +648,15 @@ static inline void SetPartH(SPartPose *pose, int off, float h)
     *(float *)((char *)pose + off + 0xC74) = h;
 }
 
-// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z (NONMATCHING score 2: esc249 ddc body outside inline_depth(0) 313 -> 87;
+// FUNCTION: 0x001298b0 ?Func_1298B0@CPartFx@@QAEXM@Z
+// (esc560: 2 -> MATCH: permuter --gen mix found an always-true branch on the multiply result's address after the
+// first block's matrix copy (`if (j >= 0 && &r)`); `if (&r) X else X` and `if (!&r) return;` also MATCH, while
+// `(void)&r`, `if (true)`, `if (&d)`, `&r ? 1 : 1`, MarkPart(0) (called out of line: 164) or a forceinline
+// MarkPart copy stay 2. History: esc249 ddc body outside inline_depth(0) 313 -> 87;
 // esc253 87 -> 5: pass level's bits as *(void **)&level - the old union { float f; void *p; } temporary was an extra
 // frame slot that shifted the whole layout (0x94 vs 0xa4). esc321 5 -> 2: first block's 0x4B2/0x2E4/0xC74 SIB order
 // fixed by reading m_pose/m_model (CSE'd reloads) after the SetFlapY block boundary, the 0xC74 store in SetPartH.
-// Left: the 0x7B0 lea of both blocks, game [m_model + off], ours [off + m_model] (m_model reloaded after the store);
+// Was left (fixed by esc560): the 0x7B0 lea of both blocks, game [m_model + off], ours [off + m_model];
 // tried: reference locals for either operand, MulM/MulM2 inline helpers, 0x7B0 + off, an mm local, (i << 7) and a
 // CMatrix [i * 2] index (74: different allocation))
 // Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
@@ -694,7 +698,9 @@ void CPartFx::Func_1298B0(float t)
                 d.row[2] = r.row[2];
                 d.row[3] = r.row[3];
                 int j = FindPartIdN(m_model, m_model->count, 0);
-                if (j >= 0)
+                // matching (esc560): `&r` is never null; the extra (always-true) test is folded away but its
+                // CFG edge gives both blocks' `lea ecx,[model + off + 0x7B0]` the game's base/index order
+                if (j >= 0 && &r)
                     m_pose->flags[j] = 1;
             }
         }
@@ -2494,7 +2500,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
 #pragma inline_depth()
 
 // FUNCTION: 0x00131780
-void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh)
+void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
 {
     CVec4 a, b, c, d, e, f, g, h;
     const SPartMeshVerts *m = (const SPartMeshVerts *)mesh;
@@ -2847,8 +2853,12 @@ struct SPartMatrixSlot { float m[4][4]; };
 // `add eax,0x30` after the movaps load (a `const CMatrix *` parameter reading m->row[3] did not).
 static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
 
-// FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@ (NONMATCHING score 6 (esc323): only `lea ebx,[edi+0x28]` scheduled between the mesh load and its `add esi,0x1060` in the game; tried: mesh via inline helper, via a model local, an int* index, a 0x1060 member overlay, &m_028[0], an `ext` local, out as probe+0x28: all 6; class: esc281 load-use "ready" tie, skip; esc232 (by-value `CMatrix ModelPartMatrix(int)` tried 3 ways, all reverted): through a `return fx->ModelPartMatrix(part)` forwarder ModelPartMatrix keeps EBX and its MATCH but the rows are read from the slot ([esp+0x40]) and the two temporaries share one slot (24); `CVec4 f() { return ModelPartMatrix(part).row[3]; }` helper: EAX read + EBX, but PartProbeExtents 0x131780 loses MATCH (94); the same returning __m128: 33, PartProbeExtents lost; direct `*dst = ModelPartMatrix(part).row[3]` in a forceinline helper: slot pushed (44). The game keeps a dead `add eax,0x30` after each row[3] load from ModelPartMatrix and puts `lea ebx,[edi+0x28]` before `add esi,0x1060`; tried: a pointer-to-row copy helper (61); suspect: how ModelPartMatrix's row is addressed; best score 14)
-// NONMATCHING best score 14: our body = game except the game's dead `add eax,0x30` after each ModelPartMatrix row[3] load and `lea ebx,[edi+0x28]` scheduled before `add esi,0x1060`; tried: pointer-to-row copy helper, worse 61; suspect: the row copy was a CVec4 member operator returning a pointer/ref in the original; note tryfn's --show text for this VA prints Func_129640's diff, read --dump instead. Older note esc43: enabled; PartProbeExtents 0x131780 keeps EBX `out` and its MATCH, zero now in EAX as in the game; left: ModelPartMatrix 0x128680 still takes `out` on the stack (its own open problem: probably another caller of it in this harness holds a forced-alignment object, ltcg-conventions.md R11 / esc15) and the call set-up scheduling that follows from it
+// FUNCTION: 0x001318f0 ?Func_1318F0@SCarPartFx@@
+// esc560: 6 -> MATCH: PartProbeExtents declared (mesh, probe, out) instead of (out, probe, mesh). Arguments are
+// evaluated right to left, so `out`'s lea now comes first and the scheduler hoists the mesh load above it (the
+// game's load / lea / add); PartProbeExtents 0x131780 keeps its registers and MATCH.
+// History (score 6 (esc323): only `lea ebx,[edi+0x28]` scheduled between the mesh load and its `add esi,0x1060` in the game; tried: mesh via inline helper, via a model local, an int* index, a 0x1060 member overlay, &m_028[0], an `ext` local, out as probe+0x28: all 6; class: esc281 load-use "ready" tie, skip; esc232 (by-value `CMatrix ModelPartMatrix(int)` tried 3 ways, all reverted): through a `return fx->ModelPartMatrix(part)` forwarder ModelPartMatrix keeps EBX and its MATCH but the rows are read from the slot ([esp+0x40]) and the two temporaries share one slot (24); `CVec4 f() { return ModelPartMatrix(part).row[3]; }` helper: EAX read + EBX, but PartProbeExtents 0x131780 loses MATCH (94); the same returning __m128: 33, PartProbeExtents lost; direct `*dst = ModelPartMatrix(part).row[3]` in a forceinline helper: slot pushed (44). The game keeps a dead `add eax,0x30` after each row[3] load from ModelPartMatrix and puts `lea ebx,[edi+0x28]` before `add esi,0x1060`; tried: a pointer-to-row copy helper (61); suspect: how ModelPartMatrix's row is addressed; best score 14)
+// older: best score 14: our body = game except the game's dead `add eax,0x30` after each ModelPartMatrix row[3] load and `lea ebx,[edi+0x28]` scheduled before `add esi,0x1060`; tried: pointer-to-row copy helper, worse 61; suspect: the row copy was a CVec4 member operator returning a pointer/ref in the original; note tryfn's --show text for this VA prints Func_129640's diff, read --dump instead. Older note esc43: enabled; PartProbeExtents 0x131780 keeps EBX `out` and its MATCH, zero now in EAX as in the game; left: ModelPartMatrix 0x128680 still takes `out` on the stack (its own open problem: probably another caller of it in this harness holds a forced-alignment object, ltcg-conventions.md R11 / esc15) and the call set-up scheduling that follows from it
 // Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
 // two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
 bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
@@ -2866,7 +2876,7 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
     rngSeed = 0xfd462907;
     def = def_;
     model = def_->model;
-    PartProbeExtents(m_028, (CPartProbe *)this, (const SPartMesh *)((char *)def_->model + 0x1060));
+    PartProbeExtents((const SPartMesh *)((char *)def_->model + 0x1060), (CPartProbe *)this, m_028);
     CopyAnchorRow(&m_050, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
     CopyAnchorRow(&m_060, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
     def = 0;

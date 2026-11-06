@@ -1,0 +1,47 @@
+esc560 report: FINISHERS round (score 1-2 near misses: gamemodes_013, vehicle_006, C_vt_003AD188, physics_002)
+
+Scores re-measured at the start with tryfn (current tree): all four as in scores.tsv (1, 2, 2, 2); bonus 0x1318F0 6.
+
+va | status | score before -> after | lever / note
+0x115FC0 | MATCH | 2 -> 0 | permuter (--gen mix, dp mutator): the FIRST loop's `if (a && b && c)` as a bool value (`bool hit = ..; if (hit)`; `(..) != 0` is the same code) flips the SECOND loop's SIB to the game's `[ecx+eax+0x4b2]` (counter as base); `while` alone 2; 7 more address forms by hand first, all 2
+0x1298B0 | MATCH | 2 -> 0 | permuter (--gen mix, dp mutator, 1200 s): always-true test on the multiply result's address after block 1's copy, `if (j >= 0 && &r)` (also `if (&r) X else X`, `if (!&r) return;`); fixes both blocks' `lea ecx,[model+off+0x7B0]`. `(void)&r`, `if (true)`, `if (&d)`, `&r ? 1 : 1`, empty `if (&r) {}`, MarkPart(0) (out of line, 164), forceinline MarkPart copies, bool/`!= 0` conditions, model/pose locals, int address forms, decl order: all 2 or worse
+0x1318F0 | MATCH | 6 -> 0 | (bonus) PartProbeExtents declared (mesh, probe, out) instead of (out, probe, mesh): right-to-left evaluation puts out's `lea ebx` first and the scheduler hoists the mesh load above it (game load / lea / add); callee 0x131780 keeps its registers and MATCH
+0x2AEA0 | NONMATCHING | 1 -> 1 | ~50 forms (pointer views, inline SnapReceive helpers, references, raw offsets, load/sum orders, bool and `&local` guards, Prepare result use), a driver Prepare that also writes hdr.size, 900 s permuter (495 variants): our lea's left operand is always the second-loaded value (load order flips with the access path: score 5), the game's the first
+0x13FA60 | NONMATCHING | 2 -> 2 | 0x17310 stand-in in gameobj.cpp's MATCHing form (kept: neutral, more faithful), net/replay test forms, `&zero`/`&replay` guards, xmmclobber --gp (no difference), 900 s permuter (300 variants); replay arm's listener temp ECX vs the game's EDX
+
+Matched 3 / attempted 5 (4 assigned + 1 bonus) / assigned 4 (+1 bonus).
+No MATCH lost; per-TU MATCH sets before (tryfn at start) -> after (progress.py per TU, build/progress.json):
+vehicle_006 5 -> 6 (+0x115FC0), physics_002 37 -> 39 (+0x1298B0, +0x1318F0), C_vt_003AD188 45 -> 45, gamemodes_013 66 -> 66;
+lost: none (build/agent_esc560/cmpsets.py).
+
+Behaviour fixes: none (all changes are code-neutral re-expressions; `&r` is never null).
+
+New rules (RULES.md bullet esc560 + ltcg-matching.md section "esc560"):
+- A SIB/lea base-index swap that no address form moves follows the CFG of nearby code as written, before the optimiser
+  folds it: a bool-valued test in the preceding loop (0x115FC0) or an always-true `&local` test after the statement
+  holding the address (0x1298B0). Cheap to try (bool/`!= 0` forms first), then permuter --gen mix; it did not move
+  0x2AEA0 or 0x13FA60.
+- A caller that sets one register arg BETWEEN another arg's load and add evaluates it first, so it is a LATER
+  parameter (0x1318F0 / PartProbeExtents). Refines esc454: count the instruction that completes each argument.
+
+Split corrections: none.
+
+Merge items (header owners):
+- include/physics/partfx.h: PartProbeExtents now `(const SPartMesh *mesh, CPartProbe *probe, float *out)` (one game
+  caller 0x1318F0 and one harness call in harness/physics/physics_002.drv.cpp, both updated; no other caller in
+  src/ include/ harness/; a comment in src/traffic/C_vt_003B1188.cpp names it only).
+
+Permuter: runs for 0x2AEA0 (900 s), 0x115FC0 (match at 168 s), 0x13FA60 (900 s), 0x1298B0 (match at ~1100 s);
+outputs in build/permuter/<tu>__0x<va>/.
+
+Proposed symbols.csv rows: none.
+
+Files changed:
+- src/vehicle/vehicle_006.cpp (0x115FC0 body + annotation)
+- src/physics/physics_002.cpp (0x1298B0 body + annotation; PartProbeExtents definition order; 0x1318F0 call + annotation)
+- include/physics/partfx.h (PartProbeExtents parameter order)
+- harness/physics/physics_002.drv.cpp (CallExtents argument order)
+- harness/audio/C_vt_003AD188.listener.cpp (IsShowingReplay stand-in in gameobj.cpp's form; neutral)
+- src/gamemodes/gamemodes_013.cpp, src/audio/C_vt_003AD188.cpp (annotations only)
+- docs/RULES.md (esc560 bullet), docs/research/ltcg-matching.md (section esc560)
+Scratch: build/agent_esc560/ (variant specs, mkvar.py, cmpsets.py, logs).

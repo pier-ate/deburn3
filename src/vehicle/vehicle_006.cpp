@@ -82,7 +82,10 @@ void ResetDebugDisplay(CDebugDisplay *d)
     g_debugDisplay5A7F9C = 5.0f / 6.0f;
 }
 
-// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload, char& local, i[arr], shared loop counter, unsigned char cast, cached state pointer, unsigned loop index (8), unsigned char* lvalue, re-read state in if, char* base+0x4b2+i (51), ptr = state+i, ptr = partState+0x4b2 then +=i, signed char* lvalue, separate loop variable, while pretest, second-loop index name, continue-on-not-3, ternary store (25); suspect: the compiler's choice of base/index operand order in the add, not reachable from the source; esc156: driver calls it from two sites like the game's (0x1061BA, 0x11FEA8, both push 0x64B310): unchanged; best score 2)
+// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
+// esc560: 2 -> MATCH (permuter --gen mix, dp mutator: `(a && b && c) != 0`; the bool local is the same code). Earlier
+// sessions tried ~25 address forms of the second loop's state read, all 2: the SIB order there follows the FIRST
+// loop's condition shape (esc46_sib's branch context), not the address form.
 // Table on the stack (ret 4), slot index in EAX.
 void CEntityTable::ResetRacerSlot(int index)
 {
@@ -91,7 +94,10 @@ void CEntityTable::ResetRacerSlot(int index)
     int i;
     for (i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
-        if (slots[i].IsCar() && s->type == 7 && s->obj->target == racer) {
+        // matching (esc560): the test as a bool value (a `bool` local, or `(..) != 0`) gives the second loop's
+        // `[ecx+eax+0x4b2]` (counter as SIB base); the plain `if (a && b && c)` swaps it
+        bool hit = slots[i].IsCar() && s->type == 7 && s->obj->target == racer;
+        if (hit) {
             s->obj->Reset();
             s->dirty = 1;
         }

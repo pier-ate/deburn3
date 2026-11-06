@@ -37,19 +37,14 @@ public:
 };
 bool CB3Game::IsShowingReplay()
 {
-    CLink *cur = current;
-    if (!cur)
+    // esc560: game/gameobj.cpp's MATCHing form (one || chain, current re-read)
+    if (!current)
         return false;
-    CReplayModeView *m = (CReplayModeView *)cur->mode;
+    CReplayModeView *m = (CReplayModeView *)current->mode;
     if (!m)
         return false;
-    if (m->GetType() == 6)
-        return true;
-    if (m->GetSubType() == 3)
-        return true;
-    if (m->GetSubType() == 4)
-        return true;
-    if (m->GetSubType() == 5)
+    if (m->GetType() == 6
+        || m->GetSubType() == 3 || m->GetSubType() == 4 || m->GetSubType() == 5)
         return true;
     return false;
 }
