@@ -613,7 +613,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
                 CRoadNode *node = &world->m_nodes[(unsigned char) ev[0xA]];
                 node->m_30[(unsigned char) ev[0xB]] = (int) ev;
                 if (world->m_section > 0) {
-                    FlushLink(node, (unsigned char) ev[0xB]);
+                    node->FlushLink((unsigned char) ev[0xB]);
                 }
             }
         }
@@ -1945,9 +1945,10 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
     }
 }
 
-// FUNCTION: 0x001a6a30 (NONMATCHING esc505 101 -> 7: the mask reads the type through a SECOND access path (`sch->events[i].type`, so VC does not CSE it with c0's load: the game's `cmp byte [esi+0x18],4` + `movzx edi,byte [esi+0x18]`), c0 = ev->type first, and the ParamAt stand-in clobbers EAX like the game's body; left: `events + off` operand order in the add (game edx=off, esi=events) and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`; tried esc505: `sch->events + i`, swapped access paths, mask statement first, for loop, a `done` pointer and a raw-address store for m_110 (all 7); esc515: `(link + node->m_110)[0]`, `link[node->m_110]`, an explicit byte-offset induction variable, a for loop, `i[sch->events]`: identical code, a compiler tie)
-void __stdcall FlushLink(CRoadNode *node, int link)
+// FUNCTION: 0x001a6a30 (NONMATCHING esc565 7 -> 6: a CRoadNode member with this on the stack (was a free (node, link) function) gives the m_110 store's `[eax+ecx+0x110]`; left only `mov edx,[off]; mov esi,[events]; add esi,edx` (ours loads events into EDX, off into ESI): `(char *)events + off` / `off + ..` / `i * 32` / `i << 5` / int-address forms, an explicit off IV, `CLinkEvent &`, unsigned i, `&& this` (31), a 600 s permuter: all 6, a canonical operand order no source form moves. Older: esc505 101 -> 7: the mask reads the type through a SECOND access path (`sch->events[i].type`, so VC does not CSE it with c0's load: the game's `cmp byte [esi+0x18],4` + `movzx edi,byte [esi+0x18]`), c0 = ev->type first, and the ParamAt stand-in clobbers EAX like the game's body; left: `events + off` operand order in the add (game edx=off, esi=events) and `[eax+ecx+0x110]` vs ours `[ecx+eax+0x110]`; tried esc505: `sch->events + i`, swapped access paths, mask statement first, for loop, a `done` pointer and a raw-address store for m_110 (all 7); esc515: `(link + node->m_110)[0]`, `link[node->m_110]`, an explicit byte-offset induction variable, a for loop, `i[sch->events]`: identical code, a compiler tie)
+void __stdcall CRoadNode::FlushLink(int link)
 {
+    CRoadNode *node = this;
     CLinkSchedule *sch = (CLinkSchedule *) node->m_30[link];
     if (sch) {
         CTrafficPath *path = LinkPath(node->m_links->path[link]);
@@ -2233,7 +2234,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                 {
                     int link = 0;
                     while (link < node->m_links->numLinks) {
-                        FlushLink(node, link);
+                        node->FlushLink(link);
                         link++;
                     }
                 }

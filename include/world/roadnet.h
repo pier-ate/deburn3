@@ -79,6 +79,9 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (p136_world; this=EDI, ret 8)
     bool Init(const CNodeLinks *links);                             // 0x1A5680 (this=EAX, links=EDX)
     void AssignLinkCars(int link);                                  // 0x1A68D0 (this=EDI, link=ESI)
+    // 0x1A6A30 (p136_world): fire every remaining event of the link's schedule; this and link on the stack, ret 8.
+    // A member (esc565): as a free (node, link) function the m_110 store's SIB came out [node+link].
+    void __stdcall FlushLink(int link);
 };
 typedef char CheckSize_CRoadNode[sizeof(CRoadNode) == 0x118 ? 1 : -1];
 extern CRoadNode g_roadNodes[];         // 0x006137E4

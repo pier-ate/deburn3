@@ -157,7 +157,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     AxisHelper(c, d, idx);
     node->RefreshTimes((float)idx, side != 0);
     AdvanceLink(node, side, (float)idx);
-    FlushLink(node, side);
+    node->FlushLink(side);
     g_sink += (int)PickSpawnEntry(side);
     g_cmp = CompareByFloat4;
     g_cmp = CompareByKeyByte9;

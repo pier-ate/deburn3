@@ -2304,7 +2304,7 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     r->voice->SetParams(&params);
 }
 
-// FUNCTION: 0x00148520 (NONMATCHING esc424 204 -> 6: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (Func_1486D0's form), CONV_EXPOSE(params) keeps the CSoundParams ctor's dead stores, m_sound stored after m_minDistance. Left: FindListener's args load `mov edx,const; mov ecx,esi` where the game loads ecx first (pure order); tried: pos declared before params (17). Older: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stayed unaligned)
+// FUNCTION: 0x00148520 (NONMATCHING esc565: FindListener args as `0x520 + (int)&g_soundMgr`, the pos inline in the call, an id local first, a pos pointer local, a car-cast pos: all 6 (the game sets ECX first at 0x148285 too, but EDX first at 0x1CD935); esc424 204 -> 6: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (Func_1486D0's form), CONV_EXPOSE(params) keeps the CSoundParams ctor's dead stores, m_sound stored after m_minDistance. Left: FindListener's args load `mov edx,const; mov ecx,esi` where the game loads ecx first (pure order); tried: pos declared before params (17). Older: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stayed unaligned)
 // Plays `sound` as a looped 3D voice at the car's position with the listener's velocity (sound in
 // EAX, the rest on the stack, ret 0x18); without a sound it only reserves a voice slot.
 void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,

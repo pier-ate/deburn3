@@ -612,6 +612,7 @@ bool C_vt_003A99A8::OnV25(int kind, CRacer *a, CRacer *b, CRacer *c)
 }
 
 extern bool g_raceOver;
+static const unsigned __int64 kStateRacePause = 0x94413EA3518C496Cui64;   // app/C_vt_003A939C.cpp's name
 
 // FUNCTION: 0x00025fd0 ?V01@C_vt_003A9170@@UAE_NXZ
 bool C_vt_003A9170::V01()
@@ -639,7 +640,7 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING score 7 (esc272: reading g_752D33 through a `const bool &` reference, or storing m_51 through a `bool &`, moves the vtable load to EAX like the game (9 -> 7 in the 2026-11-01 context); left: only g_session's load register, EAX here, EDX in the game (5- vs 6-byte mov, so 4 jcc operands shift); tried with it: refs on b2E21E, chained store, mode local (9); removing the driver PIN_METHOD and calling it like 0x675F5 changes nothing). Older: g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7; esc323 class: pure scratch-register tie (one load EDX vs EAX), skip)
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING score 7 (esc565: an inline session member `QuitMode()` 17, a free forceinline helper 9, `!paused && this` 7, `bool &flag = m_51` chain 7, g_752D33 un-escaped in the driver 7, 2x600 s permuter 7 (the 64-bit state literal is now the named kStateRacePause so the permuter can parse the body); esc272: reading g_752D33 through a `const bool &` reference, or storing m_51 through a `bool &`, moves the vtable load to EAX like the game (9 -> 7 in the 2026-11-01 context); left: only g_session's load register, EAX here, EDX in the game (5- vs 6-byte mov, so 4 jcc operands shift); tried with it: refs on b2E21E, chained store, mode local (9); removing the driver PIN_METHOD and calling it like 0x675F5 changes nothing). Older: g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7; esc323 class: pure scratch-register tie (one load EDX vs EAX), skip)
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
@@ -649,7 +650,7 @@ void C_vt_003A9170::Func_26C20()
         void *session = (void *)g_session;
         ((CB3GameMode *)*(void **)((char *)session + 0x1BC))->OnQuit();
         Func_61FC0(&g_463C78);
-        g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
+        g_menuFlow.SetState(kStateRacePause, 0);
     }
     if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)
         g_graphicsManager.SetSplitViews();

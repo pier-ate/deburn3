@@ -73,8 +73,7 @@ struct CTrafficDataEx
 // 0x1A5E30 (kind=ECX): the spawn entry picked by weight for a vehicle kind (1-5, 11), 0 if none.
 CSpawnEntry *PickSpawnEntry(int kind);
 
-// 0x1A6A30 (p136_world): fire every remaining event of the node's link schedule (both stack, ret 8).
-void __stdcall FlushLink(CRoadNode *node, int link);
+// 0x1A6A30 FlushLink: now the member CRoadNode::FlushLink (world/roadnet.h, esc565).
 
 // A lane entry of the 0x00625BAC table (0x1A0B00).
 struct CLaneInfo

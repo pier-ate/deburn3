@@ -1701,7 +1701,7 @@ static __forceinline void DistNormalise(CVec4 &d) { d.Normalise(); }
 static __forceinline float DistSegLength(CAILaneView *v, unsigned short node) { return v->SegLength(node); }
 #pragma inline_depth()
 
-// FUNCTION: 0x00175930 (NONMATCHING esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; esc548: CVec4::Dot inlined (Normalise/SegLength wrappers, no function-wide depth 0): identical code, 7; best score 7)
+// FUNCTION: 0x00175930 (NONMATCHING esc565: re-measured 7, xmmclobber agrees for both callees, 600 s permuter 7; esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; esc548: CVec4::Dot inlined (Normalise/SegLength wrappers, no function-wide depth 0): identical code, 7; best score 7)
 // How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
 // fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
 // esc519: `extern inline` (esc514/esc516): 0x178E10 spills XMM values across both its calls (a COMDAT).

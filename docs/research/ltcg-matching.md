@@ -15548,3 +15548,31 @@ Rule: once one function needs a callee as a member (esc562), make it the real me
 switch every caller; expect no loss elsewhere (12 TUs, 0 lost). Re-score the callers that pass a local's address,
 since those are the ones whose code can change (and did, toward the game, at 0x15C130).
 
+## esc565: escape decisions go stale; a load pinned below a global store; a stack-`this` member (2026-11-07)
+
+- **0x18EF10 DrawTag, 6 -> MATCH, driver-only.** The only residue was the entry schedule: the game loads the height
+  (`movss xmm0,[edx+0xe84]`), then `car->m_matrix` (`mov edx,[esi+0x204]`), then stores `g_hudTagHeight`; ours stored
+  first. harness/vehicle/vehicle_012.p170.cpp escaped `&g_hudTagHeight`, so VC had to assume the global store may alias
+  the `car->m_matrix` load and kept source order. Removing it from the escape array lets VC hoist the load as the game
+  does; the TU's other functions keep their scores (0x18EA50 203, 0x18F060 1203). History: esc305 un-escaped it
+  (DIRECT-RW), esc336 re-escaped it because DrawTag then went 20 -> 54, but that was before esc524 fixed DrawTagSprite's
+  pos register. The escape choice was right for the context it was measured in, and wrong once the context changed.
+- Counter-examples, same session: un-escaping `g_hudTextures` in radialblur loses 0x2F260 InitGlassOverlay (0x2EBE0's
+  `push esi` placement did not move), `g_audioTime` changes nothing, and `g_752D33` in gamemodes_007 does not move
+  0x26C20's register tie. So the lever applies only to its signature, and you check it per TU against the MATCH set.
+- **0x1A6A30 FlushLink, 7 -> 6:** as a free `__stdcall FlushLink(CRoadNode *node, int link)` the m_110 store came out
+  `[ecx+eax+0x110]` (node + link). As `void __stdcall CRoadNode::FlushLink(int link)` (this and link on the stack,
+  ret 8; the stack layout is unchanged) it comes out as the game's `[eax+ecx+0x110]`. This is esc562's "object enters as
+  `this`" lever for a member whose `this` is on the stack (`__stdcall` keeps it there). The caller 0x1A3AE0 stays at 50.
+  The residue `events + off` add-operand order did not move in any of 12 source forms, nor in a 600 s permuter run.
+  VC orders those operands canonically, whatever the source.
+- Stalls with re-measured residues (all permuter --gen mix 600 s, no movement): 0x26C20 7 (session EDX vs EAX;
+  inline session member 17, `&& this` / `bool &` 7), 0x175930 7 (XMM3/XMM4 tie), 0x18440 6 (`mov ecx,0x127` before
+  the reload's add), 0x2EBE0 6 (push esi one row early), 0x186D50 6 (vel/pos movaps order: `__m128` temps,
+  references, a pos pointer all 6, so source order does not decide it), 0x148520 6 (FindListener ECX/EDX set-up order;
+  6 argument forms all 6; the same order is in 0x1481A0).
+
+Rule: when a NONMATCHING function's only residue is a pointer load that the game hoists above a store to a global,
+check whether a driver escape array holds that global. Escapes measured before a callee or convention fix
+(esc305/esc336) may be wrong now: drop it, re-score the whole TU, and keep the change only if no MATCH is lost.
+
