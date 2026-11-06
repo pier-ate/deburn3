@@ -3243,8 +3243,19 @@ none:
     return 4;
 }
 
-#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z (NONMATCHING first draft, logic and call structure follow the original (RoadLaneCheck call, then a loop that steps one segment ahead and checks the one after with an inlined copy of RoadLaneCheck, point fix-up for flat links, Normalise out of line); register homes differ: the game keeps the node in EDI, the lane in ESI and the segment in EBX with the start point spilled to [esp+0x20], ours has node in EBX/segment in EDI; tried: lane = side != 1 vs default-1 with a per-arm xor; permuter candidate; esc436 313 -> 170: `#pragma inline_depth(0)` (kept for the out-of-line Normalise) also blocked the __forceinline NearLaneCheck and ClampF, which the game inlines: both written out in the body (ClampF as its __asm body, 214 -> 176), and the flat-link fix-up steps rnode itself (`if (rnode > 0) rnode--; else rnode++;`, the game's `add edi,0xffff`/`inc edi`; a copy n: 179, `== 0` order: 184); left: register homes (node EDI/seg EBX in the game) and `a` sign-extended once before the side test)
+// esc547: the game calls CVec4::Normalise (0x11640) out of line in CalculateNearEdgePosition but inlines
+// NearLaneCheck there: only this wrapper is under inline_depth(0), so the caller keeps its inline budget
+#pragma inline_depth(0)
+static __forceinline void NormaliseOutOfLine(CVec4 &d)
+{
+    d.Normalise();
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z
+// esc547 170 -> MATCH: only the Normalise wrapper is under inline_depth(0), so NearLaneCheck inlines (170 -> 4 with
+// the m_seg re-read); rnode declared before rseg (spill order, -> 2); a `track` local in the loop head (-> 0).
+// esc436 had written NearLaneCheck out because the function-wide pragma blocked it.
 // Walks the lane (link `side`) from `node` along the following segments while the lanes ahead stay clear and
 // side by side, stores the segment and node reached, and the point `m_298 / cornerRadius` (clamped) of the way
 // along the edge there, from the start point of the first link, to *out.
@@ -3253,41 +3264,29 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     CONV_STACK_THIS();
     CAINearEdgeView *v = (CAINearEdgeView *)this;
     int lane = 1;
-    CRoadSeg *rseg = v->m_seg;
     // esc210: the point pairs and the point table are re-read at each use (pp/ep/P locals: 351 -> 313)
+    // esc547: the game re-reads this->m_seg in each arm and once more after: rseg is read after the if
     unsigned startPt;
     if (side == 1) {
-        startPt = ((const SRoadPtPair *)rseg->m_track->m_points)[node].m_a;
+        startPt = ((const SRoadPtPair *)v->m_seg->m_track->m_points)[node].m_a;
         lane = 0;
     } else {
-        startPt = ((const SRoadPtPair *)rseg->m_track->m_points)[node].m_b;
+        startPt = ((const SRoadPtPair *)v->m_seg->m_track->m_points)[node].m_b;
     }
-    unsigned char rid = rseg->m_id;
     unsigned short rnode = node;
+    // MATCH_VOLATILE: only form found; the game re-reads m_seg after the arms' reads (plain: 55, a
+    // CAILaneView path / int cast / other this cast in the arms or here: same CSE, 55-57)
+    CRoadSeg *rseg = *(CRoadSeg *MATCH_VOLATILE *)&v->m_seg;
+    unsigned char rid = rseg->m_id;
     unsigned short first = rseg->m_track->m_nodes[node].m_next[lane];
     int flags = RoadLaneCheck(rseg->m_track->m_nodes[node].m_seg[lane], (int)this, first, first + 8);
     while (!(flags & 4)) {
-        unsigned char nid = rseg->m_track->m_nodes[rnode].m_seg[lane];
-        unsigned short nx = rseg->m_track->m_nodes[rnode].m_next[lane];
+        CRoadTrack *track = rseg->m_track;
+        unsigned char nid = track->m_nodes[rnode].m_seg[lane];
+        unsigned short nx = track->m_nodes[rnode].m_next[lane];
         CRoadSeg *nseg = &g_roadSegs[nid];
         unsigned short n2 = nseg->m_track->m_nodes[nx].m_next[lane];
-        {
-            // NearLaneCheck written out: inline_depth(0) (for the out-of-line Normalise) blocks even __forceinline
-            unsigned char slot = nseg->m_track->m_nodes[nx].m_seg[lane];
-            unsigned short to = n2 + 8;
-            int dn = to - n2;
-            if (dn < 0)
-                dn += g_roadSegs[slot].m_track->m_count;
-            if (slot == 0xFF)
-                goto none;
-            if (!g_roadSegs[slot].m_track->ClearAhead(n2, (unsigned short)dn))
-                goto none;
-            flags = g_roadSegs[slot].LanesAreSideBySide(n2, this, to);
-            goto checked;
-        none:
-            flags = 4;
-        checked:;
-        }
+        flags = NearLaneCheck(nseg->m_track->m_nodes[nx].m_seg[lane], this, n2, n2 + 8);
         if (flags & 4)
             break;
         rid = nid;
@@ -3334,14 +3333,13 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     if (lenSq < 2.3283064e-10f) {
         r.v = _mm_setzero_ps();
     } else {
-        d.Normalise();
+        NormaliseOutOfLine(d);
         float s = v->m_owner->m_2444 * f;
         r.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
     }
     out->v = _mm_add_ps(r.v, P[startPt].v);
 #undef P
 }
-#pragma inline_depth()
 
 // What CalculateSplineVectors reads of the car at spline-block+0x154 (the same object CAISplineRacer views).
 struct CSplineVecRacer

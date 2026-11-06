@@ -1,0 +1,48 @@
+esc547 report (2026-11-06)
+
+va | status | score before -> after | lever / note
+0x1778C0 | MATCH       | 170 -> 0   | CalculateNearEdgePosition (ai/ai_016). The function-wide `#pragma inline_depth(0)` (for the out-of-line CVec4::Normalise 0x11640) also blocked the __forceinline NearLaneCheck, so esc436 had written it out by hand. Fix: only a `static __forceinline NormaliseOutOfLine(CVec4&)` wrapper is under the pragma, and NearLaneCheck(...) is called again (with the m_seg re-read: 170 -> 4). rnode declared before rseg (spill order: 4 -> 2). A `CRoadTrack *track` local in the loop head (2 -> 0). Uses MATCH_VOLATILE on the rseg read after the side if/else (the game re-reads this->m_seg there; plain/int-cast/CAILaneView-path/this-cast forms all CSE'd, 55-57; documented in the source as the only form found).
+0x1742F0 | NONMATCHING | 178 -> 178 | AILaneLength. Tried: compound `while (id != 0xFF && ClearAheadInline(..))` and a ClearAhead copy that reads g_roadSegs[id].m_track at each use with the node table read once: both identical code (c2 CSEs the re-reads; the game's in-loop m_track reload is not an access-path effect). Reverted, source unchanged.
+0x1A3470 | NONMATCHING | 170 -> 170 | StepLaneSpan. Conv SAME. The game keeps `end` in ESI and `next` in EBP (ours swapped). Tried: `end` declared before the FindLink calls (231), the next point in a local (183). Reverted, source unchanged.
+0x1A28B0 | not-attempted | 182 | conv agree; no time left
+0x5DD40  | not-attempted | 194 | conv agree; no time left
+0xE5B90  | not-attempted | 169 | conv agree
+0xE6320  | not-attempted | 182 |
+0xE4E10  | not-attempted | 194 |
+0xCBE40  | NONMATCHING | 191 -> 181 | SetPromptTexts (AB5A0). Prompt byte store after the g_feTexDict.m_textureId load (game order, 183); g_font escaped in the driver (`void *volatile g_escFont547 = &g_font;`): the game loads g_font after the +0x84 sprite store (esc506). Left: LayoutPrompt's pushes are scheduled earlier in ours. Other AB5A0 scores are unchanged (0xCC080 242, 0xCC440 1723, 0xCCC90 159, same as scores.tsv).
+0xC4AC0  | not-attempted | 196 | conv agree
+
+Counts: 1 matched / 5 attempted / 10 assigned.
+
+MATCH check: progress.py was re-run for ai/ai_016 and C_vt_003AB5A0 (both rebuilt, no ERROR). Compared per function
+with the start snapshot (build/agent_esc547/progress_before.json): the only change is ai_016 0x1778C0 differs -> MATCH.
+Whole tree: 3350 -> 3351 matched. trafficmodels.cpp is unchanged (git diff empty).
+
+Behaviour fixes: none.
+
+New rules (RULES.md esc547 bullet + ltcg-matching.md "esc547"):
+- A function-wide `#pragma inline_depth(0)` added for one out-of-line header copy also blocks every __forceinline helper
+  the game inlines. Put only a forwarding `static __forceinline` wrapper of that call under the pragma and drop the
+  pragma from the function: the wrapper inlines and its inner call stays out of line (0x1778C0 170 -> 4).
+- Spill stores come out in declaration order: declare the variable the game spills first, first (0x1778C0 4 -> 2).
+- A field the game re-reads after both arms of an if/else (`this->m_seg` at 0x1778C0, also +0x1D4 in
+  CalculateEdgePosition 0x177B90) could not be reached without MATCH_VOLATILE. The real cause is still open.
+
+Leads for batch agents (the same wrapper rule): functions under a function-wide inline_depth(0) whose notes say a
+forceinline helper had to be written out or was "not inlined under inline_depth(0)":
+  src/ai/ai_003.cpp 0x169D70, src/camera/cameratuning.cpp (around line 1367), src/vehicle/playercarrumble.cpp:1602
+  (SameSign expanded), src/world/trafficmodels.cpp 0x1A2B20. Files with the most function-wide pragmas:
+  physics_002 (17), ai_016 (8: 0x1781C0 and others), score.cpp (5), C_vt_003A93D0 (5).
+
+Merge items: none (no shared header changed).
+
+Permuter candidates: 0x1742F0 (allocation and loop-shape only), 0x1A3470 (end/next home swap), 0xCBE40 (push scheduling).
+
+symbols.csv: no new addresses.
+
+Files changed:
+  src/ai/ai_016.cpp                                  (0x1778C0: NormaliseOutOfLine wrapper, body, annotation)
+  src/frontend/widgets/C_vt_003AB5A0.cpp             (0xCBE40: store order, note)
+  harness/frontend/widgets/C_vt_003AB5A0.drv.cpp     (g_escFont547 escape)
+  docs/RULES.md                                      (esc547 bullet)
+  docs/research/ltcg-matching.md                     (section "esc547")

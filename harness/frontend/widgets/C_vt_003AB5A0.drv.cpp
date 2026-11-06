@@ -94,6 +94,8 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = 
 #include "../../../src/net/net_004.cpp"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_promptBoxTextH
 void *volatile g_escPrompt[] = { 0  };
+// esc547 probe: the game loads g_font after the +0x84 sprite store in SetPromptTexts 0xCBE40
+void *volatile g_escFont547 = &g_font;
 static void (*volatile g_d47Clob)();
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
 bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)

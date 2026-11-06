@@ -137,7 +137,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
                                             &Raw<char>(0x68), 0x67, 0);
 }
 
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAEXHPBG00H_N@Z (NONMATCHING frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame)
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAEXHPBG00H_N@Z (NONMATCHING frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
 // Shows a button-prompt bar: allocates the two layout sprites, lays the rows out (a second time
 // with the other boxes when they overlap) and slides the overlay widget to fit the row count.
 void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
@@ -152,8 +152,8 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     Raw<bool>(0x60) = flag;
     m_active = true;
     m_0B = false;
-    Raw<char>(0x94) = (char)prompt;
     int tex = g_feTexDict.m_textureId;
+    Raw<char>(0x94) = (char)prompt;
     Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(tex, m_layer);
     Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(tex, m_layer + 1);
     CVec4 aligned16;                    // dead: the original frame is `and esp,-16`

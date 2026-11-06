@@ -14901,3 +14901,34 @@ any list of VAs, so a callee variant's effect on its callers shows). 0x12CEF0 16
 - **Not reached / no lever:** 0x14A710 (8 pooled constants hoisted in the game; pure allocation), 0xD5AD0 (game
   re-shifts layer<<4 per free from a reloaded copy), 0x1B1370, 0x769F0.
 
+## esc547: a pragma-scoped wrapper instead of a function-wide inline_depth(0) (2026-11-06)
+
+Report build/reports/esc547.txt; scratch build/agent_esc547/.
+
+- **The pragma blocks every inline, forceinline too.** CalculateNearEdgePosition 0x1778C0 sat under
+  `#pragma inline_depth(0)` so the game's out-of-line CVec4::Normalise (0x11640) call came out; esc436 had to write
+  out NearLaneCheck (the inlined RoadLaneCheck copy) and ClampF by hand, and the hand copy never got the game's
+  register homes (176/170). Moving the pragma onto a one-line wrapper only:
+  `#pragma inline_depth(0) static __forceinline void NormaliseOutOfLine(CVec4 &d) { d.Normalise(); } #pragma inline_depth()`
+  and calling `NearLaneCheck(...)` again gave 170 -> 4 at once (together with the m_seg re-read below). The
+  wrapper is inlined into the caller (which keeps the normal budget) while the call inside it stays out of line
+  (the esc254/esc517/esc524 recipe, here used to LIFT a function-wide pragma). Check every other function under a
+  function-wide `inline_depth(0)` whose notes say "written out: inline_depth(0) blocks __forceinline".
+- **Spill order = declaration order.** The game spilled rnode before rseg before the RoadLaneCheck call; declaring
+  `unsigned short rnode` above `CRoadSeg *rseg` swapped our two stores (4 -> 2).
+- **Loop-head temp.** `CRoadTrack *track = rseg->m_track;` then `track->m_nodes[rnode]...` (instead of
+  `rseg->m_track->m_nodes[...]` twice) moved the m_track temp from EDX to ECX: 2 -> MATCH.
+- **A field the game re-reads after both arms of an if (MATCH_VOLATILE).** The game reads `this->m_seg` in each
+  side arm (for the start point) and again after the join (`mov ecx,[ebp+8]; mov ebx,[ecx+0x1d4]`); ours keeps the
+  arms' load. A plain read, an `int *` cast, a `CAILaneView **` access path in the arms, or a `this` cast: all
+  CSE'd (55-57); `*(CRoadSeg *MATCH_VOLATILE *)&v->m_seg` is the only form found (kept, documented in the source).
+  The sibling CalculateEdgePosition 0x177B90 shows the same re-read of +0x1D4 after stack-only stores, so the
+  real cause is likely shared (not found).
+- **SetPromptTexts 0xCBE40** (191 -> 181): `Raw<char>(0x94) = prompt` after the g_feTexDict.m_textureId load
+  (game store order, 183), and `void *volatile g_escFont547 = &g_font;` in the driver: the game loads g_font after
+  the +0x84 store (esc506). Other AB5A0 scores unchanged (0xCC080 242, 0xCC440 1723, 0xCCC90 159).
+- **Tried, no change:** AILaneLength 0x1742F0 (178): compound `while (id != 0xFF && ClearAheadInline(..))`
+  (identical code), a ClearAhead copy reading `g_roadSegs[id].m_track` per use with the node table read once
+  (identical: c2 CSEs the re-reads; the game's in-loop `mov eax,[edx+0x60ea30]` reload is not a source access
+  path). StepLaneSpan 0x1A3470 (170): `end` declared before the FindLink calls (231), the next point in a local (183).
+
