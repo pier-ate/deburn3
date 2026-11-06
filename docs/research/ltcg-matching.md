@@ -16166,3 +16166,69 @@ CB3MessageBoxComponent::Func_D0890 0xD0890 (1255 bytes, 58 call sites) went 731 
    four stack params and a dead `push ecx`; ours textId=ECX, c=EAX; CONV_STACK on the four puts textId on the
    stack too (35).
 
+## esc589: a store into a local aggregate fences its later loads; the loop pointer follows the first constant store (2026-11-07)
+
+1. One local aggregate = one memory object. SetCubeFaceView 0x40CF0 builds `CMatrix m` in a switch, then
+   copies rows 0-2 into the probe's world matrix and sets row 3 of both from `*pos`. The game loads `*pos`
+   (`mov edx,[ebp+0xc]; movaps xmm0,[edx]`) BEFORE re-reading `m.row[0]` from the stack; ours read `m.row[0]`
+   first whenever the source copied the rows before touching `m.row[3]` (every order with the copies first:
+   23-31). Writing `m.row[3] = p;` right after `p = *pos;` and before the copies gives the game's load order
+   (25 -> 17): VC does not separate the fields of a local struct for memory dependences, so the store into row 3
+   keeps the loads of rows 0-2 below it, and the pos load feeding that store comes first. The store itself then
+   stays where it is in ours (game: sunk below `push eax`), so the residue is one store placement plus the
+   `pop edi` after the w stores. Orders measured (tryfn variants, build/agent_esc589/v_cube3.txt): m3 w0 w1 w2 w3
+   17; m3 w2 w1 w0 w3 20; w0 m3 w1 w2 w3 23; w0 w1 m3 w2 w3 24; m3 w3 w0 w1 w2 26; m3 w0 w1 w3 w2 27; w3 m3 ..
+   30; `*world = m` after `m.row[3] = *pos` 24. Then the permuter (--gen mix, 420 s) found 17 -> 9: the four
+   w stores of the inverse written through `char *base = (char *)probe;` taken AFTER the memcpy, which moves the
+   `pop edi` up to right after `rep movsd` as in the game (a typed `view` pointer local had cost a register).
+   Left (9): only the m.row[3] store, which the game sinks below `push eax`. Lever: when the game loads a param/global above a re-read of a
+   local struct and ours does the reverse, look for a store into that struct the source can place between them.
+2. Strength-reduced pointer of a struct-array loop. 0x82FC0's four-player loop stores seven fields of
+   `body[player]` (0x14-byte records): the game's pointer is `&body[i].style` (`lea eax,[edi+0x14]`, title at
+   [eax-0xc]); ours was `&body[i].items` with the stores written title, items, style, ... . The pointer is the
+   field of the first constant store after the title store (whose value is a load): title, style, items 18;
+   title, style, kind, items 19; title, style, kind, m_0e, items 20; style or items before the title 115-118
+   (the title load moves); a `const unsigned short *t` local first 41-106; a pointer to style 24. The game
+   emits items before style yet bases on style, which no source order reproduces (permuter --gen mix 450 s: 18).
+   Lever: when only the base field of a loop pointer differs (`!i` rows whose displacements all differ by the
+   same delta), put a store of the game's base field first among the constant stores.
+   Stalls this round (no change): 0x242E0 RecordGoals (racer's EBP load hoisted to entry, 4 new forms all 25),
+   0xB9180 (`s * size.x` operand order: 10 forms, permuter 500 s), 0xC4170 (pos stores after size/colour:
+   5 forms, permuter 480 s), 0xB5770 (parent store vs `add eax,8`: every store position through n 30, through
+   the block 53-59), 0x51230 (m_sprites[BONUS] store + text load after the pushes: store inside the argument
+   36), 0x40310 (permuter 600 s: 23).
+
+## esc590: a sunk member store goes through a named slot; split aggregate stores (2026-11-07)
+
+CB3MessageBoxComponent::Func_D0890 0xD0890 (src/frontend/widgets/C_vt_003AB538.cpp) 29 -> 10; a 900 s
+permuter run (`--gen mix`) at 29 found nothing, three hand forms did.
+
+- **Sunk member store.** In the item loop (TU-local copy of SetupFontText 0x1C1B20) the game stores
+  `spr->draw` (`mov [esi+0x3c], 0xF29B0`, 0xD0B82) right after the colour copy and before the `1.0/size.x`,
+  `1.0/size.y` divides. Ours wrote `spr->draw = draw` the same place in source, but VC scheduled it after the
+  divides and the textScale stores. Writing it through a named pointer local declared next to the existing
+  font/text/1-over-w slots (`PFN_FeSpriteDraw *drawSlot = &spr->draw; ... *drawSlot = draw;`, the esc569/esc571
+  form) puts the store back: 29 -> 15. The XMM4/XMM5 swap of the loop constants 320.0 (0x396EB0) and 30.0
+  (g_k3A7964) went away with it. Two signs, then, that one store sits in the wrong place: a regalloc swap of
+  constants in the same loop can be the same cause.
+- **An aggregate stored in two parts.** The text box's pivot (0.5, 0.0) and position (320, panel.y + k): the
+  game stores pivot.y before the argument pushes (0xD0C11) and pivot.x, pos.x, pos.y after them (0xD0C38..).
+  `CVec2 tpivot(0.5f, 0.0f)` stores both early; the form that gets the game's order declares both
+  uninitialised and assigns member by member, loading the computed value first:
+  `tpivot.y = 0; tpos.y = panel->pos.y + k; tpivot.x = 0.5f; tpos.x = 320.0f;` (with the draw slot 15 -> 10).
+  Worse: tpos built with its constructor (23), `float ty` first then `tpos(320, ty)` (13 with the y/x split),
+  x-x-y order (23), x-y-x (16), tpos before tpivot (53).
+- **Left (10).** The game stores the label's text (`[esi+0x24]`) before the font (`[esi+0x20]`). Every
+  text-first source (direct casts, slot locals in either declaration order, a text copy local, the matched
+  SetupFontText's slot form) scores 185: VC then spills the font (EDI) across HudFontTextWidth, sinks the font
+  store below the size arithmetic and grows the frame by 0x10. The pos store order after the pushes is also
+  still y, x, x against the game's x, x, y.
+
+0xD0860 (the text-bank wrapper; one call site, 0x7F6EE in the aligned 0x7F1E0): with the D0890 convention
+right, `CONV_STACK(c)` plus a driver call from a NEED helper under ALIGN_PROVIDER give the game's shape (one
+register parameter, four on the stack, `ret 0x10`, the `push ecx`/`pop ecx` pad): 30 -> 27. But LTCG
+always gives the register to `b` (ECX), never textId (EDX in the game): declaration orders (textId first or
+third), CONV_STACK on b+c (then all five go to the stack, `ret 0x14`), a+c, a text local first, and the game's
+all-constant arguments (0x8BD, 1, 1, 0, 0) all keep textId on the stack. Open.
+
+

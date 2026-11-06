@@ -1,0 +1,54 @@
+esc589 - FINISHERS round, scores 23-25 (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc589/ (gen.py head+tails and gen2.py `@@ old => new` substitution
+variant generators, mk_b5770.py / mk_82fc0.py / mk_cube.py order sweeps, v_*.txt tryfn --variants files,
+perm_*.log permuter logs, m_0x*.txt first measurements, prog_*.log progress runs, cmp.py per-function
+before/after diff of build/progress.json against progress_before.json).
+
+va         | size | result      | attempts | note
+0x000242E0 | 185  | NONMATCHING | 4 variants | 25 (unchanged): racer's EBP load + push hoisted to entry (game: after the mode checks); nested return, `&racer` test, nested ifs, a CLink* local (43) all 25/43; 17 earlier attempts + a 4,389-iteration permuter run found nothing
+0x00040310 | 482  | NONMATCHING | permuter 600 s + 6 variants | 23 (unchanged): XMM numbering of the second column; Vec4Add(row1*sy, row2*0.5f) in one call 33, h first then c 28, both columns as one call 96
+0x00040CF0 | 636  | NONMATCHING | 20 variants + permuter 420 s | 25 -> 9: m.row[3] = p before the world copy (25 -> 17, see 1.), w stores through a `char *base` copy of probe taken after the memcpy (permuter, 17 -> 9); left: the m.row[3] store, which the game sinks below push eax
+0x00051230 | 1056 | NONMATCHING | 7 variants | 24 (unchanged): m_sprites[BONUS] store + text load after the constant pushes in the game; spr local + text first 37, store after the call 43, store inside the text argument (comma / forceinline helper) 36-37, strings pointer local 24
+0x00082FC0 | 673  | NONMATCHING | 25 variants + permuter 450 s | 24 -> 18: style stored before items gives the game's loop pointer &body[i].style (see 2.); left: items/style emission order and the Open block's lo/hi registers (layer local 75, hi = lo + 1 45)
+0x000C4170 | 592  | NONMATCHING | 5 variants + permuter 480 s | 24 (unchanged): both 8-store node runs emit size/colour before pos; chained pos stores, int m_time, layer first 24; m_time after the AddChild 41; CVec2 zero 46
+0x000B9180 | 1040 | NONMATCHING | 12 variants + permuter 500 s | 24 (unchanged): one instruction, `s * size.x` (game copies s, mulss xmm2,[x]); pointer/reference/member/ctor/CVec2(s,s) forms 24-218, a `float k = s` copy 30
+0x000B5770 | 709  | NONMATCHING | 20 variants | 23 (unchanged): the parent store vs `add eax,8`; through n at every one of the 8 store positions 30, through the block at every position 53-59, C4170's AddChild form 75-82
+0x000774B0 | 502  | not-attempted | measured only | 25: expanded Open block register order (texId EDI vs ECX, l2 EDX vs EDI); esc371's notes cover the forms
+
+0 MATCH of 9 assigned (8 + bonus); 2 landed improvements (0x40CF0 25 -> 9, 0x82FC0 24 -> 18).
+No MATCH lost: progress.py for render/water and frontend/screens/screens_022 (the only TUs changed), compared per
+function against the pre-run build/progress.json with build/agent_esc589/cmp.py: lost 0, gained 0.
+
+Item results
+1. 0x40CF0 SetCubeFaceView: the game loads *pos before re-reading m.row[0] for the world copy; ours read the
+   row first in every order that copies rows 0-2 before touching m.row[3]. Writing `m.row[3] = p;` right after
+   `p = *pos;` gives the game's load order: a store into any field of the local matrix orders every later load
+   of that local below it (VC does not separate a local aggregate's fields), and the pos load feeding the store
+   comes first. Orders measured: m3 w0 w1 w2 w3 17; m3 w2 w1 w0 w3 20; w0 m3 .. 23; w0 w1 m3 .. 24; m3 w3 ..
+   26; m3 w0 w1 w3 w2 27; w3 m3 .. 30; `*world = m` 24. Permuter from 17: the w stores through
+   `char *base = (char *)probe;` after the memcpy -> 9 (pop edi right after rep movsd). Read and rewritten by hand.
+2. 0x82FC0 Func_82FC0: the four-player loop's pointer is the field of the first constant store after the
+   (load-valued) title store: title, items, style -> &items (ours before); title, style, items -> &style (the
+   game's lea eax,[edi+0x14]) 18; title, style, kind, items 19; .. m_0e, items 20; style/items before the title
+   115-118; a title local first 41-106; a pointer to style 24. The game emits items before style but bases on
+   style: no source order gives both (permuter --gen mix 450 s: 18).
+3. Stalls: see the table. 0xB9180, 0xC4170 and 0x51230 are single-scheduling-choice residues that 10+ forms and
+   a permuter run do not move; 0x242E0 is a param load hoisted to entry with a lazy push (esc23 "Lazy saves").
+
+New rules (RULES.md bullet + ltcg-matching.md "esc589")
+- A local aggregate is one memory object for VC's scheduler: a store into any of its fields orders every later
+  load of that local below it. When the game loads a param/global before re-reading a local struct and ours does
+  the reverse, place a store into that struct (from the param's value) above the reads (0x40CF0 25 -> 17).
+- In a loop storing fields of `a[i]`, the strength-reduced pointer is the field of the first constant store in
+  source order after a load-valued store (0x82FC0 24 -> 18).
+
+Split corrections: none.
+Merge items: none (no header or stand-in changed).
+Symbols: none new.
+
+Files changed
+- src/render/water.cpp (SetCubeFaceView body + annotation)
+- src/frontend/screens/screens_022.cpp (Func_82FC0 loop store order + annotation)
+- docs/RULES.md (esc589 bullet)
+- docs/research/ltcg-matching.md (section "esc589")
+- docs/research/batches/esc589.txt (this report)

@@ -206,7 +206,7 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
 // Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
 // the face's camera matrix (right/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
 // stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
-// FUNCTION: 0x00040cf0 (NONMATCHING esc552 159 -> 25: rows stored straight into m in each case (the game's per-case movaps [m.row2]/[m.row1] + tail-merged case suffixes; with today's context r0/r1/r2 locals score 159, the direct form 54), the four w stores and the memcpy written through probe instead of a `view` pointer local (54 -> 27: gives probe=EBX, face=ESI, edi pushed late for rep movsd as in the game), world->row[3] stored before m.row[3] (27 -> 25); left: ours loads m.row[0] for the world copy before the pos load (the game loads *pos first) and pops edi after the w stores; older note: structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves); esc425 218 -> 216: rows built into r0/r1/r2 and stored to m after the switch (the game keeps the first two rows in XMM2/XMM1 while v is rebuilt, as here); dropping the p local: no better (75 vs 71 diff lines); left: ours hoists 0/1 into XMM3/XMM4 for the whole function (game: xorps/movss per case and again after NormaliseLook, xmmclobber shows no clobber-set difference) and the game stores rows 2/1 inside each case before the jump to the shared tail)
+// FUNCTION: 0x00040cf0 (NONMATCHING esc589 25 -> 9: 17 -> 9 from the permuter (--gen mix): the w stores through a `char *base = (char *)probe` copy taken after the memcpy (pop edi right after rep movsd, as in the game); 25 -> 17: m.row[3] = p stored BEFORE the world copy reads m.row[0..2]: a store into the local matrix orders the later loads of m below it, so *pos is loaded first as in the game (one aggregate = one memory object for the scheduler); left: our m.row[3] store stays right after the pos load (game: after push eax, just before world->row[3]) and pop edi after the w stores; orders m3 w3 w0 w1 w2 (26), w0 m3 .. (23), m3 w2 w1 w0 w3 (20), a whole `*world = m` copy (24); esc552 159 -> 25: rows stored straight into m in each case (the game's per-case movaps [m.row2]/[m.row1] + tail-merged case suffixes; with today's context r0/r1/r2 locals score 159, the direct form 54), the four w stores and the memcpy written through probe instead of a `view` pointer local (54 -> 27: gives probe=EBX, face=ESI, edi pushed late for rep movsd as in the game), world->row[3] stored before m.row[3] (27 -> 25); left: ours loads m.row[0] for the world copy before the pos load (the game loads *pos first) and pops edi after the w stores; older note: structure/ret 8 right, probe stays in ESI and face in EDI where the game has probe=EBX, face=ESI (+EDI for rep movsd), and our constants 0/1 are hoisted into xmm3/xmm4 where the game reloads xorps/movss per case path; tried: face/probe/pos param order, CONV_STACK on probe+pos, memcpy for the +0x40 copy, pos copied first via a CVec4 local, Axis3 by-value helper (worse: integer moves); esc425 218 -> 216: rows built into r0/r1/r2 and stored to m after the switch (the game keeps the first two rows in XMM2/XMM1 while v is rebuilt, as here); dropping the p local: no better (75 vs 71 diff lines); left: ours hoists 0/1 into XMM3/XMM4 for the whole function (game: xorps/movss per case and again after NormaliseLook, xmmclobber shows no clobber-set difference) and the game stores rows 2/1 inside each case before the jump to the shared tail)
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 {
     CONV_STACK(probe);
@@ -248,19 +248,21 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     }
     CVec4 p;
     p = *pos;
+    m.row[3] = p;                       // matching: before the world copy (esc589, 25 -> 17)
     CMatrix *world = (CMatrix *)((char *)probe + 0x80);
     world->row[0] = m.row[0];
     world->row[1] = m.row[1];
     world->row[2] = m.row[2];
     world->row[3] = p;
-    m.row[3] = p;
     NormaliseLook(&m);
-    // the w stores go through probe, not a `view` pointer local (that one costs a register: eax + edi)
+    // the w stores go through probe, not a `view` pointer local (that one costs a register: eax + edi);
+    // matching: a byte-pointer copy of probe taken after the memcpy pops edi right after rep movsd (esc589)
     memcpy((char *)probe + 0x40, &m, sizeof(CMatrix));
-    ((CMatrix *)((char *)probe + 0x40))->row[0].w = 0.0f;
-    ((CMatrix *)((char *)probe + 0x40))->row[1].w = 0.0f;
-    ((CMatrix *)((char *)probe + 0x40))->row[2].w = 0.0f;
-    ((CMatrix *)((char *)probe + 0x40))->row[3].w = 1.0f;
+    char *base = (char *)probe;
+    ((CMatrix *)(base + 0x40))->row[0].w = 0.0f;
+    ((CMatrix *)(base + 0x40))->row[1].w = 0.0f;
+    ((CMatrix *)(base + 0x40))->row[2].w = 0.0f;
+    ((CMatrix *)(base + 0x40))->row[3].w = 1.0f;
 }
 
 // FUNCTION: 0x00040820 ?LoadWaterTextures@@ (NONMATCHING the per-level swizzle copy (XGBytesPerPixelFromFormat, malloc, memcpy, XGSwizzleRect, free) is under #if 0 because the harness link crashes with it; not checkable in this TU's harness: it inlines d3d8ltcg.lib's CreateTexture2, GetLevelDesc and LockRect (D3D::PixelJar::EncodeFormat/FindSurfaceWithinTexture, XMemAlloc) like InitCubeProbe 0x40B90, which need the real lib that conflicts with this TU's d3d.standins.cpp set; written from the disassembly and Ghidra pseudo-C, untested against the bytes)
