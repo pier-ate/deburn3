@@ -154,10 +154,13 @@ void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
     case 1: this->f164 = *(float *)(this->owner + 0xC2C); break;
     case 2: this->f164 = 0.0f; this->f16C = 0.0f; break;
     }
+    // esc507: the real body clears bit i170 (`1ui64 << i170` needs CL: the game's i170=ECX), then calls on
+    // through m_states[10] (kept opaque here).
     char *o = this->owner;
-    unsigned __int64 m = g_fp64();
+    unsigned __int64 m = 1ui64 << i170;
     *(unsigned *)(o + 0xC20) &= ~(unsigned)m;
     *(unsigned *)(o + 0xC24) &= ~(unsigned)(m >> 32);
+    g_fp();
     g_sink = (int)this->owner;
 }
 // Another owner that overrides Notify, so LTCG can't devirtualise the calls through CStateMachine.

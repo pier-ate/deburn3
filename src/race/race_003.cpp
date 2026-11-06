@@ -85,21 +85,26 @@ void CFlowCamera::Update()
     }
 }
 
-// FUNCTION: 0x00167150  (NONMATCHING: same logic, flags byte/keys pointer land in ECX/EDX swapped and len computed after the validity test; not iterated)
+// FUNCTION: 0x00167150  (NONMATCHING: esc507 120 -> 70: Start's stand-in now clears `1ui64 << i170` (i170=ECX, conv SAME), the
+// game's early `return false` blocks, the type test and len re-indexed through Keys()[index] (separate access paths keep the
+// byte load / index re-read, esc505), the last argument a byte-typed local; left: `active ? 0 : 2` is computed before the
+// type bool in the game (a `mode` local: no change) and target/flow load order for m_ac4)
 // Starts the move into the next key when the current one asks for it (this=EDI).
 bool CFlowCameraTrack::Advance()
 {
     CCamKey *cur = &Keys()[index];
-    if (cur->flags & 0xF0) {
-        CCamKey *next = cur + 1;
-        float len;
-        if ((next->flags & 0x80000000) != 0x80000000 || (len = next->time - cur->time) < 0.0f)
+    if (Keys()[index].flags & 0xF0) {
+        if ((cur[1].flags & 0x80000000) != 0x80000000)
+            return false;
+        float len = Keys()[index + 1].time - Keys()[index].time;
+        if (len < 0.0f)
             return false;
         flow->m_ab8 = cur;
         flow->m_ac4 = &Keys()[index + 1];
         flow->Func_167CE0(0xB);
         flow->m_c46 = false;
-        flow->m_timer.Start(active ? 0 : 2, 0xB, len, 0xC, (Keys()[index].flags & 0xF0) != 0x10);
+        bool notType1 = ((unsigned char)Keys()[index].flags & 0xF0) != 0x10;
+        flow->m_timer.Start(active ? 0 : 2, 0xB, len, 0xC, notType1);
     }
     return true;
 }

@@ -2101,7 +2101,9 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
 
-// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc367 145 -> 120: FeAddChildRow's six stores are literal 1.0f, not the opaque g_k3B168C[0]; esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
+// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc507 120 -> 103: g_fe_571A14 read at the
+// anchor, not into a `centre` local at the top (ours hoisted it into XMM3 across the calls; the game loads it at 0xE6A33);
+// left: item->m_00 store and the invSize stores scheduled later in the game (moving them in source: 112, 136); esc367 145 -> 120: FeAddChildRow's six stores are literal 1.0f, not the opaque g_k3B168C[0]; esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
 // width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
 void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
@@ -2109,7 +2111,6 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[n];
     float scale = 1.0f;
-    float centre = g_fe_571A14;
     UTF16 *dst_0;                       // esc347: esc242's first-label form (152 -> 145)
     CGt2dFrame *node = FeAddChildRow((CGt2dFrame *)m_12c);
     item->m_08 = (int)node;
@@ -2118,7 +2119,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     m_1c8[8 + n] = 4;
     CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
-    CVec2 sz(g_fe_5719C8, 30.0f);       // esc202: SetRowType's bar set-up form (0xE3F20)
+    CVec2 sz(g_fe_5719C8, 30.0f);      // esc202: SetRowType's bar set-up form (0xE3F20)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     // esc347: the game multiplies by 38 (0x399654) and 19 (0x3A5594) here (0xE6A09/0xE6A11); esc242's
     // imported body had dropped both factors (behaviour bug)
@@ -2128,7 +2129,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     spr->invSize.x = kx * inv * sz.y;
     spr->invSize.y = ky * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
-    CVec2 anchor(centre, 0.0f);
+    CVec2 anchor(g_fe_571A14, 0.0f);
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;

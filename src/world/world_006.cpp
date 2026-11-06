@@ -14,7 +14,11 @@ static __forceinline char FrameHold(const CTexAnim *anim, int index)
     return (char)atol(anim->frames[index]->name + strlen(anim->frames[0]->name));
 }
 
-// FUNCTION: 0x0019b1e0  (NONMATCHING esc433: 292 -> 124: FrameHold __forceinline (the game inlines strlen and calls atol 0x243A41 directly at all three uses; `static inline` stayed out of line) and the driver escapes g_texAnimTick/g_texAnimPhase too (the owner->set reload and numActive double check now match, owner stays in EDX). Left: the pingpong block: the game re-reads anim->current (movsx edi,[esi+0x10]) at the join after the direction/hold stores, ours forwards the register; cur/dir register choice (bl/al vs al/dl). Earlier: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
+// FUNCTION: 0x0019b1e0  (NONMATCHING esc507 124 -> 54: pingpong written on anim->current/anim->direction with no
+// cur/dir locals (the game's unthreaded else-if test and the join reload of current), the non-pingpong `hold` local
+// set to 1 before the delay store and stored once, tick cleared before phase++; left: ours cross-jumps the
+// non-pingpong FrameHold tail into the pingpong one (game keeps both copies; a naked atol stand-in and a swapped
+// mulss operand were neutral), atol argument in EDX (game EAX). esc433: 292 -> 124: FrameHold __forceinline (the game inlines strlen and calls atol 0x243A41 directly at all three uses; `static inline` stayed out of line) and the driver escapes g_texAnimTick/g_texAnimPhase too (the owner->set reload and numActive double check now match, owner stays in EDX). Left: the pingpong block: the game re-reads anim->current (movsx edi,[esi+0x10]) at the join after the direction/hold stores, ours forwards the register; cur/dir register choice (bl/al vs al/dl). Earlier: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
 void CTexAnimator::Update(CTexAnimOwner *owner)
 {
     float now = g_worldTime;
@@ -22,8 +26,8 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
         return;
 
     if (++g_texAnimTick == 2) {
-        g_texAnimPhase++;
         g_texAnimTick = 0;
+        g_texAnimPhase++;
         if (g_texAnimPhase == 17)
             g_texAnimPhase = 0;
     }
@@ -36,12 +40,10 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
                 if (now > anim->delay + anim->lastTime) {
                     anim->lastTime = now;
                     if (anim->flags & TEXANIM_PINGPONG) {
-                        char dir = anim->direction;
-                        char cur = anim->current + dir;
-                        anim->current = cur;
-                        if (dir == 1 && cur >= numFrames - 1)
+                        anim->current += anim->direction;
+                        if (anim->direction == 1 && anim->current >= numFrames - 1)
                             anim->direction = -1;
-                        else if (dir == -1 && cur <= 0) {
+                        else if (anim->direction == -1 && anim->current <= 0) {
                             anim->direction = 1;
                             anim->hold = 1;
                         }
@@ -62,14 +64,15 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
                     } else {
                         anim->current = (anim->current + 1) % numFrames;
                         char next = (anim->current + 1) % numFrames;
+                        char hold;
                         if (next == 0) {
+                            hold = 1;
                             anim->delay = anim->period;
-                            anim->hold = 1;
                         } else {
-                            char hold = FrameHold(anim, next);
+                            hold = FrameHold(anim, next);
                             anim->delay = (float)(hold - anim->hold) * anim->period;
-                            anim->hold = hold;
                         }
+                        anim->hold = hold;
                     }
                 }
             } else if (anim->flags & TEXANIM_TIMED) {

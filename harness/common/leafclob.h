@@ -30,7 +30,11 @@
 #define CLOB_XMM7() __asm { xorps xmm7, xmm7 }
 #define CLOB_ECX() __asm { xor ecx, ecx }
 #define CLOB_EDX() __asm { xor edx, edx }
+// CLOB_EAX(): esc505/esc507: a float-returning leaf whose game body writes EAX (it returns in ST0/XMM, so the
+// compiler would otherwise assume EAX survives the call); put it in the stand-in body.
+#define CLOB_EAX() __asm { xor eax, eax }
 #else
+#define CLOB_EAX()
 #define CLOB_XMM0()
 #define CLOB_XMM1()
 #define CLOB_XMM2()

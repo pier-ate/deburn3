@@ -13530,3 +13530,38 @@ after; sibling NONMATCHING scores 0x542D0 23, 0x4F520 11, 0x4F020 115, 0x717B0 4
     declarations (98-198). Ours bins view, pool and Lerp's pb/t/pa into 8-byte slots shared with CVec2
     temporaries; the game packs them as consecutive dwords at 8/c/0x10.
 
+## esc507: score 115-129 re-attack: slot-sharing blocks, a stand-in's shift count, memory-form reads (2026-11-06)
+
+Ten functions; 0x1D4C0 was already a MATCH (stale score list). No MATCH change (per-function compare against
+build/progress.json before the round). Five functions moved:
+
+- **Frame too big by whole CVec2s = locals of two phases in one scope.** CB3HUDTakedowns::Init 0x59D20 (esc457:
+  game frame 0x18, ours 0x28): the bar's `size`/texScale locals and SetText's pivot/pos each in their own `{ }`
+  block share stack slots like the game (pivot at +0xC, pos at +0x14 in both): 115 -> 87, every `!s` row gone.
+  Look for this whenever the game's `sub esp` is smaller by 8/16 and the locals have disjoint lifetimes.
+- **A stand-in's register param decided by an opaque body: give it the real operation.** CFlowTimer::Start
+  0x15D090 takes i170 in ECX because the real body (camera/C_vt_003AA0C4.cpp, MATCH) shifts by it
+  (`1ui64 << i170`, R3 shift count = ECX); race_003's stand-in had `g_fp64()` there and got EDX. With the shift
+  (plus an opaque call after it) conv DIFF(regs) -> SAME, 0x167150 120 -> 119; then the body: the game's early
+  `return false` blocks, the type test and the len subtraction re-indexed through `Keys()[index]` (separate
+  access paths keep the byte load and the index re-read, esc505), and the last argument a byte-typed local
+  (`(unsigned char)flags & 0xF0`, the game's `mov dl, byte`): 70.
+- **Write the game's memory form when it re-reads a field after a store.** CTexAnimator::Update 0x19B1E0: the
+  pingpong step written on `anim->current`/`anim->direction` directly (no `cur`/`dir` locals) gives the game's
+  unthreaded else-if test (`jl` to the second test, not past it) and the `movsx edi,[esi+0x10]` reload at the
+  join (124 -> 108). A shared `hold` local stored once (`hold = 1` before the delay store) gives the game's
+  `mov al,1 ... mov [esi+0x12],al` (78, 73) and `g_texAnimTick = 0` before `g_texAnimPhase++` the store order
+  (54). Left: ours cross-jumps the non-pingpong FrameHold tail into the pingpong one by swapping registers;
+  the game keeps both copies. Neither a naked atol stand-in with XMM clobbers nor a swapped mulss operand
+  changed it.
+- **A global read into a local at the top is hoisted into an XMM register across calls.** 0xE68F0 read
+  g_fe_571A14 into `centre` at entry; ours then kept it in XMM3 across three calls, the game loads it where the
+  anchor is built (0xE6A33). Reading the global at the use: 120 -> 103.
+- **Not levers (recorded):** 0x1C8870 (TexProjection: the game loads cam.row[2] twice): a `rows` pointer copy
+  (121, the same) and CVec4 operator form for c0 (136). 0x14F690: reading `seed[0]` instead of `m_randA` after
+  StepSeed (139, esc147's value). 0xF68E0 SetText: the game homes text in ESI and pivot in EDI with pos on the
+  stack, ours pos in ESI and text on the stack (R3: pos has two uses after the call, text one): not tried
+  further. 0x6D4C0/0x6DD70: the game keeps the constant 1 in EBX for `m_done = 1`, `|= 1` and the 0x13A8 store
+  and does load/or/store on 0x1330 (seven `|= 1` sites in flow_019 share that form); lead only.
+- harness/common/leafclob.h has `CLOB_EAX()` now (esc505's `xor eax,eax` for float-returning leaves).
+
