@@ -1,0 +1,84 @@
+esc575: final-link gap round 3 + progress.py broken-build guard
+===============================================================
+
+Full link (python tools/ltcgfull.py; compare: python tools/fullgap.py --cmp A B)
+  esc570 end 2930/4250 (build/agent_esc575/lf_prev.json)
+  before 2931/4250 (build/agent_esc575/lf_base.json): +1 = SetupFontText 0x1C1B20 (esc573's harness MATCH also
+         matches in the full link), 0 lost
+  mid    2935/4250 (lf_mid.json; surfaces + ABE7C + vehiclemodel fixes)
+  after  2939/4250 (lf_end.json): +8 gained, 0 lost vs before
+         gained: 0x111680 RestartDriver, 0x1A3970 ReleaseCar, 0x1A75A0 CB3TrafficVehicle::Remove,
+                 0x128680 ModelPartMatrix, 0x131780 PartProbeExtents, 0x1318F0 SCarPartFx::Func_1318F0,
+                 0x5F4A0 (eventrecords), 0xB4B10 (statkeys) (the last two are not on these paths: maybe other agents)
+
+Functions (full-link results)
+-----------------------------
+va       | size  | result (full link)       | attempts | note
+0x111680 | 0xC3  | differs -> MATCH         | 3        | RestartDriver: culprit = direct ReleaseCar calls in surfaces Func_114910 and traffic_003 (not SpawnOnLink)
+0x1A3970 | 0x96  | differs -> MATCH         | (same)   | ReleaseCar: this=EDI/car=ESI -> game this=ESI/car=EAX
+0x1A75A0 | -     | differs -> MATCH         | (same)   | Remove (traffic_003)
+0x128680 | 0x1AF | differs -> MATCH         | 1        | PartFxSetup helper + statement-level inline_depth(1) in 0x18D0E0
+0x131780 | 0x161 | differs -> MATCH         | (same)   |
+0x1318F0 | -     | differs -> MATCH         | (same)   |
+0x1C9E50 | 0x37  | differs (hub, partial)   | 4        | FindSound: ABE7C Slot0 g_sfx helpers + ABECC OptionsSfx141440 each fixed their sublink; more culprits remain (hunt again: python tools/ebxhunt.py snap --ltcgfull; hunt --ltcgfull 0x1c9e50:ebx)
+0x10DCA0, 0xD3F30, 0x165F30, 0x3D9E0 | | not ancestor | hunt | lost with their own object alone (own NONMATCHING callers' allocation)
+0x16F400, 0x197430, 0x19B4E0 | | not reproduced | hunt | non-ancestor cause
+0x105AA0 | 0x129 | skipped                  | hunt     | culprit vehicle/playercarrumble (esc574's TU): lead, no aligned WRAP function found
+0x1B2FF0 WStrFormat | | not attempted | 0 | hub, 366 ancestors; the 0x636D0 -> 0xC2DF0 edge is already wrapped (FeTickPrompt)
+
+Tried and reverted
+- C_vt_003ABE7C Slot0: colour copies through a forceinline BrowseSetColour (+ textbox helper) fixed FindSound in the
+  sublink but Slot0 0x9D580 harness 109 -> 230 (frame 0x94 -> 0x84: the by-value CVec4 temporaries are the game's frame).
+- Textbox (CVec2) helper alone: no FindSound effect (kept, harness 109, it is the ABE74 form).
+
+progress.py guard (task 2)
+--------------------------
+tools/progress.py: run_one's parsing moved to parse_harness(stdout, stderr, returncode). Besides the old "no results"
+error, a harness that did not print its closing "m/n matched" line (died part-way: esc572's scratch tree, a traceback
+after some status lines) or printed fewer status lines than n is now an error. main() already caches only error-free
+builds, so such a TU is rebuilt on the next run; the partial results are still shown with ERROR, and a filtered run
+keeps the previous report entry (existing stale logic). Clean builds behave as before (a VA listed twice counts as two
+status lines). Docstring updated. Test: tools/test_progress.py (8 tests, OK). Every TU run in this batch still built
+clean through the new parser (surfaces, ABE7C x2, vehiclemodel, traffic_003, ABECC).
+
+Files changed
+-------------
+src/vehicle/surfaces.cpp                 SlotReleaseCar helper (Func_114910's ReleaseCar call)
+src/traffic/traffic_003.cpp              VehicleReleaseCar helper (Remove + ReleaseRoute)
+src/vehicle/vehiclemodel.cpp             PartFxSetup helper, `#pragma inline_depth(1)`/(0) around its call in 0x18D0E0
+src/frontend/online/C_vt_003ABE7C.cpp    BrowseSfx* helpers for Slot0's 23 g_sfx calls, BrowseTextBoxParams (CVec2)
+src/frontend/online/C_vt_003ABECC.cpp    OptionsSfx141440 helper (4 calls in Func_9A3A0 / Func_9A8D0)
+tools/progress.py                        parse_harness + partial-output guard
+tools/test_progress.py                   new
+docs/research/final-link.md              section "esc575"
+docs/RULES.md                            bullet (esc575)
+docs/research/batches/esc575.txt         this report (copy of build/reports/esc575.txt)
+
+Per-TU harness MATCH counts (before from build/progress.json, after = python tools/progress.py <tu>)
+-----------------------------------------------------------------------------------------------------
+vehicle/surfaces.cpp                 21 -> 21   (0x114910 score 97 -> 97)
+traffic/traffic_003.cpp               5 -> 5
+vehicle/vehiclemodel.cpp             27 -> 27   (0x18D0E0 MATCH kept)
+frontend/online/C_vt_003ABE7C.cpp     9 -> 9    (0x9D580 score 109 -> 109)
+frontend/online/C_vt_003ABECC.cpp     8 -> 8    (0x9A3A0 20 -> 20, 0x9A8D0 MATCH kept)
+No harness MATCH lost.
+
+New rule (RULES.md esc575, final-link.md "esc575")
+--------------------------------------------------
+- When ebxhunt names an object that only holds an intermediate function on the path (trafficmodels holding ReleaseCar
+  above RestartDriver), the culprit calls are the direct calls of that intermediate function in other objects, the
+  loser's own object included. Find them by removing call sites one at a time in a 2-3 object sublink.
+- A forceinline helper inside an `inline_depth(0)` body expands when just its call statement is wrapped in
+  `#pragma inline_depth(1)` ... `#pragma inline_depth(0)`.
+- When the holder's aligned objects are the game's own (CVec4 copy temporaries), wrap its calls, not the objects.
+
+Merge items / leads
+-------------------
+- build/agent_esc575/sub.py: fast sublink with ltcgfull flags (compile a file or a scratch copy into its own obj,
+  link with chosen snapshot objects, print register params + ALIGNED). Worth folding into ebxhunt.py as `sub`
+  (`ebxhunt cc` relinks the whole program).
+- FindSound 0x1C9E50: re-snap and hunt again for the next culprit pair.
+- 0x105AA0 (lost ESI): culprit vehicle/playercarrumble (esc574's TU).
+- The out-of-line SpawnRelease copy in ltcgfull (trafficmodels) has no callers: harmless.
+
+Symbols: none new.

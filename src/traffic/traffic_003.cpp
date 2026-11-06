@@ -3,6 +3,13 @@
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"           // CTrafficWorld (g_trafficWorld), CTrafficCar
 
+// esc575: both ReleaseCar calls go through this forceinline helper (esc500: a call written in an inline candidate
+// carries no aligned context). Written directly, under aligned callers (Update 0x1A6B40), they gave ReleaseCar
+// 0x1A3970 this=EDI/car=ESI and RestartDriver 0x111680 an `and esp` frame with car on the stack in the whole-program
+// link; with this and surfaces' SlotReleaseCar both keep the game's convention (ltcgfull sublink surfaces +
+// trafficmodels + traffic_003).
+static __forceinline void VehicleReleaseCar(CB3TrafficVehicle *v) { g_trafficSystem.ReleaseCar(v, true); }
+
 // FUNCTION: 0x001a75a0
 // Takes the vehicle (and its trailer) out of the traffic. Seven callers.
 void CB3TrafficVehicle::Remove()
@@ -15,7 +22,7 @@ void CB3TrafficVehicle::Remove()
     } else if (m_trailer && !(m_174 & 2)) {
         m_trailer->Remove();
     }
-    g_trafficSystem.ReleaseCar(this, true);
+    VehicleReleaseCar(this);
     m_174 = 0;
 }
 
@@ -506,7 +513,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         }
         if (m_trailer && (g_trafficFrozen || !(m_174 & 2)))
             m_trailer->Remove();
-        g_trafficSystem.ReleaseCar(this, true);
+        VehicleReleaseCar(this);
         m_174 = 0;
     }
 }

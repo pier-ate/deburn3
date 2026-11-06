@@ -2249,6 +2249,12 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
     return true;
 }
 
+// esc575: Func_114910's ReleaseCar call goes through this forceinline helper (esc500: a call written in an inline
+// candidate carries no aligned context). Written directly, it gave ReleaseCar 0x1A3970 this=EDI/car=ESI and
+// RestartDriver 0x111680 an `and esp` frame with car on the stack in the whole-program link (ltcgfull sublink
+// surfaces + trafficmodels); through the helper both keep the game's convention (this=ESI/car=EAX, car=EBX).
+static __forceinline void SlotReleaseCar(COldCarView *old) { g_trafficSystem.ReleaseCar((CB3TrafficVehicle *)old, true); }
+
 // FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING esc508 131 -> 97: ResetRouteFields is the matched CTrafficCar::Reset 0x1A0940 body (flags read into a local first, the game's `mov dl,[eax+0x4b]` early; 120) and the driver's Unlink/Clear stand-ins are call-free with the game's clobber sets (the game keeps -1.0f in XMM2 across both calls for stopDistance and m_11C; 97). The callee-saved homes now equal the game's (old note below is stale on that). Left: scratch rotation from the Func_10E580 call set-up (the game loads racerSlot between the count and the car pointer) and the recursive calls' argument load order; tried: a shared `float none = -1.0f` (no change). Older note: block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
 {
@@ -2325,7 +2331,7 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
     } else if (old->m_110 && !(old->m_174 & 2)) {
         ((CB3TrafficVehicle *)old->m_110)->Remove();
     }
-    g_trafficSystem.ReleaseCar((CB3TrafficVehicle *)old, true);
+    SlotReleaseCar(old);
     old->m_174 = 0;
 }
 

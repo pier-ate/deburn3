@@ -21,7 +21,9 @@ and harness/, conservatively following every #include line whatever #if guards
 it), the compiler flags, $HARNESS_LINKFLAGS, tools/{harness,xdk,xbe}.py,
 the function-start/vtable lists harness.py reads, and orig/default.xbe's
 size/mtime. A TU whose hash is unchanged is not rebuilt; its cached results are
-printed with "(cached)". Build errors are never cached. --force rebuilds all;
+printed with "(cached)". Build errors are never cached, nor is a harness that
+died part-way (no closing "m/n matched" line, or fewer status lines than n:
+esc575, tests in tools/test_progress.py). --force rebuilds all;
 --why names the changed inputs of each TU that is rebuilt; --dry only lists them.
 """
 import argparse
@@ -62,19 +64,39 @@ def run_one(src):
     rel, files = tu_files(src)
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "harness.py"), *files, "--flags", FLAGS],
                        capture_output=True, text=True, cwd=ROOT)
-    res = {}
-    for m in re.finditer(r"^\s+(0x[0-9a-f]+) (\S+): (MATCH|differs|symbol not found|symbol ambiguous.*)$", r.stdout, re.M):
+    res, err, data = parse_harness(r.stdout, r.stderr, r.returncode)
+    return rel, res, err, data
+
+
+def parse_harness(stdout, stderr, returncode):
+    """harness.py output -> (results {va: status}, error or None, data findings). A non-None error keeps the TU out
+    of build/progress_cache.json (main() caches only error-free builds), so the next run rebuilds it."""
+    res, lines = {}, 0
+    for m in re.finditer(r"^\s+(0x[0-9a-f]+) (\S+): (MATCH|differs|symbol not found|symbol ambiguous.*)$", stdout, re.M):
         res[int(m.group(1), 16)] = m.group(3).split(":")[0]
+        lines += 1        # one status line per target (a VA listed twice is two targets)
     # harness.py exits 1 both for "some target differs" and for a failed build, so a TU with annotations
     # but no per-function results is a build failure (it used to show as a silent 0/0: p33_fe broke 5 TUs)
     # A harness killed mid-run (a paused or stopped session) prints nothing: that is not a clean empty result, and
     # caching it as one wiped 198 TUs' results on 2026-10-15 (2621 -> 1733 matched until rebuilt with --force).
-    err = None if res else ((r.stdout + r.stderr)[-2000:].strip() or f"harness printed nothing (exit {r.returncode}; killed?)")
+    err = None if res else ((stdout + stderr)[-2000:].strip() or f"harness printed nothing (exit {returncode}; killed?)")
+    # esc575: a harness that died part-way through the target loop (a traceback after some status lines: esc572's
+    # scratch tree without research/ made datacheck's import fail at the first MATCH) printed a partial result,
+    # which was cached as a clean one ("0/1 matched" until --force). harness.py always ends with "<m>/<n> matched";
+    # without that line, or with fewer status lines than its n, the build is broken: report it, never cache it.
+    if not err:
+        tail = re.search(r"^(\d+)/(\d+) matched\s*$", stdout, re.M)
+        if not tail:
+            err = (f"harness did not finish (no 'n/m matched' line, exit {returncode}; partial result of "
+                   f"{len(res)} target(s)): " + (stderr or stdout)[-1500:].strip())
+        elif lines < int(tail.group(2)):
+            err = (f"harness reported {lines} of {tail.group(2)} targets (exit {returncode}): "
+                   + (stderr or stdout)[-1500:].strip())
     # esc62: data-operand findings of MATCHes (tools/datacheck.py): advisory, MATCH still counts
     data = {}
-    for m in re.finditer(r"^\s+(0x[0-9a-f]+) DATA\? (\S+) (.*)$", r.stdout, re.M):
+    for m in re.finditer(r"^\s+(0x[0-9a-f]+) DATA\? (\S+) (.*)$", stdout, re.M):
         data.setdefault(f"{int(m.group(1), 16):#010x}", []).append(f"{m.group(2)} {m.group(3)}")
-    return rel, res, err, data
+    return res, err, data
 
 
 class Hasher:

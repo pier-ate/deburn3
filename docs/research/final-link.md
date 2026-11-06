@@ -1532,4 +1532,38 @@ for the frame of a function that is already in an aligned context. The remedy st
 forceinline SpawnRelease (inside `#pragma inline_depth(1)`), yet hunt still names SpawnOnLink -> ReleaseCar as a WRAP
 edge, along with RunLink -> SpawnOnLink and TrafficUpdate_1A20F0's calls. Not pursued here.
 
+## esc575: the culprit object can be the callee's home; statement-level inline_depth (2026-11-07)
+
+Report docs/research/batches/esc575.txt; scratch build/agent_esc575/ (`sub.py`: compile a source file, or a scratch
+copy of one, with ltcgfull's flags and link it with chosen snapshot objects in ~2-20 s; much faster than `ebxhunt cc`,
+which relinks the whole program).
+
+**RestartDriver 0x111680: the hunt's culprit object held the intermediate callee, not the holder.** `ebxhunt hunt
+--ltcgfull 0x111680:ebx` says own=surfaces, culprit=trafficmodels, and lists SpawnOnLink -> ReleaseCar as the WRAP
+edge, but SpawnOnLink already calls ReleaseCar through the forceinline SpawnRelease (expanded: the ltcgfull map's
+out-of-line SpawnRelease copy has no callers). trafficmodels is needed only because it holds ReleaseCar 0x1A3970, the
+function between the culprit call and the loser. The loser chain was ReleaseCar's own convention: in ltcgfull it is
+this=EDI/car=ESI (game this=ESI/car=EAX), and RestartDriver below it gets an `and esp` frame with car on the stack.
+Removing call sites one at a time in the two-object sublink found the culprit: surfaces' own Func_114910 0x114910
+(NONMATCHING) calls ReleaseCar directly. Through a forceinline SlotReleaseCar both functions got the game's
+convention in that sublink. The full link has a third direct caller, traffic_003's Remove 0x1A75A0 / ReleaseRoute
+(expanded into the aligned Update 0x1A6B40), so traffic_003 needs the same helper (VehicleReleaseCar). Rule: when
+hunt names an object that holds an intermediate function on the loser's path, list the direct callers of that
+intermediate function in every object (own object included) and wrap those.
+
+**A forceinline helper inside an `inline_depth(0)` body: switch the depth for the one statement.** esc568's wrapper
+for vehiclemodel 0x18D0E0 -> SCarPartFx::Func_1318F0 was not expanded under the function-wide `#pragma
+inline_depth(0)`, so 0x18D0E0 lost its harness MATCH. With `#pragma inline_depth(1)` before the call statement and
+`#pragma inline_depth(0)` after it (the pragma applies per statement inside a body, esc392), the helper expands, its own
+call stays out of line, 0x18D0E0 keeps its harness MATCH, and ModelPartMatrix 0x128680, PartProbeExtents 0x131780
+and Func_1318F0 match in ltcgfull.
+
+**FindSound 0x1C9E50 (hub), next step.** C_vt_003ABE7C Slot0 0x9D580 holds aligned objects of its own: CVec4 copy
+temporaries in the colour stores and the CVec2 of its written-out ShowTextPanel. Moving the colour copies into a
+forceinline helper also fixed FindSound in the sublink, but it shrank Slot0's frame by 0x10 (harness 109 -> 230): the
+by-value temporaries are part of the game's frame. Routing Slot0's 23 g_sfx calls through forceinline helpers (the
+holder keeps its objects; its calls carry no context) fixed FindSound in the sublink audioengine + C_vt_003AD188 +
+C_vt_003ABE7C at no harness cost (109). When the holder's aligned objects are the game's own, wrap the calls, not the
+objects.
+
 

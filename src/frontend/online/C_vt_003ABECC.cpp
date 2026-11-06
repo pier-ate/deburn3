@@ -377,6 +377,11 @@ static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
 bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
+// esc575: Func_9A3A0 and Func_9A8D0 sit under aligned callers; their direct g_sfx calls carried the aligned context
+// down to FindSound 0x1C9E50 (EBX param lost in the whole-program link; ltcgfull sublink audioengine + C_vt_003AD188 +
+// C_vt_003ABECC). A call written in a forceinline helper carries none (esc500).
+static __forceinline void OptionsSfx141440() { g_sfx.Func_141440(); }
+
 // FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@ (NONMATCHING score 20 (esc155 lead: IsTrackOpen 0x1BCC0 has exactly two callers, 0x9A660 here and 0x797A6 in 0x79590, the only two functions with this dead g_profile store; 0x8D020 and 0x78DD0 run the same loop without IsTrackOpen and have no store. So the store is a hoisted loop-invariant `g_profile` spilled for the IsTrackOpen call (its profile/this argument, dropped by LTCG after the caller's register allocation). esc155 tried in the harness, all eliminated the load entirely (20): `g_profile->IsOpen(id)` as a thiscall and as a __stdcall member stand-in, a stand-in with a dead `*(int *)this` read, a free `IsOpen2(g_profile, id)` with an unused first param; untried: the real profile_001 body as that member, a this-using body. esc153:the text box is solved (two texture reads, member-form SetupTextBox, anchor/size statics and pivot 0x4A2F90 fixed, BodyDisabled); left: the game loads g_profile (0x44CFBC) into region's home [ebp-0xc] right before PickRandomTrackInRegion (a dead store; the same in 0x79590), which shifts the loop padding and the pair-index register (EDX vs EAX); tried: SetItemOn int overload (fixed the setne), CgsID pair store, per-field pair stores, esc153: PickRandomTrackInRegion through an inline member on g_profile (by value and by const ref), an unused `prof = g_profile` local, `region = (int)g_profile` first)
 // Left/right on one option column of page 1 (the column picked by m_list.pos, seven of them): steps the
 // value with wrap-around, redraws the item and, on the first two columns, rebuilds the dependent track
@@ -438,7 +443,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
         return;
     if (m_list.pos != 0) {
         m_f4 = 0;
-        g_sfx.Func_141440();
+        OptionsSfx141440();
         if (m_list.pos == 6) {
             // SetSeparatorOn (0xF0CF0) expanded: only a separator item (type 6) takes the value.
             if (m_6fc == 1) {
@@ -463,7 +468,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
         }
-        g_sfx.Func_141440();
+        OptionsSfx141440();
         g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
         if (g_widgetMgr.m_w4A30.m_active)
             g_widgetMgr.m_w4A30.Release();
@@ -603,7 +608,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
         return;
     if (m_list.pos != 0) {
         m_f4 = 0;
-        g_sfx.Func_141440();
+        OptionsSfx141440();
         g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
     }
     if (m_list.pos == 0) {
@@ -617,7 +622,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
         }
-        g_sfx.Func_141440();
+        OptionsSfx141440();
         g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
         if (g_widgetMgr.m_w4A30.m_active)
             g_widgetMgr.m_w4A30.Release();

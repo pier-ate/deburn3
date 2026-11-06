@@ -1147,6 +1147,15 @@ static __forceinline bool CallFixupLoadedModel(void *buffer) { return FixupLoade
 #ifdef B3_MVP   // MVP glue (p593, kept: not proven unneeded): physics/cardamage.h declares the part-effects/damage views (SCarPartFx, CPartEffects) this TU casts to
 #include "physics/cardamage.h"
 #endif
+// esc575: 0x18D0E0 is aligned; called directly from it, Func_1318F0's callees ModelPartMatrix 0x128680 and
+// PartProbeExtents 0x131780 lost their EBX parameter in the whole-program link. Called through this forceinline
+// wrapper (esc500) they keep it. The body below is under inline_depth(0), where a forceinline helper is not
+// expanded (esc568: 0x18D0E0 lost its harness MATCH), so the one call statement is wrapped in inline_depth(1):
+// the pragma switches per statement inside a body (esc392), the helper expands, its own call stays out of line.
+static __forceinline void PartFxSetup(SCarPartFx *fx, SCarDefinition *def, SCarDamage *damage)
+{
+    fx->Func_1318F0(def, damage);
+}
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
 // Under inline_depth(0): matrix rows copied inline as .v moves (CMatrix::operator= would be a call).
@@ -1243,7 +1252,9 @@ bool C_vt_003B11C8::Func_18D0E0()
         // The real 0x1318F0 is SCarPartFx::Func_1318F0(def, damage) with this = the part effects (v+0x390), def = v+0x10
         // (its +0x40 is m_50) and damage = v+0x90. (p586: the 3-argument stdcall alias Func_1318F0Part left the
         // target with its declared convention in the final link.)
-        ((SCarPartFx *)v->m_390)->Func_1318F0((SCarDefinition *)def, (SCarDamage *)v->m_90);
+#pragma inline_depth(1)                 // esc575: only this statement, so PartFxSetup expands (see above)
+        PartFxSetup((SCarPartFx *)v->m_390, (SCarDefinition *)def, (SCarDamage *)v->m_90);
+#pragma inline_depth(0)
         for (int i = 0; i < v->m_50->m_0d; i++) {
             v->m_560[i] = v->m_50->m_1c[i] * v->m_50->m_18;
             v->m_578[i] = 0.0f;

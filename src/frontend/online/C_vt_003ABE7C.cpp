@@ -824,6 +824,33 @@ bool COnlineScreen3ABE7C::JoinEntry(int index)
 
 // esc66 (esc44 wrapper): called straight from Slot0's aligned body, FormatWithText 0x62B00's callee WStrFormat
 // 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
+// esc575: Slot0 is an aligned holder (the by-value CVec4 copy temporaries of its colour stores, esc570), so every
+// sound call written directly in it carried the aligned context down to FindSound 0x1C9E50, which lost its EBX param
+// in the whole-program link (ltcgfull sublink audioengine + C_vt_003AD188 + C_vt_003ABE7C). The g_sfx calls go through
+// these forceinline helpers (esc500/esc568: a call written in an inline candidate carries none). Moving the colour
+// copies into a helper instead also fixed FindSound but shrank Slot0's frame by 0x10 (harness 109 -> 230).
+static __forceinline void BrowseSfxPlay(int ch, CgsID id, float vol, float pitch, bool loop, float fade)
+{
+    g_sfx.Play(ch, id, vol, pitch, loop, fade);
+}
+static __forceinline void BrowseSfxKbMove() { g_sfx.PlayKbMove(); }
+static __forceinline void BrowseSfxKbSelect() { g_sfx.PlayKbSelect(); }
+static __forceinline void BrowseSfx141400() { g_sfx.Func_141400(); }
+static __forceinline void BrowseSfx141440() { g_sfx.Func_141440(); }
+static __forceinline void BrowseSfx141480() { g_sfx.Func_141480(); }
+static __forceinline void BrowseSfxJoined() { g_sfx.PlayJoinedGame(); }
+
+// The CVec2 temporary of Slot0's written-out ShowTextPanel, out of Slot0's body as in C_vt_003ABE74 (esc570).
+static __forceinline void BrowseTextBoxParams()
+{
+    g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+}
+
 static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
 {
     FormatWithText(text, fmt, dst);
@@ -882,7 +909,7 @@ void COnlineScreen3ABE7C::Slot0()
                         g_widgetMgr.m_w0F40.SetText(g_textBank->strings[0x26A8 / 4], true);
                     } else if (JoinEntry(idx)) {
                         m_state = 1;
-                        g_sfx.Func_141440();
+                        BrowseSfx141440();
                         if (g_widgetMgr.m_w49D0.m_active)
                             g_widgetMgr.m_w49D0.Func_ED140();
                         if (g_widgetMgr.m_w4A10.m_active)
@@ -930,9 +957,9 @@ void COnlineScreen3ABE7C::Slot0()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    BrowseSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    BrowseSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }
@@ -961,7 +988,7 @@ void COnlineScreen3ABE7C::Slot0()
                 return;
             }
         }
-        g_sfx.Func_141400();
+        BrowseSfx141400();
         {
             unsigned char flags = RawAt<unsigned char>(this, 0x162C + cursor->pos * 0x48);     // m_listA[pos].flags
             if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
@@ -1030,11 +1057,11 @@ void COnlineScreen3ABE7C::Slot0()
                 if (!g_sfx.m_started) {
                     g_sfx.m_started = true;
                     if (g_sfx.m_enabled)
-                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                        BrowseSfxPlay(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
                     else
-                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                        BrowseSfxPlay(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
                 }
-                g_sfx.PlayJoinedGame();
+                BrowseSfxJoined();
             }
             return;
         }
@@ -1090,9 +1117,9 @@ void COnlineScreen3ABE7C::Slot0()
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                BrowseSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                BrowseSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     case 4:
@@ -1100,7 +1127,7 @@ void COnlineScreen3ABE7C::Slot0()
             return;
         if (g_widgetMgr.m_w0E70.m_active) {
             g_widgetMgr.m_w0E70.Func_CCC90();
-            g_sfx.Func_141440();
+            BrowseSfx141440();
         }
         if (RawAt<char>(this, 0x15C4)) {
         closing:
@@ -1111,9 +1138,9 @@ void COnlineScreen3ABE7C::Slot0()
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                    BrowseSfxPlay(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                    BrowseSfxPlay(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
             }
             return;
         }
@@ -1130,12 +1157,7 @@ void COnlineScreen3ABE7C::Slot0()
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
             int root = g_feTexDict.m_textureId;
-            g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-            g_feTextBoxParams.scale = 1.0f;
-            g_feTextBoxParams.font = g_font;
-            g_feTextBoxParams.size = 32.0f;
-            g_feTextBoxParams.a = -1;
-            g_feTextBoxParams.b = -1;
+            BrowseTextBoxParams();
             // esc151: through the member, as in BuildText.
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos,
@@ -1145,12 +1167,12 @@ void COnlineScreen3ABE7C::Slot0()
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
             g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
             panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
-            g_sfx.Func_141440();
+            BrowseSfx141440();
         }
         return;
     case 5: {
         if (g_game.input.MenuBack(0)) {
-            g_sfx.Func_141480();
+            BrowseSfx141480();
             HideDialog();
             m_state = 0;
             return;
@@ -1158,32 +1180,32 @@ void COnlineScreen3ABE7C::Slot0()
         CB3OnScreenKeyboardComponent &dlg = g_widgetMgr.m_w0F40;
         if (g_game.input.MenuLeft(0)) {
             dlg.Func_CE080();
-            g_sfx.PlayKbMove();
+            BrowseSfxKbMove();
             return;
         }
         if (g_game.input.MenuRight(0)) {
             dlg.Func_CE140();
-            g_sfx.PlayKbMove();
+            BrowseSfxKbMove();
             return;
         }
         if (g_game.input.MenuUp(0)) {
             dlg.Func_CE200();
-            g_sfx.PlayKbMove();
+            BrowseSfxKbMove();
             return;
         }
         if (g_game.input.MenuDown(0)) {
             dlg.Func_CE250();
-            g_sfx.PlayKbMove();
+            BrowseSfxKbMove();
             return;
         }
         if (g_game.input.MenuPressed12(0)) {
             dlg.Func_CDF80();
-            g_sfx.PlayKbSelect();
+            BrowseSfxKbSelect();
             return;
         }
         if (g_game.input.MenuPressed13(0)) {
             dlg.SelectPage2();
-            g_sfx.PlayKbSelect();
+            BrowseSfxKbSelect();
             return;
         }
         CPad *pads[kNumPads];
@@ -1195,7 +1217,7 @@ void COnlineScreen3ABE7C::Slot0()
                 pressed = p->menu.rep[14].pressed != 0;
             if (pressed) {
                 dlg.SelectPage3();
-                g_sfx.PlayKbSelect();
+                BrowseSfxKbSelect();
                 return;
             }
         }
@@ -1206,14 +1228,14 @@ void COnlineScreen3ABE7C::Slot0()
             if (p)
                 pressed = p->menu.rep[15].pressed != 0;
             if (pressed) {
-                g_sfx.PlayKbSelect();
+                BrowseSfxKbSelect();
                 dlg.SelectPage4();
                 return;
             }
         }
         if (g_game.input.MenuAccept(0)) {
             dlg.Func_CF2E0(dlg.m_page.type, dlg.m_page.index);
-            g_sfx.PlayKbSelect();
+            BrowseSfxKbSelect();
         }
         return;
     }
