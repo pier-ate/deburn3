@@ -72,8 +72,8 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
     CDistanceTable *NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
     void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
-    void StepLink(int link, int a, int b, float c);                 // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
-    void UpdateLinks(bool all, int a, int b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
+    void StepLink(int link, int a, unsigned short b, float c);               // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
+    void UpdateLinks(bool all, int a, unsigned short b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
     // 0x1A6680 (p136_world; not decompiled): this=EDI, four stack arguments (ret 0x10); returns the offset (AL).
     unsigned char PickOffset(unsigned char *dir, int v, int point, float *pos);
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (p136_world; this=EDI, ret 8)

@@ -14584,3 +14584,25 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
   (address-taken arg, `x = x + v`, rb/points order, char kind: 81; the game has its own 8-byte frame for
   points/kind where ours reuses the dead `arg` slot, and loads rb right after the call).
 
+## esc537: ushort pass-through params, a member pair passed by value (2026-11-06)
+
+- **`xor edx,edx; mov dx,[..]; push edx` at a call site = an `unsigned short` stack param, also when the callee's
+  body reads the param as a full dword.** UpdateRacerSection 0x1A3110 pushes CRoadNode::UpdateLinks's key that way
+  (0x1A3110+0x144); ours (`int b`) used `movzx edx, word [..]`. The esc376 note had kept `int` because the game body
+  of UpdateLinks 0x1A5880 reads b with a dword load. Under LTCG the callee may: b is only passed on (to StepLink
+  0x1A5910, where its single use is a ushort lane sum). Making UpdateLinks's b alone `unsigned short` cost its MATCH
+  (47: a movzx before the pass-through); making StepLink's b `unsigned short` too restored it (MATCH) and 0x1A3110
+  went 94 -> 82, StepLink 210 -> 212. Rule: change the whole pass-through chain, then check the end of it.
+  (Cf. the reverse case at 0x85880 and SetArrow 0xC8BF0: a full-dword push means `int`.)
+- **A constant member store followed by reloads of that member and its neighbour for one call = the pair is passed
+  by value.** CB3OnScreenKeyboardComponent::Func_CE080 0xCE080: each arm does `mov [esi+0x14],8; mov edx,[esi+0x14];
+  (mov ecx,[esi+0x10]); push edx; push ecx; call Func_CF0D0`: no store forwarding, and type is re-read although ECX
+  still holds it. Writing the calls as `ShowPage(this, true, m_page)` with `static __forceinline void
+  ShowPage(CB3OnScreenKeyboardComponent *, bool, CFeIdPair page)` forwarding page.type/page.index (a struct copy after
+  the store) 96 -> 83. Left: the game keeps the constant 1 in EAX from the top (AL for every call, the arm-3 store
+  and `cmp [esi+0x14],eax`), ours uses immediates and `mov al,1` per call. Func_CE140's single trailing call: no
+  change (80).
+- Negative results: 0x111750 `obj` local for the game's EBP reuse 44 -> 108 (mgr leaves its register);
+  0x1E8D0's CompareEntry as a non-inline template is not LTCG-inlined (209); 0x7F1E0's Func_D0860 stand-in never
+  gives textId EDX (text local first: same; CONV_STACKs dropped: a/flag go to EAX/ECX, 104).
+

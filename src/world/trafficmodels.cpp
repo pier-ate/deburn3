@@ -1164,7 +1164,7 @@ void CRoadNode::StepLinks(int a, int b)
 // FUNCTION: 0x001a5880
 // Found by tools/permuter.py: the frozen-flag step is an if/else that repeats the whole AdvanceLink call. A
 // ternary argument evaluates the branch first and pushes `this` after the join; the original pushes it before.
-void CRoadNode::UpdateLinks(bool all, int a, int b, float c, bool flag)
+void CRoadNode::UpdateLinks(bool all, int a, unsigned short b, float c, bool flag)
 {
     if (all) {
         for (int i = 0; i < m_links->numLinks; i++) {
@@ -1193,8 +1193,8 @@ struct CLinkRingView
 };
 
 // Per-link step of an unscripted node: queues the link's due slots, then pops one queued slot and spawns it.
-// FUNCTION: 0x001a5910 (NONMATCHING esc427 217 -> 210: the ring push stores data[ring->tail] first and re-reads tail/count after the byte store (the game reloads [ring+0x54]); left: frame 4 bytes smaller, key2/key3 and the cell-pointer slots, the pos/path block's registers; near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
-__declspec(noinline) void CRoadNode::StepLink(int link, int a, int b, float c)
+// FUNCTION: 0x001a5910 (NONMATCHING esc537: b is `unsigned short` (its only use is the ushort lane sum; needed for the UpdateLinks 0x1A5880 MATCH once UpdateLinks's b became ushort for the game's `xor edx,edx; mov dx` caller push), 210 -> 212; esc427 217 -> 210: the ring push stores data[ring->tail] first and re-reads tail/count after the byte store (the game reloads [ring+0x54]); left: frame 4 bytes smaller, key2/key3 and the cell-pointer slots, the pos/path block's registers; near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
+__declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b, float c)
 {
     int key0, key1;
     unsigned char weight;
@@ -2416,7 +2416,7 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *view, int 
     }
 }
 
-// FUNCTION: 0x001a3110 (NONMATCHING structure/branches/callees equivalent (StepLaneChoice, node loops, UpdateLinks, span loop, inlined edge-bit test), but homes differ: the game keeps world in EBP and the section in EDI, ours world=EDI and section=EBP; frame is push ecx + 4-byte local in the game vs sub esp,0xc; RefreshTimes (0x1A5790) is a NONMATCHING callee with the wrong convention (game: this=EDI); tried: key as ushort vs int (int right), CONV_STACK(world), ternary vs if/else for the span position (if/else right), hand-inlined EdgeBitSet vs call, sec declared early; esc376: the homes now agree (score 94 is the span loop: the game builds &g_trafficPaths[path] before the kind test and pushes the UpdateLinks key with `xor edx,edx; mov dx` (a CONV_STACK unsigned short param shape, ltcg-matching.md 0x85880) where ours has movzx); a `CTrafficPath *path` local before the kind test: 94 -> 154 (reverted); UpdateLinks's game body reads b as a dword, so its param type was not changed)
+// FUNCTION: 0x001a3110 (NONMATCHING esc537 94 -> 82: UpdateLinks's b (and StepLink's) is `unsigned short` (the game pushes it as `xor edx,edx; mov dx,[..]`; UpdateLinks 0x1A5880 still MATCHES with StepLink's b ushort too, 47 with only UpdateLinks changed); a `const CTrafficPath *path` local before the kind test again worse (143); left: the span loop's &g_trafficPaths[path] built before the kind test, the inlined EdgeBitSet folds the g_edgeBits load into `test [mem],dl` (TestEdgeBit 0x1A4150's open problem), push order around StepLaneSpan; older: structure/branches/callees equivalent (StepLaneChoice, node loops, UpdateLinks, span loop, inlined edge-bit test), but homes differ: the game keeps world in EBP and the section in EDI, ours world=EDI and section=EBP; frame is push ecx + 4-byte local in the game vs sub esp,0xc; RefreshTimes (0x1A5790) is a NONMATCHING callee with the wrong convention (game: this=EDI); tried: key as ushort vs int (int right), CONV_STACK(world), ternary vs if/else for the span position (if/else right), hand-inlined EdgeBitSet vs call, sec declared early; esc376: the homes now agree (score 94 is the span loop: the game builds &g_trafficPaths[path] before the kind test and pushes the UpdateLinks key with `xor edx,edx; mov dx` (a CONV_STACK unsigned short param shape, ltcg-matching.md 0x85880) where ours has movzx); a `CTrafficPath *path` local before the kind test: 94 -> 154 (reverted); UpdateLinks's game body reads b as a dword, so its param type was not changed)
 // 0x1A1... caller: CB3TrafficSystem::Update (0x1A26EC), per local racer idx: key = the racer's section key (ECX), t on the stack.
 // Steps the racer's section when StepLaneChoice says it moved, otherwise works through the current section's lane spans.
 void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx)
