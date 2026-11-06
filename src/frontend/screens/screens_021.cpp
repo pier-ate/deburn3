@@ -177,7 +177,10 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
 
 // The game calls the plain WStrCopy (0x1B2DF0, R6e) out of line here (esc41: was inline_depth(0) around WStrCpy).
-// FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING prologue, switch table, cases 0-10, 12-29 match; the game keeps case 11's sign handling as its own full copy (dx temp) while ours merges its minus-sign arm into the shared case 1..10 tail (ax temp); tried: per-case returns, break to a tail after the switch, goto into case 10 (tail laid out there), reordered case-11 statements, case 13 own copy; esc281: FormatSigned negates before the minus-sign store (the game's `neg` fills the load-use gap; NegB form, build/agent_esc281/e1.cpp), 197 -> 136, the remaining diff is the extra `mov eax,0x4ea` arm near +0x234)
+// FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING esc540 136 -> 106: cases 22 and 25 jump into case 19's
+// FindCarIndex/text tail (game 0x81E3E `jmp 0x81DCC`; one `mov eax,0x4ea` arm at 0x81E40): one function-scope
+// `CgsID id` + `goto carText`; left: ours lays the shared carText block out last (game: inside case 19) and
+// case 20's L"---" copy is not merged; esc281 and older notes follow. Prologue, switch table, cases 0-10, 12-29 match; the game keeps case 11's sign handling as its own full copy (dx temp) while ours merges its minus-sign arm into the shared case 1..10 tail (ax temp); tried: per-case returns, break to a tail after the switch, goto into case 10 (tail laid out there), reordered case-11 statements, case 13 own copy; esc281: FormatSigned negates before the minus-sign store (the game's `neg` fills the load-use gap; NegB form, build/agent_esc281/e1.cpp), 197 -> 136, the remaining diff is the extra `mov eax,0x4ea` arm near +0x234)
 // Writes goal `goal`'s name (mode 0) or its current value text (mode 1) into `out`.
 bool FormatGoalText(int goal, int mode, UTF16 *out)
 {
@@ -194,6 +197,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     }
     int value;
+    CgsID id;
     switch (goal) {
     case 1: value = *(const int *)(rec + 0x40); goto fmt;
     case 2: value = *(const int *)(rec + 0x44); goto fmt;
@@ -236,9 +240,10 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         FormatBankText(out, g_settingsCol0[2].a + g_settingsCol0[2].b + g_settingsCol0[2].c, g_settingsCol0[2].d);
         return true;
     case 19: {
-        CgsID id = ProfileCar();
+        id = ProfileCar();
         if (id == 0)
             id = 0x5B55839B95EB4000ui64;
+    carText:
         int car = FindCarIndex(id);
         if (car != -1) {
             int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
@@ -268,18 +273,9 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     case 22:
         if (g_44D134 > 0.0f) {
-            CgsID id = CarAOf(g_profile);
-            if (id != 0) {
-                int car = FindCarIndex(id);
-                if (car != -1) {
-                    int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
-                    const UTF16 *text = g_textBank->strings[textId];
-                    if (text) {
-                        WStrCopy(out, text);
-                        return true;
-                    }
-                }
-            }
+            id = CarAOf(g_profile);
+            if (id != 0)
+                goto carText;
         }
         WStrCopy(out, L"---");
         return true;
@@ -300,18 +296,9 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     case 25:
         if (g_44D13C > 0.0f) {
-            CgsID id = CarBOf(g_profile);
-            if (id != 0) {
-                int car = FindCarIndex(id);
-                if (car != -1) {
-                    int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
-                    const UTF16 *text = g_textBank->strings[textId];
-                    if (text) {
-                        WStrCopy(out, text);
-                        return true;
-                    }
-                }
-            }
+            id = CarBOf(g_profile);
+            if (id != 0)
+                goto carText;
         }
         WStrCopy(out, L"---");
         return true;

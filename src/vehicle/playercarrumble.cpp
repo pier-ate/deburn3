@@ -873,7 +873,7 @@ typedef char CheckOffset_SPlayerCarView_racer[offsetof(struct SPlayerCarView, m_
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001AFF70 (ret 0x10)
 extern char g_contactLock;              // 0x00478A30
 
-// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (NONMATCHING esc398 134 -> 46: the id byte is an if/else with the store in each arm (the ternary became setge/dec/and/add and its extra register forced the EBX zero hoist and the 0x28 frame), q copied through a `CVec4 *pos = &row[3]` local; left: the game computes the id address once before the branch (`lea eax,[eax+edx*2]`; a short*/char* pointer local was worse, 64-74), materialises pos (`add eax,0x30`) for q.z only, and stores count = 0 after the vel square; tried esc398: for loop (387). Earlier: unrolled for, do-while loop)
+// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (NONMATCHING esc540 46 -> 26: |vel| read into a local BEFORE the count store (the game loads [esi+0x1d0] above `mov [contacts],0`; a load cannot move above a store through another pointer); left: `add eax,0x30` before q.z (pos materialised between q.y and q.z), `lea edi,[edi+streams]` vs our `add`, and the id address computed once; tried esc540: `char *id` local (44), ternary (112), q.x/q.y off m_matrix (33), ws after q.w (26). esc398 134 -> 46: the id byte is an if/else with the store in each arm (the ternary became setge/dec/and/add and its extra register forced the EBX zero hoist and the 0x28 frame), q copied through a `CVec4 *pos = &row[3]` local; left: the game computes the id address once before the branch (`lea eax,[eax+edx*2]`; a short*/char* pointer local was worse, 64-74), materialises pos (`add eax,0x30`) for q.z only, and stores count = 0 after the vel square; tried esc398: for loop (387). Earlier: unrolled for, do-while loop)
 // Collects the contact triangles around the player car: queries the world mesh of the streamed
 // block under it (radius = speed this frame plus `a` frames' worth), then adds the six hull poses.
 void CVehicle::Func_11BC60(int a)
@@ -891,9 +891,10 @@ void CVehicle::Func_11BC60(int a)
     q.x = pos->x;
     q.y = pos->y;
     q.z = pos->z;
+    float speed = v->m_vel.Length();    // esc540: read before the count store, as in the game (46 -> 26)
     v->m_contacts->count = 0;
     CWorldStream *ws = &g_worldStreams[v->m_stream];
-    q.w = v->m_vel.Length() + step;
+    q.w = speed + step;
     g_contactLock = 0;
     v->m_section = WorldSectionAt(ws, &v->m_matrix->row[3]);
     SStreamBlock *blk = ws->ReadyB(v->m_section);

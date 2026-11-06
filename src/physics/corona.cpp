@@ -1054,7 +1054,29 @@ void CB3EffectsManager::Construct()
     g_trailMemoryUsed = -1;
 }
 
-// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc401: 144 -> 135 by declaring ey before ez: each
+// HAND-ASM: three-operand MaxF (one asm block, `maxss` twice), as cg1/math/math_001.cpp's MaxF3; esc540:
+// FxInit17EE00 reads cz, cy, cx with no stored intermediate (0x17EF83..0x17EF8F).
+static __forceinline float FxMaxF3(float a, float b, float c)
+{
+#if defined(_M_IX86)
+    float r;
+    __asm movss xmm0, a
+    __asm maxss xmm0, b
+    __asm maxss xmm0, c
+    __asm movss r, xmm0
+    return r;
+#else
+    float m = a > b ? a : b;
+    return m > c ? m : c;
+#endif
+}
+
+// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc540 135 -> 67: the max is ONE asm block over three operands
+// (FxMaxF3(cx, cy, cz): the game has no stored intermediate, 0x17EF83) and the test is `sum <= 0.001f` (gives the
+// game's hoisted `movss xmm4,[0.001]` + `comiss xmm4,sum; jb`); left: the env temporaries' store order, the
+// ambient x store after the 1/m (game before), and the layer loop's a_*/b_* stores, which ours sinks below the
+// b_count load / hoists the m_f4 load above (game: source order); tried esc540: MaxF3(cz,cy,cx) (69), cz/cy/cx
+// computed in z,y,x order (71-73), eps local (136). esc401: 144 -> 135 by declaring ey before ez: each
 // FxEnvColour() is its own CVec4 temporary (four dword copies) and the slot/load order follows the
 // declarations, the game's temporaries are z at +0x20, y at +0x30, x at +0x40 with the loads z,y,x,w; left: the
 // game hoists 0.001 into xmm4 (before the m_poolArg store) and compares `comiss xmm4, sum; jb`, ours
@@ -1082,7 +1104,7 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     float ez = FxEnvColour().z;
     float ex = FxEnvColour().x;
     float sum = ez + ey + ex;
-    if (!(0.001f < sum)) {
+    if (sum <= 0.001f) {
         f->m_ambient.x = 0.0f;
         f->m_ambient.y = 0.0f;
         f->m_ambient.z = 0.0f;
@@ -1091,7 +1113,7 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         float cx = (ex + sum) * 0.25f;
         float cy = (ey + sum) * 0.25f;
         float cz = (ez + sum) * 0.25f;
-        float m = MaxF(MaxF(cx, cy), cz);
+        float m = FxMaxF3(cx, cy, cz);
         f->m_ambient.z = cz;
         float inv = 1.0f / m;
         f->m_ambient.y = cy;

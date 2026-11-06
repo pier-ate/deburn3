@@ -14700,3 +14700,29 @@ Report build/reports/esc539.txt; scratch build/agent_esc539/.
   inline_depth(1) for that function: inlined, still setne into [esp+0x13]), ternary and if/else bool forms, and the
   key/flag/out/idx declaration order are all unchanged.
 
+### esc540: loads above stores, three-operand asm max, shared switch tails by goto
+
+1. **A game load placed ABOVE a store through another pointer is in that order in the source.** VC does not move
+   a load above a store it cannot prove disjoint (no type-based aliasing), so when the game reads `[this+0x1d0]`
+   (the velocity for a Length) before `mov [contacts],0`, the read comes first in the source: Func_11BC60 0x11BC60
+   `float speed = v->m_vel.Length();` before `v->m_contacts->count = 0;`, then `q.w = speed + step` where it was:
+   46 -> 26 (the whole-statement move `q.w = Length() + step` before the count store was worse, 75: q.w's store
+   then also moves up).
+2. **`movss xmm0,a; maxss xmm0,b; maxss xmm0,c` with no stored intermediate = ONE asm block over three operands**
+   (math_001's MaxF3), not nested asm MaxF (that stores the inner result and reloads it): FxInit17EE00 0x17EE00
+   (0x17EF83) `FxMaxF3(cx, cy, cz)` (the first argument is the operand loaded first), 129 -> 67 together with (3).
+3. **Game `movss xmm4,[K]` hoisted far up + `comiss xmm4,x; jb else` where ours has `comiss x,[K]; ja`:** write
+   the test as `x <= K` (the if-arm is the small one): 0x17EE00 135 -> 129 alone; `!(K < x)` and an `eps` local
+   are not the same (135/136).
+4. **Several switch cases that jump into another case's code** (game `jmp` from case 22 back into case 19's
+   FindCarIndex call, one shared `mov eax,0x4ea` arm) = the cases set a function-scope local and `goto` a label in
+   the first case: FormatGoalText 0x81BB0 136 -> 106 (cases 22/25 `id = CarAOf(..); if (id != 0) goto carText;`).
+   VC 7.1 does not cross-jump these tails on its own (three written-out copies stayed). Left: ours lays the
+   labelled block out after the switch where the game keeps it inside case 19.
+
+Not moved (esc540): UpdateSlot 0x146FA0 121 (the game re-copies `[car+0xB0]` for the speed test; a different access
+path `*(CVec4 *)((char *)car + 0xB0)` is still CSE'd; the dead `bool` byte at [esp+0x17] (`along > 0`, 0x14747F)
+survives neither as an address-taken local nor as a struct member: VC drops both), RenderLobbyCube 0x3FEE0 122
+(declaring every local up front in the game's slot order: same code), DrawFeCellTextXformA 0x1C3DB0 126 (no pivot
+local 142, `at = *pos + *offset * pivot` 126, pivot before the early return 135, `at = *pos; at += off` 132).
+
