@@ -1459,7 +1459,7 @@ static inline void SetPoint(CVec2 &p, float x, float y)
     p.y = y;
 }
 
-// FUNCTION: 0x000496e0 BoostFlameSide0 (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
+// FUNCTION: 0x000496e0 BoostFlameSide0 (NONMATCHING esc536 90 -> 80: `const float *row = g_boostSideRows[k]` (the game's loop pointer is &rows[k][2], [eax-8]; indexing the table directly gave &rows[k][1]); left: the prologue order (the game multiplies (2 g424 + 1) by inv9 in a register before size.x, ours reassociates inv9 last and loads ColA early) and tStep kept in XMM2 across the loop (reloaded at the back edge) where ours reads it as a memory operand; tried esc536: a named stepK product (129), non-const inv9 (129), a g424 local (84), t as the loop condition (90))
 // The flame's body behind the bar: two coloured strips (rows top-mid and mid-bottom of g_boostSideRows) along x
 // from -g424 widths in steps of (2 g424 + 1) / 9 widths, one row per step until k / (9 y) reaches 1, the colour
 // mixed from ColA to ColB by the row's mix plus a 0.4 triangle wave moving with v * 1.8. cdecl.
@@ -1483,13 +1483,14 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
         fk = (float)k;
         float t = fk * tStep;
         float u = t * 0.2421875f + 0.75f;
-        float yA = g_boostSideRows[k][0] * ly + base;
-        float yB = g_boostSideRows[k][1] * ly + base;
-        float yC = g_boostSideRows[k][2] * ly + base;
+        const float *row = g_boostSideRows[k];
+        float yA = row[0] * ly + base;
+        float yB = row[1] * ly + base;
+        float yC = row[2] * ly + base;
         float w = BoostTriWave(fk * 0.25f + phase) * 0.4f;
-        CVec4 c1 = Lerp(cA, cB, g_boostSideRows[k][3] * 0.6f + w);
-        CVec4 c2 = Lerp(cA, cB, g_boostSideRows[k][4] * 0.6f + w);
-        CVec4 c3 = Lerp(cA, cB, g_boostSideRows[k][5] * 0.6f + w);
+        CVec4 c1 = Lerp(cA, cB, row[3] * 0.6f + w);
+        CVec4 c2 = Lerp(cA, cB, row[4] * 0.6f + w);
+        CVec4 c3 = Lerp(cA, cB, row[5] * 0.6f + w);
         SetPoint(pts1[n], x, yA);  SetPoint(uvs1[n], u, 0.001953125f);  cols1[n] = c1;
         SetPoint(pts2[n], x, yB);  SetPoint(uvs2[n], u, 0.0625f);       cols2[n] = c2;
         n++;

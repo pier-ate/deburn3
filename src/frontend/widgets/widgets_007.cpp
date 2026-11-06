@@ -1192,7 +1192,9 @@ extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 // differs: the game's `push esi` sits right after the 0x4A1D70 store (ours later), the loop-invariant
 // constants (k*19, k*38, white, zero) are hoisted into XMM4-XMM6/stack differently, and the SetImage
 // position temporaries use other stack slots. tried: m_20 vs e for the first count test, k/white/pv
-// hoisted before the loop vs inside, bool return (game: mov al,1).
+// hoisted before the loop vs inside, bool return (game: mov al,1). esc536 (80): named `ky = k * 19` /
+// `kx = k * 38` scalars put root and ky at the game's 0x18/0x1C but cost the push order and loop regalloc (94;
+// direct invSize expressions 116-124), `for` loops (108-111), the guard reading e (80).
 // Like Func_ECE60 (a text box over a list: a text sprite and one bar sprite per line, from line 1
 // when `flag` is clear), plus, when `a` is set, the two CarArrow arrows right of the first bar and
 // below the text. this on the stack, a=EAX, size=ECX, ret 0x18.

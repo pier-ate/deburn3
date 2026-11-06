@@ -87,7 +87,7 @@ void CB3HUDTakedowns::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a010  (NONMATCHING: the copy is the plain WStrCopy 0x1B2DF0 (esc41); esc425 221 -> 92: the height constants are .rdata objects g_k3A7F34/g_k3A7950 (game keeps 10.0 in XMM1 and multiplies twice; harness/hud/awards.consts.nogl.cpp), each SetupFontText call gets its own zero/pos CVec2 pair in a block (the game re-stores the zero and rebuilds pos with y kept in XMM5), the label's pos.x/size.x read into float locals first, the second x computed before `spr = m_nextCount`, and SetText's stand-in given the game's convention (this + 7 on the stack, awards.standins.cpp); left: stack-slot packing of the first block (game: Lerp temp at +0x30, ours +0x50; pos/pivot declared before colour: 195, worse))
+// FUNCTION: 0x0005a010  (NONMATCHING: the copy is the plain WStrCopy 0x1B2DF0 (esc41); esc425 221 -> 92: the height constants are .rdata objects g_k3A7F34/g_k3A7950 (game keeps 10.0 in XMM1 and multiplies twice; harness/hud/awards.consts.nogl.cpp), each SetupFontText call gets its own zero/pos CVec2 pair in a block (the game re-stores the zero and rebuilds pos with y kept in XMM5), the label's pos.x/size.x read into float locals first, the second x computed before `spr = m_nextCount`, and SetText's stand-in given the game's convention (this + 7 on the stack, awards.standins.cpp); left: stack-slot packing of the first block (game: Lerp temp at +0x30, ours +0x50; pos/pivot declared before colour: 195, worse); esc536 (92): game Lerp temp 0x30 reused for pos, colour 0x40, pivot 0x28; colour assigned / at the top (92) / before lx (186), pos+pivot in a nested block (112), a cnt local (92) or no local (153) for m_nextCount)
 
 void CB3HUDTakedowns::Refresh()
 {

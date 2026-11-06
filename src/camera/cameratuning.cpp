@@ -1449,12 +1449,16 @@ static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
 }
 static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 
-// FUNCTION: 0x00162440 (NONMATCHING frame layout only (esc46: a/b hoisted to function scope, shared by the three loops, fixes the box slots of loops 2/3 (89 -> 78 diff lines); left: a at 0x50 vs game 0x40 with b swapped, and the traffic count n spilled as a dword (movzx; [esp+0x68]) where the game tests AL); instructions, branches and the three-way inlining agree (the first TransformPoint is a call, the other two inline), but the stack slots differ (game: lensq 0x18, box b 0x50, TransformPoint slot 0x28, point 0x38; ours 0xc / 0x30 / 0x58 / 0x18, and the loop-2 box slots swapped); tried: pos as a reference param (needed: asm names it, then the prologue and pos reload match), margin local, InBox helper (89 diff lines from 317), a/b declaration order per loop, forceinline TransformPoint wrapper)
+// FUNCTION: 0x00162440
+// esc536: MATCH (83 -> 26 -> 2 -> 0): the traffic count is read in the loop condition each pass (game
+// `movzx eax, byte [edi+0x649b30]; cmp ebx, eax` at the loop end), the box corners are one `CVec4 box[2]`
+// array (two named locals got swapped slots in any declaration order), and d is computed before the body
+// pointer is read.
 // True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
 // the same slot, any racer, or the traffic cars listed near racer `slot`.
 bool Func_162440(const CVec4 &pos, int slot)
 {
-    CVec4 a, b;
+    CVec4 box[2];
     CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
     if (car->m_210) {
         int id = car->m_slot;
@@ -1464,13 +1468,13 @@ bool Func_162440(const CVec4 &pos, int slot)
                 CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
                 float r = f->m_radius + 1.5f;
                 if (r * r >= LengthSq(d)) {
-                    a = f->m_boxA;
-                    b = f->m_boxB;
+                    box[0] = f->m_boxA;
+                    box[1] = f->m_boxB;
                     CMatrix m;
                     m = f->m_matrix;
                     CVec4 lp;
                     lp = TransformPoint(m, pos);
-                    if (InBox(lp, a, b))
+                    if (InBox(lp, box[0], box[1]))
                         return true;
                 }
             }
@@ -1481,29 +1485,28 @@ bool Func_162440(const CVec4 &pos, int slot)
         CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
         float r = f->m_radius + 1.5f;
         if (r * r >= LengthSq(d)) {
-            a = f->m_boxA;
-            b = f->m_boxB;
+            box[0] = f->m_boxA;
+            box[1] = f->m_boxB;
             CMatrix m;
             m = f->m_matrix;
             CVec4 lp = TransformPointInl(m, pos);
-            if (InBox(lp, a, b))
+            if (InBox(lp, box[0], box[1]))
                 return true;
         }
     }
-    unsigned char n = g_trafficSystem.m_36350[slot];
-    for (int j = 0; j < n; j++) {
+    for (int j = 0; j < g_trafficSystem.m_36350[slot]; j++) {
         CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
-        CBoxBody *body = (CBoxBody *)drv->m_body;
         CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
+        CBoxBody *body = (CBoxBody *)drv->m_body;
         float r = body->m_radius + 1.5f;
         if (r * r >= LengthSq(d)) {
-            a = body->m_boxA;
-            b = body->m_boxB;
+            box[0] = body->m_boxA;
+            box[1] = body->m_boxB;
             CMatrix m;
             m = drv->m_matrix;
             NormaliseLook(&m);
             CVec4 lp = TransformPointInl(m, pos);
-            if (InBox(lp, a, b))
+            if (InBox(lp, box[0], box[1]))
                 return true;
         }
     }

@@ -2040,7 +2040,7 @@ void CSoundPlayer::StopAll()
     }
 }
 
-// FUNCTION: 0x001ca270 ?FindListener@@YIPAUCListenerRef@@PBMH@Z (NONMATCHING esc386 109 -> 88: pos read after the set pointers (the game's loaded count in ECX, other in ESI: 109 -> 90) and each distance summed in statements (90 -> 88); left: the game squares pa's x/z/y as soon as each difference is ready (ax*ax into XMM6, so pos sits in XMM3-5) and finishes da before pb's copy, ours squares after pb's loads (pos XMM4-6); tried (esc386): y-first sums, squares as statements, separate decls, direct (pa.x-px)*(pa.x-px), count first / int, other inside the if (113), pos inside the if (115); earlier: locals for pos, best/other, count local, member, plain free function)
+// FUNCTION: 0x001ca270 ?FindListener@@YIPAUCListenerRef@@PBMH@Z (NONMATCHING esc536 88 -> 12: ONE CVec3f d reused for both listeners, the differences in place (d.x -= px; the game's two copies share [esp+4..0xc]; two locals = 90), each sum as statements starting with y (y, x, z: 12; any other order 64-74; one expression = 74 in every order); left: the first copy stores z before y ([esp+0xc] then [esp+8]) and ECX/EDX swapped in the second copy; tried esc536: declaring d before the if or before the copy, subtracts x/z/y, a CVec3f p for pos (128), a by-value helper (90). esc386 109 -> 88:pos read after the set pointers (the game's loaded count in ECX, other in ESI: 109 -> 90) and each distance summed in statements (90 -> 88); left: the game squares pa's x/z/y as soon as each difference is ready (ax*ax into XMM6, so pos sits in XMM3-5) and finishes da before pb's copy, ours squares after pb's loads (pos XMM4-6); tried (esc386): y-first sums, squares as statements, separate decls, direct (pa.x-px)*(pa.x-px), count first / int, other inside the if (113), pos inside the if (115); earlier: locals for pos, best/other, count local, member, plain free function)
 // Picks the listener nearest to pos from the set (listener set at g_soundMgr+0x520; id is that pointer).
 // esc516: `extern inline` (COMDAT): callers spill across it (0x1CD920 / 0x1CD93D); neutral in the harness.
 extern inline CListenerRef * __fastcall FindListener(const float *pos, int id)
@@ -2051,20 +2051,20 @@ extern inline CListenerRef * __fastcall FindListener(const float *pos, int id)
     CListenerRef *other = (CListenerRef *)set->m_listeners[1];
     float px = pos[0], py = pos[1], pz = pos[2];
     if (count > 1) {
-        CVec3f pa = best->m_data->m_pos;
-        float ax = pa.x - px;
-        float ay = pa.y - py;
-        float az = pa.z - pz;
-        float da = ax * ax;
-        da += ay * ay;
-        da += az * az;
-        CVec3f pb = other->m_data->m_pos;
-        float bx = pb.x - px;
-        float by = pb.y - py;
-        float bz = pb.z - pz;
-        float db = bx * bx;
-        db += by * by;
-        db += bz * bz;
+        CVec3f d = best->m_data->m_pos;
+        d.x -= px;
+        d.y -= py;
+        d.z -= pz;
+        float da = d.y * d.y;
+        da += d.x * d.x;
+        da += d.z * d.z;
+        d = other->m_data->m_pos;
+        d.x -= px;
+        d.y -= py;
+        d.z -= pz;
+        float db = d.y * d.y;
+        db += d.x * d.x;
+        db += d.z * d.z;
         if (da > db)
             best = other;
     }

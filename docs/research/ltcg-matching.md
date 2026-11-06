@@ -14606,3 +14606,33 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
   0x1E8D0's CompareEntry as a non-inline template is not LTCG-inlined (209); 0x7F1E0's Func_D0860 stand-in never
   gives textId EDX (text local first: same; CONV_STACKs dropped: a/flag go to EAX/ECX, 104).
 
+## esc536: a corner pair as an array, one reused copy local, a row pointer for a table walk (2026-11-06)
+
+- **A loop count the game reloads at the loop end is read in the condition.** Func_162440 0x162440 (camera/
+  cameratuning): the traffic loop ends `mov edi,[ebp+0xc]; movzx eax,byte [edi+0x649b30]; cmp ebx,eax; jl` and is
+  entered after `test al,al; jbe`; an `unsigned char n = ..[slot]` local spilled the count as a dword (`movzx edx,al;
+  mov [esp+0x68],edx; jle`). `for (int j = 0; j < g_trafficSystem.m_36350[slot]; j++)`: 83 -> 26 (the mirror of
+  esc534's read-once bound: follow where the game reads it).
+- **Two CVec4 locals whose slots come out swapped in every declaration order = one array.** The same function copies
+  the car's box corners m_boxA/m_boxB to [esp+0x40]/[esp+0x50]; `CVec4 a, b;` gave 0x50/0x40 whatever the order
+  (function scope, per loop, b first: esc46 and here). `CVec4 box[2]; box[0] = f->m_boxA; box[1] = f->m_boxB;` fixes
+  all 24 stack-slot rows (26 -> 2): an array's elements are laid out in index order, separate locals by VC's own
+  order. The last 2 (pos in EDX, game ECX) went by computing `d` before reading the body pointer -> MATCH.
+- **Two struct copies the game makes into the SAME stack bytes = one local assigned twice.** FindListener 0x1CA270
+  (cg1/audio/audioengine) copies listener A's CVec3f to [esp+4..0xc] and later listener B's to the same slots.
+  `CVec3f d = a->pos; d.x -= px; ..; d = b->pos; d.x -= px; ..` (differences in place): 88 -> 74; two locals pa/pb or
+  a by-value helper: 90. Then the sum statements' order counts (VC canonicalises a one-expression `x*x + y*y + z*z`
+  to the same code in all 6 orders, 74 each): `da = d.y*d.y; da += d.x*d.x; da += d.z*d.z;` 12, the other five
+  statement orders 61-75. Left: the first copy stores z before y and ECX/EDX swap in the second copy.
+- **A table walk whose strength-reduced pointer sits at another element offset = a row pointer local.**
+  BoostFlameSide0 0x496E0 (render/C_vt_003AB368) walks g_boostSideRows (6 floats a row) with `mov eax,0x3AB040`
+  (&rows[0][2]) and reads [eax-8], [eax-4], [eax], +4, +8, +0xC; ours indexed `g_boostSideRows[k][n]` directly and
+  LTCG based the pointer at &rows[k][1] ([eax-4] ..). `const float *row = g_boostSideRows[k];` then `row[n]` gives
+  the game's base (90 -> 80, all six operand rows).
+- Negative results: CB3HUDTakedowns::Refresh 0x5A010 (92): colour assigned / at function top / before lx (186),
+  pos+pivot nested in their own block (112), a separate local or none for m_nextCount (92 / 153). Func_ECB60 0xECB60
+  (80): esc534's named `k*19`/`k*38` locals (94-124: unlike its look-alike 0xECE60), `for` loops (108-111), the guard
+  reading `e` (80). Slot0 0x81140: calling it through the driver's plain noinline CallSlot0 keeps ours realigning
+  (91). Slot0 0x7CF30: the game orders `mov edx,3` / `push 0x550cb0` both ways at D4700 sites with constant args
+  (0x7028C push first, 0x70929 mov first), so the cross-jump is scheduling; a `0x109ui64` literal changes nothing.
+
