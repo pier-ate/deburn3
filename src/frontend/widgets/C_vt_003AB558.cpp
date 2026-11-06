@@ -121,7 +121,9 @@ void CB3VSelectComponent::MoveBar(float t)
     d.bar->SetupBar(&anchor, &pivot, d.width, t, (const CVec4 *)g_feCameraTarget, width);
 }
 
-// FUNCTION: 0x000f1db0(NONMATCHING loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter; esc397: indexed `for (i < 9)` with d.sprites[i]/[i + 9] (222: still dec/jne, more code), the second free as FeFree's own (layer, mem) order forceinline copy (129, no change))
+// FUNCTION: 0x000f1db0(NONMATCHING esc539 129 -> 78: the bar sprite is freed without a null test (behaviour, 0xF1EE8);
+// left: the loop counter still dec/jne (esc539 also tried: for with p++, while, `&d.sprites[i]` per iteration, per-element
+// references, `layer + 3` inline, counter declared first: all keep the down-counter); older: loop counter counts up with cmp 9 in the game (ours dec/jne) and register swap (ecx/edx) in the 2nd-layer Free; first free matches; tried: layer locals, l2/l3 locals, pointer walk, do-while, char counter; esc397: indexed `for (i < 9)` with d.sprites[i]/[i + 9] (222: still dec/jne, more code), the second free as FeFree's own (layer, mem) order forceinline copy (129, no change))
 // Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
 void CB3VSelectComponent::Release()
 {
@@ -148,10 +150,9 @@ void CB3VSelectComponent::Release()
         g_feTexDict.FreeInline(d.m_60, layer);
         d.m_60 = 0;
     }
-    if (d.bar) {
-        g_feTexDict.FreeInline(d.bar, textLayer);
-        d.bar = 0;
-    }
+    // esc539: no null test here (0xF1EE8 frees d.bar unconditionally).
+    g_feTexDict.FreeInline(d.bar, textLayer);
+    d.bar = 0;
     FeFreeRootSprite(d.root);
     d.root = 0;
 }

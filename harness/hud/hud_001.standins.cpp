@@ -1,4 +1,5 @@
 // Stand-in callees for src/hud/hud_001.cpp (shared definitions in hud_standins.h).
+#define HUD_STRICMP_NOGL    // esc539: _stricmp in hud_001.stricmp.nogl.cpp (opaque, writes memory as the CRT's may)
 #include "hud_standins.h"
 #define HUD_FONTTEXT_GAMEBODY
 #include "hud_text_standins.h"

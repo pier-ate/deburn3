@@ -428,6 +428,9 @@ CTexture *CTexDict::Find(const char *name)
 }
 // The CRT's _stricmp (0x244C51) is outside LTCG, so it gets a standard cdecl stand-in: naked,
 // so LTCG cannot see which registers it leaves alone.
+// esc539: HUD_STRICMP_NOGL leaves it to a .nogl.cpp file (the naked /GL body reads as memory-clean, so callers of
+// Find kept g_hudTextures in a register across it; the game reloads it: 0x4F020).
+#ifndef HUD_STRICMP_NOGL
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
 {
     __asm
@@ -456,6 +459,7 @@ extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
         ret
     }
 }
+#endif
 
 // ---- 0x1585A0 IsBonusEvent (cdecl)
 static const unsigned __int64 s_bonusEvents[] = { 0x135D8070768040D4ui64, 0 };

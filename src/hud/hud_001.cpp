@@ -86,7 +86,7 @@ void CB3HUDCrashStyle::SetCount()
     m_centre = half + counter->pos;
 }
 
-// FUNCTION: 0x0004f020  (NONMATCHING: statement scheduling (m_progress store, bar texture-scale maths) and 0x10 more bytes of locals in the game; tried: pool+1 local, root local per AllocSprite)
+// FUNCTION: 0x0004f020  (NONMATCHING esc539 115 -> 22: the bar's size is a named `CVec2 size(width, 27.0f)` used for the pivot product and the size store (the game's extra 0x10 of locals at +0x28, 27*0.6 folded), and the harness's _stricmp is opaque (hud_001.stricmp.nogl.cpp: the game reloads g_hudTextures after each Find). Left: the game stores m_progress before m_localPlayer and the g_hudTextures load, and reloads m_root after each m_label/m_counter store (ours hoists both); tried esc539: no pool local (worse), m_progress before view/pool (no change), a CTexDict local (no change), a second Init call site with the other widget 0x3FEF88 (no change). Older: pool+1 local, root local per AllocSprite)
 bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -111,12 +111,13 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     SetCount();
 
     float width = m_counter->size.x + m_counter->pos.x + 30.0f;
+    CVec2 size(width, 27.0f);
     float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     CHudSprite *bar = m_bar;
     bar->u = 0.0f;
     bar->v = texScale / width * 27.0f;
-    bar->pos = CVec2(-30.0f, -10.0f) - CVec2(width, 27.0f) * CVec2(0.0f, 0.6f);
-    bar->size = CVec2(width, 27.0f);
+    bar->pos = CVec2(-30.0f, -10.0f) - size * CVec2(0.0f, 0.6f);
+    bar->size = size;
     bar->colour = g_hudManager.barColour;
     bar->draw = HudDrawBar;
     return true;

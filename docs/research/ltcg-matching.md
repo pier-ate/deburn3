@@ -14671,3 +14671,32 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
   memory entirely; the loop keeps them in the frame). UpdateDoppler 0x1489B0 (109): the dead ClampF before the car
   and index reads (120). Func_2A720: the slot search before `other` (126), a named delta (91).
 
+## esc539: naked /GL CRT stand-ins read as memory-clean, named CVec2 operands, a missing null test
+
+Report build/reports/esc539.txt; scratch build/agent_esc539/.
+
+- **A naked `__asm` stand-in compiled with /GL is memory-clean to LTCG's callers.** CB3HUDCrashStyle::Init
+  0x4F020 calls CTexDict::Find 0x2DDF0 twice; the game reloads `g_hudTextures` (`mov esi,[0x4D1FE0]`) before the
+  second call, ours kept ESI. Find's harness body is the game's (read-only loop) and calls `_stricmp`, whose stand-in
+  in harness/hud/hud_standins.h is a naked asm block (esc496 XMM clobbers). The game's _stricmp 0x244C51 is CRT code
+  outside LTCG, so every LTCG caller assumes it writes memory. With `#define HUD_STRICMP_NOGL` before the include
+  and an opaque C body in hud_001.stricmp.nogl.cpp (as widgets_007.stricmp.nogl.cpp did for esc359), the reload
+  appears. Score unchanged by itself (115: other rows moved), but needed for the body fix below. The guard leaves the
+  other 25 includers of hud_standins.h unchanged; TUs whose game code reloads a global after Find/_stricmp can opt in.
+- **An extra 16-byte local holding `(w, const)` = a named CVec2 the game reuses.** 0x4F020's bar placement stores
+  width and 27.0 into [esp+0x28]/[esp+0x2C], computes `size * CVec2(0, 0.6)` with the y half folded to one constant
+  (16.2 at 0x3B20B8) and copies the local into bar->size. `CVec2 size(width, 27.0f); ... bar->pos = CVec2(-30,-10)
+  - size * CVec2(0.0f, 0.6f); bar->size = size;` instead of two `CVec2(width, 27.0f)` temporaries: 115 -> 22, frame
+  0x24 as the game. Left: the game stores m_progress before the g_hudTextures load and reloads m_root after each
+  sprite store (ours hoists both; a second Init call site with the other widget 0x3FEF88 changed nothing).
+- **Behaviour: CB3VSelectComponent::Release 0xF1DB0 frees its bar sprite without a null test** (0xF1EE8: `mov
+  eax,[ebp+0x5C]` straight into the inlined FeFree). Removing our `if (d.bar)` took 129 -> 78. The up-counting
+  `cmp eax,9; jl` loop counter is still unsolved (for with p++, while, `&d.sprites[i]` per iteration, per-element
+  references, `layer + 3` inline, counter declared first all give dec/jne).
+- Negative results: DrawBoostSprite 0x49E40 (94): `LerpF(tuneA, 0.22f, g*k)`, the x components held in locals and
+  stored after the uvs, CVec2-constructor corners, the grow expression inline: none moves corners[0] after the grow
+  chain. BlendKeys 0x163440 (22): in-place `d -= a; d *= t; a += d` and a value `a` with Vec4Sub/Vec4Add are worse
+  (30/29 rows vs 13). Func_18D790 (121): the `m_19bd != 0` flag as a forceinline helper's parameter (needs
+  inline_depth(1) for that function: inlined, still setne into [esp+0x13]), ternary and if/else bool forms, and the
+  key/flag/out/idx declaration order are all unchanged.
+
