@@ -1,0 +1,104 @@
+esc572: CVec4 copies as aligned holders (full-link lever study)
+================================================================
+
+Decision: REVERTED. I never edited the repository's vec4.h: the experiment ran in a copied tree
+(build/agent_esc572/tree, since deleted). Harness and full link both lose, and neither gains anything.
+
+Q1. Declaration and the game's original form
+--------------------------------------------
+include/core/vec4.h: `struct __declspec(align(16)) CVec4 { union { __m128 v; struct { float x,y,z,w; }; }; ...
+  CVec4 operator=(const CVec4 &o) { v = o.v; return *this; } }`. It returns by value, like operator*= and operator+=.
+The game's own out-of-line copy settles the form. 0x116A0 (src/core/vec4.cpp, harness MATCH) is:
+  mov edx,[esp+4]; movaps xmm0,[edx]; movaps [ecx],xmm0; <copy 4 dwords of *this into [eax]>; ret 4
+  That is this=ECX, o pushed, and a RETURN SLOT in EAX that receives a copy of *this. The game has 127 call sites
+  (xbedis --callers 0x116a0). Each passes `lea eax,[esp+k]`, a caller stack temporary (0x9DA11, 0x34673).
+  `CVec4 &operator=` or the implicit copy assignment cannot produce that body or those call sites. The game's
+  operator= returns CVec4 by value, and our declaration matches it.
+CVec2/CMatrix were not changed. The same reasoning applies to their by-value operators (0x116E0/0x117E0 CMatrix
+  operator* / operator*= are by value in the game too).
+
+Frame census (build/agent_esc572/census.py on build/ltcgfull, HEAD's whole-program link; every src function,
+`and esp,-2^k` in the game prologue vs ours):
+  both plain 3112, both aligned 1085, game only 19, ours only 12 (of 4228).
+  10 of the 12 ours-only functions hold a CVec2. The CVec4 one is RestartDriver 0x111680.
+  The game function RetireFinishedSlots 0x111850 has `and esp,-16; sub esp,0x18`, and its only 16-class objects
+  are the `s->lanes0 = last->lanes0` CVec4 copies. So in the game, the by-value temporary of a CVec4 copy is what
+  gives real game functions their aligned frame.
+
+Q2. Experiment: `CVec4 &operator=` (vec4.h, plus the HEADER_INLINE marker in src/core/vec4.cpp)
+-----------------------------------------------------------------------------------------------
+I ran it in a copy of the working tree (src/include/harness/config/tools/research plus progress cache). The
+baseline progress and ltcgfull runs used the same copy, which included esc571's uncommitted state at 03:40.
+The baseline progress run in the copy left 7 TUs broken by a missing research/ dir (physics_002, radialblur,
+surfaces, playercarrumble, screens_010, widgets_002, vehicle_012). Their baseline was taken from
+build/progress.json (03:12) instead (build/agent_esc572/fixbase.py).
+  harness: 3375 -> 3297 matched, 78 lost, 0 gained (409 TUs rebuilt, 0 build errors)
+    lost by TU: render2d_005 4 (0x1C15A0 0x1C18A0 0x1C19A0 0x1C32C0), render2d_006 4, C_vt_003AB500 4,
+    C_vt_003ABE7C 3, C_vt_003ABF34 3, online_004 3, physics_002 3 (0x12F820 0x12F9B0 0x1318F0), valuedb 2,
+    render_007 2, C_vt_003AB490 2, C_vt_003AB5D8 2, fx_001 2, sparks 2, C_vt_003B1108 2,
+    surfaces 2 (0x111680 0x111850), core/vec4 0x116A0, and 1 each in 37 more TUs
+    (full list: build/agent_esc572/harness_cmp.txt)
+  ltcgfull: 2930 -> 2863, 67 lost, 0 gained (python tools/fullgap.py --cmp lf_base.json lf_exp.json;
+    list: build/agent_esc572/lf_cmp.txt; it includes 0x116A0, 0x48800, 0x111850, 0x9E160, 0xAAD00, ...)
+  Q3 verdict: harness loss 78 > 0 and full-link change -67, so not kept. I could not fix any of the losses: the
+    form contradicts the game's own 0x116A0.
+
+Mechanism (why the lever is not where esc570 suggested)
+-------------------------------------------------------
+RestartDriver 0x111680 matches in its harness, where the caller is an unaligned driver: no frame, and car arrives
+  in EBX. In ltcgfull it has `and esp,-16` and car on the stack.
+  `ebxhunt hunt --ltcgfull 0x111680:ebx` blames world/trafficmodels.obj. The WRAP edges are SpawnOnLink 0x1A2B20
+  -> ReleaseCar, RunLink 0x1A6070 -> SpawnOnLink, and TrafficUpdate_1A20F0's calls. These functions are aligned in
+  both images.
+  I then rewrote its two copies as `((CVec4 *)&dst->x0)->v = ((CVec4 *)&src->x0)->v`, which leaves no temporary, and
+  ran `ebxhunt cc --ltcgfull` in the copy. RestartDriver lost the `and esp`, but `show` still said
+  `0x111680 DIFF orig=eax ebx all=eax`.
+  So the dead CVec4 temporary becomes a frame only under an aligned context. It neither creates that context nor
+  takes the register param. esc570's wording ("every CVec4 copy makes an aligned holder") is right about the frame
+  of a function that already sits in an aligned context. It is not a reason to change operator=.
+  The remedy stays the esc500/esc568 forceinline wrapper at the holder's call edge.
+
+Q4. The 5 drafts esc570 edited (harness score, old = git show 2cb6f8be:<file>, new = HEAD; same drivers)
+---------------------------------------------------------------------------------------------------------
+va       | before (2cb6f8be) | now        | note
+0x1AE340 | 233 (--score)      | 233        | EntityMgr_Prepare, unchanged
+0x1AE6F0 | 401 (--score)      | 401        | EntityMgrSetLobbyCursor, unchanged
+0xAA4D0  | 0, insns agree     | 0          | Slot0 ABE74 (differs on masked/data only), unchanged
+0x9C360  | 0, insns agree     | 0          | unchanged
+0x9CB60  | 0, insns agree     | 0          | unchanged
+No regression. (build/agent_esc572/rescore.py, rescore_*.txt)
+
+Functions table
+---------------
+va       | size | result          | attempts | note
+0x111680 | 0xC3 | not changed     | 1 (scratch) | `.v` copies: frame gone, EBX still lost (context from trafficmodels)
+(no function changed in the repository)
+
+New rule
+--------
+(esc572) Never change CVec4's by-value operator=. It is the game's (0x116A0 return slot, 127 `lea eax` call sites),
+  and its dead temporary is the only aligned object behind real `and esp,-16` frames (0x111850). `CVec4 &` costs
+  harness 78 / ltcgfull 67, with 0 gained. The copy only turns into a frame under an aligned context, and it does
+  not strip register params: RestartDriver 0x111680 without the temporary still lost EBX. Fix the holder's call edge.
+  -> docs/RULES.md bullet (esc572), docs/research/final-link.md section "esc572".
+
+Files changed
+-------------
+docs/RULES.md                       bullet (esc572)
+docs/research/final-link.md         section "esc572"
+docs/research/batches/esc572.txt    this report (copy in build/reports/esc572.txt)
+No src/, include/ or harness/ file changed.
+
+Merge items / leads
+-------------------
+- RestartDriver 0x111680 (full link): culprit world/trafficmodels.obj. SpawnRelease is already a forceinline wrapper,
+  but hunt still lists SpawnOnLink -> ReleaseCar. Check whether the forceinline helper expands inside
+  `#pragma inline_depth(1)` around SpawnOnLink, then check RunLink and TrafficUpdate_1A20F0's edges.
+- tools: the progress.py scratch-tree recipe works (copy src/include/harness/config/tools/research + orig/default.xbe +
+  build/map/functions.csv + build/progress_cache.json + build/progress.json; B3_INPUT_ROOT=<main>; run the copy's
+  tools/). research/ is required (tools/datadefs.py imports research/phase1/bsshash/predict.py). Without it, TUs
+  "match 0/1" and the cache keeps them (progress.py caches a partial result instead of an error): worth a guard in
+  progress.py.
+- census.py / dlldis.py / pcmp.py in build/agent_esc572/ are throwaway adapters.
+
+Symbols: none new.

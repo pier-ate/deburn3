@@ -1498,4 +1498,38 @@ Own-object losses (`ebxhunt hunt`: lost with its own object alone, not an ancest
 0x156400, 0x15BC50, 0x1C92C0. No ancestor cause found: 0x165750 (non-ancestor), 0x172BC0 (C_vt_003B1204 +
 vehiclemodel, no aligned function on the path), 0xFA4E0 (C_vt_003AB5C8 carries the path only).
 
+## esc572: CVec4::operator= is by value in the game; changing it loses (2026-11-07)
+
+Report docs/research/batches/esc572.txt; scratch build/agent_esc572/ (the experiment ran in a copied tree, the
+repository's vec4.h was never edited).
+
+**The original form.** The game's out-of-line CVec4::operator= at 0x116A0 is `mov edx,[esp+4]; movaps xmm0,[edx];
+movaps [ecx],xmm0;` then a four-dword copy of `*this` into `[eax]`, `ret 4`: this=ECX, o pushed, a return slot in EAX.
+Its 127 call sites (`xbedis --callers 0x116a0`) all pass a caller temporary (`lea eax,[esp+0x20]` at 0x9DA11). So the
+game's `operator=` returns CVec4 by value, as include/core/vec4.h has it. `CVec4 &` or the implicit copy assignment
+cannot produce that body or those call sites.
+
+**The game's frames agree with ours.** Prologue census over build/ltcgfull (build/agent_esc572/census.py, every src
+function, `and esp,-2^k` in the game vs ours): both plain 3112, both aligned 1085, ours only 12, game only 19 (of 4228).
+10 of the 12 ours-only hold a CVec2. The CVec4 one is RestartDriver 0x111680. The by-value temporary is the only aligned
+object of game frames such as RetireFinishedSlots 0x111850 (`and esp,-16; sub esp,0x18`; its only 16-class objects
+are the `s->lanes0 = last->lanes0` copies).
+
+**Measured: `CVec4 &operator=`** (vec4.h plus the vec4.cpp HEADER_INLINE marker, in a copy of the tree; 409 TUs rebuilt):
+- harness 3375 -> 3297: **78 lost, 0 gained** in 53 TUs (0x116A0 itself, 0x111850, 0x111680, render2d_005/006,
+  C_vt_003AB500, the online screens, hud, net, ...; list in build/agent_esc572/harness_cmp.txt);
+- ltcgfull 2930 -> 2863: **67 lost, 0 gained** (build/agent_esc572/lf_cmp.txt).
+Not kept.
+
+**The copy does not strip the register param; the context does.** RestartDriver 0x111680 matches in its harness with
+an unaligned driver caller (no frame, car=EBX). In ltcgfull it has `and esp,-16` and car on the stack. `ebxhunt hunt
+--ltcgfull 0x111680:ebx` blames world/trafficmodels.obj (SpawnOnLink 0x1A2B20 / RunLink 0x1A6070, aligned in both
+images). With its two copies written as `((CVec4 *)&dst->x0)->v = ...->v` (no temporary), the sublink drops the
+`and esp` but RestartDriver **still** loses EBX. So the dead CVec4 temporary turns into a frame only under an aligned
+context; it neither creates the context nor causes the loss. esc570's "every CVec4 copy makes an aligned holder" holds
+for the frame of a function that is already in an aligned context. The remedy stays at the holder's call edge
+(esc500/esc568 forceinline wrapper). trafficmodels already routes SpawnOnLink's ReleaseCar calls through the
+forceinline SpawnRelease (inside `#pragma inline_depth(1)`), yet hunt still names SpawnOnLink -> ReleaseCar as a WRAP
+edge, along with RunLink -> SpawnOnLink and TrafficUpdate_1A20F0's calls. Not pursued here.
+
 
