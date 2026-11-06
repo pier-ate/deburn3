@@ -1,0 +1,86 @@
+esc582 - STRUCTURAL near misses (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc582/ (t0x*.txt first measurements = per-TU MATCH lists before,
+v*.txt variant files, gen*.py variant composers, perm_*.log permuter logs, prog_end.log final progress run).
+
+va         | size | result      | attempts | note
+0x00015790 | 367  | MATCH       | 3 + 4 variants, 4 src edits | 19 -> 8 -> 0: pad slots and the +0x2E070 object derive from SVtBase (dead base-vtable store in the inline ctor); new rule esc582
+0x0017F7E0 | 802  | NONMATCHING | 9 variants + permuter 600 s | 16: neg-colour temp and `dir` swap homes (game temp 0x40, dir 0x50 shared with col) + 5 scratch picks; not a field offset; stall
+0x0004D310 | 1261 | NONMATCHING | 10 variants + permuter 600 s | 16: base/low spill homes swapped at entry, four reloads after Play in exactly reverse order; not a field offset; stall
+0x000ECE60 | 546  | NONMATCHING | 12 variants + permuter 600 s | 19: fieldcheck FLOAT rows = which constant (38 vs 19) VC hoists into XMM6, not a wrong literal; statement order has no effect; stall
+0x00078DD0 | 1360 | NONMATCHING | 12 variants + permuter 600 s | 17: an unused dword at frame +0 ([esp+0xc]); not from the inline helpers (replaced by calls: slot rows stay); stall
+0x0011A810 | 158  | NONMATCHING | 7 variants + permuter 600 s | 18: car is a per-block memory load in the game, enregistered at entry in ours; permuter 15 only via an uninitialised copy (invalid); stall
+0x000219C0 | 144  | NONMATCHING | 5 variants | 19: the game keeps `player` in BL to the end and the index in EBP; any late read of player puts it on the stack (69-75); stall
+0x000E2780 | 95   | NONMATCHING | 5 variants + permuter 600 s | 19: permuter 6 only by dropping the group id's high word (behaviour change, not applied); stall
+0x00167BF0 | 160  | NONMATCHING | permuter 600 s | 19 (bonus): block order; no change; stall
+
+1 MATCH of 8 assigned (+1 bonus attempted). No MATCH lost: game/gameobj before (t0x15790.txt) vs after
+(t15790_after.txt) differ only in 0x15790 differs -> MATCH; the other 7 TUs had comment-only changes (annotations),
+checked with progress.py (prog_end.log).
+
+Behaviour fixes: none. No FIELD/IMM rows: fieldcheck --va over all nine gave only 0xECE60's two FLOAT rows, and those
+are a hoisting difference (the game's y = k*19*inv*sz.y, x = k*38*inv*sz.y, the same as our source).
+
+Item results
+1. 0x15790 ConstructRaceObj (g_game's constructor): MATCH. The esc337 residue was the fourth pad store folding the
+   last `add eax,0x120` into `[eax+0x120]`, `push ebx` placement, and `pop edi` right after the loop (game: after
+   the +0x2E068 store). Placement new with a class operator new without throw() still tests for null (40);
+   `s->Construct()` direct calls take EAX instead of the game's ECX (27). Deriving SPadVtSlot from a base whose ctor
+   stores a vtable (dead) fixed the fold and the push (8); the same base on a new STail2E070 for the +0x2E070
+   object fixed the pop (0). do/while(0) or a one-pass for around the last two stores did nothing (8). Works with
+   `vt = 0` and with a real vtable symbol.
+2. 0x17F7E0 CoronaFxDraw: the equiv "0x40 vs 0x50" is a stack slot. Game: the negated environment colour goes to
+   0x40 and `dir` (copied by dwords) to 0x50, the slot the two DrawScreenQuad `col`s also use; ours the reverse.
+   Forms: `CVec4 dir = -env` / temporary argument / `const CVec4 &env` 85 (no dword copy), env copy + dir init,
+   scoped/unscoped 16, one function-level vector for dir and both cols 29, function-level col 25, dir declared at
+   function level 16; permuter 600 s 16.
+3. 0x4D310 CB3HUDBoostBar::MessagesUpdate: "0x14 vs 0x10" is the base/low spill homes. The game reloads after the
+   Play call in the order 1.0 (xmm5), dt (xmm7), base, low; ours exactly reversed. prev before the Play block 25,
+   Play args inline / colour declared late / low-base-rate declared apart / nested block 16, int created 64, alpha
+   before `m_08 -= dt` 22, base -= 26 before low -= 26 18 (the loop-end homes then agree but the entry ones still
+   swap: the game stores base first at entry and low first at the loop end, as our source does); permuter 600 s 16.
+4. 0xECE60 CB3TableComponent::Func_ECE60: the game hoists 38.0 into XMM6 and computes k*19 in k's own XMM0; ours
+   hoists 19.0 and computes k*38 in place. Every order of k/ky/kx/inv and of the two invSize stores gives the same
+   19; one of ky/kx unnamed 35/45; 38 read through g_k399654 59; permuter 600 s 19.
+5. 0x78DD0 CScreenView2A08::Func_78DD0: all 17 rows are slots; ours has an unused dword at frame +0 ([esp+0xc]
+   after three pushes), t at +4, region at +8 (game region +0, t +4). The convverdict DIFF lines for
+   CgsIDToString/PickRandomTrackA are probe noise (bodies of the same size; the uninitialised EBX store in
+   CgsIDToString reads as a parameter). Forms: no screen local, a `mode` copy of value, an outer CgsID id 17; text as
+   a ternary or if/else 26; switch arms storing directly 100; v as an if 78; IsEnabled / Find / FindTrackIndex as
+   calls instead of the inline loops keep the 17 slot rows (so the slot is not one of those helpers' locals);
+   permuter 600 s 17.
+6. 0x11A810 AcquireTuning: game loads car from its stack slot inside the loop (EDI, reused in the found arm) and
+   again in the new-slot arm (EBX); ours loads it once at entry. Copies in the loop (before/after the null test),
+   in the new-slot arm, both, a slots pointer, CONV_STACK_ASM(car)/(bank) 18, CONV_EXPOSE(car) 36. Permuter 600 s:
+   15, only with a car copy assigned in the new-slot arm and read uninitialised on the loop path (not valid C).
+7. 0x219C0 CInput::ReleasePlayer: the game keeps `player` (BL) live to the end (UpdateRumble's CL and the final
+   padOfPlayer store) with the index in EBP; ours reuses EBX for the index. Every form that reads player after the
+   calls (all-player 75, SendRumble(player) + store player 75, SendRumble(p) + store player 69) moves player to
+   the stack (`mov al,[esp+4]`, ret 4); SendRumble(player) + store p 23.
+8. 0xE2780 CB3SatNavComponent::CurrentTrack: (int)/(unsigned) group index and `*g_eventGroups[id]` 19, a CgsID
+   pointer walk 32, a reference + one ternary call 28. Permuter 600 s 19 -> 6 with `id = groups[id][0] &
+   0xFFFFFFFF` (drops the high word): with no hi load the event arm takes the game's index ECX and id EAX:ECX and
+   the m_index load is no longer hoisted. A lead for the register cause, not a fix.
+9. 0x167BF0 CPlayerFlow::CanContinue (bonus): permuter 600 s, no change (19).
+
+New rules
+- (esc582) Dead base-class vtable stores: written up in ltcg-matching.md "esc582" and one RULES.md bullet. Vtable
+  store runs whose residue is a folded pointer-walk add or a callee-saved push/pop placed elsewhere among the
+  stores need a polymorphic base with an inline ctor storing its vtable (SVtBase); the store is dead but present
+  during address folding and scheduling. Evidence 0x15790 19 -> 8 -> MATCH.
+- Note (same section): equiv.json first differences that look like field offsets were stack slots / spill homes /
+  hoisted constants in 4 of 4 cases here; read `--show` first.
+
+Split corrections: none.
+Merge items: none (SVtBase is TU-local in game/gameobj.cpp; a header owner may want one shared base for the many
+  `.CRT$XCU` vtable-store constructors if the rule applies elsewhere: candidates are other functions made of VT()
+  store runs, e.g. the 0xAB0..0xBD0 constructor in the same file).
+symbols.csv rows: none.
+
+Files changed
+- src/game/gameobj.cpp: SVtBase, SPadVtSlot : SVtBase, STail2E070 (+0x2E070 object), ConstructRaceObj uses it;
+  0x15790 annotation now MATCH.
+- Annotations only (esc582 notes): src/render/render_006.cpp (0x17F7E0), src/render/C_vt_003AB368.cpp (0x4D310),
+  src/frontend/widgets/widgets_007.cpp (0xECE60), src/frontend/screens/C_vt_003AC0F8.cpp (0x78DD0),
+  src/vehicle/playercarrumble.cpp (0x11A810), src/profile/profile_003.cpp (0x219C0),
+  src/frontend/widgets/widgets_006.cpp (0xE2780), src/race/race_003.cpp (0x167BF0).
+- docs/research/ltcg-matching.md (section esc582), docs/RULES.md (one bullet), docs/research/batches/esc582.txt.

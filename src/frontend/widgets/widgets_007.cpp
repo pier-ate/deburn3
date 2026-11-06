@@ -1282,7 +1282,9 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
 }
 
 // FUNCTION: 0x000ece60 ?Func_ECE60@CB3TableComponent@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
-// NONMATCHING esc534: 77 -> 19: `k * 19` and `k * 38` as named locals (one statement each) stop VC from
+// NONMATCHING esc582: 19; fieldcheck's FLOAT rows (38 vs 19) are which constant VC hoists into XMM6, not a wrong
+// literal; all orders of k/ky/kx/inv and of the two stores 19, one of ky/kx unnamed 35-45, 38 read through
+// g_k399654 59, permuter 600 s. esc534: 77 -> 19: `k * 19` and `k * 38` as named locals (one statement each) stop VC from
 // CSE-ing k*inv*sz.y and reassociating both products (the game multiplies each constant first), and the
 // zero pivot is built after the Alloc/Raw store (the game stores it right before the SetupPanelEx call). Left:
 // the two invSize chains swap roles (the game keeps y in k's own XMM0 and stores it at once, 38.0 hoisted

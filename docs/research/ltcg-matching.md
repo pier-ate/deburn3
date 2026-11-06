@@ -15963,3 +15963,34 @@ Finishers round on eight frontend near misses (scores 15-18); report docs/resear
    `push ecx`; permuter 600 s); 0x6AAC0 (separate ECX zero for m_sent: a two-int loop and a u64 store 17, an
    8-byte loop 92 as esc222); 0x1C1060 (register for `next` at four exits; permuter 600 s).
 
+## esc582: dead base-class vtable stores shape folding and scheduling (2026-11-07)
+
+**Rule.** An inline constructor of a class with a polymorphic base first stores the base's vtable, then the
+derived one. The base store is dead and never reaches the binary, but it is still in the code while VC folds
+address arithmetic into operands and while the post-RA scheduler places instructions. So a run of vtable
+stores (a `.CRT$XCU` object constructor, a member array of polymorphic objects) whose only residue is
+(a) one pointer-walk `add reg,K` folded into the next store's displacement in ours (`mov [eax+0x120],vt` vs
+the game's `add eax,0x120; mov [eax],vt`), or (b) a `pop`/`push` of a callee-saved register sitting at
+another point among the stores, is missing those dead stores: derive the objects from a base whose
+constructor stores a vtable (`struct SVtBase { const void *const *vt; SVtBase() { vt = 0; } };`).
+The stored value doesn't matter (0 and a real vtable symbol give the same code).
+
+Evidence: ConstructRaceObj 0x15790 (game/gameobj.cpp), the constructor of g_game. esc337 had it at 19 with
+two rows left: the fourth pad slot's store folded the last `add eax,0x120` (the game keeps it), and `push ebx`
+/ `pop edi` placed elsewhere. Placement `new` (with or without a throw() spec: VC tests the pointer for null
+either way, 40-44), straight stores, pointer loops and member-pointer loops did not move them. Deriving the
+4-element pad slot type `SPadVtSlot` from SVtBase gave 19 -> 8 (the add stays unfolded and `push ebx` moves to
+the game's place). The epilogue's `pop edi`, which the game puts after the +0x2E068 store (two stores before the
+end) and ours put right after the loop, then followed from a dead base store in the +0x2E070 object: 8 -> MATCH.
+A `do { } while (0)` or a one-pass `for` around the last two stores (a block boundary) changed nothing, so it
+is the dead instruction, not a block edge, that limits how far the scheduler lifts the pop. No other function in
+the TU changed.
+
+Also measured this round (no lever found; the details are in docs/research/batches/esc582.txt):
+- The batch's "structural" first differences from equiv.json were mostly not wrong fields. 0x17F7E0 (0x40 vs
+  0x50) and 0x78DD0 (0x28 vs 0x30 frame) are stack slots, 0x4D310 (0x14 vs 0x10) is two spill homes, and
+  0xECE60's FLOAT rows (fieldcheck: 38 vs 19) are which of two loop-invariant constants VC keeps in XMM6, not a
+  wrong literal. Read the `--show` rows before taking an equiv first difference for a field bug.
+- Permuter results that change behaviour are not leads: 0xE2780 19 -> 6 came from `id & 0xFFFFFFFF`
+  (drops the id's high word), 0x11A810 18 -> 15 from a car copy that is uninitialised on the loop path.
+

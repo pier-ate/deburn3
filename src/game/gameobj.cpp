@@ -233,9 +233,18 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     return this;
 }
 
-struct SPadVtSlot
+// esc582: a polymorphic base whose constructor installs its own vtable, which every derived constructor
+// below overwrites. The base store is dead (the game has none), but it is still in the code while VC
+// folds addresses and schedules, and only it gives 0x15790's layout: the pad walk keeps its last
+// `add eax,0x120` unfolded and the epilogue's `pop edi` stays after the +0x2E068 store (19 -> MATCH).
+// The base's real vtable is unknown (the store never reaches the binary); 0 stands in for it.
+struct SVtBase
 {
     const void *const *vt;
+    SVtBase() { vt = 0; }
+};
+struct SPadVtSlot : SVtBase
+{
     char pad[0x11C];
     SPadVtSlot() { vt = vtbl_3A9B04; }
 };
@@ -243,6 +252,11 @@ struct SPadVtBlock
 {
     SPadVtSlot pads[4];
     SPadVtBlock() : pads() {}
+};
+// The object at +0x2E070 (vtable 0x3A962C).
+struct STail2E070 : SVtBase
+{
+    STail2E070() { vt = vtbl_3A962C; }
 };
 // The task object at +0x2CE68 (vtable 0x3A9E7C).
 struct STask2CE68
@@ -263,12 +277,14 @@ struct STask2CE68
     }
 };
 
-// FUNCTION: 0x00015790 (NONMATCHING esc337 48 -> 19: the pads are a member array of a class with an inline
-// ctor (SPadVtBlock, constructed by an explicit `->SPadVtBlock::SPadVtBlock()` call: the compiler's own
-// member-array loop gives the game's peeled pointer walk; placement `new T[4]` adds a null test (44), an
-// indexed/pointer/while loop folds or stays rolled (49)), and the +0x2CE68 object is an inline ctor
-// (vt, m_278, m_268, m_264: keeps the game's store order); left: the game keeps the last `add eax,0x120`
-// before the fourth store (ours folds it into [eax+0x120]) and pops EDI later; earlier: game: 4 vtable stores at +0x7104 unrolled as a pointer walk (add eax,0x120) with the immediate re-stored each time, and the 0x2CE68/0x2D0E0 stores before the zeroed 0x2D0D0/0x2D0CC; ours hoists 3A9B04 into a register / keeps a rolled loop, and stores the zeros first; tried: straight stores, for/do-while pointer loops, member-pointer loop over an inline ctor; suspect: an inlined vector-ctor iterator of a real CXInputPad array member; best score 48)
+// FUNCTION: 0x00015790
+// esc582: 19 -> MATCH. The pad slots and the +0x2E070 object derive from SVtBase, whose constructor's
+// vtable store is dead: with it the last `add eax,0x120` of the pad walk stays unfolded (19 -> 8) and the
+// epilogue's `pop edi` lands after the +0x2E068 store (8 -> 0). esc337 (48 -> 19): the pads are a member
+// array of a class with an inline ctor (SPadVtBlock, constructed by an explicit `->SPadVtBlock::SPadVtBlock()`
+// call: the compiler's own member-array loop gives the game's peeled pointer walk; placement `new` adds a
+// null test, with or without a throw() spec (40-44)), and the +0x2CE68 object is an inline ctor (vt, m_278,
+// m_268, m_264: keeps the game's store order).
 // Constructor of the game object g_game (called from its .CRT$XCU initialiser, this=ESI): installs
 // the vtables of the embedded task/mode objects. Not a real constructor in this tree (CB3Game stays
 // trivially constructible so that harnesses can define g_game).
@@ -308,7 +324,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     VT(0x2DED0, 3A9280);
     VT(0x2DF44, 3A98A0);
     VT(0x2E068, 3A987C);
-    VT(0x2E070, 3A962C);
+    reinterpret_cast<STail2E070 *>(p + 0x2E070)->STail2E070::STail2E070();
     VT(0x2E0D0, 3AA0F8);
     return self;
 }

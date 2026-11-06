@@ -828,7 +828,10 @@ extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; s
 struct CCarEntity;
 extern CCarEntity *g_playerCar;         // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
-// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING draft; the streak draws 0x34130 are not drafted; esc75: promoted out of B3_MVP: compiled and called from the driver it costs no match in this TU)
+// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING esc582: 16: the negated environment colour's temp and `dir` swap
+// homes (game temp 0x40, dir 0x50 shared with the quads' col) plus 5 scratch picks; `CVec4 dir = -..` / temp argument
+// / `const CVec4 &env` 85, env copy + dir init 16, one function-level vector for dir and both cols 29, function-level
+// col 25, permuter 600 s; draft; the streak draws 0x34130 are not drafted; esc75: promoted out of B3_MVP: compiled and called from the driver it costs no match in this TU)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
 //   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
 // 0x38200 and 0x367C0 x6 (fx+0x39DD0, stride 0xF0) are the drafts above (mvp_loop57).

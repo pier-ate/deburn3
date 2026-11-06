@@ -10,7 +10,9 @@
 #include "frontend/randomunlock.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000e2780  (NONMATCHING: the game loads m_index per arm, event index in ECX with id lo/hi in EAX/ECX; ours hoists m_index into EAX above the jne and the halves swap; tried: one-call if/else and ternary, vehicle-first, index locals, raw-offset load in one arm, split return of group id, 32-bit split compare; esc294: EventFirstId(m_index), switch on m_isVehicle, pointer locals into the tables, `m_isVehicle == true` first, the vehicle arm's index through another struct view or an unsigned lvalue (the load is still hoisted: cl matches the address, not the expression); suspect: register choice in the event arm, the hoist follows from it; best score 19)
+// FUNCTION: 0x000e2780  (NONMATCHING: esc582: 19; (int)/(unsigned) group index, `*g_eventGroups[id]`, a CgsID pointer
+// walk 32, a reference + one ternary call 28; permuter 600 s reached 6 only by dropping the group id's high word
+// (`& 0xFFFFFFFF`, wrong behaviour): without the hi load the event arm takes the game's index ECX / id EAX:ECX; the game loads m_index per arm, event index in ECX with id lo/hi in EAX/ECX; ours hoists m_index into EAX above the jne and the halves swap; tried: one-call if/else and ternary, vehicle-first, index locals, raw-offset load in one arm, split return of group id, 32-bit split compare; esc294: EventFirstId(m_index), switch on m_isVehicle, pointer locals into the tables, `m_isVehicle == true` first, the vehicle arm's index through another struct view or an unsigned lvalue (the load is still hoisted: cl matches the address, not the expression); suspect: register choice in the event arm, the hoist follows from it; best score 19)
 // The track of the current event (or vehicle) entry.
 CgsID CB3SatNavComponent::CurrentTrack()
 {
