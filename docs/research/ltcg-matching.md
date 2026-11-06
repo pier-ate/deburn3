@@ -15844,3 +15844,78 @@ Report docs/research/batches/esc578.txt; scratch build/agent_esc578/.
    list and items, or after items left it at 7 (all 46 sites + stand-ins swapped with tools/swapargs.py each time;
    the flag-first build re-ran 27 TUs: no MATCH change). Reverted.
 
+## esc579: large near misses that stay (scheduler latency fill, register-priority splits) (2026-11-07)
+
+Report docs/research/batches/esc579.txt; scratch build/agent_esc579/ (mkvar.py composes tryfn --variants files from
+the current function plus substitutions; dlldis.py disassembles a harness case.dll range). Eight large functions
+(29.5 KB together) measured and attacked; no MATCH. What the evidence says, so the next agent can skip or aim:
+
+1. **Scheduler latency fill (SKIP CLASS).** CVehicleAudioSet::Init 0x137F50 (13,073 bytes, score 6): the game emits
+   `mov eax,cfg; mov ecx,group; movss xmm0,[scale]; mulss xmm0,[vol]; mov ebp,[g_valueDB]`; ours puts the
+   `g_valueDB` load between the movss and the mulss. Placing the product before or after the helper's db load
+   (a TU-local helper copy: 12, and 600+ rows with the product after the load), or inside a comma expression in
+   the cfg, group or var argument of the next registration (6 each) moves nothing: the post-RA scheduler works on
+   the dependence graph, so source order within the block is invisible to it. 0x109560 (1,610 bytes, 6) is the
+   mirror image: the game fills the `lea ecx,[esp+0xc0]` -> `push ecx` gap with `lea edx,[ebx+0x10]` (Mat3Mul's
+   lhs), ours does not. A forceinline wrapper taking (out, rhs, lhs), (lhs, out, rhs) or (rhs, lhs, out), a comma
+   expression for lhs, `((CRigidBody *)this)->m_local`, a `const CMat3 *` lhs local, `CMat3 c(rt)` with Mat3Mul
+   writing rt in place, and `if (true && this)` all stay 6; permuter 525 variants: 6. The game's other 13 Mat3Mul
+   sites push first, so the difference is a property of this graph (the rep-movsd copy temporary), not of the
+   callee. Both functions have now had 5+ escalations.
+2. **Callee-saved web crossing a fixed-register call.** FlowStepA/B/C 0x64BD0/0x655A0/0x65BF0 (5,785 bytes, 15
+   each) share one residue in the inlined `FlowBFader(idx + 0x23)` block: the game gives `idx` ESI although
+   `m_w0000.Start` needs ESI for `this`, and splits it with `lea edi,[esi+0x23]` just before the call (arg in EBX);
+   ours gives idx EBX (s's register, free after the m_28 store) with no split and adds 0x23 late (arg in EDI).
+   Forms that leave it at 15: split/re-read of the m_28 store (41/15), ternary, `arg` declared first, `&& s`,
+   a named movie local, `idx += 0x23`, a by-reference fader parameter (forceinline local class), a copy of the
+   parameter inside the fader; `arg` before FlowBBegin 34; a block-scoped copy 43. Permuter 417 variants: 15.
+3. **XMM numbering of a reused constant.** StrikeScoreDraw 0x55400 (2,187 bytes, 14): `kStrike_64` (.data
+   0x54FB64) is XMM1 in the game and XMM0 here, used for `size.x * (k * inv)` and `size.y * k`; 8 operand orders
+   and locals (k, inv, kx, field stores, y first) all 14; plus the `tex` spill store one row earlier. Permuter
+   392 variants: 14. Same family as R8b's "emission order" items.
+4. **RegisterTuning 0x132D10 (4,525 bytes, 14): the record arrives in ECX, the game's in EAX** (convverdict
+   DIFF). A driver that calls it from a copy of the real caller AcquireTuning 0x11A810 (`&bank[i]` stored, then
+   RegisterTuning + CopyTuning) changes nothing, so the choice is made in the callee: our racer load
+   `mov eax,[ebx+0x13f4]` is scheduled above `sub esp`, and the record's entry copy follows it (the RA saw the two
+   overlap). An early `char *cfg = t->m_stats.m_cfg` / `CVehicleStats *` local / racer local: 14. Truncating the
+   body after the m_id store moves car to ESI, so the convention depends on the TuneFloat run. Permuter 474: 14.
+   Open: what makes the game's IR copy the record before the first statement's loads.
+5. BBB90 (1,874 bytes, 9, off/c ESI/DX vs EDX/SI in WStrCmpInline): row local removed, row hoisted (88), bool
+   result, `!Cmp`, `&& this`: 9; permuter 363 variants: 9.
+
+## esc580: a cold default arm from merged ternaries; a value the game keeps in the push-ecx slot (2026-11-07)
+
+Report docs/research/batches/esc580.txt; variant files build/agent_esc580/v*.txt and their *.out scores.
+
+1. **A default arm laid out after the first `ret` = two ternaries on the same test, default first.**
+   CPartDyn::Func_12C530 0x12C530 picks two thresholds from the +0x38 field. The game loads lo's default (0.1) before
+   `test ecx,ecx; je cold`, the taken arm loads both globals inline, and the 0.25 block sits after the first
+   `ret 4` and jumps back (`movss xmm0,[0.25]; jmp join`). Seven escalation/supervisor rounds tried if/else,
+   default+override, both defaults, gotos, switch, `do { break; } while (0)` and ternaries with a named field local:
+   all 17-19. What gives it:
+   `float lo = !*(int *)(this+0x38) ? 0.1f : g_partWearLo; float hi = !*(int *)(this+0x38) ? 0.25f : g_partWearHi;`
+   Each ternary re-reads the field (no local: with `int x` the two ternaries were 25); VC merges the two diamonds,
+   if-converts lo's default to a hoisted load and leaves hi's default as the cold block. The polarity is part of the
+   form: `x ? g : K` for both gave every row right except `jne` for `je` (3), mixed polarities 17/19, hi first 6.
+   17 -> MATCH. A merged pair of conditional selects is worth a variant whenever the game has a one-load block parked
+   after a return.
+2. **A value the game computes early and keeps in the entry `push ecx` slot across calls, where ours
+   re-computes it at the use (`lea eax,[ebx+2]`), is a `MATCH_VOLATILE` local.** CLetterboxWidget::Init 0x509B0:
+   game `lea ecx,[ebx+2]; mov [esp+0xc],ecx` next to the pool-flags store, `mov eax,[esp+0xc]` before the fifth
+   Alloc. Our frame already had the 4-byte slot (push ecx) and never used it: VC rematerialised the cheap `pool + 2`.
+   Plain forms (a local at the top or after m_progress, a `const int &` helper, a CHudPoolRec pointer, short pool,
+   the real Alloc body, esc123/esc156, permuter 600 s) all stayed 15. `MATCH_VOLATILE int promptPool = pool + 2;`
+   declared right after `int pool = m_poolId;` matches; the declaration position decides the store's place in the
+   schedule (after m_progress 2 stack-slot rows, after the flags store 11). Same family as esc566's self-store: when the
+   game keeps a cheap expression in a stack slot and every plain form recomputes it, try volatile at each position
+   before calling it a spill heuristic.
+3. **Stalls, for the next round.** 0x4EF50 (XMM numbering: t/zero/base in XMM2/XMM1/XMM3 vs ours XMM1/XMM3/XMM2; u
+   copies 20-22, a `w -= t` colour 16, permuter 600 s); 0x175190 (next ESI / count EDI swapped plus a 3-byte outer
+   loop-head pad the game lacks; recursive walk helpers 110, goto loop 74, count/next at function scope 17, permuter
+   600 s); 0x2F380/0x2F480 (the depth store sinks below the ratio store and the aspect reload in ours; a `depth` local
+   in two positions, float/unsigned/pointer copies, CONV_EXPOSE on aspect/ratio, a `split` local in 6 positions
+   (int 17, bool 24): none moved it); 0x5FD30 (switch cases 0/1 share a tail; ours keeps case 1's copy, the game case
+   0's; arms written out, one arm via the helper, different-but-equal expressions, goto into case 0's tail, a
+   fall-through `if (0)` and case orders 0/1 swapped are all 16: VC merges the two adjacent identical cases before
+   layout regardless of source order; non-adjacent orders 55-96).
+

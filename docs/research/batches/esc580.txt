@@ -1,0 +1,71 @@
+esc580 - finishers round, scores 15-18 (2026-11-07)
+Opus escalation tier. Scratch: build/agent_esc580/ (v*.txt variant files + *.out scores, gen*.py variant composers,
+perm_*.log permuter logs, prog*.log progress runs, tustat.py per-TU before/after MATCH sets).
+
+va         | size | result      | attempts | note
+0x0012C530 | 192  | MATCH       | 13 variants | 17 -> 3 -> 0: two ternaries on the same field, each re-reading it, default first (`!x ? 0.1f : g_lo`)
+0x000509B0 | 180  | MATCH       | permuter 600 s + 4 variants | 15 -> 0: MATCH_VOLATILE promptPool declared right after `pool` (only exact form; after m_progress 2, after the flag store 11, plain 15)
+0x0004EF50 | 193  | NONMATCHING | 4 variants + permuter 600 s | 16: XMM numbering (t/zero/base XMM2/1/3 in the game, ours 1/3/2); stall
+0x00175190 | 192  | NONMATCHING | 9 variants + permuter 600 s | 17: next ESI/count EDI swapped + a 3-byte outer loop-head pad the game lacks; stall
+0x0002F380 | 243  | NONMATCHING | 24 variants | 17: h/depth stores scheduled after the setne test / depth store after the ratio store; stall
+0x0002F480 | 456  | NONMATCHING | (shares 0x2F380's cause) | 16: both views' depth store sinks below the ratio store; stall
+0x00117520 | 458  | NONMATCHING | permuter 600 s (465 variants) | 17: XMM allocation (r*sb before r*ca, xmm7 temps); stall
+0x0005FD30 | 560  | NONMATCHING | 23 variants | 16: switch cases 0/1 tail-merged keeping case 1's copy (game: case 0's); stall
+0x0011F890 | 884  | bonus, report only | 1 measurement | 133; in the harness 0x1204C0 is SAME (this=EAX), so the ESI/EDI this of the whole-program link comes from outside this TU's harness context
+
+2 MATCH of 8 assigned (+1 bonus looked at). No MATCH lost (progress.py per touched TU, before/after MATCH sets compared
+with build/agent_esc580/tustat.py: physics_002 39 -> 40 (+0x12C530), C_vt_003AB374 0 -> 1 (+0x509B0); comment-only
+TUs ai_016, C_vt_003AB32C, radialblur, eventrecords, playercarrumble unchanged; tree 3377 matched).
+
+Item results
+1. 0x12C530 CPartDyn::Func_12C530: MATCH. The game loads lo's default 0.1 before `test; je cold`, loads both globals in
+   the taken arm, and parks `movss xmm0,[0.25]; jmp join` after the first `ret 4`. Seven earlier rounds tried if/else,
+   default+override, both defaults, goto, ternaries with a field local, early returns (17-19). This round: switch 17,
+   do/while(0) break 17, ternary inside the condition 28, two ternaries with an `int x` local 25, two ternaries reading
+   the field each time with `x ? g : K` 3 (only the jcc inverted), with `!x ? K : g` MATCH. Mixed polarities 17/19,
+   hi before lo 6.
+2. 0x509B0 CLetterboxWidget::Init: MATCH with MATCH_VOLATILE (documented exception). The game computes pool+2 next to
+   the pool-flags store and keeps it in the entry push-ecx slot; our frame had the slot but VC rematerialised
+   `lea eax,[ebx+2]` at the fifth Alloc. Plain forms (esc123/esc156 list, `nonvol` local + CHudPoolRec pointer here 15,
+   permuter 600 s: 282 variants, no improvement). `MATCH_VOLATILE int promptPool = pool + 2;` right after
+   `int pool = m_poolId;` MATCH; after m_progress 2 (two stack-slot rows), after the flags store 11.
+3. 0x4EF50 CB3HUDCrashCombo::UpdateTransition: 16, stall. `float u` copy of t (if 22, ternary 20), `colour.w -= t`
+   16, the zero compare first 61; permuter 600 s / 303 variants: 16.
+4. 0x175190 RoadStepFind: 17, stall. Recursive walk helper (forceinline and inline, after VC's tail-recursion) 110,
+   goto loop 74, count/next/both at function scope 17, `unsigned count` 27, from before count 21; permuter 600 s: 17.
+5. 0x2F380 CGraphicsManager::SetView: 17, stall. `int split = view != 0` at all 6 positions 17 (bool 24), depth local
+   first 32 / after h 17, w/h locals, SGmView pointer, `!!view`, float/unsigned/pointer depth copies, a const int
+   pointer for depth, CONV_EXPOSE(aspect / ratio / both): all 17 with the same diff.
+6. 0x2F480 SetSplitViews: 16, stall; the same depth-store sink as 0x2F380 (not tried separately: every 0x2F380 form
+   left that sink unchanged).
+7. 0x117520 UnpackQuat: 17, stall (permuter 600 s, 465 variants; earlier notes list ~20 hand forms).
+8. 0x5FD30 SetupOnlineRace: 16, stall. Case 0/1 arms written out (each, both), different-but-equal arm expressions,
+   goto into case 0's tail, `case 1: ..; if (0) { case 0: .. }` fall-through, case order 1,0,4,3,2: all 16 with the
+   same diff (VC merges adjacent identical cases before layout, whatever the source order); 0/1 not adjacent 55-96;
+   the case 0/1 mode chosen by an if 28; mode stored after the arm 74.
+9. Bonus 0x11F890: harness conv lines show 0x1204C0 SAME (regs[eax] xmm0) in this TU, so the full-link ESI/EDI is a
+   whole-program context effect (esc577's ebxhunt route), not something the caller's source shows here. convverdict
+   flags SetCarMatrix 0x10A440 DIFF (ours regs[eax] "no ret"): the crashobj stand-in tail-jumps through g_cifp() and
+   forwards car in EDX untouched, which reads as a probe artefact (not changed).
+
+New rules (RULES.md bullet esc580; ltcg-matching.md "esc580")
+- A one-load default block after the first `ret` next to a hoisted default for a second value = two ternaries on the
+  same test, each re-reading the field, default first (`!f ? K : g`).
+- A cheap value the game keeps in the entry push-ecx slot across calls while ours recomputes it at the use =
+  MATCH_VOLATILE local; the declaration position decides the store's place.
+
+Split corrections: none.
+Merge items for header owners: none.
+symbols.csv rows: none.
+
+Files changed
+- src/physics/physics_002.cpp (0x12C530 MATCH, annotation)
+- src/hud/C_vt_003AB374.cpp (0x509B0 MATCH with MATCH_VOLATILE, annotation)
+- src/hud/C_vt_003AB32C.cpp (0x4EF50 annotation only)
+- src/ai/ai_016.cpp (0x175190 annotation only)
+- src/render/radialblur.cpp (0x2F380, 0x2F480 annotations only)
+- src/game/eventrecords.cpp (0x5FD30 annotation only)
+- src/vehicle/playercarrumble.cpp (0x117520 annotation only)
+- docs/RULES.md (esc580 bullet)
+- docs/research/ltcg-matching.md (section "esc580")
+- docs/research/batches/esc580.txt (this report)

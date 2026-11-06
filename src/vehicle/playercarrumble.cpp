@@ -120,7 +120,7 @@ unsigned PackQuat(const CQuat *q)
     return (unsigned)(j + k * k) << 14 | mag;
 }
 
-// FUNCTION: 0x00117520 UnpackQuat (NONMATCHING esc292: variable re-use forms all 17 (zz written into ww, cos/sin results into a/b, q.w assigned directly), r *= ca for y 34; ~12 SSE ops:x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order, x/y float locals (41), ww=q.w*q.w, zz as if/else or -= steps, by-value inline square helper for w/x/y (all 17); esc124: sb*r/ca*r operand order, ww = q.w*w (17), ww first in zz (51); suspect: XMM interference tie, not source shape; best score 17)
+// FUNCTION: 0x00117520 UnpackQuat (NONMATCHING esc292: variable re-use forms all 17 (zz written into ww, cos/sin results into a/b, q.w assigned directly), r *= ca for y 34; ~12 SSE ops:x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order, x/y float locals (41), ww=q.w*q.w, zz as if/else or -= steps, by-value inline square helper for w/x/y (all 17); esc124: sb*r/ca*r operand order, ww = q.w*w (17), ww first in zz (51); suspect: XMM interference tie, not source shape; esc580: permuter --gen mix 600 s (465 variants) 17; left: the game multiplies r*sb before r*ca, squares w as `mulss xmm3,xmm3` and builds x*x/y*y in XMM7; best score 17)
 // Unit quaternion from a 32-bit packed rotation (the packed word arrives in EDI, the return slot in
 // EAX): the top 18 bits hold two angles (a square-root grid), the low 10 bits |w|, bits 10..13 the
 // signs of x, y, z, w.

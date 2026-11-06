@@ -1916,7 +1916,7 @@ struct SPartPoseState { char pad00[0x1010]; float m_wear; unsigned char m_level;
 extern float g_partWearHi;              // 0x005A8284 (.data)
 extern float g_partWearLo;              // 0x005A82A4 (.data)
 
-// FUNCTION: 0x0012c530 (NONMATCHING block layout only: the game keeps the wear-threshold true arm inline and moves the 0.25 else block after the final ret (jmp back), we emit it inline with a jmp over it; xmm1=0.1 load matches; tried: default+override, if/else, ternaries, flag local, both-defaults arm; esc89: both defaults first (both hoisted), `if (!x) hi = 0.25 else {...}` (source order kept, jmp over); the game's 0.25 block sits after the first if-body's `ret 4`, i.e. after the block that follows the join; sv56_04: `hi = 0.25, lo = 0.1` defaults + override (17, both defaults hoisted), early `return` after the level-2 arm instead of else-if (17, same code), `!x` override of global defaults, ternaries with return: all no better; esc124: goto to a default block placed after the level-2 return (19), separate `if (x) lo` + `if (x) hi else 0.25` (17), hi before lo in the arm (17), both defaults + early return (17, both loads hoisted); suspect: the game's 0.25 block is a late split-edge/cold block, maybe from a goto or an inline helper; best score 17)
+// FUNCTION: 0x0012c530
 // Advances the part's wear by (random + 1) * t and raises the level byte (0 -> 1 -> 2, setting a
 // change flag on 2) when it crosses the thresholds; the thresholds depend on the +0x38 field.
 void CPartDyn::Func_12C530(float t)
@@ -1925,14 +1925,10 @@ void CPartDyn::Func_12C530(float t)
     float r = (float)(unsigned)rng->Int() * g_breakerRandScale;
     SPartPoseState *pose = (SPartPoseState *)m_pose;
     pose->m_wear += (r + 1.0f) * t;
-    float lo = 0.1f;
-    float hi;
-    if (*(int *)((char *)this + 0x38)) {
-        lo = g_partWearLo;
-        hi = g_partWearHi;
-    } else {
-        hi = 0.25f;
-    }
+    // matching (esc580): two ternaries, each re-reading the +0x38 field, written with the default first (`!x ? 0.1 :
+    // g_lo`): VC merges them into one branch whose default arm sits after the first return like the game's.
+    float lo = !*(int *)((char *)this + 0x38) ? 0.1f : g_partWearLo;
+    float hi = !*(int *)((char *)this + 0x38) ? 0.25f : g_partWearHi;
     pose = (SPartPoseState *)m_pose;
     if (pose->m_wear > hi && pose->m_level != 2) {
         pose->m_level = 2;

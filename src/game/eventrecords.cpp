@@ -661,7 +661,7 @@ static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest
     data->event = CgsIDFromString(g_onlineRaceEvent);
 }
 
-// FUNCTION: 0x0005fd30  (NONMATCHING only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; best score 16)
+// FUNCTION: 0x0005fd30  (NONMATCHING only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; esc580: one/both arms written out, different-but-equal arm expressions (`-1 + n`, an `int n` block), goto into case 0's tail, an `if (0) { case 0: }` fall-through, case orders 1,0,4,3,2 (all 16; non-adjacent 0/1 orders 55-96: VC merges adjacent identical cases before layout), mode stored after the arm (74); best score 16)
 // The online set-up (mode 3): the local car first, the other players' cars from slot 7.
 CRaceSetup *SetupOnlineRace(CEventRequest *request)
 {
