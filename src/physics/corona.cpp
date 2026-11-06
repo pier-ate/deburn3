@@ -1476,7 +1476,16 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
     FxJolt(g_fxJoltMode0, playerId, amount * g_fxJoltScale0, g_fxJoltTime0, 0.0f, g_fxJoltFade0, 1);
 }
 
+// Sparks, steam and kick-up of 0x183EF0 (defined after it); d = vel1 - vel2.
+static __forceinline void FxHit183EF0Mid(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx,
+                                         SFxRumbleCar *carB, CVec4 &p, const CVec4 &vel1, __m128 vel2, CVec4 &d);
+
 // FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@1@Z NONMATCHING
+// esc544: 140 -> 129. The middle (sparks/steam/kick-up, d = vel1 - vel2) is the forceinline FxHit183EF0Mid taking
+// vel2 as a by-value __m128 (FxImpact's esc248 form; a const& gives 140 back, unnamed by-value args 199, a CVec4
+// by-value param does not compile: C2719), frame 0x68 = game; vel1 at function scope (in the block: 137). Left:
+// the second VelocityAt temporary at +0x20 (game +0x60, vel2's slot), vel1/d slots swapped (declaration order
+// does not move them), the JoltLarge tail (esc193) and carB's m_vec reload in racer B's block.
 // esc434: 277 -> 140. The k/n block now matches: `!(dist <= 1500)` (comiss 1500,dist; jae to the shared k=0),
 // `dist >= 20000 ? 25 : compute` order, n as `dist <= 700 ? 0 : dist >= 20000 ? 24 : compute` from one dist
 // local; pts in an inner block (221 -> 146: frame overlay is by block scope) and vel1/vel2 in a block ending
@@ -1499,14 +1508,41 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
     CONV_STACK(carB);
     CVec4 p;
     p = src->pos;
-    // esc434: the velocities live in a block that closes after d (the game reuses vel2's slot for the
-    // -d temporary of the rumble tail), and pts in its own inner block (its slot holds FxPlacePos's result).
+    // esc544: vel1 at function scope (game +0x50, d +0x40), vel2 a named __m128 passed BY VALUE to the
+    // forceinline FxHit183EF0Mid, so the first VelocityAt temporary shares vel2's slot (+0x60) as in the game.
+    CVec4 vel1;
     CVec4 d;
     {
-        CVec4 vel1;
         vel1 = ((const CPlayerCar *)carA)->VelocityAt(&p);
-        CVec4 vel2;
-        vel2 = ((const CPlayerCar *)carB)->VelocityAt(&p);
+        __m128 vel2 = ((const CPlayerCar *)carB)->VelocityAt(&p).v;
+        FxHit183EF0Mid(src, carA, fx, carB, p, vel1, vel2, d);
+    }
+    if (!(LengthSq(d) < 2.3283064e-10f)) {
+        float sp = d.Length() * 0.05f;
+        float amount = ClampF(sp * sp, 0.0f, 1.0f);
+        d.Normalise();
+        SFxRumbleRacer *racerA = carA->racer;
+        if (racerA->m_1920 == 0) {
+            float dot = carA->m_vec->Dot(d);
+            float side = ClampF(-dot, -1.0f, 1.0f);
+            (void)side;
+            FxHitRumble0(amount, racerA->m_27d0);
+        }
+        SFxRumbleRacer *racerB = carB->racer;
+        if (racerB->m_1920 == 0) {
+            float dot = carB->m_vec->Dot(-d);
+            float side = ClampF(-dot, -1.0f, 1.0f);
+            (void)side;
+            FxHitRumble0(amount, racerB->m_27d0);
+        }
+    }
+}
+
+// esc544: vel2 comes in by value (FxImpactSpray's form, esc248): as an expanded parameter it is a compiler
+// temporary, so the first VelocityAt return slot is vel2's (+0x60) as in the game.
+static __forceinline void FxHit183EF0Mid(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx,
+                                         SFxRumbleCar *carB, CVec4 &p, const CVec4 &vel1, __m128 vel2, CVec4 &d)
+{
         int type = src->type;
         bool alt;
         if (*src->kindA == 2 || *src->kindB == 2)
@@ -1542,7 +1578,7 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
             SFxPoints pts;
             FxPoints180650((const float *)(carA->def + 0x5C), &pts);
             if (type == 1) {
-                FxSpawnSteam(5, fx, &p, &vel1, &vel2, 12.0f, &pts, 1.0f, 0, false, false);
+                FxSpawnSteam(5, fx, &p, &vel1, (CVec4 *)&vel2, 12.0f, &pts, 1.0f, 0, false, false);
                 n = 0;
             } else if (type == 2) {
                 p.v = _mm_add_ps(p.v, g_fxHitShift.v);
@@ -1557,9 +1593,9 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
             else
                 h = (hB + hA) * 0.5f;
             if (n != 0)
-                FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
+                FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, (CVec4 *)&vel2);
             if (k > 0.0f)
-                FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
+                FxSpawnSteam(2, fx, &p, &vel1, (CVec4 *)&vel2, k, &pts, 1.0f, 0, false, true);
         }
         if (alt) {
             SFxPlaceCar *pc = (SFxPlaceCar *)carB;
@@ -1567,28 +1603,8 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
                 pc = (SFxPlaceCar *)carA;
             p = FxPlacePos(pc, &p);
         }
-        FxSub188600(fx, &p, &vel1, &vel2, (const char *)&g_fxTable60DFC0, h, 1.0f, hit);
-        d.v = _mm_sub_ps(vel1.v, vel2.v);
-    }
-    if (!(LengthSq(d) < 2.3283064e-10f)) {
-        float sp = d.Length() * 0.05f;
-        float amount = ClampF(sp * sp, 0.0f, 1.0f);
-        d.Normalise();
-        SFxRumbleRacer *racerA = carA->racer;
-        if (racerA->m_1920 == 0) {
-            float dot = carA->m_vec->Dot(d);
-            float side = ClampF(-dot, -1.0f, 1.0f);
-            (void)side;
-            FxHitRumble0(amount, racerA->m_27d0);
-        }
-        SFxRumbleRacer *racerB = carB->racer;
-        if (racerB->m_1920 == 0) {
-            float dot = carB->m_vec->Dot(-d);
-            float side = ClampF(-dot, -1.0f, 1.0f);
-            (void)side;
-            FxHitRumble0(amount, racerB->m_27d0);
-        }
-    }
+        FxSub188600(fx, &p, &vel1, (CVec4 *)&vel2, (const char *)&g_fxTable60DFC0, h, 1.0f, hit);
+        d.v = _mm_sub_ps(vel1.v, vel2);
 }
 
 // The car record as 0x184BE0 sees it: velocity, the two row vectors of the body box, the matrix.
@@ -2945,7 +2961,7 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
 struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
 struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
 
-// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING esc438 331 -> 153: the dead speed clamp of FxBurst182CB0 written out (LengthSq/Sqrt, result unused: the game keeps Sqrt's address-taken store) 291; vel loaded with `.v` before the switch 225; full/base through CVec4::operator*(float) (address-taken splat) 179; vb = Vec4Add(base, extra * r) 156; CONV_EXPOSE(vb) 153. Left: the game keeps pos/base/extra in memory across RandPointInRange (frame 0xe4, ours 0x94; rangeA 0x90, rangeB 0x70, extra 0xe0); tried: CONV_EXPOSE of base 175 / pos 175 / extra 156 / extra+pos 162 / all three 179, hi/lo in their own block (no change); older attempts in build/attempts/0x186e70)
+// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCB3EffectsManager@@@Z (NONMATCHING esc544 113 -> 106: the segment's velocity stored in index order seg[4..7] (the game stores v.z before the second v.y); left: frame 0xd4 vs 0xe4 (game keeps extra at the top slot 0xe0; an __m128 extra changed nothing), list->count loaded into EBX with set spilled; esc438 331 -> 153: the dead speed clamp of FxBurst182CB0 written out (LengthSq/Sqrt, result unused: the game keeps Sqrt's address-taken store) 291; vel loaded with `.v` before the switch 225; full/base through CVec4::operator*(float) (address-taken splat) 179; vb = Vec4Add(base, extra * r) 156; CONV_EXPOSE(vb) 153. Left: the game keeps pos/base/extra in memory across RandPointInRange (frame 0xe4, ours 0x94; rangeA 0x90, rangeB 0x70, extra 0xe0); tried: CONV_EXPOSE of base 175 / pos 175 / extra 156 / extra+pos 162 / all three 179, hi/lo in their own block (no change); older attempts in build/attempts/0x186e70)
 void SFxBurstReq::Burst(CB3EffectsManager *fx)
 {
     CVec4 pos = rec->pos;
@@ -3023,8 +3039,8 @@ void SFxBurstReq::Burst(CB3EffectsManager *fx)
         seg[2] = p.z;
         seg[4] = v.x;
         seg[5] = v.y;
-        seg[7] = v.y;
         seg[6] = v.z;
+        seg[7] = v.y;
         ((float *)block)[next & 3] = now;
         list->lastTime = now;
     } while (--n);

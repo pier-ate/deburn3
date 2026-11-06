@@ -14832,3 +14832,37 @@ Report build/reports/esc543.txt. 0x194EE0 129 -> 94, 0x1772A0 135 -> 122, 0 MATC
   before the loop (155, propagated); 0x38D10 a function-scope `CVec4 neg = -col; negCol = neg;` (174, identical: the
   shared slot is operator-'s own temporary).
 
+## esc544: a dead store kept by a second access path, a by-value __m128 sharing a return slot, esc542's dispatch scan (2026-11-06)
+
+1. **A store the C makes dead, kept by the game (Func_E1CA0 0xE1CA0 50 -> 28).** The game stores
+   `m_28c += dt` (`movss [ebx+0x28c],xmm0` at 0xE1CCE) and then the fraction `m_28c -= (int)m_28c`; VC drops the
+   first store as dead when both statements use the same lvalue expression (`*(float *)(this + 0x28C)`), also with
+   both through one pointer local (esc412). It keeps it when the two statements use DIFFERENT access paths: the
+   first through a pointer local (`float *blinkT = (float *)((char *)this + 0x28C); *blinkT = *(float *)((char
+   *)this + 0x28C) + dt;`), the second through the raw field (`*(float *)((char *)this + 0x28C) -= (float)(int)
+   *blinkT;`). The reverse assignment (raw first, pointer second) drops it again (62). Same family as esc505/518/531
+   (VC's CSE and dead-store elimination compare expression trees, not addresses). Operand order: `*blinkT += dt`
+   loads the field first (34); `field + dt` written explicitly gives the game's `movss dt; addss field` (28).
+   Then scale declared before origin in both Init arms put the zero pairs in the game's slots (20).
+2. **A by-value __m128 parameter of a forceinline helper shares a return slot (FxHit183EF0 0x183EF0 140 -> 129).**
+   The game puts the first VelocityAt return temporary in vel2's slot (+0x60, and the copy of the second result
+   onto itself). esc248's FxImpact (MATCH) form works here too: `__m128 vel2 = carB->VelocityAt(&p).v;` passed by
+   value to a `static __forceinline` helper that holds the rest of the block (its uses `(CVec4 *)&vel2`); frame
+   0x78 -> 0x68 = game. Variants: the helper param `const __m128 &` gives 140 back (no sharing), both velocities
+   as unnamed by-value args 199, a `CVec4` by-value param does not compile (C2719, aligned formal), returning
+   `d` by value instead of through a `CVec4 &d` out-param adds a 16-byte slot (211). A forward declaration of the
+   forceinline helper above the caller is enough (the body follows the function). Still open: the second
+   temporary at +0x20 instead of +0x60, vel1/d slots swapped in every declaration order.
+3. **esc542's dispatch rule is already satisfied in all its scan hits.** 0xE1CA0, 0xDF960 (5 sites), 0xDA0B0,
+   0xD8530, 0xDB4E0 expand PickRegionBase (`case 0: return 0; ... } return 0;`) or screenlayout.h's LayoutBase
+   (`default: base = 0;` as its own arm): our builds already emit `sub r,0; je; dec; je; dec; jne` at every site
+   (rows marked `!o` in the big functions are the same sequence moved). A wider scan (build/agent_esc544/
+   scan_sub0b.py: `sub r,0` / `test r,r` / `cmp r,0` + `je X` + a `dec` chain ending in `jne/ja X`) finds no
+   other NONMATCHING function: only those and the two online ones (0x9D580, 0xAA4D0).
+4. **Store order in an unrolled record fill (Burst 0x186E70 113 -> 106).** The game stores the segment's velocity
+   in index order (`seg[4]=v.x; seg[5]=v.y; seg[6]=v.z; seg[7]=v.y`, v.z loaded early into XMM2); the draft had
+   seg[7] before seg[6]. VC keeps source store order here: write the stores in the game's order.
+- **Tried, no change:** 0xE1CA0 list/count declaration order, m_count stored before m_0c (20); 0x186E70 `extra` as a
+  named __m128 (106: the game's top slot 0xe0 for extra is not that); 0xCF820 `arrowScale * size` commuted, scaled
+  and tint in `{ }` blocks with pts declared late (165, identical code).
+
