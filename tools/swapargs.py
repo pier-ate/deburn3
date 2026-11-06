@@ -230,7 +230,8 @@ def main():
                          '(e.g. --arity 4 --order 3 0 1 2 moves the last argument first)')
     ap.add_argument('--receiver', help='regex the receiver text must match (use ^$ for bare calls only)')
     ap.add_argument('--exclude-receiver', help='regex of receivers to skip')
-    ap.add_argument('--exclude-file', help='regex of file paths to skip')
+    ap.add_argument('--exclude-file', action='append', default=[],
+                    help='regex of file paths to skip (repeatable: a path matching any of them is skipped)')
     ap.add_argument('--rename', metavar='NEW',
                     help='also rename NAME to NEW at every matched site (same --receiver/--arity filter; '
                          'use --order 0 1 .. for a rename without a reorder)')
@@ -247,7 +248,7 @@ def main():
         order[a.swap[0]], order[a.swap[1]] = a.swap[1], a.swap[0]
     recv_re = re.compile(a.receiver) if a.receiver else None
     excl_re = re.compile(a.exclude_receiver) if a.exclude_receiver else None
-    exf = re.compile(a.exclude_file) if a.exclude_file else None
+    exf = re.compile('|'.join('(?:%s)' % p for p in a.exclude_file)) if a.exclude_file else None
     total, changed = 0, []
     for path in iter_files(a.paths):
         norm = path.replace('\\', '/')
