@@ -75,6 +75,12 @@ def test_src_lex_is_stable():
         assert lex(join(toks)) == toks, f
 
 
+def test_lex_msvc_i64_literal():
+    """esc565/esc566: `0x...ui64` was lexed as a number plus an identifier `i64`, so the function didn't parse."""
+    toks = [t for t in lex("Set(0x94413EA3518C496Cui64, 5i64, 7ui64, 1e5f);") if t.strip()]
+    assert toks[2] == "0x94413EA3518C496Cui64" and toks[4] == "5i64" and toks[6] == "7ui64" and toks[8] == "1e5f", toks
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

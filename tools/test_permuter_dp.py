@@ -65,6 +65,22 @@ class T(unittest.TestCase):
         self.assertTrue(vs)
         self.assertTrue(all(dp.splice(v, "f")[0] for v in vs))
 
+    @unittest.skipUnless(dp.dp_dir(), "decomp-permuter not installed")
+    def test_generator_ui64_literal(self):
+        # esc565/esc566: a 64-bit `0x...ui64` literal in the body (gamemodes_007 SetState(0x94413EA3518C496Cui64, 0))
+        g = dp.Generator(dp.dp_dir())
+        try:
+            vs, err = g.batch({"header": "struct S { int a; };\nvoid Set(unsigned __int64 k, int n);",
+                               "function": "f", "family": "base",
+                               "source": "void f(S *s)\n{\n  if (s->a)\n    Set(0x94413EA3518C496Cui64, 0);\n"
+                                         "  Set(0x5A48FEB638600000ui64, s->a);\n}\n",
+                               "seed": 1, "count": 4})
+        finally:
+            g.close()
+        self.assertIsNone(err)
+        self.assertTrue(vs)
+        self.assertTrue(all("ui64" in v and "ULL" not in v for v in vs))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
