@@ -20,7 +20,8 @@ extern int g_ai3F72D0;                  // 0x003F72D0
 extern int g_ai3F72D4;                  // 0x003F72D4
 
 // FUNCTION: 0x0016c370
-float CB3AIAvoidanceMap::FreeSpaceAt(int i)
+// esc516: `extern inline` (COMDAT): 0x16C4B0 spills across its calls (0 of 16 sites keep); neutral in the harness.
+extern inline __declspec(noinline) float CB3AIAvoidanceMap::FreeSpaceAt(int i)
 {
     return m_b[i] * (8.0f / 255.0f);
 }

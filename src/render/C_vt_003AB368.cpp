@@ -42,7 +42,9 @@ CVec4 SinCosVec(float angle)
 
 // FUNCTION: 0x000486e0
 // sin/cos of two angles: (sin a, cos a, sin b, cos b). Callers 0x5644E, 0x10302F, 0x189D06.
-CVec4 SinCosVec2(float a, float b)
+// esc516: `extern inline` (esc514's COMDAT form): its callers reload XMM values after the call although the body
+// writes only XMM0 (0x189CDE store / 0x189D38 reload, 0x563C1 / 0x56497), the clobber-all signature.
+extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
 {
     CVec4 r;
     r.x = Sin(a);
@@ -55,7 +57,9 @@ CVec4 SinCosVec2(float a, float b)
 // FUNCTION: 0x00048760
 // CRandom (include/core/random.h): next value in [0,1). this in EAX, result on x87; 37 call sites
 // across the game.
-float CRandom::Float()
+// esc516: `extern inline` (esc514's COMDAT form): callers spill XMM values across it although it writes no XMM
+// register (0x10CFA8 store / 0x10CFC3 reload; 7 of 36 sites, none kept). noinline: the small body would expand.
+extern inline __declspec(noinline) float CRandom::Float()
 {
     return (float)Int() * kRandScale;
 }

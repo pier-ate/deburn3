@@ -35,7 +35,7 @@ void CCarView::Func_1253C0(bool arg)
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 #include "core/random.h"
 #include "core/hconst/h1.h"
-float CRandom::Float()          // esc186: the real leaf body (was g_clob)
+extern inline __declspec(noinline) float CRandom::Float()          // esc186: the real leaf body (was g_clob)
 {
     return (float)Int() * kRandScale;
 }

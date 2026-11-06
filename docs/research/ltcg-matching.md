@@ -13870,6 +13870,43 @@ copy taken at the start). Seven near misses: 1 MATCH (0x674A0), 0x15BEF0 46 -> 6
   helper, or a `py` local as esc499 tried) gives the game's height=XMM5 but swaps the GP homes (pos EBX direct,
   vel EAX -> ESI; game pos EAX -> ESI, vel EDI): 109; ly/half statement orders 49-52.
 
+## esc516: which plain functions are COMDATs: the spill-across test, not "0 of N kept" (2026-11-06)
+
+Report build/reports/esc516.txt; scanners build/agent_esc516/clobscan.py (esc512's fwdscan + ECX/EDX, per-callee
+kept/sites, callers keeping values across other callees, src form) and spillscan.py (below).
+
+- **"No caller keeps a value across it" alone does not make a COMDAT.** clobscan's strongest plain candidates (0 kept,
+  many callers keeping values across other callees) were all worse as `extern inline`: CFeSpriteSetup::SetupPanelEx
+  0xFAD30 (0/28 sites): 0xA9590 MATCH lost, 0x977D0 93 -> 261, 0xCC080 242 -> 530; SetupBar 0xFB810: 0xDD630/0xDD850/
+  0xD1930 MATCH lost; WStrCat 0x1B2E60 (noinline form): 0xF0CB0/0xF0CF0 MATCH lost (xmm5 -> xmm6), 0xEF600 450 -> 483.
+  The COMDAT form also changes the caller's scheduling BEFORE the call (0xCDAD0: the game computes xorps xmm2 and
+  stores the CVec2 args after the constant loads; ours spilled them). Their callers just had nothing live across.
+- **The signature that holds: a spill across the call.** spillscan.py counts sites where the caller stores an XMM
+  value to a stack slot before the call and reads it back after (straight line; slots whose address is lea-taken
+  before the call skipped), against sites keeping a value in a register the callee leaves alone. Known header-inline
+  copies: CVec4::Normalise 0x11640 28 spilled / 0 kept of 157, TransformPoint 0x13CA0 20/0 of 84, GetQuat 0x11B10
+  13/0. The esc516 failures: SetupPanelEx 0/0 of 34, SetupBar 0/0, WStrCat 0/0, ValueDBMakeKey 0x1AEEB0 0/0 of 132.
+- **Applied where it spilled (callee plain in src):** RandPointInRange 0x17E600 (10/0 of 23; corona callers 0x181A80
+  640 -> 613, 0x1820D0 223 -> 157, 0x1824C0 194 -> 116, 0x182CB0 297 -> 228, 0x18AB50 310 -> 225 ..., TU sum 9249 ->
+  8806; world_001 0x189D50 281 -> 251, 0x18A170 858 -> 805); RandVec4InRange 0x17E6E0 (0x184BE0 649 -> 615, 0x189D50
+  251 -> 269: kept, net better, same module and shape as RandPointInRange); CRandom::Float 0x48760 (7/0 of 36:
+  traffic_001 0x121560 611 -> 548, corona 0x183BD0 18 -> 12, 0x185360 1514 -> 1496, 0x1868A0 195 -> 180);
+  CPlayerCar::VelocityAt 0x1066A0 (6 spilled, 1 kept of 28: 0x1073E0 149 -> 143, surfaces 0x1121F0 1566 -> 1558,
+  0x113960 313 -> 311); SinCosVec2 0x486E0 (2/0 of 3): the COMDAT stand-in scores exactly what XmmBusy8() (strikeout
+  0x56300 6) and LEAF_CLOBBER() (environment 0x189C40 13) gave, so both hacks are gone and the "Not resolved" note
+  "SinCosVec2's stand-in needs its XMM clobber helper" above (the caller reloads XMM5-7 after a callee that writes
+  only XMM0) is explained: 0x486E0 is a COMDAT. Neutral,
+  kept for the spill evidence: FindListener 0x1CA270, CB3AIAvoidanceMap::FreeSpaceAt 0x16C370, TriangleNormal 0x1B0FE0,
+  SignedAngleAbout 0x10C3B0. Neutral with no spill, reverted: ValueDBMakeKey (its own-module caller 0x1AEDB0 stayed
+  MATCH as `extern inline`: not expanded), CPartFx::PartMatrix 0x128860 / Func_129640 (exactly 0 change).
+- **Forms.** Small bodies (Float, SinCosVec2, FreeSpaceAt, TriangleNormal, SignedAngleAbout, every harness stand-in)
+  need `extern inline __declspec(noinline)` or they expand; RandPointInRange/RandVec4InRange/VelocityAt/FindListener
+  stay calls as plain `extern inline`. Own-module callers (RandPointInRange 15 of 18 in corona.cpp, FreeSpaceAt
+  16 of 16 in ai_014) still call it. Placement (module start vs mid-module) did not separate good from bad candidates:
+  SetupPanelEx/SetupBar start their modules like Float/SinCosVec2 do.
+- **Test before applying:** `python build/agent_esc516/spillscan.py VA` must show spilled >= 2 with kept 0 (or kept
+  far below spilled); then score every caller TU (`build/agent_esc496/ms.py`) and keep only non-negative results.
+
 ## esc517: GetQuatOf for 0x11B10 call sites; the memory-opaque ToMatrix as a shared harness header (2026-11-06)
 
 Report build/reports/esc517.txt; scratch build/agent_esc517/ (comdatscan.py: real src bodies included by harness

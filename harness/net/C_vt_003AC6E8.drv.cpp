@@ -162,7 +162,7 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
 // Func_101790 is now defined in src (p231_net).
 
 // 0x486E0 SinCosVec2: hidden result slot in EAX, two float args on the stack, cdecl (not LTCG-visible here).
-CVec4 SinCosVec2(float a, float b)
+extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)    // esc516: COMDAT, as in src
 {
     CVec4 r;
     r.x = Sin(a);

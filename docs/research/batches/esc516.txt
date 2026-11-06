@@ -1,0 +1,86 @@
+esc516: clobber-all callees defined as plain functions -> `extern inline` (esc514 form)
+
+SCANNERS
+- build/agent_esc516/clobscan.py: esc512's fwdscan extended to XMM1-7 + ECX/EDX (60-insn def window); per callee
+  sites/kept, callers that keep values across OTHER callees, own-file sites, src definition form -> clobscan.tsv/.out
+- build/agent_esc516/spillscan.py [--min N] [VA..]: the signature that held: callers store an XMM value to a stack
+  slot before the call and reload it after (straight line; lea-taken slots skipped) while no site keeps a value in a
+  register the callee leaves alone -> spillscan.tsv/.out (~2 min tree-wide, no compile)
+- build/agent_esc516/callers.py <va..>: game callers grouped by src TU + status, harness files including the owner.
+- build/agent_esc516/cmp.py: progress.json vs progress_before.json per function.
+
+CANDIDATE LIST (sites = scanned call sites; kept = a value kept in a free register; spilled = spillscan)
+va       | name                          | sites | kept | spilled | verdict
+0x0FAD30 | CFeSpriteSetup::SetupPanelEx  | 34    | 0    | 0       | WORSE, reverted (0xA9590 MATCH lost; 0x977D0 93->261, 0xBD180 63->266, 0xCC080 242->530, 0xCDAD0 8->75, 0xECE60 77->319)
+0x0FB810 | CFeSpriteSetup::SetupBar      | 11    | 0    | 0       | WORSE, reverted (0xDD630, 0xDD850, 0xD1930 MATCH lost)
+0x1B2E60 | WStrCat (noinline form)       | 12    | 0    | 0       | WORSE, reverted (0xF0CB0, 0xF0CF0 MATCH lost; 0xEF600 450->483)
+0x1AEEB0 | ValueDBMakeKey                | 132   | 0    | 0       | NEUTRAL in 9 TUs, reverted (no spill evidence); 0x1AEDB0 (own-module caller) stayed MATCH = not expanded
+0x17E600 | RandPointInRange              | 23    | 0    | 10      | KEPT: corona 9249->8806 (9 callers better), world_001 0x189D50 281->251, 0x18A170 858->805
+0x17E6E0 | RandVec4InRange               | 6     | 0    | -       | KEPT: 0x184BE0 649->615; 0x189D50 251->269 (net -16; sibling of RandPointInRange)
+0x048760 | CRandom::Float                | 36    | 0    | 7       | KEPT: 0x121560 611->548, 0x183BD0 18->12, 0x185360 1514->1496, 0x1868A0 195->180, 0x12C860 1021->1017, 0x12E4D0 248->251
+0x1066A0 | CPlayerCar::VelocityAt        | 28    | 1    | 6       | KEPT: 0x1073E0 149->143, 0x1121F0 1566->1558, 0x113960 313->311
+0x0486E0 | SinCosVec2                    | 3     | 0    | 2       | KEPT: equal scores to the XmmBusy8()/LEAF_CLOBBER() hacks it replaces (0x56300 6, 0x189C40 13, C_vt_003AC6E8 equal)
+0x1CA270 | FindListener                  | 5     | 0    | 3       | KEPT, neutral (audioengine 433, own callers 0x1CD8D0/0x1CD9F0 stay MATCH)
+0x16C370 | CB3AIAvoidanceMap::FreeSpaceAt| 16    | 0    | 2       | KEPT, neutral (ai_014 3603)
+0x1B0FE0 | TriangleNormal                | 3     | 0    | 2       | KEPT, neutral (math_001 1448)
+0x10C3B0 | SignedAngleAbout              | 8     | 0    | 2       | KEPT, neutral (crashprops 373)
+0x128860 | CPartFx::PartMatrix           | 20    | 0    | 5       | NEUTRAL (exactly 0 change in physics_002), reverted
+0x129640 | Func_129640                   | 7     | 0    | 4       | NEUTRAL (exactly 0 change), reverted
+0x106500 | CCarEntity::ApplyForce        | 10    | 0    | 4       | NOT ATTEMPTED: owner vehicle_002 is included by playercarrumble (another agent's TU) -> merge item
+0x040AE0 | NormaliseLook                 | 40    | 0    | 3       | NOT ATTEMPTED: real stand-in header normaliselook_real.h is used by players.drv / trafficmodels.render (other agent) -> merge item
+0x12A8B0 | CPartFx::Func_12A8B0          | 9     | 0    | 4       | NOT ATTEMPTED (itself NONMATCHING; own-module callers all MATCH)
+(Jitter 0x14A6B0 0/14 and the other clobscan rows: 0 spills or all callers already MATCH; not attempted.)
+
+FINDINGS
+1. "0 of N kept" (esc512's fwdscan) alone is not the COMDAT signature: the three strongest clobscan rows lost 6 MATCHes
+   as `extern inline`. The COMDAT form also changes the caller's scheduling before the call (0xCDAD0: our caller
+   spilled the CVec2 args the game builds in XMM after its constant loads). Their callers just had nothing live.
+2. The spill signature (spillscan) separates them: known header inlines spill (Normalise 0x11640 28/0 of 157,
+   TransformPoint 0x13CA0 20/0 of 84, GetQuat 0x11B10 13/0); the failures do not (all 0).
+3. SinCosVec2 0x486E0 is a COMDAT: this explains the old "Not resolved" note (caller 0x56300 reloads XMM5-7 after a
+   callee that writes only XMM0; environment 0x189C40's esc344 LEAF_CLOBBER). Both hacks replaced at equal scores.
+4. Placement did not separate the good from the bad: SetupPanelEx/SetupBar start their modules just as Float/SinCosVec2
+   sit at the start of C_vt_003AB368 (0x48680). Own-module callers keep calling an `extern inline` function
+   (RandPointInRange 15 of 18 sites in corona.cpp, FreeSpaceAt 16/16, ValueDBMakeKey's 0x1AEDB0).
+
+RE-SCORE / NO MATCH LOST
+- harness --score all per TU via build/agent_esc496/ms.py (tags e516_b1, b1a, b1b, b2, b2a, b2b, b3, b3a, b4, b4w,
+  b4a, b5, b5a in build/agent_esc496/).
+- Final progress.py once per changed TU (15 TUs, each "0 cached, 1 built", no ERROR): render/C_vt_003AB368,
+  vehicle/C_vt_003B1108, physics/corona, cg1/audio/audioengine, ai/ai_014, cg1/math/math_001, vehicle/crashprops,
+  physics/physics_002, traffic/traffic_001, traffic/C_vt_003B1188, vehicle/surfaces, hud/strikeout, net/C_vt_003AC6E8,
+  world/environment, world/world_001. build/agent_esc516/cmp.py vs progress_before.json: lost 0, gained 1
+  (camera/players 0x15BEF0: the other agent's work, not this batch). Reverted files (net_004, net_005, string_001,
+  valuedb, physics_002.cpp) are back to their HEAD text.
+- No harness includes the changed src .cpp files (ms.py --hdr: 0 TUs), so only owner and stand-in TUs are affected.
+
+BEHAVIOUR FIXES: none (form-only changes: `extern inline` / noinline; no code change).
+
+MERGE ITEMS
+- harness/vehicle/playercarrumble.standins.cpp:363 VelocityAt stand-in: make it `extern inline __declspec(noinline)`
+  like the other four (TU busy with another agent; its CLOB_XMM3/4 line may then be unnecessary). Re-score.
+- NormaliseLook 0x40AE0 (3 spills / 0 kept of 40): `extern inline` in src/render/water.cpp + harness/render/
+  normaliselook_real.h (`extern inline __declspec(noinline)`); that header is used by camera/players.drv and
+  world/trafficmodels.render (other agent) and cameratuning, C_vt_003AC6E8, race_001, surfaces.
+- CCarEntity::ApplyForce 0x106500 (4 spills): src/vehicle/vehicle_002.cpp is included by the playercarrumble harness;
+  also check whether it is a header inline (it follows ApplyImpulse 0x1064B0, HEADER_INLINE, at the module start).
+- harness/audio/audio_014.standins.cpp FindListener: LEAF_CLOBBER() could become an `extern inline __declspec(noinline)`
+  stand-in (cosmetic; LEAF_CLOBBER already makes it clobber-all).
+- Promote build/agent_esc516/spillscan.py into tools/ (e.g. xmmclobber.py --spill); RULES.md's esc516 bullet cites it.
+- leafclob.h comment (esc514's item) still open.
+
+NEW RULES
+- docs/RULES.md: one bullet (esc516). docs/research/ltcg-matching.md: section "esc516" (before esc517).
+
+SPLIT CORRECTIONS: none.  SYMBOLS: none new.
+
+FILES CHANGED
+src/render/C_vt_003AB368.cpp (CRandom::Float, SinCosVec2), src/vehicle/C_vt_003B1108.cpp (VelocityAt),
+src/physics/corona.cpp (RandPointInRange, RandVec4InRange), src/cg1/audio/audioengine.cpp (FindListener),
+src/ai/ai_014.cpp (FreeSpaceAt), src/cg1/math/math_001.cpp (TriangleNormal), src/vehicle/crashprops.cpp (SignedAngleAbout)
+harness/physics/corona.fx17ff.cpp, harness/physics/corona.drv.cpp, harness/physics/physics_002.p357.cpp,
+harness/traffic/traffic_001.standins.cpp, harness/traffic/traffic_001.tow.cpp, harness/traffic/C_vt_003B1188.wheels.cpp,
+harness/vehicle/surfaces.drv.cpp, harness/hud/strikeout.drv.cpp (XmmBusy8 removed), harness/net/C_vt_003AC6E8.drv.cpp,
+harness/world/environment.drv.cpp (LEAF_CLOBBER call removed), harness/world/world_001.rand.cpp
+docs/RULES.md, docs/research/ltcg-matching.md
+(build/progress.json updated by the per-TU runs, all --no-map.)

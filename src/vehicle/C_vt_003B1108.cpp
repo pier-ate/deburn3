@@ -177,7 +177,9 @@ void Func_106630(CPlayerCar *car)
 }
 
 // FUNCTION: 0x001066a0
-CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+// esc516: `extern inline` (esc514's COMDAT form): callers spill XMM values across it (0x1125A3 / 0x1125B0; 6 of 28
+// sites spill). Harness stand-ins are `extern inline __declspec(noinline)` to match.
+extern inline CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
     CVec4 pos = 3 [m_matrix->row];
     CVec4 out;

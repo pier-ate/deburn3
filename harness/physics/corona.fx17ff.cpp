@@ -17,7 +17,7 @@ float g_breakerRandScale = (float)g_tpSink;   // 0x0054F46C: dynamic initialiser
 void *volatile harness_escape_fx17[] = {&g_breakerRandScale};
 
 // 0x48760: this=EAX, result on x87.
-float CRandom::Float()
+extern inline __declspec(noinline) float CRandom::Float()
 {
     return (float)Int() * kRandScale;
 }

@@ -5,7 +5,7 @@
 #include "core/random.h"
 #include "physics/corona.h"
 
-CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)
+extern inline CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)
 {
     CVec4 v;
     unsigned r1 = rng->Int();
@@ -22,7 +22,7 @@ CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile rang
     return r;
 }
 
-CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *volatile range)
+extern inline CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *volatile range)
 {
     CVec4 v;
     unsigned r1 = rng->Int();

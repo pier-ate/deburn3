@@ -149,14 +149,14 @@ void FlushFlareB() { g_fp(); g_sink = 3; }
 // a plain body let BlendEnvSun keep it in XMM2 (0x189C40 67 -> 13). An opaque g_fp() call instead moves the
 // result slot to ESI.
 #include "common/leafclob.h"
-CVec4 SinCosVec2(float a, float b)
+// esc516: `extern inline` (a COMDAT copy, as in src) replaces LEAF_CLOBBER(): callers treat a COMDAT as clobber-all.
+extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
 {
     CVec4 r;
     r.x = Sin(a);
     r.y = Cos(a);
     r.z = Sin(b);
     r.w = Cos(b);
-    LEAF_CLOBBER();
     return r;
 }
 // 0x2FFE0 (this=EAX, ret 8): an 8-aligned frame in the original.

@@ -49,7 +49,8 @@ static __forceinline __m128 NormFastV(__m128 a)
 // FUNCTION: 0x0010c3b0
 // Signed angle in degrees from a to b about axis (0..360). The cross product is open-coded with
 // the shuffles in a1, a2, b1, b2 order (Vec4Cross's a1, b1, a2, b2 order schedules differently).
-float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
+// esc516: `extern inline` (COMDAT): callers spill across it (2 of 8 sites, none kept); neutral in the harness.
+extern inline __declspec(noinline) float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {
     __m128 va = a->v;
     __m128 vb = b->v;

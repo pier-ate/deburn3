@@ -20,7 +20,7 @@ float g_frameTime = 0.016f;             // 0x0060EA1C
 float g_crashWheelLever = 0.1f;         // 0x003EBF84
 
 static CVec4 g_velAtSrc;
-CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
     CONV_STACK(p);
     CVec4 out;

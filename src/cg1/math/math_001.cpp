@@ -710,7 +710,8 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh)
 // The game calls the out-of-line Normalise (0x11640).
 #pragma inline_depth(0)
 // FUNCTION: 0x001b0fe0
-CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
+// esc516: `extern inline` (COMDAT): callers spill across it (2 of 3 sites); neutral in the harness.
+extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c)
 {
     // inline_depth(0) also stops the header's Vec4Sub/Vec4Cross inlining: written out here
     __m128 u = _mm_sub_ps(b->v, a->v);

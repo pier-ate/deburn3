@@ -1249,7 +1249,9 @@ void CB3EffectsManager::EndUpdate()
 // FUNCTION: 0x0017e600
 // A random point in a box: three generator steps (z first) scaled to [0,1), then range->base +
 // range->scale * v.
-CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range)  // MATCH_VOLATILE: see core/random.h
+// esc516: `extern inline` (esc514's COMDAT form): callers spill XMM values across it (0x181F4E store / 0x181F61
+// reload; 10 of 23 sites spill, none keeps a value in a free register). Corona callers 9249 -> 8806.
+extern inline CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range)  // MATCH_VOLATILE: see core/random.h
 {
     CVec4 v;
     unsigned r1 = rng->Int();
@@ -1299,7 +1301,8 @@ void __fastcall FxGlowStreaks(int, int index, SFxGlowOwner *owner, SFxMatCar *ca
 // FUNCTION: 0x0017e6e0
 // A random 4-vector in a box: four generator steps (w first) scaled to [0,1), then range->base +
 // range->scale * v.
-CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range)  // MATCH_VOLATILE: see core/random.h
+// esc516: `extern inline` like RandPointInRange (0 of 6 sites keep a value across it; 0x184BE0 649 -> 615).
+extern inline CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE range)  // MATCH_VOLATILE: see core/random.h
 {
     CVec4 v;
     unsigned r1 = rng->Int();

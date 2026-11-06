@@ -140,7 +140,7 @@ __declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, flo
     }
 }
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
-CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
     // esc248: the game's body (m_B0 + m_D0 x (p - position), as decompdecomp's import has it).
     CVec4 pos = m_matrix->row[3];

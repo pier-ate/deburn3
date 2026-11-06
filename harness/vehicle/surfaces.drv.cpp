@@ -369,7 +369,7 @@ void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 }
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
 static CVec4 g_p227Vel;
-CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
     CONV_STACK(p);
     CVec4 out;

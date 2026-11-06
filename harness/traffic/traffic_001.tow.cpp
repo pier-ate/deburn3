@@ -19,7 +19,7 @@ void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) co
 
 static CVec4 g_velAtSrc;
 // 0x1066A0: this=ECX, return slot=EAX, p on the stack, ret 4.
-CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
+extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
     CONV_STACK(p);
     CVec4 out;

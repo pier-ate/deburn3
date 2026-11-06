@@ -286,26 +286,16 @@ void Set2DMode(int mode)
 
 // 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
 
-static __declspec(noinline) void XmmBusy8()
-{
-    __asm xorps xmm0, xmm0
-    __asm xorps xmm1, xmm1
-    __asm xorps xmm2, xmm2
-    __asm xorps xmm3, xmm3
-    __asm xorps xmm4, xmm4
-    __asm xorps xmm5, xmm5
-    __asm xorps xmm6, xmm6
-    __asm xorps xmm7, xmm7
-}
 // 0x486E0 SinCosVec2: hidden result slot in EAX, two float args on the stack, cdecl (not LTCG-visible here).
-CVec4 SinCosVec2(float a, float b)
+// esc516: `extern inline` (a COMDAT copy, as in src) makes the caller treat it as clobber-all, which XmmBusy8()
+// used to imitate (the caller 0x56300 reloads its XMM5 after the call).
+extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)
 {
     CVec4 r;
     r.x = Sin(a);
     r.y = Cos(a);
     r.z = Sin(b);
     r.w = Cos(b);
-    XmmBusy8();     // the caller (0x56300) reloads its XMM5 after the call
     return r;
 }
 
