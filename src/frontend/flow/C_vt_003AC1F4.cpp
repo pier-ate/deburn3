@@ -6,17 +6,21 @@
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 
-// FUNCTION: 0x00069210  (NONMATCHING: esc509 145 -> 90: `switch (m_mode)` (the game's sub/je/dec/jne) and the b != 0 arm written first so OpenDetail lands after it; left: ours has no `and esp,-8` + push ecx frame (the W4A stand-ins' CVec2 frames are 4-aligned EBP frames here; calling OnMessage through a volatile CState* or an aligned HarnessEntry changed nothing), so no `this` spill and no shared EBX zero; older note: the game homes `this` in EDI with a stack spill, keeps a shared zero in EBX (cmp eax,ebx) and ESI for the choice screen; here `this` is ESI and zero EDI)
+// FUNCTION: 0x00069210
 // Shows the choice screen (g_screenMgr+0x3294); accepting it opens the detail screen
 // (g_screenMgr+0xFF8) for the two stored choices, "back" returns to state +0x138 or re-shows the
 // choice screen in mode 1.
+// esc511: ChoiceViewShow 0x89950 is called directly, not through the inline CChoiceView::Show
+// forwarder: the provider realign (`and esp,-8`) counts aligned callees before inlining, so the
+// forwarder hid one (esc54_names2 drift). Each arm makes its own Show call; the compiler merges the
+// two tails and keeps the shared zero in EBX (a `mode` variable instead gave `test eax,eax`).
 void C_vt_003AC1F4::OnMessage(int msg, int a, int b, int c)
 {
-    int mode;
     switch (msg) {
     case FLOW_MSG_ENTER:
-        mode = 0;
-        break;
+        ChoiceViewShow(&ChoiceScreen(), 0);
+        m_mode = 0;
+        return;
 
     case FLOW_MSG_RESULT:
         if (b != 0) {
@@ -28,20 +32,14 @@ void C_vt_003AC1F4::OnMessage(int msg, int a, int b, int c)
                 m_mode = 0;
                 return;
             case 1:
-                mode = 1;
-                break;
-            default:
+                ChoiceViewShow(&ChoiceScreen(), 1);
+                m_mode = 0;
                 return;
             }
-            break;
+            return;
         }
         OpenDetail(&DetailScreen(), ChoiceScreen().m_choiceA, ChoiceScreen().m_choiceB);
         m_mode = 1;
         return;
-
-    default:
-        return;
     }
-    ChoiceScreen().Show(mode);
-    m_mode = 0;
 }

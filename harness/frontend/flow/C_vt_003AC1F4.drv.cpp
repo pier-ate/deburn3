@@ -28,20 +28,29 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     return true;
 }
 
+// esc511: the game's OpenDetail calls 0xD3AF0 with a constant `this` in EDI and 0xCAE70 with (a, b), then
+// stores a and b into the screen and switches on a. These two callees give the stand-in the game's
+// a=EAX / b=EBX (esc363's call-free forms gave a=ESI b=EDI at best).
+struct OdThing { int x; };
+OdThing g_odThing;
+static __declspec(noinline) void OdEdiCallee(OdThing *t) { W4A_NEEDS_ALIGNED(); t->x = g_sink[0]; g_clob(); t->x++; }
+static __declspec(noinline) void OdCallee(int a, int b) { g_sink[2] = a; g_sink[3] = b; g_clob(); }
+
 // 0x80730: screen on the stack (ret 4), a=EAX, b=EBX (kept across calls).
 bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
     CONV_STACK(screen);
     W4A_NEEDS_ALIGNED();
-    // esc363: game shape: a copied to ESI and used after the calls, b kept in EBX unsaved, EDI a constant this
-    // (tried: a third value live across -> b=EBX a=EDI 154, or a=ESI b=EBX 152; this form a=ESI b=EDI 145)
-    g_sink[3] = b;
     g_clob();
-    g_sink[4] = b;
-    g_clob();
-    g_sink[7] = a;
-    g_sink[5] = b;
-    g_sink[6] = a;
+    OdEdiCallee(&g_odThing);
+    OdCallee(a, b);
+    ((int *)screen)[1] = a;
+    ((int *)screen)[2] = b;
+    switch (a) {
+    case 0: g_sink[4] = 0; g_clob(); break;
+    case 1: g_sink[5] = 1; g_clob(); break;
+    case 2: g_sink[6] = g_sink[7]; g_clob(); break;
+    }
     return true;
 }
 

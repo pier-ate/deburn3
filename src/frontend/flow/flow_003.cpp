@@ -79,7 +79,7 @@ static __forceinline void OpenSaveFlows()
     g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
 }
 
-// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open; esc413 183 -> 149: results 0x30/0x31/0x32 are `switch (g_flowSaveScrState)` with cases 2 and 3 (the game's `mov eax,[g]; sub eax,2; jne` and the leftover case-3 `dec eax` that 0x31/0x32 cross-jump into), the empty cases calling FlowSaveNop() so the switch survives (173 without it); left: 0x30's `je` to the common exit and its `dec eax` (ours folds both), and the first-copy placement of FlowPickNext and of the 0x31 tails)
+// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open; esc413 183 -> 149: results 0x30/0x31/0x32 are `switch (g_flowSaveScrState)` with cases 2 and 3 (the game's `mov eax,[g]; sub eax,2; jne` and the leftover case-3 `dec eax` that 0x31/0x32 cross-jump into), the empty cases calling FlowSaveNop() so the switch survives (173 without it); left: 0x30's `je` to the common exit and its `dec eax` (ours folds both), and the first-copy placement of FlowPickNext and of the 0x31 tails; esc511 149 -> 85: the ENTER arm as an if / else if / else chain puts FlowPickNext at the game's first copy; left: 0x32's `g_flowSaveScrState = 0x10` and OpenSaveFlows tails are kept in 0x32 and 0x31 jumps forward to them (the game keeps 0x31's, 0x32 jumps back); tried for that: both dev tests as if/else chains with no return (either polarity), no change)
 // The load-confirm flow state (g_menuFlow+0x4D8): forwards screen results to the screen at
 // g_screenMgr+0x3174 and, when the memory unit check passes, opens the save flows.
 void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
@@ -92,7 +92,6 @@ void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kState_368, 0);
                 return;
             }
-        pickNext:
             FlowPickNext();
             return;
         case 0x31:
@@ -177,13 +176,15 @@ void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
         return;
 
     case STATEMSG_ENTER:
+        // esc511: one if / else if / else chain with no returns in the arms: its FlowPickNext() copy
+        // cross-jumps back into case 2's (the game's first copy); `goto pickNext` or an arm with its
+        // own `return` placed the shared copy here (149 -> 85)
         if (!g_fe_463CE5 && !g_fe_463CE6)
-            goto pickNext;
-        if (g_gameMode == 4) {
+            FlowPickNext();
+        else if (g_gameMode == 4)
             g_menuFlow.SetState(kState_0C0, 0);
-            return;
-        }
-        g_flowSaveScr.Activate();
+        else
+            g_flowSaveScr.Activate();
         return;
     }
 }

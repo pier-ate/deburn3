@@ -13695,3 +13695,32 @@ Nine functions re-attacked; five improved, none matched, no MATCH lost (per-TU p
   134; Sqrt(LengthSq) 209; a pointer 155. 0xD3060: the member arrays in place of the `spr` base, `&m_a[row] + 3`
   all 132 (ours keeps the m_f row as the induction base, the game m_b); label/value/bar as value locals 350-382.
 
+## esc511: W4A "drift" was an inline forwarder hiding a W callee; first-copy tails need if/else chains (2026-11-06)
+
+- **W4A_NEEDS_ALIGNED() did not drift.** harness/frontend/flow/w4a_align.h is unchanged since wave 4 (eeaa4bb3)
+  and still gives the flow states their provider frames: of the 20 W4A-driver TUs, every function whose game
+  prologue has `and esp,-8/-16` also has it in our last build (e.g. 0x6F900, 0x6EEE0, 0x692B0, 0x68D00 MATCH;
+  0x64580, 0x6B920, 0x6C410, 0x6D100, 0x6D4C0 NONMATCHING but with the frame). Only 0x69210 had lost it.
+- **Cause at 0x69210: esc54_names2 (2cafa9a3) made CChoiceView::Show an inline forwarder to ChoiceViewShow
+  0x89950** (include/frontend/flowscreens.h). The provider decision counts aligned (W) callees before inlining
+  (esc97), so the W stand-in behind the forwarder stopped counting: OnMessage lost `and esp,-8; push ecx`, and
+  its W stand-ins (OpenDetail, ChoiceViewShow, W4aAlignedLeaf) realigned themselves instead (`push ebp; mov ebp,
+  esp; and esp,-8`). esc54_names2 checked only that no MATCH was lost; 0x69210 was NONMATCHING, so the drift
+  went unnoticed until esc509. Calling `ChoiceViewShow(&ChoiceScreen(), mode)` directly brought the frame back
+  (90 -> 41). Here two direct W callees (OpenDetail + ChoiceViewShow) were enough; R7b's ">= 4" is not universal.
+- **Tree-wide frame scan** (build/agent_esc511/framescan.py: every NONMATCHING target whose game prologue
+  realigns and ours does not, or the reverse, from the last harness builds): 18 rows, all with notes that
+  already say the frame differs (0x674A0, 0xA4CB0, 0x96520, 0x54700, 0x1AE340, 0x81140, ...). None of the six
+  notes that claim "frame matches" (0x174740, 0x156F20, 0x1C5330, 0x88CF0, 0xC6720, 0x17D1F0) is in the list.
+- **Rest of 0x69210 (41 -> MATCH).** (1) The OpenDetail stand-in needed game-shaped callees to get a=EAX b=EBX
+  (a noinline callee taking a constant pointer, as the game's 0xD3AF0 with EDI = 0x5509AC, plus a (a, b) callee
+  and a switch on a); esc363's call-free forms gave a=ESI b=EDI at best. (2) The shared `xor ebx,ebx` zero
+  (`cmp eax,ebx`, `sub eax,ebx`, `push ebx`, `mov [edi+0x18],ebx`) comes from one `ChoiceViewShow(.., 0|1);
+  m_mode = 0; return;` per arm (ENTER and case 1), which the compiler tail-merges. A `mode` variable with a single
+  call after the switch gives `test eax,eax` / `sub eax,0` and no zero register (26).
+- **0x64580 149 -> 85.** The ENTER arm's FlowPickNext() reached by `goto pickNext` (or written as its own
+  `FlowPickNext(); return;`) was merged at the later copy; written as one `if / else if / else` chain with no
+  return in the arms, it cross-jumps back into case 2's copy, where the game has it (esc108's rule applied
+  across switch arms). The 0x31/0x32 tails did not follow: both dev tests as if/else chains (either polarity)
+  stayed at 85.
+
