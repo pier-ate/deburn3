@@ -15138,3 +15138,35 @@ no MATCH this round, no MATCH lost.
   still 217 -> 229 (zero gets EBX from the entry); the conv DIFF "IsGameOwner 0x29B20" is convverdict pairing our
   IsGameOwner with the game's GetHostId (0x29B20 is GetHostId: `m_30dd9 ? m_80 : lobby->vfunc78()`).
 
+## esc553: two-dword argument pairs as one 8-byte local; re-read ternaries; variants.py fixes (2026-11-06)
+
+Report build/reports/esc553.txt; scratch build/agent_esc553/.
+
+- **Two ints passed as consecutive call arguments and filled together (from a `__int64` return or two adjacent
+  fields) = one `struct { int a, b; }` local.** StepLink 0x1A5910: `key0/key1` (GetTypeInfo 0x1A5F40's
+  `unsigned __int64`, or a spawn entry's keyA/keyB) and `key2/key3` (zeroed at entry, then a second entry's keys),
+  all passed to SpawnOnLink 0x1A2B20. As four ints, MSVC put key0/key1 into dead incoming-argument slots
+  (+0x24/+0x30) and key2/key3 in swapped order; the game has each pair in its own adjacent 8 bytes. As two pair
+  structs (`*(unsigned __int64 *)&key = GetTypeInfo();`) every stack-slot row went away: 153 -> 138 -> 124. The same
+  change in RunLink 0x1A6070 put its key slots at the game's +0x40/+0x48 (246 -> 216), and then esc43's "lo/hi as
+  one if/else moves pos to the stack" no longer held (198, StepLinks 0x1A5FE0 still MATCH): re-test old "tried"
+  items after a layout change.
+- **Ternary with the field read twice.** `cmp dword [eax+ebp*4],0xff; jne; xor eax,eax; jmp; mov ecx,[edi+0x40];
+  mov eax,[ecx]; mov eax,[eax+ebp*4]` = `(m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]]`,
+  not an `index` local (StepLink 212 -> 196).
+- **A store-then-load pair the game keeps in order where ours loads first = an escaped global (esc506), also for
+  a store to a global followed by a load through another pointer.** PrepareView 0x1891F0 stores g_2dBoundTexture
+  (0x75DB70) then reads the texture's palette byte (+0x69) at 0x18927C; ours read the byte first. `void *volatile
+  g_escBoundTex = &g_2dBoundTexture;` in harness/world/environment.drv.cpp: 244 -> 236.
+- **A bool the game materialises (`setne al; test al,al; jne`) inside a function = an inlined bool-returning helper**
+  (StepLink: TestEdgeBit 0x1A4150's body as a `static inline bool`, with the ring pop reading `*slot` after the head
+  update and the count test through `m_ring[link]` (a second access path: the game reloads count): 196 -> 153).
+- **Not moved:** 0x4A470 (c placement x4, all equal), 0x32930 (inv through `_mm_load1_ps(&inv)` 305, a/b/c as one
+  aggregate 374, `CVec4 c, b, a` 372), 0x122830 (wheel-loop pointer forms x4 equal), 0x116A10 and 0x125490 read
+  only.
+- **tools/variants.py:** finds the annotation case-insensitively (`0x00057FA0`), hoists leading preprocessor lines of a
+  block above the annotation (a `#pragma` between the annotation and the signature had become the symbol), takes a
+  block with its own `// FUNCTION: <va>` line as written (wrappers above it), and prints the tryfn score next to the
+  line count. A block still replaces everything up to the next annotation, so include any globals/includes that sit
+  between the function and the next annotation.
+

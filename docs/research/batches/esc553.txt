@@ -1,0 +1,74 @@
+esc553 report (Opus escalation, 2026-11-06)
+===========================================
+
+Task 0: tools/variants.py fix
+-----------------------------
+- Annotation found case-insensitively (regex `//\s*FUNCTION:\s*0x0*<va>\b`, re.I): hud_012's `0x00057FA0` now works
+  (tested: `python tools/variants.py hud/hud_012 0x57FA0 ...` -> differs 46 / score 274, = tryfn).
+- New assemble(): leading `#` lines of a variant block (e.g. `#pragma inline_depth(0)`) are hoisted above the
+  annotation, leading comment/blank lines stay below it (harness FUNC_RE skips those); a block that carries its own
+  `// FUNCTION: <va>` line is used verbatim, so wrappers/pragmas can sit above the annotation.
+  (Root cause of esc550's "symbol not found": FUNC_RE takes the first line after the annotation that contains `(`,
+  skipping only // and blank lines, so `#pragma inline_depth(0)` became the signature.)
+- Each result line now also prints the tryfn score (`score N`, parsed from the `diff: score` line above the
+  target's status line); the old count of differing lines is kept.
+- Missing annotation exits with a message instead of a ValueError traceback.
+- Caveat kept (docstring): a block replaces everything up to the next annotation, so include any globals/#includes
+  between the function and the next annotation (C_vt_003B1188's 0x122830 is followed by an #include + globals).
+
+Functions
+---------
+va       | status      | score before -> after | lever / note
+0x1A5910 | NONMATCHING | 212 -> 124 | key0/key1 + key2/key3 as two `struct { int a, b; }` locals (GetTypeInfo __int64 stored into the first): every stack-slot row gone (153 -> 138 -> 124); path ternaries re-read m_links->path[link] (212 -> 196); TestEdgeBit body as a static inline bool + ring pop `slot = data + head` read after the head update (196 -> 159); count test via m_ring[link] (159 -> 153). Left: pos movzx placement/edge add order, per-arm `weight = 0` stores (ours hoists one), regalloc. Tried: ushort pos (150), weight-first arms (same).
+0x1A6070 | NONMATCHING | 246 -> 198 | same key-pair structs (216), then lo/hi as one if/else (198; StepLinks 0x1A5FE0 still MATCH, conv SAME). Left: slots below +0x30 4 higher than the game's, mask kept in a stack slot by the game, sc re-test. Tried: GetTrafficCar(c) (same), if-form start (258).
+0x1A0750 | NONMATCHING | 230 -> 230 | not changed (re-scored only).
+0x4A470  | NONMATCHING | 228 -> 228 | c placement after uScale / after clear / before the stores / colour*tint: all equal. Not changed.
+0x122830 | NONMATCHING | 73 (scores.tsv said 228: stale) -> 73 | wheel loop: pointer at w+0x70, CC8 store last, w = c+0x890-0x70, src before Reset: all equal or worse. Not changed.
+0x125490 | NONMATCHING | 245 -> 245 | read only (game: separate operator* t slots, k splat spilled to [esp+0x20]; register pressure). Not changed.
+0x32930  | NONMATCHING | 242 -> 242 | `_mm_load1_ps(&inv)` 305, a/b/c aggregate 374, `CVec4 c, b, a` 372: all worse. Not changed.
+0x1891F0 | NONMATCHING | 244 -> 236 | driver only: g_2dBoundTexture escaped (`void *volatile g_escBoundTex = &g_2dBoundTexture;`, esc506) - the game stores it before reading the palette byte at 0x18927C. Left: band loop (game keeps v in [esp+0xc], u0 reloaded from [esp+0x28], EDI = k + EAX = 16k-4), frame 0x1e8 vs 0x1ec, esi+edi pushes.
+0x169540 | not attempted | ~566 | budget.
+0x116A10 | NONMATCHING | 43 -> 43 | read only; esc530's notes cover the tried forms (b/c y adds placement). Permuter candidate.
+0xF6B40  | not attempted | 234 | budget.
+
+Matched: 0 / attempted 9 / assigned 11. progress.py on world/trafficmodels (45/66, rebuilt, no error) and
+world/environment (14/17, rebuilt, no error): per-function compare vs build/agent_esc553/progress_before.json:
+no MATCH lost, none gained; tree 3355 matched.
+
+Behaviour fixes
+---------------
+None (the StepLink/RunLink changes are layout-only; same values reach SpawnOnLink).
+
+Merge items
+-----------
+None (no shared header changed). harness/world/environment.drv.cpp gained g_escBoundTex (driver only).
+
+New rules (docs/RULES.md esc553 bullet; ltcg-matching.md "## esc553")
+--------------------------------------------------------------------
+- Two ints filled together (a split `unsigned __int64` return or two adjacent fields) and passed as consecutive call
+  args = one `struct { int a, b; }` local; separate ints get parked in dead incoming-arg slots / swapped
+  (StepLink 0x1A5910, RunLink 0x1A6070). Re-test old "tried" items after a layout change (RunLink's esc43 if/else).
+- A ternary whose field the game reads twice (`cmp [..],0xff` then a second load) = the field written in both
+  places, no index local (StepLink).
+- A store to a global kept above a load through another pointer = escape that global in the driver (esc506
+  extended; PrepareView 0x1891F0).
+- A materialised bool (`setne al; test al,al`) = an inlined bool-returning helper body (StepLink / TestEdgeBit).
+
+Permuter candidates
+-------------------
+0x116A10 (43, scheduling only), 0x122830 (73, scheduling + XMM0/XMM1 swap), 0x1A5910 (124).
+
+Proposed symbols.csv rows
+-------------------------
+None.
+
+Files changed
+-------------
+tools/variants.py
+src/world/trafficmodels.cpp   (StepLink 0x1A5910 body + EdgeBitSet static inline above it; RunLink 0x1A6070 body; notes)
+src/world/environment.cpp     (PrepareView note only)
+harness/world/environment.drv.cpp (g_escBoundTex)
+docs/RULES.md                 (esc553 bullet)
+docs/research/ltcg-matching.md (## esc553 section)
+build/reports/esc553.txt; scratch build/agent_esc553/
+(src/audio/C_vt_003AD188.cpp shows modified in git status: not mine - the other agent's file.)

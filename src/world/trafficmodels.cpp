@@ -943,7 +943,7 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 }
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
+// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING esc553 246 -> 198: the key pairs as `struct { int a, b; }` locals as in StepLink (216; key slots +0x40/+0x48 now the game's) and then lo/hi as one if/else (no longer moves pos to the stack once the zero key2 is a struct: StepLinks still MATCH); left: every slot below +0x30 4 higher than the game's, the game keeps `mask` in a stack slot (+0x34, shared with the fild temp) where ours propagates 11, the sc re-test; tried esc553: GetTrafficCar(c) for sc (same), `int start = 0; if (sc) ..` (258); esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
 // esc43: the convention of this body is fragile. pos is a register param (EAX, copied to ESI) only while its uses
 // outrank the entry zero constant (key2/key3/weight2 = 0 and the null path): the ternary pair gives pos four uses;
 // the if/else form gives three and the zero takes ESI, pos goes to the stack and StepLinks stops matching. The two
@@ -957,14 +957,22 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 // with SpawnOnLink; a car within 160 m of a racer is removed.
 void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, int racers, int count, bool mode)
 {
-    int key2 = 0, key3 = 0;
+    struct { int a, b; } key2;
+    key2.a = 0;
+    key2.b = 0;
     unsigned char weight2 = 0;
     int index = node->m_links->path[link];
     CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
     if (node->m_links->m_pad0C & 2)
         return;
-    int lo = pos < point ? pos : point;
-    int hi = pos < point ? point : pos;
+    int lo, hi;
+    if (pos < point) {
+        lo = pos;
+        hi = point;
+    } else {
+        lo = point;
+        hi = pos;
+    }
     float span;
     if (mode) {
         unsigned char c = g_laneCars[path->laneBase + lo];
@@ -1013,28 +1021,26 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
         if (!node->CanUse(link, side, (int)p))
             continue;
         int slot = node->PickSlot(link, sum);
-        int key0, key1;
+        struct { int a, b; } key;       // esc553: one 8-byte local, as StepLink 0x1A5910
         unsigned char weight;
         if (node->m_links->m_pad0C & 2) {
-            unsigned __int64 ti = node->GetTypeInfo();
-            key0 = (int)ti;
-            key1 = (int)(ti >> 32);
+            *(unsigned __int64 *)&key = node->GetTypeInfo();
             weight = 0;
         } else {
             CSpawnEntry *se = PickSpawnEntry(slot);
-            key0 = se->keyA;
-            key1 = se->keyB;
+            key.a = se->keyA;
+            key.b = se->keyB;
             weight = ((CSpawnWeights *)se)->Pick();
         }
         int mask = 0;
         if (slot == 4) {
             CSpawnEntry *s2 = PickSpawnEntry(11);
-            key2 = s2->keyA;
-            key3 = s2->keyB;
+            key2.a = s2->keyA;
+            key2.b = s2->keyB;
             weight2 = ((CSpawnWeights *)s2)->Pick();
             mask = 11;
         }
-        CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key0, key1, mask, key2, key3, path, p,
+        CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key.a, key.b, mask, key2.a, key2.b, path, p,
                                                        *(float *)node->m_00[link], node->m_times[link][slot],
                                                        weight, weight2, 0);
         if (!d)
@@ -1189,12 +1195,27 @@ struct CLinkRingView
 };
 
 // Per-link step of an unscripted node: queues the link's due slots, then pops one queued slot and spawns it.
-// FUNCTION: 0x001a5910 (NONMATCHING esc537: b is `unsigned short` (its only use is the ushort lane sum; needed for the UpdateLinks 0x1A5880 MATCH once UpdateLinks's b became ushort for the game's `xor edx,edx; mov dx` caller push), 210 -> 212; esc427 217 -> 210: the ring push stores data[ring->tail] first and re-reads tail/count after the byte store (the game reloads [ring+0x54]); left: frame 4 bytes smaller, key2/key3 and the cell-pointer slots, the pos/path block's registers; near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
+// esc553: TestEdgeBit 0x1A4150's body as StepLink expands it (the game materialises the bool: setne; test al,al).
+static inline bool EdgeBitSet(int side, unsigned short index)
+{
+    if (g_trafficSystem.m_hasEdgeBits == 0)
+        return false;
+    unsigned char bits = g_edgeBits[index >> 2];
+    bool s = side == 0;
+    unsigned char mask = 1 << ((index % 4) * 2 + s);
+    if (bits & mask)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x001a5910 (NONMATCHING esc553 212 -> 124: key0/key1 and key2/key3 as two `struct { int a, b; }` locals (one 8-byte unit each: the game's slots, no stack-slot rows left; GetTypeInfo's __int64 stored into the first), the path ternaries re-read m_links->path[link] (`cmp [..],0xff` then a second load), TestEdgeBit's body as a bool-returning inline (setne; test al,al), the ring pop takes `slot = data + head` and reads it after the head update, and the count test goes through m_ring[link] (the game reloads count); left: the pos movzx placement / edge add order, the five `weight = 0` arm stores the game keeps per arm (ours hoists one; weight-first order: same), regalloc; tried esc553: `unsigned short pos` (150); esc537: b is `unsigned short` (its only use is the ushort lane sum; needed for the UpdateLinks 0x1A5880 MATCH once UpdateLinks's b became ushort for the game's `xor edx,edx; mov dx` caller push), 210 -> 212; esc427 217 -> 210: the ring push stores data[ring->tail] first and re-reads tail/count after the byte store (the game reloads [ring+0x54]); left: frame 4 bytes smaller, key2/key3 and the cell-pointer slots, the pos/path block's registers; near-miss: frame 4 bytes smaller (orig spills one more local: nodeValue/mask slot), ring push loads tail,data / count,tail in a different order than ours; ring view struct + inline edge-bit test + inline NextTable are right and UpdateLinks 0x1A5880 MATCHES with it; tried: CONV_STACK on args (this goes to stack), NextTable call vs open-coded, ring field order variants)
 __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b, float c)
 {
-    int key0, key1;
+    struct { int a, b; } key;           // esc553: one 8-byte local (GetTypeInfo's unsigned __int64 lands in it)
     unsigned char weight;
-    int key2 = 0, key3 = 0;
+    struct { int a, b; } key2;
+    key2.a = 0;
+    key2.b = 0;
     unsigned char weight2 = 0;
     unsigned char first, last;
     if (m_links->m_pad0C & 2) {
@@ -1225,29 +1246,22 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         }
     }
     int pos = (unsigned short)((unsigned short)m_links->point[link] + (unsigned short)b);
-    int index = m_links->path[link];
-    CTrafficPath *path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
+    CTrafficPath *path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
     if (pos >= path->curve.m_table->count)
         return;
     if (!(pos == 0 && m_scripted)) {
-        unsigned short edge = (unsigned short)(path->laneBase + pos);
-        if (g_trafficSystem.m_hasEdgeBits) {
-            unsigned char bits = g_edgeBits[edge >> 2];
-            bool hit = (bits & (unsigned char)(1 << ((edge % 4) * 2 + (a == 0)))) != 0;
-            if (hit)
-                return;
-        }
+        if (EdgeBitSet(a, (unsigned short)(path->laneBase + pos)))
+            return;
     }
-    CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
-    if (ring->count <= 0)
+    if (m_ring[link].count <= 0)    // esc553: another access path than ring-> (the game reloads count below)
         return;
-    int type = ring->data[ring->head];
+    CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
+    unsigned char *slot = ring->data + ring->head;
     ring->count--;
     ring->head = (ring->head + 1 >= ring->capacity) ? 0 : ring->head + 1;
+    int type = *slot;
     if (m_links->m_pad0C & 2) {
-        unsigned __int64 info = GetTypeInfo();
-        key0 = (int)info;
-        key1 = (int)(info >> 32);
+        *(unsigned __int64 *)&key = GetTypeInfo();
         unsigned char f = m_links->m_flags;
         if (f & 1) {
             type = 6;
@@ -1267,22 +1281,21 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         }
     } else {
         CSpawnEntry *e = PickSpawnEntry(type);
-        key0 = e->keyA;
-        key1 = e->keyB;
+        key.a = e->keyA;
+        key.b = e->keyB;
         weight = ((CSpawnWeights *)e)->Pick();
     }
     int mask = 0;
     if (type == 4) {
         mask = 11;
         CSpawnEntry *e = PickSpawnEntry(11);
-        key2 = e->keyA;
-        key3 = e->keyB;
+        key2.a = e->keyA;
+        key2.b = e->keyB;
         weight2 = ((CSpawnWeights *)e)->Pick();
     }
     float nodeValue = *(float *)m_00[link];
-    index = m_links->path[link];
-    path = (index == 0xFF) ? 0 : &g_trafficPaths[index];
-    CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(type, key0, key1, mask, key2, key3, path, (float)pos, nodeValue,
+    path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
+    CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(type, key.a, key.b, mask, key2.a, key2.b, path, (float)pos, nodeValue,
                                                    *(float *)&m_times[link][type], weight, weight2, 0);
     if (d && !(d->m_174 & 4)) {
         CTrafficCar *route = (CTrafficCar *)d->m_route;

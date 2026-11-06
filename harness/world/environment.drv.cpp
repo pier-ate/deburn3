@@ -187,6 +187,9 @@ float g_envSkyBandVLo = 0.765625f, g_envSkyBandVHi = 1.015625f;
 int g_pickupState[10];
 CVec2 g_2dCorners[508], g_2dUVs[508];
 C2DTexture *g_2dBoundTexture;
+// esc553: the game stores g_2dBoundTexture before reading the texture's palette byte (+0x69) at 0x18927C, so in
+// the game the global's address escapes (esc506); without this ours loads the byte first.
+void *volatile g_escBoundTex = &g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc330: distinct sink addresses keep otherwise identical stand-ins apart: SetPalette = SetRenderTarget,
 // Set2DMode = Set2DStateA and BeginEffectPass = PushEffectTarget = HudBeginBatch = HudEndBatch = Flush2D were each

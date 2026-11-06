@@ -380,6 +380,9 @@ extern float g_envSkyBandVHi;                                       // 0x0060E1C
 // The prologue, sun-direction copy, texture/palette block, the three Draw2DRects set-ups and the tail match in shape.
 // Tried: angle in its own block scope (shares u1's slot as in the game), Set2DStateA/Set2DMode ESI stand-ins,
 // pinned D3D stand-ins. Not tried: pointer-walk loop forms (permuter).
+// esc553 244 -> 236 (driver only): g_2dBoundTexture escapes in the driver (esc506): the game stores it before
+// reading the palette byte (0x18927C), ours loaded the byte first. Left as below; the game's band loop keeps v
+// in a stack slot ([esp+0xc], stored then compared) and u0 reloaded from [esp+0x28] each band.
 // esc429 279 -> 244: `if (!track) u = c; else u = ...` (the game stores the constant on the fall-through),
 // `> 0` palette test (`jbe`), and the band loop indexed by k with (float)k carried in `y` (the game's tail
 // writes corners[k] through `[esp+edi*8]`); a for-i loop with the k tail scored 254. Left: our corners/uvs

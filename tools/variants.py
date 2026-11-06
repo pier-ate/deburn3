@@ -5,7 +5,11 @@ usage: python tools/variants.py <tu> <va> <variants-file>
   <tu>             TU path under src/ without extension, e.g. render/render_013
   <va>             the function's original address (its `// FUNCTION:` annotation)
   <variants-file>  blocks separated by lines `=== name`; each block replaces the function definition that
-                   follows `// FUNCTION: <va>` in src/<tu>.cpp (up to the next `// FUNCTION:` or EOF)
+                   follows `// FUNCTION: <va>` in src/<tu>.cpp (up to the next `// FUNCTION:` or EOF, so
+                   include any globals/#includes between the function and the next annotation). The hex is
+                   matched case-insensitively. Leading `#` lines of a block go above the annotation; a block
+                   that has its own `// FUNCTION: <va>` line is used as written (wrappers/pragmas above it).
+                   Each result line ends with the tryfn score (`score N`) when the function differs.
 
 For each variant, the harness is run with the TU's driver and stand-ins (harness/<tu>.*.cpp). It prints MATCH
 or the number of differing lines for <va>. src/ isn't modified: each variant TU is written to
@@ -70,6 +74,25 @@ def install_cleanup():
                 pass
 
 
+def assemble(ann, ann_re, body):
+    """The annotation plus one variant body, laid out so harness.py's FUNC_RE finds the right signature.
+
+    FUNC_RE takes the first line after the annotation that holds a `(` (skipping only `//` and blank lines)
+    as the signature, so a `#pragma inline_depth(0)` or a wrapper definition placed between the annotation
+    and the function became the "symbol" (esc550: "symbol not found"). If the block carries its own
+    `// FUNCTION: <va>` line, everything above it (wrappers, pragmas) goes above the annotation as written;
+    otherwise leading preprocessor lines move above the annotation and leading comments/blank lines stay
+    below it (FUNC_RE skips those)."""
+    m = ann_re.search(body)
+    if m:
+        return body
+    pre, keep, rest = [], [], body.split("\n")
+    while rest and (not rest[0].strip() or rest[0].lstrip().startswith(("#", "//"))):
+        ln = rest.pop(0)
+        (pre if ln.lstrip().startswith("#") else keep).append(ln)
+    return "".join(p + "\n" for p in pre) + ann + "\n" + "\n".join(keep + rest)
+
+
 def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
@@ -79,8 +102,13 @@ def main():
     tu, va, vf = sys.argv[1].replace("\\", "/").removesuffix(".cpp").removeprefix("src/"), sys.argv[2], sys.argv[3]
     va8 = "0x%08x" % int(va, 16)
     src = open(os.path.join(ROOT, "src", tu + ".cpp"), encoding="utf-8").read()
-    i = src.index(f"// FUNCTION: {va8}")
-    j = src.find("// FUNCTION:", i + 10)
+    # esc553: the annotation's hex is matched case-insensitively (src has both 0x00057FA0 and 0x0004a470)
+    ann_re = re.compile(r"^[ \t]*//[ \t]*FUNCTION:[ \t]*0x0*%x\b" % int(va, 16), re.M | re.I)
+    m = ann_re.search(src)
+    if not m:
+        sys.exit(f"src/{tu}.cpp: no `// FUNCTION: {va8}` annotation")
+    i = m.start()
+    j = src.find("// FUNCTION:", m.end())
     j = len(src) if j < 0 else j
     head, tail = src[:i], src[j:]
     ann = src[i:].split("\n", 1)[0]
@@ -98,7 +126,7 @@ def main():
         path = variant_path(tu, k // 2)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         houts.append(harness_outdir(path))
-        open(path, "w", encoding="utf-8").write(head + ann + "\n" + body + "\n\n" + tail)
+        open(path, "w", encoding="utf-8").write(head + assemble(ann, ann_re, body) + "\n\n" + tail)
         try:
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "harness.py"), path,
                                 *([drv] if os.path.exists(drv) else []), *extras, "--flags", FLAGS, "--show"],
@@ -110,18 +138,22 @@ def main():
                 pass
         out = r.stdout + r.stderr
         open(os.path.join(outdir, f"{k // 2}_{re.sub(r'[^A-Za-z0-9_]', '_', name)}.out"), "w").write(out)
-        cnt, n, status = 0, None, "?"
+        cnt, n, status, score, last = 0, None, "?", None, None
         for ln in out.splitlines():
+            if ln.startswith("    diff: score "):
+                last = ln.split()[2].rstrip(";")
             if ln.startswith("  0x"):
                 if ln.lower().startswith(f"  {va8}"):
-                    status, n = ln.split(":")[-1].strip(), cnt
+                    status, n, score = ln.split(":")[-1].strip(), cnt, last
                     break
-                cnt = 0
+                cnt, last = 0, None
             elif ln.startswith("    !"):     # a mismatch row of harness.render_diff
                 cnt += 1
         if status == "?":
             status = "ERR " + (out.strip().splitlines() or [""])[-1][:150]
-        print(f"{name:40} {status} {0 if status == 'MATCH' else n}")
+        # esc553: also the tryfn/permuter score (the `diff: score N` line above the status line)
+        print(f"{name:40} {status} {0 if status == 'MATCH' else n}"
+              + ("" if status == "MATCH" or score is None else f"  score {score}"))
 
 
 if __name__ == "__main__":
