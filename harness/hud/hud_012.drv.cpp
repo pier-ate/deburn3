@@ -16,6 +16,7 @@ float g_hudGridRight, g_hudGridLeft;
 static void (*volatile g_hudFp)();
 volatile int g_hudSink;
 const void *volatile g_hudEsc[8];
+void *volatile g_escTextBank = &g_textBank;     // esc521 test
 
 // esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0x585B0 185 -> 190 here; esc514's `extern inline`
 // IntToWStr (src, a COMDAT: clobber-all) leaves it at 185.

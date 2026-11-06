@@ -179,7 +179,11 @@ struct CCarLayers
     bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
 };
 
-// FUNCTION: 0x0013dca0 (NONMATCHING esc421: the game's four splat temps are three distinct slots (0x14 A, 0x18 B then A, 0x1c B) stored before use, ours shares one slot; an inline scale taking the float PARAMETER's address (no `t` copy) was 204 unchanged; the call sequence and callee-pop shape match, but the game keeps the 3.0/1.0 layer scales in XMM0/XMM4 stored into the four operator*(float) temps early and builds both CVec4 results from XMM1/XMM2 loaded at the top (frame 0x4c); ours holds the scales in XMM6/XMM7 and shares two temps (frame 0x3c); tried: raw wheel indexing, wheel base pointer, hoisted forward product, scale locals, in-place b via _mm_add_ps; hk2_08: float scale locals by pointer (*pA/*pB), product temps fa/rb first (233), operator+/- chain (build fail: no const CVec4 operator-), a-from-locals/b-from-a (217), b-before-a (204), `*=` copies (247), vectors copied to locals first (206), vectors first + fwd*A before right*B (235); frame 0x3c vs game 0x4c; suspect: the game's four operator*(float) temps (scales stored at [esp+0x14..0x1c]) and the XMM homes; best score 204)
+// FUNCTION: 0x0013dca0 (NONMATCHING esc521: the scale globals used directly in the products (204, same as the
+// sA/sB + *pA/*pB locals form, kept for readability); a real CVoice::IsPlaying body as `extern inline` in the
+// driver left every vehicleaudio score unchanged (esc519 lead; reverted); game frame 0x4c holds 12 unused bytes
+// below noKind (frame 0xc), the four operator* temps at 0x10/0x14/0x14/0x18, wheels 0x1c-0x28, a 0x2c, b 0x3c.
+// esc421: the game's four splat temps are three distinct slots (0x14 A, 0x18 B then A, 0x1c B) stored before use, ours shares one slot; an inline scale taking the float PARAMETER's address (no `t` copy) was 204 unchanged; the call sequence and callee-pop shape match, but the game keeps the 3.0/1.0 layer scales in XMM0/XMM4 stored into the four operator*(float) temps early and builds both CVec4 results from XMM1/XMM2 loaded at the top (frame 0x4c); ours holds the scales in XMM6/XMM7 and shares two temps (frame 0x3c); tried: raw wheel indexing, wheel base pointer, hoisted forward product, scale locals, in-place b via _mm_add_ps; hk2_08: float scale locals by pointer (*pA/*pB), product temps fa/rb first (233), operator+/- chain (build fail: no const CVec4 operator-), a-from-locals/b-from-a (217), b-before-a (204), `*=` copies (247), vectors copied to locals first (206), vectors first + fwd*A before right*B (235); frame 0x3c vs game 0x4c; suspect: the game's four operator*(float) temps (scales stored at [esp+0x14..0x1c]) and the XMM homes; best score 204)
 // Positions the two wheel-pair groups of the car at +-3 across and updates the layer voices of each
 // (this=EBX, racer=EDI).
 void CEngineLayers::Update(const CRacer *racer)
@@ -193,12 +197,8 @@ void CEngineLayers::Update(const CRacer *racer)
     wheels[1] = w[1];
     wheels[0] = car->m_wheels[3];
     wheels[2] = car->m_wheels[2];
-    float sA = g_layerScaleA;
-    float sB = g_layerScaleB;
-    const float *pA = &sA;
-    const float *pB = &sB;
-    CVec4 a = Vec4Add(Vec4Add(r->m_pos, r->m_right * *pB), r->m_forward * *pA);
-    CVec4 b = Vec4Add(Vec4Sub(r->m_pos, r->m_right * *pB), r->m_forward * *pA);
+    CVec4 a = Vec4Add(Vec4Add(r->m_pos, r->m_right * g_layerScaleB), r->m_forward * g_layerScaleA);
+    CVec4 b = Vec4Add(Vec4Sub(r->m_pos, r->m_right * g_layerScaleB), r->m_forward * g_layerScaleA);
     UpdateLayerGroup(&wheels[0], car->m_14C8 == -1, this, car->m_bc, &m_voices[0], &a, 1, m_slip, r->m_18FA, noKind);
     UpdateLayerGroup(&wheels[2], car->m_14C8 == -1, this, car->m_bc, &m_voices[3], &b, 0, &m_slip[2], r->m_18FA, noKind);
 }

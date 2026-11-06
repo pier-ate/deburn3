@@ -515,11 +515,17 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
     g->sprite->size = size;
 }
 
-// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING esc429 252 -> 185: hud_012.standins.cpp's SetText now has the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20; was this=EBX, ret 0x1c: conv DIFF -> SAME), no other change; the frame grew to 0x4c (both SetText calls' pivot/pos get own slots, the game's share [esp+0x28..0x44]); function-scope pivot/pos assigned per call scored 285 (reverted). Older note: frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
+// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING esc521 185 -> 157: each SetText's pivot/pos
+// and each colour CVec4 in its own { } block (frame 0x4c -> the game's 0x2c, esc507), size declared before inv
+// and the bar's u/v scaled by size.y / size.x, g_textBank escaped in the driver (esc506: the game loads it after
+// the pushes; also 0x57040 1582 -> 1568); left: m_total loaded into EDX before the subtract, m_10c reloaded after
+// the m_108 store for Min, the first SetText's push/store order, the u/v ratio held in XMM2 (ours folds it into
+// the products), FormatInt's `add eax,2`; tried: `m_108 += Max(..)` (same), an `aspect` local (same).
+// esc429 252 -> 185: hud_012.standins.cpp's SetText now has the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20; was this=EBX, ret 0x1c: conv DIFF -> SAME), no other change; the frame grew to 0x4c (both SetText calls' pivot/pos get own slots, the game's share [esp+0x28..0x44]); function-scope pivot/pos assigned per call scored 285 (reverted). Older note: frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
 void CB3HUDScore::Refresh(float dt)
 {
     m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;
-    m_108 = m_108 + Max((m_10c - m_108) / 20, 1);
+    m_108 += Max((m_10c - m_108) / 20, 1);
     m_108 = Min(m_108, m_10c);
     float p = m_pos - dt;
     m_pos = p;
@@ -545,33 +551,42 @@ void CB3HUDScore::Refresh(float dt)
         CHudView *view = &m_owner->players[m_player].view;
         m_20 = (int)view->AllocSprite(m_poolId + 1, m_root);
         m_24 = (int)view->AllocSprite(m_poolId + 1, m_root);
-        CVec2 pivot(1.0f, 0.5f);
-        CVec2 pos(7.0f, kBar_c38 - 22.0f);
-        ((CHudSprite *)m_20)->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
-                                      g_textBank->strings[0x7DB]);
+        {
+            CVec2 pivot(1.0f, 0.5f);
+            CVec2 pos(7.0f, kBar_c38 - 22.0f);
+            ((CHudSprite *)m_20)->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, 9, FLT_MAX,
+                                          &pivot, g_textBank->strings[0x7DB]);
+        }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
-        float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
         CVec2 size(190.0f, 27.0f);
+        float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
         m_28 = (int)bar;
-        bar->v = inv * 19.0f * 0.14210526f;
-        bar->u = inv * 38.0f * 0.14210526f;
+        float aspect = size.y / size.x;
+        bar->v = inv * 19.0f * aspect;
+        bar->u = inv * 38.0f * aspect;
         bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hudManager.barColour, HudDrawBar);
     }
-    CVec4 c = g_hudManager.white;
-    c.w = a;
-    ((CHudSprite *)m_20)->colour = c;
+    {
+        CVec4 c = g_hudManager.white;
+        c.w = a;
+        ((CHudSprite *)m_20)->colour = c;
+    }
     wchar_t *text = (wchar_t *)m_padE8;
     wchar_t *end = FormatInt(text, m_108);
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(14.0f, kBar_c38 - 22.0f);
-    ((CHudSprite *)m_24)->SetText(&pos, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, 0x41, FLT_MAX,
-                                  &pivot, text);
-    CVec4 c2;
-    c2.x = 1.0f;
-    c2.y = 1.0f;
-    c2.z = 1.0f;
-    c2.w = a;
-    ((CHudSprite *)m_24)->colour = c2;
+    {
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 pos(14.0f, kBar_c38 - 22.0f);
+        ((CHudSprite *)m_24)->SetText(&pos, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, 0x41,
+                                      FLT_MAX, &pivot, text);
+    }
+    {
+        CVec4 c2;
+        c2.x = 1.0f;
+        c2.y = 1.0f;
+        c2.z = 1.0f;
+        c2.w = a;
+        ((CHudSprite *)m_24)->colour = c2;
+    }
 }
 
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x0005A920 (hud_016)

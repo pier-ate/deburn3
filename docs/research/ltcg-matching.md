@@ -14041,3 +14041,28 @@ Report build/reports/esc519.txt; scratch build/agent_esc519/ (spill2.tsv = `spil
   (game flags in EBX) and SelectEventOrVehicle (game level=EBX, record=ESI) stand-ins that read the parameters
   only after a `g_lpOp()` call moved the conv verdict for 0x61FC0 to "agree".
 
+## esc521: an unused local array survives as its vector-constructor call; block scopes for by-address temps (2026-11-06)
+
+- **A `vector constructor iterator` call the game has and ours lacks = an unused local array.** FlushFlareA
+  0x33130 (render_006) has two `call 0x11000` (`??_H`): 0x33300 builds `CVec4 dir[4]` (ctor 0x1A9C40, count 4,
+  size 0x10) and 0x33316 builds 4 elements of size 8 at frame 0xC0, which nothing else reads. CVec2 has an
+  empty user constructor (`CVec2() {}`), so an array of it is built through `??_H` with the folded empty
+  constructor 0x1A9C40 even when unused; the call and the 0x20-byte slot are all that remain. Declaring
+  `CVec2 unusedUV[4];` after `dir` gave the game's frame (0xB8 -> 0xD8) and 217 -> 134. Signature: the aligned
+  diff shows `!<` rows `push 0x1a9c40 / push count / push size / lea eax,[esp+X] / push eax / call 0x11000` and a
+  frame smaller by count*size. The other game callers of 0x11000 (0x135FA, 0x3480C, 0x4AF4E/0x4AF60, 0xFC40A,
+  0x18FBAE) already have their calls in our builds (build/agent_esc521/vctor.py maps sites to functions).
+- **esc507 again, for by-address call arguments.** CB3HUDScore::Refresh 0x585B0: the game's frame 0x2C overlaps
+  the first SetText's pivot/pos (frame 0x18/0x20) with the bar's Place temporaries and size (0x10-0x24) and with
+  the colour CVec4s (0x20). `{ }` around each SetText's pivot/pos pair and around each colour local:
+  0x4C -> 0x3C -> 0x2C, 185 -> 167. Wrapping only the function-scope tail locals moved the frame but not the
+  score; the block inside the `if` (sibling of the bar's locals) was the one that counted.
+- **esc506 again.** g_textBank escaped in harness/hud/hud_012.drv.cpp (`void *volatile g_escTextBank =
+  &g_textBank;`): the game loads it after the SetText constant pushes; 0x585B0 165 -> 157 and 0x57040 1582 -> 1568.
+- **Negative results.** The real CVoice::IsPlaying 0x1CCDD0 as `extern inline __declspec(noinline)` in the
+  vehicleaudio driver (esc519's spillscan lead for 0x13DE10) changed no vehicleaudio score: the opaque
+  soundcore.standins.h stand-in (ends in g_coreFp()) is already clobber-all (esc519 point 1). HudDrawPopupBar
+  0x4E450: moving `CVec2 offs[4]`'s declaration above `col` left all 81 stack-slot rows unchanged
+  (slot order there does not follow declaration order). 0x13DCA0: the scale globals used directly in the
+  products score as the pointer-local form (204).
+

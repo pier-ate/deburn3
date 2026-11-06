@@ -1,0 +1,38 @@
+esc521 report: 7 assigned NONMATCHING functions (gameplay first) + esc519's CSound3D::IsPlaying lead. About 100 tool calls.
+
+va | status | score before -> after | lever / note
+0x33130 (render/render_006 FlushFlareA) | NONMATCHING | 217 -> 134 | The game has a 2nd `vector constructor iterator` call (0x33316: ctor 0x1A9C40, count 4, size 8, at frame 0xC0) that ours lacked = an UNUSED `CVec2 unusedUV[4]` local (CVec2 has an empty user ctor, so the array is built through ??_H even when unused). Frame 0xB8 -> game 0xD8. Left: colour-pack schedule, the `lea eax,[esp+0x8c]` reload after MatrixInverse (EAX reuse; 0x32930 itself NONMATCHING 242), the u2 sums' operand load order (SKY_U + angle[i] swap tried: same).
+0x585B0 (hud/hud_012 CB3HUDScore::Refresh) | NONMATCHING | 185 -> 157 | esc507 block scopes: each SetText's pivot/pos and each colour CVec4 in its own { } (frame 0x4C -> 0x3C -> game 0x2C; the block inside the `if` is the one that moved the score, 185 -> 167); size declared before inv and u/v scaled by size.y/size.x (167 -> 165); g_textBank escaped in the driver (esc506; 165 -> 157, and 0x57040 1582 -> 1568). Left: m_total into EDX before the subtract, m_10c reloaded after the m_108 store for Min, first SetText push/store order, u/v ratio held in XMM2 by the game (ours folds into the products), FormatInt `add eax,2`. Tried: `m_108 += Max(..)`, an `aspect` local (both same).
+0x57040 (hud/hud_012) | NONMATCHING | 1582 -> 1568 | side effect of the g_textBank escape.
+0x13DCA0 (audio/vehicleaudio CEngineLayers::Update) | NONMATCHING | 204 -> 204 | Scale globals used directly in the products (same score as the sA/sB/*pA/*pB form; kept, readable). esc519 lead: the real CVoice::IsPlaying 0x1CCDD0 as `extern inline __declspec(noinline)` in vehicleaudio.drv.cpp (stand-in guarded out of soundcore.standins.h) changed NO vehicleaudio score (0x13DE10 587, 0x13B480 931 unchanged): the stand-in already ends in g_coreFp() = clobber-all (esc519 point 1). Reverted both harness files. Frame analysis in the note: game 0x4C with 12 unused bytes at frame 0..0xB, operator* temps at 0x10/0x14/0x14/0x18 (the two B temps stored at the top).
+0x4E450 (hud/C_vt_003AB32C HudDrawPopupBar) | NONMATCHING | 187 -> 187 (reverted) | 81 stack-slot rows: scalar temps 8 lower, offs[4] 0x10 higher, col/Lerp temp swapped. Moving `CVec2 offs[4]` above `col` changed nothing (slot order is not declaration order here). Same frame size 0x114. Not solved.
+0x4FCA0 (hud/hud_003 HudDrawBoostIcon) | NONMATCHING | 207 (not changed) | triage: game frame 0x1D4 vs 0x1C4; game lit CVec4 at 0x20 below dim (0x30), glow at 0x50, pulse spilled at its definition next to fade[] (0x7C); ours lit 0x40, glow 0x20. No edit.
+0xBAB00 (frontend/widgets/C_vt_003AB560) | not attempted | 178 | triage only (long esc162 note; zero-register/loop-bias issues); out of budget.
+0x1B58E0 (cg1/timer) | not attempted | 177 | low priority (64-bit regalloc), out of budget.
+
+Counts: 0 matched / 5 attempted / 7 assigned. Scores cut: 0x33130 217 -> 134, 0x585B0 185 -> 157, 0x57040 1582 -> 1568.
+No MATCH lost: progress.py --no-map re-run per changed TU (audio/vehicleaudio [also built vehicleaudioai, vehicleaudiomgr], hud/hud_012, render/render_006), each "0 cached, N built", no ERROR; per-function status compare against build/agent_esc521/progress_before.json: 0 changes (build/agent_esc521/cmp.py). Score compare: build/agent_esc496/ms.py --cmp e521_base e521_after (vehicleaudio 19/19 sum same, hud_012 5/5, render_006 5/5). Tree: 3343 matched / 4250 attempted.
+
+BEHAVIOUR FIXES: none. (unusedUV is dead apart from its constructor loop, same as the game; the u/v ratio size.y/size.x = 27/190 = the old 0.14210526 literal.)
+
+NEW RULES (docs/RULES.md esc521 bullet; ltcg-matching.md section "esc521"):
+- A game `vector constructor iterator` call (push 0x1a9c40 / count / size / &local; call 0x11000) missing in ours, with the frame smaller by count*size = an unused local array of a type with an empty user ctor (CVec2/CVec4): declare it. Other game callers of 0x11000 (0x135FA, 0x3480C, 0x4AF4E/60, 0xFC40A, 0x18FBAE) already have the call in our builds.
+- esc507 for by-address call temporaries: give each SetText-style pivot/pos pair its own { } inside the branch, so they overlap sibling locals as in the game.
+- Negative: real-body `extern inline` for a callee whose stand-in is already g_fp()-opaque is neutral (IsPlaying, vehicleaudio).
+
+MERGE ITEMS: none (no shared header changed; soundcore.standins.h edit reverted to HEAD text).
+SPLIT CORRECTIONS: none.
+SYMBOLS: none new. (0x33130 FlushFlareA exists with kind `function`, not `func`, so scripts filtering on `func`
+miss it; its note "not decompiled" is stale. Worth a fix by the symbols.csv owner.)
+
+PERMUTER CANDIDATES: 0x33130 (134; schedule + one EAX reload left), 0x585B0 (157; scheduling only, frame/slots now match).
+
+FILES CHANGED
+- src/render/render_006.cpp (0x33130: unusedUV[4] + note)
+- src/hud/hud_012.cpp (0x585B0: block scopes, size/aspect form, note)
+- harness/hud/hud_012.drv.cpp (g_escTextBank escape)
+- src/audio/vehicleaudio.cpp (0x13DCA0: direct globals form, note)
+- docs/RULES.md (one esc521 bullet), docs/research/ltcg-matching.md (section esc521 appended at the end)
+Reverted to HEAD (verified with git status): harness/audio/soundcore.standins.h, harness/audio/vehicleaudio.drv.cpp, src/hud/C_vt_003AB32C.cpp.
+Scratch: build/agent_esc521/ (h.sh harness runner, vctor.py, cmp.py, diffs, prog.log); scores build/agent_esc496/e521_base.json, e521_after.json.
+Not mine (left alone): src/frontend/widgets/C_vt_003AB570.cpp, harness/frontend/widgets/C_vt_003AB570.d6320.cpp, docs/research/frontend-widgets-questions.md, harness/frontend/screens/C_vt_003AC014.drv.cpp.

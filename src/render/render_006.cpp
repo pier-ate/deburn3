@@ -414,7 +414,9 @@ void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callb
 // game XCU initialisers). FlushFlareA reads it from memory.
 float g_flareSkyVScale = 0.765625f;
 
-// FUNCTION: 0x00033130 (NONMATCHING score 208, structure and calls as the game incl. the two `vector constructor iterator` calls; left: the colour-pack schedule, TransformVec3Array reuses EAX=&m after MatrixInverse and the last BlurSlotSet pair reuses ECX=0 (the game reloads both: its callees act as COMDAT/clobber-all, R6b), the u2 sums load angle[i] first (game: skyU register copy + memory), and the hr==0 branch hoists the g_flareQueryIdx/g_flareNoZ stores above the unsigned-convert branch (game: after the fidiv); tried: iw/ih/skyU locals vs CSE'd expressions (the dir part now matches), operand order, fade local)
+// FUNCTION: 0x00033130 (NONMATCHING esc521 217 -> 134: the game's second `vector constructor iterator` call
+// (0x33305, CVec2-sized elements x4) is an unused CVec2[4] local: declared, frame 0xb8 -> the game's 0xd8;
+// tried: SKY_U + angle[i] operand order (same). Older: score 208, structure and calls as the game; left: the colour-pack schedule, TransformVec3Array reuses EAX=&m after MatrixInverse and the last BlurSlotSet pair reuses ECX=0 (the game reloads both: its callees act as COMDAT/clobber-all, R6b), the u2 sums load angle[i] first (game: skyU register copy + memory), and the hr==0 branch hoists the g_flareQueryIdx/g_flareNoZ stores above the unsigned-convert branch (game: after the fidiv); tried: iw/ih/skyU locals vs CSE'd expressions (the dir part now matches), operand order, fade local)
 // The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
 // depth inside a visibility test, textured with the sky texture at the sun's direction, and turns the
 // visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which FlushFlareC 0x33740
@@ -450,6 +452,9 @@ void FlushFlareA()
     g_flareVerts[2].colour = colour;
     g_flareVerts[3].colour = colour;
     CVec4 dir[4];
+    // esc521: an unused CVec2[4] local; the game still builds it with the vector constructor iterator
+    // (0x33305: ctor 0x1A9C40, count 4, size 8), which is all that is left of it.
+    CVec2 unusedUV[4];
     float angle[4], radial[4];
     dir[0].x = 1.0f / (float)g_flareWidth * g_flareVerts[0].x;  dir[0].y = 1.0f / (float)g_flareHeight * g_flareVerts[0].y;  dir[0].z = 1.0f;
     dir[1].x = 1.0f / (float)g_flareWidth * g_flareVerts[1].x;  dir[1].y = 1.0f / (float)g_flareHeight * g_flareVerts[1].y;  dir[1].z = 1.0f;

@@ -2632,7 +2632,7 @@ address,name,kind,convention,confidence,source,notes
 0x00032C40,TransformVec3Array,function,cdecl,likely,decomp p31_rend,dst[i]=m0*x+m1*y+m2*z
 0x00032CA0,InitFlareQuad,function,cdecl,likely,decomp p31_rend,resets flare quad UVs/corners/state
 0x00032D80,SetFlareTextures,function,custom(tex=EAX;arg=ECX;tex2 stack),likely,decomp p31_rend,stores flare textures; looks up envmapsun
-0x00033130,FlushFlareA,function,cdecl,likely,decomp p31_rend,draws flare A (not decompiled)
+0x00033130,FlushFlareA,func,cdecl,likely,decomp p31_rend,draws flare A (decompiled in src/render/render_006.cpp; esc521)
 0x0045D128,g_flareTex,data,C2DTexture*,likely,decomp p31_rend,
 0x0045D12C,g_flareWidth,data,int,low,decomp p31_rend,
 0x0045D130,g_flareHeight,data,int,low,decomp p31_rend,
