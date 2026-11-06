@@ -20,7 +20,8 @@ CFont        *g_font;
 CVec4         g_feColourOne;
 CB3HUDManager g_hudManager;
 // esc336: g_fe_56FB98/BC4/BE8/C40 escaped again (esc305 had removed them as DIRECT-RW; 0xB7E60 went 245 -> 278 without them).
-void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hudManager.white, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FBE8, &g_fe_56FC40 };
+// esc567 (tools/escprune.py): g_fe_56FBE8 un-escaped again: 0xB7E60 245 -> 225 (esc336's measurement predates later fixes).
+void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hudManager.white, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FC40 };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)

@@ -17,7 +17,8 @@ int g_fxPoolStarts[4];                      // 0x00387480
 char g_fxShapeParticles[0x1000];            // 0x00549FE0
 SFxParticle g_fxListParticles[0x400];       // 0x0045D4C0
 int g_fxListNext;                           // 0x004A1D14
-void *volatile g_p357_escape[] = { &g_trailMemoryUsed, &g_trailRng, g_fxSparkDefs, g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles, &g_fxListNext };
+// esc567 (tools/escprune.py): &g_fxListNext no longer escaped: 0x17E8A0 102 -> 99, no MATCH lost.
+void *volatile g_p357_escape[] = { &g_trailMemoryUsed, &g_trailRng, g_fxSparkDefs, g_fxPoolStarts, g_fxShapeParticles, g_fxListParticles };
 
 // 0x380D0 (cdecl, no arguments).
 void AllocTrailMemory() { g_p1 = 1; g_fp357(); g_p2 = g_trailMemoryUsed; }
@@ -65,4 +66,5 @@ float g_fxJoltScaleA = 1.0f;                // 0x003C8474
 float g_fxJoltTimeA = 0.05f;                // 0x003C8478
 float g_fxJoltScaleB = 1.0f;                // 0x003C847C
 float g_fxJoltTimeB = 0.1f;                 // 0x003C8480
-void *volatile g_p357_escape2[] = { &g_game, &g_752D33, &g_557A70, &g_fxJoltModeA, &g_fxJoltFadeA, &g_fxJoltModeB, &g_fxJoltFadeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };
+// esc567 (tools/escprune.py): &g_fxJoltFadeA and &g_fxJoltFadeB no longer escaped: 0x184590 172 -> 153 (each alone 161 / 157).
+void *volatile g_p357_escape2[] = { &g_game, &g_752D33, &g_557A70, &g_fxJoltModeA, &g_fxJoltModeB, &g_fxJoltScaleA, &g_fxJoltTimeA, &g_fxJoltScaleB, &g_fxJoltTimeB };

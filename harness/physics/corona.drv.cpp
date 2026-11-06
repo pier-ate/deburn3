@@ -284,7 +284,8 @@ float g_fxJoltFade0;                            // 0x004A1CB4
 float g_fxJoltScale0 = 1.0f;                    // 0x003C846C
 float g_fxJoltTime0 = 0.05f;                    // 0x003C8470
 CVec4 g_fxHitShift;                             // 0x00416190
-void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltFade0, &g_fxJoltScale0, &g_fxJoltTime0 };
+// esc567 (tools/escprune.py): &g_fxJoltFade0 no longer escaped: 0x183EF0 129 -> 99, no MATCH lost.
+void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltScale0, &g_fxJoltTime0 };
 static __declspec(noinline) void CallHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *a, SFxRumbleCar *b)
 {
     FxHit183EF0(src, a, &g_effectsManager, b);              // 0x183cae: eax = src, ebx = a, push b; push fx

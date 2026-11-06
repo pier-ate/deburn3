@@ -1008,7 +1008,7 @@ float g_fe_56FC40 = 0.496000022f;     // 0x0056FC40 show delay, second cue
 float g_fe_56FB90 = 0.0f;       // 0x0056FB90 squash strength of DrawTallySprite (0.0 in the image: set by an initialiser, value NOT read yet)
 float g_fe_56FC3C = 0.0f;       // 0x0056FC3C shadow offset scale of DrawTallySprite (same)
 
-// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z (NONMATCHING score 245, was 371: esc255 from ddc (nested ifs, `float f; if/else`, the -0.5 pool load g_k3B16A4, a `short i` while loop over m_extra); before: structure agrees, registers differ: game keeps elapsed in XMM3 and reuses temp slots (frame 0x28 vs ours 0x38), extra[0] addressed via a cached &m_extra[0] in EDI; tried: cached parent local, static vs extern timing globals, operand order of grow/pos sums, named vs temporary CVec2, pointer-walk over m_extra)
+// FUNCTION: 0x000b7e60 ?Update@CFeTally@@QAEXM@Z (NONMATCHING score 225 (esc567: the driver no longer escapes &g_fe_56FBE8, 245 -> 225, tools/escprune.py), was 371:esc255 from ddc (nested ifs, `float f; if/else`, the -0.5 pool load g_k3B16A4, a `short i` while loop over m_extra); before: structure agrees, registers differ: game keeps elapsed in XMM3 and reuses temp slots (frame 0x28 vs ours 0x38), extra[0] addressed via a cached &m_extra[0] in EDI; tried: cached parent local, static vs extern timing globals, operand order of grow/pos sums, named vs temporary CVec2, pointer-walk over m_extra)
 // Per-frame update of the tally's prompt rows: pops the row sprites in over time, then slides the
 // two extra sprites (m_extra) off screen.
 void CFeTally::Update(float dt)

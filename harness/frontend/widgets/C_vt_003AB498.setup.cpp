@@ -12,7 +12,8 @@ static volatile int g_s4Sink[16];
 static volatile float g_s4F, g_s4F2;
 CFont *g_fontSmall;
 CFeFade g_feFade;
-void *volatile g_s4Esc[] = { &g_fontSmall, &g_feFade };
+// esc567 (tools/escprune.py): &g_fontSmall no longer escaped: 0xD0150 92 -> 90, no MATCH lost.
+void *volatile g_s4Esc[] = { &g_feFade };
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,

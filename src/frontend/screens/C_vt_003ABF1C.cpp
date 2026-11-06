@@ -350,7 +350,7 @@ void C_vt_003ABF1C::Func_8CDF0()
 
 #include "frontend/randomunlock.h"      // PickRandomUnlocked, g_unlocked, g_vehicleIds
 
-// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc165: the game expands CIdList::Find, FindTrackIndex and CIdList::GetRegion here (Func_8D020 calls them), so the track loops use the assets/trackregion.h twins: 778 -> 613, best score 613; esc423: the switch reads the stored m_20, not the mode param (the game reloads [esi+0x20] at 0x8CD27): mode now arrives in EAX as in the game (conv SAME), 585 -> 579; a plain driver call site did not move mode (body cause, not R7d); left:the IsLocked loop is unrolled in ours)
+// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING esc567 579 -> 571: the driver no longer escapes &g_feScreenPhase (tools/escprune.py);MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10); esc165: the game expands CIdList::Find, FindTrackIndex and CIdList::GetRegion here (Func_8D020 calls them), so the track loops use the assets/trackregion.h twins: 778 -> 613, best score 613; esc423: the switch reads the stored m_20, not the mode param (the game reloads [esi+0x20] at 0x8CD27): mode now arrives in EAX as in the game (conv SAME), 585 -> 579; a plain driver call site did not move mode (body cause, not R7d); left:the IsLocked loop is unrolled in ours)
 // Opens the event set-up screen (this=ESI, mode=EAX; returns true in AL in the game): three pick lists, each
 // with a random entry (text 0x2CB) first: the cars/unlockables (+0x1E8 ids, +0x518 texts, +0x6B0 count,
 // +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,

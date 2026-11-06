@@ -324,7 +324,7 @@ void CB3MessageBoxComponent::Func_D1930(float t)
         ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
 }
 
-// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEGI@Z (NONMATCHING structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
+// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEGI@Z (NONMATCHING esc567 382 -> 380: the driver no longer escapes &g_saveSpaceNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
 // Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
 // or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
 // widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.

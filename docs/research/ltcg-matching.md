@@ -15596,3 +15596,39 @@ check whether a driver escape array holds that global. Escapes measured before a
 - Tooling: the permuter's C parser (dp) rejects `ui64` literal suffixes ("re-rendered body fails to build");
   a plain `0x790798FBA1182C00` gives the same code (0x11A8F0 6 = 6) and lets it run.
 
+## esc567: escprune.py, a sweep of stale escape decisions (2026-11-07)
+
+`tools/escprune.py <tu> [..] | --all-gameplay` re-tests every escape a TU's harness drivers declare: entries of
+`void *volatile X[] = { .. };` arrays (any name: harness_escape*, g_*Escape, g_pins ...) and, with `--kind scalar`
+or the default `all`, single `void *volatile X = &g;` pointers. It compiles the TU's files once, then per entry writes a
+copy of that one driver file with the entry removed under build/escprune/<tu>/ (harness/ and src/ are never edited;
+the original folder goes on the include path), recompiles only that copy, relinks with the driver's own HARNESS-LINK
+flags (tsweep.py's approach) and scores every `// FUNCTION:` of the TU. Rows in build/reports/escprune.tsv:
+GAIN / BETTER / MIXED / LOSS / WORSE / SAME / FAIL, plus a `combo` row with the union of a file's helpful entries
+(the singles do not add up: in audio C_vt_003AD188 dropping g_sfxVolumeScale or g_audio4A1EF0 alone gives
+0x13EF40 189 -> 181, both together 189). Unit test: tools/test_escprune.py. Cost: about 2 s of wall time per entry
+at --jobs 8 (165 TUs, 2,135 entries in ~1 h with three runs in parallel); FAIL rows are XDK function addresses whose
+removal leaves the symbol unreferenced and unresolved (LNK1120), not candidates.
+
+Sweep over every gameplay TU with a NONMATCHING function (build/lowprio_tus.txt and esc566's TUs skipped):
+- 0 MATCH gained. 166 entries cost a MATCH and 184 make a score worse, so most escapes are load-bearing: never
+  "clean up" an escape array without this check.
+- 16 removals in 12 TUs lowered scores with no MATCH lost and were kept (progress.py confirmed per TU):
+  0x183EF0 129 -> 99 (&g_fxJoltFade0), 0x184590 172 -> 153 (&g_fxJoltFadeA + &g_fxJoltFadeB), 0x17E8A0 102 -> 99
+  (&g_fxListNext), 0xB7E60 245 -> 225 (&g_fe_56FBE8), 0xE5570 378 -> 370 / 0xE6320 182 -> 169 / 0xE68F0 90 -> 82
+  (&g_hudGridRight + &g_hudGridLeft), 0x1888F0 86 -> 79 (&g_sunTexB), 0x15F10 139 -> 133 (&g_frameCount), 0x13EF40
+  189 -> 181, 0x8C920 579 -> 571, 0xCD350 74 -> 68, 0xD0150 92 -> 90, 0xD19F0 382 -> 380, 0xEDDC0 825 -> 820,
+  0x4B4D0 973 -> 971.
+- Stale re-escapes: g_fe_56FBE8, g_audio4A1EF0, g_sunTexB (esc336) and g_frameCount (esc339) were put back after
+  esc305 had removed them as DIRECT-RW, each measured in a context later fixes changed. The escapeaudit DIRECT-RW
+  verdict was right; the score that overruled it went stale. The jolt constants (g_fxJoltFade*) are initialised
+  .data floats the game only reads; un-escaped, VC treats them as plain globals again.
+- Function-pointer pins that force a stand-in's register convention (`harness_pin_PartAnchorRegs`,
+  `harness_pin_BuildFrustumPlanesRegs`) show up as BETTER/MIXED too (0x131F60 888 -> 884); they are not aliasing
+  escapes and were left in place.
+
+Rule: after a callee, convention or stand-in fix in a TU, run escprune.py on it; keep a removal only if it loses no
+MATCH, and verify combined removals together. Final link: every removal changes the harness's alias picture only;
+check each against the real program with tools/linkctx.py when its function links (another TU's real code may take
+the address).
+

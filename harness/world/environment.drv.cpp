@@ -228,7 +228,9 @@ extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
 // esc336: g_sunTexB, g_sunTexC escaped again (esc305 had removed them as DIRECT-RW; 0x1888F0 went 225 -> 228 without them).
-void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_sunTexB, &g_sunTexC, &g_game.trackList };
+// esc567 (tools/escprune.py): g_sunTexB un-escaped again: 0x1888F0 86 -> 79 since esc509's arm fix, no MATCH lost
+// (g_sunTexC alone changes nothing).
+void *volatile harness_escape2[] = { g_statusTableStorage, g_loadQueueStorage, &g_hudTextures, &g_sunTexC, &g_game.trackList };
 
 // 0x1575F0: this=ECX, id on the stack, ret 8.
 int CIdList::Find(CgsID id)

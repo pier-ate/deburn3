@@ -1,0 +1,78 @@
+esc567 report: TOOL + SWEEP, stale escape decisions (tools/escprune.py)
+
+Tool: tools/escprune.py (+ tools/test_escprune.py, 4 unit tests OK). Per TU: compile the src + driver files once,
+then per escape entry (each entry of a `void *volatile X[] = {..}` array, any name; plus `void *volatile X = &g;`
+scalars with --kind scalar/all) write a copy of that one driver file without the entry under build/escprune/<tu>/,
+recompile only it, relink with the driver's HARNESS-LINK flags (tsweep.py approach) and score every FUNCTION of the
+TU. A combo row tests the union of a file's helpful entries. --jobs, --timeout (per TU), --exclude, --all-gameplay,
+--list, --keep. Output build/reports/escprune.tsv. CLAUDE.md command line + ltcg-matching.md section "esc567" +
+RULES.md bullet esc567.
+
+Runtime / coverage: 165 TUs (every TU in build/progress.json with a NONMATCHING function and an escape, minus
+build/lowprio_tus.txt and esc566's 8 TUs), 2,135 entries (2,062 array entries + 73 scalar pointers), sum of per-TU
+times 6,910 s, ~70 min wall with three runs of --jobs 8 in parallel (~2 s wall per entry at --jobs 8). No TU hit the
+per-TU timeout (900 s). Verdicts: SAME 1763, WORSE 184, LOSS 166, BETTER 20 (incl. 2 combos), MIXED 2, FAIL 3 (XDK
+function addresses in a D3D escape array: removing them leaves the import unresolved, LNK1120; not candidates).
+
+va | status | score before -> after | lever / note
+0x183EF0 | NONMATCHING | 129 -> 99 | harness/physics/corona.drv.cpp: &g_fxJoltFade0 dropped from g_p363_escape
+0x184590 | NONMATCHING | 172 -> 153 | harness/physics/corona.p357.cpp: &g_fxJoltFadeA + &g_fxJoltFadeB dropped from g_p357_escape2 (alone 161 / 157)
+0x17E8A0 | NONMATCHING | 102 -> 99 | corona.p357.cpp: &g_fxListNext dropped from g_p357_escape
+0xB7E60 | NONMATCHING | 245 -> 225 | harness/frontend/widgets/widgets_002.drv.cpp: &g_fe_56FBE8 dropped (esc336 re-escape gone stale)
+0xE5570 | NONMATCHING | 378 -> 370 | harness/frontend/widgets/C_vt_003AB500.drv.cpp: &g_hudGridRight + &g_hudGridLeft dropped
+0xE6320 | NONMATCHING | 182 -> 169 | same change
+0xE68F0 | NONMATCHING | 90 -> 82 | same change
+0x1888F0 | NONMATCHING | 86 -> 79 | harness/world/environment.drv.cpp: &g_sunTexB dropped (esc336 re-escape gone stale)
+0x15F10 | NONMATCHING | 139 -> 133 | harness/game/gameobj.drv.cpp: &g_frameCount dropped (esc339 re-escape gone stale)
+0x13EF40 | NONMATCHING | 189 -> 181 | harness/audio/C_vt_003AD188.update.cpp: &g_audio4A1EF0 dropped (esc336); dropping g_sfxVolumeScale instead is also 181, both 189
+0x8C920 | NONMATCHING | 579 -> 571 | harness/frontend/screens/C_vt_003ABF1C.drv.cpp: &g_feScreenPhase dropped (&g_textBank must stay: 3 MATCHes)
+0xCD350 | NONMATCHING | 74 -> 68 | harness/frontend/widgets/C_vt_003AB580.setup.cpp: &g_textBank dropped
+0xD0150 | NONMATCHING | 92 -> 90 | harness/frontend/widgets/C_vt_003AB498.setup.cpp: &g_fontSmall dropped
+0xD19F0 | NONMATCHING | 382 -> 380 | harness/frontend/widgets/C_vt_003AB538.drv.cpp: &g_saveSpaceNeeded dropped
+0xEDDC0 | NONMATCHING | 825 -> 820 | harness/frontend/widgets/widgets_011.drv.cpp: &g_textBank dropped
+0x4B4D0 | NONMATCHING | 973 -> 971 | harness/render/C_vt_003AB368.drv.cpp: &g_boostPipTex dropped
+Not applied: 0x131F60 888 -> 884 (harness_pin_PartAnchorRegs, physics_003) and race_001's
+harness_pin_BuildFrustumPlanesRegs (MIXED): convention-forcing function pins, not aliasing escapes. C_vt_003AB500
+&g_fe_571A14: MIXED (0xE6320 worse).
+
+Matched 0 gained / 16 functions improved / 12 TUs changed. No MATCH lost: per-TU MATCH sets before
+(build/progress.json at the start, copy build/agent_esc567/progress_before.json) -> after (incremental progress.py,
+13 TUs rebuilt; build/agent_esc567/cmp.py): C_vt_003AB500 47 -> 47, C_vt_003AB538 6 -> 6, C_vt_003AB580 0 -> 0,
+widgets_002 15 -> 15, widgets_011 0 -> 0, audio C_vt_003AD188 45 -> 45, gameobj 50 -> 50, C_vt_003ABF1C 6 -> 6,
+C_vt_003AB498 4 -> 4, corona 22 -> 22, render C_vt_003AB368 13 -> 13, environment 14 -> 14; tree-wide lost: none
+(total 3371, the +1 since esc565's 3370 is not from this batch). Scores re-checked with tryfn after each edit (and
+corona's four removals together).
+
+New rules (RULES.md bullet esc567 + ltcg-matching.md section "esc567"):
+- Re-test escapes with escprune.py after a callee/convention fix in a TU; keep a removal only with no MATCH lost and
+  verify combined removals together (singles do not add: AD188 181 + 181 -> 189 together).
+- Most escapes are load-bearing (166 entries cost a MATCH); never clean an escape array without the check.
+- esc305's DIRECT-RW verdicts that esc336/esc339 overruled by score (g_fe_56FBE8, g_audio4A1EF0, g_sunTexB,
+  g_frameCount) went stale; the escapeaudit verdict was right in the current context.
+- `harness_pin_*Regs` function pins force a convention; leave them out of escape pruning.
+
+Final-link caveat (check with tools/linkctx.py when these functions link): removed escapes, harness-only:
+&g_fxJoltFade0, &g_fxJoltFadeA, &g_fxJoltFadeB, &g_fxListNext (corona), &g_fe_56FBE8 (widgets_002),
+&g_hudGridRight, &g_hudGridLeft (C_vt_003AB500), &g_sunTexB (environment), &g_frameCount (gameobj),
+&g_audio4A1EF0 (audio C_vt_003AD188 update stand-ins), &g_feScreenPhase (C_vt_003ABF1C), &g_textBank (AB580 setup
+and widgets_011 drivers), &g_fontSmall (AB498 setup), &g_saveSpaceNeeded (AB538), &g_boostPipTex (render AB368).
+If another TU's real code takes one of these addresses, the final link's alias picture differs from the harness.
+
+Split corrections: none. Merge items: none (no shared header touched). Proposed symbols.csv rows: none.
+
+Files changed:
+- tools/escprune.py (new), tools/test_escprune.py (new)
+- CLAUDE.md (command line), docs/RULES.md (esc567 bullet), docs/research/ltcg-matching.md (section esc567),
+  docs/research/batches/esc567.txt
+- harness (escape arrays only): harness/physics/corona.drv.cpp, harness/physics/corona.p357.cpp,
+  harness/frontend/widgets/widgets_002.drv.cpp, harness/frontend/widgets/C_vt_003AB500.drv.cpp,
+  harness/world/environment.drv.cpp, harness/game/gameobj.drv.cpp, harness/audio/C_vt_003AD188.update.cpp,
+  harness/frontend/screens/C_vt_003ABF1C.drv.cpp, harness/frontend/widgets/C_vt_003AB580.setup.cpp,
+  harness/frontend/widgets/C_vt_003AB498.setup.cpp, harness/frontend/widgets/C_vt_003AB538.drv.cpp,
+  harness/frontend/widgets/widgets_011.drv.cpp, harness/render/C_vt_003AB368.drv.cpp
+- src (annotations only): src/physics/corona.cpp, src/frontend/widgets/widgets_002.cpp,
+  src/frontend/widgets/C_vt_003AB500.cpp, src/world/environment.cpp, src/game/gameobj.cpp,
+  src/audio/C_vt_003AD188.cpp, src/frontend/screens/C_vt_003ABF1C.cpp, src/frontend/widgets/C_vt_003AB580.cpp,
+  src/frontend/widgets/C_vt_003AB498.cpp, src/frontend/widgets/C_vt_003AB538.cpp, src/frontend/widgets/widgets_011.cpp,
+  src/render/C_vt_003AB368.cpp
+- build/reports/escprune.tsv (full sweep, 2,138 rows), logs build/agent_esc567/run*.log
