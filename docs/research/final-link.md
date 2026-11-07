@@ -1851,4 +1851,53 @@ CB3HUDCrashTimer::Refresh 0x4FA10 (CVec4 local; CrashTimerDigits).
   the same base + keep-ddmin method applies. Profile_1DBB0 0x1DBB0 loses ESI with profile_001 alone (base needs its
   callees' objects first).
 
+## esc639: data stand-ins that escape in ltcgfull but not in the game (2026-11-08)
+
+Report build/reports/esc639.txt -> docs/research/batches/esc639.md; scratch build/agent_esc639/ (escblame.py: per
+gained/lost function of a `fullgap --cmp`, the exported-only globals its GAME body references; escaudit2.py: exported
+globals referenced by harness-MATCH functions that differ in ltcgfull, crossed with the TU harnesses' escape arrays).
+Private dirs build/ltcgfull_esc639 + build/ebxhunt_esc639. src/ unchanged; only config/data_noescape.csv.
+
+**Baseline.** ltcgfull 3026/4250 on the tree as found (3023 at 2026-11-07 20:08): +0x2EBE0 +0x2F380 +0x2F480 +0x109270
+(esc631/esc636 AssignRef / `.v =` work), -0x715F0 C_vt_003ABFF4::Slot1. None of the other edits of the day
+(assign.h AssignRef, CVec2/int slot pointers, widgetmgr.h bool returns, the audio_015/surfaces/playercarrumble/score/
+vehicle_001 behaviour fixes) cost a full-link match.
+
+**0x715F0 was a real regression from a correct behaviour fix.** esc632 made the inlined SetMusicMode read
+`g_sfxScaleC` (0x3EC930) instead of the literal 0.455f (the game's `movss xmm0,[0x3EC930]`). ltcgfull defines that
+global in a datadefs stand-in and /EXPORTs it, because every data stand-in escapes except config/data_noescape.csv
+(esc14's default). An escaped float's load is not hoisted above the byte stores to g_musicPlayer, so it moved two rows
+down. The harnesses define it unescaped ("the game never takes their address"). Adding 0x3EC930 to the deny list gave
+back 0x715F0 and also 0x848A0 and 0x153F80 (3026 -> 3029, 0 lost).
+
+**The deny list, measured against an escape-only-what-the-image-takes mode.** `DATADEFS_ESCAPE=all` (escape only
+globals whose address appears in the image as push/mov imm32 or as an aligned data dword, plus members of known
+container objects) vs the default, on identical objects (`--relink`): +29 -23. escblame.py attributes each gained
+function to the default-only exported globals that its game body reads. The 66 globals read only by gained functions
+(never by a lost one) went into data_noescape.csv as one batch: **3029 -> 3055 (+26, 0 lost)**: hud (0x4DD00 hudsigns,
+0x51C70, 0x53700, 0x53DE0), the widget fader screens C_vt_003AB490/AB4C0/AB4A0 (0xC7F10 0xC8BF0 0xC9240 0xC9870
+0xC9F50 0xCA090 0xD3AF0), C_vt_003AB500 0xE6B70/0xE78B0, traffic 0x1A8C90/0x1A9360/0x1A9600, audioengine
+0x1CC3E0/0x1CC700/0x1CD620, audio_020 0x153390/0x1554A0, 0x14090, 0x269D0, 0x110280, 0x19C740, 0x1B9480. The
+globals are mostly config strings, tuning pointers, HUD layout values and fader colours that the game only reads, or
+writes directly.
+- The remaining three gains of the `all` run (0x135040 CSoundMgr::Init, 0x160840 InitSlot, 0x16AFD0) need
+  `g_valueDB` 0x4A1E94 unescaped (the game hoists `mov reg,[0x4A1E94]` above the this-> stores). Unescaping it also
+  costs crashprops Func_10C5F0 0x10C5F0 (frame 0x10 bigger; its harness escapes g_valueDB together with g_cadCfgPath),
+  so it is left escaped: +3 -1 measured, not kept. g_valueDB is g_game+0x83E0 in the game (an escaped object), so
+  the hoist in the three gainers probably comes from something else (the store base is a known distinct object
+  there); open.
+- escaudit2.py's list (globals the ltcgfull link escapes and the TU harnesses list in no escape array) is
+  dominated by hub globals (g_textBank, g_feScreenPhase, g_widgetMgr ...) that harnesses escape by other means
+  (opaque stand-ins, .nogl definitions). It is not a usable predictor. Only a measured `fullgap --cmp` attribution
+  is.
+
+**Final full run of the tree as left: 3055/4250 (+29, 0 lost against 3026).** Harness unchanged (no source file
+touched).
+
+**Register loser SetRaceResult 0x197750 / UpdateTakeDownStats 0x197430 (score), open.** The game passes result
+in EAX and progress in ESI. In our full link SetRaceResult is all-stack, UpdateTakeDownStats is EDI, and
+OnRacerResult 0x27CC0 tail-jumps into SetRaceResult. score.obj alone or with its three caller objects gives
+the game's ESI. `hunt` says non-ancestor. A keep-ddmin from score.obj is BAD only with 480+ of the 813 objects,
+and every half keeps EAX. A cause spread over many objects, like FindSound's; not pursued further.
+
 

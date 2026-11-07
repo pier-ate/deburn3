@@ -19,3 +19,70 @@ address,name,evidence
 0x00557A6C,g_fe_557A6C,esc14: 0x7BC60 0x85590
 0x00411560,g_sfx,esc14: 0x7BC60 0x85590
 0x003F7278,g_3F7278,esc14: 0x165460 CFlowPartState::Init (escaping it moves its load below the two this-> stores)
+0x003EC930,g_sfxScaleC,esc639: 0x715F0 C_vt_003ABFF4::Slot1 (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
+0x00499D20,g_trafficHornCycle,esc639 batch: read by 0x1a8c90 0x1a9360 0x1a9600 (gained with DATADEFS_ESCAPE=all; whole batch measured together)
+0x004A1EEC,g_streamBaseVolume,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
+0x004A1EF0,g_audio4A1EF0,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
+0x00570848,g_fe_570848,esc639 batch: 0xc9870 0xc9f50 0xca090
+0x00570868,g_fe_570868,esc639 batch: 0xc9870 0xc9f50 0xca090
+0x0057087C,g_fe_57087C,esc639 batch: 0xc9870 0xc9f50 0xca090
+0x004D617F,g_hudWideBar,esc639 batch: 0x53700 0xc9870
+0x0057198C,g_fe_57198C,esc639 batch: 0xe6b70 0xe78b0
+0x003EBDC0,g_netStampLead8,esc639 batch: 0x110280
+0x003EBFD0,g_audio3EBFD0,esc639 batch: 0x269d0
+0x003EBFD4,g_sfxVolumeCfg,esc639 batch: 0x135040
+0x003EBFD8,g_sfxVolumeGroup,esc639 batch: 0x135040
+0x003EC438,g_eaTraxDir,esc639 batch: 0x153390
+0x003EC43C,g_eaTraxSuffix,esc639 batch: 0x153390
+0x003EC440,g_eaTraxMatch,esc639 batch: 0x153390
+0x003EC444,g_eaTraxLow,esc639 batch: 0x153390
+0x003EC448,g_eaTraxHigh,esc639 batch: 0x153390
+0x003EC44C,g_eaTraxExt,esc639 batch: 0x153390
+0x003EC8D8,g_bankDir,esc639 batch: 0x1554a0
+0x003EC8DC,g_bankDjWww,esc639 batch: 0x1554a0
+0x003EC8E0,g_bankDjGen,esc639 batch: 0x1554a0
+0x003EC8E8,g_bankExt,esc639 batch: 0x1554a0
+0x003EC8F8,g_bankLanguage,esc639 batch: 0x1554a0
+0x003F7294,g_aiTuningGroups,esc639 batch: 0x16afd0
+0x003F72BC,g_aiTuningCfg,esc639 batch: 0x16afd0
+0x003F7BD6,g_audioLangC,esc639 batch: 0x1cc3e0
+0x003FA69C,g_audioLockB,esc639 batch: 0x135040
+0x00420C5C,g_420C5C,esc639 batch: 0x14090
+0x00420C60,g_420C60,esc639 batch: 0x14090
+0x00460770,g_signA,esc639 batch: 0x4dd00
+0x004607C0,g_boostTexture,esc639 batch: 0x4dd00
+0x004607C4,g_signCore,esc639 batch: 0x4dd00
+0x00460840,g_signHealth,esc639 batch: 0x4dd00
+0x00460844,g_signFlare,esc639 batch: 0x4dd00
+0x004608F0,g_signB,esc639 batch: 0x51c70
+0x00460934,g_signHud,esc639 batch: 0x4dd00
+0x00460938,g_signBits,esc639 batch: 0x4dd00
+0x0046093C,g_signElement,esc639 batch: 0x4dd00
+0x00460940,g_signStars,esc639 batch: 0x4dd00
+0x00494EF8,g_streamOwner,esc639 batch: 0x19c740
+0x0049FA30,g_lobbyMsgCount,esc639 batch: 0x1b9480
+0x004A1D38,g_hudMaxTexts,esc639 batch: 0x53de0
+0x004A1D3C,g_hudMaxSprites,esc639 batch: 0x53de0
+0x004A1D40,g_hudMaxPools,esc639 batch: 0x53de0
+0x004A1D8C,g_netClockFlag,esc639 batch: 0x110280
+0x004A1F70,g_vecOrigin,esc639 batch: 0x1a8c90
+0x004A3490,g_fe_4A3490,esc639 batch: 0xe78b0
+0x0054F374,g_hudGridRight,esc639 batch: 0x51c70
+0x0054F394,g_hudGridLeft,esc639 batch: 0x51c70
+0x0054F8F0,g_hudViewHeight,esc639 batch: 0x53700
+0x0054FA88,g_hudViewWidth,esc639 batch: 0x53700
+0x0054FA94,g_hudSafeBottom,esc639 batch: 0x53700
+0x0054FA98,g_hudSafeRight,esc639 batch: 0x53700
+0x00570704,g_fe_570704,esc639 batch: 0xc7f10
+0x00570710,g_fe_570710,esc639 batch: 0xc9240
+0x00570730,g_fe_570730,esc639 batch: 0xc7f10
+0x00570750,g_fe_570750,esc639 batch: 0xc8bf0
+0x00570774,g_fe_570774,esc639 batch: 0xc9240
+0x005707C0,g_fe_5707C0,esc639 batch: 0xc8bf0
+0x005707F4,g_fe_5707f4,esc639 batch: 0xc9240
+0x00571268,g_fe_571268,esc639 batch: 0xd3af0
+0x00571288,g_fe_571288,esc639 batch: 0xd3af0
+0x005712A0,g_fe_5712a0,esc639 batch: 0xd3af0
+0x005712C4,g_fe_5712c4,esc639 batch: 0xd3af0
+0x005712DC,g_fe_5712dc,esc639 batch: 0xd3af0
+0x005719D4,g_fe_5719D4,esc639 batch: 0xe78b0
