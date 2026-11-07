@@ -16512,4 +16512,70 @@ Report build/reports/esc604.txt, batch docs/research/batches/esc604.md; scratch 
   the icon arms where c == 0 is known) and homes r, c and r*15 in stack slots; ours keeps r*15 in a register and
   recomputes i in the tail. Block layout differs too (the game places the shared tail after the right-arrow arm).
 
+## esc605: an inline Init's arguments are evaluated before its body; a named object pointer before a by-value member call (2026-11-07)
+
+Pool: small NONMATCHING functions scoring 25-60 (gameplay + offline frontend). The cheap scans (fieldcheck default /
+--abs / --args / --codeargs, datacheck, constset, sumorder, inlcmp, loopcmp, xmmclobber, rocallee, mixconv,
+alignconv) found nothing actionable in the pool; callsiteaudit listed ten single-site rows, and the one tested (a
+second driver site for Func_ED140 0xED140, game 33 sites all `mov ecx,0x554900`) changed nothing (25).
+
+- **A field-init group the game stores "out of source order" is an inline member with arguments.**
+  CB3HUDPrimaryMessage::Init 0x54630 (49 -> MATCH): the game loads m_owner only after the m_progress store, stores
+  the zeros of the icon handler (tex0/tex2/tex1/stage[0..2]/state) first and the three computed values
+  (layerB +0x48, state, dict +0x40, layerA +0x44) last. Nine open-coded store orders, an icon pointer (67) and a
+  local-class helper (86, esc223) did not give it. The form that does: `m_icon.Init(dict, m_poolId + 1, m_poolId)`,
+  an inline member of CB3HUDPrimaryMessageHandler (include/hud/strikeout.h) whose body stores the constants first and
+  the three parameters after them. The call evaluates its arguments (the m_owner chain) where the call sits, after
+  the caller's earlier stores, and the parameter stores follow the constant ones. A grid of parameter order (dict,
+  layerA, layerB vs layerB, layerA, dict) x body order (arguments first vs last): only args-last MATCHes (13/13/14
+  for the others). Signature: a block of constant stores to a sub-object that the game emits before the stores of
+  values computed from loads it schedules late; write it as `sub.Init(values...)` with constants first in the body.
+- **A pointer chain the game loads before the hidden return-slot push is a named local.** CSkeleton::DrawDebug
+  0x156D50 (28 -> 8): `view = g_cameraHolder->camera->view.ToMatrix();` loads [g_cameraHolder] into ECX, pushes the
+  slot, then reads +0x68; the game loads `mov eax,[g]; mov eax,[eax+0x68]` first, then `lea ecx,[slot]; push ecx`.
+  `CCamera *cam = g_cameraHolder->camera; view = cam->view.ToMatrix();` gives the game's order, and the shorter code
+  in front of the loop also brought back the game's loop-entry `jmp` over the head pad (esc164/loopcmp: the pad
+  follows the code size in front of the loop). A `const CQuatPos &` / pointer to `view` instead of the camera: 14.
+  Left (8): the game loads view.row[3] (for `d = model.row3 - view.row3`) right after row[0] of the ToMatrix copy.
+- Tried without movement (do not repeat): SetBlurGeometry 0x315C0 rows as CVec4 locals + operator*= (54, same) and
+  per-use `t = s` temps (57); `__m128` by-value inline params are C2719 like CMatrix. CTrailPool::Init 0x36250 tail
+  store grid (`used +=`, g_trailMemoryUsed placed among the life stores): 74-82 vs 56. QuatRight 0x11D90 with the
+  pool constant g_k3B168C[0] for 1.0f: 34 (the harness folds the defined constant like the literal). TestEdgeBit
+  0x1A4150 with an `unsigned char shift` (the game's byte `shl cl,1; add cl,dl`): 42-56 vs 33. NextCar 0x19C2D0
+  with the flags byte in a local across the do-while (the game re-tests AL after the loop and jump-threads the
+  lane != 3 path past the second test): 66-69 vs 29. A permuter run on 0xED140 reached 22 only by adding
+  `m_arrow0 = 0` inside the first loop (a behaviour change: rejected).
+
+## esc606: a stand-in that keeps `this` in EBP gets a stack `this`; read the stand-in's own disassembly (2026-11-07)
+
+Report build/reports/esc606.txt, batch docs/research/batches/esc606.md; scratch build/agent_esc606/. No MATCH
+gained, none lost; gamemodes_013 0x2B690 39 -> 34, flow_004 0x66C40 53 -> 34, gamemodes_009 0x27DE0 213 -> 210,
+gamemodes_011 0x284E0 128 -> 125.
+
+- **LTCG never passes a parameter in EBP. A stand-in whose body homes `this` in EBP gets `this` on the stack.**
+  CNetSession::Func_FE4D0 (game this=EAX, full on the stack, ret 4) had a "game-shaped" stand-in in
+  harness/gamemodes/modec.v02.standins.h: the player loop took EBX for the walk and EDI for the counter, so `this`
+  landed in EBP and came out `regs[-] stack[+4,+8] ret 8` (esc359/esc603 tried tails as helpers and extra call
+  sites, no change). The minimal opaque form, `this` read before the first call plus CONV_STACK(full), gives the
+  game's convention (conv SAME): 0x2B690 39 -> 36, and 0x27DE0 / 0x284E0 (the other two callers, through the same
+  header) 3 better each. A stand-in only has to reproduce the convention and the clobbers; a loop that mirrors the
+  game body is a liability when it changes the homes. Check `push ebp; mov ebp,[esp+8]` at the top of our stand-in.
+- **A stand-in's convention is not what its comment says until you disassemble it.** flow_004's Func_1E3D0 stand-in
+  (comment: flag=EAX, record=EBX) came out flag=AL, region=ECX, record on the stack (`flag + region` summed before
+  one call). So its caller Func_1E5C0 took record direct in a register instead of the game's `mov ebx,eax` copy
+  (R3f), and the target OnMessage's ENTER arm swapped EBX/EDI. loadscreen's form (CONV_STACK(region), three values
+  live across two calls) gives record=EBX: 1E5C0 conv SAME, 0x66C40 53 -> 34. The callee has no `// 0x` address
+  in the harness, so neither standinaudit.py nor the `conv` lines list it; disassemble the DLL
+  (`python tools/dlldis.py <tu-substring|builddir> <symbol-substring> [n]` prints any map symbol of a harness DLL).
+- **convverdict pairing artefact, fixed:** with pushes moved around a call, the mnemonic alignment put our first
+  call on the game's second call row, so AmbientSlotStartHorn 0x148080 (audio_014) reported the game's FindSound
+  0x1C9E50 against our NextHornSoundId and the CgsSoundParams ctor against our FindSound (esc603's "names on other
+  VAs"). tools/convverdict.py now pairs direct calls by order when both sides make the same number of them; the
+  audio_014 lines then read SAME (test in tools/test_convverdict.py).
+- No movement (stall classes): Func_111750 0x111750 (44; the conv DIFF is its own callee-saved colouring: mgr and
+  the loop-bound/row web swap ESI/EDI; hoisted count, no table cast local, table last, slot pointer, obj local,
+  permuter 900 s); CSparkPool::Add 0x43FC0 (49; the XMM DIFF is height's register parameter following the body:
+  the game loads pos.y once, a Land helper / py local gets XMM5 but flips the pos/vel GPR homes, 109, as esc515);
+  0x2B690's g_game.current load ahead of the V62() virtual call (a `mode` local takes ESI but `ahead` then takes
+  EDI and the hoisted 0xB constant is lost, 72; comparison spellings call GetLapCount first, 36/38).
 

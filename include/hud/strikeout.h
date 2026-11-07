@@ -115,6 +115,23 @@ struct CB3HUDPrimaryMessageHandler
     float       duration;               // +0x154
     bool      (*stage[3])(CB3HUDPrimaryMessageHandler *);   // +0x158
 
+    // Inlined into CB3HUDPrimaryMessage::Init 0x54630 (no out-of-line copy). The arguments are
+    // evaluated before the body, so the dict's m_owner load follows the caller's m_progress store and
+    // the three argument stores come after the zero stores (esc605: 49 -> MATCH; open-coded stores
+    // in either order scheduled differently).
+    void Init(CFeTexDict *d, int a, int b)
+    {
+        tex0 = 0;
+        tex2 = 0;
+        tex1 = 0;
+        stage[0] = 0;
+        stage[1] = 0;
+        stage[2] = 0;
+        state = 3;
+        dict = d;
+        layerA = a;
+        layerB = b;
+    }
     int  IsDone();                      // 0x00054610 (this=EAX, returns int)
     void Free();                        // 0x000561A0 (this=ESI)
     // 0x00056200 (ps2 name CB3HUDPrimaryMessageHandler::CreateScoreObject; score=EAX, this on the stack, ret 4):

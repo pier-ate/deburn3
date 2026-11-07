@@ -421,7 +421,9 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon)
     return true;
 }
 
-// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHH@Z (NONMATCHING store schedule only: game loads m_owner after the m_progress store and stores 0x48/0x18C/0x40/0x44 last, ours hoists the m_owner load and the view/layer stores; tried: 9 store orders incl. icon-first, dict-early, game order; esc223: icon set-up in a local-class static helper 86, game store order through an icon pointer 67; suspect: the icon fields set by an inline helper or through a pointer the compiler cannot disambiguate from this; best score 49)
+// FUNCTION: 0x00054630 ?Init@CB3HUDPrimaryMessage@@QAE_NHHHH@Z
+// esc605: the icon set-up is the handler's inline Init(dict, layerA, layerB) (strikeout.h): its arguments are
+// evaluated first and its body stores the zeros before the three arguments (49 -> MATCH).
 bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 {
     CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);
@@ -435,16 +437,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
     m_award = 0;
     m_30 = -1;
     m_timer = 0.0f;
-    m_icon.dict = (CFeTexDict *)&m_owner->players[CB3HUDComponent::m_player].view;
-    m_icon.layerA = m_poolId + 1;
-    m_icon.layerB = m_poolId;
-    m_icon.tex0 = 0;
-    m_icon.tex2 = 0;
-    m_icon.tex1 = 0;
-    m_icon.stage[0] = 0;
-    m_icon.stage[1] = 0;
-    m_icon.stage[2] = 0;
-    m_icon.state = 3;
+    m_icon.Init((CFeTexDict *)&m_owner->players[CB3HUDComponent::m_player].view, m_poolId + 1, m_poolId);
     return true;
 }
 
