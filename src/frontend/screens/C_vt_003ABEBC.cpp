@@ -113,7 +113,9 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<char>(0x58) = 7;
     w->Raw<CFeListPos *>(0xC) = list;
     w->Raw<CMenuItem *>(0x10) = items;
-    w->Raw<bool>(0x5A) = false;
+    // esc632 behaviour fix: true here, unlike Setup 0xE2D80's false (the game's Start stores
+    // `mov byte ptr [0x550c16], 1` at 0x73F7B, w = 0x550BBC, before the Func_E3140 row loop, which reads it).
+    w->Raw<bool>(0x5A) = true;
     w->Raw<char>(0x59) = 3;
     w->Raw<int>(0x3C) = -1;
     w->Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;

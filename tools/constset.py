@@ -38,7 +38,9 @@ import repo_paths  # noqa: E402
 ROOT = repo_paths.ROOT
 FOP = re.compile(r"^(f\w+|\w+s[sd]|cvt\w+|comis\w|ucomis\w|movs[sd]|\w+ps)$")
 NUM = re.compile(r"\[(0x[0-9a-f]+)\]")
-RDATA = (0x380000, 0x3B2360)   # game .rdata range read as constants (pool + named const objects)
+RDATA = (0x36B7C0, 0x3B2360)   # game .rdata range read as constants (pool + named const objects); esc632: the
+                               # whole section (was 0x380000: 0x372B18 = 1.15 read by 0x186E70/0x49FD0/0xF1160
+                               # showed as ours-only and as a false --tunables row)
 
 
 def const_values(insns, readf, exact=False):
@@ -202,6 +204,9 @@ def main():
     ap.add_argument("--cmpimm", action="store_true",
                     help="(esc630) integer cmp immediates (branch thresholds) game vs ours as multisets "
                          "-> constset_cmpimm.tsv; noisy (strength-reduced loop counters, `> 7` vs `>= 8`)")
+    ap.add_argument("--matches", action="store_true",
+                    help="(esc632) also check MATCH functions (the harness masks addresses, so a MATCH can read a "
+                         "literal where the game reads a tunable: use with --tunables)")
     ap.add_argument("--out")
     a = ap.parse_args()
     if a.cmpimm and not a.out:
@@ -263,7 +268,8 @@ def main():
             continue
         if a.tu and not any(s.replace("/", "\\") in rel or s in rel for s in a.tu):
             continue
-        bad = {int(k, 16) for k, v in entry["results"].items() if v == "differs"}
+        bad = {int(k, 16) for k, v in entry["results"].items()
+               if v == "differs" or (a.matches and v == "MATCH")}
         if want:
             bad &= want
         if not bad:

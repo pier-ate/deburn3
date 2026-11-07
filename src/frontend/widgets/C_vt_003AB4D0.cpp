@@ -839,7 +839,9 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
         if (!e[1])
             e[1] = (int)g_feTexDict.Alloc(w.Active(), layerA);
         {
-            CVec2 size(kEntryIconW, kEntryIconW);
+            // esc632: a literal 26.0f (game movss [0x397540] .rdata at 0xD72B5); only the badge below
+            // reads the kEntryIconW/H statics (0xD7460 / 0xD7478). Same value, so no behaviour change.
+            CVec2 size(26.0f, 26.0f);
             CVec2 pos(kBarPad + alpha, y);
             ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
                                           (CTexture *)g_feIconTextures[icon], &g_feIconUVs[0].uv0,

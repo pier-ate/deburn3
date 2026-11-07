@@ -17281,3 +17281,44 @@ last use). 3 MATCH, 0 lost: Func_109270 0x109270 7 -> MATCH, FxInit17EE00 0x17EE
    functions with moved callee-saved push/pop rows: the pure ones were 0x2EBE0 and 0x17EE00; mixed rows (fix the other
    rows first, then try the lever): 0x242E0 (25), 0x51FE0 (26), 0xBFCB0 (40), 0x36250 (56), 0x18FFB0 (64).
 
+## esc632: behaviour audit of the small gameplay and offline front-end functions; constset --matches (2026-11-08)
+
+Pool: 404 NONMATCHING functions esc630 did not cover (174 gameplay scored <= 80, 230 frontend/screens, widgets,
+flow, render, loadscreen and hud), build/agent_esc632/pool.tsv, plus `constset --tunables --matches` over every MATCH.
+Five fixes, all proven from the game bytes (report: docs/research/batches/esc632.md):
+- **Literals where the game reads a global that something else writes** (`constset.py --tunables --matches`, new
+  `--matches` flag: the harness masks addresses, so a MATCH can hide this). 0x150E80 CTrackAudio::Func_150E80
+  multiplied by `0.7f` where the game reads g_audio3EC418 (mulss [0x3EC418] x3); its .data value is 0.7, but
+  Func_14A710 overwrites it with g_audio3EC41C = 2.0 (0x14AE03), so the game really scales by 2.0. 0x71000/0x715F0
+  (moviegains SetMusicMode) stored `0.455f` where the game reads g_sfxScaleC (0x3EC930, written at 0x153BA5). Both
+  stay MATCH after the fix. Check a --tunables row by listing writes to the global (any `mov [abs], reg` outside an
+  XCU initialiser): refs > 1 with a write elsewhere is a real bug even when the initial value agrees.
+- **A wrong bool in an inlined set-up copy.** 0x73CE0 (C_vt_003ABEBC::Start) expands Setup 0xE2D80 through a TU-local
+  copy; Setup stores `+0x5A = 0`, but the game's Start stores 1 there (0x73F7B, `mov byte [0x550c16],1`) and only
+  that store, before the Func_E3140 row loop that reads it (row colours). fieldcheck IMM row `1 vs 0` on an
+  absolute byte store. A TU-local copy of an inline body can differ from the out-of-line body in the original.
+- **An uninitialised local the game initialises.** 0xD4C80 CB3PromptsComponent::Func_D4C80: `mov [ebp-0x10],0xa`
+  at entry, then loaded into EAX/EDX/XMM0: e and j start at 10. Ours left them uninitialised although `j < 11` is
+  read on a pass that skipped the search loop (fieldcheck IMM `0xa vs 0` on a stack store).
+- **Fidelity, not behaviour:** 0xD6D20's icon size is a literal 26.0 (.rdata 0x397540 at 0xD72B5) in the game; only
+  the badge reads the kEntryIconW/H statics (constset game-only 26.0).
+
+False-positive classes seen (in addition to esc619/esc630):
+- **constset's .rdata window started at 0x380000**; game constants at 0x36B7C0-0x380000 (0x372B18 = 1.15, read by
+  0x186E70, 0x49FD0, 0xF1160) showed as ours-only and as --tunables rows. Fixed: RDATA is now the whole section.
+- **Floats pooled in the D3D section.** 0x35BF1C = 64.0 (read by 0x787C0 and 8 other front-end functions) lies in
+  the writable D3D section; constset still reports ours-only 64.0 for them. Ignore when the game reads [0x35BF1C].
+- **Inline-vs-call constants.** 0xD2020 game-only 0.0025/1.0 come from Func_ED090, which the game expands inline.
+- **argcheck pairing across switch cases.** 0xB7A30 SetPromptText `4 vs 3`: cases are laid out in another order in
+  ours; the jump table (0xB7E28) shows case 1 -> style 4, as in the source.
+- **Biased bases again:** fieldcheck ABSSYM 0x1839E0 (ours g_fxHitSlots+0xC = the car pointer field of the same
+  0x64B380 array), ABSFIELD 0x8BFF0/0x88CF0 (+0x244 vs +0x248: the game's ESI walks `[esi-8]`, `[esi-4]`, `[esi]`),
+  FIELDR 0x1871E0 (`car + 0x590 + i*0x40`).
+- **datacheck WRONG/FLOAT rows with matching multisets** (0x1834E0 4/-4, 0x14B3D0, 0xEA220, 0x149510): build-order
+  differences; constset reports nothing for them. Trust constset over a datacheck FLOAT row.
+- **`push -1` vs `push 0xff`** for an unsigned char parameter (0xDAED0 -> 0xD7610): same low byte; the original
+  parameter was probably signed or int. Not a bug.
+- **Run harness.py with every harness file of the TU** (src, `.drv.cpp` and all `harness/<tu>.*.cpp`, as progress.py
+  does). A hand run with only the driver left CHudSprite::SetPromptText unresolved and moved 0xCA200 from 5 to 36,
+  and it overwrote the build dir that the audits read. Re-run progress.py --force on the TU afterwards.
+

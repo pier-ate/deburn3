@@ -966,10 +966,12 @@ void CTrackAudio::Func_150E80(bool active)
         if (!g_game.IsShowingReplay()) {
             if (g_clockState != 1) {
                 ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[0] = 0.0f;
-                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[1] = At < float > (0x834) * 0.7f;
+                // esc632: g_audio3EC418, not 0.7f (game mulss [0x3EC418] at 0x150F77/0x150FA1/0x151132;
+                // its .data value is 0.7 but Func_14A710 overwrites it with g_audio3EC41C = 2.0 at 0x14AE03).
+                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[1] = At < float > (0x834) * g_audio3EC418;
                 At < bool > (0x8DF) = 1;
             } else {
-                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[0] = At < float > (0x834) * 0.7f;
+                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[0] = At < float > (0x834) * g_audio3EC418;
                 ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[1] = 0.0f;
                 At < bool > (0x8DF) = 0;
             }
@@ -1003,7 +1005,7 @@ void CTrackAudio::Func_150E80(bool active)
             At < bool > (0x8DC) = 0;
         } else {
             float left = (At < float > (0x8B4) - g_worldTime) * 2.0f;
-            ((CChannelLevels *) At < CStreamVoice * > (0x884))->SetLevel(At < bool > (0x8C0), left * (At < float > (0x834) * 0.7f));
+            ((CChannelLevels *) At < CStreamVoice * > (0x884))->SetLevel(At < bool > (0x8C0), left * (At < float > (0x834) * g_audio3EC418));   // esc632
         }
     }
     CStreamVoice *s = At < CStreamVoice * > (0x884);

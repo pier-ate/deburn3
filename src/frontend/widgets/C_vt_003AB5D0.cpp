@@ -300,7 +300,10 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
 // this=ECX (kept).
 void CB3PromptsComponent::Func_D4C80()
 {
-    int e, j;
+    // esc632 behaviour fix: e and j start at 10 (game `mov [ebp-0x10],0xa` at 0xD4CA7, then loaded into EAX/EDX
+    // (and XMM0 for limit) before the loop). j is read by `j < 11` below on a slot-0 pass that skipped the
+    // search loop, so leaving it uninitialised was undefined; 10 makes that test true, as in the game.
+    int e = 10, j = 10;
     float limit;
     for (int i = 0; i < 11; i++) {
         int slot = kHintOrder[i];

@@ -66,7 +66,7 @@ static __forceinline void SetMusicMode(int mode)
     int old = p.m_mode;
     bool restarted = false;
     p.m_paused = 0;
-    p.m_fade = 0.455f;
+    p.m_fade = g_sfxScaleC;     // esc632: the music fade global (game movss [0x3EC930]; written at 0x153BA5), not 0.455f
     g_musicFlag_40FBAE = false;
     if (old == mode)
         return;
