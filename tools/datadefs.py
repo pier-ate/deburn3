@@ -714,7 +714,10 @@ def const_initialiser(spec, decl, addr):
     if not addr or "*" in decl or "[" in decl or "&" in decl or "const" not in words:
         return None
     ident = re.findall(r"[A-Za-z_]\w*", decl)
-    if not os.environ.get("DATADEFS_ALLCONST") and not (ident and ident[-1].split("::")[-1] in const_allow()):
+    # esc598: a `*` line in the list = every constant (TUs whose harness keeps one opaque get a renamed, unresolved
+    # copy instead: ltcgfull.opaque_consts)
+    if (not os.environ.get("DATADEFS_ALLCONST") and "*" not in const_allow()
+            and not (ident and ident[-1].split("::")[-1] in const_allow())):
         return None
     kind = [w for w in words if w not in ("const", "extern", "static", "volatile")]
     if kind not in (["float"], ["double"]) or not (RDATA[0] <= addr < DATA_INIT[1]):

@@ -1732,6 +1732,44 @@ more than 200 objects removed after 97 trials (stopped). Many independent paths,
 **TargetSpeedA/B 0x172BC0/0x172D20 (EBX).** ai_016 alone, or ai_016 + ai/C_vt_003B1204: EBX (= game); adding
 vehicle/vehiclemodel: stack. The path CB3PlayerCar::Slot1 0x18C510 -> CB3AICar::Slot1 0x170820 -> Update 0x171A10 ->
 CalculateDesiredSpeed 0x1724F0 has the same calls and frames as the game (0x18C510 is not aligned in ours). Not alignment.
-Open.
+Open. (esc598: fixed, see below.)
+
+## esc598: per-TU opaque constants; 16-class callers that do not align (2026-11-07)
+
+Report build/reports/esc598.txt -> docs/research/batches/esc598.md; scratch build/agent_esc598/ (recomp.py: recompile
+some TUs into $B3_LTCGFULL_OUT's obj dir for a following `--relink`; repl.py: scratch copy with text replaced, for
+`ebxhunt sub --cc`; addrorder.py: snapshot objects in `--order addr` order). **ltcgfull 3004 -> 3011/4250 (+7, 0
+lost)**; harness unchanged (vehiclemodel 27/34, worldtime 17/18, scores held).
+
+**Per-TU opaque constants (tools/ltcgfull.py opaque_consts).** esc595's merge item: race_001 and cameratuning read
+some `g_k` constants through memory where every other TU folds them; their harnesses say so by defining those
+constants in non-/GL `harness/<tu>.*.nogl.cpp` files. ltcgfull now compiles such a TU with `/Dg_kX=g_kX__opaque`
+for each of them (an unresolved name = an opaque load for that TU alone), and config/ltcgfull_consts.txt has a `*`
+line (datadefs: every constant valued, never exported). Relinks on identical objects: esc595's 17-constant list 3004;
+every constant without the renames 3002 (+2 -4: the four esc595 losses); every constant with the renames 3007 (+3
+-0: radialblur 0x2ECC0, render_009 0x3A740, statkeys 0xB4B10 = esc593 order noise). A strict variant
+(`LTCGFULL_OPAQUE_STRICT=1`: also opaque for every constant the TU reads that no /GL harness file of it defines, which
+is what its harness links from support.lib's non-/GL pool stubs) changed 38 TUs and gave the identical set, so the
+explicit .nogl rule is enough. For the final build this is the same merge item: those TUs need their own object or
+name for these constants. `ebxhunt sub --cc` scratch copies outside src/ get no renames.
+
+**A 16-class caller that does not realign still re-homes EBX params four levels down.** TargetSpeedA/B
+0x172BC0/0x172D20: stubbing vehiclemodel functions one at a time (build/agent_esc593/stub.py + `ebxhunt sub --cc`) named
+CB3PlayerCar::Slot1 0x18C510; removing either its direct `CB3AICar::Slot1()` call or its one `m_19d0 =
+CVec4(_mm_setzero_ps())` store restored EBX. A plain `m_19d0.v = _mm_setzero_ps()` did not; the same store in a
+call-free `static __forceinline` helper did (ZeroModelDir). 0x18C510 has no `and esp` in either binary, so the 16-class
+property travels without a realigned frame. Full run: +0x1724F0 +0x172BC0 +0x172D20 +0x173690.
+
+**IntToWStr 0x1B2EF0 (dst=EAX, 64 callers; FormatDistance 0x640B0's "ECX vs EAX" is this).** Keep-ddmin
+(build/agent_esc593/kh.py, base string_001) named app/worldtime alone: DrawRaceMessages 0x1A1E0 is realign16 in both
+binaries and calls IntToWStr directly; wrapping that call in a forceinline helper (RaceMsgDigits, esc568's rule)
+restored EAX in the sublink, harness 180 held. The full run still loses EAX: a second keep-ddmin names
+frontend/online/C_vt_003ABF34 (SetPlayerHeadsetStatus 0xA2760 / BuildGameOptionsText 0xA3D80 call it; lowprio TU,
+not touched). One culprit per keep-ddmin round, as esc591 said.
+
+**CMusicStream::Stop 0x155C00 is link-order bound.** With Stop defined before Update (esc595's a021_order.cpp), a
+full-snapshot sublink gives Stop ESI (= game) only when audio_021 is the LAST object; in path order or in `--order
+addr` order (the game's own) Stop keeps ECX either way. So which member of the Stop/Update cycle keeps the declared
+convention follows the global processing order, and the definition order inside audio_021 is not the lever. Open.
 
 

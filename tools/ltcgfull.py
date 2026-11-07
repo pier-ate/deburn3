@@ -57,10 +57,39 @@ def _obj_path(src):
 EXTRA_DEFINES = []     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
 
 
+_NOGL_CONST = re.compile(r"^\s*extern\s+const\s+(?:float|double)\s+(g_k[0-9A-Fa-f]+)\s*=", re.M)
+OPAQUE_SUFFIX = "__opaque"
+
+
+def opaque_consts(src):
+    """esc598: the .rdata constants `src`'s own harness defines in a non-/GL `*.nogl.cpp` file (harness/<tu>.*.nogl.cpp,
+    the files tools/progress.py gives harness.py for this TU). There the game reads the value through memory where
+    other TUs fold it (race_001 FlowEntryScore 0x164200 loads g_k38994C once and reuses the register; cameratuning
+    0x1631E0 compares against FLT_MAX from memory), so ltcgfull compiles this TU with each such name renamed to
+    `<name>__opaque` (/D): an unresolved, opaque object for this TU only, while every other TU sees the valued
+    definition (datadefs.const_initialiser). $LTCGFULL_NO_OPAQUE=1 turns it off."""
+    if os.environ.get("LTCGFULL_NO_OPAQUE"):
+        return []
+    rel = os.path.relpath(src, os.path.join(ROOT, "src"))
+    if rel.startswith(".."):
+        return []
+    names, valued = set(), set()
+    for f in glob.glob(os.path.join(ROOT, "harness", os.path.splitext(rel)[0]) + ".*.cpp"):
+        text = open(f, encoding="utf-8", errors="replace").read()
+        (names if ".nogl." in os.path.basename(f) else valued).update(_NOGL_CONST.findall(text))
+    if os.environ.get("LTCGFULL_OPAQUE_STRICT"):
+        # experiment (esc598 model B): every constant the TU reads that no /GL file of its harness defines (the
+        # harness then links support.lib's non-/GL pool stub, harness.pool_stubs: opaque)
+        used = set(re.findall(r"\bg_k[0-9A-Fa-f]{6,8}\b", open(src, encoding="utf-8", errors="replace").read()))
+        names |= used - valued
+    return sorted(names)
+
+
 def compile_one(src):
     obj = _obj_path(src)
     os.makedirs(os.path.dirname(obj), exist_ok=True)
-    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(FLAGS), "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES,
+    renames = [f"/D{k}={k}{OPAQUE_SUFFIX}" for k in opaque_consts(src)]
+    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(FLAGS), "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames,
                        f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 

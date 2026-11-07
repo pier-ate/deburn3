@@ -474,6 +474,14 @@ static __forceinline __m128 RaceMsgColour(float alpha)
     return r.v;
 }
 
+// esc598: the IntToWStr call goes through a forceinline helper (esc568's wrap rule). Called directly from this
+// realign16 body it takes IntToWStr's dst out of EAX for the whole program (sublink string_001 + worldtime: dst on
+// the stack; 64 callers, FormatDistance 0x640B0 among them); the game keeps EAX with the same frame.
+static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 0, 0);
+}
+
 // FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING esc523: 361 -> 180: the colour is a register value built per arm
 // (RaceMsgColour), scaled by (1,1,1,1)/255 into a separate `tint` object, g_worldTime read after the second CanRestart,
 // arm 3's `!(d < 1 && d >= 0)`, the screen scale a named-result CVec2 made before SetPromptText; left: frame 0xD8 vs 0xB8
@@ -500,7 +508,7 @@ void DrawRaceMessages(CRacer *racer)
             n = -n;
             p = buf + 1;
         }
-        IntToWStr(p, (unsigned)n, 0, 0);
+        RaceMsgDigits(p, (unsigned)n);
         colour.v = RaceMsgColour(255.0f);
         msg = buf;
     } else {

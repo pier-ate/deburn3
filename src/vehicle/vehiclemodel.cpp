@@ -853,6 +853,15 @@ void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->Func_18D790(); }
 // FUNCTION: 0x0018c3c0 ?Slot2@C_vt_003B11C8@@UAEXXZ
 void C_vt_003B11C8::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }
 
+// esc598: the CVec4 zero store lives in a call-free forceinline helper. Written in Slot1's own body it makes Slot1 a
+// 16-class caller of CB3AICar::Slot1 0x170820, and in the whole-program link that re-homes TargetSpeedA/B's EBX
+// `this` (0x172BC0/0x172D20, four levels down: Slot1 -> Update 0x171A10 -> CalculateDesiredSpeed/UpdateTargetSpeed)
+// on the stack (sublink ai_016 + C_vt_003B1204 + vehiclemodel; the same rule as CopyDriverDir in ai_016, esc570).
+static __forceinline void ZeroModelDir(CModelSlot1View *v)
+{
+    v->m_19d0 = CVec4(_mm_setzero_ps());
+}
+
 // FUNCTION: 0x0018c510 (NONMATCHING esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
 // body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15)
 void CB3PlayerCar::Slot1()
@@ -891,7 +900,7 @@ void CB3PlayerCar::Slot1()
         if (s->m_134c == 3) {
             if (s->m_27d8 != true) {
                 s->m_27d8 = true;
-                ((CModelSlot1View *)this)->m_19d0 = CVec4(_mm_setzero_ps());
+                ZeroModelDir((CModelSlot1View *)this);
                 ((CModelSlot1View *)this)->m_planner.Reset();
             }
             g_hudManager.players[m_27d0].SetState(4);

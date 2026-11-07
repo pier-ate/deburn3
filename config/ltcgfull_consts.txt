@@ -1,3 +1,12 @@
+# esc598: `*` = every constant gets its value. The per-TU exceptions are modelled in tools/ltcgfull.py
+# (opaque_consts): a TU whose own harness defines a constant in a non-/GL harness/<tu>.*.nogl.cpp file is compiled
+# with that name renamed to `<name>__opaque` (unresolved = an opaque load for that TU alone), so race_001 and
+# cameratuning read through memory while every other TU folds. Measured on identical objects (relinks):
+# 17 listed 3004 -> `*` without the renames 3002 (+2 -4) -> `*` with them 3007 (+3 -0: radialblur 0x2ECC0,
+# render_009 0x3A740, statkeys 0xB4B10 = esc593 order noise). A strict variant (LTCGFULL_OPAQUE_STRICT=1: also every
+# constant the TU reads that no /GL harness file of it defines) measured the same 3007, 0 changes.
+# Remove the `*` line to go back to the list below.
+*
 # esc595: .rdata float constants (g_k<addr>) that tools/datadefs.py's ltcgfull stand-ins define WITH the original's
 # value (read from orig/default.xbe), so LTCG can fold them as the harness drivers already do
 # (`extern const float g_k387C04 = 0.06f;`). Every other const stays undefined (an opaque load).
@@ -24,6 +33,7 @@ g_k39BF24      # 0x15BC50
 g_k3A7950      # 0xCAE20 0xD6670
 g_k3A7F34      # 0xBD850 0x17A0F0 (cameratuning.drv defines it with /GL too)
 g_k384208      # (0x160080 also names it; cameratuning.drv defines it with /GL)
-# not listed (each costs a match): g_k395D78 g_k3A795C g_k3B172C (cameratuning .nogl), g_k38994C g_k3A2808
+# (esc598: superseded by the `*` line and ltcgfull.opaque_consts; kept for the record) not listed (each cost a
+# match before the per-TU renames): g_k395D78 g_k3A795C g_k3B172C (cameratuning .nogl), g_k38994C g_k3A2808
 # g_k3A2928 g_k3A340C (race_001.rdata.nogl.cpp). Merge item: those TUs read the literal through memory in the game
 # where every other TU folds it; they need their own object (not the shared rdataconst.h name) in the final build.
