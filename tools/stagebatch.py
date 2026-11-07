@@ -1,6 +1,9 @@
 """Stage one integrated batch's files for commit, and nothing another in-flight agent is editing.
 
-usage: python tools/stagebatch.py <batch-name> [--dry-run] [extra paths...]
+usage: python tools/stagebatch.py <batch-name> [--dry-run] [--only] [extra paths...]
+
+--only stages just the extra paths, the batch doc and config/symbols.csv (use it whenever you list the batch's files
+yourself: reports name files they only read).
 
 With 8+ agents running at once, `git add src harness include` would sweep up other batches' half-finished edits, and
 hand-picked path lists missed files (p190's screenmgr.h, p170's new harness files). This stages:
@@ -163,7 +166,9 @@ def main():
     name, extra = args[0], args[1:]
     dry = "--dry-run" in sys.argv
     changed = changed_paths()
-    mine = own_paths(name, changed)
+    # --only: just the extra paths (plus the batch doc and symbols.csv). Escalation reports name files they only
+    # read or mention (esc602 staged the user's hud_001.drv.cpp, esc629 staged esc628's in-flight corona.cpp)
+    mine = set() if "--only" in sys.argv else own_paths(name, changed)
     for p in (f"docs/research/batches/{name}.md", "config/symbols.csv"):
         if p in changed:
             mine.add(p)

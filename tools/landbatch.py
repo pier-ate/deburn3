@@ -1,6 +1,9 @@
 """Integrate, stage and commit one finished batch, stopping at the first failure.
 
-usage: python tools/landbatch.py <batch> -m "<commit message>" [--force-gate] [extra paths...]
+usage: python tools/landbatch.py <batch> -m "<commit message>" [--force-gate] [--only] [extra paths...]
+
+--only: commit just the listed paths (+ batch doc, symbols.csv, progress map). Use it whenever you list the files:
+otherwise stagebatch also stages every changed path the report names, including files the agent only mentioned.
 
 Runs tools/integrate.py (log: build/integrate_<batch>.log), then tools/stagebatch.py with any extra paths, adds the
 progress map files, and commits. Nothing is committed unless integrate exits 0: twice (p486, p498) a hand-chained
@@ -21,6 +24,8 @@ def main():
     ap.add_argument("batch")
     ap.add_argument("-m", "--message", required=True)
     ap.add_argument("--force-gate", action="store_true")
+    ap.add_argument("--only", action="store_true",
+                    help="stage only the extra paths (+ batch doc, symbols.csv, map); see stagebatch.py")
     ap.add_argument("extra", nargs="*")
     a = ap.parse_args()
 
@@ -44,7 +49,8 @@ def main():
               f"even with --force-gate (log: {log})")
         return 1
 
-    out = subprocess.run([sys.executable, "tools/stagebatch.py", a.batch, *a.extra], cwd=ROOT,
+    out = subprocess.run([sys.executable, "tools/stagebatch.py", a.batch, *(["--only"] if a.only else []), *a.extra],
+                         cwd=ROOT,
                          capture_output=True, text=True)
     for line in out.stdout.splitlines():
         if line.startswith(("SKIPPED", "WARNING", "staged")):
