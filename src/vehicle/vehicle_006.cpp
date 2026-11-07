@@ -20,7 +20,7 @@ extern float g_debugPlaneY;             // 0x0073A214
 void DrawEntityBoxes();                 // 0x00116310
 
 extern int g_numEntities;               // 0x00667E80 slot count of the entity table
-extern int g_numSlotsC;                 // 0x00731F9C
+extern int g_hudCarCount;                 // 0x00731F9C
 extern unsigned __int64 g_maskA;        // 0x00734FB0
 extern unsigned __int64 g_maskB;        // 0x00734FA8
 extern int g_maxEntities;               // 0x004A1DAC
@@ -118,8 +118,8 @@ void UpdateDebugMaxima()
         g_maxEntities = g_numEntities;
     if (g_fxContactCount > g_maxContacts)
         g_maxContacts = g_fxContactCount;
-    if (g_numSlotsC > g_maxSlotsC)
-        g_maxSlotsC = g_numSlotsC;
+    if (g_hudCarCount > g_maxSlotsC)
+        g_maxSlotsC = g_hudCarCount;
 
     int count = 0;
     unsigned __int64 bit = 1;

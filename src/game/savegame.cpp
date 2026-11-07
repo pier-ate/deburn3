@@ -22,7 +22,6 @@ extern SRecordHead g_recordsShown;      // 0x0044D4B8
 
 // Options applied on load.
 extern float g_steerX;                  // 0x004D6198
-extern float g_steerY;                  // 0x004D619C
 extern int   g_viewModeA;               // 0x004D075C
 extern int   g_viewModeB;               // 0x004D13AC
 // Applied with CGameOptions::ApplySound (0x20860, input/options.h; the same 0x40-byte block as
@@ -246,7 +245,7 @@ void __stdcall LoadGame(int slot, int *loaded)
     g_viewModeA = g_options.flag3D ? 2 : 5;
     g_viewModeB = g_options.flag3E ? 2 : 5;
     g_steerX = g_options.steerX * 0.0075f;
-    g_steerY = g_options.steerY * -0.0075f;
+    g_screenOffsetY = g_options.steerY * -0.0075f;
     CGameOptions *options = (CGameOptions *)&g_options;
     options->ApplySound();
     g_soundMgr.ApplyOptions(options);

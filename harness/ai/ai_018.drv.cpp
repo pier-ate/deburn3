@@ -14,7 +14,7 @@ struct CFlameRacer
 };
 
 volatile float g_sink;
-float g_audio4AE1FC;                    // 0x004AE1FC
+float g_timeStep;                    // 0x004AE1FC
 float g_boostBarSizes[4];               // 0x003F72E4
 
 

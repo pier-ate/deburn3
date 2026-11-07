@@ -25,7 +25,7 @@ void Flush2D()
 
 struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
-int       g_2dState;                    // 0x004A1B60
+int       g_2dModeB;                    // 0x004A1B60
 int       g_2dPrim;                     // 0x004A1AD0
 float     g_2dColourScale = 255.0f;
 
@@ -51,7 +51,7 @@ void Set2DPrimitive(int prim)                           // 0x1C6A20 (prim in ESI
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
-    if (g_2dState == 2)
+    if (g_2dModeB == 2)
         return;
     unsigned argb = PackColour(colour);
     Set2DPrimitive(0);

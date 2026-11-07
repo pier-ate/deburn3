@@ -117,7 +117,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 
-int g_feArrowsEnabled;              // 0x4A1D70
+int g_fe_4A1D70;              // 0x4A1D70
 // 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown: this=EDX (a pinned __fastcall sink).
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
 PIN_FUNC(MenuSink);

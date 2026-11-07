@@ -23,8 +23,8 @@ CB3Game g_game;
 // Func_153BE0 (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
 void *g_raceMode4D5370;
 char g_mode4D4008[4], g_mode4D4798[4];
-float g_breakerRandScale, g_musicScale3EC928, g_musicScale3EC92C;
-void *volatile harness_escape_153be0[] = {&g_raceMode4D5370, &g_breakerRandScale, &g_musicScale3EC928, &g_musicScale3EC92C};
+float g_breakerRandScale;   // the two volume scales are g_sfxScaleA/B (0x3EC928/C), audio_020.standins.cpp
+void *volatile harness_escape_153be0[] = {&g_raceMode4D5370, &g_breakerRandScale};
 
 // g_session as read by Func_1551E0 (0x1551E0): +0x1B8 an object with virtual slots 36/37, +0x1BC a record.
 static int g_kindSel, g_subSel;

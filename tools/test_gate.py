@@ -148,5 +148,29 @@ class Helpers(unittest.TestCase):
         self.assertEqual(gate.ws_problems(["bad  "], set()), [])
 
 
+class AliasWarning(unittest.TestCase):
+    SRC = {"g_slotStepBlend": [dict(file="src/audio/audio_014.cpp", line=5, spec="float", decl="g_slotStepBlend",
+                                    addr=0x3EC31C, kind="extern")]}
+
+    def test_extern_lines_only_added_externs(self):
+        lines = ["extern float a;  // 0x3EC31C", "float f();", "    extern int b;", 'extern "C" {']
+        self.assertEqual([n for _, n, _ in gate.extern_lines("src/x.cpp", lines, {1, 2, 3, 4})], [1, 3])
+        self.assertEqual(gate.extern_lines("src/x.cpp", lines, {2}), [])
+
+    def test_new_alias_warns(self):
+        added = [("src/audio/audio_014.cpp", 9, "extern float g_vehSndLevel3EC31C;  // 0x3EC31C")]
+        w = gate.alias_warnings(added, self.SRC, {})
+        self.assertEqual(len(w), 1)
+        self.assertIn("[alias]", w[0])
+        self.assertIn("g_slotStepBlend", w[0])
+
+    def test_same_name_no_warning(self):
+        added = [("src/audio/x.cpp", 2, "extern float g_slotStepBlend;  // 0x3EC31C")]
+        self.assertEqual(gate.alias_warnings(added, self.SRC, {}), [])
+
+    def test_nothing_added(self):
+        self.assertEqual(gate.alias_warnings([]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

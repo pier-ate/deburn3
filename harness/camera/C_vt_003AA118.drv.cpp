@@ -43,7 +43,7 @@ CBlendWave g_waves[3];
 CBlendWave g_blendWaves[8];
 CBlendWave g_blendWavesB[3];
 int g_audio4D53AC;
-float g_audio4AE1FC;
+float g_timeStep;
 const CVec4 g_vecX, g_vecY, g_vecZ;
 CVec4 g_vecOrigin;
 // 0x167C90: this=ESI, index=EDI (callee-saved, arriving directly), caller-pop.

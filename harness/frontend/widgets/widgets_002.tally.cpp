@@ -25,7 +25,7 @@ static void (*volatile g_tClob)();
 static volatile int g_tSink[24];
 
 float g_worldTime;                      // 0x0060EA20
-float g_engineDuckTime;                 // 0x0040E12C
+float g_snd_40E12C;                 // 0x0040E12C
 CB3Game g_game;                        // 0x004A71A0
 // 0x00550C38: a class with virtuals, so raw storage aliased to the extern name (no vtable needed)
 extern "C" char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
@@ -38,10 +38,10 @@ int g_73B938;                           // 0x0073B938
 unsigned short *g_feTextHeap;           // 0x00559278
 CRaceState g_raceState;                 // 0x0073A184
 CSnapSession *g_session;                // 0x004D5370
-// esc312: re-escaped g_feTextHeap, g_engineDuckTime, g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc312: re-escaped g_feTextHeap, g_snd_40E12C, g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_feWidget550C38,
                                    &g_textBank, &g_breakerState, &g_raceState,
-                                   &g_session, &g_feTextHeap, &g_engineDuckTime, &g_73B938 };
+                                   &g_session, &g_feTextHeap, &g_snd_40E12C, &g_73B938 };
 
 // The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 C_vt_003AD188, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).
@@ -80,7 +80,7 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
         Play(m_channelA, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
         return;
     }
-    g_engineDuckTime = g_worldTime + 0.25f;
+    g_snd_40E12C = g_worldTime + 0.25f;
     if (medal == 2)
         Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
     else if (medal == 1)

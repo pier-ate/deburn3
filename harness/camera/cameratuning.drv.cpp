@@ -89,14 +89,14 @@ extern "C" __declspec(naked) void _CIpow()
 bool g_pal50Hz;                         // 0x0045B9C0
 float g_camFramesPerSec = 60.0f, g_camMountFovHigh = 110.0f, g_camMountPull = 2.3f, g_camMountSpeedMax = 50.0f;   // 0x3F720C/10/18/1C
 CFlowCar *g_flowCars[8];                // 0x00731E90
-int g_numFlowCars;                      // 0x00731F9C
+int g_hudCarCount;                      // 0x00731F9C
 CB3TrafficSystem g_trafficSystem;           // 0x006137E0
 CB3TrafficVehicle g_trafficDrivers[4];     // 0x00625FB0
 // 0x40AE0 (ret 4).
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficSystem, g_trafficDrivers };
+void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_hudCarCount, &g_trafficSystem, g_trafficDrivers };
 void C_vt_003A9C28::V00() { g_sink = m_slot; }
 void C_vt_003A9C28::V03(int a) { g_sink = a + 2; }
 C_vt_003A9C28 g_mountCam;

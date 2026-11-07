@@ -108,7 +108,7 @@ float g_flareGreenLift = 0.3f;
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
-void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_audio4AE1FC, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
+void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_timeStep, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
                                     &g_3FA5E4, &g_3FA66C, &g_3FA65C };
 
 // 0x157630: this unused (ret 8), the id on the stack.
@@ -170,7 +170,7 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     g_fp();
 }
 int g_audio4D53AC;
-float g_audio4AE1FC;
+float g_timeStep;
 
 // Keeps an out-of-line CVec4::Normalise (0x11640) alive: the game's ResetLighting calls it.
 CVec4 g_normVec;

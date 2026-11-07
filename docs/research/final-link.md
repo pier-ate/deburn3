@@ -1970,4 +1970,26 @@ g_slotStep* names (harness 38/53 unchanged, both MATCH); relink +2 -0 (0x148EE0,
 - esc639's 23 `all`-mode losers were not chased: esc641 showed that denying every not-taken exported global the
   losers read gains only g_valueDB's three, so a slip fix that lets one of them be denied gains nothing by itself.
 
+## esc647: one game global, one name (2026-11-08)
+
+Report build/reports/esc647.txt -> docs/research/batches/esc647.md; scratch build/agent_esc647/.
+**45 of 48 same-type alias groups unified, harness 3414 -> 3414 MATCH (per function: 0 lost, 0 gained), ltcgfull
+3080 -> 3080 (per function vs esc644's lf_full2.json: identical set)**, final run in a private dir (deleted).
+- tools/aliasscan.py (esc644's scan as a tool, test_aliasscan.py): every game address src/include declare under 2+
+  names, classed same-type / different-type / member-of-container / harness-alias, with `together` = TUs whose own
+  files use two of the names (where a harness defines two objects for one global). Before: 48 same-type groups,
+  after: 3 (all fenced). tools/gate.py warns `[alias]` on a new extern for an already-named address.
+- tools/aliasfix.py did 37 groups mechanically (137 files); the 8 where both names meet in one TU (audio_020
+  g_musicScale3EC928/C = g_sfxScaleA/B, score g_score3F73D0 = g_boostMsgRange, profile_001 g_fe_44D14C/158/168/1BC,
+  race_003 g_47A12C = g_raceCamStep) were done by hand, dropping the driver's second definition and escape. These are
+  esc644's audio_014 pattern, yet none moved ltcgfull: the losers they could reach already match or differ for other
+  reasons. The value is source quality and a final link with one object per game global.
+- Harness trap: renaming g_audio4AE1FC to g_timeStep cost 3 harness MATCHes (0x8A730 0x8B0B0 0x887C0) through an
+  out-of-bounds stand-in: the source reads g_onlinePlayers[4] (= g_game.input.m_b38, 0x4AED44) and the drivers had
+  [4] elements, so the read hit whichever global the linker placed next; data layout follows names, so the rename
+  put g_timeStep there ("addresses map inconsistently: new <- orig 0x4AE1FC and 0x4AED44"). Drivers now define [5].
+- Left: 102 different-type groups (hud widget headers vs typed widgets, RW render-state tables under blur names,
+  char[] stand-ins for typed objects, pointer-type disagreements), 21 member-of-container (CLock vs int lock words,
+  CApp fields), 27 harness-alias; recommendations in the batch file.
+
 

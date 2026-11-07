@@ -23,7 +23,7 @@ extern void      *g_headBankBuffer;     // 0x004D53A0 (g_game+0x2E200) buffer fo
 extern int        g_textBankSize;       // 0x003F9CDC size of that buffer (a pool table entry)
 extern int        g_headBankSize;       // 0x003F9CEC
 extern bool       g_fe_463C66;          // 0x00463C66
-extern CVec4      g_feBackdropColour;   // 0x00557980
+extern CVec4      g_feListColour;   // 0x00557980
 
 enum { TEXT_LANGUAGE_PROMPT = 0x97C };
 
@@ -75,7 +75,7 @@ static __forceinline void OpenBackdrop(CB3BackgroundComponent *w, int mode)
     CVec2 size(kScreenWidth, kScreenHeight);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, 0.0f);
-    spr->SetupRect(&anchor, &pivot, &size, &g_feBackdropColour);
+    spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
 }
 
 // FUNCTION: 0x000774b0 (NONMATCHING esc627 25 -> 14: OpenBackdrop stores m_64 first (the game's `mov byte [0x54ff94],dl` precedes m_active; Open 0xB9620 itself keeps m_64 after m_style); left: the layer base in EDI and l2's shl next to its lea (game: base EDX, l2 EDI, shl just before the 0x10 store); tried esc627: texId before m_64 25, texId after m_68 14, l2 before l1 14, flag read into a local before texId 25, l1/l2 from the layer local 63. Older: (score 80): the frame is `and esp,-16` now, but the game's is 0x28 bytes and ours 0x18, and `initial` is a stack slot in the game ([esp+0x14], used after the inlined OpenBackdrop) where ours keeps it in EDI; the dead CVec4 `pad` (kept only for the 16-byte frame) is the probe that gave the alignment; tried: CONV_ALIGN_OBJ, CONV_ALIGN_NEED (no change, 81), dead CVec4 (80), two dead CVec4 / CVec4+CVec2 / CVec4 in a block (80), SetupRect stand-in as realign16 (CVec4 local in the stand-in, no change); suspect: the game's extra 0x10 is a live CVec2/CVec4 slot from the inlined SetupRect call setup (size/pivot/anchor) that LTCG keeps for the 16-class SetupRect; best score 80; esc371: 80 -> 43 by writing OpenBackdrop in Open 0xB9620's own form (layer, l1 = layer + 1, l2 = layer + 2 read first, texId read after m_0B): the two hoisted index LEAs take ESI/EDI, so `initial` spills to [esp+0x14] and the frame becomes the game's 0x28 (the dead CVec4 is still needed for and esp,-16: 41 without); 43 -> 25 by escaping g_textBankBuffer/g_headBankBuffer in the driver (g_game fields, FIELD-OF-ADDR-TAKEN: the tail loads now stay below the this stores); left: texId in EDI and l2 in EDX/its store early (game texId ECX, l2 EDI stored after l1's LEA); tried esc371: l2 before l1, texId first/after m_style (25), texId inline in the Alloc call (68: initial back in EDI), a forceinline switch helper writing *initial (80))

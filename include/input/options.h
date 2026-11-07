@@ -39,8 +39,8 @@ struct CGameOptions
 extern bool  g_pal50Hz;                 // 0x0045B9C0 PAL-I console without the 60 Hz flag
 extern char  g_45B9B8;                  // 0x0045B9B8
 extern int   g_language;                // 0x0045B9BC (also declared in hud/hudwidget.h)
-extern int   g_4D075C;                  // 0x004D075C 2 or 5
-extern int   g_4D13AC;                  // 0x004D13AC 2 or 5
+extern int   g_viewModeA;                  // 0x004D075C 2 or 5
+extern int   g_viewModeB;                  // 0x004D13AC 2 or 5
 extern float g_screenOffsetX;           // 0x004D6198 screen position adjust
 extern float g_screenOffsetY;           // 0x004D619C
 

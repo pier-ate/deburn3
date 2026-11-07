@@ -31,7 +31,7 @@ unsigned char   g_aiNearCarCount[8];    // 0x00649B36
 // g_aiRiskScale: defined in src/ai/ai_014.cpp (tools/datadefs.py)
 int g_pickupState[10];                  // 0x0073A164
 CFlowCar       *g_flowCars[64];         // 0x00731E90
-int             g_numFlowCars;          // 0x00731F9C
+int             g_hudCarCount;          // 0x00731F9C
 CRoadSeg        g_roadSegs[256];        // 0x0060EA2C
 CVec4           g_vecUp;                // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };

@@ -34,12 +34,12 @@ CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 extern int  g_735540;                   // 0x00735540
 extern int  g_73553C;                   // 0x0073553C
 extern bool g_73554B;                   // 0x0073554B
-extern bool g_752D32;                   // 0x00752D32
+extern bool g_raceOver;                   // 0x00752D32
 extern char g_raceSetupPlayer;          // 0x004D426B
 
 // The team-crash rules objects for one and two players (F01 game modes inside g_game).
 class CB3GameMode;
-extern CB3GameMode g_crashRules1P;        // 0x004D4D4C
+extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C
 extern CB3GameMode g_crashRules2P;        // 0x004D4DA4
 
 // The race rules objects (F01 game modes inside g_game) of the multi-car and team races, by the
@@ -119,7 +119,7 @@ void CEventRequest::Start()
         break;
     }
     setup->ApplyCars(this);
-    g_752D32 = false;
+    g_raceOver = false;
     m_state = 2;
     ChangeState(&g_menuFlow, kStateLoading, 0);
     ResetFrontEndRequest(&g_frontEndRequest);
@@ -617,7 +617,7 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
         request->m_used = 2;
     } else {
         setup = &g_crashSetup1P;
-        g_crashSetup1P.m_mode = &g_crashRules1P;
+        g_crashSetup1P.m_mode = &g_modeNoGoalsB;
         request->m_used = 1;
     }
     SRaceSetupData *data = setup->Data();

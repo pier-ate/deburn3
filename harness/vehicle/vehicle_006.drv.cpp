@@ -18,7 +18,7 @@ SFxContactRec g_fxContactTable[64];     // 0x00731FC0; g_fxContacts (0x731FC4) i
 int g_fxContactCount;                   // 0x00734FA0
 float g_debugPlaneY;
 void DrawEntityBoxes();
-int g_numEntities, g_numSlotsC, g_maxEntities, g_maxContacts, g_maxSlotsC, g_maxMaskA, g_maxMaskB;
+int g_numEntities, g_hudCarCount, g_maxEntities, g_maxContacts, g_maxSlotsC, g_maxMaskA, g_maxMaskB;
 unsigned __int64 g_maskA, g_maskB;
 CEntitySlot g_entitySlots[64];
 void UpdateDebugMaxima();

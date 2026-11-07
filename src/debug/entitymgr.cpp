@@ -414,7 +414,7 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 // Link-only: the game reloads g_effectTarget after stores (its address is never taken); the harness escapes it, but
 // in the final link it is a plain extern whose load LTCG would hoist. Removed by /OPT:REF (no image bytes).
 __declspec(selectany) void *volatile g_linkEscapeEntityMgr[] = { &g_effectTarget };
-extern unsigned char g_unk4A1D2B;              // 0x004A1D2B
+extern unsigned char g_fe_4A1D2B;              // 0x004A1D2B
 extern int g_unk3F9D24;                         // 0x003F9D24
 extern int g_cullTotals[2][6];                  // 0x00479530 / 0x00479548 (interleaved zeroing)
 extern CLightVolume g_lightVolume;              // 0x00549E50
@@ -959,7 +959,7 @@ void EntityMgr_DrawDebugBuffer(CB3World *mgr)
         BeginDebugDraw();
         BindShadowTexture(0);
         SetBlendMode(0);
-        g_unk4A1D2B = 0;
+        g_fe_4A1D2B = 0;
         RwXbSetRenderState(0x93, 0);
         RwXbSetRenderState(0x40, 0);
         int n = Field<int>(mgr, 0x24C4);
@@ -1412,11 +1412,11 @@ void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 // ---- EntityMgr_Prepare (0x1AE340): one view's frame ----
 // Callees are named by address until they are decompiled (stand-ins in the harness).
 extern char g_corona[];                                        // 0x005A9A00 (CB3EffectsManager)
-extern int   g_numNetPlayers;                               // 0x005729A8 (g_netSession+0x28)
+extern int   g_netNumPlayers;                               // 0x005729A8 (g_netSession+0x28)
 extern void *g_netPlayers[];                                // 0x00572988 (g_netSession+0x8)
 extern bool  g_viewHasWorld;                                // 0x004D61C4 (g_graphicsManager+0x54)
 extern bool  g_playersDrawn;                                // 0x005A3759
-extern int   g_fe4D537C;                                    // 0x004D537C (g_game+0x2E1DC)
+extern int   g_fe_4D537C;                                    // 0x004D537C (g_game+0x2E1DC)
 extern unsigned char g_flowFlagC46[];                       // 0x004D0766 (g_playerFlows[n]+0xC46, stride 0xC50)
 extern bool  g_envFlag14C, g_envFlag13C;                    // 0x0060E18C / 0x0060E17C
 extern int   g_envView;                                     // 0x0060E170 (g_environment+0x130)
@@ -1513,7 +1513,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     Prep_18BF70(flag);
     EntityMgr_RenderStream(stream);
     if (g_playersDrawn) {
-        for (int i = 0; i < g_numNetPlayers; i++)
+        for (int i = 0; i < g_netNumPlayers; i++)
             if (!g_netPlayers[i])
                 break;
     }
@@ -1533,7 +1533,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     }
     Prep_189150();
     Prep_13FB0();
-    if (g_fe4D537C == -1)
+    if (g_fe_4D537C == -1)
         RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50), g_flowFlagC46[flag * 0xC50]);
     Prep_188EE0();
     if (g_envFlag14C && g_envFlag13C)
@@ -1778,7 +1778,7 @@ void EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (f
 void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
 extern CAudioGame g_audioGame40E120;                            // 0x0040E120
 extern bool  g_feFlag_55927C;                                   // 0x0055927C
-extern int   g_numNetPlayers5729A8;                             // 0x005729A8 (g_netSession+0x28)
+extern int   g_netNumPlayers;                             // 0x005729A8 (g_netSession+0x28)
 extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
 extern void *g_raceMode4D5370;                                  // 0x004D5370 (g_game's current mode)
 extern char  g_mode4D4290[];                                    // 0x004D4290
@@ -1833,7 +1833,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
             return false;
         state = 5;
     case 5:
-        for (int i = 0; i < g_numNetPlayers5729A8; i++)
+        for (int i = 0; i < g_netNumPlayers; i++)
             if (g_netPlayers572988[i])
                 g_netPlayers572988[i][0x5D5] = 1;
         for (int i = Field<int>(m, 0x12B7A0); i < Field<int>(m, 0x12B79C); i++) {
@@ -1962,7 +1962,7 @@ finish:
         ResetEntityTable((CVehicleBank *)(m + 0x3C910));
         g_hudManager.Setup();
     }
-    for (int i = 0; i < g_numNetPlayers5729A8; i++)
+    for (int i = 0; i < g_netNumPlayers; i++)
         if (g_netPlayers572988[i])
             g_netPlayers572988[i][0x5D5] = 0;
     if (track) {
@@ -2000,7 +2000,7 @@ struct CPlayerFlow;
 void CPlayerFlow_Stop(CPlayerFlow *f);                          // 0x00167AA0 (f=ESI; src/race/race_003.cpp)
 void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10 (traffic on the stack; not decompiled)
 extern char *g_raceCamData47A134;                               // 0x0047A134 (src/race/race_003.cpp)
-extern int   g_raceCamStep47A12C;                               // 0x0047A12C
+extern int   g_raceCamStep;                                     // 0x0047A12C
 extern int   g_lock3F9D14;                                      // 0x003F9D14 the race camera data lock
 extern int   g_lock3FA4D4;                                      // 0x003FA4D4 (owner 2)
 extern int   g_lock3FA014;                                      // 0x003FA014
@@ -2035,7 +2035,7 @@ void EntityMgr_Release(CB3World *mgr)
     if (g_raceCamData47A134) {
         UnregisterCamTuning(g_raceCamData47A134 + 0x2C30);
         g_lock3F9D14 = 2;
-        g_raceCamStep47A12C = 0;
+        g_raceCamStep = 0;
         g_raceCamData47A134 = 0;
     }
     if (g_localOwnerId == 2)
@@ -2116,7 +2116,7 @@ void EntityMgr_ComputeBounds(CB3World *mgr)
 
 // ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
 extern char  g_racerInfo4CFAD0[];                               // 0x004CFAD0 (stride 0x24; the racer names are at +4)
-extern int   g_numNetPlayers5729A8;                             // 0x005729A8 (g_netSession+0x28)
+extern int   g_netNumPlayers;                             // 0x005729A8 (g_netSession+0x28)
 extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
 
 struct SRaceEntityList                 // CB3World +0x12B79C
@@ -2143,7 +2143,7 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
     e.count = 0;
     e.m_7a4 = 0;
     if (numOpponents > 0) {
-        e.count = g_numNetPlayers5729A8;
+        e.count = g_netNumPlayers;
         for (int i = 0; i < e.count; i++) {
             if (g_netPlayers572988[i]) {
                 e.list[i] = m + 0x13BDC0 + e.numNet * 0x1AB0;
@@ -2372,7 +2372,7 @@ void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag)
     EntityMgr_RenderStream(stream);
     if (g_fe_5A3759) {
         // 0x1AE4E5: walks g_netSession's player slots up to the first empty one; nothing reads the result (the original keeps the loop)
-        int n = g_numNetPlayers5729A8;
+        int n = g_netNumPlayers;
         int i = 0;
         if (n > 0) {
             do {

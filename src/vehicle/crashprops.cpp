@@ -461,7 +461,7 @@ void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
 {
     owner->ResetSlot(index, 0);
     table->rec[index].f[2] = 1.0f;
-    CFlowMark *m = &table->marks[g_numFlowCars];
+    CFlowMark *m = &table->marks[g_hudCarCount];
     m->i4 = 0;
     m->f0 = 0.0f;
     m->b9 = false;
@@ -833,7 +833,7 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
     }
     {
         int i = 0;
-        while (i < g_numFlowCars) {
+        while (i < g_hudCarCount) {
             Func_10D490((CFlowCarView *)g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
             i++;
         }

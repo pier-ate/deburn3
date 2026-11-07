@@ -46,8 +46,8 @@ void CGameOptions::Reset()
 // FUNCTION: 0x00020800
 void CGameOptions::Apply()
 {
-    g_4D075C = m_3d ? 2 : 5;
-    g_4D13AC = m_3e ? 2 : 5;
+    g_viewModeA = m_3d ? 2 : 5;
+    g_viewModeB = m_3e ? 2 : 5;
     float y = screenY * -0.0075f;
     float x = screenX * 0.0075f;
     g_screenOffsetX = x;

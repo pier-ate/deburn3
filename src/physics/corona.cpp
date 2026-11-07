@@ -3091,9 +3091,9 @@ struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car;
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
 // (SFxBurstReq: above, with FxBurst186E70.)
 extern SFxCueSlot  g_fxCueSlots[];      // 0x00731FA0
-extern int         g_fxCueSlotCount;    // 0x00734FA0
+extern int         g_fxContactCount;    // 0x00734FA0
 extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
-extern int         g_fxHitSlotCount;    // 0x00667E80
+extern int         g_numEntities;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
 void __stdcall FxCarEffects185360(CCueCar *car, CB3EffectsManager *fx, bool player);   // 0x185360 (car=EBX; MVP draft below)
 
@@ -3517,7 +3517,7 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
 void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
 {
     CONV_STACK(fx);
-    int n = g_fxCueSlotCount;
+    int n = g_fxContactCount;
     if (n) {
         SFxCueSlot *c = g_fxCueSlots;
         do {
@@ -3526,7 +3526,7 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
             c++;
         } while (--n);
     }
-    n = g_fxHitSlotCount;
+    n = g_numEntities;
     if (n) {
         SFxHitSlot *s = g_fxHitSlots;
         do {

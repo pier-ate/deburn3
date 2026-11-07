@@ -20,7 +20,7 @@ void UnregisterRumbleTuning();          // 0x000201A0
 
 extern int   g_heapSize360A00;          // 0x00360A00
 extern int   g_heapSize3609FC;          // 0x003609FC
-extern bool  g_loadingFrameDrawn;       // 0x004D6B30
+extern bool  g_feClearedFlag;       // 0x004D6B30
 extern void *g_rwCamera;              // 0x004D64D8 (RwCamera *)
 extern int   g_3F9CD4;                  // 0x003F9CD4
 
@@ -55,7 +55,7 @@ int main()
     game->Init();
     while (!game->LoadStep()) {
         RenderLoadingFrame(-1.0f);
-        g_loadingFrameDrawn = false;
+        g_feClearedFlag = false;
         RwCameraShowRaster(g_rwCamera, 0, 1);
     }
     while (!race->quit)

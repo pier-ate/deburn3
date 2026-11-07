@@ -10,8 +10,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3ConnectionAnimationCompone
 }
 
 int   g_feScreenPhase;
-float g_audio4AE1FC;
-void *volatile g_slot0Escape[] = { &g_feScreenPhase, &g_audio4AE1FC };
+float g_timeStep;
+void *volatile g_slot0Escape[] = { &g_feScreenPhase, &g_timeStep };
 extern "C" __declspec(dllexport) void HarnessSlot0(CB3ConnectionAnimationComponent *w)
 {
     CFeWidget *p = w;

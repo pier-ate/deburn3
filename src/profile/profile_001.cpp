@@ -373,9 +373,9 @@ void UpdateGoals(const SProfileRecord *record)
 
 // ApplyProfile helpers not decompiled yet (placeholder names; conventions from the original).
 extern bool g_carUnlocked[NUM_CARS];
-extern bool g_profileGoalsCopy[20];     // 0x0044D104
-extern int  g_profileCount1B8;          // 0x0044D1B8
-extern int  g_profileScore;             // 0x0044D150
+extern bool g_44D104[20];     // 0x0044D104
+extern int  g_44D1B8;          // 0x0044D1B8
+extern int  g_44D150;             // 0x0044D150
 void Profile_1BBE0(SProfileRecord *record);         // 0x1BBE0 (record=EAX)
 void __stdcall Profile_1C340(SProfileRecord *record);
 void __stdcall Profile_1D4C0(SProfileRecord *record);
@@ -408,18 +408,18 @@ void ApplyProfile(SProfileRecord *record)
     Profile_1DBB0(record);
     Profile_1DE50(record);
     for (int i = 0; i < 20; i++)
-        g_profileGoalsCopy[i] = record->goalDone[i];
+        g_44D104[i] = record->goalDone[i];
     Profile_1D090(record);
     UpdateGoals(record);
     UpdateUnlockedCars(record);
     Profile_1C9D0(record);
     UpdateCupFlags();
     Profile_1CF50(record);
-    float progress = MaxF((float)(g_profileCount1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
+    float progress = MaxF((float)(g_44D1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
     float curve = (float)pow(2.0, (double)(progress * 0.00421940908f));
-    g_profileScore = (int)Floor(curve * g_k3A2928 - g_k3A2928 + 0.5f);
-    int score = MaxI(g_profileScore, 0);
-    g_profileScore = MinI(score, 100);
+    g_44D150 = (int)Floor(curve * g_k3A2928 - g_k3A2928 + 0.5f);
+    int score = MaxI(g_44D150, 0);
+    g_44D150 = MinI(score, 100);
 }
 
 // Profile helpers with custom conventions (placeholder names).
@@ -1405,10 +1405,8 @@ void Profile_1AF70(SProfileRecord *record)
 }
 
 extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
-extern int  g_fe_44D14C;                // 0x0044D14C
-extern int  g_fe_44D1BC;                // 0x0044D1BC
-extern int  g_fe_44D158;                // 0x0044D158
-extern int  g_fe_44D168;                // 0x0044D168
+extern int  g_44D1BC;                   // 0x0044D1BC (g_44D14C and g_numGoalsDone 0x0044D158 are declared above)
+extern int  g_44D168;                   // 0x0044D168
 extern int  g_fe_44D1D0;                // 0x0044D1D0
 extern int  g_fe_44D1F8;                // 0x0044D1F8
 extern int  g_fe_44D220;                // 0x0044D220
@@ -1476,7 +1474,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     case 4:
         return arg <= *(const unsigned *)(r + 0x40);
     case 5:
-        return arg <= (unsigned)(*(const int *)(r + 0x200) + g_fe_44D14C);
+        return arg <= (unsigned)(*(const int *)(r + 0x200) + g_44D14C);
     case 6:
         return (int)arg <= g_fe_44D220 + g_fe_44D1F8 + g_fe_44D1D0;
     case 7:
@@ -1496,7 +1494,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
             }
         return earned;
     case 9:
-        return g_fe_44D1BC > 0xAC;
+        return g_44D1BC > 0xAC;
     case 10:
         return arg <= *(const unsigned *)(r + 0x44);
     case 0xB:
@@ -1505,14 +1503,14 @@ bool IsCarEarned(const SProfileRecord *record, int car)
                 return false;
         return true;
     case 0xC:
-        if (g_fe_44D158 > 0x13)
+        if (g_numGoalsDone > 0x13)
             return true;
         for (i = 0; i < 20; i++)
             if (g_fe_44D00B[i] == 0)
                 return false;
         return false;
     case 0xD:
-        if (g_fe_44D168 > 9)
+        if (g_44D168 > 9)
             return true;
         for (i = 0; i < 10; i++)
             if (g_fe_44D0FA[i] == 0)

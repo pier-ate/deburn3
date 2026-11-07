@@ -44,7 +44,7 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 }
 
 // TODO(merge): include/audio/soundmgr.h declares this too.
-extern float g_audio4AE1FC;             // 0x004AE1FC frame time
+extern float g_timeStep;             // 0x004AE1FC frame time
 
 // FUNCTION: 0x001797F0 (NONMATCHING esc427 250 -> 103: the not-boosting flame arm is an `else if (!m_self->m_boosting) { ..; goto flame_done; }` (the game lays it out at the end and jumps back into the shared MaxF store tail; the `bool grow` form inlined it); left: XMM register numbering only (permuter); earlier: XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
@@ -56,7 +56,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     float mph = car->m_speed * 2.2369363f;
     float lo = *(float *)((char *)car + 0x13D4) * 0.0f;
     float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
-    float dt = g_audio4AE1FC;
+    float dt = g_timeStep;
 
     if (*(char *)(*(char **)((char *)car + 0xCC4) + 0x1033)) {
         if (m_flame == 0.0f) {

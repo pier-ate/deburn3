@@ -54,7 +54,7 @@ CCarEntity *g_playerCar;
 bool g_4D538C, g_752D80;
 // esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // g_60EA24 escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
-void *volatile harness_escape[] = { &g_audio4AE1FC, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars, &g_60EA24, &g_4D538C };
+void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars, &g_60EA24, &g_4D538C };
 
 static void (*volatile g_fp)();
 static int g_sink;
@@ -82,7 +82,7 @@ void __fastcall Func_197920(CRaceProgress *progress, int arg)
 CSnapSession *g_session;
 SGameOptions g_options;
 float g_audio3EBFD0;
-float g_audio4AE1FC;
+float g_timeStep;
 int g_60EA24;
 
 // 0x197840: progress=ESI.

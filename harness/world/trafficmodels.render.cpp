@@ -34,8 +34,7 @@ CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
 CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 CVec4 g_glowVecs[6];                              // 0x00417620
-int g_numFlowCars;                                // 0x00731F9C (g_flowCars is in trafficmodels.drive.cpp)
-void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_viewFrustum, &g_numFlowCars };
+void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_viewFrustum, &g_hudCarCount };
 
 // 0x19D710: this=EDI, callback and context on the stack (ret 8).
 // esc355: the real body (worldstream.cpp, MATCH); the opaque form came out this=ESI (standinaudit DIFF:regs).

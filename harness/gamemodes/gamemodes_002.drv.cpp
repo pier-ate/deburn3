@@ -10,7 +10,7 @@ struct CFrontEndRequest { int m_data[8]; };
 
 // Stand-ins for globals owned by other TUs.
 CB3Game         g_game;
-bool             g_noFrontEndReturn;
+bool             g_752D33;
 CFrontEndRequest g_frontEndRequest;
 CStateMachine    g_frontEndFlow;
 float            g_frameTime;
@@ -50,7 +50,7 @@ CRacer    g_racer;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3GameMode *mode, int reason)
 {
-    if (!g_noFrontEndReturn)            // 0x267F6: the caller tests the flag too
+    if (!g_752D33)            // 0x267F6: the caller tests the flag too
         ReturnToFrontEnd();
     mode->DrainBoost(&g_racer, 0, reason);
     if (mode->Slot63())

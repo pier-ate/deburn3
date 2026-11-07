@@ -12,7 +12,7 @@ static void (*volatile g_ulClob)();
 
 // 0xED090 CB3TableComponent::Func_ED090: this=EDI, panel=ECX (CL), five stack arguments (ret 0x14); calls out.
 // esc357: the real body (widgets_007.cpp, MATCH); the sink form had this and panel on the stack, ret 0x1C.
-CVec4 g_feBackdropColour;        // 0x00557980
+CVec4 g_feListColour;        // 0x00557980
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10)
 // (widgets_007.drv.cpp's form).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
@@ -46,7 +46,7 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feBackdropColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)back;

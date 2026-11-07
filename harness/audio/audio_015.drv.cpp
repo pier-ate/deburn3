@@ -77,8 +77,8 @@ void *volatile harness_escape_vdb[] = { 0 };
 float g_trackAudioConeCos = 0.17364818f;
 int g_numLocalRacers;
 bool g_hudHidden;
-float g_engineDuckTime;
-void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
+float g_snd_40E12C;
+void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_snd_40E12C};
 // 0x12ACA8: push ebx; mov ebx,[esi+0x10]; add ebx,0x30; mov eax,0x40F270. A helper with no aligned locals,
 // so pos keeps EBX (R7d).
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)

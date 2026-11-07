@@ -51,9 +51,9 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x183
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
 SFxCueSlot g_fxCueSlots[256];               // 0x00731FA0
-int g_fxCueSlotCount;                       // 0x00734FA0
+int g_fxContactCount;                       // 0x00734FA0
 SFxHitSlot g_fxHitSlots[256];               // 0x0064B380
-int g_fxHitSlotCount;                       // 0x00667E80
+int g_numEntities;                       // 0x00667E80
 SFxBurstReq g_fxBurstReqs[20];              // 0x00734FC0
 // 0x3C2A0, 0x3C790: no arguments.
 void BeginShapeParticleDraw() { g_s3 = 1; g_fp(); }

@@ -590,7 +590,7 @@ void CMaskScreenView::PromptCountdown()
         return;
     }
     float *timer = (float *)((char *)this + 0x40);
-    float left = *timer - g_audio4AE1FC;
+    float left = *timer - g_timeStep;
     *timer = left;
     if (left < 0.0f || NetAllPlayersFinished()) {
         Func_88720();
@@ -627,7 +627,7 @@ void CMaskScreenView::Func_887C0()
 {
     if (!NetAllPlayersFinished())
         return;
-    m_3c += g_audio4AE1FC;
+    m_3c += g_timeStep;
     if (m_3c > g_k3A1234) {
         if ((m_mask & 0x200000ui64) == 0x200000ui64) {
             Func_88720();

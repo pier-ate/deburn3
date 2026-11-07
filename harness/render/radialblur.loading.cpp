@@ -18,10 +18,10 @@ CB3Game g_game;                         // 0x004A71A0 (b2CE62; input at +0x706C 
 bool g_fe_5A3749;                       // 0x005A3749
 struct CFont;
 CFont *g_font;                          // 0x004D6180
-bool g_loadingFrameDrawn;               // 0x004D6B30
+bool g_feClearedFlag;               // 0x004D6B30
 // The game writes these elsewhere.
-// esc329: re-escaped g_loadingFrameDrawn, g_fe_5A3749 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_ldEscape[] = { &g_game, &g_font, &g_loadingFrameDrawn, &g_fe_5A3749 };
+// esc329: re-escaped g_feClearedFlag, g_fe_5A3749 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_ldEscape[] = { &g_game, &g_font, &g_feClearedFlag, &g_fe_5A3749 };
 
 // 0x21A50 CInput::Poll: this=EDI. Like the game's: PollDevices (0x1B57E0, this=EDI) first, then the rest on the
 // same this.

@@ -52,7 +52,7 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
 // 0xED090 CB3TableComponent::Func_ED090: the real body (copy of src/frontend/widgets/widgets_007.cpp, MATCH
 // there). The game expands it, with CFeTexDict::Alloc and SetupPanelEx, inside 0xD2020 (0xD274C..0xD29AC);
 // its inlined code is what frees EDI there (0xD2734 `mov edi,[g_feTexDict.m_layers]`), so `this` arrives in ECX.
-extern CVec4 g_feBackdropColour;
+extern CVec4 g_feListColour;
 bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
 {
     CONV_STACK(anchor);
@@ -72,7 +72,7 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feBackdropColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)back;
@@ -83,7 +83,7 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     }
     return true;
 }
-CVec4 g_feBackdropColour = CVec4(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f));   // 0x00557980
+CVec4 g_feListColour = CVec4(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f));   // 0x00557980
 
 // Data read by 0xD2020 (initialised data in the game; dynamic initialisers keep them unfolded).
 CVec4 g_feColourSelected = CVec4(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f));   // 0x00557890

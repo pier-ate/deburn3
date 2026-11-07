@@ -26,13 +26,13 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 CB3FrontEnd g_frontEnd;
 CTextBank *g_textBank;
-float g_audio4AE1FC;
+float g_timeStep;
 bool  g_4D538C;
 bool  g_fe_5A3759;
 bool  g_fe_5A375A;
 // The fields of g_game and the screen manager are reached through pointers in the game.
 // esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_audio4AE1FC, &g_menuFlow, &g_netSession, &g_4D538C };
+void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_timeStep, &g_menuFlow, &g_netSession, &g_4D538C };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.

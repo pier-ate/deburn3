@@ -82,7 +82,7 @@ public:
     bool Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f);   // returns true (mov al,1)
     void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4) (W4C: added; placeholder name)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
-    // g_feArrowsEnabled is set.
+    // g_fe_4A1D70 is set.
     void SetArrows(int which);
     void Func_ED140();                  // 0xED140 (this ECX) (W4C: added; placeholder name)
     // 0xECE60 (this and five arguments on the stack, list=EAX, ret 0x18): text box over a string list

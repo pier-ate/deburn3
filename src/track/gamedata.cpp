@@ -10,8 +10,7 @@
 #include "game/racers.h"
 #include "track/series.h"
 
-extern bool  g_752D32;                  // 0x00752D32
-extern const char *g_gamedataName;      // 0x003EAF30 -> "Gamedata.bgd"
+extern bool  g_raceOver;                  // 0x00752D32
 extern const int g_seriesPoints[];      // 0x003A49E0 points by finishing place (6 4 3 2 1)
 
 // FUNCTION: 0x0002d270
@@ -30,7 +29,7 @@ void SeriesFinish()
 void SeriesAbort()
 {
     g_game.state = 7;
-    g_752D32 = false;
+    g_raceOver = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
@@ -39,7 +38,7 @@ void SeriesAbort()
 void CRaceTaskBase::Slot6()
 {
     g_game.state = 7;
-    g_752D32 = false;
+    g_raceOver = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
@@ -178,10 +177,10 @@ void CSeries::LoadStage(int stage)
     linkSetup->track = stageInfo->track;
     linkSetup->event = stageInfo->event;
     g_game.trackList.GetTrackPath(linkSetup->path, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
-    strcat(linkSetup->path, g_gamedataName);
+    strcat(linkSetup->path, g_gameDataFile);
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
-    g_752D32 = false;
+    g_raceOver = false;
 }
 
 // FUNCTION: 0x0002d6c0 ?Score@CSeries@@QAEXXZ

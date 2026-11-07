@@ -28,10 +28,10 @@ extern C2DTexture *g_fePanelTexB;       // 0x0046466C
 extern C2DTexture *g_fePanelTexC;       // 0x00464674
 extern C2DTexture *g_fePanelTexD;       // 0x00464678
 extern CVec2 g_fePanelCorner[2];        // 0x00409800 (32, 32), 0x00409808 (16, 16): corner size in pixels
-extern CVec4 g_fePanelLineLo;           // 0x005579B0
-extern CVec4 g_fePanelLineHi;           // 0x005579A0
-extern CVec4 g_fePanelLineAlt;          // 0x005579D0 (both ends with the m_2C style)
-extern CVec4 g_fePanelFill;             // 0x00557980
+extern CVec4 g_fePanelColourB;           // 0x005579B0
+extern CVec4 g_fePanelColourA;           // 0x005579A0
+extern CVec4 g_fePanelColourWide;          // 0x005579D0 (both ends with the m_2C style)
+extern CVec4 g_feListColour;             // 0x00557980
 extern float g_fePanelLineW;            // 0x00572808 (1.9)
 extern float g_fePanelEdge;             // 0x00572814 (1.0)
 extern CVec2 g_fePanelUvOpen[2];        // 0x005727E0
@@ -57,8 +57,8 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     unsigned flags = *(const unsigned *)&t[2];
     bool alt = t[3] != 0.0f;
     CVec4 fill = spr->colour;
-    CVec4 lo = MulV4(alt ? g_fePanelLineAlt : g_fePanelLineLo, spr->colour);
-    CVec4 hi = MulV4(alt ? g_fePanelLineAlt : g_fePanelLineHi, spr->colour);
+    CVec4 lo = MulV4(alt ? g_fePanelColourWide : g_fePanelColourB, spr->colour);
+    CVec4 hi = MulV4(alt ? g_fePanelColourWide : g_fePanelColourA, spr->colour);
     CVec4 mid;
     mid.x = (hi.x - lo.x) * 0.5f + lo.x;
     mid.y = (hi.y - lo.y) * 0.5f + lo.y;
@@ -76,7 +76,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     if ((flags & 0x80) || (flags & 0x100)) {
         Set2DTexture((flags & 4) ? g_fePanelTexD : g_fePanelTexC);
         if (flags & 0x80) {
-            lo = g_fePanelFill;
+            lo = g_feListColour;
             fill = lo;
         }
     } else {

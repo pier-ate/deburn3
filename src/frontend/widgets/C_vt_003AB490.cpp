@@ -184,7 +184,7 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90 (game order, esc100)
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
-extern CVec4     g_feBackdropColour;    // 0x00557980
+extern CVec4     g_feListColour;    // 0x00557980
 extern CVec4     g_fePanelColourA;      // 0x005579A0
 extern CVec4     g_fePanelColourB;      // 0x005579B0
 extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sprite colour)
@@ -200,7 +200,7 @@ extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blu
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 {
     CVec2 off, half, s;
-    CVec4 tint = g_feBackdropColour * (spr->colour * g_fe_407250);
+    CVec4 tint = g_feListColour * (spr->colour * g_fe_407250);
     s = spr->size * *(const CVec2 *)ctx;
     half = s * CVec2(0.0f, 1.0f);
     off = s * CVec2(0.0f, 25.0f);

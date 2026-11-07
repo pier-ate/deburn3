@@ -232,7 +232,8 @@ void NotifyLeader()
 
 extern int g_47A100;                    // 0x0047A100 camera mode (2/3 = the flow camera runs)
 extern int g_47A134;                    // 0x0047A134 g_replayCameraBase
-extern int g_47A10C, g_47A110, g_47A0D4, g_47A12C;
+extern int g_47A10C, g_47A110, g_47A0D4;
+extern int g_raceCamStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
 
 // I01 state installed by 0x15900 at owner+0x218 (vtable 0x3A94F8).
 class C_vt_003A94F8 : public CState
@@ -278,7 +279,7 @@ void CPlayerFlow::Setup(int index)
         g_47A10C = 0;
         g_47A110 = 0;
         g_47A0D4 = 1;
-        g_47A12C = 0;
+        g_raceCamStep = 0;
     }
     ((CFlowCameraTrack *)&m_camera)->flow = this;
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
@@ -365,7 +366,6 @@ struct CRaceCamData
 extern CRaceCamData *g_raceCamData;   // 0x0047A134 (= g_47A134 / g_replayCameraBase)
 extern CLock         g_raceCamLock;   // 0x003F9D14
 extern CKfsLoad      g_raceKfsLoad;   // 0x0047A0D0
-extern int           g_raceCamStep;   // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 extern bool          g_raceCam47A131; // 0x0047A131
 extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded

@@ -56,10 +56,10 @@ const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui6
 int g_fe_463B00, g_fe_463B70, g_fe_463B74;
 CgsID g_tourEvent, g_tourTrack, g_fe_463B78;
 int g_profileCar, g_fe_44D1F8, g_fe_44D220, g_fe_44D1D0, g_fe_44D20C, g_fe_44D234, g_fe_44D1E4;
-int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCount1B8;
+int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_44D1B8;
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_44D1D0, g_fe_44D220, g_fe_44D1E4, g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCar, g_fe_44D20C, g_profileCount1B8, g_fe_44D1F8, g_fe_44D234
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_44D1D0, g_fe_44D220, g_fe_44D1E4, g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCar, g_fe_44D20C, g_44D1B8, g_fe_44D1F8, g_fe_44D234
 // esc329: re-escaped g_fe_463B78 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_tourTrack, g_profile, g_fe_463B00, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_fe_463B70,

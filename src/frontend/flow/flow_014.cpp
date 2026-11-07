@@ -16,7 +16,7 @@
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"
 #include "frontend/menuflow.h"
-extern bool  g_fe_463C64;               // 0x00463C64
+extern bool  g_tourPairs;               // 0x00463C64
 
 #include "frontend/toursetup.h"
 extern bool  g_fe_463C63;               // 0x00463C63
@@ -72,7 +72,7 @@ void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
             g_tourSetup.cars = setup->m_0c;
             g_tourSetup.rounds = setup->m_0d;
             g_fe_463C63 = setup->m_08 == 0;
-            g_fe_463C64 = setup->m_04 != 0;
+            g_tourPairs = setup->m_04 != 0;
             for (int i = 0; i < g_tourSetup.cars; i++)
                 g_tourSetup.cls[i] = 9;
             if (setup->m_random) {

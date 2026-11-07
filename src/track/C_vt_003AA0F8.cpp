@@ -48,8 +48,7 @@ public:
     bool  m_started;                    // +0xB4
 };
 
-extern bool  g_752D32;                  // 0x00752D32
-extern const char *g_gamedataName;      // 0x003EAF30 -> "Gamedata.bgd"
+extern bool  g_raceOver;                  // 0x00752D32
 extern CgsID g_tourEvent;               // 0x00463C30
 extern CgsID g_tourTrack;               // 0x00463BD8
 extern bool  g_tourPairs;               // 0x00463C64
@@ -196,7 +195,7 @@ void CTournament::LoadRace()
     g_tourEvent = setup->event;
     g_tourTrack = setup->track;
     g_game.trackList.GetTrackPath(setup->path, g_game.trackList.ids[g_game.trackList.Find(m_tracks[m_round])]);
-    strcat(setup->path, g_gamedataName);
+    strcat(setup->path, g_gameDataFile);
     if (g_tourPairs) {
         unsigned char k = m_race * 2;
         setup->raceId[0] = g_tourRaceIds[k];
@@ -210,5 +209,5 @@ void CTournament::LoadRace()
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
-    g_752D32 = false;
+    g_raceOver = false;
 }

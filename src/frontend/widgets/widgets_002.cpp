@@ -27,7 +27,7 @@
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern CB3HelpBarComponent g_feWidget550C38;  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
-extern float g_engineDuckTime;          // 0x0040E12C
+extern float g_snd_40E12C;          // 0x0040E12C
 
 // The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
 // The animation block at +0x20 (case 4 of TallyStartRow addresses it through its own pointer, `add edi,0x20`).
@@ -363,7 +363,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         case 13:
             text = g_textBank->strings[0x99c / 4];
             mode = 2;
-            g_engineDuckTime = g_worldTime + 0.25f;
+            g_snd_40E12C = g_worldTime + 0.25f;
             g_sfx.Play(g_sfx.m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
             g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
             break;

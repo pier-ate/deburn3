@@ -24,7 +24,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);   // 0x1C7EC0
 
 extern CVec4 g_feFadeColour1;           // 0x00557940 (g_feFade+0xC0)
-extern CVec4 g_feBackdropColour;        // 0x00557980
+extern CVec4 g_feListColour;        // 0x00557980
 extern CVec4 g_fePanelColourA;          // 0x005579A0
 extern CVec4 g_fePanelColourB;          // 0x005579B0
 extern float g_feBevelSize;             // 0x005726C8 (0.0 in the image)
@@ -51,7 +51,7 @@ struct SFeBoxTail
 // `CVec2 nb(b.x, b.y * -1.0f)` copy-init 563, zero declared first 559, `mid = Vec4Add(); mid *= 0.5f` 538,
 // nb = b * CVec2(1, -1) 538; was an MVP draft from the disassembly (mvploop10))
 // The front-end box sprite (ctx = spr+0x20: the inverse size, flags m_28, shadow scale m_2C). Flags: 1 = fill
-// (3 = flat g_feBackdropColour, else g_feFadeColour1 shaded per corner), 0x10 = drop shadow (right and bottom),
+// (3 = flat g_feListColour, else g_feFadeColour1 shaded per corner), 0x10 = drop shadow (right and bottom),
 // 4 = bevelled edges (0x20 = flat edges in g_fePanelColourA).
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
 {
@@ -74,7 +74,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     r[2].y = r[0].y;
     if (t->flags & 1) {
         if ((t->flags & 3) == 3) {
-            CVec4 k = g_feBackdropColour * spr->colour;
+            CVec4 k = g_feListColour * spr->colour;
             for (int i = 0; i < 4; i++)
                 g_feBoxColours[i] = k;
         } else {

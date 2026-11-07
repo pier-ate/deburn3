@@ -6,7 +6,7 @@
 
 CSoundMgr g_soundMgr;
 // g_audioDevice: defined in src/audio/b3xboxfx.cpp (tools/datadefs.py)
-float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_audio4AE1FC;
+float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_timeStep;
 int g_audio4D53AC;
 
 typedef void (*Hook)();

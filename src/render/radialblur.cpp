@@ -1271,7 +1271,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
 #include "game/raceobj.h"
 #include "render/graphicsmgr.h"
 
-extern bool g_loadingFrameDrawn;        // 0x004D6B30
+extern bool g_feClearedFlag;        // 0x004D6B30
 extern bool g_fe_5A3749;                // 0x005A3749
 extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
@@ -1329,7 +1329,7 @@ void __stdcall RenderLoadingFrame(float progress)
     if (g_game.b2CE62 && !g_fe_5A3749)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
-    g_loadingFrameDrawn = true;
+    g_feClearedFlag = true;
     g_graphicsManager.RenderWater(0);
     HudBeginBatch();
 

@@ -84,10 +84,10 @@ void Func_4DD00() { g_ldClob(); }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
 bool g_goalDoneCopy[20], g_44D104[20], g_44D5F4[20], g_44D0F0[10], g_44D5E0[10], g_44D0FA[10], g_44D5EA[10];
-bool g_goalExtraCopy[10], g_44D608[10], g_44D122[5], g_44D612[5], g_44D127[3], g_44D617[3], g_profileCopyB[0x43];
+bool g_goalExtraCopy[10], g_44D608[10], g_cupDone[5], g_44D612[5], g_44D127[3], g_44D617[3], g_profileCopyB[0x43];
 bool g_savedGoalMet[kNumGoals], g_vehicleUnlocked[0x43];
 int g_tourRaceArgs[16];
-void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_44D104, g_44D5F4, g_44D0F0, g_44D5E0, g_44D0FA, g_44D5EA, g_goalExtraCopy, g_44D608, g_44D122, g_44D612, g_44D127, g_44D617, g_profileCopyB, g_savedGoalMet, g_vehicleUnlocked, g_tourRaceArgs };
+void *volatile g_ldEscFlags[] = { g_goalDoneCopy, g_44D104, g_44D5F4, g_44D0F0, g_44D5E0, g_44D0FA, g_44D5EA, g_goalExtraCopy, g_44D608, g_cupDone, g_44D612, g_44D127, g_44D617, g_profileCopyB, g_savedGoalMet, g_vehicleUnlocked, g_tourRaceArgs };
 // 0x1BDB0 NextOpenCup (cup=ECX, unused EDX, profile on the stack, ret 4).
 int g_ldShift;
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)

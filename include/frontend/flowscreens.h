@@ -73,7 +73,7 @@ struct CLobbySlot
     int   type;                         // +0x08
 };
 extern CLobbySlot *g_fe_463C08;         // 0x00463C08
-extern bool        g_fe_463C64;         // 0x00463C64
+extern bool        g_tourPairs;         // 0x00463C64
 
 
 // The screen at g_screenMgr+0x3294 (C_vt_003ABF7C): two stored choices and a method that shows

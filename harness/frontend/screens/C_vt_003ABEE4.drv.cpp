@@ -107,14 +107,14 @@ int  g_44D150, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0,
 CVec4 g_fe_557990, g_fe_4A2C70;
 CVec2 g_fe_403698, g_fe_4036A0;
 CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
-CTexture *g_fe_464634;
+CTexture *g_feTexture464634;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 CFont *g_font;
 // esc336: escaped again (esc305 had removed them as DIRECT-RW; 0x7C210 went 535 -> 571 without them).
 void *volatile g_ee4Escape3[] = { &g_44D150, &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDoneB, &g_44D168, &g_44D1C0,
                                   &g_goalExtraCount, &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
-                                  g_fe_4036A8, g_fe_4036D0, &g_fe_464634, &g_font };
+                                  g_fe_4036A8, g_fe_4036D0, &g_feTexture464634, &g_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
 const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };

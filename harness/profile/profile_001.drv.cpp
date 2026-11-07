@@ -128,12 +128,12 @@ PIN_FUNC(FindCarIndex);
 extern const CgsID g_carUnlockEvents[8] = { 0 };
 extern const int g_carClass[NUM_CARS] = { 1, 2, 3 };
 extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
-int  g_fe_44D14C, g_fe_44D1BC, g_fe_44D158, g_fe_44D168, g_fe_44D1D0, g_fe_44D1F8, g_fe_44D220;
+int  g_fe_44D1D0, g_fe_44D1F8, g_fe_44D220;   // 0x44D14C/158/168/1BC are g_44D14C, g_numGoalsDone, g_44D168, g_44D1BC
 char g_fe_44D00B[20];
 char g_fe_44D0FA[10];
 
-bool g_profileGoalsCopy[20];
-int  g_profileCount1B8, g_profileScore;
+bool g_44D104[20];
+int  g_44D1B8, g_44D150;
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
 // 0x1AF70 Profile_1AF70 is the real body now (src/profile/profile_001.cpp); it reads the text bank.

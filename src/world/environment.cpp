@@ -664,7 +664,7 @@ CEnvironment g_environment;                              // 0x0060e040
 // FUNCTION: 0x00188750
 void CScreenFade::Update()
 {
-    m_time += (float)g_audio4D53AC * g_audio4AE1FC;
+    m_time += (float)g_audio4D53AC * g_timeStep;
     if (m_mode == 1) {
         float x = m_time / m_duration;
         CVec4 colour;

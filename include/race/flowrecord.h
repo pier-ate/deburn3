@@ -149,7 +149,7 @@ void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const
 
 extern CFlowRecord g_flowRecords[]; // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 extern CFlowCar   *g_flowCars[];    // 0x00731E90
-extern int         g_numFlowCars;   // 0x00731F9C
+extern int         g_hudCarCount;   // 0x00731F9C
 
 // A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).
 struct CMatrix;

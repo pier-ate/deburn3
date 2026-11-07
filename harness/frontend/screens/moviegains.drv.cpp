@@ -44,7 +44,7 @@ float g_sfxVolumeScale = 1.0f;          // 0x3EBFCC
 float g_audio3EBFD0 = 1.0f;             // 0x3EBFD0
 float g_audioTime;                      // 0x4AE200
 int   g_audio4D53AC;                    // 0x4D53AC
-float g_audio4AE1FC;                    // 0x4AE1FC
+float g_timeStep;                    // 0x4AE1FC
 unsigned char g_sfxMixFlagsB;           // 0x411B4C
 extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
 char g_soundMgrStorage[0x6B68];

@@ -12,14 +12,14 @@ volatile int g_entrySink;
 CB3Game g_game;
 CSoundMgr g_soundMgr;
 int g_heapSize360A00, g_heapSize3609FC, g_3F9CD4;
-bool g_loadingFrameDrawn;
+bool g_feClearedFlag;
 void *g_rwCamera;
 
 #include "net/netsession_min.h"
 char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
 void *volatile harness_escape_entry[] = {&g_game, &g_soundMgr, g_netSessionStorage, &g_heapSize360A00,
-    &g_heapSize3609FC, &g_3F9CD4, &g_loadingFrameDrawn, &g_rwCamera};
+    &g_heapSize3609FC, &g_3F9CD4, &g_feClearedFlag, &g_rwCamera};
 
 // CRT / RenderWare: cdecl, outside LTCG.
 extern "C" unsigned int __cdecl _controlfp(unsigned int v, unsigned int mask) { g_entrySink = v + mask; g_entryFp(); return v; }

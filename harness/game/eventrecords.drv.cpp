@@ -18,10 +18,10 @@ SEventList   *g_eventList;
 CRaceSetup    g_tracker;
 CRaceSetup    g_setups[5];
 int  g_735540, g_73553C;
-bool g_73554B, g_752D32;
+bool g_73554B, g_raceOver;
 char g_raceSetupPlayer;
 // The game takes these globals' addresses elsewhere (store order in Start).
-void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B, &g_752D32 };
+void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B, &g_raceOver };
 int  g_netCars[8];
 int  g_netNumPlayers;
 struct CFrontEndRequest { int m_data[0x34]; };
@@ -94,7 +94,7 @@ CRaceSetup g_crashSetup1P, g_onlineSetup;
 const char *g_gameDataFile = "Gamedata.bgd";
 void *volatile g_trackListAddr = &g_game.trackList;     // the game takes its address (loader)
 __declspec(align(16)) char g_crashRulesStorage1[0x80];
-#pragma comment(linker, "/ALTERNATENAME:?g_crashRules1P@@3VCB3GameMode@@A=?g_crashRulesStorage1@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_modeNoGoalsB@@3VCB3GameMode@@A=?g_crashRulesStorage1@@3PADA")
 __declspec(align(16)) char g_crashRulesStorage2[0x80];
 #pragma comment(linker, "/ALTERNATENAME:?g_crashRules2P@@3VCB3GameMode@@A=?g_crashRulesStorage2@@3PADA")
 // Distinct storage per rules object (one shared block makes the case arms identical).

@@ -654,10 +654,10 @@ void C_vt_003ABF54::Slot0()
     }
     switch (s->sub) {
     case 5:
-        s->m_24 = g_audio4AE1FC + s->m_24;
+        s->m_24 = g_timeStep + s->m_24;
         break;
     case 6:
-        s->m_24 = g_audio4AE1FC + s->m_24;
+        s->m_24 = g_timeStep + s->m_24;
         if (s->m_24 > 1.0f) {
             s->m_24 = 0.0f;
             s->sub = 7;

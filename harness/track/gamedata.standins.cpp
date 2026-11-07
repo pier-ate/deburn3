@@ -13,8 +13,8 @@ static volatile int g_s;
 CB3Game      g_game;
 CB3FrontEnd     g_frontEnd;
 CRaceState    g_raceState;
-bool          g_752D32;
-const char   *g_gamedataName = "Gamedata.bgd";
+bool          g_raceOver;
+const char   *g_gameDataFile = "Gamedata.bgd";
 extern const int g_seriesPoints[8] = { 40, 6, 4, 3, 2, 1, 0 };
 CSeriesInfo  *g_seriesInfo;
 int           g_seriesTable[8];
@@ -55,4 +55,4 @@ CSingleRace g_singleRace;
 
 // Address-taken in the game (see wave2-game-assets.md): stores through unknown pointers may change them.
 CSeriesInfo **volatile g_seriesInfoAddr = &g_seriesInfo;
-bool *volatile g_752D32Addr = &g_752D32;
+bool *volatile g_752D32Addr = &g_raceOver;

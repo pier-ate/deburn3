@@ -2414,7 +2414,7 @@ extern const UTF16 g_3EBDA0[];          // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindVehicleIndex)
 extern int g_73E118;                    // 0x0073E118 money of the race (single player)
-extern int g_5729A8;                    // 0x005729A8 net players
+extern int g_netNumPlayers;                    // 0x005729A8 net players
 extern char *g_572988[];                // 0x00572988 net player objects (+8 id)
 extern int g_5A3400;                    // 0x005A3400 net result records
 extern char g_5A3180[];                 // 0x005A3180 net result records (0x50 bytes, +0 id)
@@ -2459,7 +2459,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             res = 0;
         } else if (mode == 1) {
             int id = -1;
-            for (int i = 0; i < g_5729A8; i++)
+            for (int i = 0; i < g_netNumPlayers; i++)
                 if (g_572988[i])
                     id = *(int *)(g_572988[i] + 8);
             res = 0;
@@ -2468,8 +2468,8 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
             recA = 0;
             int id = -1;
-            if (g_5729A8 == 2) {
-                for (int i = 0; i < g_5729A8; i++)
+            if (g_netNumPlayers == 2) {
+                for (int i = 0; i < g_netNumPlayers; i++)
                     if (g_572988[i])
                         id = *(int *)(g_572988[i] + 8);
                 recB = NetRecordOf(id);
@@ -2579,7 +2579,6 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 extern char g_fe_463D49;                // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
 extern int g_seriesTotalA;              // 0x004D5260 g_game+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
 extern int g_seriesTotalB;              // 0x004D5264 g_game+0x2E0C4 (Func_61FC0 adds the result's +0x68)
-extern UTF16 g_feThousandsSep;          // 0x003F7B00 L','
 extern char g_739C60[];                 // 0x00739C60 the breaker state BreakerKind reads (EDX)
 
 static inline CFeSpriteDef *RowText(int id) { return (CFeSpriteDef *)g_textBank->strings[id]; }
@@ -2633,7 +2632,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             res = 0;
         } else if (mode == 1) {
             int id = -1;
-            for (int i = 0; i < g_5729A8; i++)
+            for (int i = 0; i < g_netNumPlayers; i++)
                 if (g_572988[i])
                     id = *(int *)(g_572988[i] + 8);
             res = 0;
@@ -2642,8 +2641,8 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
             recA = 0;
             int id = -1;
-            if (g_5729A8 == 2) {
-                for (int i = 0; i < g_5729A8; i++)
+            if (g_netNumPlayers == 2) {
+                for (int i = 0; i < g_netNumPlayers; i++)
                     if (g_572988[i])
                         id = *(int *)(g_572988[i] + 8);
                 recB = NetRecordOf(id);
@@ -2672,7 +2671,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             v = -v;
             p++;
         }
-        PostDigits(p, v, g_feThousandsSep);
+        PostDigits(p, v, g_thousandSep);
         break;
     }
     case 0x02:

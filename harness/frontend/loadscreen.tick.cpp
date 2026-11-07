@@ -11,7 +11,7 @@
 int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;
 int g_fe_4D4244, g_fe_4D537C;
 char g_fe_559F8C[16];
-float g_audio4AE1FC;
+float g_timeStep;
 float g_fe_557854, g_fe_557868;
 CAppState g_app;
 CInput g_input;
@@ -22,7 +22,7 @@ extern "C" char g_menuFlowStorage[0x1000];
 char g_menuFlowStorage[0x1000];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 void *volatile g_tickEscape[] = { &g_screenWidth, &g_screenHeight, &g_safeAreaLeft, &g_safeAreaRight, &g_safeAreaTop,
-    &g_fe_4D4244, &g_fe_4D537C, g_fe_559F8C, &g_audio4AE1FC, &g_fe_557854, &g_fe_557868, &g_app, &g_input,
+    &g_fe_4D4244, &g_fe_4D537C, g_fe_559F8C, &g_timeStep, &g_fe_557854, &g_fe_557868, &g_app, &g_input,
     g_widgetMgrStorage, g_menuFlowStorage };
 
 static void (*volatile g_tickClob)();

@@ -107,7 +107,7 @@ void CB3ConnectionAnimationComponent::Slot0(int arg)
     if (g_feScreenPhase != 5)
         return;
     CVec4 zero;
-    FE_B8_TIMER += g_audio4AE1FC;
+    FE_B8_TIMER += g_timeStep;
     if (FE_B8_TIMER > 0.2f) {
         int *sp = FE_B8_STATE;
         CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x14);

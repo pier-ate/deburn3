@@ -186,8 +186,8 @@ signed char g_onlineActivePlayer;
 STourSetup g_tourSetup;
 int g_fe_55C468;
 unsigned g_fe_55BDA0[5];
-bool g_fe_463C64;
-void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_fe_463C64,
+bool g_tourPairs;
+void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_tourPairs,
                                 &g_onlineActivePlayer, &g_netComms };
 static volatile CgsID g_sinkId;
 CgsID GetPickedVehicle(const SVehiclePick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }

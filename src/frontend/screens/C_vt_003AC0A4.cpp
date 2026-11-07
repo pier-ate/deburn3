@@ -142,7 +142,7 @@ void C_vt_003AC0A4::Slot0()
 void C_vt_003AC0A4::Slot2()
 {
     CRowQueue *q = Q(this);
-    float rate = g_audio4AE1FC;
+    float rate = g_timeStep;
     int rows = (q->splitScreen != 0) + 1;
     for (int i = 0; i < rows; i++) {
         int cur = q->pos[i];

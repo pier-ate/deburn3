@@ -348,13 +348,13 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
                     g_fe_463AFC = 2;
                     g_tourSetup.cars = 2;
                     g_tourSetup.rounds = 1;
-                    g_fe_463C64 = true;
+                    g_tourPairs = true;
                     break;
                 case 3:
                     g_fe_463AFC = 3;
                     g_tourSetup.cars = 2;
                     g_tourSetup.rounds = 1;
-                    g_fe_463C64 = true;
+                    g_tourPairs = true;
                     break;
                 case 4:
                     g_fe_463AFC = 4;

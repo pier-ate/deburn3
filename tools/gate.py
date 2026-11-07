@@ -33,6 +33,8 @@ Added-line scan of owned src/ files (check 3), each rule tuned so the committed 
   inline-asm    `__asm` only in a TU that already used it before this change (all-src: anywhere in the file);
   annotation    `// FUNCTION: 0x<va>` without NONMATCHING for a VA that build/progress.json says differs.
   4. git diff --check (and the same whitespace/conflict-marker test for untracked files) on owned files.
+  alias (warning only, esc647): an added `extern` in an owned src/harness file or a changed include/ header whose
+     address another name already declares (tools/aliasscan.py new_alias_warnings: one game global, one name).
   5. snapshot(tus) before integrate's progress run, regressions(before) after: a VA that was MATCH and no longer
      is (or vanished from the results) fails.
 The baseline for check 5 is build/progress.json as it stands when integrate starts (an agent may already have
@@ -64,6 +66,7 @@ RE_PRAGMA = re.compile(r"^\s*#\s*pragma\s+(\w+)(.*)")
 RE_ASM = re.compile(r"\b__asm\b")
 RE_FUNC = re.compile(r"//\s*FUNCTION:\s*0x([0-9a-fA-F]+)([^\n]*)")
 EXEMPT_SCOPE = re.compile(r"NONMATCHING|MVP draft|not tried", re.I)
+RE_EXTERN = re.compile(r"\s*extern\s+(?!\"C\"\s*\{)")
 
 
 def git(*a):
@@ -163,6 +166,24 @@ def parse_added(diff_text):
         start, cnt = int(m.group(1)), int(m.group(2)) if m.group(2) is not None else 1
         added |= set(range(start, start + cnt))
     return added
+
+
+def extern_lines(path, lines, added):
+    """[(path, lineno, line)] for the added lines that are `extern` statements."""
+    return [(path, n, lines[n - 1]) for n in sorted(added) if 0 < n <= len(lines) and RE_EXTERN.match(lines[n - 1])]
+
+
+def alias_warnings(added_externs, src=None, syms=None):
+    """esc647 alias warning: an added `extern` whose address (`// 0x` comment, symbols.csv, name suffix) another name
+    already declares in src/ or include/ (one game global, one name; tools/aliasscan.py). A warning, never an error:
+    a member-of-container name (first field of a bigger object) is legitimate."""
+    if not added_externs:
+        return []
+    import aliasscan
+    import datadefs
+    src = datadefs.declarations() if src is None else src
+    syms = datadefs.symbols_csv() if syms is None else syms
+    return aliasscan.new_alias_warnings(added_externs, src, syms)
 
 
 def never_path(p, size=None):
@@ -323,7 +344,14 @@ def check(name, strict=False):
             msg = f"merge item: {p} modifies/deletes {len(rem)} existing line(s), e.g. {rem[0][1].strip()[:80]!r}"
             (err if p in own else info).append(msg)
 
-    # 3/4. owned files
+    # 3/4. owned files (and changed headers, for the alias warning)
+    added_externs = []
+    for p in sorted(own | {c for c in changed if c.startswith("include/")}):
+        if p.endswith(SRC_EXT) and p.startswith(("src/", "include/", "harness/")) and os.path.isfile(os.path.join(ROOT, p)):
+            lines = open(os.path.join(ROOT, p), encoding="utf-8", errors="replace").read().split("\n")
+            added = parse_added(git("diff", "-U0", "HEAD", "--", p)) if _tracked(p) else set(range(1, len(lines) + 1))
+            added_externs += extern_lines(p, lines, added)
+    warn += alias_warnings(added_externs)
     for p in sorted(own):
         if not os.path.isfile(os.path.join(ROOT, p)):
             continue

@@ -8,7 +8,6 @@
 
 struct CFrontEndRequest;
 
-extern bool             g_noFrontEndReturn;     // 0x00752D33
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner, vtable 0x3AC188)
 void __stdcall SetupFrontEnd(CFrontEndRequest *req);              // 0x00061FC0
@@ -26,7 +25,7 @@ static float s_boostDrain[BOOSTDRAIN_COUNT] = {
 // SetupFrontEnd pops its own argument (__stdcall).
 void ReturnToFrontEnd()
 {
-    if (!g_noFrontEndReturn) {
+    if (!g_752D33) {
         g_game.current->owner->Slot7();
         SetupFrontEnd(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);

@@ -244,7 +244,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
         g_feScreenPhase = 3;
         PlayFeStartSound();
     }
-    float t = RawAt<float>(screen, 0x28) + g_audio4AE1FC;
+    float t = RawAt<float>(screen, 0x28) + g_timeStep;
     RawAt<float>(screen, 0x28) = t;
     if (t > g_k3A1234) {
         int player0 = *(signed char *)&g_onlinePlayers[4];
@@ -330,7 +330,7 @@ void COnlineScreen3ABF84::PollCountdown()
         MarkPlayersPending4();
         return;
     }
-    float left = RawAt<float>(this, 0x2C) - g_audio4AE1FC;
+    float left = RawAt<float>(this, 0x2C) - g_timeStep;
     RawAt<float>(this, 0x2C) = left;
     if (left < 0.0f || AllPlayersReady()) {
         BoardShow2();
@@ -407,7 +407,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
 {
     if (!AllPlayersReady())
         return;
-    RawAt<float>(this, 0x28) += g_audio4AE1FC;
+    RawAt<float>(this, 0x28) += g_timeStep;
     if (RawAt<float>(this, 0x28) > g_k3A1234) {
         if ((RawAt<unsigned __int64>(this, 0x38) & 0x200000ui64) == 0x200000ui64) {
             BoardShow2();

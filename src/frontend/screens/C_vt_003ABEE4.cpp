@@ -167,7 +167,7 @@ extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
 extern CVec2 g_fe_403698;               // 0x00403698 list size
 extern CVec2 g_fe_4036A0;               // 0x004036A0 icon size
 extern CVec2 g_fe_4036A8[5], g_fe_4036D0[5];    // 0x004036A8, 0x004036D0 icon uv per row
-extern CTexture *g_fe_464634;           // 0x00464634
+extern CTexture *g_feTexture464634;           // 0x00464634
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
@@ -273,7 +273,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                     v->icons[row].cell.m_18 = *(CVec2 *)g_fe_403668;
                     v->icons[row].cell.m_20 = g_fe_4036A8[row];
                     v->icons[row].cell.m_28 = g_fe_4036D0[row];
-                    v->icons[row].tex = g_fe_464634;
+                    v->icons[row].tex = g_feTexture464634;
                     v->list.rowTab[row].col[col].draw = (void *)DrawFeIcon;
                     v->list.rowTab[row].col[col].text = (void *)FeDrawIconTextAt;
                     v->list.rowTab[row].col[col].cell = &v->icons[row].cell;

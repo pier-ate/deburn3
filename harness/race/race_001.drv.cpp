@@ -17,10 +17,10 @@ CB3Game g_game;                        // 0x004A71A0
 CB3Game *volatile g_racePin = &g_game;
 CFlowRecord g_flowRecords[2];           // 0x00737710
 CFlowCar   *g_flowCars[16];             // 0x00731E90
-int         g_numFlowCars;              // 0x00731F9C
+int         g_hudCarCount;              // 0x00731F9C
 float       g_raceFrameTime;            // 0x004D53B0
 volatile int g_sink;
-void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_numFlowCars, &g_raceFrameTime };
+void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_hudCarCount, &g_raceFrameTime };
 
 bool FlowStepCallback(struct CFlowMsgSrc *src, int msg, struct CFlowMsgArg *arg, float *out);
 bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);

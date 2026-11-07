@@ -14,7 +14,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "core/conv.h"
-extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
+extern int g_fe_4A1D70;           // 0x004A1D70 (widgets_009)
 
 // FUNCTION: 0x000817d0
 void FormatCountText(UTF16 *dst, int value)
@@ -87,7 +87,7 @@ static __forceinline void GoalArrowsLast()
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
     CVec4 dim;
     dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
-    if (g_feArrowsEnabled) {
+    if (g_fe_4A1D70) {
         g_widgetMgr.m_w49D0.m_arrow0->colour = on;
         g_widgetMgr.m_w49D0.m_arrow1->colour = dim;
     }
@@ -99,7 +99,7 @@ static __forceinline void GoalArrowsFirst()
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
     CVec4 dim;
     dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
-    if (g_feArrowsEnabled) {
+    if (g_fe_4A1D70) {
         g_widgetMgr.m_w49D0.m_arrow0->colour = dim;
         g_widgetMgr.m_w49D0.m_arrow1->colour = on;
     }

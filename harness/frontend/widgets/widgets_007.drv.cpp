@@ -37,18 +37,17 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 #include "frontend/fesprite.h"
 
 CFont *g_font;
-CVec4 g_feBackdropColour;
+CVec4 g_feListColour;
 // g_feTextLimit: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/widgets_007.cpp (tools/datadefs.py)
 int g_feSelectSink;
-int g_feArrowsEnabled;              // 0x4A1D70 (widgets_009)
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);
 }
-void *volatile g_wEscape[] = { &g_feTexDict.m_textureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
+void *volatile g_wEscape[] = { &g_feTexDict.m_textureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feListColour };
 C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
@@ -136,7 +135,7 @@ void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec
 }
 // 0xB52A0 CFeBarSprite::Setup: this=ESI, outer=EDI, five on the stack (ret 0x14). Callee of FeListUpdate (0xEC2E0).
 static volatile int g_flSink[4];
-CVec4 g_fePanelLineAlt;                 // 0x005579D0
+CVec4 g_fePanelColourWide;                 // 0x005579D0
 void CFeBarSprite::Setup(const CVec2 *anchorP, const CVec2 *pivotP, const CVec2 *sizeP, const CVec4 *centre,
                          float frac, const CVec4 *outerCol)
 {
@@ -152,7 +151,7 @@ void CFeBarSprite::Setup(const CVec2 *anchorP, const CVec2 *pivotP, const CVec2 
     this->colour.z = outerCol->z;
     this->colour.w = outerCol->w;
 }
-void *volatile g_flEscape[] = { &g_fePanelLineAlt };
+void *volatile g_flEscape[] = { &g_fePanelColourWide };
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)

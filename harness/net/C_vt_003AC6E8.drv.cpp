@@ -145,7 +145,7 @@ extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilB
 void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
 CB3Game g_game;
 void *volatile harness_escape_race197[] = {&g_game};
-int g_numFlowCars;
+int g_hudCarCount;
 CFlowCar *g_flowCars[64];
 bool CB3Game::IsShowingReplay() { g_escape = this; g_fp(); return g_sink != 0; }
 

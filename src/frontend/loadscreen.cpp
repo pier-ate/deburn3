@@ -88,7 +88,7 @@ extern bool g_44D0F0[10], g_44D5E0[10];
 extern bool g_44D0FA[10], g_44D5EA[10];
 extern bool g_goalExtraCopy[10];        // 0x0044D118
 extern bool g_44D608[10];
-extern bool g_44D122[5], g_44D612[5];
+extern bool g_cupDone[5], g_44D612[5];
 extern bool g_44D127[3], g_44D617[3];
 extern bool g_profileCopyB[0x43];       // 0x0044D4B8 the copy of the unlocked tables
 extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
@@ -150,7 +150,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request)
                 request->m_list7[request->m_count[7]++] = entry;
                 break;
             case 6:
-                entry = NextUnset(g_44D122, g_44D612, 5, entry);
+                entry = NextUnset(g_cupDone, g_44D612, 5, entry);
                 request->m_list5[request->m_count[6]++] = entry;
                 break;
             case 5:
@@ -747,7 +747,7 @@ void CFeObject::Func_636D0()
     float &alpha = *(float *)(c + 0x1E0);
     int &state = *(int *)(c + 0x1E4);
     bool done;
-    dt = g_audio4AE1FC;
+    dt = g_timeStep;
     if (g_app.paused) {
         done = false;
         switch (state) {
@@ -1973,9 +1973,9 @@ void MarkGoals(SProfileRecord *record, const unsigned *mask);                   
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
 extern int g_44D15C;                    // 0x0044D15C events unlocked
 extern int g_44D160;                    // 0x0044D160 vehicles unlocked
-extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
+extern CB3GameMode g_teamRules2;        // 0x004D4CF4 (g_game+0x2DB54)
 extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
-extern CB3GameMode g_modeNoGoalsC;        // 0x004D4DFC (g_game+0x2DC5C)
+extern CB3GameMode g_teamRules3;        // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING esc607 182 -> 126: the SubmitRaceRecords stand-in
 // (harness/frontend/loadscreen.profile.cpp) took flags=ECX (convprobe's old pairing hid it); with flags read-only to
@@ -2075,8 +2075,8 @@ void __stdcall Func_61FC0(const void *request)
     char *p = (char *)prof;
     CLink *link = g_game.current;
     CB3GameMode *m2 = link->mode;
-    bool counted = !(link == &g_special || m2 == &g_modeNoGoalsA || m2 == &g_modeNoGoalsB
-                     || m2 == &g_modeNoGoalsC);
+    bool counted = !(link == &g_special || m2 == &g_teamRules2 || m2 == &g_modeNoGoalsB
+                     || m2 == &g_teamRules3);
     c[0x6D] = counted;
     if (counted) {
         int before = g_44D15C + g_44D160;

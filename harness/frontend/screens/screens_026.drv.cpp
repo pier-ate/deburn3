@@ -32,7 +32,9 @@ char g_netSessionStorage[0x30E00];
 
 CSnapSession *g_session;
 bool g_fe_5A3759;
-COnlinePlayerInput g_onlinePlayers[4];
+// [5]: the source reads g_onlinePlayers[4] (0x4AED44 = g_game.input.m_b38 in the game); without storage for it the
+// read landed on whatever the harness linked next (g_timeStep after esc647's rename: a false address-map conflict)
+COnlinePlayerInput g_onlinePlayers[5];
 signed char g_onlineActivePlayer;
 char g_463C78[0x100];
 int  g_fe_463C88, g_fe_463C8C;
@@ -62,7 +64,7 @@ bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSi
 // 0x2B220 MarkPlayersPending4, 0xFEEE0 NetAllPlayersFinished (no arguments, calls out).
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }
-float g_audio4AE1FC;
+float g_timeStep;
 // 0xCCC90 (this=ECX), 0xCD190 (this=EAX, text=EDX), 0x8A700 (three stack arguments, ret 0xC).
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[27] = 1; }
 static void __fastcall SsSinkText(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }

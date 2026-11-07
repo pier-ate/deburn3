@@ -63,7 +63,7 @@ struct ICrashSlotOwner
     virtual void V1();
     virtual void ResetSlot(int index, int zero);        // slot 2
 };
-// One flow-car mark of the record table (12 bytes at +0x278 + 12 * g_numFlowCars).
+// One flow-car mark of the record table (12 bytes at +0x278 + 12 * g_hudCarCount).
 struct CFlowMark
 {
     float f0;                           // +0x00

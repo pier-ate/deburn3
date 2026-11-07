@@ -105,7 +105,7 @@ void CLink::V04() { pad004[4] = 4; }
 void CLink::V05() { pad004[5] = 5; }
 int  CLink::GetLapCount() { return pad004[6]; }
 
-float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_audio4AE1FC;
+float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_timeStep;
 int   g_audio4D53AC;
 bool  g_pal50Hz;
 int   g_language;

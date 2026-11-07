@@ -93,10 +93,10 @@ unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 CVec2 g_2dCorners[508], g_2dUVs[508];
 // FeTitleBackDraw's colours, arc size and arc texture (written by the game's front-end set-up elsewhere).
-CVec4 g_feBackdropColour, g_fePanelColourA, g_fePanelColourB, g_fe_407250;
+CVec4 g_feListColour, g_fePanelColourA, g_fePanelColourB, g_fe_407250;
 CVec2 g_fe_407240;
 CTexture *g_feTitleArcTexture;
-void *volatile g_escBackDraw[] = { &g_feBackdropColour, &g_fePanelColourA, &g_fePanelColourB,
+void *volatile g_escBackDraw[] = { &g_feListColour, &g_fePanelColourA, &g_fePanelColourB,
                                    /* esc284: g_fe_407250/407240 unescaped (game W0 A0) */ &g_feTitleArcTexture, g_2dCorners };
 void Flush2D() { g_feClob(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }

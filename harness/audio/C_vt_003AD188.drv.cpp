@@ -32,12 +32,12 @@ const char *volatile g_bankOut;
 
 extern float g_boostLossVolume, g_boostGainVolume;
 CSfxPlayer g_sfx;
-float g_engineDuckTime, g_worldTime;
+float g_snd_40E12C, g_worldTime;
 int g_audio4D53AC;
-float g_audio4AE1FC, g_audio3EBFD0 = 1.0f;
+float g_timeStep, g_audio3EBFD0 = 1.0f;
 float g_audio5A8558, g_audio3EC22C = 2.0f;
 void *volatile harness_escape_take[] = {&g_audio5A8558, &g_audio3EC22C};
-void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
+void *volatile harness_escape_ad188[] = {&g_sfx, &g_snd_40E12C, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
 SStreamGroupDef g_streamGroupDefs[22 * 15];
 SStreamGroupLevel g_streamGroupLevels[15];

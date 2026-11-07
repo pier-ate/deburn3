@@ -9,7 +9,7 @@
 #include "game/raceobj.h"
 #include "game/input.h"
 #include "audio/sfxplayer.h"
-#include "audio/soundmgr.h"             // g_audio4AE1FC
+#include "audio/soundmgr.h"             // g_timeStep
 #include "frontend/loadscreen.h"        // FeStartScreenForward
 #include "core/textbank.h"
 #include "cg1/buddyclient.h"
@@ -1673,7 +1673,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 }
 
 // FUNCTION: 0x0009ee60 ?Slot0@CB3OnlineLobbyPage@@UAEXXZ (NONMATCHING 2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; esc213: `timer = g + timer` once before the test (6), a `float *timer` local (90), an int state local (6); best score 6)
-// 2 lines of 644 differ: the game loads g_audio4AE1FC, then `cmp byte [this+0x13ac],0x10`, then the timer
+// 2 lines of 644 differ: the game loads g_timeStep, then `cmp byte [this+0x13ac],0x10`, then the timer
 // addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
 // the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
 // Tried: += g directly, dt local first, state in a bool / byte local (worse), update once before the test.
@@ -1685,7 +1685,7 @@ void CB3OnlineLobbyPage::Slot0()
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feScreenPhase != 5)
         return;
-    float dt = g_audio4AE1FC;
+    float dt = g_timeStep;
     if (m_state == 0x10) {
         At<float>(0xC) += dt;
         if (g_widgetMgr.m_w0E70.Poll(0, !g_netSession.IsGameOwner()))

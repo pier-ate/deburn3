@@ -8,9 +8,9 @@
 #include "game/savegame.h"              // g_profile
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
-extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
+extern CB3GameMode g_teamRules2;        // 0x004D4CF4 (g_game+0x2DB54)
 extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
-extern CB3GameMode g_modeNoGoalsC;        // 0x004D4DFC (g_game+0x2DC5C)
+extern CB3GameMode g_teamRules3;        // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
 void CB3GameMode::ResetForRace()
@@ -38,8 +38,8 @@ void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
         return;
     g_raceStats.Record(event, Slot44());
     CB3GameMode *mode = g_game.current->mode;
-    if (g_game.current != &g_special && mode != &g_modeNoGoalsA && mode != &g_modeNoGoalsB &&
-        mode != &g_modeNoGoalsC && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
+    if (g_game.current != &g_special && mode != &g_teamRules2 && mode != &g_modeNoGoalsB &&
+        mode != &g_teamRules3 && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {
             if (!g_raceStats.goalMet[i] && IsGoalMet(set, i)) {

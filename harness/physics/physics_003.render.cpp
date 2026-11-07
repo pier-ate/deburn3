@@ -6,7 +6,6 @@
 #include "common/conv.h"
 
 unsigned char g_shadowFlag;             // 0x004A1D29
-unsigned char g_debugTextured;          // 0x004A1D2A
 static void (*volatile g_p3Fp)();
 static void *volatile g_p3Sink;
 

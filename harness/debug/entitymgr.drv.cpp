@@ -57,9 +57,9 @@ PIN_FUNC(WorldSectionAt);
 // (numA [esi+0xA8] on the stack, numOpponents [esi+0xB0] in ECX, numB [esi+0xAC] in EDX).
 void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
 char  g_racerInfo4CFAD0[6 * 0x24];
-int   g_numNetPlayers5729A8;
+int   g_netNumPlayers;
 char *g_netPlayers572988[8];
-void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_numNetPlayers5729A8, g_netPlayers572988 };
+void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_netNumPlayers, g_netPlayers572988 };
 struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
 
 extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,

@@ -553,7 +553,7 @@ static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 extern float g_frameTime;               // 0x0060EA1C
 extern float g_raceFrameTime;           // 0x004D53B0 (g_game+0x2E210)
-extern int g_fe4D537C;  // 0x004D537C
+extern int g_fe_4D537C;  // 0x004D537C
 extern char g_4D53BC;                   // 0x004D53BC (g_game+0x2E21C)
 extern unsigned char g_flowFlagsC20[];  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
@@ -577,7 +577,7 @@ void Mvp_TrailHistory_38200(int view, bool sparksOn)
     (void)facing;
     s_trailSparksOn = sparksOn;
     s_trailView = view;
-    if (g_fe4D537C != -1) {
+    if (g_fe_4D537C != -1) {
         if (*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 1) {
             for (int i = 0; i < 18; i++) {
                 CVec4 *r = g_trailCamHist[view][i].row;

@@ -497,7 +497,7 @@ void CVehicleSound::Update(int a)
     const CRacerUC *r = (const CRacerUC *)racer;
     self->m_layers.Update(racer);
     if (1.0f > self->m_gain)
-        self->m_gain += g_audio4AE1FC * g_k3A69B4;
+        self->m_gain += g_timeStep * g_k3A69B4;
     if (r->m_11EE) {
         VehicleAudioFunc137460(self, racer);
         VehicleAudioFunc137AF0(racer, self);
@@ -581,7 +581,7 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
 }
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
-extern float g_engineDuckTime;
+extern float g_snd_40E12C;
 
 // FUNCTION: 0x00137600
 // The tail of 0x137460 (racer=EAX, va on the stack, ret 4): turns the racer's boost fill into the
@@ -604,7 +604,7 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
     if (r->m_kind == 0) {
         if (level > va->m_gain)
             level = va->m_gain;
-        g_engineDuckTime = g_worldTime + g_k3A69C4;
+        g_snd_40E12C = g_worldTime + g_k3A69C4;
         params.m_priority = 1;
         float sml, mid, big;
         if (level < 0.25f) {

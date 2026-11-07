@@ -45,7 +45,7 @@ void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF
 void ResetAlphaBlend();                                             // 0x00043B80 (render/shadow.cpp)
 void DrawShadowConst5(int a, int b);                                // 0x00043EC0 (render/shadow.cpp; cdecl: vertices, count; mode 5, stride 0x20)
 
-extern unsigned char g_debugTextured;   // 0x004A1D2A (placeholder name; shadow.cpp's flag is 0x4A1D29)
+extern unsigned char g_texturedFlag;   // 0x004A1D2A (placeholder name; shadow.cpp's flag is 0x4A1D29)
 
 // The untextured branch of SetDebugTexture, inlined at its call sites: stage 0 unbound and both
 // stage-0 ops SELECTARG1 (diffuse). MERGE ITEM: belongs with SetDebugTexture in the render headers.
@@ -55,7 +55,7 @@ __forceinline void SetDebugUntextured()
     g_rwXbStageTexture[0] = NULL;
     RwXbSetStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
     RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-    g_debugTextured = 0;
+    g_texturedFlag = 0;
 }
 
 struct CPhysicsDebug

@@ -22,11 +22,11 @@ extern float g_fe_56FD78;               // 0x0056FD78
 extern float g_fe_56FDD8;               // 0x0056FDD8
 extern float g_fe_56FDEC;               // 0x0056FDEC
 extern float g_fe_56FDFC;               // 0x0056FDFC
-extern CTexture *g_feTexture464660;     // 0x00464660
-extern CVec4 g_fe_557970;               // 0x00557970
+extern CTexture *g_fe464660;     // 0x00464660
+extern CVec4 g_fe557970;               // 0x00557970
 
 // FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
-// MATCH since esc305 un-escaped the driver's never-address-taken globals. Older notes: (4 moved:the m_38 store and the g_feTexture464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_feTexture464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
+// MATCH since esc305 un-escaped the driver's never-address-taken globals. Older notes: (4 moved:the m_38 store and the g_fe464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_fe464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
 // Builds the fader's image sprite (+0x38) from the texture the front end loaded.
 void CB3BackgroundComponent::Update()
 {
@@ -39,7 +39,7 @@ void CB3BackgroundComponent::Update()
     CVec2 size(g_fe_56FD78, g_fe_56FDEC);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_fe_557970, g_feTexture464660, &uv0, &uv1, 0);
+    spr->SetImage(&pos, &pivot, &size, &g_fe557970, g_fe464660, &uv0, &uv1, 0);
 }
 
 extern CVec4 g_fe_406670;               // 0x00406670 (.data constant, 1 1 1 0.5)
@@ -512,20 +512,20 @@ bool CB3BackgroundComponent::Open(MATCH_VOLATILE int mode)
 #pragma inline_depth()
 // ---- 0xBA1C0 (promoted from the mvploop84 MVP draft; this=ESI, t on the stack, ret 4) ----
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)
-// on first use and lays them out over g_feTexture464660: +0x38 the picture at (0, 0) with its original size
+// on first use and lays them out over g_fe464660: +0x38 the picture at (0, 0) with its original size
 // (width g_fe_56FD78, height g_fe_56FD20 + 1) and +0x44 a bottom strip at y = g_fe_56FDC4, both Draw2DImage; +0x3C
 // and +0x40 two icon quads (DrawFeQuadIcon92, texture 0x92: the game's `mov ecx,0xF96A0` at 0xBA5D0, esc406 fix;
 // was DrawFeQuadIcon90) at y = g_fe_56FE18 + 1 and g_fe_56FDA8 whose +0x30/+0x34 floats are
 // (1.0, flag) and (flag, 1.0). flag is 0 for t < 0 (every caller passes -1: OpenCarShow 0x717B0 and the other
 // car-show/lobby screens) and t otherwise (the t >= 0 case also rebuilds a fifth sprite at +0x48 through SetImage
-// with the tint g_fe_557970.w = t; not drafted here). While this was a trap (round 83) the picture sprite kept
+// with the tint g_fe557970.w = t; not drafted here). While this was a trap (round 83) the picture sprite kept
 // the loader movie's layout on the car-select screen, drawing the stale movie texture as noise over the scene.
 static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, float uvBottom, float f0, float f1,
                                       bool image, float base, float right, float width)
 {
     int *raw = (int *)s;
     if (image) {
-        raw[0xC] = (int)g_feTexture464660;
+        raw[0xC] = (int)g_fe464660;
         raw[0xD] = 0;
     } else {
         ((float *)s)[0xC] = f0;
@@ -537,7 +537,7 @@ static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, fl
     raw[9] = ((const int *)&uv0)[1];
     raw[0xA] = ((const int *)&uv1)[0];
     raw[0xB] = ((const int *)&uv1)[1];
-    s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(width, height), g_fe_557970,
+    s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(width, height), g_fe557970,
              image ? (PFN_FeSpriteFn)Draw2DImage : (PFN_FeSpriteFn)DrawFeQuadIcon92);
 }
 
@@ -557,7 +557,7 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
     if (t < 0.0f) {
         flag = 0.0f;
     } else {
-        CVec4 colour = g_fe_557970;
+        CVec4 colour = g_fe557970;
         colour.w = t;
         if (!Raw<CFeSprite *>(0x48))
             Raw<CFeSprite *>(0x48) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
@@ -566,7 +566,7 @@ void CB3BackgroundComponent::Func_BA1C0(float t)
         CVec2 size(width, g_fe_56FD54);
         CVec2 uv0(base, base);
         CVec2 uv1(right - base, (g_fe_56FD54 + 16.0f) * 0.0625f - base);
-        Raw<CFeSprite *>(0x48)->SetImage(&pos, &pivot, &size, &colour, g_feTexture464660, &uv0, &uv1, 0);
+        Raw<CFeSprite *>(0x48)->SetImage(&pos, &pivot, &size, &colour, g_fe464660, &uv0, &uv1, 0);
         flag = t;
     }
     float k = g_fe_56FD20;

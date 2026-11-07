@@ -1471,7 +1471,7 @@ bool Func_162440(const CVec4 &pos, int slot)
     CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
     if (car->m_210) {
         int id = car->m_slot;
-        for (int i = 0; i < g_numFlowCars; i++) {
+        for (int i = 0; i < g_hudCarCount; i++) {
             CBoxCar *f = (CBoxCar *)g_flowCars[i];
             if (f->m_slot == id) {
                 CVec4 d = Vec4Sub(f->m_live->m_pos, pos);

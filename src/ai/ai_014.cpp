@@ -1258,7 +1258,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
 void CB3AIAvoidanceMap::CheckCrashingTraffic()
 {
-    for (int i = 0; i < g_numFlowCars; i++) {
+    for (int i = 0; i < g_hudCarCount; i++) {
         CAIFlowCar *car = (CAIFlowCar *)g_flowCars[i];
         CVec4 rel = Vec4Sub(((CAIFlowCar *)m_racer->m_car)->m_vel, car->m_matrix->row[2] * car->m_vel.w);
         float len;

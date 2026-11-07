@@ -666,7 +666,6 @@ struct C2DVertex
     unsigned colour;
     unsigned pad14;
 };
-extern int g_2dState;                   // 0x004A1B60 (2 = drawing disabled)
 void Set2DPrimitive(int prim);          // 0x001C6A20 (prim=ESI)
 
 // The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
@@ -995,7 +994,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b);     // below, with D
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
-    if (g_2dState == 2)
+    if (g_2dModeB == 2)
         return;
     unsigned argb = Pack2DColour((const CVec4 *)colour);
     Set2DPrimitive(0);
@@ -1157,7 +1156,7 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
     CONV_STACK(pts);
     CONV_STACK(uvs);
     int remaining = tris * 3;
-    if (g_2dState == 2)
+    if (g_2dModeB == 2)
         return;
     unsigned argb = Pack2DColour(colour);
     Set2DPrimitive(6);

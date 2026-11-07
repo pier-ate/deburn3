@@ -518,7 +518,6 @@ void CB3Game::Init()
 extern int          g_4D6B2C;           // 0x004D6B2C (copied to g_frameCountNext each step)
 extern bool         g_fe_5A3749;        // 0x005A3749 (frontend/online/screens_xblserver.h)
 extern float        g_3EAD58;           // 0x003EAD58 (a countdown, -1 = off)
-extern bool         g_feView4D6B30;     // 0x004D6B30 (a byte: 0x16CA4, esc482)
 extern bool         g_feFlag555D5A;     // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern void        *g_feSprites557A50;  // 0x00557A50
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
@@ -958,7 +957,7 @@ void CB3Game::Update()
                     if (!g_app25F4)
                         g_taskFlag649B9B = 0;
                     if (g_3EAD58 >= 0.0f)
-                        g_3EAD58 = g_3EAD58 - g_audio4AE1FC * 24.0f;
+                        g_3EAD58 = g_3EAD58 - g_timeStep * 24.0f;
                     // esc482 behaviour fix: only with no local player AND the flag set (0x16BA1: jne past the
                     // call at 0x16BB3); the draft called it whenever feLocalPlayer != -1.
                     if (feLocalPlayer == -1 && g_app.paused)
@@ -985,7 +984,7 @@ void CB3Game::Update()
     RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_currentView) + 0x58));
     g_currentView = 0;
     g_currentView2 = 0;
-    g_feView4D6B30 = false;
+    g_feClearedFlag = false;
     RwCameraSetup(g_gm4D64D8, 0, 1);
     reinterpret_cast<CPlayerFlow *>(p + 0x28980)->m_c46 = false;    // +0x295C6
     reinterpret_cast<CPlayerFlow *>(p + 0x295D0)->m_c46 = false;    // +0x2A216

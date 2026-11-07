@@ -27,7 +27,7 @@ extern int   g_audio4D53AC;             // 0x004D53AC
 extern float g_audio4A1EF0;             // 0x004A1EF0
 extern float g_sfxGainCScale;           // 0x003EC424 (0.3)
 extern int   g_audio3F9D04;             // 0x003F9D04
-extern float g_audio4AE1FC;             // 0x004AE1FC
+extern float g_timeStep;             // 0x004AE1FC
 
 // ---- p21_aud additions (names are placeholders) ----
 struct CGameOptions;                    // input/options.h
@@ -114,7 +114,7 @@ public:
         AudioBeginFrame();
         float volume = m_sfxVolume * (1.0f / 255.0f);
         UpdateEngine(volume * g_sfxVolumeScale, g_audio3EBFD0, g_audioTime,
-                     (float)g_audio4D53AC * g_audio4AE1FC);
+                     (float)g_audio4D53AC * g_timeStep);
         AudioEndFrame();
     }
 

@@ -182,7 +182,7 @@ bool g_paused;
 struct STrailCamHist { CVec4 row[4]; float time; };    // as src/auto/b3_render_render_006.cpp
 STrailCamHist g_trailCamHist[2][18];
 float g_raceFrameTime;                                  // 0x004D53B0 (g_game+0x2E210)
-int g_fe4D537C;                                         // 0x004D537C (g_game+0x2E1DC)
+int g_fe_4D537C;                                         // 0x004D537C (g_game+0x2E1DC)
 char g_4D53BC;                                          // 0x004D53BC (g_game+0x2E21C)
 unsigned char g_flowFlagsC20[2 * 0xC50];                // 0x004D0740 (g_game+0x295A0; per view 0xC50)
 extern const CVec4 g_549280 = CVec4(_mm_set1_ps(0.0f)); // 0x00549280 (just before g_trailCamHist)

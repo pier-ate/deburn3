@@ -1293,7 +1293,7 @@ void CNetPlayer::Func_101C90()
 bool __stdcall Func_101E10(CNetPlayer *p)
 {
     int hits = 0;
-    if (g_numFlowCars == 0)
+    if (g_hudCarCount == 0)
         return true;
     int cap = g_game.IsShowingReplay() ? 0x18 : 8;
     int players = 0;
@@ -1301,7 +1301,7 @@ bool __stdcall Func_101E10(CNetPlayer *p)
         if (g_netSession.m_players[i])
             players++;
     float fplayers = (float)players;
-    int numCars = g_numFlowCars;
+    int numCars = g_hudCarCount;
     for (int i = 0; i < numCars; i++) {
         CFlowCar *car = g_flowCars[i];
         int slot = FreeSlotOf(*(CNetSession **)((char *)p + 0x0c));
@@ -2686,7 +2686,7 @@ void CNetPlayer::Func_1020A0()
         ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)msg, &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
         int cap = g_game.IsShowingReplay() ? 0x18 : 8;
         int count = 0;
-        int n = g_numFlowCars;
+        int n = g_hudCarCount;
         for (int i = 0; i < n; i++) {
             CFlowCar *fc = g_flowCars[i];
             CNetSession *session = *(CNetSession **)((char *)this + 0x0c);

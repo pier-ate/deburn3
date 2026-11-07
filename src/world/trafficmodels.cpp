@@ -3416,7 +3416,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         TF(unsigned char, d, 0x17A) &= 0xFD;
     }
 
-    for (int i = 0; i < g_numFlowCars; i++) {
+    for (int i = 0; i < g_hudCarCount; i++) {
         char *car = (char *)g_flowCars[i];
         float d2 = DistSq4(TF(CVec4, TF(char *, car, 0x204), 0x30), eye);
         if (d2 > g_trafficDrawDist2)

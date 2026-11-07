@@ -12,7 +12,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 void CB3TableComponent::Slot0(int arg) {}
 void CB3TableComponent::Release() {}
 CB3TableComponent g_w4A8;
-int g_feArrowsEnabled;
+int g_fe_4A1D70;
 float g_hudGridRight, g_hudGridLeft;        // 0x54F374, 0x54F394 (written by the HUD set-up)
 
 // The size callbacks are only called through pointers.

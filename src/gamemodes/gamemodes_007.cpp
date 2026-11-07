@@ -417,7 +417,7 @@ void SModeSlot::Func_27AD0()
 {
     if (!active)
         return;
-    time = g_audio4AE1FC + time;
+    time = g_timeStep + time;
     CRacer *racer = &g_raceState.racerPool[player];
     if (RawField<int>(racer, 0x134C) == 3 || RawField<bool>(racer, 0x18FA)) {
         Release();

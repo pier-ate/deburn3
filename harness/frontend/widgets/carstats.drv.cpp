@@ -44,8 +44,8 @@ char g_feCameraTarget[16];
 CVec4 g_fe_406B70;
 CViewCamera g_viewCamera;
 float g_invViewWidth;
-float g_audio4AE1FC;
-void *volatile g_escapeView[] = { &g_fe_406B70, &g_viewCamera, &g_invViewWidth, &g_audio4AE1FC };
+float g_timeStep;
+void *volatile g_escapeView[] = { &g_fe_406B70, &g_viewCamera, &g_invViewWidth, &g_timeStep };
 // 0x1C8A60 CViewCamera::Update (this=EDI, kept), calls out.
 void CViewCamera::Update()
 {

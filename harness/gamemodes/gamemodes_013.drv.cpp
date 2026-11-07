@@ -176,13 +176,13 @@ inline SNetSlot *CNetSession::FindSlot(int id)
     return 0;
 }
 // 0xFD400: this=EDX (a leaf: the shape of the real body).
-unsigned g_netClock32;
+unsigned g_4D6B2C;
 void CNetSession::Func_FD400()
 {
     unsigned now = (unsigned)g_netClock;
     m_30DD8 = true;
     m_30DD4 = 0;
-    unsigned other = g_netClock32;
+    unsigned other = g_4D6B2C;
     if ((now < 0x55555555 && other > 0xAAAAAAAA) || (!(other < 0x55555555 && now > 0xAAAAAAAA) && now > other)) {
         if (now < 0x55555555 && other > 0xAAAAAAAA)
             m_30DD0 = now - other - 1;

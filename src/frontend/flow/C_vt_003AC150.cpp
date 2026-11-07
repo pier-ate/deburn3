@@ -65,7 +65,7 @@ void C_vt_003AC150::AdvanceMode()
 // FUNCTION: 0x0006ade0 ?Tick@C_vt_003AC150@@
 void C_vt_003AC150::Tick()
 {
-    m_timer = g_audio4AE1FC + m_timer;
+    m_timer = g_timeStep + m_timer;
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
     if (mode->ReplayType() != 3)
         return;

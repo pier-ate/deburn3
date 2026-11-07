@@ -16,7 +16,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-extern CVec4 g_feBackdropColour;        // 0x00557980
+extern CVec4 g_feListColour;        // 0x00557980
 extern float g_fe_571474;               // 0x00571474 (bar width)
 extern float g_fe_571450;               // 0x00571450 (bottom bar's rest position)
 extern float g_fe_571408;               // 0x00571408 (title anchor)
@@ -77,7 +77,7 @@ void C_vt_003AB598::SlideBars(float phase)
         pivot.x = 0.0f;
         w = g_fe_571474;
         size.x = w;
-        ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feBackdropColour, Draw2DSprite);
+        ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feListColour, Draw2DSprite);
     }
     {
         CVec2 anchor(0.0f, g_fe_571450);
@@ -85,7 +85,7 @@ void C_vt_003AB598::SlideBars(float phase)
         CVec2 size;
         size.y = 64.0f;
         size.x = w;
-        ((CFeSprite *)m_barB)->Place(anchor, pivot, size, g_feBackdropColour, Draw2DSprite);
+        ((CFeSprite *)m_barB)->Place(anchor, pivot, size, g_feListColour, Draw2DSprite);
     }
 }
 

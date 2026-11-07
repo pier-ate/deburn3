@@ -24,7 +24,7 @@ void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
         }
         break;
     case 2:
-        if (ev.m_rules[1] != 4 || g_fe_463C64)
+        if (ev.m_rules[1] != 4 || g_tourPairs)
             CarShow().m_phase = ev.m_slot % 2;
         break;
     }
@@ -135,7 +135,7 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
             case 2:
                 if (ev.m_rules[1] == 4) {
                     if (g_fe_463C63) {
-                        if (g_fe_463C64) {
+                        if (g_tourPairs) {
                             if (ev.m_slot == 0) {
                                 ev.m_slot = 1;
                                 ShowCar(ev.m_cars[0], ev.m_colours[0]);
@@ -158,7 +158,7 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
                         g_eventRequest.Start();
                         return;
                     }
-                    if (g_fe_463C64 && ev.m_slot == 1) {
+                    if (g_tourPairs && ev.m_slot == 1) {
                         g_game.input.m_b3b[1] = 1;
                         g_game.input.padOfPlayer[1] = (char)c;
                     }

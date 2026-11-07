@@ -2431,7 +2431,7 @@ extern float g_score3F73A4;        // 0x003F73A4 (2.0) air: boost per unit
 extern float g_score3F73C4;        // 0x003F73C4 (30.0) near miss: minimum speed (mph)
 extern float g_score3F73C8;        // 0x003F73C8 (30.0) near miss: streak ends below this speed (mph)
 extern float g_score3F73CC;        // 0x003F73CC (60.0) near miss: boost per near miss
-extern float g_score3F73D0;        // 0x003F73D0 (5.0) near miss: streak ends this long after the last one (s)
+// g_boostMsgRange (0x003F73D0, 5.0, declared above): near miss: streak ends this long after the last one (s)
 extern int   g_score3F7480;        // 0x003F7480 (20) near miss: points per streak count
 extern int   g_score3F7490[];      // 0x003F7490 (100, 250, 500, 1000) air award points by level
 extern int   g_score3F74E4[];      // 0x003F74E4 (5, 10, 15, 25) near-miss streak award points by level
@@ -2649,7 +2649,7 @@ void DetectAndScoreNearMiss(char *p)
         p[0x410 + i] = 1;
     next:;
     }
-    if (P_(int, 0x3D0) != 0 && (P_(float, 0x3E0) + g_score3F73D0 < P_(float, 0xC) || mph < g_score3F73C8)) {
+    if (P_(int, 0x3D0) != 0 && (P_(float, 0x3E0) + g_boostMsgRange < P_(float, 0xC) || mph < g_score3F73C8)) {
         P_(float, 0x3E4) = P_(float, 0xC);
         P_(int, 0x3D0) = 0;
         signed char lvl = p[0x429];

@@ -24,14 +24,14 @@
 
 int g_3F7278 = -1;      // 0x003F7278
 
-// Link-only escape (p572): the game reloads g_numFlowCars inside loops with stores through pointers; the harness
+// Link-only escape (p572): the game reloads g_hudCarCount inside loops with stores through pointers; the harness
 // escapes it, the final link (extern resolved to the data blob) did not. Discardable COMDAT, removed by /OPT:REF.
-__declspec(selectany) void *volatile g_linkEscapeFlow[] = { &g_numFlowCars };
+__declspec(selectany) void *volatile g_linkEscapeFlow[] = { &g_hudCarCount };
 
 // FUNCTION: 0x00164040
 void CFlowRecord::ForCars()
 {
-    for (int i = 0; i < g_numFlowCars; i++) {
+    for (int i = 0; i < g_hudCarCount; i++) {
         CFlowCar *car = g_flowCars[i];
         if (car->m_slot == m_slot)
             Func_164080(car);

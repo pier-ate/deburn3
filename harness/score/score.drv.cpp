@@ -245,13 +245,13 @@ struct CMatrix;
 // 0x194A80 (progress=ESI): called from CB3Score::Update 0x1935F0 (an MVP draft), p555.
 void DetectNonSlamTakedowns(char *p);
 // p556: data the near-miss / crash-escape drafts read (0x194EE0, 0x195490).
-float g_score3F73D0 = 5.0f;
+extern float g_boostMsgRange;           // 0x3F73D0, defined in score.p510.cpp
 extern float g_nearTrafficMargin;       // defined in score.p510.cpp
 unsigned char g_nearTraffic[6][8];
 unsigned char g_numNearTraffic[6];
 unsigned char g_mvpProx64B310[0x70];
 char *g_mvpFlowCars731E90[256];
-void *volatile harness_escape_nm[] = { &g_score3F73D0, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
+void *volatile harness_escape_nm[] = { &g_boostMsgRange, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
                                        g_mvpFlowCars731E90, &g_nearTrafficMargin };
 bool DetectNormalNearMiss(char *p, char *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
 void DetectAndScoreNearMiss(char *p);       // 0x194EE0 (progress=ESI)

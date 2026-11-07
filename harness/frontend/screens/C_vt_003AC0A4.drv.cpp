@@ -31,9 +31,9 @@ unsigned char g_73B934;                 // 0x0073B934 (the harness never runs, s
 int g_73E118;                           // 0x0073E118 (g_73E118 in the b3_frontend_widgets_C_vt_003AB500 unit)
 CBreakerState g_breakerState;
 float g_audioTime;
-float g_audio4AE1FC;
+float g_timeStep;
 int g_73B938;
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_73E118, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_timeStep, &g_73B938, &g_73E118, &g_widgetMgrStorage, &g_breakerState, &g_game, &g_session };
 
 // 0xB69A0: this=EAX.
 void C_vt_003AB488::ResetTally()

@@ -249,7 +249,7 @@ void Func_17ACE0(void *effect)
     fx->m_kind4 = 0;
     fx->m_slotCars = 0;
     int slot = FxRawAt<signed char>(owner, 0x218);
-    for (int i = 0; i < g_numFlowCars; i++) {
+    for (int i = 0; i < g_hudCarCount; i++) {
         CFlowCar *c = g_flowCars[i];
         if (c != 0 && c->m_slot == slot) {
             fx->m_cars++;

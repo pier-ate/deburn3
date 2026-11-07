@@ -24,7 +24,7 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind);
 CSaveDevice g_saveDevice;
 int g_saveSpaceNeeded;          // 0x44CB14
 int g_saveSpaceFree;            // 0x44CB18
-float g_audio4AE1FC;            // 0x4AE1FC
+float g_timeStep;            // 0x4AE1FC
 bool g_fe_4D423D;               // 0x4D423D
 CSaveGame g_saveGame;           // 0x420C88
 void *volatile g_escapeS19[] = { &g_saveSpaceNeeded, &g_saveSpaceFree, &g_saveDevice };

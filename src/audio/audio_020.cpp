@@ -1517,8 +1517,6 @@ extern char  g_mode4D4008[];                    // 0x004D4008
 extern char  g_mode4D4798[];                    // 0x004D4798
 extern signed char g_audioVolumeA;              // 0x004AE1D5 (percent)
 extern float g_breakerRandScale;                // 0x0054F46C
-extern float g_musicScale3EC928;               // 0x003EC928
-extern float g_musicScale3EC92C;                // 0x003EC92C
 
 template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { return *(T *)((char *)mp + off); }
 
@@ -1584,8 +1582,8 @@ bool CMusicPlayer::Func_153BE0(int a)
 apply:
     mp->SetModeOol(a);
     float v = (float)g_audioVolumeA * g_k3A7ED8;
-    MP<float>(mp, 0x620) = g_musicScale3EC928 * v;
-    float v2 = g_musicScale3EC92C * v;
+    MP<float>(mp, 0x620) = g_sfxScaleA * v;
+    float v2 = g_sfxScaleB * v;
     MP<float>(mp, 0x0) = v;
     MP<float>(mp, 0xC) = v;
     MP<float>(mp, 0x628) = v2;

@@ -20,7 +20,7 @@ void CLink::V04() {}
 void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 CRaceState g_raceState;                 // 0x0073A184
-CB3GameMode  g_modeNoGoalsA, g_modeNoGoalsB, g_modeNoGoalsC;
+CB3GameMode  g_teamRules2, g_modeNoGoalsB, g_teamRules3;
 SProfileRecord *g_profile;              // 0x44CFBC
 bool       g_savedGoalMet[kNumGoals];
 CRaceStats g_raceStats;

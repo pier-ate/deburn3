@@ -3,7 +3,7 @@
 #include "common/pin.h"
 
 CSoundMgr g_soundMgr;
-float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_audio4AE1FC;
+float g_sfxVolumeScale, g_audio3EBFD0, g_audioTime, g_timeStep;
 int   g_audio4D53AC;
 volatile int g_sink;
 

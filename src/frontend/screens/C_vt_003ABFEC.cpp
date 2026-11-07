@@ -112,8 +112,8 @@ extern const int kPlayMovieA[3];        // 0x0038FF98 mode 8: movie ids 0x20..0x
 extern const int kPlayTextA[3];         // 0x0038FFA4 mode 8: title texts
 extern const int kPlayHelpA[3];         // 0x0038FFB0 mode 8: help texts
 extern const UTF16 kPlayTextSep[];      // 0x0038FFBC mode 5: a run of spaces between the two texts
-extern const int kPlayText1[];          // 0x0039FB50 mode 1: title text
-extern const int kPlayText2[];          // 0x0039E978 mode 2: title text
+extern const int g_fe_39FB50[];          // 0x0039FB50 mode 1: title text
+extern const int g_messageTextIds[];          // 0x0039E978 mode 2: title text
 extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
@@ -172,13 +172,13 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         show = false;
         break;
     case 1:
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText1[movie]]);
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_fe_39FB50[movie]]);
         textId = 0x6D4;
         style = 9;
         v = kPlayMovie1[movie];
         break;
     case 2:
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText2[movie]]);
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_messageTextIds[movie]]);
         textId = 0x6D9;
         style = 9;
         m_fade = g_feMovieFadeC;

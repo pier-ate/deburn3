@@ -33,9 +33,8 @@
 #include "profile/records.h"            // SRecords (FeListScroll's record tables)
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180: the game reads the .rdata object, esc208)
 
-extern CVec4 g_feBackdropColour;        // 0x00557980
+extern CVec4 g_feListColour;        // 0x00557980
 
-extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
 static inline void FreeRootNodeInline(CGt2dFrame *node)
@@ -737,9 +736,9 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
     }
 }
 
-extern CVec4 g_fePanelLineAlt;          // 0x005579D0 (also the list bars' colour)
+extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' colour)
 
-#define FLU_BAR(spr) ((CFeBarSprite *)(spr))->Setup(&anchor, &pivot, &size, &g_fePanelLineAlt, 0.0f, &g_fePanelLineAlt)
+#define FLU_BAR(spr) ((CFeBarSprite *)(spr))->Setup(&anchor, &pivot, &size, &g_fePanelColourWide, 0.0f, &g_fePanelColourWide)
 #define FLU_ALLOC(n)                                                    \
     w->Raw<int>(0x58) = (n);                                            \
     for (int k = 0; k < w->Raw<int>(0x58); k++)                         \
@@ -1159,7 +1158,7 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
     Raw<int>(0x1C) = 0;
     int layer = m_layer + 1;
     m_0c = g_feTexDict.Alloc(root, layer);
-    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(d, anchor, &g_feBackdropColour, (const CVec2 *)b, size);
+    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(d, anchor, &g_feListColour, (const CVec2 *)b, size);
     CVec2 cs;
     CVec2 back;
     {
@@ -1233,7 +1232,7 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(e, anchor, &g_feBackdropColour, pivot, size);
+    text->SetupAnchoredRect(e, anchor, &g_feListColour, pivot, size);
     m_18 = (CFeSpriteDef **)f;
     m_20 = (void *)e;
     int i = first;
@@ -1318,7 +1317,7 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
     m_flags = 0x19;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(list, anchor, &g_feBackdropColour, pivot, size);
+    text->SetupAnchoredRect(list, anchor, &g_feListColour, pivot, size);
     m_18 = sprites;
     Raw<int>(0x1C) = rows;
     m_20 = (void *)list;
@@ -1385,7 +1384,7 @@ bool CB3TableComponent::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
-    text->SetupAnchoredRect(data, anchor, &g_feBackdropColour, pivot, size);
+    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)back;
@@ -1432,7 +1431,7 @@ void CB3TableComponent::Func_ED140()
             }
         }
     }
-    if (g_feArrowsEnabled) {
+    if (g_fe_4A1D70) {
         if (m_arrow0) {
             g_feTexDict.Free(m_layer + 1, m_arrow0);
             m_arrow0 = 0;
@@ -1441,7 +1440,7 @@ void CB3TableComponent::Func_ED140()
             g_feTexDict.Free(m_layer + 1, m_arrow1);
             m_arrow1 = 0;
         }
-        g_feArrowsEnabled = 0;
+        g_fe_4A1D70 = 0;
     }
 }
 
