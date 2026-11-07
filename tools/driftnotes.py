@@ -17,7 +17,7 @@ Not score events (the false alarms of the first version):
   - an arrow chain right after another function's address (`0x15F10 559 -> 557` in 0x165F0's note, `Func_166DA0
     costs it 31 -> 54`);
   - an arrow chain inside a variant that never landed: the same clause (`;` to `;`) says `would`, `if `, `with /D`,
-    `reverted`, `worse`, `lost`, `not kept`, `measured with`, `instead` or `costs`;
+    `reverted`, `worse`, `lost`, `not kept`, `measured with`, `instead`, `costs` or `probe` (esc646);
   - numbers in the description lines (state sequences like `0 -> 1 -> 2 -> 4`).
 Skipped rows (counted on stderr): the TU's src or harness files are newer than scores.tsv (the score predates the
 edit: run build/scoreall.py first), or build/progress.json has the function as MATCH. When build/scoreall.py's
@@ -59,7 +59,7 @@ UNIT_AFTER = re.compile(r"\s*\)?\s*(?:diff[- ]lines?|lines?|rows?|bytes?|instruc
 UNIT_BEFORE = re.compile(r"(?:diff[- ]lines?|lines?|rows?)\s*[:(]?\s*$", re.I)
 OTHER_ADDR = re.compile(r"\b(?:0x|Func_|FUN_|sub_)0*([0-9A-Fa-f]{4,8})\b[^;,()]{0,40}$")
 UNLANDED = re.compile(r"\bwould\b|\bif (?!/)|with /D|/D\w|\brevert|\bworse\b|\blost\b|not kept|measured with|"
-                      r"\binstead\b|\bcosts?\b", re.I)
+                      r"\binstead\b|\bcosts?\b|\bprobe\b", re.I)   # esc646: `(probe: 26 -> 40)` in 0x12CEF0's note
 
 
 def note_of(lines, i):

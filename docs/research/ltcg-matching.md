@@ -17681,5 +17681,42 @@ eqscan.py lists NONMATCHING functions whose aligned row is game `cmp reg,K` vs o
    `[esp+0x1c] = 0` store), 0xD0860 27 (convention), 0x4BFC0 25 (slidePos store schedule). **Drift:**
    0x18C510 (vehiclemodel Slot1) was 15 by its note, now 65: ours builds an `and esp,-16; sub esp,8` frame the
    game's plain function lacks (calls Func_18C940/Func_18D790 in src; game 0x18E2F0 FindFreeRoadNode is
-   mode ALIGNED); an alignment lead, not a temp.
+   mode ALIGNED); an alignment lead, not a temp. (Solved by esc646 below.)
+
+## esc646: drift sweep; a direct call of an aligned function turns its caller into a NEED callee (2026-11-08)
+
+Fresh build/scoreall.py + `tools/driftnotes.py --min 5`: 3 live rows (2 STALE in esc644's open TUs).
+
+- **0x18C510 CB3PlayerCar::Slot1, 15 -> 65: real drift, fixed (65 -> 15).** `tools/scorebisect.py 1525ce76
+  vehicle/vehiclemodel:0x18c510` (trail 844ddfea=15 6e154435=65 fce55f54=15 67eef61c=65 ... 67025494=15
+  70765ef6=65): first bad **70765ef6 (esc500)**, which compiled the real Func_18C940 0x18C940 in harness builds.
+  Not esc598's ZeroModelDir helper: the inline store, a `.v = _mm_setzero_ps()` store and no store at all all
+  scored 65 (tryfn --variants). Mechanism, proven in a scratch copy (build/agent_esc646/vm.cpp, /D switches):
+  0x18C940 calls Func_18E3E0 0x18E3E0 directly, an `and esp,-16` function with CVec4 locals (W16), so 0x18C940
+  becomes NEED; the aligned Slot4 0x18C820 (its other caller) pads for it, and then Slot1 also realigns for
+  it (`push ebp; mov ebp,esp; and esp,-16; sub esp,8`). Dropping the 0x18E3E0 calls gave Slot1 15 at once.
+  Fix: the two calls go through `static __forceinline void PlaceAtFreeNode(self)` (an `inline` wrapper does the
+  same): NEED is judged before inlining (esc97), so the wrapper hides the W callee. Slot1 65 -> 15, 0x18C940
+  107 -> 60, the other 32 targets unchanged (TU 27/34). Whole-program link: `ebxhunt sub --ltcgfull ai/ai_016
+  ai/C_vt_003B1204 vehicle/vehiclemodel` with HEAD's vs the new vehiclemodel: TargetSpeedA/B (esc598's
+  concern), IsRacerIdFree, Slot1/Slot4, 0x18C940, Update 0x171A10 all `same`; a full ltcgfull run (with other
+  agents' uncommitted work in the tree) 3080/4250, 0 functions MATCH -> differs against the 2026-11-07 20:07
+  snapshot (3023), vehiclemodel 24/34 as before. In the sublinks Slot1 was not aligned even before: the drift
+  was harness-only, but the wrapper is neutral in the final link.
+  Rule: when a game-plain function grows an `and esp` frame after a callee's real body is compiled, look for
+  the callee calling an aligned (`and esp`) function directly while another caller of that callee is aligned;
+  wrap the direct call in a forceinline helper. The reverse of esc97's FE_SET_PROMPT_DIRECT (written-out call
+  to GAIN a pad).
+- **0x12CEF0 (physics_002), "40" -> 111: false alarm.** scorebisect a433ad38 (esc545) = 111 = HEAD; the 40 is
+  EdgeAnchor's `(probe: 26 -> 40)` inside the same note, which driftnotes read as an event of this function.
+- **0x1994D0 Credit (score), 428 -> 436: trade-off kept.** scorebisect c2b766b8: first bad d57dcf60 (esc583),
+  which pinned Credit to its declared thiscall (the game's convention at its one call site 0x198F0A) for
+  0x198E60 22 -> 14. The 428 was measured under LTCG's custom convention, so 436 is the faithful number (note
+  updated). Like esc367's bests measured against stand-ins later made faithful.
+- scores.tsv vs scores_1102pm.tsv (no notes needed): 0xAA4D0 186 -> 327 (C_vt_003ABE74, low priority; that file
+  got esc602's IntToWStr/AddHint whole-program-link wrappers, which count for more), 0xCF2E0 243 -> 286 (esc472 behaviour
+  fix), 0x113890 68 -> 74 (esc348 documented trade), 0x48C00 +15, 0x117870 +9 (not chased).
+- Lead list, aligned-prologue mismatches in NONMATCHING targets (build/agent_esc646/alignextra.py over the
+  last harness builds): ours-aligned 0x81140 (`and esp,-8`, score 91, the R7b provider rule) and 0x5DFD0;
+  game-aligned 0x76110, 0x769F0, 0x44170, 0x118E60, 0x123000, 0x18CBC0 (+3 low priority).
 

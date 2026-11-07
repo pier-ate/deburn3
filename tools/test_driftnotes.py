@@ -60,6 +60,11 @@ class Events(unittest.TestCase):
     def test_best_with_variant_skipped(self):   # 0x340E0: 0 only with a reverted header change
         self.assertIsNone(D.noted_best("(NONMATCHING best score 0 with header change, 19 without)", 0x340E0))
 
+    def test_probe_is_unlanded(self):   # 0x12CEF0 (esc646): a probe's score inside the note is not the function's
+        note = ("(NONMATCHING esc545 168 -> 111: `float ey` read once; The probe below is selective in the game: "
+                "EdgeAnchor 0x12D460 keeps m_model in EDI across PartAnchor (probe: 26 -> 40), so PartAnchor is opaque)")
+        self.assertEqual(best(note, 0x12CEF0), 111)
+
     def test_chain_final_value_and_match(self):
         self.assertEqual(best("(NONMATCHING esc300 60 -> 51 -> 43)"), 43)
         self.assertEqual(best("(NONMATCHING esc300 12 -> MATCH in the harness; esc301 MATCH -> 4)"), 4)

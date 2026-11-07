@@ -761,8 +761,13 @@ struct CRoadPos
     unsigned short  m_node;             // +0x18C8
 };
 extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (ret 4; not decompiled)
+// esc646: 0x18C940 calls the 16-aligned 0x18E3E0 through this wrapper. Called directly, 0x18E3E0 (an `and esp,-16`
+// function) makes 0x18C940 a NEED callee: the aligned Slot4 0x18C820 pads for it and then CB3PlayerCar::Slot1
+// 0x18C510, its other caller, grows an `and esp,-16; sub esp,8` frame the game doesn't have (15 -> 65 since esc500
+// compiled this body). NEED is judged before inlining (esc97), so the wrapper hides the W callee: Slot1 15, this 107 -> 60.
+static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { Func_18E3E0(self); }
 
-// FUNCTION: 0x0018c940 (NONMATCHING esc500: compiled everywhere, score 107; game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
+// FUNCTION: 0x0018c940 (NONMATCHING esc500: compiled everywhere, score 107 (esc646: 60 with the PlaceAtFreeNode wrapper); game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
 // Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
 // searches (wrapping on a looped track) from there for the first free node and handles its node flags.
 void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
@@ -799,9 +804,9 @@ void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
         } while (!seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
     }
     if (P->m_seg->m_track->m_nodes[P->m_node].m_flags & 0xC0)
-        Func_18E3E0(self);
+        PlaceAtFreeNode(self);
     else
-        Func_18E3E0(self);
+        PlaceAtFreeNode(self);
 }
 
 #undef P
@@ -863,7 +868,7 @@ static __forceinline void ZeroModelDir(CModelSlot1View *v)
 }
 
 // FUNCTION: 0x0018c510 (NONMATCHING esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
-// body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15)
+// body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15; esc646: 65 from esc500 to esc645 (aligned frame through 0x18C940's direct call of the aligned 0x18E3E0; PlaceAtFreeNode wrapper there), 15 again)
 void CB3PlayerCar::Slot1()
 {
     CModelStateView *s = (CModelStateView *)this;
