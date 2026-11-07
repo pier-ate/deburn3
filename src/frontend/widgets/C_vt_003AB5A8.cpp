@@ -658,7 +658,7 @@ static float kBarYAlt    = kPanelYAlt + 7.0f;   // 0x570E14
 static float kBarW       = 512.0f;              // 0x570DEC
 static float kBarH       = 150.0f;              // 0x570E58
 
-// FUNCTION: 0x000cdad0 ?Func_CDAD0@CB3OnScreenKeyboardComponent@@QAE_ND@Z (NONMATCHING esc573 8 -> 6: the m_18/m_19 xor load order fixed by an early dead copy of the m_3208 store (permuter dp; `m_19 = m_18 = false` and swapped stores alone: 8); left: only the Func_CE2B0 call (this pushed vs the game's EDI: our CE2B0 is an MVP draft); best score 8 (esc319: 15 -> 8, the 0x4B-byte fill of 1 at +0x3080 is a byte loop, not memset: it gives the game's `lea edi` before `mov ecx`/`mov eax,0x01010101`; left: Func_CE2B0 this on the stack instead of EDI and the m_18/m_19 xor load order); esc294: behaviour fix, the panel's anchor is (48, y) and its size 561 x 184, the old body swapped them; size declared first then pivot, anchor gives the game's slots and stores); left: Func_CE2B0 is called with this on the stack (game EDI: our CE2B0 is a short MVP draft, so LTCG homes it differently; needs its real body), which also moves `lea edi,[+0x3080]`, and the m_18/m_19 load order of the xor (both operand orders and != compile the same); older notes:`int root = g_feTexDict.m_textureId;` loaded first (before the m_active stores) and reused for both Allocs took 49 -> 25; only slots/scheduling: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
+// FUNCTION: 0x000cdad0 ?Func_CDAD0@CB3OnScreenKeyboardComponent@@QAE_ND@Z (esc604: matches once Func_CE2B0 has its real body and takes this=EDI, caller-pop, as in the game; the notes below are history. esc573 8 -> 6:the m_18/m_19 xor load order fixed by an early dead copy of the m_3208 store (permuter dp; `m_19 = m_18 = false` and swapped stores alone: 8); left: only the Func_CE2B0 call (this pushed vs the game's EDI: our CE2B0 is an MVP draft); best score 8 (esc319: 15 -> 8, the 0x4B-byte fill of 1 at +0x3080 is a byte loop, not memset: it gives the game's `lea edi` before `mov ecx`/`mov eax,0x01010101`; left: Func_CE2B0 this on the stack instead of EDI and the m_18/m_19 xor load order); esc294: behaviour fix, the panel's anchor is (48, y) and its size 561 x 184, the old body swapped them; size declared first then pivot, anchor gives the game's slots and stores); left: Func_CE2B0 is called with this on the stack (game EDI: our CE2B0 is a short MVP draft, so LTCG homes it differently; needs its real body), which also moves `lea edi,[+0x3080]`, and the m_18/m_19 load order of the xor (both operand orders and != compile the same); older notes:`int root = g_feTexDict.m_textureId;` loaded first (before the m_active stores) and reused for both Allocs took 49 -> 25; only slots/scheduling: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
 // Builds the music-player panel: a 48-wide side panel and a 512x150 bar (the variant for arg
 // is a little shorter / higher), resets the text editing state and the page selection.
 bool CB3OnScreenKeyboardComponent::Func_CDAD0(char arg)
@@ -892,7 +892,7 @@ struct SFeKbCell
 };
 struct SFeKbGrid
 {
-    float        maxW, maxH;                    // +0x00 (-1 = unlimited)
+    CVec2        maxSize;                       // +0x00 (-1 = unlimited)
     int          rows, cols;                    // +0x08
     SFeKbMetric *rowv;                          // +0x10
     SFeKbMetric *colv;                          // +0x14
@@ -928,6 +928,34 @@ extern CTexDict *g_hudTextures;                 // 0x004D1FE0 (hud/hudwidget.h)
 static __forceinline SFeKeyCell &KeyCell(CB3OnScreenKeyboardComponent *w, int i)
 {
     return ((SFeKeyCell *)((char *)w + 0x5D0))[i];
+}
+static __forceinline SFeKbCell &KbCell(CB3OnScreenKeyboardComponent *w, int i)
+{
+    return ((SFeKbCell *)((char *)w + 0x140))[i];
+}
+// Func_CE2B0's column-0 button icon: drawn by DrawFeIcon from the glyph's texture and UVs.
+static __forceinline void FeKbInitIcon(SFeKbCell &cell, CFeIconData &icon, const CVec2 &size, CTexDict *dict,
+                                       const char *name, const SFeGlyphUv &uv)
+{
+    cell.draw = (void *)DrawFeIcon;
+    cell.data = &icon;
+    icon.size = size;
+    icon.colour = g_feKbIconColour;
+    icon.texture = dict->Find(name);
+    icon.uv0 = uv.min;
+    icon.uv1 = uv.max;
+    icon.pivot = CVec2(0.5f, 0.5f);
+}
+// Func_CE2B0's arrow cells (4,12) / (4,14): a text-style cell with a left or right arrow.
+static __forceinline void FeKbInitArrow(CFeArrowCell &a, bool right)
+{
+    a.colour = g_fe_4A33A0;
+    a.size = CVec2(29.0f, 29.0f);
+    a.m_38 = 0;
+    a.visible = true;
+    a.pointsRight = right;
+    a.tint = g_feFade.colour;
+    a.arrowScale = CVec2(0.5f, 0.5f);
 }
 
 // FUNCTION: 0x000cfc70
@@ -1027,7 +1055,7 @@ void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, int row, int colum
         KeyCell(this, row * 15 + column).text.m_20.w = 0.25f;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING MVP draft (mvploop9); esc603: this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING esc604 1645 -> 1083, convention now the game's (this=EDI, caller-pop; Func_CDAD0 matches): decompiled from the game's shape: the enabled flag stored per arm with r*15+c written out in each (the game folds the known row/column into every address, e.g. [c*0x90+0x1FA1] for row 3), `int i` defined only AFTER the enabled chain (defined at the top it takes a callee-saved register and pushes `this` to EBX, which an aligned caller cannot pass: stack), the column-1 size stores indexed by KeyCell(this, 1) / r*15+1 (the game's folded [edi+0x6A0] / [r*0x870+0x6C8]), CVec2 temporaries for every pair store (each its own slot, hoisted invariants at [esp+0x18..0x2c]), `c > 9 && c < 12` range forms (cmp 9/jle, cmp 0xC/jge). Left: the game keeps i in EBX for the tail (a value every chain arm computes: `mov ebx,edx` in the icon arms) and homes r/c/r*15 in stack slots; ours keeps r*15 in a register and recomputes; block layout (tail after the right-arrow arm) and the per-row icon blocks' register use. Older: MVP draft (mvploop9); esc603:this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
 // Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the
 // four button-icon cells of column 0 (L / R / black / white), the arrow cells (4,12)/(4,14) and
 // every key cell's defaults; row 0 is the text field (cell (0,1), 516 wide, with the cursor).
@@ -1036,10 +1064,8 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
     SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
     SFeKbMetric *rowv = &Raw<SFeKbMetric>(0x50);
     SFeKbMetric *colv = &Raw<SFeKbMetric>(0x8C);
-    SFeKbCell *cells = &Raw<SFeKbCell>(0x140);
-    g.cells = cells;
-    g.maxW = -1.0f;
-    g.maxH = -1.0f;
+    g.cells = &Raw<SFeKbCell>(0x140);
+    g.maxSize = CVec2(-1.0f, -1.0f);
     g.rowv = rowv;
     g.rows = 5;
     g.cols = 15;
@@ -1059,99 +1085,90 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
         colv[c].extent = 29.0f;
         colv[c].flexible = false;
     }
-    static const char *const kIconTex[4] = { "TButton", "TButton", "Buttons", "Buttons" };
     for (int r = 0; r < 5; r++) {
         for (int c = 0; c < 15; c++) {
-            int i = r * 15 + c;
-            SFeKeyCell &k = KeyCell(this, i);
-            // enabled: everything but row 0 (except the text field), (2,11), (3,10..11),
-            // (4,3..7) and (4,9..11) (the wide keys' spare cells)
-            bool on;
-            if (r == 0)
-                on = c == 1;
+            // enabled: everything but row 0 (except the text field), (3,10..11), (4,3..7),
+            // (4,9..11) (the wide keys' spare cells) and (2,11). The game stores per arm (the
+            // row folded into each address), so each arm indexes the cell itself; the last test
+            // (true for every cell of the grid) is what the game's c > 0 / per-row c == 0 tree reads.
+            if (r == 0 && c != 1)
+                KeyCell(this, r * 15 + c).enabled = false;
+            else if (r == 3 && c > 9 && c < 12)
+                KeyCell(this, r * 15 + c).enabled = false;
+            else if (r == 4 && c > 2 && c < 8)
+                KeyCell(this, r * 15 + c).enabled = false;
+            else if (r == 4 && c > 8 && c < 12)
+                KeyCell(this, r * 15 + c).enabled = false;
             else if (r == 2 && c == 11)
-                on = false;
-            else if (r == 3 && (c == 10 || c == 11))
-                on = false;
-            else if (r == 4 && ((c >= 3 && c <= 7) || (c >= 9 && c <= 11)))
-                on = false;
+                KeyCell(this, r * 15 + c).enabled = false;
+            else if (c > 0 || (r == 1 && c == 0) || (r == 2 && c == 0) || (r == 3 && c == 0) || (r == 4 && c == 0))
+                KeyCell(this, r * 15 + c).enabled = true;
             else
-                on = true;
-            k.enabled = on;
-            if (r >= 1 && c == 0) {
-                CFeIconData *icon = &Raw<CFeIconData>(0x4D0 + (r - 1) * 0x40);
-                cells[i].draw = (void *)DrawFeIcon;
-                cells[i].data = icon;
-                icon->size = g_feKbIconSize[r - 1];
-                icon->colour = g_feKbIconColour;
-                // L/R ("TButton") come from the front-end dictionary, black/white ("Buttons")
-                // from the HUD's
-                icon->texture = (r <= 2 ? g_feTextures : g_hudTextures)->Find(kIconTex[r - 1]);
-                icon->uv0 = g_feGlyphUv[r - 1].min;
-                icon->uv1 = g_feGlyphUv[r - 1].max;
-                icon->pivot.x = 0.5f;
-                icon->pivot.y = 0.5f;
-            } else if (r == 4 && (c == 12 || c == 14)) {
-                CFeArrowCell *a = &Raw<CFeArrowCell>(c == 12 ? 0x3000 : 0x3040);
-                cells[i].draw = (void *)FeDrawArrowCell;
-                cells[i].data = a;
-                a->colour = g_fe_4A33A0;
-                a->size.x = 29.0f;
-                a->size.y = 29.0f;
-                a->m_38 = 0;
-                a->visible = true;
-                a->pointsRight = c == 12;
-                a->tint = g_feFade.colour;
-                a->arrowScale.x = 0.5f;
-                a->arrowScale.y = 0.5f;
+                KeyCell(this, r * 15 + c).enabled = false;
+            int i = r * 15 + c;
+            if (r == 4 && (c == 12 || c == 14)) {
+                KbCell(this, i).draw = (void *)FeDrawArrowCell;
+                if (c == 12) {
+                    KbCell(this, i).data = &Raw<CFeArrowCell>(0x3000);
+                    FeKbInitArrow(Raw<CFeArrowCell>(0x3000), true);
+                } else {
+                    KbCell(this, i).data = &Raw<CFeArrowCell>(0x3040);
+                    FeKbInitArrow(Raw<CFeArrowCell>(0x3040), false);
+                }
+            // column 0: the button icons; L/R ("TButton") come from the front-end dictionary,
+            // black/white ("Buttons") from the HUD's
+            } else if (r == 1 && c == 0) {
+                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x4D0), g_feKbIconSize[0], g_feTextures,
+                             "TButton", g_feGlyphUv[0]);
+            } else if (r == 2 && c == 0) {
+                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x510), g_feKbIconSize[1], g_feTextures,
+                             "TButton", g_feGlyphUv[1]);
+            } else if (r == 3 && c == 0) {
+                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x550), g_feKbIconSize[2], g_hudTextures,
+                             "Buttons", g_feGlyphUv[2]);
+            } else if (r == 4 && c == 0) {
+                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x590), g_feKbIconSize[3], g_hudTextures,
+                             "Buttons", g_feGlyphUv[3]);
             } else {
-                cells[i].draw = (void *)FeKeyCellDraw;
-                cells[i].data = &k;
+                KbCell(this, i).draw = (void *)FeKeyCellDraw;
+                KbCell(this, i).data = &KeyCell(this, i);
             }
-            cells[i].measure = FeKeyCellMeasure;
-            k.cursorOffset.x = -1.0f;
-            k.cursorOffset.y = -1.0f;
+            KbCell(this, i).measure = FeKeyCellMeasure;
+            SFeKeyCell &k = KeyCell(this, i);
+            k.cursorOffset = CVec2(-1.0f, -1.0f);
             k.fixedSize = false;
-            k.offset.x = 0.0f;
-            k.offset.y = 0.0f;
+            k.offset = CVec2(0.0f, 0.0f);
             k.box.colour = g_fe_4A33A0;
             k.text.m_20 = g_feFade.colour;
-            k.text.m_30 = 0.5f;
-            k.text.m_34 = 0.5f;
+            *(CVec2 *)&k.text.m_30 = CVec2(0.5f, 0.5f);
             *(float *)&k.text.m_40 = 25.0f;
             k.text.m_44 = (int)g_fontSmall;
             k.text.m_4c = 0;
             k.text.m_text = (const char *)Raw<UTF16 *>(0x30DC + i * 4);
             if (c == 1) {
                 if (r == 0) {
-                    *(float *)&k.text.m_40 = 29.0f;
-                    k.text.m_30 = 0.0f;
-                    k.text.m_34 = 0.5f;
-                    k.box.size.x = 516.0f;
-                    k.box.size.y = 29.0f;
-                    k.fixedSize = true;
-                    k.offset.x = 5.0f;
-                    k.offset.y = -1.0f;
-                    k.text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
+                    // the text field (0,1); the game addresses the column-1 cells by index
+                    SFeKeyCell &t = KeyCell(this, 1);
+                    *(float *)&t.text.m_40 = 29.0f;
+                    *(CVec2 *)&t.text.m_30 = CVec2(0.0f, 0.5f);
+                    t.box.size = CVec2(516.0f, 29.0f);
+                    t.fixedSize = true;
+                    t.offset = CVec2(5.0f, -1.0f);
+                    t.text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
                 } else {
-                    k.box.size.x = 76.0f;
-                    k.box.size.y = 29.0f;
+                    KeyCell(this, r * 15 + 1).box.size = CVec2(76.0f, 29.0f);
                 }
             } else if (r == 4 && c == 2) {
-                k.box.size.x = 194.0f;
-                k.box.size.y = 29.0f;
+                k.box.size = CVec2(194.0f, 29.0f);
                 k.fixedSize = true;
             } else if (r == 4 && c == 8) {
-                k.box.size.x = 128.0f;
-                k.box.size.y = 29.0f;
+                k.box.size = CVec2(128.0f, 29.0f);
                 k.fixedSize = true;
             } else if (r == 3 && c == 9) {
-                k.box.size.x = 95.0f;
-                k.box.size.y = 29.0f;
+                k.box.size = CVec2(95.0f, 29.0f);
                 k.fixedSize = true;
             } else {
-                k.box.size.x = 29.0f;
-                k.box.size.y = 29.0f;
+                k.box.size = CVec2(29.0f, 29.0f);
             }
         }
     }

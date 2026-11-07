@@ -16477,4 +16477,39 @@ gained, none lost.
   the game, so the single-site lever is not it), CNetSession::Func_FE4D0 stand-in (gamemodes_013: still this on the
   stack, ret 8; the game's two tails as helpers and two extra driver call sites changed nothing).
 
+## esc604: a single-site callee's register `this` depends on which values its body keeps in callee-saved registers (2026-11-07)
+
+Report build/reports/esc604.txt, batch docs/research/batches/esc604.md; scratch build/agent_esc604/. Func_CDAD0
+0xCDAD0 MATCH (C_vt_003AB5A8 21 -> 22/30), no MATCH lost.
+
+- **Func_CE2B0 0xCE2B0 (the keyboard layout, 0xAC8 bytes) got the game's convention (this=EDI, caller-pop) from its
+  body alone, and that matched its caller CDAD0 with no change to CDAD0 or the driver** (esc603 had proved the
+  lever with a truncated copy). Our earlier bodies kept `this` in EBX (`mov ebx,[ebp+8]`, never written) and LTCG
+  still passed it on the stack; with the final body `this` lands in EDI and the conv line reads SAME. So: a
+  register `this` the callee never writes is not enough; the register it gets matters (EBX failed every time
+  here; the caller chain has aligned frames, compare R7d / esc422 "this=EBX on the stack"). What moved `this` out
+  of EBX was taking the other long-lived values out of the callee-saved registers:
+  1. `int i = r * 15 + c;` at the top of the loop body is computed once and takes a callee-saved register; the game
+     computes it per arm. Writing the enabled-flag chain with `KeyCell(this, r * 15 + c)` in every arm and
+     defining `i` only after that chain gave the game's per-arm stores with the known row/column folded into each
+     address (`mov byte [c*0x90 + edi + 0x1FA1], 0` for row 3, `[edi+0x1D61]` for (2,11)), and put the column in
+     ECX with a stack home, as in the game.
+  2. The same fold shows which statements the game wrote with an index rather than through the cell reference: the
+     column-1 size stores are `[edi+0x6A0]` (cell 1) and `[r*0x870 + edi + 0x6C8]` (r*15+1), while (4,2), (4,8),
+     (3,9) and the default go through the tail's cell pointer (`[eax+0x638]`). `KeyCell(this, 1)` /
+     `KeyCell(this, r * 15 + 1)` there was the step that flipped the convention (1114 -> 1083, conv DIFF -> SAME).
+  3. A one-statement `||` enabled condition is materialised into a register and stored once (no jump threading);
+     separate `else if` arms each with its own store thread like the game's.
+  Rule: when a single-site callee's `this` comes out on the stack although the body never writes it, look at which
+  locals hold callee-saved registers in our build and give them the game's per-arm or by-index form; the game's
+  folded constant addresses mark the statements that index directly.
+- **Pair stores as `CVec2(...)` temporaries.** Every `movss [esp+k],xmm; mov r,[esp+k]; mov [obj],r` pair in the game
+  is a CVec2 temporary assigned to a CVec2 field (`k.box.size = CVec2(76.0f, 29.0f)`), each with its own slot; the
+  loop-invariant ones (cursor offset -1,-1, offset 0,0, pivot 0.5,0.5) are hoisted by the compiler into slots
+  stored once before the loops ([esp+0x18..0x2c]). Range tests: `cmp ecx,9; jle; cmp ecx,0xC; jge` is
+  `c > 9 && c < 12`, not `c >= 10 && c <= 11` (that gives cmp 0xA/jl, cmp 0xB/jg).
+- Left in CE2B0 (1083): the game keeps `i` in EBX for the shared tail (every chain arm computes it, `mov ebx,edx` in
+  the icon arms where c == 0 is known) and homes r, c and r*15 in stack slots; ours keeps r*15 in a register and
+  recomputes i in the tail. Block layout differs too (the game places the shared tail after the right-arrow arm).
+
 
