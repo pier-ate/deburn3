@@ -2512,7 +2512,17 @@ void CTrackAudio::Func_14C4E0()
     }
 }
 
-// FUNCTION: 0x00150670 (NONMATCHING the game builds the CSoundParams twice (Play path and SetParams path, ctor stores duplicated per path) in one shared 0x50 frame and strength-reduces the racer loop on racer+0x2440 (ebx-0xb46 flag, ebx-0x2400 pos); ours with two locals takes a 0x9c frame, with one local hoists the ctor above the branches (shorter) and bases on racer+0x40; tried: 2 locals, 1 local at loop top / before voice test, car pointer before flag test, Play/SetParams stand-ins non-escaping)
+// A CSoundParams block that leaves its defaults to a later `= CSoundParams()` (one shared frame slot).
+struct CSoundParamsSlot : CSoundParams
+{
+    CSoundParamsSlot() : CSoundParams(NoInit()) {}
+};
+
+// FUNCTION: 0x00150670
+// esc615: the game builds its CSoundParams twice (Play path, SetParams path) in one 0x50 frame slot: one
+// object, declared once without defaults (CSoundParamsSlot) and constructed in each path with an explicit
+// constructor call. VC7.1 never shares a frame slot between two scoped aggregate locals (two locals: 0x9c
+// frame, score 66, also with non-escaping stand-ins or an inline helper); `= CSoundParams()` copies a temporary (356).
 // Rumble/scrape loop of the local racers' cars (this on the stack, ret 4): while a flagged racer's
 // car record shows no active emitter the loop voice (+0x864) is started, ramped up to its ceiling
 // (+0x7D8) and then follows the car; otherwise it ramps down and is stopped. Stops it when no local
@@ -2521,6 +2531,7 @@ void CTrackAudio::Func_150670()
 {
     float level_0;
     int i;
+    CSoundParamsSlot params;
     if (At < unsigned char > (0x8DF)) {
         return;
     }
@@ -2550,7 +2561,7 @@ void CTrackAudio::Func_150670()
             }
             if (!At < CVoice * > (0x864) && quiet) {
                 At < float > (0x7CC) = 0.0f;
-                CSoundParams params;
+                params.CSoundParams::CSoundParams();
                 params.m_x = racer->m_pos.x;
                 params.m_y = racer->m_pos.y;
                 params.m_z = racer->m_pos.z;
@@ -2587,7 +2598,7 @@ void CTrackAudio::Func_150670()
                         continue;
                     }
                 }
-                CSoundParams params;
+                params.CSoundParams::CSoundParams();
                 params.m_x = racer->m_pos.x;
                 params.m_y = racer->m_pos.y;
                 params.m_z = racer->m_pos.z;

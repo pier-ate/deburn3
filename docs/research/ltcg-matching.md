@@ -16786,3 +16786,30 @@ wrong global or field anywhere). Table and per-function notes: docs/research/bat
   pointer. Read each permuter win for retyped accesses; a width check (movzx/movsx byte vs mov dword at the same
   base+displacement) would catch it in tools/permuter_core/semantics.py.
 
+## esc615: one object constructed per path for one frame slot; constset.py finds a wrong literal (2026-11-07)
+
+CTrackAudio::Func_150670 0x150670 (src/audio/audio_015.cpp) 66 -> MATCH.
+
+- **Symptom.** The game builds a CSoundParams (0x48 bytes, inline constructor) on two paths, Play and
+  SetParams, and both write the same `[esp+k]` slots: the frame is `sub esp,0x50`, one object plus 8. Ours,
+  with a `CSoundParams params;` in each branch, had a 0x9C frame (two objects); one local at the loop top
+  hoists the constructor above the branches (shorter code).
+- **VC7.1 does not share a frame slot between two scoped aggregate locals.** Measured: two block-scoped
+  locals 0x9C (66); the same with non-escaping Play/SetParams stand-ins (SOUNDCORE_PLAY_NOESCAPE and
+  SOUNDCORE_SET_NOESCAPE, so the address does not escape) still 0x9C (113); the second path in a
+  `static __forceinline` helper with its own local 0x9C (66). esc300 found the same for unnamed temporaries.
+- **The form that matches**: one object declared once *without defaults*, and the constructor run in each
+  path with an explicit constructor call (MS extension, already used by 0x1509F0 in the same TU):
+  `struct CSoundParamsSlot : CSoundParams { CSoundParamsSlot() : CSoundParams(NoInit()) {} };` at function
+  scope, then `params.CSoundParams::CSoundParams();` followed by the field stores in each path. Assigning
+  `params = CSoundParams();` instead copies a temporary (frame 0xEC, 356).
+- **When to try it**: alignaudit.py SIZE rows where ours is bigger by one object's size, and the game's two
+  paths store the same slots. Leads (gameplay TUs, ours >= 0x20 bigger): 0x10A490, 0x521F0, 0x4E960,
+  0x126D40, 0x367C0, 0x1239C0, 0x5AC20, 0x15C130, 0x4B4D0, 0x123FD0, 0x12B390, 0x16D420, 0x303D0 (not
+  checked for the pattern). It does not cover two by-value *return* temporaries sharing one slot
+  (0x15BD10, esc300/esc574) or two different types sharing one (0x186C20's dt and uv).
+- **Behaviour fix found by constset.py.** C_vt_003AD188::Update 0x13FB30: the listener's forward offset is
+  `row[1] * 2.0f` (0x3B1688 = 2.0) in both arms; the source had 0.5. Literals are masked by the harness,
+  so the score did not move (46). Among the 98 candidates, `constset.py` was the only audit with a real
+  hit; fieldcheck's FLOAT rows on the same functions were alignment noise.
+

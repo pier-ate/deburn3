@@ -779,11 +779,11 @@ void C_vt_003AD188::Update()
             local = FLOW_QUAT(flow).ToMatrix();
             m = &local;
             pos -= local.row[2];
-            fwd = local.row[1] * 0.5f;
+            fwd = local.row[1] * 2.0f;   // 0x3B1688 = 2.0 (was 0.5: esc615 behaviour fix)
         } else {
             m = car->m_matrix;
             pos -= m->row[2];
-            fwd = m->row[1] * 0.5f;
+            fwd = m->row[1] * 2.0f;
         }
         pos += fwd;
         m_0c = false;
