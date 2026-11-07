@@ -456,7 +456,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 
 // ---- drafts from mvp_loop72 (written from the disassembly), unified out of B3_MVP in round M12 ----
 
-// FUNCTION: 0x0017b0a0 (NONMATCHING esc460 746 -> 64: rewritten from the disassembly (unrolled flag statements, FxSignsDiffer shared slot, while (i--) loops, switch, Abs, guarded static, case-0 field read before NewRecord, av scoped to the call; ltcg-matching.md "esc460"). Left: the game splits cnt[i]++/tot[i]++ into load/load/inc/inc/store/store (ECX/EBX), ours inc [mem]; the +0x180..0x188 += g_frameTime operand order (compiler's choice: = g_frameTime + x gave the same code); fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
+// FUNCTION: 0x0017b0a0 (NONMATCHING esc460 746 -> 64: rewritten from the disassembly (unrolled flag statements, FxSignsDiffer shared slot, while (i--) loops, switch, Abs, guarded static, case-0 field read before NewRecord, av scoped to the call; ltcg-matching.md "esc460"). Left: the game splits cnt[i]++/tot[i]++ into load/load/inc/inc/store/store (ECX/EBX), ours inc [mem]; the +0x180..0x188 += g_frameTime operand order (compiler's choice: = g_frameTime + x gave the same code); esc597 64 -> 18: the two counters loaded into locals before either store (`int c = cnt[i]; int t = tot[i]; cnt[i] = c + 1; tot[i] = t + 1;` 64 -> 30) and case 0's 6/7 select as an if/else (30 -> 18); left: c/t in EBX/ECX (game ECX/EBX; declaration order changes nothing), and the commutative order of the +0x180/+0x184/+0x188 frame-time adds (game global first, global first, field first; ours the reverse) and of acc[1] += w.y: every source order of each add (27-variant grid), a dt copy, a float pointer, acc[-3..-1] all leave 18; a neutral split `flag[0] = forced; flag[0] = flag[0] || ..` gives 16 (fixes +0x188/acc[2], flips acc[1]: VC's temporary numbering) and the permuter reached 8 only with dead new_var temporaries (not kept); fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
 void Fx17B0A0(char *fx)
 {
     const float kPi = 3.1415927f;
@@ -496,8 +496,12 @@ void Fx17B0A0(char *fx)
         } else {
             continue;
         }
-        FXF(int, 0x164 + i * 4)++;
-        FXF(int, 0x170 + i * 4)++;
+        {   // both counters loaded before either store (the game: load/load/inc/inc/store/store, esc597)
+            int c = cnt[i];
+            int t = tot[i];
+            cnt[i] = c + 1;
+            tot[i] = t + 1;
+        }
         FXF(int, 0x17C)++;
         if (i == 1) {
             if (FXF(char, 0x1BC))
@@ -520,7 +524,10 @@ void Fx17B0A0(char *fx)
                 r->d = 0.0f;
                 r->c = c;
                 r->a = 0;
-                r->b = prev > 0.0f ? 6 : 7;
+                if (prev > 0.0f)            // an if/else, not ?: (the game branches, esc597)
+                    r->b = 6;
+                else
+                    r->b = 7;
                 break;
             }
             case 1: {

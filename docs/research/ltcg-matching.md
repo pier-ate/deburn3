@@ -16326,4 +16326,36 @@ tryfn `--variants` grids from the current src body).
   its own MATCH (18), so the missing pad is not DrawUiItem's W class from its locals; BlendKeys 0x163440 (18): six more
   forms (const refs, __m128 locals, CVec4 pointers, `+=`, an index pointer) 18-96.
 
+## esc597: sumorder --mem leads again: two counters loaded before either store, `?:` vs if/else, a do-while loop (2026-11-07)
+
+Report build/reports/esc597.txt (filed as docs/research/batches/esc597.md); scratch build/agent_esc597/ (grid.py builds a
+tryfn `--variants` file as the product of alternative replacements inside one function body: `python
+build/agent_esc597/grid.py <src> 0x<va> <spec.py> <out>`, spec.py holding `ALTS = [(old, [alt, ..]), ..]`). No MATCH;
+three functions moved, all by levers that were NOT the operand order sumorder pointed at.
+
+- **Two counters incremented together.** Fx17B0A0 0x17B0A0 (fx_001): the game does `mov ecx,[cnt+i*4]; mov
+  ebx,[tot+i*4]; inc ecx; inc ebx; mov [cnt],ecx; mov [tot],ebx`; `cnt[i]++; tot[i]++;` gives two `inc [mem]`.
+  `int c = cnt[i]; int t = tot[i]; cnt[i] = c + 1; tot[i] = t + 1;` gives the game's form: 64 -> 30 (the registers come
+  out swapped, EBX/ECX, whatever the declaration order). Same for `int t = tot[i]; cnt[i]++; tot[i] = t + 1`.
+- **A constant select stored to a field.** Same function, case 0: `r->b = prev > 0.0f ? 6 : 7;` compiled to `mov ecx,6;
+  ja; mov ecx,7; mov [eax+4],ecx`; the game branches to two stores (`jbe; mov [eax+4],6; jmp; mov [eax+4],7`): an
+  if/else with a store in each arm. 30 -> 18.
+- **Loop form plus a hoisted temporary.** Draw2DPool 0x1C6500 (render2d_006): `for (node = first; node; node =
+  next) { .. CVec4 tint = a * b; .. }` -> `node = first; if (node) { CVec4 tint; do { ..; tint = s->colour *
+  parent->savedColour; ..; node = next; } while (node); }` with `SFeRect spr` declared before `parent`: 20 -> 2 (found by
+  the permuter's loop_form/reorder_decls mutators, cleaned by hand; esc596's 36-variant grid of operand orders and
+  temporary styles had stayed at 20-82).
+- **Stall class: per-component operand order of one CVec2 operator use.** In both Draw2DPool (`s->pos *
+  parent->savedSize`: game x = pos.x * size.x, y = size.y * pos.y) and Lerp 0x485F0 (`a + s`: x = a.x + s.x, y = s.y +
+  a.y) the game's x and y components of the SAME header-operator expansion take opposite load orders, so no source
+  operand order can produce both; VC's temporary numbering decides. Tried without movement: all operand orders,
+  declared-then-assigned temporaries, const-ref aliases, copies, repeated statements, TU-local multiply helpers in
+  constructor / reversed / member form (probes, removed), split temporaries; permuter 310 (Lerp) and 856 (Draw2DPool)
+  variants. Fx17B0A0's three frame-time adds (+0x180/+0x184/+0x188: game global, global, field first) are the same
+  class: 27 source orders, a dt copy, a float pointer all leave 18, while a neutral `flag[0] = forced; flag[0] =
+  flag[0] || ..` split flips some of them (16, not kept). Treat these as permuter-only and expect dead temporaries.
+- Also no movement: 0xE0250 (u * kPickScale and q.x + w, 15 forms incl. a named k and qx: all 30, the operand order
+  is canonical), DrawFeCaptionTextB 0x1C5500 (32-variant grid of size/shadow/outline temporaries and orders: 104-112;
+  the residue is product scheduling), 0xC9460 / 0xC2FC0 (XMM numbering / frame packing, not operand order).
+
 

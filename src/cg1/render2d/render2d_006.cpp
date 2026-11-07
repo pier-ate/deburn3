@@ -556,7 +556,7 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(&origin, q, 4, cols);
 }
 
-// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; esc205: the node as a CFeSpriteDef at block+8 (pos/size/colour/invSize = draw data/m_38 parent/draw) instead of byte offsets: 22 -> 20 (the size.y/pos.y loads now agree); swapping the tint, size or pos operands, or `pos * size + savedPos` in one expression: 20-27, the commutative load order does not follow the source; esc237: size before pos 54, a `CVec2 psize = parent->savedSize` copy 84, `s->colour * parent->savedColour` 20; best score 20)
+// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; esc205: the node as a CFeSpriteDef at block+8 (pos/size/colour/invSize = draw data/m_38 parent/draw) instead of byte offsets: 22 -> 20 (the size.y/pos.y loads now agree); swapping the tint, size or pos operands, or `pos * size + savedPos` in one expression: 20-27, the commutative load order does not follow the source; esc237: size before pos 54, a `CVec2 psize = parent->savedSize` copy 84, `s->colour * parent->savedColour` 20; esc597 20 -> 2 (permuter, cleaned by hand): an `if (node) do { .. } while (node)` loop with `CVec4 tint` declared above the do and assigned `s->colour * parent->savedColour`, `spr` declared before `parent`. Left: only scaled.x's operand order (game pos.x then size.x, but size.y then pos.y); not moved by: operand order / declared-then-assigned scaled (32-variant grid), a const-ref alias, a pos copy, a repeated statement, ctor-form / reversed / member-form multiply helpers (probe), tint inside the loop, a named Vec4Min result; 2 permuter runs (556 + 300 variants) from 2; best score 2)
 // Draws every sprite node of a pool record: the node's rectangle and colour are resolved against its
 // parent's saved rectangle (pos * size + origin, colour * colour clamped to white) into a local
 // sprite and handed to the node's draw callback together with the node's own draw data (+0x28).
@@ -569,16 +569,21 @@ void Draw2DPool(CFeHeapLayer *rec)
     white.y = 1.0f;
     white.z = 1.0f;
     white.w = 1.0f;
-    for (char *node = (char *)rec->blocks.used; node; node = *(char **)node) {
-        CFeSpriteDef *s = (CFeSpriteDef *)(node + 8);       // behind the 8-byte block link
-        const CGt2dFrame *parent = *(CGt2dFrame **)s->m_38;
-        SFeRect spr;
-        CVec2 scaled = s->pos * parent->savedSize;
-        spr.pos = scaled + parent->savedPos;
-        spr.size = s->size * parent->savedSize;
-        CVec4 tint = parent->savedColour * s->colour;
-        spr.colour = Vec4Min(tint, white);
-        ((PFN_FeRectDraw)s->draw)(&spr, &s->invSize);
+    char *node = (char *)rec->blocks.used;
+    if (node) {
+        CVec4 tint;
+        do {
+            CFeSpriteDef *s = (CFeSpriteDef *)(node + 8);       // behind the 8-byte block link
+            SFeRect spr;
+            const CGt2dFrame *parent = *(CGt2dFrame **)s->m_38;
+            CVec2 scaled = s->pos * parent->savedSize;
+            spr.pos = scaled + parent->savedPos;
+            spr.size = s->size * parent->savedSize;
+            tint = s->colour * parent->savedColour;
+            spr.colour = Vec4Min(tint, white);
+            ((PFN_FeRectDraw)s->draw)(&spr, &s->invSize);
+            node = *(char **)node;
+        } while (node);
     }
 }
 
