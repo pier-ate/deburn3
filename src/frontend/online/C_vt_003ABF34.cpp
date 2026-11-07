@@ -1079,6 +1079,15 @@ static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, co
     }
 }
 
+// esc600: IntToWStr written in an inline candidate. SetPlayerHeadsetStatus's CVec4 colour copies (by-value
+// operator= temporaries) make it a 16-class holder; its direct IntToWStr call took IntToWStr's dst out of EAX for
+// the whole program (sublink string_001 + this TU: dst on the stack; the game keeps EAX). Same rule as worldtime's
+// RaceMsgDigits (esc598, esc568).
+static __forceinline void LobbyValueDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 0, 0);
+}
+
 // FUNCTION: 0x000a2760 ?SetPlayerHeadsetStatus@CB3OnlineLobbyPage@@
 // Sets the value text of the visible row `row` (-1: none; 0: a dash; negative values get a minus
 // sign) and its colour like SetRowLabel's.
@@ -1100,7 +1109,7 @@ inline void CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int row, int value, bool 
                 value = -value;
                 *text++ = sign;
             }
-            IntToWStr(text, value, 0, 0);
+            LobbyValueDigits(text, value);
         }
         char *r = (char *)this + row * 0x48;
         *(void **)(r + 0x17C) = (void *)DrawFeCellFitB;

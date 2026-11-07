@@ -684,6 +684,15 @@ extern float g_fe_571AA4;               // 0x00571AA4
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
+// esc600: IntToWStr written in an inline candidate at every call in this TU. The direct calls (Func_E7A70,
+// Func_E68F0 (aligned), FeFindRowSource, FeFindRowSprite) took IntToWStr's dst out of EAX for the whole program
+// (sublink string_001 + this TU: only all of them together restore it; the game keeps EAX). Same rule as
+// worldtime's RaceMsgDigits (esc598); harness scores unchanged.
+static __forceinline void PostDigits(UTF16 *p, unsigned n, UTF16 sep)
+{
+    IntToWStr(p, n, 1, sep);
+}
+
 // FUNCTION: 0x000e7a70 ?Func_E7A70@CB3PostEventComponent@@QAEXMH@Z (NONMATCHING esc367 43 -> 41: `one` = the literal 1.0f, not g_k3B168C[0]; esc341 60 -> 43: frame and slots now match; the 1.0 is one `one` local read after the fabs and before the branch (the game's movss xmm1,[1.0] between comiss and jb, reused by the tick test; 60 -> 51 -> 43); left: our `short index_0` copy gives `movsx ebx` where the game has `mov ebx` (1 byte, shifts every jump), and the "+n" prefix store's registers; dropping the short copy or an int copy costs the frame (119-133: index stays in its param slot); unsigned short same 43; earlier: if/else with Clamp(), default+if with `>`, Min(Max()) nested, value reuse of the top int)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
@@ -725,7 +734,7 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
             }
             UTF16 *plus = (UTF16 *)m_140[index_0 + 8];
             *plus++ = g_plusSign;
-            IntToWStr(plus, gained, 1, g_thousandSep);
+            PostDigits(plus, gained, g_thousandSep);
         }
     }
     switch (m_134) {
@@ -738,7 +747,7 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
             *text++ = g_minusSign;
             value = -value;
         }
-        IntToWStr(text, value, 1, g_thousandSep);
+        PostDigits(text, value, g_thousandSep);
         break;
     }
 }
@@ -2164,7 +2173,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
             v = -v;
             *dst_0++ = g_minusSign;
         }
-        IntToWStr(dst_0, v, 1, 0);
+        PostDigits(dst_0, v, 0);
         FeRowLabel((CFeSpriteDef *)text, this, n, 1, 0.5f, b);
     }
     {
@@ -2176,7 +2185,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
             *dst++ = g_minusSign;
             v = -v;
         }
-        IntToWStr(dst, v, 1, 0);
+        PostDigits(dst, v, 0);
         FeRowLabel((CFeSpriteDef *) text, this, n, 2, 0.5f, a);
     }
 }
@@ -2493,7 +2502,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
                 *p++ = g_minusSign;
                 v = -v;
             }
-            IntToWStr(p, v, 1, 0);
+            PostDigits(p, v, 0);
             kind = 1;
             break;
         }
@@ -2579,7 +2588,7 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
         *p++ = g_minusSign;
         v = -v;
     }
-    IntToWStr(p, v, 1, sep);
+    PostDigits(p, v, sep);
     return (CFeSpriteDef *)buf;
 }
 
@@ -2650,7 +2659,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             v = -v;
             p++;
         }
-        IntToWStr(p, v, 1, g_feThousandsSep);
+        PostDigits(p, v, g_feThousandsSep);
         break;
     }
     case 0x02:
@@ -2780,7 +2789,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             v = -v;
             p++;
         }
-        IntToWStr(p, v, 1, 0);
+        PostDigits(p, v, 0);
         break;
     }
     }

@@ -224,6 +224,14 @@ static __forceinline void FillBoardStyle(int column, const UTF16 *text, float si
 
 #define BOARD_ROW_INT(r, off) (*(const int *)((const char *)&(r) + (off)))
 
+// esc600: IntToWStr written in an inline candidate. Func_96FE0 and Refresh 0x97520 realign (CVec2 locals) and
+// each called IntToWStr directly, which took its dst out of EAX for the whole program (sublink string_001 + this
+// TU: both calls must go through the helper; the game keeps EAX). Same rule as worldtime's RaceMsgDigits (esc598).
+static __forceinline void BoardDigits(UTF16 *p, unsigned n, UTF16 sep)
+{
+    IntToWStr(p, n, 0, sep);
+}
+
 // FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING; esc281: `value = -value` before the minus-sign store, 498 -> 492; best score 492)
 // Differs: register homes (game: column=EBX, row offset=EDI, j=ESI with j and the row offset spilled to
 // [esp+0x14/0x18]; ours: j=EBX, column=EDI, row=ESI), the case-0 (name) and empty-record arms are laid out
@@ -279,7 +287,7 @@ void __stdcall Func_96FE0(int row, int column)
                     *dst = g_minusSign;
                     dst++;
                 }
-                IntToWStr(dst, value, 0, g_thousandSep);
+                BoardDigits(dst, value, g_thousandSep);
                 break;
             case 5:
                 _snprintf(text, 0x23, "%d", BOARD_ROW_INT(r, 0x1c));
@@ -392,7 +400,7 @@ void COnlineScreen3ABF84::Refresh()
             total = -total;
             dst = g_fe_4682E8 + 1;
         }
-        IntToWStr(dst, total, 0, g_thousandSep);
+        BoardDigits(dst, total, g_thousandSep);
         CFeTextRecord &rec = g_fe_56D250;
         const CFeTextRecord &tmpl = g_fe_56D850;
         // m_40 is copied as a float (movss) in the game; the store order is the game's.

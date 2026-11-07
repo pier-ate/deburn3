@@ -463,6 +463,14 @@ static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFad
 // CTexDict::Find): it wrote no XMM register, so Find looked XMM-preserving and LTCG gave x another register; the
 // game's Find calls the non-LTCG CRT _stricmp and clobbers all XMMs. With the stand-in clobbering XMM0-7: conv
 // SAME (x XMM5), SetItemOn/SetSeparatorOn MATCH, 552 -> 455.
+// esc600: IntToWStr written in an inline candidate. SetItem's direct call took IntToWStr's dst out of EAX for the
+// whole program (sublink string_001 + this TU; the game keeps EAX), although SetItem has no `and esp`; through the
+// helper the harness score went 450 -> 427 as well. Same rule as worldtime's RaceMsgDigits (esc598).
+static __forceinline void OptionValueDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 1, 0);
+}
+
 // esc487 (drafts build): the real SetupText/WStrCopy/IntToWStr/CTexDict::Find bodies in the harness
 // (C_vt_003AB4C8.callees.cpp; they were opaque cdecl calls that clobber every XMM, so x went to the stack) plus
 // CONV_STACK_THIS/CONV_STACK_ASM(item/value): conv now this/item/value on the stack, ret 0xC as the game, x in
@@ -513,7 +521,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     } else if (type == 4) {
         text = g_textBank->strings[(*(int **)((char *)it + 8))[value]];
     } else if (type == 5) {
-        IntToWStr((UTF16 *)m_extra[item], value, 1, 0);
+        OptionValueDigits((UTF16 *)m_extra[item], value);
         text = (const unsigned short *)m_extra[item];
     } else if (type == 6) {
         text = value == 0 ? g_textBank->strings[0x698 / 4] : g_textBank->strings[0x69C / 4];

@@ -552,6 +552,14 @@ static __forceinline int SongChoiceInline(unsigned flags)
     return 3;
 }
 
+// esc600: IntToWStr written in an inline candidate. The aligned Func_84570 called it directly, which took its dst
+// out of EAX for the whole program (sublink string_001 + this TU; the game keeps EAX). Same rule as worldtime's
+// RaceMsgDigits (esc598); harness scores unchanged.
+static __forceinline void SongNumberDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 0, 0);
+}
+
 // The line break is appended with the header-inline string helpers (the game expands it at both sites).
 static __forceinline void AppendLineBreak(UTF16 *s)
 {
@@ -591,7 +599,7 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
             }
             continue;
         }
-        IntToWStr(number, song + 1, 0, 0);
+        SongNumberDigits(number, song + 1);
         CMusicEntry entry;
         if (((CSoundtrackInfo *)screen->m_9BC)->m_54) {
             ((CSoundtrackInfo *)screen->m_9BC)->GetSong(song, &entry, 0, 0);

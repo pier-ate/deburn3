@@ -801,6 +801,14 @@ static __forceinline void FormatTwoNumbersW(const unsigned *a, UTF16 *dst, const
     FormatTwoNumbers(a, dst, fmt, b);
 }
 
+// esc600: IntToWStr written in an inline candidate. The aligned Func_D2020's two direct calls took IntToWStr's dst
+// out of EAX for the whole program (sublink string_001 + this TU; the game keeps EAX). Same rule as worldtime's
+// RaceMsgDigits (esc598); 0xD2020's harness score 1323 -> 1316.
+static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 1, g_thousandSep);
+}
+
 // FUNCTION: 0x000d2020 (NONMATCHING esc489 2350 -> 1321, un-guarded, conv SAME (this=ECX, pos=EAX, caller-pop), 0xD1660 stays MATCH. Left: the game expands Func_ED090 here with CFeTexDict::Alloc and SetupPanelEx inside it (0xD274C..0xD29AC), ours calls ED090; the five cell records are a rolled pointer loop in the game (`dec esi; jne 0xD2630`), ours unrolls them; frame 0x44 vs ours 0x68. MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of CB3TableComponent::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
 // The message / statistics box of the profile screens (this=ECX, pos=EAX; slot `pos`): for an empty,
 // unreadable or no-space slot just the message line (text ids 0x22C4, 0x220, 0x22C8); otherwise the
@@ -928,7 +936,7 @@ stats:
         *out++ = g_minusSign;
         events = -events;
     }
-    IntToWStr(out, events, 1, g_thousandSep);
+    MsgBoxDigits(out, events);
     Raw<const unsigned short *>(0x534) = eventsText;
     int medals = g_44D1BC;
     UTF16 *medalsText = &Raw<UTF16>(0x5B4);
@@ -937,7 +945,7 @@ stats:
         *out++ = g_minusSign;
         medals = -medals;
     }
-    IntToWStr(out, medals, 1, g_thousandSep);
+    MsgBoxDigits(out, medals);
     Raw<const unsigned short *>(0x538) = medalsText;
 
     // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).

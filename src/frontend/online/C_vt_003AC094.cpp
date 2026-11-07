@@ -32,9 +32,17 @@ static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf,
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
+// esc600: IntToWStr written in an inline candidate. The aligned Func_AE800 called it directly through
+// FORMAT_SIGNED, which took IntToWStr's dst out of EAX for the whole program (sublink string_001 + this TU; the
+// game keeps EAX). Same rule as worldtime's RaceMsgDigits (esc598); harness scores unchanged.
+static __forceinline void StatDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 1, g_thousandSep);
+}
+
 // Formats a signed number with the thousands separator (the game shares this tail between the cases).
 // A macro (a helper function was tried too).
-#define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
+#define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               StatDigits(p_, v_);        } while (0)
 
 // FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ
 // SetupDefault (0xF0E70) is declared (list, items, width): the game sets items=ECX up before list=EDX.

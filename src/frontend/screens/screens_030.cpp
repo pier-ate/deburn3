@@ -208,6 +208,14 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
 extern "C" int __cdecl Min_114E0(int a, int b);
 #pragma comment(linker, "/alternatename:_Min_114E0=?Min@@YAHHH@Z")
 
+// esc600: IntToWStr written in an inline candidate. The aligned BoardApply called it directly, which took its dst
+// out of EAX for the whole program (sublink string_001 + this TU; the game keeps EAX). Same rule as worldtime's
+// RaceMsgDigits (esc598); harness scores unchanged.
+static __forceinline void BoardApplyDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 1, 0);
+}
+
 // FUNCTION: 0x0008bff0 BoardApply (NONMATCHING frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
 // Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
 // flag) and its n/idx spill slots are [esp+0x14]/[esp+0x10] (ours 0x18/0x1c); the name-cell loop falls into the
@@ -304,7 +312,7 @@ void __stdcall BoardApply(SBoardFlag flag)
                 score = -score;
                 digits = text + 1;
             }
-            IntToWStr(digits, score, 1, 0);
+            BoardApplyDigits(digits, score);
             CFeTextRecord *rec = &recs[idx][4];
             BOARD_COPY_TEMPLATE(rec);
             SFeStep *step = &g_fe_467760[idx][4];

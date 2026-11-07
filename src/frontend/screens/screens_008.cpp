@@ -247,6 +247,14 @@ static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *
     d->m_4c = o->m_4c;
 }
 
+// esc600: IntToWStr written in an inline candidate. The aligned Slot2 0x755E0 called it directly, which took its dst
+// out of EAX for the whole program (sublink string_001 + this TU; the game keeps EAX). Same rule as worldtime's
+// RaceMsgDigits (esc598); harness scores unchanged.
+static __forceinline void BoardScoreDigits(UTF16 *p, unsigned n)
+{
+    IntToWStr(p, n, 0, g_thousandSep);
+}
+
 // FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@ (NONMATCHING esc251: 405 -> 31 with decompdecomp's body (CResultEntry view, the template's m_text set before the copy, CVec2 size stored as a pair) + CopyTextRecord copying +0x10/+0x18/+0x30 as CVec2 pairs (212 -> 31) + harness: Slot2 pinned (vtable slot: thiscall; 246 -> 212), _snprintf in a .nogl.cpp, CallShow aligned provider. Older note: structure/callees match but the frame (0x44 vs ours 0x34, the game keeps this in ESI and the two 0.5/0 CVec2 locals in the frame), the template-copy schedule (game loads 0x56D864/0x56D860 first, then the CVec4s; ours movaps first, rec at a different base) and the inline wide-string copy loop differ; tried: CopyTextRecord inline helper + CVec2 locals, qsort/_snprintf/Utf8ToUnicode/IntToWStr pinned stand-ins; the record/callback/text tables (0x46779C, 0x467B86, 0x56C850) are placeholder externs)
 // Adds a row to the results board, re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score or the "no score" text) with the board's text styles.
@@ -281,7 +289,7 @@ void C_vt_003ABFC4::Slot2(int arg)
     for (int n = 1; n < count; n++) {
         if (entries[n - 1].valid) {
             if (entries[n - 1].score >= 0) {
-                IntToWStr(g_fe_467B86[n - 1][2], entries[n - 1].score, 0, g_thousandSep);
+                BoardScoreDigits(g_fe_467B86[n - 1][2], entries[n - 1].score);
             } else {
                 UTF16 *dst = g_fe_467B86[n - 1][2];
                 const UTF16 *src = g_textBank->strings[0x2ec];
