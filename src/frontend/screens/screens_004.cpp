@@ -18,7 +18,10 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
 
-// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 27 unchanged.SetupFull stand-in convention: game passes this=EAX, ECX=&box.x, EDX=&box.z, the harness stand-in (still not a register-exact copy) takes ESI/EDI; fader layer in ESI vs ours EAX and `push 0` vs zero in ESI follow from that; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping globals, esc44 S004SetupFull wrapper (42->27 with a register-param stand-in), leaf stand-ins (pointer stores in each order give this=EDX); suspect: stand-in needs the real body shape of 0xC7F10 (leaf, this=EAX pivot=ECX anchor=EDX; then pass &box.z as anchor); best score 27)
+// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING esc601 27 -> 25: the driver's leaf SetupFull (conv SAME) and anchor=&box.z / pivot=&box.x as the
+// game's EDX/ECX; left: the fader layer in EAX (game ESI, freeing the zero ESI so Start gets `push 0`) and the
+// layers base loaded after the m_64 byte store (game before); a hoisted `layers` local in 3 positions 25-35;
+// esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 27 unchanged.SetupFull stand-in convention: game passes this=EAX, ECX=&box.x, EDX=&box.z, the harness stand-in (still not a register-exact copy) takes ESI/EDI; fader layer in ESI vs ours EAX and `push 0` vs zero in ESI follow from that; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping globals, esc44 S004SetupFull wrapper (42->27 with a register-param stand-in), leaf stand-ins (pointer stores in each order give this=EDX); suspect: stand-in needs the real body shape of 0xC7F10 (leaf, this=EAX pivot=ECX anchor=EDX; then pass &box.z as anchor); best score 27)
 // Makes the message screen (g_screenMgr.m_s0D78) current (phase 2), shows the title backdrop and
 // the fader, and asks the prompt widget for the text `textId` with the two pad buttons. this=EBX,
 // code and textId on the stack (ret 8).
@@ -57,7 +60,7 @@ bool CScreenView0D78::Show(int code, int textId)
     box.y = 0.0f;
     box.z = 0.0f;
     box.w = g_fe_5707EC + extra;
-    S004SetupFull(w.m_10, (const CVec2 *)&box.x, (const CVec2 *)&box.z);
+    S004SetupFull(w.m_10, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 

@@ -39,15 +39,16 @@ void CB3BackgroundComponent::Update()
 }
 // 0xC7F10: this=EAX, pivot=ECX, anchor=EDX (caller-pop), realigns.
 // esc431 tried C_vt_003ABF14.drv.cpp's esc421 leaf form (conv SAME there; this opaque-call form comes out
-// this=EAX, pivot=ESI, anchor=EDI): 0x72600 27 -> 27, reverted.
+// this=EAX, pivot=ESI, anchor=EDI): 0x72600 27 -> 27, reverted. esc601: leaf form kept (conv SAME) with the
+// caller passing anchor=&box.z, pivot=&box.x (the game's EDX/ECX): 27 -> 25.
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
-    g_ssSink[15] = (int)this;
-    g_ssSink[14] = (int)pivot;
-    g_ssSink[13] = (int)anchor;
-    CVec4 v16; g_s004V16 = &v16;
-    g_ssClob();
-    g_ssSink[12] = (int)anchor->x + (int)pivot->y;
+    SS_NEED();
+    CVec2 size(g_ssF[0], g_ssF[1]);
+    invSize = CVec2(1.0f / size.x, 1.0f / size.y);
+    pos = *anchor - *pivot * size;
+    this->size = size;
+    draw = 0;
 }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(int a, int b)

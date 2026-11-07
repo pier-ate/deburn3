@@ -3,7 +3,11 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000f2140  (NONMATCHING esc573 16 -> 8: invSize stored through a `CVec2 *inv` local; left: the m_28 store,
+// FUNCTION: 0x000f2140  (NONMATCHING esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
+// copy (or `int *idSlot = &m_28` before it), with the late plain store kept, puts that early store exactly where the
+// game's single store is (4, one extra instruction: not a form to keep); with only the early store in any spelling
+// (slot pointer, char* offset, `spr` copy, const-ref glyph) the glyph/temp slots move (44); permuter 540 s mix: 7 only
+// via a dead duplicate draw store (rejected); esc573 16 -> 8: invSize stored through a `CVec2 *inv` local; left: the m_28 store,
 // game right after the glyph loads, ours after the invSize stores; tried esc573: an int pointer for m_28 (16, 8 with
 // inv too), m_28 before the inv store / at the top / between glyph and inv (44-51: slots), after pos (14), a named
 // r copied through inv (8); before: esc528 46 -> 16: `m_28 = id` written after the invSize store gives the game's glyph slots ([esp+8]) and temp slots; left: the game schedules the m_28 store right after the two glyph loads, ours between the invSize.x/.y stores; tried esc528: m_28 between glyph and invSize (51), at the end (worse), after pos/colour, invSize per component, inv temp, CVec2(1,1)/glyph (same), glyph decl+assign; esc334 tried glyph copy before the m_28 store (51), copy-construct, a pointer to the table entry, named inv/pos temporaries (46); stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)

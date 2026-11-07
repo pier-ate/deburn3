@@ -45,7 +45,10 @@ struct SMusicSongs
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern bool g_fe_5A3759;                // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
-// FUNCTION: 0x00152f30 (NONMATCHING esc259 29 -> 25: ddc's bank/song locals in a block for the Play call; left: Play arg loads m_550/m_554 order and scratch registers (tried mode local first/middle 29, inline args 29); earlier: the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)
+// FUNCTION: 0x00152f30 (NONMATCHING esc601: datacheck ORDER fixed, `f10 | f0c` (the game loads f0c first), still 25;
+// the dead g_numLocalRacers load wants EAX (ours ECX, 1 byte longer: every later jcc is off by one): a named
+// `n = f10|f0c; if (n) n = volatile` (29), a volatile n (29), unsigned, a ternary (25); Play's args with the song
+// inline / bank-only / `song -= bank` (25-33); esc259 29 -> 25: ddc's bank/song locals in a block for the Play call; left: Play arg loads m_550/m_554 order and scratch registers (tried mode local first/middle 29, inline args 29); earlier: the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)
 // Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
 // song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
 void CMusicPlayerImpl::Func_152F30()
@@ -54,7 +57,7 @@ void CMusicPlayerImpl::Func_152F30()
     switch (m_streamState) {
     case 0:
     case 5:
-        if (g_raceState.f0c | g_raceState.f10) (void)*(MATCH_VOLATILE int *)&g_numLocalRacers;   // MATCH_VOLATILE: dead load kept (plain 29 -> 43)
+        if (g_raceState.f10 | g_raceState.f0c) (void)*(MATCH_VOLATILE int *)&g_numLocalRacers;   // MATCH_VOLATILE: dead load kept (plain 29 -> 43)
         m_streamObj = g_audioStreamPool.Allocate();
         if (m_streamObj == 0)
             return;

@@ -90,7 +90,8 @@ bool UiItemIsLeaf(SUiItem *item, float tolerance)
     return tolerance > MaxF(offset1, offset2);
 }
 
-// FUNCTION: 0x001c0520 (NONMATCHING esc384: still 7; the game stores running, count, list before the divides; with
+// FUNCTION: 0x001c0520 (esc601 MATCH: `*listSlot = list` through a named `SUiItemList **` after the count store
+// (the esc569/esc590 slot lever); history, formerly not matching: esc384: still 7; the game stores running, count, list before the divides; with
 // `m_list = list` anywhere after the char store g_uiClock.m_running ours sinks it below m_invExtent (to the *scale
 // load); tried: running/count/list, running/list/count, count/running/list (8-11), m_30 first, m_invExtent from a
 // ctor (26), inv declared first, list through a local (8). Older: same instructions modulo: inlined clock Init store order (original: startFrame, rate, newRate, tickTime, zeros; ours puts tickTime before rate/newRate), m_count/m_list stores hoisted above the 1/extent divides in the original, and the extent local sits at the lowest slot [esp+8] in the original (ours [esp+0x10]); tried: Init order variants (rate/newRate first made 1 live in EAX), named inv local, count/list before/after;
@@ -114,9 +115,12 @@ void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color,
     g_uiClock.m_running = false;
     g_uiClock.m_time = 0.0f;
     g_uiClock.Update();
-    m_list = list;
     g_uiClock.m_running = true;
     m_count = count;
+    // esc601: the list store through a named slot pointer keeps it in the store run above the
+    // 1/extent divides (a plain `m_list = list` sinks below them).
+    SUiItemList **listSlot = &m_list;
+    *listSlot = list;
     CVec2 inv(1.0f / ext.x, 1.0f / ext.y);
     m_30 = f;
     m_invExtent = inv;

@@ -103,13 +103,15 @@ void CRacer::Retire(int reason)
     g_sink = reason;
 }
 
-// 0x242E0: this=ECX, ret 8.
+// 0x242E0: this=ECX, ret 8. esc601: the stand-in reads `this` (the real body calls the virtual
+// Slot44), so LTCG keeps it in ECX like the game (it had regs[-]: OnRaceEvent 0x278B0's this/b swap).
 void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     CONV_STACK(event);
     CONV_STACK(racer);
-    g_sink = (int)event + (int)racer;
+    g_sink = g_sink << (int)this;
     g_fp();
+    g_sink = (int)event + (int)racer;
 }
 
 // 0x279C0 (this=EDX), 0x27A60 (this=EDX, returns AL), 0x27920 (this=ESI): shaped like the real bodies.

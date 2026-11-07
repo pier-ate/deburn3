@@ -16397,4 +16397,38 @@ Report build/reports/esc599.txt, batch docs/research/batches/esc599.md; grids un
   a `t` local, `?:`: 25-82), Func_C4170 0xC4170 (two inlined 8-store runs: ours puts the shared-zero pos stores
   last; not attempted, diagnosed).
 
+## esc601: a stand-in that ignores `this`; the slot lever on a pointer member store; leaf stand-in argument mapping (2026-11-07)
+
+- **A stand-in that never reads `this` gives LTCG a regs[-] callee, and the CALLER's callee-saved registers
+  rotate.** C_vt_003A9048::OnRaceEvent 0x278B0 (this=ECX, a/b on the stack) calls RecordGoals 0x242E0 (game
+  regs[ecx]) first. gamemodes_007's driver stand-in summed only `event + racer`, so our RecordGoals had no
+  register params and the caller kept `this` in EDI and `b` in ESI (game ESI/EDI): 8 `!r` rows, score 14 through
+  early returns, nested ifs, locals, a distinct-argument driver call and a 600 s permuter. The stand-in reading
+  `this` before its opaque call (`g_sink = g_sink << (int)this; g_fp(); g_sink = event + racer;`, the form
+  gamemodes_013's driver already had) gives MATCH with the body unchanged (gamemodes_007 71 -> 72/76, nothing
+  lost). The harness `conv` lines said it all along: `conv callee 0x242e0 DIFF(regs) game regs[ecx] | ours
+  regs[-]`. A pure callee-saved rotation in a NONMATCHING caller: read the conv lines before calling it a tie.
+  `standinaudit.py --conv` lists such stand-ins only when they carry an address comment and the caller is in
+  the pool; a pool-wide tryfn sweep for `conventions differ` is build/agent_esc601/convscan.py (~25 min).
+- **esc590's slot form also lifts a POINTER member store out from under divides.** SUiPanel::Init 0x1C0520:
+  the game stores running, count, list before the `1/ext` divides; a plain `m_list = list` anywhere after the
+  count store sank below them (esc378/esc381/esc384/esc566: 7-11 over ~20 forms, permuter 7). `SUiItemList
+  **listSlot = &m_list; *listSlot = list;` right after the count store: MATCH (the slot pointer declared before
+  the running store and written after the count store also matches; written before the running store: 7).
+- **A leaf stand-in fixes the callee's convention, and then the ARGUMENT mapping becomes visible.**
+  CScreenView0D78::Show 0x72600 calls CFeTitleSprite::SetupFull 0xC7F10 (game this=EAX, pivot=ECX,
+  anchor=EDX). esc431's leaf form (C_vt_003ABF14.drv.cpp, conv SAME) had scored the same 27 as the opaque form
+  (this=EAX, pivot=ESI, anchor=EDI), so it was reverted; with the leaf form the diff showed the two `lea` rows
+  as `!s` (slots swapped), i.e. the caller passed `&box.x` as anchor where the game passes it as pivot. Leaf
+  form + `S004SetupFull(w.m_10, &box.z, &box.x)`: 27 -> 25. When a stand-in change "does nothing" to the score,
+  compare the diff's KIND counts too: `!i` rows turning into `!s` rows at a call set-up are an argument swap.
+  Moving the reads of an opaque stand-in in front of its clobbering call instead (to get ECX/EDX) made the
+  mapping worse (32-43: this=EAX/anchor=EAX collisions, one param moved to the stack).
+- **Two stores can show the target position of one.** SetupButton 0xF2140 (8): an EXTRA early `m_28` store
+  through an `int *` right after the glyph copy, with the late plain store kept, lands exactly at the game's
+  single store (4, one extra instruction); every single-store spelling (slot pointer, char* offset, `spr` copy,
+  const-ref glyph, pointer before the glyph) moves the glyph and temporary stack slots (44). Not a form to keep
+  (a dead duplicate store); recorded as a stall of the store-placement-vs-slot-colouring kind.
+- datacheck ORDER fixes with no score change still belong in the source: 0x152F30 `f10 | f0c` (25).
+
 
