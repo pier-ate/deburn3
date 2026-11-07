@@ -28,6 +28,16 @@ def test_paired_calls_follow_alignment():
     assert [g for g, _ in cv.paired_calls(o2, n2)] == [0x1000, 0x2000]
 
 
+def test_paired_calls_by_order_when_counts_agree():
+    # esc606 (0x148080): our pushes moved, so the alignment put our first call on the game's second call row;
+    # with the same number of direct calls on both sides they pair by order.
+    o = [I("push", "esi"), I("mov", "esi, 1"), I("call", "0x1000"), I("mov", "a, b"), I("push", "0"),
+         I("call", "0x2000"), I("ret")]
+    n = [I("push", "esi"), I("push", "edi"), I("mov", "esi, 1"), I("call", "0x9000"), I("push", "0"),
+         I("call", "0x9100"), I("ret")]
+    assert cv.paired_calls(o, n) == [(0x1000, 0x9000), (0x2000, 0x9100)]
+
+
 def _conv(regs=(), xmm=(), ret=0, stack=()):
     return {"reg_in": list(regs), "xmm_in": list(xmm), "ret": ret, "stack": list(stack), "maybe": [], "why": {}}
 

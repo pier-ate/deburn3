@@ -117,13 +117,16 @@ void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
 // change (0x2B690 39): the game's two tails as noinline helpers (leaf 0x1B8750 this=EAX, 0xFE520 this=EDI:
 // our body then equals the game's except `this` loaded from [esp+8]), and two extra driver call sites
 // (the game calls it from 0x27DE0, 0x284E0 and 0x2B690).
+// esc606: the cause was the loop body keeping `this` in EBP (the walk took EBX, the counter EDI), and LTCG
+// never passes a parameter in EBP, so it fell back to the stack. A minimal opaque body (this read before the
+// first call, CONV_STACK(full)) gives the game's this=EAX, full on the stack, ret 4 (conv SAME; 0x2B690 39 -> 36).
 void CNetSession::Func_FE4D0(bool full)
 {
-    for (int i = 0; i < m_numPlayers; i++)
-        if (m_players[i])
-            m_players[i]->Func_1002F0();
-    if (full) { g_v02s = (int)this; g_fp(); }
-    g_v02s = (int)this + 1; g_fp();
+    CONV_STACK(full);
+    g_v02s = (int)this;
+    g_fp();
+    g_v02s = full;
+    g_fp();
 }
 void CEventRequest::Start() { g_v02s = (int)this + 13; g_fp(); }
 void CB3Game::Set2f0(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this + 10; g_fp(); }

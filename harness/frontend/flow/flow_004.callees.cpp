@@ -65,13 +65,20 @@ CgsID CB3SatNavComponent::SelectedId()
     return g_ids004[*(int *)((char *)this + 0x10) & 3];
 }
 
-// 0x1E3D0 stand-in (flag=EAX, record=EBX in the game).
-static __declspec(noinline) bool Func_1E3D0_(bool flag, SProfileRecord *record, int region)
+// 0x1E3D0 stand-in (flag=EAX, record=EBX, region on the stack, ret 4 in the game). esc606: the old form
+// (flag + region summed, record stored before one call) came out flag=AL, region=ECX, record on the stack,
+// so Func_1E5C0 took record direct in EDI (game: EAX copied to EBX, R3f). Three values live across two
+// calls, as loadscreen's and C_vt_003AC0D8's stand-ins, home record in EBX.
+static __declspec(noinline) bool __stdcall Func_1E3D0_(bool flag, SProfileRecord *record, int region)
 {
-    g_s004[0] = flag + region;
-    g_s004[1] = (int)record;
+    CONV_STACK(region);
+    g_s004[0] = flag;
+    int x = g_s004[5], y = g_s004[6];
     g_c004();
-    return g_s004[2] != 0;
+    ((int *)record)[0] = region + x + y;
+    g_c004();
+    g_s004[5] = x + 1; g_s004[6] = y + 2; g_s004[7] = x * y;
+    return ((int *)record)[1] != 0;
 }
 // 0x1E5C0 (record=EAX, skip=EDI): the real body (src/profile/profile_001.cpp).
 bool Func_1E5C0(SProfileRecord *record, int skip)

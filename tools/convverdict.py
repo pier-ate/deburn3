@@ -31,7 +31,19 @@ def call_target(ins):
 
 
 def paired_calls(orig_ins, new_ins):
-    """[(game callee va, our callee va)] for direct calls at aligned positions (first pairing per game callee)."""
+    """[(game callee va, our callee va)] for direct calls at aligned positions (first pairing per game callee).
+    esc606: when both sides make the same number of direct calls, pair them by order instead: the mnemonic
+    alignment can shift a call row by one when pushes move around it (AmbientSlotStartHorn 0x148080 paired the
+    game's FindSound 0x1C9E50 with our NextHornSoundId and the CgsSoundParams ctor with our FindSound)."""
+    gcalls = [t for t in (call_target(i) for i in orig_ins) if t is not None]
+    ncalls = [t for t in (call_target(i) for i in new_ins) if t is not None]
+    if gcalls and len(gcalls) == len(ncalls):
+        out, seen = [], set()
+        for g, n in zip(gcalls, ncalls):
+            if g not in seen:
+                seen.add(g)
+                out.append((g, n))
+        return out
     sm = difflib.SequenceMatcher(None, [i.mnemonic for i in orig_ins], [i.mnemonic for i in new_ins], autojunk=False)
     out, seen = [], set()
     for op, a0, a1, b0, b1 in sm.get_opcodes():

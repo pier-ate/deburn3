@@ -1200,7 +1200,12 @@ bool C_vt_003A98A0::V01()
     return true;
 }
 
-// FUNCTION: 0x0002b690 (NONMATCHING esc534: 75 -> 58 with the player count read once before the Post loop (the
+// FUNCTION: 0x0002b690 (NONMATCHING esc606: 39 -> 34: the FE4D0 stand-in now has the game's convention (this=EAX,
+// full on the stack, ret 4; the old loop body kept `this` in EBP, which LTCG cannot pass in a register, so it went
+// on the stack) and case 10 stores m_11d before m_11c (as case 9); tried esc606: `CLink *mode = g_game.current;`
+// after the m_121 store (ESI = mode as the game, but `ahead` then takes EDI and the hoisted 0xB constant is lost:
+// 72), `V62() >= mode->GetLapCount()` / `mode->GetLapCount() <= V62()` (VC calls GetLapCount first: 36/38);
+// esc534: 75 -> 58 with the player count read once before the Post loop (the
 // game keeps it in EDI); left: the game loads g_game.current into ESI BEFORE the V62() call and spills V62's
 // result (tried: `CLink *mode = g_game.current;` first, 206: the whole switch lost its hoisted 0xF/0xB constants;
 // `GetLapCount() <= V62()`, 62), the loop-head pad (mov edi,edi vs ours jmp+lea+nop, follows the size before it),
@@ -1323,8 +1328,8 @@ void C_vt_003A98A0::V02()
         if (Func_2AD10(this)) {
             SyncSnapshotToSession();
             m_state = 11;
+            m_11d = false;      // esc606: m_11d first, as case 9 (the game's store order)
             m_11c = false;
-            m_11d = false;
         }
         break;
     case 12 :
