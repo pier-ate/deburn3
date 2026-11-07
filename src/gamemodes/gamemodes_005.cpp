@@ -30,7 +30,7 @@ int CB3GameMode::Slot60(int value)
     return value;
 }
 
-// FUNCTION: 0x000242e0  (NONMATCHING push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25)
+// FUNCTION: 0x000242e0  (NONMATCHING esc599: racer read through `CRacer *const *pr = &racer`, `CRacer *&`, `CRacer *const &` (to make it a non-enregistered param whose loads CSE late): all 25; permuter 600 s 25; push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25)
 void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);

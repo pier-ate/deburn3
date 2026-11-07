@@ -3446,7 +3446,7 @@ void CB3SatNavComponent::Func_DB4E0()
     }
 }
 
-// FUNCTION: 0x000e1ca0 ?Func_E1CA0@CB3SatNavComponent@@QAEXM@Z (NONMATCHING esc544 50 -> 20: the game's first m_28c store (dead in C) is kept by writing the two statements through two access paths: `*blinkT = field + dt` through a pointer local, `field -= (int)*blinkT` through the raw field (the reverse order drops it again, 62); scale declared before origin in both Init arms (slots = game); left: count ESI/list EDI (ours swapped), n in EDX stored after the float stores (ours EAX, stored before); declaration order of list/count and m_count store order: no change; esc412 164 -> 50: `colour.x = colour.y = colour.z = 1.0f` (the game stores z, y, x), one Init call per arm with block-scoped origin/scale zero pairs (the game writes the four zeros in each arm and tail-merges the call: frame 0x34 now = game, 96), the vehicle arm through an SPickList5 pointer and `list` assigned in each arm (lea edi per arm), PickRegionBase + a byte offset `(base + id) * sizeof(SPickList2)` (shl eax,3; [eax+abs]), m_id read into a local before the m_290 test (the game loads it there), and the stores after the join through `this` (mov [ebx+0x2a0]) (50); left: the game keeps the first m_28c store (`+= dt` stored before the frac; ours drops it as dead: += / -= and a `p` local both tried), count in ESI and list in EDI (ours the reverse), n in EDX; tried esc412: colour/scale/origin in an inner scope (no frame change), an `if (m_290) {}` body instead of the early return (worse), colour built in per-arm block locals (worse); earlier: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, zero-pair declaration order; best score 50)
+// FUNCTION: 0x000e1ca0 ?Func_E1CA0@CB3SatNavComponent@@QAEXM@Z (NONMATCHING esc599: 360 and pi/180 multiplies split so the game's 360-first order comes out (datacheck; score 20 either way); esc544 50 -> 20: the game's first m_28c store (dead in C) is kept by writing the two statements through two access paths: `*blinkT = field + dt` through a pointer local, `field -= (int)*blinkT` through the raw field (the reverse order drops it again, 62); scale declared before origin in both Init arms (slots = game); left: count ESI/list EDI (ours swapped), n in EDX stored after the float stores (ours EAX, stored before); declaration order of list/count and m_count store order: no change; esc412 164 -> 50: `colour.x = colour.y = colour.z = 1.0f` (the game stores z, y, x), one Init call per arm with block-scoped origin/scale zero pairs (the game writes the four zeros in each arm and tail-merges the call: frame 0x34 now = game, 96), the vehicle arm through an SPickList5 pointer and `list` assigned in each arm (lea edi per arm), PickRegionBase + a byte offset `(base + id) * sizeof(SPickList2)` (shl eax,3; [eax+abs]), m_id read into a local before the m_290 test (the game loads it there), and the stores after the join through `this` (mov [ebx+0x2a0]) (50); left: the game keeps the first m_28c store (`+= dt` stored before the frac; ours drops it as dead: += / -= and a `p` local both tried), count in ESI and list in EDI (ours the reverse), n in EDX; tried esc412: colour/scale/origin in an inner scope (no frame change), an `if (m_290) {}` body instead of the early return (worse), colour built in per-arm block locals (worse); earlier: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, zero-pair declaration order; best score 50)
 // Blinks the panel's colour (state 2) and points the panel at the list of the current entry.
 void CB3SatNavComponent::Func_E1CA0(float dt)
 {
@@ -3457,7 +3457,12 @@ void CB3SatNavComponent::Func_E1CA0(float dt)
         float *blinkT = (float *)((char *)this + 0x28C);
         *blinkT = *(float *)((char *)this + 0x28C) + dt;
         *(float *)((char *)this + 0x28C) -= (float)(int)*blinkT;
-        float s = Sin(*(float *)((char *)this + 0x28C) * 360.0f * g_k3A1248);
+        // esc599: separate statements, or VC reassociates the 360 literal behind pi/180 (the game multiplies
+        // by 0x3B1C1C 360 first, as SwapRows 0xE8420 does)
+        float ph = *(float *)((char *)this + 0x28C);
+        ph = ph * 360.0f;
+        ph = ph * g_k3A1248;
+        float s = Sin(ph);
         float a = s * 0.25f + 0.75f;
         CVec4 blink;
         blink.x = 1.0f;

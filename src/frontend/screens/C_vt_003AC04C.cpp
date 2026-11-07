@@ -72,7 +72,9 @@ bool C_vt_003AC04C::Func_84E20()
     return true;
 }
 
-// FUNCTION: 0x00084f90 (NONMATCHING esc259 140 -> 26: ddc's body (nested ifs per pad test, the back-sound body written out in both arms); left: the g_sfx.m_backStarted load is hoisted above the g_fe_557A6C store (game after it) and movsx into EAX vs ECX; earlier: the m_backStarted check is duplicated in the accept and back arms but the Play body is one shared copy (accept jumps in after `mov eax,1`); ours inlines both fully or checks once; tried: PlayFeBackSound once at end, once per arm, left/right block first or last)
+// FUNCTION: 0x00084f90
+// (esc599 26 -> MATCH: the accept arm writes g_fe_557A68 before g_fe_557A6C, BeginScreenExit's order;
+// esc259 140 -> 26: ddc's body, nested ifs per pad test, the back-sound body written out in the back arm)
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void C_vt_003AC04C::Slot0()
 {
@@ -96,20 +98,15 @@ void C_vt_003AC04C::Slot0()
     if (!pad->menu.rep[MENU_LEFT].pressed) {
         if (!pad->menu.rep[MENU_RIGHT].pressed) {
             if (pad->menu.rep[MENU_SELECT].pressed) {
-                g_fe_557A6C = g_game.input.m_b38;
+                // esc599: 557A68 before 557A6C in source (BeginScreenExit's order); the scheduler still
+                // stores 557A6C first, but the m_b38 value now takes ECX like the game (A3 mov [abs],eax
+                // was one byte short)
                 g_fe_557A68 = 1;
+                g_fe_557A6C = g_game.input.m_b38;
                 g_feFlag_55927F = false;
                 g_feScreenTimer = g_fe_557838;
                 g_feScreenPhase = 4;
-                if (g_sfx.m_backStarted) {
-                    return;
-                }
-                g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled) {
-                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-                } else {
-                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
-                }
+                PlayFeBackSound();
                 return;
             } else if (pad->menu.rep[MENU_BACK].pressed) {
                 g_menuFlow.Notify(0x4A, 0);

@@ -16358,4 +16358,43 @@ three functions moved, all by levers that were NOT the operand order sumorder po
   is canonical), DrawFeCaptionTextB 0x1C5500 (32-variant grid of size/shadow/outline temporaries and orders: 104-112;
   the residue is product scheduling), 0xC9460 / 0xC2FC0 (XMM numbering / frame packing, not operand order).
 
+## esc599: global store order picks the value's register; the 360 literal reassociated behind pi/180 (2026-11-07)
+
+Report build/reports/esc599.txt, batch docs/research/batches/esc599.md; grids under build/agent_esc599/.
+
+- **Independent global stores: the SOURCE order decides the value registers, even where the scheduler emits
+  another order.** C_vt_003AC04C::Slot0 0x84F90's accept arm (`g_fe_557A6C = g_game.input.m_b38; g_fe_557A68 = 1;
+  ...`): the game loads m_b38 with `movsx ecx` and stores it first, then reuses CL for the m_backStarted test after
+  the store; ours loaded `movsx eax`, so the store became the one-byte-shorter `A3 mov [abs],eax` (every later jcc
+  displacement off by one: 15 `!i` rows) and the m_backStarted load was hoisted above it into CL (4 `!o` rows),
+  score 26. Writing the two stores the other way round, `g_fe_557A68 = 1; g_fe_557A6C = g_game.input.m_b38;`
+  (BeginScreenExit's order in include/frontend/fescreen.h), gives MATCH: the scheduler still emits the 557A6C store
+  first, exactly as the game does, but the value now takes ECX. Recognise it: a `movsx`/`mov` of a global into EAX
+  vs the game's ECX feeding an `[abs]` store, with jcc displacements shifted by 1 after it. Grid every order of the
+  neighbouring independent stores before anything else. Not general: CMaskScreenView 0x87F40's back arm (same
+  flag/m_backStarted AL vs CL shape) stayed at 27-33 over all 24 orders of its four stores in both arms, and 31-71
+  with reference/char/int flag and timer locals.
+- **A float literal in a one-expression product is reassociated to the end.** `x * 360.0f * g_k3A1248` (pi/180, an
+  opaque .rdata const) and `x * g_k3A1248 * 360.0f` both come out `mulss [pi/180]; mulss [360]` in our build; the
+  game multiplies by 360 (.rdata 0x3B1C1C, the pooled literal) first in every site (SwapRows 0xE8420, Func_E1CA0
+  0xE1CA0, Layout 0xB9180). The harness masks addresses, so only `tools/datacheck.py` (FLOAT/ORDER rows) or
+  `fieldcheck.py` sees it. Split statements give the game's order: `float ph = x; ph = ph * 360.0f; ph = ph *
+  g_k3A1248;` (SwapRows' MATCHing form; 0xE1CA0 fixed, score 20 unchanged). In 0xB9180 the split flips the
+  `start + fadeTime` add operands (24 -> 30, swapped operands too), so its wrong order stays recorded in the note.
+  RULES.md's "separate statements stop reassociation" line, with a datacheck-only symptom.
+- **LTCG did not propagate a constant object address.** UpdateEngineDsp 0x159240's game code keeps
+  `lea ebx,[player*0x74 + 0x411C20]` / `lea esi,[ebx+0xB8]` (the CSE shape of `this->m_filters[player]` with `this`
+  folded in after it), with only player=EAX and settings=ECX left. A CEngineDsp member called once as
+  `g_engineDsp.UpdateFilter(..)` and a free function with an explicit `CEngineDsp *dsp` first parameter passed
+  `&g_engineDsp` once both give the right base shape but keep the address in ECX (38 vs the free form's 20;
+  build/agent_esc599/lab/c8_member*.cpp, c8_free*.cpp). esc154's propagation covered constant integer stack
+  arguments; an address constant was not propagated in either form.
+- No movement (notes in the source): RecordGoals 0x242E0 (late EBP save of a stack param; `&racer` through a
+  pointer, `CRacer *&`, `CRacer *const &`, permuter 712 variants: 25), CMessageWidget::Update 0x50790 (esc590's
+  member-by-member pivot loses the 64-bit pair load: 50-58 vs 22), CTimeWidget::Update 0x51FE0 (tight EDI push/pop
+  around the `% 100` idiv: local-struct forceinline helpers, a block, FormatRaceTime's mins-first form: 26),
+  BreakerSlotShare 0x17DB20 (`slot == 0` evaluated before the branch in the game: int/unsigned/bool, order,
+  a `t` local, `?:`: 25-82), Func_C4170 0xC4170 (two inlined 8-store runs: ours puts the shared-zero pos stores
+  last; not attempted, diagnosed).
+
 
