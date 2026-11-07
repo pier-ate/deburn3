@@ -1512,7 +1512,10 @@ inline int FindNextCarInl(int cur, int lim, int cls)
     return FindNextCar(cur, lim, cls);
 }
 
-// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z (NONMATCHING esc542 145 -> 104: switch with `default: mode = 0;` falling into `case 0:` gives the game's explicit 0 test (`sub ecx,0; je; dec; je; dec; jne`) 112; FindNextCar called through the `inline` FindNextCarInl (esc500: cls in EBX, conv SAME) 104; left: cases 0/1 push lim inside the arm and jump past case 2's push at the join (cross-jumping), case 1 keeps g_44D14C in EDI (ours EBX), idx/spr slots; tried: spr/idx declared first or at function scope (112-122); esc235: 205 -> 161: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (sub 0x18; 184) and an if (mode == 2) / else if (mode == 1) / else chain (161); left: the game's mode test is a switch-style chain with case 0 explicit (`sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0`, case 2 block first, case 0 = default last) and each block's stores scheduled lim/m_138/req first with lim spilled to [esp+0x14]; tried: switch with `default: case 0:` / `case 0: default:` / 0,1,2 source order (all 184, MSVC reorders), separate identical default block (181), mode==0-first if chain (188), CONV_ALIGN16_OBJ in a static inline helper (deleted, 205); esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
+// FUNCTION: 0x000e7640 ?Func_E7640@CB3PostEventComponent@@QAEXH@Z (NONMATCHING esc623 104 -> 75: FindNextCarInl called in
+// each arm (the game's shared `push lim; call 0x158B10` is VC's tail merge of three calls: case 0/2 share `mov ecx,[esp+0x14];
+// push ecx`, case 1's push uses EDX so it stays in its arm); g_44D14C now in EDI as in the game; left: case 2/0 hold spr in
+// EDX and spill it between `push 4` and `push 0xa` (ours EAX, spill after), case 1's r in EDX and its own lim push; esc542 145 -> 104: switch with `default: mode = 0;` falling into `case 0:` gives the game's explicit 0 test (`sub ecx,0; je; dec; je; dec; jne`) 112; FindNextCar called through the `inline` FindNextCarInl (esc500: cls in EBX, conv SAME) 104; left: cases 0/1 push lim inside the arm and jump past case 2's push at the join (cross-jumping), case 1 keeps g_44D14C in EDI (ours EBX), idx/spr slots; tried: spr/idx declared first or at function scope (112-122); esc235: 205 -> 161: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (sub 0x18; 184) and an if (mode == 2) / else if (mode == 1) / else chain (161); left: the game's mode test is a switch-style chain with case 0 explicit (`sub ecx,0; je C0; dec ecx; je C1; dec ecx; jne C0`, case 2 block first, case 0 = default last) and each block's stores scheduled lim/m_138/req first with lim spilled to [esp+0x14]; tried: switch with `default: case 0:` / `case 0: default:` / 0,1,2 source order (all 184, MSVC reorders), separate identical default block (181), mode==0-first if chain (188), CONV_ALIGN16_OBJ in a static inline helper (deleted, 205); esc195: 263 -> 213 with spr=EBX for FeRowSetLabel (FeRowLabel wrapper, spr third); the frame/EBX-index notes below still stand; best score 213; earlier: the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
 // Adds the three "cars to unlock" rows of the summary for `mode` (0, 1 or 2): each one a slot with
 // its limit and request value, a text-and-label row of type 10, then the next car of that class
 // (and, when there is one, a second row for it).
@@ -1522,7 +1525,6 @@ void CB3PostEventComponent::Func_E7640(int mode)
     int *req = (int *)&g_frontEndRequest;
     char *prof = (char *)g_profile;
     int lim;
-    int cur;
     int cls;
     // esc542: a switch whose default stores `mode = 0` and falls into case 0: the game tests 0
     // explicitly (`sub ecx,0; je C0; dec; je C1; dec; jne C0`, case 2 laid out first); with
@@ -1539,8 +1541,7 @@ void CB3PostEventComponent::Func_E7640(int mode)
         SetRowType(idx, 10, 4);
         FeRowSetText(this, idx, 0, g_textBank->strings[0x9d8], 0.0f, g_k3A7964);
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
-        cur = req[0x80 / 4];
-        cls = 10;
+        cls = FindNextCarInl(req[0x80 / 4], lim, 10);
         break;
     }
     case 1: {
@@ -1554,8 +1555,7 @@ void CB3PostEventComponent::Func_E7640(int mode)
         SetRowType(idx, 10, 4);
         FeRowSetText(this, idx, 0, g_textBank->strings[0x9e2], 0.0f, g_k3A7964);
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
-        cur = req[0x7c / 4];
-        cls = 5;
+        cls = FindNextCarInl(req[0x7c / 4], lim, 5);
         break;
     }
     default:
@@ -1571,12 +1571,10 @@ void CB3PostEventComponent::Func_E7640(int mode)
         SetRowType(idx, 10, 4);
         FeRowSetText(this, idx, 0, g_textBank->strings[0x9d9], 0.0f, g_k3A7964);
         FeRowLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
-        cur = req[0x78 / 4];
-        cls = 4;
+        cls = FindNextCarInl(req[0x78 / 4], lim, 4);
         break;
     }
     }
-    cls = FindNextCarInl(cur, lim, cls);
     FeRowRefreshItem(m_138, this);
     m_138++;
     if (cls > 0) {

@@ -392,7 +392,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
     spr->pos = p;
 }
 
-// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8); esc476 1090 -> 67: both slide loops count with an unsigned __int64 (the game's add/adc + unsigned hi/lo compares; VC then unrolls the 11-loop x8 with a remainder loop and the 5-loop fully, 0x934 bytes both), SlideHint through a CVec2 copy, `lit == true` (cmp bl,1), t = 1.0 before the timer store; left: the switch places the +0xAC slide-out arm after the test in the game (ours the slide-in; `if (AC) {case 3: case 4: ..} else {..}` and a goto build the same as the fall-through), the SetImage locals' store order)
+// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8); esc476 1090 -> 67: both slide loops count with an unsigned __int64 (the game's add/adc + unsigned hi/lo compares; VC then unrolls the 11-loop x8 with a remainder loop and the 5-loop fully, 0x934 bytes both), SlideHint through a CVec2 copy, `lit == true` (cmp bl,1), t = 1.0 before the timer store; esc623 67 -> 42: the switch only sets a slideOut flag (AC for 2/5, true for 3/4) and the slide arms follow it as if/else (VC jump-threads case 3/4 straight into the then-arm, laid right after the AC test as in the game; the goto, case-in-if, label-after-default and duplicated-arm forms all kept the slide-in arm first); left: the SetImage locals: the game loads colour's 1.0 into xmm0 first and stores colour after the &colour push (tried: colour declared first 71, pivot split around colour 70, chained colour assignment 42))
 // Per frame (dt on the stack): when the bar shows the online hints (bit 6 / bit 36), a buddy message,
 // invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
 // (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
@@ -456,22 +456,20 @@ void CB3PromptsComponent::Slot0(int arg)
     }
     float t;
     float &timer = Raw<float>(0xA8);
+    bool slideOut;
     switch (g_feScreenPhase) {
     case 2:
     case 5:
-        if (!Raw<bool>(0xAC)) {
-            timer += dt;
-            if (timer >= 0.4f) {
-                t = 1.0f;
-                timer = 0.4f;
-            } else {
-                t = timer * g_fe_5712F4;
-            }
-            break;
-        }
-        // (the game lays this arm out right after the +0xAC test; the goto and case-in-if forms build the same)
+        slideOut = Raw<bool>(0xAC);
+        break;
     case 3:
     case 4:
+        slideOut = true;
+        break;
+    default:
+        return;
+    }
+    if (slideOut) {
         timer -= dt;
         if (0.0f >= timer) {
             timer = 0.0f;
@@ -479,9 +477,14 @@ void CB3PromptsComponent::Slot0(int arg)
         } else {
             t = timer * g_fe_5712F4;
         }
-        break;
-    default:
-        return;
+    } else {
+        timer += dt;
+        if (timer >= 0.4f) {
+            t = 1.0f;
+            timer = 0.4f;
+        } else {
+            t = timer * g_fe_5712F4;
+        }
     }
     float y = g_fe_571394 * t + g_fe_57131c;
     // the game's loop counters are 64-bit (add/adc, unsigned compares; the 11-loop is unrolled x8)

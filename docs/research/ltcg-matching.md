@@ -16994,3 +16994,35 @@ Shared-header candidates. Report: docs/research/batches/esc620.md.
   the game; six source forms (|| / && / ternary / split returns / assignment) all produce the same canonical
   layout. The tail block loads 0.67 before 0.01 (same registers, load order only).
 
+## esc623: switch layouts made by jump threading and by tail-merging calls written per arm (2026-11-07)
+
+Two switch shapes where the game's block layout or a half-shared call sequence comes from code VC's optimiser
+rewrote, not from a source layout. Every earlier attempt on both functions rearranged the switch itself (goto,
+case labels inside an `if`, fall-through), and VC laid those out the same way each time.
+
+- **A case whose test enters another case's body, with that body laid out right after the test = a flag set in
+  the switch and tested after it.** CB3PromptsComponent::Slot0 0xD5180: jump table 2/5 -> `test [esi+0xAC]; je
+  slideIn`, 3/4 -> straight to the slide-out code that follows the test; the slide-in arm comes after it. Written as
+  `case 2: case 5: if (!AC) {slide in; break;} /* fall */ case 3: case 4: slide out;`, VC places the slide-in
+  arm first and `jne` to the slide-out. Four more layouts gave the same build: case labels inside `if (AC) {..}`
+  with or without `else`, `goto` to a label after `default: return;`, and both arms written out with the
+  slide-out duplicated (the duplicate is cross-jumped into case 3/4's copy, still after the slide-in). The form
+  that builds the game's layout:
+  `switch (phase) { case 2: case 5: slideOut = AC; break; case 3: case 4: slideOut = true; break; default: return; }
+  if (slideOut) {slide out} else {slide in}`. VC jump-threads the constant `true` of case 3/4 straight into
+  the then-arm, and the then-arm follows the AC test as the fall-through: 67 -> 42, with the `!o` block gone.
+  The signature: a jump-table target that lands one instruction block after another target, past its test.
+- **A shared call at a switch join whose argument push sits in some arms and not others = the call written in
+  every arm, then tail-merged.** CB3PostEventComponent::Func_E7640 0xE7640: arms 0 and 2 end
+  `mov ecx,[esp+0x14]; push ecx` in front of the shared `call 0x158B10` (arm 2 jumps to the push), arm 1 ends
+  `mov edx,[esp+0x14]; push edx; jmp` to the call itself. VC merged the identical tails of three calls
+  backwards from the call; arm 1's push uses EDX, so the merge stops there. The source had one
+  `cls = FindNextCarInl(cur, lim, cls)` after the switch, with cur/cls set per arm. Writing
+  `cls = FindNextCarInl(req[..], lim, k);` in each arm gives the game's tails and also moves arm 1's g_44D14C
+  into EDI as in the game: 104 -> 75. The same idea as esc170's one WStrFormat per arm (0x615D0), now proved for
+  a plain call whose arguments differ per arm.
+- Not moved: 0x64580's 0x31/0x32 tails (0x32 written in the game's `if (dev == 0 || dev == 0xD) Open; else
+  state = 0x10;` shape builds the same as before); 0xD5180's SetImage colour (the game loads 1.0 into XMM0
+  before pivot's 0.5 and stores colour after the `&colour` push; colour first 71, pivot split around colour 70,
+  chained `colour.w = colour.z = .. = 1.0f` 42).
+
