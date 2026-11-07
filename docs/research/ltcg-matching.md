@@ -17049,6 +17049,29 @@ case labels inside an `if`, fall-through), and VC laid those out the same way ea
   to `dec; jne`: `for(;;)` + `if (++i >= 9) break`, `i++` at the end of a do-while 78, a `for` with a sprite
   local 205), 0x871D0 (MUSIC_MODE_VOLATILE empty 43 -> 47: the default arm then skips the `m_mode == 4` test).
 
+## esc625: esc624's bump-allocator rule applied tree-wide; when `lea` is the game's form (2026-11-07)
+
+- **Read the form off the game, not the source.** The two advances are told apart by the game's bytes at the
+  store: copy-then-add (`mov ecx,eax; add eax,K; mov [g],eax`) = `t = g; g += K;`; `lea ecx,[eax+K]; mov [g],ecx`
+  = `t = g; g = t + K;`. Both forms are in MATCH functions: Func_C4170 0xC4170 (`g_feTextHeap = dst + n`, game
+  `lea edx,[edi+eax*2]`) and FormatVehicleSlotText's `lea eax,[ecx+eax*2+0xC]` site keep the lea form.
+- **A variable addend folds into `lea` with either source form.** `g_feTextHeap += len + 0x20` in 0x9C360 builds
+  the game's `lea edx,[eax+ecx*2+0x40]` (its heap rows are equal); 0x73CE0 / 0x782F0 (`g = buf + length + 4`,
+  `g = dst + WStrLen(..) + .. + 0x42`) are lea in the game too. The rule only decides constant advances.
+- **Sweep.** Game-side scan of every NONMATCHING function in build/reports/scores.tsv for `mov rA,[M]` followed
+  within 6-14 instructions by `mov rB,rA`, `add/sub rA,..`, `mov [M],rA` (scanner build/agent_esc625/gscan.py,
+  deleted after the run; the `lea` mode looks for `lea rB,[rA+..]; mov [M],rB`): 57 hits at 6, all on g_feTextHeap
+  (0x559278) except four `seed = (seed << 16) + (seed >> 16) + c` random-number updates; at 14 the extra hits are all
+  that RNG (corona, audio_015, traffic_001, vehicleaudio, physics_002, crashprops, race_001, C_vt_003AB368, game_010,
+  world_001), none a cursor. Every g_feTextHeap copy-add site already used `+=` in the source except
+  COnlineScreen3ABFAC::Activate 0x90FC0 (two `g_feTextHeap = p + 0x20`): `g_feTextHeap += 0x20` gives the game's
+  `mov edx,ecx; add ecx,0x40` in the five-text loop and the `mov ecx,eax; add eax,0x40` after it, 1188 -> 1133
+  (TU 3/4 unchanged; the rest is register homes and the Alloc-loop constants, low-priority TU). Source-side
+  `X = t + n` sites (scanner: a local copied from the same lvalue within 12 lines) in NONMATCHING functions were
+  checked against the game one by one: g_trailMemoryUsed 0x36250 (game keeps `used` in ESI, no copy), g_2dBatchCount
+  0x1C7430/0x1C75C0 (`lea edx,[edx+esi*4]`), m_cur 0xA9A90 (`lea ecx,[eax+1]`), fx_001 0x17B0A0's counters (esc597
+  load/load/inc/inc form), net_013 0xFDBA0's m_numSlots: none is the copy-add shape. No gameplay bump cursor is left.
+
 ## esc622: the store-order levers in gameplay code: integer stores among float stores (2026-11-07)
 
 Pool: `tools/storescan.py --mode moved|vec` gameplay rows (18), then `fieldcheck.py --swaps` FIELD rows whose

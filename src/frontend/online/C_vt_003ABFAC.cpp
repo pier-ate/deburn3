@@ -74,7 +74,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }
 
-// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms)
+// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
 // Makes this the current screen: the five room names (from the lobby, or the account form's name when `a`),
 // the list widget over them and the text box on its panel (`b` picks the prompt text). this = EBX.
 bool COnlineScreen3ABFAC::Activate(bool a, bool b)
@@ -89,11 +89,11 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     g_feScreenPhase = 2;
     for (int i = 0; i < 5; i++) {
         unsigned short *p = g_feTextHeap;
-        g_feTextHeap = p + 0x20;
+        g_feTextHeap += 0x20;
         m_text[i] = p;
     }
     unsigned short *p = g_feTextHeap;
-    g_feTextHeap = p + 0x20;
+    g_feTextHeap += 0x20;
     m_name = p;
     if (a) {
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
