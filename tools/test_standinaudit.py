@@ -240,6 +240,21 @@ class Conventions(unittest.TestCase):
         c = C.analyse(image({0x10000: code}), 0x10000)
         self.assertEqual(c['reg_in'], ['esi'])
 
+    def test_push_reserve_across_branch(self):
+        # esc609, 0x135350 CSoundMgr::ApplyOptions: sub esp,0x58; push esi; mov esi,eax; push ecx; je L;
+        # movss [esp],xmm0; L: movss [esp],xmm0; call -> both arms overwrite the slot, ECX is not read
+        code = bytes.fromhex('83ec58' '56' '8bf0' '51' '7405' 'f30f110424' 'f30f110424') + \
+            call(0x10014, 0x30000000) + bytes.fromhex('5e83c45cc3')
+        c = C.analyse(image({0x10000: code}), 0x10000)
+        self.assertEqual(sorted(c['reg_in']), ['eax'])
+
+    def test_push_read_on_one_arm_is_an_argument(self):
+        # the same with the fall-through arm reading the pushed value: ECX stays a param
+        code = bytes.fromhex('83ec58' '56' '8bf0' '51' '7404' '8b0424' '90' 'f30f110424') + \
+            call(0x10013, 0x30000000) + bytes.fromhex('5e83c45cc3')
+        c = C.analyse(image({0x10000: code}), 0x10000)
+        self.assertIn('ecx', c['reg_in'])
+
     def test_save_pushes_are_not_arguments(self):
         # 0x3BFB0 CShapeParticlePool::CreateShape: sub esp,0xc; push ebx/ebp/esi; mov eax,[esp+0x20]; push eax;
         # call <out of image, callee-pop 4>; mov eax,[esp+0x1c] = the first stack arg (+4), not +0x10 (the saves

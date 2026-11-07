@@ -13,6 +13,8 @@ static int g_p10k1, g_p10k2;
 void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
 {
     CONV_STACK(table); CONV_STACK(zeroB);
+    // esc609: comes out this-on-stack (EBX home, re-homed: esc456/esc498). An aligned (CVec4-local) stand-in
+    // gets `this` direct (ESI/EDI) but then pushes zeroA/slot to the stack (263-267 vs 247): not kept.
     int t0 = *(int *)this;
     g_p10k1 = zeroA;
     g_p10k2 = slot;

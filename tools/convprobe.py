@@ -272,11 +272,19 @@ def _caller_pops(ins, k, pushed):
     return False
 
 
-def _push_reserve(ins, k):
+def _push_reserve(ins, k, window=4, depth=2):
     """True if `push r32` at ins[k] only reserves a stack slot: a following instruction (before any other esp
     change or [esp] read) overwrites the whole dword at [esp]. esc365: 0x1CBA60 `push ecx; mov ecx,[esi+0x16C];
-    movss [esp],xmm0; push ecx; call 0x1F9460` (a float argument) read as an ECX param."""
-    for x in ins[k + 1:k + 5]:
+    movss [esp],xmm0; push ecx; call 0x1F9460` (a float argument) read as an ECX param.
+    esc609: a conditional jump right after the reserve is followed on both arms (each must overwrite the slot
+    within 8 instructions): CSoundMgr::ApplyOptions 0x135350 `push ecx; je L; movsx..; ..; movss [esp],xmm0`
+    on both arms (the float argument of 0x135740) was reported regs[eax ecx ebx]."""
+    for j in range(k + 1, min(k + 1 + window, len(ins))):
+        x = ins[j]
+        if x.mnemonic.startswith("j") and x.mnemonic != "jmp" and depth and x.operands \
+                and x.operands[0].type == x86.X86_OP_IMM:
+            tgt = next((n for n, y in enumerate(ins) if y.address == x.operands[0].imm), None)
+            return tgt is not None and _push_reserve(ins, j, 8, depth - 1) and _push_reserve(ins, tgt - 1, 8, depth - 1)
         if x.mnemonic in ("push", "pop", "call", "ret") or x.mnemonic.startswith("j") or x.op_str.startswith("esp,"):
             return False
         for idx, op in enumerate(x.operands):

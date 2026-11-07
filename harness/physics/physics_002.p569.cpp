@@ -23,6 +23,9 @@ bool CSkinData::Skin(CVec4 *out, const CMatrix *bones)
 {
     CONV_STACK(out);
     CONV_STACK(bones);
+    // esc609: this=EAX here (game EBX). Held across calls `this` gets ESI; with ESI/EDI taken by two held
+    // values it is homed in EBX but passed on the stack (esc456/esc498: aligned ancestors), also with an
+    // aligned frame of its own. 0x12E4D0's score is 250-251 in every form, so the minimal form stays.
     g_p569S = (int)this;
     g_p569Fp();
     return g_p569S != 0;

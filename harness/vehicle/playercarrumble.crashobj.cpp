@@ -18,11 +18,13 @@ float g_breakerRandScale;               // 0x0054F46C
 void *volatile harness_escape_crashobj[] = { g_64ACE8, &g_worldTime, &g_breakerRandScale };
 
 // 0x10A440 (m=EAX, car=EDX; src/vehicle/C_vt_003B1108.cpp).
+// esc609: the game body (src/vehicle/C_vt_003B1108.cpp, by offsets; the sink form came out regs[eax] only).
+void __stdcall NormaliseLook(struct CMatrix *m);   // 0x40AE0 (ret 4)
 void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
-    g_ci = (int)m;
-    g_cifsink(0, (int)car);
-    g_cifp();
+    **(CMatrix **)((char *)car + 0x204) = *m;
+    *(CMatrix *)((char *)car + 0x70) = *m;
+    NormaliseLook((CMatrix *)((char *)car + 0x70));
 }
 
 // 0x114730 calls it with this=EAX, model=EDI, vec=EBX, cue on the stack.

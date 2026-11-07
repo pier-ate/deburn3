@@ -59,8 +59,9 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     CONV_STACK(b);
     ALIGN_NEED();
     char *p = (char *)this;
+    g_showSink[4] = p[8];   // esc609: `this` read on both sides of the call (ESI, as the game)
     g_showClob();
-    g_showSink[4] = p[8];
     g_showSink[5] = p[10];
     g_showSink[6] = (int)text + (int)params + (int)fade + a + b + (int)pos + (int)pivot;
+    g_showSink[7] = p[9];   // esc609: `this` live to the end so ESI is never reused (written): this=ESI direct
 }

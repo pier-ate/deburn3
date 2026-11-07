@@ -16647,3 +16647,38 @@ Medium gameplay near misses (120-350 instructions, scores 10-60; report docs/res
    assigned matrix forms 35-88); 0x149DB0 (12) permuter 600 s reached 6 only with junk (`lp = lp = lp`, reusing a
    dead vector as the temp), not kept.
 
+## esc609: a stand-in must keep its callee-saved `this` live to the end; inline asm in a stand-in body costs its register params (2026-11-07)
+
+Report build/reports/esc609.txt, batch docs/research/batches/esc609.md; scratch build/agent_esc609/. No MATCH gained,
+none lost. Leads: esc607's convscan 121-300.
+
+- **A callee-saved register is a direct parameter only if nothing in the stand-in reuses it after `this`'s last
+  read** (esc607's read-only rule, the other half). hud_012's SetupTextBox 0x1C2790 stand-in read `this` across
+  its opaque call (so it was homed in ESI) but then summed the stack params, and the allocator reused ESI for one
+  of them (`mov esi,[esp+0x18]`): LTCG passed `this` in EAX with `mov esi,eax` at entry. One more read of a `this`
+  field after the sum (`g_showSink[7] = p[9];`) keeps ESI to the end: this=ESI direct, and the CALLER's own
+  convention flipped to the game's too (ShowBarEntry 0x57FA0 conv target DIFF regs[eax esi] -> regs[eax ebx],
+  "conventions agree", 274 -> 245). The same fix on screens_010's CB3VSelectComponent::Setup 0xF0EA0 stand-in
+  (screens_010.activate.cpp; `mov esi,[ebp+0x18]` for `list`): this=ESI, 0x769F0 184 -> 183. Check: a stand-in's
+  disassembly (`tools/dlldis.py <tu> <symbol>`) that ends `mov <param reg>,[esp+..]` before `pop` is this case.
+  The shared screen_standins.h copy (SS_F0EA0) already came out ESI (no reuse): adding the read changed none of
+  its 12 TUs, so it was left as it was.
+- **Inline asm in a stand-in's own body turned its `this` into EAX.** C_vt_003AB508's SetupTextBox stand-in
+  imitated the library call's clobbers with `XmmBusy6(); __asm { xor ecx,ecx } __asm { xor edx,edx }` inline
+  (esc418); `this` came out EAX (esc431 had tried adding `xor eax,eax`). The same asm in its own
+  `static __declspec(noinline)` leaf (TbClobLib, xmm0-5 + eax/ecx/edx) called from the stand-in gives this=ESI as
+  the game (conv SAME). Score 278 -> 280 (the caller 0xBC4F0's code dominates: 86 moved rows); kept for the
+  right convention.
+- **convprobe: a `push ecx` slot reserve across a conditional jump.** CSoundMgr::ApplyOptions 0x135350
+  (`sub esp,0x58; push esi; mov esi,eax; ..; push edi; push ecx; je L` and both arms store the float argument
+  of 0x135740 to `[esp]`) was reported regs[eax ecx ebx]. `_push_reserve` now follows both arms of a jcc (8
+  instructions each, depth 2); game regs[eax ebx] = ours (tests in tools/test_standinaudit.py). Similarly
+  playercarrumble's SetCarMatrix 0x10A440 DIFF (ours regs[eax], a fastcall sink stand-in) was only the probe:
+  the game body by offsets (harness/vehicle/playercarrumble.crashobj.cpp) reads SAME with no score change.
+- **No lever found for an EBX `this` in an aligned callee.** Skin 0x156AB0 (physics_002) and Func_10DD20
+  (playercarrumble) are both `and esp,-16` callees taking this=EBX. Stand-in forms: held across a call -> ESI;
+  ESI/EDI taken by two held values -> homed in EBX but passed on the stack (`push ebx; mov ebx,[esp+8]`, the
+  esc456/esc498 re-home); an aligned stand-in (escaping CVec4 local) got `this` direct (ESI/EDI) but then took its
+  EAX/ECX params on the stack instead (10DD20: 263-267 vs 247). Callers' scores did not move (0x12E4D0 250-251),
+  so the minimal stand-ins stay. Stall class: aligned-callee EBX parameter.
+

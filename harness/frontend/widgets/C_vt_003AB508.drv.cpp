@@ -32,6 +32,11 @@ void *volatile g_escape508[] = { &g_feTexDict.m_textureId, /* esc284: g_fe_40685
 static volatile float g_tbF, g_tbF2;
 static void *volatile g_tbEsc[4];
 CFeSpriteDef *volatile g_tbSprite;
+static __declspec(noinline) void TbClobLib()   // the game's library call: sets xmm0-5, eax, ecx, edx
+{
+    __asm xorps xmm0, xmm0 __asm xorps xmm1, xmm1 __asm xorps xmm2, xmm2 __asm xorps xmm3, xmm3
+    __asm xorps xmm4, xmm4 __asm xorps xmm5, xmm5 __asm xor eax, eax __asm xor ecx, ecx __asm xor edx, edx
+}
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
@@ -51,7 +56,8 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     char *p = (char *)this;
     g_feSink[10] = p[8];
     // esc431 tried `xor eax,eax` in this asm too (this=EAX -> ESI like the game): 0xBC4F0 310 -> 313, reverted.
-    XmmBusy6(); __asm { xor ecx, ecx } __asm { xor edx, edx }   // esc418: the game's set xmm0-5,eax,ecx,edx (was g_feClob(); XMM7 live across it: 0xBC4F0 329 -> 310)
+    TbClobLib();   // esc609: the asm in its own noinline leaf (this then lives across a call: ESI as the game)
+    // was: XmmBusy6(); __asm { xor ecx, ecx } __asm { xor edx, edx }   // esc418: the game's set xmm0-5,eax,ecx,edx (was g_feClob(); XMM7 live across it: 0xBC4F0 329 -> 310)
     g_feSink[14] = p[10];
     g_feSink[11] = p[9];
     g_tbEsc[0] = (void *)fade;
