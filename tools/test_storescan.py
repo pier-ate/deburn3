@@ -40,6 +40,36 @@ class Classify(unittest.TestCase):
         self.assertEqual(len(tags), 1)
         self.assertIn("[eax+0x20/+0x24]", tags[0])
 
+    def test_intfloat_order(self):
+        # esc622 SetView 0x2F380 shape: the game stores the int depth before the floats, ours sinks it
+        rows = [("x", 0, "mov dword ptr [esi + 0x10], eax", "movss dword ptr [eax + 0x14], xmm0"),
+                ("x", 4, "movss dword ptr [esi + 0x14], xmm0", "movss dword ptr [eax + 0x18], xmm1"),
+                ("x", 8, "movss dword ptr [esi + 0x18], xmm1", "mov dword ptr [eax + 0x10], ecx")]
+        tags = storescan.classify(rows, "intfloat")
+        self.assertEqual(len(tags), 1)
+        self.assertTrue(tags[0].startswith("IF:I dword[R + 0x10] before F dword[R + 0x14]"), tags)
+
+    def test_intfloat_same_order_is_not_a_lead(self):
+        rows = [("r", 0, "mov byte ptr [esi + 0x10], al", "mov byte ptr [edi + 0x10], cl"),
+                ("r", 4, "movss dword ptr [esi + 0x14], xmm0", "movss dword ptr [edi + 0x14], xmm0"),
+                ("o", 8, "mov dword ptr [esp + 0x10], eax", None)]
+        self.assertEqual(storescan.classify(rows, "intfloat"), [])
+
+    def test_intfloat_moved_int_near_float(self):
+        rows = [("o", 0, "mov word ptr [ecx + 0x20], ax", None),
+                (" ", 4, "movss dword ptr [ecx + 0x24], xmm0", "movss dword ptr [ecx + 0x24], xmm0"),
+                ("o", 8, None, "mov word ptr [ecx + 0x30], ax")]
+        tags = storescan.classify(rows, "intfloat")
+        self.assertEqual(tags, ["IFo:mov word ptr [ecx + 0x20], ax", "IFo:mov word ptr [ecx + 0x30], ax"])
+
+    def test_intfloat_crossed_pair(self):
+        # esc622 0x17EE00 rng.a/rng.b: same stores, registers crossed
+        rows = [("r", 0, "mov dword ptr [esi + 0x8], eax", "mov dword ptr [esi + 0x8], ecx"),
+                ("r", 4, "mov dword ptr [esi + 0xc], ecx", "mov dword ptr [esi + 0xc], eax")]
+        tags = storescan.classify(rows, "intfloat")
+        self.assertEqual(len(tags), 1)
+        self.assertTrue(tags[0].startswith("SWAP:I dword[R + 0x8]=eax"))
+
 
 class Source(unittest.TestCase):
     SRC = ["#include \"x.h\"", "// FUNCTION: 0x000ca090", "void F(N *n)", "{",

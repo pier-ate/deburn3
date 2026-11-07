@@ -17106,3 +17106,32 @@ both sides are stores (gameplay, score <= 150). Table: docs/research/batches/esc
   300 s). Not store-order cases: 0x1645A0 (branch layout), 0x147800 / 0x43FC0 (register homes), 0x29140 /
   0x29DF0 (commutative operand roles, esc306/esc125).
 
+## esc626: `storescan.py --mode intfloat`, esc622's int slot on its rows (2026-11-07)
+
+Scanner: `tools/storescan.py --mode intfloat` (tests in tools/test_storescan.py). For each NONMATCHING function's
+harness diff it lists the heap stores of each side in order (key = class I/F + width + bracket with registers
+masked, n-th occurrence named apart) and tags `IF:` an int/byte store whose order against a float store within 6
+stores differs game vs ours (at least one of the two in a non-equal row), `IFo:` a moved int store with a float
+store within 6 rows, and `SWAP:` two store rows within 3 rows, same keys, sources (register or immediate) crossed.
+94 rows tree-wide (~10 s, no compile). Table: docs/research/batches/esc626.md.
+- **Precision.** Rows whose diff is mostly store order (few kinds, score < ~200) are the real leads: 4 of the first
+  9 gameplay rows moved. In big diffs the tags are usually key collisions or branch-crossing order (0x105340,
+  0x12FA40, 0x1659A0, 0x3BA10: nothing to do with stores), and a `movaps [ebx]` vs `[edi+0xa0]` pointer form
+  breaks the key (0x159D60: a lea placement). Treat rows with `!o` rows next to the tagged stores as the pool.
+- **The slot lever, confirmed on new rows.** Func_109270 0x109270 14 -> 7: esc225 had written m_20c/m_208 before
+  m_150 to get them near it; m_150 back in source order with `char *b20c` / `int *p208` slots after it gives the
+  game's order (left: `pop edi` placement). CB3HUDScore::Prepare 0x56DB0 36 -> 20: the tail ints m_c0 / m_c4 /
+  m_138 / m_13c had sunk below `pop edi`; slots on all four keep them up (m_134 stays plain: it sinks in the game
+  too). FlowShotSetup 0x159E80 21 -> 16: `int *c8 = &v->m_c8` keeps m_c8 after the m_look matrix copy (a bool slot
+  on m_d0 as well: 19). Func_109EA0 0x109EA0 176 -> 146: `char *hit` / `char *b214` / `short *s190` slots on the
+  three narrow stores of the SetupPairFromBody arm (they had sunk below the CVec4 copies).
+- **A plain float store the game places after an int run: move it after in source** (environment state 0x16
+  0x1888F0 79 -> 74, the 1/480 store after the four zero ints). The slot is for the int; a float just goes where
+  the game has it.
+- **Float pair copied through integer registers** (SetupTextBox 0x1C2790): the game stores invSize.y (from the
+  divide's stack temporary through EDX) before m_2C/m_34 and invSize.x after; `struct IntPair {int x, y;} *inv`
+  plus slots on m_2C/m_34 reproduces the whole store order, but the argument loads then shift (19 -> 37: `a` and
+  `pos` are loaded early); a float `inv->y = q.y` copy goes through XMM (36). Not kept unless the permuter closes it.
+- **No effect:** 0x122500 (slots on +0x1164/+0x1352 23-31, long history), 0x17B0A0 (the crossed cnt/tot pair:
+  an `int *` slot 18, separate +1 temporaries 39), 0xB6ED0 (a `char *` slot on mode: 6, unchanged).
+

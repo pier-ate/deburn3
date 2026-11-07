@@ -3933,7 +3933,7 @@ static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
 static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
 extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 
-// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949; esc466 888 -> 187: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; it returns the hit flag in AL) instead of the inlined copy, 0x4A52B2 a plain global (a `static const` 0 deleted the BoxContactTriangles branch), the 0x140-byte pair buffer of the game's 0x174 frame, the friction part as vector code (Vec4Add(v, g_gravity4), Vec4Sub(t, n * d) * mass * -0.6f, LengthSq per arm, xyz stores of `vel * k`, `w *= k` / `w.v = (w * k).v` where the game inlines), +0x215 re-read per test, out-of-line `n.Dot(row)` (game: row in EAX, n in ECX) with the matrix re-read per row and maths.h Abs (x87 fabs through the slot); left: the game re-reads v and spills j to [esp+0xc] across the Func_106720/ApplyForce calls where ours keeps them in XMM6/XMM4, the game parks the driven arm (t = v, al = 1) after the impulse code, imp/push slots 0x20/0x30 swapped, the SetupPairFromBody result copies scheduled later in ours (tried: `!=` chain inverted, imp declared first: no change))
+// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING esc626 176 -> 146: +0x212/+0x214/+0x190 through char/short slots in the SetupPairFromBody arm (they had sunk below the CVec4 copies); left: lea edi placement, frame offsets, xmm0 vs xmm6 after 0x1066A0; draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949; esc466 888 -> 187: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; it returns the hit flag in AL) instead of the inlined copy, 0x4A52B2 a plain global (a `static const` 0 deleted the BoxContactTriangles branch), the 0x140-byte pair buffer of the game's 0x174 frame, the friction part as vector code (Vec4Add(v, g_gravity4), Vec4Sub(t, n * d) * mass * -0.6f, LengthSq per arm, xyz stores of `vel * k`, `w *= k` / `w.v = (w * k).v` where the game inlines), +0x215 re-read per test, out-of-line `n.Dot(row)` (game: row in EAX, n in ECX) with the matrix re-read per row and maths.h Abs (x87 fabs through the slot); left: the game re-reads v and spills j to [esp+0xc] across the Func_106720/ApplyForce calls where ours keeps them in XMM6/XMM4, the game parks the driven arm (t = v, al = 1) after the impulse code, imp/push slots 0x20/0x30 swapped, the SetupPairFromBody result copies scheduled later in ours (tried: `!=` chain inverted, imp declared first: no change))
 // Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
 // (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
 // +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
@@ -3958,12 +3958,15 @@ void CVtCar::Func_109EA0()
                                                     &CarAt<CVec4>(c, 0x1B0), &push);
     } else {
         __declspec(align(16)) char buf[0x140];      // esc466: the game's frame (0x174) holds only 0x140 bytes here
-        CarAt<char>(c, 0x212) = SetupPairFromBody((CCollisionPair *)buf, (CCollisionBody *)c);
+        char *hit = &CarAt<char>(c, 0x212);
+        *hit = SetupPairFromBody((CCollisionPair *)buf, (CCollisionBody *)c);
         CarAt<CVec4>(c, 0x140).v = CarAt<CVec4>(buf, 0x100).v;
-        CarAt<char>(c, 0x214) = CarAt<char>(buf, 0x111);
+        char *b214 = &CarAt<char>(c, 0x214);
+        *b214 = CarAt<char>(buf, 0x111);
         CarAt<CVec4>(c, 0x160).v = CarAt<CVec4>(buf, 0xB0).v;
         CarAt<CVec4>(c, 0x170).v = CarAt<CVec4>(buf, 0xC0).v;
-        CarAt<short>(c, 0x190) = CarAt<short>(buf, 0xE0);
+        short *s190 = &CarAt<short>(c, 0x190);
+        *s190 = CarAt<short>(buf, 0xE0);
         CarAt<CVec4>(c, 0x1A0).v = CarAt<CVec4>(buf, 0x120).v;
         CarAt<CVec4>(c, 0x1B0).v = CarAt<CVec4>(buf, 0x130).v;
         push.v = CarAt<CVec4>(buf, 0xD0).v;

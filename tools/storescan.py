@@ -9,11 +9,15 @@ rows match the chosen mode, with the member writes its source body has (`a->b = 
                    (0x1C1530) node set-up (parent at +0x48, block advance n = block + 8); esc612's lever
   --mode vec       moved float stores pairing with another moved store 4 bytes apart on the same base register:
                    a CVec2/CVec4 member written field by field (esc610's `CVec2 *p = &obj->m` lever)
+  --mode intfloat  (esc626) integer/byte stores whose order against float stores within 6 stores differs game vs
+                   ours (IF:, any base; registers masked in the key), moved int stores next to float stores (IFo:),
+                   and store pairs within 3 rows whose source registers/immediates are crossed (SWAP:): esc622's
+                   `int *d = &v->depth; *d = x;` slot and its "write the second store first" rule
 
 Output: build/reports/storescan_<mode>.tsv sorted by build/reports/scores.tsv score (closest first).
 Low-priority TUs (build/lowprio_tus.txt) are skipped unless --all. Positional args filter TU paths by substring.
 
-  python tools/storescan.py [--mode moved|addchild|vec] [--all] [--exclude S ..] [tu-substr ..]
+  python tools/storescan.py [--mode moved|addchild|vec|intfloat] [--all] [--exclude S ..] [tu-substr ..]
 """
 import argparse
 import collections
@@ -92,7 +96,91 @@ def classify(rows, mode):
                 if off + 4 in offs:
                     tags.append("VEC:[%s+0x%x/+0x%x] %s" % (base, off, off + 4, txt[(base, off)]))
         return tags
+    if mode == "intfloat":
+        return intfloat_tags(rows)
     raise ValueError(mode)
+
+
+IMMREG = re.compile(r"^(?:e[a-z]{2}|[a-d][lh]|[a-d]x|[sd]i|0x[0-9a-f]+|\d+)$")
+
+
+def store_parts(s):
+    """(class 'I'|'F', masked bracket key, source operand) of a heap store, else None. Registers in the bracket are
+    masked so a regalloc difference on the base keeps the key; 'I' = mov of 1/2/4 bytes, 'F' = an SSE store."""
+    b = heap_store(s)
+    if b is None:
+        return None
+    mn, rest = s.split(None, 1)
+    width = (re.match(r"(dword|word|byte|qword|xmmword) ptr", rest) or [None, ""])[1]
+    cls = "I" if mn == "mov" and width in ("dword", "word", "byte") else "F" if mn != "mov" else None
+    if cls is None:
+        return None
+    key = "%s %s[%s]" % (cls, width, re.sub(r"\be[a-z]{2}\b", "R", b))
+    return cls, key, s.rsplit("], ", 1)[-1].strip()
+
+
+def _seq(texts):
+    """[(key#n, class)] of the heap stores in order; the n-th occurrence of a key gets its own name."""
+    seen = collections.Counter()
+    out = []
+    for s in texts:
+        p = store_parts(s)
+        if p:
+            seen[p[1]] += 1
+            out.append(("%s#%d" % (p[1], seen[p[1]]), p[0]))
+    return out
+
+
+def intfloat_tags(rows, window=6):
+    """esc626: integer/byte stores whose order against neighbouring float stores differs game vs ours (esc622's
+    named-slot lever), and adjacent store pairs whose source registers/immediates come out crossed (esc622's
+    'write the second store first')."""
+    tags = []
+    g = _seq([t for _k, _o, t, _u in rows if t])
+    o = _seq([u for _k, _o, _t, u in rows if u])
+    opos = {k: i for i, (k, _c) in enumerate(o)}
+    # keys of stores in non-equal rows: a pair whose two stores both sit in equal rows is a key collision
+    # (another base register with the same masked displacement), not a moved store
+    noneq = {p[1] for kd, _o, t, u in rows if kd not in (" ", "e") for p in (store_parts(t), store_parts(u)) if p}
+    flagged = set()
+    for i, (k, c) in enumerate(g):
+        if c != "I" or k not in opos:
+            continue
+        for j in range(max(0, i - window), min(len(g), i + window + 1)):
+            f, fc = g[j]
+            if fc != "F" or f not in opos:
+                continue
+            if k.split("#")[0] not in noneq and f.split("#")[0] not in noneq:
+                continue
+            if (j < i) != (opos[f] < opos[k]) and k not in flagged:
+                flagged.add(k)
+                side = "after" if j < i else "before"
+                tags.append("IF:%s %s %s (ours %s)" % (k.split("#")[0], side, f.split("#")[0],
+                                                       "before" if side == "after" else "after"))
+    # moved int stores with a float store within `window` rows (the order test misses a store present once)
+    for idx, (kd, _off, t, u) in enumerate(rows):
+        if kd != "o":
+            continue
+        for s in (t, u):
+            p = store_parts(s)
+            if p and p[0] == "I":
+                near = rows[max(0, idx - window):idx + window + 1]
+                if any((store_parts(x) or ("",))[0] == "F" for r in near for x in r[2:4]) \
+                        and not any(p[1] in tg for tg in tags):
+                    tags.append("IFo:%s" % s)
+                break
+    # crossed pairs: two store rows close together, same bracket key each side, sources swapped
+    st = [(i, store_parts(r[2]), store_parts(r[3])) for i, r in enumerate(rows) if r[0] not in (" ", "e")]
+    st = [(i, a, b) for i, a, b in st if a and b and a[1] == b[1] and a[2] != b[2]]
+    for x in range(len(st)):
+        for y in range(x + 1, len(st)):
+            i, a1, b1 = st[x]
+            j, a2, b2 = st[y]
+            if j - i > 3:
+                break
+            if a1[2] == b2[2] and a2[2] == b1[2] and IMMREG.match(a1[2]) and IMMREG.match(a2[2]):
+                tags.append("SWAP:%s=%s / %s=%s (ours crossed)" % (a1[1], a1[2], a2[1], a2[2]))
+    return tags
 
 
 def body_of(lines, va):
@@ -132,7 +220,7 @@ def load_scores():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("filters", nargs="*")
-    ap.add_argument("--mode", default="moved", choices=("moved", "addchild", "vec"))
+    ap.add_argument("--mode", default="moved", choices=("moved", "addchild", "vec", "intfloat"))
     ap.add_argument("--all", action="store_true", help="include build/lowprio_tus.txt TUs")
     ap.add_argument("--exclude", action="append", default=[], help="skip TUs containing this substring")
     ap.add_argument("--out")

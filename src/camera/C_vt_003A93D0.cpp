@@ -132,7 +132,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     Resume(*(float *)&b);
 }
 
-// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22; esc298: the game stores look.row[3] before the m_c8 store, ours after m_d0; source order of the int stores is honoured (m_c4 first 34), so tried: c8/d0/c4 (22), `float w = b` before the int stores (21), a `const CMatrix *src` local (21), an idx copy local (22), `m_look = *ctl` (69: operator= out of line at depth 0). Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
+// FUNCTION: 0x00159e80 FlowShotSetup (NONMATCHING esc626 21 -> 16: `int *c8 = &v->m_c8` keeps m_c8 after the m_look copy; left: the b load (game before the m_c8 store) and the idx load; tried: `float w = b` before the slot 16, a bool slot on m_d0 19; esc257: ddc's body, fov stored first, m_c4 before m_d0, `CVec4 *dir = &m_90` + `float w = b` copy, `CMatrix *m` row stores, the result stored through rig->m_mat.row[3].y, 81 -> 21 (= ddc); left 3 load-schedule moves (idx load, look.row[3] store); m_d0 first 22; esc298: the game stores look.row[3] before the m_c8 store, ours after m_d0; source order of the int stores is honoured (m_c4 first 34), so tried: c8/d0/c4 (22), `float w = b` before the int stores (21), a `const CMatrix *src` local (21), an idx copy local (22), `m_look = *ctl` (69: operator= out of line at depth 0). Before: body near-identical but fov arrives in XMM1 (original XMM0) so the first loads/xmm numbers differ, and the game forms &m_90 in ECX early (z stored through it) which only appears here when a pointer local is used, and that local sends fov to the stack; tried: dir pointer local at x/z/all stores, bool one2 (original reads byte [ebp+0x38]; race_001 decl and stand-in changed to bool), store orders; this session: fov copy local (f0) and fov stored first, both score 81 or worse, no gain; the variant builds of --variants failed with C3861 'x74' in this session, so those were run as Edit + tryfn; suspect: fov gets XMM1 at entry (game XMM0, c takes XMM1 after it), an allocation tie LTCG picks differently, not store order; best score 81)
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
 // dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
@@ -156,12 +156,13 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     ((float *)rig)[0xbc / 4] = d;
     ((float *)rig)[0xc0 / 4] = fov + 180.0f;
     rig->m_look = *(CMatrix *)ctl;      // esc550: operator= expands at the normal depth (was four row copies)
-    v->m_c8 = six;
+    int *c8 = &v->m_c8;             // esc626: the slot keeps m_c8 after the m_look copy (21 -> 16)
+    *c8 = six;
     v->m_c4 = idx;
     v->m_d0 = one1;
+    float w = b;
 
     CVec4 *dir = &rig->m_90;
-    float w = b;
     dir->x = pos->x;
     dir->y = pos->y;
     dir->z = pos->z;

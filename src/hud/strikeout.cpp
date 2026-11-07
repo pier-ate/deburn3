@@ -943,7 +943,7 @@ static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING esc613 162 -> 36: StrikeAddChild in the
+// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING esc626 36 -> 20: the tail int stores m_c0/m_c4/m_138/m_13c through slots (they had sunk below `pop edi`); left: the m_poolId load before the c0 store, the game's fresh `xor edx,edx` for m_138/m_13c; tried: `*p13c = *p138 = 0` with plain c0 (worse), an id local read first (22); esc613 162 -> 36: StrikeAddChild in the
 // esc612 form (`if (!block) block = 0;`, parent/pos/size block-relative with size through CVec2*, block++, colour)
 // 148, `(mask & 1) == 1` (the game's dec/neg/sbb/inc) 132, m_progress = &m_racer->progress read back 71 (the
 // player/mask home swap below went with it), m_total/m_slot[0]/m_slot[1] in the game's store order 69, the reset's
@@ -1003,10 +1003,14 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
     m_b4 = 0.0f;
-    m_c0 = 0;
-    m_c4 = m_poolId;
-    m_138 = 0;
-    m_13c = 0;
+    int *c0 = &m_c0;                    // esc626: slots on c0/c4/138/13c keep them above `pop edi` (36 -> 20)
+    *c0 = 0;
+    short *c4 = &m_c4;
+    *c4 = m_poolId;
+    int *p138 = &m_138;
+    *p138 = 0;
+    short *p13c = &m_13c;
+    *p13c = 0;
     m_130 = -5.0f;
     m_134 = 0;
     m_118 = g_k3A7950;
