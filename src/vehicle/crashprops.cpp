@@ -126,7 +126,7 @@ struct CSessionMode
 // An inlined CValueRegistry::RegisterFloat (Register + the entry set-up): the game expands both here,
 // down to FindFreeSlot's ring search and the unused "GtCommVa%04d" tag.
 static __forceinline void RegisterFloatInl(const char *name, const char *group, float *var, const char *cfg,
-                                           float min, float max, int flags)
+                                           float min, float max, int flags, char *tag)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
     unsigned hash = ValueDBMakeKey(name, group, cfg);
@@ -136,7 +136,6 @@ static __forceinline void RegisterFloatInl(const char *name, const char *group, 
             slot = 0;
     }
     r->m_cursor = slot;
-    char tag[16];
     sprintf(tag, "GtCommVa%04d", slot);
     CValueEntry *e = &r->m_entries[slot];
     e->name  = name;
@@ -179,13 +178,14 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table)
         table->marks[j].b8 = false; table->marks[j].b9 = false; table->marks[j].bA = false;
     }
     if (!table->m_registered) {
-        RegisterFloatInl("Air Ram Front Corner", "CAD Properties", &table->m_ramFrontCorner, g_cadCfgPath, 0.0f, 1.0f, 2);
-        RegisterFloatInl("Air Ram Back Corner", "CAD Properties", &table->m_ramBackCorner, g_cadCfgPath, 0.0f, 1.0f, 2);
-        RegisterFloatInl("Air Ram Side", "CAD Properties", &table->m_ramSide, g_cadCfgPath, 0.0f, 1.0f, 2);
-        RegisterFloatInl("Air Ram Front", "CAD Properties", &table->m_ramFront, g_cadCfgPath, 0.0f, 1.0f, 2);
-        RegisterFloatInl("Air Ram Back", "CAD Properties", &table->m_ramBack, g_cadCfgPath, 0.0f, 1.0f, 2);
-        RegisterFloatInl("Air Ram World", "CAD Properties", &table->m_ramWorld, g_cadCfgPath, 0.0f, 1.0f, 2);
-        RegisterFloatInl("Air Ram Low Speed Multiplier", "CAD Properties", &table->m_ramLowSpeed, g_cadCfgPath, 0.0f, 2.0f, 2);
+        char tag[16];   // one tag buffer shared by the seven expansions (esc641/esc644: the game's single frame slot)
+        RegisterFloatInl("Air Ram Front Corner", "CAD Properties", &table->m_ramFrontCorner, g_cadCfgPath, 0.0f, 1.0f, 2, tag);
+        RegisterFloatInl("Air Ram Back Corner", "CAD Properties", &table->m_ramBackCorner, g_cadCfgPath, 0.0f, 1.0f, 2, tag);
+        RegisterFloatInl("Air Ram Side", "CAD Properties", &table->m_ramSide, g_cadCfgPath, 0.0f, 1.0f, 2, tag);
+        RegisterFloatInl("Air Ram Front", "CAD Properties", &table->m_ramFront, g_cadCfgPath, 0.0f, 1.0f, 2, tag);
+        RegisterFloatInl("Air Ram Back", "CAD Properties", &table->m_ramBack, g_cadCfgPath, 0.0f, 1.0f, 2, tag);
+        RegisterFloatInl("Air Ram World", "CAD Properties", &table->m_ramWorld, g_cadCfgPath, 0.0f, 1.0f, 2, tag);
+        RegisterFloatInl("Air Ram Low Speed Multiplier", "CAD Properties", &table->m_ramLowSpeed, g_cadCfgPath, 0.0f, 2.0f, 2, tag);
         table->m_registered = true;
     }
     if (table->m_598 == 0)

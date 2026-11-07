@@ -1942,4 +1942,32 @@ relink then gives **+3 -0** (relink vdbtag). Not applied (src fence): merge item
 nor "distance to the nearest taken address below" (takenbase.py) separates the globals that must escape (g_profile,
 g_feScreenTimer, g_fontSmall ...) from the deny rows; only measured relinks do.
 
+## esc644: g_valueDB applied, address aliases (2026-11-08)
+
+Report build/reports/esc644.txt -> docs/research/batches/esc644.md; scratch build/agent_esc644/ (recomp.py: recompile
+src files into an escblame snapshot with ltcgfull's flags, optionally with a forced-include header; aliasscan.py,
+aliasloser.py, aliastu.py, aliasgen.py; lf_*.json of every run). **ltcgfull 3074 -> 3080 (+6, 0 lost)**, final full
+run in a private dir (deleted): +0x135040 +0x160840 +0x16AFD0 (g_valueDB), +0x148EE0 (alias fix), +0xB4B10 (statkeys,
+esc593's link-order-sensitive function: came with the audio_014 recompile), +0xC0080 (carstats, the tree moved).
+
+**esc641's merge item, done.** crashprops: RegisterFloatInl takes `char *tag`, Func_10C5F0 declares one `char tag[16]`
+in its `if` block; &g_valueDB left the driver's harness_escape_p349; crashprops 17/21 with the same MATCH set;
+config/data_noescape.csv row 0x004A1E94. Full run: +3, 0 lost, as esc641's relink predicted.
+
+**Address aliases split one game global into two link objects.** audio_014.cpp declared 0x3EC31C-0x3EC324 twice:
+g_slotStep{Blend,PeriodMin,PeriodMax} (CWaveBank::Init 0x148C10 registers their addresses) and
+g_vehSnd{Level,RateMin,RateMax} (CVehicleSoundSet::Play 0x148EE0 reads them). The harness defined both sets, both
+escaped; ltcgfull's data stand-ins define every name separately, so the full link had two objects where the game has
+one. esc641's mixed result (escaping g_vehSnd* gains 0x148EE0 and loses 0x148C10) was this split. Play now reads the
+g_slotStep* names (harness 38/53 unchanged, both MATCH); relink +2 -0 (0x148EE0, 0xB4B10).
+- Scale: 174 game addresses have 2+ names in src/include; the ltcgfull map defines 126 of them as separate objects; 58
+  are read by harness-MATCH ltcgfull losers. But a forced-include `#define alias canonical` over every alias group
+  whose declarations agree in type (57 groups, 94 TUs recompiled into the snapshot) relinked **+1 -0** (0x5F4A0,
+  link-order noise). The split matters only where both names meet in code that is compiled together, as in
+  audio_014; most second names live in unrelated TUs (g_raceSetup4D532C = g_textBank only in debug/entitymgr.cpp).
+  Type-differing groups (CLock vs int, hud widget classes vs SHudWidgetHdr, CMusicPlayer vs float) were not
+  measured; unifying them is readability work with no measured ltcgfull gain.
+- esc639's 23 `all`-mode losers were not chased: esc641 showed that denying every not-taken exported global the
+  losers read gains only g_valueDB's three, so a slip fix that lets one of them be denied gains nothing by itself.
+
 

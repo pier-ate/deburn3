@@ -169,7 +169,8 @@ unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
     g_sink = (int)group + (int)cfg;
     return g_sink;
 }
-void *volatile harness_escape_p349[] = { &g_valueDB, &g_cadCfgPath };
+// g_valueDB not escaped (esc644): the game never takes its address; the escape had covered a per-call tag[16].
+void *volatile harness_escape_p349[] = { &g_cadCfgPath };
 static SCrashTableInit *volatile g_crashTable;
 extern "C" __declspec(dllexport) void HarnessEntry8()
 {

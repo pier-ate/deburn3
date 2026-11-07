@@ -2582,9 +2582,8 @@ void CAmbientSlot::InitTuning()
 #include <stdio.h>
 extern char  *g_racerModels73A1A8[];    // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
 extern CRandom g_rand4A1BE0;            // 0x004A1BE0
-extern float g_vehSndLevel3EC31C;       // 0x003EC31C (0.5)
-extern float g_vehSndRateMin3EC320;     // 0x003EC320 (10.0)
-extern float g_vehSndRateMax3EC324;     // 0x003EC324 (40.0)
+// Play reads the offroad tuning CWaveBank::Init registers (g_slotStepBlend 0x3EC31C, g_slotStepPeriodMin/Max
+// 0x3EC320/0x3EC324). esc644: these were alias names g_vehSnd*, which ltcgfull defined as separate objects.
 
 // FUNCTION: 0x00148ee0
 // State +0x38: 0 picks the model's sound entry (+0x16E0, or +0x16DC for the alternate set +0x5E), 2 opens
@@ -2620,11 +2619,11 @@ bool CVehicleSoundSet::Play(char kind, CgsID id, int c)
         *(float *)(s + 0x48) = 0.0f;
         *(float *)(s + 0x4C) = 0.0f;
         *(float *)(s + 0x40) = 0.0f;
-        *(float *)(s + 0x58) = g_vehSndLevel3EC31C;
+        *(float *)(s + 0x58) = g_slotStepBlend;
         float r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
-        *(float *)(s + 0x50) = r * (g_vehSndRateMax3EC324 - g_vehSndRateMin3EC320) + g_vehSndRateMin3EC320 + 0.001f;
+        *(float *)(s + 0x50) = r * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin + 0.001f;
         r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
-        *(float *)(s + 0x54) = r * (g_vehSndRateMax3EC324 - g_vehSndRateMin3EC320) + g_vehSndRateMin3EC320 + 0.001f;
+        *(float *)(s + 0x54) = r * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin + 0.001f;
         s[0x5C] = 0;
         s[0x61] = 0;
         break;

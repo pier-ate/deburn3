@@ -52,8 +52,9 @@ CRandom g_rand4A1BE0;
 CRandom g_random40FBB8;
 // 0x148EE0 CVehicleSoundSet::Load's data.
 char *g_racerModels73A1A8[8];
-float g_vehSndLevel3EC31C, g_vehSndRateMin3EC320, g_vehSndRateMax3EC324;
-void *volatile harness_escape_load[] = { g_racerModels73A1A8, &g_vehSndLevel3EC31C, &g_vehSndRateMin3EC320, &g_vehSndRateMax3EC324 };
+// esc644: it reads g_slotStepBlend/PeriodMin/PeriodMax (defined and escaped below, harness_escape_step), once the
+// alias names g_vehSnd*.
+void *volatile harness_escape_load[] = { g_racerModels73A1A8 };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
 CValueDB *g_valueDB;
