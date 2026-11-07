@@ -178,7 +178,10 @@ build of the start body (`w_base`):
 | reject | `data-read` | a read of symbol+offset that the base only stores (a new test of a global the function sets) |
 | reject | `uninit` | more C4700/C4701 warnings inside the function than the base had. The TU is compiled with `/w14701`, which adds a warning and leaves the code unchanged (0x89DC0: 21 with and without). Under /GL both warnings come from the link step |
 | reject | `mask` | a new `& 0xFF..` all-ones mask in the source (decomp-permuter's `add_mask`), checked before building. The binary check can't see the 0xE2780 case: the high word is read through a register (`[eax+4]`), which looks the same as a field read |
-| flag | `callee-set` | the set of callees changed (inline-vs-call flip, or a dropped call). With it the data rules only flag, because an inlined body brings its own data |
+| reject | `width` | (esc614) a memory place accessed on both sides (register base + displacement with the register masked, or symbol+offset) gained or lost an access width: esc611's 0x26C20 `((char *)session)[0x1BC]` read a pointer member as a byte (`mov ecx,[edx+0x1bc]` -> `movsx ecx, byte [eax+0x1bc]`, 7 -> 6), a field replaced by a raw offset of another width, a `(char)`/`(short)` truncation added to or dropped from a stored or compared field. Stack slots (`[esp+k]`, `[ebp+k]` when `mov ebp, esp` sets a frame) and string ops are skipped. A width difference that one displacement shift explains both ways (a rebased pointer: fx_001 0x17AAC0's MATCH read `c->e[1]` at +4 and its type byte at +8 where the start body read +0 / +4) passes |
+| reject | `width-type` | (esc614) same place and width, the opposite number class: `movsx` vs `movzx` (signed vs unsigned narrow type), `fild`/`fist`/`cvtsi2ss` vs `fld`/`fst`/`movss` (int vs float). A plain `mov` is neutral (the compiler copies floats with integer moves) |
+| flag | `width-ext` | (esc614) a new register-to-register `movsx` (from 8 or 16 bits) or `movzx` from 16 bits: `short t = lane;` on an int (dp's `randomize_type`). `movzx` from a byte register is left out: bool results produce it (moviectl 0x1C92C0's if/else form of `(flags & 2) ? 1 : 0`) |
+| flag | `callee-set` | the set of callees changed (inline-vs-call flip, or a dropped call). With it the data and width rules only flag, because an inlined body brings its own data |
 | flag | `data-offset` / `data-read` | offsets differ where an address-taking form exists, or a read dropped while the store stays (store-to-load forwarding) |
 
 - A **rejected** variant is never scored. It goes into the shared dedupe table as -2, so no worker builds it again,
@@ -197,13 +200,27 @@ build of the start body (`w_base`):
   Throughput did not change: 1.0-1.2 variants/s with 4 workers.
 - `--no-semantic` switches the search guard off. The apply check runs regardless.
 - Limits: the guard compares against the START body, so anything that body gets wrong stays wrong. It can't see
-  value changes through registers or locals: dp's `randomize_*_type` / `cast_simple` truncations, `var_cond_block`
-  on a local, or `remove_ast` of code with no call or global. Read a permuter body before landing it. The
+  value changes through registers or locals: `var_cond_block` on a local, `remove_ast` of code with no call or
+  global, or an `(unsigned char)` truncation that stays in a register (the width rules catch dp's
+  `randomize_*_type` / `cast_simple` only when the narrowed value is loaded, stored or compared in memory, or
+  sign-extended / zero-extended from 16 bits in a register). The width rules key register-relative accesses by
+  displacement alone, so a retype that leaves no width difference at its displacement (another field of the same
+  width already lives there, or a shift explains it by chance) still passes. Read a permuter body before landing it. The
   tools1104b float-constant check (`constdiff.py`) still applies to landings. A new `__real@` literal is now
   rejected in the search, but an existing literal moved to another use is not.
 - First runs (120-150 s, 4 workers): 0x89DC0 had 143 variants, 2 rejected (`dropped-data` g_screenMgr) and 2
   flagged. The 0x154800 start body (score 7) had 165 variants and 22 rejected: call-order (Func_154460 /
   Func_1543B0, the esc585 swap), new-data `__real@00000000`, and uninit C4701. It reached best 2, as in esc585.
+
+- esc614 validation of the width rules (build/agent_esc614/fpcheck.py: each finished run's `w_base` against
+  `w_best` from the DLLs on disk, no compile): 111 runs whose best is a MATCH (107 under build/permuter*/, 4 under
+  build/agent_*/), 0 new verdicts after the rebasing exception (fx_001 0x17AAC0 was the one false positive before
+  it). Over all 1,598 comparable runs, 97 bests get a new verdict (58 `width`, 1 `width-type`, 38 `width-ext`);
+  every one of ~25 read by hand was a real type change: `short hullA = *(int *)..`, `char tmp4 = m_90`,
+  `(short) m_mode`, `signed char w = *(int *)(self + 0)`, `unsigned char tmp1 = m_4e8`, and cameratuning
+  0x15F270's `CMatrix tmp1 = Mat(); tmp1.row[3].v = ..` (a store moved to a dead copy: the 16-byte store at
+  +0x40 vanished). Real builds: the esc611 0x26C20 byte read is rejected (`[reg+0x1bc]: [4] -> [1] bytes`), its
+  harmless chained-store / nested-if rewrites pass, and the 0x2EBE0 alias-chain MATCH passes.
 
 ### `--gen mix` stall (esc585 0x154800, 8 builds in 600 s): cause and fix
 

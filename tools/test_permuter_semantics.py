@@ -138,6 +138,94 @@ def test_uninitialised_read_rejected():
     assert v and v[0] == "reject" and v[1] == "uninit", v
 
 
+# ---- esc614: access widths ----------------------------------------------------------------------------------
+
+def test_pointer_member_read_as_byte_rejected():
+    """esc611 0x26C20: `((char *)session)[0x1BC]` read the mode pointer as a byte (6 against the start body's 7)."""
+    # mov edx, [g_screen]; mov ecx, [edx+0x1BC]; mov eax, [ecx]; call A; ret
+    base = sig(Asm().raw(b"\x8B\x15\x00\x40\x00\x00").raw(b"\x8B\x8A\xBC\x01\x00\x00").raw(b"\x8B\x01")
+               .call("A").ret())
+    # mov eax, [g_screen]; movsx ecx, byte [eax+0x1BC]; mov eax, [ecx]; call A; ret
+    byte = sig(Asm().raw(b"\xA1\x00\x40\x00\x00").raw(b"\x0F\xBE\x88\xBC\x01\x00\x00").raw(b"\x8B\x01")
+               .call("A").ret())
+    v = semantics.compare(base, byte)
+    assert v and v[0] == "reject" and v[1] == "width", v
+    # the same read as another register (register allocation only) passes
+    other_reg = sig(Asm().raw(b"\xA1\x00\x40\x00\x00").raw(b"\x8B\x88\xBC\x01\x00\x00").raw(b"\x8B\x01")
+                    .call("A").ret())
+    assert semantics.compare(base, other_reg) is None
+
+
+def test_signedness_flip_rejected():
+    """movsx -> movzx of one byte field: `char` became `unsigned char`."""
+    base = sig(Asm().raw(b"\x0F\xBE\x88\xBC\x01\x00\x00").call("A").ret())     # movsx ecx, byte [eax+0x1BC]
+    flip = sig(Asm().raw(b"\x0F\xB6\x88\xBC\x01\x00\x00").call("A").ret())     # movzx ecx, byte [eax+0x1BC]
+    v = semantics.compare(base, flip)
+    assert v and v[0] == "reject" and v[1] == "width-type", v
+    plain = sig(Asm().raw(b"\x8A\x88\xBC\x01\x00\x00").call("A").ret())        # mov cl, [eax+0x1BC]: neutral
+    assert semantics.compare(base, plain) is None
+
+
+def test_store_truncation_rejected():
+    """A `(char)` added on a stored field: a dword store became a byte store at the same displacement."""
+    base = sig(Asm().raw(b"\x89\x50\x14").call("A").ret())                     # mov [eax+0x14], edx
+    trunc = sig(Asm().raw(b"\x88\x50\x14").call("A").ret())                    # mov [eax+0x14], dl
+    v = semantics.compare(base, trunc)
+    assert v and v[0] == "reject" and v[1] == "width", v
+
+
+def test_harmless_reorder_passes():
+    """Two independent field stores in the other order, through other registers."""
+    # mov eax, [ecx+8]; mov dword [eax+0x10], 0; mov byte [eax+0x14], 1; call A; ret
+    base = sig(Asm().raw(b"\x8B\x41\x08").raw(b"\xC7\x40\x10\x00\x00\x00\x00").raw(b"\xC6\x40\x14\x01")
+               .call("A").ret())
+    # mov edx, [ecx+8]; mov byte [edx+0x14], 1; mov dword [edx+0x10], 0; call A; ret
+    reorder = sig(Asm().raw(b"\x8B\x51\x08").raw(b"\xC6\x42\x14\x01").raw(b"\xC7\x42\x10\x00\x00\x00\x00")
+                  .call("A").ret())
+    assert semantics.compare(base, reorder) is None
+
+
+def test_harmless_alias_passes():
+    """`T *a = p; a->f = 0;`: the alias costs a register copy, the access stays a dword at +0x10."""
+    base = sig(Asm().raw(b"\xC7\x41\x10\x00\x00\x00\x00").call("A").ret())     # mov dword [ecx+0x10], 0
+    # mov esi, ecx; mov dword [esi+0x10], 0; call A; ret
+    alias = sig(Asm().raw(b"\x8B\xF1").raw(b"\xC7\x46\x10\x00\x00\x00\x00").call("A").ret())
+    assert semantics.compare(base, alias) is None
+
+
+def test_rebased_pointer_passes():
+    """fx_001 0x17AAC0's MATCH: the start body read through a pointer 4 bytes further on, so every displacement of
+    the object moved by 4 (the dword at -4/0 and the byte at +4 became 0/+4 and +8)."""
+    # mov eax, [esi-4]; mov edx, [esi]; mov cl, [esi+4]; call A; ret
+    base = sig(Asm().raw(b"\x8B\x46\xFC").raw(b"\x8B\x16").raw(b"\x8A\x4E\x04").call("A").ret())
+    # mov eax, [esi]; mov edx, [esi+4]; mov cl, [esi+8]; call A; ret
+    rebased = sig(Asm().raw(b"\x8B\x06").raw(b"\x8B\x56\x04").raw(b"\x8A\x4E\x08").call("A").ret())
+    assert semantics.compare(base, rebased) is None
+
+
+def test_stack_slots_ignored():
+    """Stack slots move with the frame layout: [esp+k] widths are not compared."""
+    base = sig(Asm().raw(b"\x8B\x44\x24\x08").call("A").ret())                 # mov eax, [esp+8]
+    moved = sig(Asm().raw(b"\x8A\x44\x24\x08").call("A").ret())                # mov al, [esp+8]
+    assert semantics.compare(base, moved) is None
+
+
+def test_register_truncation_flagged():
+    """`short t = lane;` on an int: a new movsx from a 16-bit register (dp's randomize_type); movzx from a byte
+    register is bool codegen and is not counted."""
+    base = sig(Asm().call("A").ret())
+    v = semantics.compare(base, sig(Asm().raw(b"\x0F\xBF\xC1").call("A").ret()))      # movsx eax, cx
+    assert v and v[0] == "flag" and v[1] == "width-ext", v
+    assert semantics.compare(base, sig(Asm().raw(b"\x0F\xB6\xC0").call("A").ret())) is None   # movzx eax, al
+
+
+def test_old_signature_without_widths():
+    """A signature from before esc614 (no widths/exts keys) compares as before."""
+    base = sig(Asm().call("A").ret())
+    old = {k: v for k, v in base.items() if k not in ("widths", "exts")}
+    assert semantics.compare(old, base) is None and semantics.compare(base, old) is None
+
+
 # ---- search integration -----------------------------------------------------------------------------------
 
 SRC = "int f(int a)\n{\n    A();\n    B();\n    return a;\n}\n"
