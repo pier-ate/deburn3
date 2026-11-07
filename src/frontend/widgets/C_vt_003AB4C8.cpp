@@ -225,8 +225,11 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    block++;
+    n = (CGt2dFrame *)block;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -237,8 +240,9 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -255,7 +259,12 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING esc392 121 -> 89: FePopBlock returns an explicit 0 for an empty free list (the game's `jne pop; xor eax,eax; jmp stores`); esc395 89 -> 30: returns bool (`mov al,1`; header + 10 stand-ins changed together: 85), `g_feTextHeap += 6` (the game adds to the loaded copy: 45), `i++` before `item++` (30); left: the body param loaded at entry (game: after the m_0A/m_0B stores and the root load; an `item` local copied at the top: no change), the first AddChild's `add eax,8` (n) computed before the colour stores in the game, the h+64 addss placement; older notes: the body param loaded at entry (game: after the m_0A/m_0B stores), the first rect's `add eax,8` placed two stores later in ours, the text-heap bump `mov eax,ecx; add ecx,0xc` (ours lea) and the loop's column-count reload order; earlier tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
+// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING esc612 30 -> 12:
+// the AddChild's size pair through a CVec2 pointer and `block++; n = block` before the colour (the game's `add eax,8`
+// after the size stores; 21), FeResetRect's size pair through a CVec2 pointer (the `h + 64` add after it: 13), m_10
+// through an `int *` slot (12); a slot parent in the AddChild went one row too early (27); left: the prologue loads
+// body ([ebp+8]) before the m_active/m_0B stores and homes layer in ECX (game EDX, body after the root load);
+// layer after the flags 13, root first 19, header slot too 12. esc392 121 -> 89: FePopBlock returns an explicit 0 for an empty free list (the game's `jne pop; xor eax,eax; jmp stores`); esc395 89 -> 30: returns bool (`mov al,1`; header + 10 stand-ins changed together: 85), `g_feTextHeap += 6` (the game adds to the loaded copy: 45), `i++` before `item++` (30); left: the body param loaded at entry (game: after the m_0A/m_0B stores and the root load; an `item` local copied at the top: no change), the first AddChild's `add eax,8` (n) computed before the colour stores in the game, the h+64 addss placement; older notes: the body param loaded at entry (game: after the m_0A/m_0B stores), the first rect's `add eax,8` placed two stores later in ours, the text-heap bump `mov eax,ecx; add ecx,0xc` (ours lea) and the loop's column-count reload order; earlier tried: layer read at the top, layer read late; AddChild copied from 0x1C1530 as in C_vt_003AB490.cpp)
 // Opens the menu (this=ESI, header=EAX, centreX=XMM1, body on the stack): two root nodes under
 // the front end's root (the item column frame at m_D4, the item parent at m_D8), a label sprite
 // per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.
@@ -267,7 +276,8 @@ bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
     Raw<float>(0xE0) = -1.0f;
     m_0C = (int)header;
-    m_10 = (int)body;
+    int *bs = &m_10;
+    *bs = (int)body;
     Raw<int>(0xDC) = -1;
     float h = (float)header->columns * 32.0f;
     Raw<float>(0xE4) = centreX - h * 0.5f;

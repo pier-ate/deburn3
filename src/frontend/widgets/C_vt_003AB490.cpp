@@ -96,12 +96,14 @@ static __forceinline CGt2dFrame *FeAddChildParentFirst(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    CVec4 *col = &n->colour;
+    col->x = 1.0f;
+    col->y = 1.0f;
+    col->z = 1.0f;
+    col->w = 1.0f;
     return n;
 }
 // esc44 wrapper: FeTitleSetStyle's CVec2 locals would move SetupTextSprite's spr/pos/pivot (ESI/EBX/EDI) to the stack.
@@ -536,8 +538,9 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;               // esc612: keeps the pos zeros ahead of the size stores
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -863,7 +866,9 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     return true;
 }
 
-// FUNCTION: 0x000c9240 (NONMATCHING store order inside the two rect-reset groups (original pos stores first, parent store first; mine puts the xmm1 zero stores last) and the game returns bool (mov al,1; decl is void); tried: int-typed m_18 store, m_18-> per-field stores, forceinline helpers per group, parent-first order, reversed source order, AddChild's pos-before-parent order 37, `pos = CVec2(0,0)` 44; suspect: the scheduler sinks the xorps-zero stores, so the original likely reset the rects through another shape, e.g. a const CVec2/CVec4 copy or a CGt2dFrame reset helper; best score 31)
+// FUNCTION: 0x000c9240
+// esc612 MATCH (31 -> 0): FeAddChildParentFirst writes size through `CVec2 *sz` and colour through `CVec4 *col`,
+// FeResetRect size through `CVec2 *sz` (C_vt_003AB4E0 0xBD180's form); the pos zeros no longer sink. History: (NONMATCHING store order inside the two rect-reset groups (original pos stores first, parent store first; mine puts the xmm1 zero stores last) and the game returns bool (mov al,1; decl is void); tried: int-typed m_18 store, m_18-> per-field stores, forceinline helpers per group, parent-first order, reversed source order, AddChild's pos-before-parent order 37, `pos = CVec2(0,0)` 44; suspect: the scheduler sinks the xorps-zero stores, so the original likely reset the rects through another shape, e.g. a const CVec2/CVec4 copy or a CGt2dFrame reset helper; best score 31)
 // Sets the title text: style, then a root node under the front end's root with the text layer.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {

@@ -16709,3 +16709,22 @@ store; ours scheduled the multiply and store after the pos and size stores.
   `lea eax,[esi-1]`) where every matched SetMode(0) user does `dec eax`. A TU-local copy with a copy-only
   `int prev = old` local gives 43: the copy is propagated away.
 
+## esc612: the inlined CGt2dFrame::AddChild (0x1C1530) node set-up: sub-object pointers and the block advance (2026-11-07)
+
+The node set-up of every inlined AddChild (parent at n+0x48, pos zeros, size/colour ones; n = block + 8) is where
+the moved rows were (scanner build/agent_esc612/storescan.py, `ADDCHILD=1` mode: NONMATCHING functions whose diff
+has non-equal `add e?x,8` / `[e?x+0x50|0x48]` rows). Three source shapes give the game's three orders:
+- **The pos zeros (xorps) sink below the 1.0 stores** in ours: write the size pair through `CVec2 *sz = &n->size`
+  (and, where a constant load still comes too early, colour through `CVec4 *col = &n->colour`), in the AddChild AND
+  in the FeResetRect copy that follows. 0xBD180 (C_vt_003AB4E0) 38 -> MATCH, 0xC9240 (C_vt_003AB490) 31 -> MATCH,
+  0xC9F50 (C_vt_003AB4C0) 7 -> MATCH (size pointer after `block++`), 0xCA3A0 61 -> 38, 0xEF170 30 -> 12.
+- **`add eax,8` comes after some stores** (game stores parent/pos/size block-relative first): the esc291
+  `block++; n = (CGt2dFrame *)block;` advance placed right after the stores that are block-relative in the game.
+  0x53AA0 hud_009 SetRoot 10 -> MATCH (plain parent, pos, advance, rest; sv82_09's "block++ no change" no longer holds).
+- **The parent store's place**: plain `n->parent = parent` vs a named slot `CGt2dFrame **par = &n->parent; *par =
+  parent;` (esc590/esc601). SetHelp 0xCA090 15 -> MATCH (slot between pos and size), 0xB5770 23 -> 6 (slot first:
+  the store lands right after the add), 0xCA200 17 -> 5. The slot does not always go later: in 0xBD180 and 0xEF170
+  the slot went before the add and the plain store was right once the size pointer was in.
+Pick the shape per call site from the game's order (one helper copy per order, C_vt_003AB4C0 has F/G/H/I).
+No effect: 0xC8F10 m_14 slot (17), CA3A0 slots for the text-heap member stores (38), CA200's px/0.5 XMM swap (5).
+

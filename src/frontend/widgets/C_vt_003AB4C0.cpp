@@ -198,9 +198,10 @@ static __forceinline CGt2dFrame *FeAddChildInlineF(CGt2dFrame *parent)
         parent->kids.used = block;
     }
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    n->parent = parent;
+    CGt2dFrame **par = &n->parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
+    *par = parent;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     block++;
@@ -240,13 +241,67 @@ static __forceinline CGt2dFrame *FeAddChildInlineG(CGt2dFrame *parent)
     n->pos.y = 0.0f;
     block++;
     n = (CGt2dFrame *)block;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
     return n;
+}
+// Func_CA200's form (esc612): FeAddChildInlineG's early-return FeTakeBlock with SetHelp's store order (pos, the
+// parent through a named slot, size, then `block++` before the colour).
+static __forceinline CGt2dFrame *FeAddChildInlineH(CGt2dFrame *parent)
+{
+    CFeBlock *block = FeTakeBlock(parent);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    CGt2dFrame **par = &n->parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    *par = parent;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    block++;
+    n = (CGt2dFrame *)block;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+// Func_CA3A0's form (esc612): FeAddChildInlineH with the parent stored first.
+static __forceinline CGt2dFrame *FeAddChildInlineI(CGt2dFrame *parent)
+{
+    CFeBlock *block = FeTakeBlock(parent);
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    CGt2dFrame **par = &n->parent;
+    *par = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    block++;
+    n = (CGt2dFrame *)block;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+// FeResetRect with the size pair through a named CVec2 pointer (esc612: keeps the pos zeros ahead of it, Func_CA3A0)
+static __forceinline void FeResetRectB(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
 }
 static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
@@ -263,7 +318,10 @@ extern float g_fe_570848;               // 0x00570848
 extern float g_fe_570868;               // 0x00570868
 extern float g_fe_57087C;               // 0x0057087C
 
-// FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ (NONMATCHING esc573: MATCH with g_fe_570868 in the
+// FUNCTION: 0x000c9f50 ?Func_C9F50@CB3HelpBarComponent@@QAE_NXZ
+// esc612 MATCH (7 -> 0): FeAddChildInlineG stores the size pair through a named CVec2 pointer (`CVec2 *sz =
+// &n->size`), which keeps the g_fe_570868 load two size stores later, as in the game; no escape needed.
+// History (esc573: MATCH with g_fe_570868 in the
 // driver's escape array AND x read inside the AddChild expansion between the size and colour stores (a TU-local
 // FeAddChildInlineX(parent, float &x)), but escaping it costs 0xC9870 (6: its x load one instruction early); 10
 // C9870 forms with the escape (anchor first/temp/set, ax at the top/before pivot/before off, no off, off direct-init,
@@ -375,7 +433,10 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     }
 }
 
-// FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@ (NONMATCHING esc288 16 -> 15 with FeAddChildInlineF (`block++; n = block` before
+// FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@
+// esc612 MATCH (15 -> 0): FeAddChildInlineF writes the parent through a named slot (`CGt2dFrame **par = &n->parent`)
+// between the pos and size stores; a plain `n->parent = parent` there had sunk below the size stores.
+// History (esc288 16 -> 15 with FeAddChildInlineF (`block++; n = block` before
 // the colour, as C_vt_003AB510's FeAddChildBlock): the parent store moved up to right after the size; left: the game stores the
 // parent between pos and size and does `add eax,8` before the colour stores (ours after them); parent-first gives the same code; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
@@ -400,7 +461,12 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;                        // esc204/esc206: the game ends `mov al,1`, like Func_CA200
 }
 
-// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z (NONMATCHING esc338 49 -> 17: Func_C9F50's FeAddChildInlineG (early-return FeTakeBlock null arm) 28, then the SetPromptText pos/pivot in their own block, pivot declared first (frame 0x14 = game); left: the same leftover as C9F50: `add eax,8` and the g_fe_570868 load after the size stores in the game (XMM0/XMM2 swap of 0.5 and px follows); esc338 also tried: size stored before the advance (34), raw block stores + FeTakeBlock (52: block/list EAX/ECX swap), px before FeResetRect (37), px after w (39); earlier: ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)
+// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z (NONMATCHING esc612 17 -> 5: FeAddChildInlineH
+// (G's early-return FeTakeBlock with SetHelp's pos, slot-parent, size order before `block++`) puts `add eax,8` after
+// the size stores; left: the game loads px into XMM2 right after the add and 0.5 (0x3B1684) into XMM0 late, ours
+// hoists 0.5 into XMM2 and loads px late (5 regalloc rows); tried: 0.5f * w, a `half` local, pos before pivot (6),
+// w read first (27), the root pos through a CVec2 pointer, FeResetRectB, G + FeResetRectB, a CVec4 colour pointer: 5.
+// esc338 49 -> 17: Func_C9F50's FeAddChildInlineG (early-return FeTakeBlock null arm) 28, then the SetPromptText pos/pivot in their own block, pivot declared first (frame 0x14 = game); left: the same leftover as C9F50: `add eax,8` and the g_fe_570868 load after the size stores in the game (XMM0/XMM2 swap of 0.5 and px follows); esc338 also tried: size stored before the advance (34), raw block stores + FeTakeBlock (52: block/list EAX/ECX swap), px before FeResetRect (37), px after w (39); earlier: ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)
 // Builds the one-line prompt box: a root node placed above the prompt (a child of the front end's
 // root) and the text sprite laid out by CHudSprite::SetPromptText on it (this=ESI, text on the
 // stack, ret 4). Like SetHelp (0xCA090) without the help list.
@@ -410,7 +476,7 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     m_0B = false;
     int tex = g_feTexDict.m_textureId;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
-    m_root = (CFeSpriteDef *)FeAddChildInlineG((CGt2dFrame *)tex);
+    m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
     FeResetRect(m_root);
     float px = g_fe_570868;
     float w = g_fe_57087C;
@@ -432,7 +498,11 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 
 extern float g_fe_570820;               // 0x00570820
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
-// FUNCTION: 0x000ca3a0 (NONMATCHING esc382 102 -> 61: BEHAVIOUR FIX, the second Func_CA700 call is (0, true) (the game pushes 1 then 0; ours had (1, false)), and the 0x6E byte as `(two != 0) + 1` (game: test/setne/inc). Left: the heap bump's `mov ecx,eax; add eax,0x20` (ours lea; also tried: member = heap then heap += 16 (66: reload), a post-increment through a 32-byte element pointer (66), an in-place `h += 16` local (61, same code)), the AddChild size stores before `add eax,8` (an AddChild with size through n before the advance: 104, it moves the pos zeros after the size stores) and FeResetRect's pos zeros stored last in ours; tried esc530 (31 differing lines base): the bump as `g_feTextHeap += 16; member = g_feTextHeap - 16` (36), through a local h (36), `(g_feTextHeap += 16) - 16` (36), `&t0[16]` (31), px read before FeResetRect as Func_CA200 (31), px and w both before it (40); esc338 231 -> 102: each SetText call with its own pivot/pos block (133), then FeAddChildInlineG (the early-return FeTakeBlock null arm, as Func_C9F50/Func_CA200); not retried after: the frame and heap-bump items below; earlier: convention (this=EBX, ret 8), prologue and Alloc/SetText/CA700 call shapes agree; left: frame 0x58 vs 0x48 (extra stack locals), g_feTextHeap bump (game: load, ecx=copy, add, store, then store member; ours lea form), the inlined AddChild null arm (game `jne body; xor eax,eax; jmp`, same as Func_CA200/SetHelp) and its colour stores; tried: named t0/t1 heap copies, ++ form, tex first, shared pos/pivot locals, FeAddChildInlineC)
+// FUNCTION: 0x000ca3a0 (NONMATCHING esc612 61 -> 38: FeAddChildInlineI (slot parent first, size through a CVec2
+// pointer) and FeResetRectB (size through a CVec2 pointer) keep the pos zeros ahead of the size stores in both
+// groups; I with plain size stores 65 (the pos zeros sink after the add); left: the heap bump (`mov ecx,eax; add
+// eax,0x20`, ours lea) and the member stores after it; slot pointers for the 0x48/0x4C stores (either, both,
+// declared at the top): 38. esc382 102 -> 61: BEHAVIOUR FIX, the second Func_CA700 call is (0, true) (the game pushes 1 then 0; ours had (1, false)), and the 0x6E byte as `(two != 0) + 1` (game: test/setne/inc). Left: the heap bump's `mov ecx,eax; add eax,0x20` (ours lea; also tried: member = heap then heap += 16 (66: reload), a post-increment through a 32-byte element pointer (66), an in-place `h += 16` local (61, same code)), the AddChild size stores before `add eax,8` (an AddChild with size through n before the advance: 104, it moves the pos zeros after the size stores) and FeResetRect's pos zeros stored last in ours; tried esc530 (31 differing lines base): the bump as `g_feTextHeap += 16; member = g_feTextHeap - 16` (36), through a local h (36), `(g_feTextHeap += 16) - 16` (36), `&t0[16]` (31), px read before FeResetRect as Func_CA200 (31), px and w both before it (40); esc338 231 -> 102: each SetText call with its own pivot/pos block (133), then FeAddChildInlineG (the early-return FeTakeBlock null arm, as Func_C9F50/Func_CA200); not retried after: the frame and heap-bump items below; earlier: convention (this=EBX, ret 8), prologue and Alloc/SetText/CA700 call shapes agree; left: frame 0x58 vs 0x48 (extra stack locals), g_feTextHeap bump (game: load, ecx=copy, add, store, then store member; ours lea form), the inlined AddChild null arm (game `jne body; xor eax,eax; jmp`, same as Func_CA200/SetHelp) and its colour stores; tried: named t0/t1 heap copies, ++ form, tex first, shared pos/pivot locals, FeAddChildInlineC)
 // Builds the two-line prompt box (this=EBX, text and optional text2 on the stack, ret 8): up to four
 // sprites on the layer, a root node (a child of the front end's root) and the two text lines laid out
 // by CFeSprite::SetText, the second one on the right.
@@ -454,8 +524,8 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
         m_sprites[3] = g_feTexDict.Alloc(tex, m_layer);
         m_sprites[2] = g_feTexDict.Alloc(tex, m_layer);
     }
-    m_root = (CFeSpriteDef *)FeAddChildInlineG((CGt2dFrame *)tex);
-    FeResetRect(m_root);
+    m_root = (CFeSpriteDef *)FeAddChildInlineI((CGt2dFrame *)tex);
+    FeResetRectB(m_root);
     float px = g_fe_570868;
     float w = g_fe_57087C;
     m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);

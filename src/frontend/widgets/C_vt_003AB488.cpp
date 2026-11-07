@@ -33,23 +33,15 @@ static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
     list->used = block;
     return block;
 }
-// A heap block holding a frame: the block header, then the CGt2dFrame payload at +0x08 (its parent at
-// block + 0x50). The payload is not a CGt2dFrame member here: CVec4's 16-byte alignment would move it to +0x10.
-struct CFeFrameBlock
-{
-    CFeBlock    hdr;                    // +0x00
-    char        m_08[0x50 - 0x08];      // +0x08 CGt2dFrame pos .. kids
-    CGt2dFrame *parent;                 // +0x50 = CGt2dFrame::parent (+0x48) of the payload
-};
-typedef char CheckOffset_CFeFrameBlock_parent[offsetof(CFeFrameBlock, parent) == 8 + offsetof(CGt2dFrame, parent) ? 1 : -1];
-
 // 0x1C1530 CGt2dFrame::AddChild inlined into the widget.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 {
     CFeBlock *block = FeTakeBlock(&parent->kids);
-    // the parent store through the block (n->parent at block + 0x50) comes first in the game (esc254 from ddc)
-    ((CFeFrameBlock *)block)->parent = parent;
+    // the parent store comes first in the game, right after `add eax,8` (as [n+0x48]); a named slot gives that
+    // (esc612: 23 -> 6; the block-relative store (esc254) went before the add, a plain n->parent after pos.y)
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    CGt2dFrame **par = &n->parent;
+    *par = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
     n->size.x = 1.0f;
@@ -117,7 +109,10 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
     slot = 0;
 }
 
-// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ (NONMATCHING best 23 (esc254 from ddc, was 92): the index texture loop, the row clear indexed from +0xC4/+0xCC reusing `layer` as the inner counter, m_layer read after the flag stores, n0 reused for the third node, and the inlined AddChild's parent store through the block (+0x50) fixed the frame and loops; left only scheduling: the parent store lands before `add eax,8` (game: right after, as [n+0x48]; a typed/n-based store goes after pos.x/y, 30) and the 320.0 load order; tried before: inline AddChild with block local, early-return FeTakeBlock, pointer-walk texture loops, cc[row-2] pointer-IV row clear; esc304: n->parent first through n (30: lands after pos.y like the out-of-line AddChild 0x1C1530), block store after pos.y (59: n gets its own register); score 23)
+// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ (NONMATCHING esc612 23 -> 6: FeAddChildInline's parent store
+// through a named slot (`CGt2dFrame **par = &n->parent; *par = parent;` before the pos stores) lands right after
+// `add eax,8` like the game's; left: the 320.0 load is hoisted above the xorps (game: after it); FeSetPos through a
+// CVec2 pointer 80. Earlier: best 23 (esc254 from ddc, was 92): the index texture loop, the row clear indexed from +0xC4/+0xCC reusing `layer` as the inner counter, m_layer read after the flag stores, n0 reused for the third node, and the inlined AddChild's parent store through the block (+0x50) fixed the frame and loops; left only scheduling: the parent store lands before `add eax,8` (game: right after, as [n+0x48]; a typed/n-based store goes after pos.x/y, 30) and the 320.0 load order; tried before: inline AddChild with block local, early-return FeTakeBlock, pointer-walk texture loops, cc[row-2] pointer-IV row clear; esc304: n->parent first through n (30: lands after pos.y like the out-of-line AddChild 0x1C1530), block store after pos.y (59: n gets its own register); score 23)
 // Builds the tally widget: the tally sub-object, three nodes (root at (320,170) scaled 0.8 and two
 // markers at (35,344) and (565,344)), the eight HUD_crash_* textures, and clears the sprite rows.
 bool C_vt_003AB488::Open()

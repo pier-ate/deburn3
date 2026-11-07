@@ -171,12 +171,14 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    CVec4 *col = &n->colour;
+    col->x = 1.0f;
+    col->y = 1.0f;
+    col->z = 1.0f;
+    col->w = 1.0f;
     return n;
 }
 
@@ -185,8 +187,9 @@ static inline void ResetSpriteDef(CFeSpriteDef *s)
 {
     s->pos.x = 0.0f;
     s->pos.y = 0.0f;
-    s->size.x = 1.0f;
-    s->size.y = 1.0f;
+    CVec2 *sz = &s->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     s->colour.x = 1.0f;
     s->colour.y = 1.0f;
     s->colour.z = 1.0f;
@@ -199,7 +202,11 @@ static __forceinline void FillEntries(CB3CarouselComponent *w)
 }
 
 #ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
-// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z (NONMATCHING esc531 63 -> 38: `CVec2 pivot` declared before `anchor` in both the caption and the bar blocks (the game stores the pivot zeros first); left: the first reset's stores (ours: size/colour, parent, pos; game: parent, pos, size/colour with the 72.0/y loads in between); esc397 128 -> 63:SetVariant takes an int (the game pushes EAX raw; char gave xor/mov cl), the inlined allocation is CGt2dFrame::AddChild (parent link at +0x48, `!used` arm first) followed by a second reset through the member, as Func_BAB00; left: the first reset's stores are scheduled after the 72.0/y loads (game: in source order, the loads in between), the caption anchor.y store lands before the pivot zeros, the bar's pivot/anchor stores and the CarArrow SetImage `this` in EDX (game ECX); tried before: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c; esc397: a typed CGt2dFrame parent store (same as the int store))
+// FUNCTION: 0x000bd180 ?Func_BD180@CB3CarouselComponent@@QAE_NHHH_N@Z
+// esc612 MATCH (38 -> 0): the AddChild expansion and ResetSpriteDef write the size pair through `CVec2 *sz` and
+// the AddChild's colour through `CVec4 *col` (the pos zeros then stay first in both groups and the 0x389568 load
+// lands after the size stores); a slot parent went before `add eax,8` (11), plain parent + size pointers 8.
+// History (esc531 63 -> 38: `CVec2 pivot` declared before `anchor` in both the caption and the bar blocks (the game stores the pivot zeros first); left: the first reset's stores (ours: size/colour, parent, pos; game: parent, pos, size/colour with the 72.0/y loads in between); esc397 128 -> 63:SetVariant takes an int (the game pushes EAX raw; char gave xor/mov cl), the inlined allocation is CGt2dFrame::AddChild (parent link at +0x48, `!used` arm first) followed by a second reset through the member, as Func_BAB00; left: the first reset's stores are scheduled after the 72.0/y loads (game: in source order, the loads in between), the caption anchor.y store lands before the pivot zeros, the bar's pivot/anchor stores and the CarArrow SetImage `this` in EDX (game ECX); tried before: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c; esc397: a typed CGt2dFrame parent store (same as the int store))
 // Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
 // their "CarArrow" images, the page caption, and the preview sprite at +0x214 (allocated from
 // g_feTextureId's block list, inlined here). `sel` (+0x230): 0 = car list, 1 = the other layout.
