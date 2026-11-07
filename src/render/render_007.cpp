@@ -711,6 +711,10 @@ bool CPlayerFlow::TestFlag(int bit) const
 // The game sums life[3]+life[1]+life[0]+life[2] whatever order the source uses (24 permutations
 // and three bracketings tried) and loads life before multiplying for rings 0, 1, 3 but not 2; the
 // operand order of `scale * life` has no effect. A loop form is not unrolled.
+// esc628 (56 -> 55): the game's `add esi,eax` (used += n in place) with `last` kept in EBX means `last`
+// lives past the add in its source; ours rematerialises `lea [esi+g_trailMemory]` at the end instead
+// (ring[3].groups last, 55). Not the esc624 bump-allocator class: no copy-add, the cursor is a local.
+// g store after life[0] 68, ring[3].groups mid-run 76, int* slot on ring[3].count 105.
 // Splits the def's point budget over the four rings by weight (rounded up to whole groups) and
 // carves each ring's groups out of the shared trail memory, 16-byte aligned.
 void CTrailPool::Init(bool big, const CTrailDef *def)
@@ -738,12 +742,13 @@ void CTrailPool::Init(bool big, const CTrailDef *def)
     ring[2].groups = (CTrailGroup *)(g_trailMemory + used);
     used = (used + ring[2].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
     CTrailGroup *last = (CTrailGroup *)(g_trailMemory + used);
-    g_trailMemoryUsed = used + ring[3].count / 4 * sizeof (CTrailGroup);
-    ring[3].groups = last;
+    used += ring[3].count / 4 * sizeof (CTrailGroup);
+    g_trailMemoryUsed = used;
     ring[0].life = def->life[0];
     ring[1].life = def->life[1];
     ring[2].life = def->life[2];
     ring[3].life = def->life[3];
+    ring[3].groups = last;
 }
 
 // FUNCTION: 0x000363c0

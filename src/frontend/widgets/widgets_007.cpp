@@ -1261,8 +1261,9 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
             float inv = 1.0f / sz.x;
             float sx = inv * kx;
             float sy = scale.y * inv;
-            s->invSize.x = sx * sz.y;
-            s->invSize.y = sy * sz.y;
+            CVec2 *invSize = &s->invSize;   // esc628 (esc610's sub-object pointer): 80 -> 72
+            invSize->x = sx * sz.y;
+            invSize->y = sy * sz.y;
             s->pos = head - pv * sz;
             s->size = sz;
             s->colour = white;

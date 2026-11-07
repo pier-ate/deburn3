@@ -3794,7 +3794,8 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 // `return 0`: the game's `xor eax,eax; jmp` null path, `cmp eax,edi` zero register and two link tails all
 // match now); AllocInline(layer, parent) vs (parent, layer): same 92. Left: frame slots (game parent at
 // [esp+0xc] and the list temp at [esp+0x18]; ours 0x10/0x20, one slot more below), and the SIB order of the
-// layer address ([edx+ecx+4], ours [ecx+edx+4]: the 0x1C6850 Alloc residue).
+// layer address ([edx+ecx+4], ours [ecx+edx+4]: the 0x1C6850 Alloc residue). esc628: 92 -> 84 with a size
+// pointer for the quad; the SIB order did not move with a `layers` local or a copy of the layer param.
 // FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING score 92; prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
 // Allocates the picker's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
 // current region and the full-screen fade quad, and clears the clocks (this=EAX; and esp,-16 frame).
@@ -3828,7 +3829,8 @@ void CB3SatNavComponent::Func_DDCF0()
     ((float *)quad)[0x30 / 4] = 1.0f;
     ((float *)quad)[0x34 / 4] = 0.7f;
     quad->pos = anchor;
-    quad->size = size;
+    CVec2 *sz = &quad->size;            // esc628 (esc612's size pointer): 92 -> 84
+    *sz = size;
     quad->colour = *(CVec4 *)g_feCameraTarget;
     quad->draw = (PFN_FeSpriteDraw)FeEndView;
     Raw<float>(0x704) = 0.0f;

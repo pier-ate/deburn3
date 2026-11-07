@@ -17165,3 +17165,42 @@ probe1.cpp --dump "?A"` / `"?B"`), every local escaping through a noinline `use(
 - **0x15BD10:** moving `look = ToMatrix()` and/or `look = CamLookAt(..)` into forceinline helpers (CMatrix &look)
   leaves the two return temps unshared (8). Still open.
 
+## esc628: the rest of the intfloat rows; a local that swaps two loads' registers; param copies and SIB order (2026-11-07)
+
+Batch report: research/batches/esc628.md. 0 MATCH; 0x17EE00 22 -> 7, 0x36250 56 -> 55, 0xECB60 80 -> 72,
+0xDDCF0 92 -> 84. After esc626 the intfloat rows with small diffs are used up: the gameplay rows left are
+conventions (0x365D0, 0x1A6680), frames/slots (0x3FA20, 0x3FEE0, 0xDDCF0) or long init runs (0x22F60, 0x192EA0).
+
+1. **A load hoisted into a named local can swap two registers.** FxInit17EE00 0x17EE00's layer tail is
+   `y.a_last = y.a_count - 1; y.a_one = 1.0f; y.a_src = y.m_f4; ..`, and the game loads a_count into EAX and m_f4
+   into ECX before the stores. esc622's `int src = y.m_f4;` (needed to get the m_f4 load above the a_one store)
+   gave the pair the other way round (ECX/EAX, 6 `!r` rows). Dropping the local and pinning the int store with a
+   slot at its own place, `y.a_one = 1.0f; int *as = &y.a_src; *as = y.m_f4;`, keeps the load early and gives
+   the game's registers (13 -> 8). With the float store through a `float *` slot as well (esc622's form) the
+   m_f4 load sinks again (14). Rule: when a local exists only to hoist a load, try the int slot on the store
+   that consumes it instead, and keep the float neighbour plain.
+2. **Temporaries read through an inline return follow their source order.** The three `FxEnvColour()` CVec4
+   temporaries (one lane read from each) were in esc401's y, z, x order; x, y, z (declaration order = the
+   game's store order of the temps, x first) took 9 `!s`/`!i` rows off (22 -> 13). All six orders: xyz 13,
+   yxz 19, yzx 22, xzy 29, zxy 34, zyx 36. Grid all orders before keeping one.
+3. **SIB base/index order follows temporary numbering; a param copy can flip it.** In 0x17EE00's a_items loop
+   the game addresses `[edx+ecx+0xc]` (items + offset), ours `[ecx+edx+0xc]`, while the b_items loop matched.
+   The permuter's `param_to_local` (`CB3EffectsManager *mgr = fx;` and `f` cast from `mgr`) fixed it (8 -> 7);
+   none of `(p + i)->`, a pointer local for the items, `++i` or a texture local did. Not general: the same SIB
+   residue in 0xDDCF0 (the inlined CFeTexDict::Alloc address `[edx+ecx+4]`, ours `[ecx+edx+4]`) did not move
+   with a `layers` local or a copy of the layer parameter.
+4. **Epilogue `pop` placement is not a store lever.** 0x17EE00 and 0x109270 (esc626) are each one `pop edi`
+   away (7): the game pops after the f->rng stores in one and before two movaps stores in the other. No form
+   moved it: rng stores through fx / mgr / `CRandom *` / int slots / a seed local / a struct copy
+   (`g_fxRng = f->rng` drops the immediates: 17), g_fxRng first, a/b order. Treat as esc611's stall class.
+5. **CTrailPool::Init 0x36250 is not esc624's bump allocator:** no copy-add, the cursor is a local `used`.
+   The game's `add esi,eax` (used += n in place) with `last` in EBX means `last` lives past the add; ours
+   rematerialises `lea [esi+g_trailMemory]` at the end. `used += n; g = used;` with ring[3].groups last is 55;
+   g after life[0] 68, ring[3].groups mid-run 76, an int slot on ring[3].count 105.
+6. Sub-object pointers (esc610/esc612) still pay in front-end set-up: `CVec2 *invSize = &s->invSize` in
+   CB3TableComponent::Func_ECB60 0xECB60 (80 -> 72), `CVec2 *sz = &quad->size` in Func_DDCF0 0xDDCF0 (92 -> 84);
+   pos/colour pointers were neutral or worse in both.
+7. No movement: Func_122500 0x122500 (a `char *` slot puts +0x1352 at the game's place, 12, but +0x1164 before
+   the record loop costs the 0.0 XMM home at all five positions, 28), Func_82010 0x82010 (slots on m_634/m_630
+   70-71, but the hoisted 0.0/gap XMM homes dominate; arm/ternary/order forms 72-125).
+

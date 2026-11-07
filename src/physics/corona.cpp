@@ -1095,7 +1095,11 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 #endif
 }
 
-// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc622 67 -> 22: m_ambient written through a `CVec4 *amb`
+// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc628 22 -> 7: env colours read x, y, z (13); a_one plain and
+// a_src through `int *as` read from m_f4 at the store (8; the `src` local gave a_count/m_f4 the swapped EAX/ECX);
+// `mgr = fx` param copy (permuter, 7: SIB order in the a_items loop); left: only `pop edi` before the f->rng stores
+// (game after them); no effect on it: rng through fx/mgr/CRandom*/slots/seed local/struct copy, g_fxRng first.
+// esc622 67 -> 22:m_ambient written through a `CVec4 *amb`
 // (incl. w), a_one/a_neg/b_one through `float *` slots (b_neg plain: a slot stores it before the m_f4 load),
 // m_f4 read into a local before the a_* stores, rng.b stored before rng.a in source (the game's EAX/ECX pairing);
 // left: the env temporaries' slot/store order (5 !s, 4 !i), the `pop edi` before the rng stores, one ECX/EDX swap
@@ -1116,7 +1120,8 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
 {
     static const SFxListName names[3] = { { "coronaglow", 0x48 }, { "coronaboost", 0x48 }, { "coronaboostred", 0 } };
-    SFxInitView *f = (SFxInitView *)fx;
+    CB3EffectsManager *mgr = fx;        // esc628 (permuter param_to_local, 8 -> 7): the a_items loop's [items+offset] SIB order
+    SFxInitView *f = (SFxInitView *)mgr;
     if (g_fxMemOff[0] == -1) g_fxMemOff[0] = 0;
     if (g_fxMemOff[4] == -1) g_fxMemOff[4] = 0;
     if (g_fxMemOff[5] == -1) g_fxMemOff[5] = 0;
@@ -1129,9 +1134,9 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     if (g_fxMemOff[3] == -1) g_fxMemOff[3] = 0;
     f->m_poolArg = 0.0f;
     f->m_64584 = 0;
+    float ex = FxEnvColour().x;     // esc628: x, y, z (22 -> 13; the earlier y, z, x order was esc401's)
     float ey = FxEnvColour().y;
     float ez = FxEnvColour().z;
-    float ex = FxEnvColour().x;
     float sum = ez + ey + ex;
     if (sum <= 0.001f) {
         f->m_ambient.x = 0.0f;
@@ -1172,11 +1177,10 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         y.texture = g_hudTextures->Find(y.cfg->name);
         for (unsigned i = 0; i < y.a_count; i++)
             y.a_items[i].m_0c = -9999.0f;
-        int src = y.m_f4;               // esc622: the game loads m_f4 before the a_* stores
         y.a_last = y.a_count - 1;
-        float *ao = &y.a_one;           // esc622: the float stores through named slots stay in source order
-        *ao = 1.0f;
-        y.a_src = src;
+        y.a_one = 1.0f;                 // esc628: a_one plain, a_src through an int slot read from m_f4 there
+        int *as = &y.a_src;             // (13 -> 8: the a_count/m_f4 EAX/ECX pairing; esc622's `src` local swapped it)
+        *as = y.m_f4;
         float *an = &y.a_neg;
         *an = -9999.0f;
         for (unsigned i = 0; i < y.b_count; i++)
@@ -1209,8 +1213,8 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         tr.pools[0].Clear();
         tr.pools[1].Clear();
     }
-    ((CSkidMgr *)fx->skidMgr)->Init();
-    ((CScrapeMgr *)fx->scrapeMgr)->Init();
+    ((CSkidMgr *)mgr->skidMgr)->Init();
+    ((CScrapeMgr *)mgr->scrapeMgr)->Init();
     f->rng.b = 0x02B9D6F8;              // esc622: b first in source gives the game's register pairing
     f->rng.a = (int)0xFD462907;
     g_fxRng.a = (int)0xFD462907;
