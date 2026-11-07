@@ -2001,7 +2001,9 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING esc384 105 -> 81: the 3rd argument push comes back with Func_197F90's param as
+// FUNCTION: 0x001987a0 (NONMATCHING esc592 81 -> 68: the boost fields loaded into a local before `+= v` (the game loads
+// the field and adds v's register); the 0x108 add still copies v (tried `v + field`, `t = v; t += field`, `+=`: all keep
+// it); esc384 105 -> 81: the 3rd argument push comes back with Func_197F90's param as
 // the POD SMeetArg (103), then the combo pointer local (the 0x26C test read as combo+0x148, as the game) and an rb local
 // (81). Left: the game spills points and kind (sub esp,8), ours keeps points in ECX and loads rb at its use; tried:
 // rb/combo/kind/points declaration orders (81/92/115). Older note: orig pushes the 3rd arg to Func_197F90 (push eax / add esp,4; callee never reads it, ours LTCG-drops it) and keeps kind/points/boost in two stack slots (sub esp,8) with ecx=a, eax=arg; ours has a different register/spill layout throughout; same operations and order; tried: (b,a)->(a,b) call order, kind/points locals, 3rd unused param on Func_197F90)
@@ -2028,8 +2030,14 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
         float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
         if (g_session && RawAt<ISessionScoring *>(g_session, 0x1B8))
             v *= RawAt<ISessionScoring *>(g_session, 0x1B8)->ScoreScale();
-        RawAt<float>(pa, 0x108) += v;
-        RawAt<float>(pa, 0x104) += v;
+        // matching (esc592): each field loaded into a local and v added to it (the game `movss xmm1,[field];
+        // addss xmm1,xmm0`); `field += v` copies v and adds the field from memory (81 -> 68 on the 0x104 pair)
+        float t = RawAt<float>(pa, 0x108);
+        t += v;
+        RawAt<float>(pa, 0x108) = t;
+        t = RawAt<float>(pa, 0x104);
+        t += v;
+        RawAt<float>(pa, 0x104) = t;
         if (RawAt<float>(pa, 0x104) > RawAt<float>(pa, 0x100))
             RawAt<float>(pa, 0x104) = RawAt<float>(pa, 0x100);
     }

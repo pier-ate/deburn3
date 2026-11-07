@@ -535,11 +535,15 @@ static __forceinline void FeListText(CFeSpriteDef *spr, CFont *font, const CVec2
                                      float height)
 {
     float w = HudFontTextWidth(font, text);
-    CVec2 sz(w * height, height);
-    *(CFont **)&spr->invSize.x = font;
-    *(const unsigned short **)&spr->invSize.y = text;
-    *(float *)&spr->m_28 = 1.0f / w;
-    CVec2 off(*pivot * sz);
+    CFont **fontSlot = (CFont **)&spr->invSize.x;   // esc592: slot locals (esc590 form) as the matched SetupFontText; 98 -> 91
+    const unsigned short **textSlot = (const unsigned short **)&spr->invSize.y;
+    float *invWidth = (float *)&spr->m_28;
+    *fontSlot = font;
+    *textSlot = text;
+    float sw = w * height;
+    *invWidth = 1.0f / w;
+    CVec2 sz(sw, height);
+    CVec2 off(*pivot * CVec2(sw, height));
     spr->pos = *anchor - off;
     spr->size = sz;
     spr->colour = *colour;
@@ -593,7 +597,12 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
-// FUNCTION: 0x000eb5e0 (NONMATCHING ported from ddc (96.7% there): scheduling/allocation rows only. The text-cell loops
+// FUNCTION: 0x000eb5e0 (NONMATCHING esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
+// loads g_fe_571B2C into XMM0 and adds the hoisted k in XMM6; 91 -> 72), FeListText's font/text/1-over-w stores
+// through named slot locals as the matched SetupFontText 0x1C1B20 (98 -> 91). Tried: the slots in FeListTextAt too (121), only
+// the 1/w slot (95), off before the slot stores (98), `float ax = x` or `CVec2 anc(x, row->y)` before the 1/w store for (a)
+// (180-188: the x load then CSEs with colX[0] at the top), y0 after colX[0] (94). ddc port notes:
+// scheduling/allocation rows only. The text-cell loops
 // read the column x through a reference to the layout global at its use; (a) the game loads x before the 1/w store, ours
 // after; (b) loop 4 keeps pitch in memory ([esp+0x64]) with 1/w in XMM6; (c) the COMPCAR1 search's [eax+esi+8] base/index order)
 // Builds the rows of the 3-column list page `w` (the caller is FeListScroll 0xEAC60): `count` header
@@ -604,7 +613,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
                           const unsigned short *const *texts, const unsigned short *const *titles)
 {
     int j;
-    float y0 = g_fe_571B2C + g_k3A1A00;
+    float y0 = g_k3A1A00 + g_fe_571B2C;
     float colX[3];
     colX[0] = g_fe_571AA8;
     colX[1] = g_fe_571B94;

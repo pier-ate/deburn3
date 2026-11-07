@@ -16231,4 +16231,36 @@ always gives the register to `b` (ECX), never textId (EDX in the game): declarat
 third), CONV_STACK on b+c (then all five go to the stack, `ret 0x14`), a+c, a text local first, and the game's
 all-constant arguments (0x8BD, 1, 1, 0, 0) all keep textId on the stack. Open.
 
+## esc592: commutative float operands with a register-held value; the esc590 slot form elsewhere (2026-11-07)
+
+- **Which operand is the register.** When one operand of a float add/multiply already lives in an XMM register (a
+  constant hoisted for a loop, a value used again later), VC can either load the other operand and add the
+  register (`movss xA,[g]; addss xA,xK`) or copy the register and add the memory operand (`movaps xA,xK; addss
+  xA,[g]`). Both are two instructions; the choice follows the source operand order, reversed (esc578's rule for
+  two memory loads holds here too). Func_EB5E0 0xEB5E0 (widgets_007): `float y0 = g_fe_571B2C + g_k3A1A00;`
+  gave the copy form, the game loads g_fe_571B2C into XMM0 and adds the hoisted k (XMM6, also used for y1);
+  `g_k3A1A00 + g_fe_571B2C` gives the game's: 91 -> 72 (the whole prologue realigned).
+- **Read-modify-write with a live value.** TradingPaintImpl 0x1987A0 (score.cpp): `pa.f108 += v; pa.f104 += v;`
+  then a compare of f104. The game loads each field and adds v's register (`movss xmm1,[edi+0x108]; addss
+  xmm1,xmm0`), and keeps f104 in XMM1 through the compare before storing it. `float t = field; t += v; field = t;`
+  gives that for f104 (81 -> 68); the f108 add still copies v whatever the form (`v + field`, `t = v; t +=
+  field`, `+=`, a separate local per field: 68-84). Only the second add follows the source; the first is likely
+  tied to v's spill slot (the game spills more in this function: `sub esp,8`).
+- **Scanner.** `build/agent_esc592/sumorder.py` (scratch; ~1 min, no compile) counts, per NONMATCHING function in
+  the last harness builds, the game-form (`movss xA,[m]` then `addss|mulss xA,xB`) and the copy-form (`movaps
+  xA,xB` then `addss|mulss xA,[m]`) and lists functions where the game has more of the first and ours more of the
+  second -> build/reports/sumorder.tsv. 2026-11-07: 12 rows, mostly big functions (0x5B670 PromptDrawB 30/16 vs
+  2/14, 0x11D460, 0x11C7C0); worth promoting to tools/ if a batch confirms more hits.
+- **esc590's slot form elsewhere.** FeListText (widgets_007's SetupFontText copy, used in Func_EB5E0's third-column
+  loop): font/text/1-over-w stores through named slot locals 98 -> 91 (the stores were sunk too far; with slots
+  they come a few rows early; the matched SetupFontText's `sw`/`sz` layout scores the same). The same slots in
+  FeListTextAt (the column loops) cost 30 (121), and only the 1/w slot 95. Reading the column x into a local or an
+  anchor CVec2 before the 1/w store (the game loads x between the divide and the 1/w store) makes the load CSE
+  with colX[0] at the top of the function: 180-188. C_vt_003AB578 Open 0xBEC10's CursorSetupText already has the
+  draw store in the game's place; its residue is esc337's ties (45).
+- **D0860 again.** A text local first (the game computes `strings[textId]` before the first push) with
+  CONV_STACK(c) / none / b+c / a+b+c / a+b+flag+c: 27, 30, 35, 35, 35. With all four others CONV_STACK'd, textId
+  goes to the stack too, so textId itself never qualifies for a register in our build; the game passes it in EDX
+  (`mov edx,0x8bd; mov ebx,0x556820` at 0x7F6E4). Open.
+
 
