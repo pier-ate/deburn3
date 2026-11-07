@@ -17615,3 +17615,36 @@ streams before the first `!r` are equal, the cause is a value's class, and in 0x
 form changed it: treat such ties like esc640's and skip them unless a probe in build/agent_esc642/gen2.py finds
 a form first (copy p7.py: one probe run tests ~10 forms in 15 s, against ~20 s per variant in the real TU).
 
+## esc643: an address the game computes BEFORE a call from a reloaded pointer param = the param is memory (2026-11-08)
+
+Report build/reports/esc643.txt (batch docs/research/batches/esc643.md). 1 MATCH (0xC0080), 0 lost. Tool
+tools/regswap.py (tests tools/test_regswap.py), promoted from esc642's rscan.py; probes in build/agent_esc643/
+(gen3.py: one /GL probe of many variants with a chosen calling convention and escaped addresses; q2.py models
+0xC0080; mkrep.py: variants.py blocks from search/replace pairs on the src function).
+
+1. **Forward substitution stops at a call when an operand is memory.** VC forward-substitutes a single-use
+   address expression such as `&widget->m_phys[slot][1]` (an inline argument) into its use after a call when
+   every operand is a register-allocatable param or local. If the pointer param's address escapes (probe q2.py
+   A2esc/A5escw/A6escw0: `g_esc = &w`), or the param is `volatile`, the call could change it, so the expression is
+   evaluated BEFORE the call: the param is reloaded from its stack slot at that point, the other operands stay in
+   registers, and the result lives in a callee-saved register across the call (`mov eax,[esp+N]; lea ebp,[...]`
+   then `call`). A `W *const &` reference helper (A7ref) or a `W **pw = &w` local (A9addr) is optimised back to
+   the register form; a `W *volatile` local copy (A8vol) adds a store.
+2. **Signature in a diff:** game rows `mov reg,[esp+param]` + `lea`/arithmetic on it just before a call, the
+   value then stored after the call, where ours computes the same expression after the call (or keeps an older
+   pointer and adds a constant: 0xC0080's `add ebp,4`). Lever: the pointer param as
+   `T *MATCH_VOLATILE p` (top-level cv does not change MSVC's mangled name here: `?RegisterVehicleValues@@YGXPAV
+   CB3CarViewComponent@@H@Z` in the map either way, so header declarations and callers stay as they are).
+   RegisterVehicleValues 0xC0080: 23 -> MATCH (carstats 14/18 -> 15/18). The esc254-hk3_30 forms (row pointer,
+   direct, per-call locals, named pointers, CONV_STACK, non-forced/member/reference RegisterFloat helpers) were all
+   23-95, so it IS the only matching form found (volatile policy, RULES.md).
+3. **regswap.py classes** (no compile, ~1 min): `temp` (a missing/extra row before the first scratch swap with no
+   register-masked twin), `moved` (the same instruction elsewhere in another register: 0x89A20, a scheduling tie),
+   `pure` (esc642 rule 3), `other`. Of 98 rows scoring <= 40 (2026-11-08): 29 temp, 27 pure, 6 moved, 36 other.
+   Most `temp` rows are not this lever: 0x29DF0 (level copies), 0x163440 (base in EDI), 0x1CBE00 (in-place shl),
+   0x24400 (unrolled first-iteration load), 0x16A3E0 (reloads after an asm block), 0x12D460 (EAX->EDI homing) are
+   documented ties with many forms tried.
+4. **Harness gotcha:** the symbol of a `// FUNCTION:` target is taken from the signature line up to its LAST `(`.
+   A trailing comment with parentheses on that line (`// MATCH_VOLATILE: ... (esc643)`) makes the target
+   "symbol not found"; keep parentheses out of comments on the definition line.
+
