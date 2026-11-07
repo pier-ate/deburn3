@@ -17648,3 +17648,38 @@ tools/regswap.py (tests tools/test_regswap.py), promoted from esc642's rscan.py;
    A trailing comment with parentheses on that line (`// MATCH_VOLATILE: ... (esc643)`) makes the target
    "symbol not found"; keep parentheses out of comments on the definition line.
 
+## esc645: VC propagates `x == K` into the then-block; test through a `const int &` to keep x live (2026-11-08)
+
+Report build/reports/esc645.txt (batch docs/research/batches/esc645.md). 0 MATCH, 0 lost; 0xC24E0 47 -> 9.
+Probes: build/agent_esc645/*.py are esc643's mkrep.py specs (`python build/agent_esc643/mkrep.py <tu> <va> spec`);
+eqscan.py lists NONMATCHING functions whose aligned row is game `cmp reg,K` vs ours `cmp [mem],K`.
+
+1. **Equality propagation.** After `int st = *sp; if (st == 1) { ... COL(st) ... COL(st + 1) ... }` VC7.1
+   knows st == 1 inside the block and folds the indexing to constants (`lea esi,[ebx+0x80]`, and the compare
+   becomes `cmp dword ptr [ecx],1` because st is no longer needed in a register). The game keeps st in ESI and
+   computes `(st+7)*16 + this` at run time, so its source did not let the compare feed that propagation.
+   CB3ConnectionAnimationComponent::Slot0 0xC24E0 (build/agent_esc645/c24e0.py), the blend loop:
+   - `st == 1`, `1 == st`, `*sp == 1`, `!(st != 1)`, `(unsigned)st == 1u`, `(__int64)st == 1`, a bool local, a
+     ternary, an inline `OneK()` constant, a BY-VALUE predicate `IsLerpState(int)`: all 47 (folded);
+   - `st - 1 == 0` / `!(st - 1)` / `!(st ^ 1)`: 20 (no fold, but `lea edi,[esi-1]; test edi,edi`);
+   - `(short)st == 1`: 16 (no fold, but `cmp si,1`); range forms (`st > 0 && st < 2`) 187;
+   - **`static __forceinline bool IsLerpState(const int &s) { return s == 1; }` called as `IsLerpState(*sp)`**:
+     9, the game's `mov esi,[ecx]; cmp esi,1; jne` with the unfolded `lea edi,[esi+8]; add esi,7; shl..`.
+   The compare reads the state through the reference (a separate load the optimiser merges with st's only
+   after the propagation point), so nothing is known about st in the block. Use it where the game compares a
+   register with a constant and then indexes or does arithmetic with that same register, while ours folds the
+   constant in (signature: ours `cmp dword ptr [m],K` or no register for x at all, plus constant `lea`s where
+   the game has `shl`/`add` on x).
+2. **Not found elsewhere yet.** eqscan.py over all NONMATCHING (2026-11-08) gives 5 aligned `cmp reg,K` /
+   `cmp [m],K` rows, all in big functions with other causes (0x12FA40, 0xEF600 x2, 0x1674B0, 0x5DFD0,
+   0x303D0); the 0xC24E0 row itself was misaligned (`!<` load + `!i` cmp), so a wider scan should pair a
+   game-only `mov reg,[m]` followed by `cmp reg,K` with ours `cmp [m],K`.
+3. **Other regswap `temp` rows checked, no lever** (scores from tryfn, 2026-11-08): 0x36250 55 (the `last`
+   in EBX / `used += n` in place; groups-store and g-store orders 74-78), 0x1C0430 44 (corner operand order
+   no effect), 0x25CC0 40 (`*last != kind`: reversed operands, prev/k locals, by-value/by-ref SetChanged
+   helpers, a `const int &k`: all 40), 0x159750 73 (loop base bias +0x998 vs +0x994), 0x1959A0 47 (dead
+   `[esp+0x1c] = 0` store), 0xD0860 27 (convention), 0x4BFC0 25 (slidePos store schedule). **Drift:**
+   0x18C510 (vehiclemodel Slot1) was 15 by its note, now 65: ours builds an `and esp,-16; sub esp,8` frame the
+   game's plain function lacks (calls Func_18C940/Func_18D790 in src; game 0x18E2F0 FindFreeRoadNode is
+   mode ALIGNED); an alignment lead, not a temp.
+
