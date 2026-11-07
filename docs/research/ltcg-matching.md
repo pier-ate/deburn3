@@ -17245,3 +17245,39 @@ False-positive classes seen (know them before acting on a row):
 - **recip/count pairs from a register-kept constant.** 0x1797F0 game keeps 2.0 in XMM6 and reloads 0.5 per test;
   ours the reverse: value counts differ, every use agrees.
 
+## esc631: push/pop placement follows dead inlining tuples that live until after scheduling (2026-11-08)
+
+Report build/reports/esc631.txt (batch docs/research/batches/esc631.md). Probes: build/agent_esc631/probe1-7.cpp
+(`harness.py probeN.cpp --dump "?X"`, tail.py / pos.py print the tails and each pop's distance from its register's
+last use). 3 MATCH, 0 lost: Func_109270 0x109270 7 -> MATCH, FxInit17EE00 0x17EE00 7 -> MATCH, InitBlurView
+0x2EBE0 6 -> MATCH. This settles the esc628 "epilogue pop placement" stall class and esc271's `push esi` row.
+
+1. **Default placement.** A callee-saved pop that is not the last one goes right after the register's last use
+   (probe6: 1..40 independent stores after it, frameless and `and esp` frames: always +1); the last pop stays in front of
+   `mov esp,ebp` / `ret`. When the last use is a `rep stos` (memset) or the block holds many stores, the list scheduler
+   moves the pop down among the stores (probe4: +8..+27).
+2. **The scheduler still sees dead instructions left by inlining.** The discarded result of an inlined call is
+   deleted only after scheduling, so it takes a slot and adds dependence edges, and the push/pop moves with no extra
+   instruction in the output. probe5 (0x109270's tail with four vector types): `W operator=` returning *this by value
+   (CVec4's form) or by reference and `W &HW(W &dst, z)` keep `pop edi; pop esi` below the two movaps; a void
+   operator=, the implicit copy assignment and `.v = z.v` let them rise above (pop edi 19 rows after its last use vs 8);
+   a helper returning the parameter pointer itself (`S *HR(S *s)`, `S &HRef`) or an int constant changes nothing (no new
+   tuple: the value already exists). `_mm_store_ps` pins like operator= (D8).
+3. **A plain dead store is not such a tuple:** VC deletes it before scheduling (esc584: `f20 = 1; f20 = 0` left
+   0x2EBE0 at 6). Only the inliner's leftovers count (also esc582's dead base-constructor store).
+4. **Lever.** Where the only difference is a moved push/pop row, add a tuple with an inline that returns its
+   destination by reference, `static inline int &AssignI(int &dst, int v) { dst = v; return dst; }`, on one
+   statement near the row, or remove one by writing a CVec4 store as `dst.v = src.v`. Grid which statement gets it:
+   AssignI on f->rng.a moved 0x17EE00's pop one row but swapped the constant registers (9); on the next statement,
+   g_fxRng.a, it matched. Cases: 0x17EE00 (game pops edi after the f->rng stores: AssignI(g_fxRng.a, ..)), 0x2EBE0
+   (game pushes esi after the f1c store: AssignF(view->f1c, 0.0f)), 0x109270 (game pops edi before the m_1e0/m_1d0
+   movaps: `.v =`). Earlier forms that did not move it (esc628: rng through fx/mgr/CRandom*/int slots/seed local/struct
+   copy; esc565: chained zero stores, float view, bool b30, permuter 600 s) changed the stores, not the dead-tuple count.
+5. **Store-store order vs address-taken globals (probe7).** Stores through a pointer parameter and stores to a global
+   whose address is never taken interleave freely (`mov [esi+x],eax; mov [g],eax; ..`); in the game the f->rng and
+   g_fxRng stores keep source order (g_fxRng is address-taken: RandPointInRange(&g_fxRng)). A driver that never takes a
+   global's address can reorder its stores against pointer stores.
+6. **Candidates.** build/agent_esc631/popscan.py (storescan plumbing over the last harness builds) lists NONMATCHING
+   functions with moved callee-saved push/pop rows: the pure ones were 0x2EBE0 and 0x17EE00; mixed rows (fix the other
+   rows first, then try the lever): 0x242E0 (25), 0x51FE0 (26), 0xBFCB0 (40), 0x36250 (56), 0x18FFB0 (64).
+

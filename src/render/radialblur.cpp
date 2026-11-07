@@ -48,7 +48,14 @@ static inline void InitBlurViewTail(SBlurView *view)
     view->f98 = 1.0f;
 }
 
-// FUNCTION: 0x0002ebe0 (NONMATCHING esc565: chained zero stores 9, a `float *z` view 6, the Tail helper 16, the textures load first 22, a bool b30 6, a float zero local 6; driver un-escape of g_hudTextures loses 0x2F260, of g_audioTime 6; 600 s permuter 6; the decompdecomp project counts this form as a match, our harness still says differs; see the note history in git for what was tried; esc271: the only diff is `push esi` one row early (before the f1c store); the textures local removed, declared first or initialised at the load, a shared float zero for f1c/f20 and b30 = false all keep it; esc322: removing the driver's extra direct call (the game's two call sites are both in InitGlassOverlay, which the driver calls) changes nothing; class: prologue push placement among stores (same class as 0xF2010), best score 6; esc611: a 500 s permuter run reached 0 (dp) with an alias chain, reduced by hand to `SBlurView *b = view; SBlurView *a = b;` at the top, `a->f00 = 0.5f;` and `b->f1c = 0.0f;` (everything else through view): MATCH, but rejected as junk (copies of copies, no behaviour); not enough: one copy for f00 and f1c, one copy for either, two independent copies (`a = view; b = view;`), Head/Zero inline helpers alone, both or nested (all 6). So the push placement is a scheduler tie that a copy-of-a-copy breaks; the clean source keeps score 6)
+// esc631: an assignment written through an inline that returns the destination by reference. The discarded
+// result (the member's address) is a dead instruction that VC7.1 removes only after scheduling, so it still
+// takes a slot in the scheduled block and moves the callee-saved push/pop around it (ltcg-matching.md "esc631").
+static inline float &AssignF(float &dst, float v) { dst = v; return dst; }
+
+// FUNCTION: 0x0002ebe0
+// esc631 6 -> MATCH: f1c stored through AssignF (the dead reference result moves `push esi` below the store).
+// History (NONMATCHING esc565: chained zero stores 9, a `float *z` view 6, the Tail helper 16, the textures load first 22, a bool b30 6, a float zero local 6; driver un-escape of g_hudTextures loses 0x2F260, of g_audioTime 6; 600 s permuter 6; the decompdecomp project counts this form as a match, our harness still says differs; see the note history in git for what was tried; esc271: the only diff is `push esi` one row early (before the f1c store); the textures local removed, declared first or initialised at the load, a shared float zero for f1c/f20 and b30 = false all keep it; esc322: removing the driver's extra direct call (the game's two call sites are both in InitGlassOverlay, which the driver calls) changes nothing; class: prologue push placement among stores (same class as 0xF2010), best score 6; esc611: a 500 s permuter run reached 0 (dp) with an alias chain, reduced by hand to `SBlurView *b = view; SBlurView *a = b;` at the top, `a->f00 = 0.5f;` and `b->f1c = 0.0f;` (everything else through view): MATCH, but rejected as junk (copies of copies, no behaviour); not enough: one copy for f00 and f1c, one copy for either, two independent copies (`a = view; b = view;`), Head/Zero inline helpers alone, both or nested (all 6). So the push placement is a scheduler tie that a copy-of-a-copy breaks; the clean source keeps score 6)
 // Resets a blur view to its defaults and looks up its mask texture.
 bool InitBlurView(SBlurView *view)
 {
@@ -59,7 +66,7 @@ bool InitBlurView(SBlurView *view)
     view->f10 = 0.99f;
     view->f14 = 0.99f;
     view->f18 = 1.0f;
-    view->f1c = 0.0f;
+    AssignF(view->f1c, 0.0f);           // esc631: the plain store puts `push esi` one row early
     CTexDict *textures;
     view->f20 = 0.0f;
     view->f24 = 0.0f;

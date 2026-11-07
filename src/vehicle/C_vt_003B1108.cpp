@@ -1436,7 +1436,9 @@ struct CBodyReset
 typedef char CheckOff_BodyReset[offsetof(CBodyReset, m_218) == 0x218 ? 1 : -1];
 typedef char CheckOff_BodyReset2[offsetof(CBodyReset, m_1f0) == 0x1f0 && offsetof(CBodyReset, m_160) == 0x160 ? 1 : -1];
 
-// FUNCTION: 0x00109270 (NONMATCHING esc626 14 -> 7: m_150 back in source order and m_20c/m_208 through `char *` / `int *` slots after it (esc622's int-slot rule; storescan --mode intfloat); left: `pop edi` after the m_1e0/m_1d0 stores (game before); esc225: 73 -> 14 by making Mat3Mul a COMDAT (`inline __declspec(noinline)`, the callers reload 0.0/1.0 after it like the game) and writing m_20c/m_208 before m_150; left: 4 moved rows, the m_150 movaps after the two integer stores and `pop edi` after the m_1e0/m_1d0 stores (game: source order, pop first); tried before: for-loop vs unrolled zero stores (loop became an int copy loop), local zero4 vector; esc225: m_208 before m_20c (19); best score 14)
+// FUNCTION: 0x00109270
+// esc631 7 -> MATCH: m_1e0/m_1d0 written as `.v = zero4.v` (a CVec4::operator= store pins the epilogue pops below it).
+// History: esc626 14 -> 7: m_150 back in source order and m_20c/m_208 through `char *` / `int *` slots after it (esc622's int-slot rule; storescan --mode intfloat); left: `pop edi` after the m_1e0/m_1d0 stores (game before); esc225: 73 -> 14 by making Mat3Mul a COMDAT (`inline __declspec(noinline)`, the callers reload 0.0/1.0 after it like the game) and writing m_20c/m_208 before m_150; left: 4 moved rows, the m_150 movaps after the two integer stores and `pop edi` after the m_1e0/m_1d0 stores (game: source order, pop first); tried before: for-loop vs unrolled zero stores (loop became an int copy loop), local zero4 vector; esc225: m_208 before m_20c (19); best score 14
 bool __stdcall Func_109270(CRumbleSlot *slot)
 {
     CBodyReset *s = (CBodyReset *)slot;
@@ -1499,8 +1501,8 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     s->m_1cc = 0.0f;
     s->m_1f4 = 0.0f;
     s->m_1f8 = 0.1f;
-    s->m_1e0 = zero4;
-    s->m_1d0 = zero4;
+    s->m_1e0.v = zero4.v;               // esc631: a plain __m128 store; CVec4::operator= keeps `pop edi` below it
+    s->m_1d0.v = zero4.v;
     s->m_20d = 0;
     s->m_20e = 0;
     s->m_20f = 0;
