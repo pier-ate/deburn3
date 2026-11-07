@@ -16263,4 +16263,34 @@ all-constant arguments (0x8BD, 1, 1, 0, 0) all keep textId on the stack. Open.
   goes to the stack too, so textId itself never qualifies for a register in our build; the game passes it in EDX
   (`mov edx,0x8bd; mov ebx,0x556820` at 0x7F6E4). Open.
 
+## esc594: sumorder.py; an inlined member body through its class pointer; a store through the other pointer (2026-11-07)
+
+Report build/reports/esc594.txt (filed as docs/research/batches/esc594.md); scratch build/agent_esc594/.
+
+- **Tool.** `tools/sumorder.py` (tests `tools/test_sumorder.py`) is esc592's scanner promoted: game `movss xA,[m];
+  addss|mulss xA,xB` vs ours `movaps xA,xB; addss|mulss xA,[m]` per NONMATCHING function of the last harness builds,
+  ~7 s, no compile. New: a `sites` column (memory operands G in the game and O in ours, absolute addresses as
+  `[abs]`), `--gp` (the integer form, mov + add/imul/and/or/xor: one row tree-wide, 0x33740), `--loose` (one direction
+  is enough: 76 rows vs 12), `--tu/--va`, low-priority TUs skipped unless `--all`. Its leads are mostly big
+  functions; of the small `--loose` rows (0xF67B0 15, 0x56200 18, 0x32DC0 20, 0x1A1000 28, 0x152400 28) none is an
+  operand-order case: their diffs are register ties and scheduling already annotated.
+- **Operand order is not the lever when the expression is an inlined member body.** DetectAndScoreNearMiss
+  0x194EE0 and TradingPaintImpl 0x1987A0 expand CBoostBar::Add's tail (`m_earned += a; m_fill += a; clamp to
+  m_size`, 0x17A530) on the racer's progress. Written with raw offsets (`P_(float, 0x108) += add` /
+  `RawAt<float>(pa, 0x108)`) every source order (`+=`, `t = field; t += v`, `v + field`, `field + v`, a reference
+  accessor) left the first add in the copy form; through a class pointer, `CBoostBar *bar = (CBoostBar *)(p +
+  0xCC); bar->m_earned += add; bar->m_fill += add; if (bar->m_fill > bar->m_size) bar->m_fill = bar->m_size;`, the
+  whole block agrees: 0x194EE0 76 -> 54, 0x1987A0 68 -> 62. Not universal: the same change in MvpInlineBoost (the
+  detectors' copy, whose block already matched with raw offsets) cost 0x194A80 152 -> 187 and 0x195490 39 -> 48. So
+  when a sumorder lead sits inside code the game inlined from a member function, try the member form first and
+  keep it per call site.
+- **A store through one pointer orders loads through another.** 0x194EE0's +0x418 block is ThresholdUpdate 0x192D20
+  inlined (a CThresholdTracker at progress+0x418), after the flag store `+0x428 = 1` (tracker +0x10). As a
+  `ThresholdUpdateInl(tr, v)` forceinline copy with `float v` converted first (the game converts once and compares
+  with XMM0 in the loop): 54 -> 47. The game stores the flag BEFORE loading value/owner/count; with `tr->f10 = 1`
+  VC (same base `tr`, distinct offsets) hoisted the loads above it; with `p[0x428] = 1` (a char store through
+  `p` while the loads go through the inline's `t`) they stay below: 47 -> 39. The same idea did not move the
+  streak message's `+0x429` load below the `+0x134` store (level through the tracker pointer or an inline accessor:
+  39); that load and +0x26C are still out of place.
+
 

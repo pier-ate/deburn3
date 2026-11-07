@@ -2001,7 +2001,10 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING esc592 81 -> 68: the boost fields loaded into a local before `+= v` (the game loads
+// FUNCTION: 0x001987a0 (NONMATCHING esc594 68 -> 62: CBoostBar::Add's tail through a `CBoostBar *bar = &pa->boostBar`
+// pointer (both adds now load the field and add v's register, the whole boost block agrees); left: the game loads rb
+// right after Func_197F90 and spills points/kind (sub esp,8), ours keeps points in ECX and puts kind in the arg slot;
+// esc592 81 -> 68: the boost fields loaded into a local before `+= v` (the game loads
 // the field and adds v's register); the 0x108 add still copies v (tried `v + field`, `t = v; t += field`, `+=`: all keep
 // it); esc384 105 -> 81: the 3rd argument push comes back with Func_197F90's param as
 // the POD SMeetArg (103), then the combo pointer local (the 0x26C test read as combo+0x148, as the game) and an rb local
@@ -2030,16 +2033,14 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
         float v = (RawAt<float>(pa, 0x118) + RawAt<float>(pa, 0x114)) * boost;
         if (g_session && RawAt<ISessionScoring *>(g_session, 0x1B8))
             v *= RawAt<ISessionScoring *>(g_session, 0x1B8)->ScoreScale();
-        // matching (esc592): each field loaded into a local and v added to it (the game `movss xmm1,[field];
-        // addss xmm1,xmm0`); `field += v` copies v and adds the field from memory (81 -> 68 on the 0x104 pair)
-        float t = RawAt<float>(pa, 0x108);
-        t += v;
-        RawAt<float>(pa, 0x108) = t;
-        t = RawAt<float>(pa, 0x104);
-        t += v;
-        RawAt<float>(pa, 0x104) = t;
-        if (RawAt<float>(pa, 0x104) > RawAt<float>(pa, 0x100))
-            RawAt<float>(pa, 0x104) = RawAt<float>(pa, 0x100);
+        // CBoostBar::Add's tail (0x17A530) through a bar pointer, as the game inlined it (esc594): with raw
+        // RawAt<float>(pa, 0x108) offsets VC copied v and added the field from memory (`movaps xmm1,xmm0;
+        // addss xmm1,[edi+0x108]`); the member form gives the game's `movss xmm1,[edi+0x108]; addss xmm1,xmm0`
+        CBoostBar *bar = &pa->boostBar;
+        bar->m_earned += v;
+        bar->m_fill += v;
+        if (bar->m_fill > bar->m_size)
+            bar->m_fill = bar->m_size;
     }
     if (!head)
         pb->boostBar.Add(g_tradeBoost);
@@ -2559,7 +2560,14 @@ done:
 }
 #undef NM_F
 
-// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING esc543 129 -> 94: the +0x4C add through the inline reference
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING esc594 94 -> 39: the boost tail through a CBoostBar pointer
+// (94 -> 54; raw-offset `t = field; t += add` forms reached 76), the +0x418 tracker update as ThresholdUpdate
+// 0x192D20's body inlined (ThresholdUpdateInl through a CThresholdTracker pointer, v converted once first: 54 -> 47)
+// with the +0x428 flag stored through `p` (a char store through the other pointer keeps the tracker loads below it,
+// the game's order; `tr->f10 = 1` let them rise: 47 -> 39). Left: the streak message block loads +0x429 before the
+// +0x258/+0x134 stores (game after) and the EAX/ECX/EDX rotation that follows; tried esc594: level through the tracker
+// pointer / an inline accessor, *(bool *) for +0x134 (all 39), f10 store before v (51), MvpInlineBoost in the bar form
+// (costs 0x194A80 152 -> 187, 0x195490 39 -> 48; kept raw); esc543 129 -> 94: the +0x4C add through the inline reference
 // accessor ProgressPointsA (as the takedown scorer does) keeps the +0xB8 load below that store, so the game's
 // `add [esi+0xb8],eax`; tried esc543: the level / +0x134 flag through inline reference accessors (94, no change; the
 // game still loads +0x429 after the +0x134 store, ours right after the Max call). 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
@@ -2574,6 +2582,28 @@ done:
 // and has been left behind counts one near miss: boost g_score3F73CC (the inlined CBoostBar::Add, no replay
 // test), points count*20, the streak tracker +0x418 steps up its level. The streak ends 5 s after the last one
 // or below 30 mph and pays g_score3F74E4[level] (message 0x74).
+// ThresholdUpdate 0x192D20's body, expanded inline by the near-miss scorer (esc594).
+static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
+{
+    CThresholdTracker &self = *t;
+    self.prevValue = self.value;
+    self.value = v;
+    self.stamp = self.owner->time;
+    int n = self.count;
+    if (self.level < n - 1 && n != 0) {
+        const float *p = self.thresholds + n;
+        do {
+            p--;
+            n--;
+            if (*p <= v) {
+                self.prevLevel = self.level;
+                self.level = (signed char)n;
+                break;
+            }
+        } while (n != 0);
+    }
+}
+
 void DetectAndScoreNearMiss(char *p)
 {
     float mph = MvpMph(*(float *)(P_(char *, 0xC8) + 0x64));
@@ -2646,29 +2676,17 @@ void DetectAndScoreNearMiss(char *p)
                 float add = (P_(float, 0x118) + P_(float, 0x114)) * boost;  // bar +0x4C bonus, +0x48 multiplier
                 if (g_session && ScoreMode())
                     add = ScoreMode()->BoostEarnScale() * add;
-                P_(float, 0x108) += add;                                    // bar +0x3C earned
-                P_(float, 0x104) += add;                                    // bar +0x38 fill
-                if (P_(float, 0x104) > P_(float, 0x100))                    // bar +0x34 size
-                    P_(float, 0x104) = P_(float, 0x100);
+                CBoostBar *bar = (CBoostBar *)(p + 0xCC);                  // CBoostBar::Add's tail (esc594)
+                bar->m_earned += add;
+                bar->m_fill += add;
+                if (bar->m_fill > bar->m_size)
+                    bar->m_fill = bar->m_size;
             } while (0);
             MvpScorePoints(p, P_(int, 0x3D0) * g_score3F7480);
-            p[0x428] = 1;
-            P_(float, 0x420) = P_(float, 0x418);
-            int cnt = (signed char)p[0x42B];
-            P_(float, 0x418) = (float)P_(int, 0x3D0);
-            P_(int, 0x41C) = *(int *)(P_(char *, 0x430) + 0xC);
-            if ((signed char)p[0x429] < cnt - 1 && cnt != 0) {
-                const float *th = P_(const float *, 0x424) + cnt;
-                do {
-                    th--;
-                    cnt--;
-                    if (*th <= (float)P_(int, 0x3D0)) {
-                        p[0x42A] = p[0x429];
-                        p[0x429] = (char)cnt;
-                        break;
-                    }
-                } while (cnt);
-            }
+            CThresholdTracker *tr = (CThresholdTracker *)(p + 0x418);     // ThresholdUpdate 0x192D20 inlined
+            float v = (float)P_(int, 0x3D0);
+            p[0x428] = 1;                                                   // tracker +0x10
+            ThresholdUpdateInl(tr, v);
             P_(float, 0x3E0) = P_(float, 0xC);
         }
         if ((signed char)p[0x3E8 + i] != -1 && P_(float, 0x3F0 + i * 4) + 1.0f < P_(float, 0x3DC))
@@ -2713,8 +2731,8 @@ static __forceinline void MvpInlineBoost(char *p, float boost)
     float add = (P_(float, 0x118) + P_(float, 0x114)) * boost;
     if (g_session && ScoreMode())
         add = ScoreMode()->BoostEarnScale() * add;
-    P_(float, 0x108) += add;
-    P_(float, 0x104) += add;
+    P_(float, 0x108) += add;    // (esc594: the CBoostBar-pointer form of 0x194EE0 costs here: 0x194A80 152 -> 187,
+    P_(float, 0x104) += add;    //  0x195490 39 -> 48)
     if (P_(float, 0x104) > P_(float, 0x100))
         P_(float, 0x104) = P_(float, 0x100);
 }
