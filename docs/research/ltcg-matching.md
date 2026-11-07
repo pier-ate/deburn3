@@ -17360,3 +17360,54 @@ False-positive classes seen (in addition to esc630/esc632):
   (0x32020 `add eax,3` x2 vs `add eax,6`; 0xD8530 `cmp ecx,8` step 3 from 2 vs `k < 2`), equal tables (0x128180's 60
   triangle bytes checked one by one against 0x128265-0x12842f: all equal). 0 bugs in ~20 rows checked.
 
+## esc633: where the esc631 dead-tuple lever reaches, and where it does not (2026-11-08)
+
+Report build/reports/esc633.txt (batch docs/research/batches/esc633.md). Scratch build/agent_esc633/: gen8.py +
+cmp8.py (probe 8), mk.py (tryfn --variants file from the current src function plus `OLD ||| NEW` substitutions and
+`+ ` prelude lines), genpairs.py (every single and pair of a substitution list), onlyo.py (NONMATCHING functions
+whose diff is only `!o` rows plus up to N `!r`, storescan plumbing; build/agent_esc633/onlyo.tsv). New shared header
+include/core/assign.h: `AssignRef(dst, v)` (template, v not deduced), the esc631 helper for every TU.
+
+0 MATCH; CB3CarViewComponent::Func_BFCB0 0xBFCB0 40 -> 18 (no MATCH lost in frontend/widgets/carstats.cpp, 14/14).
+About 200 variants over 10 functions.
+
+1. **Probe 8: the lever moves ordinary stores, not only pops.** gen8.py `mix`: one block of 10 mixed int/float/byte
+   stores and loads through two pointers; Pk puts statement k through `AssignX` (reference-returning). P6 (a byte
+   store of 0) moves its `mov [eax+0x85],dl` above `push esi`; P8 and P9 move the int copy store `mov [eax+0x5C],ecx`
+   above the `mulss` of the next statement. In both cases the WRAPPED statement's store moves EARLIER: the dead
+   tuple is a successor, so the store's height (list-scheduler priority) rises. 7 of 10 positions change nothing.
+   `call` (the same stores between two calls) and `glob` (pointer stores mixed with global stores, no slack): no
+   position changes anything. So the lever works only where the list scheduler has a real choice inside one block,
+   and it pulls the wrapped statement up; to push a store DOWN, wrap the statements that must go before it.
+2. **Where it did nothing (all scores unchanged over every single and pair position):**
+   - call set-up order (argument pushes vs a register-argument `lea`): 0x109560 `push ecx` vs `lea edx,[ebx+0x10]`
+     (13 variants), 0x183BD0 `push 0` vs `add edx,0x30`, 0xC8F10's m_14 store against the SetImage argument
+     set-up (15 variants);
+   - spill/home stores of locals across a call: 0x10CD10 `mov [esp+0x18],1` (`kind`, 10 variants);
+   - constant materialisation and copy set-up: 0xB6ED0 `xor cl,cl` vs the invX store (21 variants; AssignRef on
+     inv->y moves the invX store the wrong way, earlier: 7), 0x18440 `mov ecx,0x127` (rep movsd count) vs
+     `add esi,0xE390`, 0xF2010 `xor ecx,ecx` vs `push esi` in the loop pre-header (21 variants: the block holds only
+     the induction-variable set-up; AssignRef on a register local leaves no tuple);
+   - 0x5A640 m_shown store vs `subss` (12 variants; AssignRef(m_shown, t) itself 81: the dead `this+0x30` address
+     keeps `this` in a second register).
+   These look like post-RA scheduling or code-generation order (esc579's class), which runs after the dead tuples
+   are gone. Before gridding positions, check that the moved instruction is a source tuple in a call-free store
+   block (or a callee-saved push/pop next to one).
+3. **Shrink-wrapped saves are another mechanism.** 0x242E0 (game saves EBP mid-function, ours at entry) and 0x51FE0
+   (game's tight push/pop edi around the idiv) are save placement across blocks, not within one; not attempted with
+   the lever.
+4. **0xBFCB0 (40 -> 18):**
+   - AssignRef on the third head store `*(int *)m_b8 = 0xFD462907` keeps `push edi; xor edi,edi; test al,al` below
+     the +0xB4..+0xBC stores as in the game (40 -> 22). On m_b4, the +0xBC store or m_active it is worse (30-41):
+     the one-statement grid matters.
+   - Place's `movaps` colour load: the function-scope `colour` had its address passed to SetImage in the fade arm,
+     so in the flash arm the load of the same local may alias the sprite stores and waits behind pos/size. A
+     separate `flashColour` in the flash arm loads first like the game (22 -> 18). Fully block-scoped colours or
+     SetFadeImage with its own colour move the frame (29, 15 stack-slot rows).
+   - Left (18): frame 0x38 vs 0x28 (the game packs both colours into one 16-byte slot, which ours does not do for a
+     function-scope + block-scope pair), and the 9.0f orbit distance (game loads it into XMM1 at the turn join,
+     before the m_88 store). AssignRef on any one or two of CarViewSetOrbit's four stores: unchanged.
+5. **0x122500:** moving `+0x1352 = 1` to just before +0x1160 through AssignRef puts that store in the game's place
+   (moved rows 3 -> 2), but the constant load order then flips (11 operand rows, score 12). 11 extra positions on top
+   of that: 12-31. The constant order seems tied to which store comes first, not to the dead tuple.
+

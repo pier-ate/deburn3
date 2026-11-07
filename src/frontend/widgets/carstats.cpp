@@ -8,6 +8,7 @@
 #include "core/defs.h"
 #include "core/maths.h"
 #include "core/vec4.h"
+#include "core/assign.h"
 #include "core/matrix.h"
 #include "camera/C_vt_003A93BC.h"      // CamLookAt
 #include "core/conv.h"
@@ -123,12 +124,15 @@ static __forceinline void CarViewSetOrbit(float *d, float a, float dist, float t
     d[1] = dist;
 }
 
-// FUNCTION: 0x000bfcb0 (NONMATCHING left: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; esc332: dist/one locals declared after the if (no change: the 9.0f load is scheduled after the m_80 store either way; the game hoists it into XMM1 at the join); esc503 42 -> 40: the m_80..m_8C stores through the inline setter CarViewSetOrbit (esc499 argument form; the 9.0f is still loaded after the m_88 store); tried esc503: the turn as a ternary argument (49), turn/dist assigned in both arms of an if/else (50, the branch flips); best score 40)
+// FUNCTION: 0x000bfcb0 (NONMATCHING esc633 40 -> 18: push edi placement fixed by AssignRef on the +0xB8 store, Place's movaps by a separate flashColour; left: frame 0x38 vs 0x28 (the game packs both colours in one slot) and the 9.0f orbit load (AssignRef on CarViewSetOrbit's stores: no change); older: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; esc332: dist/one locals declared after the if (no change: the 9.0f load is scheduled after the m_80 store either way; the game hoists it into XMM1 at the join); esc503 42 -> 40: the m_80..m_8C stores through the inline setter CarViewSetOrbit (esc499 argument form; the 9.0f is still loaded after the m_88 store); tried esc503: the turn as a ternary argument (49), turn/dist assigned in both arms of an if/else (50, the branch flips); best score 40)
 bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 {
     m_b4 = 0.0f;
     *(int *)(m_b8 + 4) = 0x02B9D6F8;
-    *(int *)m_b8 = 0xFD462907;
+    // matching (esc633, the esc631 dead-tuple lever): the store goes through AssignRef, whose discarded reference
+    // result is still a tuple when the block is scheduled; it keeps `push edi; xor edi,edi; test al,al` below the
+    // +0xB4..+0xBC stores as in the game (40 -> 22; AssignRef on +0xB4, +0xBC or m_active: 30-41)
+    AssignRef(*(int *)m_b8, (int)0xFD462907);
     m_active = true;
     m_0B = false;
     int tex = g_feTexDict.m_textureId;
@@ -159,9 +163,12 @@ bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
                          &g_fe_4A3258, &g_fe_406B90, 0);
     }
     if (m_flash) {
-        colour = *(const CVec4 *)g_feCameraTarget;
-        colour.w = 0.0f;
-        m_flash->Place(g_fe_406B50, g_fe_4A3250, g_fe_406B58, colour, Draw2DSprite);
+        // its own colour (esc633): `colour`'s address escapes into SetImage above, so a shared local may alias
+        // the sprite and Place's movaps load waits behind the pos/size stores; the game loads it first (22 -> 18)
+        CVec4 flashColour;
+        flashColour = *(const CVec4 *)g_feCameraTarget;
+        flashColour.w = 0.0f;
+        m_flash->Place(g_fe_406B50, g_fe_4A3250, g_fe_406B58, flashColour, Draw2DSprite);
     }
     C_vt_003A9AEC *comp = &m_component;
     comp->Slot2();
