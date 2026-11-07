@@ -1911,7 +1911,7 @@ void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *
     FxSpawnImpact(flag, arg, p, vel1, vel2, &g_vecUp, k * f, h);
 }
 
-// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING the game keeps oldPos as dword copies at esp+0x10 (from [ecx], ecx = m_vecs+0x30) and dt as a stored local it reloads via lea; ours uses movaps copies and a different slot layout (frame 0x5C vs 0x4C); tried: dt before/after k, vel by assignment vs copy, _mm_set1_ps(dt), oldPos first, newPos copy-ctor, length before uv, inline_depth(0) with intrinsics; suspect: the scalar dword copy of the CVec4 from m_vecs and the dt address-taken local; best score 62; esc369: `vel * dt` (CVec4::operator*, its `t` local is the stored dt) + Vec4LengthPlain (0x13C10 twin) instead of inline_depth(0) 62 -> 59, same as dt in its own block; left: the game's dt slot is shared with uv (both [esp+4], frame 0x4C), ours keeps them apart (frame 0x5C) - tried dt block + uv block siblings, a static inline scale helper with an address-taken param: no sharing; best score 59)
+// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING the game keeps oldPos as dword copies at esp+0x10 (from [ecx], ecx = m_vecs+0x30) and dt as a stored local it reloads via lea; ours uses movaps copies and a different slot layout (frame 0x5C vs 0x4C); tried: dt before/after k, vel by assignment vs copy, _mm_set1_ps(dt), oldPos first, newPos copy-ctor, length before uv, inline_depth(0) with intrinsics; suspect: the scalar dword copy of the CVec4 from m_vecs and the dt address-taken local; best score 62; esc369: `vel * dt` (CVec4::operator*, its `t` local is the stored dt) + Vec4LengthPlain (0x13C10 twin) instead of inline_depth(0) 62 -> 59, same as dt in its own block; left: the game's dt slot is shared with uv (both [esp+4], frame 0x4C), ours keeps them apart (frame 0x5C) - tried dt block + uv block siblings, a static inline scale helper with an address-taken param: no sharing; best score 59; esc617 59 -> 55: dt and uv in one union (frame 0x4C as the game); left: the union sits at +8 and the spilled k at +4 (game: dt/uv +4, k +0xC) and k's spill store is scheduled early; tried: union declared first/after vel/outer scope/late, k computed after dt or late (67-69), k a struct member beside the union (slots right, 62: k no longer in a register), float[2] buffer and a double member (55), operator* with u.dt (65), a `float s` param-address helper (59))
 // While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
 // position along the car's velocity; the effect fades with the remaining time.
 float Vec4LengthPlain(const CVec4 &v);     // 0x13C10: the out-of-line CVec4::Length (esc39 R6e)
@@ -1921,16 +1921,18 @@ void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx)
         return;
     {
         float k = 1.0f - car->m_2b4 * 0.6666667f;
+        union { float dt; SFxPoints uv; } u;    // the game stores dt and the 0x180650 points in one slot
         CVec4 vel;
         vel.v = car->vel.v;
-        CVec4 scaled = vel * *(float *)((char *)fx + 0x6457C);
+        u.dt = *(float *)((char *)fx + 0x6457C);
+        CVec4 scaled;
+        scaled.v = _mm_mul_ps(vel.v, _mm_load1_ps(&u.dt));
         CVec4 oldPos = car->m_vecs->v30;
         CVec4 newPos = oldPos;
         newPos.v = _mm_sub_ps(oldPos.v, scaled.v);
-        SFxPoints uv;
-        FxPoints180650((const float *)(car->owner->def + 0x5C), &uv);
+        FxPoints180650((const float *)(car->owner->def + 0x5C), &u.uv);
         float length = Vec4LengthPlain(scaled);
-        SpawnSparksAlongLine(8, fx, &newPos, &oldPos, &vel, length, k * 0.25f + 0.75f, (const CVec2 *)&uv,
+        SpawnSparksAlongLine(8, fx, &newPos, &oldPos, &vel, length, k * 0.25f + 0.75f, (const CVec2 *)&u.uv,
                              k * 0.5f, &car->flag, 0, 1);
     }
 }

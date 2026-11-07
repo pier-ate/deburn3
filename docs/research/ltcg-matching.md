@@ -16847,3 +16847,40 @@ docs/research/batches/esc616.md.
   0xD5180's SetImage locals (pivot split around the colour declaration: 67), 0x53ED0's frame (0x10 too large:
   `{}` blocks for the bar and colour, totalPivot as a reference to pivot, the HUD Place inline: all 71).
 
+## esc617: when VC7.1 shares a frame slot between scoped locals (loop bodies); frame-size leads (2026-11-07)
+
+**Correction to esc615.** VC7.1 *does* share a frame slot between address-taken aggregate locals in disjoint
+scopes. Measured in a /GL harness DLL (build/agent_esc617/exp/case_gl.cpp, `--dump "?T"`), every pair escaping
+through an opaque callee (`use(&v)` / `m->take(&p)`):
+
+| case | frame |
+|---|---|
+| two `{ V v; .. }` blocks, two forceinline expansions, `if/else` arms, two by-value temporaries, two template expansions, an aligned (`__m128`) type, a user-ctor type | one slot |
+| each local in its own loop, sequential (also nested loops, a `return` between, loop + plain block either order) | one slot |
+| **both locals inside the same loop body**: `if/else` arms, or two sequential `{}` blocks | **two slots** |
+
+So the trigger is a loop: aggregate locals scoped inside one loop body never share with each other (the
+allocator treats an address-taken local in a loop as live for the whole loop). 0x150670 (esc615) is that case:
+Play and SetParams paths inside one loop. The esc615 recipe (one object declared once, ctor per path) is the fix
+for **same-loop** paths only; two separate loops already share without help.
+
+- **0x367C0 DrawLightTrails 551 -> 459** (src/render/render_006.cpp): DrawTrailRing's quad locals p0, p1, n,
+  v0..v3, uv0..uv3 declared once in the caller and passed by reference (`n.CVec4::CVec4(expr)` constructs in
+  place; `n = expr` would copy through operator='s by-value result). Frame 0x234 -> 0x224 (game 0x204). The two
+  ring loops are separate loop nests, so by the table above they should share already; ours did not, and the
+  remaining 0x20 is the expansions' other temporaries (TransformPoint results, TrailNormalised/TrailPointAt
+  locals), which map to two of our slots per game slot. Open: why these two loop nests do not share.
+- **Never a struct of the locals.** `struct { CVec4 p0, p1, .. } q;` passed by reference: 1101 (0x367C0) and
+  1037 (0x115130): members of a local struct are kept in memory, every store/reload stays.
+- **0x115130 CarMgrCall (not applied).** Hoisting BlastObject's pos/d/rv/at/p to caller locals: 604 -> 601,
+  frame 0x134 -> 0x124 (game 0x114). But the game's two pool loops use pos=0x80/at=0x60 in the first and
+  pos=0x60/at=0x80 in the second: separate per-loop objects packed by the allocator, so the original keeps
+  per-expansion locals and the extra frame comes from elsewhere. Reverted.
+- **Different types, one slot (0x186C20 FxTrailSparks 59 -> 55).** The game stores dt (a float the scale reads
+  through `lea`) and the 0x180650 points (SFxPoints, 8 bytes) at [esp+4]. A `union { float dt; SFxPoints uv; }`
+  gives the game's 0x4C frame; the union then lands at +8 and the spilled k at +4 (game: +4 and +0xC) whatever the
+  declaration order or scope. k as a struct member beside the union fixes the slots but loses its register (62).
+- **Not attempted:** 0x15BD10 (ToMatrix and CamLookAt results in one return slot read through EAX: only an
+  out-pointer API, the 0x109190 form, gives that; CamLookAt has callers in 4 TUs), 0x10A490 (esc398's d/t/w merge
+  swaps r/tmp), 0x521F0 / 0x113960 (many-slot packing, no two-path aggregate).
+
