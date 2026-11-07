@@ -498,7 +498,9 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
 
 extern float g_fe_570820;               // 0x00570820
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
-// FUNCTION: 0x000ca3a0 (NONMATCHING esc612 61 -> 38: FeAddChildInlineI (slot parent first, size through a CVec2
+// FUNCTION: 0x000ca3a0 (esc624 38 -> MATCH: the heap bump as `t0 = g_feTextHeap; g_feTextHeap += 16;` (a compound
+// assignment on the global gives the game's `mov ecx,eax; add eax,0x20`; `g_feTextHeap = t0 + 16` gave lea and
+// moved the member stores). History: esc612 61 -> 38:FeAddChildInlineI (slot parent first, size through a CVec2
 // pointer) and FeResetRectB (size through a CVec2 pointer) keep the pos zeros ahead of the size stores in both
 // groups; I with plain size stores 65 (the pos zeros sink after the add); left: the heap bump (`mov ecx,eax; add
 // eax,0x20`, ours lea) and the member stores after it; slot pointers for the 0x48/0x4C stores (either, both,
@@ -512,10 +514,10 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     m_active = true;
     m_0B = false;
     unsigned short *t0 = g_feTextHeap;
-    g_feTextHeap = t0 + 16;
+    g_feTextHeap += 16;                 // esc624: compound assignment on the global (`mov ecx,eax; add eax,0x20`)
     Raw<unsigned short *>(0x48) = t0;
     unsigned short *t1 = g_feTextHeap;
-    g_feTextHeap = t1 + 16;
+    g_feTextHeap += 16;
     Raw<unsigned short *>(0x4c) = t1;
     bool two = text2 != 0;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);

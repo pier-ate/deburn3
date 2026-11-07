@@ -969,7 +969,7 @@ void FeKeyCellMeasure(CVec2 *out, int arg, void *data)
         *out = cell->box.size;
 }
 
-// FUNCTION: 0x000cf510 (NONMATCHING: the second half (p, DrawFeCellFitB, cursor record copy) lines up; the head differs because the callee FeDrawScaledText 0xCF640 still takes text in EDX in the harness (game EAX, see its note): the game keeps the box pointer in EDI across FeVec4Equal and loads pos into EBX, ours rematerialises the lea and swaps EBX/EDI; fix 0xCF640's convention first)
+// FUNCTION: 0x000cf510 (NONMATCHING: the second half (p, DrawFeCellFitB, cursor record copy) lines up; the head differs because the callee FeDrawScaledText 0xCF640 still takes text in EDX in the harness (game EAX, see its note): the game keeps the box pointer in EDI across FeVec4Equal and loads pos into EBX, ours rematerialises the lea and swaps EBX/EDI; fix 0xCF640's convention first; esc624: 0xCF640 now MATCHes and the score is 28: left: the game keeps box (lea edi,[esi+0x50]) in EDI across FeVec4Equal and loads xf into EDI inside each arm, ours forms the lea per use and hoists the xf load above the je; tried: box before the enabled test 32, `!FeVec4Equal` arms swapped 36, a bool local, a CVec4 reference, the text arg as data+0x50, an xf local in the else arm, colour through cell->box (all 28))
 // Draw callback of a key cell: the background box (or, for a text-only cell, the scaled text
 // record), then the key's label and the blinking cursor string.
 void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data)

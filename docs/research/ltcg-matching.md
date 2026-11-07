@@ -17026,3 +17026,26 @@ case labels inside an `if`, fall-through), and VC laid those out the same way ea
   before pivot's 0.5 and stores colour after the `&colour` push; colour first 71, pivot split around colour 70,
   chained `colour.w = colour.z = .. = 1.0f` 42).
 
+## esc624: a bump allocator advanced with `+=` on the global, not `g = t + n` (2026-11-07)
+
+- **`mov eax,[g]; mov ecx,eax; add eax,K; mov [g],eax` (old value copied, the add done in place) = `t = g;
+  g += n;`. `t = g; g = t + n;` builds `lea ecx,[eax+K]; mov [g],ecx` and keeps the old value in EAX.**
+  CB3HelpBarComponent::Func_CA3A0 0xCA3A0 (two 16-character g_feTextHeap blocks for m_48/m_4C): written as
+  `unsigned short *t0 = g_feTextHeap; g_feTextHeap = t0 + 16; Raw(0x48) = t0;` it scored 38, with the second
+  member store sunk below the `push edi; xor edi,edi` and the registers swapped. `g_feTextHeap += 16;` gives
+  the game's copy-then-add in both blocks and the member stores where the game has them: 38 -> MATCH
+  (progress.py C_vt_003AB4C0 9/13 -> 10/13). `*(char **)&g_feTextHeap += 0x20` builds the same (also MATCH);
+  int arithmetic (`int t0 = (int)g_feTextHeap; g_feTextHeap = (unsigned short *)(t0 + 0x20)`) stays at 38.
+  Earlier attempts esc338/esc382/esc530/esc612 had tried a local `h += 16`, `(g += 16) - 16`, `g += 16;
+  member = g - 16`, a post-increment through a 32-byte element pointer and slot pointers: the compound
+  assignment must be on the global itself, with the old value read into a local first. Func_E7A70 0xE7A70
+  already uses this form and its two bumps line up with the game (`mov edx,eax` copy rows at +0xD5/+0x140 in
+  its esc624 diff); C_vt_003ABFAC still writes `g = p + 0x20` (low priority TU, not checked).
+- Leads that did not respond (all already well tried): 0xBDD90 (ternary baseY 59, baseY assigned after the
+  mode block 106, x declared first 67, product order 46: the game does not jump-thread mode == 0 past the
+  `mode == 1` test, ours does), 0xCF510 (stale note: 0xCF640 MATCHes now, 28; box kept in EDI across
+  FeVec4Equal in the game, six forms build identically), 0xE0250 (`w + q.x`, a q.x local 30; temp.y stored
+  first 44), 0xF1DB0 (the game counts the nine-pair loop up in a stack slot, `cmp eax,9; jl`; ours reverses it
+  to `dec; jne`: `for(;;)` + `if (++i >= 9) break`, `i++` at the end of a do-while 78, a `for` with a sprite
+  local 205), 0x871D0 (MUSIC_MODE_VOLATILE empty 43 -> 47: the default arm then skips the `m_mode == 4` test).
+
