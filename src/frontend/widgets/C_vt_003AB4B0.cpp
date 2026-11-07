@@ -36,8 +36,9 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;                       // esc613: esc612's size pointer keeps the pos zeros first
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -48,8 +49,9 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -64,7 +66,9 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 extern float g_fe_570510;               // 0x00570510 x of the root
 extern CVec4 g_fe_4A32C0;               // 0x004A32C0 colour of the root
 
-// FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ (NONMATCHING only the inlined AddChild's and FeResetRect's 8 node stores come out size/colour first then pos [game: pos first, ascending]; reading g_feRootNode before m_time = 0 fixed the load order; tried: store order in the helpers [no effect at all], m_time after the reset [worse], FeSetPos helper with a named CVec2 [neutral], CVec2 assignment for pos; suspect: scheduler tie on the zero xmm1 shared with m_time, the sibling 0xD3AF0 gets pos first with a fresh xorps; best score 24)
+// FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ
+// esc613 MATCH (24 -> 0): the size pair through `CVec2 *sz = &n->size` in both FeAddChildInline and FeResetRect
+// (esc612's lever). History: (NONMATCHING only the inlined AddChild's and FeResetRect's 8 node stores come out size/colour first then pos [game: pos first, ascending]; reading g_feRootNode before m_time = 0 fixed the load order; tried: store order in the helpers [no effect at all], m_time after the reset [worse], FeSetPos helper with a named CVec2 [neutral], CVec2 assignment for pos; suspect: scheduler tie on the zero xmm1 shared with m_time, the sibling 0xD3AF0 gets pos first with a fresh xorps; best score 24)
 // Set-up (this=ESI): the root node, then the two captions of the pending front-end request laid
 // out with SetPromptText on their own sprites.
 bool C_vt_003AB4B0::Func_C4170()

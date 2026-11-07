@@ -16728,6 +16728,36 @@ has non-equal `add e?x,8` / `[e?x+0x50|0x48]` rows). Three source shapes give th
 Pick the shape per call site from the game's order (one helper copy per order, C_vt_003AB4C0 has F/G/H/I).
 No effect: 0xC8F10 m_14 slot (17), CA3A0 slots for the text-heap member stores (38), CA200's px/0.5 XMM swap (5).
 
+## esc613: esc612's lever on the remaining AddChild sites; sub-object pointers beyond CVec2 (2026-11-07)
+
+Leads from `tools/storescan.py` (esc612's scratch scanner, promoted; modes moved / addchild / vec). Table:
+docs/research/batches/esc613.md.
+- **Scanner precision.** esc612's addchild regex (`add e?x,8` or a `[r+0x48|0x50]` store in a non-equal row) also
+  flags CVec2 pointer walks in vertex loops: 0x1C81C0, 0x1C0430, 0x1C7430, 0x4FCA0 were all false positives. The
+  tool now needs a parent store within 8 rows of the advance; 45 rows became 7.
+- **The size pointer again.** Func_C4170 0xC4170 (C_vt_003AB4B0) 24 -> MATCH with `CVec2 *sz = &n->size` in both
+  FeAddChildInline and FeResetRect (its note had "store order in the helpers: no effect at all"; the pointer is
+  what moves the scheduler, not the order). Setup 0xD0150 (C_vt_003AB498) 90 -> 64: the game stores parent, pos,
+  size and colour all block-relative and only then `add eax,8`, so `block++; n = (CGt2dFrame *)block;` goes after
+  every store, plus the size pointer (the `float zero/one` locals it had made no difference). Setup 0xF0EA0
+  110 -> 101 (pos block-relative, advance, parent, size/colour pointers), Prepare 0x56DB0 (strikeout) 162 -> 148
+  (`if (!block) block = 0;` + parent/pos/size block-relative, advance, colour) and its FeResetRect copy 69 -> 48.
+- **Any small aggregate member, not only CVec2.** AddParticle 0x3C0D0 (render_013) 16 -> MATCH: spin through
+  `RwV3d *sp = &p->spin` (spin.z's store had sunk below the size store; a `float *` slot on spin.z alone matched as
+  well). No effect on a CVec4 row loop (0x12FEE0 hits[i].dirTime: 22 -> 81), a CMatrix copy (0x159E80 m_look 21),
+  a CVec4 member (0x109270 m_150 14-19).
+- **The esc610 invSize pointer sits where the game stores it.** When the game stores invSize right before pos,
+  declare the pointer after the pivot/anchor locals: Func_E68F0 0xE68F0 82 -> 75, Func_E5570 0xE5570 235 -> 214,
+  Func_ED6C0 0xED6C0 58 -> 57; Func_E6320 got worse (169 -> 175) and keeps the old place.
+- **Read-backs and small forms found on the way.** 0x56DB0: `m_progress = &m_racer->progress` (the member read
+  back, 132 -> 71; it also undid a player/mask EBX/EDI home swap that four declaration orders had not), `(mask & 1)
+  == 1` for the game's `dec/neg/sbb/inc` (148 -> 132; `!= 0` gives a bare `and`), GetLapCount() into a local before
+  the `pointToPoint ||` test (the game calls it first: 48 -> 36). 0xF0EA0: `d.list->count` in both the d.y sum and
+  the loop condition (101 -> 60; the read-back in only one of them 94 / 182).
+- **Left.** 0xF0EA0 returns true in the game (`mov al,1`; widgetmgr.h declares void and ~10 stand-ins define it, a
+  header owner's call). 0xD0150 keeps the zero in XMM7 for the body (ours XMM1). 0x56DB0: m_root loaded early,
+  the tail m_138/m_13c from a fresh `xor edx,edx`.
+
 ## esc611: what one more permuter run does on the nearest misses (2026-11-07)
 
 Fourteen NONMATCHING functions scoring 1-7 (gameplay and offline frontend), each given a 500 s

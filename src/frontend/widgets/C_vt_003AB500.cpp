@@ -1164,7 +1164,8 @@ static inline int *RowInt(CB3PostEventComponent *w, int off) { return (int *)((c
 static __forceinline SNetSlot *LobbyFindSlot(int id) { return g_netSession.FindSlot(id); }
 #pragma inline_depth()
 
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc613 235 -> 214: the
+// invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
@@ -1213,11 +1214,11 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = 1.0f / sz.x;
-    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20)
-    invSize->x = kx * inv * sz.y;
-    invSize->y = ky * inv * sz.y;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
+    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20), after the anchor (esc613)
+    invSize->x = kx * inv * sz.y;
+    invSize->y = ky * inv * sz.y;
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
@@ -2140,7 +2141,9 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
 
 extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
 
-// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc567 90 -> 82: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc507 120 -> 103: g_fe_571A14 read at the
+// FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc613 82 -> 75: the invSize
+// pointer stores after the pivot/anchor locals; kx before ky, plain invSize stores 82; a pos temp before invSize 98;
+// item->m_00 later 82 (slot 75); esc567 90 -> 82: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc507 120 -> 103: g_fe_571A14 read at the
 // anchor, not into a `centre` local at the top (ours hoisted it into XMM3 across the calls; the game loads it at 0xE6A33);
 // left: item->m_00 store and the invSize stores scheduled later in the game (moving them in source: 112, 136); esc367 145 -> 120: FeAddChildRow's six stores are literal 1.0f, not the opaque g_k3B168C[0]; esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
@@ -2165,11 +2168,11 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = 1.0f / sz.x;
-    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20)
-    invSize->x = kx * inv * sz.y;
-    invSize->y = ky * inv * sz.y;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
+    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20), after the anchor (esc613: 82 -> 75)
+    invSize->x = kx * inv * sz.y;
+    invSize->y = ky * inv * sz.y;
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
@@ -2232,7 +2235,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     float ky = k * 19.0f;
     float kx = k * 38.0f;
     float inv = one / sz.x;
-    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20)
+    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20; after the anchor: 175, esc613)
     invSize->x = kx * inv * sz.y;
     invSize->y = ky * inv * sz.y;
     CVec2 pivot(one, 0.5f);

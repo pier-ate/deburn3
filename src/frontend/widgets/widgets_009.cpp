@@ -81,11 +81,11 @@ void CB3TableComponent::Func_ED6C0()
                     CVec2 cs;
                     float h = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
                     CFeSpriteDef *spr = m_18[i];
+                    sz.y = h;
+                    CVec2 anchor(x, y);
                     CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20): 73 -> 58
                     invSize->x = (one / sz.x) * (k * 38.0f) * h;
                     invSize->y = (k * 19.0f) * (one / sz.x) * h;
-                    sz.y = h;
-                    CVec2 anchor(x, y);
                     ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)HudDrawBar);
                     i++;
                 } while (i < ((int *)m_20)[2]);

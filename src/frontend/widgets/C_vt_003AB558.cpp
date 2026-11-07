@@ -205,17 +205,25 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
+    block++;                                    // esc613: pos block-relative, then the advance (esc612 form)
+    n = (CGt2dFrame *)block;
     n->parent = f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    CVec4 *col = &n->colour;
+    col->x = 1.0f;
+    col->y = 1.0f;
+    col->z = 1.0f;
+    col->w = 1.0f;
     return n;
 }
 
-// FUNCTION: 0x000f0ea0 (NONMATCHING esc556: 291 -> 110: AddChild expanded (FrameAddChild above: 173; its `&kids`
+// FUNCTION: 0x000f0ea0 (NONMATCHING esc613: 110 -> 101 with FrameAddChild in the esc612 form (block-relative pos,
+// `block++; n = block`, parent, size/colour through CVec2*/CVec4*), -> 60 with d.list->count in both the d.y sum and
+// the loop condition (the param form alone in either: 94 / 182). Left: the game returns true (`mov al,1`, the header
+// declares void: changing it touches ~10 stand-ins), which reorders the tail stores and the prologue pushes;
+// esc556: 291 -> 110: AddChild expanded (FrameAddChild above: 173; its `&kids`
 // pointer and `if (!block) block = 0;` 158), the root stores through `r = d.root` read back (the game keeps both the
 // inline's stores and these: 128), layer locals in the game's order l2, l3, textLayer (110). Left: the game pushes
 // EBX/EBP/EDI interleaved with the first stores (ours later), stores the inline's pos.x/pos.y off the block
@@ -259,8 +267,8 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
-    d.y = y - ((float)list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
-    for (int i = 0; i < list->count; i++) {
+    d.y = y - ((float)d.list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
+    for (int i = 0; i < d.list->count; i++) {
         d.sprites[i] = g_feTexDict.Alloc((int)d.root, l2);
         CFeSpriteDef *&title = d.sprites[9 + i];
         if (d.items[i].highlight) {

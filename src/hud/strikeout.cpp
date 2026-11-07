@@ -911,7 +911,9 @@ bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon)
 static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
 {
     CFeBlock *block = parent->kids.heap->freeList;
-    if (block) {
+    if (!block)
+        block = 0;                              // the game's `xor eax,eax; jmp`
+    else {
         parent->kids.heap->freeList = block->next;
         if (block->next)
             block->next->prev = 0;
@@ -925,11 +927,15 @@ static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
         parent->kids.used = block;
     }
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    // esc613: parent, pos and size block-relative, then the advance (esc612 form), colour off the new n
     n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    block++;
+    n = (CGt2dFrame *)block;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
@@ -937,7 +943,13 @@ static __forceinline CGt2dFrame *StrikeAddChild(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
+// FUNCTION: 0x00056db0 ?Prepare@CB3HUDScore@@QAE_NHHHH@Z (NONMATCHING esc613 162 -> 36: StrikeAddChild in the
+// esc612 form (`if (!block) block = 0;`, parent/pos/size block-relative with size through CVec2*, block++, colour)
+// 148, `(mask & 1) == 1` (the game's dec/neg/sbb/inc) 132, m_progress = &m_racer->progress read back 71 (the
+// player/mask home swap below went with it), m_total/m_slot[0]/m_slot[1] in the game's store order 69, the reset's
+// size through CVec2* 48, GetLapCount() called into a local before the pointToPoint test 36. Left: m_root loaded
+// early (before the 0x110 store; root local 36), the tail m_138/m_13c from a fresh `xor edx,edx` with the ebx zero
+// stores sinking below `pop edi` (chained `m_138 = m_13c = 0` 35, int local 36); older: structure/stores match; ESI/EDI/EBX homes swapped: the game homes player=EBX (loaded first from [ebp+8]) and mask=EDI, ours player=EDI, mask=EBX, so ~137 lines differ by register; the 3rd-declared param always goes to the stack; tried: 4 declaration orders, p/m copy locals, racer local; the ps2 name is CB3HUDScore::Prepare(int player, EHUDAlign anchor, int flags, int mask))
 bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
 {
     CB3HUDComponent::Init(2, player, 4, 2, anchor, flags);
@@ -947,16 +959,17 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_playerIdx = player;
     CRacer *racer = &g_raceState.racerPool[player];
     m_racer = racer;
-    m_progress = &racer->progress;
+    m_progress = &m_racer->progress;
     m_on = (mask & 0x10) != 0x10;
-    m_13f = (mask & 1) != 0;
+    m_13f = (mask & 1) == 1;
     m_140 = (mask & 2) == 2;
     m_141 = (mask & 4) == 4;
     m_142 = (mask & 8) == 8;
     m_bonus = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
         m_bonus = IsBonusEvent(g_game.series.event->id);
-    if (g_raceState.pointToPoint || g_game.current->GetLapCount() <= 1)
+    int laps = g_game.current->GetLapCount();   // esc613: the game calls it before the pointToPoint test
+    if (g_raceState.pointToPoint || laps <= 1)
         m_140 = false;
     m_pos = -1.0f;
     m_d4 = 0;
@@ -973,17 +986,18 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_20 = 0;
     m_24 = 0;
     m_28 = 0;
-    m_slot[1] = 0;
-    m_slot[0] = 0;
     m_total = 0;
+    m_slot[0] = 0;
+    m_slot[1] = 0;
     m_2c = 0;
     CGt2dFrame *n = StrikeAddChild((CGt2dFrame *)m_root);
     m_node = n;
     CGt2dFrame *r = m_node;
     r->pos.x = 0.0f;        // the game's own reset of the new node's rectangle
     r->pos.y = 0.0f;
-    r->size.x = 1.0f;
-    r->size.y = 1.0f;
+    CVec2 *rs = &r->size;   // esc613: the esc612 size pointer (pos zeros first, as the game)
+    rs->x = 1.0f;
+    rs->y = 1.0f;
     r->colour.x = 1.0f;
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;

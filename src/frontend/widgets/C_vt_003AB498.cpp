@@ -51,31 +51,36 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     }
     CGt2dFrame *n = (CGt2dFrame *)(block + 1);
     n->parent = parent;
-    float zero = 0.0f;
-    float one = 1.0f;
-    n->pos.x = zero;
-    n->pos.y = zero;
-    n->size.x = one;
-    n->size.y = one;
-    n->colour.x = one;
-    n->colour.y = one;
-    n->colour.z = one;
-    n->colour.w = one;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    CVec2 *sz = &n->size;                       // esc613: esc612's size pointer keeps the pos zeros first
+    sz->x = 1.0f;
+    sz->y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    block++;                                    // the game stores everything block-relative, then `add eax,8`
+    n = (CGt2dFrame *)block;
     return n;
 }
 static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
+    CVec2 *sz = &n->size;
+    sz->x = 1.0f;
+    sz->y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
 }
 
-// FUNCTION: 0x000d0150 ?Setup@C_vt_003AB498@@QAE_NPBUCVec2f@@0PBGH@Z (NONMATCHING esc567 92 -> 90: the setup stand-in file no longer escapes &g_fontSmall (tools/escprune.py);esc399 138 -> 92: the game re-reads s_border (0x407B00) after every store through m_clip (4 loads), ours kept both floats in XMM2/XMM3: s_border has external linkage and the driver escapes its address (g_w498BorderEscape), so the sprite stores may alias it; making it non-static alone was neutral. Left: the AddChild stores (below) and the zero in XMM7 (ours XMM1) for the whole body. Earlier: convention (this=EDI, pos=EBX direct, size/text/mode stack, ret 0xC), frame and call set-up match; the inlined AddChild stores the parent, then pos/size/colour ascending with xmm7=0 and xmm0=1.0, ours hoists the size/colour stores above the parent store and pos last (same unsolved issue as 0xC4170/0xC9F50); sub esp 0x28 vs 0x20; tried: float zero/one locals, pos/size via CVec2 locals, driver caller with/without aligned frame)
+// FUNCTION: 0x000d0150 ?Setup@C_vt_003AB498@@QAE_NPBUCVec2f@@0PBGH@Z (NONMATCHING esc613 90 -> 64: the AddChild and
+// FeResetRect stores in the game's order (esc612: size through CVec2*, the block advance after all the block-relative
+// stores); left: the zero lives in XMM7 for the whole body (ours XMM1, so the later XMM numbers shift) and the
+// frame is 0x28 (game 0x20); one shared CVec2 zero for pivot/panel 65, s_window.origin memberwise 133; esc567 92 -> 90: the setup stand-in file no longer escapes &g_fontSmall (tools/escprune.py);esc399 138 -> 92: the game re-reads s_border (0x407B00) after every store through m_clip (4 loads), ours kept both floats in XMM2/XMM3: s_border has external linkage and the driver escapes its address (g_w498BorderEscape), so the sprite stores may alias it; making it non-static alone was neutral. Left: the AddChild stores (below) and the zero in XMM7 (ours XMM1) for the whole body. Earlier: convention (this=EDI, pos=EBX direct, size/text/mode stack, ret 0xC), frame and call set-up match; the inlined AddChild stores the parent, then pos/size/colour ascending with xmm7=0 and xmm0=1.0, ours hoists the size/colour stores above the parent store and pos last (same unsolved issue as 0xC4170/0xC9F50); sub esp 0x28 vs 0x20; tried: float zero/one locals, pos/size via CVec2 locals, driver caller with/without aligned frame)
 // Lays `text` out in a clipped box at `pos` (size `size`): a clip node, the text sprite (scrolled
 // by the cursor functions below) and a panel frame. this=EDI, pos=EBX, ret 0xC.
 bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
