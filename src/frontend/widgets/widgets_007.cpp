@@ -1291,7 +1291,10 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
 }
 
 // FUNCTION: 0x000ece60 ?Func_ECE60@CB3TableComponent@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
-// NONMATCHING esc582: 19; fieldcheck's FLOAT rows (38 vs 19) are which constant VC hoists into XMM6, not a wrong
+// NONMATCHING esc610: 19 -> 2 with invSize through a named `CVec2 *invSize` (SetRowType 0xE3F20's MATCH form); left
+// only the &head/&sz slots of the i == 0 arm (game sz [esp+0x1C], head [esp+0x2C]); declaration orders, ctor forms
+// of head/sz (40-124), a 360 s permuter run: 2 or worse. Best score 2.
+// esc582: 19; fieldcheck's FLOAT rows (38 vs 19) are which constant VC hoists into XMM6, not a wrong
 // literal; all orders of k/ky/kx/inv and of the two stores 19, one of ky/kx unnamed 35-45, 38 read through
 // g_k399654 59, permuter 600 s. esc534: 77 -> 19: `k * 19` and `k * 38` as named locals (one statement each) stop VC from
 // CSE-ing k*inv*sz.y and reassociating both products (the game multiplies each constant first), and the
@@ -1339,8 +1342,9 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
             float inv = 1.0f / sz.x;
             float ky = k * 19.0f;
             float kx = k * 38.0f;
-            s->invSize.y = ky * inv * sz.y;
-            s->invSize.x = kx * inv * sz.y;
+            CVec2 *invSize = &s->invSize;   // esc610: the slot form of SetRowType 0xE3F20 (19 -> 2)
+            invSize->x = kx * inv * sz.y;
+            invSize->y = ky * inv * sz.y;
             CVec2 pv(0.0f, 0.0f);
             s->pos = head - pv * sz;
             s->size = sz;

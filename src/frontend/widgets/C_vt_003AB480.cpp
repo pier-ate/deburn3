@@ -66,7 +66,8 @@ static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
 
-// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING esc474 453 -> 157: CVec2 operator forms (`textScale = g_fe_407010 / size` from the .data (1.2, 1.2) CVec2, `pos = anchor - pivot * size` for the bar and the icon), each sprite's CVec2 locals in their own block (frame 0x24 like the game), pivot declared before anchor, the bar's 38/19 scales as separate statements (one expression folded them to *1140/*570), the icon uvs as two CVec2 copies (the struct copy took `lea ecx,[eax+0x20]`), CONV_STACK(index) (the game homes index in EBX but passes it on the stack: esc456, aligned caller Show); behaviour fix: the prompt pivot is (1.0, 0.5), the draft had 0.5; left: the bar block's schedule (the game multiplies by 38/19 before anchor - pivot*size and stores invSize before pos; a `pos` local first: 169), xmm5/xmm6 for the 1.0/30 constants; tried also: one-expression `* barSize.y` (182); the TU statics kRowBase.. are guessed names)
+// FUNCTION: 0x000c4690 ?BuildRow@CB3EventSummaryComponent@@QAEXHPBG0_N@Z (NONMATCHING esc610 157 -> 101: the bar's
+// invSize through a named `CVec2 *invSize` (0xE3F20's slot form; a pos slot as well: no change); esc474 453 -> 157: CVec2 operator forms (`textScale = g_fe_407010 / size` from the .data (1.2, 1.2) CVec2, `pos = anchor - pivot * size` for the bar and the icon), each sprite's CVec2 locals in their own block (frame 0x24 like the game), pivot declared before anchor, the bar's 38/19 scales as separate statements (one expression folded them to *1140/*570), the icon uvs as two CVec2 copies (the struct copy took `lea ecx,[eax+0x20]`), CONV_STACK(index) (the game homes index in EBX but passes it on the stack: esc456, aligned caller Show); behaviour fix: the prompt pivot is (1.0, 0.5), the draft had 0.5; left: the bar block's schedule (the game multiplies by 38/19 before anchor - pivot*size and stores invSize before pos; a `pos` local first: 169), xmm5/xmm6 for the 1.0/30 constants; tried also: one-expression `* barSize.y` (182); the TU statics kRowBase.. are guessed names)
 void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide)
 {
     CONV_STACK(index);
@@ -119,8 +120,9 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         float sy = invGrid * 19.0f;
         sx *= invW;
         sy *= invW;
-        bar->invSize.x = sx * barSize.y;
-        bar->invSize.y = sy * barSize.y;
+        CVec2 *invSize = &bar->invSize;     // esc610 slot form (SetRowType 0xE3F20): 157 -> 101
+        invSize->x = sx * barSize.y;
+        invSize->y = sy * barSize.y;
         bar->pos = barAnchor - barPivot * barSize;
         bar->size = barSize;
     }

@@ -16682,3 +16682,30 @@ none lost. Leads: esc607's convscan 121-300.
   EAX/ECX params on the stack instead (10DD20: 263-267 vs 247). Callers' scores did not move (0x12E4D0 250-251),
   so the minimal stand-ins stay. Stall class: aligned-callee EBX parameter.
 
+## esc610: a CVec2 member pair stored through a named CVec2 pointer (2026-11-07)
+
+The HUD bar set-up (`HudDrawBar` sprites: invSize = k*38 / width * height, k*19 / width * height) appears in
+several front-end widgets. In SetRowType 0xE3F20 (src/frontend/widgets/C_vt_003AB500.cpp) the only rows left
+were 6 `moved`: the game multiplies and stores invSize.x (`movss [eax+0x20],xmm7`) right before the pos.x
+store; ours scheduled the multiply and store after the pos and size stores.
+
+- **Lever.** Write the pair through a named pointer to the sub-object, not through two field accesses:
+  `CVec2 *invSize = &spr->invSize; invSize->x = kx * inv * sz.y; invSize->y = ky * inv * sz.y;`
+  0xE3F20 24 -> MATCH. This is esc590's slot form, but on the CVec2 member: `float *` slots on x alone, on y
+  alone, or on both stay 24 (grid build/agent_esc610/e3f20_spec.py, 11 variants); y-first order through the
+  pointer 25.
+- **Same idiom elsewhere.** CB3TableComponent::Func_ECE60 0xECE60 (widgets_007) 19 -> 2 (x then y through
+  the pointer; the earlier 29-variant grid over k/ky/kx/inv order and local declaration order was 19 everywhere:
+  VC canonicalises those); Func_ED6C0 0xED6C0 (widgets_009) 73 -> 58; BuildRow 0xC4690 (C_vt_003AB480)
+  157 -> 101. Neutral in Func_E5570/E68F0/E6320 (same TU as 0xE3F20; kept there for one form). No gain on
+  0xCD350's `bar->u/v` pair (separate float fields, not a CVec2: CVec2 pun or float slots 68-70).
+- **Left in 0xECE60 (2).** Only the &head/&sz slots of the i == 0 arm are swapped (game sz at [esp+0x1C],
+  head at [esp+0x2C]). Declaration order, ctor vs member init, a 360 s permuter run: 2 or worse.
+- **Tried without effect (0xEA220, 32).** The outro angle `nt * g * 180 * k`, which our build emits as
+  `g * 180 * nt * k` (g copied into XMM1, the game multiplies nt in place in XMM0): esc599's split statements,
+  `nt *=` in place, explicit parentheses, a re-read of the stored field, unnamed: all 32. VC reassociates
+  them the same way, so the cause is the register choice (nt's XMM0 not reused), not the source order.
+- **Tried without effect (0x871D0, 43).** The inlined SetMode(0) copies the old mode (`mov esi,eax` ...
+  `lea eax,[esi-1]`) where every matched SetMode(0) user does `dec eax`. A TU-local copy with a copy-only
+  `int prev = old` local gives 43: the copy is propagated away.
+

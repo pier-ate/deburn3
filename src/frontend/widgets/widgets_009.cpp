@@ -36,7 +36,8 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
     return CVec2(box->size.x, box->size.y);
 }
 
-// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING esc400 140 -> 96 -> 73: the CharPos/CharSize
+// FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING esc610 73 -> 58: invSize through a named
+// `CVec2 *invSize` (SetRowType 0xE3F20's slot form; with ky/kx/inv locals 77-85); esc400 140 -> 96 -> 73: the CharPos/CharSize
 // stand-ins store through an unknown pointer (`*g_wild9 = 0`), so the caller reloads m_18 and m_18[i] after each call as
 // the game does (with the real-body leaves LTCG kept &m_18[i] in ESI); k*38 / k*19 written inline in the two products
 // (no k19/k38 locals: the game's k19 lands in [esp+0xc] after the white stores, k38 in XMM6). Left: the two invSize
@@ -80,8 +81,9 @@ void CB3TableComponent::Func_ED6C0()
                     CVec2 cs;
                     float h = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
                     CFeSpriteDef *spr = m_18[i];
-                    spr->invSize.x = (one / sz.x) * (k * 38.0f) * h;
-                    spr->invSize.y = (k * 19.0f) * (one / sz.x) * h;
+                    CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20): 73 -> 58
+                    invSize->x = (one / sz.x) * (k * 38.0f) * h;
+                    invSize->y = (k * 19.0f) * (one / sz.x) * h;
                     sz.y = h;
                     CVec2 anchor(x, y);
                     ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)HudDrawBar);
