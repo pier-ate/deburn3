@@ -17534,3 +17534,45 @@ fn2.h, mb.h follow esc636's hb57.h).
 - **No effect:** 0xD0890's text-before-font int store pair right after the HudFontTextWidth call (MsgBoxFontTextT
   masks over font/text/invWidth/pos/size/draw + textScale/m_2C, singles and pairs: 28 x 10, the size store 45).
 
+## esc640: the ECX/EDX free-list push tie is VC's local-temp rotation; no source form reaches it (2026-11-08)
+
+Report build/reports/esc640.txt (batch docs/research/batches/esc640.md). Probes build/agent_esc640/: gen.py writes
+one /GL case per variant set (vN.py: `(name, signature, body)` rows over a Blk/Heap/List/Node stand-in of the
+FeFreeRootSprite tail), builds it with harness.py --dump and prints the push's heap registers (h1 = first
+`list->heap` load, fl = the freeList value, h2 = the reload for the final store). scan.py / scan2.py / scan3.py scan
+the game .text. 0 MATCH, 0 lost: the class stays a skip class, now with its mechanism.
+
+1. **What a tie site is.** scan.py lists every inlined unlink+push in the game (217 sites, registers per role:
+   list, block, prev, prev-arm value, else temp, h1). The else temp and h1 share a register at 215 of 217 sites,
+   but at all except 10 the choice is forced: the prev-arm value (`mov V,[block]; mov [prev],V`) sits in a
+   callee-saved register (EDI/EBX/EBP/ESI) because ECX or EDX is busy. The 10 sites where the prev-arm value is
+   EDX (so ECX and EDX are both free at the push) are exactly the class: 0xB5B43 (0xB5AE0), 0xBFA24 + 0xBFAB4
+   (0xBF860), 0xC36C9 (0xC3620), 0xC59F4 (0xC5670), 0xD9AA4 (0xD9860), 0xE9C20 (0xE99A0), 0xEA8E8 (0xEA640),
+   0xF0C7C (0xF0910), 0xF1F69 (0xF1DB0). Every MATCH site is a forced site, so no MATCH shows how a tie resolves.
+   scan2.py: no game site has the else arm laid out first (0 of 217); the original's polarity is `if (prev)`.
+2. **Mechanism (probe v9, v15).** VC7.1 gives block-local scratch temps (defined and dead in one basic block:
+   the else arm's `block->next`, the heap loads) registers in rotation, in block order; values live across blocks
+   (the freeList value, `prev`) are allocated separately and do not advance it. In our build the else arm's temp
+   (ECX) is the last local before the join, so h1 takes EDX, the freeList value ECX (global) and h2 ECX again. One
+   extra local temp in the else arm (`g = block->prev`, X1) or at the join (X4) gives exactly the game's h1=ECX /
+   h2=EDX; two extra temps (X2) flip back. The game behaves as if one more local had been allocated after the
+   else arm, or as if the else arm were allocated before the prev arm while still laid out after it.
+3. **Layout and allocation order move together.** `if (!prev) {else} else {prev}`, every goto arrangement
+   (U..U6) and every negated spelling (`== 0`, `0 ==`, `!(p != 0)`, inline NoPrev/HasPrev; N1-N9) that gives the
+   game's registers also lays the else arm out first (`jne`), which the game never does; every form with the
+   prev arm first gives ours. VC allocates in final block order.
+4. **Source-invariant (about 110 variants, all 32 instructions, all h1=EDX).** Statement order inside the arms,
+   the zero store's place (in the arm, at the join, after the push), the first `if` after the second, locals for
+   next/prev/heap/freeList (also one variable reused for every role, G1-G4), copies, `Blk *n = ..` in the else
+   arm, conditions (`!!p`, bool locals, `&& list`, inline predicates), type puns (`int`, `void *` list, `(char *)
+   list + 4`), inline/forceinline accessors returning values or references (Nx, Hp, Fl, Used, Get), unlink and
+   push as free helpers by pointer/reference (`Blk *&head`, `Heap *&h`) or as List/Heap members, AssignRef and
+   value-returning dead helpers on every statement (v4 grid: 29 masks), other dead-value helpers (v8), `volatile`
+   on each load and store (v16), and context (loop before, zero in a register, list callee-saved because of a
+   later call; K1-K5). None moved h1.
+
+Rule: do not spend time on a function whose remaining rows are the 4 ECX/EDX rows of this push (h1/h2 swapped
+after an else arm `mov ecx,[eax]; mov [esi+4],ecx`). Source-level levers cannot change the tie: it follows the
+rotation of block-local temps, and every form that flips it also changes the instructions or the block layout.
+If a new lever is ever found, probe it first in build/agent_esc640/gen.py (variant A reproduces ours in 1 s).
+
