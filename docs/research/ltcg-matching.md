@@ -17411,3 +17411,33 @@ About 200 variants over 10 functions.
    (moved rows 3 -> 2), but the constant load order then flips (11 operand rows, score 12). 11 extra positions on top
    of that: 12-31. The constant order seems tied to which store comes first, not to the dead tuple.
 
+## esc635: tools/warnscan.py (compiler-warning behaviour scan); switch defaults that skip the shared tail (2026-11-08)
+
+Report build/reports/esc635.txt (batch docs/research/batches/esc635.md). esc634's scratch scan promoted to
+`tools/warnscan.py` (tests tools/test_warnscan.py): each src TU compiled alone without /GL at /O2 /W4, warnings
+attributed to the enclosing `// FUNCTION:`, build/reports/warnscan.tsv; objects in a deleted temp dir under build/.
+- **Only NONMATCHING functions need a byte check.** Of the 61 functions with C4700/C4701 rows, 35 are harness MATCHes:
+  the game has the same unset read (masked addresses aside, the bytes are equal), so they are the original's own
+  bugs. Review the "differs" ones only (26; 6 had been done by esc634).
+- **Switch without a default followed by statements that use the case values: check where the game's `ja` goes.**
+  0x104E20 Func_104E20 (vehicle_001): the flagB switch sets ca/cc per case and our source stored them (plus m_on and
+  m_timer = hold) into the ease record after the switch. The game's out-of-range jump (0x104F94 `ja 0x105071`) lands
+  AFTER the five stores (0x105053-0x10506C is the cross-jumped tail of the cases), at the flagA update. So in the
+  original the stores are in every case and the default stores nothing; ours wrote uninitialised floats into the
+  record. Fixed with `default: goto skipEase;` and a label before the flagA test: 280 -> 242 (the schedule note's
+  "tail-merges" diff shrank too). Latent in play (flagB is always `rnd % 5`), but the bytes prove it. When the `ja`
+  target is the join itself (0x15D340 `s`, 0x782F0 `v`, 0x828F0 `a`, 0x12D460 `a/b/wide`, 0x1A20F0 loop result,
+  0xDA910 `s`, 0xCB040 `text/id`), the unset read is the original's: leave it.
+- **C4806 (bool compared with a constant it can never equal) is a type bug, even when the bytes match.**
+  CB3SatNavComponent::m_8e4 (+0x8E4) was declared `bool` but is a state byte (0/1/2/3/5/6; other code reads it as
+  `signed char`): Func_E1CA0's `m_8e4 == 2` / `== 3` are always false by the language. VC7.1 still emitted
+  `cmp al,2` (score 20 before and after), a conforming or newer compiler folds the branches away: a port bug. Now
+  `signed char`; 160 frontend TUs rebuilt, no status change.
+- **C4288 rows are benign when cl's note says the later declaration is used.** VC7.1 prints
+  `definition of 'i' used` / `ignored` lines after a C4288; in a probe (`for (int i..); int i = ext[15] + 7;
+  return ext[i];`) and in all 88 in-scope rows the later declaration wins, which is what a conforming compiler picks.
+  warnscan keeps a C4288 row only when the used definition is the `for` line.
+- Noise counts (454 in-scope TUs): 4201 1200, 4244 588, 4127 202, 4245 98, 4288 88, 4099 85, 4725 84, 4701 79,
+  4100 29, 4310 25, 4238 20, 4189 15; the rest single digits. 4702/4706/4805/4800/4018/4309/4533 rows all read and
+  benign (unreachable `return` after an all-returning switch, intended assignment in a condition, char holding 0/1).
+

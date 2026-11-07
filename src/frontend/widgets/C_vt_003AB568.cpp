@@ -78,7 +78,7 @@ CgsID C_vt_003AB568::Refresh()
                           &g_carArrowRightUV1, 0);
     }
 
-    const unsigned short *text;
+    const unsigned short *text;     // esc635: text/id unset for m_mode < 0 or > 2; the game (jg 0xCB112) too
     CgsID id;
     if (m_mode != 0) {
         if (m_mode > 0 && m_mode <= 2) {

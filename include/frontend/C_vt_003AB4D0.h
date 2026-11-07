@@ -111,7 +111,7 @@ public:
     char   m_6cc[0x710 - 0x6CC];
     float  m_710;                       // +0x710
     char   m_714[0x8E4 - 0x714];
-    bool   m_8e4;                       // +0x8E4
+    signed char m_8e4;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked); esc635: was bool, which made Func_E1CA0's `m_8e4 == 2` / `== 3` always false to the language (C4806; VC7.1 still emitted cmp al,2)
     bool   m_8e5;
     bool   m_isVehicle;                 // +0x8E6
     char   m_8e7[0x9F0 - 0x8E7];

@@ -3750,7 +3750,7 @@ void TrafficUpdate_1A20F0(void *traffic)
     TrafficDrainRemoved((CB3TrafficSystem *)tw);
     // Racer progress: the leader's when two racers drive (+0x363B9), else racer 0's.
     char *em = (char *)&g_world;
-    unsigned short leadProgress;
+    unsigned short leadProgress;    // esc635: unset when no racer's +0x1358 is > 0; the game has no initialiser either
     unsigned char leadLap;
     if (TW_AT(char, 0x363B9)) {
         char *rcs[2];

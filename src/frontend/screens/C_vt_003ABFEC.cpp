@@ -156,7 +156,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     int  style = 5;
     bool show = true;
     int  arg = movie;
-    int  v;
+    int  v;     // esc635: unset for a outside the cases; the game's default (0x7863B) reads [esp+0x2C] unset too
     SetCurrentScreen(this);
     m_0f = false;
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {

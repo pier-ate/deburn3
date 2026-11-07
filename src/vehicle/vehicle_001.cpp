@@ -687,7 +687,7 @@ struct CRacerCheckView
     char  m_2412;                       // +0x2412
 };
 
-// FUNCTION: 0x00104e20 (NONMATCHING structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306)
+// FUNCTION: 0x00104e20 (NONMATCHING structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306; esc635 280 -> 242: behaviour fix, the flagB switch's default skips the ease-record stores (goto past them), as the game's ja 0x105071 does)
 void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
 {
     CONV_STACK(car);
@@ -745,12 +745,17 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
             cc = 0.175f;
             ca = 0.75f;
             break;
+        default:
+            // esc635: the game's out-of-range flagB (ja 0x105071) skips all five stores below and goes
+            // straight to the flagA update; ours wrote uninitialised ca/cc into the ease record (C4701)
+            goto skipEase;
         }
         rec->m_b = cc;
         rec->m_on = 1;
         rec->m_dur = ca;
         rec->m_timer = hold;
         rec->m_cur = ca;
+    skipEase:
         if (g_slotTables.flagA[slot] == 0) {
             g_slotTables.flagA[slot] = rnd->Int() % 3;
             g_slotTables.flagB[slot] = rnd->Int() % 5;

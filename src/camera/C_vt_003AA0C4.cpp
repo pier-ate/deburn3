@@ -186,7 +186,7 @@ void CFlowTimer::Update(CCamOut *out, float dt)
         OwnerOf(this)->m_states[i174]->m_04 = false;
         return;
     }
-    float s;
+    float s;    // esc635: i180 > 3 leaves it unset; the game's default (ja 0x15D60B) reads [esp+0x18] unset too
     switch (i180) {
     case 0:
     case 2:
