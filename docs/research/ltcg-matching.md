@@ -16579,3 +16579,38 @@ gamemodes_011 0x284E0 128 -> 125.
   0x2B690's g_game.current load ahead of the V62() virtual call (a `mode` local takes ESI but `ahead` then takes
   EDI and the hoisted 0xB constant is lost, 72; comparison spellings call GetLapCount first, 36/38).
 
+## esc607: member-pointer pins make thiscall; read-only params stay in callee-saved registers (2026-11-07)
+
+Report: docs/research/batches/esc607.md. Three stand-in convention fixes, no MATCH lost:
+
+- **A member-pointer pin (`T (C::*volatile p)(..) = &C::F`) forces plain thiscall** (ECX + stack, callee-pop) on
+  the out-of-line copy every caller uses. To keep the copy of a header-style inline while letting LTCG pick its
+  registers, define it `extern inline` in the stand-in file (esc514: a COMDAT is emitted without taking its
+  address), and where the game calls it out of line while other functions expand it, call it through a forwarding
+  `static __forceinline` wrapper under `#pragma inline_depth(0)` (esc548's form). CNetSession::FindSlot 0xFE590:
+  this=ESI/id=EDI as the game, Func_E5570 0xE5570 370 -> 235, Func_E59A0 0xE59A0 (expands it) kept its MATCH.
+  Without the wrapper 0xE5570 expands it too; with plain `inline` and no pin nothing emits the body (unresolved,
+  0xE59A0 72).
+- **A callee-saved register parameter arrives direct only if the callee never writes that register.** The game's
+  SubmitRaceRecords 0x1EE80 takes flags in EBX and never pushes EBX (it only tests `bl`); records arrives in EAX
+  and is copied to EDI because EDI is reused after records' last use. The stand-in (loadscreen.profile.cpp) got
+  flags=ECX, then EDI, ESI, then EAX copied to EBX (EBX written by the final `and bl,0x30; sbb`), and only the
+  form with flags read-only to the end (tested, byte-stored, never modified) plus a second pointer that reuses
+  records' register gave records=EAX/flags=EBX (conv SAME): Func_61FC0 0x61FC0 182 -> 126, everything before
+  the profile-credit block agrees. When a stand-in needs a parameter in EBX/ESI/EDI direct, use it read-only
+  across the calls; to get a register-arg-then-copy, make its home register get reused after its last use.
+- **An unused esc44 wrapper is a lead:** C_vt_003AB500.cpp defined RowBreakerKind (BreakerKind called through a
+  wrapper with no aligned object, R11) but FeFindRowSprite 0xE5B90 called BreakerKind directly; through the
+  wrapper BreakerKind 0x17DC40 takes state=EDX as the game (conv SAME, 169 -> 165).
+- **Probe fixes** (tools/convprobe.py, tools/convverdict.py, tools/harness.py; tests in tools/test_convverdict.py):
+  convprobe.clobbers() counted `lea ebx,[ebx]` padding as an EBX write, so AllocTrailMemory 0x380D0 looked like it
+  clobbered EBX and CB3EffectsManager::Construct 0x17E8A0 (EBX `this` read only after that call) was reported
+  regs[-] (now regs[ebx] = ours, `is_pad`). convverdict now anchors call pairs before the order/alignment pairing:
+  an our-side callee that is another target of the same harness (harness.py passes every target's address pair)
+  or whose name is unique in symbols.csv pairs with that game address. Artefacts this removed: screens_021
+  FormatGoalText 0x81BB0 (game FindCarIndex vs our FormatDistanceText), flow_018 OnMessage 0x6B920 (game 0x6B7A0
+  vs our FlowStepB 0x6B830, a name repeated in symbols.csv).
+- No movement: InitSpriteView 0x1C6660 (an address-taken cursor helper `SpriteCarve(&mem, &totalSize, bytes)`:
+  108, totalSize still dropped); C_vt_003ABEFC Slot0 0x787C0 (ButtonAPressed 0x179D0 takes edge on the stack: one
+  or three extra driver callers and the fold.cpp body form changed nothing, so the caller's own context decides).
+

@@ -11,6 +11,7 @@
 
 static void (*volatile g_lpOp)();
 static volatile int g_lpSink[4];
+static volatile char g_lpByte;
 
 // 0x1B6F0 (this=EAX, amount=ECX), a leaf.
 struct SLpClampView { char pad[0x40]; int value; };
@@ -133,11 +134,19 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     CONV_STACK(twoPlayers);           // esc356: game records=EAX, twoPlayers on the stack, ret 4
     // esc518: flags read only after a call (as the real body: ClearRecordPlayers first), so it arrives in
     // EBX like the game's `mov ebx,[ebp+0x1c]` call site (was EDX: flags used before the call)
-    g_lpSink[2] = (int)records;
+    // esc607: records kept across the calls (game EDI), a second pointer live across a call (ESI) and flags
+    // tested again at the end, so flags is homed in EBX and arrives there (was ECX copied to ESI)
+    SRecords *r = records;
     g_lpOp();
     if (!flags)
         return false;
-    g_lpSink[2] += flags + twoPlayers;
+    int *p = (int *)r + g_lpSink[3];
     g_lpOp();
+    g_lpSink[2] = (int)r + *p + twoPlayers;
+    int *q = (int *)r + g_lpSink[3];    // records' register reused after its last use: records arrives in EAX
+    g_lpOp();
+    g_lpSink[1] = *q;
+    if (flags & 0x30)                   // read only, never written: flags stays in EBX from the caller
+        g_lpByte = (char)flags;
     return g_lpSink[3] != 0;
 }

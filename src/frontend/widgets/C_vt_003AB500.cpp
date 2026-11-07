@@ -1155,7 +1155,13 @@ bool Func_E59A0(CB3PostEventComponent *w);      // 0xE59A0 (this=EAX; include/fr
 static inline unsigned char *RowByte(CB3PostEventComponent *w, int off) { return (unsigned char *)w + off; }
 static inline int *RowInt(CB3PostEventComponent *w, int off) { return (int *)((char *)w + off); }
 
-// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// esc607: 0xE5570 calls CNetSession::FindSlot 0xFE590 out of line (this=ESI, id=EDI) while 0xE59A0 expands it:
+// a forwarding wrapper under inline_depth(0) keeps the call (esc548's form).
+#pragma inline_depth(0)
+static __forceinline SNetSlot *LobbyFindSlot(int id) { return g_netSession.FindSlot(id); }
+#pragma inline_depth()
+
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
 // default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
 // race (offline), then the caption, the name text, the label and the place/score figures.
@@ -1225,7 +1231,7 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
         int score;
         if (p) {
             int id = p->id;
-            lobbySlot = g_netSession.FindSlot(id);
+            lobbySlot = LobbyFindSlot(id);
             if (lobbySlot) {
                 score = lobbySlot->m_44;
                 if (score < 0)
@@ -2592,7 +2598,7 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
@@ -2735,7 +2741,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
                 goto fail40;
         } else
             a = (unsigned char)res[0x94];
-        return RowText(FeTextIdForType(BreakerKind(&g_breakerState, a, b)));
+        return RowText(FeTextIdForType(RowBreakerKind(a, b)));
     fail40:
         *tag = (unsigned short)bit;
         return RowText(0x9CC);

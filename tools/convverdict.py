@@ -30,28 +30,89 @@ def call_target(ins):
         return None
 
 
-def paired_calls(orig_ins, new_ins):
+def simple_name(mangled):
+    """`?Name@Class@@...` -> 'Class::Name', `?Name@@...` -> 'Name', a plain C name as is; None for special
+    members (`??0` ctors, `??_G` ...) and anything unparsable."""
+    if not mangled:
+        return None
+    if not mangled.startswith("?"):
+        return mangled.lstrip("_") or None
+    if mangled.startswith("??"):
+        return None
+    head = mangled[1:].split("@@", 1)[0]
+    parts = [p for p in head.split("@") if p]
+    if not parts or any(not (p[0].isalpha() or p[0] == "_") for p in parts):
+        return None
+    return "::".join(reversed(parts))
+
+
+_NAME_VAS = None
+
+
+def symbol_vas():
+    """{name: va} for config/symbols.csv `func` rows whose name is unique (overloads and repeats dropped)."""
+    global _NAME_VAS
+    if _NAME_VAS is None:
+        import csv
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "symbols.csv")
+        seen, dup = {}, set()
+        try:
+            with open(path, newline="", encoding="utf-8", errors="replace") as f:
+                for row in csv.DictReader(f):
+                    if row.get("kind") != "func":
+                        continue
+                    try:
+                        va = int(row["address"], 16)
+                    except (ValueError, TypeError, KeyError):
+                        continue
+                    name = row.get("name") or ""
+                    if name in seen and seen[name] != va:
+                        dup.add(name)
+                    seen[name] = va
+        except OSError:
+            pass
+        _NAME_VAS = {k: v for k, v in seen.items() if k not in dup}
+    return _NAME_VAS
+
+
+def paired_calls(orig_ins, new_ins, resolve=None):
     """[(game callee va, our callee va)] for direct calls at aligned positions (first pairing per game callee).
     esc606: when both sides make the same number of direct calls, pair them by order instead: the mnemonic
     alignment can shift a call row by one when pushes move around it (AmbientSlotStartHorn 0x148080 paired the
-    game's FindSound 0x1C9E50 with our NextHornSoundId and the CgsSoundParams ctor with our FindSound)."""
+    game's FindSound 0x1C9E50 with our NextHornSoundId and the CgsSoundParams ctor with our FindSound).
+    esc607: `resolve(our va) -> game va or None` (our symbol's name looked up in symbols.csv) anchors calls first:
+    an our-side callee whose game address the game function also calls pairs with that address, and only the
+    rest goes through order/alignment pairing (FormatGoalText 0x81BB0: one call fewer on our side, so the
+    alignment paired the game's FindCarIndex 0x158A60 with our FormatDistanceText and FormatDistanceText
+    0x81800 with our WStrCopy)."""
     gcalls = [t for t in (call_target(i) for i in orig_ins) if t is not None]
     ncalls = [t for t in (call_target(i) for i in new_ins) if t is not None]
-    if gcalls and len(gcalls) == len(ncalls):
-        out, seen = [], set()
-        for g, n in zip(gcalls, ncalls):
+    out, seen, nanch = [], set(), set()
+    if resolve is not None:
+        gset = set(gcalls)
+        for n in ncalls:
+            if n in nanch:
+                continue
+            g = resolve(n)
+            if g is not None and g in gset and g not in seen:
+                seen.add(g)
+                nanch.add(n)
+                out.append((g, n))
+    grest = [g for g in gcalls if g not in seen]
+    nrest = [n for n in ncalls if n not in nanch]
+    if grest and len(grest) == len(nrest):
+        for g, n in zip(grest, nrest):
             if g not in seen:
                 seen.add(g)
                 out.append((g, n))
         return out
     sm = difflib.SequenceMatcher(None, [i.mnemonic for i in orig_ins], [i.mnemonic for i in new_ins], autojunk=False)
-    out, seen = [], set()
     for op, a0, a1, b0, b1 in sm.get_opcodes():
         if op not in ("equal", "replace"):
             continue
         for i, j in zip(range(a0, a1), range(b0, b1)):
             g, n = call_target(orig_ins[i]), call_target(new_ins[j])
-            if g is not None and n is not None and g not in seen:
+            if g is not None and n is not None and g not in seen and n not in nanch:
                 seen.add(g)
                 out.append((g, n))
     return out
@@ -96,11 +157,19 @@ class Checker:
             standinaudit._OIMG = self.oimg          # conv_diff follows forwarding chains through it
         self.nimg, syms = convprobe.dll_image(dll, mapf)
         self.spent, self.skipped = 0.0, 0
+        self.known = {}                 # our address -> game address for the harness targets (harness.py)
         self.names = {}
         for s, v in syms.items():
             self.names.setdefault(v, s)
 
-    BUDGET = 1.5        # seconds of analysis per harness run (--show must stay cheap; --only VA for the rest)
+    def resolve(self, n):
+        """Our callee address -> its game address: a target of this harness (self.known, filled by harness.py),
+        else the address its name has in symbols.csv, else None."""
+        if n in self.known:
+            return self.known[n]
+        return symbol_vas().get(simple_name(self.names.get(n)))
+
+    BUDGET = 1.5       # seconds of analysis per harness run (--show must stay cheap; --only VA for the rest)
 
     def rows(self, va, sva, orig_ins, new_ins, matched=False):
         """[(kind, game va, our name, status, game conv text, our conv text)] for the target and its callees.
@@ -132,7 +201,7 @@ class Checker:
             out.append((kind, g, self.names.get(n, f"{n:#x}"), classify(gc, nc, self.sa.conv_diff, cp),
                         cp.fmt_conv(gc), cp.fmt_conv(nc)))
         one("target", va, sva)
-        for g, n in paired_calls(orig_ins, new_ins):
+        for g, n in paired_calls(orig_ins, new_ins, self.resolve):
             if not in_game(g, self.H.LTCG_REGIONS):
                 continue                    # library/RW/CRT callees keep their declared conventions
             if UNRES_LO <= n < UNRES_HI or not self.nimg.lo <= n < self.nimg.hi:

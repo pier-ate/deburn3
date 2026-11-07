@@ -701,6 +701,15 @@ def main():
                 if conv is None:
                     import convverdict
                     conv = convverdict.Checker(orig, orig_starts, dll, mapf)
+                    # esc607: every resolved target's (our address -> game address), so a callee that is
+                    # another target of this harness pairs by identity even when its name is not unique in
+                    # symbols.csv (flow_018's FlowStepB 0x6B830 vs flow_003's 0x655A0)
+                    for tv_s, tname in targets:
+                        tc = [s for s in syms if tname in s]
+                        if len(tc) > 1 and tname in syms:
+                            tc = [tname]
+                        if len(tc) == 1:
+                            conv.known[syms[tc[0]]] = int(tv_s, 16)
                 conv_rows += conv.rows(va, sva, o, n, matched=ok)
             except Exception as e:  # noqa: BLE001 - the verdict is advice; it must never change the result
                 conv_err = f"{type(e).__name__}: {e}"

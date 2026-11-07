@@ -1977,7 +1977,10 @@ extern CB3GameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_game+0x2DB54)
 extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
 extern CB3GameMode g_modeNoGoalsC;        // 0x004D4DFC (g_game+0x2DC5C)
 
-// FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING esc518 185 -> 182: the level is a switch (the game's sub/dec/je
+// FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING esc607 182 -> 126: the SubmitRaceRecords stand-in
+// (harness/frontend/loadscreen.profile.cpp) took flags=ECX (convprobe's old pairing hid it); with flags read-only to
+// the end and records' register reused after its last use it takes records=EAX/flags=EBX as the game (conv SAME), and
+// everything up to the profile-credit block (+0x1FA) now agrees; esc518 185 -> 182: the level is a switch (the game's sub/dec/je
 // chain), the bool arguments read the flag bytes as bool (the game's xor edx,edx / mov dl,[..] zero-extend, not
 // setne), stand-ins for SubmitRaceRecords / SelectEventOrVehicle reshaped to the game's conventions (conv verdict
 // now agrees); left: the switch's constant 3 is hoisted into EBX (the game stores m_24 = 3 as an immediate), the

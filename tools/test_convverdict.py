@@ -38,7 +38,40 @@ def test_paired_calls_by_order_when_counts_agree():
     assert cv.paired_calls(o, n) == [(0x1000, 0x9000), (0x2000, 0x9100)]
 
 
-def _conv(regs=(), xmm=(), ret=0, stack=()):
+def test_paired_calls_anchor_by_name_when_counts_differ():
+    # esc607 (FormatGoalText 0x81BB0): the game calls A, B, C; ours calls only B, C (A inlined) and an extra push
+    # shifts the alignment, which paired the game's A with our B and B with our C.
+    o = [I("call", "0x1000"), I("push", "0"), I("call", "0x2000"), I("push", "1"), I("call", "0x3000"), I("ret")]
+    n = [I("push", "0"), I("call", "0x9200"), I("push", "1"), I("call", "0x9300"), I("ret")]
+    names = {0x9200: 0x2000, 0x9300: 0x3000}
+    assert dict(cv.paired_calls(o, n, names.get)) == {0x2000: 0x9200, 0x3000: 0x9300}
+    # an unresolved our-side call still pairs through the order/alignment fallback
+    assert dict(cv.paired_calls(o, n, {0x9300: 0x3000}.get))[0x3000] == 0x9300
+    # a resolved name the game function does not call anchors nothing
+    assert cv.paired_calls(o, n, {0x9200: 0x7777}.get) == cv.paired_calls(o, n)
+
+
+def test_simple_name():
+    assert cv.simple_name("?WStrCopy@@YAPAGPAGPBG@Z") == "WStrCopy"
+    assert cv.simple_name("?ButtonAPressed@CInput@@QAE_N_ND@Z") == "CInput::ButtonAPressed"
+    assert cv.simple_name("??0CFoo@@QAE@XZ") is None
+    assert cv.simple_name("_memset") == "memset"
+    assert cv.symbol_vas().get("FormatDistanceText") == 0x81800
+
+
+def test_convprobe_pad_is_no_write():
+    # esc607: `lea ebx,[ebx]` (6-byte pad in AllocTrailMemory 0x380D0) must not count as an EBX clobber
+    import capstone
+    import convprobe
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    pads = list(md.disasm(bytes.fromhex("8d9b00000000" "8d4900" "8bff"), 0x1000))
+    assert len(pads) == 3 and all(convprobe.is_pad(i) for i in pads)
+    real = list(md.disasm(bytes.fromhex("8d5b04" "8bc3" "8d0c40"), 0x1000))
+    assert not any(convprobe.is_pad(i) for i in real)
+
+
+def _conv(regs=(),xmm=(), ret=0, stack=()):
     return {"reg_in": list(regs), "xmm_in": list(xmm), "ret": ret, "stack": list(stack), "maybe": [], "why": {}}
 
 

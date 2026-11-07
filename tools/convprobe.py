@@ -197,6 +197,16 @@ def analyse(img, va):
 _CLOB = {}
 
 
+def is_pad(i):
+    """Alignment padding that reads and writes nothing: `lea r,[r]` (any size encoding) and `mov r,r`."""
+    ops = i.operands
+    if i.mnemonic == "lea" and len(ops) == 2 and ops[1].type == x86.X86_OP_MEM and ops[1].mem.base == ops[0].reg \
+            and not ops[1].mem.index and ops[1].mem.disp == 0:
+        return True
+    return (i.mnemonic == "mov" and len(ops) == 2 and ops[0].type == x86.X86_OP_REG and ops[1].type == x86.X86_OP_REG
+            and ops[0].reg == ops[1].reg)
+
+
 def clobbers(img, va):
     """Registers a function may leave changed: GPRs it (or a direct callee, transitively) writes without a
     push/pop save, plus EAX/ECX/EDX/XMM for indirect or out-of-image calls. A LTCG caller relies on the
@@ -223,7 +233,10 @@ def clobbers(img, va):
     out = set()
     for i in ins:
         _, wr = regs_rw(i)
-        out |= wr
+        if not is_pad(i):
+            # esc607: `lea ebx,[ebx]` loop padding is no write (AllocTrailMemory 0x380D0 has one; it made
+            # CB3EffectsManager::Construct 0x17E8A0's EBX `this`, read after that call, look clobbered: regs[-])
+            out |= wr
         if i.mnemonic == "call":
             t = i.operands[0].imm if i.operands and i.operands[0].type == x86.X86_OP_IMM else None
             out |= clobbers(img, t) if t is not None and img.lo <= t < img.hi and t != va else set(CLOBBER_ON_CALL)
