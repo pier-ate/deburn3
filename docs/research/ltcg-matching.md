@@ -16614,3 +16614,36 @@ Report: docs/research/batches/esc607.md. Three stand-in convention fixes, no MAT
   108, totalSize still dropped); C_vt_003ABEFC Slot0 0x787C0 (ButtonAPressed 0x179D0 takes edge on the stack: one
   or three extra driver callers and the fold.cpp body form changed nothing, so the caller's own context decides).
 
+## esc608: a pointer local taken before a by-value call hoists its lea; a cast copy of a register parameter moves loop homes (2026-11-07)
+
+Medium gameplay near misses (120-350 instructions, scores 10-60; report docs/research/batches/esc608.md). Two MATCHes.
+
+1. **`CVec4 *p = &m.row[3]; p->v = Call().v;` puts `lea esi,[edi+0x70]` ABOVE the call; the game's lea sits between
+   the result load and the store.** Writing the member assignment first, through CVec4::operator=
+   (`m_mat.row[3] = TransformPoint(m_look, m_a0);`), and taking `p = &m_mat.row[3]` after it gives the game's order.
+   A `.v =` store with p taken after (`m_mat.row[3].v = ...; p = ...`) sinks the store below the next test instead
+   (19). CCamRig::Refresh 0x15A790 (12 -> MATCH).
+2. **A clamp written per branch as `x = MinF(d, K1) + r.y; else x = MinF(d, K2) + r.y;` builds the sum in the MinF
+   register (`addss xmm0,xmm1`); the game's `addss xmm1,xmm0` (sum in r.y's register) comes from clamping into the
+   variable per branch and adding once after the if/else (`d = MinF(d, K); ... x = d + r.y;`, `r.y + d` too).** VC
+   still duplicates the shared tail into both arms (two returns), so the code keeps the game's two add blocks.
+   Same function; tried before: `r.y + MinF`, `r.y += MinF` per branch.
+3. **A register parameter copied into a cast local (`char *car = (char *)carp;`) and used in the loops gives
+   different loop homes than the parameter cast at each use.** InitCrashRecord 0x120BA0 (car in EAX): the draft (copy, counter
+   declared at the top) 24; the copy with the counter moved after the calls 119 (149 with `int i;` + `for (i = 0`);
+   with the parameter cast at every use (`#define CAR ((char *)carp)` ...
+   `#undef CAR`, the SRC-macro pattern of audio_014) and the loop counter declared after memset/CopySnapshot
+   (`int i = 0;` at its first use) MATCH; the counter at the top with CAR gives 8 (2 moved: the `i = 0` spill store
+   above the call). Found by `tools/permuter.py --time 600` (move_stmt plus a dp rewrite that dropped the copy),
+   then reduced by a 4-variant grid: the dp output (`((char *)carp)` everywhere, `if (0) {}`) was not kept.
+   The copy was harmless in the prologue only: a variant using `car` for memset/CopySnapshot and CAR in the loops
+   also MATCHes, so it is the copy's live range across the loops that moves them.
+4. Stalls, classed: 0x117F90 (14) `b + (int)(x * 31.0f)` is always rewritten to `b - (int)(x * -31.0f)` by our
+   compiler: double literals, a written `- (int)(x * -31.0f)`, unsigned-char casts and inline/forceinline int
+   helpers all keep `sub` (the game's Pack 0x18FE20 has the -31/sub form, this one +31/add); 0x1A0B70 (29) the
+   sign of `UnitSignOf(d2) * (Abs(d2) - m2)` is folded into `mulss xmm0,[slot]` (the game reloads it into XMM0 and
+   multiplies by the Abs result in XMM2) in every operand order and helper form; 0x17CBB0 (35) the game copies
+   ToMatrix's row 0 through the returned EAX onto the matrix slot itself (temp, const-reference, scoped and
+   assigned matrix forms 35-88); 0x149DB0 (12) permuter 600 s reached 6 only with junk (`lp = lp = lp`, reusing a
+   dead vector as the temp), not kept.
+

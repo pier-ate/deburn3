@@ -316,7 +316,10 @@ extern CgsID g_tourEvent;               // 0x00463C30
 extern float g_camDropMax;              // 0x003F7134 (25.0)
 extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 
-// FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ (NONMATCHING score 12 (esc253, was 118; ddc's form: default inline depth, block-scoped eye, p = &m_mat.row[3], KeyPoint helper, MinF per branch). Left: lea esi,[edi+0x70] is placed before the TransformPoint call (game after), and the final add is addss xmm0,xmm1 (game addss xmm1,xmm0, r.y in xmm1); tried: TransformPoint result in a local before p, r.y + MinF / MinF + r.y / r.y += MinF)
+// FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
+// esc608: matched (was 12). The row is assigned with CVec4::operator= before p is taken (a `p->v =` store through
+// the pointer hoists lea esi above the call); the capped drop is clamped into d per branch and added once
+// (`d + r.y`: the per-branch `MinF(..) + r.y` put the sum in the MinF register).
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
 // position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
 // line in mode 0 when d0 is set, snapped otherwise); in mode 1 the drop below the key line is capped
@@ -339,8 +342,8 @@ void CCamRig::Refresh()
         m_90.z = eye.z;
     }
     UpdateLookPoint();
+    m_mat.row[3] = TransformPoint(m_look, m_a0);
     CVec4 *p = &m_mat.row[3];
-    p->v = TransformPoint(m_look, m_a0).v;
     if (m_mode == 0) {
         CVec4 r;
         if (v->m_d0) {
@@ -356,9 +359,10 @@ void CCamRig::Refresh()
         r.v = KeyPoint(((CRefreshSubj *)v->m_owner)->m_40->m_key, p);
         float d = m_mat.row[3].y - r.y;
         if (idx == 100)
-            m_mat.row[3].y = MinF(d, g_camDropMaxTour) + r.y;
+            d = MinF(d, g_camDropMaxTour);
         else
-            m_mat.row[3].y = MinF(d, g_camDropMax) + r.y;
+            d = MinF(d, g_camDropMax);
+        m_mat.row[3].y = d + r.y;
     }
 }
 #pragma inline_depth(0)

@@ -2206,58 +2206,62 @@ struct CTrafficAudioParams;
 void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params);    // 0x00134ED0
 extern char g_vehicleStatsBytes[];      // 0x00479560 g_vehicleStats (0xB0-byte records)
 
-// FUNCTION: 0x00120ba0 (NONMATCHING draft from the disassembly (mvploop63), harness-visible p552; car=EAX, old and slot on the stack, ret 8)
+// FUNCTION: 0x00120ba0
+// esc608: matched (was 24; permuter move_stmt + dp, cleaned up). car=EAX, old and slot on the stack, ret 8.
 // Turns a free pool car into the crashed copy of `old` (a traffic car hit by a racer): copies its snapshot
 // (0x120EC0 into +0x1360), the definition's part matrices (def +0xD00 -> +0x1560, def +0xB80 -> +0x13E0, with the
 // part masses at +0x18B0), binds it (0x122830 sets +0x204 to the snapshot's matrix), copies the matrix to the world
 // and previous-frame matrices, the audio record, the inertia box (0x109BB0), and the speed/velocity along +Z.
 bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
 {
-    char *car = (char *)carp;
+    // esc608: the car is the EAX parameter cast at each use (CAR); a `char *car = (char *)carp` copy, or the
+    // counter declared before the memset/CopySnapshot, changes the loops' homes (24 and 119 vs MATCH).
+#define CAR ((char *)carp)
     char *old = (char *)oldp;
+    memset(CAR + 0x13E0, 0, 0x410 * 4);
+    CopySnapshot((const CCarSnapshot *)(old + 0x70), (CCarSnapshot *)(CAR + 0x1360));
     int i = 0;
-    memset(car + 0x13E0, 0, 0x410 * 4);
-    CopySnapshot((const CCarSnapshot *)(old + 0x70), (CCarSnapshot *)(car + 0x1360));
-    for (; i < *(signed char *)(*(char **)(car + 0x13A0) + 0xC); i++)
-        ((CMatrix *)(car + 0x1560))[i] = ((CMatrix *)(*(char **)(car + 0x13A0) + 0xD00))[i];
-    for (i = 0; i < *(signed char *)(*(char **)(car + 0x13A0) + 0xD); i++) {
-        ((CMatrix *)(car + 0x13E0))[i] = ((CMatrix *)(*(char **)(car + 0x13A0) + 0xB80))[i];
-        ((float *)(car + 0x18B0))[i] = ((float *)(*(char **)(car + 0x13A0) + 0x1C))[i] * *(float *)(*(char **)(car + 0x13A0) + 0x18);
+    for (; i < *(signed char *)(*(char **)(CAR + 0x13A0) + 0xC); i++)
+        ((CMatrix *)(CAR + 0x1560))[i] = ((CMatrix *)(*(char **)(CAR + 0x13A0) + 0xD00))[i];
+    for (i = 0; i < *(signed char *)(*(char **)(CAR + 0x13A0) + 0xD); i++) {
+        ((CMatrix *)(CAR + 0x13E0))[i] = ((CMatrix *)(*(char **)(CAR + 0x13A0) + 0xB80))[i];
+        ((float *)(CAR + 0x18B0))[i] = ((float *)(*(char **)(CAR + 0x13A0) + 0x1C))[i] * *(float *)(*(char **)(CAR + 0x13A0) + 0x18);
     }
-    *(float *)(car + 0x13A4) = 0.0f;
-    *(float *)(car + 0x13A8) = 1.0f;
-    *(float *)(car + 0x13AC) = 0.0f;
-    *(float *)(car + 0x13B0) = 1.0f;
-    *(int *)(car + 0x2420) = *(signed char *)(old + 0x173);
-    car[0x242A] = old[0x176];
-    ((CVehicle *)car)->Func_122830(car + 0x1360, car + 0x13E0);
-    CMatrix *snap = (CMatrix *)(car + 0x1360);
-    **(CMatrix **)(car + 0x204) = *snap;
-    *(CMatrix *)(car + 0x70) = *snap;
-    NormaliseLook((CMatrix *)(car + 0x70));
-    SetTrafficAudioParams((CTrafficAudioCar *)car,
+    *(float *)(CAR + 0x13A4) = 0.0f;
+    *(float *)(CAR + 0x13A8) = 1.0f;
+    *(float *)(CAR + 0x13AC) = 0.0f;
+    *(float *)(CAR + 0x13B0) = 1.0f;
+    *(int *)(CAR + 0x2420) = *(signed char *)(old + 0x173);
+    CAR[0x242A] = old[0x176];
+    ((CVehicle *)CAR)->Func_122830(CAR + 0x1360, CAR + 0x13E0);
+    CMatrix *snap = (CMatrix *)(CAR + 0x1360);
+    **(CMatrix **)(CAR + 0x204) = *snap;
+    *(CMatrix *)(CAR + 0x70) = *snap;
+    NormaliseLook((CMatrix *)(CAR + 0x70));
+    SetTrafficAudioParams((CTrafficAudioCar *)CAR,
                           (const CTrafficAudioParams *)(g_vehicleStatsBytes + (unsigned char)old[0x176] * 0xB0));
-    ((CVehicle *)car)->Func_109BB0();
-    *(float *)(car + 0x1F4) = (*(float *)(car + 0x1D4) - *(float *)(car + 0x1E4)) * 0.3f;
-    car[0x13B8] = old[0xC8];
-    *(float *)(car + 0xBC) = *(float *)(old + 0xC4);
-    *(CVec4 *)(car + 0xC0) = (*(CMatrix **)(car + 0x204))->row[2];
-    CVec4 vel = *(CVec4 *)(car + 0xC0) * *(float *)(car + 0xBC);
-    *(float *)(car + 0xB0) = vel.x;
-    *(float *)(car + 0xB4) = vel.y;
-    *(float *)(car + 0xB8) = vel.z;
-    car[0x242B] = (char)racerPoolSlot;
-    car[0x2429] = old[0x177];
-    *(int *)(car + 0x2424) = 0;
-    car[0x2428] = 0;
-    car[0x2403] = 0;
-    char *def = *(char **)(car + 0x13A0);
+    ((CVehicle *)CAR)->Func_109BB0();
+    *(float *)(CAR + 0x1F4) = (*(float *)(CAR + 0x1D4) - *(float *)(CAR + 0x1E4)) * 0.3f;
+    CAR[0x13B8] = old[0xC8];
+    *(float *)(CAR + 0xBC) = *(float *)(old + 0xC4);
+    *(CVec4 *)(CAR + 0xC0) = (*(CMatrix **)(CAR + 0x204))->row[2];
+    CVec4 vel = *(CVec4 *)(CAR + 0xC0) * *(float *)(CAR + 0xBC);
+    *(float *)(CAR + 0xB0) = vel.x;
+    *(float *)(CAR + 0xB4) = vel.y;
+    *(float *)(CAR + 0xB8) = vel.z;
+    CAR[0x242B] = (char)racerPoolSlot;
+    CAR[0x2429] = old[0x177];
+    *(int *)(CAR + 0x2424) = 0;
+    CAR[0x2428] = 0;
+    CAR[0x2403] = 0;
+    char *def = *(char **)(CAR + 0x13A0);
     if (*(signed char *)(def + 0x16C8) > 0)
-        *(char **)(car + 0x2404) = *(char **)(def + 0x16C0) + (unsigned char)old[0x171] * 12;
+        *(char **)(CAR + 0x2404) = *(char **)(def + 0x16C0) + (unsigned char)old[0x171] * 12;
     else
-        *(int *)(car + 0x2404) = 0;
-    car[0x242C] = 1;
+        *(int *)(CAR + 0x2404) = 0;
+    CAR[0x242C] = 1;
     return true;
+#undef CAR
 }
 
 // esc575: Func_114910's ReleaseCar call goes through this forceinline helper (esc500: a call written in an inline
