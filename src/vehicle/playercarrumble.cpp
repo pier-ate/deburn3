@@ -2618,7 +2618,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                                     hd *= g_debrisScaleB;
                                 else
                                     hd *= g_debrisScaleA;
-                                if (0.01f > D->m_17c || IsNearZero(hd))
+                                // esc630: 1/65536 (0x384208 = 0x37800000, read at 0x124787); was 0.01f
+                                if (1.52587890625e-05f > D->m_17c || IsNearZero(hd))
                                     goto landed;
                                 hd.Normalise();
                                 if (CarAt<int>(D->m_model, 0xAC0)) {

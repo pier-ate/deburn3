@@ -1345,7 +1345,8 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
         return;
     if (!TrafAt<char>(car, 0x210)) {
         plain = true;
-        if (Abs(pair->a->model->row[3].y - slotB->model->row[3].y) > 0.5f)
+        // esc630: 2.0f (comiss [0x3B1688] = 2.0 at 0x112F06); was 0.5f
+        if (Abs(pair->a->model->row[3].y - slotB->model->row[3].y) > 2.0f)
             return;
     }
     CHitResult *res = (CHitResult *)pair;

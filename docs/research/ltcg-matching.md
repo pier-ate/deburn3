@@ -17204,3 +17204,44 @@ conventions (0x365D0, 0x1A6680), frames/slots (0x3FA20, 0x3FEE0, 0xDDCF0) or lon
    the record loop costs the 0.0 XMM home at all five positions, 28), Func_82010 0x82010 (slots on m_634/m_630
    70-71, but the hoisted 0.0/gap XMM homes dominate; arm/ternary/order forms 72-125).
 
+## esc630: behaviour-bug audit of the large gameplay functions; constset --tunables / --cmpimm (2026-11-08)
+
+Audit of the 237 NONMATCHING gameplay functions scored > 80 (build/agent_esc630/pool.tsv; esc619 had done 8-80):
+constset (values, --signpairs, new --tunables and --cmpimm), fieldcheck --abs / --args / --codeargs / default
+FIELD/IMM at hi confidence, datacheck WRONG rows, deadscan, callset. Three behaviour bugs, all hidden by the
+harness's literal/address masking (scores unchanged, no MATCH lost):
+- **0x123FD0 (playercarrumble) debris landing threshold**: `0.01f > D->m_17c`, game `comiss` against
+  [0x384208] = 0x37800000 = 1/65536 at 0x124787 (constset game_only 1.52588e-05 / ours_only 0.01).
+- **0x112E70 Func_112E70 (surfaces) height gap of a plain contact pair**: `> 0.5f`, game `comiss [0x3B1688]` = 2.0
+  at 0x112F06 (datacheck WRONG hi + constset --signpairs `recip`: a recip pair can be a real wrong literal, not
+  only an `a / K` vs `a * (1/K)` fold).
+- **0x1935F0 ScoreUpdate (score) prop-hit chain window**: the literal `2.0f` where the game adds the registered
+  tunable g_score3F741C (`addss [0x3F741C]` at 0x193A5B; RegisterScoreFloat "Prop Hit Chain time (Seconds)").
+  Same value, but a debug-menu or tuning change would not reach our build. constset skips .data reads by design, so
+  this class needed a new mode: `constset.py --tunables` lists game float reads of a .data global whose value ours
+  reads as a literal, with the number of code references to the global: refs 1 = read only here (in practice a
+  constant: the 0x3EBF70-0x3EBF80 traffic part floats, g_crashSettleFrames), refs > 1 = registered or written
+  elsewhere (check those; g_score3F741C has 3: register 0x19105C, unregister 0x1926EC, the read). Tree-wide run: one
+  real row.
+
+False-positive classes seen (know them before acting on a row):
+- **Dead vector component.** 0x12C860 / 0x131F60 game-only 0.4: the game computes a whole CVec4
+  (`pos + vec150 * k`, `.y += (m264 - m164) * 0.4`) and uses only .z; ours computes .z alone. Follow the stored
+  value to its last read before calling a missing constant a bug.
+- **Guarded / dynamically initialised statics.** Game-only values that are a static's initialiser (0x57FA0 s_box
+  {1.5, 1.5, 30, -5}, 0x18A170 pi/10 and 2pi/5, 0x5DFD0 kScale/kOffset). Likewise datacheck WRONG rows on
+  "uninitialised data" (0x54F444 g_spriteTuneA, 0x54FC8C, 0x494E70): .bss globals set by an XCU initialiser
+  (0x264C40, 0x267EA0) or by another function; the row is alignment, the multiset agrees.
+- **Reassociated products.** 0x1A6070: `(r - 0.5f) * 2.0f * p * 0.3f + p` compiles in ours to
+  `p * ((r - 0.5) * 0.6 + 1.0)` (ours reads 0.6 and 1.0; the game reads 0.3 with `fadd st0,st0`); 0x1121F0 `x * 2 * 0.5`
+  folded to `* 1.0`. Same value up to rounding: a matching lead, not a bug.
+- **Biased base pointers / strength-reduced counters.** fieldcheck ABSFIELD 0x13DE10 (game base cfg+8, ours cfg+0x30),
+  FIELD rows with one constant delta (0x110AF0 -0xC), IMM `cmp eax, 0xbc` vs `cmp k, 24` (0x1891F0: a byte counter
+  from -4 in steps of 0x10), 0x12B390 `cmp ecx, 0xafa` (a halfword counter), `add eax, 0x6a0` vs `0xc0` (0x13DCA0).
+- **Register-reused arguments.** fieldcheck --args on 0x33740: `xor edi, edi` / a register kept from the previous
+  call are not immediates, so the pairing shifts; the calls agree with the source.
+- **Equivalent range tests.** cmpimm 0x1239C0 game `b <= 11 || (b >= 12 && b <= 20) || b == 0x26` vs ours
+  `b <= 0x14 || ..`; 0x57040 `>= 8` vs `> 7`. Same set; possibly two inline range helpers in the original.
+- **recip/count pairs from a register-kept constant.** 0x1797F0 game keeps 2.0 in XMM6 and reloads 0.5 per test;
+  ours the reverse: value counts differ, every use agrees.
+

@@ -18,6 +18,9 @@ usage:
     python tools/constset.py --tu world/ --tu race_00
     python tools/constset.py --vas-from build/agent_esc349/imported.json   # VAs = the keys of a JSON object/list
     python tools/constset.py --signpairs          # (esc435) fold pairs only: neg / neg~ / ulp / recip / prod / sum
+    python tools/constset.py --tunables           # (esc630) literal where the game reads a .data global (refs > 1 =
+                                                  # registered/written elsewhere: a real tunable) -> constset_tunables.tsv
+    python tools/constset.py --cmpimm             # (esc630) cmp immediates as multisets (noisy) -> constset_cmpimm.tsv
 Writes build/reports/constset.tsv (va, tu, game_only, ours_only, count_diff) and prints the same rows;
 --signpairs writes build/reports/constset_signpairs.tsv (va, tu, kind, game, ours), exact values (see sign_pairs).
 """
@@ -63,6 +66,26 @@ def const_values(insns, readf, exact=False):
 
 
 HEX = re.compile(r"\b0x[0-9a-f]+\b")
+
+
+CMPIMM = re.compile(r",\s*(-?0x[0-9a-f]+|-?\d+)$")
+
+
+def cmp_values(insns):
+    """(esc630) Counter of the immediates of `cmp x, imm` (|imm| < 0x10000, so addresses stay out)."""
+    c = Counter()
+    for ins in insns:
+        if ins.mnemonic != "cmp":
+            continue
+        m = CMPIMM.search(ins.op_str)
+        if not m:
+            continue
+        v = int(m.group(1), 0)
+        if v >= 0x80000000:
+            v -= 0x100000000
+        if abs(v) < 0x10000:
+            c[v] += 1
+    return c
 
 
 def _cstr(b):
@@ -173,10 +196,19 @@ def main():
     ap.add_argument("--signpairs", action="store_true",
                     help="(esc435) only sign (K vs -K: esc433's folded `0 - a*K`) and reciprocal (K vs 1/K) pairs "
                          "between game and ours -> constset_signpairs.tsv")
+    ap.add_argument("--tunables", action="store_true",
+                    help="(esc630) literals in place of mutable globals: the game reads value V from a .data global "
+                         "(a registered tunable, g_score3F741C) where ours reads V as a literal -> constset_tunables.tsv")
+    ap.add_argument("--cmpimm", action="store_true",
+                    help="(esc630) integer cmp immediates (branch thresholds) game vs ours as multisets "
+                         "-> constset_cmpimm.tsv; noisy (strength-reduced loop counters, `> 7` vs `>= 8`)")
     ap.add_argument("--out")
     a = ap.parse_args()
+    if a.cmpimm and not a.out:
+        a.out = os.path.join(ROOT, "build", "reports", "constset_cmpimm.tsv")
     if not a.out:
-        a.out = os.path.join(ROOT, "build", "reports", "constset_str.tsv" if a.str else
+        a.out = os.path.join(ROOT, "build", "reports", "constset_tunables.tsv" if a.tunables else
+                             "constset_str.tsv" if a.str else
                              "constset_signpairs.tsv" if a.signpairs else "constset.tsv")
 
     import datacheck as dc
@@ -198,6 +230,21 @@ def main():
         try:
             return orig.read_va(addr, n)
         except ValueError:
+            return None
+
+    _code = []
+
+    def code_refs(addr):         # (esc630) code locations holding the address: 1 = read here only (a constant in
+        if not _code:            # practice); more = registered/written elsewhere (a real tunable: g_score3F741C 3)
+            _code.append(orig.read_va(0x11000, 0x2CC200 - 0x11000))
+        return _code[0].count(struct.pack("<I", addr))
+
+    def dread(addr, n):          # (esc630) game mutable data: .data outside the .rdata range
+        if RDATA[0] <= addr < RDATA[1] or not dc.DATA_RANGE[0] <= addr < dc.DATA_RANGE[1]:
+            return None
+        try:
+            return orig.read_va(addr, n)
+        except Exception:  # noqa: BLE001
             return None
 
     def sread(addr, n):          # strings: game .rdata + initialised .data
@@ -263,6 +310,31 @@ def main():
             o_end = next((f for f in starts if f > va), None)
             o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
             n = harness.func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
+            if a.cmpimm:
+                # (esc630) small integer immediates of cmp/test instructions (branch thresholds, enum tests),
+                # as multisets: a threshold only one side compares against (`> 7` vs `>= 8` shows up as a 7/8 pair)
+                onlyg, onlyn, cnt = compare(cmp_values(o), cmp_values(n))
+                if onlyg or onlyn:
+                    rows.append((va, rel.replace("\\", "/"), onlyg, onlyn, cnt))
+                continue
+            if a.tunables:
+                # (esc630) game float reads of a mutable .data global whose value ours reads as a literal (read-only)
+                # more often than the game reads that value from .rdata: a literal in place of a tunable
+                gd = const_values(o, dread)
+                go = const_values(o, oread)
+                gn = const_values(n, nread)
+                hits = []
+                for v, k in gd.items():
+                    if isinstance(v, str) or gn.get(v, 0) <= go.get(v, 0):
+                        continue
+                    addrs = sorted({int(m.group(1), 16) for ins in o if FOP.match(ins.mnemonic)
+                                    for m in [NUM.search(ins.op_str)] if m and dread(int(m.group(1), 16), 4)
+                                    and float("%.6g" % struct.unpack("<f", dread(int(m.group(1), 16), 4))[0]) == v})
+                    hits.append((v, k, gn[v] - go.get(v, 0),
+                                 " ".join("0x%X(refs %d)" % (x, code_refs(x)) for x in addrs)))
+                if hits:
+                    rows.append((va, rel.replace("\\", "/"), hits))
+                continue
             if a.str:
                 onlyg, onlyn, cnt = compare(str_values(o, sread), str_values(n, nread_s))
             else:
@@ -278,7 +350,14 @@ def main():
                 rows.append((va, rel.replace("\\", "/"), onlyg, onlyn, cnt))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
-        if a.signpairs:
+        if a.tunables:
+            f.write("va\ttu\tvalue\tgame_data_reads\tours_extra_literal_reads\tgame_data_addrs\n")
+            for va, rel, hits in rows:
+                for v, k, extra, addrs in hits:
+                    line = "0x%X\t%s\t%s\t%d\t%d\t%s" % (va, rel, v, k, extra, addrs)
+                    f.write(line + "\n")
+                    print(line)
+        elif a.signpairs:
             f.write("va\ttu\tkind\tgame\tours\n")
             for va, rel, sp in rows:
                 for kind, g, n in sp:

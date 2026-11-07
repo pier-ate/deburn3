@@ -3133,7 +3133,8 @@ void ScoreUpdate(CRaceProgress *progress)
             CalculateScoreForOncoming(progress, len);
             CalculateScoreForDrift(progress, len);
             CalculateScoreForTakedowns(progress);
-            if (P_(float, 0xC) > P_(float, 0x58C) + 2.0f)   // 0x3F741C
+            // esc630: the tunable "Prop Hit Chain time" (addss [0x3F741C] at 0x193A5B), was the literal 2.0f
+            if (P_(float, 0xC) > P_(float, 0x58C) + g_score3F741C)
                 P_(int, 0x590) = 0;
         } else {
             CalculateScoreForTakedowns(progress);
