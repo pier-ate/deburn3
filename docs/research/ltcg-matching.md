@@ -16728,3 +16728,31 @@ has non-equal `add e?x,8` / `[e?x+0x50|0x48]` rows). Three source shapes give th
 Pick the shape per call site from the game's order (one helper copy per order, C_vt_003AB4C0 has F/G/H/I).
 No effect: 0xC8F10 m_14 slot (17), CA3A0 slots for the text-heap member stores (38), CA200's px/0.5 XMM swap (5).
 
+## esc611: what one more permuter run does on the nearest misses (2026-11-07)
+
+Fourteen NONMATCHING functions scoring 1-7 (gameplay and offline frontend), each given a 500 s
+`permuter.py --time 500 --jobs 8` run with the semantic guard on, after datacheck/fieldcheck/sumorder audits (no
+wrong global or field anywhere). Table and per-function notes: docs/research/batches/esc611.md.
+
+- **The stall classes hold.** No move on 0x18510 (`cmp [mem],reg` operand order, 1), 0x2AEA0 (lea [first+second], 1),
+  0x109190 (store base edi vs esi, 2), 0x13FA60 (one load ECX vs EDX, 2), 0x1C6500 (esc596 CVec2 order, 2),
+  0x1C7EC0 (`add esi` / `add edx` IV order, 2), 0x1EDB0 (esc317 tie, 4), 0x18440 (`mov ecx,imm` / `add esi,imm`
+  order, 6), 0x1A6A30 (6), 0x186D50 (movaps order, 6), 0x175930 (7), 0x197040 (7). Each had 1-3 earlier 600 s runs.
+  For 0x18510 also by hand: a forceinline accessor `ProfileStamp(p)` returning the timestamp on either side of the
+  `!=` (2 / 1), a `SameStamp(a, b)` helper (2), a `continue` form (71), a `unsigned *mine` pointer (10).
+- **A prologue push placed among stores moves with a copy of a copy.** InitBlurView 0x2EBE0 (6): the game emits
+  `push esi` after the f1c store, ours one row earlier. The permuter's dp generator found 0; reduced by hand,
+  `SBlurView *b = view; SBlurView *a = b;` with `a->f00` (the first store) and `b->f1c` (the store the push follows)
+  is MATCH (`a = b = view;` too). One copy for both stores, a copy for either alone, two independent copies
+  (`a = view; b = view;`), and forceinline Head/Zero helpers (alone, both, nested) all stay at 6. The chained copy
+  adds a copy-propagation step that changes the scheduler's tie-break; no natural source form was found. Rejected
+  under the batch's no-junk rule and recorded in the note. The same lever is already landed in 0xF2220
+  DrawFeButtonSprite ("a chain of pointer copies", permuter_near1103b), so whether this class is acceptable is a
+  coordinator call. Likely the same class: 0xF2010 InitFeGlyphUvs (entry `push esi` among `xor`s, 6), which has
+  no pointer to alias.
+- **Semantic-guard gap: access width.** 0x26C20's 7 -> 6 variant read the mode pointer as `((char *)session)[0x1BC]`
+  (a byte load where the game loads a dword pointer); every other edit of it alone stays 7. The guard watches
+  globals, call order, data symbols and uninitialised reads, not the width of a member load through a local
+  pointer. Read each permuter win for retyped accesses; a width check (movzx/movsx byte vs mov dword at the same
+  base+displacement) would catch it in tools/permuter_core/semantics.py.
+
