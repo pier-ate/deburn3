@@ -2110,6 +2110,28 @@ definition-only parameter swap matches the callee, test the callers before belie
 the R9 set-up order outweigh one callee's SIB operand order (pseudo-register numbering follows the parameter order,
 so a swapped definition can fix a SIB pair by accident). Alloc stays `(parent, layer)`; its SIB pair is still open.
 
+**Third attempt, reverted (esc621, 2026-11-07): no form of the 0x1C6850 swap is free; Alloc stays `(parent,
+layer)`.** Re-applied esc270's recipe (AllocNode(layer, parent) out of line + `__forceinline Alloc(parent, layer)`
+wrapper; tools/swapargs.py --rename, 37 definitions) on the 3404-match tree: Alloc 0x1C6850 MATCH, 15 callers lost
+(esc270's 12 plus 0xE3F20, 0xE4270, 0xE46D0, which matched since). Direct `AllocNode(layer, parent)` calls win back
+13: widgets_002 0xB84C0/0xB8550/0xB85F0 (`m_dict->AllocNode(m_layerA, parent)`), C_vt_003AB500's row builders
+0xE41A0 0xE4270 0xE4340 0xE4410 0xE44D0 0xE46D0 0xE47B0 0xE4840 0xE48E0 (`g_feTexDict.AllocNode(layer, item->m_08)`)
+and **0xD3AF0 with all three of its sites direct** (variant NNN; esc270 tried only one or two direct: WWN 3, WNN 23,
+NWW 28). Two stay lost: **0xEE710** (6 sites: all 64 wrapper/direct combinations, best = all wrapper 11, all direct
+25; eight wrapper shapes, member/free/dict-pointer/result local/layer local/parent local/`const int &`/pointer
+parent: all 11, `short layer` 63; the game alternates the parent temp EDX/ECX per site, ours always ECX) and
+**0xE3F20** (2 sites: direct+wrapper 4, direct+direct 11, wrapper+direct 20; the residual is two register picks
+after FeCopySprite). C_vt_003AB500 NONMATCHING moved too: 0xE5570 214 -> 208 (direct), 0xE6320 169 -> 179 at best.
+Net +1 -2, so reverted (applied files in build/agent_esc621/applied/). Rule: a forceinline wrapper that only swaps
+arguments behaves the same in every shape (helper bodies identical to the 1-instruction level in 0xEE710), so the
+choice per call site is binary (wrapper or direct); the caller codegen depends on the callee's declared argument
+positions, not on how the wrapper evaluates them. And body-side forms at HEAD don't renumber the SIB pair either: an
+inline impl taking `(layer, parent)` called from `Alloc(parent, layer)` (free/member/list-pointer/layer-only, with
+CONV_STACK outer, inner or absent) and `int l = layer; int p = parent;` locals all score 2, the same as HEAD (build/
+agent_esc621/alloc_var.txt): pseudo-register numbering follows the out-of-line function's own parameter positions,
+which inlining a helper doesn't change. The remaining lead is the type of a parameter (not tried: `parent` as a
+pointer, which needs the declaration and the 37 definitions changed), not its position.
+
 ## match_m23: stored permuter matches, pointer copies for store order, SIB base/index order (2026-10-10)
 
 **Stored matches never applied.** Four exact matches from permuter batch 11 (summary.csv, Oct 8) were still
@@ -16942,4 +16964,33 @@ Negative results:
   arms, with live re-tested in between).** Writing the kind test out in both guards, with no `racer` bool, lets
   VC7.1 HOIST the two loads into one load above the live test: 183, worse than the bool local's 105. This is code
   hoisting, not CSE, so the inline-helper forms (esc382) fail the same way.
+
+## esc620: argument order under register conventions; out-pointer vs by-value return; return-temp slots (2026-11-07)
+
+Shared-header candidates. Report: docs/research/batches/esc620.md.
+
+- **Arguments are evaluated right to left in declaration order, also when LTCG passes some in registers.** When
+  the game pushes a stack argument *before* it computes a register argument, the register parameter is declared
+  to the left of the stack one. CMenuInput::Update 0x19A10 (src/game/game_009.cpp) calls CPadRepeat::Update 0x19900
+  (this=EAX, value=XMM1, repeat=ECX, dt on the stack) as `push ebp; movaps xmm1,xmm5; subss xmm1,[edx]` (0x19C95);
+  declared `(float dt, float value, int repeat)`, ours computed `0.0f - x` first and pushed after. Declared
+  `(float value, float dt, int repeat)` (include/game/input.h, the inline twin UpdateBody too): 28 -> 12, 0x19900
+  still MATCH (its body does not depend on the order). Signature: an `!o` pair of one `push` moving across the
+  computation of a register argument at a call whose conv line is SAME. Plain loads (`movss xmm1,[edx]`) do not
+  show it; only an argument that needs arithmetic does.
+- **An explicit out-pointer is a different convention from a by-value return.** Tested for 0x15BD10
+  (src/camera/players.cpp): `CMatrix *CamLookAtP(CMatrix *out, from, to, up)` makes LTCG pass `out` in ESI (conv
+  DIFF, and Setup loses its EDI this), while the game pushes the slot at +4 like the by-value hidden return of
+  `CMatrix CamLookAt(from, to, up)`. A slot pushed and read back through EAX is a by-value return; do not turn
+  such a callee into an out-pointer API (0x109190's Mat3Mul is the case where the game's convention allows it).
+- **Two by-value return temporaries share a frame slot only across basic blocks.** Probe
+  build/agent_esc620/exp/tmp_case*.cpp (two 0x40 results, one 0x40 local): `look = F(q); look = G(&look, ..);`
+  frame 0xC0 (no sharing), also with `{}` blocks, a user ctor/copy/dtor type, a forceinline helper, `if (1)`,
+  `if (Yes())` (inline returning true) and `if (up)` with `up = &g_up` (all folded); a real branch (`if (to) look =
+  G(..)`, or if/else arms) shares: 0x80. This refines esc617's "by-value temps share": they do in disjoint
+  control-flow arms, not in sequential statements. 0x15BD10's game shares the ToMatrix and CamLookAt temps with
+  no branch between them, so the cause is still open (score 8).
+- **Not solved in 0x19A10 (12):** the loop's variable-index CPadDevice::Get puts the zero arm before the load in
+  the game; six source forms (|| / && / ternary / split returns / assignment) all produce the same canonical
+  layout. The tail block loads 0.67 before 0.01 (same registers, load order only).
 

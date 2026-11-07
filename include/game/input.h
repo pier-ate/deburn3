@@ -79,8 +79,10 @@ struct CPadRepeat                       // 12 bytes
     // called by the five repeating menu sites, whose caller keeps EDX/XMM5 across it; the four
     // non-repeating sites (0x19E50) expand the header inline UpdateBody. Not noinline: a COMDAT
     // copy clobbers every scratch register.
-    void Update(float dt, float value, int repeat);
-    __forceinline void UpdateBody(float dt, float value, int repeat)
+    // value before dt (esc620): MSVC evaluates arguments right to left, so the stack dt is pushed
+    // before the caller computes `0.0f - x` into XMM1, as at 0x19C95 (CMenuInput::Update 28 -> 12).
+    void Update(float value, float dt, int repeat);
+    __forceinline void UpdateBody(float value, float dt, int repeat)
     {
         pressed = 0;
         if (held) {

@@ -9,9 +9,9 @@ HEADER_INLINE(float MaxF(float a, float b))
 
 // FUNCTION: 0x00019900 ?Update@CPadRepeat@@
 // The plain copy of CPadRepeat::UpdateBody (the header inline expanded at the non-repeating sites).
-void CPadRepeat::Update(float dt, float value, int repeat)
+void CPadRepeat::Update(float value, float dt, int repeat)
 {
-    UpdateBody(dt, value, repeat);
+    UpdateBody(value, dt, repeat);
 }
 
 // Bends the stick past 3/4 into the digital value: (|s|-0.75)*4, squared. Updates `digital` in place: a
@@ -27,12 +27,16 @@ static inline void StickBoost(float &digital, float stick)
     }
 }
 
-// FUNCTION: 0x00019a10  (NONMATCHING esc407: 154 -> 28: StickBoost updates its value through a reference (a
-// returned copy put the clamp result in a fresh XMM), both clamps as `if (< -1) = -1; else if (> 1) = 1;` (the
-// game tail-merges the v arms through one constant register). Left (28): dt is pushed before `0.0f - x` is
-// computed for the first two Update calls (ours after), the variable-index Get() puts its zero arm before the
-// load in the game (Get rewritten as `if (i < 0 || i >= N) return 0` or as a ternary: no change), and 0.67/0.01
-// sit in XMM2/XMM3 swapped before the UpdateBody block. Earlier esc40: with CPadRepeat::Update a plain function (R6e) pad now arrives in EDI, EBX is the zero register and EDX (this) survives the five out-of-line Update calls as in the game; left: the stick clamps (-1..1) keep the result in a fresh XMM (movaps xmm0,xmm1 before the branch) where the game clamps h in place in xmm1, which shifts the XMM numbering of the rest; earlier: noinline Update (COMDAT, clobbers all) put pad on the stack)
+// FUNCTION: 0x00019a10  (NONMATCHING score 12; esc620 28 -> 12: CPadRepeat::Update/UpdateBody take (value, dt,
+// repeat): arguments are evaluated right to left, so dt is pushed before `0.0f - x` is computed, as in the game.
+// Left (12): the variable-index Get() puts its zero arm before the load in the game (tried, all no change: `if (i < 0
+// || i >= N) return 0; [else] return value[i];`, `float r; if (||) r = 0; else r = value[i];`, `(||) ? 0 : value[i]`,
+// nested `i < 0 ? 0 : i >= N ? 0 : value[i]`, `if (i < 0) return 0; if (i < N) return value[i]; return 0;`;
+// `float v = 0; if (&&) v = value[i]` 81), and the tail block loads 0.67 (XMM3) before 0.01 (XMM2) where ours loads
+// 0.01 first (same registers; tried `0.01f < value`, the 0.03 test operands swapped (176), UpdateBody's parameter
+// order: no change); a 300 s permuter run stayed at 12. esc407: 154 -> 28: StickBoost updates its value through a
+// reference (a returned copy put the clamp result in a fresh XMM), both clamps as `if (< -1) = -1; else if (> 1) =
+// 1;` (the game tail-merges the v arms through one constant register). Earlier esc40: with CPadRepeat::Update a plain function (R6e) pad now arrives in EDI, EBX is the zero register and EDX (this) survives the five out-of-line Update calls as in the game; left: the stick clamps (-1..1) keep the result in a fresh XMM (movaps xmm0,xmm1 before the branch) where the game clamps h in place in xmm1, which shifts the XMM numbering of the rest; earlier: noinline Update (COMDAT, clobbers all) put pad on the stack)
 void CMenuInput::Update(CPad *pad, float dt)
 {
     // Left stick: keep only the dominant axis.
@@ -61,10 +65,10 @@ void CMenuInput::Update(CPad *pad, float dt)
         v = 1.0f;
     y = v;
 
-    rep[kMenuLeft].Update(dt, 0.0f - x, true);
-    rep[kMenuRight].Update(dt, x, true);
-    rep[kMenuUp].Update(dt, y, true);
-    rep[kMenuDown].Update(dt, 0.0f - y, true);
+    rep[kMenuLeft].Update(0.0f - x, dt, true);
+    rep[kMenuRight].Update(x, dt, true);
+    rep[kMenuUp].Update(y, dt, true);
+    rep[kMenuDown].Update(0.0f - y, dt, true);
 
     for (int i = 4; i < 31; i++) {
         float b = pad->Value(g_menuButtons[i]);
@@ -73,13 +77,13 @@ void CMenuInput::Update(CPad *pad, float dt)
                 b = MaxF(b, pad->Value(17));
             else if (i == 4)
                 b = MaxF(b, pad->Value(12));
-            rep[i].Update(dt, b, i == 8);
+            rep[i].Update(b, dt, i == 8);
         }
     }
 
     // Slots 23-26 are the axes again, without auto-repeat.
-    rep[25].UpdateBody(dt, 0.0f - x, false);
-    rep[26].UpdateBody(dt, x, false);
-    rep[23].UpdateBody(dt, y, false);
-    rep[24].UpdateBody(dt, 0.0f - y, false);
+    rep[25].UpdateBody(0.0f - x, dt, false);
+    rep[26].UpdateBody(x, dt, false);
+    rep[23].UpdateBody(y, dt, false);
+    rep[24].UpdateBody(0.0f - y, dt, false);
 }
