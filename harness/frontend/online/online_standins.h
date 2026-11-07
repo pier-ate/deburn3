@@ -213,7 +213,7 @@ void C_vt_003AB5A0::Func_CCC90()
 // 0xCBE40 C_vt_003AB5A0::SetPromptTexts: this=ECX, flag=AL, five stack arguments, ret 0x14.
 CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
-void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
                                    const unsigned short *button1, const unsigned short *button2,
                                    int style, bool flag)
 {
@@ -240,6 +240,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     { double onl_w = 0.0; (void)onl_w; }
 #endif
 #endif
+    return true;        // esc618: the game ends `mov al,1`
 }
 #endif
 

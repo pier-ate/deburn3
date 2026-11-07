@@ -23,7 +23,7 @@ bool CB3BackgroundComponent::Open(int mode)
     m_style = (char)mode;
     return true;
 }
-void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                                    const unsigned short *button2, int style, bool flag)
 {
     ALIGN_NEED();
@@ -36,6 +36,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
     g_ssSink[13] = (int)this;
     g_ssClob();
     g_ssSink[14] = prompt + (int)text + (int)button1 + (int)button2 + style;
+    return true;        // esc618: the game ends `mov al,1`
 }
 // 0xD1440 CB3MessageBoxComponent::Release / 0xD5AD0 CB3PromptsComponent::Release (virtual slot 1, called directly: this=ECX).
 void CB3MessageBoxComponent::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }

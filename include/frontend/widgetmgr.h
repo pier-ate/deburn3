@@ -397,8 +397,8 @@ public:
     // 0xCBDE0 (widgets_003): looks up the two button names of a prompt; this on the stack,
     // prompt in ESI, ret 0x10.
     void SetPrompt(int prompt, const unsigned short *text, int style, bool flag);
-    // 0xCBE40: this=ECX, flag=AL, the rest on the stack (ret 0x14).
-    void SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+    // 0xCBE40: this=ECX, flag=AL, the rest on the stack (ret 0x14). Ends `mov al,1` (esc618: bool, returns true).
+    bool SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                         const unsigned short *button2, int style, bool flag);
     // 0xCD2A0: moves the cursor with up/down and returns the chosen prompt's result (15 =
     // nothing). this=EDI, player and accept on the stack, ret 8. The last function of

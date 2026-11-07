@@ -16884,3 +16884,62 @@ for **same-loop** paths only; two separate loops already share without help.
   out-pointer API, the 0x109190 form, gives that; CamLookAt has callers in 4 TUs), 0x10A490 (esc398's d/t/w merge
   swaps r/tmp), 0x521F0 / 0x113960 (many-slot packing, no two-path aggregate).
 
+## esc618: a biased view reference is a second base pointer; a hoisted load before a bool test; mov al,1 again (2026-11-07)
+
+Offline front end, store-order leads from `tools/storescan.py`. Table: docs/research/batches/esc618.md.
+- **A biased view of `this`.** CB3VSelectComponent::Setup 0xF0EA0 (src/frontend/widgets/C_vt_003AB558.cpp) reached
+  its data block through `C558Data &d = *(C558Data *)m_data;` (m_data = this+0x0C). The game addresses every field
+  from `this` (ESI). The reference is a second pointer to the same object, so VC schedules (and orders the prologue
+  pushes) as if two bases were live. Writing the cast at every use (a TU-local `#define d (*(C558Data *)m_data)`
+  ... `#undef d`, so the body text stays the same) gives 39 -> 16. A 450 s permuter run found it as `inline_local`
+  (mixed with noise: the loop counter reusing `layer`, `0xD0 = m_0B`); knobs (`/DKF=n`, `harness.py --score all`)
+  isolated it. Slot0 0xF1410 1155 -> 1133 with the same change; neutral in Release 0xF1DB0 and in C_vt_003AB518's
+  0xC3620 / 0xC3E90 (reverted there). esc244 had already written 0xC3370 in raw this-relative offsets for the same
+  reason ("a C518Data &d view biases the pointer by 0x0C"). A plain pointer local to a member block is not the same
+  case: SetText 0xF68E0's `SFeTextTail *t = this + 0x20` is the game's form (this-relative macro 120 -> 129).
+- **A load hoisted above a bool test, and a behaviour bug behind it.** Also in 0xF0EA0: the game loads the title
+  sprite (`mov eax,[edi]`) before the highlight `je`, then tests it in both arms, and the highlighted arm `jne`s into
+  the free path. So the game frees a stale title also when the item is highlighted; our `if (hl) { if (!title)
+  Alloc; } else if (title) Free;` did nothing there. `CFeSpriteDef *old = title;` before the test (50 -> 40) and the
+  arms as `if (hl && !old) title = Alloc(..); else if (old) Free(old);` (40 -> 39) give the game's code; the nested
+  form with the free in both arms expands the inline twice (102). When a game load moves above a test, write the
+  local before the `if` and re-read the arms against the disassembly.
+- **`mov al,1` again.** SetPromptTexts 0xCBE40 ends `mov al,1` like esc616's Setup: widgetmgr.h now declares it
+  bool, the body and the 5 stand-ins (online_standins.h, C_vt_003ABE24.drv, C_vt_003ABEEC.drv, screen_standins.h,
+  widgets_003.drv) return true: 151 -> 126. The FUNCTION line's map symbol has to change with it
+  (`QAE_NHPBG00H_N`, else "symbol not found"). Before that, in the same function: the zero CVec2 at +0x68 through a
+  named CVec2 pointer (181 -> 164, esc610's form), the `first` sprite read inside the else of the first overlap test
+  instead of before it (the game loads it after the `ja`: 159), and `else if (x != 15) rows = n; else rows = 0;`
+  where the game's `je` goes to `rows = 0` placed last (151).
+- **No effect:** 0xC1BD0 (the +0x10/+0x14 copy split around the 1.0 store, float/CVec2 slots: 38-53), 0xEB5E0
+  (FeListText plain stores 79, slots after 1/w 72), 0x7B970 / 0x7BE00 (list/items pointer locals at the game's lea
+  points, item 0 bool/text slots, a CFeListPos* for the pos copy: 16 / 51-52; the list `lea` is scheduled before
+  item 0's stores with EAX/ECX swapped in both: one cause, open). A second 420 s permuter run on 0xF0EA0 from 16
+  found nothing (left: prologue `xor ebx` and the l3/textLayer spills before the m_active/m_0B stores).
+
+## esc619: audit false positives on the gameplay near-miss pool; two negative results (2026-11-07)
+
+esc619 ran the cheap audits (constset, callset, inlcmp, loopcmp, fieldcheck default/--args/--codeargs, datacheck
+--report) once, tree-wide, over 100 gameplay functions scored 8-80 that esc589/esc592-esc617 had not worked
+(the batch doc lists them). Result: no constset, high-confidence fieldcheck, args, codeargs or abs row; 0 MATCH,
+0 behaviour fixes. The remaining rows were all false positives. Know these classes before acting on a row:
+- **callset "ours expands X" where X is the function itself.** A recursive function (0x19F3B0
+  CTrafficCar::SettleOnLane) is listed with itself as game_unpaired; our diff has the recursive call.
+- **datacheck STR on an end-of-table compare.** `cmp ebx, 0x3a3e94` in 0x17EE00 is `p != names + 3`; the harness
+  end pointer happens to equal a string literal's address.
+- **datacheck FVAL on a harness table copy.** 0x1A6B40 reads g_trafficHornTimes 0x41A440 on both sides; only the
+  harness copy's values differ.
+- **datacheck ORDER from mispaired pool addresses.** In 0x1959A0 both sides load g_frameTime, then multiply by
+  g_score3F75C0; the row pairs our two harness addresses the wrong way round.
+- **inlcmp rows older than the fix.** 0x4AE40's ??_H / Draw2DRects row predates esc386, which made the calls agree.
+
+Negative results:
+- **A dead store the game keeps (0x1959A0, `mov [esp+0x1c],0` = the loop's dist slot).** `dist = 0.0f` at the
+  block head, with `float *pd = &dist; *pd = d.NormaliseLength();` in the loop: VC optimises the pointer away and
+  still deletes the store (53, unchanged). Bringing it back needs a real escape of the local, which the game shows
+  nowhere.
+- **One byte read on two disjoint arms of a bool test (0x164AD0 FlowQueryCb, `car[0x215]` in the live and !live
+  arms, with live re-tested in between).** Writing the kind test out in both guards, with no `racer` bool, lets
+  VC7.1 HOIST the two loads into one load above the live test: 183, worse than the bool local's 105. This is code
+  hoisting, not CSE, so the inline-helper forms (esc382) fail the same way.
+

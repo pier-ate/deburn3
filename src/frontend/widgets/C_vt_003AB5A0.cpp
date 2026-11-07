@@ -137,10 +137,14 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
                                             &Raw<char>(0x68), 0x67, 0);
 }
 
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAEXHPBG00H_N@Z (NONMATCHING frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING esc618 181 -> 126: +0x68
+// through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
+// the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
+// left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
+// Older: frame (and esp,-16), convention and control flow match; the game keeps this=EDI and g_feTextureId/style in ESI (we swap ESI/EDI), schedules the stores/constant loads differently, tail-merges the three D4700 arms differently and returns `mov al,1` (our decl is void); tried: tex local vs direct g_feTextureId, CVec2 temp vs float zero, CVec4 dead local for the frame; esc547 191 -> 181: the prompt byte stored after the tex load (183), g_font escaped in the driver (the game loads it after the +0x84 store); left: LayoutPrompt's pushes scheduled earlier in ours)
 // Shows a button-prompt bar: allocates the two layout sprites, lays the rows out (a second time
 // with the other boxes when they overlap) and slides the overlay widget to fit the row count.
-void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
                                    const unsigned short *button1, const unsigned short *button2,
                                    int style, bool flag)
 {
@@ -159,7 +163,8 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     CVec4 aligned16;                    // dead: the original frame is `and esp,-16`
     aligned16.v = _mm_setzero_ps();
     CVec2 zero(0.0f, 0.0f);
-    Raw<CVec2>(0x68) = zero;
+    CVec2 *p68 = &Raw<CVec2>(0x68);    // esc618: through a named CVec2 pointer (esc610 form): 181 -> 164
+    *p68 = zero;
     Raw<CFont *>(0x78) = g_font;
     Raw<short>(0x7C) = -1;
     Raw<short>(0x7E) = -1;
@@ -176,14 +181,16 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
                  button2, style);
     CFeSpriteDef *a = Raw<CFeSpriteDef *>(0x80);
     CFeSpriteDef *b = Raw<CFeSpriteDef *>(0x84);
-    CFeSpriteDef *first = Raw<CFeSpriteDef *>(0x20);
     bool overlap;
-    if (a->pos.y > b->pos.y)
+    if (a->pos.y > b->pos.y) {
         overlap = true;
-    else if (first)
-        overlap = b->size.y + b->pos.y > first->pos.y;
-    else
-        overlap = b->size.y + b->pos.y > a->size.y + a->pos.y;
+    } else {
+        CFeSpriteDef *first = Raw<CFeSpriteDef *>(0x20);   // esc618: read after the first test (the game's order)
+        if (first)
+            overlap = b->size.y + b->pos.y > first->pos.y;
+        else
+            overlap = b->size.y + b->pos.y > a->size.y + a->pos.y;
+    }
     if (overlap) {
         Raw<bool>(0x95) = true;
         LayoutPrompt(&g_promptLayoutB[0], &g_promptLayoutB[2], &g_promptLayoutB[4], text, button1,
@@ -193,10 +200,10 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     char mode = Raw<char>(0x94);
     if (mode == 8)
         rows = 3;
-    else if (g_promptButtons[mode].first == 15)
-        rows = 0;
-    else
+    else if (g_promptButtons[mode].first != 15)     // esc618: the game's arm order (`je` to rows = 0 last)
         rows = Raw<unsigned short>(0x0E);
+    else
+        rows = 0;
     if (!Raw<bool>(0x60)) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
         CFeWidget *overlayBase = &overlay;
@@ -223,6 +230,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
             overlay.Func_D4700(0, 0);
         }
     }
+    return true;
 }
 
 // .data floats the original builds at start-up (0x570D04 / 0x570CD4 / 0x570C88); the values are inferred from

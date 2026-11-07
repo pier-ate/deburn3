@@ -49,13 +49,14 @@ float          g_audioTime;                     // 0x004AE200
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 // 0xCBE40: this=ECX, flag=AL, five stack arguments, ret 0x14.
-void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                                    const unsigned short *button2, int style, bool flag)
 {
     CONV_STACK(prompt); CONV_STACK(text); CONV_STACK(button1); CONV_STACK(button2); CONV_STACK(style);
     g_e63Sink[2] = flag;
     ((CSsPinned *)this)->Touch();       // this=ECX as the game's thiscall
     g_e63Sink[1] = prompt + (int)text + (int)button1 + (int)button2 + style;
+    return true;        // esc618: the game ends `mov al,1`
 }
 // 0x141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_e63Sink[3] = m_enabled; g_e63Clob(); }

@@ -127,7 +127,7 @@ void CB3VSelectComponent::MoveBar(float t)
 // Slot 1: free the item sprites (two rows of nine), the bar sprites and the root node.
 void CB3VSelectComponent::Release()
 {
-    C558Data &d = *(C558Data *)m_data;
+    C558Data &d = *(C558Data *)m_data;     // esc618: the through-`this` form of Setup is neutral here (78)
     int layer = m_layer;
     int textLayer = layer + 1;
     int l2 = layer + 2;
@@ -219,7 +219,12 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
     return n;
 }
 
-// FUNCTION: 0x000f0ea0 (NONMATCHING esc613: 110 -> 101 with FrameAddChild in the esc612 form (block-relative pos,
+// FUNCTION: 0x000f0ea0 (NONMATCHING esc618 50 -> 39: BEHAVIOUR FIX: the game frees a stale title also when the item
+// is highlighted (`mov eax,[edi]` before the highlight `je`; highlighted + title -> `jne` into the free path), so the
+// title is read into `old` before the test and the arms are `hl && !old` -> Alloc, else `old` -> free (50 -> 40 for
+// the early load, -> 39 for the arms; nested if/else with the free in both arms: 102, two inline copies). Left: the
+// prologue pushes (game push ebx/xor ebx before the width load, push ebp/edi before the l3/textLayer spills).
+// esc613: 110 -> 101 with FrameAddChild in the esc612 form (block-relative pos,
 // `block++; n = block`, parent, size/colour through CVec2*/CVec4*), -> 60 with d.list->count in both the d.y sum and
 // the loop condition (the param form alone in either: 94 / 182). Left: the game returns true (`mov al,1`, the header
 // declares void: changing it touches ~10 stand-ins), which reorders the tail stores and the prologue pushes;
@@ -236,7 +241,9 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
-    C558Data &d = *(C558Data *)m_data;
+    // esc618: the data block is reached through `this` at every use (as members of the component would be), not
+    // through a `C558Data &d` local (that local is a second base pointer to the same object: 39 -> 16).
+#define d (*(C558Data *)m_data)
     int layer = m_layer;
     int l2 = layer + 2;
     int l3 = layer + 3;
@@ -271,11 +278,11 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     for (int i = 0; i < d.list->count; i++) {
         d.sprites[i] = g_feTexDict.Alloc((int)d.root, l2);
         CFeSpriteDef *&title = d.sprites[9 + i];
-        if (d.items[i].highlight) {
-            if (!title)
-                title = g_feTexDict.Alloc((int)d.root, l3);
-        } else if (title) {
-            g_feTexDict.FreeInline(title, l2);    // the game frees it in layer+2 and keeps the pointer
+        CFeSpriteDef *old = title;      // esc618: loaded before the highlight test (the game's mov eax,[edi] before je)
+        if (d.items[i].highlight && !old) {
+            title = g_feTexDict.Alloc((int)d.root, l3);
+        } else if (old) {
+            g_feTexDict.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
         }
         RefreshItem(i, false, d.m_AC);
     }
@@ -288,6 +295,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     d.m_C4 = -1.0f;
     return true;
 }
+#undef d
 
 // MVP draft, harness-visible since p568.
 // The slide/fade globals of the menu (0.0 in the image: set by the .CRT$XCU initialisers).
@@ -380,7 +388,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, floa
 void CB3VSelectComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    C558Data &d = *(C558Data *)m_data;
+#define d (*(C558Data *)m_data)     // esc618: through `this` at every use, as in Setup 0xF0EA0 (1155 -> 1133)
     bool flag = *(bool *)(m_data + 0xD1 - 0x0C);
     if (d.m_C4 >= 0.0f)
         d.m_C4 = dt + d.m_C4;
@@ -487,6 +495,7 @@ void CB3VSelectComponent::Slot0(int arg)
     }
     }
 }
+#undef d
 
 // The older eight-argument declaration (screens_009): the same call with flag (CL) clear.
 void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items, bool flag,

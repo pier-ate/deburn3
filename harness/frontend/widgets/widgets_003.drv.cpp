@@ -19,7 +19,7 @@ struct CPinnedCBE40 { void Touch(); };
 void CPinnedCBE40::Touch() { g_sinkCBE40[3] = (int)this; g_clobCBE40(); }
 typedef void (CPinnedCBE40::*PFN_TouchCBE40)();
 PFN_TouchCBE40 volatile g_pinTouchCBE40 = &CPinnedCBE40::Touch;
-void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
                                    const unsigned short *button1, const unsigned short *button2,
                                    int style, bool flag)
 {
@@ -31,6 +31,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     g_sinkCBE40[0] = flag;
     ((CPinnedCBE40 *)this)->Touch();
     g_sinkCBE40[1] = prompt + (int)text + (int)button1 + (int)button2 + style;
+    return true;        // esc618: the game ends `mov al,1`
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int id, const unsigned short *t)

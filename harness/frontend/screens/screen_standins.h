@@ -220,7 +220,7 @@ void C_vt_003AB5A0::SetPrompt(int prompt, const unsigned short *text, int style,
 #endif
 
 #ifdef SS_PROMPTTEXTS
-void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
                                    const unsigned short *button2, int style, bool flag)
 {
     CONV_STACK(prompt);
@@ -232,6 +232,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const
     g_ssSink[13] = (int)this;
     g_ssClob();
     g_ssSink[14] = prompt + (int)text + (int)button1 + (int)button2 + style;
+    return true;        // esc618: the game ends `mov al,1`
 }
 #endif
 
