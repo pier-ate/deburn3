@@ -171,6 +171,14 @@ struct SFlashDrawCtx
     unsigned char m_16;                 // number to print, 0xFF = none
 };
 
+// esc602: IntToWStr through an inline candidate. FeDrawFlash is realign16 in both binaries; its direct call took
+// IntToWStr 0x1B2EF0's dst out of EAX for the whole program (esc600 keep-ddmin round 8). Same rule as worldtime's
+// RaceMsgDigits (esc598) and the esc600 wraps.
+static __forceinline void FlashDigits(UTF16 *p, int n, int digits)
+{
+    IntToWStr(p, n, digits, 0);
+}
+
 // FUNCTION: 0x000d77a0 ?FeDrawFlash@@YAXPAUCFeFlashSprite@@PAX@Z (NONMATCHING frame 0xB4 and `and esp,-16` equal, logic follows the disassembly; differs in: spr/ctx homes (game spr=EBX, ctx=EDI; ours swapped), constants 0.5/1.0 hoisted into XMM5/XMM4 by the game, the rotation matrix is built once in the game and copied for the call; tried: CVec2 ctor vs operator forms for half/centre, per-field vs CVec2 stores for the uv corners)
 // Draws a flash sprite: an optional outline pass (fading with m_08), the icon, and its number. The
 // quad is spr's rectangle scaled about its centre, turned by the angle, as a textured strip.
@@ -253,7 +261,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         }
         digits = 1;
     }
-    IntToWStr(dst, number, digits, 0);
+    FlashDigits(dst, number, digits);
     float lo = 0.0f;
     float hi = 1.0f;
     CVec4 textColour = spr->colour;

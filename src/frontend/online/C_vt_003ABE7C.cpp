@@ -309,6 +309,19 @@ static __forceinline __m128 EntryColour(const SOnlineListEntry2 &e)
     return c;
 }
 
+// esc602: UpdateList and Slot0 (both realign16 in both binaries) call Func_D4700 / Func_D5DA0 through inline
+// candidates. Written directly, the calls took AddHint 0xD3F30 / Func_D45E0 0xD45E0's EBX `this` away for the
+// whole program (keep-ddmin round 3 named this object; no single stubbed function fixed it, the two wraps together
+// did). esc568's rule; the twin screen C_vt_003ABE74 needed it in ShowResults.
+static __forceinline void ListPrompt(unsigned __int64 flags, int c)
+{
+    g_widgetMgr.m_w0D80.Func_D4700(flags, c);
+}
+static __forceinline void ListPromptRe(unsigned __int64 flags, int c)
+{
+    g_widgetMgr.m_w0D80.Func_D5DA0(flags, c);
+}
+
 // FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ (NONMATCHING first draft: structure, calls, conventions (this on the stack, ret 4) and frame size agree, but the instruction streams diverge from the text-box set-up on (the game keeps the title string in ESI across Alloc and loads the 2.0f / size scale after SetFontText; ours spills it and orders the loads differently) so ~565 of 622 lines differ after the shift; tried: named text local vs inline index, __m128 colour helper (fixed the frame), pre-increment of the tick counter, SetRowLabel through an esc44 wrapper (kept its MATCH))
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
@@ -350,7 +363,7 @@ bool COnlineScreen3ABE7C::UpdateList()
                 CFeWidget *w = &g_widgetMgr.m_w0D80;
                 w->Release();
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);
+            ListPrompt(0x41, 0);
         }
         SOnlineListEntry1 *listA = (SOnlineListEntry1 *)((char *)this + 0x15E8);
         for (int n = 0; n < 9; n++) {
@@ -499,13 +512,13 @@ bool COnlineScreen3ABE7C::UpdateList()
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             w->Release();
         }
-        g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+        ListPrompt(0x145, 3);
     } else {
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             w->Release();
         }
-        g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
+        ListPrompt(0x141, 3);
     }
     unsigned char flags = m_listB[RawAt<unsigned short>(this, 0x1AF8)].flags;
     if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
@@ -1011,9 +1024,9 @@ void COnlineScreen3ABE7C::Slot0()
             }
         }
         if ((char)IsEntryJoinable(RawAt<unsigned short>(this, 0x1AF8)))
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
+            ListPromptRe(0x145, 3);
         else
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
+            ListPromptRe(0x141, 3);
         {
             int k = 0;
             CVec4 *lab = (CVec4 *)((char *)this + 0x1F0 + oldPos * 0x190);

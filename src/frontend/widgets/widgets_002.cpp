@@ -709,6 +709,13 @@ struct SFontView
     }
 };
 
+// esc602: IntToWStr through an inline candidate. DrawTallySprite's direct call took IntToWStr 0x1B2EF0's dst out of
+// EAX for the whole program (keep-ddmin round 2 named this object, stubbing named this function). esc600's rule.
+static __forceinline void TallyDigits(UTF16 *p, int n)
+{
+    IntToWStr(p, n, 1, 0);
+}
+
 // FUNCTION: 0x000b6f90 (NONMATCHING)
 // Faithful transcription of the 593 instructions (harness window now spans the whole function). Differs in
 // register allocation (game: ebx=spr, esi=ctx, constants 0.5/1.0 in xmm5/xmm2; ours xmm7/xmm2, spr in edi) and the
@@ -828,7 +835,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     UTF16 buf[4] = { '1', '/', '2', 0 };
     int number = fx->number;
     if (number != -1)
-        IntToWStr(buf, number, 1, 0);
+        TallyDigits(buf, number);
     const SFontView *font = (const SFontView *)g_font;
     CVec2 gl = font->texSize * spr->size;
     gl = gl * 0.7f;

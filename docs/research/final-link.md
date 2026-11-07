@@ -1772,4 +1772,83 @@ full-snapshot sublink gives Stop ESI (= game) only when audio_021 is the LAST ob
 addr` order (the game's own) Stop keeps ECX either way. So which member of the Stop/Update cycle keeps the declared
 convention follows the global processing order, and the definition order inside audio_021 is not the lever. Open.
 
+## esc600: IntToWStr's dst=EAX, one direct caller per keep-ddmin round (2026-11-07)
+
+Working file docs/research/batches/esc600.md (the agent ran out of turns before writing this section; esc602 copied
+it here); scratch build/agent_esc600/ (trywrap.py, acallers.py, chk.py, kh_its*.log). ltcgfull at the start
+3011/4250; the commit after it recorded 3012 (+2 -1, noise). Harness: no MATCH lost.
+
+**A hub's non-callee-saved register param is lost like an EBX param.** IntToWStr 0x1B2EF0 (64 callers) takes `dst` in
+EAX in the game; in ltcgfull it was all-stack plus ECX. Some of its direct callers take EAX away for the whole
+program: realign16 ones (FeDrawFlash 0xD77A0, Func_AE800), 16-class ones, and also a plain one with no `and esp`
+(CFeOptionItem::SetItem 0xEF600). Not every aligned caller is a culprit.
+
+**Method.** Keep-ddmin with ltcgfull's exports (`build/agent_esc593/kh.py 0x1b2ef0 eax cg1/string/string_001`, private
+`B3_EBXHUNT_WORK`): the minimal object set whose ADDITION to string_001 loses EAX. Each round named one object; wrap
+that object's IntToWStr calls in a TU-local `static __forceinline` helper (esc568's rule), recompile it into the
+snapshot (build/agent_esc598/recomp.py, then `ebxhunt snap`), and run the next round. Sometimes one call is enough
+(SetPlayerHeadsetStatus 0xA2760; BuildGameOptionsText 0xA3D80 in the same object was not the culprit), sometimes
+every call in the object is needed (C_vt_003ABF84: Func_96FE0 and Refresh 0x97520 together; C_vt_003AB500: all 8
+calls; E68F0 + E7A70 alone not enough).
+
+Rounds and wraps (all harness scores identical or better):
+
+| round | object | function(s) wrapped | helper |
+|---|---|---|---|
+| esc598 | app/worldtime | DrawRaceMessages 0x1A1E0 | RaceMsgDigits |
+| 1 | frontend/online/C_vt_003ABF34 | SetPlayerHeadsetStatus 0xA2760 | LobbyValueDigits |
+| 2 | frontend/online/C_vt_003ABF84 | Func_96FE0, Refresh 0x97520 | BoardDigits |
+| 3 | frontend/online/C_vt_003AC094 | FORMAT_SIGNED in Func_AE800 | StatDigits |
+| 4 | frontend/screens/C_vt_003ABED4 | Func_84570 | SongNumberDigits |
+| 5 | frontend/screens/screens_008 | Slot2 0x755E0 | BoardScoreDigits |
+| 6 | frontend/screens/screens_026 | C_vt_003ABEA4::Slot2 0x88CF0 | BoardSignedDigits |
+| 7 | frontend/screens/screens_030 | BoardApply 0x8BFF0 | BoardApplyDigits |
+| 8 | frontend/widgets/C_vt_003AB4C8 | SetItem 0xEF600 (not aligned; 450 -> 427) | OptionValueDigits |
+| 9 | frontend/widgets/C_vt_003AB4D0 | FeDrawFlash 0xD77A0 (fenced then; wrapped by esc602) | FlashDigits |
+| 10 | frontend/widgets/C_vt_003AB500 | Func_E7A70, Func_E68F0, FeFindRowSource, FeFindRowSprite | PostDigits |
+| 11 | frontend/widgets/C_vt_003AB538 | Func_D2020 (2 calls; 1323 -> 1316) | MsgBoxDigits |
+
+Round 12 (AB4D0 excluded) was cut off at a 38-object keep set (kh_its11.log, not minimal); the full run still lost
+EAX. esc602 continues.
+
+## esc602: IntToWStr rounds 13-16; AddHint's EBX and CVec2 temporaries next to Func_D4700 (2026-11-07)
+
+Report build/reports/esc602.txt -> docs/research/batches/esc602.md; scratch build/agent_esc602/ (stubloop.py: stub
+each FUNCTION body of a TU in turn, void or `return 0`, and sublink BASE + the stubbed TU, printing one VA's
+registers; callees.py: direct callees + `and esp` of functions in a sublink dir; tmpscan.py: src functions that call
+a given callee and hold a CVec2/CVec4 temporary; chk.py: harness before/after for a TU + recompile its ltcgfull
+object into the private snapshot). Harness: no MATCH lost.
+
+**IntToWStr 0x1B2EF0 (dst=EAX).** FeDrawFlash 0xD77A0 (esc600 round 9's culprit) wrapped (FlashDigits). Next keep-ddmin
+rounds: (13) a PAIR, C_vt_003AC094 + screens_021: Func_AEE30 calls FormatDistanceText 0x81800 / FormatCountText
+0x817D0, both IntToWStr callers in screens_021; wrapping those two calls in AEE30 (OptDistance/OptCount) fixed the
+pair, so a keep set of two objects can mean "this caller's call into that object's IntToWStr caller". (14)
+widgets_002 DrawTallySprite 0xB6F90 (TallyDigits). (15) hud_001 Func_4F630 0x4F630: fenced, open. (16) hud_002
+CB3HUDCrashTimer::Refresh 0x4FA10 (CVec4 local; CrashTimerDigits).
+
+**AddHint 0xD3F30 / Func_D45E0 0xD45E0 (this=EBX in the game).** Their only caller Func_D4700 matches its convention
+(EDX + stack) in ltcgfull but holds `this` in ESI with a `push ecx` pad, so the EBX `this` of both callees goes.
+- Base choice matters: C_vt_003AB5D0 alone loses EBX too (AddHint then realigns, since its callees' objects are
+  missing), so a removal search keeping only AB5D0 says "culprit in the kept objects". The right base adds the
+  objects of AddHint's and D45E0's callees (render2d_006, render2d_005, render_001, online_008): EBX kept. From there
+  a keep-ddmin names one culprit object per round, and stubloop.py names the function inside it.
+- Culprits, each a direct caller of Func_D4700/Func_D5DA0 that is aligned-class in our build:
+  - OnlineEnterWait 0xB3840 (C_vt_003ABE34): not realigned in either binary, but it wrote
+    `g_feTextBoxParams.offset = CVec2(0.0f, 0.0f)` in its body. The temporary went into a call-free forceinline
+    helper (WaitTextBoxOffset).
+  - Func_9A3A0 / Func_9A8D0 (C_vt_003ABECC): the same store, the same fix (PanelTextBoxOffset).
+  - ShowResults 0xA9D10 (C_vt_003ABE74, realign16 in both): its three Func_D4700 calls go through forceinline
+    ResultsPrompt.
+  - The twin screen C_vt_003ABE7C: no single stub fixed it. UpdateList 0x9CB60's Func_D4700 calls plus Slot0
+    0x9D580's Func_D5DA0 calls, both wrapped, did (ListPrompt/ListPromptRe).
+  So esc598's "a CVec4 temporary makes a 16-class caller without `and esp`" holds for a CVec2 temporary (8-class) as
+  well. tmpscan.py 'Func_D4700\(|Func_D5DA0\(' lists the remaining candidates: ABF94 0x95510, ABFAC 0x90FC0,
+  online_004 0xA8330/0xA80F0, headdu 0x774B0, screens_004 0x72600 (fenced), screens_021 0x82350, AB4C8 0xEFC60, AB5A0
+  0xCBE40. Use them only when a keep-ddmin round names their object: in the game, many aligned callers call D4700
+  directly and do no harm.
+- After the four fixes, round 5 was not run (turn budget). The other EBX losers in the cluster (CFCC0/CFDE0
+  OnScreenKeyboard, WStrFormat 0x1B2FF0) keep EBX in a sublink of their home object plus its callees' objects, so
+  the same base + keep-ddmin method applies. Profile_1DBB0 0x1DBB0 loses ESI with profile_001 alone (base needs its
+  callees' objects first).
+
 

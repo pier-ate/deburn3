@@ -381,6 +381,11 @@ extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 // down to FindSound 0x1C9E50 (EBX param lost in the whole-program link; ltcgfull sublink audioengine + C_vt_003AD188 +
 // C_vt_003ABECC). A call written in a forceinline helper carries none (esc500).
 static __forceinline void OptionsSfx141440() { g_sfx.Func_141440(); }
+// esc602: the CVec2 temporary in a call-free inline helper (R11). Written in Func_9A3A0/Func_9A8D0's bodies it made
+// them aligned-class callers of Func_D5DA0, and AddHint 0xD3F30 / Func_D45E0 0xD45E0 lost their EBX `this` for the
+// whole program (keep-ddmin round 4 named this object; sublink with the helper: both EBX = game). Same as
+// OnlineEnterWait's WaitTextBoxOffset (C_vt_003ABE34).
+static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
 
 // FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@ (NONMATCHING score 20 (esc155 lead: IsTrackOpen 0x1BCC0 has exactly two callers, 0x9A660 here and 0x797A6 in 0x79590, the only two functions with this dead g_profile store; 0x8D020 and 0x78DD0 run the same loop without IsTrackOpen and have no store. So the store is a hoisted loop-invariant `g_profile` spilled for the IsTrackOpen call (its profile/this argument, dropped by LTCG after the caller's register allocation). esc155 tried in the harness, all eliminated the load entirely (20): `g_profile->IsOpen(id)` as a thiscall and as a __stdcall member stand-in, a stand-in with a dead `*(int *)this` read, a free `IsOpen2(g_profile, id)` with an unused first param; untried: the real profile_001 body as that member, a this-using body. esc153:the text box is solved (two texture reads, member-form SetupTextBox, anchor/size statics and pivot 0x4A2F90 fixed, BodyDisabled); left: the game loads g_profile (0x44CFBC) into region's home [ebp-0xc] right before PickRandomTrackInRegion (a dead store; the same in 0x79590), which shifts the loop padding and the pair-index register (EDX vs EAX); tried: SetItemOn int overload (fixed the setne), CgsID pair store, per-field pair stores, esc153: PickRandomTrackInRegion through an inline member on g_profile (by value and by const ref), an unused `prof = g_profile` local, `region = (int)g_profile` first)
 // Left/right on one option column of page 1 (the column picked by m_list.pos, seven of them): steps the
@@ -540,7 +545,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
             int texture = g_feTexDict.m_textureId;
-            g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+            PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
             g_feTextBoxParams.font = g_font;
             g_feTextBoxParams.size = 26.0f;
@@ -661,7 +666,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
             int texture = g_feTexDict.m_textureId;
-            g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+            PanelTextBoxOffset();
             g_feTextBoxParams.scale = 1.0f;
             g_feTextBoxParams.font = g_font;
             g_feTextBoxParams.size = 26.0f;

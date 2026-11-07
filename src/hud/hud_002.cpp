@@ -31,6 +31,14 @@ void CB3HUDCrashTimer::Update(float dt)
     Refresh();
 }
 
+// esc602: IntToWStr through an inline candidate. Refresh (a CVec4 local: a 16-class caller) calling it directly
+// took IntToWStr 0x1B2EF0's dst out of EAX for the whole program (keep-ddmin round 4 named this object, stubbing
+// named Refresh). esc600's rule.
+static __forceinline void CrashTimerDigits(wchar_t *p, int n)
+{
+    IntToWStr(p, n, 1, 0);
+}
+
 // FUNCTION: 0x0004fa10
 // Matching (esc297): the harness SetupFontText 0x1C1B20 must keep to XMM0-3 as the game's body does
 // (HUD_FONTTEXT_GAMEBODY in hud_002.standins.cpp); the caller then keeps 1.0 in XMM4 across the call.
@@ -82,7 +90,7 @@ void CB3HUDCrashTimer::Refresh()
             value = -value;
             *out++ = g_minusSign;
         }
-        IntToWStr(out, value, 1, 0);
+        CrashTimerDigits(out, value);
         float fraction = timeLeft - Floor(timeLeft);
         float alpha = fraction * 2.0f - 1.0f;
         if (alpha < 0.0f)

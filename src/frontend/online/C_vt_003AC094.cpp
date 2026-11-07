@@ -316,6 +316,12 @@ void COnlineScreen3AC094::Func_AE800()
     }
 }
 
+// esc602: FormatDistanceText/FormatCountText (both reach IntToWStr) called through inline candidates. Together with
+// screens_021 (their home) this object took IntToWStr 0x1B2EF0's dst out of EAX (keep-ddmin pair C_vt_003AC094 +
+// screens_021); with these wrappers the sublink gives IntToWStr eax ecx (= game). Same rule as StatDigits above.
+static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
+static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
+
 // FUNCTION: 0x000aee30 (NONMATCHING structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy; esc351: every copy is the plain WStrCopy (0x1B2DF0; the game cross-jumps the caption copy into case 7's call and all "--" fallbacks into one `mov ecx,L"--"` block, which needs one callee symbol: mixing the header-inline WStrCpy COMDAT and WStrCopy kept them apart) 149 -> 123; left: the this/index role swap and case 6 (m_34) cross-jumped into case 13's sign tail (the game keeps case 6 separate: `mov dx,[minus]; neg ecx; mov [esi],dx` vs case 13 `mov ax,..; mov [esi],ax; neg ecx`); case 6 with neg-before-store is the same code (123))
 // Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value
 // (this = EAX, index = ECX under LTCG).
@@ -371,7 +377,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
     }
     case 8:
         if (m_14 > 0) {
-            FormatDistanceText(dst, (float)m_14);
+            OptDistance(dst, (float)m_14);
             break;
         }
         WStrCopy(dst, L"---");
@@ -387,7 +393,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         break;
     case 10:
         if (m_1c > 0) {
-            FormatDistanceText(dst, (float)m_1c);
+            OptDistance(dst, (float)m_1c);
             break;
         }
         WStrCopy(dst, L"---");
@@ -410,7 +416,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         FORMAT_SIGNED(dst, m_3c);
         break;
     case 14:
-        FormatCountText(dst, m_40);
+        OptCount(dst, m_40);
         break;
     }
     return true;

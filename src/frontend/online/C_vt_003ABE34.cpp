@@ -458,6 +458,15 @@ static CVec2 s_waitPivot  = CVec2(0.5f, 0.5f);          // 0x405EB8
 static CVec2 s_waitSize   = CVec2(64.0f, 112.0f);       // 0x405EC0 panel size
 static CVec2 s_waitAnchor = CVec2(513.0f, 113.0f);      // 0x405EC8 panel anchor
 
+// esc602: the CVec2 temporary in a call-free inline helper (as ClearTextBoxOffset below, R11). Written in
+// OnlineEnterWait's body it made OnlineEnterWait an aligned-class caller of Func_D4700, and AddHint 0xD3F30 /
+// Func_D45E0 0xD45E0 lost their EBX `this` for the whole program (keep-ddmin + stub search: this object, this
+// function; sublink with the helper: both EBX = game).
+static __forceinline void WaitTextBoxOffset()
+{
+    g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+}
+
 // FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ
 // (esc151: MATCH with SetupTextBox called through the member m_30 (as BuildText in frontend/textpanel.h) and
 // the harness g_widgetMgr storage covering m_w7634 (online_standins.h: it overlapped g_fe_56F598))
@@ -483,7 +492,7 @@ void OnlineEnterWait()
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
     int root = g_feTexDict.m_textureId;
-    g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+    WaitTextBoxOffset();
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_font;
     g_feTextBoxParams.size = 32.0f;

@@ -383,6 +383,14 @@ static __forceinline void ResultsRowCount(COnlineScreen3ABE74 *s, int cur, int m
 {
     s->SetRowCount(cur, max, row);
 }
+// esc602: ShowResults (realign16 in both binaries) calls Func_D4700 through an inline candidate. Written directly,
+// the calls took AddHint 0xD3F30 / Func_D45E0 0xD45E0's EBX `this` away for the whole program (keep-ddmin round 2
+// named this object, stubbing named ShowResults; sublink with the wrapper: both EBX = game). esc568's rule.
+static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
+{
+    g_widgetMgr.m_w0D80.Func_D4700(flags, c);
+}
+
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
 // FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (harness-visible since esc44_parked;
 // body not yet diffed against the game: stand-ins in harness/frontend/online/C_vt_003ABE74.results.cpp)
@@ -424,7 +432,7 @@ bool COnlineScreen3ABE74::ShowResults()
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
         if (prompt->m_active)
             prompt->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x4000000041ULL, 0);
+        ResultsPrompt(0x4000000041ULL, 0);
         return true;
     }
     if (m_mode == 1)
@@ -484,11 +492,11 @@ bool COnlineScreen3ABE74::ShowResults()
     if (m_entries[m_sel].players < m_entries[m_sel].maxPlayers) {
         if (prompt->m_active)
             prompt->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+        ResultsPrompt(0x145, 3);
     } else {
         if (prompt->m_active)
             prompt->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
+        ResultsPrompt(0x141, 3);
     }
     return true;
 }
