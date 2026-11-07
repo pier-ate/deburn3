@@ -113,6 +113,10 @@ bool CFeObject::CloseScreen() { g_v02s = (int)this + 11; g_fp(); return g_v02s !
 #endif
 void CNetSession::Func_FE410() { g_v02s = (int)this + 12; g_fp(); }
 // esc359: the game shape (this=EAX kept in EDI, player loop calling Func_1002F0(ESI), bool on the stack)
+// esc603: still regs[-] stack[+4,+8] ret 8 here (game this=EAX, full on the stack, ret 4). Tried with no
+// change (0x2B690 39): the game's two tails as noinline helpers (leaf 0x1B8750 this=EAX, 0xFE520 this=EDI:
+// our body then equals the game's except `this` loaded from [esp+8]), and two extra driver call sites
+// (the game calls it from 0x27DE0, 0x284E0 and 0x2B690).
 void CNetSession::Func_FE4D0(bool full)
 {
     for (int i = 0; i < m_numPlayers; i++)

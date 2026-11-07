@@ -204,6 +204,18 @@ def clobbers(img, va):
     key = (id(img), va)
     if key in _CLOB:
         return _CLOB[key]
+    # esc603: the harness links naked CRT stubs (`mov eax,7; ret 16`) for the 64-bit divide helpers, so their
+    # real EBX:ECX remainder write is invisible in a harness DLL; by name, they clobber what the real ones do
+    # (CgsIDToString 0x1AECC0 read EBX after `call __aulldvrm` and was reported as taking EBX/EDX)
+    # (the same holds for every 64-bit helper's EDX:EAX result: CgsIDFromString 0x1AEAA0 read EDX after the
+    # `mov eax,7` __allmul stub and was reported as taking EDX)
+    crt = img.names.get(va, "").lstrip("_")
+    if crt in ("aulldvrm", "alldvrm"):
+        _CLOB[key] = {"eax", "ecx", "edx", "ebx"}
+        return _CLOB[key]
+    if crt in ("allmul", "alldiv", "aulldiv", "allrem", "aullrem", "allshl", "allshr", "aullshr"):
+        _CLOB[key] = {"eax", "ecx", "edx"}
+        return _CLOB[key]
     _CLOB[key] = set(CLOBBER_ON_CALL)   # recursion guard: assume the usual scratch set
     ins = img.func(va)
     pushed = {i.op_str for i in ins if i.mnemonic == "push"}
@@ -339,9 +351,11 @@ def _analyse(img, va):
         if m == "lea" and len(i.operands) == 2 and i.operands[1].type == x86.X86_OP_MEM \
                 and i.operands[1].mem.base == i.operands[0].reg and not i.operands[1].mem.index \
                 and i.operands[1].mem.disp == 0:
-            rd = set()  # lea ecx,[ecx]: alignment padding
+            rd, wr = set(), set()  # lea ecx,[ecx]: alignment padding (esc603: it must not DEFINE ecx either:
+            # FeWrapLine 0x1C1060's stand-in starts its loop with `lea ecx,[ecx]` before reading its ECX
+            # param, and the probe reported regs[edx edi] for a callee that does take ECX)
         if m == "mov" and len(i.operands) == 2 and i.operands[0].type == x86.X86_OP_REG                 and i.operands[1].type == x86.X86_OP_REG and i.operands[0].reg == i.operands[1].reg:
-            rd = set()  # mov edi,edi: alignment padding
+            rd, wr = set(), set()  # mov edi,edi: alignment padding
         fwd, callee = set(), None
         if m in ("call", "jmp") and i.operands and i.operands[0].type == x86.X86_OP_IMM:
             t = i.operands[0].imm
@@ -417,6 +431,11 @@ def _analyse(img, va):
         elif m == "lea" and i.op_str.startswith("esp, [ebp") and eb is not None:
             ndl = eb + i.operands[1].mem.disp
         if m == "pop" and i.op_str == "ebp":
+            neb = None
+        elif "ebp" in wr and not (m == "mov" and i.op_str == "ebp, esp"):
+            # esc603: an aligned frame that then uses EBP as a general register (C_vt_003ABEDC::Slot0 0x72810
+            # `push ebp; mov ebp,esp; and esp,-8; push ebx; push ebp; ..; mov ebp,ecx`): later [ebp+k] are
+            # not stack arguments (it reported stack[+4,+8] for a no-argument method)
             neb = None
         for s in succ[k]:
             nd = frozenset(d)

@@ -16431,4 +16431,50 @@ Report build/reports/esc599.txt, batch docs/research/batches/esc599.md; grids un
   (a dead duplicate store); recorded as a stall of the store-placement-vs-slot-colouring kind.
 - datacheck ORDER fixes with no score change still belong in the source: 0x152F30 `f10 | f0c` (25).
 
+## esc603: most `conventions differ` verdicts in esc601's scan were probe artefacts; a draft callee's convention costs its caller (2026-11-07)
+
+Report build/reports/esc603.txt, batch docs/research/batches/esc603.md; scratch build/agent_esc603/. No MATCH
+gained, none lost.
+
+- **Four convprobe bugs, all on OUR (harness DLL) side, fixed in tools/convprobe.py.** Of the 7 TUs esc601's
+  convscan flagged, 4 were artefacts:
+  1. `lea ecx,[ecx]` / `mov edi,edi` loop pads DEFINED the register: FeWrapLine 0x1C1060's stand-in starts its
+     loop with the pad before it reads its ECX cursor param, so it was reported regs[edx edi] (game regs[ecx edx
+     edi]); esc573 had already called it an artefact. Pads now neither read nor write.
+  2. An aligned frame that reuses EBP as a general register (`push ebp; mov ebp,esp; and esp,-8; push ebx;
+     push ebp; ..; mov ebp,ecx`, C_vt_003ABEDC::Slot0 0x72810) kept the ebp-frame tracking, so `[ebp+0xc]` member
+     reads became stack[+4,+8]. Any write to EBP other than `mov ebp,esp` now ends the tracking.
+  3. The harness links NAKED CRT stubs for the 64-bit helpers (`__aulldvrm` = `mov eax,7; ret 16`), so their
+     EBX:ECX / EDX:EAX results were invisible: CgsIDToString 0x1AECC0 (reads EBX after `call __aulldvrm`) came
+     out regs[edx ebx edi], and every caller forwarding through it (PickRandomTrackA 0x79BF0, ..InRegion 0x79DB0)
+     regs[edx(fwd)]; CgsIDFromString 0x1AEAA0 regs[eax edx] (the `__allmul` stub). The clobber set of
+     `__aulldvrm`/`__alldvrm` is now EAX/ECX/EDX/EBX and of the other `__all*`/`__aull*` helpers EAX/ECX/EDX, by
+     map name.
+  4. Not fixed, recognise it: a cdecl callee called several times with deferred pops (Commit 0x152CC0 ->
+     RwDspPushParam) makes the probe list stack[+4..+1c] for a function with no stack args.
+  After the fixes C_vt_003AB540, C_vt_003ABEDC and C_vt_003AC0F8 read "conventions agree". Re-run the scan
+  (build/agent_esc603/convscan2.py LO HI OUT) before acting on an older verdict.
+- **A NONMATCHING draft's own convention is part of its caller's harness.** Func_CDAD0 0xCDAD0 (6) differs only in
+  `push ebx` vs the game's `mov edi,ebx` before `call Func_CE2B0`: our CE2B0 (an MVP draft, 0x4F9 of the game's
+  0xAC8 bytes) takes `this` on the stack with ret 4, the game's takes EDI (never written; aligned frame). A knob copy
+  of the TU with CE2B0's body cut after the metric stores plus one Find call gives CE2B0 this=EDI and CDAD0 MATCH.
+  So the lever is CE2B0's body, not CDAD0 or the driver: our draft keeps a cell pointer and a merged icon tail live
+  across the four `CTexDict::Find` calls (Find takes ESI), so `this` is split and reloaded from [ebp+8]; the game
+  recomputes `this + i*0x90` per store and writes one constant-offset block per icon row. Generally: when a caller's
+  only rows are the set-up of a call to a same-TU draft, prove it with a truncated-callee knob before touching the
+  caller, then decompile the callee properly.
+- **A global POINTER reproduces the "constant base not folded" shape, but only whole-program LTCG replaces it.**
+  UpdateEngineDsp 0x159240 (20): the game's `lea ebx,[player*0x74 + 0x411C20]; lea esi,[ebx+0xB8]; mov
+  [ebx+0xFC],..` is exactly what `CEngineDsp *p = &g_engineDsp;` (non-const global, static, or a reference
+  global) gives with the pointer in ECX (`lea edi,[eax+ecx]; lea esi,[edi+0xb8]`), as if LTCG substituted the
+  never-written pointer's value after CSE. The harness link never substitutes it (48); a `const` pointer folds in
+  the front end (20, like the plain global). No pointer to 0x411C20/0x411CD8 survives in the XBE's sections, which
+  fits an eliminated global but proves nothing. Stall class: address constant propagated after CSE.
+- No movement, notes in the source or report: BuildLangDir 0x1CC130 (22; the conv DIFF is its own body: name ESI vs
+  EBX trades with the p4 copy), InitPoolView2D 0x1C17F0 (42; game computes `layers*0x60 + 0x10` into EDI before
+  the CPool::Init call, ours keeps layers in EDI and computes after: a bytes local first, pointer arithmetic over a
+  0x60 struct, a copy local, the shift form: all 42), CAILaneView::After 0x178B80 (135; ours has one call site like
+  the game, so the single-site lever is not it), CNetSession::Func_FE4D0 stand-in (gamemodes_013: still this on the
+  stack, ret 8; the game's two tails as helpers and two extra driver call sites changed nothing).
+
 
