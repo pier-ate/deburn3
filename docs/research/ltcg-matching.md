@@ -17576,3 +17576,42 @@ after an else arm `mov ecx,[eax]; mov [esi+4],ecx`). Source-level levers cannot 
 rotation of block-local temps, and every form that flips it also changes the instructions or the block layout.
 If a new lever is ever found, probe it first in build/agent_esc640/gen.py (variant A reproduces ours in 1 s).
 
+## esc642: which values advance VC7.1's scratch-register rotation (2026-11-08)
+
+Report build/reports/esc642.txt (batch docs/research/batches/esc642.md). 0 MATCH, 0 lost. Probes in
+build/agent_esc642/: gen2.py builds one /GL case from a module of `(name, body)` rows and prints each variant's
+instructions on one line; p1-p4 and p10 are straight-line rotation probes after a call (all of EAX/ECX/EDX free),
+p5-p13 model CVehicle::Func_11FE90 0x11FE90; summ.py prints the replay-block registers per variant.
+rscan.py ranks NONMATCHING functions by `!r` rows that swap only EAX/ECX/EDX (from the last harness builds, no
+compile; `pre=` = the non-register rows before the first one).
+
+1. **The rotation (refines esc640).** After a call, single-use temps take EAX, ECX, EDX, EAX, ... in order (p2 T0,
+   p3 U0). Calls do not reset it (p2 T5: one temp before a second call shifts every temp after it by one register;
+   T6: two temps shift by two). Named locals count the same as unnamed temps when they are single-use (p3 U1 = U0).
+   A load-chain's links each count (p4 W6 `mov eax,[esi]; mov ecx,[eax+0xc]`: B starts EDX; W7 three links: EAX).
+2. **What does not advance it.** (a) A value with two or more uses (a CSE'd load, a local read twice, `t; t+1`):
+   it takes the current rotation register and the pointer stays (p4 W0/W4/W8, p2 TA: the next single-use temp
+   gets the same register again). (b) A load used only by `test`+`jcc` (`mov cl,[eax+0x30]; test cl,cl`, any
+   spelling: `p[k]`, `!= 0`, `!!`, inline predicate, bool or char local: p10 F1-FB; p3 U5). (c) Precoloured values:
+   call arguments in fixed registers, `this` in ECX, call results (p2 T8/TB, p4 W5). (d) Values that cross
+   blocks (esc640). A busy rotation register is skipped.
+3. **Use.** For a pure EAX/ECX/EDX rotation diff, count the single-use temps from the last point where both
+   sides agree; when the instruction streams before the first `!r` row are identical, the difference is in the
+   CLASS of one earlier value (single-use vs multi-use/cross-block/test-only), not in a missing instruction, and
+   source forms rarely change a class without changing an instruction. A `!<`/`!>` row before the first `!r` row
+   (rscan.py `pre=`) is the "missing temp" case: fix that instruction first (0xC0080: the game recomputes
+   `&widget->m_phys[slot][1]` from the stack args, ours reuses `ebp+4`; the rotation rows follow from it).
+4. **0x11FE90 (10, unchanged).** The probe (p7 A0) reproduces our registers exactly and A6 (no mid section) the
+   game's. Counting with rule 2, ours has four advancing temps before the replay block (+0x06 m_racer, +0x2B
+   m_racer, +0x46 vtable, +0x63 m_racer), which puts the multi-use replay `m_racer` in ECX; the game's EAX needs
+   the +0x63 load to be non-advancing. G1rctop (a `racer` local read before the 0x215 tests: a cross-block value)
+   gives the game's replay registers but hoists the load (real TU: 15). 30 instruction-identical forms of the mid
+   and head (helpers, goto, ok flag, a reused `other`, ternary, char/int flag, else-arm null, `char **` slot,
+   `rc` locals in the arm) all keep ours. 0x1A55D0 (pos-first add, an origin local: 25-29) and 0x169D70 were
+   looked at, not solved.
+
+Rule: in a pure EAX/ECX/EDX rotation diff, count single-use temps (rule 2) from the last common point. If the
+streams before the first `!r` are equal, the cause is a value's class, and in 0x11FE90 no instruction-identical
+form changed it: treat such ties like esc640's and skip them unless a probe in build/agent_esc642/gen2.py finds
+a form first (copy p7.py: one probe run tests ~10 forms in 15 s, against ~20 s per variant in the real TU).
+
