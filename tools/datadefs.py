@@ -549,6 +549,15 @@ def container_extents():
     return out
 
 
+def cpp_escape_rows():
+    """esc641: data stand-ins declared only in src .cpp files (standin_cpp_*, not exported by default since esc491)
+    that ltcgfull exports anyway: config/data_cppescape.csv (measured: each row's escape gained with 0 lost) plus
+    env DATADEFS_CPP_ESCAPE_EXTRA (comma list, experiments: tools/escblame.py relink --cpp-escape)."""
+    p = os.path.join(ROOT, "config", "data_cppescape.csv")
+    rows = {int(r["address"], 16) for r in csv.DictReader(open(p))} if os.path.exists(p) else set()
+    return rows | {int(v, 16) for v in os.environ.get("DATADEFS_CPP_ESCAPE_EXTRA", "").split(",") if v.strip()}
+
+
 def address_taken_data(vas):
     """Subset of data `vas` to treat as escaping (exported) in ltcgfull.
 
@@ -570,6 +579,9 @@ def address_taken_data(vas):
         return set(vas)
     if mode == "default":     # every global escapes except config/data_noescape.csv (measured, esc14)
         deny = {int(r["address"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "config", "data_noescape.csv")))}
+        # esc641 experiments (tools/escblame.py relink): extra deny rows / deny rows forced to escape, comma lists
+        deny |= {int(v, 16) for v in os.environ.get("DATADEFS_DENY_EXTRA", "").split(",") if v.strip()}
+        deny -= {int(v, 16) for v in os.environ.get("DATADEFS_ESCAPE_EXTRA", "").split(",") if v.strip()}
         return set(vas) - deny
     return (ltcgfull.address_taken(set(vas) - inside, slots=False) if mode != "containers" else set()) |         (inside if mode != "taken" else set())
 
@@ -798,6 +810,7 @@ def standin(path, log=LOG, cpp=True):
         items.append((addr, f"{d['spec']} {decl};", d["file"][len("include/"):], mg))
     esc = set() if os.environ.get("DATADEFS_NOESCAPE") else address_taken_data(
         {i[0] for i in items if i[0]} | {i[0] for its in cpp_items.values() for i in its if i[0]})
+    cpp_allow = cpp_escape_rows()
     # one TU per declaring header: headers that redefine each other's structs (a merge item) can't share a TU
     os.makedirs(path, exist_ok=True)
     for f in glob.glob(os.path.join(path, "standin_*.cpp")):
@@ -822,13 +835,16 @@ def standin(path, log=LOG, cpp=True):
         for addr, text, mg in its:
             lines.append(text + (f"  // {addr:#010x}" if addr else "")
                          + (f'\n#pragma comment(linker, "/EXPORT:{mg},DATA")'
-                            if addr in esc and os.environ.get("DATADEFS_CPP_ESCAPE") else ""))
+                            if addr in esc and (os.environ.get("DATADEFS_CPP_ESCAPE") or addr in cpp_allow)
+                            and " = " not in text else ""))
         # (esc491: not exported by default. Exporting the address_taken_data set like the header stand-ins
-        # measured 2842 = -24 +17 against no .cpp stand-ins (2849), not exported 2848 = -2 +1; the esc14 way to
-        # keep the 17 is a measured deny list like config/data_noescape.csv for these globals: not built yet.)
+        # measured 2842 = -24 +17 against no .cpp stand-ins (2849), not exported 2848 = -2 +1. esc641: the
+        # measured ALLOW list config/data_cppescape.csv (+ env DATADEFS_CPP_ESCAPE_EXTRA for experiments) exports
+        # only the globals whose escape gained with 0 lost; never a valued constant.)
         open(os.path.join(path, "standin_cpp_" + re.sub(r"\W", "_", f[len("src/"):]) + ".cpp"), "w").write(
             "\n".join(lines) + "\n")
-    allits = items + ([i for its in cpp_items.values() for i in its] if os.environ.get("DATADEFS_CPP_ESCAPE") else [])
+    allits = items + [i for its in cpp_items.values() for i in its
+                      if os.environ.get("DATADEFS_CPP_ESCAPE") or i[0] in cpp_allow]
     return len(items) + sum(map(len, cpp_items.values())), len([i for i in allits if i[0] in esc])
 
 

@@ -1900,4 +1900,46 @@ OnRacerResult 0x27CC0 tail-jumps into SetRaceResult. score.obj alone or with its
 the game's ESI. `hunt` says non-ancestor. A keep-ddmin from score.obj is BAD only with 480+ of the 813 objects,
 and every half keeps EAX. A cause spread over many objects, like FindSound's; not pursued further.
 
+## esc641: the escape search, the .cpp stand-in allow list, g_valueDB (2026-11-08)
+
+Report build/reports/esc641.txt -> docs/research/batches/esc641.md; scratch build/agent_esc641/ (lf_*.json of every
+relink, blame_*.txt, takenbase.py, cp/ = the crashprops experiment). src/ and harness/ unchanged.
+
+**tools/escblame.py** (esc639's script promoted; tests tools/test_escblame.py). `snap` hardlinks a finished full
+run's objects into a private dir; `relink` skips the first LTCG link (link1.log reused), regenerates the data
+stand-ins with an experimental escape set (`--deny`, `--escape`, `--cpp-escape`: datadefs env
+DATADEFS_DENY_EXTRA / DATADEFS_ESCAPE_EXTRA / DATADEFS_CPP_ESCAPE_EXTRA) and links once: ~5.5 min, two snapshots in
+parallel (32 GB machine; a third did not fit). `blame` attributes each gained/lost function to the toggled globals
+its GAME body reads (extent = up to the next known global, at most 0x400); `cands` lists the exported globals the
+harness-MATCH ltcgfull losers read, with `taken` (the image holds the address) as ground truth; `writers` lists each
+global's game writers and how many are undecompiled; `show` diffs one function of the last relink.
+- A snapshot relink first gave 3055 -> 3004 on an unchanged config: export_data read the SECOND link's map, where
+  the stand-ins and valued g_k constants are defined too, so they were exported through link.rsp. Fixed by
+  skipping symbols whose map object is `extra__standin_*`; the null relink then reproduces the full run exactly.
+
+**Deny direction (header stand-ins) is exhausted.** Denying all 137 not-taken exported globals read by the 360
+ltcgfull losers: +3 -27, the three gains being g_valueDB's. Denying the 104 that no loser reads: +0 -0. Reverse:
+escaping the 20 esc14 rows loses 39; escaping the two rows the image takes (g_fe_557A68, g_sfx) is neutral.
+
+**.cpp stand-ins: config/data_cppescape.csv (new, an allow list).** esc491 left the stand-ins declared only in src
+.cpp files unexported. Exporting all of them (DATADEFS_CPP_ESCAPE=1) is +20 -31 today; blame gives 40 globals read
+only by gainers, and exporting those alone is **+19 -0** (relink cg1): the profile block 0x44D118-0x44D23C (the image
+takes 0x44D068) and g_saveSpace* (0x1BE60 0x1CE70 0x1D090 0x1D490 0x1DBB0 0x1DE50 0x7D8B0 0x7DBD0 0x7F9D0 0x7FC60),
+the blur table 0x45BB20-0x45BB8C (taken at 0x45BB20; 0x30150), FE textures (0xD5DD0 0xE47B0 0xE4840), 0x21C20,
+0x24BB0, 0x5E8C0, 0x1653A0, 0xFD400. Escaping the remaining 1125 that no cppesc loser reads on top: +0 -0. Ground
+truth agrees for the big groups: they are members of objects whose base address the game takes.
+
+**g_valueDB 0x4A1E94: deny it, with a crashprops source change.** The game never takes its address (400 [abs]
+reads, one writer: `g_valueDB = db` in src/game/gameobj.cpp); escaped, it may alias the this-> stores, so the load is not
+hoisted (0x135040 0x160840 0x16AFD0). Denying it costs crashprops Func_10C5F0 only through its frame (0x14 -> 0x24,
+13 !s rows): the seven inlined RegisterFloatInl copies each own a `char tag[16]`, and without the escape two copies
+get separate slots. The crashprops harness reproduces this when &g_valueDB is dropped from harness_escape_p349, so
+that escape was a stand-in. One `char tag[16]` in Func_10C5F0's `if` block passed to RegisterFloatInl (a new last
+parameter) matches 0x10C5F0 with and without the escape (crashprops 17/21 either way), and in ltcgfull the deny
+relink then gives **+3 -0** (relink vdbtag). Not applied (src fence): merge item.
+
+**Static predictors do not separate the classes.** Neither "every game writer is decompiled" (escblame `writers`)
+nor "distance to the nearest taken address below" (takenbase.py) separates the globals that must escape (g_profile,
+g_feScreenTimer, g_fontSmall ...) from the deny rows; only measured relinks do.
+
 
