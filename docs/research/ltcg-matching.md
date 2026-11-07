@@ -17505,3 +17505,32 @@ still MATCH (progress.py per TU: 23/28 and 23/54 before and after).
   `__asm` (CONV_STACK_THIS); removing it does not free the load (22), so LTCG does not see through SetImage for
   capture. Open: what makes the game's temporaries avoid the dead fade-colour slot.
 
+## esc638: where esc636's constant-load lever reaches; storescan --mode constload (2026-11-08)
+
+Report build/reports/esc638.txt (batch docs/research/batches/esc638.md). 0 MATCH, 0 lost; 2 improvements:
+InitBlurEffects 0x2EF90 56 -> 45, Func_82010 0x82010 72 -> 64. About 350 variants over 5 functions (scratch
+build/agent_esc638/: gen.py = `template <int M>` mask grid over a helper's stores per call site, gen3.py = base
+substitutions + singles/pairs, mk.py = esc633's mk.py that skips conflicting pairs; the helper templates fx2.h,
+fn2.h, mb.h follow esc636's hb57.h).
+- **Lead list.** `tools/storescan.py --mode constload`: moved (`!o`) `xorps xN,xN` / `movss xN,[abs]` rows with a
+  store through a base register within 4 rows (CL:, `>` = ours only). 76 rows tree-wide (gameplay + offline front
+  end), but few are near misses: of the NONMATCHING functions with <= 40 non-equal rows only ~10 have a moved
+  constant at all, and most of those sit in call argument set-up (0xC3E90, 0xD5180, 0x148080, 0x2F650), which the
+  lever does not reach (esc633). The front-end helper sites esc612/613/636 left are all large (addchild mode:
+  5 rows, scores 169+).
+- **Stack and global stores are out of reach.** 0x17D1F0 (CModelFx2::Update, 18): Fx2VertT<M> over the five vertex
+  stores of the 4th set's v[0]/v[2] (local stack array), each site alone and both, every mask: 93 variants, all
+  18, not one instruction moved. With esc633's probe 8 `glob` (global stores, nothing moved) this says the dead
+  tuple needs an address computation of its own: a store through a base register (`[reg+disp]`) has one, a frame
+  slot or an absolute address does not. storescan's constload mode therefore counts only such stores.
+- **It does not break register ties.** 0xC3620 (4, the free-list ECX/EDX tie it shares with 0xEA640/0xF0910/
+  0xB5AE0/0xBF860/0xC5670): FeFreeNodeT<M> over all 7 unlink stores, every one of the 127 subsets: all 4.
+- **Wrap every store the constant feeds.** 0x2EF90: the zero (xorps) feeds v1c.x and v1c.y; AssignRef on one of
+  them alone did nothing, on both 56 -> 45 (54 single/pair variants over 10 head statements); further AssignRefs on
+  top (c0[], +0x3B0, b0c, v28/v30 copies) 45-80. With the pair in, `c0[0] = 0; c0[1] = 0;` stores +0x38 first like
+  the game (the chained `c0[0] = c0[1] = 0` +0x3C first; esc370 had found the one-by-one form neutral without it).
+  The xorps still follows the c0 stores (game: first after the call). 0x82010: AssignRef on the m_630 and m_634
+  head stores 72 -> 64 (66 variants over 11 head stores, 64-115: the lever moves a lot here, mostly for the worse).
+- **No effect:** 0xD0890's text-before-font int store pair right after the HudFontTextWidth call (MsgBoxFontTextT
+  masks over font/text/invWidth/pos/size/draw + textScale/m_2C, singles and pairs: 28 x 10, the size store 45).
+

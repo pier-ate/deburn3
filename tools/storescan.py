@@ -13,11 +13,14 @@ rows match the chosen mode, with the member writes its source body has (`a->b = 
                    ours (IF:, any base; registers masked in the key), moved int stores next to float stores (IFo:),
                    and store pairs within 3 rows whose source registers/immediates are crossed (SWAP:): esc622's
                    `int *d = &v->depth; *d = x;` slot and its "write the second store first" rule
+  --mode constload (esc638) moved float constant loads (`xorps xN,xN`, `movss xN,[abs]`; CL:, `>` = ours only) with
+                   a heap store within 4 rows: esc636's AssignRef lever (wrap a store the constant feeds, inside
+                   the inline helper that makes the stores); constants away from any store are not reported
 
 Output: build/reports/storescan_<mode>.tsv sorted by build/reports/scores.tsv score (closest first).
 Low-priority TUs (build/lowprio_tus.txt) are skipped unless --all. Positional args filter TU paths by substring.
 
-  python tools/storescan.py [--mode moved|addchild|vec|intfloat] [--all] [--exclude S ..] [tu-substr ..]
+  python tools/storescan.py [--mode moved|addchild|vec|intfloat|constload] [--all] [--exclude S ..] [tu-substr ..]
 """
 import argparse
 import collections
@@ -98,7 +101,34 @@ def classify(rows, mode):
         return tags
     if mode == "intfloat":
         return intfloat_tags(rows)
+    if mode == "constload":
+        return constload_tags(rows)
     raise ValueError(mode)
+
+
+CONSTLOAD = re.compile(r"^(?:xorps (xmm\d), \1|movss xmm\d, dword ptr \[0x[0-9a-f]+\])$")
+
+
+def constload_tags(rows, window=4):
+    """esc638: moved (`!o`) float constant loads (`xorps xN,xN`, `movss xN,[abs]`) with a heap store within `window`
+    rows on either side: esc636's lever (AssignRef on a store the constant feeds, inside the inline helper that makes
+    the stores, pulls the constant earlier). A constant with no store nearby sits in an entry block or loop
+    pre-header (0xF2010), out of the lever's reach, and is not reported."""
+    tags = []
+    for idx, (kd, _off, t, u) in enumerate(rows):
+        if kd != "o":
+            continue
+        s = t if CONSTLOAD.match(t or "") else u if CONSTLOAD.match(u or "") else None
+        if s is None:
+            continue
+        near = rows[max(0, idx - window):idx + window + 1]
+        # rows holding a store through a base register: stack-slot and absolute stores do not count, their
+        # address is no tuple of its own (esc638: 93 AssignRef variants on 0x17D1F0's stack vertex stores, 0 moved;
+        # esc633 probe 8 `glob`)
+        n = sum(1 for r in near if any(heap_store(x) for x in r[2:4]))
+        if n:
+            tags.append("CL:%s%s (stores %d)" % ("" if s == t else ">", s, n))
+    return tags
 
 
 IMMREG = re.compile(r"^(?:e[a-z]{2}|[a-d][lh]|[a-d]x|[sd]i|0x[0-9a-f]+|\d+)$")
@@ -220,7 +250,7 @@ def load_scores():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("filters", nargs="*")
-    ap.add_argument("--mode", default="moved", choices=("moved", "addchild", "vec", "intfloat"))
+    ap.add_argument("--mode", default="moved", choices=("moved", "addchild", "vec", "intfloat", "constload"))
     ap.add_argument("--all", action="store_true", help="include build/lowprio_tus.txt TUs")
     ap.add_argument("--exclude", action="append", default=[], help="skip TUs containing this substring")
     ap.add_argument("--out")

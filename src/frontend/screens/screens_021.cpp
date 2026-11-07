@@ -172,6 +172,7 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
 #include "frontend/C_vt_003ABEE4.h"
+#include "core/assign.h"
 
 // A macro (historical: an inline_depth(0) region around WStrCpy would have kept a helper out of line; esc41 dropped that region).
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
@@ -407,15 +408,19 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@ (NONMATCHING instruction sequence/callees/stores in the same order, but the loop's base register differs (ours bases the cell rows on the text field, +0x28, game on the cell start) and the hoisted constants load in another order; tried: one build, struct view from the disassembly; permuter candidate)
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@ (NONMATCHING esc638 72 -> 64: AssignRef on the m_630 and m_634
+// head stores (66 single/pair variants over the 11 head stores, 64-115; m_678 alone 68); left: the zero and `gap`
+// take XMM2/XMM3 the other way round (game zero XMM3), the m_610 load takes ECX (game reuses EDX after the m_630
+// store) and the (-1,-1) CVec2 temp's slots. Older: instruction sequence/callees/stores in the same order, but the loop's base register differs (ours bases the cell rows on the text field, +0x28, game on the cell start) and the hoisted constants load in another order; tried: one build, struct view from the disassembly; permuter candidate)
 // Builds the goal list: the column table, the name and description cells and the list widget.
 void C_vt_003ABEB4::Func_82010()
 {
     SGoalScreenView *v = (SGoalScreenView *) this;
     CVec4 colour;
     colour.v = g_feColourSelected.v;
-    v->m_630 = v->hooks;
-    v->m_634 = v->m_610;
+    // matching: AssignRef is a plain store; its dead reference result moves the head block's schedule (esc631/esc636)
+    AssignRef(v->m_630, v->hooks);
+    AssignRef(v->m_634, v->m_610);
     *(CVec2 *) v->m_618 = CVec2((-1.0f), (-1.0f));
     v->m_674 = 48.0f;
     v->m_678 = 304.0f;

@@ -258,7 +258,9 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING structure, frame, registers and the font blocks match; only scheduling differs: the game loads the font-table dict/font pointers (esi/edx/ecx) early between the first stores, ecx from [3E7B98] after the tune stores and eax=[3E7BA4] after the -1 stores, ours loads them right before the font stores; tried: CONV_STACK(gm), pad24, slot pointer reload per font, unescaped font table with dynamic init, hoisted locals for dict0/font0..2; esc370: dict0 + font2 locals at the font0 line (70), before v30 (83), before the +0x3B0 store (91), dict0 alone (56); c0[0..3] stored one by one (56: the game stores +0x38 first, ours +0x3C); escaping g_fontSlots (56), escaping the font-name pointers (64), giving them a dynamic initialiser (56); SetBlurTimes t68[3] now reads g_k3A7950 like the game (neutral); in ours g_globalFontName is the early load and the slot loads come late, in the game the reverse; best score 56)
+// FUNCTION: 0x0002ef90 (NONMATCHING esc638 56 -> 45: AssignRef on the v1c.x/v1c.y zero stores (54 single/pair
+// variants over the head stores; only the pair moved it), c0 stored one by one; left: the xorps still after the c0
+// stores (game first after the call), the font-slot loads (below); AssignRef on c0/0x3B0/b0c/v28/v30 on top: 45-80. Older: structure, frame, registers and the font blocks match; only scheduling differs: the game loads the font-table dict/font pointers (esi/edx/ecx) early between the first stores, ecx from [3E7B98] after the tune stores and eax=[3E7BA4] after the -1 stores, ours loads them right before the font stores; tried: CONV_STACK(gm), pad24, slot pointer reload per font, unescaped font table with dynamic init, hoisted locals for dict0/font0..2; esc370: dict0 + font2 locals at the font0 line (70), before v30 (83), before the +0x3B0 store (91), dict0 alone (56); c0[0..3] stored one by one (56: the game stores +0x38 first, ours +0x3C); escaping g_fontSlots (56), escaping the font-name pointers (64), giving them a dynamic initialiser (56); SetBlurTimes t68[3] now reads g_k3A7950 like the game (neutral); in ours g_globalFontName is the early load and the slot loads come late, in the game the reverse; best score 56)
 // Sets up the manager's blur effects: the debug vertex shader, the effect render targets, the view
 // defaults, the global blur tuning values and the three bitmap fonts, then selects view 0.
 void __stdcall InitBlurEffects(CGraphicsManager *gm)
@@ -272,11 +274,15 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     g_blurEffectsOn = true;
     int *c0 = v->i38;
     CreateEffectTargets(gm_0);
-    c0[0] = c0[1] = 0;
+    c0[0] = 0;
+    c0[1] = 0;
     c0[2] = 0;
     (c0[3]) = 0;
-    v->v1c.x = 0.0f;
-    v->v1c.y = 0.0f;
+    // matching: AssignRef = plain stores; the dead reference results pull the zero's xorps and the v28 copy
+    // earlier in this block (esc636/esc638: 56 -> 45; with them the one-by-one c0 stores keep the game's +0x38
+    // first, the chained `c0[0] = c0[1] = 0` stores +0x3C first)
+    AssignRef(v->v1c.x, 0.0f);
+    AssignRef(v->v1c.y, 0.0f);
     v->v28 = v->v1c;
     *(int *)(self + 0x3B0) = 0;
     *(int *)(self + 0x3B4) = 0;

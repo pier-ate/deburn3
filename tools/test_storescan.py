@@ -71,6 +71,30 @@ class Classify(unittest.TestCase):
         self.assertTrue(tags[0].startswith("SWAP:I dword[R + 0x8]=eax"))
 
 
+    def test_constload(self):
+        # esc636 0xB5770 shape: FeAddChildInline's pos zero (xorps) moved against the node stores
+        rows = [("o", 0, "xorps xmm1, xmm1", None),
+                (" ", 4, "mov dword ptr [eax + 0x48], ecx", "mov dword ptr [eax + 0x48], ecx"),
+                ("o", 8, None, "movss xmm2, dword ptr [0x10003000]"),
+                ("o", 12, None, "xorps xmm1, xmm1"),
+                (" ", 16, "movss dword ptr [eax], xmm1", "movss dword ptr [eax], xmm1")]
+        tags = storescan.classify(rows, "constload")
+        self.assertEqual(tags, ["CL:xorps xmm1, xmm1 (stores 2)", "CL:>movss xmm2, dword ptr [0x10003000] (stores 2)",
+                                "CL:>xorps xmm1, xmm1 (stores 2)"])
+
+    def test_constload_needs_a_store_and_a_constant(self):
+        # 0xF2010 shape: a constant in a pre-header with no store nearby; xorps of two registers is no constant
+        rows = [("o", 0, "xorps xmm0, xmm0", None), (" ", 4, "push esi", "push esi"),
+                (" ", 8, "mov dword ptr [esp + 0x10], eax", "mov dword ptr [esp + 0x10], eax"),
+                ("o", 12, "xorps xmm0, xmm1", None), ("o", 16, None, "movss xmm0, dword ptr [esi + 4]")]
+        self.assertEqual(storescan.classify(rows, "constload"), [])
+        # an absolute (static object) store is no lead either (esc638: no address tuple); a pointer store is
+        rows[1] = (" ", 4, "movss dword ptr [0x550c20], xmm0", "movss dword ptr [0x10004000], xmm0")
+        self.assertEqual(storescan.classify(rows, "constload"), [])
+        rows[1] = (" ", 4, "movss dword ptr [ecx + 0x20], xmm0", "movss dword ptr [ecx + 0x20], xmm0")
+        self.assertEqual(storescan.classify(rows, "constload"), ["CL:xorps xmm0, xmm0 (stores 1)"])
+
+
 class Source(unittest.TestCase):
     SRC = ["#include \"x.h\"", "// FUNCTION: 0x000ca090", "void F(N *n)", "{",
            "    n->size.x = 1.0f;", "    // n->pos.x = 0;", "    if (a == b) n->parent = p;", "}",
