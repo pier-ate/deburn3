@@ -53,11 +53,19 @@ typedef char CheckSize_SoundScreenView[sizeof(CSoundScreenView) == 0x58 ? 1 : -1
 // Activation (this EBX, `x` on the stack): lays out the headings and the option rows by game mode
 // (replay / crash set-up: one row; options: two rows; else three), opens the header widgets and
 // starts the speaker or effects test, then shows the value of every row.
+// The 16-aligned frame of 0x828F0 without an __m128-class object in the body itself: a dead CVec4 written
+// in Func_828F0 made it an aligned holder (esc570) and took FindSound 0x1C9E50's EBX id away in the whole
+// program (through StartEffectsTest 0x141D20); in a forceinline helper it still gives `and esp,-16` (esc591).
+static __forceinline void SoundScreenAlign16()
+{
+    CVec4 align16;
+    (void)align16;
+}
+
 bool C_vt_003ABFD4::Func_828F0(bool x)
 {
     CSoundScreenView *v = (CSoundScreenView *)this;
-    CVec4 align16;
-    (void)align16;
+    SoundScreenAlign16();
     SetCurrentScreen(this);
     v->m_54 = false;
     v->m_mode = 0;

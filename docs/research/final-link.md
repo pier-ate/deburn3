@@ -1620,4 +1620,44 @@ is neither faithful nor finishable. Both kept-sublink fixes (ABEFC) were reverte
 Next step for this hub: compare FindSound's direct callers (Play 0x141010 and the CSoundPlayer paths) in the full
 link vs the game, not the aligned holders.
 
+## esc591: FindSound's direct callers, removal/keep ddmin over full sublinks, unresolved view classes (2026-11-07)
+
+Report docs/research/batches/esc591.txt; scratch build/agent_esc591/ (edges.py, rmhunt.py, keephunt.py,
+aliasscan.py).
+
+**Direct callers agree.** FindSound 0x1C9E50 has 28 call sites in 15 functions in both binaries (same functions,
+same counts), the same frame kinds (only AmbientSlotUpdate 0x146530 aligns, in both) and no caller expands it
+differently; the only difference is the id (EBX in the game, pushed in ours). The cause is upstream.
+
+**A whole-snapshot sublink takes ~20-35 s**, so plain delta debugging over all 812 ltcgfull objects is affordable
+(`rmhunt.py`: minimal set of objects whose REMOVAL restores the register, 123 links; `keephunt.py`: minimal set
+whose ADDITION to a small base loses it, ~17 links of 1-5 s). Removal gave {audio/C_vt_003AD188, audio/audio_007,
+audio/audio_015}: the three objects every culprit path enters through (Play family, StartEffectsTest 0x141D20,
+CTrackAudio). Keep-ddmin per entry object (the other two excluded) names one culprit object each:
+frontend/screens/C_vt_003ABFD4 (audio_007), frontend/screens/C_vt_003ABEFC (AD188; esc577's Slot0 0x787C0),
+physics/corona (audio_015). A keep-ddmin finds ONE minimal culprit set; after fixing it, re-run it.
+
+**0x828F0's dead CVec4 was the culprit, not its frame.** Func_828F0 (NONMATCHING draft) wrote `CVec4 align16;`
+in its own body to get the game's `and esp,-16`; the game's 0x828F0 is realign16 too and calls 0x141D20 directly,
+yet FindSound keeps EBX there, so the game's 16-aligned object is not an __m128-class value. Moving the dead CVec4
+into a call-free forceinline helper (conv.h's CONV_ALIGN16_OBJ advice, esc570) kept the frame and the harness score
+(106) and fixed the 3-object sublink. 13 more drafts write a dead CVec4 in the body (app_002 262, worldtime 106,
+camera/C_vt_003A93D0 479, render2d_006 257, screens_026 669, C_vt_003AB4D0 1764/3159, net/C_vt_003AC6E8 1347,
+race_001 781/1599, surfaces 366, vehiclemodel 1166): batch candidates for the same move, each kept only with its
+harness score.
+
+**Unresolved view classes cut call edges in the whole program.** C_vt_003AC180 OnMessage 0x6F0E0 called
+COnlineScreen3ABE74::Activate 0xA9590 through `struct CLobbyScreenView` (p417_fe.h): a different mangled name, so
+ltcgfull left all three calls unresolved, Activate had no caller and realigned itself (`and esp,-8`; the game has a
+plain EBP frame because its caller 0x6F0E0 aligns for it), making it an extra aligned ancestor on the FindSound path.
+The view is now a partial `class COnlineScreen3ABE74` (guarded by the real header's include guard) with
+`typedef COnlineScreen3ABE74 CLobbyScreenView;`, so the harness driver's stand-in still binds (0x6F0E0 MATCH kept).
+`aliasscan.py` lists such pairs from link.log (unresolved `?M@ViewClass@@sig` with `?M@Other@@sig` defined):
+besides this one only CSeriesNextView::Restart/Slot5 (p17_fe.h; CSeries 0x2D4B0/0x2D510 already match in ltcgfull,
+left) and MVP-only bodies (CExtrasCredits::Show) remain.
+
+**Not finished:** corona's path (HitSound 0x186BB0's live CVec4 wrapped: no change; FxHitContact 0x183BD0 takes its
+param in ESI where the game has EBX, NONMATCHING draft) and C_vt_003ABEFC Slot0 0x787C0 (esc577: its Func_141440
+wrapper fixed the sublink at harness score 93).
+
 
