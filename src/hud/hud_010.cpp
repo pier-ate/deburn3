@@ -69,7 +69,10 @@ void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0  (NONMATCHING: esc228 declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX); esc422: the cause was the driver (R7d): HarnessEntry's CVec2 PivotPos result aligned its frame; with that call in a noinline helper this=EBX as in the game (206 -> 185), and pos written per member in both compact arms (no CVec2 temporary) 185 -> 106; left: the frame is 0x10 larger (pool/view spilled to [esp+0x10]/[esp+0x18], game [esp+8]/[esp+0xc], every slot above shifted 0x10), g_textBank loaded before the text stores, bar->u/v stored after pos/size (game between); best score 106. esc506: the driver escapes g_textBank (the game loads it after the m_totalText stores) 106 -> 98; escaping g_hudGridRight/Left too 131; left: the frame (0x58 vs 0x48: ours bins view/pool/Lerp's pb,t,pa into 8-byte slots shared with CVec2 temporaries, the game packs them as consecutive dwords at 8/c/0x10) and the bar u/v store order; tried esc506: no width local (117), texScale inlined (131), no pool local (169), pivot/pos declared first (198), pool before view (122), view/pool assigned after declaration (98))
+// FUNCTION: 0x00053ed0  (NONMATCHING esc616 98 -> 71: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form,
+// 76) and the label's pos through a named CVec2 pointer (71); left: the 0x10-larger frame (58 stack-slot rows); no
+// effect: totalPivot as a reference to pivot (the game's slots suggest one variable), the HUD Place inline for the bar.
+// Older: esc228declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX); esc422: the cause was the driver (R7d): HarnessEntry's CVec2 PivotPos result aligned its frame; with that call in a noinline helper this=EBX as in the game (206 -> 185), and pos written per member in both compact arms (no CVec2 temporary) 185 -> 106; left: the frame is 0x10 larger (pool/view spilled to [esp+0x10]/[esp+0x18], game [esp+8]/[esp+0xc], every slot above shifted 0x10), g_textBank loaded before the text stores, bar->u/v stored after pos/size (game between); best score 106. esc506: the driver escapes g_textBank (the game loads it after the m_totalText stores) 106 -> 98; escaping g_hudGridRight/Left too 131; left: the frame (0x58 vs 0x48: ours bins view/pool/Lerp's pb,t,pa into 8-byte slots shared with CVec2 temporaries, the game packs them as consecutive dwords at 8/c/0x10) and the bar u/v store order; tried esc506: no width local (117), texScale inlined (131), no pool local (169), pivot/pos declared first (198), pool before view (122), view/pool assigned after declaration (98))
 bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)
 {
@@ -110,8 +113,9 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, 27.0f);
     float texScale = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    bar->u = 0.0f;
-    bar->v = texScale / size.x * size.y;
+    float *uv = &bar->u;
+    uv[0] = 0.0f;
+    uv[1] = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
     bar->colour = g_hudManager.barColour;
@@ -130,7 +134,8 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         totalPivot.y = g_hudFont->baseline;
         pos.x = number->size.x + number->pos.x + 1.0f;
         pos.y = number->size.y * totalPivot.y + number->pos.y;
-        m_sprites[LABEL]->pos = CVec2(pos.x, m_sprites[LABEL]->pos.y);
+        CVec2 *lp = &m_sprites[LABEL]->pos;
+        *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     m_sprites[TOTAL]->SetText(&pos, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, 1, FLT_MAX,
@@ -168,7 +173,10 @@ done:
     Refresh();
 }
 
-// FUNCTION: 0x000542d0  (NONMATCHING esc428 231 -> 23: the lead-flash test is `if (lf <= 0) t = 1; else {..}` (the game's fall-through arm is t = 1), pos/pivot are written half by half in the game's store order (no CVec2 temporaries), m_posText before m_totalText, and the closing pos/size update reads m_sprites[POSITION] at every use (the game reloads it after the pos store). Left: the colour2 dword-copy store order and the pos store scheduled late; a `bool useSlot` local changed nothing. Permuter candidate.)
+// FUNCTION: 0x000542d0
+// (esc616 23 -> MATCH: the closing pos/size stores through named CVec2 pointers `ps`/`sz` (17, 9), and m_progress read
+// in both m_useSlot arms with the `progress` local after the test (the game tests the bool, then loads m_progress).
+// Older: esc428 231 -> 23:the lead-flash test is `if (lf <= 0) t = 1; else {..}` (the game's fall-through arm is t = 1), pos/pivot are written half by half in the game's store order (no CVec2 temporaries), m_posText before m_totalText, and the closing pos/size update reads m_sprites[POSITION] at every use (the game reloads it after the pos store). Left: the colour2 dword-copy store order and the pos store scheduled late; a `bool useSlot` local changed nothing. Permuter candidate.)
 void CB3HUDPos::Refresh()
 {
     CONV_STACK_THIS();
@@ -176,11 +184,11 @@ void CB3HUDPos::Refresh()
     CVec4 colour;
     colour = g_hudManager.colourLo;
     CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-    CRaceProgress *progress = m_progress;
     if (m_useSlot)
-        m_shownPos = *(int *)((char *)progress + 4);
+        m_shownPos = *(int *)((char *)m_progress + 4);
     else
-        m_shownPos = progress->rank;
+        m_shownPos = m_progress->rank;
+    CRaceProgress *progress = m_progress;
     m_shownCount = g_raceState.numHumanRacers;
     if (m_flashLead && progress->rank == g_raceState.numHumanRacers) {
         float f = 0.0f;
@@ -222,6 +230,8 @@ void CB3HUDPos::Refresh()
     m_sprites[POSITION]->SetText(&pos, &colour, &colour2, height, 1.5f, 0x41, FLT_MAX, &pivot,
                                  m_posText);
 
-    m_sprites[POSITION]->pos = m_sprites[POSITION]->pos - m_sprites[POSITION]->size * scale * 0.5f;
-    m_sprites[POSITION]->size = m_sprites[POSITION]->size * (scale + 1.0f);
+    CVec2 *ps = &m_sprites[POSITION]->pos;
+    *ps = m_sprites[POSITION]->pos -m_sprites[POSITION]->size * scale * 0.5f;
+    CVec2 *sz = &m_sprites[POSITION]->size;
+    *sz = m_sprites[POSITION]->size * (scale + 1.0f);
 }

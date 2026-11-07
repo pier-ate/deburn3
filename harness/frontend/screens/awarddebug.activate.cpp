@@ -81,7 +81,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -95,6 +95,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     g_adSink[27] = p[8] + p[9];
     g_adSink[29] = p[10];
     g_adSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return true;
 }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
 static volatile int g_adU8Sink;

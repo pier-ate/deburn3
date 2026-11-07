@@ -16,7 +16,7 @@
 
 // 0xF0EA0 CB3VSelectComponent::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20. NEED in the game (its
 // callers pad for it: alignscan), so 0x86D90 keeps an aligned frame (sub esp,0xc) around it (esc187).
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                             CMenuItem *items, bool b1C, float width, bool flag)
 {
     ALIGN_NEED();
@@ -27,6 +27,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     char *p = (char *)this;
     g_ssSink[27] = p[8] + p[9];
     g_ssSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return true;
 }
 
 // The pad answer's handlers (not yet decompiled).

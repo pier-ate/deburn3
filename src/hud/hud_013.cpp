@@ -28,7 +28,8 @@ struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
 extern void *g_fe_4608F4;                                              // 0x4608F4 icon texture
 
-// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct; esc441 429 -> 373: the driver's inline Alloc now has render2d_006's FeMoveBlock link form (`used` read once, `b->next = used` in both arms: the game's two `mov [eax],ecx`); costs 0x58F80 1259 -> 1291 (it calls Alloc out of line); left: view in EBX (game spills it to [esp+0x14], then BL holds the finished flag), frame 0x78 vs 0x68; tried: the tail bar sprite in its own block (no change), H13_SETTEXT_SAME (372, 0x58F80 1298))
+// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING esc616 373 -> 339: both bars' u/v through
+// `float *uv = &s->u` (hud_007's esc107 form). Older: written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct; esc441 429 -> 373: the driver's inline Alloc now has render2d_006's FeMoveBlock link form (`used` read once, `b->next = used` in both arms: the game's two `mov [eax],ecx`); costs 0x58F80 1259 -> 1291 (it calls Alloc out of line); left: view in EBX (game spills it to [esp+0x14], then BL holds the finished flag), frame 0x78 vs 0x68; tried: the tail bar sprite in its own block (no change), H13_SETTEXT_SAME (372, 0x58F80 1298))
 void CB3HUDScoreList::Init()
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -59,8 +60,9 @@ void CB3HUDScoreList::Init()
         CHudSprite *s = view->AllocSprite(m_poolBase, m_root);
         CVec2 size(210.0f, 24.0f);
         m_bars[j] = s;
-        s->u = 0.0f;
-        s->v = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (24.0f / 210.0f);
+        float *uv = &s->u;
+        uv[0] = 0.0f;
+        uv[1] = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (24.0f / 210.0f);
         float y = (float)j * kHud013_90 + 120.0f;
         s->pos = CVec2(-30.0f, y) - size * CVec2(0.0f, 0.0f);
         s->size = size;
@@ -71,8 +73,9 @@ void CB3HUDScoreList::Init()
     CHudSprite *s = view->AllocSprite(m_poolBase, m_root);
     CVec2 size(210.0f, 27.0f);
     m_bars[i] = s;
-    s->u = 0.0f;
-    s->v = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 210.0f);
+    float *uv = &s->u;
+    uv[0] = 0.0f;
+    uv[1] = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 210.0f);
     s->pos = CVec2(-30.0f, 0.0f) - size * CVec2(0.0f, 0.0f);
     s->size = size;
     s->colour = g_hudManager.barColour;

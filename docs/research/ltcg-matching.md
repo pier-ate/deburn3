@@ -16813,3 +16813,37 @@ CTrackAudio::Func_150670 0x150670 (src/audio/audio_015.cpp) 66 -> MATCH.
   so the score did not move (46). Among the 98 candidates, `constset.py` was the only audit with a real
   hit; fieldcheck's FLOAT rows on the same functions were alignment noise.
 
+## esc616: the named-pointer lever on HUD u/v pairs and tail stores; a void declared function that returns true (2026-11-07)
+
+Leads from `tools/storescan.py --mode moved|vec|addchild` in offline front end and HUD. Table:
+docs/research/batches/esc616.md.
+- **u/v through a float pointer.** The HUD bar set-up (`bar->u = 0; bar->v = texScale / size.x * size.y;` then
+  pos/size/colour/draw) appears in several Init functions; the game stores u early and v right before the pos
+  stores, ours sank both. hud_007's MATCHed Init 0x51650 (esc107) already wrote them as `float *uv = &bar->u;
+  uv[0] = ..; uv[1] = ..;`. Applied: CB3HUDTakedowns::Init 0x59D20 (awards) 87 -> 49, CB3HUDPos::Init 0x53ED0
+  (hud_010) 98 -> 76, CB3HUDScoreList::Init 0x58AD0 (hud_013) 373 -> 339 (both bars). Neutral on 0x585B0
+  (hud_012), whose game order is v then u (157 either way). u and v are separate members (not a CVec2), so this
+  is the float-slot form esc610 found useless for invSize: the pointer must match how the members are laid out.
+- **A tail CVec2 store through a named pointer.** CB3HUDPos::Refresh 0x542D0 (hud_010): the closing
+  `m_sprites[POSITION]->pos = ..; ->size = ..;` sank one store each; `CVec2 *ps = &spr->pos; *ps = ..` and
+  `CVec2 *sz = &spr->size; *sz = ..` put both back (23 -> 17 -> 9). The last 9 were a register swap (AL vs CL for
+  the m_useSlot test, colour2 copy order): the game tests the bool and only then loads m_progress, so read
+  `m_progress` in both arms and declare the `progress` local after the `if` (9 -> MATCH; a
+  `CVec4 colour2; colour2 = Lerp(..)` split was worse, 18). Same lever on 0x53ED0's label pos: 76 -> 71.
+- **A bool member stored before its neighbour.** OpenClassMenu7B970 0x7B970 (screens_015): the game stores
+  items 0/1 highlight before enabled (items 2-7 the other way); a `bool *hl0 = &screen->items[0].highlight;`
+  slot on items 0 and 1 gives that order (32 -> 16). Left: the Setup call's list/items `lea` registers (game list
+  ECX/items EAX, ours swapped) and the list.pos copy (AX vs CX), the same pair as in C_vt_003ABEE4::Activate
+  0x7BE00 (52); list/items pointer locals (16/18 here, 53 there) and a 480 s permuter run (16) did not move it.
+- **Return type from `mov al,1`.** CB3VSelectComponent::Setup 0xF0EA0 ends with `mov al,1`; no game caller
+  reads AL, but declaring it void changes the tail and the prologue scheduling. widgetmgr.h now declares the
+  nine-argument overload `bool`, the body and the 8 harness stand-ins (screen_standins.h, online_standins.h,
+  C_vt_003ABE14.state1, online_005.drv, awarddebug.activate, C_vt_003ABEEC.drv, screens_010.activate,
+  screens_015.drv) return true: 60 -> 50, and a full incremental progress.py (182 TUs rebuilt) lost no MATCH.
+  Left (50): the game pushes EBX/`xor ebx,ebx` before the width load and EDI before the m_active store. A 480 s
+  permuter run reached 44 only with an `unsigned long` loop counter and chained `= m_0B = false` stores (not
+  applied: changes the loop's compare signedness).
+- **No effect:** 0xB6ED0 / 0x5A640 / 0xC8F10 (scheduler ties already worked by esc573/esc569/esc331; not retried),
+  0xD5180's SetImage locals (pivot split around the colour declaration: 67), 0x53ED0's frame (0x10 too large:
+  `{}` blocks for the bar and colour, totalPivot as a reference to pivot, the HUD Place inline: all 71).
+

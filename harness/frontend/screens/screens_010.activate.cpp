@@ -82,7 +82,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
 }
 
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -95,4 +95,5 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     g_actSink[27] = p[8] + p[9];
     g_actSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
     g_actSink[29] = p[10];   // esc609: `this` live to the end, ESI never reused: this=ESI direct as the game
+    return true;
 }

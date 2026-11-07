@@ -32,7 +32,10 @@ static __forceinline bool AnyUnlocked(int category)
     return false;
 }
 
-// FUNCTION: 0x0007b970 ?OpenClassMenu7B970@@YA_NPAUSClassMenu@@@Z (NONMATCHING esc505 101 -> 33 from the driver's stand-ins only: Refresh 0xD3AF0 with a second value live across its clobber call (this then lands in EDI, the game's register; the screen copy from EAX into ESI and the EDI constant 3 came back with it) and SetText 0xC9240 storing style before this (style EAX, this ECX); esc515 33 -> 32: the driver now includes the real AnyComboHeld/GetPads bodies (game_002.cpp), AnyComboHeld conv SAME (this=EDX); left: the item flag store order (the game keeps source order: items 0/1 highlight first, 2-7 enabled first, as if the flag slots were aliased; ours always stores enabled first; flags written through a forceinline `bool *` helper, a `bool en[8]` array (45) and last as if/else (159) did not move it), the list.pos copy register (game AX, ours CX) and the Setup list/items lea registers (source order of highlight/enabled does not move it) and the Setup list/items push order; old note: the first ~90 lines (entry, the category scans, flag stores) are identical; differences: the game copies the screen from EAX into ESI after the pushes (ours has it in ESI directly plus an extra push ebp) and keeps the constant 3 in EDI (category-3 compare and Func_D4700's third argument) where ours uses immediates; tried: 1 build, untried: shared `3` variable, item store order)
+// FUNCTION: 0x0007b970 ?OpenClassMenu7B970@@YA_NPAUSClassMenu@@@Z (NONMATCHING esc616 32 -> 16: items 0/1 store
+// highlight through a `bool *` slot (the game stores it before enabled there, after it in items 2-7); left: the
+// list/items lea registers (game list ECX/items EAX, ours swapped) and the list.pos copy (AX vs CX); list/items
+// locals (16, 18), a 480 s permuter run (16). Older: esc505 101 -> 33 from the driver's stand-ins only: Refresh 0xD3AF0 with a second value live across its clobber call (this then lands in EDI, the game's register; the screen copy from EAX into ESI and the EDI constant 3 came back with it) and SetText 0xC9240 storing style before this (style EAX, this ECX); esc515 33 -> 32: the driver now includes the real AnyComboHeld/GetPads bodies (game_002.cpp), AnyComboHeld conv SAME (this=EDX); left: the item flag store order (the game keeps source order: items 0/1 highlight first, 2-7 enabled first, as if the flag slots were aliased; ours always stores enabled first; flags written through a forceinline `bool *` helper, a `bool en[8]` array (45) and last as if/else (159) did not move it), the list.pos copy register (game AX, ours CX) and the Setup list/items lea registers (source order of highlight/enabled does not move it) and the Setup list/items push order; old note: the first ~90 lines (entry, the category scans, flag stores) are identical; differences: the game copies the screen from EAX into ESI after the pushes (ours has it in ESI directly plus an extra push ebp) and keeps the constant 3 in EDI (category-3 compare and Func_D4700's third argument) where ours uses immediates; tried: 1 build, untried: shared `3` variable, item store order)
 // M32: the cached `strings` local (took EBP) is gone and the driver escapes &g_textBank, so the item stores reload
 // g_textBank->strings like the game; open: screen arrives in ESI (game EAX, copied), constant 3 not in EDI.
 // Opens the car-class menu: makes the screen current, builds the eight menu items (a class is
@@ -55,10 +58,12 @@ bool OpenClassMenu7B970(SClassMenu *screen)
     screen->list.count = 8;
     // g_textBank->strings is re-read for every item (no cached `strings` local: it would take EBP).
     screen->items[0].text = g_textBank->strings[0x2F94 / 4];
-    screen->items[0].highlight = false;
+    bool *hl0 = &screen->items[0].highlight;
+    *hl0 = false;
     screen->items[0].enabled = none0;
     screen->items[1].text = g_textBank->strings[0x2F98 / 4];
-    screen->items[1].highlight = false;
+    bool *hl1 = &screen->items[1].highlight;
+    *hl1 = false;
     screen->items[1].enabled = none1;
     screen->items[2].text = g_textBank->strings[0x2F9C / 4];
     screen->items[2].enabled = none2;

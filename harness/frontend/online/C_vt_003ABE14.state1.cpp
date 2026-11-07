@@ -99,7 +99,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -112,6 +112,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     g_s1Sink[27] = p[8] + p[9];
     g_s1Sink[29] = p[10];
     g_s1Sink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return true;
 }
 // 0xBC4F0: this=EDI, three strings on the stack, ret 0xC.
 void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)

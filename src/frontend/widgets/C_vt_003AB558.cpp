@@ -233,7 +233,7 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 // Lays out the menu: a root node under g_feTextureId, a label sprite per item (layer+2), a title sprite for
 // highlighted items (layer+3; a stale one is freed), each drawn by RefreshItem, then the bar (layer+1).
 // this=ESI, flag=CL, eight arguments on the stack (ret 0x20); returns true (AL) in the game.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     C558Data &d = *(C558Data *)m_data;
@@ -286,6 +286,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     d.m_D2 = true;
     d.m_D3 = true;
     d.m_C4 = -1.0f;
+    return true;
 }
 
 // MVP draft, harness-visible since p568.

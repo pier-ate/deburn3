@@ -44,7 +44,7 @@ bool CPad::IsComboHeld() { ASM_OPAQUE(); g_feSink[10] = (int)this; return g_feSi
 // 0xF0EA0: this ESI, flag CL, eight stack arguments.
 // esc366: the nine-argument overload (b1C on the stack before width, flag in CL; screens_010's form): the call
 // in 0x7B970 used the old eight-argument one, which put the game's b1C (false) in the flag slot (ret 0x1C)
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list, CMenuItem *items,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list, CMenuItem *items,
                           bool b1C, float width, bool flag)
 {
     // esc359: screen_standins.h SS_F0EA0's form (every other arg CONV_STACK, flag first used as a shift count,
@@ -60,6 +60,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     g_feSink[0] = (int)(x + y + itemH + gap + width);
     g_feSink[1] = *cursor;
     g_feSink[2] = (int)items;
+    return true;
 }
 // 0xC9240: this ECX, style EAX, text on the stack.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

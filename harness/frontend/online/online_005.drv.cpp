@@ -38,7 +38,7 @@ void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active };
 void CB3TableComponent::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void CB3VSelectComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -49,6 +49,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     g_onlSink[27] = p[8] + p[9];
     g_onlSink[29] = p[10];
     g_onlSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return true;
 }
 // Lobby tracker (non-LTCG): pointer arguments escape.
 int LobbyTrackerReady(void *tracker) { g_crtEsc[2] = tracker; g_onlClob(); return g_onlSink[30]; }

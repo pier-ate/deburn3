@@ -268,7 +268,7 @@ void C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
 
 #ifdef SS_F0EA0
 // 0xF0EA0 CB3VSelectComponent::Setup: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
@@ -278,6 +278,7 @@ void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     char *p = (char *)this;
     g_ssSink[27] = p[8] + p[9];
     g_ssSink[28] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return true;
 }
 #endif
 

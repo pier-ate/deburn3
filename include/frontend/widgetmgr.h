@@ -330,8 +330,8 @@ public:
     void Setup(float x, float y, float itemH, float gap, short *cursor, struct CMenuItem *items, bool flag, float width);
     // W4C (added): 0xF0EA0 really takes nine arguments: eight on the stack, with a bool at +0x1C
     // (read at the end) before the width, and a bool in CL (stored at +0xD1). MERGE ITEM: this
-    // replaces the declaration above.
-    void Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
+    // replaces the declaration above. esc616: returns true (`mov al,1` at the end; no caller reads it).
+    bool Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
                struct CMenuItem *items, bool b1C, float width, bool flag);
     void Func_F1DB0() { CB3VSelectComponent::Release(); }    // 0xF1DB0 = Release (slot 1; this ECX); forwarder for the old name
     // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
