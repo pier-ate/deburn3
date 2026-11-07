@@ -17135,3 +17135,33 @@ store within 6 rows, and `SWAP:` two store rows within 3 rows, same keys, source
 - **No effect:** 0x122500 (slots on +0x1164/+0x1352 23-31, long history), 0x17B0A0 (the crossed cnt/tot pair:
   an `int *` slot 18, separate +1 temporaries 39), 0xB6ED0 (a `char *` slot on mode: 6, unchanged).
 
+## esc629: frame-slot sharing across types; three small-frame causes that are not slot sharing (2026-11-07)
+
+0 MATCH, 0 lost. Report: docs/research/batches/esc629.md. Probe: build/agent_esc629/probe1.cpp (`harness.py
+probe1.cpp --dump "?A"` / `"?B"`), every local escaping through a noinline `use(&x)`.
+
+- **Disjoint-scope sharing does not need the same type or size.** One slot for: float/float, float/8-byte struct,
+  8-byte/8-byte, 8-byte/16-byte struct (frame 0x10 = the bigger one), int/float, a float whose address only goes
+  into `_mm_load1_ps` and an 8-byte struct. An outer-scope local declared *between* the two blocks does not stop it
+  (B1 0x18 = S8 + S16). **The exception: a 16-aligned type never shares with a non-aligned one** (A5: float block +
+  `V` (__m128) block = 0x20, float at +0xC, V at +0x10), while aligned/aligned shares (esc617). So a union is the only
+  way to put a scalar and a CVec4/aligned struct in one slot.
+- **In a real function the small locals of a realign16 frame can still fail to share.** FxTrailSparks 0x186C20 with
+  dt and the SFxPoints in disjoint `{}` blocks: frame 0x5C (59), dt at +0x10, k at +0x14, uv at +0x18, and the 12 bytes
+  below unused: the small locals form one block above an aligned boundary. The esc617 union (55, 0x4C) stays. Its
+  last difference is slot order inside the 12-byte area (game union +0/k +8 of the frame; ours k +0/union +4) and
+  goes with the k spill store's position (game stores k after the oldPos dword copies, ours at once): k computed late
+  or with no local is worse (67).
+- **An unused frame dword can be a spill home reserved under register pressure.** 0x78DD0 (17, every row a slot):
+  removing the vehicle do-while, or only its `text` store, gives the game's 0x28 frame; every rewrite of the text
+  expression (ternary, if/else, inline helper, no `i < 0` arm) and a two-dword CgsID copy keep 0x30. So the dead slot
+  belongs to the register allocator in that loop (0, 1 and 0x2CB stay live across it in ESI/EDX/EDI), not to a
+  local; declaration and scope changes cannot remove it. Look at what the loop keeps live, not at the locals.
+- **A bigger frame from a hoisted load is not a slot question.** CTrafficAxle::Follow 0x19DFD0 (67, 0x58 vs 0x48):
+  ours computes `pos - tgt` before the out-of-line Dot call, so the subtracted pos gets a second slot; the game loads
+  *target after the call and keeps one pos slot (tgt then goes into rel's dead slot). Same code from a pos pointer, a
+  scoped rel, `*target` used directly, `const CVec4 &tgt`, and an `extern inline` Dot copy (LTCG still moves the load
+  above it, so an `extern inline` body is register-clobber-all but not memory-opaque here).
+- **0x15BD10:** moving `look = ToMatrix()` and/or `look = CamLookAt(..)` into forceinline helpers (CMatrix &look)
+  leaves the two return temps unshared (8). Still open.
+

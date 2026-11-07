@@ -554,7 +554,11 @@ static __forceinline bool TrackAvailable(CgsID id)
     return t == -1 || g_trackOpen[t];
 }
 
-// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z (NONMATCHING esc582: 17, the unused dword is at
+// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z (NONMATCHING esc629: the unused frame dword comes from the
+// first (vehicle) do-while: without the loop the frame is the game's 0x28, and dropping only the `text` store (one register
+// less in the loop) also gives 0x28, while every text form (ternary, if/else, inline Txt helper, no i<0 arm) and a
+// two-dword CgsID copy keep 0x30: a spill home reserved under register pressure and never used, so the source differs in
+// what the loop keeps live (0 in ESI, 1 in EDX, 0x2CB in EDI across it), not in the loop body; esc582: 17, the unused dword is at
 // [esp+0xc] (frame +0); the CgsIDToString/PickRandomTrackA DIFF conv lines are probe noise (same bodies); no change
 // from a `mode` copy, an outer CgsID id, no screen local; text as a ternary / if-else 26, switch stores 100, v as an
 // if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feCurrentScreen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
