@@ -2091,7 +2091,8 @@ static __forceinline void ScoreTrackerClose(char *t)
 
 #define TG_(T, off) (*(T *)((char *)p + (off)))
 
-// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING esc622 53 -> 47: the flash time +0x1BC0 stored before
+// the pattern +0x1BC4 (as SlamImpl 0x1989A0 writes them); a slot on +0x1BC4 no effect. History: the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
 // (comparisons written `!(limit >= x)` for the game's `movss xmm1,[limit]; comiss xmm1,x; jb`)
 // The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
 // the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater flashes its lights (the
@@ -2147,8 +2148,8 @@ void DetectAndScoreTailgating(CRaceProgress *p)
                             unsigned pattern = g_flashPatterns[g_nextFlashPattern];
                             g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
                             float time = 0.5f + (g_aiRandom.Float() * 2.5f);
+                            *(float *)(me + 0x1BC0) = 0.05f;   // esc622: the game's order (53 -> 47)
                             *(unsigned *)(me + 0x1BC4) = pattern;
-                            *(float *)(me + 0x1BC0) = 0.05f;
                             me[0x1BC8] = 1;
                             *(float *)(me + 0x1BBC) = time;
                         }

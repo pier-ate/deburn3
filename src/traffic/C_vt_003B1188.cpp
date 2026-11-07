@@ -612,7 +612,10 @@ static __forceinline void BindPartFx(char *dmg, const void *def)
     ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
 }
 
-// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8; esc426 228 -> 77: the damage pointer +0xCC4 re-read at every use (never cached), the 0x490/0xFF0/0x1000 float groups through one pointer each (the game keeps the dead `add eax,0x490`), BindPartFx's args read from the members, the 0xE80 box through a pointer, Func_1318F0 stand-in defined in the harness; left: the wheel loop's base register is w+0x70 in the game (ours w+0x6C), the `+0x20C = 2` store scheduled before the 0x1C0 floats, the game returns `mov al,1` (bool return: MERGE ITEM, vehiclesim.h + 2 stand-ins), XMM0/XMM1 swap of 0 and 9999)
+// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING esc622 73 -> 45: the wheel pair through `int *wp =
+// &w+0x70` (the game's w+0x70 loop base; alone 65, with the next one 55), `+0x20C = 2` and the +0x1164/+0x1160
+// tail stores through named slots; left: zero in XMM1 / 9999 in XMM0 (game XMM0 / XMM1) everywhere, two spill
+// stores order; no effect: a 0x1C0 float pointer, a 9999 local, +0x116A slot; v[3] = 9999 95. History: p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8; esc426 228 -> 77: the damage pointer +0xCC4 re-read at every use (never cached), the 0x490/0xFF0/0x1000 float groups through one pointer each (the game keeps the dead `add eax,0x490`), BindPartFx's args read from the members, the 0xE80 box through a pointer, Func_1318F0 stand-in defined in the harness; left: the wheel loop's base register is w+0x70 in the game (ours w+0x6C), the `+0x20C = 2` store scheduled before the 0x1C0 floats, the game returns `mov al,1` (bool return: MERGE ITEM, vehiclesim.h + 2 stand-ins), XMM0/XMM1 swap of 0 and 9999)
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
 bool CVehicle::Func_122830(const void *defp, const void *damagep)
@@ -632,14 +635,16 @@ bool CVehicle::Func_122830(const void *defp, const void *damagep)
         ((CWheelRec *)w)->Reset();
         char *src = dmg + i * 0x40;
         CarField<char *>(c, 0xCC8 + i * 4) = src;
-        CarField<int>(w, 0x70) = CarField<int>(src, 0);
-        CarField<int>(w, 0x6C) = CarField<int>(src, 0x14);
+        int *wp = &CarField<int>(w, 0x70);      // esc622: the game's w+0x70 base (with the +0x20C slot: 73 -> 55)
+        wp[0] = CarField<int>(src, 0);
+        wp[-1] = CarField<int>(src, 0x14);      // +0x6C
         CarField<int>(w, 0x50) = CarField<int>(dmg, 0x4D0 + i * 4);
     }
     for (; i < 6; i++)
         CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
     BindPartFx(CarField<char *>(c, 0xCC4), CarField<char *>(c, 0xCC0));
-    CarField<char>(c, 0x20C) = 2;
+    char *mode = &CarField<char>(c, 0x20C);    // esc622: through a slot the store stays before the 0x1C0 floats
+    *mode = 2;
     CarField<float>(c, 0x1C0) = 0.0f;
     CarField<float>(c, 0x1C4) = 0.0f;
     CarField<float>(c, 0x1C8) = 0.0f;
@@ -667,8 +672,10 @@ bool CVehicle::Func_122830(const void *defp, const void *damagep)
     }
     CarField<char>(c, 0x116A) = CarField<char>(c, 0x1169);
     CarField<char *>(c, 0xCC4)[0x1014] = 0;
-    CarField<float>(c, 0x1164) = 0.0f;
-    CarField<char>(c, 0x1160) = 0;
+    float *f1164 = &CarField<float>(c, 0x1164);    // esc622: both through slots stay before +0x1168 (55 -> 45)
+    *f1164 = 0.0f;
+    char *b1160 = &CarField<char>(c, 0x1160);
+    *b1160 = 0;
     // esc426: the damage pointer (+0xCC4) is re-read after every store through it (the game never caches it);
     // the float groups are written through one pointer each.
     float *v = (float *)(CarField<char *>(c, 0xCC4) + 0x490);

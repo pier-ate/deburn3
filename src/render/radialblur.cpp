@@ -415,7 +415,10 @@ struct SGmViewSlot
 // View slot n is this + 0x90 + n*0xA0; the fields above are named for slot 0 and reached through
 // `this + n*0xA0`.
 
-// FUNCTION: 0x0002f380 (NONMATCHING regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); esc154: the slot written out at every use, `((SGmViewSlot *)(self + 0x90))[view].f`, gives the game's base ESI = this + view*0xA0 with +0x90 folded into each displacement (36 -> 17; a `views` array-pointer local stays 36); left: the tail schedule (game: h store and depth load before `xor eax,eax; test ebp,ebp`, ours after; flag first 27, `view ? 1 : 0` and re-reading +0x374 17); best score 17; esc310: the ddc import had moved the flag store before aspect/ratio and swapped them (28); restored ratio, aspect, flag (17); tried: ratio-first declaration, `bool split` local before the stores (24); esc580: `int split` local at each of 6 positions 17 (bool 24), depth local before the stores 32 / mid 17, w/h locals, a view pointer, `!!view`, float/unsigned/pointer depth copies, CONV_EXPOSE on aspect/ratio: all 17)
+// FUNCTION: 0x0002f380
+// esc622: MATCH (17 -> 0) with width/height/depth written through one `int *wh` slot at +0x108: the depth
+// store then stays before the ratio store (a depth-only slot left 7). History of the earlier attempts:
+// (regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); esc154: the slot written out at every use, `((SGmViewSlot *)(self + 0x90))[view].f`, gives the game's base ESI = this + view*0xA0 with +0x90 folded into each displacement (36 -> 17; a `views` array-pointer local stays 36); left: the tail schedule (game: h store and depth load before `xor eax,eax; test ebp,ebp`, ours after; flag first 27, `view ? 1 : 0` and re-reading +0x374 17); best score 17; esc310: the ddc import had moved the flag store before aspect/ratio and swapped them (28); restored ratio, aspect, flag (17); tried: ratio-first declaration, `bool split` local before the stores (24); esc580: `int split` local at each of 6 positions 17 (bool 24), depth local before the stores 32 / mid 17, w/h locals, a view pointer, `!!view`, float/unsigned/pointer depth copies, CONV_EXPOSE on aspect/ratio: all 17)
 // Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
 // records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
 void CGraphicsManager::SetView(int view)
@@ -439,15 +442,19 @@ void CGraphicsManager::SetView(int view)
     if (second != 0) {
         RwRasterSubRaster(((SGmView *)(SGmView *)(self + view * 0xA0))->raster1, second, &rect);
     }
-    ((SGmView *)(SGmView *)(self + view * 0xA0))->width = rect.w;
-    ((SGmView *)(SGmView *)(self + view * 0xA0))->height = rect.h;
-    (*((SGmView *)(SGmView *)(self + view * 0xA0))).depth = *(int *)(self + 0x390);
+    int *wh = &((SGmView *)(self + view * 0xA0))->width;   // esc622: width, height, depth through one slot
+    wh[0] = rect.w;
+    wh[1] = rect.h;
+    wh[2] = *(int *)(self + 0x390);                         // depth (+0x110)
     ((SGmView *)(self + view * 0xA0))->ratio = ratio;     // the game stores ratio (+0x104) before aspect
     ((SGmView *)(self + view * 0xA0))->aspect = aspect;
     *(int *)(self + 0x50) = (view != 0);    // the game's setne, stored last
 }
 
-// FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ (NONMATCHING score 16 (esc341, from 55): width read before height/half in the top/bottom arm (the game's w in EDI under a local push edi: w is live across the cdq, so it cannot take EDX; 55 -> 25), views written through SGmViewSlot at self + 0x90 (+1 for the second; as SetView 0x2F380, esc154; the +0x370/+0x190 raster loads then stay after the stores, 25 -> 16); left: both views' depth store (+0x110/+0x1B0) sinks below the ratio store, the game keeps it before (SetView's open tail issue too); tried (esc341): one loop over the two views (54), inline helper per view (25), depth via this (25), width/height via int pointers (17 lines), depth before/after/last, aspect before ratio (all worse); earlier: rect declaration order, float locals first, RwRect[2] array, x/y store order; esc580: the same store-sink as SetView, whose esc580 forms (depth local/type, CONV_EXPOSE of the spilled aspect) all left it unchanged)
+// FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ
+// esc622: MATCH (16 -> 0) with each view's depth written through a named `int *` slot (the esc590 lever);
+// the width/height/depth `int *` slot and a ratio/aspect `float *` slot also MATCH, an aspect slot stays 16.
+// History: (score 16 (esc341, from 55): width read before height/half in the top/bottom arm (the game's w in EDI under a local push edi: w is live across the cdq, so it cannot take EDX; 55 -> 25), views written through SGmViewSlot at self + 0x90 (+1 for the second; as SetView 0x2F380, esc154; the +0x370/+0x190 raster loads then stay after the stores, 25 -> 16); left: both views' depth store (+0x110/+0x1B0) sinks below the ratio store, the game keeps it before (SetView's open tail issue too); tried (esc341): one loop over the two views (54), inline helper per view (25), depth via this (25), width/height via int pointers (17 lines), depth before/after/last, aspect before ratio (all worse); earlier: rect declaration order, float locals first, RwRect[2] array, x/y store order; esc580: the same store-sink as SetView, whose esc580 forms (depth local/type, CONV_EXPOSE of the spilled aspect) all left it unchanged)
 // Sets up the two split-screen views (slots 0 and 1): the screen is halved (top/bottom when the
 // split flag at +0x0F is clear, left/right otherwise), both views take the same sub-rasters of the
 // back buffer and the aspect/ratio pair of the half-screen shape (4:3 or 16:9 source).
@@ -502,7 +509,8 @@ void CGraphicsManager::SetSplitViews()
         RwRasterSubRaster(v1->raster1, back, &first);
     v1->width = first.w;
     v1->height = first.h;
-    v1->depth = *(int *)(self + 0x390);
+    int *d1 = &v1->depth;               // esc622: the depth store through a named slot stays before ratio
+    *d1 = *(int *)(self + 0x390);
     v1->ratio = ratio;
     v1->aspect = aspect;
     SGmViewSlot *v2 = (SGmViewSlot *)(self + 0x90) + 1;
@@ -512,7 +520,8 @@ void CGraphicsManager::SetSplitViews()
         RwRasterSubRaster(v2->raster1, back, &second);
     v2->width = second.w;
     v2->height = second.h;
-    v2->depth = *(int *)(self + 0x390);
+    int *d2 = &v2->depth;
+    *d2 = *(int *)(self + 0x390);
     v2->ratio = ratio;
     v2->aspect = aspect;
     *(int *)(self + 0x50) = 2;

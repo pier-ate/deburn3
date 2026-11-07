@@ -1034,7 +1034,8 @@ void CB3EffectsManager::Construct()
     SFxConstructView *f = (SFxConstructView *)this;
     g_trailMemoryUsed = 0;
     AllocTrailMemory();
-    f->m_ad78 = 0x80;
+    int *cap = &f->m_ad78;              // esc622: through a slot the 0x80 store stays before m_ad70 (99 -> 91)
+    *cap = 0x80;
     f->m_ad70 = (char *)f + 0x5AD7C;
     g_trailRng.b = 0x02B9D6F8;
     g_trailRng.a = (int)0xFD462907;
@@ -1094,7 +1095,12 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 #endif
 }
 
-// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc540 135 -> 67: the max is ONE asm block over three operands
+// FUNCTION: 0x0017ee00 FxInit17EE00 (NONMATCHING esc622 67 -> 22: m_ambient written through a `CVec4 *amb`
+// (incl. w), a_one/a_neg/b_one through `float *` slots (b_neg plain: a slot stores it before the m_f4 load),
+// m_f4 read into a local before the a_* stores, rng.b stored before rng.a in source (the game's EAX/ECX pairing);
+// left: the env temporaries' slot/store order (5 !s, 4 !i), the `pop edi` before the rng stores, one ECX/EDX swap
+// in the a_items loop; no effect: a_last/b_last/b_src/m_bc slots, amb declared before the if, the zero arm through
+// the pointer, seed locals. History: esc540 135 -> 67: the max is ONE asm block over three operands
 // (FxMaxF3(cx, cy, cz): the game has no stored intermediate, 0x17EF83) and the test is `sum <= 0.001f` (gives the
 // game's hoisted `movss xmm4,[0.001]` + `comiss xmm4,sum; jb`); left: the env temporaries' store order, the
 // ambient x store after the 1/m (game before), and the layer loop's a_*/b_* stores, which ours sinks below the
@@ -1137,11 +1143,12 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         float cy = (ey + sum) * 0.25f;
         float cz = (ez + sum) * 0.25f;
         float m = FxMaxF3(cx, cy, cz);
-        f->m_ambient.z = cz;
+        CVec4 *amb = &f->m_ambient;     // esc622: the member through a named pointer (46 -> 40 with the slots)
+        amb->z = cz;
         float inv = 1.0f / m;
-        f->m_ambient.y = cy;
-        f->m_ambient.x = cx;
-        f->m_ambient.w = 1.0f;
+        amb->y = cy;
+        amb->x = cx;
+        amb->w = 1.0f;
         f->m_ambient *= inv;
         f->m_ambient.w = 1.0f;
     }
@@ -1165,15 +1172,19 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
         y.texture = g_hudTextures->Find(y.cfg->name);
         for (unsigned i = 0; i < y.a_count; i++)
             y.a_items[i].m_0c = -9999.0f;
+        int src = y.m_f4;               // esc622: the game loads m_f4 before the a_* stores
         y.a_last = y.a_count - 1;
-        y.a_one = 1.0f;
-        y.a_src = y.m_f4;
-        y.a_neg = -9999.0f;
+        float *ao = &y.a_one;           // esc622: the float stores through named slots stay in source order
+        *ao = 1.0f;
+        y.a_src = src;
+        float *an = &y.a_neg;
+        *an = -9999.0f;
         for (unsigned i = 0; i < y.b_count; i++)
             y.b_items[i].m_0c = -9999.0f;
         y.b_last = y.b_count - 1;
-        y.b_one = 1.0f;
-        y.b_neg = -9999.0f;
+        float *bo = &y.b_one;
+        *bo = 1.0f;
+        y.b_neg = -9999.0f;             // plain: a slot here stores it before the m_f4 load
         y.b_src = y.m_f4;
         y.m_bc = 0.0f;
     }
@@ -1200,8 +1211,8 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     }
     ((CSkidMgr *)fx->skidMgr)->Init();
     ((CScrapeMgr *)fx->scrapeMgr)->Init();
+    f->rng.b = 0x02B9D6F8;              // esc622: b first in source gives the game's register pairing
     f->rng.a = (int)0xFD462907;
-    f->rng.b = 0x02B9D6F8;
     g_fxRng.a = (int)0xFD462907;
     g_fxRng.b = 0x02B9D6F8;
     return true;

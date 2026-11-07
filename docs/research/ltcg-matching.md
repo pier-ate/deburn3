@@ -17049,3 +17049,37 @@ case labels inside an `if`, fall-through), and VC laid those out the same way ea
   to `dec; jne`: `for(;;)` + `if (++i >= 9) break`, `i++` at the end of a do-while 78, a `for` with a sprite
   local 205), 0x871D0 (MUSIC_MODE_VOLATILE empty 43 -> 47: the default arm then skips the `m_mode == 4` test).
 
+## esc622: the store-order levers in gameplay code: integer stores among float stores (2026-11-07)
+
+Pool: `tools/storescan.py --mode moved|vec` gameplay rows (18), then `fieldcheck.py --swaps` FIELD rows whose
+both sides are stores (gameplay, score <= 150). Table: docs/research/batches/esc622.md.
+- **An integer (or byte) store that sinks below its float neighbours goes back through a named slot.** The
+  common gameplay shape: a run of plain field stores mixing ints and floats; VC schedules the float stores
+  (constant load, movss) first and sinks the int store (or the reverse). Writing the int field through a pointer
+  local (`int *d = &v->depth; *d = x;`) pins it where it is written. SetSplitViews 0x2F480 (radialblur) 16 ->
+  MATCH (depth per view; a ratio/aspect `float *` and a width/height/depth `int *` also MATCH, an aspect slot
+  alone stays 16); SetView 0x2F380 17 -> MATCH (width/height/depth through one `int *wh`; the depth-only slot 7);
+  CVehicleSoundBank::Play 0x149510 14 -> 2 (`int *ic = &r->fc0`, fc0/fc4 before fb4); Func_122830 73 -> 45
+  (`char *mode = &+0x20C` before the 0x1C0 floats, +0x1164/+0x1160 through slots before +0x1168); Construct
+  0x17E8A0 99 -> 91 (`int *cap = &m_ad78`, kept before m_ad70's lea); Func_11F890 133 -> 123 (m_1430/m_1440).
+  esc610/esc612 used CVec2 pointers on float pairs; here the slot is on the INT field, and the floats stay plain.
+- **Float slots in a mixed run: one per field, not on the one that must sink.** FxInit17EE00 0x17EE00 (corona)
+  67 -> 22: in the layer loop a_one/a_neg/b_one through `float *` slots, but b_neg plain (a slot pinned it before
+  the m_f4 load the game puts first: 48 vs 40); m_ambient through `CVec4 *amb` including the w store (46 -> 27:
+  the pointer on x..z only gave 40); `int src = y.m_f4` read before the a_* stores (the game's load placement,
+  25 -> 22). Pick the slot per store from the game's order: a slot freezes a store, plain lets it sink.
+- **Two immediate stores whose registers are swapped (`mov eax,K1; mov ecx,K2; [a]=eax; [b]=ecx`, ours the
+  pairing crossed): write the second store first in source** (0x17EE00's rng.b before rng.a: 27 -> 25). The
+  scheduler keeps the store order but assigns registers in source order.
+- **A plain source-order swap is still the first thing to try.** DetectAndScoreTailgating 0x1959A0 53 -> 47:
+  the game stores +0x1BC0 (float) before +0x1BC4 (int), as SlamImpl 0x1989A0 writes the same pair.
+- **A wheel loop's base register follows the pointer you write through.** Func_122830's wheel loop: the game's
+  base is w+0x70 (`lea edi,[esi+0x890]`), ours w+0x6C; `int *wp = &w+0x70; wp[0] = ..; wp[-1] = ..` gives the
+  game's base (alone 65, with the +0x20C slot 55: the two interact).
+- **No effect** (each has an older long note): 0x51230 (m_sprites[BONUS] slot/local/top pointer forms 24-37),
+  0x189C40 (CVec4*/float* on m_color 13-20), 0x14B3D0 (the +0x514/+0x518 zero pair through int slots, a zero
+  local: 13; the game's own `xor eax,eax` stays), 0x198E60 (+0x500/+0x68 slots 14-20), 0x149510's last 2 (which
+  constant is hoisted to the fa8 merge: 1.0 in the game, 0.1 ours; fa0/fbc slots and placements 2-17, permuter
+  300 s). Not store-order cases: 0x1645A0 (branch layout), 0x147800 / 0x43FC0 (register homes), 0x29140 /
+  0x29DF0 (commutative operand roles, esc306/esc125).
+

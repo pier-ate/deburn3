@@ -1170,7 +1170,10 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
     sprintf(out, "%s%s", path, suffix);
 }
 
-// FUNCTION: 0x00149510 (NONMATCHING only the tuning tail is scheduled differently: the game preloads 1.0 (fa0) into XMM1 after the fa8 select and loads 0.1 late, ours preloads 0.1 (fbc) and loads 1.0 late (fb4 store before the fc0/fc4 int stores); stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *); esc411: `unsigned char n` count locals (170 -> 157), r->streams[i] indexed instead of a walked Stream **sp (the compiler's own induction pointer gets EBP and `this` goes back to ESI with the game's spill: 157 -> 22), entries[i * 16 + 0xD] instead of an `off += 16` counter (its IV is initialised in the loop preheader as in the game: 22 -> 14); fa0 moved after fc0/fc4 in source = same 14 (scheduler); best score 14)
+// FUNCTION: 0x00149510 (NONMATCHING esc622 14 -> 2: fc0/fc4 through an `int *ic` slot keeps the int stores
+// before fb4; left: the game hoists 1.0 (fa0) into XMM1 at the fa8 merge and loads 0.1 late, ours hoists 0.1;
+// no effect at 2: fb4..fbc / fbc / fa0 slots, fa0 placed before/inside/after the t[] group (3-17), fbc before
+// fb4 (16), a 300 s permuter run. History: only the tuning tail is scheduled differently: the game preloads 1.0 (fa0) into XMM1 after the fa8 select and loads 0.1 late, ours preloads 0.1 (fbc) and loads 1.0 late (fb4 store before the fc0/fc4 int stores); stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *); esc411: `unsigned char n` count locals (170 -> 157), r->streams[i] indexed instead of a walked Stream **sp (the compiler's own induction pointer gets EBP and `this` goes back to ESI with the game's spill: 157 -> 22), entries[i * 16 + 0xD] instead of an `off += 16` counter (its IV is initialised in the loop preheader as in the game: 22 -> 14); fa0 moved after fc0/fc4 in source = same 14 (scheduler); best score 14)
 // Loads the set, then takes what each entry needs: kind 0 a stream slot (its channels muted), kind 2 the
 // shared voice; sets the engine-sound tuning defaults. Plays through the slot's Release.
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
@@ -1216,8 +1219,9 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
     float *t = &r->fb4;
     t[0] = 0.153f; t[1] = 0.6f; t[2] = 0.35f;
     r->fa0 = 1.0f;
-    r->fc0 = 2;
-    r->fc4 = 3;
+    int *ic = &r->fc0;                  // esc622: the int pair through a slot (14 -> 2)
+    ic[0] = 2;
+    ic[1] = 3;
     r->fb4 = 0.9f;
     r->fb8 = 0.0f;
     r->fbc = 0.1f;
