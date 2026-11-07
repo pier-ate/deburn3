@@ -139,6 +139,26 @@ def export_names(objs):
     objof = map_objects(os.path.join(OUT, "game.map"))
     targets = [(src, int(va_s, 16), name) for src, _ in objs for va_s, name in harness.find_targets([src])]
     taken = address_taken({va for _, va, _ in targets})
+    if not os.environ.get("LTCGFULL_EXPORT_CUSTOM"):
+        # esc595: a function the game itself gives a custom register convention (an argument or `this` in
+        # EAX/EBX/ESI/EDI/EBP, or in an XMM register) can not have its address taken: the dword that matched is a
+        # coincidence (CGameOptions::Apply 0x20800, this=EAX, exported -> ECX in ltcgfull).
+        import convprobe
+        img = convprobe.xbe_image()
+        custom = set()
+        vslots = set()      # vtable slots are real address uses: never filtered
+        for line in open(os.path.join(ROOT, "config", "vtable_slots.csv")).read().splitlines()[1:]:
+            f = line.split(",")
+            if len(f) >= 3 and f[2].startswith("0x"):
+                vslots.add(int(f[2], 16))
+        for va in taken - vslots:
+            c = convprobe.analyse(img, va)
+            regs = set(c["reg_in"]) & {"eax", "ebx", "esi", "edi", "ebp"} if c else set()
+            # only plain reads (why = (site, None)); a register convprobe ties to a later site is not proof
+            # (the LobbyPlayerCallback 0xFD490 callback reads as ebx/esi/edi that way)
+            if regs and all((c["why"].get(r) or (0, 1))[1] is None for r in regs):
+                custom.add(va)
+        taken -= custom
     out = []
     for src, va, name in targets:
         if va in taken:

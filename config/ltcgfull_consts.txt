@@ -1,0 +1,29 @@
+# esc595: .rdata float constants (g_k<addr>) that tools/datadefs.py's ltcgfull stand-ins define WITH the original's
+# value (read from orig/default.xbe), so LTCG can fold them as the harness drivers already do
+# (`extern const float g_k387C04 = 0.06f;`). Every other const stays undefined (an opaque load).
+# Measured per constant (build/agent_esc595/constblame.py over a full ltcgfull relink with every const defined:
+# +33 -38): only constants whose folding gained ltcgfull matches and lost none are listed. A constant whose
+# folding loses a match means the game did not fold it there (the game read the literal through memory, or the
+# source expression differs): fix that function's source before adding the constant here.
+g_k384A80      # +1 0xD6600
+g_k387C04      # +1 PlayGTurn 0x1414C0 (push 0x3d75c28f)
+g_k396EB0      # +2 0x1A590 0xD6670
+g_k39CC00      # +12 audio_015/C_vt_003AD188 CTrackAudio family 0x14D2C0..0x150260, 0x137AF0
+g_k3A2AB4      # +1 0x172E80
+g_k3A2D50      # +1 0x14E7D0
+g_k3A69B4      # +2 0xDAC70 0xE7C40
+g_k3A69BC      # +2 -1 (the -1, 0x56B30, also names denied g_k3895C8/g_k3A55F8/g_k3A7950)
+g_k3A69C4      # +10 audio_015 CTrackAudio family
+g_k3A69D0      # +1 0xF31B0
+g_k3A7964      # +8 -2 (lost 0x28900, 0xEF450)
+g_k3A7F38      # +1 0x137AF0
+# round 2 (every const defined, unexported: 2992 -> 2996, +8 -4; the -4 = cameratuning 0x160080/0x1630D0/0x1631E0
+# and race_001 0x164200, whose harnesses define their constants in non-/GL .nogl.cpp files, i.e. opaque):
+g_k39B2B0      # 0xD6600
+g_k39BF24      # 0x15BC50
+g_k3A7950      # 0xCAE20 0xD6670
+g_k3A7F34      # 0xBD850 0x17A0F0 (cameratuning.drv defines it with /GL too)
+g_k384208      # (0x160080 also names it; cameratuning.drv defines it with /GL)
+# not listed (each costs a match): g_k395D78 g_k3A795C g_k3B172C (cameratuning .nogl), g_k38994C g_k3A2808
+# g_k3A2928 g_k3A340C (race_001.rdata.nogl.cpp). Merge item: those TUs read the literal through memory in the game
+# where every other TU folds it; they need their own object (not the shared rdataconst.h name) in the final build.

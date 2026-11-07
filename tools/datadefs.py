@@ -690,6 +690,53 @@ def _cpp_context(cpp):
     return lines
 
 
+_XBE = []
+_CONST_ALLOW = []
+
+
+def const_allow():
+    """config/ltcgfull_consts.txt (esc595): the constants that get their value; $DATADEFS_ALLCONST = every one."""
+    if not _CONST_ALLOW:
+        names = set()
+        p = os.path.join(ROOT, "config", "ltcgfull_consts.txt")
+        for line in (open(p).read().splitlines() if os.path.exists(p) else []):
+            w = line.split("#")[0].strip()
+            if w:
+                names.add(w)
+        _CONST_ALLOW.append(names)
+    return _CONST_ALLOW[0]
+
+
+def const_initialiser(spec, decl, addr):
+    """esc595: the original's value of a scalar `const float`/`const double` at `addr` (.rdata/.data) as a C literal
+    that round-trips exactly, or None (other types, no address, not finite, not in config/ltcgfull_consts.txt)."""
+    words = spec.split()
+    if not addr or "*" in decl or "[" in decl or "&" in decl or "const" not in words:
+        return None
+    ident = re.findall(r"[A-Za-z_]\w*", decl)
+    if not os.environ.get("DATADEFS_ALLCONST") and not (ident and ident[-1].split("::")[-1] in const_allow()):
+        return None
+    kind = [w for w in words if w not in ("const", "extern", "static", "volatile")]
+    if kind not in (["float"], ["double"]) or not (RDATA[0] <= addr < DATA_INIT[1]):
+        return None
+    if not _XBE:
+        from xbe import Xbe
+        _XBE.append(Xbe(os.path.join(ROOT, "orig", "default.xbe")))
+    n, fmt_, digits = (4, "<f", 9) if kind == ["float"] else (8, "<d", 17)
+    raw = _XBE[0].read_va(addr, n)
+    if raw is None or len(raw) != n:
+        return None
+    v = struct.unpack(fmt_, raw)[0]
+    if v != v or v in (float("inf"), float("-inf")):
+        return None
+    s = "%.*g" % (digits, v)
+    if struct.pack(fmt_, float(s)) != raw:
+        return None
+    if "e" not in s and "." not in s:
+        s += ".0"
+    return s + ("f" if n == 4 else "")
+
+
 def standin(path, log=LOG, cpp=True):
     """Write an ltcgfull-only TU (not part of src/) that defines every unresolved data symbol with a header
     declaration and a fixed bound, whether or not its owner TU is known or decompiled. Escaping ones (see
@@ -706,9 +753,12 @@ def standin(path, log=LOG, cpp=True):
             # declaration whose type names occur in the demangled symbol (two TUs may still disagree: a declaration
             # mismatch, each mangling gets its own definition), and define it in a TU built from that .cpp's own
             # declarations (_cpp_context), so local types spell the same mangled name.
+            caddr = address_of(ident, decls.get(ident, []), syms)[0]
             ds = [d for d in decls.get(ident, []) if d["file"].startswith("src/") and d["file"].endswith(".cpp")
                   and not re.search(r"\[\s*\]", d["decl"])
-                  and not (re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"])]
+                  and not (re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"]
+                           and (os.environ.get("DATADEFS_NOCONST")
+                                or const_initialiser(d["spec"], d["decl"], caddr) is None))]
             def fit(d):
                 names = re.findall(r"[A-Za-z_]\w*", d["spec"] + " " + d["decl"].replace(ident, ""))
                 indirect = "*" in d["decl"] or "[" in d["decl"]      # arrays mangle as pointers (PA...)
@@ -720,6 +770,9 @@ def standin(path, log=LOG, cpp=True):
                 addr, _ = address_of(ident, decls.get(ident, []), syms)
                 decl = d["decl"].replace(ident, qual, 1) if qual != ident else d["decl"]
                 text = f"{d['spec']} {decl};"
+                init = const_initialiser(d["spec"], d["decl"], addr) if re.search(r"\bconst\b", d["spec"]) else None
+                if init is not None:      # esc595: the original's value, as in the include/ branch
+                    text = f"extern {d['spec']} {decl} = {init};"
                 if all(t != text for _, t, _ in cpp_items[d["file"]]):   # another mangling of the same one: a mismatch
                     cpp_items[d["file"]].append((addr, text, mg))
             continue
@@ -730,7 +783,15 @@ def standin(path, log=LOG, cpp=True):
         addr, _ = address_of(ident, decls.get(ident, []), syms)
         decl = d["decl"].replace(ident, qual, 1) if qual != ident else d["decl"]
         if re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"]:
-            continue   # a const definition needs its real initialiser (LTCG may fold it): leave it undefined
+            # a const definition needs its real initialiser (LTCG may fold it). esc595: a float/double constant
+            # with a known .rdata address gets the original's value (the harness drivers define them the same way,
+            # `extern const float g_k387C04 = 0.06f;`, so a folded literal like PlayGTurn 0x1414C0's `push
+            # 0x3d75c28f` matches); everything else stays undefined.
+            init = const_initialiser(d["spec"], d["decl"], addr)
+            if init is None or os.environ.get("DATADEFS_NOCONST"):
+                continue
+            items.append((addr, f"extern {d['spec']} {decl} = {init};", d["file"][len("include/"):], mg))
+            continue
         items.append((addr, f"{d['spec']} {decl};", d["file"][len("include/"):], mg))
     esc = set() if os.environ.get("DATADEFS_NOESCAPE") else address_taken_data(
         {i[0] for i in items if i[0]} | {i[0] for its in cpp_items.values() for i in its if i[0]})
@@ -746,8 +807,10 @@ def standin(path, log=LOG, cpp=True):
                  f'#include "{h}"', ""]
         for addr, text, mg in its:
             # exported = externally visible = escaping for LTCG (dllexport would clash with the extern declaration)
+            # esc595: a valued const (a literal-pool entry in the game) is never exported, as in the harness drivers
             lines.append(text + (f"  // {addr:#010x}" if addr else "")
-                         + (f'\n#pragma comment(linker, "/EXPORT:{mg},DATA")' if addr in esc else ""))
+                         + (f'\n#pragma comment(linker, "/EXPORT:{mg},DATA")'
+                            if addr in esc and " = " not in text else ""))
         open(os.path.join(path, "standin_" + re.sub(r"\W", "_", h) + ".cpp"), "w").write("\n".join(lines) + "\n")
     for f, its in cpp_items.items():
         lines = ["// Generated by tools/datadefs.py --standin (esc491): ltcgfull-only data stand-ins for externs declared",

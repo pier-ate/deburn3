@@ -1691,4 +1691,47 @@ Slot0's Func_141440 (MovieSkipSound, 93 kept), then online_004 Func_A76D0's two 
 then **C_vt_003ABF1C** (open: Func_8CDF0 takes ESI where the game has EDI in the 3-object sublink; Slot0 0x8CDB0 is a
 MATCH provider, see esc577). FindSound still DIFF in the full sublink.
 
+## esc595: valued .rdata constants and custom-convention exports in ltcgfull (2026-11-07)
+
+Report build/reports/esc595.txt -> docs/research/batches/esc595.md; scratch build/agent_esc595/ (rh.py: esc591's
+rmhunt with ltcgfull's /EXPORTs; constblame.py: gained/lost functions per constant; xrefs.py: call/jmp sites of a
+symbol in any ltcgfull/sublink dir). **ltcgfull 2964 -> 3003/4250 (+39, 0 lost)**, src/ unchanged, harness unchanged.
+
+**Valued constants.** datadefs left every `extern const float g_k<addr>` undefined in ltcgfull ("needs its real
+initialiser"); 89 were unresolved in link.log. The harness drivers define them with a value, so LTCG folds them there:
+PlayGTurn 0x1414C0 matched in its harness with `push 0x3d75c28f` and loaded `[g_k387C04]` in ltcgfull.
+`datadefs.const_initialiser()` now defines the constants listed in config/ltcgfull_consts.txt with the original's value
+(read from orig/default.xbe, a literal that round-trips exactly). Measured on identical objects (`--relink` copies):
+all 99 defined and exported 2959 (+33 -38); 12 listed and exported 2988 (+28 -4: the game hoists the load of
+g_k3A7964 out of 0x28900's loop, an exported const is not hoisted); listed and NOT exported 2992 (+28 -0); every
+constant unexported 2996 (+8 -4: cameratuning 0x160080/0x1630D0/0x1631E0 and race_001 0x164200, whose harnesses
+define those constants in .nogl.cpp files, i.e. as opaque objects, esc203); 17 listed 2998 (+34 -0). Gains: the
+audio_015 CTrackAudio family (0x14D2C0..0x151490), C_vt_003AB500 0xE4990-0xE7C40, 0x1414C0, 0x137AF0, 0x142E70,
+0x172E80, 0xF31B0, 0x1A590, 0xDAC70 and others. Merge item: the race_001/cameratuning constants are read through
+memory where every other TU folds them; the final build needs a distinct object there, not the shared name.
+
+**Custom-convention exports.** `ltcgfull.export_names` exports functions whose address the original seems to take
+(address_taken: a matching dword). A function the game gives a custom register convention can not be address-taken,
+so such a hit is a coincidence; exporting it forces the declared convention. CGameOptions::Apply 0x20800 (this=EAX in
+the game) was ECX in ltcgfull for that reason. Non-vtable targets whose game convention reads EAX/EBX/ESI/EDI/EBP
+plainly (convprobe `why` = (site, None)) are no longer exported: Apply and ShowDiscError 0x214B0. Gains 0x20800,
+its caller 0x69460, and render2d_005 0x1C3750/0x1C3A80/0x1C4030 in the same run. (A looser filter would have
+dropped LobbyPlayerCallback 0xFD490, a real callback convprobe reads as ebx/esi/edi.)
+
+**Recursive cycles (R1), not kept.** CMusicStream::Stop 0x155C00 keeps the declared ECX in ours (game ESI); Stop and
+Update 0x155900 call each other. In an audio_021(+audio_020) sublink, defining Stop BEFORE Update gives Stop ESI and
+Update ECX (= game); removing Stop's Update() call gives ESI too. In the full ltcgfull run Stop stayed ECX, so the
+move was reverted: which cycle member keeps the declared convention follows the definition order inside one object,
+but the whole program decides something else as well. Open.
+
+**FindSound 0x1C9E50.** In the baseline full link C_vt_003ABF1C's Slot0 0x8CDB0 and Func_8CDF0 both MATCH, so
+esc593's 3-object keep result (Func_8CDF0 ESI) came from an unfaithful context. Removal ddmin over the full snapshot:
+removing audio/C_vt_003AD188 alone gives EBX back (Play is a FindSound caller); a removal ddmin that keeps AD188 needs
+more than 200 objects removed after 97 trials (stopped). Many independent paths, no single culprit. Open.
+
+**TargetSpeedA/B 0x172BC0/0x172D20 (EBX).** ai_016 alone, or ai_016 + ai/C_vt_003B1204: EBX (= game); adding
+vehicle/vehiclemodel: stack. The path CB3PlayerCar::Slot1 0x18C510 -> CB3AICar::Slot1 0x170820 -> Update 0x171A10 ->
+CalculateDesiredSpeed 0x1724F0 has the same calls and frames as the game (0x18C510 is not aligned in ours). Not alignment.
+Open.
+
 
