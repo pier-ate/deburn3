@@ -48,6 +48,16 @@ class T(unittest.TestCase):
         self.assertEqual(sumorder.counts(ours), (0, 0))
         self.assertEqual(sumorder.compare(game, ours, gp=True)[5], ['[esi + 0x10]'])
 
+    def test_mem_pairs(self):
+        # 0x1C3750's size.x product: game xf->scale.x first, ours out.size.x first (esc596)
+        game = [I('movss', 'xmm1, dword ptr [eax + 0x28]'), I('mulss', 'xmm1, dword ptr [esp + 0x38]')]
+        ours = [I('movss', 'xmm1, dword ptr [esp + 0x38]'), I('mulss', 'xmm1, dword ptr [eax + 0x28]')]
+        self.assertEqual(sumorder.scan_mem(game), [('[eax + 0x28]', '[esp + 0x38]')])
+        r = sumorder.compare_mem(game, ours)
+        self.assertEqual(r[0], 1)
+        self.assertEqual(r[5], ['[eax + 0x28]*[esp + 0x38]'])
+        self.assertIsNone(sumorder.compare_mem(game, game))
+
     def test_subss_ignored(self):
         ins = [I('movaps', 'xmm0, xmm6'), I('subss', 'xmm0, dword ptr [esp + 4]')]
         self.assertEqual(sumorder.counts(ins), (0, 0))

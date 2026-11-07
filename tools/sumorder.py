@@ -15,6 +15,12 @@ Reads build/progress.json and the harness builds in build/harness/ (no compile, 
 lists memory operands (absolute addresses as [abs]) that are G in the game and O in ours: the source lines to swap.
 
   python tools/sumorder.py [--tu S ..] [--va 0x.. ..] [--all] [--out F]
+
+--mem (esc596): both operands in memory, `movss xA,[P]; mulss|addss xA,[Q]` in the game where ours has [Q] then
+[P] -> build/reports/sumorder_mem.tsv (43 functions on 2026-11-07). Source operand order alone often does not move
+these (VC canonicalises): try the operand swap first (0x1C3750/0x1C3A80 6 -> MATCH), then a grid of declared-then-
+assigned vs initialised CVec2 temporaries and operand orders with tryfn --variants, then the permuter (0x1C4030,
+0x1C4510 MATCH; ltcg-matching.md "esc596").
 """
 import argparse
 import json
@@ -70,6 +76,43 @@ def scan(insns, gp=False):
     return g, o
 
 
+def scan_mem(insns):
+    """(esc596) Ordered (first, second) memory-operand pairs of `movss xA, [P]` followed within WINDOW by
+    `addss|mulss xA, [Q]` (both operands in memory)."""
+    out = []
+    for k, ins in enumerate(insns):
+        ops = ins.op_str.split(', ')
+        if ins.mnemonic != 'movss' or len(ops) != 2 or not ops[0].startswith('xmm') or '[' not in ops[1]:
+            continue
+        a = ops[0]
+        for j in insns[k + 1:k + 1 + WINDOW]:
+            p = j.op_str.split(', ')
+            if j.mnemonic in OPS and len(p) == 2 and p[0] == a and '[' in p[1]:
+                out.append((_norm_mem(ops[1]), _norm_mem(p[1])))
+                break
+            if a in j.op_str:
+                break
+    return out
+
+
+def compare_mem(o_insns, n_insns):
+    """(esc596) Row fields (n, game pairs, our pairs, sites) when game pairs appear reversed in ours: the source
+    operands of that product/sum are written the other way round (0x1C3750 `xf->scale * out.size`, 6 -> MATCH)."""
+    from collections import Counter
+    g, n = Counter(scan_mem(o_insns)), Counter(scan_mem(n_insns))
+    sites = []
+    for (p, q), c in g.items():
+        if p == q:
+            continue
+        miss = c - n.get((p, q), 0)
+        rev = n.get((q, p), 0) - g.get((q, p), 0)
+        if miss > 0 and rev > 0:
+            sites.append('%s*%s' % (p, q))
+    if not sites:
+        return None
+    return len(sites), sum(g.values()), sum(n.values()), 0, 0, sorted(sites)
+
+
 def counts(insns, gp=False):
     g, o = scan(insns, gp)
     return len(g), len(o)
@@ -106,8 +149,12 @@ def main():
     ap.add_argument('--all', action='store_true', help='include build/lowprio_tus.txt TUs')
     ap.add_argument('--gp', action='store_true', help='integer form (mov/add|imul|and|or|xor) instead of SSE')
     ap.add_argument('--loose', action='store_true', help='one direction is enough (ours more O, or the game more G)')
-    ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'reports', 'sumorder.tsv'))
+    ap.add_argument('--mem', action='store_true',
+                    help='(esc596) both operands in memory: game `movss x,[P]; mulss x,[Q]` vs ours [Q] then [P]')
+    ap.add_argument('--out', default=None)
     args = ap.parse_args()
+    if args.out is None:
+        args.out = os.path.join(ROOT, 'build', 'reports', 'sumorder_mem.tsv' if args.mem else 'sumorder.tsv')
 
     import harness
     import datacheck
@@ -156,7 +203,7 @@ def main():
             o, n = function_pair(orig, va, starts, text, tva, syms, new_starts, sva)
             if not o or not n:
                 continue
-            r = compare(o, n, args.gp, args.loose)
+            r = compare_mem(o, n) if args.mem else compare(o, n, args.gp, args.loose)
             if r:
                 rows.append((r[0], '0x%x' % va, relf, status.get(va, ''), *r[1:5], ' '.join(r[5])))
     rows.sort(key=lambda r: (-r[0], r[1]))

@@ -841,7 +841,9 @@ struct CFeStyledCell
     unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
 };
 
-// FUNCTION: 0x001c3750 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned; `CVec2 off, at;` declared up front: 94, both: 94;the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc234: w as a for-init (78), a named sum + break (100), w unscaled with the scale in the test (90), `(total = dots + w) > limit` (100), buf reused as the text pointer so it shares EBX as in the game (189: the frame changes), text initialised to cell->text first (191); best score 78; esc371: 78 -> 67 with DrawPromptText 0x8A340's (MATCH) fit loop: `textWidth` then `w = textWidth * height`, `if (limit->x < w)`, `while ((1 < n) && dots + w > limit->x) buf[--n] = 0;`, cell->font re-read in the loop: the dots copy (movaps xmm1,xmm2) now matches; left: text reloaded into EDX (game EBX), which cascades into pivot ECX (game EDX) and the off/at copy order and every case's push registers; the off.x operand order flips with unrelated edits (keep `font` local + two-step off/at); tried esc371: text = buf at the declaration (75), pivot local before off (67, operand order flipped))
+// FUNCTION: 0x001c3750
+// esc596: 6 -> MATCH with `out.size = xf->scale * out.size` (the game loads xf->scale.x first; the multiply's
+// operand order, as for `scaled = xf->scale * out.pos` above it). History: (esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned; `CVec2 off, at;` declared up front: 94, both: 94;the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc234: w as a for-init (78), a named sum + break (100), w unscaled with the scale in the test (90), `(total = dots + w) > limit` (100), buf reused as the text pointer so it shares EBX as in the game (189: the frame changes), text initialised to cell->text first (191); best score 78; esc371: 78 -> 67 with DrawPromptText 0x8A340's (MATCH) fit loop: `textWidth` then `w = textWidth * height`, `if (limit->x < w)`, `while ((1 < n) && dots + w > limit->x) buf[--n] = 0;`, cell->font re-read in the loop: the dots copy (movaps xmm1,xmm2) now matches; left: text reloaded into EDX (game EBX), which cascades into pivot ECX (game EDX) and the off/at copy order and every case's push registers; the off.x operand order flips with unrelated edits (keep `font` local + two-step off/at); tried esc371: text = buf at the declaration (75), pivot local before off (67, operand order flipped))
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set B: draw callbacks 0x1C51A0 / 0x1C5500): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -898,13 +900,14 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     CVec2 scaled;                       // esc216: declared, then assigned (0x1C3750/0x1C3A80 114 -> 78)
     scaled = xf->scale * out.pos;
     out.pos = xf->offset + scaled;
-    out.size = out.size * xf->scale;
+    out.size = xf->scale * out.size;
     CVec4 tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c3a80 (NONMATCHING esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned (as 0x1c3750);the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc371: 78 -> 67 with 0x1C3750's fit-loop form (see there); left: text in EDX where the game has EBX)
+// FUNCTION: 0x001c3a80
+// esc596: 6 -> MATCH with `out.size = xf->scale * out.size` (as twin 0x1C3750). History: (esc216: 114 -> 78 with `CVec2 scaled;` declared then assigned (as 0x1c3750);the fit loop, WStrCpy/HudFontTextWidth/WStrCat calls, switch/jump table, Setup* args and the xf/Vec4Min/draw tail are in the game's shape (WStrCpy is the plain WStrCopy 0x1B2DF0, R6e; esc40 dropped the -inlT56 link switch that kept a COMDAT copy out of line); differs: the ellipsis test keeps dots in a register copy (movaps xmm1,xmm2; addss xmm1,xmm0) where ours adds into the width register, the pos+limit*pivot temp multiplies limit.x first with the pivot pointer in EDX and text reloaded into EBX (ours pivot-first, ECX, EDX); tried: w+dots, limit<sum, !(sum<=limit), local pivot pointer, string literal for the ellipsis; esc371: 78 -> 67 with 0x1C3750's fit-loop form (see there); left: text in EDX where the game has EBX)
 // Draws a styled cell's text transformed by xf like DrawFeCellTextXformA (0x1C3DB0), after fitting it to the
 // width limit->x (set A: draw callbacks 0x1C2080 / 0x1C2210): the cell's string is copied into buf and cut back (with an
 // ellipsis) until it fits, the cell's height being the glyph width scale. buf may be null: then the cell's own
@@ -961,7 +964,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     CVec2 scaled;                       // esc216: declared, then assigned (0x1C3750/0x1C3A80 114 -> 78)
     scaled = xf->scale * out.pos;
     out.pos = xf->offset + scaled;
-    out.size = out.size * xf->scale;
+    out.size = xf->scale * out.size;
     CVec4 tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
@@ -1205,7 +1208,10 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     draw = fn;
 }
 
-// FUNCTION: 0x001c4030 (NONMATCHING esc585: still 20; the dots row is the game computing `dots + w` into a fresh
+// FUNCTION: 0x001c4030
+// esc596: 20 -> 14 -> MATCH: `CVec2 off;` declared then assigned with the tail as `xf->scale * out.pos` /
+// `xf->offset + scaled` (14), then `float w` computed before the first test and reassigned inside it (the game's
+// fresh register for `dots + w`: w is live across the if, as in 0x1C3750's textWidth form). History: (esc585: still 20; the dots row is the game computing `dots + w` into a fresh
 // register (movaps xmm1,xmm2; addss xmm1,xmm0) where ours overwrites w (addss xmm0,xmm2); `w + dots`, `limit->x <
 // dots + w`, the test as an if/break, `float w;` then assigned (all 20), `cell->pivot * *limit` 37, `at` built in
 // one expression 20, permuter --gen mix 600 s 20; esc427 228 -> 20: cell->params re-read at every use instead of a `params` local (the game reloads [cell+0x24] after each call and the buf store: 244 -> 65 once the ellipsis is the L"\x2026" literal at 0x3A7B60), 0x1C3750's `buf[--n] = 0` loop (65), the xf tail as `out.pos * xf->scale` then `scaled + xf->offset` (19-22), `text = buf` before the font load (20); left: the dots copy (movaps xmm1,xmm2; addss xmm1,xmm0) and the off.x operand order (limit first in the game); the CVec2 operand orders flip with unrelated edits: `cell->pivot * *limit` fixes off but flips the tail (37), with `xf->offset + scaled` too: 57; 0x1C3750's textWidth/`if (limit->x < w)` first test: 43; esc40: the copy is now the plain WStrCopy 0x1B2DF0 (R6e), called out of line as in the game without inline_depth(0) or a link switch; left: from the entry, the game loads the cell (ebx=[ebp+0x18]) after `push ebx` and calls WStrCopy before the font-width setup, ours loads it into EDX first and keeps the text in EBX, and the ellipsis is the literal at 0x3A7B60 in the game where ours builds 0x2026,0 on the stack; the rest (fit loop, HudFontTextWidth/WStrCat calls, SetupTextBox args, xf transform and draw callback) is in the game's shape; tried: inline_depth(0) around the whole function (turns every CVec2/CVec4 operator into calls), __forceinline FitPlace/FitDraw helpers)
@@ -1227,11 +1233,12 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
         WStrCopy(buf, cell->text);
         text = buf;
         CFont *font = ((const CFeTextBoxLayout *)cell->params)->font;
-        if (HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size > limit->x) {
+        float w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+        if (w > limit->x) {             // esc596: w declared before the test (keeps `dots + w` in a fresh register)
             const unsigned short *ellipsis = (const unsigned short *)L"\x2026"; // .rdata 0x3A7B60
             float dots = HudFontTextWidth(font, ellipsis) * ((const CFeTextBoxLayout *)cell->params)->size;
             int n = WStrLen(buf);
-            float w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+            w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
             while ((0 < n) && dots + w > limit->x) {
                 buf[--n] = 0;
                 w = HudFontTextWidth(((const CFeTextBoxLayout *)cell->params)->font, buf)
@@ -1242,7 +1249,8 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     } else {
         text = cell->text;
     }
-    CVec2 off = *limit * cell->pivot;
+    CVec2 off;                          // esc596: declared, then assigned (20 -> 14 with the tail below)
+    off = *limit * cell->pivot;
     CVec2 at = *pos + off;
     float height = (cell->height == -1.0f) ? cell->height2 - pos->x : cell->height;
     CFeSpriteDef spr;
@@ -1251,8 +1259,8 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = out.pos * xf->scale; // esc427: operands swapped (the game loads xf first); esc216: the declare-then-assign form of 0x1C3750 is worse here (228 -> 234)
-    out.pos = scaled + xf->offset;
+    CVec2 scaled = xf->scale * out.pos; // esc596: xf first with `off` declared-then-assigned (esc427's swapped form was best before)
+    out.pos = xf->offset + scaled;
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);
@@ -1553,7 +1561,12 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
 }
 
-// FUNCTION: 0x001c4510 (NONMATCHING esc259 34 -> 26: ddc's body (CONV_STACK on a pos copy, spr declared first, at/off as expressions, tint declared then assigned); esc216: 40 -> 34 with `CVec2 off, at;` declared up front and assigned; off before at (118), a pivot pointer (42), size/colour copy order (46), operand swaps (34, no change);~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; the compiler reverses only the x component of one product: swapping both products' operands flips product 2 x/y alike and product 1 x not at all, game wants x and y in opposite orders; tried: operand order of the two products (both swapped: still 40), scalar per-component sp.x/sp.y local (135), off local, store order of pos/size/colour, offset+scaled, scale*size; suspect: an inline sprite-placement helper (esc51 Place-like, operands by reference) not yet identified; esc234 tried: CFeSprite::Place (34-38), forceinline SetupRect-like helpers with pointer/reference params (40), a pivot pointer local for the second product (36), the real SetupRect 0x1C18A0 call (242: not inlined); the flipped x of `icon->pivot * icon->size` follows the first product's read of pivot.x (ltcg-matching.md esc234); best score 34)
+// FUNCTION: 0x001c4510
+// esc596: 26 -> 8 -> 2 -> MATCH: off and at declared then assigned with `xf->scale * out.pos` (8); then (permuter
+// --gen mix, two runs) a `box` alias for the size read, a copy of off before the at sum, `scaled + xf->offset`,
+// tint assigned from xf->tint first (2), and the at sum written twice (0). Each of these alone moves the score
+// between 8 and 30 (it toggles the x operand order of the two products): the order follows VC's internal temp
+// numbering, not the source order. History: (esc259 34 -> 26: ddc's body (CONV_STACK on a pos copy, spr declared first, at/off as expressions, tint declared then assigned); esc216: 40 -> 34 with `CVec2 off, at;` declared up front and assigned; off before at (118), a pivot pointer (42), size/colour copy order (46), operand swaps (34, no change);~16 instrs: x product and size*pivot operand order (game size-first/pivot-first, ours the reverse), temp store/load order of the second pos component, spr.size/colour loads scheduled after the pos temp, offset+scaled add order; frame, regs (EAX/ECX + 2 stack) and sprite/xform layout match; the compiler reverses only the x component of one product: swapping both products' operands flips product 2 x/y alike and product 1 x not at all, game wants x and y in opposite orders; tried: operand order of the two products (both swapped: still 40), scalar per-component sp.x/sp.y local (135), off local, store order of pos/size/colour, offset+scaled, scale*size; suspect: an inline sprite-placement helper (esc51 Place-like, operands by reference) not yet identified; esc234 tried: CFeSprite::Place (34-38), forceinline SetupRect-like helpers with pointer/reference params (40), a pivot pointer local for the second product (36), the real SetupRect 0x1C18A0 call (242: not inlined); the flipped x of `icon->pivot * icon->size` follows the first product's read of pivot.x (ltcg-matching.md esc234); best score 34)
 // Draws an image box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
 // DrawFeIcon; the sprite fields are inlined here (icon = EAX, xf = ECX, pos and anchor on the stack).
 void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
@@ -1567,19 +1580,27 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
     white.y = 1.0f;
     white.z = 1.0f;
     white.w = 1.0f;
-    CVec2 at = *pos + *size * icon->pivot;
-    spr.pos = at - (icon->pivot * icon->size);
-    spr.size = icon->size;
+    CVec2 off;
+    off = *size * icon->pivot;
+    CVec2 at;
+    const CFeImageBox *box = icon;
+    CVec2 tmp1 = off;
+    at = *pos + tmp1;
+    at = *pos + tmp1;                   // esc596: repeated on purpose (permuter); without it the products' x operands swap (10)
+    spr.pos = at - (icon->size * icon->pivot);
+    spr.size = box->size;
     spr.colour = icon->colour;
     spr.draw = Draw2DSprite;
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    out.pos = xf->offset + (out.pos * xf->scale);
+    CVec2 scaled = xf->scale * out.pos;
+    out.pos = scaled + xf->offset;
     out.size = xf->scale * out.size;
     CVec4 tint;
-    tint = out.colour * xf->tint;
+    tint = xf->tint;
+    tint = out.colour * tint;
     out.colour = Vec4Min(tint, white);
     ((void(*)(SFeIconRect *, void *)) spr.draw)(&out, spr.m_20);
 }

@@ -16293,4 +16293,37 @@ Report build/reports/esc594.txt (filed as docs/research/batches/esc594.md); scra
   streak message's `+0x429` load below the `+0x134` store (level through the tracker pointer or an inline accessor:
   39); that load and +0x26C are still out of place.
 
+## esc596: memory-memory operand order of CVec2 component ops; a grid over temporaries; a value named before its test (2026-11-07)
+
+Report build/reports/esc596.txt (filed as docs/research/batches/esc596.md); scratch build/agent_esc596/ (mk*.py write
+tryfn `--variants` grids from the current src body).
+
+- **Tool.** `python tools/sumorder.py --mem` (~7 s, no compile; tests in tools/test_sumorder.py): game `movss xA,[P];
+  mulss|addss xA,[Q]` where our last harness build has [Q] then [P] (both operands in memory, which esc594's scan
+  skips). 43 functions on 2026-11-07 -> build/reports/sumorder_mem.tsv; the render2d_005 rows led to all four
+  MATCHes below.
+- **The swap works when only one component differs.** DrawFeCellFitB/A 0x1C3750/0x1C3A80 (6 each) differed only in
+  size.x of `out.size = out.size * xf->scale`; `xf->scale * out.size` -> MATCH both. (The y component already
+  agreed, so the order is not a plain function of the source order: VC canonicalises commutative operands.)
+- **Otherwise search a grid, not one swap.** In DrawFeCellTextFit 0x1C4030 (20) and DrawFeIconAnchored 0x1C4510 (26)
+  single swaps were byte-identical in our output (source order canonicalised away). A grid of
+  {declared-then-assigned `CVec2 off; off = ..` vs initialised} x {tail `xf->scale * out.pos` / `scaled + offset`
+  orders} x {`out.size` operand order} (12-16 variants per tryfn --variants call) found 0x1C4030 20 -> 14 and
+  0x1C4510 26 -> 8. The effect is not monotone: in 0x1C4510 four independent neutral edits (an alias local for one
+  field read, a copy of `off` before the sum, the add's operand order, `tint = xf->tint; tint = colour * tint`) each
+  ALONE toggle the score between 8 and 30, all four together give 2, and the permuter's last step to 0 was writing
+  the `at` sum twice (a dead repeat). The x-component order follows VC's internal temporary numbering, which any
+  added or removed temporary shifts; so (1) build the grid with tryfn --variants rather than editing one form at a
+  time, (2) give the permuter the best grid point (2 runs, 500 + 400 s: 8 -> 2 -> 0). Neighbouring functions with
+  the same tail did not respond: Draw2DPool 0x1C6500 (36 variants, 20-82), DrawFeIcon 0x1C4320 (stack-slot family,
+  36), DrawFeCellTextXformA 0x1C3DB0 (pivot/EBX cause, esc412, 102).
+- **A value named before its test keeps a later sum in a fresh register.** 0x1C4030's last rows were the fit loop's
+  `dots + w` computed into w's own register (`addss xmm0,xmm2`) where the game copies dots (`movaps xmm1,xmm2;
+  addss xmm1,xmm0`). Computing `float w = Width(..) * size;` before `if (w > limit->x)` and reassigning it inside
+  (instead of testing the expression and declaring w inside the arm) -> MATCH (`limit->x < w` the same); the
+  textWidth form of 0x1C3750 scored 23 here.
+- Not moved (for the next agent): UpdateUiList 0x1C0790 (12): DrawUiItem with non-aligned `float f[10]` locals loses
+  its own MATCH (18), so the missing pad is not DrawUiItem's W class from its locals; BlendKeys 0x163440 (18): six more
+  forms (const refs, __m128 locals, CVec4 pointers, `+=`, an index pointer) 18-96.
+
 
