@@ -2934,8 +2934,10 @@ void CSlotContact::Func_111CD0(void *world)
         fB = *(float *)((char *)dmgB + 0x370) - heat;
         if (fB < 0.0f)
             fB = 0.0f;
+        // esc634: BEHAVIOUR FIX: the breaker call is inside this if (game 0x112111 `je 0x112150` skips
+        // the call at 0x11214b); ours called it on every hit with fA/fB uninitialised outside a replay.
+        g_breakerState.Func_17DD20((char *)carA, fA, fB, (char *)carB);
     }
-    g_breakerState.Func_17DD20((char *)carA, fA, fB, (char *)carB);
     Func_10E690((CRandom *)g_64ACE8, (SCrashHit *)this);
 }
 #pragma inline_depth()

@@ -17322,3 +17322,41 @@ False-positive classes seen (in addition to esc619/esc630):
   does). A hand run with only the driver left CHudSprite::SetPromptText unresolved and moved 0xCA200 from 5 to 36,
   and it overwrote the build dir that the audits read. Re-run progress.py --force on the TU afterwards.
 
+## esc634: behaviour audit of codeargs / callset / deadscan / lo-confidence fieldcheck rows; uninitialised-local scan (2026-11-08)
+
+Report build/reports/esc634.txt (batch docs/research/batches/esc634.md). One behaviour bug, found by a new check:
+- **A call the game makes only inside an `if` that ours made unconditionally.** 0x111CD0 Func_111CD0 (surfaces)
+  computes the two heat deltas fA/fB only `if (scoreHeat)` (network replay) and passes them to
+  CBreakerState::Func_17DD20 0x17DD20, which adds them into the breaker times. The game's call sits inside the second
+  `if (scoreHeat)` (0x112111 `je 0x112150` jumps over the pushes and the call at 0x11214b); ours called it on every
+  car-car hit with fA/fB uninitialised, i.e. it wrote stack garbage into g_breakerState outside a replay. Fixed (call
+  moved into the if): 467 -> 457, no MATCH lost. The harness cannot see this class when the extra call is a paired
+  `call` row among many differences; the compiler can.
+- **Uninitialised-local scan (new): compile each TU without /GL at /W4 and grep C4700/C4701**
+  (build/agent_esc634/warnscan.py: 452 in-scope TUs, ~3 min at 8 jobs, 85 warnings). Most C4701 rows are the
+  original's own uninitialised reads, reproduced on purpose: switch without a default (0x29140 startTime, 0x74750
+  idA/idB: the game's jump-table default reads `[esp+0x14]` unset), if/else-if chains without an else (0x583B0
+  PlaceBarGauge reads `[ebp-4]`), a loop that may run zero times (0x151D30 `active`: the game reloads `[esp+0x10]`
+  unset when numLocal is 0), or flows the compiler cannot prove (a `lit` flag guarding `icon`, `haveF` guarding `f`).
+  The rows to check first are those where the unset value **reaches a call or a store to memory**: look at whether the
+  game guards that call/store, and whether it writes a constant to the slot at entry (esc632's 0xD4C80 `e = j = 10`).
+  C4700 rows (definitely unset) were all documented PORT/original cases (0xD61E0 tmp1, CModeCOnline::V25 result,
+  vehicle_001 `unused`).
+
+False-positive classes seen (in addition to esc630/esc632):
+- **codeargs UNDEF/MISSING**: UNDEF = the harness never defines the callee (our source passes the right function:
+  0xEF600 / 0xEBE20 Draw2DTextB, 0xE9DA0 g_2dTextDraw[1] = Draw2DTextShadowA at 0x3A7AE0); MISSING with the callback
+  in a register (0xC1BD0 DrawFeCellFitB stored twice from one register in ours).
+- **callset**: recursion expanded in ours (0x19F3B0, 0x114910), D3D internals of an inlined D3D API
+  (RenderEnvCube's CommonSetViewport/CommonSetPassthroughProgram, InitCubeProbe's XMemAlloc/PixelJar), a callee under
+  another name (0x1ADA40 = Mvp_RenderStreamCube_1ADA40), an unbuilt `#if B3_MVP` body (0x10DD20 "symbol not found").
+- **deadscan**: TAIL-STORE through a pointer member of a struct copy (0x135350 / 0x84DD0 `preset.entries[i].flags`:
+  entries is a CMusicEntry * at +0x4C, the game writes through `[esp+0x54]`), stores read on the next loop iteration
+  (0xF29B0 `o.x = nx`), structs whose address is passed (0x3D690 videoMode), member names of a local struct type
+  (0x1C1480 SRect2D), a dead computation the game has too (0x120F30 `j`: the game negates it and zeroes .y at
+  0x121207-0x121212, then never reads it).
+- **lo-confidence fieldcheck IMM/FIELD rows** are almost all row misalignment: the same constant stored elsewhere in
+  ours (0x778D0 `g_feFlag_55927D = true`, 0xDA0B0 FLT_MAX push, 0x26050 `m_50 = false`), strength-reduced counters
+  (0x32020 `add eax,3` x2 vs `add eax,6`; 0xD8530 `cmp ecx,8` step 3 from 2 vs `k < 2`), equal tables (0x128180's 60
+  triangle bytes checked one by one against 0x128265-0x12842f: all equal). 0 bugs in ~20 rows checked.
+
