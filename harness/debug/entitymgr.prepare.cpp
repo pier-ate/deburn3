@@ -13,6 +13,7 @@
 #include "cg1/unicode.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "core/textbank.h"
 
 static void (*volatile g_pvFp)();
 static volatile int g_pv1, g_pv2, g_pv3, g_pv4, g_pv5, g_pv6, g_pv7, g_pv8, g_pv9, g_pv10, g_pv11;
@@ -22,11 +23,11 @@ bool  g_feFlag_55927C;                  // 0x0055927C
 char  g_mode4D4290[0x20];               // 0x004D4290
 char  g_name57C398[0x40];               // 0x0057C398
 char  g_name3B1268[0x10];               // 0x003B1268
-char *g_raceSetup4D532C;                // 0x004D532C
+CTextBank *g_textBank;                  // 0x004D532C
 short g_racerNames4CFAD4[6 * 0x12];     // 0x004CFAD4
 void *g_raceMode4D5370;                 // 0x004D5370
 // esc329: re-escaped g_feFlag_55927C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_prep[] = { g_mode4D4290, g_name57C398, g_name3B1268, &g_raceSetup4D532C,
+void *volatile harness_escape_prep[] = { g_mode4D4290, g_name57C398, g_name3B1268, &g_textBank,
                                          g_racerNames4CFAD4, &g_raceMode4D5370, &g_feFlag_55927C };
 
 struct SCrashTableInit;

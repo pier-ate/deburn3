@@ -1513,8 +1513,6 @@ void CMusicPlayerImpl::Func_1554A0(char *path, int *b, int *a)
 // 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
 // 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
 extern void *g_raceMode4D5370;                  // 0x004D5370 (g_game's current mode)
-extern char  g_mode4D4008[];                    // 0x004D4008
-extern char  g_mode4D4798[];                    // 0x004D4798
 extern signed char g_audioVolumeA;              // 0x004AE1D5 (percent)
 extern float g_breakerRandScale;                // 0x0054F46C
 
@@ -1530,13 +1528,13 @@ bool CMusicPlayer::Func_153BE0(int a)
         mp->m_state = 0xD;
         state = 2;
     case 2:
-        if (mode != (void *)g_mode4D4008 && !((CMusicPlayerImpl *)mp)->Func_1543B0())
+        if (mode != (void *)&g_frontEnd &&!((CMusicPlayerImpl *)mp)->Func_1543B0())
             return false;
         state = 3;
     case 3:
         state = 4;
     case 4:
-        if (mode != (void *)g_mode4D4798 && !((CMusicPlayerImpl *)mp)->Func_152ED0())
+        if (mode != (void *)&g_special &&!((CMusicPlayerImpl *)mp)->Func_152ED0())
             return false;
         state = 5;
     case 5:

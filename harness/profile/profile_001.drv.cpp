@@ -132,8 +132,8 @@ int  g_fe_44D1D0, g_fe_44D1F8, g_fe_44D220;   // 0x44D14C/158/168/1BC are g_44D1
 char g_fe_44D00B[20];
 char g_fe_44D0FA[10];
 
-bool g_44D104[20];
-int  g_44D1B8, g_44D150;
+bool g_profileGoalsCopy[20];
+int  g_profileCompletion, g_profileScore;
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
 // 0x1AF70 Profile_1AF70 is the real body now (src/profile/profile_001.cpp); it reads the text bank.

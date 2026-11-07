@@ -1782,7 +1782,7 @@ extern int   g_netNumPlayers;                             // 0x005729A8 (g_netSe
 extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
 extern void *g_raceMode4D5370;                                  // 0x004D5370 (g_game's current mode)
 extern char  g_mode4D4290[];                                    // 0x004D4290
-extern char *g_raceSetup4D532C;                                 // 0x004D532C
+#include "core/textbank.h"                                      // g_textBank 0x004D532C
 extern short g_racerNames4CFAD4[];                              // 0x004CFAD4 (stride 0x24 bytes)
 extern char  g_flow4CFB20[];                                    // 0x004CFB20 (player flows, stride 0xC50)
 extern char  g_name57C398[];                                    // 0x0057C398
@@ -1945,8 +1945,9 @@ finish:
                 EntityMgr_SetName((CB3World *)view, g_racerNames4CFAD4 + Field<int>(view, 0x27D0) * 0x12);
             break;
         case 1: {
-            char *tbl = Field<char *>(g_raceSetup4D532C, 0xC);
-            EntityMgr_SetName((CB3World *)view, Field<const short *>(tbl, 0xBF0 + (i - Field<int>(m, 0x12B7C0)) * 4));
+            // text ids 0x2FC.. (the bank's string table at +0x0C, 0xBF0 bytes in)
+            EntityMgr_SetName((CB3World *)view,
+                              (const short *)g_textBank->strings[0x2FC + (i - Field<int>(m, 0x12B7C0))]);
             break;
         }
         case 2:

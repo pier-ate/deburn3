@@ -14,7 +14,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "core/conv.h"
-extern int g_fe_4A1D70;           // 0x004A1D70 (widgets_009)
+extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
 // FUNCTION: 0x000817d0
 void FormatCountText(UTF16 *dst, int value)
@@ -87,7 +87,7 @@ static __forceinline void GoalArrowsLast()
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
     CVec4 dim;
     dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
-    if (g_fe_4A1D70) {
+    if (g_feArrowsEnabled) {
         g_widgetMgr.m_w49D0.m_arrow0->colour = on;
         g_widgetMgr.m_w49D0.m_arrow1->colour = dim;
     }
@@ -99,7 +99,7 @@ static __forceinline void GoalArrowsFirst()
     on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
     CVec4 dim;
     dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
-    if (g_fe_4A1D70) {
+    if (g_feArrowsEnabled) {
         g_widgetMgr.m_w49D0.m_arrow0->colour = dim;
         g_widgetMgr.m_w49D0.m_arrow1->colour = on;
     }
@@ -155,7 +155,7 @@ void C_vt_003ABEB4::Slot0()
 #include "game/savegame.h"
 // Goal list value sources (profile block 0x44CB20 and its derived counters; placeholder names).
 extern int    g_44D14C;                 // 0x0044D14C (profile_001.cpp)
-extern int    g_44D150, g_44D15C, g_44D160, g_44D168, g_44D1B8, g_44D1BC, g_44D1C0;
+extern int    g_profileScore, g_44D15C, g_44D160, g_44D168, g_profileCompletion, g_44D1BC, g_44D1C0;
 extern float  g_44D134, g_44D13C;       // best distances (metres)
 extern int    g_numCarsUnlocked;        // 0x0044D154
 extern int    g_numGoalsDone;           // 0x0044D158
@@ -230,7 +230,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         FormatBankText(out, g_44D1BC, g_settingsCol0[2].d + g_settingsCol0[1].d + g_settingsCol0[0].d);
         return true;
     case 14: FormatBankText(out, g_44D168, 10); return true;
-    case 15: FormatBankText(out, g_44D1B8, 0xAD); return true;
+    case 15: FormatBankText(out, g_profileCompletion, 0xAD); return true;
     case 16:
         FormatBankText(out, g_settingsCol0[0].a + g_settingsCol0[0].b + g_settingsCol0[0].c, g_settingsCol0[0].d);
         return true;
@@ -307,7 +307,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     case 27: FormatBankText(out, g_numGoalsDoneB, 0x14); return true;
     case 28: FormatBankText(out, g_goalExtraCount, 10); return true;
     case 29: FormatBankText(out, g_numGoalsDone, 0x14); return true;
-    case 0:  FormatCountText(out, g_44D150); return true;
+    case 0:  FormatCountText(out, g_profileScore); return true;
     default: return true;
     }
     return true;

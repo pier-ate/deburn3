@@ -39,7 +39,7 @@ void COnlineScreen3AC084::Slot0()
 struct COnlinePlayerInput;
 extern COnlinePlayerInput g_onlinePlayers[];    // 0x004AE724, stride 0x188
 extern signed char g_onlineActivePlayer;        // 0x004AED45
-extern float g_onlineTitleWidth;                // 0x00395D54
+extern const float g_k395D54;                   // 0x00395D54 140.0f (core/rdataconst.h; the title width here)
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);   // 0x8A730
 
 // The game mode's slot 17 (+0x44) returns the title text (the base declares `void V17()`).
@@ -55,7 +55,7 @@ struct CModeTitle
 static inline void SetTitleText(const unsigned short *title)
 {
     CONV_ALIGN_OBJ();
-    g_widgetMgr.m_w0D08.SetText(title, 1, 0, g_onlineTitleWidth);
+    g_widgetMgr.m_w0D08.SetText(title, 1, 0, g_k395D54);
 }
 
 // FUNCTION: 0x00096a90

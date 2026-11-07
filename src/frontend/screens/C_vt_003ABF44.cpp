@@ -149,7 +149,7 @@ void C_vt_003ABF44::Slot0()
     } else {
         if (PadWord(p, 0x40) && v->list.pos == 3) {
             g_feScreenPhase = 3;
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

@@ -81,7 +81,7 @@ void C_vt_003AC0F8::Func_79360()
             *(CgsID *)(p + 0x10) = 0;
             *(int *)(p + 0x18) = *(int *)(p + 0x6C0);
         }
-        g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

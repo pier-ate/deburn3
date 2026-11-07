@@ -32,7 +32,7 @@ unsigned short *g_feTextHeap;
 float          g_feMovieFadeA, g_feMovieFadeB, g_feMovieFadeC, g_feMovieFadeD;
 // The per-movie tables (rdata in the game); only their loads matter here. (extern first: const has internal linkage.)
 extern const int kPlayMovieB[5], kPlayTextB[5], kPlayArg3[6], kPlayMovie3[6], kPlayMovie4[6], kPlayMovie2[6],
-    kPlayMovie1[6], kPlayMovie5[6], kPlayMovieA[3], kPlayTextA[3], kPlayHelpA[3], g_fe_39FB50[6], g_messageTextIds[6],
+    kPlayMovie1[6], kPlayMovie5[6], kPlayMovieA[3], kPlayTextA[3], kPlayHelpA[3], kPlayText1[6], g_messageTextIds[6],
     g_modeTextIdsOn0[10], g_modeTextIdsOn1[6], kPlayText5b[10];
 extern const UTF16 kPlayTextSep[];
 extern const unsigned g_milestoneNeed[10];
@@ -48,7 +48,7 @@ const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };
 const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };
 const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };
 const UTF16 kPlayTextSep[] = { 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0 };
-const int g_fe_39FB50[6] = { 0x6DA, 0x6DB, 0x6DC, 0x6DD, 0xB3D, 0xB3E };
+const int kPlayText1[6] = { 0x6DA, 0x6DB, 0x6DC, 0x6DD, 0xB3D, 0xB3E };
 const int g_messageTextIds[6] = { 0x697, 0x699, 0x69B, 0x69D, 0x69F, 0x6A1 };
 const int g_modeTextIdsOn0[10] = { 0x6BF, 0x6C0, 0x6C1, 0x6C2, 0x6C3, 0x6C4, 0x6C5, 0x6C6, 0x6C7, 0x6C8 };
 const int g_modeTextIdsOn1[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };

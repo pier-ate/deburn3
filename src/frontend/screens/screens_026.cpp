@@ -634,7 +634,7 @@ void CMaskScreenView::Func_887C0()
             return;
         }
         if (m_4a) {
-            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

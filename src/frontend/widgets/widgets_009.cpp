@@ -15,7 +15,7 @@
 #include "frontend/fetextpos.h"
 #include "net/fesprites.h"
 
-extern int g_fe_4A1D70;           // 0x004A1D70
+extern int g_feArrowsEnabled;           // 0x004A1D70
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
 struct CHudSprite;
@@ -109,7 +109,7 @@ void CB3TableComponent::SetArrows(int which)
     dim.y = 1.0f;
     dim.z = 1.0f;
     dim.w = 0.5f;
-    if (g_fe_4A1D70) {
+    if (g_feArrowsEnabled) {
         switch (which) {
         case 0:
             m_arrow0->colour = on;

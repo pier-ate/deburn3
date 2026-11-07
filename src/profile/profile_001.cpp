@@ -373,9 +373,9 @@ void UpdateGoals(const SProfileRecord *record)
 
 // ApplyProfile helpers not decompiled yet (placeholder names; conventions from the original).
 extern bool g_carUnlocked[NUM_CARS];
-extern bool g_44D104[20];     // 0x0044D104
-extern int  g_44D1B8;          // 0x0044D1B8
-extern int  g_44D150;             // 0x0044D150
+extern bool g_profileGoalsCopy[20];     // 0x0044D104
+extern int  g_profileCompletion;          // 0x0044D1B8
+extern int  g_profileScore;             // 0x0044D150
 void Profile_1BBE0(SProfileRecord *record);         // 0x1BBE0 (record=EAX)
 void __stdcall Profile_1C340(SProfileRecord *record);
 void __stdcall Profile_1D4C0(SProfileRecord *record);
@@ -408,18 +408,18 @@ void ApplyProfile(SProfileRecord *record)
     Profile_1DBB0(record);
     Profile_1DE50(record);
     for (int i = 0; i < 20; i++)
-        g_44D104[i] = record->goalDone[i];
+        g_profileGoalsCopy[i] = record->goalDone[i];
     Profile_1D090(record);
     UpdateGoals(record);
     UpdateUnlockedCars(record);
     Profile_1C9D0(record);
     UpdateCupFlags();
     Profile_1CF50(record);
-    float progress = MaxF((float)(g_44D1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
+    float progress = MaxF((float)(g_profileCompletion + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
     float curve = (float)pow(2.0, (double)(progress * 0.00421940908f));
-    g_44D150 = (int)Floor(curve * g_k3A2928 - g_k3A2928 + 0.5f);
-    int score = MaxI(g_44D150, 0);
-    g_44D150 = MinI(score, 100);
+    g_profileScore = (int)Floor(curve * g_k3A2928 - g_k3A2928 + 0.5f);
+    int score = MaxI(g_profileScore, 0);
+    g_profileScore = MinI(score, 100);
 }
 
 // Profile helpers with custom conventions (placeholder names).
@@ -1562,7 +1562,7 @@ extern float g_44D134;                  // 0x0044D134
 extern float g_44D13C;                  // 0x0044D13C
 // The special-event flags and region tallies as one block (0x0044D0F0-0x0044D23B): one object, so a store
 // through split[] (variable level) or a flag (variable index) may alias the counters and VC keeps each
-// increment in place. The gap holds the summary fields other code names separately (g_44D104 .. g_44D160).
+// increment in place. The gap holds the summary fields other code names separately (g_profileGoalsCopy 0x44D104 .. g_44D160).
 struct SProfileStats
 {
     bool         specialUnlocked[10];   // 0x0044D0F0 (g_44D0F0)

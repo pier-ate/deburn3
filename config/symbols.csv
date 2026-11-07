@@ -3055,7 +3055,7 @@ address,name,kind,convention,confidence,source,notes
 0x000CE140,CB3OnScreenKeyboardComponent::Func_CE140,func,this=eax,guess,p53_hot,page selector
 0x000CE200,CB3OnScreenKeyboardComponent::Func_CE200,func,this=eax,guess,p53_hot,page selector
 0x000CE250,CB3OnScreenKeyboardComponent::Func_CE250,func,this=eax,guess,p53_hot,page selector
-0x0040E12C,g_snd_40E12C,data,float,likely,p53_hot,g_soundMgr+0x2E1C: next time the count cue may retrigger (worldTime+10)
+0x0040E12C,g_engineDuckTime,data,float,likely,p53_hot,g_soundMgr+0x2E1C: next time the count cue may retrigger (worldTime+10)
 0x003EC414,g_trackAudioConeCos,data,float,likely,p53_hot,replay listener cone cosine (0.1737)
 0x00407308,g_fe_pivotLeft,data,CVec2 (0,0.5),likely,p53_hot,static pivot in 0xCA700
 0x00407310,g_fe_pivotRight,data,CVec2 (1,0.5),likely,p53_hot,static pivot in 0xCA700
@@ -4655,7 +4655,7 @@ address,name,kind,convention,confidence,source,notes
 0x00021790,WaitDiscReady,func,custom (EBX),guess,p308_game,called first by LoadStep (state 1/0x18)
 0x003FFA60,g_strikeColours,data,CVec4[2],guess,p308_game,colour pair of prompt type 5 (read by StrikeSpriteDraw)
 0x0054FE0C,g_strikeSlide,data,float[2],guess,p308_game,StrikeSpriteDraw fade slide constants
-0x004D6B2C,g_4D6B2C,data,int,guess,p308_game,copied to g_frameCountNext each frame
+0x004D6B2C,g_netClock32,data,int,guess,p308_game,copied to g_frameCountNext each frame
 0x003EAD58,g_3EAD58,data,float,guess,p308_game,countdown (-1 = off), decremented by audio step * 24 per tick in FrameStep
 0x0015A970,CCamRig::Prepare,function,thiscall,medium,p309_came,"this=EDI ret 4; float dt; per-frame version of Resume with Orthonormalise"
 0x00160080,C_vt_003A9AB8::V04,function,thiscall,medium,p309_came,"vtable 0x3A9AB8 slot 4; ret 8 (CCamOut*, float dt); aims out at racer m_10"
@@ -5023,7 +5023,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D5330,g_textBank2,data,,medium,p387_fron,text bank after g_textBank (CB3Game+0x2E190)
 0x000A76D0,COnlineScreen3ABDF4::Func_A76D0,function,custom EBX this,medium,p387_fron,game list refresh+pad handling
 0x000A7A00,COnlineScreen3ABDF4::Func_A7A00,function,custom EAX this,medium,p387_fron,main menu accept/back/up/down
-0x0044D104,g_44D104,data,,low,p388_fron,bool[20] read by RefreshMenuLists 0x62470
+0x0044D104,g_profileGoalsCopy,data,,low,p388_fron,bool[20] read by RefreshMenuLists 0x62470; profile_001 copies record->goalDone into it (esc648 name)
 0x0044D5F4,g_44D5F4,data,,low,p388_fron,bool[20] copy table
 0x0044D0F0,g_44D0F0,data,,low,p388_fron,bool[10]
 0x0044D5E0,g_44D5E0,data,,low,p388_fron,bool[10] copy
@@ -5076,11 +5076,11 @@ address,name,kind,convention,confidence,source,notes
 0x00571570,g_fe_571570,data,float,low,p395_fron,text offset for FeSlotSlideFrom (flag 1)
 0x000F59B0,DrawGlobeQuads,function,cdecl(stack: CVec4*),low,p396_fron,three black quad strips behind the globe (SetVertexShaderConstant4 0x70 + RwXbDrawWithState x3)
 0x000F0910,CB3VOptionsSelectComponent::Release,function,thiscall(ECX),medium,p396_fron,frees the 4x9 item sprites, arrows, label nodes; virtual slot 1
-0x0044D150,g_44D150,data,,low,p396_fron,goal 0 value (FormatCountText)
+0x0044D150,g_profileScore,data,,low,p396_fron,goal 0 value (FormatCountText)
 0x0044D15C,g_44D15C,data,,low,p396_fron,goal 11 value part A (with 0x44D160)
 0x0044D160,g_44D160,data,,low,p396_fron,goal 11 value part B
 0x0044D168,g_44D168,data,,low,p396_fron,goal 14 value (bank text 10)
-0x0044D1B8,g_44D1B8,data,,low,p396_fron,goal 15 value (bank text 0xAD)
+0x0044D1B8,g_profileCompletion,data,,low,p396_fron,goal 15 value (bank text 0xAD)
 0x0044D1BC,g_44D1BC,data,,low,p396_fron,goal 13 value
 0x0044D1C0,g_44D1C0,data,,low,p396_fron,goal 12 value
 0x0044D134,g_44D134,data,float,low,p396_fron,best distance A (goals 20-22)
@@ -5166,7 +5166,7 @@ address,name,kind,convention,confidence,source,notes
 0x000EA220,C_vt_003AB520::Update,function,thiscall(ret 4),low,p413_fron,virtual slot 0; per-frame list animation (screen phase switch)
 0x00393A8C,g_fe_modeTextIds,data,,high,p413_fron,5 text ids indexed by lobby game mode
 0x00393AA0,g_fe_limitTextIds,data,,high,p413_fron,vehicle-limit text ids (0 any, 1, class+2...)
-0x0039FB50,g_fe_39FB50,data,,high,p413_fron,4 text ids 0x6DA..0x6DD of the C_vt_003AB520 rows
+0x0039FB50,kPlayText1,data,,high,p413_fron,4 text ids 0x6DA..0x6DD of the C_vt_003AB520 rows
 0x00571AFC,g_fe_571AFC,data,,medium,p413_fron,anchor x of C_vt_003AB520 row labels
 0x000AAD00,OnlineInitTable,function,usercall_eax,medium,p414_fron,COnlineScreen3ABE74 table column geometry + 10x5 label/cell grid init (this=EAX; caller 0xA9590)
 0x0056FCA0,g_fe_56FCA0,data,float,low,p414_fron,front-end Layout (0xB9180) cue scale read by elements 0 and 3
@@ -5490,7 +5490,7 @@ address,name,kind,convention,confidence,source,notes
 0x00125E20,Func_125E20,func,thiscall-esi,low,p448_play,crash step wheel friction forces (car=ESI; src/traffic/C_vt_003B1188.cpp)
 0x003EBF84,g_crashWheelLever,data,,low,p448_play,float 0.1 lever above the ground for the wheel friction forces (0x125E20)
 0x000AF090,COnlineScreen3AC094::Func_AF090,function,thiscall-esi,medium,p449_mix,builds the 7-row list layout (CListState at +0xAB0) and shows it; calls ED140/ECB60/UpdateList
-0x004A1D70,g_fe_4A1D70,data,,medium,p449_mix,int: arrows wanted by the last Func_ECB60
+0x004A1D70,g_feArrowsEnabled,data,,medium,p449_mix,int: arrows wanted by the last Func_ECB60
 0x0056F228,g_fe_56F228,data,,medium,p449_mix,float: text cell height of the online list rows
 0x004085A8,g_fe_4085A8,data,,medium,p449_mix,CVec2 (24,12) arrow size
 0x004085C0,g_fe_4085C0,data,,medium,p449_mix,CVec2 (0.3125,0) arrow uv1 (also 0x4085B0)

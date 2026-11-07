@@ -60,10 +60,10 @@ static volatile int g_sk[16];
 static volatile float g_sf[16];
 
 // Callees of 0xCA700.
-float g_worldTime, g_audioTime, g_snd_40E12C;
+float g_worldTime, g_audioTime, g_engineDuckTime;
 CB3HUDManager g_hudManager;
 CSfxPlayer g_sfx;
-void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_snd_40E12C, &g_hudManager, &g_sfx };   // g_hudManager: its colourLo/colourHi
+void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_engineDuckTime, &g_hudManager, &g_sfx };   // g_hudManager: its colourLo/colourHi
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }
 PIN_FUNC(FmSink);

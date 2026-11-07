@@ -114,7 +114,7 @@ void C_vt_003AC0E8::Slot0()
     case 4:
         switch (self->m_result) {
         case 2:
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -126,7 +126,7 @@ void C_vt_003AC0E8::Slot0()
     case 5:
         switch (self->m_result) {
         case 2:
-            g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

@@ -22,7 +22,10 @@ CRaceState g_raceState;
 CB3Game g_game;
 // Func_153BE0 (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
 void *g_raceMode4D5370;
-char g_mode4D4008[4], g_mode4D4798[4];
+CB3FrontEnd g_frontEnd;     // 0x004D4008
+extern "C" char g_specialStorage[sizeof(CLink)];    // 0x004D4798 g_special (CLink's virtuals stay undefined here)
+char g_specialStorage[sizeof(CLink)];
+#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
 float g_breakerRandScale;   // the two volume scales are g_sfxScaleA/B (0x3EC928/C), audio_020.standins.cpp
 void *volatile harness_escape_153be0[] = {&g_raceMode4D5370, &g_breakerRandScale};
 

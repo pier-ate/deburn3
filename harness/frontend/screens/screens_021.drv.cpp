@@ -69,14 +69,14 @@ static __declspec(noinline) void Aligned16Leaf()
     CVec4 v;
     g_alignedPtr4 = &v;
 }
-int   g_44D150, g_44D15C, g_44D160, g_44D168, g_44D1B8, g_44D1BC, g_44D1C0;
+int   g_profileScore, g_44D15C, g_44D160, g_44D168, g_profileCompletion, g_44D1BC, g_44D1C0;
 int   g_44D14C, g_numCarsUnlocked, g_numGoalsDone, g_numGoalsDoneB, g_goalExtraCount;
 float g_44D134, g_44D13C;
 extern const int g_carTextIds[67] = { 0x611 };
 struct CSettingCell { int a, b, c, d, e; };
 CSettingCell g_settingsCol0[3];
 SProfileRecord *g_profile;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_numCarsUnlocked, g_numGoalsDoneB, g_44D160, g_numGoalsDone, g_44D150, g_44D15C, g_44D1BC, g_goalExtraCount, g_44D1B8, g_settingsCol0, g_44D1C0, g_44D14C, g_44D13C, g_44D168, g_44D134
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_numCarsUnlocked, g_numGoalsDoneB, g_44D160, g_numGoalsDone, g_profileScore, g_44D15C, g_44D1BC, g_goalExtraCount, g_profileCompletion, g_settingsCol0, g_44D1C0, g_44D14C, g_44D13C, g_44D168, g_44D134
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_goalEsc2[] = { &g_profile };
 // 0x7BDD0 FormatBankText: cdecl.
@@ -117,7 +117,7 @@ bool C_vt_003AB4A0::Refresh()
     return true;
 }
 
-int g_fe_4A1D70;              // 0x4A1D70
+int g_feArrowsEnabled;              // 0x4A1D70
 // 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown: this=EDX (a pinned __fastcall sink).
 static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
 PIN_FUNC(MenuSink);

@@ -515,7 +515,7 @@ void CB3Game::Init()
 
 // ---- p308_game: the load state machine (0x15F10) and the per-frame step (0x165F0) -----------------
 // Callees and globals whose owners have no header yet (placeholder names; addresses in the comments).
-extern int          g_4D6B2C;           // 0x004D6B2C (copied to g_frameCountNext each step)
+extern int          g_netClock32;           // 0x004D6B2C (copied to g_frameCountNext each step)
 extern bool         g_fe_5A3749;        // 0x005A3749 (frontend/online/screens_xblserver.h)
 extern float        g_3EAD58;           // 0x003EAD58 (a countdown, -1 = off)
 extern bool         g_feFlag555D5A;     // 0x00555D5A (g_widgetMgr+0x5E2A)
@@ -706,10 +706,10 @@ bool CB3Game::LoadStep()
 
     // esc482: both arms store g_frameCountNext first (0x163B0 / 0x163C4).
     if (g_pal50Hz) {
-        g_frameCountNext = g_4D6B2C;
+        g_frameCountNext = g_netClock32;
         g_flag3F7B14 = false;
     } else {
-        g_frameCountNext = g_4D6B2C;
+        g_frameCountNext = g_netClock32;
         g_flag3F7B14 = true;
     }
     // esc482: CRaceClock::Init (0x1B5A80) inlined here, then the start-if-stopped tail (0x163E3..0x16430).
@@ -800,7 +800,7 @@ void CB3Game::Update()
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
     static_cast<C_vt_003AAE48 &>(g_statusTable).C_vt_003AAE48::Update();  // 0x23800 (this=ECX), direct
-    g_frameCountNext = g_4D6B2C;
+    g_frameCountNext = g_netClock32;
     *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
     switch (mode) {
     case 1:

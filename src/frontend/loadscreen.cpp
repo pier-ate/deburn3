@@ -83,7 +83,7 @@ void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots)
 
 // Flag tables the menu lists are built from (0x44D00B.. = the saved profile, 0x44D4FB.. = its copy).
 extern bool g_goalDoneCopy[20];         // 0x0044D4FB
-extern bool g_44D104[20], g_44D5F4[20];
+extern bool g_profileGoalsCopy[20], g_44D5F4[20];
 extern bool g_44D0F0[10], g_44D5E0[10];
 extern bool g_44D0FA[10], g_44D5EA[10];
 extern bool g_goalExtraCopy[10];        // 0x0044D118
@@ -134,7 +134,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request)
                 request->m_list0[request->m_count[1]++] = entry;
                 break;
             case 2:
-                entry = NextUnset(g_44D104, g_44D5F4, 20, entry);
+                entry = NextUnset(g_profileGoalsCopy,g_44D5F4, 20, entry);
                 request->m_list1[request->m_count[2]++] = entry;
                 break;
             case 3:
@@ -870,7 +870,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     *(float *)(self + 0x1DC) = restart;
     *(int *)(self + 0x1E4) = 3;
     if (result < 3)
-        *(int *)(self + 0x1EC) = *(signed char *)&g_onlinePlayers[4];
+        *(int *)(self + 0x1EC) = g_game.input.m_b38;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
@@ -891,7 +891,7 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
     *(float *)(self + 0x1DC) = restart;
     *(int *)(self + 0x1E4) = 4;
     if (result < 3)
-        *(int *)(self + 0x1EC) = *(signed char *)&g_onlinePlayers[4];
+        *(int *)(self + 0x1EC) = g_game.input.m_b38;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)

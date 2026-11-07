@@ -24,7 +24,7 @@ extern int g_signA[20];                         // 0x00460770
 extern int g_signTex[25];                       // 0x004607C8 (the sign textures, 0x4DD00)
 extern int g_signTail[7];                       // 0x0046082C
 extern int g_signMem[41];                       // 0x00460848
-extern int g_signB[17];                         // 0x004608F0
+extern int g_strikePipLayers[17];               // 0x004608F0 (hud_008, strikeout: the HUD icon textures)
 // Also zeroed by HudResetSigns (esc309: the game stores 0 to all of them; declared again below).
 extern CTexture *g_signCore;                    // 0x004607C4
 extern CTexture *g_signHealth;                  // 0x00460840 (= g_signTail[5])
@@ -64,7 +64,7 @@ void HudResetSigns()
     g_signFlare = 0;
     g_signHealth = 0;
     for (int i = 0; i < 17; i++)
-        g_signB[i] = 0;
+        g_strikePipLayers[i] = 0;
 }
 
 // The sign textures, one global per lookup (.data 0x00460770-0x00460940, also owned by this TU).
@@ -124,7 +124,7 @@ bool HudLoadSignTextures()
     g_signBits = FindInline(g_hudTextures, "boostbits");
     g_signCore = FindInline(g_hudTextures, "boostearnflame");
     for (int i = 0; i < 17; i++)
-        g_signB[i] = (int)g_hudTextures->Find(g_signNames[i]);
+        g_strikePipLayers[i] = (int)g_hudTextures->Find(g_signNames[i]);
     g_signHud = FindInline(g_hudTextures, "hud");
     g_signFlare = FindInline(g_hudTextures, "boostflare");
     g_signHealth = FindInline(g_hudTextures, "health_bar");

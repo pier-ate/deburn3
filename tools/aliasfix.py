@@ -1,6 +1,8 @@
 """Mechanical rename for same-type address aliases (esc647; tools/aliasscan.py finds them).
 
 usage: python tools/aliasfix.py 0x<addr> [0x<addr> ..] [--keep NAME] [--fence FILE ..] [--apply]
+       python tools/aliasfix.py --rename OLD=NEW [OLD=NEW ..] [--apply]   (esc648: plain rename of one name, also in
+       config/symbols.csv and the data_*escape.csv lists; refused when NEW exists or OLD is in a git-modified file)
 
 Dry run by default: prints, per group, every file and line it would change. With --apply it writes them.
 For one group (an address whose src/include declarations all have the same type) with kept name K (aliasscan's
@@ -146,9 +148,57 @@ def touched_tus(paths):
     return sorted(tus)
 
 
+RENAME_EXTRA = ("config/symbols.csv", "config/data_cppescape.csv", "config/data_noescape.csv")
+
+
+def rename(old, new, apply, fence):
+    """--rename OLD NEW (esc648): one name -> a better one everywhere (src, include, harness, the config name lists).
+    Refused when NEW is already a token anywhere or OLD occurs in a fenced file."""
+    files = all_files() + [f for f in RENAME_EXTRA if os.path.exists(os.path.join(ROOT, f))]
+    t_old, t_new = tok(old), tok(new)
+    edits, bad, clash = {}, [], []
+    for f in files:
+        text = read(f)
+        if t_new.search(text):
+            clash.append(f)
+        if not t_old.search(text):
+            continue
+        if f in fence:
+            bad.append(f)
+            continue
+        out = t_old.sub(new, text)
+        edits[f] = out
+        for n, (a, b) in enumerate(zip(text.split("\n"), out.split("\n")), 1):
+            if a != b:
+                print(f"  {f}:{n}: {b.strip()[:150]}")
+    why = (f"{new} already used in {' '.join(clash)}" if clash else
+           f"{old} used in fenced file(s): {' '.join(bad)}" if bad else "")
+    print(f"rename {old} -> {new}" + (f"  REFUSED: {why}" if why else ""))
+    if why:
+        return set()
+    if apply:
+        for f, t in edits.items():
+            with open(os.path.join(ROOT, f), "w", encoding="utf-8", newline="") as fh:
+                fh.write(t)
+    return set(edits)
+
+
 def main():
     args = sys.argv[1:]
     apply = "--apply" in args
+    if "--rename" in args:
+        i = args.index("--rename")
+        fence = git_modified()
+        changed = set()
+        for pair in args[i + 1:]:
+            if pair.startswith("--"):
+                break
+            old, _, new = pair.partition("=")
+            changed |= rename(old, new, apply, fence)
+        print(("applied: " if apply else "dry run (no file written): ") + f"{len(changed)} file(s)")
+        for t in touched_tus(changed):
+            print("  tu", t)
+        return 0
     keep_over = args[args.index("--keep") + 1] if "--keep" in args else None
     fence = git_modified()
     i = 0

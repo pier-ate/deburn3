@@ -32,7 +32,7 @@ extern int   g_fe_44D20C, g_fe_44D234, g_fe_44D1E4;     // 0x0044D20C, 0x0044D23
 extern int   g_44D1BC;                      // 0x0044D1BC gold medals
 extern int   g_numGoalsDoneB;               // 0x0044D148
 extern int   g_numGoalsDone;                // 0x0044D158
-extern int   g_44D1B8;             // 0x0044D1B8
+extern int   g_profileCompletion;             // 0x0044D1B8
 extern CgsID g_fe_463B78;                   // 0x00463B78
 extern const char g_lobbyRequestData[];     // 0x003830E0 ""
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
@@ -93,7 +93,7 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "GOLDS", g_44D1BC);
     TagFieldSetNumber(results, 0x428, "SIGTDCOM", g_numGoalsDoneB);
     TagFieldSetNumber(results, 0x428, "TROPHIES", g_numGoalsDone);
-    TagFieldSetNumber(results, 0x428, "COMPLETEN", g_44D1B8);
+    TagFieldSetNumber(results, 0x428, "COMPLETEN", g_profileCompletion);
     TagFieldSetNumber(results, 0x428, "COMPLETED", 0xad);
     TagFieldSetNumber(results, 0x428, "MISC", 0);
     TagFieldSetNumber(results, 0x428, "DISC", 0);

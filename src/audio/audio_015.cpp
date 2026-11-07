@@ -1258,9 +1258,9 @@ void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
 }
 
 extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; stride 0x27E0)
-extern float g_snd_40E12C;          // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
+extern float g_engineDuckTime;          // 0x0040E12C (g_soundMgr+0x2E1C: the count cue may retrigger after this time)
 // Link-only escape (p572, esc229 linkctx.py kind 2). /OPT:REF drops the array.
-__declspec(selectany) void *volatile g_linkEscapeEngineDuck[] = { &g_snd_40E12C };
+__declspec(selectany) void *volatile g_linkEscapeEngineDuck[] = { &g_engineDuckTime };
 
 // FUNCTION: 0x001516c0
 // Plays a positional replay cue at pos if any local player's listener faces it: the louder variant
@@ -1286,7 +1286,7 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     CSound *sound;
     float volume;
     if (hudHidden) {
-        g_snd_40E12C = g_worldTime + g_k3A55F8;
+        g_engineDuckTime = g_worldTime + g_k3A55F8;
         static const CgsID kLoudSoundId = 0x684B27D360000000ui64;
         sound = FindBankSound(&kLoudSoundId, At<void *>(0x880), 1);
         volume = 1.0f;

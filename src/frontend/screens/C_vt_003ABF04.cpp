@@ -237,7 +237,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
         PlayFeBackSound();
     }
     if (RawAt<bool>(screen, 0x21) && RawAt<short>(player, 0x40) != 0) {
-        g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -247,7 +247,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     float t = RawAt<float>(screen, 0x28) + g_timeStep;
     RawAt<float>(screen, 0x28) = t;
     if (t > g_k3A1234) {
-        int player0 = *(signed char *)&g_onlinePlayers[4];
+        int player0 = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;
@@ -413,7 +413,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
             BoardShow2();
             return;
         }
-        g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+        g_fe_557A6C = g_game.input.m_b38;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         g_feScreenTimer = g_fe_557838;

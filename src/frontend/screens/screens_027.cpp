@@ -86,7 +86,7 @@ void C_vt_003ABF7C::Slot0()
                     view->m_08 = 2;
                     break;
                 }
-                g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+                g_fe_557A6C = g_game.input.m_b38;
                 g_fe_557A68 = 0;
                 g_feFlag_55927F = false;
                 g_feScreenTimer = g_fe_557838;

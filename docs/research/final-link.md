@@ -1992,4 +1992,19 @@ Report build/reports/esc647.txt -> docs/research/batches/esc647.md; scratch buil
   char[] stand-ins for typed objects, pointer-type disagreements), 21 member-of-container (CLock vs int lock words,
   CApp fields), 27 harness-alias; recommendations in the batch file.
 
+## esc648: typed reads for alias stand-ins, descriptive names (2026-11-08)
+
+Report build/reports/esc648.txt -> docs/research/batches/esc648.md; scratch build/agent_esc648/. **Harness: 0 lost,
+0 gained (per function). ltcgfull 3080 -> 3080** (private dir, deleted); per function vs esc647's lf_final.json
+-0xB4B10 (statkeys) +0x5F4A0 (eventrecords): esc593's link-order pair, which flips together whenever the tree moves
+(esc644 saw the same two); statkeys only had g_44D1B8 renamed to g_profileCompletion.
+- `g_onlinePlayers[4]` (16 reads, 12 TUs) is `g_game.input.m_b38` (0x4AED44 = 0x4A71A0 + 0x706C + 0xB38, the game's
+  `movsx r, byte ptr [0x4aed44]` at 0x8A81E/0x8A8AC/0x88814); esc647's `[5]` driver storage is gone.
+- Seven hex names renamed to descriptive ones in symbols.csv and the source (`tools/aliasfix.py --rename`, new);
+  0x752D33 left for vehiclemodel's owner.
+- Different-type groups: 0x395D54 (const pool name), 0x4608F0, 0x4D4008 (`&g_frontEnd` for two char[] stand-ins),
+  0x4D4798 (audio_020's char[] -> `&g_special`; the driver needs the storage + /alternatename form because CLink has
+  virtuals), 0x4D532C (`g_textBank->strings[0x2FC + ..]` for `Field<char *>(char *, 0xC)`). aliasscan 153 -> 149.
+  Like esc647's renames, none moved ltcgfull: the value is one object per game global and readable source.
+
 

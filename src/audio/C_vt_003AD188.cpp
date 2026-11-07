@@ -673,7 +673,7 @@ const char *GetGameBankName()
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
 // TODO: a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h).
-extern float g_snd_40E12C;
+extern float g_engineDuckTime;
 
 // FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads g_currentListener into ECX, the game EDX (the one !i/!r pair left); tried inverted if, a local, an inline SetLevel (per arm: 29), per-arm m_68+flags statements (2), a float level local per arm (2), ternaries, a real-shaped 0x17310 stand-in, replay-first order (11), flags before level (19), per-arm local pointers (2), bool replay local (2), raw-pointer store in one arm (2); suspect: CurrentListener access shape (g_soundMgr+0x530 cast vs a real member); best score 2; esc560: still 2: the stand-in 0x17310 in game/gameobj.cpp's MATCHing form, `!= 0`/bool/u64-local net test, direct/`== 0`/int replay tests, always-true `&zero`/`&replay` guards and conditions (the 0x1298B0 lever), xmmclobber --gp (no clobber difference), 900 s permuter (300 variants); the game's temporaries rotate ECX/EDX (zero stores at the top) and the replay arm falls through into the join, which takes ECX)
 // Stops the listener and binds the control to a player (the flow and slot only in network races).
@@ -931,7 +931,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
             Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
             Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
             Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-            g_snd_40E12C = g_worldTime + 0.5f;
+            g_engineDuckTime = g_worldTime + 0.5f;
             return;
         }
         {
@@ -1008,20 +1008,20 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
     case 0x88:
         Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
         Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-        g_snd_40E12C = g_worldTime + 0.5f;
+        g_engineDuckTime = g_worldTime + 0.5f;
         return;
     case 0xC5:
-        g_snd_40E12C = g_worldTime + 0.25f;
+        g_engineDuckTime = g_worldTime + 0.25f;
         Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 0.9438700079917908f, false, 0.0f);
         Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
         return;
     case 0xC6:
-        g_snd_40E12C = g_worldTime + 0.25f;
+        g_engineDuckTime = g_worldTime + 0.25f;
         Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
         Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
         return;
     case 0xC7:
-        g_snd_40E12C = g_worldTime + 0.25f;
+        g_engineDuckTime = g_worldTime + 0.25f;
         Play(m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
         Play(m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
         return;
@@ -1070,7 +1070,7 @@ void CSfxPlayer::PlayTakedownHit(int level)
     }
     Play(m_channelA, 0xBCB1BCEECD400000ui64, TakedownVolume(), pitch, false, 0.0f);          // TDOWN
     Play(m_channelA, 0xBCB1BCEECD400000ui64, TakedownVolume() * 0.5f, pitch, false, 0.0f);
-    g_snd_40E12C = g_worldTime + 0.5f;
+    g_engineDuckTime = g_worldTime + 0.5f;
 }
 
 // FUNCTION: 0x00140fe0
@@ -1138,7 +1138,7 @@ void CSfxPlayer::PlayTakedown(int level)
     }
     Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, pitch, false, 0.0f);
     Play(m_channelA, 0xBCB1BD0D08820000ui64, 1.0f, pitch, false, 0.0f);
-    g_snd_40E12C = g_worldTime + 0.5f;
+    g_engineDuckTime = g_worldTime + 0.5f;
 }
 
 // FUNCTION: 0x001412b0
@@ -1148,7 +1148,7 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
         Play(m_channelA, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
         return;
     }
-    g_snd_40E12C = g_worldTime + 0.25f;
+    g_engineDuckTime = g_worldTime + 0.25f;
     if (medal == 2)
         Play(m_channelA, 0x940D6B9284900000ui64, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
     else if (medal == 1)
@@ -1307,7 +1307,7 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     params.m_sound = FindBankSound(&kCarPosCueB, (void *)m_channelA, 1);
     params.m_volume = *(float *)((char *)this + 0x5C);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-    g_snd_40E12C = g_worldTime + g_k387C04;
+    g_engineDuckTime = g_worldTime + g_k387C04;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
     params.m_priority = 2;
@@ -1427,7 +1427,7 @@ void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     params.m_priority = 2;
     params.m_pos.z = pos.z;
     if (human)
-        g_snd_40E12C = g_worldTime + g_k387C04;
+        g_engineDuckTime = g_worldTime + g_k387C04;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
         *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xBF;

@@ -9,13 +9,13 @@
 #include "net/recentplayers.h"
 #include "net/netvoice.h"
 #include <new>
+#include "app/feloader.h"                               // g_frontEnd 0x004D4008
 
 extern int g_netTick;                                   // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
 extern char g_lobbyAddrText[];                          // 0x0057C0F8
 extern unsigned g_lobbyAddr;                            // 0x005733DC
-extern int g_4D6B2C;                                // 0x004D6B2C (read at 0xFD41B; int, see Func_FD400)
-extern char g_lobbyScreen[];                            // 0x004D4008
+extern int g_netClock32;                                // 0x004D6B2C (read at 0xFD41B; int, see Func_FD400)
 extern char *g_activeScreen;                            // 0x004D5370
 // Link-only (RULES p572): the game reloads 0x4D5370 after the host-id store (Func_FCD60) and never takes its address; the
 // harness escapes it (netsession.drv g_netEscP425), in the final link LTCG would hoist the load. /OPT:REF drops it.
@@ -111,12 +111,12 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
     return -(int)NetClockSub(b, a);
 }
 
-// FUNCTION: 0x000fd400 (g_4D6B2C must escape in the driver: the game loads it after the two stores)
+// FUNCTION: 0x000fd400 (g_netClock32 must escape in the driver: the game loads it after the two stores)
 void CNetSession::Func_FD400()
 {
     m_30DD8 = true;
     m_30DD4 = 0;
-    m_30DD0 = NetClockDelta((unsigned)g_netClock, (unsigned)g_4D6B2C);
+    m_30DD0 = NetClockDelta((unsigned)g_netClock, (unsigned)g_netClock32);
 }
 
 // FUNCTION: 0x000fc360
@@ -444,7 +444,7 @@ void CNetSession::ParseLobbyAddress()
 bool NotifyLobbyEvent(int value, CNetSession *session)
 {
     CONV_STACK(session);
-    if (g_activeScreen == g_lobbyScreen) {
+    if (g_activeScreen == (char *)&g_frontEnd) {
         session->Func_1B7CC0();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x28, value);
@@ -731,7 +731,7 @@ void CNetSession::Func_FC710()
     g_net468924 = kNetDefaultRange;
     m_30D98 += g_timeStep;
     if (m_30DD8)
-        m_30DD4 = m_30DD0 - NetClockDelta((unsigned)g_netClock, g_4D6B2C);
+        m_30DD4 = m_30DD0 - NetClockDelta((unsigned)g_netClock, g_netClock32);
     else
         m_30DD4 = 0;
     unsigned short stamp = (unsigned short)g_netClock;

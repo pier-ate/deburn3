@@ -24,7 +24,7 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-int g_signA[20], g_signTex[32], g_signTail[7], g_signMem[41], g_signB[17];
+int g_signA[20], g_signTex[32], g_signTail[7], g_signMem[41], g_strikePipLayers[17];
 CTexture *g_signFlare, *g_signHealth, *g_signCore, *g_signHud, *g_signBits, *g_signElement, *g_signStars;
 extern const char *const g_signNames[17];
 const char *const g_signNames[17] = { "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16" };

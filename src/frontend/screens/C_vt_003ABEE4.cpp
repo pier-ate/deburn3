@@ -160,7 +160,7 @@ struct SStatsView                                                    // the scre
 };
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
-extern int g_44D150, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
+extern int g_profileScore, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
                                         // 0x44D150, 0x44D14C, 0x44D154, 0x44D148, 0x44D168, 0x44D1C0, 0x44D23C
 extern CVec4 g_fe_557990;               // 0x00557990 icon colour
 extern CVec4 g_fe_4A2C70;               // 0x004A2C70 shadow colour
@@ -295,7 +295,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
     }
     case 0: {
         v->label[0] = g_textBank->strings[0xBD7];
-        STATS_SIGNED(v->text[0], g_44D150, 0);
+        STATS_SIGNED(v->text[0], g_profileScore, 0);
         v->label[1] = g_textBank->strings[0x4BE];
         FormatPair(v->text[1], g_44D1C0, 0xAD);
         v->label[2] = g_textBank->strings[0x4B0];

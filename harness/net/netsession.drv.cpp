@@ -5,6 +5,7 @@
 #include "lobby_vstubs.h"
 #include <stdio.h>
 #include "common/pin.h"
+#include "app/feloader.h"
 #include "cg1/netpeers.h"
 #include "cg1/buddyclient.h"
 
@@ -13,7 +14,7 @@ volatile int g_sink;
 int g_netClock;
 int g_netTick;
 bool g_pal50Hz;
-int g_4D6B2C;
+int g_netClock32;
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
 CNetSession g_netSession;
@@ -31,7 +32,7 @@ PIN_FUNC(sscanf);
 bool Func_FD710(void *, CNetSession *);
 PIN_FUNC(Func_FD710);
 
-char g_lobbyScreen[0x10];
+CB3FrontEnd g_frontEnd;     // 0x004D4008 (the source compares g_activeScreen with its address)
 char *g_activeScreen;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
@@ -51,8 +52,8 @@ void CNetSession::Func_1B7EF0() { CONV_STACK_THIS(); g_sink2 = (int)this + 3; g_
 CBuddyClient g_buddyClient;
 // g_netComms, g_net478928/468924 and g_timeStep stay unresolved: defining them (95.6%) let LTCG
 // schedule the m_30DD8 load after the float stores, unlike the game (98.2% unresolved).
-// g_4D6B2C (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
-void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_4D6B2C };
+// g_netClock32 (0x4D6B2C) escapes: the game loads it after Func_FD400's this-> stores (esc274).
+void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_netClock32 };
 
 
 // ---- stand-ins for 0xFC9F0 ----

@@ -13,7 +13,7 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/C_vt_003AB5C8.h"
 
-COnlinePlayerInput g_onlinePlayers[5];
+COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 CFeHelpText g_fe_46889C;
 void *volatile g_bf44Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_fe_46889C, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };

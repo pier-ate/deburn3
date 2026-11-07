@@ -207,7 +207,7 @@ void C_vt_003AB520::Select(int index)
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern bool  g_fe_4A1D44;               // 0x004A1D44 (next to g_hudMaxPools)
 extern float g_fe_571AFC;               // 0x00571AFC (anchor x of the row labels)
-extern const int g_fe_39FB50[];         // 0x0039FB50 (.rdata: text ids of the four rows)
+extern const int kPlayText1[];          // 0x0039FB50 (.rdata: text ids of the four rows)
 
 // Timings of the goal list's intro/outro (0xEA220): the intro ramps up until g_fe_571B78, the
 // flash lasts until g_fe_571B7C; the outro pulse uses g_fe_571ADC and the period g_fe_571B60.
@@ -421,7 +421,7 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
             CGt2dFrame *owner = Raw<int>(0x64) == i ? second : Raw<CGt2dFrame *>(0xD0);
             (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)owner, m_layer);
             (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)owner, m_layer);
-            labels[i] = g_textBank->strings[g_fe_39FB50[i]];
+            labels[i] = g_textBank->strings[kPlayText1[i]];
         }
         Raw<CGt2dFrame *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
         break;
@@ -1191,7 +1191,7 @@ extern float g_hudGridLeft;             // 0x0054F394
 struct CHudSprite;
 void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
 
-extern int  g_fe_4A1D70;                // 0x004A1D70 (the `a` of the last Func_ECB60: arrows wanted)
+extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last Func_ECB60: arrows wanted)
 extern CVec2 g_fe_4A34C0, g_fe_4A34C8;  // 0x004A34C0 (pivot 0,0), 0x004A34C8 (uv0 0,0)
 extern CVec2 g_fe_4085A0, g_fe_4085A8;  // 0x004085A0 (pivot 0,0), 0x004085A8 (size 24,12)
 extern CVec2 g_fe_4085B0, g_fe_4085B8;  // 0x004085B0 (uv1 .3125,0), 0x004085B8 (uv0 0,0)
@@ -1219,7 +1219,7 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
     const CVec2 *size = (const CVec2 *)b;
     const CVec2 *anchor = (const CVec2 *)c;
     const CVec2 *pivot = (const CVec2 *)d;
-    g_fe_4A1D70 = a;
+    g_feArrowsEnabled = a;
     m_active = true;
     m_0B = false;
     int root = g_feTexDict.m_textureId;
@@ -1270,7 +1270,7 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
             i++;
         } while (i < *(int *)((char *)m_20 + 8));
     }
-    if (g_fe_4A1D70) {
+    if (g_feArrowsEnabled) {
         CTexture *arrow = g_feTextures->Find("CarArrow");
         m_arrow0 = 0;
         m_arrow1 = 0;
@@ -1431,7 +1431,7 @@ void CB3TableComponent::Func_ED140()
             }
         }
     }
-    if (g_fe_4A1D70) {
+    if (g_feArrowsEnabled) {
         if (m_arrow0) {
             g_feTexDict.Free(m_layer + 1, m_arrow0);
             m_arrow0 = 0;
@@ -1440,7 +1440,7 @@ void CB3TableComponent::Func_ED140()
             g_feTexDict.Free(m_layer + 1, m_arrow1);
             m_arrow1 = 0;
         }
-        g_fe_4A1D70 = 0;
+        g_feArrowsEnabled = 0;
     }
 }
 

@@ -964,7 +964,7 @@ void C_vt_003ABE5C::Slot0()
         switch (r) {
         default:
             m_selection = r;
-            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;

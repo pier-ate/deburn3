@@ -41,7 +41,7 @@ struct CAudioGame
     char               m_pad00[4];
     int                m_04;            // +0x04 (1 after Init)
     int                m_08;            // +0x08 (1 after Init)
-    float              m_duckTime;      // +0x0C (0x0040E12C, C_vt_003AD188's g_snd_40E12C)
+    float              m_duckTime;      // +0x0C (0x0040E12C, C_vt_003AD188's g_engineDuckTime)
     char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)
     CVehicleSoundBanks m_banks;         // +0xC68
     CAudioGame1150     m_1150;          // +0x1150

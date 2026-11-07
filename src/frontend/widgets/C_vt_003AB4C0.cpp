@@ -678,7 +678,7 @@ word_end:
 static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
 static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
 extern float g_fe_570848;               // 0x00570848
-extern float g_snd_40E12C;              // 0x0040E12C (g_soundMgr+0x2E1C, placeholder)
+extern float g_engineDuckTime;              // 0x0040E12C (g_soundMgr+0x2E1C, placeholder)
 
 // FUNCTION: 0x000ca700
 // Shows an amount of money in the money box: the text goes on the right of the last box or on the
@@ -697,7 +697,7 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
         g_sfx.Play(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
         g_sfx.m_countBusy = 2;
     }
-    g_snd_40E12C = g_worldTime + g_k3A7F34;
+    g_engineDuckTime = g_worldTime + g_k3A7F34;
     if (last) {
         CVec2 at(m_sprites[3]->pos.x - g_k3A7950, g_fe_570848);
         ((CFeSprite *)m_sprites[2])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,

@@ -35,9 +35,7 @@ int            g_buttonTextIds[10];
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 CSnapSession *g_session;
 SOnlineBoardRow g_onlineBoard[8];
-// [5]: the source reads g_onlinePlayers[4] (0x4AED44 = g_game.input.m_b38 in the game); without storage for it the
-// read landed on whatever the harness linked next (g_timeStep after esc647's rename: a false address-map conflict)
-COnlinePlayerInput g_onlinePlayers[5];
+COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 bool g_fe_5A3759, g_fe_5A375A;
 unsigned short *g_feTextHeap;

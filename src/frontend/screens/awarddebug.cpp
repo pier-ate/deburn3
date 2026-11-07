@@ -14,6 +14,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
@@ -162,7 +163,7 @@ static __forceinline void StartForward(int result, bool flag)
     g_feScreenTimer = restart;
     g_feScreenPhase = 3;
     if (result < 3)
-        g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
+        g_fe_557A6C = g_game.input.m_b38;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)

@@ -32,9 +32,7 @@ char g_netSessionStorage[0x30E00];
 
 CSnapSession *g_session;
 bool g_fe_5A3759;
-// [5]: the source reads g_onlinePlayers[4] (0x4AED44 = g_game.input.m_b38 in the game); without storage for it the
-// read landed on whatever the harness linked next (g_timeStep after esc647's rename: a false address-map conflict)
-COnlinePlayerInput g_onlinePlayers[5];
+COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 char g_463C78[0x100];
 int  g_fe_463C88, g_fe_463C8C;
