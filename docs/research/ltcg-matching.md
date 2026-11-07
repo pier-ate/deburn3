@@ -17441,3 +17441,67 @@ attributed to the enclosing `// FUNCTION:`, build/reports/warnscan.tsv; objects 
   4100 29, 4310 25, 4238 20, 4189 15; the rest single digits. 4702/4706/4805/4800/4018/4309/4533 rows all read and
   benign (unreachable `return` after an all-returning switch, intended assignment in a condition, char holding 0/1).
 
+## esc637: lo/near-confidence fieldcheck FIELD/FIELDR/IMM rows are not a behaviour lead (2026-11-08)
+
+Report build/reports/esc637.txt (batch docs/research/batches/esc637.md). Pool: `fieldcheck.py -v` (build/agent_esc637/fc.tsv),
+in scope (no lowprio/online/debug, no hud_001/hud_002), kinds FIELD/FIELDR/IMM: 265 rows in 88 NONMATCHING functions
+(hi 88, near 89, lo 88). **0 behaviour bugs**, no source changed. With esc634's ~20 rows, about 200 lo/near rows have now
+been read against the game bytes without one real finding: the earlier audits' bugs all came from constant/literal
+checks (constset, --tunables, datacheck), IMM rows on absolute or stack STORES (esc632), call-guard and switch-default
+checks (warnscan) and type warnings (C4806), never from a lo/near FIELD/FIELDR row. Spend audit time there instead.
+
+Triage aid: build/agent_esc637/dispset.py classifies each row by whether the game's displacement/immediate occurs
+ANYWHERE in our function (same access width, non-stack base) and ours anywhere in the game's. 98 of 265 rows were "both
+present" (pure row misalignment: the access exists on both sides, the diff paired the wrong rows). The 144 "one side only"
+rows were opened in the game (build/agent_esc637/win.py VA OFF prints the game window) and all fell in these classes:
+- **Biased loop/base pointers** (most of the rest): the register points into the struct at another member on each side,
+  so every displacement shifts by one constant. 0x8BFF0 SBoardEntry (game ECX = cur+1: `[ecx-1]` used, `[ecx]` f1,
+  `[ecx+0xF]` count +0x10; ours ECX = cur+3, `[ecx+0xD]`), 0xD19F0 (`[esi-5]`/`[esi-1]` vs `[esi-4]`/`[esi]`), 0x5DFD0
+  (game `cmp word [ebx+2],0x5C` with EBX = next = text+1, i.e. text[2], as in the source), 0x1A13F0 (vehicle-stats
+  stride 0xB0, game EDI = s+0x98, ours s+0x90), 0x12EBA0 (`an = m+0x90`: 0x1A0/0x1E0 vs 0x110/0x150 = an[4].b/an[5].b),
+  0xCE2B0 (+0x5F0..+0x650 vs +0x20..+0x80: constant 0x5D0), 0x123FD0 (+0x40), 0xD2020 (+0x11C vs +0x118: the loop pointer
+  sits on the 2nd or 1st float of a 12-byte record), 0x187E40 (`(i + 0x644D) << 4` vs `(i << 4) + 0x644D0`), 0x1A4710.
+- **Equivalent loop bounds**: `cmp k,N; jl` vs `cmp k,N-1; jle`/`jg`: 0x1CBC0 (`i <= 0x48` = game `< 0x49`, `<= 99`),
+  0xD6D20 (ours tests `v + 1 >= 100` before the increment, game `inc; cmp 0x64; jl`), 0x57040 (`whole < 6` vs `cmp 5; jg`),
+  0xE9C50 (esc581's permuter bound `j - 1 < 1`), 0xF31E0 (`cmp 0x40` vs `0x3F`).
+- **Strength-reduced counters / merged strides**: 0x2DF00 and 0xB6F90 (game `add esi,8` twice, ours one `add esi,0x10`),
+  0xF31E0 (`add edx,0x82; cmp edx,0x1923` vs `cmp eax,0x861`, `cmp edx,0x410` vs `cmp ecx,0x11030`: other IV scale).
+- **Register-kept constants**: 0xCE080/0xCE140 (game keeps 1/12 in EAX/EDX and compares `[esi+0x14],eax`; already in
+  those functions' notes).
+- **Inlined D3D internals**: 0x40B90 (CreateTexture2's internal call 0x352560 args), 0x41480 (device +0x1A14 vs +0x1A04).
+- **Same multiset, other order**: 0xEAC60 (frames = rec[0x13], carIdx = rec[0x12] read in another order), 0x176290
+  (four corner words +0/+2/+4/+6 summed in the same order), 0x1935F0 (position-change test, same fields).
+warnscan `--extra useful --inscope` (89 rows) gave nothing new against esc635's run (only fewer rows: in-scope filter).
+The two C4806 rows in physics/corona.cpp SpawnSparksAlongLine 0x181A80 (`b &= ~0xff` on a bool) are benign in behaviour
+(b becomes false either way, the next pass returns at `(char)b == 0`), but the type is odd: report to the corona owner,
+not changed (esc636's file). trafficmodels 0x1A5E30 `unset` is a deliberate reproduction of the game's unset default.
+
+## esc636: the dead-tuple lever moves a constant's materialisation too; colour slots in 0xBFCB0 (2026-11-08)
+
+Report build/reports/esc636.txt (batch docs/research/batches/esc636.md). 1 new MATCH (0xB5770), 0 lost; esc631's
+TU-local AssignF (radialblur, 0x2EBE0) and AssignI (corona, 0x17EE00) are now include/core/assign.h's AssignRef, both
+still MATCH (progress.py per TU: 23/28 and 23/54 before and after).
+- **AssignRef on a store that consumes a constant moves the constant's load.** C_vt_003AB488::Open 0xB5770 (6): the
+  only rows were `xorps xmm1,xmm1` (the 0.0 of FeAddChildInline's pos stores) against Open's `movss xmm2,[320.0]`
+  (game: xorps first). `AssignRef(n->pos.y, 0.0f)` in the TU-local FeAddChildInline: MATCH. The same with AssignRef on
+  any later 1.0f size/colour store of the node, on the first node only or all three (16 of 22 variants MATCH); AssignRef
+  on pos.x, on the parent store or on FeSetPos's stores did not move it. So esc633's "constant materialisation: no
+  effect" skip class is too broad: inside one call-free store block, the dead tuple raises the height of the wrapped
+  store's chain, and a constant that feeds it (or a later store in the chain) is scheduled earlier. It still did not
+  work where the constant sits in a loop pre-header or entry block with no store in it (0xF2010 `xor ecx,ecx`), nor
+  for 0xB6ED0's `xor cl,cl` against the invX store (AssignRef on every triple of x/y/m_28/mode/kind/draw/white: 6),
+  nor for 0x122500's constant registers (112 variants, natural store order plus AssignRef singles/pairs: best 12).
+  Try it from inside the inline helper that makes the stores, not only in the caller's body.
+- **0x149DB0 (12): a load-vs-load order in a CVec3f copy is not a store lever.** The game loads x, y, z of the
+  listener CVec3f before the movss reload of x; AssignRef on every listener store (singles+pairs), a ref-returning
+  CVec3f copy helper, CVec4-from-CVec3f helpers (ref and by value): all 12.
+- **0x159E80 (16):** AssignRef on all 11 head stores, singles and pairs: best 16 (no change).
+- **0xBFCB0 (18): the colour slot.** Two disjoint-scope colours (`if (m_fade) { CVec4 colour; .. }`, flash arm its
+  own) give the game's 0x28 frame and the free movaps (the 4 moved rows go), but the fade colour lands at frame +0x10
+  and Place's two CVec2 temporaries at +0x08 (game: temps +0x10, both colours +0x20): 15 `!s` rows, 29. The same for
+  the flash colour at function scope (before or after), an extra `{}` block around either arm, `CVec4 colour = ..`
+  initialisers. One shared colour (pre-esc633) has the game's slots but the alias wait (22). Copying the shared colour
+  into a fresh local for Place (`.v`, `=`, init, `__m128`): 55-61. The SetImage stand-in (fe_setimage.h) has a dead
+  `__asm` (CONV_STACK_THIS); removing it does not free the load (22), so LTCG does not see through SetImage for
+  capture. Open: what makes the game's temporaries avoid the dead fade-colour slot.
+

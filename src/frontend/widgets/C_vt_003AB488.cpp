@@ -11,6 +11,7 @@
 #include "hud/hudwidget.h"              // g_hudTextures
 #include "core/vec2.h"
 #include "core/conv.h"
+#include "core/assign.h"                // AssignRef (esc631/esc636)
 
 extern const char *g_tallyTextureNames[8];      // 0x003EB120 (.data: the HUD_crash_* texture names)
 
@@ -43,7 +44,11 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     CGt2dFrame **par = &n->parent;
     *par = parent;
     n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
+    // matching (esc636, the esc631/esc633 dead-tuple lever): the discarded reference result of AssignRef is still a
+    // tuple when the block is scheduled; it raises this 0.0f store's height, so the `xorps` that makes the zero is
+    // scheduled before Open's 320.0 load as in the game (6 -> MATCH; same on any of the later size/colour stores,
+    // none on pos.x or the parent store)
+    AssignRef(n->pos.y, 0.0f);
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
@@ -109,7 +114,9 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
     slot = 0;
 }
 
-// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ (NONMATCHING esc612 23 -> 6: FeAddChildInline's parent store
+// FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ
+// esc636 6 -> MATCH: AssignRef on FeAddChildInline's pos.y zero store moves the xorps above the 320.0 load.
+// History (esc612 23 -> 6: FeAddChildInline's parent store
 // through a named slot (`CGt2dFrame **par = &n->parent; *par = parent;` before the pos stores) lands right after
 // `add eax,8` like the game's; left: the 320.0 load is hoisted above the xorps (game: after it); FeSetPos through a
 // CVec2 pointer 80. Earlier: best 23 (esc254 from ddc, was 92): the index texture loop, the row clear indexed from +0xC4/+0xCC reusing `layer` as the inner counter, m_layer read after the flag stores, n0 reused for the third node, and the inlined AddChild's parent store through the block (+0x50) fixed the frame and loops; left only scheduling: the parent store lands before `add eax,8` (game: right after, as [n+0x48]; a typed/n-based store goes after pos.x/y, 30) and the 320.0 load order; tried before: inline AddChild with block local, early-return FeTakeBlock, pointer-walk texture loops, cc[row-2] pointer-IV row clear; esc304: n->parent first through n (30: lands after pos.y like the out-of-line AddChild 0x1C1530), block store after pos.y (59: n gets its own register); score 23)

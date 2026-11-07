@@ -125,6 +125,9 @@ static __forceinline void CarViewSetOrbit(float *d, float a, float dist, float t
 }
 
 // FUNCTION: 0x000bfcb0 (NONMATCHING esc633 40 -> 18: push edi placement fixed by AssignRef on the +0xB8 store, Place's movaps by a separate flashColour; left: frame 0x38 vs 0x28 (the game packs both colours in one slot) and the 9.0f orbit load (AssignRef on CarViewSetOrbit's stores: no change); older: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; esc332: dist/one locals declared after the if (no change: the 9.0f load is scheduled after the m_80 store either way; the game hoists it into XMM1 at the join); esc503 42 -> 40: the m_80..m_8C stores through the inline setter CarViewSetOrbit (esc499 argument form; the 9.0f is still loaded after the m_88 store); tried esc503: the turn as a ternary argument (49), turn/dist assigned in both arms of an if/else (50, the branch flips); best score 40)
+// esc636: two disjoint-scope colours give the 0x28 frame but put the fade colour at +0x10 and Place's temps at +0x08
+// (game: temps +0x10, both colours +0x20): 29; flash colour at function scope / extra {} blocks / copies of a shared
+// colour: 29-61; a SetImage stand-in without its dead __asm does not free the shared colour's load (22)
 bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 {
     m_b4 = 0.0f;

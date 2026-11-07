@@ -5,6 +5,7 @@
 #include "app/racetask.h"
 #include "render/graphicsmgr.h"
 #include "core/conv.h"
+#include "core/assign.h"                // AssignRef (esc631)
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
@@ -1095,13 +1096,8 @@ static __forceinline float FxMaxF3(float a, float b, float c)
 #endif
 }
 
-// esc631: an assignment through an inline that returns the destination by reference. The discarded result is a
-// dead instruction VC7.1 removes only after scheduling, so it still takes a slot in the scheduled block and moves
-// the epilogue pops (ltcg-matching.md "esc631").
-static inline int &AssignI(int &dst, int v) { dst = v; return dst; }
-
 // FUNCTION: 0x0017ee00 FxInit17EE00
-// esc631 7 -> MATCH: g_fxRng.a stored through AssignI (keeps `pop edi` below the f->rng stores, as in the game).
+// esc631 7 -> MATCH: g_fxRng.a stored through AssignRef (core/assign.h; keeps `pop edi` below the f->rng stores, as in the game).
 // History (NONMATCHING esc628 22 -> 7: env colours read x, y, z (13); a_one plain and
 // a_src through `int *as` read from m_f4 at the store (8; the `src` local gave a_count/m_f4 the swapped EAX/ECX);
 // `mgr = fx` param copy (permuter, 7: SIB order in the a_items loop); left: only `pop edi` before the f->rng stores
@@ -1224,7 +1220,7 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx)
     ((CScrapeMgr *)mgr->scrapeMgr)->Init();
     f->rng.b = 0x02B9D6F8;              // esc622: b first in source gives the game's register pairing
     f->rng.a = (int)0xFD462907;
-    AssignI(g_fxRng.a, (int)0xFD462907);    // esc631: a plain store lets `pop edi` rise above the rng stores
+    AssignRef(g_fxRng.a, (int)0xFD462907);  // esc631: the dead reference result keeps `pop edi` below the rng stores (a plain store lets it rise)
     g_fxRng.b = 0x02B9D6F8;
     return true;
 }
