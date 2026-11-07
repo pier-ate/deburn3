@@ -14,6 +14,14 @@ static __forceinline bool MovieStreamReady()
     return g_frontEnd.StreamReady();
 }
 
+// esc593 (esc577's sublink fix): called straight from Slot0's aligned body, CSfxPlayer::Func_141440 carried the
+// aligned context down to FindSound 0x1C9E50, which lost its EBX id in the whole program (keep-ddmin culprit on
+// the C_vt_003AD188 path, esc591).
+static __forceinline void MovieSkipSound()
+{
+    g_sfx.Func_141440();
+}
+
 // FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
 // (this=ESI, size=ECX, pivot=EDI): 167 -> 151.
@@ -70,7 +78,7 @@ void C_vt_003ABEFC::Slot0()
     case 2:
         if (!g_fe_4D4239) {
             if ((g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0)) && m_skippable) {
-                g_sfx.Func_141440();
+                MovieSkipSound();
                 m_phase = 4;
                 return;
             }

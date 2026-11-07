@@ -356,6 +356,14 @@ static __forceinline void Clear6(int *p)
     memset(p, 0, 6 * sizeof(int));
 }
 
+// esc593: the realigned frame of 0x110420 from a call-free forceinline helper, not a dead CVec4 in the body
+// (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+static __forceinline void EntityTableAlign16()
+{
+    CVec4 align;                        // dead: the game realigns this frame (and esp,-16)
+    (void)align;
+}
+
 // FUNCTION: 0x00110420 ResetEntityTable (NONMATCHING best score 73 (esc319: 91 -> 73: returns bool true (the game ends `mov al,1`; behaviour fix), the cue-section loop runs on its own copy `sec` of start (start then stays in EAX to the join, spilled once), and `(start = blk->section) > 0` then start-- (dec eax, not lea); left: the i-loop of the cue walk: ours hoists g_cueCounts[sec] out of it (the game reloads [esp+8] and the row each i, so ours pads/jmps an aligned head), g_localCountA in EDI/ECX vs the game's ESI/EAX, the xor eax,eax before the -1 store); older: register allocation of the prologue: the game holds -1 in EAX and 0 in EDX across the 28 net-stamp tests and the 0..5 zero loops use ESI/EDI copies of the pointer (inlined 6-dword clear), ours holds -1 in ESI and 0 in EAX and keeps the loop pointer in ECX; convention (EBX table, and esp,-16 via a dead CVec4) and body shape are otherwise alike; tried: stack-param/ALIGN_PROVIDER, dead CVec4 local, Clear6 forceinline, do-while loops)
 // Resets the whole entity table of the world (the argument is the table, in EBX): clears the net stamps,
 // the car records and the slot pools, binds every racer's slot and adds the crash-cue slots of the
@@ -363,8 +371,7 @@ static __forceinline void Clear6(int *p)
 bool ResetEntityTable(CVehicleBank *bank)
 {
     char *b = (char *)bank;
-    CVec4 align;                        // dead: the game realigns this frame (and esp,-16)
-    (void)align;
+    EntityTableAlign16();
     // Net stamps that are still -1 become 0.
     if (NetStamp(3) == -1)
         NetStamp(3) = 0;

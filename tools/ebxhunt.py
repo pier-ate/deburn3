@@ -75,10 +75,11 @@ import ltcgfull  # noqa: E402
 import xdk  # noqa: E402
 
 ROOT = xdk.ROOT
-WORK = os.path.join(ROOT, "build", "ebxhunt")
+WORK = os.path.abspath(os.environ.get("B3_EBXHUNT_WORK") or os.path.join(ROOT, "build", "ebxhunt"))   # esc593
 SNAP = os.path.join(WORK, "snap")
 SUB = os.path.join(WORK, "sub")
-SUPPORT = os.path.join(ROOT, "build", "ltcgfull", "support.lib")
+LF_OUT = os.path.abspath(os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull"))   # esc593
+SUPPORT = os.path.join(LF_OUT, "support.lib")
 LTCGFULL_DIR = os.path.join(WORK, "ltcgfull")   # finaldiff.json written by `snap --ltcgfull` (tools/fullgap.py)
 REGS = ("ebx", "edx", "esi", "edi", "ecx")
 MAP_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{8}")
@@ -95,7 +96,7 @@ def ltcgfull_exports():
     """The /EXPORT lines of ltcgfull's link.rsp: address-taken functions (vtable slots, callbacks) and escaping data
     keep their standard convention there; a sublink without them gives a virtual like CPlayerCar::Func_104A90 a
     register convention the whole-program link does not (esc577)."""
-    rsp = os.path.join(ROOT, "build", "ltcgfull", "link.rsp")
+    rsp = os.path.join(LF_OUT, "link.rsp")
     if not os.path.exists(rsp):
         return []
     return [x.strip() for x in open(rsp) if x.startswith("/EXPORT:")]
@@ -342,7 +343,7 @@ def snap(a):
         # its link.rsp names (obj/ keeps objects of deleted TUs: core__random.obj gave LNK1179, esc568)
         import fullgap
         print(fullgap.write_finaldiff(a.dir), "finaldiff rows ->", a.dir)
-        lf = os.path.join(ROOT, "build", "ltcgfull")
+        lf = LF_OUT
         src = a.objs or os.path.join(lf, "obj")
         keep = {os.path.basename(x.strip().strip('"')) for x in open(os.path.join(lf, "link.rsp"))
                 if x.strip().strip('"').endswith(".obj")}

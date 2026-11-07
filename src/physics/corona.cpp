@@ -847,12 +847,21 @@ void __stdcall FxUpdatePoints(CB3EffectsManager *fx, SFxCrashCar *car, SFxPoints
     }
 }
 
+// esc593: HitSound's aligned frame (its CVec4 pos, the game's own `and esp,-16`) carried the aligned context
+// into Func_14E510 and took FindSound 0x1C9E50's EBX id away in the whole program (keep-ddmin culprit on the
+// audio_015 path, esc591). Called through this call-free-context forceinline wrapper (esc500/esc575: wrap the
+// call when the holder's aligned object is the game's own) the path keeps EBX.
+static __forceinline void HitSoundPlay(int type, const CVec4 *pos, float f)
+{
+    g_trackAudio.Func_14E510(type, pos, 1, f);
+}
+
 // FUNCTION: 0x00186bb0
 // Plays the hit sound for a car at its anchor, and for types 3 and 5..6 also runs the second effect.
 void SFxHitCar::HitSound(int type, int arg)
 {
     CVec4 pos = m_vecs->v30;
-    g_trackAudio.Func_14E510(type, &pos, 1, m_194);
+    HitSoundPlay(type, &pos, m_194);
     if (type == 3 || (type > 4 && type <= 6))
         Func_187E40(arg, &g_fxTable60DFD0);
 }

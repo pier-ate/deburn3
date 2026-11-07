@@ -99,12 +99,19 @@ void CB3OnePlayerStage::Update()
         mode->Render();
 }
 
+// esc593: the game's `and esp,-16` frame of 0x1A590 from a call-free forceinline helper, not a dead CVec4 in
+// the body (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+static __forceinline void WorldTimeAlign16()
+{
+    CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
+    (void)aligned16;
+}
+
 // FUNCTION: 0x0001a590
 // Debug overlay: "World Time %.5f" centred near the top of the screen (640x480 reference layout).
 void DrawWorldTime()
 {
-    CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
-    (void)aligned16;
+    WorldTimeAlign16();
     float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
     float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
     float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333344f;

@@ -470,14 +470,21 @@ void CCamRig::Prepare(float f)
 }
 #pragma inline_depth(1)
 
+// esc593: the aligned frame of 0x15B100 from a call-free forceinline helper, not a dead CVec4 in the body
+// (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+static __forceinline void CamExportAlign16()
+{
+    CVec4 aligned;                      // reproduces the aligned frame
+    (void)aligned;
+}
+
 // FUNCTION: 0x0015b100
 // esc298: the pose goes through CQuatPos::FromMatrix (out->Pose()) under inline_depth(1), so the helper
 // inlines while its GetQuat call stays out of line (the game keeps out+0x20 in EDI across that call).
 void CCamRig::Export(CCamOut *out)
 {
     CONV_STACK(out);
-    CVec4 aligned;                      // reproduces the aligned frame
-    (void)aligned;
+    CamExportAlign16();
     if (m_mode == 0 || m_mode == 1)
         Refresh();
     Prepare(out->m_40->m_74);

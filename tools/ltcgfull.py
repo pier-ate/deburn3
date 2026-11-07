@@ -42,7 +42,9 @@ from xbe import Xbe  # noqa: E402
 
 ROOT = xdk.ROOT
 FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
-OUT = os.path.join(ROOT, "build", "ltcgfull")
+# $B3_LTCGFULL_OUT: a private output directory (esc593: two agents running ltcgfull at once in build/ltcgfull
+# deleted each other's objects: LNK1181, C1083 "Invalid argument"); ebxhunt.py and fullgap.py read it too.
+OUT = os.path.abspath(os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull"))
 
 
 def _obj_path(src):
@@ -78,10 +80,19 @@ def main():
     ap.add_argument("--no-cpp-standins", dest="cpp_standins", action="store_false",
                     help="data stand-ins only for header-declared globals (the pre-esc491 behaviour)")
     ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
+    ap.add_argument("--order", choices=("path", "addr"), default="path",
+                    help="object order on the link line: path (default) or addr = by each TU's lowest FUNCTION "
+                         "address, the original's own link order (esc593: LTCG code generation follows the input "
+                         "order, and register tie-breaks follow it: 0x5F4A0)")
     a = ap.parse_args()
     # (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_variant_"))
+    if a.order == "addr":
+        def _lowest(s):
+            vas = [int(v, 16) for v, _n in harness.find_targets([s])]
+            return (min(vas) if vas else 1 << 32, s)
+        srcs.sort(key=_lowest)
     objs, failed, extra_objs = [], [], []
     if a.reuse or a.relink:
         objs = [(s, _obj_path(s)) for s in srcs if os.path.exists(_obj_path(s))]

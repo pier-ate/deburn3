@@ -661,13 +661,21 @@ struct SBoardRowReset
 };
 typedef char CheckSize_SBoardRowReset[sizeof(SBoardRowReset) == sizeof(SOnlineBoardRow) ? 1 : -1];
 
+// The game's `and esp,-16` frame of 0x88890 without a dead CVec4 written in the body itself: in the body it
+// made Func_88890 an __m128 holder in the whole program (esc591/esc593); a call-free forceinline helper keeps
+// the realigned frame.
+static __forceinline void BoardAlign16()
+{
+    CVec4 conv16;
+    (void)conv16;
+}
+
 // FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
 // title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
 bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
 {
-    CVec4 conv16;
-    (void)conv16;
+    BoardAlign16();
     reinterpret_cast<COnlineScreen3ABF84 *>(screen)->Open(mask);
     SBoardRowReset *rows = reinterpret_cast<SBoardRowReset *>(g_onlineBoard);
     for (int i = 0; i < 8; i++) {

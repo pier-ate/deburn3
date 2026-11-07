@@ -1752,6 +1752,15 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     return true;
 }
 
+// The game's 16-aligned frames of 0xDD250 and 0xDAC70 from a call-free forceinline helper: the dead CVec4
+// written in the body made Func_DAC70 an __m128 holder on FindSound 0x1C9E50's path in the whole program
+// (esc591/esc593).
+static __forceinline void SatNavAlign16()
+{
+    CVec4 aligned;                      // a deleted 16-aligned temporary: the game's frame is `and esp,-16`
+    (void)aligned;
+}
+
 // esc410 (154 -> 74): AllocEntryBlock's pop is its own inline TakeEntryBlock returning 0 on an empty free
 // list (the game's `xor eax,eax; jmp` arm) with list->used in a local and the empty test first. Left: the
 // second loop's entry guard (below; a signed-short store `*(short *)(this+0x252) = 12` still forwards) and the
@@ -1761,8 +1770,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
 // their bars are set up), then frees the extra six again and restores the selection.
 void CB3SatNavComponent::Rebuild()
 {
-    CVec4 deleted;                      // the original's 16-aligned temporary (gives its `and esp,-16` frame)
-    (void)deleted;
+    SatNavAlign16();
     int i;
     int layerA = m_layer + 0x13;
     int layerB = m_layer + 0x14;
@@ -3156,8 +3164,7 @@ static __forceinline void FlashWave(CFeFlashParams *pp, float t)
 // a sound once when the clock is in 0.6-0.8.
 void CB3SatNavComponent::Func_DAC70()
 {
-    CVec4 aligned;                      // a deleted 16-aligned temporary: the game's frame is `and esp,-16`
-    (void)aligned;
+    SatNavAlign16();
     Flag8E8() = false;
     int count;
     switch (m_region) {

@@ -1156,6 +1156,13 @@ static __forceinline void PartFxSetup(SCarPartFx *fx, SCarDefinition *def, SCarD
 {
     fx->Func_1318F0(def, damage);
 }
+// esc593: the realigned frame of 0x18D0E0 from a call-free forceinline helper, not a dead CVec4 in the body
+// (an __m128 holder above RenderWater 0x3D9E0 in the whole program, esc591's 0x828F0 rule).
+static __forceinline void ModelAlign16()
+{
+    CVec4 frame16_;                     // dead 16-aligned local: the game's frame is realigned (and esp,-16)
+    (void)frame16_;
+}
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
 // Under inline_depth(0): matrix rows copied inline as .v moves (CMatrix::operator= would be a call).
@@ -1163,8 +1170,9 @@ static __forceinline void PartFxSetup(SCarPartFx *fx, SCarDefinition *def, SCarD
 bool C_vt_003B11C8::Func_18D0E0()
 {
     CBgvModelView *v = (CBgvModelView *)this;
-    CVec4 frame16_;                     // dead 16-aligned local: the game's frame is realigned (and esp,-16), the temporary itself is optimised away
-    (void)frame16_;
+#pragma inline_depth(1)                 // esc593: only this statement, so ModelAlign16 expands
+    ModelAlign16();
+#pragma inline_depth(0)
     switch (v->m_1978) {
     case 1:
     case 24: {

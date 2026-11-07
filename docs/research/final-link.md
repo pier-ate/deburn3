@@ -1660,4 +1660,35 @@ left) and MVP-only bodies (CExtrasCredits::Show) remain.
 param in ESI where the game has EBX, NONMATCHING draft) and C_vt_003ABEFC Slot0 0x787C0 (esc577: its Func_141440
 wrapper fixed the sublink at harness score 93).
 
+## esc593: link-order noise, private ltcgfull dirs, FindSound's remaining paths (2026-11-07)
+
+Report build/reports/esc593.txt -> docs/research/batches/esc593.md; scratch build/agent_esc593/ (fdiff.py: harness
+diff of one VA in any ltcgfull/sublink dir; mhunt.py: keep-ddmin on "VA's code differs" or an instruction pattern;
+order.py: link-order test; xedges.py: call edges between objects of a sublink; stub.py: empty given function bodies
+in a scratch copy; kh.py: esc591's keephunt with ltcgfull's /EXPORTs).
+
+**Link order decides some functions.** SetupMultiRace 0x5F4A0 (lost in esc591's window) differs only in the order of
+its two loads of data->track. A full-snapshot sublink with eventrecords.obj first or the list reversed MATCHes; path
+order or eventrecords last differs. statkeys 0xB4B10 is the same (lost in this round with nothing changed on its call
+graph). LTCG's code generation follows the input order and its tie-breaks follow that. `ltcgfull.py --order addr`
+(new; objects by lowest FUNCTION address) gives +4/-2 on identical objects (+0xFF160 +0x1633F0 +0x174960
++0x1C0790, -0x76010 -0x8A730), so neither order is clearly the faithful one; default unchanged. Treat lone ltcgfull
+gains or losses with no change on their call graph as order noise until order.py says otherwise.
+
+**Shared build/ltcgfull is not safe for parallel agents.** Two runs at once deleted each other's objects (C1083
+"Invalid argument", LNK1181). `B3_LTCGFULL_OUT` (ltcgfull.py, fullgap.py, ebxhunt.py) and `B3_EBXHUNT_WORK`
+(ebxhunt.py) point the tools at a private directory.
+
+**Dead CVec4 -> helper (esc591's rule) across 12 drafts:** 0x88890, 0xDAC70, 0xDD250, 0x18D0E0 (one-statement
+inline_depth(1)), 0x14470 (same), 0x1A590, 0x15B100, 0x1C8650, 0x164200, 0x166DA0, 0x110420: every harness score held.
+Net 0x101120 is the exception: the helper gave 86 and cost its TU three matches, so it was reverted.
+
+**FindSound 0x1C9E50.** Keep-ddmin per entry object (with exports) after these fixes: the audio_007 and audio_015 paths
+are clean. physics/corona's culprit was SFxHitCar::HitSound 0x186BB0 (found by emptying bodies in a scratch copy:
+FxHitContact, FxUpdate_1839E0 and the FxCar* functions were not it). Its CVec4 pos and `and esp,-16` are the game's
+own, so its Func_14E510 call goes through a forceinline HitSoundPlay (MATCH kept). C_vt_003AD188 path: C_vt_003ABEFC
+Slot0's Func_141440 (MovieSkipSound, 93 kept), then online_004 Func_A76D0's two Play calls (LobbyBackSound, 3 kept),
+then **C_vt_003ABF1C** (open: Func_8CDF0 takes ESI where the game has EDI in the 3-object sublink; Slot0 0x8CDB0 is a
+MATCH provider, see esc577). FindSound still DIFF in the full sublink.
+
 

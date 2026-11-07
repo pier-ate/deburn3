@@ -52,7 +52,7 @@ import linkctx as L  # noqa: E402
 import ltcgfull  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-D = os.path.join(ROOT, "build", "ltcgfull")
+D = os.path.abspath(os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull"))   # esc593
 CALLEE_SAVED = ("ebx", "edi", "esi")
 _MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 

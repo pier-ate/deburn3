@@ -250,12 +250,19 @@ void Set2DTextureOutOfLine(C2DTexture *tex)
     Set2DTexture(tex);
 }
 
+// esc593: the aligned frame of 0x1C8650 from a call-free forceinline helper, not a dead CVec4 in the body
+// (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+static __forceinline void TexelBiasAlign16()
+{
+    CVec4 aligned;
+    (void)aligned;
+}
+
 // FUNCTION: 0x001c8650
 // Sets the half-texel bias applied to the 2D rectangles' UVs.
 void Set2DTexelBias(float x, float y)
 {
-    CVec4 aligned;
-    (void)aligned;
+    TexelBiasAlign16();
     if (g_2dBatchCount > 0)
         Flush2D();
     g_2dTexelBias.x = x;

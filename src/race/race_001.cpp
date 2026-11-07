@@ -771,6 +771,14 @@ struct CFlowRecordS
 };
 // 0x1942F0 CRaceProgress::RacerAhead (game/racers.h; src/score/score.cpp): b->RacerAhead(a) (b=EDI, a=ESI).
 
+// esc593: the game's 16-aligned frames of 0x164200 and 0x166DA0 from a call-free forceinline helper, not a dead
+// CVec4 in the body (an __m128 holder in the whole program, esc591's 0x828F0 rule).
+static __forceinline void FlowAlign16()
+{
+    CVec4 align16;                      // dead: the original frame is 16-aligned (and esp,-16)
+    (void)align16;
+}
+
 // FUNCTION: 0x00164200
 // esc287: MATCH with plain `100.0f` literals for both 0x3A2928 uses (the opaque g_k3A2928 object made
 // `score += k` load k into a register; a literal is added as the memory operand).
@@ -778,8 +786,7 @@ struct CFlowRecordS
 // Scores how interesting an entry's car is for the flow camera (e=EAX, rec on the stack, ret 4).
 float __stdcall FlowEntryScore(CFlowEntryS *e, CFlowRecordS *rec)
 {
-    CVec4 align16;                      // dead: the original frame is 16-aligned (and esp,-16)
-    (void)align16;
+    FlowAlign16();
     float score = e->m_car->m_speed * g_k38994C;     // m/s to mph (.rdata object: loaded once)
     char k = e->m_car->m_kind;
     if ((k == 1 || k == 2 || k == 3 || k == 4) && e->m_50 > 0.0f && 1.0f > e->m_54)
@@ -1596,8 +1603,7 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
     CFlowPartState *part = this;
     CVec2 window(0.0f, 0.0f);
     CVec2 offset;
-    CVec4 align16;                      // dead: the original frame is 16-aligned
-    (void)align16;
+    FlowAlign16();
     CFrustumPlanes planes;
     float y;
     if (a) {
