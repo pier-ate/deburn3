@@ -2007,4 +2007,53 @@ Report build/reports/esc648.txt -> docs/research/batches/esc648.md; scratch buil
   virtuals), 0x4D532C (`g_textBank->strings[0x2FC + ..]` for `Field<char *>(char *, 0xC)`). aliasscan 153 -> 149.
   Like esc647's renames, none moved ltcgfull: the value is one object per game global and readable source.
 
+## esc652: data the ltcgfull stand-ins never defined (2026-11-11)
+
+Report build/reports/esc652.txt -> docs/research/batches/esc652.md; scratch build/agent_esc652/ (classify.py: primary
+fullgap class per harness-MATCH loser; unresclass.py: why each data symbol is still unresolved in a link.log;
+cstand.py: compile one stand-in TU with ltcgfull's flags). **ltcgfull 3080 -> 3103 (+23, 0 lost; tools only, src/
+unchanged)**, measured as escblame relinks on identical objects and confirmed by a full run.
+
+**Loser classes at 3080** (336 harness-MATCH functions that differ; one primary class each): lost callee-saved
+register param 30, other entry convention 56, link-only escape (kind 2) 80, COMDAT 1+/1- 8, callee swap / unresolved
+call (5) 33, call-count (3+/3-) 21, no context kind 108. Many of the 108 are callers of a conv loser (WStrFormat
+0x1B2FF0's EBX arg4: FormatWithText 0x2C080/0x62B00, FormatOneString 0x72290, OnlineFormatPair 0x97FF0, FormatStrUnit
+0x17C0A0; CFeSprite::SetText 0xF68E0's text=EAX, esc74: the HUD Init/Refresh family) or of XDK/D3D code unresolved in
+ltcgfull (CreateTiledSurface 0x3D500, OpenRenderWare 0x3D690: `call 0x10000000` where the game inlines D3D).
+
+**647 data symbols were unresolved in the final ltcgfull link** (link.log, not link1.log), and an undefined
+external is a non-escaping global to LTCG:
+- 391 unsized arrays (`extern T x[];`, header 133 + .cpp 258): datadefs.standin skipped them (no bound). Among them
+  g_slotCars, g_comboValues, g_takedownChainPoints, g_rsList/g_rsValueTab, g_fe_572104.
+- 9 header stand-in TUs failed to compile, so none of their definitions existed (g_world, g_numPlayers, g_raceOver,
+  g_playerCars, g_viewCamera, g_uiClock, g_breakerState ...): C2079 a type the header only forward-declares
+  (CBoostEffectView, CFont, CRandom, CMatrix), or C2086, two manglings of one global (a declaration mismatch in some
+  TU: `bool g_fe_463D49` vs `char`, `int g_laneKeys[128][2]` vs `SLaneKey[128]`, g_carMgr as CEntityTable) that
+  produced the same definition text twice. The .cpp TUs already had a retry (esc491); header TUs did not.
+- The rest stay undefined on purpose or for now: 100 `g_k*__opaque` (esc598), 81 const tables that need their
+  initialisers (defining them zero-filled would let LTCG fold wrong values), 13 second manglings / incomplete types.
+
+**Fix (tools/datadefs.py standin, tools/ltcgfull.py data_standins/_retry_standin).** An unsized array is defined as
+`extern T x[]; T x[(gap + 0x400 + sizeof(x[0]) - 1) / sizeof(x[0])];` with gap = to the next known data address
+(capped at 0x4000); the TU's own `extern` makes `sizeof` valid where the .cpp declares the array inside a function.
+The +0x400 slack matters: symbols.csv names interior elements (g_rsValue 0x75D5A8 inside g_rsValueTab), and with the
+tight bound HudEndBatch 0x1C6F30's `g_rsValueTab[0x42]` landed on the next stand-in (an address-map clash in the
+comparison, -1). Header TUs now emit one definition per text, and every failing stand-in TU is retried first with the
+header that defines the undefined type, then without the failing definitions. `DATADEFS_UNSIZED=0` restores the old
+behaviour.
+
+Relinks (escblame snapshots of the 3080 baseline): unsized only, tight bounds +3 -1; + slack and extern +5 -0
+(0x1298B0 0x190430 0x192320 0x1C7710 0x1C7C90); + one-text dedupe + header retry **+23 -0** (adds the frontend
+group 0x722C0 0x7A4F0 0x7ADF0 0x813B0 0x83500 0x84E20 0x85440 0x8DCA0 0x8F080 0x921A0 0x95F10 0x96120 0x98050 0xA52F0
+0xAB320 0xAF4D0 0xAF7B0 0xB2520: readers of the screens_026.h / eventcars.h globals); the include retry +0 more (4
+TUs). Whether the new array definitions are exported made no difference (all exported where the image takes the
+address, none exported, and the .cpp ones exported too: the same 23), so for these globals what matters is that a
+definition exists, not its escape. linkctx kind 2 ("escaped in harness, not in src") keeps listing g_slotCars after
+it is defined and exported: kind 2 is a label from the harness side, not a measured cause.
+
+Merge items (src, not done: declaration mismatches that keep a second mangling unresolved, esc491):
+`bool g_fe_463D49` (C_vt_003AB500.cpp) vs `char` (screens_026.h); `int g_laneKeys[128][2]` (trafficmodels.cpp:704) vs
+`SLaneKey g_laneKeys[128]` (fxtypes.h); `bool *g_carUnlocked` (C_vt_003ABEE4) vs `char g_carUnlocked[67]`;
+`CEntityTable g_carMgr` (crashprops) vs `CCarMgr g_carMgr`.
+
 

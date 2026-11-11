@@ -761,6 +761,26 @@ def standin(path, log=LOG, cpp=True):
     decls = declarations()
     syms = symbols_csv()
     items, cpp_items = [], collections.defaultdict(list)
+    # esc652: `extern T x[];` (no bound) used to be skipped, so 391 such arrays (g_slotCars, g_comboValues,
+    # g_rsList ...) stayed undefined in ltcgfull: an undefined external is a non-escaping global there, while
+    # the harnesses define them (escaped) and the game takes most of their addresses. Define them with a bound
+    # up to the next known global (the header's own `extern T x[]` makes sizeof(x[0]) valid in the definition).
+    unsized = os.environ.get("DATADEFS_UNSIZED", "1") != "0"
+    known = sorted(set(data_address_map().values())) if unsized else []
+    cpp_unsized = set()          # experiment (DATADEFS_UNSIZED_CPP_ESCAPE): export the .cpp-declared ones too
+
+    def bounded(spec, decl, ident, addr):
+        """`spec decl;` text, with an unsized array given a bound (preceded by its own `extern spec decl;`, since the
+        declaration may not be visible in the stand-in TU: one inside a function body)."""
+        if not re.search(r"\[\s*\]", decl):
+            return f"{spec} {decl};"
+        nxt = next((v for v in known if addr and v > addr), None)
+        # slack past the next known address: symbols.csv names some interior elements (g_rsValue 0x75D5A8 inside
+        # g_rsValueTab), and an index past a tight bound lands on the next stand-in (an address-map clash in the
+        # comparison: HudEndBatch 0x1C6F30)
+        gap = min(nxt - addr, 0x4000) + 0x400 if addr and nxt else 0x400
+        b = re.sub(r"\[\s*\]", f"[({gap:#x} + sizeof({ident}[0]) - 1) / sizeof({ident}[0])]", decl, count=1)
+        return f"extern {spec} {decl}; {spec} {b};"
     for mg, (qual, ident, dem, member) in sorted(unres.items()):
         ds = [d for d in decls.get(ident, []) if d["file"].startswith("include/")]
         if not ds and not member and cpp:
@@ -770,7 +790,7 @@ def standin(path, log=LOG, cpp=True):
             # declarations (_cpp_context), so local types spell the same mangled name.
             caddr = address_of(ident, decls.get(ident, []), syms)[0]
             ds = [d for d in decls.get(ident, []) if d["file"].startswith("src/") and d["file"].endswith(".cpp")
-                  and not re.search(r"\[\s*\]", d["decl"])
+                  and (unsized or not re.search(r"\[\s*\]", d["decl"]))
                   and not (re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"]
                            and (os.environ.get("DATADEFS_NOCONST")
                                 or const_initialiser(d["spec"], d["decl"], caddr) is None))]
@@ -784,7 +804,9 @@ def standin(path, log=LOG, cpp=True):
                 d = ds[0]
                 addr, _ = address_of(ident, decls.get(ident, []), syms)
                 decl = d["decl"].replace(ident, qual, 1) if qual != ident else d["decl"]
-                text = f"{d['spec']} {decl};"
+                if re.search(r"\[\s*\]", decl) and os.environ.get("DATADEFS_UNSIZED_CPP_ESCAPE") and addr:
+                    cpp_unsized.add(addr)
+                text = bounded(d["spec"], decl, qual, addr)
                 init = const_initialiser(d["spec"], d["decl"], addr) if re.search(r"\bconst\b", d["spec"]) else None
                 if init is not None:      # esc595: the original's value, as in the include/ branch
                     text = f"extern {d['spec']} {decl} = {init};"
@@ -792,11 +814,19 @@ def standin(path, log=LOG, cpp=True):
                     cpp_items[d["file"]].append((addr, text, mg))
             continue
         forms = {(re.sub(r"\s+", " ", d["spec"]), re.sub(r"\s+", "", d["decl"])) for d in ds}
-        if member or len(forms) != 1 or re.search(r"\[\s*\]", ds[0]["decl"]):
+        if member or len(forms) != 1 or (not unsized and re.search(r"\[\s*\]", ds[0]["decl"])):
             continue
         d = ds[0]
         addr, _ = address_of(ident, decls.get(ident, []), syms)
         decl = d["decl"].replace(ident, qual, 1) if qual != ident else d["decl"]
+        if re.search(r"\[\s*\]", decl) and re.search(r"\bconst\b", d["spec"]) and "*" not in decl:
+            continue                     # a const array needs its initialiser
+        if re.search(r"\[\s*\]", decl):
+            text = bounded(d["spec"], decl, qual, addr)
+            h = d["file"][len("include/"):]
+            if all(t != text for _, t, hh, _ in items if hh == h):     # two manglings, one definition text
+                items.append((addr, text, h, mg))
+            continue
         if re.search(r"\bconst\b", d["spec"]) and "*" not in d["decl"]:
             # a const definition needs its real initialiser (LTCG may fold it). esc595: a float/double constant
             # with a known .rdata address gets the original's value (the harness drivers define them the same way,
@@ -807,10 +837,14 @@ def standin(path, log=LOG, cpp=True):
                 continue
             items.append((addr, f"extern {d['spec']} {decl} = {init};", d["file"][len("include/"):], mg))
             continue
-        items.append((addr, f"{d['spec']} {decl};", d["file"][len("include/"):], mg))
+        text, h = f"{d['spec']} {decl};", d["file"][len("include/"):]
+        if all(t != text for _, t, hh, _ in items if hh == h):   # esc652: two manglings, one text (C2086 lost the TU)
+            items.append((addr, text, h, mg))
     esc = set() if os.environ.get("DATADEFS_NOESCAPE") else address_taken_data(
         {i[0] for i in items if i[0]} | {i[0] for its in cpp_items.values() for i in its if i[0]})
-    cpp_allow = cpp_escape_rows()
+    if os.environ.get("DATADEFS_UNSIZED_NOESCAPE"):      # experiment: the esc652 bounded arrays never exported
+        esc -= {i[0] for i in items if "sizeof(" in i[1]}
+    cpp_allow = cpp_escape_rows() | cpp_unsized
     # one TU per declaring header: headers that redefine each other's structs (a merge item) can't share a TU
     os.makedirs(path, exist_ok=True)
     for f in glob.glob(os.path.join(path, "standin_*.cpp")):

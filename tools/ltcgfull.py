@@ -202,7 +202,10 @@ def data_standins(jobs, cpp=True):
     (one TU per declaring header), dllexport'ed when its address escapes in the original. An undefined external
     behaves like a non-escaping global and changes store scheduling (R-ltcgfull-2, esc14: +4 in gamemodes). These
     stand in for data TUs not written yet; they are not part of src/. esc491: with cpp (default) also the globals
-    declared only in src .cpp files, one TU per declaring .cpp built from its declarations (standin_cpp_*.cpp)."""
+    declared only in src .cpp files, one TU per declaring .cpp built from its declarations (standin_cpp_*.cpp).
+    esc652: unsized `extern T x[]` arrays get a bounded definition too, and a TU that fails (header or .cpp) is
+    retried with the header defining a forward-declared type, then without the failing definitions (9 header TUs
+    used to fail whole: +23 -0 in the full link)."""
     import datadefs
     d = os.path.join(OUT, "standins")
     n, e = datadefs.standin(d, os.path.join(OUT, "link1.log"), cpp=cpp)
@@ -210,7 +213,7 @@ def data_standins(jobs, cpp=True):
     out, bad = [], []
     with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
         for src, obj, err in ex.map(compile_one, srcs):
-            if err and os.path.basename(src).startswith("standin_cpp_"):
+            if err:     # esc652: header TUs too (a forward-declared type dropped all 9 headers' definitions)
                 src, obj, err = _retry_standin(src, err)
             (bad if err else out).append(src if err else (None, obj))
     print(f"  data stand-ins: {n} definitions ({e} escaping) in {len(out)} TUs; {len(bad)} headers don't compile alone:"
@@ -221,6 +224,27 @@ def data_standins(jobs, cpp=True):
 def _retry_standin(src, err):
     """esc491: a .cpp stand-in TU whose definitions name an incomplete type (the .cpp only forward-declares it) or
     collide: drop the definitions the errors name (the lines after the generated context) and compile once more."""
+    # esc652: a type the declaring header only forward-declares (C2079 "uses undefined struct 'CRandom'"): include
+    # the header that defines it and compile once more before dropping anything
+    undef = set(re.findall(r"uses undefined (?:struct|class) '(\w+)'", err))
+    if undef and "// esc652 retry" not in open(src).read():
+        heads = []
+        for t in sorted(undef):
+            pat = re.compile(r"^\s*(?:struct|class)\s+(?:__declspec\([^)]*\)\s*)?" + t + r"\b[^;]*$", re.M)
+            for h in sorted(glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True)):
+                if pat.search(open(h, errors="replace").read()):
+                    heads.append(os.path.relpath(h, os.path.join(ROOT, "include")).replace("\\", "/"))
+                    break
+        if heads:
+            orig = open(src).read()
+            text = orig.split("\n")
+            k = max((i for i, l in enumerate(text) if l.startswith("#include")), default=0)
+            text[k + 1:k + 1] = ["// esc652 retry"] + [f'#include "{h}"' for h in heads]
+            open(src, "w").write("\n".join(text))
+            s2, obj, err2 = compile_one(src)
+            if not err2:
+                return s2, obj, err2
+            open(src, "w").write(orig)       # the extra header clashed: back to the drop path below
     names = set(re.findall(r"'(?:[^']*\s)?\**(\w+)(?:\[[^']*\])?'", err))
     text = open(src).read().rstrip("\n").split("\n")
     try:
