@@ -25,16 +25,18 @@ int CLock::TryAcquire(int id)
 // 0x1C9600: this=ESI.
 // esc357: the game body's shape (cg1/audio/audioengine.cpp: owner compare, free, field stores through this);
 // the `__asm xor edi, edi` form left this unused (audit regs[-]).
-static void *volatile g_289Owner;
+// esc653: the game's body itself (owner guard on g_memHookOwner, hook-table copy, g_onlineFree): 0x18CBC0's
+// arena destructor inlines it at the late exits (guard only; buf is known 0, the zeroing stores are dead).
+void (*g_onlineFree)(void *mem);        // 0x007593D8
 void CFeStreamBuffer::Release()
 {
     int *v = (int *)this;
-    if (this == g_289Owner) {
-        g_fp289();
-        g_289Owner = 0;
+    if (this == g_memHookOwner) {
+        *GetOnlineMemHooks() = g_defaultMemHooks;
+        g_memHookOwner = 0;
     }
     if (v[1]) {
-        g_fp289();
+        g_onlineFree((void *)v[1]);
         v[1] = 0;
     }
     v[2] = 0;
@@ -54,4 +56,9 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks()
 // escaped, any store through a pointer may write it, so `*GetOnlineMemHooks() = g_defaultMemHooks` loaded and
 // stored one dword at a time instead of the game's pipelined copy (0x18CBC0 +0x327).
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_memHookOwner
-void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther };
+// esc653: g_streamIndex escaped: the game keeps 0x18CBC0's `idx` copy in a spill slot ([esp+0x18]) across the
+// run-list stores instead of re-reading the global (ours rematerialised it from 0x7397B4 when unescaped).
+// esc653: g_localOwnerId escaped too: the game re-reads it after TryAcquire (`mov eax,[0x3FA644]`) where an
+// unescaped one is CSE'd into EBX for the whole function (199 -> 280 without it).
+extern int g_localOwnerId;              // 0x003FA644 (defined in vehiclemodel.drv.cpp)
+void *volatile harness_escape289[] = { &g_lockOwner2, &g_lockOther, &g_streamIndex, &g_localOwnerId };

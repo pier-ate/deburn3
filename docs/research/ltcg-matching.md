@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc651, dated headings 2026-11-06 .. 2026-11-11; 98 sections, 305 KB
+- this file: esc533 to esc653, dated headings 2026-11-06 .. 2026-11-11; 99 sections, 308 KB
 
 | # | Section | File |
 |---|---|---|
@@ -524,6 +524,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 506 | esc646: drift sweep; a direct call of an aligned function turns its caller into a NEED callee (2026-11-08) | this file |
 | 507 | esc649: an aligned frame in a not-AE function = the provider rule plus a dead CVec4 (2026-11-10) | this file |
 | 508 | esc651: address-taken callbacks lose the NEED pad; a dead CVec4 doesn't realign an aligned-entry function (2026-11-11) | this file |
+| 509 | esc653: a "body differences dominate" draft rewritten in the game's shape (0x18CBC0 676 -> 182) (2026-11-11) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3813,4 +3814,32 @@ Batch doc: research/batches/esc651.md. No MATCH change (3412).
    - Without the dead CVec4, a misaligned third caller left ours AE: one aligned caller is enough to make it AE.
    - So esc649's recipe (provider count plus a dead CVec4) works only in a function that is not AE (0x769F0). In an
      AE function the 16-byte realign has another cause, still unknown (also 0x96520's `and esp,-8`).
+
+## esc653: a "body differences dominate" draft rewritten in the game's shape (0x18CBC0 676 -> 182) (2026-11-11)
+
+Batch doc: research/batches/esc653.md. No MATCH change (vehiclemodel 27/34, tree 3412). Func_18CBC0 (world-stream
+copy with a local bump arena) was skipped as body-dominated since esc513; its differences had 6 separate causes:
+
+1. **`and esp,-16` with no aligned local = the CMatrix copies go through CVec4::operator=.** `d->row[k] = s->row[k]`
+   (by-value operator=, a dead 16-byte temporary each) gives the game's frame; the struct copy / CMatrix::operator=
+   (`.v` copies) does not. With the frame right, EBP is no longer free and most stack slots line up (676 -> 652).
+2. **A local copy of a global pointer kept in a spill slot (`mov ecx,[esp+0x18]; movsx ecx,[ecx+0x54]`) where ours
+   re-reads the global = the global is escaped in the game.** Unescaped, VC rematerialises `idx` from 0x7397B4.
+   Likewise a global re-read after a leaf call (`mov eax,[0x3FA644]` after TryAcquire) where ours keeps one copy in
+   EBX: escape it (harness/vehicle/vehiclemodel.p289.cpp; 280 -> 199 for g_localOwnerId alone).
+3. **One bump-allocator helper, two select shapes: `jbe; xor eax,eax; test; mov [res],eax` where the arena's
+   `result` member stays live (a Release call follows on the failure path) and `cmp end,new; sbb; not; and` where
+   that store is dead = `if (cur > end) { result = 0; return 0; } result = p; return p;`.** `if (cur > end) p = 0;
+   result = p;` branches everywhere, `result = cur > end ? 0 : p` gives sbb everywhere (440 vs 426 / 525).
+4. **Duplicated exit tails (one owner-guard copy per late return, some partly cross-jumped) = an inlined
+   Release-like guard per `return`, not one `goto done` label.** Exits that share the success tail in the game
+   (`je` to it) are `goto out` before the final guard; the others get their own copy (426 -> 199). A destructor
+   calling the out-of-line Release was never inlined in the harness (530).
+5. **A store per field through the full pointer chain (`mov edi,[esi+0x18]; mov edi,[edi+edx*4]; mov edi,[edi+eax*4]`
+   before each of the three stores) = each field written as `self->lists[j][i][k].f = ..`**, not through an entry
+   pointer `e` (317 from 426 with the type fixed to `SStreamRun ***`).
+6. A redundant flag store per Alloc (ours) missing in the game = the flag is set once in the Init helper.
+   `unsigned short`/`unsigned char` locals for counts the game spills as word/byte (`mov [esp+0x20],cx`,
+   `mov [esp+0x13],dl`).
+Also: the draft skipped both Release calls when the counts-table allocation failed (the game calls it twice there).
 
