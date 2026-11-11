@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc649, dated headings 2026-11-06 .. 2026-11-10; 97 sections, 303 KB
+- this file: esc533 to esc651, dated headings 2026-11-06 .. 2026-11-11; 98 sections, 305 KB
 
 | # | Section | File |
 |---|---|---|
@@ -523,6 +523,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 505 | esc645: VC propagates `x == K` into the then-block; test through a `const int &` to keep x live (2026-11-08) | this file |
 | 506 | esc646: drift sweep; a direct call of an aligned function turns its caller into a NEED callee (2026-11-08) | this file |
 | 507 | esc649: an aligned frame in a not-AE function = the provider rule plus a dead CVec4 (2026-11-10) | this file |
+| 508 | esc651: address-taken callbacks lose the NEED pad; a dead CVec4 doesn't realign an aligned-entry function (2026-11-11) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3787,4 +3788,29 @@ that aligns its own frame so its callees need not (R7b).
 Not attempted: 0x5DFD0 (game ebp8 = AE + W; our 4 callers realign16 and align at the call like the game, ours
 still `and esp,-8`; the body is far off), 0x1C0790 (esc190's class: the recursive DrawUiItem is not NEED in ours),
 0x18CBC0 / 0x44170 / 0x118E60 / 0x123000 (body differences dominate).
+
+## esc651: address-taken callbacks lose the NEED pad; a dead CVec4 doesn't realign an aligned-entry function (2026-11-11)
+
+Batch doc: research/batches/esc651.md. No MATCH change (3412).
+
+1. **An address-taken cdecl function (only a code reference) loses the pad for a recursive NEED callee. With no
+   address taken it keeps the pad.** UpdateUiList 0x1C0790's only game reference is Init's `mov [esi+0x3C],0x1C0790`
+   (byte search of the XBE: one hit), and the game pads it (`push ecx`) for DrawUiItem 0x1C07F0 (recursive, SUiItem
+   CVec2 locals, an ebp8 frame with no `and` in both builds).
+   - In ours, with Init's store removed and CallA (ALIGN_PROVIDER) as the only, direct, caller, UpdateUiList pads, so
+     DrawUiItem is NEED there (against esc190's reading); LTCG then gives UpdateUiList a custom convention
+     (view=ESI, one stack argument), score 35.
+   - Any address take removes the pad: Init's store, the driver's data pin, or ALIGN_TAKE alone.
+   - The game's definition order and dropping the driver's direct DrawUiItem call changed nothing (12).
+   - CONV_ALIGN_NEED in an address-taken function always gives `and esp,-8`, even when ALIGN_TAKE is its only
+     reference, so a dead double is no aligned-entry test for callbacks (confirms esc7's side finding t6).
+   - Open: why the game's address-taken copy keeps the pad.
+2. **A dead CVec4 in an aligned-entry (AE) function does not reproduce the game's `and esp,-16`; it switches
+   alignment mode off.** 0x76110 in the game: `push ebp; mov ebp,esp; and esp,-16; sub esp,8`, then esi/edi pushed
+   late (after the first jne), so every call sits at esp = 0 mod 16; both game callers call it aligned.
+   - With CONV_ALIGN16_OBJ in the fader block (the 0x769F0 form), ours drops its `push ecx` pad and gets no realign
+     (45); the same with a 5th W stand-in, ALIGN_NEED in the CVec4 stand-ins, or a misaligned third direct caller.
+   - Without the dead CVec4, a misaligned third caller left ours AE: one aligned caller is enough to make it AE.
+   - So esc649's recipe (provider count plus a dead CVec4) works only in a function that is not AE (0x769F0). In an
+     AE function the 16-byte realign has another cause, still unknown (also 0x96520's `and esp,-8`).
 
