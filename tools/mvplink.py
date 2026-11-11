@@ -69,9 +69,17 @@ DEFAULT_OUT = OUT
 
 
 def xcu_snapshot_path():
-    """xcu_snapshot.bin of the output directory; falls back to build/mvp's copy (a fresh --out DIR has none)."""
-    p = os.path.join(OUT, "xcu_snapshot.bin")
-    return p if os.path.exists(p) else os.path.join(DEFAULT_OUT, "xcu_snapshot.bin")
+    """xcu_snapshot.bin of the output directory; falls back to build/mvp's copy (a fresh --out DIR has none), then to
+    the main checkout's build/mvp (repo_paths.INPUT_ROOT: a junction-free worktree has no build/mvp of its own).
+    esc655: a worktree link without it silently dropped the whole .CRT$XCU overlay (xcu_ptr/xcu_bytes), so every
+    .data value the original's static initialisers write was left at its raw-file value: g_streakDefs[1..23].name
+    0x4182A0+0x80k stayed NULL and FxInit17EE00's CTexDict::Find(NULL) faulted in _stricmp at boot (mvp_1111)."""
+    import repo_paths
+    for p in (os.path.join(OUT, "xcu_snapshot.bin"), os.path.join(DEFAULT_OUT, "xcu_snapshot.bin"),
+              os.path.join(repo_paths.INPUT_ROOT, "build", "mvp", "xcu_snapshot.bin")):
+        if os.path.exists(p):
+            return p
+    return os.path.join(DEFAULT_OUT, "xcu_snapshot.bin")
 
 
 LIBS =["xapilib.lib", "libcmt.lib", "libcpmt.lib", "d3d8ltcg.lib", "xgraphicsltcg.lib", "dsound.lib", "xmv.lib",
@@ -1051,8 +1059,17 @@ def main():
     if a.out:
         OUT = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out))
     os.makedirs(OUT, exist_ok=True)
+    if not os.path.exists(xcu_snapshot_path()) and not os.environ.get("B3_MVP_NO_XCU_SNAPSHOT"):
+        # esc655: without it the image boots with the raw-file .data (no static-initialiser values) and faults
+        raise SystemExit(f"mvplink: {xcu_snapshot_path()} not found (the original's .data at _main, made with "
+                         "tools/xemurun.py --snapshot; see mvplink's docstring). Copy build/mvp/xcu_snapshot.bin "
+                         "from the main checkout, or set B3_MVP_NO_XCU_SNAPSHOT=1 to link without it.")
     ltcgfull.OUT = OUT       # compile_one/_obj_path write under build/mvp/obj
     ltcgfull.EXTRA_DEFINES = ["/DB3_MVP"]     # src/ switches for this build (e.g. g_race left to the .data blob)
+    # esc655: no esc598 `g_kXXXX=g_kXXXX__opaque` renames here. They are an ltcgfull comparison device; in the MVP
+    # the renamed constants resolve to nothing and became zero-filled data (data_zero_report: 25 g_k*__opaque rows
+    # since esc598, e.g. g_k3A1248 = pi/180 read as 0.0 by the TUs with a .nogl harness file).
+    os.environ["LTCGFULL_NO_OPAQUE"] = "1"
     # Per-agent test switches (round 45): a define like B3_MVP_AI46 builds drafts still under test without
     # exposing them to the other agents' links from the same tree; the switch is removed once they work.
     # Git Bash rewrites a "/DNAME" value into a path, silently losing the define (rounds 45, 47): prefer
@@ -1683,6 +1700,13 @@ def resolve(s, blobs, fnames, dnames, hits, src_va, zero_data, bad):
                     return None, va, "trap"          # e.g. a cdecl declaration of a fastcall D3D routine
                 return hits[va], va, "libhits"
             if va in src_va and src_va[va] != s:
+                # esc655: only between compatible conventions. `float Vec4LengthPlain(const CVec4 &)` (cdecl, a
+                # stand-in name for the game's out-of-line CVec4::Length 0x13C10) was aliased to our
+                # ?Length@CVec4@@QBEMXZ (thiscall: this in ECX): the callee read a stale ECX and FxTrailSparks
+                # faulted on a misaligned movaps. A no-argument body (`...XXZ`, e.g. NullFunction) is safe either way.
+                if (decorated_conv(s) != decorated_conv(src_va[va])
+                        and not (s.endswith("XXZ") and src_va[va].endswith("XXZ"))):
+                    return None, va, "trap"
                 return src_va[va], va, "src-other-name"
         return None, va, "trap"
     # data

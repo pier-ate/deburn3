@@ -1933,6 +1933,11 @@ void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *
 // While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
 // position along the car's velocity; the effect fades with the remaining time.
 float Vec4LengthPlain(const CVec4 &v);     // 0x13C10: the out-of-line CVec4::Length (esc39 R6e)
+#ifdef B3_MVP
+// esc655: the MVP link has no game body for this stand-in name (mvplink used to alias it to our thiscall
+// ?Length@CVec4@@ by address, a convention mismatch that faulted in FxTrailSparks; then a trap returning 0).
+float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
+#endif
 void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx)
 {
     if (car->m_2b4 <= 0.0f || car->m_2b4 >= 1.5f)

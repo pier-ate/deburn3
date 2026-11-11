@@ -457,3 +457,21 @@ python tools/smoketest.py --profile boot --dry-run           # print the xemurun
   loop PASS (race 2 finished at 766 s, 19 silenced, 44 distinct traps, no fault). FAIL demonstrations: `--timeout 12`
   (three MISS, "timeout before the last milestone"), `--add-milestone neverhit=?Func_61FC0@@:1` (MISS), a synthetic
   run.log with FAULT / KeBugCheckEx / MACRO STALLED (`--analyze`).
+
+### Worktree MVP builds need the XCU snapshot (esc655, 2026-11-11)
+
+- mvp_1111 (linked in a junction-free worktree of d2bb0ab8) faulted at boot in `___ascii_stricmp(NULL)`; xemurun's
+  `bt` lines gave `CTexDict::Find` <- `FxInit17EE00`, and `--peek` showed `g_streakDefs[1..23].name` (0x4182A0 +
+  0x80k) = 0. The original file has 0 there too: the .CRT$XCU static initialisers write them, and mvplink restores
+  them from `build/mvp/xcu_snapshot.bin`, which the worktree lacked. mvplink skipped the overlay silently (link
+  log: `blobs:` stats without `xcu_ptr`/`xcu_bytes`, `xcu src-global initialiser: {}`). Now it also looks in the
+  main checkout (`repo_paths.INPUT_ROOT`) and stops when none is found. Check that line in any MVP link log.
+- Debugging recipe that found it in 6 runs of 6-15 s each: the fault's `bt` names the caller; `--break` on the
+  set-up functions (`CB3EffectsManager::Construct`, `CStreak::Init`) with `--break-log 3` shows which object was
+  set up; `--peek 4:<va>:1` (repeatable) reads the table entries before the fault. Note map VAs in an MVP map
+  are not `VA - 0x3F0000` for the data sections: read the address from an instruction (`--break` registers or
+  xbedis of the caller) instead.
+- Two more MVP-only bugs found by the next race run: esc598's `g_kXXXX__opaque` renames (ltcgfull-only) became 25
+  zero-filled constants in the MVP (mvplink now sets `LTCGFULL_NO_OPAQUE=1`), and mvplink's by-address
+  "src-other-name" alias joined `float Vec4LengthPlain(const CVec4 &)` (cdecl) to our thiscall `CVec4::Length`
+  (FxTrailSparks `#GP` on a misaligned `movaps [ecx]` at race+25 s); aliases now need equal conventions.
