@@ -2,6 +2,12 @@
 
 usage:
   python tools/docrefs.py [--out FILE] [--doc SUBSTR] [--no-names] [--show-ok] [--max-lines N]
+  python tools/docrefs.py --cites [STEM] [--out FILE]
+
+--cites (esc650): instead of addresses, check section citations `<doc>.md "<heading>"` for docs/research docs across
+docs/ src/ include/ harness/ tools/ config/ (+ CLAUDE.md, PROGRESS.md): a key resolves when it is a substring
+(case-insensitive) of a heading of the doc or of its docsplit parts `<doc>-<n>.md` (tools/docsplit.py split
+ltcg-matching.md by era). STEM limits it to one doc, e.g. `--cites ltcg-matching`.
 
 Scans docs/**/*.md, PROGRESS.md and CLAUDE.md for virtual addresses and checks them against orig/default.xbe:
   forms handled: `0x3C8A0` / `0x0003c8a0` (4-8 hex digits), `FUN_0003c8a0`, `sub_3C8A0`, ranges `0xA-0xB`
@@ -289,6 +295,67 @@ def scan_file(path, relname, img, rules, check_names):
     return results
 
 
+# ---------------------------------------------------------------- section citations (esc650)
+
+CITE_RE = re.compile(r"\b([A-Za-z0-9_.-]+)\.md\)?[,:]?[ \t]*((?:\"[^\"\n]{2,120}\"(?:[ \t]*(?:,|and|/|or)[ \t]*)?)+)")
+CITE_KEY = re.compile(r"\"([^\"\n]{2,120})\"")
+CITE_DIRS = ("docs", "src", "include", "harness", "tools", "config", "research")
+CITE_EXT = (".md", ".cpp", ".h", ".hpp", ".c", ".py", ".txt", ".csv", ".inl")
+
+
+def doc_headings(stem):
+    """Headings (any level) of docs/research/<stem>.md and its docsplit parts <stem>-<n>.md, lower-cased; None if
+    the doc does not exist."""
+    base = os.path.join(ROOT, "docs", "research", stem + ".md")
+    if not os.path.exists(base):
+        return None
+    files = [base]
+    n = 1
+    while os.path.exists(os.path.join(ROOT, "docs", "research", f"{stem}-{n}.md")):
+        files.append(os.path.join(ROOT, "docs", "research", f"{stem}-{n}.md"))
+        n += 1
+    heads = []
+    for f in files:
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            heads += [ln.lstrip("#").strip().lower() for ln in fh if ln.startswith("#")]
+    return heads
+
+
+def check_cites(only_stem=None):
+    """Every `<doc>.md "key"` citation (docs/research docs only) whose key is in none of the doc's headings, across
+    the doc's parts. -> (n_cites, [(file, line, stem, key)])."""
+    cache, bad, n = {}, [], 0
+    files = [os.path.join(ROOT, "CLAUDE.md"), os.path.join(ROOT, "PROGRESS.md")]
+    for d in CITE_DIRS:
+        for dp, dn, fn in os.walk(os.path.join(ROOT, d)):
+            dn[:] = [x for x in dn if x not in ("__pycache__", ".git")]
+            files += [os.path.join(dp, f) for f in fn if f.endswith(CITE_EXT)]
+    for f in files:
+        try:
+            lines = open(f, encoding="utf-8", errors="replace").read().splitlines()
+        except OSError:
+            continue
+        rel = os.path.relpath(f, ROOT).replace("\\", "/")
+        for i, ln in enumerate(lines, 1):
+            for m in CITE_RE.finditer(ln):
+                stem = m.group(1).rsplit("/", 1)[-1]
+                if only_stem and stem != only_stem:
+                    continue
+                if stem not in cache:
+                    cache[stem] = doc_headings(stem)
+                heads = cache[stem]
+                if heads is None:
+                    continue
+                for k in CITE_KEY.findall(m.group(2)):
+                    if k.startswith("<"):  # a placeholder: `ltcg-matching.md "<section>"`
+                        continue
+                    n += 1
+                    kl = k.strip().lstrip("#").strip().rstrip(".").strip().lower()
+                    if not any(kl in h for h in heads):
+                        bad.append((rel, i, stem, k))
+    return n, bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
@@ -296,7 +363,23 @@ def main():
     ap.add_argument("--no-names", action="store_true")
     ap.add_argument("--show-ok", action="store_true")
     ap.add_argument("--max-lines", type=int, default=3)
+    ap.add_argument("--cites", nargs="?", const="", metavar="STEM",
+                    help="instead: check section citations `<doc>.md \"<heading>\"` (docs/research docs, their "
+                         "docsplit parts included) across docs/ src/ include/ harness/ tools/ config/; STEM limits "
+                         "it to one doc, e.g. ltcg-matching")
     a = ap.parse_args()
+
+    if a.cites is not None:
+        n, bad = check_cites(a.cites or None)
+        text = "\n".join(f"  UNRESOLVED {r}:{i}: {s}.md \"{k}\"" for r, i, s, k in bad)
+        text += f"\n\ncites scanned={n} unresolved={len(bad)}"
+        if a.out:
+            os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+            open(a.out, "w", encoding="utf-8").write(text + "\n")
+            print(text.splitlines()[-1])
+        else:
+            print(text)
+        return
 
     img = Image()
     rules = load_ignore()
