@@ -451,8 +451,57 @@ void CVehicle::MarkRacerFlag()
 // FUNCTION: 0x00118e30
 void CVehicle::Func_118E30(int a, int b)
 {
-    Func_118E60(m_partState, m_3A80);
+    *(CCarSimState *)m_3A80 = *(CCarSimState *)m_partState;     // 0x118E60: save the simulation state
     Func_11FC60(a, b);
+}
+
+// FUNCTION: 0x00118e60 ??4CCarSimState@@QAEAAU0@ABU0@@Z (NONMATCHING esc654 2003 -> 40: frame, convention (this=ESI, o=EDI), every block and the 12 x CMatrix loops match; left: the two CCarSimSlot[2] loops anchor their pointers at +4 (dst) / +0xC (src) where the game uses +0 / +8 (the diff-addressed access is field 1 in ours, field 0 in the game). Tried: for (unrolled, 182), implicit operator= (unrolled, 182; arrays elsewhere become loops, 1558), pointer do-while (convention swaps, 495), dst-pointer + index (558), 2-D [2][2] nested loop (67), trivial slot (186), 3+3 sub-structs (48), out-of-line slot op= (not inlined at /Ob1, 129); permuter 300 s: 40)
+// The member-wise copy of the 0x1040-byte simulation state (0x118E30 saves it, 0x119C00 restores it). Behaviour fix
+// (esc654): the MVP draft was memcpy(dst, src, 0xF88) and left +0xF88..+0x1033 (the part target, mode and flag
+// bytes) uncopied.
+CCarSimState &CCarSimState::operator=(const CCarSimState &o)
+{
+    m000[0] = o.m000[0]; m000[1] = o.m000[1]; m000[2] = o.m000[2]; m000[3] = o.m000[3]; m000[4] = o.m000[4]; m000[5] = o.m000[5];
+    m000[6] = o.m000[6]; m000[7] = o.m000[7]; m000[8] = o.m000[8]; m000[9] = o.m000[9]; m000[10] = o.m000[10]; m000[11] = o.m000[11];
+    m300 = o.m300;
+    v490 = o.v490;
+    i4A0 = o.i4A0; i4A4 = o.i4A4; i4A8 = o.i4A8;
+    c4AC[0] = o.c4AC[0]; c4AC[1] = o.c4AC[1]; c4AC[2] = o.c4AC[2]; c4AC[3] = o.c4AC[3]; c4AC[4] = o.c4AC[4]; c4AC[5] = o.c4AC[5];
+    c4AC[6] = o.c4AC[6]; c4AC[7] = o.c4AC[7]; c4AC[8] = o.c4AC[8]; c4AC[9] = o.c4AC[9]; c4AC[10] = o.c4AC[10]; c4AC[11] = o.c4AC[11];
+    i4B8[0] = o.i4B8[0]; i4B8[1] = o.i4B8[1]; i4B8[2] = o.i4B8[2]; i4B8[3] = o.i4B8[3]; i4B8[4] = o.i4B8[4]; i4B8[5] = o.i4B8[5];
+    i4B8[6] = o.i4B8[6]; i4B8[7] = o.i4B8[7]; i4B8[8] = o.i4B8[8]; i4B8[9] = o.i4B8[9]; i4B8[10] = o.i4B8[10]; i4B8[11] = o.i4B8[11];
+    i4B8[12] = o.i4B8[12]; i4B8[13] = o.i4B8[13]; i4B8[14] = o.i4B8[14]; i4B8[15] = o.i4B8[15]; i4B8[16] = o.i4B8[16]; i4B8[17] = o.i4B8[17];
+    m500[0] = o.m500[0]; m500[1] = o.m500[1]; m500[2] = o.m500[2]; m500[3] = o.m500[3]; m500[4] = o.m500[4]; m500[5] = o.m500[5];
+    m500[6] = o.m500[6]; m500[7] = o.m500[7]; m500[8] = o.m500[8]; m500[9] = o.m500[9]; m500[10] = o.m500[10]; m500[11] = o.m500[11];
+    m500[12] = o.m500[12]; m500[13] = o.m500[13]; m500[14] = o.m500[14]; m500[15] = o.m500[15];
+    for (int i = 0; i < 12; i++) m900[i] = o.m900[i];
+    for (int i = 0; i < 12; i++) mC00[i] = o.mC00[i];
+    // two-element arrays: a `for (i < 2)` is unrolled; the game keeps a counted loop (counter spilled to the
+    // aligned frame's slot), which a do-while gives
+    {
+        int i = 0;
+        do { sF00[i] = o.sF00[i]; } while (++i < 2);
+    }
+    {
+        int i = 0;
+        do { sF30[i] = o.sF30[i]; } while (++i < 2);
+    }
+    iF60[0] = o.iF60[0]; iF60[1] = o.iF60[1]; iF60[2] = o.iF60[2]; iF60[3] = o.iF60[3]; iF60[4] = o.iF60[4]; iF60[5] = o.iF60[5];
+    iF60[6] = o.iF60[6]; iF60[7] = o.iF60[7]; iF60[8] = o.iF60[8]; iF60[9] = o.iF60[9]; iF60[10] = o.iF60[10]; iF60[11] = o.iF60[11];
+    iF60[12] = o.iF60[12]; iF60[13] = o.iF60[13]; iF60[14] = o.iF60[14]; iF60[15] = o.iF60[15]; iF60[16] = o.iF60[16]; iF60[17] = o.iF60[17];
+    iF60[18] = o.iF60[18]; iF60[19] = o.iF60[19]; iF60[20] = o.iF60[20]; iF60[21] = o.iF60[21]; iF60[22] = o.iF60[22]; iF60[23] = o.iF60[23];
+    iF60[24] = o.iF60[24]; iF60[25] = o.iF60[25]; iF60[26] = o.iF60[26]; iF60[27] = o.iF60[27]; iF60[28] = o.iF60[28]; iF60[29] = o.iF60[29];
+    iF60[30] = o.iF60[30]; iF60[31] = o.iF60[31]; iF60[32] = o.iF60[32]; iF60[33] = o.iF60[33]; iF60[34] = o.iF60[34]; iF60[35] = o.iF60[35];
+    vFF0 = o.vFF0;
+    v1000 = o.v1000;
+    i1010 = o.i1010;
+    c1014[0] = o.c1014[0]; c1014[1] = o.c1014[1]; c1014[2] = o.c1014[2]; c1014[3] = o.c1014[3];
+    c1014[4] = o.c1014[4]; c1014[5] = o.c1014[5]; c1014[6] = o.c1014[6]; c1014[7] = o.c1014[7];
+    c1014[8] = o.c1014[8]; c1014[9] = o.c1014[9]; c1014[10] = o.c1014[10]; c1014[11] = o.c1014[11];
+    c1014[12] = o.c1014[12]; c1014[13] = o.c1014[13]; c1014[14] = o.c1014[14]; c1014[15] = o.c1014[15];
+    i1024 = o.i1024; i1028 = o.i1028; i102C = o.i102C;
+    c1030[0] = o.c1030[0]; c1030[1] = o.c1030[1]; c1030[2] = o.c1030[2]; c1030[3] = o.c1030[3];
+    return *this;
 }
 
 // What 0x11A330 reads of the car: speed, the velocity direction (+0xC0), the spin (+0xD0) and the
@@ -965,6 +1014,7 @@ template <class T> static inline T &CarAt(void *base, int offset) { return *(T *
 struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at CarDef+0x40: count at +0xC
 
 // FUNCTION: 0x00119c00
+// esc654: MATCH kept with the plain flag test once 0x118E60 became the real CCarSimState::operator= (see below).
 // esc562: 1 -> MATCH with an always-true `&& this` after the flag test (esc560's always-true-test lever on `this`:
 // esc46_sib found a test on a direct field of `this` gives the game's SIB order). Also tried in esc562, all 1: `!= 0`,
 // bool local + early return, `&sub`/`&ps`/`&state`/`&i` guards, a typed CCarObject view of the loop (0x115FC0's form),
@@ -986,15 +1036,16 @@ struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at 
 // reverted; permuter --gen mix 600 s: 1; best score 1)
 void CVehicle::Func_119C00()
 {
-    // matching (esc562): the always-true `&& this` gives the loop's `[ecx+edx+0x4b2]` (counter as SIB base), as a
-    // test on a direct field of `this` does (esc46_sib); the plain flag test through m_1580 swaps base and index
-    if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE) && this) {
+    // esc654: with the real CCarSimState::operator= (0x118E60) as the callee the plain test gives the game's
+    // `[ecx+edx+0x4b2]`; esc562's always-true `&& this` only compensated for the old clobber-all stand-in (with the
+    // real callee it swaps base and index back)
+    if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
         Func_11FE90();
         g_60EA24 = 1;
         void *ps = CarAt<void *>(this, 0xCC4);
         char *sub = &CarAt<char>(this, 0x3A80);
         g_audio3EBFD0 = 1.0f;
-        Func_118E60(sub, ps);
+        *(CCarSimState *)ps = *(CCarSimState *)sub;     // 0x118E60
         for (int i = 0; i < CarAt<CDefTable *>(CarAt<char *>(this, 0xCC0), 0x40)->m_count; i++) {
             char *state = (char *)CarAt<void *>(this, 0xCC4) + 0x4B2 + i;
             if (*state == 3)
@@ -4053,15 +4104,6 @@ void CVtCar::Func_109EA0()
     CarAt<int>(c, 0x198) = 1;
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: in the final link too
-// FUNCTION: 0x00118e60 Func_118E60 (NONMATCHING MVP draft; src=EDI, dst=ESI; p553: harness-visible it is a rep movsd copy (509 diff lines vs the game's member-wise SSE copy) and costs 0x118E30 its match, so it stays B3_MVP)
-// The car-state block copy (0xF88 bytes, the original copies member by member with the same offsets on both
-// sides, CCarStateBlock::operator= 0x119A10 for +0x300..+0x490 and two 12 x 0x40 loops).
-void Func_118E60(void *partState, void *sub)
-{
-    memcpy(sub, partState, 0xF88);
-}
-#endif // B3_MVP (the contact gather below is harness-visible, p553)
 #include "vehicle/crashprops.h"
 
 // FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)

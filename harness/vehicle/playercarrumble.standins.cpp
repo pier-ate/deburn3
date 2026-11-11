@@ -21,16 +21,7 @@ static int g_s;
 static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
-// 0x118E60 (partState=EDI, sub-object=ESI): both live across opaque calls.
-void Func_118E60(void *partState, void *sub)
-{
-    int *p = (int *)partState, *q = (int *)sub;
-    q[0] = p[0];
-    g_clob(1);
-    q[1] = p[1];
-    g_clob(2);
-    q[2] = p[2];
-}
+// 0x118E60 is real now (src/vehicle/playercarrumble.cpp: CCarSimState::operator=, esc654).
 
 // 0x11FC60: this=ECX, two stack arguments, ret 8 (declared convention, pinned).
 // (the body is real now: src/vehicle/playercarrumble.cpp)

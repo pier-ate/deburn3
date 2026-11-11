@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc653, dated headings 2026-11-06 .. 2026-11-11; 99 sections, 308 KB
+- this file: esc533 to esc654, dated headings 2026-11-06 .. 2026-11-11; 100 sections, 310 KB
 
 | # | Section | File |
 |---|---|---|
@@ -525,6 +525,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 507 | esc649: an aligned frame in a not-AE function = the provider rule plus a dead CVec4 (2026-11-10) | this file |
 | 508 | esc651: address-taken callbacks lose the NEED pad; a dead CVec4 doesn't realign an aligned-entry function (2026-11-11) | this file |
 | 509 | esc653: a "body differences dominate" draft rewritten in the game's shape (0x18CBC0 676 -> 182) (2026-11-11) | this file |
+| 510 | esc654: reading a struct layout off a member-wise copy; loop unrolling of small arrays (0x118E60 2003 -> 40) (2026-11-11) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3842,4 +3843,29 @@ copy with a local bump arena) was skipped as body-dominated since esc513; its di
    `unsigned short`/`unsigned char` locals for counts the game spills as word/byte (`mov [esp+0x20],cx`,
    `mov [esp+0x13],dl`).
 Also: the draft skipped both Release calls when the counts-table allocation failed (the game calls it twice there).
+
+## esc654: reading a struct layout off a member-wise copy; loop unrolling of small arrays (0x118E60 2003 -> 40) (2026-11-11)
+
+Batch doc: research/batches/esc654.md. 0x118E60 was a `memcpy(dst, src, 0xF88)` MVP draft; the game's body is the
+copy assignment of a 0x1040-byte struct (this=ESI, o=EDI, returns this), now `CCarSimState::operator=`
+(include/vehicle/carstate.h). The copy itself gives the layout:
+
+1. **The copy is the layout.** One `movaps` pair per CMatrix row / CVec4, one `mov` per dword or byte scalar,
+   `call` for a member with an out-of-line operator= (CCarStateBlock 0x119A10, this=EAX o=ECX), and a counted loop
+   (`mov ebx,N; jmp L; lea ebx,[ebx]; L: ..; dec ebx; jne L`, src-dst difference in EDX) for each array member.
+   The draft also copied too little (0xF88 of 0x1034 bytes: the part target and mode/flag bytes at +0x1000..+0x1033
+   were never saved or restored; behaviour fix).
+2. **Which arrays are loops and which are unrolled tells the source form.** VC 7.1 unrolls a constant `for (i < 2)`
+   of a 6-dword struct copy (and the implicit operator= does too), but the game keeps a two-trip loop with its counter
+   spilled (`mov [esp+0xc],2 .. dec ebx; mov [esp+0xc],ebx; jne`): `int i = 0; do { a[i] = o.a[i]; } while (++i < 2);`
+   gives the loop, the spill and the `and esp,-16` frame. A 12-trip `for` stays a loop either way. The implicit
+   (compiler-generated) operator= turns every array member into a loop, scalar arrays included (`mov ecx,0x12`
+   dword loop): a run of unrolled moves in the game is separate members, or an explicit per-element body (182 vs
+   1558 in the harness).
+3. **A stand-in lever can be undone by the real callee.** 0x119C00's esc562 MATCH needed an always-true `&& this`
+   after its flag test while 0x118E60 was a clobber-all stand-in; with the real copy as the callee that form swaps
+   the loop's SIB base/index again (score 1) and the plain test matches. Re-test such levers when a stand-in
+   becomes real.
+Left (40): in the two-trip loops ours addresses field 1 through the src-dst difference and anchors the pointers at
++4 / +0xC, the game uses field 0 and +0 / +8 (12 forms tried, see the function's note).
 
