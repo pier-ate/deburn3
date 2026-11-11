@@ -34,14 +34,14 @@ CB3Game g_game;
 CSnapSession *g_session;
 int g_numLocalRacers;
 bool g_hudHidden;
-bool g_752D33;
+bool g_noFrontEndReturn;
 bool g_fe_5A3759;
 SStreamIndex *g_streamIndex;
 CMeshRenderer g_meshRenderer;
 SCrashPropTable g_crashPropTable;       // 0x737674
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_effectTarget
 void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_game, &g_session,
-                                    &g_numLocalRacers, &g_hudHidden, &g_752D33, &g_fe_5A3759,
+                                    &g_numLocalRacers, &g_hudHidden, &g_noFrontEndReturn, &g_fe_5A3759,
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectSavedTarget, g_entityMgrStorage };
 
 typedef int (SVehicleFlags::*PFN_Flags)();

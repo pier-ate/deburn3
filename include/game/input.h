@@ -329,7 +329,7 @@ struct CInput
 // The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/raceobj.h).
 extern CPadDevice g_padDevices[kNumPads];   // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
 
-extern bool g_752D33;                   // 0x00752D33 (rumble blocked: probably "paused")
+extern bool g_noFrontEndReturn;                   // 0x00752D33 (rumble blocked: probably "paused")
 extern int  g_557A70;                   // 0x00557A70 (front end: rumble blocked when != 0)
 extern float g_timeStep;       // 0x004AE1FC (frame time, seconds)
 

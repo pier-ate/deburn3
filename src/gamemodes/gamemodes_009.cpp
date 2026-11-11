@@ -123,7 +123,7 @@ void C_vt_003A9280::V02()
             m_6c = true;
         }
         if (Func_2A5D0()) {
-            if (!g_752D33) {
+            if (!g_noFrontEndReturn) {
                 int out;
                 GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *)&g_block73B8A0, &out);
                 ModeIface(this).Slot59(out);

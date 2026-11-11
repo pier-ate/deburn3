@@ -13,7 +13,7 @@ void CMenuFlow::EnterFromGame()
     if (g_game.current == (CLink *)&g_frontEnd)
         return;
 
-    if (g_752D33) {
+    if (g_noFrontEndReturn) {
         if (g_fe_463AF0 == 3) {
             if (g_game.IsShowingReplay())
                 SetState(kState_240, 0);

@@ -103,11 +103,11 @@ void *volatile harness_escape_race[] = {&g_raceState, &g_vehicleSoundTwoPlayerSe
 // 0x135900 (slot 1 of 0x3AD15C): called through the vtable.
 void CVehicleAudioAI::Update(int a) { g_coreSink = a; g_coreFp(); }
 int g_sink;
-bool g_752D33;
+bool g_noFrontEndReturn;
 float g_audio47A020;
 float g_boostBarSizes[4];
 void *volatile harness_escape_47A020[] = {&g_audio47A020, g_boostBarSizes};
-void *volatile harness_escape_752D33 = &g_752D33;
+void *volatile harness_escape_752D33 = &g_noFrontEndReturn;
 
 // Globals read by CEngineLayers::Update (0x13DCA0): the slot table and two layer scales.
 CRacerSlotRec g_slotCars[16];

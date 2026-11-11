@@ -19,7 +19,7 @@ float g_fxPadLargeTime[8];                  // 0x004AED70
 float g_fxPadLargeLevel[8];                 // 0x004AED78
 float g_fxPadLargeFade[8];                  // 0x004AED80
 bool g_fxPadBlocked;                        // 0x004AED88
-CVec4 g_fxBlendRow3;                        // 0x004A1F70
+CVec4 g_vecOrigin;                        // 0x004A1F70
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110 (esc459: 0x1871E0's identity rows)
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
@@ -32,7 +32,7 @@ int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;           // 0x004A1CC8
 float g_rumbleCarVWorldCarVWorldFadeTimeS;                      // 0x004A1CCC
 float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;              // 0x004A1CD0
 void *volatile g_esc570[] = { g_fxPadIndex, g_fxPadEnabled, g_fxPadSmall, g_fxPadLargeTime, g_fxPadLargeLevel,
-                              g_fxPadLargeFade, &g_fxPadBlocked, &g_fxBlendRow3 };   // esc284: g_fxSkidStep/g_fxRumbleRoll unescaped (game W0 A0)
+                              g_fxPadLargeFade, &g_fxPadBlocked, &g_vecOrigin };   // esc284: g_fxSkidStep/g_fxRumbleRoll unescaped (game W0 A0)
 
 // 0x14D0F0: this=ESI, ta and t on the stack, ret 8; realigns the stack.
 void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)

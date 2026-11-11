@@ -16,7 +16,7 @@ static int g_v02s;
 #ifndef HAVE_V02_GLOBALS
 bool g_hudHidden;
 int  g_73B8A8;
-bool g_752D33;
+bool g_noFrontEndReturn;
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 CRaceState g_raceState;
@@ -24,7 +24,7 @@ CB3FrontEnd g_frontEnd;
 CEventRequest g_eventRequest;
 int g_netClock;
 CMusicPlayer g_musicPlayer;
-void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_752D33, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
+void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_noFrontEndReturn, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
 #endif
 
 #ifndef HAVE_V02_FCE80

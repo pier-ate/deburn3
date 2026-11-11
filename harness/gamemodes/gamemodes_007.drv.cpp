@@ -131,7 +131,7 @@ void CB3HUD::SetState(int s)
 }
 
 // Globals owned by other TUs.
-bool g_752D81, g_raceOver, g_752D33;
+bool g_752D81, g_raceOver, g_noFrontEndReturn;
 float g_worldTime;
 signed char g_onlineActivePlayer;
 COnlinePlayerInput g_onlinePlayers[2];
@@ -142,7 +142,7 @@ char g_463C78[16];
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_752D81 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape2[] = { &g_raceOver, &g_752D33, &g_worldTime, &g_onlineActivePlayer,
+void *volatile harness_escape2[] = { &g_raceOver, &g_noFrontEndReturn, &g_worldTime, &g_onlineActivePlayer,
                                      g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_752D81 };
 static volatile float g_padv;
 

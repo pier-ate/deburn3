@@ -165,18 +165,18 @@ float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
 float g_rumbleAirBigAirJoltTimeS = 0.05f;          // 0x003C8458
 // 0x17EC0 / 0x17F00 / 0x17F60: the game_004 bodies (Jolt's convention comes from them: this=EAX,
 // amount=XMM0, mask=EDX; type, player, time, delay, fade on the stack, ret 0x14).
-bool g_752D33;
+bool g_noFrontEndReturn;
 int  g_557A70;
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_752D33 || g_557A70)
+    if (rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
 }
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_752D33 || g_557A70)
+    if (rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;

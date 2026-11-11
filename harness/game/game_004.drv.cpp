@@ -3,7 +3,7 @@
 
 // Stand-ins for globals owned by other TUs.
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)
-bool   g_752D33;
+bool   g_noFrontEndReturn;
 int    g_557A70;
 volatile float g_timeNow;
 float g_timeStep;

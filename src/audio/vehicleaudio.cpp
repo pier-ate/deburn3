@@ -559,7 +559,7 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
     params.m_y = r->m_pos.y;
     params.m_z = r->m_pos.z;
     if (r->m_kind == 0) {
-        if (g_752D33 == 1)
+        if (g_noFrontEndReturn == 1)
             return;
         va->m_fade = 0.0f;
         params.m_priority = 1;

@@ -4,7 +4,7 @@
 #include "game/racers.h"
 
 // Stand-ins for globals owned by other TUs.
-bool         g_752D33, g_752D80;
+bool         g_noFrontEndReturn, g_752D80;
 int          g_557A70;
 volatile float g_timeNow;
 float g_timeStep;              // 0x004AE1FC

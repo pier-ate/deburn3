@@ -641,12 +641,12 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING score 7 (esc565: an inline session member `QuitMode()` 17, a free forceinline helper 9, `!paused && this` 7, `bool &flag = m_51` chain 7, g_752D33 un-escaped in the driver 7, 2x600 s permuter 7 (the 64-bit state literal is now the named kStateRacePause so the permuter can parse the body); esc272: reading g_752D33 through a `const bool &` reference, or storing m_51 through a `bool &`, moves the vtable load to EAX like the game (9 -> 7 in the 2026-11-01 context); left: only g_session's load register, EAX here, EDX in the game (5- vs 6-byte mov, so 4 jcc operands shift); tried with it: refs on b2E21E, chained store, mode local (9); removing the driver PIN_METHOD and calling it like 0x675F5 changes nothing). Older: g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7; esc323 class: pure scratch-register tie (one load EDX vs EAX), skip; esc611: a 500 s permuter run's 6 needs `((char *)session)[0x1BC]` (a BYTE read of the mode pointer: a behaviour change the semantic guard does not see), rejected; its other edits (chained `b2E21E = m_51 = true`, a direct g_752D33 test, nested session ifs, swapped compare) are all 7 without it)
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING score 7 (esc565: an inline session member `QuitMode()` 17, a free forceinline helper 9, `!paused && this` 7, `bool &flag = m_51` chain 7, g_noFrontEndReturn un-escaped in the driver 7, 2x600 s permuter 7 (the 64-bit state literal is now the named kStateRacePause so the permuter can parse the body); esc272: reading g_noFrontEndReturn through a `const bool &` reference, or storing m_51 through a `bool &`, moves the vtable load to EAX like the game (9 -> 7 in the 2026-11-01 context); left: only g_session's load register, EAX here, EDX in the game (5- vs 6-byte mov, so 4 jcc operands shift); tried with it: refs on b2E21E, chained store, mode local (9); removing the driver PIN_METHOD and calling it like 0x675F5 changes nothing). Older: g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7; esc323 class: pure scratch-register tie (one load EDX vs EAX), skip; esc611: a 500 s permuter run's 6 needs `((char *)session)[0x1BC]` (a BYTE read of the mode pointer: a behaviour change the semantic guard does not see), rejected; its other edits (chained `b2E21E = m_51 = true`, a direct g_noFrontEndReturn test, nested session ifs, swapped compare) are all 7 without it)
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
     g_game.b2E21E = true;
-    const bool &paused = g_752D33;      // a reference (esc272): the vtable load then takes EAX as in the game
+    const bool &paused = g_noFrontEndReturn;      // a reference (esc272): the vtable load then takes EAX as in the game
     if (!paused) {
         void *session = (void *)g_session;
         ((CB3GameMode *)*(void **)((char *)session + 0x1BC))->OnQuit();
@@ -665,7 +665,7 @@ void C_vt_003A9048::V03()
     if (!V66())
         return;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        bool paused = g_752D33;
+        bool paused = g_noFrontEndReturn;
         CPad *pad = (CPad *)&g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
             if (RawField<unsigned char>(&g_playerCars[i], 0x13FC) & 0x10) {
@@ -953,7 +953,7 @@ void CModeSlots::V02()
 {
     for (int i = 0; i < 2; i++)
         m_slots[i].Func_27AD0();
-    if (PadIdleTime(0) > 300.0f && PadIdleTime(1) > 300.0f && !g_752D33 && !g_feCurrentScreen)
+    if (PadIdleTime(0) > 300.0f && PadIdleTime(1) > 300.0f && !g_noFrontEndReturn && !g_feCurrentScreen)
         g_game.fe2E1E0 = 0;     // esc62: 0x4D5380, not feLocalPlayer (0x4D537C)
 }
 
@@ -1237,7 +1237,7 @@ void C_vt_003A9170::V02()
                     allDone = false;
             }
             bool finish = allDone;
-            if (allDone && !g_752D33) {
+            if (allDone && !g_noFrontEndReturn) {
                 SModeTimer *t = reinterpret_cast<SModeTimer *>(&g_effectsManager);
                 if (t->state == 0) {
                     t->value = 0.0f;
@@ -1256,7 +1256,7 @@ void C_vt_003A9170::V02()
                     m_52 = false;
                 }
                 bool hidden = false;
-                if (!g_752D33 && g_raceState.numLocal > 0) {
+                if (!g_noFrontEndReturn && g_raceState.numLocal > 0) {
                     for (int i = 0; i < g_raceState.numLocal; i++) {
                         if ((&g_hudHidden)[i * 0x27E0])
                             hidden = true;
@@ -1265,7 +1265,7 @@ void C_vt_003A9170::V02()
                 if (hidden) {
                     if (RawField<int>(&g_raceState.racerPool[0], 0x1758) < RawField<int>(g_735524, 0x3AC) - 2) {
                         m_51 = true;
-                        if (!g_752D33) {
+                        if (!g_noFrontEndReturn) {
                             g_game.current->owner->Slot7();
                             Func_61FC0(g_463C78);
                             g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
@@ -1282,7 +1282,7 @@ void C_vt_003A9170::V02()
                         m_44 = -1.0f;
                         m_52 = false;
                         RawField<bool>(&g_game, 0x2E21D) = true;
-                        if (!g_752D33) {
+                        if (!g_noFrontEndReturn) {
                             g_752D80 = true;
                             g_752D81 = true;
                         }
@@ -1291,7 +1291,7 @@ void C_vt_003A9170::V02()
                     m_48 = g_worldTime;
                     m_40 = 5;
                 }
-            } else if (g_game.feLocalPlayer == -1 && !g_752D33) {
+            } else if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
                         if (g_game.input.ButtonAPressed(true, p))
@@ -1304,7 +1304,7 @@ void C_vt_003A9170::V02()
     case 5:
         if (g_worldTime - m_48 > 3.0f) {
             m_51 = true;
-            if (!g_752D33)
+            if (!g_noFrontEndReturn)
                 ReturnToFrontEnd();
             m_40 = 6;
         }
@@ -1398,7 +1398,7 @@ void C_vt_003A99A8::V02()
         }
         if (allFinished) {
             m_40 = 3;
-            if (!g_752D33) {
+            if (!g_noFrontEndReturn) {
                 g_game.current->owner->Slot7();
                 Func_61FC0(g_463C78);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
@@ -1406,7 +1406,7 @@ void C_vt_003A99A8::V02()
         } else {
             UpdateCarParts();
             V67();
-            if (g_game.feLocalPlayer == -1 && !g_752D33) {
+            if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
                 for (char pad = 0; pad < 2; pad++) {
                     if ((&g_raceViewReset)[pad * 0x24]) {
                         if (g_game.input.ButtonAPressed(true, pad))
@@ -1603,12 +1603,12 @@ void C_vt_003A9D50::Func_26D30()
         }
         if (allFinished) {
             self->m_40 = 3;
-            if (!g_752D33) {
+            if (!g_noFrontEndReturn) {
                 g_game.current->owner->Slot7();
                 Func_61FC0(g_463C78);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
-        } else if (g_game.feLocalPlayer == -1 && !g_752D33) {
+        } else if (g_game.feLocalPlayer == -1 && !g_noFrontEndReturn) {
             for (char pad = 0; pad < 2; pad++) {
                 if ((&g_raceViewReset)[pad * 0x24]) {
                     if (g_game.input.ButtonAPressed(true, pad))

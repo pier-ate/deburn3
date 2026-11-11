@@ -67,7 +67,7 @@ int g_5A3768;
 int g_73B8A8;
 CSnapSession *g_session;
 int g_netClockBase;
-bool g_feFlag_55927E, g_752D33;
+bool g_feFlag_55927E, g_noFrontEndReturn;
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_state630.m_82 was g_fe_567822, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")

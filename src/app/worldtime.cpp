@@ -142,7 +142,7 @@ void CB3OnePlayerStage::Render()
         paused = false;
     g_graphicsManager.RenderWater(0);
     if (g_hudHidden || paused) {
-        if (!g_feCurrentScreen && !g_752D33) {
+        if (!g_feCurrentScreen && !g_noFrontEndReturn) {
             HudBeginBatch();
             HudFlush(0);
             if (g_app.pauseLatched)
@@ -153,7 +153,7 @@ void CB3OnePlayerStage::Render()
             g_hudManager.Render();
         }
     } else if (!g_feCurrentScreen) {
-        if (g_752D33) {
+        if (g_noFrontEndReturn) {
             HudBeginBatch();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
@@ -398,10 +398,10 @@ void CB3OnlineStage::Render()
     g_world.BeginFrame();
     g_graphicsManager.RenderWater(0);
     if (g_hudHidden) {
-        if (!g_feCurrentScreen && !g_752D33)
+        if (!g_feCurrentScreen && !g_noFrontEndReturn)
             g_hudManager.Render();
     } else if (!g_feCurrentScreen) {
-        if (!g_752D33)
+        if (!g_noFrontEndReturn)
             g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);

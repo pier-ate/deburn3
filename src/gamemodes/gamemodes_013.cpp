@@ -1263,7 +1263,7 @@ void C_vt_003A98A0::V02()
     case 2 :
         g_musicPlayer.SetModeOol(5);
         if (Func_2A140()) {
-            if (!g_752D33) {
+            if (!g_noFrontEndReturn) {
                 ++m_6c;
             }
             Func_2A160();
@@ -1292,12 +1292,12 @@ void C_vt_003A98A0::V02()
             } else if (g_hudHidden) {
                 m_11d = true;
             }
-            bool snapshotDone = g_752D33 && g_snapshot.f7c + 4 >= g_snapshot.f80;
+            bool snapshotDone = g_noFrontEndReturn && g_snapshot.f7c + 4 >= g_snapshot.f80;
             if (!Func_2A5D0() && !snapshotDone) {
                 Func_2B2B0();
                 return;
             }
-            if (!g_752D33) {
+            if (!g_noFrontEndReturn) {
                 int out;
                 GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *) & g_block73B8A0, &out);
                 ModeIface(this).Slot59(out);
@@ -1313,7 +1313,7 @@ void C_vt_003A98A0::V02()
         }
     case 7 :
         ClearOnlinePadShort();
-        if (g_752D33 || Func_2A720()) {
+        if (g_noFrontEndReturn || Func_2A720()) {
             m_state = 9;
         }
         break;
@@ -1382,7 +1382,7 @@ void C_vt_003A98A0::V02()
 // FUNCTION: 0x0002bb30
 void C_vt_003A98A0::V03()
 {
-    if (!g_feFlag_55927E && m_state == 6 && !g_752D33) {
+    if (!g_feFlag_55927E && m_state == 6 && !g_noFrontEndReturn) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (pad.Button18() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
@@ -1526,7 +1526,7 @@ bool C_vt_003A98A0::V52()
             return true;
         if (m_state >= 12 && m_state <= 13)
             return true;
-        if (g_752D33)
+        if (g_noFrontEndReturn)
             return true;
         return false;
     }

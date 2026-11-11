@@ -844,7 +844,7 @@ void CB3PlayerCar::Slot4()
     }
     CPlayerFlow *flow = &g_playerFlows[m_27d0];
     if (CurrentStateId(&g_playerFlows[m_27d0]) != 0xBA38E7C8878337FFui64) {
-        if (!g_752D33 && ((CSlot4View *)this)->m_10d8 != 1 && ((CSlot4View *)this)->m_10d8 != 5)
+        if (!g_noFrontEndReturn && ((CSlot4View *)this)->m_10d8 != 1 && ((CSlot4View *)this)->m_10d8 != 5)
             flow->Notify(0x11, 0);
         else
             flow->Notify(0x14, 0);

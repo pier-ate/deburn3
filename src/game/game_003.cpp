@@ -22,7 +22,7 @@ bool CInput::UpdateRumble(char player)
             CRacer *racer = &g_raceState.racerPool[player];
             if (racer && (racer->progress.out || racer->progress.state == 3))
                 stop[player] = true;
-            if (g_752D80 || g_752D33 || racer->progress.state == 0)
+            if (g_752D80 || g_noFrontEndReturn || racer->progress.state == 0)
                 stop[player] = true;
         } else
             stop[player] = true;

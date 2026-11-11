@@ -25,7 +25,7 @@ static float s_boostDrain[BOOSTDRAIN_COUNT] = {
 // SetupFrontEnd pops its own argument (__stdcall).
 void ReturnToFrontEnd()
 {
-    if (!g_752D33) {
+    if (!g_noFrontEndReturn) {
         g_game.current->owner->Slot7();
         SetupFrontEnd(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);

@@ -4,6 +4,7 @@ usage: python tools/aliasfix.py 0x<addr> [0x<addr> ..] [--keep NAME] [--fence FI
        python tools/aliasfix.py --rename OLD=NEW [OLD=NEW ..] [--apply]   (esc648: plain rename of one name, also in
        config/symbols.csv and the data_*escape.csv lists; refused when NEW exists or OLD is in a git-modified file)
 
+       --own FILE ..   (esc649) take files you changed yourself this session out of the git-modified fence.
 Dry run by default: prints, per group, every file and line it would change. With --apply it writes them.
 For one group (an address whose src/include declarations all have the same type) with kept name K (aliasscan's
 `canonical`, or --keep) and every other src/include name A:
@@ -183,12 +184,24 @@ def rename(old, new, apply, fence):
     return set(edits)
 
 
+def own_files(args):
+    """--own FILE ..: git-modified files the caller changed itself in this session (esc649), taken out of the fence."""
+    own = set()
+    if "--own" in args:
+        j = args.index("--own") + 1
+        while j < len(args) and not args[j].startswith("--"):
+            own.add(args[j].replace("\\", "/"))
+            j += 1
+    return own
+
+
 def main():
     args = sys.argv[1:]
     apply = "--apply" in args
+    own = own_files(args)
     if "--rename" in args:
         i = args.index("--rename")
-        fence = git_modified()
+        fence = git_modified() - own
         changed = set()
         for pair in args[i + 1:]:
             if pair.startswith("--"):
@@ -200,7 +213,7 @@ def main():
             print("  tu", t)
         return 0
     keep_over = args[args.index("--keep") + 1] if "--keep" in args else None
-    fence = git_modified()
+    fence = git_modified() - own
     i = 0
     vas = []
     while i < len(args):

@@ -3,7 +3,7 @@
 
 CB3Game  g_game;
 CB3FrontEnd g_frontEnd;
-bool      g_752D33;
+bool      g_noFrontEndReturn;
 int       g_fe_463AF0;
 
 // 0x17310 CB3Game::IsShowingReplay (this=EAX, ret AL): the mode is kept in ESI across its

@@ -31,7 +31,7 @@ volatile float g_timeNow;
 float g_audioTime; // 0x004AE200
 float g_timeStep;
 void *g_feCurrentScreen;
-bool  g_752D33;
+bool  g_noFrontEndReturn;
 unsigned int g_2dBatchCount;
 float g_invViewWidth, g_invViewWidth2;
 CTextBank *g_textBank, *g_textBank2;

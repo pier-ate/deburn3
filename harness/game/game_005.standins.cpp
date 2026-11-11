@@ -3,7 +3,7 @@
 #include "game/raceobj.h"
 
 CPadDevice g_padDevices[kNumPads];      // 0x004AE2A4
-bool       g_752D33;
+bool       g_noFrontEndReturn;
 int        g_557A70;
 volatile float g_timeNow;               // 0x004AE200
 float g_timeStep;

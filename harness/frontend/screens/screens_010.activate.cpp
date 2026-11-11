@@ -47,9 +47,13 @@ void CActPinned::Touch() { g_actSink[31] = (int)this; g_actClob(); }
 typedef void (CActPinned::*PFN_ActTouch)();
 PFN_ActTouch volatile g_actPinTouch = &CActPinned::Touch;
 
+// esc649: W (dead double, harness/common/align.h ALIGN_NEED): the game's SetText 0xC9240 / Refresh 0xD3AF0 are ebp8
+// frames and Setup 0xF0EA0 is NEED (esc98/esc187), so Activate 0x769F0 pads for them (`push ecx`).
+#define ACT_ALIGN_NEED() do { double act_align_need_ = 0.0; (void)act_align_need_; } while (0)
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 {
     CONV_STACK(text);
+    ACT_ALIGN_NEED();
     g_actSink[3] = style;
     g_actSink[4] = (int)this;
     g_actClob();
@@ -60,6 +64,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh()
 {
+    ACT_ALIGN_NEED();
     volatile int *p = &g_actSink[g_actSink[6]];
     g_actClob();
     p[0] = (int)m_0c;
@@ -76,6 +81,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 ab, int c)
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
     CONV_STACK(ab);
+    ACT_ALIGN_NEED();
     ActSinkFast(0, c);
     g_actSink[9] = a + b + (int)this;
     return true;
@@ -87,6 +93,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
     CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    ACT_ALIGN_NEED();
     CVec4 av; av.x = 1.0f;
     g_actAligned = &av;
     g_actSink[26] = 1 << flag;

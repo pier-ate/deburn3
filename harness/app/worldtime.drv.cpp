@@ -51,7 +51,7 @@ volatile float g_timeNow;
 float g_timeStep;
 float g_hudSafeBottom, g_hudSafeRight;
 void *g_feCurrentScreen;
-bool  g_752D33;
+bool  g_noFrontEndReturn;
 unsigned int g_2dBatchCount;
 float g_invViewWidth;
 

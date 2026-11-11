@@ -294,7 +294,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     car->m_controls.steer = pad->SteerX();
     car->m_controls.aux = pad->Axis0();
     car->m_controls.buttons = 0;
-    if (!g_752D33) {
+    if (!g_noFrontEndReturn) {
         const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix();
         CMatrix m2;
         m2.row[0].v = m->row[0].v;
@@ -1164,7 +1164,7 @@ extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 // they are header inlines in the original (their only out-of-line callers are 0x17EDE/0x17EEF).
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_752D33 || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -1173,7 +1173,7 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 // before the amount store and the fade after it).
 static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time)
 {
-    if (in->rumbleOff || g_752D33 || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;

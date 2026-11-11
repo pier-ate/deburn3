@@ -362,7 +362,7 @@ void EntityMgr_RenderStream(void *task)
         return;
     if (Field<char>(&g_graphicsManager, 0x56)
         && !(&g_hudHidden)[Field<int>(task, 0x1C) * 0x27E0]
-        && !g_752D33
+        && !g_noFrontEndReturn
         && (!g_game.IsShowingReplay()
             || !Field<ISessionObj *>(g_session, 0x1B8)->Slot41())) {
         Render_Begin();

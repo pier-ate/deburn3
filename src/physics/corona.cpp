@@ -1389,7 +1389,7 @@ extern inline CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *
 static __forceinline void FxJoltSmall(char player, float time, unsigned mask = 1)
 {
     CInput *in = &g_game.input;
-    if (in->rumbleOff || g_752D33 || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -1397,7 +1397,7 @@ static __forceinline void FxJoltSmall(char player, float time, unsigned mask = 1
 static __forceinline void FxJoltLarge(char player, float amount, float time, float fade, unsigned mask = 1)
 {
     CInput *in = &g_game.input;
-    if (in->rumbleOff || g_752D33 || g_557A70)
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
         return;
     float *level = &in->largeAmount[player];
     if (in->CanRumble(player, mask) && amount > *level) {
@@ -3108,7 +3108,7 @@ extern float       g_fxPadLargeTime[];  // 0x004AED70
 extern float       g_fxPadLargeLevel[]; // 0x004AED78
 extern float       g_fxPadLargeFade[];  // 0x004AED80
 extern bool        g_fxPadBlocked;      // 0x004AED88
-extern bool  g_752D33;                  // 0x00752D33
+extern bool  g_noFrontEndReturn;                  // 0x00752D33
 extern int   g_557A70;                  // 0x00557A70
 extern float g_rumbleCarVWorldCarVWorldJoltAmount00To10;            // 0x003C8484
 extern float g_rumbleCarVWorldCarVWorldJoltTimeS;                   // 0x003C8488
@@ -3413,7 +3413,6 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
 
 // ---- 0x1871E0: the boost flame glow of one car (mvp_loop54 draft; harness-visible since p566) ----
 #include "score/boostbar.h"
-extern CVec4 g_fxBlendRow3;             // 0x004A1F70 (the identity's last row as 0x1871E0 reads it)
 
 static inline CVec4 FxLerpRow(const CVec4 &a, float wa, const CVec4 &b, float wb, const CVec4 &k, float wk)
 {
@@ -3471,7 +3470,7 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
     Id.row[0].v = g_vecX.v;
     Id.row[1].v = g_vecY.v;
     Id.row[2].v = g_vecZ.v;
-    Id.row[3].v = g_fxBlendRow3.v;
+    Id.row[3].v = g_vecOrigin.v;
     CVec4 C = fl.colour;
     CVec4 base1 = C * 0.5f;
     CVec4 range1;
