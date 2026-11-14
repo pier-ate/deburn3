@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc667, dated headings 2026-11-06 .. 2026-11-15; 112 sections, 339 KB
+- this file: esc533 to esc668, dated headings 2026-11-06 .. 2026-11-15; 113 sections, 342 KB
 
 | # | Section | File |
 |---|---|---|
@@ -538,6 +538,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 520 | esc666: a flag re-test that reuses the loop's load; a value moved out of its variable; struct locals above the temporaries (2026-11-15) | this file |
 | 521 | esc665: the reset tail vs the select; where to cut an aligned context; survey, don't bisect (2026-11-15) | this file |
 | 522 | esc667: an address-taken local frees its slot at the end of its scope; a destination overwritten by a nested sum that reads it (2026-11-15) | this file |
+| 523 | esc668: the scope rule on inlined reference arguments; function-scope loop locals; swapped arguments shown as slot rows (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4208,4 +4209,39 @@ Full report: docs/research/batches/esc667.md (+2 MATCH: 0x55C90, 0x141D0; ltcgfu
 5. Leads for rule 1 (src notes "stack slots only"): ai_014 0x16FCD0, corona 0x1824C0, render_016 0x42BC0,
    render_006 0x367C0. Other src callers that call `atol` for 0x243A41
    (0x1B900E, 0x1B92F4, 0x1B9356, 0x219CFE.., 0x21B9EE, 0x224353..) should call atoi (harness-neutral).
+
+## esc668: the scope rule on inlined reference arguments; function-scope loop locals; swapped arguments shown as slot rows (2026-11-15)
+
+Full report: docs/research/batches/esc668.md (+2 MATCH: 0x42BC0, 0xECE60; ltcgfull 3123 -> 3124, 0 lost).
+
+1. (confirms esc667 rule 1) The scope rule holds for CVec4 and for reference-bound arguments of INLINED callees.
+   In 0x42BC0 DrawGlowPool the local is the argument of the inlined TransformPoint(m, p); its address lives only
+   in a hoisted pointer slot. `CVec4 t; { CVec4 p; p = *(CVec4 *)s; t = TransformPoint(m, p); }` moved all 70
+   slot rows (98 -> 4). In 0x1C4320 DrawFeIcon (36 -> 11) and 0xED280 DrawFeIconBox (96 -> 53) the locals are
+   CVec2 arguments of an out-of-line SetImage. The block holds only the locals whose address the call takes,
+   plus the call; the result variable is declared before the block. A block around locals that are never
+   address-taken changes nothing (0x53ED0 size, 0x1824C0 e/f: identical code), as esc47 says.
+2. (0x1824C0 FxSpawnGlass 92 -> 82) The opposite direction also exists. A loop-body local that the game keeps in
+   a slot of its own, below locals that are dead by the loop, is declared at FUNCTION scope. The sign: ours
+   shares the loop local's slot with an earlier dead local, and the operator temporaries that the game puts in
+   that dead local's slot get a new one.
+3. (0x1824C0 82 -> 51) A "second local" that is stored into the first one's slot and then passed by address is
+   the same variable written back (`v = Vec4Add(Vec4Add(hv, rest * rf2), v)`). Check where the game stores a
+   "new" value before inventing a name for it.
+4. (0xECE60, behaviour bug) Two crossed `lea reg,[esp+k]` rows at ONE call site, with every store into the two
+   objects agreeing, are swapped arguments, not stack packing. Decode which object each slot holds from the
+   stores (correcting for the pushes in front), then compare with the callee's parameter order at its other call
+   sites. Here `SetupPanelEx(&sz, &zero, &head, ..)` became `(&head, &zero, &sz)`: the panel had used the line
+   size as its position.
+5. (0x42BC0 4 -> MATCH) Before a by-value-returning member call on `g->a->b`, the game emits
+   `mov ecx,[g]; mov eax,[ecx+k]; lea edx,[ret slot]; push edx`; ours mirrors ECX/EDX. The fix is a local for
+   the middle pointer (`CViewTarget *tg = g_currentView->m_target; m = tg->m_placement.ToMatrix();`). A local
+   for g (63) or for &g->a->b (6) is not it.
+6. (tool) tools/slotscan.py lists NONMATCHING functions whose diff is at least 80% stack-slot rows (+ operand
+   rows), with game/ours frame sizes and the named CVec2/CVec4/CMatrix locals passed by address
+   -> build/reports/slotscan.tsv; ~1 min, no compile. Untried leads: 0x4E450 (187), 0x120F30 (89), 0x114270
+   (38), 0x113960 (311), 0x1B1370 (190), 0x19FFA0 (239); 0x367C0 needs the blocks inside the DrawTrailRing
+   template body.
+7. (final-link lead) 0x42BC0 matches in its harness but not in ltcgfull: linkctx kind 2 (link-only escapes) on
+   g_2dBoundTexture, g_currentView and g_glowViewBlock. Try an escblame relink.
 

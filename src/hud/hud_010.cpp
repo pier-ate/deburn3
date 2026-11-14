@@ -69,7 +69,14 @@ void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0  (NONMATCHING esc616 98 -> 71: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form,
+// FUNCTION: 0x00053ed0  (NONMATCHING esc668 71 -> 70: the label's pivot/pos in a block closed after SetText and a
+// second `CVec2 pos` beside totalPivot: the two pairs now cross as in the game (game: label pivot 0x20 / pos 0x28,
+// total pos 0x20 / pivot 0x28), but every slot is still 0x10 (CVec2s) or 0xc (dwords) higher: the game keeps
+// `size` in an 8-byte slot of its own at 0x10 (shared later with the `*lp = CVec2(..)` temporary and Lerp's pb)
+// next to pool/view at 8/0xc, ours puts size.x in view's dword (0x18), size.y at 0x1c and the lp temporary in a
+// further slot (0x20). No change (70): the bar section in a block from width / bar / size on, size alone in a
+// block, a named CVec2 for the lp value; pos declared before or after totalPivot (same code); pos before pivot
+// in the label block 78; only pivot in the block 79. Before: esc616 98 -> 71: bar u/v through `float *uv = &bar->u` (hud_007's esc107 form,
 // 76) and the label's pos through a named CVec2 pointer (71); left: the 0x10-larger frame (58 stack-slot rows); no
 // effect: totalPivot as a reference to pivot (the game's slots suggest one variable), the HUD Place inline for the bar.
 // Older: esc228declaration orders (player, flashLead, useSlot, compact, anchor, flags) and 3 others all 206: this stays on the stack (game this=EBX); esc422: the cause was the driver (R7d): HarnessEntry's CVec2 PivotPos result aligned its frame; with that call in a noinline helper this=EBX as in the game (206 -> 185), and pos written per member in both compact arms (no CVec2 temporary) 185 -> 106; left: the frame is 0x10 larger (pool/view spilled to [esp+0x10]/[esp+0x18], game [esp+8]/[esp+0xc], every slot above shifted 0x10), g_textBank loaded before the text stores, bar->u/v stored after pos/size (game between); best score 106. esc506: the driver escapes g_textBank (the game loads it after the m_totalText stores) 106 -> 98; escaping g_hudGridRight/Left too 131; left: the frame (0x58 vs 0x48: ours bins view/pool/Lerp's pb,t,pa into 8-byte slots shared with CVec2 temporaries, the game packs them as consecutive dwords at 8/c/0x10) and the bar u/v store order; tried esc506: no width local (117), texScale inlined (131), no pool local (169), pivot/pos declared first (198), pool before view (122), view/pool assigned after declaration (98))
@@ -97,13 +104,17 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     m_totalText[2] = 0;
     m_posText[1] = 0;
 
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(0.0f, kHudTop - 22.0f);
-    // esc347: CFeSprite::SetText called directly, not through CHudSprite's forceinline view (esc230's view
-    // cost 206 -> 276 here; one direct call of the two is enough)
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY,
-                                             1.0f, 9, FLT_MAX, &pivot,
-                                             (const unsigned short *)g_textBank->strings[TEXT_POSITION]);
+    {
+        // esc668 (esc667 rule 1): the label's pivot/pos live in their own block; the game reuses their slots
+        // for the later operator temporaries and for the total's pos/pivot (crossed: pivot's slot = pos).
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 pos(0.0f, kHudTop - 22.0f);
+        // esc347: CFeSprite::SetText called directly, not through CHudSprite's forceinline view (esc230's view
+        // cost 206 -> 276 here; one direct call of the two is enough)
+        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY,
+                                                 1.0f, 9, FLT_MAX, &pivot,
+                                                 (const unsigned short *)g_textBank->strings[TEXT_POSITION]);
+    }
 
     float width;
     if (m_compact)
@@ -124,6 +135,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
 
     CHudSprite *number = m_sprites[POSITION];
     CVec2 totalPivot;
+    CVec2 pos;
     totalPivot.x = 0.0f;
     // esc422: pos written per member (the game stores both halves straight into pos, no temporary)
     if (m_compact) {

@@ -1527,7 +1527,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 }
 
 // ---- 0x001C4320 icon draw --------------------------------------------------------------------------
-// FUNCTION: 0x001c4320 (NONMATCHING frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18, 8 unused bytes at +0x08; ours uses +0x08 as a third temp slot) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out, sv30: operand swaps of both products/adds (no code change), one-expression scale+offset, at reused for product (worse 39), block-scoped off/scaled; suspect: an inline helper taking the CVec2s by reference (esc51 Place-like) owns the temporaries; best score 36)
+// FUNCTION: 0x001c4320 (NONMATCHING esc668 36 -> 11: `at` in its own block closed after SetImage (esc667 rule 1): all 27 stack-slot rows gone. Left: the x half of `scaled + xf->offset` loads scaled first in the game (`movss xmm1,[scaled.x]; addss xmm1,[xf+0x20]`), ours the offset; y agrees. Tried esc668 (specs build/agent_esc668/s1c4320_*.py): at initialised / as one expression, with or without the scaled block (11, same code), offset + scaled 11, xf->scale first in either product 11, two statements through out.pos 13, tint assigned from xf->tint first 17, scaled declared then assigned / at function scope / copied / the sum or the at sum written twice (0x1C4510's forms) / a pointer to the offset or to out.pos 26, per-component sums 37-66, size product before the pos product 72. Before: frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18, 8 unused bytes at +0x08; ours uses +0x08 as a third temp slot) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out, sv30: operand swaps of both products/adds (no code change), one-expression scale+offset, at reused for product (worse 39), block-scoped off/scaled; suspect: an inline helper taking the CVec2s by reference (esc51 Place-like) owns the temporaries; best score 36)
 // Draws one icon: the image sprite is placed at pos + size * pivot, then drawn transformed by
 // b (scaled, offset, tinted and clamped to white) through its own draw callback.
 // The declaration (fedraw.h) keeps `b` an int and `row` the row view; both are the icon's data here.
@@ -1541,12 +1541,14 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     white.z = 1.0f;
     white.w = 1.0f;
     CFeSprite spr;
-    CVec2 at;
     {
-        CVec2 off = *size * icon->pivot;
-        at = *pos + off;
+        CVec2 at;       // esc668 (esc667 rule 1): its scope closes after SetImage takes its address (36 -> 11)
+        {
+            CVec2 off = *size * icon->pivot;
+            at = *pos + off;
+        }
+        spr.SetImage(&at, &icon->pivot, &icon->size, &icon->colour, icon->texture, &icon->uv0, &icon->uv1, 0);
     }
-    spr.SetImage(&at, &icon->pivot, &icon->size, &icon->colour, icon->texture, &icon->uv0, &icon->uv1, 0);
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
