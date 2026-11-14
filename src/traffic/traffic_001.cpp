@@ -64,6 +64,11 @@ void CCarView::Func_120800(int arg)
 // return slot doubles as vb at esp+0x10, imp/n share 0x40, va at 0x90; declaration orders, `CVec4 vb = F()`,
 // `n = diff`: no change), `xor edx,edx` for 0x123000's dummy EDX param, al/cl in the first block, pa-pb
 // subps from memory (ours loads pb first). Permuter candidate.
+// esc669 (89, no change kept): not a scope case. Both sides pack by lifetime, with other partners: game
+// {imp, n} 0x40, {call return slot, vb} 0x10, {pb, v} 0x20, diff 0x30, pa 0x50, j 0x60, a 0x70, b 0x80, va 0x90;
+// ours {imp, v} 0x10, {return slot, n} 0x60, {va, j} 0x70, diff 0x20, pa 0x30, pb 0x40, vb 0x50, a 0x80, b 0x90.
+// Lost: every CVec4 declared up front at the tow block's top in the game's slot order descending / ascending /
+// statement order 104 (with n up front too 98).
 #pragma inline_depth(0)
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {

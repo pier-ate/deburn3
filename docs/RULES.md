@@ -891,3 +891,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - (esc668) A loop local the game keeps in its own slot below locals that are dead by the loop = declared at function scope; a "second local" stored into the first one's slot = the same variable written back (0x1824C0 92 -> 51).
 - (esc668) Two crossed `lea reg,[esp+k]` rows at one call with all stores agreeing = swapped arguments, a behaviour bug the diff shows as stack-slot rows (0xECE60: SetupPanelEx(&head, &zero, &sz); decode the slots from the stores).
 - (esc668) ECX/EDX mirrored in `mov r,[g]; mov eax,[r+k]; lea r2,[ret slot]` before a by-value member call on g->a->b: a local for the middle pointer (`T *tg = g->a;`), not for g or &g->a->b (0x42BC0).
+- (esc669) Locals bound to the reference parameters of an inlined __asm helper get their stack slots by IDENTIFIER, not by declaration order or scope: search names in a one-function harness case and mark them load-bearing (0x114270 38 -> MATCH with `zb, maxx, minx, za, maxy, miny`; plain address-taken locals keep declaration order).
+- (esc669) A value a parameter record points at is its own local, not a struct member beside the record, when the game keeps them apart (0x152800 67 -> MATCH); a `{ }` block around them is worse.
+- (esc669) "instructions agree but addresses map inconsistently" = ICF-folded identical stand-ins: distinct sink globals (0x152800).
+- (esc669) A note's best score can be stale (0x114270 said 9, tree scored 38): re-apply the note's forms before new work.

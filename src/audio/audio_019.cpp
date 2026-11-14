@@ -34,7 +34,13 @@ extern "C" void Rw20BC40(int handle, float value);     // 0x0020BC40
 // at full scale but the drive), the parameter records pushed to the DSP, then the DSP voice and its
 // reverb-style send. Returns the voice handle. Fields past +0x50 are reached through a local view
 // (CDspFilter is padded to 0x54 in SDspFilterSlot).
-// FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@ (NONMATCHING esc469: harness-visible now, convention SAME as the game (eax ecx ebx edi + stack), score 67: 48 stack-slot rows, the ToFixed float temporaries sit 4 lower than the game's because the game puts the DSP parameter record at esp+4, ours at esp+0x14 (local order/scope); older: ToFixed's inline-asm temporaries give another frame; tried: SView raw fields, int copy local of effects)
+// esc669 (67 -> MATCH): the pushed value is an int local of its own, not a member of one struct with the
+// SDspParam record: the game keeps it at esp+4, below the ToFixed temporaries, and the record at esp+0x18
+// (`struct { int value; SDspParam p; } b` put both above the temporaries: 48 stack-slot rows; the same struct
+// or the two locals inside a block: 78 / 85; the declaration order and place of value/p change nothing).
+// p.data is stored before p.mode and desc[2] last (the game's store order). The harness also needed distinct
+// sinks for the Rw20BC60/Rw20BC40 stand-ins (ICF folded them with RwDspSetValueF).
+// FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@
 int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 {
     struct SView {
@@ -63,26 +69,27 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     m_mixFixed = m_filter.ToFixed(1.0f);
     for (int i = 0; i < 13; i++)
         m_filter.m_param[i] = m_filter.ToFixed(1.0f);
-    struct { int value; SDspParam p; } b;
-    b.p.mode = v->kind;
-    b.p.data = &b.value;
-    b.p.size = 4;
-    b.value = (idArg + 0x60) << 5;
-    b.p.id = 0x14;
-    RwDspPushParam(v->handle, &b.p);
-    b.value = (id + 0x60) << 5;
-    b.p.id = 0x18;
-    RwDspPushParam(v->handle, &b.p);
-    b.value = m_filter.ToFixed(1.0f);
-    b.p.id = 0x3C;
-    RwDspPushParam(v->handle, &b.p);
+    int value;
+    SDspParam p;
+    p.data = &value;
+    p.mode = v->kind;
+    p.size = 4;
+    value = (idArg + 0x60) << 5;
+    p.id = 0x14;
+    RwDspPushParam(v->handle, &p);
+    value = (id + 0x60) << 5;
+    p.id = 0x18;
+    RwDspPushParam(v->handle, &p);
+    value = m_filter.ToFixed(1.0f);
+    p.id = 0x3C;
+    RwDspPushParam(v->handle, &p);
     m_filter.Commit();
     int desc[5];
     desc[0] = 0x1420007;
     desc[1] = 0;
-    desc[2] = id;
     desc[3] = 0;
     ((float *)desc)[4] = 0.5f;
+    desc[2] = id;
     v->voice = Rw20B450(dsp, desc, 4, 0, 0);
     Rw20BC60(v->voice, 50.0f);
     Rw20BC40(v->voice, 10.0f);

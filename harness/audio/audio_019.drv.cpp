@@ -19,8 +19,11 @@ PIN_FUNC(RwDspSetPosition); PIN_FUNC(RwDspSetValue);
 // p278: the RenderWare-side calls of SDspFilterSlot::Create (0x152800), cdecl outside LTCG.
 #include "cg1/audioengine.h"
 extern "C" void RwDspSetValueF(int handle, float value) { g_si = handle; g_si = (int)value; g_fp(); }
-extern "C" void Rw20BC60(int handle, float value) { g_si = handle; g_si = (int)value; g_fp(); }
-extern "C" void Rw20BC40(int handle, float value) { g_si = handle; g_si = (int)value; g_fp(); }
+// esc669: distinct sink globals, so that ICF does not fold the three identical stand-in bodies (0x152800 reads as
+// "addresses map inconsistently" otherwise).
+static volatile int g_si60, g_si40;
+extern "C" void Rw20BC60(int handle, float value) { g_si60 = handle; g_si60 = (int)value; g_fp(); }
+extern "C" void Rw20BC40(int handle, float value) { g_si40 = handle; g_si40 = (int)value; g_fp(); }
 extern "C" int Rw20B450(int p, void *block, int a, int b, int c) { g_si = p + a + b + c; g_si = *(int *)block; g_fp(); return g_si; }
 extern "C" int Rw1F6370(int a, int b) { g_si = a + b; g_fp(); return g_si; }
 extern "C" int Rw1F63B0(int obj, int a, int b) { g_si = obj + a + b; g_fp(); return g_si; }

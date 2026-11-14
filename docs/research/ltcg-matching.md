@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc668, dated headings 2026-11-06 .. 2026-11-15; 113 sections, 342 KB
+- this file: esc533 to esc669, dated headings 2026-11-06 .. 2026-11-15; 114 sections, 346 KB
 
 | # | Section | File |
 |---|---|---|
@@ -539,6 +539,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 521 | esc665: the reset tail vs the select; where to cut an aligned context; survey, don't bisect (2026-11-15) | this file |
 | 522 | esc667: an address-taken local frees its slot at the end of its scope; a destination overwritten by a nested sum that reads it (2026-11-15) | this file |
 | 523 | esc668: the scope rule on inlined reference arguments; function-scope loop locals; swapped arguments shown as slot rows (2026-11-15) | this file |
+| 524 | esc669: stack slots that follow identifiers (locals of inlined __asm helpers); a pointed-at value is its own local (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4244,4 +4245,45 @@ Full report: docs/research/batches/esc668.md (+2 MATCH: 0x42BC0, 0xECE60; ltcgfu
    template body.
 7. (final-link lead) 0x42BC0 matches in its harness but not in ltcgfull: linkctx kind 2 (link-only escapes) on
    g_2dBoundTexture, g_currentView and g_glowViewBlock. Try an escblame relink.
+
+## esc669: stack slots that follow identifiers (locals of inlined __asm helpers); a pointed-at value is its own local (2026-11-15)
+
+Full report: docs/research/batches/esc669.md (+2 MATCH: 0x152800, 0x114270; ltcgfull 3124 -> 3126, 0 lost).
+
+1. (0x114270 InitCrashSlot 38 -> MATCH) The stack slots of locals bound to the reference parameters of an
+   INLINED __asm helper (SlotMin/SlotMax: `const CVec4 *pa = &a; __asm mov esi, pa ..`) follow the locals'
+   IDENTIFIERS, not their declaration order, statement order or scopes. With one body and one declaration
+   order, the names scored: xlo..zhi 6, pa..pf 12, qa..qf 12, g..l 18, v1..v6 12. The names
+   `zb, maxx, minx, za, maxy, miny` MATCH, in both declaration orders. Renaming any other identifier, in the
+   function (cx, minX, slot, lo) or in the helper (pa, r), changes nothing.
+   - The order is not alphabetical and not a fixed order per name (g sorts before k and i in the set g..l,
+     after them in g,i,k,n,p,s). A name hash in the compiler's symbol table is a plausible cause, not tested.
+     So the order is found by search, not computed. With colliding names (xlo..zhi) the declaration order
+     also takes part, which is why sv72_06's 24 orders moved the score without reaching 0.
+   - It is not the general case. Plain address-taken 16-byte locals in a /GL function keep declaration order
+     whatever their names (probe build/agent_esc669/hash/exp3.py, aligned and unaligned frames). Renaming the
+     locals of 0x2C140 (aligned frame, no __asm helper) changes nothing. That the asm helper is the trigger is
+     inferred: the same body with a non-asm helper was not tested.
+   - Signs: stack-slot rows only; locals passed to a hand-asm inline; the score moves with declaration order,
+     but not monotonically; the frame size is equal.
+   - How: put the function alone in a one-function harness case (2-3 s per build instead of the TU's 25 s),
+     then search names x declaration orders (build/agent_esc669/hash/search.py: 4 workers, ~250 builds here).
+     Write a comment at the declaration saying the names are load-bearing.
+   - Leads: math_001 0x1B1370 (190), 0x1B1780, 0x1B24A0 (LerpDirect; there the reference arguments are
+     seg->from / seg->to, not locals); audio_014 0x146FA0 (ClampF / MinSS temporaries); callers of
+     collisionhull.h's hand-asm Vec4Min / Vec4Max. Grep `__asm` in include/ and cross with slotscan.tsv.
+2. (0x152800 SDspFilterSlot::Create 67 -> 20) A value that a parameter record points at (`p.data = &value`) is
+   its own local when the game keeps it away from the record (here below the inline-asm temporaries, the record
+   above them). A draft struct `{ int value; SDspParam p; }` keeps the two adjacent and moves everything between
+   them: 48 stack-slot rows. The scope rule does NOT apply: a block around the locals made it worse (78 / 85).
+   Then `p.data` before `p.mode` and `desc[2]` last: 20 -> 4.
+3. (0x152800 4 -> MATCH) "score N; instructions agree but addresses map inconsistently", with
+   `new X <- orig A and B` lines, means stand-ins with identical bodies were folded by ICF in the harness DLL.
+   Give each one a distinct sink global (foldaudit's recipe).
+4. (negative, 0x120F30) When the game shares a slot between a local passed by address and a later block local
+   of the SAME block chain (pb and v), the packing is by lifetime and no `{ }` form reproduces it. Declaring
+   everything up front in the game's slot order makes it worse (89 -> 98-104).
+5. (check before work) A note's "best score" can be stale: 0x114270's note said 9 while the tree scored 38,
+   because the recorded forms were no longer in the file. Re-apply the note's forms before new work
+   (driftnotes.py lists these).
 

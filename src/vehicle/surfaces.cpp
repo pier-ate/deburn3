@@ -1967,7 +1967,17 @@ struct CSlotBoundsView
     const CVec4   *m_box;               // +0x08 [0] = min, [1] = max
 };
 
-// FUNCTION: 0x00114270 InitCrashSlot (NONMATCHING only some product temporaries' stack slots (game xlo 0x40, xhi 0x50, ylo 0x70, yhi 0x30, zlo 0x60, zhi 0x20); fixed: sums written x+y+z, hi product before lo, products/results declared up front; tried: 24 declaration orders of the products (build/agent_sv72_06/v2.txt; this one and zhi_xlo_zlo_yhi_xhi_ylo best), interleaved per-axis, reused mn/mx results; suspect: declaration order of the result locals or cx/cy/cz vs products; best score ~9)
+// esc669 (38 -> MATCH): the sums are written x+y+z and the hi product comes before the lo one (sv72_06's forms,
+// which had drifted out of the file: 38 -> 15); what was left was the 16-byte slot of each of the six products
+// (game: x lo 0x40, x hi 0x50, y lo 0x70, y hi 0x30, z lo 0x60, z hi 0x20). Those slots follow the products'
+// IDENTIFIERS, not their declaration order or the statements: the same body with the names xlo..zhi scores 6-15
+// over 20 declaration orders, with pa..pf 12, with g..l 15-18, and with the names below it matches in either
+// declaration order (found by a random search over naming schemes, 247 builds of a one-function harness case,
+// build/agent_esc669/hash/search.py). Renaming any OTHER identifier (cx, minX, slot, lo, the helpers' pa/r)
+// changes nothing. The locals in question are the ones bound to the reference parameters of the inlined
+// __asm helpers SlotMin/SlotMax. Lost before that: products declared with their initialisers 9-15, results
+// declared up front 18, y statements swapped 6 (same slots, registers flipped).
+// FUNCTION: 0x00114270 InitCrashSlot
 // Fits the slot's x/z rectangle (+0x10/+0x20) around its local box transformed by its matrix, then moves
 // both corners to the matrix position (the standard "transform an AABB" sum of the per-axis min/max).
 void InitCrashSlot(CEntitySlot *slot)
@@ -1986,23 +1996,27 @@ void InitCrashSlot(CEntitySlot *slot)
     cz.x = m->row[0].z;
     cz.y = m->row[1].z;
     cz.z = m->row[2].z;
-    CVec4 xlo = _mm_mul_ps(cx.v, lo);
-    CVec4 xhi = _mm_mul_ps(cx.v, hi);
-    CVec4 ylo = _mm_mul_ps(cy.v, lo);
-    CVec4 yhi = _mm_mul_ps(cy.v, hi);
-    CVec4 zlo = _mm_mul_ps(cz.v, lo);
-    CVec4 zhi = _mm_mul_ps(cz.v, hi);
-    CVec4 minX = SlotMin(xhi, xlo);
-    CVec4 maxX = SlotMax(xhi, xlo);
-    CVec4 minY = SlotMin(yhi, ylo);
-    CVec4 maxY = SlotMax(yhi, ylo);
-    CVec4 minZ = SlotMin(zhi, zlo);
-    CVec4 maxZ = SlotMax(zhi, zlo);
-    slot->x0 = minX.z + minX.y + minX.x;
-    slot->x1 = maxX.z + maxX.y + maxX.x;
-    slot->f14 = minY.z + minY.y + minY.x;
-    slot->f24 = maxY.z + maxY.y + maxY.x;
-    slot->z0 = minZ.z + minZ.y + minZ.x;
+    // The six column products: (min*, za) = column * box min, (max*, zb) = column * box max. Their NAMES and
+    // this declaration order are load-bearing (esc669): the stack order of locals that reach an inlined __asm
+    // helper follows the identifiers, so do not rename them without re-running the harness.
+    CVec4 zb, maxx, minx, za, maxy, miny;
+    maxx.v = _mm_mul_ps(cx.v, hi);
+    minx.v = _mm_mul_ps(cx.v, lo);
+    maxy.v = _mm_mul_ps(cy.v, hi);
+    miny.v = _mm_mul_ps(cy.v, lo);
+    zb.v = _mm_mul_ps(cz.v, hi);
+    za.v = _mm_mul_ps(cz.v, lo);
+    CVec4 minX = SlotMin(maxx, minx);
+    CVec4 maxX = SlotMax(maxx, minx);
+    CVec4 minY = SlotMin(maxy, miny);
+    CVec4 maxY = SlotMax(maxy, miny);
+    CVec4 minZ = SlotMin(zb, za);
+    CVec4 maxZ = SlotMax(zb, za);
+    slot->x0 = minX.x + minX.y + minX.z;
+    slot->x1 = maxX.x + maxX.y + maxX.z;
+    slot->f14 = minY.x + minY.y + minY.z;
+    slot->f24 = maxY.x + maxY.y + maxY.z;
+    slot->z0 = minZ.x + minZ.y + minZ.z;
     slot->z1 = maxZ.x + maxZ.y + maxZ.z;
     CVec4 *lowCorner = (CVec4 *) & slot->x0;
     CVec4 *highCorner = (CVec4 *) & slot->x1;

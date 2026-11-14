@@ -208,7 +208,10 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
 // slots (the Lerp result gets its own slot instead of col's, every scalar/CVec2 local 8-0x20 lower), the
 // corner loop's `test n` before the loop (ours none), FormatScoreLine's `add esp,8` deferred; tried: declaration
 // order of buf, `col *= colour`, `if (j > 0)` around the do-while (removed by the compiler), operand order of
-// at.x and the 25*slide product (the compiler picks it))
+// at.x and the 25*slide product (the compiler picks it); esc669: scope forms, all 187 with identical code: the
+// Lerp result as a block local `{ CVec4 l = Lerp(..); col = l * colour; }`, `CVec4 col = Lerp(..); col = col *
+// colour;` (also as two assignments), buf declared at the top, offs[0] through a block local; worse: the block
+// local assigned instead of initialised 202, zero declared beside at 214)
 // Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
