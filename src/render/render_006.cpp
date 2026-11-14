@@ -131,7 +131,7 @@ bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
     return true;
 }
 
-// TODO 0x00033130 FlushFlareA (not attempted for a match; an MVP draft from the disassembly is at the end of this file)
+// 0x00033130 FlushFlareA is further down (after FlushFlareC), with its own includes.
 
 // 0x00033F20: queues the flare-B render states and draws the four corner vertices.
 extern int g_rsCount;                   // 0x0075DB60
@@ -182,7 +182,10 @@ static __forceinline CVec4 FlareRight(const CVec4 &p)
 // Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
 // screen-size globals and builds the four corner positions (right/up from p, far-plane offsets).
 // a = EAX, p = EDI, the two floats are on the stack (ret 0 / caller-pop).
-void SetupFlareA(const CVec4 *a, const CVec4 *p, float height, float size)
+// esc656: the parameter order is the header's (p, a). Until then this definition named them (a, p) while
+// render/flare.h and the callers used (p, a): same mangled name, so every build linked, and the MVP scaled the
+// sun's direction by 128 as its colour (a blood red sun) and projected the colour as the direction.
+void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
 {
     CVec4 r;
     r = TransformDirection(*(const CMatrix *)((char *) & g_graphicsManager + 0x620), *p);
@@ -861,7 +864,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         CStreak *s = (CStreak *)(f + 0x90 + i * 0x100);
         CVec4 dir;
         {
-            CVec4 env = g_environment.m_entries[g_environment.m_130].m_color;
+            CVec4 env = g_environment.m_entries[g_environment.m_130].m_sunDir;
             dir = -env;
         }
         s->Update(*(const CVec4 *)(f + 0x64530), dir);

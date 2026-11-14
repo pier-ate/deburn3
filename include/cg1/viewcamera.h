@@ -24,7 +24,8 @@ struct CViewTarget
 // 0x1C8870: the matrix that maps a world point to texture coordinates of the camera's view (with
 // `offset` in texels of the inverse view window). Column 3 is left unset.
 // cam=ECX, invWindow=EDX, return slot and offset on the stack, caller-pop.
-CMatrix TexProjection(const CMatrix &cam, const CVec2 &invWindow, const CVec2 &offset);
+// esc656 (tools/paramswap.py): the names follow the definition (movieplayer.cpp); they were (cam, invWindow, offset).
+CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow);
 
 class CViewCamera
 {

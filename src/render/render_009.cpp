@@ -56,7 +56,7 @@ extern float g_549E08;                  // 0x00549E08 (x of the fog vertex-shade
 // environment entry, programs the fog render states and puts stage 0 back to the draw defaults.
 void Render_Begin()
 {
-    CVec4 col = g_environment.m_entries[g_environment.m_130].m_color;
+    CVec4 col = g_environment.m_entries[g_environment.m_130].m_sunDir;      // the sun's direction (esc656: the field was named m_color)
     CVec4 negCol = NegatedColour(col);
     const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_130] + 0x10);
     CVec4 lightB = *(CVec4 *)(0x660 + (char *) & g_graphicsManager);

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc654, dated headings 2026-11-06 .. 2026-11-11; 100 sections, 310 KB
+- this file: esc533 to esc656, dated headings 2026-11-06 .. 2026-11-14; 101 sections, 312 KB
 
 | # | Section | File |
 |---|---|---|
@@ -526,6 +526,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 508 | esc651: address-taken callbacks lose the NEED pad; a dead CVec4 doesn't realign an aligned-entry function (2026-11-11) | this file |
 | 509 | esc653: a "body differences dominate" draft rewritten in the game's shape (0x18CBC0 676 -> 182) (2026-11-11) | this file |
 | 510 | esc654: reading a struct layout off a member-wise copy; loop unrolling of small arrays (0x118E60 2003 -> 40) (2026-11-11) | this file |
+| 511 | esc656: same-typed parameters swapped between header and definition are invisible to the harness (2026-11-14) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3868,4 +3869,28 @@ copy assignment of a 0x1040-byte struct (this=ESI, o=EDI, returns this), now `CC
    becomes real.
 Left (40): in the two-trip loops ours addresses field 1 through the src-dst difference and anchors the pointers at
 +4 / +0xC, the game uses field 0 and +0 / +8 (12 forms tried, see the function's note).
+
+## esc656: same-typed parameters swapped between header and definition are invisible to the harness (2026-11-14)
+
+The MVP's sun and its rays were blood red. `SetupFlareA` 0x32DC0 takes the sun's colour (EAX, scaled by 128 into
+g_flareSunA 0x4D9220 / g_flareSunB 0x4D9300) and its direction (EDI, transformed by the view matrix). esc230 had
+reordered the header declaration to `(p, a, height, size)` to give the four CEnvironment callers their slot order;
+the definition in render_006.cpp kept `(a, p, height, size)`. Both are `const CVec4 *`, so:
+
+1. **Nothing fails.** The mangled name is the same (`?SetupFlareA@@YAXPBUCVec4@@0MM@Z`); compile, harness link,
+   ltcgfull and mvplink all succeed.
+2. **No harness score moves.** The callers' stand-in (environment.drv.cpp) and render_006's driver follow the
+   header; under LTCG the registers follow each parameter's *use*, not its position, so the conv line was
+   `regs[eax edi]` with either order, the callers MATCHed and SetupFlareA scored 20 before and after the fix.
+3. **Only the linked game is wrong.** The body scaled the direction by 128 as the colour: g_flareSunA =
+   (-19.25, 102.4, 109.2) in the MVP against (128, 127.0, 120.5) in the original (xemurun `--peek` at race+20 s;
+   FlushFlareC packs `(unsigned)x & 0xFF`, so -19.25 became red 0xED). After swapping the definition's parameter
+   names the MVP's values equal the original's bit for bit.
+
+Lever / check: `python tools/paramswap.py` (text scan, ~3 s) lists every src definition whose parameter names occur
+at another same-typed position in another prototype of the function. It found three more header rows (MakeUVRect
+0x4D990, TexProjection 0x1C8870, Func_E5570 0xE5570), harmless because their only src callers sit next to the
+definition; the headers now carry the definitions' names. Field names had the same swap and fed the confusion:
+`CEnvEntry` +0 is the sun's direction (BlendEnvSun 0x189C40) and `CEnvironment` +0x70 its colour, now `m_sunDir` /
+`m_sunColour`. Details: batches/esc656.md.
 

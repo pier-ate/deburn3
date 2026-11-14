@@ -26,11 +26,12 @@
 #include "game/raceobj.h"               // g_race.trackList
 
 // 0x00032DC0 = SetupFlareA (src/render/render_006.cpp; edi = dir, eax = colour, stack: height, size): sets up the
-// sun flare. esc226: renamed to SetupFlareA's roles. The callers pass their `colour` local (the entry's m_color)
-// as `dir`, which SetupFlareA transforms by the view matrix, and their `pos` local (m_sunDir, w = m_30) as
-// `colour`, which it scales by 128: one of the two field names (CEnvEntry::m_color / CEnvironment::m_sunDir) is
-// probably wrong. esc230: the callers call SetupFlareA itself (the B3_MVP-only SpawnFlare forwarder was a trap in
-// the final link); SetupFlareA(p = EDI = `colour`, a = EAX = `pos`, height, size = CEnvironment::m_90, a float).
+// sun flare. The callers pass their `colour` local (the entry's sun direction, CEnvEntry::m_sunDir) as `p`, which
+// SetupFlareA transforms by the view matrix, and their `pos` local (CEnvironment::m_sunColour, w = m_30) as `a`,
+// which it scales by 128 into the flare colour. esc656: the two fields had each other's names (m_color /
+// m_sunDir), hence the locals' names; BlendEnvSun 0x189C40 writes a direction into the entry. esc230: the callers
+// call SetupFlareA itself (the B3_MVP-only SpawnFlare forwarder was a trap in the final link);
+// SetupFlareA(p = EDI = `colour`, a = EAX = `pos`, height, size = CEnvironment::m_90, a float).
 void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 0x00032DC0 (render/flare.h)
 
 // FUNCTION: 0x00188880
@@ -64,11 +65,11 @@ void CEnvironment::SpawnSunFlare()
 {
     if (m_14C && m_13C) {
         CVec4 pos;
-        pos.x = m_sunDir[0];
-        pos.y = m_sunDir[1];
-        pos.z = m_sunDir[2];
+        pos.x = m_sunColour[0];
+        pos.y = m_sunColour[1];
+        pos.z = m_sunColour[2];
         pos.w = m_entries[m_130].m_30;
-        CVec4 colour = m_entries[m_130].m_color;
+        CVec4 colour = m_entries[m_130].m_sunDir;
         SetupFlareA(&colour, &pos, 12.0f, m_90);
     }
 }
@@ -349,9 +350,9 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     CVec4 sc;
     sc = SinCosVec2(key.az * DEG_TO_RAD, key.el * DEG_TO_RAD);
     float cw = sc.w;
-    entry->m_color.x = sc.y * cw;
-    entry->m_color.z = cw * sc.x;
-    entry->m_color.y = sc.z;
+    entry->m_sunDir.x = sc.y * cw;
+    entry->m_sunDir.z = cw * sc.x;
+    entry->m_sunDir.y = sc.z;
     *(float *)((char *)entry + 0x2C) = key.extra;
 }
 
@@ -588,11 +589,11 @@ void CEnvironment::SpawnFlareA()
 {
     if (m_14C && m_13C) {
         CVec4 pos;
-        pos.x = m_sunDir[0];
-        pos.y = m_sunDir[1];
-        pos.z = m_sunDir[2];
+        pos.x = m_sunColour[0];
+        pos.y = m_sunColour[1];
+        pos.z = m_sunColour[2];
         pos.w = m_entries[m_130].m_30;
-        CVec4 colour = m_entries[m_130].m_color;
+        CVec4 colour = m_entries[m_130].m_sunDir;
         SetupFlareA(&colour, &pos, 12.0f, m_90);
         FlushFlareA();
     }
@@ -603,11 +604,11 @@ void CEnvironment::SpawnFlareB()
 {
     if (m_14C && m_13C) {
         CVec4 pos;
-        pos.x = m_sunDir[0];
-        pos.y = m_sunDir[1];
-        pos.z = m_sunDir[2];
+        pos.x = m_sunColour[0];
+        pos.y = m_sunColour[1];
+        pos.z = m_sunColour[2];
         pos.w = m_entries[m_130].m_30;
-        CVec4 colour = m_entries[m_130].m_color;
+        CVec4 colour = m_entries[m_130].m_sunDir;
         colour.y = g_flareGreenLift + colour.y;
         SetupFlareA(&colour, &pos, 12.0f, m_90);
         FlushFlareB();
@@ -643,11 +644,11 @@ void CEnvironment::DrawEffectsAndFlare()
         }
         if (m_13C) {
             CVec4 pos;
-            pos.x = m_sunDir[0];
-            pos.y = m_sunDir[1];
-            pos.z = m_sunDir[2];
+            pos.x = m_sunColour[0];
+            pos.y = m_sunColour[1];
+            pos.z = m_sunColour[2];
             pos.w = m_entries[m_130].m_30;
-            CVec4 colour = m_entries[m_130].m_color;
+            CVec4 colour = m_entries[m_130].m_sunDir;
             SetupFlareA(&colour, &pos, 12.0f, m_90);
             FlushFlareB();
         }

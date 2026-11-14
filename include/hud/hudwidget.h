@@ -267,7 +267,9 @@ struct CUVRect                          // 0x20 bytes
 };
 // 0x4D990 as the game compiled it: cdecl, hidden return slot first (the caller pushes the static's address),
 // topLeft on the stack, texSize=ECX, size=EDX.
-CUVRect MakeUVRect(const CVec2 &texSize, const CVec2 &size, const CVec2 &topLeft);
+// esc656 (tools/paramswap.py): the names follow the definition (C_vt_003AB368.cpp); they were (texSize, size,
+// topLeft) here, the same types in another order, which links and passes each argument for the other role.
+CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize);
 
 // Decimal formatting is IntToWStr (0x001B2EF0, include/cg1/wstring.h; was FormatNumber here).
 

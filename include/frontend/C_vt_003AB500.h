@@ -124,7 +124,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found);
 CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 // 0xE5570 (four stack args, ret 0x10; not decompiled; p221_fe): sets up the row item `row` for racer `index` (result slot `slot`).
-void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int index, int slot);
+void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer);   // esc656: names as the definition's
 
 extern float g_fe_57198C;                 // 0x0057198C
 extern float g_fe_5719D4;                 // 0x005719D4

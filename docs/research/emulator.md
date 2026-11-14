@@ -475,3 +475,17 @@ python tools/smoketest.py --profile boot --dry-run           # print the xemurun
   zero-filled constants in the MVP (mvplink now sets `LTCGFULL_NO_OPAQUE=1`), and mvplink's by-address
   "src-other-name" alias joined `float Vec4LengthPlain(const CVec4 &)` (cdecl) to our thiscall `CVec4::Length`
   (FxTrailSparks `#GP` on a misaligned `movaps [ecx]` at race+25 s); aliases now need equal conventions.
+
+### Comparing a global MVP vs original with `--peek` (esc656, 2026-11-14)
+
+- The recipe that found the red sun (SetupFlareA 0x32DC0, batches/esc656.md) in three 110 s runs: take the
+  smoketest command from `smoketest.py --profile race [--link L | --original] --dry-run`, drop the breaks and the
+  1-lap poke, set `--timeout 110`, and add `--peek race+20:<addr>:<dwords>` per global. On the original `<addr>` is
+  the VA (`0x4D9220`); on an MVP build it is the map symbol (`"?g_flareSunA@@3UCVec4@@A"`, a member as
+  `"?g_environment@@3VCEnvironment@@A@0x70"`: `@0xOFF` is the offset). The values at a fixed race time are stable
+  enough to compare bit for bit when the global does not depend on the car's position (colours, environment
+  entries, tunables).
+- Two runs must not share an `--xiso`, even on different ports: the pid file and the HDD copy are per image, so the
+  second run kills the first's xemu ("no GDB stub on port ..." in the first log). Run the peek run and a
+  smoketest of the same build one after the other, or give one of them its own image.
+- `--shots` is `race+START:EVERY` (one period); a list such as `race+0:20,25` raises a ValueError after the macro.

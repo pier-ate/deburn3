@@ -8,7 +8,8 @@
 // A time-of-day entry of the environment (0x40 bytes, array at +0xB0).
 struct __declspec(align(16)) CEnvEntry
 {
-    CVec4 m_color;                      // +0x00 (xyz = light colour)
+    CVec4 m_sunDir;                     // +0x00 xyz = the sun's direction (BlendEnvSun 0x189C40 writes cos az * cos el,
+                                        // sin el, sin az * cos el; SetupFlareA 0x32DC0 projects it). esc656: was m_color
     char  m_pad10[0x30 - 0x10];
     float m_30;                         // +0x30
     char  m_pad34[0x40 - 0x34];
@@ -18,7 +19,7 @@ class CEnvironment
 {
 public:
     char       m_pad00[0x70];
-    float      m_sunDir[3];             // +0x70
+    float      m_sunColour[3];          // +0x70 the sun flare's rgb (SetupFlareA scales it by 128). esc656: was m_sunDir
     char       m_pad7C[0x90 - 0x7C];
     float      m_90;                    // +0x90 the sun flare's size (SetupFlareA's last argument; esc230: float)
     char       m_pad94[0x98 - 0x94];
