@@ -207,7 +207,10 @@ update:
 // FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING esc582: 16, the four reloads after Play come
 // out in exactly the reverse order (game: 1.0, dt, base, low); prev declared before the Play block 25, Play args
 // inline 16, colour declared late 16, int created 64, alpha before the m_08 update 22, base -= 26 before low 18
-// (fixes the loop-end homes, breaks the entry ones), permuter 600 s; older: score 165: every instruction is the game's; only the stack homes of base/low are swapped (game base=[esp+0x14], low=[esp+0x10]) and so is the order of the four reloads after Play; tried: declaration orders of rate/base/low/colour, while vs for loop, low via a copy local, 26.0f extern for 26, update order, y declared outside the loop)
+// (fixes the loop-end homes, breaks the entry ones), permuter 600 s; esc667: the Play block's shape does not move
+// the reloads (a dead `created = false` after the call, a __forceinline cue helper, `if (!created) goto walk`, a
+// do-while(0) around it, base/low declared apart from their assignments: all 16, same code); rate computed
+// after the block 129, the colour stores after it 106; older: score 165: every instruction is the game's; only the stack homes of base/low are swapped (game base=[esp+0x14], low=[esp+0x10]) and so is the order of the four reloads after Play; tried: declaration orders of rate/base/low/colour, while vs for loop, low via a copy local, 26.0f extern for 26, update order, y declared outside the loop)
 // Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
 // then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
 // and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).

@@ -530,7 +530,12 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     Set2DMode(0);
 }
 
-// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCB3HUDPrimaryMessageHandler@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING stack slots only: game keeps pivot/org p and every CVec2 operator r temp at [esp+0x38], def spill at 0x2c, base-add r at 0x20; ours p at 0x28, spill 0x24, first product r at 0x10; named product local o fixed the instruction order 52->35; tried: separate pivot+org locals, p reused for half 75, half folded into one expression 52, base+prod swapped 52; suspect: variable structure of p/half; best score 35)
+// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCB3HUDPrimaryMessageHandler@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z
+// esc667 (35 -> MATCH): the title pivot and maxWidth live in an inner block that ends after SetPromptText, and the
+// pip's origin is its own local declared in the pip block: an address-taken local only gives its stack slot to
+// later temporaries when its SCOPE has ended (the game reuses the pivot's slot [esp+0x38] for every later CVec2
+// operator result). One function-scope `p` for both: 35 (30 stack-slot rows); the org local without the block: 46;
+// `CVec2 org; org = ..` (declaration split from the assignment): 9.
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA)
 {
@@ -544,6 +549,9 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
     const StrikeAwardDef *def = &g_strikeAwardDefs[mode];
     int pipLayer = (def->type == 0x11) ? 0 : g_strikePipLayers[def->type];
+    CVec2 scale;
+    float off;
+    {   // the title's block: its pivot's slot is reused by the operator results below (esc667)
     float maxWidth;
     CVec2 p;
     if (flagA) {
@@ -559,8 +567,6 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         p.y = 0.0f;
         maxWidth = (g_hudManager.layoutMode == 2 && g_hudWideBar) ? 256.0f : 512.0f;
     }
-    CVec2 scale;
-    float off;
     switch (def->flags & 6) {
     case 0:
         scale.x = -0.5f;
@@ -586,17 +592,18 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
     icon->tex0 = spr;
     spr->SetPromptText(g_font, title, pos, &p, &colour, def->a, 2, def->stages, 44.0f, 0, maxWidth);
+    }
     CHudSprite *t0 = (CHudSprite *)icon->tex0;
     icon->width = t0->size.x;
     icon->height = t0->size.y;
     icon->base = t0->pos + *(CVec2 *)&icon->width * 0.5f;
     if (pipLayer) {
         CVec2 o = *(CVec2 *)&icon->width * scale;
-        p = o + icon->base;
-        p.x = p.x + off;
+        CVec2 org = o + icon->base;
+        org.x = org.x + off;
         CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->layerB);
         icon->tex2 = pip;
-        pip->Setup(&p, extra, pipLayer, zero);
+        pip->Setup(&org, extra, pipLayer, zero);
         CHudSprite *t2 = (CHudSprite *)icon->tex2;
         icon->extent = t2->size;
         CVec2 h2 = icon->extent * 0.5f;
@@ -637,7 +644,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     icon->score = slot;
 }
 
-// FUNCTION: 0x00056200 ?CreateScoreObject@CB3HUDPrimaryMessageHandler@@QAEXH@Z (NONMATCHING esc257: &g_font in a driver escape array (ddc's context; the font is loaded elsewhere) moved the g_font load to the game's place, 32 -> 18 (= ddc); left: tex0/base.y load order and the anchor.y store. Before: scheduling only: game loads tex0 before base.y and stores anchor.y after the addss, and loads g_font after the tex1 store; parent local declared after the anchor copy took 34 -> 32; tried: parent inline in the Alloc call 45, front local before anchor 32, split anchor.x/.y copy 69, parent before anchor 34; suspect: SetupFontText stand-in/arg scheduling; esc291 (18 unchanged): `CVec2 anchor(base)`, `anchor = base` after the declaration, a tex0 pointer local, `anchor.x +=` twice, and the real CFeTexDict::Alloc body (free-list writes) in the driver instead of the pure leaf stand-in: all 18; best score 18)
+// FUNCTION: 0x00056200 ?CreateScoreObject@CB3HUDPrimaryMessageHandler@@QAEXH@Z (NONMATCHING esc257: &g_font in a driver escape array (ddc's context; the font is loaded elsewhere) moved the g_font load to the game's place, 32 -> 18 (= ddc); left: tex0/base.y load order and the anchor.y store. Before: scheduling only: game loads tex0 before base.y and stores anchor.y after the addss, and loads g_font after the tex1 store; parent local declared after the anchor copy took 34 -> 32; tried: parent inline in the Alloc call 45, front local before anchor 32, split anchor.x/.y copy 69, parent before anchor 34; suspect: SetupFontText stand-in/arg scheduling; esc291 (18 unchanged): `CVec2 anchor(base)`, `anchor = base` after the declaration, a tex0 pointer local, `anchor.x +=` twice, and the real CFeTexDict::Alloc body (free-list writes) in the driver instead of the pure leaf stand-in: all 18; esc667: the anchor copy split into member statements around the parent load / the += (x, parent, +=, y 60; x, parent, y, += 69; x, +=, parent, y 54; x, +=, y, parent 60; parent, x, +=, y 49; x, y, parent, += 70; `CVec2 anchor(base.x, base.y)` 70): the struct copy is right, only its y half is scheduled late; permuter 420 s 18 -> 17 (a flagged form, not applied); best score 18)
 void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 {
     CONV_STACK_THIS();
@@ -725,7 +732,7 @@ bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
     return true;
 }
 
-// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); best score 23)
+// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); esc667: the game has `size` at [esp+8] (lowest) and the ctor temp + operator results at 0x18, ours the reverse; a __forceinline (w, h, sx, sy) or (const CVec2 &, sx, sy) scale helper with a named r, size at function level or in the block: 23 each; a helper returning `CVec2(..)`, `CVec2 size = CVec2(..)` or `CVec2 size(..)` in the block 112; a second size2 for the tex2 block (value or const reference) 34; StrikeIconStart's inner-block lever (esc667) does not carry over; best score 23)
 // Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
 // by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
 bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)

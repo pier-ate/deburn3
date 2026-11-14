@@ -190,14 +190,15 @@ static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *v
 {
     CLine3D line;
     CVec4 ya = view->row[1] * s * (float)seg[1];
-    line.a = cursor;
-    line.a.v = _mm_add_ps(line.a.v, (view->row[0] * -s * seg[0]).v);
-    line.a.v = _mm_add_ps(line.a.v, ya.v);
+    // esc667: the X product is stored into the endpoint first, then the endpoint is replaced by the nested
+    // by-value sum that reads it (game: `movaps xmm5,xmm1; movaps xmm1,xmm7; addps xmm1,xmm5; addps xmm1,xmm0`).
+    line.a = view->row[0] * -s * seg[0];
+    line.a = Vec4Sum(Vec4Sum(cursor, line.a), ya);
     line.b = Vec4Sum(Vec4Sum(cursor, view->row[0] * -s * seg[2]), view->row[1] * s * seg[3]);
     line.Draw(colour);
 }
 
-// FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z (NONMATCHING esc292: endpoint a with an X local (18), `line.a += xa; line.a += ya` (18), the sum written into the X local `xa = cursor + xa + ya` (18): the register choice for a's result stays xmm5; esc257: ddc's forms, *text re-read in every range test (no char copy) and endpoint b as one by-value sum cursor + x + y (Vec4Sum), 31 -> 18; left only endpoint a (game copies the cursor into xmm1 then adds x, y; ours adds into a copy in xmm5); a by-value sum for a too 40. Before: convention, prologue, glyph selection and segment loop match through the Y/X products; left: the game builds each endpoint as a copy of the cursor in a fresh register (movaps xmm1,xmm7; addps xmm1,X; addps xmm1,Y) and keeps xmm7, ours adds in place into the cursor register / xmm5 and the block is 6 bytes shorter; tried: nested _mm_add_ps, operand swap, Vec4Add, stepwise adds; CONV_STACK(font,text,view,colour) needed to keep the stack params)
+// FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z (esc667 MATCH 12 -> 0: DrawGlyphSegment's endpoint a is `line.a = X; line.a = Vec4Sum(Vec4Sum(cursor, line.a), ya)`: the destination holds the X product and is overwritten by ONE nested by-value sum that reads it; the same in two statements (`line.a = Vec4Sum(cursor, line.a); line.a = Vec4Sum(line.a, ya)`), with _mm_add_ps, through a local a, or esc666's `xa.v = a.v; a = cursor` move-out all stay 12; history: esc292: endpoint a with an X local (18), `line.a += xa; line.a += ya` (18), the sum written into the X local `xa = cursor + xa + ya` (18): the register choice for a's result stays xmm5; esc257: ddc's forms, *text re-read in every range test (no char copy) and endpoint b as one by-value sum cursor + x + y (Vec4Sum), 31 -> 18; left only endpoint a (game copies the cursor into xmm1 then adds x, y; ours adds into a copy in xmm5); a by-value sum for a too 40. Before: convention, prologue, glyph selection and segment loop match through the Y/X products; left: the game builds each endpoint as a copy of the cursor in a fresh register (movaps xmm1,xmm7; addps xmm1,X; addps xmm1,Y) and keeps xmm7, ours adds in place into the cursor register / xmm5 and the block is 6 bytes shorter; tried: nested _mm_add_ps, operand swap, Vec4Add, stepwise adds; CONV_STACK(font,text,view,colour) needed to keep the stack params)
 // Draws `text` as 3D line segments starting at `pos`, along the view matrix's right and up rows
 // (identity when view is null); the cursor advances along the right row by 1.3 * scale per
 // character. `font` is the debug font object and goes unused.

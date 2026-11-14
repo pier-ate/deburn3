@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc665, dated headings 2026-11-06 .. 2026-11-15; 111 sections, 337 KB
+- this file: esc533 to esc667, dated headings 2026-11-06 .. 2026-11-15; 112 sections, 339 KB
 
 | # | Section | File |
 |---|---|---|
@@ -537,6 +537,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 519 | esc664: reading an unnamed by-value temporary twice; the test-then-copy tail (2026-11-15) | this file |
 | 520 | esc666: a flag re-test that reuses the loop's load; a value moved out of its variable; struct locals above the temporaries (2026-11-15) | this file |
 | 521 | esc665: the reset tail vs the select; where to cut an aligned context; survey, don't bisect (2026-11-15) | this file |
+| 522 | esc667: an address-taken local frees its slot at the end of its scope; a destination overwritten by a nested sum that reads it (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4180,6 +4181,31 @@ CarMgrFind 0x111340 back; 0x125A50 kept; 0x5F4A0 the esc593 link-order flipper l
    convention verdict is evidence only: FormatArgs had the game's registers in the sublink but still differs in the
    full link.
 7. Before acting on a "stand-in role swap" lead, read the built stand-in (`tools/dlldis.py <tu> <name>`): EitherMet's
-   was already right. Other src callers that call `atol` for 0x243A41
+   was already right.
+
+## esc667: an address-taken local frees its slot at the end of its scope; a destination overwritten by a nested sum that reads it (2026-11-15)
+
+Full report: docs/research/batches/esc667.md (+2 MATCH: 0x55C90, 0x141D0; ltcgfull 3121 -> 3123).
+
+1. (0x55C90) An address-taken local gives its stack slot to later temporaries only when its SCOPE has ended. The
+   game reused the title pivot's slot ([esp+0x38], passed by address to SetPromptText) for every later CVec2
+   operator result and for the pip origin; with one function-scope `CVec2 p` used for both, p keeps a slot of its
+   own for the whole function and the temporaries pack elsewhere (30 stack-slot rows). Form: `{ float maxWidth;
+   CVec2 p; ..; spr->SetPromptText(.., &p, .., maxWidth); }` and later, inside the if block,
+   `CVec2 org = o + icon->base;` -> MATCH. Signs: stack-slot rows only; a named local whose address is passed to a
+   call shares its slot with operator temporaries after that call. The declaration order of function-scope locals
+   changes nothing (4 orders), and the new local must be declared WITH its initialiser (`CVec2 org; org = ..;`
+   leaves 9). Negative: the same lever on 0x56570 did nothing.
+2. (0x141D0) `movaps xmmB,xmmA; movaps xmmA,xmmC; addps xmmA,xmmB; addps xmmA,xmmD` = the destination is assigned
+   the product and then overwritten by ONE nested by-value sum that reads it:
+   `line.a = X; line.a = Vec4Sum(Vec4Sum(cursor, line.a), ya);`. The inner sum's result temporary takes the
+   destination's register while the destination's old value is still an operand. Not esc666's rule 2: explicit
+   move-out forms and the same sum split into two statements compile to the plain `movaps; addps; addps`.
+3. (0x4EF50, fact) VC 7.1 folds `x + 0.0f` away but keeps `x * 0.0f` (xorps + mulss).
+4. (0x17D1F0, negative) Two member-wise position copies written as statements run one after the other through one
+   XMM register; the same copies inside __forceinline helpers with reference parameters interleave through two
+   registers (the game's shape). A chained assignment stores right to left (`a = b = c = 0.0f` stores c, b, a).
+5. Leads for rule 1 (src notes "stack slots only"): ai_014 0x16FCD0, corona 0x1824C0, render_016 0x42BC0,
+   render_006 0x367C0. Other src callers that call `atol` for 0x243A41
    (0x1B900E, 0x1B92F4, 0x1B9356, 0x219CFE.., 0x21B9EE, 0x224353..) should call atoi (harness-neutral).
 

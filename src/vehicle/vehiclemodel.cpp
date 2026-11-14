@@ -1447,7 +1447,9 @@ static float kShakeSpinB = 720.0f;      // 0x3F7384
 
 // racer=ESI. Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
 // the pivot and stores the sin/cos pair of the wobble angle (m_54/m_58 for kind 0, m_5c/m_60 for kind 1).
-// FUNCTION: 0x0018da00 (NONMATCHING esc585: still 19; the scratch picks of the first block (m_50 load, the three
+// FUNCTION: 0x0018da00 (NONMATCHING esc667: still 19: the second block as nested ifs, one `||` return, one `&&`
+// (all 19, same code), `0.0f <= x` / `x >= 0.0f &&` forms (33), first test through m->m_1198 then the f local (19),
+// the first block's window test with an extra && (97); esc585: still 19; the scratch picks of the first block (m_50 load, the three
 // return-slot lea pushes) are all rotated by one register against the game (game ECX/EDX/EAX/ECX, ours
 // EAX/ECX/EDX/EAX) and the second block's `mov eax,edx` copy is missing; tried: m_1198 re-read at both tests or the
 // window test (24), a `g = m->m_1198` after the first test, `float lim` (19), one function-level f assigned in both
