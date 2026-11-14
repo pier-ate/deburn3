@@ -177,7 +177,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 22: g_sink = (int)FeTextCharPos(node, out, style); break;
     case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_font, text); break;
-    case 41: DrawFeIconAnchored((const CFeImageBox *)data, (const CFeIconXform *)col, out, v2); break;
+    case 41: DrawFeIconAnchored((const CFeIconXform *)col, (const CFeImageBox *)data, out, v2); break;
     case 42: DrawFeCellTextXformA(out, v2, g_sink, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextXformA); break;
     case 43: DrawFeCellTextFit(out, v2, (unsigned short *)text, (const CFeIconXform *)col, (CFeTextCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellTextFit); break;
     case 44: DrawFeCellFitB(out, v2, (unsigned short *)text, (const CFeIconXform *)col, (CFeStyledCell *)data); ALIGN_TAKE(g_alignTaken = (void *)&DrawFeCellFitB); break;

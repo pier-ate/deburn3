@@ -131,8 +131,8 @@ void CB3PromptsComponent::Release() { ((CFePinned *)this)->Touch(); g_feSink[25]
 void CB3PromptsComponent::Slot0(int arg) { g_feSink[26] = arg; }
 CVec2 *volatile g_scaleArg;
 // 0x1C4510 DrawFeIconAnchored: icon=EAX, xf=ECX, pos and size on the stack, caller-pop; realigns to 16.
-void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
+void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size)
+{ ASM_OPAQUE();  /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(pos);
     CONV_STACK(size);
     g_feSink[28] = (int)icon;
@@ -219,7 +219,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     w->Release();
     CB3OnScreenKeyboardComponent *x = &g_w5A8;
     CVec4 *pv = (CVec4 *)g_escape5A8;
-    g_feSink[1] = FeVec4Equal(pv[0], pv[1]);
+    g_feSink[1] = FeVec4Equal(pv[1], pv[0]);
     x->Func_CDF80();
     x->Func_CE200();
     x->Func_CE250();

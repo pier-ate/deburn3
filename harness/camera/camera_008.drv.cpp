@@ -14,5 +14,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k, int player)
 {
     // 0x14996c: mov edi,[esp+0x20]; mov eax,edi; mov ecx,ebx; call; inc edi
     for (int i = 0; i < k; i++)
-        UpdateEngineDsp(player++, &g_settings[i]);
+        UpdateEngineDsp(&g_settings[i], player++);
 }

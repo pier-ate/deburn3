@@ -929,7 +929,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
             ((CEngineEmitterPlayer *)src)->PlaceEmitter((SVoice *)r->voiceA[i], gain * *(float *)&b * *(float *)&d, pitch, (const SBalance *)out[i]);
             break;
         case 1:
-            UpdateEngineDsp(dspCount, (const SDspSettings *)out[i]);
+            UpdateEngineDsp((const SDspSettings *)out[i], dspCount);
             dspCount++;
             break;
         case 2:

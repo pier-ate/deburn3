@@ -12,7 +12,7 @@ CCarEntity *g_playerCar;
 void *volatile harness_escape_bs[] = {&g_playerCar};
 
 // 0x159240: player=EAX, settings=ECX.
-void UpdateEngineDsp(int player, const SDspSettings *settings)
+void UpdateEngineDsp(const SDspSettings *settings, int player)
 {
     // esc211: settings as a shift count pins it to ECX (as a plain first use it went to the stack, R2,
     // or took EAX).

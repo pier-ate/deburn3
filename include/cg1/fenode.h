@@ -69,7 +69,8 @@ struct CFeImageBox
     CVec2 size;                         // +0x18
 };
 // 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see render2d_005.cpp.
-void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const CVec2 *pos, const CVec2 *size);
+// esc661: declared (xf, icon, ..): both game sites load icon (EAX) before xf (ECX) (R9: right to left).
+void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size);
 // 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
 

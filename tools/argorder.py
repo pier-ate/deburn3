@@ -26,6 +26,15 @@ load is scheduling (R9b), not the declaration: look for a majority with the mino
 usage:
   python tools/argorder.py [--jobs 6] [--top 30] [--tu SUBSTR] [--min-sites 3]
   python tools/argorder.py --callee 0x1C7430 [--tu SUBSTR]     # every paired site of one callee, both slices
+  python tools/argorder.py --pinned [--tu SUBSTR] [--top 40]   # (esc661) pinned / explicit-convention callees
+
+--pinned (esc659's rule, docs/research/batches/esc661.md): `__fastcall FindListener(pos, set)` + PIN_FUNC reached
+the game's ECX/EDX, but every plain game site loaded pos (ECX) before the set (EDX): the callee is the member
+set->Find(pos) (`this` is evaluated last). The scan lists every callee of a src target that is pinned in its TU's
+harness (a `harness_pin_<name>` symbol in case.map) or carries an explicit convention in its decorated name
+(`@@YI` __fastcall, `@@YG` __stdcall) and takes >= 2 GPR argument registers in the game; per register pair, the
+game's order over ALL its call sites and ours over every call from a target, with sites set aside where either
+register is a stack temp's address (`lea r,[esp+k]`) or is not set up in the slice. No compile.
 """
 import argparse
 import bisect
@@ -72,7 +81,7 @@ def slice_at(fi, k, labels):
             break
         rd, wr = convprobe.regs_rw(p)
         wr = sorted(r for r in wr if r in convprobe.TRACKED)
-        out.append((tuple(wr), p.mnemonic == 'push', p.mnemonic == 'lea' and 'esp' in p.op_str,
+        out.append((tuple(wr), p.mnemonic == 'push', p.mnemonic == 'lea' and ('esp' in p.op_str or '[ebp' in p.op_str),
                     '%s %s' % (p.mnemonic, p.op_str)))
         if p.address in labels:
             break
@@ -143,7 +152,7 @@ def tu_job(job):
     outdir = os.path.join(ROOT, 'build', 'harness', os.path.splitext(rel)[0].replace('/', '__'))
     dll, mapf = os.path.join(outdir, 'case.dll'), os.path.join(outdir, 'case.map')
     if not (os.path.exists(dll) and os.path.exists(mapf)):
-        return rel, None, []
+        return rel, None, [], []
     base = os.path.join(ROOT, 'harness', os.path.splitext(os.path.relpath(src, os.path.join(ROOT, 'src')))[0])
     import glob
     files = [src] + glob.glob(base + '.*.cpp')
@@ -152,16 +161,52 @@ def tu_job(job):
         img, syms = convprobe.dll_image(dll, mapf)
         targets = H.find_targets([src])
     except Exception:
-        return rel, None, []
-    oimg = orig_img()
-    recs = []
-    tsym, nconv = {}, {}
+        return rel, None, [], []
+    tsym = {}
     for va, name in targets:
         cand = [s for s in syms if name in s]
         if len(cand) > 1 and name in syms:
             cand = [name]
         if len(cand) == 1:
             tsym[syms[cand[0]]] = (int(va, 16), cand[0])
+    return rel, stale, collect(img, tsym, results), sorted(pin_names(syms))
+
+
+def ltcgfull_res(d):
+    """The whole-program link (tools/ltcgfull.py output dir `d`) as one pseudo-TU for --pinned: every src function
+    with the callees it has there (real bodies, the final link's conventions). Status = the ltcgfull state, with
+    `differs*` for a function that MATCHes in its harness (the esc659 class: a pin or stand-in hides the order)."""
+    import convprobe
+    import harness as H
+    import ltcgfull
+    lf = json.load(open(os.path.join(d, 'ltcgfull.json')))
+    mapf = os.path.join(d, 'game.map')
+    img, syms = convprobe.dll_image(os.path.join(d, 'game.dll'), mapf)
+    objof = ltcgfull.map_objects(mapf)
+    prog = json.load(open(os.path.join(ROOT, 'build', 'progress.json')))['files']
+    hst = {int(v, 16): s for r in prog.values() for v, s in (r.get('results') or {}).items()}
+    tsym, results = {}, {}
+    for rel, r in lf['files'].items():
+        src = os.path.join(ROOT, rel)
+        if not os.path.exists(src):
+            continue
+        st = {int(v, 16): s for v, s in r.items()}
+        for va_s, name in H.find_targets([src]):
+            cand = ltcgfull._pick(syms, objof, name, src)
+            if len(cand) == 1:
+                v = int(va_s, 16)
+                tsym[syms[cand[0]]] = (v, cand[0])
+                s = st.get(v, '?')
+                results['%#010x' % v] = s + ('*' if s != 'MATCH' and hst.get(v) == 'MATCH' else '')
+    return [('ltcgfull', False, collect(img, tsym, results), [])]
+
+
+def collect(img, tsym, results):
+    """Per target {our address: (game va, symbol)}: (va, symbol, status, the game's calls, our calls)."""
+    import convprobe
+    oimg = orig_img()
+    recs = []
+    nconv = {}
     for sva, (v, sname) in tsym.items():
         st = results.get('%#010x' % v, '?')
         try:
@@ -182,7 +227,286 @@ def tu_job(job):
                 nconv[t] = conv_key(c)
             nc.append((site, nm, tsym.get(t, (None,))[0], sl, nconv[t]))
         recs.append((v, sname, st, oc, nc))
-    return rel, stale, recs
+    return recs
+
+
+# ---- --pinned (esc661): callees that need PIN_FUNC / an explicit convention to reach the game's registers ----
+
+_CONV_RE = re.compile(r'@@(?:Y([AGI])|[QAIUEM][A-D]([AEGI])|[SCK]([AGI]))')
+_CONV_NAME = {'A': 'cdecl', 'G': 'stdcall', 'I': 'fastcall', 'E': 'thiscall'}
+
+
+def mangled_conv(nm):
+    """(kind, convention) of a decorated name: kind free/member/static, convention cdecl/stdcall/fastcall/thiscall.
+    C names: `@F@8` = fastcall, `_F@8` = stdcall, `_F` = cdecl. (None, None) when it cannot be read."""
+    if not nm.startswith('?'):
+        if nm.startswith('@') and '@' in nm[1:]:
+            return 'free', 'fastcall'
+        if nm.startswith('_'):
+            return 'free', 'stdcall' if '@' in nm else 'cdecl'
+        return None, None
+    m = _CONV_RE.search(nm)
+    if not m:
+        return None, None
+    if m.group(1):
+        return 'free', _CONV_NAME[m.group(1)]
+    if m.group(2):
+        return 'member', _CONV_NAME[m.group(2)]
+    return 'static', _CONV_NAME[m.group(3)]
+
+
+def pin_names(syms):
+    """The f of every PIN_FUNC(f) / cls_m of every PIN_METHOD(cls, m, ..) in a harness map's symbols."""
+    out = set()
+    for s in syms:
+        m = re.search(r'harness_pin_(\w+?)(?:@@|$)', s)
+        if m:
+            out.add(m.group(1))
+    return out
+
+
+def pin_key(nm):
+    """The pin name a decorated function name would have: `?F@@Y..` -> F, `?m@Cls@@Q..` -> Cls_m, `_F` -> F."""
+    if nm.startswith('?'):
+        parts = nm[1:].split('@@')[0].split('@')
+        return '_'.join(reversed(parts[:2])) if len(parts) > 1 else parts[0]
+    return nm.lstrip('_@').split('@')[0]
+
+
+def is_pinned(nm, pins):
+    return pin_key(nm) in pins
+
+
+def pair_votes(sigs, regs):
+    """{(a, b): [sites with a set up before b, sites with b before a, sites set aside]} for every pair of GPR
+    argument registers, over set-up orders `sigs` (token lists from sig()). A site is set aside (R9b/esc659) when
+    one of the two is a stack temp's address (`*`) or is not set up in the slice."""
+    out = {}
+    g = [r for r in regs if not r.startswith('xmm')]
+    for i, a in enumerate(g):
+        for b in g[i + 1:]:
+            v = [0, 0, 0]
+            for sg in sigs:
+                if a in sg and b in sg:
+                    v[0 if sg.index(a) < sg.index(b) else 1] += 1
+                else:
+                    v[2] += 1
+            out[(a, b)] = v
+    return out
+
+
+def reg_classes(sl, regs):
+    """{register: zero/imm/reg/mem/lea/other} for the last write of each argument register in a call's slice."""
+    out = {}
+    for wr, push, _esp, text in sl:
+        if push:
+            continue
+        mn, _, ops = text.partition(' ')
+        src = ops.split(',', 1)[1].strip() if ',' in ops else ''
+        dst = ops.split(',', 1)[0].strip()
+        if mn == 'xor' and src == dst:
+            c = 'zero'
+        elif mn == 'lea':
+            c = 'lea'
+        elif mn != 'mov':
+            c = 'other'
+        elif '[' in src:
+            c = 'mem'
+        elif re.match(r'^-?(0x)?[0-9a-f]+$', src):
+            c = 'imm'
+        else:
+            c = 'reg'
+        for r in regs:
+            if r in wr:
+                out[r] = c
+    return out
+
+
+def role_swaps(site_pairs, regs):
+    """{(a, b): [swapped, same]} over paired (game slice, our slice) sites: `swapped` = the two registers are set
+    up by different kinds of instruction and ours has the kinds crossed (game `xor ecx,ecx; mov eax,esi`, ours
+    `xor eax,eax; mov ecx,esi`: our callee takes the two arguments in each other's registers; PickEventCar
+    0x5EC40), `same` = different kinds, same registers."""
+    out = {}
+    g = [r for r in regs if not r.startswith('xmm')]
+    for i, a in enumerate(g):
+        for b in g[i + 1:]:
+            v = [0, 0]
+            for osl, nsl in site_pairs:
+                oc, nc = reg_classes(osl, (a, b)), reg_classes(nsl, (a, b))
+                if len(oc) < 2 or len(nc) < 2 or oc[a] == oc[b]:
+                    continue
+                if nc == oc:
+                    v[1] += 1
+                elif nc[a] == oc[b] and nc[b] == oc[a]:
+                    v[0] += 1
+            out[(a, b)] = v
+    return out
+
+
+def expected_votes(kind, conv, regs):
+    """Our order from the declaration alone, for a callee with no site in our builds: `__fastcall F(a, b)` sets
+    up b (EDX) and then a (ECX)."""
+    if kind == 'free' and conv == 'fastcall' and 'ecx' in regs and 'edx' in regs:
+        a, b = [r for r in regs if r in ('ecx', 'edx')]
+        return {(a, b): [0, 1, 0] if a == 'ecx' else [1, 0, 0]}
+    return {}
+
+
+def pinned_verdict(kind, conv, pinned, game, ours, conv_diff, swaps=None):
+    """(verdict, pair) for one callee from its game and our pair_votes.
+
+    ROLE-SWAP          paired sites set the two registers up with crossed instruction kinds and none with the
+                       game's: our callee has the two arguments in each other's registers (role_swaps)
+    MEMBER-CANDIDATE   an explicit-convention or pinned free function; every plain game site sets up one register
+                       pair in the order opposite to ours (esc659: the first-declared argument before the second,
+                       so the second is `this`)
+    SWAP-CANDIDATE     the same for a member / LTCG-chosen convention: declaration order (R9), or the owner class
+    MIXED              the game's plain sites disagree with each other: scheduling (R9b)
+    AGREE              the game's order is ours
+    CONV               our callee takes other registers than the game's: fix the convention first
+    NO-PLAIN / NO-OURS no plain site on that side
+    """
+    if conv_diff:
+        return 'CONV', ''
+    for pr, (sw, same) in sorted((swaps or {}).items()):
+        if sw and not same:
+            return 'ROLE-SWAP', '%s,%s' % pr
+    best = ('NO-PLAIN', '')
+    rank = {'NO-PLAIN': 0, 'NO-OURS': 1, 'AGREE': 2, 'MIXED': 3, 'SWAP-CANDIDATE': 4, 'MEMBER-CANDIDATE': 4}
+    for pr, (ga, gb, _) in sorted(game.items()):
+        if not ga + gb:
+            continue
+        oa, ob, _ = ours.get(pr, (0, 0, 0))
+        name = '%s,%s' % pr
+        if ga and gb:
+            v = 'MIXED'
+        elif not oa + ob:
+            v = 'NO-OURS'
+        elif (ga > 0) == (oa > ob):
+            v = 'AGREE'
+        elif oa and ob:
+            v = 'MIXED'
+        else:
+            v = 'MEMBER-CANDIDATE' if kind == 'free' and (pinned or conv in ('fastcall', 'stdcall')) \
+                else 'SWAP-CANDIDATE'
+        if rank[v] > rank[best[0]]:
+            best = (v, name)
+    return best
+
+
+def fmt_votes(v):
+    return ' '.join('%s<%s:%d %s<%s:%d' % (a, b, x, b, a, y) + (' (aside %d)' % z if z else '')
+                    for (a, b), (x, y, z) in sorted(v.items()) if x + y + z) or '-'
+
+
+def pinned_scan(res, name2va, conv, names, out_path, top, every=False):
+    import convprobe
+    oimg = orig_img()
+    low = set()
+    lp = os.path.join(ROOT, 'build', 'lowprio_tus.txt')
+    if os.path.exists(lp):
+        low = {ln.strip().replace('\\', '/') for ln in open(lp, encoding='utf-8') if ln.strip()}
+    srcva = {v for _, _, recs, _ in res for v, _, _, _, _ in recs}
+    info = {}
+    paired = defaultdict(list)      # callee va -> [(game slice, our slice)] of index-paired sites
+    starred = []                    # --ltcgfull: differing sites of callers that MATCH in their harness
+    for rel, stale, recs, pins in res:
+        pins = set(pins)
+        for v, sname, st, oc, nc in recs:
+            og, ng = defaultdict(list), defaultdict(list)
+            for c in oc:
+                og[c[1]].append(c[2])
+            for c in nc:
+                if c[2] or name2va.get(c[1]):
+                    ng[c[2] or name2va.get(c[1])].append(c[3])
+            for t, nl in ng.items():
+                if len(og.get(t, ())) == len(nl):
+                    paired[t].extend(zip(og[t], nl))
+                    cv = conv(t) if st.endswith('*') else None
+                    for osl, nsl in (zip(og[t], nl) if cv and len(cv[0]) >= 2 else ()):
+                        o, n = sig(osl, *cv), sig(nsl, *cv)
+                        sw = [p for p, (x, _) in role_swaps([(osl, nsl)], cv[0]).items() if x]
+                        if compare(o, n)[1] is False or sw:
+                            starred.append((v, sname, t, names.get(t, ''), 'ROLE-SWAP' if sw else 'ORDER',
+                                            '<'.join(o), '<'.join(n)))
+            for site, nm, tv, sl, ncv in nc:
+                t = tv or name2va.get(nm)
+                if not t:
+                    continue
+                kind, cv_name = mangled_conv(nm)
+                pinned = is_pinned(nm, pins)
+                if not every and not pinned and cv_name not in ('fastcall', 'stdcall'):
+                    continue
+                d = info.setdefault(t, {'nm': Counter(), 'pin': set(), 'tus': set(), 'sites': [], 'cdiff': 0,
+                                        'callers': {}, 'kind': kind, 'conv': cv_name})
+                d['nm'][nm] += 1
+                d['tus'].add(rel)
+                if pinned:
+                    d['pin'].add(rel)
+                d['sites'].append((sl, ncv))
+                d['callers'][v] = st
+    sites = all_orig_sites()
+    cache = {}
+    rows = []
+    for t, d in info.items():
+        cv = conv(t)
+        if not cv:
+            continue
+        gregs = [r for r in cv[0] if not r.startswith('xmm')]
+        if len(gregs) < 2:
+            continue
+        gs = [orig_site_sig(oimg, s, cv[0], cv[1], cache) for s in sites.get(t, [])]
+        gs = [x for x in gs if x is not None]
+        game = pair_votes(gs, cv[0])
+        osigs, cdiff = [], 0
+        for sl, ncv in d['sites']:
+            if ncv and sorted(ncv[0]) != sorted(cv[0]):
+                cdiff += 1
+            else:
+                osigs.append(sig(sl, *cv))
+        ours = pair_votes(osigs, cv[0])
+        if not any(a + b for a, b, _ in ours.values()):
+            ours.update(expected_votes(d['kind'], d['conv'], cv[0]))
+        verdict, pair = pinned_verdict(d['kind'], d['conv'], bool(d['pin']), game, ours,
+                                       cdiff and not osigs, role_swaps(paired.get(t, ()), cv[0]))
+        nmc = sorted(v for v, st in d['callers'].items() if st != 'MATCH')
+        star = {v for v, st in d['callers'].items() if st.endswith('*')}
+        rows.append((verdict, pair, t, names.get(t, d['nm'].most_common(1)[0][0]), d['nm'].most_common(1)[0][0],
+                     '%s %s' % (d['kind'], d['conv']), 'PIN' if d['pin'] else '', 'src' if t in srcva else 'standin',
+                     '+'.join(cv[0]), cv[1], len(gs), fmt_votes(game), fmt_votes(ours), cdiff, len(d['callers']),
+                     ' '.join('%#x%s' % (x, '*' if x in star else '') for x in nmc),
+                     'lowprio' if d['tus'] <= low else '',
+                     ' '.join(sorted(d['tus']))))
+    order = {'ROLE-SWAP': -1, 'MEMBER-CANDIDATE': 0, 'SWAP-CANDIDATE': 1, 'MIXED': 2, 'CONV': 3, 'NO-OURS': 4, 'AGREE': 5, 'NO-PLAIN': 6}
+    rows.sort(key=lambda r: (order[r[0]], r[16], -len(r[15].split()), r[2]))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write('verdict\tpair\tcallee\tname\tour_symbol\tdeclared\tpin\tbody\tgame_regs\tstack_slots\tgame_sites\t'
+                'game_order\tour_order\tour_conv_diff_sites\tcallers\tnonmatching_callers\tlowprio\ttus\n')
+        for r in rows:
+            f.write('\t'.join('%#x' % r[i] if i == 2 else str(x) for i, x in enumerate(r)) + '\n')
+    cnt = Counter(r[0] for r in rows)
+    print('%d %s callees with >= 2 GPR argument registers in the game'
+          % (len(rows), 'paired' if every else 'pinned / explicit-convention'))
+    print('verdicts: ' + ', '.join('%s %d' % (k, cnt[k]) for k in sorted(cnt, key=order.get)))
+    for r in rows[:top]:
+        if order[r[0]] > 1:
+            break
+        print('%-16s %#08x %-34s %s %s %s regs=%s %s' % (r[0], r[2], r[3][:34], r[5], r[6], r[7], r[8], r[16]))
+        print('      game: %s' % r[11])
+        print('      ours: %s' % r[12])
+        print('      NONMATCHING callers: %s' % (r[15] or '-'))
+    print('rows -> %s' % os.path.relpath(out_path, ROOT))
+    if starred:
+        sp = out_path.replace('.tsv', '_sites.tsv')
+        with open(sp, 'w', encoding='utf-8') as f:
+            f.write('caller\tcaller_symbol\tcallee\tcallee_name\tkind\tgame_order\tour_order\n')
+            for r in sorted(starred):
+                f.write('%#x\t%s\t%#x\t%s\t%s\t%s\t%s\n' % r)
+        print('%d call sites with another register set-up order / crossed roles in %d functions that MATCH in '
+              'their harness and differ here -> %s' % (len(starred), len({r[0] for r in starred}),
+                                                        os.path.relpath(sp, ROOT)))
 
 
 def sym_names():
@@ -229,6 +553,17 @@ def main():
     ap.add_argument('--tu', help='only src TUs whose path contains this')
     ap.add_argument('--min-sites', type=int, default=3, help='original call sites a callee needs (default 3)')
     ap.add_argument('--callee', help='print every paired site of this callee VA with both slices')
+    ap.add_argument('--pinned', action='store_true',
+                    help='(esc661) callees pinned with PIN_FUNC/PIN_METHOD or declared __fastcall/__stdcall: the '
+                         "game's set-up order per register pair over its plain sites vs ours, verdict "
+                         'MEMBER-CANDIDATE etc. -> build/reports/argorder_pinned.tsv')
+    ap.add_argument('--all-callees', action='store_true',
+                    help='with --pinned: the same verdicts for every callee, pinned or not (SWAP-CANDIDATE = R9 / '
+                         'esc149 leads) -> build/reports/argorder_allcallees.tsv')
+    ap.add_argument('--ltcgfull', nargs='?', const='build/ltcgfull', metavar='DIR',
+                    help='the --pinned --all-callees verdicts on a whole-program link (tools/ltcgfull.py output, '
+                         'default build/ltcgfull): real callees, final conventions; callers marked `*` MATCH in '
+                         'their harness and differ here -> build/reports/argorder_ltcgfull.tsv')
     ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'reports', 'argorder.tsv'))
     a = ap.parse_args()
     import convprobe
@@ -239,7 +574,10 @@ def main():
         srcs = [s for s in srcs if a.tu.replace('\\', '/') in s.replace('\\', '/')]
     jobs = [(s, led.get(os.path.relpath(s, os.path.join(ROOT, 'src')), {}).get('results') or {}) for s in srcs]
     jobs = [j for j in jobs if j[1]]
-    if a.jobs > 1 and len(jobs) > 1:
+    if a.ltcgfull:
+        res = ltcgfull_res(os.path.join(ROOT, a.ltcgfull))
+        a.pinned = a.all_callees = True
+    elif a.jobs > 1 and len(jobs) > 1:
         import multiprocessing
         with multiprocessing.Pool(a.jobs) as pool:
             res = pool.map(tu_job, jobs, chunksize=4)
@@ -248,7 +586,7 @@ def main():
 
     # our callee symbol -> original VA: targets themselves, then votes from same-length call sequences
     votes = defaultdict(Counter)
-    for rel, stale, recs in res:
+    for rel, stale, recs, _pins in res:
         for v, sname, st, oc, nc in recs:
             votes[sname][v] += 100
             if len(oc) == len(nc):
@@ -269,10 +607,17 @@ def main():
             convs[va] = conv_key(c)
         return convs[va]
 
+    if a.pinned:
+        out = a.out if a.out != ap.get_default('out') else os.path.join(
+            ROOT, 'build', 'reports', 'argorder_ltcgfull.tsv' if a.ltcgfull else
+            'argorder_allcallees.tsv' if a.all_callees else 'argorder_pinned.tsv')
+        pinned_scan(res, name2va, conv, sym_names(), out, a.top, a.all_callees)
+        return
+
     want = int(a.callee, 16) if a.callee else None
     pairs = defaultdict(list)   # callee va -> [(tu, caller va, status, orig site, our site, osig, nsig, stale, osl, nsl)]
     unpaired = Counter()
-    for rel, stale, recs in res:
+    for rel, stale, recs, _pins in res:
         for v, sname, st, oc, nc in recs:
             og, ng = defaultdict(list), defaultdict(list)
             for c in oc:

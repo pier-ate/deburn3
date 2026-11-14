@@ -130,7 +130,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
 // FUNCTION: 0x000cd780
 // HAND-ASM: 0xCD7B6 `cmp eax,0` (the compiler emits test), `cmovne eax,[esp+8]` (VC 7.1 never
 // emits cmov) and the byte store/reload of the flag at [esp+7].
-bool FeVec4Equal(const CVec4 &a, const CVec4 &b)
+extern inline __declspec(noinline) bool FeVec4Equal(const CVec4 &b, const CVec4 &a)
 {
 #if defined(_M_IX86)
     CVec4 d;
@@ -452,10 +452,10 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
     one.w = 1.0f;
     if (!cell->visible)
         return;
-    if (FeVec4Equal(g_fe_4A33A0, cell->colour))
+    if (FeVec4Equal(cell->colour, g_fe_4A33A0))
         FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)cell);
     else
-        DrawFeIconAnchored((const CFeImageBox *)cell, xf, pos, size);
+        DrawFeIconAnchored(xf, (const CFeImageBox *)cell, pos, size);
     CVec2 pts[3];
     CVec4 colour;
     CVec2 at;
@@ -969,7 +969,11 @@ void FeKeyCellMeasure(CVec2 *out, int arg, void *data)
         *out = cell->box.size;
 }
 
-// FUNCTION: 0x000cf510 (NONMATCHING: the second half (p, DrawFeCellFitB, cursor record copy) lines up; the head differs because the callee FeDrawScaledText 0xCF640 still takes text in EDX in the harness (game EAX, see its note): the game keeps the box pointer in EDI across FeVec4Equal and loads pos into EBX, ours rematerialises the lea and swaps EBX/EDI; fix 0xCF640's convention first; esc624: 0xCF640 now MATCHes and the score is 28: left: the game keeps box (lea edi,[esi+0x50]) in EDI across FeVec4Equal and loads xf into EDI inside each arm, ours forms the lea per use and hoists the xf load above the je; tried: box before the enabled test 32, `!FeVec4Equal` arms swapped 36, a bool local, a CVec4 reference, the text arg as data+0x50, an xf local in the else arm, colour through cell->box (all 28))
+// FUNCTION: 0x000cf510
+// esc661 (28 -> MATCH): three callee-side causes, none in this body. (1) FeVec4Equal 0xCD780 is declared (b, a) and
+// (2) DrawFeIconAnchored 0x1C4510 (xf, icon, ..): the game loads the EAX argument before the ECX one at both sites
+// of each (R9); (3) FeVec4Equal is a COMDAT (`extern inline __declspec(noinline)`): its body never writes ECX, yet
+// the game keeps &cell->box in EDI across the call instead of ECX (esc514/esc516's clobber-all signature).
 // Draw callback of a key cell: the background box (or, for a text-only cell, the scaled text
 // record), then the key's label and the blinking cursor string.
 void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data)
@@ -978,10 +982,10 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     if (!cell->enabled)
         return;
     CFeImageBox *box = &cell->box;
-    if (FeVec4Equal(g_fe_4A33A0, box->colour))
+    if (FeVec4Equal(box->colour, g_fe_4A33A0))
         FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)&cell->box);
     else
-        DrawFeIconAnchored(box, xf, pos, size);
+        DrawFeIconAnchored(xf, box, pos, size);
     CVec2 p = *pos;
     p.x = cell->offset.x + p.x;
     p.y = cell->offset.y + p.y;

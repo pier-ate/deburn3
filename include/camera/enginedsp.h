@@ -52,6 +52,6 @@ struct CVec3f;
 extern "C" void RwDspSetPosition(int handle, const CVec3f *pos);   // 0x0020BC00
 extern "C" void RwDspSetValue(int handle, int value);               // 0x0020BCB0
 
-void UpdateEngineDsp(int player, const SDspSettings *settings);    // 0x00159240 (player=EAX, settings=ECX)
+void UpdateEngineDsp(const SDspSettings *settings, int player);    // 0x00159240 (player=EAX, settings=ECX)
 
 #endif

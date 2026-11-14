@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc660, dated headings 2026-11-06 .. 2026-11-14; 105 sections, 321 KB
+- this file: esc533 to esc661, dated headings 2026-11-06 .. 2026-11-15; 106 sections, 324 KB
 
 | # | Section | File |
 |---|---|---|
@@ -531,6 +531,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 513 | esc658: forward substitution of a call result; diamond results take EDI; one-block orders (2026-11-14) | this file |
 | 514 | esc659: a register-pair "free function" that is really a member (2026-11-14) | this file |
 | 515 | esc660: an aggregate copy is an unforwarded load (`cmp [mem], reg`); memcpy vs struct-assignment set-up order (2026-11-14) | this file |
+| 516 | esc661: argument-order scans over pinned callees and the whole-program link; COMDAT callees keep EDI (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4006,4 +4007,36 @@ Full report: docs/research/batches/esc660.md.
    puts the reload ahead of the count as its own step.
 3. Negative: an inline's parameter order does not decide the order of the strength-reduced IV increments at a
    loop's bottom (0x17450: six FillCarSlot parameter orders, all the same code).
+
+## esc661: argument-order scans over pinned callees and the whole-program link; COMDAT callees keep EDI (2026-11-15)
+
+Full report: docs/research/batches/esc661.md. Verdicts of `tools/argorder.py --pinned`: MEMBER-CANDIDATE (every plain
+game site loads the first-declared argument first: esc659's member case), SWAP-CANDIDATE (R9 swap), ROLE-SWAP
+(crossed registers the conv line calls SAME), MIXED (scheduling), CONV, NO-OURS, AGREE, NO-PLAIN. 116 pinned or
+explicit-convention callees with two GPR argument registers: MEMBER-CANDIDATE 1 (a false positive from an ebp-based
+stack temp, now set aside), ROLE-SWAP 1, MIXED 16; over all 1021 callees ROLE-SWAP 7, SWAP-CANDIDATE 10.
+
+1. esc659's class is rare because a pin keeps the DECLARED convention: only a pinned `__fastcall` can hide a
+   two-register order. Search for the order mismatch itself, over every callee, and over the whole-program link:
+   `argorder.py --pinned --all-callees` (harness builds) and `argorder.py --ltcgfull` (the sites file lists
+   exactly the "MATCH in the harness, differs in the full link" call sites; it reproduces all five esc659
+   functions on the pre-esc659 image).
+2. Both orders fixed and the caller still differs by one register home across the call (game keeps a pointer in
+   EDI and copies it back after the call, ours leaves it in ECX because the callee never writes ECX) = the callee
+   is a COMDAT: `extern inline __declspec(noinline)` on its definition (esc514). 0xCD780 FeVec4Equal, 0xCF510
+   28 -> MATCH. The hand-asm body does not stop LTCG from seeing which registers it leaves alone.
+3. R9 swaps of a MATCHing callee are safe when LTCG chooses the registers by the body: FeVec4Equal (b, a),
+   DrawFeIconAnchored (xf, icon, ..) and UpdateEngineDsp (settings, player) all kept their registers and their
+   own scores; only the callers' set-up order moved. (A pinned / __fastcall callee would have moved registers
+   instead: that is the esc659 member case.)
+4. ROLE-SWAP: a commutative stand-in body (`g = (int)this + (int)other`, `(int)picks + stage + ..`) lets LTCG give
+   the two arguments each other's registers; the register set is right, so standinaudit --conv and the harness
+   conv line say SAME. `argorder.py` flags it from the instruction kinds at the paired sites. Fixing the stub is
+   not automatically a gain (PickEventCar: 122 -> 126), so score it.
+5. A harness-MATCH callee with crossed or missing argument registers in ltcgfull (argorder --ltcgfull ROLE-SWAP
+   on a real body) is a convention loss, not a declaration error: check a 2-object sublink first
+   (`ebxhunt.py sub --ltcgfull <caller TU> <callee TU> --va ..`); if that has the game's registers, run
+   `ebxhunt.py hunt --ltcgfull --all-objs --with <caller TU> <va>` and wrap the WRAP edge it prints (esc568).
+   BindMgrObj 0x1069C0: 17 links, culprit playercarrumble's aligned Func_11BE50; the CrashPartsCall wrapper fixes
+   the 3-object sublink but not the full link (at least one more culprit; open).
 
