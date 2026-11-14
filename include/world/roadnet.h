@@ -75,7 +75,7 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     void StepLink(int link, int a, unsigned short b, float c);               // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
     void UpdateLinks(bool all, int a, unsigned short b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
     // 0x1A6680 (p136_world; not decompiled): this=EDI, four stack arguments (ret 0x10); returns the offset (AL).
-    unsigned char PickOffset(unsigned char *dir, int v, int point, float *pos);
+    int PickOffset(unsigned char *dir, int v, int point, float *pos);
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (p136_world; this=EDI, ret 8)
     bool Init(const CNodeLinks *links);                             // 0x1A5680 (this=EAX, links=EDX)
     void AssignLinkCars(int link);                                  // 0x1A68D0 (this=EDI, link=ESI)

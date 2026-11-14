@@ -158,13 +158,22 @@ void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *
 }
 #pragma inline_depth()
 
+// esc665 (esc500/esc568 wrapper): DetachPart sits in the aligned context of 0x123000's callers (that is what keeps its
+// `car` on the stack, as in the game), and its direct CarMgrFind call passed that context on to BindMgrObj 0x1069C0,
+// which lost `part` = ECX in the whole-program link. Cut here and at 0x123000's own CarMgrFind call
+// (playercarrumble.cpp CrashFindWheel), not at 0x123000's callers (esc661/esc663: that also freed DetachPart).
+static __forceinline CCarView *DetachFindPart(CCarView *car, int part)
+{
+    return CarMgrFind(&g_carMgr, car, part, 1);
+}
+
 // FUNCTION: 0x00125a50
 void __stdcall DetachPart(CCarEntity *car, int part)
 {
     char *state = &CarDamage(car)->m_partState[part];
     if (*state == PART_DETACHED) {
         *state = PART_GONE3;
-        CCarView *other = CarMgrFind(&g_carMgr, (CCarView *)car, part, 1);
+        CCarView *other = DetachFindPart((CCarView *)car, part);
         if (!other) {
             CarDamage(car)->m_partState[part] = PART_DETACHED;
             return;

@@ -2222,11 +2222,11 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 // car=ECX, dt on the stack, ret 4: __fastcall with an unused EDX, so slot 0 of C_vt_003B1188 (alias _f_00123000)
 // has the original's convention (it was __stdcall car,dt ret 8 until mvploop74).
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000
-// esc661 (esc500/esc568 wrapper): Func_11BE50 has an aligned frame, and its direct call of 0x123000 carried that
-// context down 0x123000 -> CarMgrFind 0x111340 -> BindMgrObj 0x1069C0, which then took `part` on the stack in the
-// whole-program link (game: part=EAX, car=ECX). Found by `ebxhunt.py hunt --ltcgfull --all-objs 0x1069C0`; with
-// the call behind this helper a 3-object sublink gives BindMgrObj the game's registers again.
-static __forceinline void CrashPartsCall(CVehicle *car, float dt) { Mvp_CrashParts_123000(car, 0, dt); }
+// esc661/esc663/esc665: Func_11BE50 and traffic_001's PoolCarUpdate have aligned frames and call 0x123000 directly, as
+// the game does. That context has to reach DetachPart 0x125A50 (its `car` stays on the stack) but must stop before
+// CarMgrFind 0x111340 -> BindMgrObj 0x1069C0 (game: part=EAX, car=ECX). So the cut is at the two CarMgrFind calls
+// below 0x123000 (CrashFindWheel here, DetachFindPart in C_vt_003B1188.cpp), not at 0x123000's callers: esc661's
+// CrashPartsCall wrapper around this call is gone (with both callers wrapped DetachPart took car in EBX).
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 
 // The car's vtable as an interface with no definitions: CPlayerCar's own Slot7/Slot9 are defined (vehicle_005.cpp,
@@ -3838,7 +3838,7 @@ void CPlayerCar::Func_11BE50(int arg)
         ((CGearbox *)((char *)this + 0x1448))->Step(0, 0.0f, 0.0f, 0);
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
             UpdatePlayerControls((CCtlCarView *)this);
-        CrashPartsCall(car, dt);
+        Mvp_CrashParts_123000(car, 0, dt);
         car->Func_11C720();
         return;
     }
@@ -4229,6 +4229,11 @@ void __fastcall CarGatherContacts(CVehicle *car)
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
 // 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the
 // broken-part steps 0x126520.
+// esc665: the CarMgrFind call in an inline candidate (see the note at the declaration of 0x123000 above).
+static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
+{
+    return CarMgrFind((CCarMgr *)&g_carMgr, car, wheel, 0);
+}
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
 {
     char *c = (char *)car;
@@ -4286,7 +4291,7 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
         dmg = CarAt<char *>(c, 0xCC4);
         if (CarAt<float>(dmg, off) > 0.5f && dmg[0x4AC + i] == 2 && CarAt<float>(dmg, off - 0xAA8) > 0.05f) {
             dmg[0x4AC + i] = 3;
-            CCarView *found = CarMgrFind((CCarMgr *)&g_carMgr, (CCarView *)c, i, 0);
+            CCarView *found = CrashFindWheel((CCarView *)c, i);
             if (!found)
                 CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) = 2;
             else

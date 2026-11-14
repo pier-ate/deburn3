@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc666, dated headings 2026-11-06 .. 2026-11-15; 110 sections, 334 KB
+- this file: esc533 to esc665, dated headings 2026-11-06 .. 2026-11-15; 111 sections, 337 KB
 
 | # | Section | File |
 |---|---|---|
@@ -536,6 +536,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 518 | esc663: argument evaluation order as a declaration lead; wraps change a shared callee's other callees (2026-11-15) | this file |
 | 519 | esc664: reading an unnamed by-value temporary twice; the test-then-copy tail (2026-11-15) | this file |
 | 520 | esc666: a flag re-test that reuses the loop's load; a value moved out of its variable; struct locals above the temporaries (2026-11-15) | this file |
+| 521 | esc665: the reset tail vs the select; where to cut an aligned context; survey, don't bisect (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4148,6 +4149,37 @@ Full report: docs/research/batches/esc666.md (+2 MATCH: 0x19C2D0, 0x40310; 0x450
    identical 14-instruction tails unmerged at 0x19B33F / 0x19B3AE, so identical final code is not enough to
    conclude identical source. Helper inlines around either arm do not prevent the merge.
 5. (tooling) variants.py keeps each variant's full harness output in build/variants/<tu with __>/N_<name>.out.
-6. 0x243A41 is atoi (`jmp 0x2439E9` = atol); symbols.csv renamed. Other src callers that call `atol` for 0x243A41
+6. 0x243A41 is atoi (`jmp 0x2439E9` = atol); symbols.csv renamed.
+
+## esc665: the reset tail vs the select; where to cut an aligned context; survey, don't bisect (2026-11-15)
+
+Full report with the sublink table: docs/research/batches/esc665.md. ltcgfull 3118 -> 3121 (BindMgrObj 0x1069C0,
+CarMgrFind 0x111340 back; 0x125A50 kept; 0x5F4A0 the esc593 link-order flipper lost).
+
+1. A tail `return (k != n) ? k : 0` / `if (k == n) return 0; return k;` compiles to a branch-free select
+   (`sete al; dec al; and eax,esi`). When the game has `cmp; jne L; xor eax,eax; <epilogue> .. L: mov eax,esi;
+   <epilogue>` (two epilogues, a branch), the source resets the variable: `if (k == n) k = 0; return k;`. The select
+   changes the callee-saved homes of the whole body and can cost a register param its direct arrival (PickOffset
+   0x1A6680: this EDI direct only with the reset form; 168 -> 131, caller 0x1A09F0 33 -> 19). Look at the tail form
+   before the declaration order in a rotation diagnosis, and re-test old "tried" levers after the rest of the body
+   has moved (esc152/esc258/esc411 judged the reset form by `this`' register alone).
+2. The caller's `mov ecx,eax` after a call (whole register) against our `mov cl,al` = the callee returns int and the
+   caller's local is int, even when only a byte is stored (0x1A0A7F).
+3. Where to cut an aligned context (refines esc663 rule 4): when wrapping the callers of a function X gives a loser
+   its registers but frees another callee of X (DetachPart), leave X's callers direct and cut BELOW X, on every path
+   from X to the loser. List the loser's direct call sites (`xbedis.py --callers`) and wrap the ones under X: here
+   CarMgrFind's sites 0x1231F1 (in 0x123000) and 0x125A7B (in DetachPart); 0x125AFF (Func_125AC0, not under X) left
+   direct. One site alone is not enough.
+4. An ebxhunt bisect names ONE culprit object; a second object with the same effect stays hidden until the first is
+   fixed. For a hub with few callers, survey instead: 2-object sublinks of its own object + each caller object
+   (FormatArgs: screens_030 and C_vt_003AB500), then one whole-program sublink with all fixes.
+5. A plain (unaligned, frameless) function passes its callers' aligned context on: AddTime 0xE3AF0 and DetachPart
+   are not aligned themselves, yet their direct calls carried it. The wrap can sit in the plain function.
+6. Whole-program sublinks are cheap: `ebxhunt.sub` over every snapshot object with `--cc` scratch replacements
+   answers "does the full link agree" for conventions in ~2.5 min (worth a `sub --ltcgfull --all-objs` flag). Its
+   convention verdict is evidence only: FormatArgs had the game's registers in the sublink but still differs in the
+   full link.
+7. Before acting on a "stand-in role swap" lead, read the built stand-in (`tools/dlldis.py <tu> <name>`): EitherMet's
+   was already right. Other src callers that call `atol` for 0x243A41
    (0x1B900E, 0x1B92F4, 0x1B9356, 0x219CFE.., 0x21B9EE, 0x224353..) should call atoi (harness-neutral).
 

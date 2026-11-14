@@ -34,12 +34,21 @@ static inline int WLen(const UTF16 *s)
     return n;
 }
 
+// esc665 (esc500/esc568 wrapper): AddTime's aligned callers in this object carried their context through its direct
+// FormatTime call down to FormatArgs 0x641C0, which then took `b` on the stack in the whole-program link (game:
+// a/b/c = EAX/ECX/EDX). Found with 2-object sublinks flow_001 + each FormatTime caller (`ebxhunt.py sub --ltcgfull`);
+// the second edge is screens_030's BoardApplyTime.
+static __forceinline void FeAddFormatTime(unsigned short *out, float seconds)
+{
+    FormatTime(out, seconds);
+}
+
 // FUNCTION: 0x000e3af0
 // CFeStringPool::AddTime (0x64180) with the pool reached from the front-end object at 0x557880.
 unsigned short *CFeFrontEnd::AddTime(float seconds)
 {
     unsigned short *s = m_next;
-    FormatTime(s, seconds);
+    FeAddFormatTime(s, seconds);
     m_next += WLen(s) + 1;
     return s;
 }

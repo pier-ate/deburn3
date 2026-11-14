@@ -215,6 +215,13 @@ static __forceinline void BoardApplyDigits(UTF16 *p, unsigned n)
 {
     IntToWStr(p, n, 1, 0);
 }
+// esc665: the same for FormatTime 0x63FD0: BoardApply's direct call took FormatArgs 0x641C0's `b` out of ECX in the
+// whole-program link (game a/b/c = EAX/ECX/EDX). One of two edges; the other is CFeFrontEnd::AddTime 0xE3AF0
+// (C_vt_003AB500.cpp, FeAddFormatTime). Either alone leaves FormatArgs wrong (esc663 had only this one).
+static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
+{
+    FormatTime(out, seconds);
+}
 
 // FUNCTION: 0x0008bff0 BoardApply (NONMATCHING frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
 // Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
@@ -269,7 +276,7 @@ void __stdcall BoardApply(SBoardFlag flag)
                 BOARD_COPY_TEMPLATE(rec);
                 *(CVec2 *)&rec->m_30 = CVec2(0.5f, 0.0f);
                 if (cur->f3) {
-                    FormatTime(text, cur->time);
+                    BoardApplyTime(text, cur->time);
                     rec->m_20.v = g_feColourSelected.v;
                     step->a = (int)DrawFeCellFitB;
                     rec->m_text = (const char *)text;

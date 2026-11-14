@@ -2527,7 +2527,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
             continue;
         }
         if (!scripted && !(char) flags) {
-            unsigned char offset = node->PickOffset((unsigned char *) & r->m_4c, r->m_4d, junction->links[LINK_POINT][i], &r->m_24);
+            int offset = node->PickOffset((unsigned char *) & r->m_4c, r->m_4d, junction->links[LINK_POINT][i], &r->m_24);
             r->m_48 = offset;
             r->m_38 = node->NextTable(junction->links[LINK_POINT][i], offset, r->m_4c, &r->m_47);
         }
@@ -2769,7 +2769,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
 // Picks how many points away from `point` a car moves: with the chance given by the node's times it
 // stays on the current point's time, otherwise it spreads the remainder over the neighbouring
 // points (below and above) and picks one, giving back its direction in *dir and the time left in *pos.
-unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
+int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 {
     float r = *pos;
     float t = m_times[point][v];
@@ -2808,7 +2808,9 @@ unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float 
             }
         }
     }
-    return (k != m_links->numLinks) ? (unsigned char) k : 0;
+    if (k == m_links->numLinks)
+        k = 0;
+    return k;
 }
 
 // ---------------------------------------------------------------------------------------------
