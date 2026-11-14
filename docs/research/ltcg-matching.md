@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc656, dated headings 2026-11-06 .. 2026-11-14; 101 sections, 312 KB
+- this file: esc533 to esc657, dated headings 2026-11-06 .. 2026-11-14; 102 sections, 315 KB
 
 | # | Section | File |
 |---|---|---|
@@ -527,6 +527,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 509 | esc653: a "body differences dominate" draft rewritten in the game's shape (0x18CBC0 676 -> 182) (2026-11-11) | this file |
 | 510 | esc654: reading a struct layout off a member-wise copy; loop unrolling of small arrays (0x118E60 2003 -> 40) (2026-11-11) | this file |
 | 511 | esc656: same-typed parameters swapped between header and definition are invisible to the harness (2026-11-14) | this file |
+| 512 | esc657: a pointer local read twice, a double local, one result variable (2026-11-14) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3893,4 +3894,39 @@ at another same-typed position in another prototype of the function. It found th
 definition; the headers now carry the definitions' names. Field names had the same swap and fed the confusion:
 `CEnvEntry` +0 is the sun's direction (BlendEnvSun 0x189C40) and `CEnvironment` +0x70 its colour, now `m_sunDir` /
 `m_sunColour`. Details: batches/esc656.md.
+
+## esc657: a pointer local read twice, a double local, one result variable (2026-11-14)
+
+Batch docs/research/batches/esc657.md. 4 MATCH (0x11FE90, 0x11A490, 0x117240, 0x175930), 0 lost. Variant specs in
+build/agent_esc657/ (run with build/agent_esc643/mkrep.py: one variants.py run of ~8 search/replace forms).
+
+1. **A pointer local with two uses is the class change esc642 could not find (0x11FE90, 10 -> MATCH).** The game's
+   replay block takes m_racer in EAX; ours took ECX because the mid `m_racer` load (+0x63, feeding m_2440)
+   advanced the EAX/ECX/EDX rotation. `rc = (char *)m_racer, *(char **)(rc + 0x2440) && (*(char **)(rc +
+   0x2440))[0x1550]` emits the same instructions (the second m_2440 read is CSE'd), but rc now has two uses, so
+   its load is non-advancing (esc642 rule 2a). The same test with the MEMBER read twice (`m_racer->.. &&
+   m_racer->..`) stayed 10, as did an `other` local and the 30 forms of esc642. Natural source:
+   `if (racer->m_other && racer->m_other->m_1550)` on a local.
+2. **The same form decides load-then-lea against load-then-add (0x11A490, 10 -> MATCH).** Game:
+   `mov eax,[ebx+0x204]; lea edi,[eax+0x30]` before the m_217 load; ours `mov edi,[ebx+0x204]` after it, then
+   `add edi,0x30`. With `p = &m_matrix->row[3]` the load is coalesced with p and sinks to its first use. With
+   `const CMatrix *m = m_matrix;` and `&m->row[3]` written at both calls, m is a two-use scratch temp, the
+   CSE'd address gets its own callee-saved register by lea, and both are computed at m's statement. (An inline
+   helper taking the matrix or the `row` pointer matches too; one taking `const CVec4 &p` / `*p` does not.)
+3. **A `double` local is x87 at its own statement (0x117240 PackQuat, 6 -> MATCH).** Game tail:
+   `mulss xmm2,[K]; fld az; mulss xmm2,[511]; fmul [K]; cvttss2si; ..; fimul [2k]; call __ftol2` with K =
+   0x3B1A4C read by both multiplies (one pooled literal). A float `t = azimuth * 0.63661975f` is forwarded into
+   its single use, after the 2k store (`fild; fld az; fmul; fmulp`, 23); an opaque g_k float is computed in
+   place but as `fld K; fmul az` (6). `double t = azimuth * 0.63661975f; j = (int)((float)t * (k * 2));`
+   gives the game's code: the double is evaluated in x87 where it is declared (`fld az; fmul K`), and the
+   float cast keeps `fimul` (a double product converts the int with fild + fmulp, 7).
+4. **One result variable across the if/else join is allocated before a parameter (0x175930, 7 -> MATCH).** Game:
+   f in XMM4, `dot - f` in XMM3; ours the reverse with `return (dot - f) / (..); .. return 0.5f;`. Written as
+   `float r; if (..) { r = dot - f; r = r / (len - f * 2.0f); } else r = 0.5f; return r;` the join-crossing r
+   takes XMM3 first. An early `return 0.5f` (42), num/len locals, `f *= 2`, a const ref to f: all 7.
+   The same idea found no form for 0x1792F0's t/t2/t3 homes (9; ~30 forms in its note).
+
+Not solved: 0x11A8F0 (6), the `mov ecx,eax` copy before the +0x1440 store. The value is a float (0x117F90 and
+the 0x123xxx functions use +0x1390/+0x1430/+0x1440 as floats) that the game copies through an integer register;
+float-typed copies give movss (19-45), a 4-byte struct copy the same 6 as int.
 

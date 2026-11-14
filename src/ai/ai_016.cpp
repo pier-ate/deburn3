@@ -1701,7 +1701,10 @@ static __forceinline void DistNormalise(CVec4 &d) { d.Normalise(); }
 static __forceinline float DistSegLength(CAILaneView *v, unsigned short node) { return v->SegLength(node); }
 #pragma inline_depth()
 
-// FUNCTION: 0x00175930 (NONMATCHING esc565: re-measured 7, xmmclobber agrees for both callees, 600 s permuter 7; esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; esc548: CVec4::Dot inlined (Normalise/SegLength wrappers, no function-wide depth 0): identical code, 7; best score 7)
+// FUNCTION: 0x00175930
+// esc657: MATCH with one result variable for both arms (`r = dot - f; r = r / (len - f * 2); else r = 0.5f;
+// return r;`): the value that crosses the if/else join is allocated before the parameter f, so it takes XMM3 and
+// f XMM4 (two `return` expressions gave f XMM3). History (esc565: re-measured 7, xmmclobber agrees for both callees, 600 s permuter 7; esc210 15 -> 7: g_pickupState[4] re-read per use (no pts local) gives the game's a=AX and late base load; left: f lives in XMM4/dot-f in XMM3, ours swapped (pure tie); tried (esc210): 2.0f*f, f+f, f-f, num/den/len/f2 locals, r /= den, f copy, -f + dot, a/b locals (22), l re-read (31); earlier: compare order, dot -= f, named rel CVec4, forceinline helpers; esc548: CVec4::Dot inlined (Normalise/SegLength wrappers, no function-wide depth 0): identical code, 7; best score 7)
 // How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
 // fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
 // esc519: `extern inline` (esc514/esc516): 0x178E10 spills XMM values across both its calls (a COMDAT).
@@ -1709,6 +1712,7 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
 {
     CAILaneView *v = (CAILaneView *)this;
     const CAILaneLink *l = v->m_links->m_links + node;
+    float r;                            // esc657: one result variable, built in two steps (r = dot - f; r = r / ..)
     if (l->m_b != l->m_a) {
         CVec4 p0;
         p0.v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
@@ -1718,9 +1722,11 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
         CVec4 rel;
         rel.v = _mm_sub_ps(pos->v, p0.v);
         float dot = rel.Dot(d);
-        return (dot - f) / (DistSegLength(v, node) - f * 2.0f);
-    }
-    return 0.5f;
+        r = dot - f;
+        r = r / (DistSegLength(v, node) - f * 2.0f);
+    } else
+        r = 0.5f;
+    return r;
 }
 
 #pragma inline_depth(0)             // 0x175860 calls CVec4::Normalise (0x11640) and Point out of line
@@ -3165,7 +3171,7 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     return d.Length();
 }
 
-// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING esc210 146 -> 9: AILaneLerp 0x178AD0's convention fixed (node=EDI, out=ESI) and CONV_STACK(seg) (the game reloads seg from [ebp+0x10] per call); left: a few register/operand rows; permuter candidate; esc280: the 9 rows are the t/t2/t3 homes (game t=XMM7, t2 = `movaps xmm5,xmm7; mulss xmm5,xmm5`, t3 = t2*t in XMM6; ours t=XMM6, t3 in XMM7 from t*t2); tried t*t2, t*t*t (58), `t2 = t; t2 *= t2`, declaration orders, Sq()/Mul() local-struct helpers (106-156), macros (126): all others 9)
+// FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z (NONMATCHING esc210 146 -> 9: AILaneLerp 0x178AD0's convention fixed (node=EDI, out=ESI) and CONV_STACK(seg) (the game reloads seg from [ebp+0x10] per call); left: a few register/operand rows; permuter candidate; esc280: the 9 rows are the t/t2/t3 homes (game t=XMM7, t2 = `movaps xmm5,xmm7; mulss xmm5,xmm5`, t3 = t2*t in XMM6; ours t=XMM6, t3 in XMM7 from t*t2); tried t*t2, t*t*t (58), `t2 = t; t2 *= t2`, declaration orders, Sq()/Mul() local-struct helpers (106-156), macros (126): all others 9; esc657 (9 unless noted): a by-value / const-ref / plain-inline Sq(t) helper with t2*t, t*t2 or `t3 = t2; t3 *= t`, `t2 = t; t2 *= t` (10), a tt copy (10), `t * t * t` with `t * t` in either order or Sq/Cube helpers (58-60), a Weights(basis, t3, t2, t) inline helper in three parameter forms, t2/t3 inside that helper (147), a pw[3] array, t reassigned through ClampF, t3 first holding t*t (9; with t2 = t3 59), the three locals declared at the top in three orders, t3 finished under `if (p8 || !p8)`, t3 set in both arms of an if (41); the 0x175930 lever (a value assigned on both sides of a join is allocated first) found no form here; best score 9)
 // Evaluates the cubic spline through six lane points: each point is AILaneLerp'ed along its lane, then the
 // racer's clamped parameter gives the basis weights; `pos` (p8) is the point between the middle control
 // points, p5/p6/p7 the tangents through the first, middle and last four. Near the end of an open track the

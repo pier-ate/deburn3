@@ -75,7 +75,12 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x00117240 PackQuat (NONMATCHING esc289: 15 -> 6 with the polar scale as literals through a float local `p` (literal * literal in one expression folds into one multiply; the opaque g_k form loads into a register): left: the x87 `fld az; fmul 2/pi` has its operands swapped (ours fld g_k; fmul az); the literal for t (which would fold as the memory operand) moves the x87 chain after the 2k store and uses fild+fmulp instead of fimul (score 23), tried literal t inline/before k/with (k*2)*t, k+k, (float) cast, t *= 2k, azimuth *= lit, unsigned j; esc259: 46 -> 15 with the pool constants as g_k externs (ddc's D_ form) and 1.0 read once into `one`; left: the tail computes 511 * (2/pi) first and multiplies polar last (game: polar * 2/pi * 511 left to right), tried p = polar * k first 17, 511 literal 17, all literals 21, t first 15; earlier: prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t; esc300: `g_k3B1A4C[0] * azimuth` and `t = azimuth; t *= g_k` both 6 (cl canonicalises the x87 operands), t inline in j 19; esc569 (6 unless noted): `const float &c` / `const float *c` / value local c for the constant, `t = g_k; t *= azimuth`, an azimuth copy, k2 = k*2 / k+k first, a block-scope extern, a scalar extern const / non-const float (both operand orders), `(g_k3B1A4C - 1)[1]`, p through g_k too (17), literal t with g_k p (27), static const local (23), (double)t (13), permuter 600 s mix 215 variants; best score 6)
+// FUNCTION: 0x00117240 PackQuat
+// esc657: MATCH with t as a `double` local holding `azimuth * 0.63661975f` (the same pooled literal as p, as the
+// game's two reads of 0x3B1A4C) and `(float)t * (k * 2)`: a double local is computed in x87 at its own statement
+// (`fld az; fmul K` between p's two mulss) and the float cast keeps `fimul` (a double product is fild + fmulp, 7;
+// a float t with the literal is forwarded into j after the 2k store, 23; the opaque g_k float swapped fld/fmul, 6).
+// History (esc289: 15 -> 6 with the polar scale as literals through a float local `p` (literal * literal in one expression folds into one multiply; the opaque g_k form loads into a register): left: the x87 `fld az; fmul 2/pi` has its operands swapped (ours fld g_k; fmul az); the literal for t (which would fold as the memory operand) moves the x87 chain after the 2k store and uses fild+fmulp instead of fimul (score 23), tried literal t inline/before k/with (k*2)*t, k+k, (float) cast, t *= 2k, azimuth *= lit, unsigned j; esc259: 46 -> 15 with the pool constants as g_k externs (ddc's D_ form) and 1.0 read once into `one`; left: the tail computes 511 * (2/pi) first and multiplies polar last (game: polar * 2/pi * 511 left to right), tried p = polar * k first 17, 511 literal 17, all literals 21, t first 15; earlier: prologue, abs/sign/length block and the clamp/atan chain match; differs: the -1.0 clamp bound is loaded before the 1/len multiply in the game (xmm3, ours later in xmm2, so the clamp temps swap xmm3/xmm4/xmm2) and the final x87 chain is `fld az; fmul 2/pi; fimul 2k` where ours is `fild 2k; fld az; fmul 2/pi; fmulp`; tried: len>=/len< branch order (len< matches the layout), float cast vs int operand for 2k, named ring int, named t; esc300: `g_k3B1A4C[0] * azimuth` and `t = azimuth; t *= g_k` both 6 (cl canonicalises the x87 operands), t inline in j 19; esc569 (6 unless noted): `const float &c` / `const float *c` / value local c for the constant, `t = g_k; t *= azimuth`, an azimuth copy, k2 = k*2 / k+k first, a block-scope extern, a scalar extern const / non-const float (both operand orders), `(g_k3B1A4C - 1)[1]`, p through g_k too (17), literal t with g_k p (27), static const local (23), (double)t (13), permuter 600 s mix 215 variants; best score 6)
 // Packs a unit quaternion into 32 bits (UnpackQuat is the inverse): bits 0..9 |w| * 1023, bits 10..13 the signs of
 // x, y, z, w, and above bit 14 two angles of the direction (x, y, z)/|xyz| on a square-root grid
 // (k = the polar angle in 0..511, then a position within the 2k+1 steps of that ring).
@@ -115,8 +120,8 @@ unsigned PackQuat(const CQuat *q)
     }
     float p = polar * 0.63661975f;
     int k = (int)(p * 511.0f);
-    float t = azimuth * g_k3B1A4C[0];
-    int j = (int)(t * (k * 2));
+    double t = azimuth * 0.63661975f;   // esc657: a double local (x87 at its statement), narrowed for the ring multiply
+    int j = (int)((float)t * (k * 2));
     return (unsigned)(j + k * k) << 14 | mag;
 }
 
@@ -1274,7 +1279,11 @@ void CVehicle::Func_11FC60(int a, int b)
     }
 }
 
-// FUNCTION: 0x0011fe90 (NONMATCHING only the replay block's scratch registers: the game loads m_racer into EAX (hi/lo id in ECX/EDX) and m_tuning into ECX, ours rotates them (ECX, EDX/EAX; EDX), as before esc49; the `mov cl,1; jne; xor cl,cl` flag now matches (esc49_setcc: the flag's if tests its own load of the state, so it is not jump-threaded); sv50: dropping the top `racer` copy local is score-neutral (10), so it is gone; suspect: allocation order set by the rest of the body, the score-10 block is pure EAX/ECX/EDX rotation; best score 10; earlier tries: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag; esc574: the same replay block in Func_11FC60 0x11FC60 (MATCH) takes ECX/EDX/EAX like ours, so the rotation is set by the rest of this body; a CgsID local, name[] declared outside the if, a tuning local (all 10), a `RacerIsHevy` inline helper (237: not expanded); esc642: a /GL probe of this body (build/agent_esc642/p7.py) reproduces ours and the game's replay registers: under VC7.1's scratch rotation (ltcg-matching.md "esc642") the game's mid `m_racer` reload (+0x63, feeding m_2440) behaves as a non-advancing value; dropping the whole mid gives the game's registers, and so does a `racer` local read before the 0x215 tests (but it hoists the load: 15); 30 instruction-identical mid/head forms (helpers, goto, ok-flag, reused variable, ternary, char/int flag, else-arm null) all 10; best score 10)
+// FUNCTION: 0x0011fe90
+// esc657: MATCH with the racer pointer as a local used twice in the state-2 test (`rc = m_racer, rc->m_2440 &&
+// rc->m_2440[0x1550]`): a two-use pointer local does not advance the EAX/ECX/EDX rotation (esc642 rule 2a), so
+// the replay block's m_racer takes EAX. The same test with m_racer read twice, or an `other` local, scored 10.
+// History (only the replay block's scratch registers: the game loads m_racer into EAX (hi/lo id in ECX/EDX) and m_tuning into ECX, ours rotates them (ECX, EDX/EAX; EDX), as before esc49; the `mov cl,1; jne; xor cl,cl` flag now matches (esc49_setcc: the flag's if tests its own load of the state, so it is not jump-threaded); sv50: dropping the top `racer` copy local is score-neutral (10), so it is gone; suspect: allocation order set by the rest of the body, the score-10 block is pure EAX/ECX/EDX rotation; best score 10; earlier tries: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag; esc574: the same replay block in Func_11FC60 0x11FC60 (MATCH) takes ECX/EDX/EAX like ours, so the rotation is set by the rest of this body; a CgsID local, name[] declared outside the if, a tuning local (all 10), a `RacerIsHevy` inline helper (237: not expanded); esc642: a /GL probe of this body (build/agent_esc642/p7.py) reproduces ours and the game's replay registers: under VC7.1's scratch rotation (ltcg-matching.md "esc642") the game's mid `m_racer` reload (+0x63, feeding m_2440) behaves as a non-advancing value; dropping the whole mid gives the game's registers, and so does a `racer` local read before the 0x215 tests (but it hoists the load: 15); 30 instruction-identical mid/head forms (helpers, goto, ok-flag, reused variable, ternary, char/int flag, else-arm null) all 10; best score 10)
 void CVehicle::Func_11FE90()
 {
     ((CEntityTable *)&g_carMgr)->ResetRacerSlot(CarAt<signed char>(m_racer, 0x19BC));
@@ -1286,10 +1295,8 @@ void CVehicle::Func_11FE90()
     if (CarAt<unsigned char>(this, 0x215) == 3)
         notThree = false;
     unsigned char state = CarAt<unsigned char>(this, 0x215);
-    char *other = 0;
-    if (state == 2)
-        other = CarAt<char *>(m_racer, 0x2440);
-    if ((state != 2 || (other && other[0x1550])) && notThree)
+    char *rc;
+    if ((state != 2 || (rc = (char *)m_racer, *(char **)(rc + 0x2440) && (*(char **)(rc + 0x2440))[0x1550])) && notThree)
         Func_11F890(1, 0);
     if (g_game.IsShowingReplay()) {
         char name[13];
@@ -1751,14 +1758,17 @@ void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point
 
 // ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
 
-// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@ (NONMATCHING esc259: 184 -> 10: ddc's branch order (`head == -1` gather arm first, section lookup in the else), the new radius computed before `old` is read (the game loads +0x1CC twice), and the driver pins CVtCar::Func_109EA0 so its call keeps this=ECX; left: `p = &m_matrix->row[3]` is computed after the m_217 load (game: lea edi,[eax+0x30] first), tried p uninitialised/row + 3/stream local/inner q local: all 10; esc280: CMatrix *m local, char idx after p, stream pointer local after p, char sec result, byte-offset p: all 10; p initialised at the top (68); earlier: ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
+// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@
+// esc657: MATCH with the matrix pointer as the local of the section-lookup arm and `&m->row[3]` written at both
+// calls (a pointer local with two uses stays a temp in EAX and the CSE'd `lea edi,[eax+0x30]` is computed first;
+// a `p = &m_matrix->row[3]` local coalesced the load with p: `mov edi,[..]; add edi,0x30` after the m_217 load).
+// History (esc259: 184 -> 10: ddc's branch order (`head == -1` gather arm first, section lookup in the else), the new radius computed before `old` is read (the game loads +0x1CC twice), and the driver pins CVtCar::Func_109EA0 so its call keeps this=ECX; left: `p = &m_matrix->row[3]` is computed after the m_217 load (game: lea edi,[eax+0x30] first), tried p uninitialised/row + 3/stream local/inner q local: all 10; esc280: CMatrix *m local, char idx after p, stream pointer local after p, char sec result, byte-offset p: all 10; p initialised at the top (68); earlier: ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
 // Keeps the contact triangles around the car: while the car stays inside the anchor radius they are kept,
 // otherwise the anchor moves to the car and the triangles are gathered again (into the scratch list at
 // 0x5A3AA0, the saved list receives a copy when it fits).
 void CVehicle::Func_11A490()
 {
     int section = m_216;
-    const CVec4 *p;
     CContactList *saved = CarAt<CContactList *>(this, 0x200);
     int &head = CarAt<int>(this, 0x230);
     CVec4 &anchor = CarAt<CVec4>(this, 0x560);
@@ -1790,11 +1800,11 @@ void CVehicle::Func_11A490()
         }
         radius = old;
     } else {
-        p = &m_matrix->row[3];
-        m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
+        const CMatrix *m = m_matrix;    // esc657: the matrix pointer is the local, `&m->row[3]` written twice
+        m_216 = WorldSectionAt(&g_worldStreams[m_217], &m->row[3]);
         if ((void *)g_session == (void *)&g_game.crashSetup2P && m_216 == -1) {
             m_217 = 1 - m_217;
-            m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
+            m_216 = WorldSectionAt(&g_worldStreams[m_217], &m->row[3]);
         }
     }
     if (section == -1) {
@@ -1834,7 +1844,11 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
 // FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6; esc566: no-op casts on the value
 // (void *, (__int64), float pun, char *), a local + unsigned copy, an inline ResetBasisRows(basis, v) store+memset
 // helper (11), a read through state - 0xB0 (39): all >= 6; the ui64 suffixes dropped so the permuter parses
-// the body (same code), permuter 600 s mix: 6)
+// the body (same code), permuter 600 s mix: 6; esc657 (6 unless noted; the value is a float, so is +0x1390, but
+// float-typed copies give movss: 19-45): an inline getter, the store inside any memset argument (comma), a
+// 1-iteration loop (39), memcpy 4, a 4-byte struct for both copies (direct 13, through state 6, temp, by-value
+// getter, by-value setter 13, copy-ctor temp), the store after the memset or after the identity rows (45), through
+// memset's result (62), through `basis` before the memset (11))
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
 bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
