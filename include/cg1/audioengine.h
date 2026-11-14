@@ -95,6 +95,7 @@ struct CListenerSet
     // 0x001CA1E0 (this=EBX, count=EDI).
     bool SetCount(unsigned count);
     void Release();                     // 0x001CA220 (this=EBX); +0x10 = a last handle
+    struct CListenerRef *Find(const float *pos);   // 0x001CA270 (pos=ECX, this=EDX): the listener nearest to pos
 };
 
 
@@ -208,7 +209,7 @@ struct CListenerRef
     void SetFront(const CVec3f *front);                             // 0x001CA130 (this=ECX, front=EAX)
     void Update(const CVec3f *pos, float time);                     // 0x001C9F10 (this=ESI, pos=EAX, time on the stack, ret 4): position and velocity from the new position
 };
-CListenerRef * __fastcall FindListener(const float *pos, int id);   // 0x001CA270 pos=ECX, id=EDX (the listener set pointer)
+// 0x001CA270 is CListenerSet::Find (esc659; formerly a __fastcall FindListener(pos, id) free function).
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params);   // ret 8
 
 // 0x1CD8D0 CSoundPlayer::Play (params=EDI, this=ESI). A free-function view of it (esc229: the member is the

@@ -57,8 +57,7 @@ extern "C" void RwStreamCmd_1F9310(int handle, int arg) { g_cs5 = handle + arg; 
 extern "C" void RwStreamSetState(int handle, int state) { g_cs6 = handle - state; g_fp(); g_cs6 = 5; }
 PIN_FUNC(RwStreamCmd_1F9310);
 PIN_FUNC(RwStreamSetState);
-// 0x1CA270 FindListener is pinned: the game's convention is pos=ECX, set=EDX (a free LTCG function gets EAX/ECX).
-PIN_FUNC(FindListener);
+// 0x1CA270 CListenerSet::Find is not pinned (esc659): as a member LTCG gives the game's pos=ECX, this=EDX by itself.
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
 float g_streamBaseVolume = 1.0f;
 float g_audio4A1EF0 = 0.5f;
@@ -372,7 +371,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 45: g_vpool.Release((CStreamVoice *)out); return 0;   // 0x1546D (this=EAX, voice pushed)
     case 48: g_voice2.Func_1CBA60(); return 0;
     case 49: ((CStreamVoice *)g_mgr)->Func_1CBBC0(a, b); return 0;   // 0x1CB7BA (this=ESI, remaining=EAX, value pushed)
-    case 50: return (int)FindListener(&f, (int)out);
+    case 50: return (int)((CListenerSet *)out)->Find(&f);
     case 51: return ((CFeStreamVoice *)&g_voice2)->Open((const char *)out, a, b, (int)f);   // 0x1505a (this=EAX, path=ECX, c=EDI, a, b pushed)
     case 52: g_voice2.Func_1CB7E0(); return 0;
     case 53: g_chan.Update(); return 0;

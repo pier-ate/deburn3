@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc658, dated headings 2026-11-06 .. 2026-11-14; 103 sections, 317 KB
+- this file: esc533 to esc659, dated headings 2026-11-06 .. 2026-11-14; 104 sections, 319 KB
 
 | # | Section | File |
 |---|---|---|
@@ -529,6 +529,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 511 | esc656: same-typed parameters swapped between header and definition are invisible to the harness (2026-11-14) | this file |
 | 512 | esc657: a pointer local read twice, a double local, one result variable (2026-11-14) | this file |
 | 513 | esc658: forward substitution of a call result; diamond results take EDI; one-block orders (2026-11-14) | this file |
+| 514 | esc659: a register-pair "free function" that is really a member (2026-11-14) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3952,4 +3953,33 @@ Diagnosis only (no MATCH; full report docs/research/batches/esc658.md).
    the walked base is a pointer VARIABLE; with the base written as an expression each access keeps its own addressing
    mode (0x197040: `[ebx*4+racers]`, 67). The game's folded difference `(racers - 0x4D8) - p` therefore needs both a
    family and a transparent base, which no form tried gives.
+
+## esc659: a register-pair "free function" that is really a member (2026-11-14)
+
+Full report: docs/research/batches/esc659.md.
+
+1. A two-register "free function" whose game call sites load the FIRST declared argument before the SECOND is a
+   member function of the second argument's object. R9: arguments are evaluated right to left and `this` last. As
+   `__fastcall F(pos, set)` every caller emits `mov edx,set; mov ecx,pos`; as `set->Find(pos)` it emits
+   `mov ecx,pos; mov edx,set`. The register pair alone (ECX, EDX) looks like __fastcall and hides it. Evidence:
+   0x1CA270 (CListenerSet::Find), call sites 0x148295 (in 0x1481A0) and 0x1485E5 (in 0x148520) 6 -> MATCH; the sites at
+   0x1CD935 / 0x1CDA5C load the set early and `lea ecx` late in both forms (the pos temp is built in between), which
+   is why esc565 read the orders as mixed. Apply R9b to the plain-register sites only: a site whose argument is a
+   stack temp built before the call says nothing about the order.
+2. Check the member reading with an UNPINNED build of the callee's real body. Written as a member, 0x1CA270 gets
+   pos=ECX, this=EDX from LTCG with no PIN and no __fastcall (harness conv line SAME); as a free function LTCG
+   gives EAX/ECX, which is why it had been pinned. A callee that needs a PIN_FUNC + explicit __fastcall to reach the
+   game's registers is a lead that its declaration (owner class, parameter order) is wrong.
+3. Stand-in for such a leaf: use the real body. A small stand-in member (`x = pos[0]; y = pos[1]; n = m_count`)
+   gets pos=EAX, this=ECX under LTCG (the callers then score 2 and 70); a copy of the game's leaf body in the
+   stand-in gets the game's registers and clobber set by itself (harness/audio/audio_014.standins.cpp).
+4. A pinned __fastcall free function hides the mismatch in the harness but not in the whole-program link: 0x1486D0,
+   0x1CD8D0 and 0x1CD9F0 were harness MATCHes that differed in ltcgfull until the callee became a member (+5 there
+   for +2 in the harness).
+5. (negative) Store order of float constants follows the source; which constant is preloaded into the second XMM
+   register at a block top does not, and no placement, alias, dead duplicate or phi form of the assignment moved it
+   (0x149510, 17 forms).
+6. Keeping the COMDAT: Find is defined `inline` out of class in src/cg1/audio/audioengine.cpp; other TUs link to the
+   copy that TU emits for its own two callers. If those callers ever stop calling it, move the definition into the
+   class in include/cg1/audioengine.h.
 

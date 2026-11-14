@@ -1173,7 +1173,13 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
 // FUNCTION: 0x00149510 (NONMATCHING esc622 14 -> 2: fc0/fc4 through an `int *ic` slot keeps the int stores
 // before fb4; left: the game hoists 1.0 (fa0) into XMM1 at the fa8 merge and loads 0.1 late, ours hoists 0.1;
 // no effect at 2: fb4..fbc / fbc / fa0 slots, fa0 placed before/inside/after the t[] group (3-17), fbc before
-// fb4 (16), a 300 s permuter run. History: only the tuning tail is scheduled differently: the game preloads 1.0 (fa0) into XMM1 after the fa8 select and loads 0.1 late, ours preloads 0.1 (fbc) and loads 1.0 late (fb4 store before the fc0/fc4 int stores); stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *); esc411: `unsigned char n` count locals (170 -> 157), r->streams[i] indexed instead of a walked Stream **sp (the compiler's own induction pointer gets EBP and `this` goes back to ESI with the game's spill: 157 -> 22), entries[i * 16 + 0xD] instead of an `off += 16` counter (its IV is initialised in the loop preheader as in the game: 22 -> 14); fa0 moved after fc0/fc4 in source = same 14 (scheduler); best score 14)
+// fb4 (16), a 300 s permuter run. esc659 (17 forms, none below 2; the store order always follows the source,
+// only which constant takes XMM1 at the top of the block differs): fa0 after f9c 17 / after fa8 8, a `float one`
+// local set before fa8 2, fa0 through its own pointer or `t[-5]` 2, fa0 after the `ic` declaration 2, the second
+// group through `t` 25 (dead stores go) or the first group plain and the second through `t` 2, one = 1.0 in both
+// arms of an if/else with the 500/50 select 2, `one = g ? 1.0f : 1.0f` 2, initialised then re-set in the if 5,
+// the fa8/fa0 stores inside both arms 129, a second (dead) `fa0 = 1.0f` after f9c 144 / after fa8 2 / through
+// `t[-5]` 12, all stores plain with the dead fa0 43. History: only the tuning tail is scheduled differently: the game preloads 1.0 (fa0) into XMM1 after the fa8 select and loads 0.1 late, ours preloads 0.1 (fbc) and loads 1.0 late (fb4 store before the fc0/fc4 int stores); stores and calls match; tried: cached stream pointer/count locals, pointer-walk streams/entries, helper and pointer-form tuning stores (a plain second store pair gets dead-store-eliminated, so the first group goes through a float *); esc411: `unsigned char n` count locals (170 -> 157), r->streams[i] indexed instead of a walked Stream **sp (the compiler's own induction pointer gets EBP and `this` goes back to ESI with the game's spill: 157 -> 22), entries[i * 16 + 0xD] instead of an `off += 16` counter (its IV is initialised in the loop preheader as in the game: 22 -> 14); fa0 moved after fc0/fc4 in source = same 14 (scheduler); best score 14)
 // Loads the set, then takes what each entry needs: kind 0 a stream slot (its channels muted), kind 2 the
 // shared voice; sets the engine-sound tuning defaults. Plays through the slot's Release.
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
@@ -2251,7 +2257,10 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
     r->voice = g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x001481a0 (NONMATCHING 2 operand, 2 moved, 5 regalloc: FindListener args set up edx before ecx (game ecx first), the Dot result's `lea ecx` is scheduled before the second shufps (game after the first addss) and the sound-data pointer chain uses eax/edx/eax where ours uses edx/eax/ecx; frame, body and calls match; tried: owner*speed through _mm_load1_ps(&speed), pos as a const CVec4 &, &r->pos.x as the FindListener arg, CVec3f temp reused for listener pos/vel, frequency before velocity, sound-data local, ratio local, listener-set local; esc125: FindListener(&pos.x) through the reference 19, the Dot written out with zwxy before the first add and stored into speed's slot 28, a shift-ratio local 19; suspect: scheduling only (the same FindListener expression matches in 0x148400-area callers); best score 19)
+// FUNCTION: 0x001481a0
+// (esc659 6 -> MATCH: 0x1CA270 is a member, CListenerSet::Find(pos): `this` is evaluated last (R9), so the pos register
+// is loaded before the set constant, and unpinned LTCG gives the game's pos=ECX, this=EDX by itself.)
+// (formerly NONMATCHING 2 operand, 2 moved, 5 regalloc: FindListener args set up edx before ecx (game ecx first), the Dot result's `lea ecx` is scheduled before the second shufps (game after the first addss) and the sound-data pointer chain uses eax/edx/eax where ours uses edx/eax/ecx; frame, body and calls match; tried: owner*speed through _mm_load1_ps(&speed), pos as a const CVec4 &, &r->pos.x as the FindListener arg, CVec3f temp reused for listener pos/vel, frequency before velocity, sound-data local, ratio local, listener-set local; esc125: FindListener(&pos.x) through the reference 19, the Dot written out with zwxy before the first add and stored into speed's slot 28, a shift-ratio local 19; suspect: scheduling only (the same FindListener expression matches in 0x148400-area callers); best score 19)
 // Doppler-shifts the slot's voice at +0xC8: the pitch follows the closing speed between the listener
 // (its velocity) and the owner (+0x00, velocity +0x90 scaled by its speed), along the line from the
 // listener to the slot; volume is the slot's +0xE8 times `level`. Only for slots with flag 8 (+0x114)
@@ -2271,7 +2280,7 @@ void CAmbientSlot::UpdateParamsC(float level)
         if (r->sound) {
             Owner *owner = r->owner;
             float speed = owner->m_speed;
-            CListenerRef *listener = FindListener(&r->pos.x, (int)((char *)&g_soundMgr + 0x520));
+            CListenerRef *listener = ((CListenerSet *)((char *)&g_soundMgr + 0x520))->Find(&r->pos.x);
             CVec3f t = *(const CVec3f *)((char *)listener->m_data + 0x30);
             CVec4 lp;
             lp.x = t.x;
@@ -2316,7 +2325,9 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     r->voice->SetParams(&params);
 }
 
-// FUNCTION: 0x00148520 (NONMATCHING esc565: FindListener args as `0x520 + (int)&g_soundMgr`, the pos inline in the call, an id local first, a pos pointer local, a car-cast pos: all 6 (the game sets ECX first at 0x148285 too, but EDX first at 0x1CD935); esc424 204 -> 6: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (Func_1486D0's form), CONV_EXPOSE(params) keeps the CSoundParams ctor's dead stores, m_sound stored after m_minDistance. Left: FindListener's args load `mov edx,const; mov ecx,esi` where the game loads ecx first (pure order); tried: pos declared before params (17). Older: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stayed unaligned)
+// FUNCTION: 0x00148520
+// (esc659 6 -> MATCH: CListenerSet::Find(pos) as a member, see 0x1481A0.)
+// (formerly NONMATCHING esc565: FindListener args as `0x520 + (int)&g_soundMgr`, the pos inline in the call, an id local first, a pos pointer local, a car-cast pos: all 6 (the game sets ECX first at 0x148285 too, but EDX first at 0x1CD935); esc424 204 -> 6: CONV_ALIGN16_OBJ() gives the game's `and esp,-16` frame (Func_1486D0's form), CONV_EXPOSE(params) keeps the CSoundParams ctor's dead stores, m_sound stored after m_minDistance. Left: FindListener's args load `mov edx,const; mov ecx,esi` where the game loads ecx first (pure order); tried: pos declared before params (17). Older: ALIGN_NEED in the Play/Alloc/FindListener stand-ins and CONV_ALIGN_NEED in the body (frame stayed unaligned)
 // Plays `sound` as a looped 3D voice at the car's position with the listener's velocity (sound in
 // EAX, the rest on the stack, ret 0x18); without a sound it only reserves a voice slot.
 void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
@@ -2334,7 +2345,7 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
     CSoundParams params;
     CONV_EXPOSE(params);
     const CVec3f &pos = ((const SlotPos *)car)->pos;
-    CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
+    CListenerRef *listener = ((CListenerSet *)((char *)&g_soundMgr + 0x520))->Find(&pos.x);
     CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
     params.m_x = pos.x;
     params.m_y = pos.y;
@@ -2367,7 +2378,7 @@ void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *
     params.m_x = pos.x;
     params.m_y = pos.y;
     params.m_z = pos.z;
-    CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
+    CListenerRef *listener = ((CListenerSet *)((char *)&g_soundMgr + 0x520))->Find(&pos.x);
     CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
     params.m_vx = vel.x;
     params.m_vy = vel.y;

@@ -1870,7 +1870,7 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
             p.x = params->m_x;
             p.y = params->m_y;
             p.z = params->m_z;
-            CListenerRef *l = FindListener(&p.x, *(int *)(self + 0x2880));
+            CListenerRef *l = (*(CListenerSet **)(self + 0x2880))->Find(&p.x);
             CVec3f lp = l->m_data->m_pos;
             CVec4 q;
             q.x = lp.x;
@@ -1907,7 +1907,7 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
             p.x = params->m_x;
             p.y = params->m_y;
             p.z = params->m_z;
-            CListenerRef *l = FindListener(&p.x, *(int *)(self + 0x2880));
+            CListenerRef *l = (*(CListenerSet **)(self + 0x2880))->Find(&p.x);
             CVec3f lp = l->m_data->m_pos;
             CVec4 q;
             q.x = lp.x;
@@ -2040,12 +2040,15 @@ void CSoundPlayer::StopAll()
     }
 }
 
-// FUNCTION: 0x001ca270 ?FindListener@@YIPAUCListenerRef@@PBMH@Z (NONMATCHING esc536 88 -> 12: ONE CVec3f d reused for both listeners, the differences in place (d.x -= px; the game's two copies share [esp+4..0xc]; two locals = 90), each sum as statements starting with y (y, x, z: 12; any other order 64-74; one expression = 74 in every order); left: the first copy stores z before y ([esp+0xc] then [esp+8]) and ECX/EDX swapped in the second copy; tried esc536: declaring d before the if or before the copy, subtracts x/z/y, a CVec3f p for pos (128), a by-value helper (90). esc386 109 -> 88:pos read after the set pointers (the game's loaded count in ECX, other in ESI: 109 -> 90) and each distance summed in statements (90 -> 88); left: the game squares pa's x/z/y as soon as each difference is ready (ax*ax into XMM6, so pos sits in XMM3-5) and finishes da before pb's copy, ours squares after pb's loads (pos XMM4-6); tried (esc386): y-first sums, squares as statements, separate decls, direct (pa.x-px)*(pa.x-px), count first / int, other inside the if (113), pos inside the if (115); earlier: locals for pos, best/other, count local, member, plain free function; esc574: re-measured 12, not worked further)
+// FUNCTION: 0x001ca270 ?Find@CListenerSet@@QAEPAUCListenerRef@@PBM@Z (NONMATCHING esc536 88 -> 12: ONE CVec3f d reused for both listeners, the differences in place (d.x -= px; the game's two copies share [esp+4..0xc]; two locals = 90), each sum as statements starting with y (y, x, z: 12; any other order 64-74; one expression = 74 in every order); left: the first copy stores z before y ([esp+0xc] then [esp+8]) and ECX/EDX swapped in the second copy; tried esc536: declaring d before the if or before the copy, subtracts x/z/y, a CVec3f p for pos (128), a by-value helper (90). esc386 109 -> 88:pos read after the set pointers (the game's loaded count in ECX, other in ESI: 109 -> 90) and each distance summed in statements (90 -> 88); left: the game squares pa's x/z/y as soon as each difference is ready (ax*ax into XMM6, so pos sits in XMM3-5) and finishes da before pb's copy, ours squares after pb's loads (pos XMM4-6); tried (esc386): y-first sums, squares as statements, separate decls, direct (pa.x-px)*(pa.x-px), count first / int, other inside the if (113), pos inside the if (115); earlier: locals for pos, best/other, count local, member, plain free function; esc574: re-measured 12, not worked further)
 // Picks the listener nearest to pos from the set (listener set at g_soundMgr+0x520; id is that pointer).
-// esc516: `extern inline` (COMDAT): callers spill across it (0x1CD920 / 0x1CD93D); neutral in the harness.
-extern inline CListenerRef * __fastcall FindListener(const float *pos, int id)
+// esc516: a COMDAT in the game (callers spill across it, 0x1CD920 / 0x1CD93D); neutral in the harness.
+// esc659: a member of the set, not `__fastcall FindListener(pos, id)`: unpinned LTCG then picks the game's
+// pos=ECX, this=EDX by itself and callers load pos before the set (0x1481A0, 0x148520). `inline` keeps the COMDAT;
+// this TU's two callers (0x1CD8D0, 0x1CD9F0) emit the copy the other TUs link to.
+inline CListenerRef *CListenerSet::Find(const float *pos)
 {
-    CListenerSet *set = (CListenerSet *)id;
+    CListenerSet *set = this;
     CListenerRef *best = (CListenerRef *)set->m_listeners[0];
     unsigned count = set->m_count;
     CListenerRef *other = (CListenerRef *)set->m_listeners[1];

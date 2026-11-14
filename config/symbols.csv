@@ -2740,7 +2740,7 @@ address,name,kind,convention,confidence,source,notes
 0x0002A720,Func_2A720,function,cdecl,low,p43_hot,front end ready check; returns bool
 0x0002AD10,Func_2AD10,function,custom(ebx=mode),low,p43_hot,snapshot received check; changes EBX
 0x000FCB90,CNetSession::Func_FCB90,function,custom(eax=this),low,p43_hot,per-state session upkeep before leaving the race
-0x001CA270,FindListener,function,ecx_edx,low,p42_hot,pos=ECX id=EDX; returns CListenerRef* (+8 -> data, +0x30 position)
+0x001CA270,CListenerSet::Find,function,ecx_edx,low,p42_hot,member (esc659): pos=ECX this=EDX; returns CListenerRef* (+8 -> data, +0x30 position)
 0x001CC910,StartVoice,function,stdcall,low,p42_hot,voice slot pointer + params; ret 8
 0x001CD8D0,PlayVoice,function,esi_edi,medium,p42_hot,CSoundPlayer::Play body (params=EDI player=ESI)
 0x000C9370,FeTitleLayoutText,func,this=esi text on stack ret 4,low,p44_hot,CB3HeadingComponent text layout; called last by SetText 0xC9240; ebp8 frame

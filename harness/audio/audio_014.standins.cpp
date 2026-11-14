@@ -246,16 +246,35 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     return (void *)m_pad[0];
 }
 
-// p157_aud: 0x1CA270 FindListener (pos=ECX, id=EDX; a clobbering lookup).
+// p157_aud: 0x1CA270 CListenerSet::Find (pos=ECX, this=EDX; a clobbering lookup; a member since esc659).
 // esc189: the game's 0x1CA270 is a leaf that writes nothing: read pos and the set like it, LEAF_CLOBBER, no call.
 // esc519: a COMDAT in the game (esc516: callers spill XMM across it): `extern inline __declspec(noinline)`
 // instead of LEAF_CLOBBER().
-extern inline __declspec(noinline) CListenerRef * __fastcall FindListener(const float *pos, int id)
+__declspec(noinline) CListenerRef *CListenerSet::Find(const float *pos)
 {
-    float x = pos[0];
-    float y = pos[1];
-    int n = ((int *)id)[2];
-    CListenerRef *r = (CListenerRef *)(n + (int)(x + y));
-    return r;
+    // esc659: the body of src/cg1/audio/audioengine.cpp's copy, so LTCG picks the game's registers by itself
+    // (pos=ECX, this=EDX) and the callers see the game's clobber set (XMM0-6, no memory writes outside the frame).
+    CListenerRef *best = (CListenerRef *)m_listeners[0];
+    unsigned count = m_count;
+    CListenerRef *other = (CListenerRef *)m_listeners[1];
+    float px = pos[0], py = pos[1], pz = pos[2];
+    if (count > 1) {
+        CVec3f d = best->m_data->m_pos;
+        d.x -= px;
+        d.y -= py;
+        d.z -= pz;
+        float da = d.y * d.y;
+        da += d.x * d.x;
+        da += d.z * d.z;
+        d = other->m_data->m_pos;
+        d.x -= px;
+        d.y -= py;
+        d.z -= pz;
+        float db = d.y * d.y;
+        db += d.x * d.x;
+        db += d.z * d.z;
+        if (da > db)
+            best = other;
+    }
+    return best;
 }
-PIN_FUNC(FindListener);
