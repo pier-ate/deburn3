@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc657, dated headings 2026-11-06 .. 2026-11-14; 102 sections, 315 KB
+- this file: esc533 to esc658, dated headings 2026-11-06 .. 2026-11-14; 103 sections, 317 KB
 
 | # | Section | File |
 |---|---|---|
@@ -528,6 +528,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 510 | esc654: reading a struct layout off a member-wise copy; loop unrolling of small arrays (0x118E60 2003 -> 40) (2026-11-11) | this file |
 | 511 | esc656: same-typed parameters swapped between header and definition are invisible to the harness (2026-11-14) | this file |
 | 512 | esc657: a pointer local read twice, a double local, one result variable (2026-11-14) | this file |
+| 513 | esc658: forward substitution of a call result; diamond results take EDI; one-block orders (2026-11-14) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3929,4 +3930,26 @@ build/agent_esc657/ (run with build/agent_esc643/mkrep.py: one variants.py run o
 Not solved: 0x11A8F0 (6), the `mov ecx,eax` copy before the +0x1440 store. The value is a float (0x117F90 and
 the 0x123xxx functions use +0x1390/+0x1430/+0x1440 as floats) that the game copies through an integer register;
 float-typed copies give movss (19-45), a 4-byte struct copy the same 6 as int.
+
+## esc658: forward substitution of a call result; diamond results take EDI; one-block orders (2026-11-14)
+
+Diagnosis only (no MATCH; full report docs/research/batches/esc658.md).
+
+1. Forward substitution of a single-use call result moves a constant store above the call. `dp = F(); kind = 1;
+   if (!(0 > dp)) kind = 2;` is compiled as `kind = 1; if (!(0 > F()))`: the store sits in the call's argument set-up
+   (`mov ecx,..; lea eax,..; mov [kind],1; call`), where the game has `call; xorps; comiss; mov [kind],1; ja`.
+   Statement order, commas, helper inlines, aggregate fields and dead second uses do not stop it; an address-exposed dp
+   does (and proves the cause) but costs a slot and a store. Evidence: 0x10CD10, tools/dlldis.py of the CONV_EXPOSE(dp)
+   build (`comiss xmm1,xmm0; movss [esp+0x18],xmm0; mov [esp+0x1c],1; ja; mov [esp+0x1c],2`).
+2. A diamond result outranks a function-long pointer for the last callee-saved register. The `?:` / if-else / switch /
+   goto forms of the same assignment give the select shape after the call, but the result then takes EDI in BOTH arms and
+   the record pointer is spilled function-wide (0x10CD10 8 -> 150). When a ternary scores far worse than the straight
+   form, look at the register homes before concluding the shape is wrong.
+3. A commutative order inside one block that survives every statement order is not a source-order problem: check with
+   tools/dlldis.py where the block starts (the switch default's `ja` target) before trying more orders (0x40CF0: 23 forms,
+   one block, the m.row[0] load always first).
+4. Strength reduction joins two same-step accesses into one walker family (one walker + a difference register) only when
+   the walked base is a pointer VARIABLE; with the base written as an expression each access keeps its own addressing
+   mode (0x197040: `[ebx*4+racers]`, 67). The game's folded difference `(racers - 0x4D8) - p` therefore needs both a
+   family and a transparent base, which no form tried gives.
 
