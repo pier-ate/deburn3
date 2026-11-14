@@ -992,7 +992,10 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
 // our lea's LEFT operand is always the second-loaded value (base/size load order flipped by access path: score 5,
 // lea flips with it), the game's is the first; *(char **) pointer views of base/end, forceinline SnapReceive(ref|ptr)
 // helpers, base/size/hdr references, raw-offset reads, condition shapes (bool/`!= 0`/always-true `&local` guards:
-// the esc560 lever of 0x115FC0/0x1298B0), Prepare's result used, a Prepare stand-in that also writes hdr.size: all 1 or 5)
+// the esc560 lever of 0x115FC0/0x1298B0), Prepare's result used, a Prepare stand-in that also writes hdr.size: all 1 or 5;
+// esc660, 19 more: base and/or size copied as 4-byte aggregates or by memcpy into locals (the 0x18510 lever) give
+// `mov; mov; add eax,ecx` (7-9: the 3-register lea needs both values forwarded), the sum written twice or three
+// times (9), member-only forms, an aggregate end, a char* base indexed by size, highWater in a local: all 1)
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
 {

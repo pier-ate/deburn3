@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc659, dated headings 2026-11-06 .. 2026-11-14; 104 sections, 319 KB
+- this file: esc533 to esc660, dated headings 2026-11-06 .. 2026-11-14; 105 sections, 321 KB
 
 | # | Section | File |
 |---|---|---|
@@ -530,6 +530,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 512 | esc657: a pointer local read twice, a double local, one result variable (2026-11-14) | this file |
 | 513 | esc658: forward substitution of a call result; diamond results take EDI; one-block orders (2026-11-14) | this file |
 | 514 | esc659: a register-pair "free function" that is really a member (2026-11-14) | this file |
+| 515 | esc660: an aggregate copy is an unforwarded load (`cmp [mem], reg`); memcpy vs struct-assignment set-up order (2026-11-14) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3982,4 +3983,27 @@ Full report: docs/research/batches/esc659.md.
 6. Keeping the COMDAT: Find is defined `inline` out of class in src/cg1/audio/audioengine.cpp; other TUs link to the
    copy that TU emits for its own two callers. If those callers ever stop calling it, move the definition into the
    class in include/cg1/audioengine.h.
+
+## esc660: an aggregate copy is an unforwarded load (`cmp [mem], reg`); memcpy vs struct-assignment set-up order (2026-11-14)
+
+Full report: docs/research/batches/esc660.md.
+
+1. **A 4-byte aggregate copy is a load the compiler does not forward (0x18510, 1 -> MATCH; 0x25CC0, 40 -> 35).**
+   For `a != b` with both operands in memory VC loads the LEFT operand and compares it with the right one in
+   memory, and a scalar local (`unsigned ts = b;`) is forwarded into the compare, so `m != ts` and `ts != m`
+   give `mov r,[m]; cmp r,[b]` and `mov r,[b]; cmp r,[m]`. The game's `mov r,[b]; cmp [m],r` (right operand
+   loaded, left in memory) needs `b` as a real temporary. A struct copy does that:
+   `struct SStampView { unsigned value; }; SStampView ts = *(const SStampView *)&b; if (m != ts.value)`; so does
+   `memcpy(&ts, &b, 4)` into a scalar local. This replaces esc559's "only where the loaded value is used again
+   later": the value need not be reused, it only has to come from an aggregate copy (a small struct returned
+   or passed by value in the original). The lever does not move EAX/ECX/EDX rotation ties (0x1EDB0, 0x26C20) and
+   turns a 3-register `lea` sum into `add` (0x2AEA0).
+2. **memcpy and struct assignment set up `rep movs` in different orders (0x18440, 6 -> MATCH).** Struct
+   assignment: source (`lea esi`), count (`mov ecx`), destination (`mov edi`). memcpy: count, source,
+   destination (right-to-left arguments). When a block copy's `mov ecx,N` sits before the source address
+   (`mov esi,[spill]; mov ecx,0x127; add esi,0xe390`), write it as memcpy; if the source base is a spilled value,
+   take the source pointer in a local before the spill point (`const T *src = &obj->member;` at the top), which
+   puts the reload ahead of the count as its own step.
+3. Negative: an inline's parameter order does not decide the order of the strength-reduced IV increments at a
+   loop's bottom (0x17450: six FillCarSlot parameter orders, all the same code).
 

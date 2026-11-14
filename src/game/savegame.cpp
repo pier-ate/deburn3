@@ -91,16 +91,20 @@ void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int res
     }
 }
 
-// FUNCTION: 0x00018440 ?Load@CSaveGame@@  (NONMATCHING esc565: 600 s permuter 6, no look-alike; the reloaded value is the spilled slot pointer in `this`'s stack home; `mov ecx,0x127` and `add esi,0xe390` swapped before the profile copy; tried: slot pointer local at top/after ResetProfile, memcpy, g_profile, char* base, dword loop, profile local after the copies, SSaveSlot ref/ptr local (6), rec ptr before ResetProfile (7), g_goalSet reloaded per use (10), driver ResetProfile stand-in simplified (Save/others regress); suspect: scheduler tie, maybe the ResetProfile/ApplyProfile stand-ins in the driver, try the real profile_001 bodies; esc322: `SProfileRecord &dst = *profile; dst = ...` and `const SProfileRecord &src = m_slots[slot].profile; *profile = src;` both 6; class: load-fill "ready" (esc281, tools/loadfill.py hint ready); best score 6)
-// Copy a slot back into the live game.
+// FUNCTION: 0x00018440 ?Load@CSaveGame@@
+// Copy a slot back into the live game. The profile goes through memcpy from a pointer taken before
+// the first copies (esc660): memcpy sets up count, source, destination in that order (`mov ecx,0x127`
+// before `add esi,0xe390`, like the records memcpy below), a struct assignment source, count, destination;
+// the pointer local makes the reload of the slot base its own step ahead of the count.
 void CSaveGame::Load(int slot)
 {
     CONV_STACK_THIS();
     SProfileRecord *profile = g_profile;
+    const SProfileRecord *src = &m_slots[slot].profile;
     g_progress = m_slots[slot].progress;
     g_options = m_slots[slot].options;
     ResetProfile(profile);
-    *profile = m_slots[slot].profile;
+    memcpy(profile, src, sizeof(SProfileRecord));
     ApplyProfile(profile);
     memcpy(&g_recordsShown, &g_records, sizeof(g_records));
     m_loadTime = m_time;
@@ -122,8 +126,15 @@ static __forceinline bool SaveSlotIntact(CSaveGame *save, int slot)
     return save->VerifySignature(slot);
 }
 
-// FUNCTION: 0x00018510 ?Validate@CSaveGame@@  (NONMATCHING best score 1: esc317 class: commutative compare operand order (skip); also tried: m_timestamp - ts != 0 / xor forms (4), m_slots[slot]-based profile (base change does not move the cmp);esc250 ported ddc's forceinline SaveSlotIntact helper and loop form (96 -> 1); left only the timestamp compare direction: the game loads the profile's timestamp and does cmp [m_timestamp], edx, ours cmp edx, [m_timestamp]; `m_timestamp != ts`, `!(m_timestamp == ts)`, a ts temp all load m_timestamp instead (VC loads the left operand). Before: the game places the shared `return 2` after the third test and walks a profile pointer by 0x49C in the one-pass loop; registers at entry match. esc559, all still 1-2 (30 variants + 283 permuter --gen mix variants): (int)/(unsigned) casts on either or both sides, m_timestamp declared int with `(int)` on the profile side, the timestamp in a local before or inside the empty test, a `const unsigned &`, pointer locals, parentheses, `a - b != 0`, `<`/`>` pair. A scan of MATCH functions finds the game's memory-first `cmp [m_timestamp], edx` only where the loaded value is used again later (0x1539B0, 0x19CB40: ltcg-matching.md esc559), which this loop has no visible trace of; best score 1)
+// The profile's timestamp as the 4-byte aggregate Validate copies (esc660).
+struct SStampView { unsigned value; };
+
+// FUNCTION: 0x00018510 ?Validate@CSaveGame@@
 // 2: the slot is damaged; 1: it differs from what was loaded; 0: unchanged.
+// The timestamp is copied as a 4-byte aggregate before the compare (esc660): a scalar local is
+// forwarded into the compare and VC then loads the LEFT operand (`mov edx,[m_timestamp]; cmp edx,[ts]`
+// or the reverse with the operands swapped); an aggregate copy (or memcpy into a local) is not
+// forwarded, so the copy is the load and the compare is the game's `cmp [m_timestamp], edx`.
 int CSaveGame::Validate(int slot)
 {
     SSaveSlot *s = &m_slots[slot];
@@ -135,8 +146,11 @@ int CSaveGame::Validate(int slot)
         bool empty = (&s->profile)[i].empty != 0;
         if (m_empty[i] != empty)
             return 1;
-        if (!m_empty[i] && !((&s->profile)[i].timestamp == m_timestamp[i]))
-            return 1;
+        if (!m_empty[i]) {
+            SStampView ts = *(const SStampView *)&(&s->profile)[i].timestamp;
+            if (m_timestamp[i] != ts.value)
+                return 1;
+        }
     }
     return 0;
 }
