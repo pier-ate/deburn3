@@ -43,7 +43,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFlowTimer *t, int active, fl
 {
     t->Update((CCamOut *)&g_poseOut, len);      // slot 4 (vtable 0x3AA0C4)
     // 0x16720c: Start(active ? 0 : 2, 0xB, len, 0xC, flag) on the flow's timer.
-    t->Start(active ? 0 : 2, 0xB, len, 0xC, active != 3);
+    t->Start(0xC, active != 3, 0xB, len, active ? 0 : 2);
     // 0x167c44: CanContinue.
     if (t->Elapsed() < 0.2f)
         g_sink = 1;

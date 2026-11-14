@@ -80,7 +80,9 @@ struct CFlowTimer
     // +0xB0, +0x100) and hands them to the flow's camera states.
     bool Apply(const struct CCamOut *out);                  // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
-    void Start(int mode, int i170, float f168, int i174, int i180);
+    // esc663: declared stack parameters first and mode last: arguments are evaluated right to left, and the
+    // game's one caller (0x167150) computes mode first, then loads f168, then builds the i180 flag.
+    void Start(int i174, int i180, int i170, float f168, int mode);
     // 0x0015D7C0 (p259_cam): this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);

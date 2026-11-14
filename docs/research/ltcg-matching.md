@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc662, dated headings 2026-11-06 .. 2026-11-15; 107 sections, 326 KB
+- this file: esc533 to esc663, dated headings 2026-11-06 .. 2026-11-15; 108 sections, 329 KB
 
 | # | Section | File |
 |---|---|---|
@@ -533,6 +533,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 515 | esc660: an aggregate copy is an unforwarded load (`cmp [mem], reg`); memcpy vs struct-assignment set-up order (2026-11-14) | this file |
 | 516 | esc661: argument-order scans over pinned callees and the whole-program link; COMDAT callees keep EDI (2026-11-15) | this file |
 | 517 | esc662: cmpform.py; register-register compares are 64-bit compares, not aggregate copies (2026-11-15) | this file |
+| 518 | esc663: argument evaluation order as a declaration lead; wraps change a shared callee's other callees (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4064,4 +4065,33 @@ Batch docs/research/batches/esc662.md. 0 MATCH, 0x18B250 254 -> 208, 0x2AF10 108
    register demand (numLocal pushed out of EDX into a callee-saved register). Open.
 5. Block copies: a third `rep movsd` set-up order exists, source, destination, count (`lea esi; lea edi; mov
    ecx,N`, 0x126C87 in 0x126520), besides esc660's two. Source form unknown.
+
+## esc663: argument evaluation order as a declaration lead; wraps change a shared callee's other callees (2026-11-15)
+
+Full report (hunt logs included): docs/research/batches/esc663.md. 0 MATCH, 0x167150 70 -> 27, 0x1935F0 725 -> 721.
+
+1. A callee's declared parameter ORDER shows in the caller as the order its argument expressions are evaluated
+   (right to left), not only as the register set-up order esc661 scanned for. When a caller computes a late
+   parameter's expression before an early one's (0x167150: `active ? 0 : 2` before the type flag, the float load
+   between them), re-declare the callee with the parameters in reverse evaluation order: stack parameters keep
+   their relative order (they are pushed right to left), register parameters can go anywhere because LTCG picks
+   registers by the body. CFlowTimer::Start (i174, i180, i170, f168, mode): body still MATCH, caller 70 -> 27.
+   argorder.py's SWAP-CANDIDATE on a one-site callee is this case when the two registers' set-up instructions are
+   interleaved with a computation.
+2. A flag argument written in the argument list is an int (`xor r,r; setne rl; push r`); through a bool local it is
+   `setne rl; movzx r2,rl; push r2`. Read which one the game has before choosing (0x167150).
+3. A stand-in that must hold a pointer in EAX: do not use `/` to pin it (idiv's EDX clobber sends the parameter to
+   the stack: CSfxPlayer::Func_140480, 274 -> 309). Subtraction with the wanted parameter on the left pins EAX
+   (CBoostBar::Update `(int)racer - (int)this`, 725 -> 721).
+4. Wrapping every aligned caller of a shared callee takes the callee itself out of the aligned context, and the
+   callee's OTHER callees change with it: 0x123000 with both callers wrapped (playercarrumble's Func_11BE50, esc661,
+   and traffic_001's PoolCarUpdate 0x120F30) gives BindMgrObj 0x1069C0 and CarMgrFind 0x111340 their registers in
+   the whole-program link and takes DetachPart 0x125A50's match (+2 / -1; the traffic_001 wrap was reverted). Before
+   keeping a wrap, sublink every harness-MATCH callee of the functions below the wrapped edge (`xbedis.py`'s calls
+   of the callee, then `ebxhunt.py sub .. --va <each>`), not only the loser being hunted.
+5. ebxhunt's printed WRAP edge is the topmost aligned function of the path; when a lower function of the path aligns
+   as well (BoardApply under BoardShow, FormatArgs 0x641C0's hunt) the edge that matters leaves the lowest one.
+   Check with `sub --aligned`. FormatArgs: wrapping BoardApply's FormatTime call fixes the 2-object sublink but not
+   the full link (another of FormatTime's 8 call sites carries the context).
+6. `static __forceinline` wrappers expand under `#pragma inline_depth(0)` (traffic_001's PoolCarUpdate).
 

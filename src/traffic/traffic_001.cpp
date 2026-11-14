@@ -13,6 +13,10 @@
 
 struct CVehicle;
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000 (playercarrumble.cpp; car=ECX, ret 4)
+// esc663: PoolCarUpdate's direct call of 0x123000 below is the second aligned edge (after playercarrumble's
+// Func_11BE50, esc661) that takes BindMgrObj 0x1069C0's `part` register away in the whole-program link. A
+// `static __forceinline` wrapper around it brings 0x1069C0 and 0x111340 back there but costs DetachPart 0x125A50
+// (called from 0x123000) its whole-program match, so the call stays direct (docs/research/batches/esc663.md).
 
 // The tow hitch record a car points to at +0x13A0 (read by PoolCarUpdate's tow link).
 struct STowHitch

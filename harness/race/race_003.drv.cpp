@@ -135,12 +135,14 @@ float g_raceFrameTime;
 bool  g_camFlag1, g_camFlag2;
 static unsigned __int64 (*volatile g_fp64)();
 // 0x15D090: this and two more on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
-void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
+void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
 {
     // esc358: the game body stores all five fields, then keeps `this` in ESI across a call (0x245EE0):
     // `this` read after g_fp() frees EAX for mode (was mode=ECX, i170=EDX); the switch on mode copies the game's
     // opening. i170 still lands in EDX (game ECX): an edx:eax-returning call and `__asm mov edx` dead asm were
     // neutral (0x167150 125 -> 120).
+    // esc663: declared (i174, i180, i170, f168, mode): right-to-left evaluation gives the game's order in
+    // 0x167150 (mode, len, flag), 70 -> 26; a static member (timer first) is caller-pop, the game's is ret 0xC.
     CONV_STACK_THIS();
     CONV_STACK(i174); CONV_STACK(i180);
     this->i174 = i174;

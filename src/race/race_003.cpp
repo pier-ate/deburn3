@@ -87,8 +87,12 @@ void CFlowCamera::Update()
 
 // FUNCTION: 0x00167150  (NONMATCHING: esc507 120 -> 70: Start's stand-in now clears `1ui64 << i170` (i170=ECX, conv SAME), the
 // game's early `return false` blocks, the type test and len re-indexed through Keys()[index] (separate access paths keep the
-// byte load / index re-read, esc505), the last argument a byte-typed local; left: `active ? 0 : 2` is computed before the
-// type bool in the game (a `mode` local: no change) and target/flow load order for m_ac4)
+// byte load / index re-read, esc505); esc663 70 -> 27: CFlowTimer::Start declared (i174, i180, i170, f168, mode), so the
+// right-to-left argument evaluation computes mode first, then len, then the type flag as the game does (also fixes the
+// m_ac4 load order), and the flag written in the argument (int `xor ecx,ecx; setne cl`, a bool local gives movzx: 26 but
+// one more wrong row); left: the game loads Keys() before index for the flag and forms &flow->m_timer in ECX after
+// the flag's push (ours in EDX before it); tried: keys local, (Keys() + index)->, timer pointer local: no change;
+// a static Start(timer, ..) is caller-pop (the game's is ret 0xC): 32; best score 27)
 // Starts the move into the next key when the current one asks for it (this=EDI).
 bool CFlowCameraTrack::Advance()
 {
@@ -103,8 +107,7 @@ bool CFlowCameraTrack::Advance()
         flow->m_ac4 = &Keys()[index + 1];
         flow->Func_167CE0(0xB);
         flow->m_c46 = false;
-        bool notType1 = ((unsigned char)Keys()[index].flags & 0xF0) != 0x10;
-        flow->m_timer.Start(active ? 0 : 2, 0xB, len, 0xC, notType1);
+        flow->m_timer.Start(0xC, ((unsigned char)Keys()[index].flags & 0xF0) != 0x10, 0xB, len, active ? 0 : 2);
     }
     return true;
 }

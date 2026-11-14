@@ -99,7 +99,8 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
 }
 
 // FUNCTION: 0x0015d090 ?Start@CFlowTimer@@
-void CFlowTimer::Start(int mode, int i170, float f168, int i174, int i180)
+// esc663: stack parameters first, mode last (the caller's evaluation order, see include/race/playerflow.h).
+void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(i174); CONV_STACK(i180);
