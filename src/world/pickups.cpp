@@ -205,7 +205,7 @@ extern CLock g_lockA;                               // 0x003FA4C4
 extern CLock g_lockB;                               // 0x003FA004
 extern int g_localOwnerId;                          // 0x003FA644
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING esc523 377 -> 254: id compared as __int64 (offset now in the game's
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING esc662 254 -> 208: case 5's loop bound written `((int *)e->lock)[0x98]` (re-read through e each pass; the id is then hoisted by the compiler); an `__int64 id` local 257, with the new bound 307, compare reversed 266, `ids` pointer 271; esc523 377 -> 254: id compared as __int64 (offset now in the game's
 // slot), ptrs[] filled by an unrolled loop (e->data re-read per store), one whole Seek/Read call per b58B arm (common
 // prefix hoisted), `int n = 0; if (lock) n = ..` presets; left: case 5 hoists id (ebx/eax) and re-reads e->lock per pass,
 // case 11 splines = traffic + size (traffic loaded first), road-seg loop re-reads g_pickupState[1] (escaping it: no change),
@@ -247,7 +247,9 @@ bool CB3GameData::Prepare()
                 return false;
             int *tab = (int *)e->lock;
             int offset = 0;
-            for (int i = 0; i < tab[0x98]; i++) {
+            // esc662: the bound re-reads e->lock each pass (mov ebp,[edi+0x560]; cmp edx,[ebp+0x260]); with
+            // it the compiler hoists the id into EBX/EAX as the game does.
+            for (int i = 0; i < ((int *)e->lock)[0x98]; i++) {
                 // esc523: 64-bit compare (mov ebp,[ecx]; cmp ebp,ebx; .. 0x18B390)
                 if (((__int64 *)(tab + 2))[i] == *(__int64 *)&e->idLo) {
                     offset = tab[i + 0x66];

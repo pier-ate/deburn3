@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc661, dated headings 2026-11-06 .. 2026-11-15; 106 sections, 324 KB
+- this file: esc533 to esc662, dated headings 2026-11-06 .. 2026-11-15; 107 sections, 326 KB
 
 | # | Section | File |
 |---|---|---|
@@ -532,6 +532,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 514 | esc659: a register-pair "free function" that is really a member (2026-11-14) | this file |
 | 515 | esc660: an aggregate copy is an unforwarded load (`cmp [mem], reg`); memcpy vs struct-assignment set-up order (2026-11-14) | this file |
 | 516 | esc661: argument-order scans over pinned callees and the whole-program link; COMDAT callees keep EDI (2026-11-15) | this file |
+| 517 | esc662: cmpform.py; register-register compares are 64-bit compares, not aggregate copies (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4039,4 +4040,28 @@ stack temp, now set aside), ROLE-SWAP 1, MIXED 16; over all 1021 callees ROLE-SW
    `ebxhunt.py hunt --ltcgfull --all-objs --with <caller TU> <va>` and wrap the WRAP edge it prints (esc568).
    BindMgrObj 0x1069C0: 17 links, culprit playercarrumble's aligned Func_11BE50; the CrashPartsCall wrapper fixes
    the 3-object sublink but not the full link (at least one more culprit; open).
+
+## esc662: cmpform.py; register-register compares are 64-bit compares, not aggregate copies (2026-11-15)
+
+Batch docs/research/batches/esc662.md. 0 MATCH, 0x18B250 254 -> 208, 0x2AF10 108 -> 107 (volatile removed), 0 lost.
+`tools/cmpform.py` population: esc660's lever 1 has almost no rows left (1 strict gameplay row, a spill).
+
+1. **`mov r1,[a]; mov r2,[b]; cmp r1,r2; jne; mov r1,[a+4]; cmp r1,[b+4]` over two adjacent ints is `__int64 !=`
+   (esc523's rule), and the copy that follows is an `__int64` assignment, not esc660's aggregate copy.** Signs:
+   both lo halves loaded (ours with two int compares: `cmp [m],reg` / `cmp reg,[m]`), the hi half compared
+   against memory or a second register, the store reusing the lo register and reloading hi (the lo store may
+   alias). `tools/cmpform.py --loose` lists these as class RR. Cases: 0x2AF10 (header id and racer ids, shapes now
+   the game's), 0x18B250 (esc523). Do not put the right-hand id in a local when the game indexes it
+   (`[eax*8+abs]`): a local changes the induction variables (0x2AF10: 146-155 against 107).
+2. **A loop bound the game re-reads through the object (`mov ebp,[edi+0x560]; cmp edx,[ebp+0x260]`) while an
+   invariant is hoisted: write the bound through the object (`i < ((T *)e->lock)->count`), not through a pointer
+   local, and leave the hoisting to the compiler** (0x18B250, 254 -> 208; an explicit local: 257 / 307).
+3. **esc660's aggregate copy is forwarded when the address is a link-time constant** (an unrolled loop over a
+   global array: 0x24400, 11 forms at the same score) and did nothing for a loop bound read in a rotated loop's
+   entry test (0xED140, 9 forms). It needs a pointer-based operand, as in 0x18510 and 0x25CC0.
+4. A function-wide zero register the game does not have, with exactly the game's zero stores (0x2AF10), is not
+   esc50's count: removing any one store removes it, and another loop form has none. It follows the loop's
+   register demand (numLocal pushed out of EDX into a callee-saved register). Open.
+5. Block copies: a third `rep movsd` set-up order exists, source, destination, count (`lea esi; lea edi; mov
+   ecx,N`, 0x126C87 in 0x126520), besides esc660's two. Source form unknown.
 
