@@ -172,7 +172,14 @@ int CScrape::Update()
     return 0;
 }
 
-// FUNCTION: 0x000450e0  (NONMATCHING: the game copies pos into a second local before lifting it and passes TransformPoint a fresh copy; local layout and scheduling differ; esc371: 81 -> 49: pos int-copied into `src`, p built x/y+0.0254/z from it (w never written: the game stores only x, y, z of its copy), TransformPoint given `CVec4(p.v)` (a movaps temp in src's dead slot; a named `CVec4 t = p` is a 4-int union copy: 89), `side.w = now` before the transform (frame 0x38 -> the game's 0x48); left: slot order (game src/temp 0x10, result 0x20, p 0x30, side 0x40; ours p 0x10, side 0x20) and now in XMM0 not XMM1; p declared before src: no change)
+// FUNCTION: 0x000450e0  (NONMATCHING 17; esc666 49 -> 17, every stack slot now the game's: (1) the new point is ONE
+// CSkidPoint local (pos 0x30, side 0x40: a struct local sits above the CVec4 locals and the call's result
+// temporary; two CVec4 locals p/side sit below them); (2) `src` is one scratch CVec4 reused three times: the
+// int copy of pos, the movaps copy handed to TransformPoint (`src.v = p.v`), then dir and the cross product
+// (`src = Vec4Sub(..)`, `src = Vec4Cross(..)`). Named result local 55, reference-bound result 47, struct
+// declared first 17 (same). Left: the first block's XMM homes (game now=XMM1, src.x held in XMM2 and stored
+// AFTER p.y, y in XMM0; ours now=XMM0, x stored at once from XMM1): an inline (d, x, y, z) setter 17, x/y/z
+// float locals 17, x local stored after y 27. Older: the game copies pos into a second local before lifting it and passes TransformPoint a fresh copy; local layout and scheduling differ; esc371: 81 -> 49: pos int-copied into `src`, p built x/y+0.0254/z from it (w never written: the game stores only x, y, z of its copy), TransformPoint given `CVec4(p.v)` (a movaps temp in src's dead slot; a named `CVec4 t = p` is a 4-int union copy: 89), `side.w = now` before the transform (frame 0x38 -> the game's 0x48); left: slot order (game src/temp 0x10, result 0x20, p 0x30, side 0x40; ours p 0x10, side 0x20) and now in XMM0 not XMM1; p declared before src: no change)
 // Appends a point 2.54 cm above the contact (moved into world space by mat), or moves the last
 // point instead while the trail keeps going straight. The side vector is dir x normal; its w is
 // the time.
@@ -181,23 +188,27 @@ bool CScrape::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal
     float now = g_worldTime;
     flags |= SCRAPE_CHANGED;
     CVec4 src = pos;
-    CVec4 p;                            // PORT: p.w is never written (the game's lifted copy leaves w unset too)
+    CSkidPoint np;                      // PORT: np.pos.w is never written (the game's lifted copy leaves w unset too)
+    CVec4 &p = np.pos;
     p.x = src.x;
     p.y = src.y + 0.0254f;
     p.z = src.z;
-    CVec4 side;
+    CVec4 &side = np.side;
     side.w = now;
     if (mat != NULL) {
-        CopyXYZ(p, TransformPoint(*mat, CVec4(p.v)));
+        src.v = p.v;
+        CopyXYZ(p, TransformPoint(*mat, src));
     }
     CScrapeList *l = list;
     int n = l->count;
     if (n != 0) {
-        CVec4 dir = Vec4Sub(p, l->points[n - 1].pos);
+        src = Vec4Sub(p, l->points[n - 1].pos);
+        CVec4 &dir = src;
         if (LengthSq(dir) < 2.3283064e-10f)
             return false;
         dir.Normalise();
-        CopyXYZ(side, Vec4Cross(dir, normal));
+        src = Vec4Cross(dir, normal);
+        CopyXYZ(side, src);
         if (n == 1 && !(flags & SCRAPE_CONTINUED)) {
             list->points[0].side = side;
         } else if (l->points[n - 1].side.Dot(side) > 0.99999f) {

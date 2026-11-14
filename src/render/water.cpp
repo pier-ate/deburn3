@@ -103,7 +103,12 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
     D3DResource_Release(backBuffer);
 }
 
-// FUNCTION: 0x00040310 ?BuildTexProjMatrix@@YGXPBUCMatrix@@PAVCGraphicsManager@@PAU1@@Z (NONMATCHING score 23, was 149: esc255 from ddc: both divides first, `c = row0 * sx; c = Vec4Add(c, row2 * 0.5f)`, the translation stored straight into m.row[3], the second column through a named `h = row2 * 0.5f` added first. Before: op-for-op the same maths, 93 diff lines of scheduling: the game loads rows 0/2 into xmm3/xmm5 and does both -0.5/size divides up front and stores tx right after its dot, ours interleaves; tried: copy locals for rows 0/2 before/after sx,sy, swapped Vec4Add operands, divides inline in the expression, sy hoisted; esc304: the game's second column is `h = row2 * 0.5f` computed first, then `c = row1 * sy; c + h` (addps c,h), but h-first with Vec4Add(c, h) 14 lines, c-first Vec4Add(c, h) 13, Vec4Add(row1*sy, h) 15, h-first Vec4Add(h, c) 17 vs the current 12)
+// FUNCTION: 0x00040310 ?BuildTexProjMatrix@@YGXPBUCMatrix@@PAVCGraphicsManager@@PAU1@@Z
+// esc666: the second column's half look axis is computed INTO c and then moved out of it as an __m128 (`h.v =
+// c.v`): the game's `movaps xmm3,xmm5; mulps xmm3,xmm1; .. movaps xmm4,xmm3; movaps xmm3,[row1]` register copy,
+// where c's register is reused for row1 * sy and h is added to it. A fresh `h = row2 * 0.5f` (any order, any
+// Vec4Add operand order, +=) puts h straight into its own register with no copy (23-35). esc255: both divides
+// first, `c = row0 * sx; c = Vec4Add(c, row2 * 0.5f)`, the translation stored straight into m.row[3].
 // Builds the 3x4 texture-projection matrix of the water view from a camera matrix: the x and y
 // columns are the camera's right/up axes scaled by -0.5/size plus half the look axis, the z
 // column the look axis, and the translation row is dotted against them (centred on 0.5). The
@@ -121,9 +126,11 @@ void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMat
     m.row[1].x = c.y;
     m.row[2].x = c.z;
     m.row[3].x = 0.5f - (cam->row[3].Dot(c) + 0.5f);
+    c = cam->row[2] * 0.5f;
+    CVec4 h;
+    h.v = c.v;
     c = cam->row[1] * sy;
-    CVec4 h = cam->row[2] * 0.5f;
-    c = Vec4Add(h, c);
+    c = Vec4Add(c, h);
     m.row[0].y = c.x;
     m.row[1].y = c.y;
     m.row[2].y = c.z;

@@ -11,11 +11,12 @@ int   g_sink;
 // keeps `owner` in EDX as the game; the old EBX move was the out-of-line FrameHold call).
 void *volatile harness_escape[] = { &g_worldTime, &g_texAnimTick, &g_texAnimPhase };
 
-// The CRT atol (0x243A41) is outside LTCG: keep it cdecl, and call through a pointer so LTCG
-// assumes it clobbers every caller-saved register (including XMM), as for a real library call.
-long (__cdecl *volatile g_atolImpl)(const char *);
-extern "C" long __cdecl atol(const char *s) { return g_atolImpl(s); }
-PIN_FUNC(atol);
+// The CRT atoi (0x243A41 = `jmp atol 0x2439E9`; esc666: the game calls atoi, not atol) is outside LTCG: keep it
+// cdecl, and call through a pointer so LTCG assumes it clobbers every caller-saved register (including XMM),
+// as for a real library call.
+int (__cdecl *volatile g_atoiImpl)(const char *);
+extern "C" int __cdecl atoi(const char *s) { return g_atoiImpl(s); }
+PIN_FUNC(atoi);
 
 struct CWorldStub
 {

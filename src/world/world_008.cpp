@@ -300,7 +300,12 @@ CTrafficCar *CTrafficJunction::FirstCar(int lane)
     return 0;
 }
 
-// FUNCTION: 0x0019c2d0 (NONMATCHING score 29; esc265 (ddc's body + driver): lo before hi, `while (p <= hi) { if (p < lo) break; ...}`, the flags read into a local after UpdateLaneLink, and the UpdateLaneLink stand-in reading through path (the real 0x1A0B00 loads [path+0x49]) so path stays EAX and i goes to EDX as in the game: 78 -> 33 -> 29; left: the flag byte reloaded as a test-with-memory (game loads al once and tests bl,al twice) and an [esp+0x10] reload placement. Older notes: score 78;the first row is the lane arg: the game keeps lane in ESI across the FirstCar call, ours EDX, which is the unmatched FirstCar/LaneClear chain (LaneClear must clobber ECX); then the game loads minParam (+0x18) first and keeps lo on the stack, ours loads maxParam first; tried: lo-first decl order (79), lo-first with p after hi (81), lo-first with no p local (80), for(;;) form, no locals, flag if/else; suspect: LaneClear 0x19C1F0 body; best score 78)
+// FUNCTION: 0x0019c2d0
+// esc666: the "not pending" block holds both exits to the next car: `if (lane != 3) goto next;` and a second
+// `if (!(car->m_flags & PENDING)) goto next;` after the link loop. That second test is reached only from the
+// loop, so it reuses the byte the loop loaded (mov al,[car+0x4B]; test bl,al twice). One joined test after an
+// `if (!pending && lane == 3)` block is reached from three paths and tests memory again (29). esc265: lo before
+// hi, `while (p <= hi) { if (p < lo) break; ..}`, the UpdateLaneLink stand-in reads through path.
 unsigned char CTrafficJunction::NextCar(int lane, bool flag)
 {
     CTrafficCar *car = FirstCar(lane);
@@ -313,25 +318,27 @@ unsigned char CTrafficJunction::NextCar(int lane, bool flag)
     while (p <= hi) {
         if (p < lo)
             break;
-        if (!(car->m_flags & CARFLAG_PENDING_LINK) && lane == 3) {
+        if (!(car->m_flags & CARFLAG_PENDING_LINK)) {
+            if (lane != 3)
+                goto next;
             int i = 0;
             do {
                 UpdateLaneLink((CPathLanes *)GetTrafficPath(car->path), i, car);
-                unsigned char fl = car->m_flags;
-                if (fl & CARFLAG_PENDING_LINK)
+                if (car->m_flags & CARFLAG_PENDING_LINK)
                     break;
                 i++;
             } while (i < 8);
+            if (!(car->m_flags & CARFLAG_PENDING_LINK))
+                goto next;
         }
-        if (car->m_flags & CARFLAG_PENDING_LINK) {
-            if (flag) {
-                if (car->m_4C)
-                    return car->m_49;
-            } else {
-                if (!car->m_4C)
-                    return car->m_49;
-            }
+        if (flag) {
+            if (car->m_4C)
+                return car->m_49;
+        } else {
+            if (!car->m_4C)
+                return car->m_49;
         }
+    next:
         if (car->ahead == TRAFFICCAR_NONE)
             break;
         car = &g_trafficCars[car->ahead];

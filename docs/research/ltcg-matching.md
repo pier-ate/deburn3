@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc664, dated headings 2026-11-06 .. 2026-11-15; 109 sections, 331 KB
+- this file: esc533 to esc666, dated headings 2026-11-06 .. 2026-11-15; 110 sections, 334 KB
 
 | # | Section | File |
 |---|---|---|
@@ -535,6 +535,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 517 | esc662: cmpform.py; register-register compares are 64-bit compares, not aggregate copies (2026-11-15) | this file |
 | 518 | esc663: argument evaluation order as a declaration lead; wraps change a shared callee's other callees (2026-11-15) | this file |
 | 519 | esc664: reading an unnamed by-value temporary twice; the test-then-copy tail (2026-11-15) | this file |
+| 520 | esc666: a flag re-test that reuses the loop's load; a value moved out of its variable; struct locals above the temporaries (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4120,4 +4121,33 @@ noted).
    0x151990 lacks: a 0/1 `active` flag reset at the top of every iteration. Open.
 5. **A pointer variable declared before a loop and assigned inside it is a real variable** (0x151D30: `CVoice
    **slot;` 115-153). The game's `lea r,[esi+0x878]` in the loop is the CSE of the two call arguments.
+
+## esc666: a flag re-test that reuses the loop's load; a value moved out of its variable; struct locals above the temporaries (2026-11-15)
+
+Full report: docs/research/batches/esc666.md (+2 MATCH: 0x19C2D0, 0x40310; 0x450E0 49 -> 17).
+
+1. (0x19C2D0) A re-test of a memory flag after a loop reuses the byte the loop loaded only when the loop is the
+   test's sole predecessor. Game: `mov al,[esi+0x4B]; test bl,al; jne pending` in the loop, `test bl,al; je next`
+   after it, and the outer `lane != 3` jumps straight to the next car. Written `if (!pending && lane == 3) { loop }`
+   followed by one joined `if (pending) {..}`, the joined test has three predecessors and tests memory again (29).
+   Written `if (!pending) { if (lane != 3) goto next; loop; if (!pending) goto next; }` it MATCHes. Do not put the
+   byte in a local (62). Sign: a `test reg,reg` after a loop on a value last loaded inside it, next to a branch that
+   skips the following block without re-testing.
+2. (0x40310) `movaps xmmB,xmmA` followed at once by a fresh load into xmmA is a value computed into one variable
+   and then moved out of it as an __m128 (`c = a * k; h.v = c.v; c = b * s; c = Vec4Add(c, h);`). A fresh
+   `CVec4 h = a * k` goes straight to its own register (no copy), and `CVec4 h = c` is the four-integer union copy
+   through memory.
+3. (0x450E0) Stack-slot order of 16-byte locals: named CVec4 locals take the lowest slots in declaration order,
+   then compiler temporaries (by-value arguments, call results); a struct local (CSkidPoint, 0x20) sits ABOVE the
+   temporaries. So two "locals" that are adjacent, in member order, above a call's result slot are one struct local,
+   and a slot that holds an argument copy, then a difference, then a cross product is one named scratch local
+   written three times. 26 stack-slot rows -> 0. A named local for the call result moves the result read off the
+   returned pointer (55); a reference bound to the result does not move its slot (47).
+4. (0x19B1E0, negative) VC merges two arms whose tails are identical instruction for instruction (14 instructions
+   including a call), and also tails that differ only in which register holds which operand. The game has two
+   identical 14-instruction tails unmerged at 0x19B33F / 0x19B3AE, so identical final code is not enough to
+   conclude identical source. Helper inlines around either arm do not prevent the merge.
+5. (tooling) variants.py keeps each variant's full harness output in build/variants/<tu with __>/N_<name>.out.
+6. 0x243A41 is atoi (`jmp 0x2439E9` = atol); symbols.csv renamed. Other src callers that call `atol` for 0x243A41
+   (0x1B900E, 0x1B92F4, 0x1B9356, 0x219CFE.., 0x21B9EE, 0x224353..) should call atoi (harness-neutral).
 

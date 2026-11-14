@@ -11,10 +11,17 @@
 // Hold count encoded in the name of frame `index` after the base name.
 static __forceinline char FrameHold(const CTexAnim *anim, int index)
 {
-    return (char)atol(anim->frames[index]->name + strlen(anim->frames[0]->name));
+    return (char)atoi(anim->frames[index]->name + strlen(anim->frames[0]->name));
 }
 
-// FUNCTION: 0x0019b1e0  (NONMATCHING esc507 124 -> 54: pingpong written on anim->current/anim->direction with no
+// FUNCTION: 0x0019b1e0  (NONMATCHING 54; esc666: the callee 0x243A41 is atoi (`jmp atol 0x2439E9`), not atol
+// (neutral for the score, also as a non-/GL stand-in). 22 variants, none better than 54 except `s = name; s +=
+// strlen(..)` in FrameHold (52, not kept): the hold store in each arm / scoped holds / `continue` (86: ours then
+// merges the looping tail into the IDENTICAL pingpong else tail from the frames[] load on, 14 instructions the
+// game keeps twice), inverted test 67, hold = 1 initialiser 137, the looping and/or pingpong block as
+// __forceinline helpers 54, FrameHold as &name[strlen], strlen + name, size_t/int length local, base-name local,
+// int result, non-const anim 54, char index 108, frame pointer local 191. Left as before: the atoi argument in
+// EDX (game EAX, all three sites) and the merged looping tail. esc507 124 -> 54:pingpong written on anim->current/anim->direction with no
 // cur/dir locals (the game's unthreaded else-if test and the join reload of current), the non-pingpong `hold` local
 // set to 1 before the delay store and stored once, tick cleared before phase++; left: ours cross-jumps the
 // non-pingpong FrameHold tail into the pingpong one (game keeps both copies; a naked atol stand-in and a swapped

@@ -2,7 +2,7 @@
 // physics uses when a vehicle's cfg doesn't override them. See include/physics/vehicletuning.h.
 #include "physics/vehicletuning.h"
 
-// FUNCTION: 0x00132950  (NONMATCHING: best score 34 (esc265: ddc's assignment order, m_gear2 = m_gear1 chained; was 47); left: the last ~30 stores/loads (0x15C..0x1CC) scheduled in a different order. Store scheduling only. Same stores and constants; VC groups stores by constant and the original source order of the assignments is unknown. Field order gets the first 60 instructions; asm order and registration order are worse)
+// FUNCTION: 0x00132950  (NONMATCHING: best score 30 (esc666 permuter 600 s: m_gear4 = m_gear3 chained, m_accelMultiplier moved up after m_driftTurnMomentumFast: 34 -> 30; esc265: ddc's assignment order, m_gear2 = m_gear1 chained; was 47); left: the last ~30 stores/loads (0x15C..0x1CC) scheduled in a different order. Store scheduling only. Same stores and constants; VC groups stores by constant and the original source order of the assignments is unknown. Field order gets the first 60 instructions; asm order and registration order are worse)
 // Called for each of the six records by 0x110280 (eax = record, the loop keeps ECX/EDX live).
 void CVehicleTuning::SetDefaults()
 {
@@ -28,8 +28,7 @@ void CVehicleTuning::SetDefaults()
     m_gearReverse = -1.0f;
     m_gearNeutral = 0.0f;
     m_gear2 = m_gear1 = 5.0f;
-    m_gear3 = 5.0f;
-    m_gear4 = 5.0f;
+    m_gear4 = m_gear3 = 5.0f;
     m_gear5 = 5.0f;
     m_gear6 = 5.0f;
     m_gearFinal = 5.0f;
@@ -59,6 +58,7 @@ void CVehicleTuning::SetDefaults()
     m_driftSlideMin = 0.75f;
     m_driftTurnMomentumSlow = 800.0f;
     m_driftTurnMomentumFast = 1100.0f;
+    m_accelMultiplier = 4.0f;
     m_driftMaxDriftAngle = 45.0f;
     m_lsdmTorque2 = 0.9f;
     m_driftAutoDriftDelay = 0.77f;
@@ -74,7 +74,6 @@ void CVehicleTuning::SetDefaults()
     m_driftMaxSpeedPressure = 0.5f;
     m_lsdmSteeringAngle = 50.0f;
     m_lsdmTorque1 = 1.0f;
-    m_accelMultiplier = 4.0f;
     m_x1a8 = 0.8f;
     m_x1ac = 0.0f;
     m_inAirCorkscrewDamping = 0.8f;

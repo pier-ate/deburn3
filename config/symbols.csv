@@ -4021,7 +4021,8 @@ address,name,kind,convention,confidence,source,notes
 0x003EB0A8,g_rankBoardIds,data,,medium,p192_fe,int table: rank column per phase (0 1 2 3 4 7 6 8 9)
 0x0056FFD8,g_fe_56FFD8,data,,low,p192_fe,float set at init: list slide distance (mode 0)
 0x0056FFCC,g_fe_56FFCC,data,,low,p192_fe,float set at init: list slide distance (other modes)
-0x00243A41,atol,function,cdecl,high,p192_fe,CRT atol (non-LTCG)
+0x002439E9,atol,function,cdecl,high,esc666,CRT atol (non-LTCG); target of atoi's jmp
+0x00243A41,atoi,function,cdecl,high,esc666,CRT atoi (non-LTCG; jmp atol 0x2439E9); was named atol
 0x00116CB0,DrawStreamDebug,function,custom(eax=CDebugDisplay*),likely,decomp,debug pass: walks the streamed mesh under racer 0 with callbacks 0x116A10/0x116520 then draws queued verts
 0x0018E890,UpdateRaceResults,function,stdcall,likely,decomp,every 30th call recomputes racer ranks (+0x10D0/+0x10D4) and localSlot; ret 4
 0x001AFF70,WalkMesh,function,stdcall,likely,decomp,(mesh pos fn ctx) ret 0x10; walks a streamed block mesh calling fn
