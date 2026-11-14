@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc663, dated headings 2026-11-06 .. 2026-11-15; 108 sections, 329 KB
+- this file: esc533 to esc664, dated headings 2026-11-06 .. 2026-11-15; 109 sections, 331 KB
 
 | # | Section | File |
 |---|---|---|
@@ -534,6 +534,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 516 | esc661: argument-order scans over pinned callees and the whole-program link; COMDAT callees keep EDI (2026-11-15) | this file |
 | 517 | esc662: cmpform.py; register-register compares are 64-bit compares, not aggregate copies (2026-11-15) | this file |
 | 518 | esc663: argument evaluation order as a declaration lead; wraps change a shared callee's other callees (2026-11-15) | this file |
+| 519 | esc664: reading an unnamed by-value temporary twice; the test-then-copy tail (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4094,4 +4095,29 @@ Full report (hunt logs included): docs/research/batches/esc663.md. 0 MATCH, 0x16
    Check with `sub --aligned`. FormatArgs: wrapping BoardApply's FormatTime call fixes the 2-object sublink but not
    the full link (another of FormatTime's 8 call sites carries the context).
 6. `static __forceinline` wrappers expand under `#pragma inline_depth(0)` (traffic_001's PoolCarUpdate).
+
+## esc664: reading an unnamed by-value temporary twice; the test-then-copy tail (2026-11-15)
+
+Full report: docs/research/batches/esc664.md (0 MATCH of 8; all rules negative or partial; evidence 0x156D50 unless
+noted).
+
+1. **A `const T &` bound to a by-value result is not the unnamed temporary.** `const CMatrix &t = q.ToMatrix();`
+   gives the temporary a named lifetime and another slot (8 -> 64, ten `!s` rows). To read the unnamed temporary
+   more than once without moving it, bind it to the reference parameter of a `static __forceinline` helper:
+   `CopyRows(view, cam->view.ToMatrix())`. The slots stay where `view = cam->view.ToMatrix()` puts them.
+2. **Loads through a pointer to the temporary are not CSE'd with the copy.** With
+   `const CMatrix *t = &cam->view.ToMatrix();` an element-wise copy into `view` followed by `t->row[3]` reloads
+   row 3 (25-28): the stores into `view` may alias `*t`. Through the forceinline reference parameter of rule 1 the
+   compiler knows both objects and the row 3 load is shared.
+3. **Of two loads ahead of the first store, the two-use row 3 load came out first in every form (13), whatever
+   the source order.** The game has `movaps xmm0,[eax]; movaps xmm1,[eax+0x30]` (L0 L3 S0); ours L3 L0 S0, or
+   L0 S0 L3 with r3 read after the row 0 store. A 16-byte aggregate copy (esc660's unforwarded load) and CVec4
+   locals take stack slots instead (109-135). Source form of L0 L3 S0: open.
+4. **`mov rA,[m]; test rA,rA; je; mov rB,rA` (pointer tested in a scratch register, then copied to its
+   callee-saved home) occurs at exactly two sites in all decompiled game functions: 0x151CDB and 0x151E77.**
+   0x151990, the same ReleaseVoice tail in the same TU, loads EDI directly in the game as ours does, so the copy is
+   not the signature of an inline helper or a tail form (24 forms, identical code). What the two share and
+   0x151990 lacks: a 0/1 `active` flag reset at the top of every iteration. Open.
+5. **A pointer variable declared before a loop and assigned inside it is a real variable** (0x151D30: `CVoice
+   **slot;` 115-153). The game's `lea r,[esi+0x878]` in the loop is the CSE of the two call arguments.
 
