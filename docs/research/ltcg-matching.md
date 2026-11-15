@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc673, dated headings 2026-11-06 .. 2026-11-16; 119 sections, 360 KB
+- this file: esc533 to esc674, dated headings 2026-11-06 .. 2026-11-16; 120 sections, 363 KB
 
 | # | Section | File |
 |---|---|---|
@@ -545,6 +545,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 527 | Host note: CL.exe leaks kernel File handles on drive C: (2026-11-15) | this file |
 | 528 | esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16) | this file |
 | 529 | esc673: an unfaithful stand-in is fixed with the real body, not a read-through sink (2026-11-16) | this file |
+| 530 | esc674: vtable-only entry, exported entry alignment, and real callee pairs (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4461,4 +4462,38 @@ Full report: docs/research/batches/esc673.md (2 MATCH: 0x19A7C0, 0x19A3E0; tools
    before V is stored; 175 -> 201. Statement reorders score 207-249. Open.
 5. ptrescape.py details: a stale register is not an argument of an indirect call unless the function wrote it, and
    `push esi` of an unwritten callee-saved register popped later is a save, not an argument.
+
+## esc674: vtable-only entry, exported entry alignment, and real callee pairs (2026-11-16)
+
+Full report: docs/research/batches/esc674.md (5 MATCH: 0x2C140, 0x51FE0, 0x56200, 0x722C0, 0x81140; all five were
+FULL-MATCH or FULL-BETTER rows of esc673's tools/fullscore.py, i.e. harness repairs).
+
+1. (0x51FE0 26 -> MATCH) A function the game reaches only through a vtable must have no direct call site in the
+   driver. `g_timeWidget.Update(t)` on a global object is devirtualised into a direct call; with it LTCG saved EDI
+   at entry for the whole function. Through a `T *volatile` pointer (a real virtual call) EDI is pushed and popped
+   around the idiv only, as in the game and ltcgfull. Signature: a callee-saved push at entry in ours against a
+   tight push/pop pair in the game, everything else equal.
+2. (0x81140 91 -> MATCH, 0x81320 kept) An address-taken function that calls an aligned-entry callee: /EXPORT it in
+   the driver (`#pragma comment(linker, "/EXPORT:<decorated name>")`), as tools/ltcgfull.py does for every
+   address-taken function. LTCG treats the exported entry as aligned: Slot0 gets no `and esp,-8` and its callee
+   Func_81320 keeps its pad-only frame. esc375's ALIGN_NEED could only get one of the two right. Object order
+   matters: with the TU's object first Func_81320 still realigns; tools/progress.py now links a driver carrying
+   `// HARNESS-ORDER: drv-first` before the TU (variants.py, tsweep.py and permuter.py do not read it yet).
+3. (0x56200 18 -> MATCH) Two stand-ins can each be necessary: esc291's real Alloc alone changed nothing, so it
+   ruled the callee out. A sublink of ltcgfull objects showed both were needed: strikeout alone 83, + Alloc 52,
+   + SetupFontText 60, + both 14. Method: `python tools/ebxhunt.py sub --ltcgfull --dir <ltcgfull dir> --name X <tu>
+   <callee TUs> --cc src/<tu>.cpp=<tu> --va 0x..` (1-5 s per link), score the function in
+   build/ebxhunt/sub/sub_X/x.dll, add callee objects until it reaches the ltcgfull score. No fresh ltcgfull run
+   needed. Not for a function whose convention depends on its callers (0x722C0 alone: 154).
+4. (0x722C0 13 -> MATCH) LEAF_CLOBBER models of a small leaf are not safe: FindVehicleIndex's model changed which
+   of EAX/ECX/EDX the caller used around the call. The real 8-line loop fixed it. A pure !r/!i EAX/ECX/EDX diff
+   around a call to a modelled leaf: try the real body first.
+5. (0x2C140 140 -> MATCH; 0x156F20 64 -> 29; 0x116E30 96 unchanged) The real CLine3D::Draw (shared
+   harness/app/line3d_real.h, which #includes src/app/app_002.cpp; each TU needs its own two-line case file
+   because harness.py reads HARNESS-LINK lines from case files only). Do not escape g_420C60 / g_420C5C in the
+   harness: with their address in a volatile array the body re-stores the count between the vertices instead of
+   keeping it in EBX. 0x2C140 then needed one statement moved (`count = g_numNearTraffic[0]` before
+   `corner[3].z = ..`).
+6. (0x156F20) Forms ranked against the old stand-in (esc517 and earlier) score 70-135 against the real callees;
+   declaration order and a block around ToMatrix are neutral (29). The slot swap is open.
 

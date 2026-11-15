@@ -8,10 +8,21 @@
 #define SS_C4AC0
 #define SS_CA090
 #define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
-#define SS_FINDVEHICLE
 #include "screen_standins.h"
 #include "frontend/femode.h"
 #include "assets/vehicledb.h"
+// 0x157720 FindVehicleIndex: the real body (src/assets/assets_008.cpp, where it is `inline`; other files call the
+// out-of-line copy). esc674: screen_standins.h's SS_FINDVEHICLE model (xor of the id halves + LEAF_CLOBBER) kept
+// 0x722C0 at 13 (EAX/ECX/EDX roles around the call) while it matched in the whole-program link.
+extern const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };
+int FindVehicleIndex(CgsID id)
+{
+    for (int i = 0; i < kNumVehicleIds; i++)
+        if (g_vehicleIds[i] == id)
+            return i;
+    return -1;
+}
+PIN_FUNC(FindVehicleIndex);
 
 bool g_fe_5A3759;
 CFeHelpText g_fe_46889C;

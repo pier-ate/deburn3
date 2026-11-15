@@ -57,7 +57,15 @@ def tu_files(src):
     base = os.path.join(ROOT, "harness", os.path.splitext(rel)[0])
     extras = sorted(glob.glob(base + ".*.cpp"))
     drv = base + ".drv.cpp"
-    return rel, [src] + ([drv] if os.path.exists(drv) else []) + [e for e in extras if e != drv]
+    rest = [e for e in extras if e != drv]
+    if os.path.exists(drv):
+        # esc674: a driver carrying `// HARNESS-ORDER: drv-first` is compiled and linked before the TU. LTCG's
+        # stack-alignment decisions follow object order (frontend/screens/C_vt_003AC03C: Func_81320 0x81320 keeps
+        # its pad-only frame only with the driver's object first).
+        if "// HARNESS-ORDER: drv-first" in open(drv, encoding="utf-8", errors="replace").read():
+            return rel, [drv, src] + rest
+        return rel, [src, drv] + rest
+    return rel, [src] + rest
 
 
 def run_one(src):

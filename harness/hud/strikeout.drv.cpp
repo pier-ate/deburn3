@@ -168,77 +168,8 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
     g_fp();
 }
 
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
-{
-    CONV_STACK(parent);
-    g_sink = layer << (int)this;        // this=ECX (shift count)
-    return (CFeSpriteDef *)(layer * 4 + parent);
-}
-
-// 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
-struct CGlyph
-{
-    float  advance;     // 0x00
-    char   pad04[0x10 - 4];
-    float  left;        // 0x10
-    char   pad14[0x18 - 0x14];
-    float  width;       // 0x18
-    unsigned short ch;  // 0x1C
-    char   pad1e[2];
-};
-struct CFontGlyphs
-{
-    char    pad[0x1C];
-    CGlyph *end;        // 0x1C
-    CGlyph *hash[128];  // 0x20
-};
-struct CFontScale
-{
-    char  pad[8];
-    float scale;        // 0x08
-};
-static CGlyph *FindGlyph(CFontGlyphs *f, unsigned short c)
-{
-    CGlyph *g = f->hash[c & 0x7F];
-    while (g->ch != c && g != f->end)
-        g++;
-    return g;
-}
-static float MeasureFontText(CFont *font, const unsigned short *text)
-{
-    CFontGlyphs *f = (CFontGlyphs *)font;
-    CGlyph *g = FindGlyph(f, *text);
-    float w = 0.0f - g->left;
-    for (text++; *text; text++) {
-        w = g->width + w;
-        g = FindGlyph(f, *text);
-    }
-    return (g->left + g->advance + w) * ((CFontScale *)font)->scale;
-}
-void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
-                                 const CVec4 *colour, const unsigned short *text,
-                                 PFN_FeSpriteDraw drawFn, float height)
-{
-    CONV_STACK(anchor);
-    CONV_STACK(pivot);
-    CONV_STACK(colour);
-    CONV_STACK(text);
-    CONV_STACK(drawFn);
-    float w = MeasureFontText(font, text);
-    *(CFont **)&invSize.x = font;
-    *(const unsigned short **)&invSize.y = text;
-    *(float *)&m_28 = 1.0f / w;
-    float sw = w * height;
-    CVec2 sz(sw, height);
-    CVec2 off(pivot->x * sw, pivot->y * height);
-    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
-    size = sz;
-    this->colour = *colour;
-    this->draw = drawFn;
-    // The real 0x1C1B20 writes XMM0-XMM3: 0x56200 keeps its zero in XMM4 across the call (R8).
-    XmmBusy4();
-}
+// 0x1C6850 CFeTexDict::Alloc and 0x1C1B20 CFeSpriteDef::SetupFontText (+ 0x1C0F50 HudFontTextWidth): the real bodies,
+// in strikeout.font.cpp (esc674; the models that were here kept 0x56200 at 18 while it matched in ltcgfull).
 CFont *g_font;
 void *volatile harness_escape_font[] = { &g_font };     // the game loads its font elsewhere (esc257, from ddc)
 // 2D library: texture binding state, 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX,

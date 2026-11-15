@@ -205,11 +205,10 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    ALIGN_NEED();   // keeps Func_81320 aligned (Slot0 then gets `and esp,-8`: NONMATCHING)
-    // esc375: without it Slot0 MATCHes but Func_81320 realigns itself (push ebp/and esp; 20): in our link a
-    // callee is aligned only when every caller aligns for it, while the game's 0x81320 is aligned (push ecx pad)
-    // though its caller Slot0 (vtable only, no direct callers) neither aligns nor realigns. A driver with no
-    // vtable (storage alias + qualified direct call) gives Slot0 the game's frame but this=ESI direct (28).
+    // esc674: no ALIGN_NEED here. Slot0 0x81140 is /EXPORTed below (as tools/ltcgfull.py exports every
+    // address-taken function): LTCG then takes Slot0's entry as aligned, so Slot0 has no `and esp,-8` and its
+    // callee Func_81320 0x81320 keeps the pad-only frame. History (esc375): with ALIGN_NEED here Func_81320
+    // matched but Slot0 realigned (91); without it and without the export Slot0 matched and Func_81320 realigned.
     g_sink[0] = channel;
     g_clob2();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
@@ -226,6 +225,10 @@ void C_vt_003AB570::Release() { ((CPinnedEcx *)this)->Touch(); }
 C_vt_003AC03C g_screen;
 CB3HelpBarComponent g_dummyHelp;
 
+// HARNESS-ORDER: drv-first
+// (esc674, tools/progress.py tu_files: this driver's object goes before the TU's. With the TU first, Func_81320
+// realigns itself (20) although Slot0 is exported; with the driver first all five functions match.)
+#pragma comment(linker, "/EXPORT:?Slot0@C_vt_003AC03C@@UAEXXZ")     // esc674: vtable-only in the game (see Play above)
 static __declspec(noinline) void CallSlot0() { CScreen *vs = &g_screen; vs->Slot0(); }
 extern "C" __declspec(dllexport) void HarnessEntry(int mode, int index)
 {

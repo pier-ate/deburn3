@@ -17,19 +17,8 @@ unsigned char  g_nearTraffic[TRAFFIC_MAX_RACERS][8];
 unsigned char  g_numNearTraffic[TRAFFIC_MAX_RACERS];
 float          g_nearTrafficMargin = 2.0f;
 
-// 0x14090: this=EDI (used after calls, never written), colour on the stack, ret 4. The real one
-// uses ESI for a local of its own.
-void CLine3D::Draw(const CColourF *colour)
-{
-    CONV_STACK(colour);
-    g_lineSink = (int)colour;
-    for (int k = g_lineCount; k < 3; k++)   // esc509: a counter live across the calls takes ESI (the real body's own ESI local), leaving EDI to `this` as in the game
-        g_fp();
-    a.x = b.y;
-    g_fp();
-    b.x = a.y;
-    g_linePtr = this;       // esc436: the real Draw reads a and b; without the escape LTCG drops the line copies (and p[])
-}
+// 0x14090 CLine3D::Draw: the real body, linked by track_001.line3d.cpp (esc674; the stand-in that was here wrote
+// a.x / b.x and stored `this`: 140 in the harness against 6 in the whole-program link).
 
 struct CApp { char pad[0x25F0]; bool drawNearTraffic; };
 

@@ -91,11 +91,14 @@ struct SRaceTimeView;
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w);
 CTimeWidget g_timeWidget;
 volatile bool g_timeFlag;
+// esc674: 0x51FE0 CTimeWidget::Update is reached only through the vtable. A direct `g_timeWidget.Update(t)` here
+// gave it a direct call site, and LTCG then saved EDI at entry instead of around the idiv (26; MATCH in ltcgfull).
+static CTimeWidget *volatile g_twp = &g_timeWidget;
 
 extern "C" __declspec(dllexport) void HarnessEntry(float t, UTF16 *dst)
 {
     FormatRaceTime(t, dst);             // 0x520E8 from 0x520D0
-    g_timeWidget.Update(t);
+    g_twp->Update(t);                   // esc674: virtual dispatch, as the game (0x51FE0 has no direct call site)
     UpdateRaceTimeView((SRaceTimeView *)&g_timeWidget);      // 0x521F0 from 0x520D0
     g_hudObj.Construct();               // 0x526C0 from 0x1AA0E0             // 0x51FE0 is only reached through the vtable
     g_timeWidget.Init(0, 1, 1, true, g_timeFlag);    // 0x52FD6 from CB3HUDManager::PrepareNormalComponents

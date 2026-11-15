@@ -8,7 +8,7 @@
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
 
-// FUNCTION: 0x0002c140  (NONMATCHING: esc509 155 -> 140: the driver's CLine3D::Draw stand-in holds a counter across its calls (the real body's own ESI local), so `this` goes to EDI as in the game (conv DIFF(regs) esi -> SAME); left: red's slot (game 0x90, above corner; all 24 orders of the four outer declarations give 140, red inside the loop 176) and the 1.0-before-0.0 colour stores; older: the out-of-line TransformPoint for the racer's box and the inlined loop copies are reproduced by the driver's inlining budget (HARNESS-LINK /d2:-inlT55, esc9; the harness default inlines all eight); esc436: the driver's CLine3D::Draw stand-in now lets `this` escape (it never read a/b, so LTCG dropped every line copy and p[]: 309 -> 180), and the racer-box part is its own block (green and p[] closed before the loop: the game's loop puts q1 in green's slot; frame 0x114 = game, 180 -> 155); left: frame order (game low->high: line 0x10, green 0x30, corner 0x40, red 0x90; ours puts red at the bottom), the 0.0/1.0 colour store order, car->world in ESI (game EDI); tried: red declared after the block (208), line/corner/red declaration order (155))
+// FUNCTION: 0x0002c140  (esc674 MATCH 140 -> 0: the harness links the real CLine3D::Draw (track_001.line3d.cpp; 140 -> 6, the whole-program score) and `count` is read before corner[3].z is stored (6 -> 0); the notes below were taken against the old Draw stand-in; history: esc509 155 -> 140: the driver's CLine3D::Draw stand-in holds a counter across its calls (the real body's own ESI local), so `this` goes to EDI as in the game (conv DIFF(regs) esi -> SAME); left: red's slot (game 0x90, above corner; all 24 orders of the four outer declarations give 140, red inside the loop 176) and the 1.0-before-0.0 colour stores; older: the out-of-line TransformPoint for the racer's box and the inlined loop copies are reproduced by the driver's inlining budget (HARNESS-LINK /d2:-inlT55, esc9; the harness default inlines all eight); esc436: the driver's CLine3D::Draw stand-in now lets `this` escape (it never read a/b, so LTCG dropped every line copy and p[]: 309 -> 180), and the racer-box part is its own block (green and p[] closed before the loop: the game's loop puts q1 in green's slot; frame 0x114 = game, 180 -> 155); left: frame order (game low->high: line 0x10, green 0x30, corner 0x40, red 0x90; ours puts red at the bottom), the 0.0/1.0 colour store order, car->world in ESI (game EDI); tried: red declared after the block (208), line/corner/red declaration order (155))
 // esc669: 140, no change from renaming red / green / corner / line (8 names: identifiers do not move slots
 // here, unlike 0x114270 whose locals reach an inlined __asm helper). The game stores both colours' 1.0 fields
 // first (red.r, red.a, green.g, green.a) and their four 0.0 fields after the corner stores, next to the first
@@ -36,8 +36,8 @@ void DrawNearTrafficBounds()
     corner[2].z = car->body->boxMax.z;
     corner[3].x = car->body->boxMax.x;
     corner[3].y = 0.0f;
-    corner[3].z = car->body->boxMin.z;
     count = g_numNearTraffic[0];
+    corner[3].z = car->body->boxMin.z;
     p[0] = TransformPoint(car->world, corner[0]);
     p[1] = TransformPoint(car->world, corner[1]);
     p[2] = TransformPoint(car->world, corner[2]);
