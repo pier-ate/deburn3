@@ -15,34 +15,9 @@ CFeFade g_feFade;
 // esc567 (tools/escprune.py): &g_fontSmall no longer escaped: 0xD0150 92 -> 90, no MATCH lost.
 void *volatile g_s4Esc[] = { &g_feFade };
 
-// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
-{
-    g_s4F = height;
-    XmmBusy6();
-    g_s4F2 = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    char *p = (char *)this;
-    g_s4Lib();
-    g_s4Sink[10] = p[8];
-    g_s4Sink[14] = p[10];
-    g_s4Sink[11] = p[9];
-    g_s4Sink[0] = (int)pos;
-    g_s4Sink[2] = (int)pivot;
-    g_s4Sink[3] = (int)fade;
-    g_s4Sink[4] = (int)text;
-    g_s4Sink[5] = (int)params;
-    g_s4Sink[6] = a;
-    g_s4Sink[7] = b;
-}
+// 0x1C2790 CFeSpriteDef::SetupTextBox (this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame):
+// esc677: the real body, from C_vt_003AB498.r2d5.cpp. The stand-in that was here ended in an opaque call
+// (every XMM register clobbered), so Setup could not keep its float zero in XMM7 across the call.
 
 #include "common/pin.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_s4Sink[12] = (int)spr + (int)ctx; }

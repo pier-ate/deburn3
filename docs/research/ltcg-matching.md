@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc676, dated headings 2026-11-06 .. 2026-11-16; 122 sections, 367 KB
+- this file: esc533 to esc677, dated headings 2026-11-06 .. 2026-11-16; 123 sections, 370 KB
 
 | # | Section | File |
 |---|---|---|
@@ -548,6 +548,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 530 | esc674: vtable-only entry, exported entry alignment, and real callee pairs (2026-11-16) | this file |
 | 531 | esc675: 2D batch-draw stand-ins, a wrong ALIGN_NEED two levels down, and the esc674 sweeps (2026-11-16) | this file |
 | 532 | esc676: real 2D batch draws in 19 harnesses, copy propagation vs CSE (0x55400), and the ALIGN_NEED audit (2026-11-16) | this file |
+| 533 | esc677: real BuildFrustumPlanes / SetupTextBox in the harness, crossed parameter roles (0x1AF280), and drivers without an inline threshold (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4545,4 +4546,36 @@ Full report: docs/research/batches/esc676.md (1 MATCH: 0x55400; 0x4B4D0 971 -> 8
    UNBACKED removals 8 were neutral (kept) and 2 lost a MATCH (gamemodes_013 SetRumbleEnabled: 0x2A5D0 0 -> 51;
    C_vt_003AB538 Free: 0xD1440 0 -> 19; restored with a comment): the stand-in was one of the provider's counted
    aligned callees. No score gains: use it per function on esc675's padded-frame signature, not as a sweep.
+
+## esc677: real BuildFrustumPlanes / SetupTextBox in the harness, crossed parameter roles (0x1AF280), and drivers without an inline threshold (2026-11-16)
+
+Full report: docs/research/batches/esc677.md (2 MATCH: 0x166DA0, 0xD0150; 0x155FD0 102 -> 58, 0x131F60 888 -> 797,
+0xBC4F0 280 -> 263).
+
+1. (0x1AF280 / 0x166DA0 2 -> MATCH) "Roles differ, register set agrees" on two same-typed reference params is a body
+   bug, not a convention problem. Of two tied pointer/reference params the last-declared gets the register (R3c);
+   if the game's register param does the job our source gives the earlier one, the names are crossed in the body
+   and at every call site (so behaviour was right). Swap the uses in the body, keep the declaration, rename the
+   callers' locals. Signature in the caller: a small diff whose only rows are two crossed `lea` slots at one call
+   (esc668's crossed-lea rule, here swapped locals).
+2. (0x166DA0 31 -> 2, 0xD0150 64 -> 36, both = their ltcgfull scores) Two more unfaithful stand-in shapes: (a) a
+   pinned `__fastcall` sink + `g_fp()` + four float stores for a callee that only reads its two CVec2 arguments
+   (BuildFrustumPlanes); (b) a stand-in ending in an opaque call for a callee the game knows writes XMM0-5 only
+   (SetupTextBox: the caller could not keep its zero in XMM7). Shared headers: harness/cg1/math/geometry_real.h,
+   harness/cg1/render2d/render2d005_real.h. A name the driver must keep from a shared stand-in header is renamed
+   in the extra case file (`#define X X_r2d5_unused` before the include), not by editing the shared header.
+3. (0xD0150 36 -> 0) A CVec2 local built from constants is stored where it is declared when the neighbouring
+   local's initialiser has loads to schedule: `pivot` before `anchor` matched. The note's "zero in XMM7, frame
+   0x28" residue had been the stand-in.
+4. (0x155FD0, 0x131F60) A driver without `// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` links at the default inline
+   threshold: tiny CVec4 members (operator= 0x116A0, operator+= 0x13BD0) are expanded where the game and ltcgfull
+   call them. Signature: FULL-BETTER, ours has fewer instructions and a smaller frame, dllcmp shows `call ??4CVec4`
+   / `??YCVec4` only on the ltcgfull side. Check with `tools/tsweep.py <tu> --t 56`; not a default (of 16
+   FULL-BETTER TUs without a threshold 2 gain, 12 unchanged, 2 lose: widgets_007, gamemodes_007). inlcmp.py and
+   callset.py miss this direction when the call count differs but the callee set does not.
+5. (0xCF2E0) FULL-BETTER is not always a harness fault: a callee that loses its register convention in the
+   whole-program link (fullgap) can let its caller score better there by accident (a freed EBX). Check the conv
+   lines first. subscan's "alone" score has every callee unresolved: compare its rows only with each other.
+6. dllcmp diffs: a filter that drops address-bearing lines also drops our `call ext 0x10..` rows; filter the
+   game's addresses only.
 

@@ -1112,13 +1112,14 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
     *(int *)(gm + 0x994) = 0;
     *(float *)(gm + 0x9A0) = 1.0f;
     *(float *)(gm + 0x9A4) = 1.0f;
-    // BuildFrustumPlanes takes the register vector (EDX, zero here) as `window` and the stack one
-    // (one here) as `offset`: the 90 degree cube-face frustum is the unit square at the near plane.
-    CVec2 offset, window;
-    offset.x = 1.0f;
-    offset.y = 1.0f;
-    window.x = 0.0f;
-    window.y = 0.0f;
+    // BuildFrustumPlanes takes the stack vector (one here) as `window` and the register one (EDX, zero
+    // here) as `offset`: the 90 degree cube-face frustum is the unit square at unit distance (esc677:
+    // the names follow geometry.cpp's roles now; the values each register carries are unchanged).
+    CVec2 window, offset;
+    window.x = 1.0f;
+    window.y = 1.0f;
+    offset.x = 0.0f;
+    offset.y = 0.0f;
     *(int *)(gm + 0x9C4) = 0x901;
     char *faceView = gm + 0xA10;
     char *planes = gm + 0x680;
@@ -1211,11 +1212,11 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
     *(int *)(gm + 0x994) = 0;
     *(float *)(gm + 0x9A0) = 1.0f;
     *(float *)(gm + 0x9A4) = 1.0f;
-    CVec2 offset, window;        // as RenderLobbyCube: window (EDX) = 0, offset (stack) = 1
-    offset.x = 1.0f;
-    offset.y = 1.0f;
-    window.x = 0.0f;
-    window.y = 0.0f;
+    CVec2 window, offset;        // as RenderLobbyCube: window (stack) = 1, offset (EDX) = 0
+    window.x = 1.0f;
+    window.y = 1.0f;
+    offset.x = 0.0f;
+    offset.y = 0.0f;
     *(int *)(gm + 0x9C4) = 0x901;
     char *faceView = gm + 0xA10;
     char *planes = gm + 0x680;
@@ -1293,11 +1294,11 @@ static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
         *(float *)(gm + 0x9A0) = 1.0f;
         *(float *)(gm + 0x9A4) = 1.0f;
         *(int *)(gm + 0x9C4) = 0x901;
-        CVec2 offset, window;        // as RenderLobbyCube: window (EDX) = 0, offset (stack) = 1
-        offset.x = 1.0f;
-        offset.y = 1.0f;
-        window.x = 0.0f;
-        window.y = 0.0f;
+        CVec2 window, offset;        // as RenderLobbyCube: window (stack) = 1, offset (EDX) = 0
+        window.x = 1.0f;
+        window.y = 1.0f;
+        offset.x = 0.0f;
+        offset.y = 0.0f;
         for (int face = 0; face < 6; face++) {
             SetCubeFaceView((SCubeProbe *)(gm + 0x9D0), (const CVec4 *)(gm + 0x660), face);
             memcpy(gm + 0x500, gm + 0xA10, 0x40);

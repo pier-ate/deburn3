@@ -1593,7 +1593,7 @@ struct __declspec(align(16)) AlignedPlanes
 };
 #define FLOWPART_CTX(p) (*(char **)((char *)(p)->m_context + 0x40))
 
-// FUNCTION: 0x00166da0 (NONMATCHING: esc314 37 -> 31: the BuildFrustumPlanes stand-in homes cam=ECX/window=EDX with a pinned __fastcall sink (esc293), so the call set-up now agrees; left: the Tan input/output temps sit 4 lower than the game's (game: tan out = offset.x slot) and y*0.75 is scheduled before the near/far loads (game after); no help from g_k3A55F8 (36), the y store inside the argument list via a forceinline helper (31), near/far locals (36); esc203 110 -> 37: BuildFrustumPlanes stand-in out on the stack (45) and offset.x stored in each arm (37); left: the stand-in still takes window=EAX/cam=ECX (game cam=ECX/window=EDX) so the call set-up differs, the Tan temp/offset.x slots; y * g_k3A55F8 (the game's object) costs 5 in the harness (opaque load not folded into mulss); earlier: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
+// FUNCTION: 0x00166da0 (esc677 MATCH 31 -> 0: harness with the REAL BuildFrustumPlanes (race_001.geometry.cpp) 31 -> 2 = the ltcgfull score, then the two CVec2 arguments in geometry.cpp's corrected roles (window = the tan vector on the stack, offset = the zero vector in EDX; same values in the same registers, the two slots swap) 2 -> 0. History: esc314 37 -> 31: the BuildFrustumPlanes stand-in homes cam=ECX/window=EDX with a pinned __fastcall sink (esc293), so the call set-up now agrees; left: the Tan input/output temps sit 4 lower than the game's (game: tan out = offset.x slot) and y*0.75 is scheduled before the near/far loads (game after); no help from g_k3A55F8 (36), the y store inside the argument list via a forceinline helper (31), near/far locals (36); esc203 110 -> 37: BuildFrustumPlanes stand-in out on the stack (45) and offset.x stored in each arm (37); left: the stand-in still takes window=EAX/cam=ECX (game cam=ECX/window=EDX) so the call set-up differs, the Tan temp/offset.x slots; y * g_k3A55F8 (the game's object) costs 5 in the harness (opaque load not folded into mulss); earlier: frame/branch shape matches but part arrives in EDX (copied to EDI) and the planes address is kept in ESI, the original has part=ESI direct and re-lea of the planes address at each use; 0.5/0.0174533 products also stay separate there; tried: CFlowSnapshot member vs CFlowPartState member, aligned wrapper vs dead CVec4, separate fov multiplies, CVec2 pointer read)
 // Builds the view frustum for a snapshot (field of view from +0xB8, or the key's own window when `a`
 // is false) and returns the flow weight of the entries inside it: through the step callback when
 // `b`, else through the sphere-tree query (this=ECX the snapshot, part=ESI, a=AL, b on the stack, ret 4).
@@ -1601,23 +1601,23 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
 {
     CONV_STACK(b);
     CFlowPartState *part = this;
-    CVec2 window(0.0f, 0.0f);
-    CVec2 offset;
+    CVec2 offset(0.0f, 0.0f);           // no shift off the view axis (the EDX argument)
+    CVec2 window;                       // half extents: tan(fov / 2), and that over the aspect ratio
     FlowAlign16();
     CFrustumPlanes planes;
     float y;
     if (a) {
         float half = *(float *)(snap->data + 0xB8) * 0.5f;
         float rad = half * g_k3A1248;
-        offset.x = Tan(rad);
-        y = offset.x / *(float *)(FLOWPART_CTX(part) + 0x74);
+        window.x = Tan(rad);
+        y = window.x / *(float *)(FLOWPART_CTX(part) + 0x74);
     } else {
         char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
         CVec2 *p = (CVec2 *)(m + 0x68);
-        offset.x = p->x;
+        window.x = p->x;
         y = p->y;
     }
-    offset.y = y * 0.75f;               // the game reads g_k3A55F8; the opaque harness object costs 5 (esc203)
+    window.y = y * 0.75f;               // the game reads g_k3A55F8; the opaque harness object costs 5 (esc203)
     BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, *(float *)(FLOWPART_CTX(part) + 0x84),
                        *(float *)(FLOWPART_CTX(part) + 0x88));
     if (b) {
@@ -1634,7 +1634,7 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
 // (a false); the out-of-line 0x166DA0 is only called from 0x166790.
 static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *snap, bool a)
 {
-    CVec2 window(0.0f, 0.0f);
+    CVec2 offset(0.0f, 0.0f);
     CFrustumPlanes planes;
     float x, y;
     if (a) {
@@ -1649,8 +1649,8 @@ static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *s
     }
     // the game reads g_k3A55F8 for 0.75; the opaque harness object costs 5 (esc203)
     char *ctx = FLOWPART_CTX(part);
-    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window,
-                       CVec2(x, (a ? x / *(float *)(ctx + 0x74) : y) * 0.75f),
+    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40),
+                       CVec2(x, (a ? x / *(float *)(ctx + 0x74) : y) * 0.75f), offset,
                        *(float *)(ctx + 0x84), *(float *)(ctx + 0x88));
     return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
 }

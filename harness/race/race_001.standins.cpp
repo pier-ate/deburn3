@@ -278,28 +278,11 @@ void CSphereQueryTree::Query(const CVec4 *query, SphereQueryFn fn, void *ctx)
     }
 }
 
-// 0x1AF280 BuildFrustumPlanes: cam=ECX, window=EDX, out/offset/near/far on the stack (caller-pop).
+// 0x1AF280 BuildFrustumPlanes: cam=ECX, offset=EDX, out/window/near/far on the stack (caller-pop).
 #include "cg1/frustum.h"
-// esc314: a pinned __fastcall sink homes cam=ECX, window=EDX (esc293); without it window took EAX.
-static void __fastcall BuildFrustumPlanesRegs(const CMatrix *cam, const CVec2 *window)
-{
-    g_fsinkA = 0.0f - window->x;
-    g_fsink = cam->row[0].x;
-}
-void *volatile harness_pin_BuildFrustumPlanesRegs = (void *)&BuildFrustumPlanesRegs;
-void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window, const CVec2 &off,
-                        float nearDist, float farDist)
-{
-    CONV_STACK(out);                    // esc203: out on the stack as in the game (+4)
-    CONV_STACK_ASM(off);
-    ALIGN_NEED();
-    BuildFrustumPlanesRegs(&cam, &window);
-    g_fp();
-    out->m_far.x = nearDist;
-    out->m_far.y = farDist;
-    out->m_near.x = off.x;
-    out->m_near.y = off.y;
-}
+// esc677: the real body, from race_001.geometry.cpp (harness/cg1/math/geometry_real.h). The esc314 stand-in
+// (a pinned __fastcall sink for cam=ECX / window=EDX, g_fp(), four float stores) left Func_166DA0 at 31; the
+// real callee gives its ltcgfull score.
 
 // 0x1645A0: decompiled in race_001.cpp (mvploop77).
 volatile int g_sink3;

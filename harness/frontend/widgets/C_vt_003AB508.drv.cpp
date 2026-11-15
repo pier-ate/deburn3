@@ -29,43 +29,9 @@ CFeFade g_feFade;
 void *volatile g_escape508[] = { &g_feTexDict.m_textureId, /* esc284: g_fe_406850 unescaped (game W0 A0) */ &g_fe_56FF58, &g_feColourSelected, &g_feTextHeap };
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-static volatile float g_tbF, g_tbF2;
-static void *volatile g_tbEsc[4];
+// esc677: the real body, from C_vt_003AB508.r2d5.cpp (harness/cg1/render2d/render2d005_real.h), instead of the
+// esc418/esc609 stand-in (exact register clobbers in a noinline asm leaf + pointer-escaping stores).
 CFeSpriteDef *volatile g_tbSprite;
-static __declspec(noinline) void TbClobLib()   // the game's library call: sets xmm0-5, eax, ecx, edx
-{
-    __asm xorps xmm0, xmm0 __asm xorps xmm1, xmm1 __asm xorps xmm2, xmm2 __asm xorps xmm3, xmm3
-    __asm xorps xmm4, xmm4 __asm xorps xmm5, xmm5 __asm xor eax, eax __asm xor ecx, ecx __asm xor edx, edx
-}
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
-{
-    g_tbF = height;
-    XmmBusy6();
-    g_tbF2 = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    g_tbEsc[3] = (void *)pos;
-    g_tbEsc[2] = (void *)pivot;
-    char *p = (char *)this;
-    g_feSink[10] = p[8];
-    // esc431 tried `xor eax,eax` in this asm too (this=EAX -> ESI like the game): 0xBC4F0 310 -> 313, reverted.
-    TbClobLib();   // esc609: the asm in its own noinline leaf (this then lives across a call: ESI as the game)
-    // was: XmmBusy6(); __asm { xor ecx, ecx } __asm { xor edx, edx }   // esc418: the game's set xmm0-5,eax,ecx,edx (was g_feClob(); XMM7 live across it: 0xBC4F0 329 -> 310)
-    g_feSink[14] = p[10];
-    g_feSink[11] = p[9];
-    g_tbEsc[0] = (void *)fade;
-    g_tbEsc[1] = (void *)text;
-    g_tbEsc[2] = (void *)params;
-    g_feSink[12] = a;
-    g_feSink[13] = b;
-}
 
 // 0xFAD30 SetupPanelEx: the real body.
 CVec4 g_feWhite;

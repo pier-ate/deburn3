@@ -76,24 +76,6 @@ void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode)
 }
 PIN_FUNC(EntityMgr_DrawMeshLists);
 
-// 0x1AF280 BuildFrustumPlanes: cam=ECX, window=EDX, out/offset/near/far on the stack (caller-pop).
-// esc355: race_001's esc314 form, a pinned __fastcall sink homes cam=ECX, window=EDX (was EAX/ECX).
-static void __fastcall BuildFrustumPlanesRegs(const CMatrix *cam, const CVec2 *window)
-{
-    g_lbF = 0.0f - window->x;
-    g_lbF = cam->row[0].x;
-}
-void *volatile harness_pin_BuildFrustumPlanesRegs = (void *)&BuildFrustumPlanesRegs;
-void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window, const CVec2 &off,
-                        float nearDist, float farDist)
-{
-    CONV_STACK(out);
-    CONV_STACK_ASM(off);
-    ALIGN_NEED();
-    BuildFrustumPlanesRegs(&cam, &window);
-    g_lbFp();
-    out->m_far.x = nearDist;
-    out->m_far.y = farDist;
-    out->m_near.x = off.x;
-    out->m_near.y = off.y;
-}
+// 0x1AF280 BuildFrustumPlanes: cam=ECX, offset=EDX, out/window/near/far on the stack (caller-pop).
+// esc677: the real body, from water.geometry.cpp (harness/cg1/math/geometry_real.h), instead of the esc355
+// stand-in (a pinned __fastcall sink + an opaque call).

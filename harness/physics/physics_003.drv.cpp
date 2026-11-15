@@ -1,5 +1,8 @@
 // Harness driver for src/physics/physics_003.cpp. The call sites are in 0x131F60 (this file's
 // own overlay, not decompiled yet) and app/boottask 0x134D0 (CDebugArrow::Set).
+// esc677: the whole-program inline threshold (esc419's T56; tools/tsweep.py: DrawOverlay 0x131F60 888 -> 797,
+// 3/4 MATCH kept). The driver had none, so the link used the linker's default.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "physics/physicsdebug.h"
 
 #include "app/racetask.h"

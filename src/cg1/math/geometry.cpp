@@ -24,17 +24,21 @@ static __forceinline CVec4 SidePlane(const CVec4 &a, const CVec4 &b, const CVec4
     return p;
 }
 
-// FUNCTION: 0x001af280  (NONMATCHING: esc460 584 -> 554: the at-row reference local dropped (cam.row[2] read directly). Left: the register-set convention agrees but the ROLES differ: ours puts `skew` (4th) in EDX and `window` on the stack, the game window=EDX / skew=[ebp+0xc] (callers 0x3FC28/0x400CC/0x166311 agree with the game, so the declaration order is right); every block is shifted by that. The old CONV_STACK(offset) pinned nothing: on a reference param `&x` is the referent's address; CONV_STACK_ASM(skew) (asm name: `offset` is an asm keyword) sends BOTH vectors to the stack (592); tried: -window.x / window.y scalar locals (584), eye computed before the corners (577), 0.0f - x local (554). Suspect R3c (tied params: the last-declared gets the register); the game's window must outweigh skew by a use we do not have)
+// FUNCTION: 0x001af280  (NONMATCHING: esc677 554 -> 550: the ROLES below are fixed (the body used the 3rd param for the shift and the 4th for the corners; the other way round the EDX vector is the shift as in the game, and caller 0x166DA0 MATCHes); left: frame 0xCC vs 0xC8, the game negates offset.x before loading offset.y and loads the stack vector's pointer (ESI) after the first two multiplies; tried: `0.0f - offset.x`, nx/wy float locals (550 each). History: esc460 584 -> 554: the at-row reference local dropped (cam.row[2] read directly). Left: the register-set convention agrees but the ROLES differ: ours puts `skew` (4th) in EDX and `window` on the stack, the game window=EDX / skew=[ebp+0xc] (callers 0x3FC28/0x400CC/0x166311 agree with the game, so the declaration order is right); every block is shifted by that. The old CONV_STACK(offset) pinned nothing: on a reference param `&x` is the referent's address; CONV_STACK_ASM(skew) (asm name: `offset` is an asm keyword) sends BOTH vectors to the stack (592); tried: -window.x / window.y scalar locals (584), eye computed before the corners (577), 0.0f - x local (554). Suspect R3c (tied params: the last-declared gets the register); the game's window must outweigh skew by a use we do not have)
 // The eight frustum corners are the view window's corners pushed out to the near and far
 // distances along the camera's at axis; the side planes go through a near and a far corner.
+// esc677: `window` (the half extents of the view window at unit distance: tan(fov/2) and that over the aspect
+// ratio) is the stack vector and `offset` (the window's shift off the view axis, zero at every call site) the
+// EDX one: of the two tied reference params the last-declared gets the register (R3c). The body had the two
+// roles the other way round, which put the 4th param in EDX but with the 3rd param's job.
 void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &window,
-                        const CVec2 &skew, float nearDist, float farDist)
+                        const CVec2 &offset, float nearDist, float farDist)
 {
     CVec4 corners[8];
     CVec4 shift;
-    shift.v = _mm_add_ps((cam.row[0] * -window.x).v, (cam.row[1] * window.y).v);
-    CVec4 dx = cam.row[0] * skew.x;
-    CVec4 dy = cam.row[1] * skew.y;
+    shift.v = _mm_add_ps((cam.row[0] * -offset.x).v, (cam.row[1] * offset.y).v);
+    CVec4 dx = cam.row[0] * window.x;
+    CVec4 dy = cam.row[1] * window.y;
     corners[0].v = _mm_add_ps(_mm_add_ps(cam.row[2].v, dx.v), dy.v);
     dx *= 2.0f;
     corners[1].v = _mm_sub_ps(corners[0].v, dx.v);

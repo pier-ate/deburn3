@@ -1,4 +1,7 @@
 // Harness driver for src/audio/audio_022.cpp.
+// esc677: the whole-program inline threshold (esc419's T56). At the linker's default Update 0x155FD0 expanded
+// CVec4::operator= 0x116A0 and operator+= 0x13BD0, which the game (and ltcgfull) call out of line: 102 -> 58.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "audio/soundmgr.h"
 #include "audio/proximityaudio.h"
 
