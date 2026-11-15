@@ -32,7 +32,7 @@ struct CScoreShadowCaster
     void DrawShadow(const CVec4 *fwd, float height, float fade);
 };
 
-// shadow.cpp (not yet decompiled): 0x00043350 state set-up, 0x00043570 draws the segment pair.
+// src/render/shadow.cpp: 0x00043350 state set-up, 0x00043570 draws the segment pair (it only reads the segments and m).
 void ShadowBeginState();                // 0x00043350 (= SetupBlobShadow, shadow.cpp)
 void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c);   // 0x00043570 (the first pointer arrives in ECX, the second in EAX: callers pass (seg1, seg2) = (ECX, EAX))
 void SetAlphaBlendStages();             // 0x00043850 (shadow.cpp)

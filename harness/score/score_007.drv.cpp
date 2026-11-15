@@ -17,17 +17,9 @@ void *volatile harness_escape_s7[] = { &g_raceState, &g_graphicsManager, &g_envi
 
 // 0x43350: no arguments, clobbers.
 void ShadowBeginState() { g_fp(); }
-// 0x43850.
-void SetAlphaBlendStages() { g_s = 0x43850; g_fp(); }   // distinct from ShadowBeginState (no ICF fold)
-// 0x43570: first pointer (seg1) = ECX, second (seg2) = EAX, four stack arguments, caller-pop; a realigned (8-aligned frame) callee.
-void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c)
-{
-    CONV_STACK(m); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    g_s = (int)seg2;
-    g_s = (int)seg1;
-    g_fp();
-    g_s = (int)m;
-}
+// 0x43850 SetAlphaBlendStages and 0x43570 ShadowDrawSegments: the real bodies (src/render/shadow.cpp), linked by
+// score_007.shadow.cpp (esc673). The old ShadowDrawSegments stand-in stored its pointer arguments into a global,
+// which made the callers' segment/matrix locals escape (0x19A7C0 scored 27 here while matching in ltcgfull).
 // 0x11A720: fwd=EAX, up=ECX, hidden return pointer on the stack.
 CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 {

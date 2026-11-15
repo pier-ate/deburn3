@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc672, dated headings 2026-11-06 .. 2026-11-16; 118 sections, 357 KB
+- this file: esc533 to esc673, dated headings 2026-11-06 .. 2026-11-16; 119 sections, 360 KB
 
 | # | Section | File |
 |---|---|---|
@@ -544,6 +544,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 526 | esc671: the constant-in-register compare; ten mid-score functions that hold; namesearch over the remaining __asm-helper callers (2026-11-15) | this file |
 | 527 | Host note: CL.exe leaks kernel File handles on drive C: (2026-11-15) | this file |
 | 528 | esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16) | this file |
+| 529 | esc673: an unfaithful stand-in is fixed with the real body, not a read-through sink (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4428,5 +4429,36 @@ the whole-program link; tools/ptrcopy.py).
    unchanged (follow-up: link the real shadow.cpp body into the case, as harness/physics/physics_003.render.cpp
    does). General point: a stand-in that stores a pointer argument makes the caller's locals escape and blocks
    load hoisting across their stores; use a read-only form when the real callee only reads (the stack-local
-   relative of esc370/esc372's read-only callee audit).
+   relative of esc370/esc372's read-only callee audit). (esc673: the real body, not a read-only imitation, is the
+   fix.)
+
+## esc673: an unfaithful stand-in is fixed with the real body, not a read-through sink (2026-11-16)
+
+Full report: docs/research/batches/esc673.md (2 MATCH: 0x19A7C0, 0x19A3E0; tools/ptrescape.py, tools/fullscore.py).
+
+1. When a function scores better in the whole-program link than in its harness, the harness is wrong, and the fix
+   is the REAL callee body in the harness, not a better imitation. Recipe: an extra harness file
+   `harness/<dir>/<tu>.<name>.cpp` that #includes the callee's src file, defines the globals that file declares
+   extern, stands in only for what lies beyond it (RW: `../render/rw.standins.cpp`; RenderWare draw as a pinned
+   opaque cdecl), and carries `// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED`
+   when the body calls D3D/XG. Remove the driver's stand-ins of the same names. Three imitations of
+   ShadowDrawSegments scored 9/26, 48/34 and 50/31 on 0x19A7C0/0x19A3E0; the real body (harness/score/score_007.shadow.cpp)
+   gave 0/0 after one source line. Corollary: scores against an unfaithful stand-in do not rank source forms
+   (esc672's "21" form of 0x19A3E0 was the right one; the landed "9" form scored 19 in ltcgfull).
+2. Negative (8 TUs, 17 variants): replacing `g_sink = (int)p` by `g_sink = *(const int *)p` in a stand-in whose game
+   callee only reads p gained nothing (13 -> 14, 24 -> 101, 16 -> 19, the rest unchanged; CLine3D::Draw's caller
+   0x2C140 stays 140 under four read-only imitations while ltcgfull scores 6). A stand-in is tuned as a whole
+   (pins, clobbers, opaque calls); changing only its escape property moves the caller to a context that is
+   neither the old nor the real one.
+3. tools/fullscore.py (2026-11-16): of the gameplay NONMATCHING functions present in both builds, 4 MATCH only in
+   the whole-program link (0x81140 91, 0x51FE0 26, 0x56200 18, 0x722C0 13 in their harnesses), 111 score better
+   there, 244 worse. Largest gaps: 0x2C140 140 -> 6, 0x1C5500 104 -> 21, 0x168380 436 -> 103, 0x145F60 142 -> 65,
+   0x116E30 96 -> 37. 0x51FE0 is not an escape case (its harness saves EDI at entry; the game and ltcgfull
+   shrink-wrap `push edi` around the idiv). Each FULL-MATCH / large FULL-BETTER row is a harness to repair before
+   more source tuning.
+4. 0x130C80 (negative so far): esc672 rule 1 does produce the copy (`SPartBoxState *c = m_state` with the member
+   pair), but with the registers crossed (c EAX, copy ECX; the game c ECX, copy EDX), because ours reads c->fa70
+   before V is stored; 175 -> 201. Statement reorders score 207-249. Open.
+5. ptrescape.py details: a stale register is not an argument of an indirect call unless the function wrote it, and
+   `push esi` of an unwritten callee-saved register popped later is a save, not an argument.
 
