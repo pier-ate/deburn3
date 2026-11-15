@@ -27,20 +27,10 @@ void Set2DState8F(bool enable)
     g_clob(6);
 }
 // 0x1C72F0: NEED in the game (0x1AD00 and 0x20B30 pad for it; esc160).
-void HudBeginBatch() { ALIGN_NEED(); g_clob(1); }
-void HudEndBatch() { g_clob(2); }
-void Flush2D() { g_clob(3); }
+// esc676: HudBeginBatch = the real render2d_006.cpp body (r2d6 case file).
+// esc676: HudEndBatch = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C82E0 and 0x1C83D0: index=ESI.
-void Set2DMode(int mode)
-{
-    g_s = mode;
-    g_clob(4);
-    g_s += mode;
-}
-void Set2DStateB(int index)
-{
-    g_s = index + 1;
-    g_clob(5);
-    g_s += index;
-}
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DStateB = the real render2d_006.cpp body (r2d6 case file).
 // 0x18EF10 CHudCar::DrawTag is now decompiled in src/vehicle/vehicle_012.cpp (callees: vehicle_012.p170.cpp).

@@ -40,22 +40,15 @@ float g_boostFlameParamsA[16], g_boostFlameParamsB[16];
 void *volatile g_flameEsc[] = { g_boostFlameParamsA, g_boostFlameParamsB };
 
 // 0x1C8470 Set2DStateA (index=ESI)
-void Set2DStateA(int index) { g_fl_sink = index; g_fl_fp(); g_fl_sink += index; }
+// esc676: Set2DStateA = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C82E0 Set2DMode (mode=ESI)
-void Set2DMode(int mode) { g_fl_sink = mode; g_fl_fp(); g_fl_sink -= mode; }   // esc330: not Set2DStateA's body (ICF fold)
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x48C00 BoostFlameEdge is real source now (src/render/C_vt_003AB368.cpp); its data and callee follow.
 CVec4 g_boostFlameTint;                                 // 0x3FCAB0
 float g_bfEdge408 = 0.5f, g_bfEdge410 = 1.0f, g_bfEdge414 = 0.1f, g_bfEdge41C = 0.3f, g_bfEdge494 = 0.2f, g_bfEdge4B0 = 0.9f;
 // 0x1C81C0: tris=EAX, colour=ECX, origin/pts/uvs on the stack (caller-pop)
-void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(pts); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_fl_sink = tris << (int)colour;
-    g_fl_esc = (void *)colour; g_fl_esc = (void *)origin; g_fl_esc = (void *)pts; g_fl_esc = (void *)uvs;
-    g_fl_fp();
-}
+// esc676: Draw2DTriangles = the real render2d_006.cpp body (r2d6 case file).
 // 0x4A740 BoostFlameDrawA: the real body now (src, p564; all on the stack via CONV_STACK).
 // 0x488A0 BoostFlameFrame is real source now (p554); its data:
 float g_bf47C = 0.25f;                  // 0x54F47C
@@ -88,14 +81,7 @@ CVec4 g_boostGlowTint;                  // 0x003FCB00
 void *volatile harness_escape_side3[] = { g_boostGlowTex };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
 // 0x1C7960 Draw2DColouredVerts: pts=EAX, the rest on the stack (caller-pop).
 static volatile int g_fl_dcv;
-void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_fl_dcv = (int)pts;
-    g_fl_fp();
-    g_fl_dcv = (int)origin + (int)uvs + count + (int)colours;
-}
+// esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 
 // ---- CB3HUDBoostBar::Init (0x4BFC0) callees
 #include "core/textbank.h"

@@ -1,7 +1,7 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB5D0.cpp.
 #define FE_WIDGETMGR
-#define FE_ALLOC
+// esc676: no FE_ALLOC: CFeTexDict::Alloc is the real render2d_006.cpp body (C_vt_003AB5D0.r2d6.cpp)
 #include "widget_standins.h"
 #include "../../../src/frontend/render/render_001.cpp"      // the real CFeSpriteDef::SetupButton
 
@@ -54,13 +54,9 @@ C2DTexture *g_feButtonTexture;
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
-void Flush2D() { g_feClob(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{   // the game's order (esc100)
-    g_feSink[2] = (int)corners + (int)colour + (int)origin + count + (int)uvs;
-    g_feClob();
-}
+// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 void DrawFeTextCB(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
 
 

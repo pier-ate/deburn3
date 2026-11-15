@@ -25,27 +25,15 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_tagRangeA, g_tagRangeB
 void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_hudManager.textColour, &g_hudManager.white, &g_hudManager.colourLo };
 
-void Set2DTexelBias(float x, float y) { g_tagSink += (int)x + (int)y; g_tagFp(); }
+// esc676: Set2DTexelBias = the real render2d_006.cpp body (r2d6 case file).
 // esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 int g_flatColourShift;
 static volatile int g_tagStrip;
-void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
-{
-    CONV_STACK(origin); CONV_STACK(count);
-    // esc358: the Draw2DFlatRects form gives pts=EAX, colour=EDX (game ECX), 1881 -> 1880; adding the colour shift
-    // count back sends pts to ECX and colour to the stack.
-    g_tagStrip = (int)(pts->x + colour->x + origin->x) + count;
-    g_tagFp();
-}
+// esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
 // esc358: render_010.fold.cpp's SAME form (rects=EAX, colour=ECX): read through the pointers, no `g_tagSink +=`
 // (the volatile read-modify-write takes EAX as its scratch and pushes the params to ECX/EDX).
 static volatile int g_tagFlat, g_tagMet, g_tagEvent;
-void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
-{
-    CONV_STACK(origin); CONV_STACK(count);
-    g_tagFlat = (int)(rects->x + colour->x + origin->x) + count;
-    g_tagFp();
-}
+// esc676: Draw2DFlatRects = the real render2d_006.cpp body (r2d6 case file).
 bool CRaceProgress::EitherMet(CRaceProgress *other) { g_tagMet = (int)this + (int)other; g_tagFp(); return g_tagSink != 0; }
 // esc416: the real body (noinline; game set eax,ecx, xmmclobber --gp MORE!: the game keeps EDX across it) scored
 // 0x18F060 1880 -> 1881, so the opaque stand-in stays.

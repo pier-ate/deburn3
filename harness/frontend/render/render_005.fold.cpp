@@ -7,16 +7,6 @@
 
 static void (*volatile g_r5fp)();
 static volatile int g_r5sink[8];
-void Flush2D() { g_r5fp(); g_2dBatchCount = 0; }
-void Set2DMode(int mode) { g_r5sink[0] = mode; g_r5fp(); g_r5sink[1] = mode; }
-void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_r5sink[2] = (int)pts;
-    g_r5fp();
-    g_r5sink[3] = (int)origin;
-    g_r5sink[4] = count;
-    g_r5sink[5] = (int)uvs;
-    g_r5sink[6] = (int)colours;
-}
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).

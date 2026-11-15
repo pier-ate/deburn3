@@ -60,12 +60,7 @@ void CGraphicsManager::RenderWater(int pass)
 }
 
 // 0x1C7EC0 DrawFeColouredQuad: corners=EAX, origin/count/colours on the stack (caller pops).
-void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
-{ ASM_OPAQUE();
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_ldS[3] = (int)corners; g_ldFp(); g_ldS[3] = (int)origin + (int)colours + count;
-}
+// esc676: DrawFeColouredQuad = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x2F650 is called from two other units (0x77B96, 0x156465): a standard stdcall.
 void __stdcall RenderLoadingFrame(float progress);

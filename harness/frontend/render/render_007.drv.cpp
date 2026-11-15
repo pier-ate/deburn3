@@ -20,7 +20,7 @@ CVec2        g_2dUVs[508];
 
 static void (*volatile g_clob)();
 static volatile int g_sink2[4];
-void Flush2D() { g_clob(); g_2dBatchCount = 0; }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: corners=EAX, colour=ECX (both used before the opaque call), three on the stack,
 // caller-pop.
@@ -28,17 +28,7 @@ void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address ta
 // esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 static volatile int g_poly[6];
 int g_polyColourShift;
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
-                const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    g_poly[0] = (int)corners;
-    g_polyColourShift <<= (int)colour;
-    g_clob();
-    g_poly[2] = (int)origin;
-    g_poly[3] = count;
-    g_poly[4] = (int)uvs;
-}
+// esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
 
 C2DTexture *volatile g_icon[4];
 static volatile int g_sink;

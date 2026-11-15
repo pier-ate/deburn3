@@ -239,7 +239,6 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     CONV_STACK(name);
     CONV_STACK(flags);
     CONV_STACK(size);
-    ALIGN_NEED();
     g_abSink = (int)name + flags + size;
     g_abFp();
     return (void *)m_pad[0];

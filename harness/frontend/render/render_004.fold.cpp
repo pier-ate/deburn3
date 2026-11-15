@@ -12,16 +12,6 @@ CVec2 g_feGlowOffsets[8];               // 0x00408FE0
 
 static void (*volatile g_r4fp)();
 static volatile int g_r4sink[8];
-void Flush2D() { g_r4fp(); g_2dBatchCount = 0; }
-void Set2DMode(int mode) { g_r4sink[0] = mode; g_r4fp(); g_r4sink[1] = mode; }
-void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_r4sink[2] = (int)pts;
-    g_r4fp();
-    g_r4sink[3] = (int)origin;
-    g_r4sink[4] = count;
-    g_r4sink[5] = (int)uvs;
-    g_r4sink[6] = (int)colours;
-}
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).

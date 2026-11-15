@@ -441,7 +441,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
 void CInput::SetRumbleEnabled(bool on)
 {
-    ALIGN_NEED();
+    ALIGN_NEED();   // esc676: not visible in the game's 0x1B57A0 (plain frame), but Func_2A5D0 needs it (0 -> 51 without)
     CFeedback **fb = (CFeedback **)active;
     if (on == rumbleEnabled)
         return;

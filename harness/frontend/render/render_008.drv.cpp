@@ -13,7 +13,7 @@ C2DTexture  *g_2dBoundTexture;
 static void (*volatile g_clob)();
 static volatile int g_sink[4];
 static volatile int g_poly[5];
-void Flush2D() { g_clob(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sink[0] = (int)palette + stage;
@@ -23,17 +23,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 PIN_FUNC(D3DDevice_SetPalette);
 // 0x1C7960 stand-in (DrawFeQuad 0xF96F0 is real source since esc60): pts=EAX, four stack arguments,
 // caller-pop, an 8-aligned-frame callee.
-void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_poly[0] = (int)pts;
-    g_clob();
-    g_poly[1] = (int)origin;
-    g_poly[2] = count;
-    g_poly[3] = (int)uvs;
-    g_poly[4] = (int)colours;
-}
+// esc676: Draw2DColouredVerts = the real render2d_006.cpp body (r2d6 case file).
 
 C2DTexture *g_feTabTexLarge, *g_feTabTexSmall;
 CVec4 g_fePanelColourWide, g_fePanelColourA;

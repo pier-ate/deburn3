@@ -24,7 +24,6 @@ int (*volatile g_replayModeSlot)(void *mode);
 // 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.
 bool CB3Game::IsShowingReplay()
 {
-    ALIGN_NEED();
     CLink *cur = current;
     if (!cur)
         return false;

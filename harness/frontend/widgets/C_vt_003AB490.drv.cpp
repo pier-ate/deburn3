@@ -1,9 +1,8 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB490.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #define FE_WIDGETMGR
-#define FE_FEFREE
+// esc676: no FE_FEFREE / FE_ALLOC: CFeTexDict::Free / Alloc are the real render2d_006.cpp bodies (C_vt_003AB490.r2d6.cpp)
 #define FE_FREEROOT
-#define FE_ALLOC
 #define FE_TITLETEXT_GAMEBODY   // esc282
 #include "widget_standins.h"
 #include "common/align.h"
@@ -98,42 +97,19 @@ CVec2 g_fe_407240;
 CTexture *g_feTitleArcTexture;
 void *volatile g_escBackDraw[] = { &g_feListColour, &g_fePanelColourA, &g_fePanelColourB,
                                    /* esc284: g_fe_407250/407240 unescaped (game W0 A0) */ &g_feTitleArcTexture, g_2dCorners };
-void Flush2D() { g_feClob(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: pts=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc99/esc100:
 // pts stored first, colour pinned to ECX by a shift count).
 static void *volatile g_esc2;
 int g_stripColourShift, g_flatColourShift;
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc2 = (void *)pts;
-    g_stripColourShift <<= (int)colour;
-    g_feClob();
-    g_esc2 = (void *)origin;
-    g_esc2 = (void *)uvs;
-    g_esc2 = (void *)count;
-}
+// esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
 #include "common/pin.h"
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop.
-void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
-{ ASM_OPAQUE();
-    CONV_STACK(origin); CONV_STACK(count);
-    ALIGN_NEED();
-    g_feSink[31] = (int)pts;
-    g_flatColourShift <<= (int)colour;
-    g_feClob();
-    g_feClob();
-    g_feSink[29] = (int)origin + count;
-}
+// esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C7EC0 DrawFeColouredQuad: corners=EAX, origin/count/colours on the stack.
-void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
-{ ASM_OPAQUE();
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
-    g_feSink[26] = (int)corners; g_feClob(); g_feSink[27] = (int)origin + (int)colours + count;
-}
+// esc676: DrawFeColouredQuad = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)

@@ -45,17 +45,7 @@ PIN_METHOD(CEventRequest, Reset, PFN_Reset);
 CVec4 g_colourWhite;
 // 0x1C7710 in the game's order (esc99/esc100): corners=EAX (stored first), colour=ECX (pinned by a shift count).
 int g_g010ColourShift;
-#ifdef G010_OLD_STANDINS    // esc675: the real render2d_006.cpp bodies (game_010.r2d6.cpp)
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_g010Sink = (int)corners;
-    g_g010ColourShift <<= (int)colour;
-    g_g010Fp();
-    g_g010Sink = (int)origin + (int)uvs + count;
-}
-#endif
+// esc675: the real render2d_006.cpp bodies (game_010.r2d6.cpp)
 void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const CVec4 *from, const CVec4 *to,
                    const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count, float fade);
 const CVec2 *volatile g_gqDir, *volatile g_gqSpan, *volatile g_gqOrigin, *volatile g_gqCorners, *volatile g_gqUvs;
@@ -90,14 +80,6 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     (void)stage;
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;
-#ifdef G010_OLD_STANDINS
-void Set2DMode(int mode) { g_g010Sink = mode; g_g010Fp(); g_g010Sink += mode; }   // 0x1C82E0 (mode=ESI)
-void Flush2D()
-{
-    g_g010Fp();
-    g_2dBatchCount = 0;
-}
-#endif
 void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs, g_strikeSlide};
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);
 void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
@@ -105,16 +87,6 @@ void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
 // ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
 CVec4 g_promptPalette[3][4];
 // g_promptPalette is not escaped: the game never writes it (esc38 NEVER-WRITTEN).
-#ifdef G010_OLD_STANDINS
-void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs, const CVec4 *colours)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
-    ALIGN_NEED();
-    g_g010Sink = (int)pts;
-    g_g010Fp();
-    g_g010Sink = (int)origin + (int)uvs + count + (int)colours;
-}
-#endif
 void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base, const CVec2 *origin,
                        const CVec2 *corners, int count, int style, float fade);
 volatile int g_ggStyle;

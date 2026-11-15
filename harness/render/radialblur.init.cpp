@@ -25,7 +25,7 @@ int g_modelBlurResetState[6];
 void *volatile g_pinInit[] = { &g_debugVertexShader,
                                g_blurVSProgram, (void *)&D3DDevice_CreateVertexShader, &g_blurEffectsOn, &g_blurTune, g_modelBlurResetState };
 
-void Init2DState() { g_initFp(); }      // 0x1C7150
+// esc676: Init2DState = the real render2d_006.cpp body (r2d6 case file).
 
 // The font table is read-only in the game, so it is not escaped; a dynamic initialiser stops LTCG folding it.
 static void *volatile g_fontSrc;

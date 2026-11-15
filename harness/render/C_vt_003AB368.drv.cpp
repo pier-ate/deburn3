@@ -27,19 +27,11 @@ C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostSpriteTex, g_2dTexture, g_spriteTuneC, g_spriteTuneA, g_spriteTuneB, g_2dBatchCount, g_2dBoundTexture
 void *volatile g_boostSpriteEsc[] = { (void *)&D3DDevice_SetPalette };
-void Flush2D() { g_hook(0); g_2dBatchCount = 0; }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc = (void *)corners;
-    g_rectsColourShift <<= (int)colour;
-    g_hook(0);
-    g_esc = (void *)((int)origin + count + (int)uvs);
-}
+// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 CHudSprite *g_boostDrawSpr;
 unsigned char g_boostShade;
 float g_boostAlpha;

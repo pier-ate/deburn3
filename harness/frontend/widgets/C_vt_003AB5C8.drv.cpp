@@ -14,11 +14,7 @@ CFeWidget    *g_feWidgets;
 void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
 CFeTexDict g_feTexDict;
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(int layer, void *mem)
-{
-    CONV_STACK_THIS();
-    FreeInline(mem, layer);
-}
+// esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).
 
 static void (*volatile g_clob)();
 static volatile int g_sk[16];
@@ -35,23 +31,7 @@ struct CTexture *g_feSettingsTexture;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
-{
-    CFeBlockList *list = &m_layers[layer].blocks;
-    CFeBlock *b = list->heap->freeList;
-    if (b) {
-        list->heap->freeList = b->next;
-        if (b->next)
-            b->next->prev = 0;
-        b->next = list->used;
-        if (list->used)
-            list->used->prev = b;
-        list->used = b;
-    }
-    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
-    *(int *)((char *)s + 0x38) = parent;
-    return s;
-}
+// esc676: CFeTexDict::Alloc = the real render2d_006.cpp body (r2d6 case file).
 
 #include "frontend/widgets/fe_setimage.h"
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc675, dated headings 2026-11-06 .. 2026-11-16; 121 sections, 365 KB
+- this file: esc533 to esc676, dated headings 2026-11-06 .. 2026-11-16; 122 sections, 367 KB
 
 | # | Section | File |
 |---|---|---|
@@ -547,6 +547,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 529 | esc673: an unfaithful stand-in is fixed with the real body, not a read-through sink (2026-11-16) | this file |
 | 530 | esc674: vtable-only entry, exported entry alignment, and real callee pairs (2026-11-16) | this file |
 | 531 | esc675: 2D batch-draw stand-ins, a wrong ALIGN_NEED two levels down, and the esc674 sweeps (2026-11-16) | this file |
+| 532 | esc676: real 2D batch draws in 19 harnesses, copy propagation vs CSE (0x55400), and the ALIGN_NEED audit (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4520,5 +4521,28 @@ ten more NONMATCHING functions in the same TUs moved with them).
 4. Negatives: 0x116E30 (96; ltcgfull 37) reaches 37 with no combination of app/render objects plus one other group:
    a combination or a full-link-only property. 0x168380 (436; ltcgfull 103) takes its context from six or more TUs.
 5. Scratch tools (build/agent_esc675/): tuscore.py (every annotated function of a TU scored from any DLL dir, ~2 s),
-   subscan.py (esc674's sublink method, one ltcgfull object at a time), vtonly.py, andextra.py. Not yet promoted.
+   subscan.py (esc674's sublink method, one ltcgfull object at a time), vtonly.py, andextra.py. tuscore.py and
+   subscan.py were promoted to tools/ by esc676.
+
+## esc676: real 2D batch draws in 19 harnesses, copy propagation vs CSE (0x55400), and the ALIGN_NEED audit (2026-11-16)
+
+Full report: docs/research/batches/esc676.md (1 MATCH: 0x55400; 0x4B4D0 971 -> 847, 0x1891F0 236 -> 197, 0x1C0BD0
+146 -> 118; tools tuscore.py, dllcmp.py, subscan.py, alignneed.py, r2d6switch.py, dropifdef.py).
+
+1. Copy propagation vs CSE (StrikeScoreDraw 0x55400 1 -> MATCH): `a.x = n;` from a named local makes later reads of
+   a.x come from n's home. Where the game re-reads the member, write the expression again (`off.x = 0.0f -
+   off.x;`): the store reuses the earlier result, the later read stays on the member. Signature: one stack-slot
+   row on a load whose two slots hold the same value.
+2. After a harness repair, re-try the variants a note rejected: they were scored against the wrong callee
+   (0x55400: `tex` after `col` scored 29 with the stand-in; with the real Draw2DRects the game's order gave 7 -> 1).
+3. tools/r2d6switch.py switched 19 TUs to the real 2D batch draws with no MATCH lost. Moved: 0x4B4D0 971 -> 847,
+   0x4A740 583 -> 557, 0x48C00 971 -> 957, 0x488A0 76 -> 62, 0x1891F0 236 -> 197, 0x1C0BD0 146 -> 118, 0x18F060
+   1203 -> 1196, 0xF8B90 699 -> 689, 0xF9CE0 538 -> 530, 0xF29B0 279 -> 278. Worse: 0x55150 168 -> 173 (= its
+   ltcgfull score), 0xB6F90 919 -> 946, render_004 0xF7C20 688 -> 700 and 0xF6DC0 1081 -> 1098 (away from ltcgfull
+   631 / 1040: another stand-in callee is unfaithful there; subscan.py). Not switched: hud_003 / C_vt_003AB32C (their
+   stand-ins live in hud_standins.h, shared with hud_001's driver), C_vt_003AB4C0 / C_vt_003AB4D0, net TUs.
+4. ALIGN_NEED audit (tools/alignneed.py; esc676 first wrote it over esc34's alignaudit.py, renamed at landing): 320 stand-ins, 234 BACKED, 29 CALLEE, 10 NOVA, 47 UNBACKED. Of 10
+   UNBACKED removals 8 were neutral (kept) and 2 lost a MATCH (gamemodes_013 SetRumbleEnabled: 0x2A5D0 0 -> 51;
+   C_vt_003AB538 Free: 0xD1440 0 -> 19; restored with a comment): the stand-in was one of the provider's counted
+   aligned callees. No score gains: use it per function on esc675's padded-frame signature, not as a sweep.
 

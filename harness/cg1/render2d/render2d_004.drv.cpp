@@ -78,7 +78,7 @@ unsigned int g_2dBatchCount;            // 0x4A1B9C
 C2DTexture *g_2dBoundTexture;           // 0x75DB70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture, g_2dBatchCount, g_2dTexture
 void *volatile g_leafEsc[] = { 0  };
-void Flush2D() { g_fp(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_esc = palette;
@@ -86,33 +86,14 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 }
 PIN_FUNC(D3DDevice_SetPalette);
 // 0x1C8470 Set2DStateA (index=ESI)
-void Set2DStateA(int index) { g_sink = index; g_fp(); g_sink += index; }
+// esc676: Set2DStateA = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C7710 Draw2DTexturedStrip: pts=EAX, colour=ECX, three on the stack; 8-aligned frame. Real declaration
 // order (colour, origin, pts, count, uvs) (esc99); colour pinned to ECX by a shift-count use.
 int g_stripColourShift;
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc = (void *)pts;
-    g_stripColourShift <<= (int)colour;
-    g_fp();
-    g_esc = (void *)origin;
-    g_esc = (void *)uvs;
-    g_esc = (void *)count;
-}
+// esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, two on the stack; 8-aligned frame.
 int g_plainStripColourShift;
-void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)   // esc99 order
-{
-    CONV_STACK(origin); CONV_STACK(count);
-    ALIGN_NEED();
-    g_esc = (void *)pts;
-    g_plainStripColourShift <<= (int)colour;
-    g_fp();
-    g_esc = (void *)origin;
-    g_esc = (void *)count;
-}
+// esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
 // 0x1622C0 TransformVec4: v=ECX, m=EDX, hidden result slot on the stack (caller-pop).
 CMatrix g_uiSplitLeft, g_uiSplitRight;
 static __forceinline CVec4 ScaleRow(const CVec4 &r, const float &s)

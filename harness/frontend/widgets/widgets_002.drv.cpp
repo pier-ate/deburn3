@@ -24,29 +24,9 @@ CB3HUDManager g_hudManager;
 void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hudManager.white, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FC40 };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(int layer, void *mem)
-{
-    CONV_STACK_THIS();
-    FreeInline(mem, layer);
-}
+// esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf like the real one.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
-{
-    CFeBlockList *list = &m_layers[layer].blocks;
-    CFeBlock *b = list->heap->freeList;
-    if (b) {
-        list->heap->freeList = b->next;
-        if (b->next)
-            b->next->prev = 0;
-        b->next = list->used;
-        if (list->used)
-            list->used->prev = b;
-        list->used = b;
-    }
-    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
-    *(int *)((char *)s + 0x38) = parent;
-    return s;
-}
+// esc676: CFeTexDict::Alloc = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 static volatile float g_promptSinkF;
@@ -98,7 +78,7 @@ C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 CTexDict *g_hudTextures;
 void *volatile g_escape2d002[] = { g_2dCorners, g_2dUVs, &g_hudTextures };
-void Flush2D() { g_clob(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sk[12] = (int)palette + stage;
@@ -107,21 +87,8 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 PIN_FUNC(D3DDevice_SetPalette);
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_sk[13] = (int)corners;
-    g_rectsColourShift <<= (int)colour;
-    g_clob();
-    g_sk[13] = (int)origin + count + (int)uvs;
-}
-void Set2DMode(int mode)
-{
-    g_sk[12] = mode;
-    g_clob();
-    g_sk[12] += mode;
-}
+// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
 // esc363: the game shape (src/track/track_006.cpp: this kept across the per-entry calls, name re-read
 // from the stack); the g_sk/g_clob() form took this in EAX, caller-pop.
 CTexture *CTexDict::Find(const char *name)

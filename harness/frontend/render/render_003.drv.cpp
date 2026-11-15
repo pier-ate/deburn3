@@ -16,12 +16,12 @@ CVec4        g_feMenuPulseColour;       // 0x00572470
 
 static void (*volatile g_clob)();
 static volatile int g_sink2[8];
-void Flush2D() { g_clob(); g_2dBatchCount = 0; }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 // esc429: d3d8ltcg's SetPalette took stage in EAX here (`xor eax,eax` vs the game's `push 0`);
 // taking its address keeps it __stdcall, as in render_007's driver.
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // 0x1C6AF0 Set2DTextureOutOfLine: tex=ESI (kept across the call).
-void Set2DTextureOutOfLine(C2DTexture *tex) { g_clob(); g_sink2[0] = (int)tex; g_sink2[1] = (int)tex; }
+// esc676: Set2DTextureOutOfLine = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C1CB0 FeTextRectsA: spr=EAX, ctx on the stack (caller-pop).
 int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
@@ -35,17 +35,7 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 // shift count), three on the stack, caller-pop.
 static volatile int g_poly[6];
 int g_polyColourShift;
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
-                const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    g_poly[0] = (int)corners;
-    g_polyColourShift <<= (int)colour;
-    g_clob();
-    g_poly[2] = (int)origin;
-    g_poly[3] = count;
-    g_poly[4] = (int)uvs;
-}
+// esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp);
 CFeSpriteDef g_spr;

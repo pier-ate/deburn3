@@ -485,7 +485,14 @@ struct CStrikeTextCtx
     float  scale;                       // +0x10
 };
 
-// FUNCTION: 0x00055400 (NONMATCHING esc579: 14 kept: 8 operand orders/locals for the k products (k, inv, kx locals, field stores, y first) 14; tex declared after col / Set2DTexture(ctx->font->texture) 29; permuter 392 variants 14; esc251: 1021 -> 14 with decompdecomp's body: the corner loop scales TWO corners per rect (the game's 4x-unrolled 8-corner loop; ours scaled only n), the tex local, size.x * (k * inv), the (-x,-y) offset written field by field into a CVec2 passed as a copy; left: k/product XMM pair swapped (game k = XMM1) and one store scheduled earlier. Older: esc176: the two ring offsets as Vec2(...) reference temporaries through cg1/twodtext.h's DrawRectsRef (the game copies them through a temp into one slot, [esp+0x58]): 1030 -> 1021, the ring-draw blocks 0x554BE-0x55586 now nearly equal; the bulk of the score is the scale-about-centre corner loop (game 258 insns at 0x55650, ours a 128-insn loop) and the frame (0x74 vs 0x54); earlier notes: semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
+// FUNCTION: 0x00055400 ?StrikeScoreDraw@@YAXPAUCHudSprite@@PAX@Z
+// esc676 (14 -> MATCH). Harness: the real render2d_006.cpp Draw2DRects / Flush2D / Set2DMode (strikeout.r2d6.cpp)
+// 14 -> 7. `tex` declared after col.w (29 against the old stand-ins) 7 -> 1. Third ring `off.x = 0.0f - off.x`
+// instead of `off.x = nx` 1 -> 0: a copy from a named local is copy-propagated (the later `0.0f - off.x` read nx's
+// home [esp+0x18]); the repeated expression is CSE'd for the store only and the later read stays on off.x
+// ([esp+0x68], 0x55542). Without effect at 1: neg.x/neg.y + CVec2(neg) for the fourth ring, off.x through a
+// `const CVec2 *`, `0.0f - off.y` for ny; `off.x = neg.x` 111.
+// History (when NONMATCHING, esc579: 14 kept: 8 operand orders/locals for the k products (k, inv, kx locals, field stores, y first) 14; tex declared after col / Set2DTexture(ctx->font->texture) 29; permuter 392 variants 14; esc251: 1021 -> 14 with decompdecomp's body: the corner loop scales TWO corners per rect (the game's 4x-unrolled 8-corner loop; ours scaled only n), the tex local, size.x * (k * inv), the (-x,-y) offset written field by field into a CVec2 passed as a copy; left: k/product XMM pair swapped (game k = XMM1) and one store scheduled earlier. Older: esc176: the two ring offsets as Vec2(...) reference temporaries through cg1/twodtext.h's DrawRectsRef (the game copies them through a temp into one slot, [esp+0x58]): 1030 -> 1021, the ring-draw blocks 0x554BE-0x55586 now nearly equal; the bulk of the score is the scale-about-centre corner loop (game 258 insns at 0x55650, ours a 128-insn loop) and the frame (0x74 vs 0x54); earlier notes: semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
 // Draw callback of the score text (cdecl): the digits are drawn four times offset to the corners (black, the
 // outline), once in the sprite colour, then scaled about their centre and drawn again in additive mode.
 void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
@@ -495,9 +502,9 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
     if (!n)
         return;
-    C2DTexture *tex = ctx->font->texture;
     CVec4 col(_mm_setzero_ps());
     col.w = spr->colour.w;
+    C2DTexture *tex = ctx->font->texture;
     Set2DTexture(tex);
     CVec2 off(spr->size.x * (kStrike_64 * ctx->invWidth), spr->size.y * kStrike_64);
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
@@ -507,9 +514,9 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     float ny = 0.0f - off.y;
     neg.y = ny;
     DrawRectsRef(&col, CVec2(neg), n);
-    off.x = nx;
+    off.x = 0.0f - off.x;
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
-    DrawRectsRef(&col, Vec2(0.0f - off.x, ny), n);
+    DrawRectsRef(&col, Vec2(0.0f - off.x, 0.0f - off.y), n);
     off.x = 0.0f;
     off.y = 0.0f;
     Draw2DRects((const C2DColour *)&spr->colour, &off, g_2dCorners, n, g_2dUVs);

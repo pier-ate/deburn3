@@ -32,35 +32,7 @@ C2DTexture *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 CVec2 g_2dCorners[508], g_2dUVs[508];
 CVec2 g_2dZero;                         // 0x004A42C0
-#ifdef R2D5_OLD_STANDINS    // esc675: Flush2D / Draw2DRects / Draw2DTexturedStrip are the real bodies now (render2d_005.r2d6.cpp)
-void Flush2D() { g_fp(); g_2dBatchCount = 0; }
-// 0x1C7430: corners=EAX, colour=ECX, three on the stack. Real declaration order (colour, origin, corners,
-// count, uvs) (esc99: R9, callers set up EAX before a stack colour's ECX); colour pinned to ECX by a shift.
-int g_rectsColourShift, g_stripColourShift;
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc2 = (void *)corners;
-    g_rectsColourShift <<= (int)colour;
-    g_fp();
-    g_esc2 = (void *)origin;
-    g_esc2 = (void *)uvs;
-    g_esc2 = (void *)count;
-}
-// 0x1C7710: corners=EAX, colour=ECX, three on the stack; same order as Draw2DRects (esc99).
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc2 = (void *)corners;
-    g_stripColourShift <<= (int)colour;
-    g_fp();
-    g_esc2 = (void *)origin;
-    g_esc2 = (void *)uvs;
-    g_esc2 = (void *)count;
-}
-#endif
+// esc675: Flush2D / Draw2DRects / Draw2DTexturedStrip are the real bodies now (render2d_005.r2d6.cpp)
 // 0x1C28E0: scale2=EAX, font=ECX, size=XMM0, scale=XMM3, four on the stack (caller-pop); 8-aligned frame.
 const float g_2dTextAlign[4] = { 0.0f, 0.0f, 1.0f, 0.5f };
 float g_2dTextSlant = 0.25f;     // 0x752F70
@@ -113,15 +85,7 @@ PIN_METHOD(CGt2dFrame, Sync, PFN_ApplyClip);
 
 // 0x1C75C0 Draw2DFlatRects: rects=EAX, colour=ECX, origin and count on the stack; reads its
 // inputs and clobbers like the real one.
-#ifdef R2D5_OLD_STANDINS    // esc675: the real body (render2d_005.r2d6.cpp)
-void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
-{
-    CONV_STACK(origin);
-    CONV_STACK(count);
-    g_sink = (int)(rects->x + colour->x + origin->x) + count;
-    g_fp();
-}
-#endif
+// esc675: the real body (render2d_005.r2d6.cpp)
 // 0x1C23E0 / 0x1C5500: draw callbacks (address taken); 0x1C5500 is now the src body.
 
 PIN_FUNC(FeDrawIconTextAt);

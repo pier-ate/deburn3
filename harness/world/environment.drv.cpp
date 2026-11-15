@@ -199,25 +199,17 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_envFold[0] = (int)target + (int)depth; g_fp(); }
 ULONG WINAPI D3DResource_Release(D3DResource *resource) { g_sink = (int)resource; g_fp(); return g_sink; }
 void PushEffectTarget() { g_envFold[1] = 0; g_fp(); }
-void HudBeginBatch() { g_envFold[2] = 0; g_fp(); }
-void HudEndBatch() { g_envFold[3] = 0; g_fp(); }
-void Flush2D() { g_envFold[4] = 0; g_fp(); }
+// esc676: HudBeginBatch = the real render2d_006.cpp body (r2d6 case file).
+// esc676: HudEndBatch = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 PIN_FUNC(D3DDevice_SetPalette);
 PIN_FUNC(D3DDevice_SetRenderTarget);
 PIN_FUNC(D3DResource_Release);
 static int g_sinkB;
-void Set2DStateA(int index) { g_fp(); g_sink = index; g_fp(); g_sinkB = index; }     // index=ESI
-void Set2DMode(int mode) { g_fp(); g_sink = mode; g_fp(); g_envFold[5] = mode; }    // mode=ESI
+// esc676: Set2DStateA = the real render2d_006.cpp body (r2d6 case file).
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc100).
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin);
-    CONV_STACK(count);
-    CONV_STACK(uvs);
-    g_sink = (int)corners << (int)colour;
-    g_sink += (int)origin + count + (int)uvs;
-    g_fp();
-}
+// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 CTexDict *g_hudTextures;

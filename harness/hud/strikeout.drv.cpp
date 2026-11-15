@@ -36,11 +36,7 @@ bool CB3Game::IsShowingReplay()
 }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(int layer, void *mem)
-{
-    CONV_STACK_THIS();
-    FreeInline(mem, layer);
-}
+// esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x53BE0 / 0x53C90 CB3HUD::GetAlignPos / PivotPos (the real, matching bodies; hidden result in EAX, this on the stack).
 CVec2 g_hudAnchors[9];
@@ -176,7 +172,7 @@ void *volatile harness_escape_font[] = { &g_font };     // the game loads its fo
 // colour=ECX, origin/count/uvs on the stack; an `and esp,-8` frame).
 C2DTexture *g_2dTexture, *g_2dBoundTexture;
 unsigned int g_2dBatchCount;
-void Flush2D() { g_fp(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sink = (int)palette + stage;
@@ -185,15 +181,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 PIN_FUNC(D3DDevice_SetPalette);
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
-void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_sink = (int)corners;
-    g_rectsColourShift <<= (int)colour;
-    g_fp();
-    g_sink = (int)origin + count + (int)uvs;
-}
+// esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
 // 0x1C4FA0 FeTextRectsB (both on the stack; an 8-aligned frame): the rect count, corners/UVs in the 2D arrays.
 #include "frontend/fesprite.h"
 CVec2 g_2dCorners[508], g_2dUVs[508];
@@ -208,12 +196,7 @@ int FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 PIN_FUNC(FeTextRectsB);
 // 0x1C82E0 Set2DMode (mode=ESI).
-void Set2DMode(int mode)
-{
-    g_sink = mode;
-    g_fp();
-    g_sink += mode;
-}
+// esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x55150 / 0x54D90: the marker's draw callbacks (cdecl).
 

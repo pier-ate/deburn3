@@ -135,11 +135,11 @@ bool CInput::MenuLeft(char player) { g_ssSink[16] = player; S0MenuSink(0, (int)t
 bool CInput::MenuRight(char player) { g_ssSink[16] = player; S0MenuSink(4, (int)this); return g_ssSink[22] != 0; }
 bool CInput::MenuPressed19(char player) { g_ssSink[16] = player; S0MenuSink(5, (int)this); return g_ssSink[20] != 0; }
 // 0xBDED0.. (this=EAX): leaves.
-bool CB3CarouselComponent::CanStepBack() { ALIGN_NEED(); g_ssSink[22] = (int)this; g_ssClob(); return g_ssSink[23] != 0; }
-bool CB3CarouselComponent::CanStepForward() { ALIGN_NEED(); g_ssSink[24] = (int)this; g_ssClob(); return g_ssSink[25] != 0; }
-bool CB3CarouselComponent::CanPageBack() { ALIGN_NEED(); g_ssSink[26] = (int)this; g_ssClob(); return g_ssSink[27] != 0; }
-void CB3CarouselComponent::BeginStepBack() { ALIGN_NEED(); g_ssSink[1] = (int)this; g_ssClob(); }
-void CB3CarouselComponent::BeginStepForward() { ALIGN_NEED(); g_ssSink[3] = (int)this; g_ssClob(); }
+bool CB3CarouselComponent::CanStepBack() { g_ssSink[22] = (int)this; g_ssClob(); return g_ssSink[23] != 0; }
+bool CB3CarouselComponent::CanStepForward() { g_ssSink[24] = (int)this; g_ssClob(); return g_ssSink[25] != 0; }
+bool CB3CarouselComponent::CanPageBack() { g_ssSink[26] = (int)this; g_ssClob(); return g_ssSink[27] != 0; }
+void CB3CarouselComponent::BeginStepBack() { g_ssSink[1] = (int)this; g_ssClob(); }
+void CB3CarouselComponent::BeginStepForward() { g_ssSink[3] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
 // 0xBEB10 SlotIndex: this=ECX, slot=EAX.

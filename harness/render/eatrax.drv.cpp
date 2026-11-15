@@ -26,13 +26,7 @@ void CViewTouch::Touch(CSpriteView *v) { n += v->numPools; g_fp(); }
 typedef void (CViewTouch::*PFN_Touch)(CSpriteView *);
 PIN_METHOD(CViewTouch, Touch, PFN_Touch);
 
-void CSpriteView::Render(int firstPool, int count)
-{
-    CONV_STACK(count);
-    g_viewSink[0] = firstPool;
-    ((CViewTouch *)this)->Touch(this);
-    g_viewSink[1] = count;
-}
+// esc676: CSpriteView::Render = the real render2d_006.cpp body (r2d6 case file).
 
 // 0x1C6850 AllocSprite (this ECX, pool EAX, parent pushed): only its result matters here.
 CEATraxSprite *(*g_allocHook)(int);
