@@ -19,8 +19,9 @@ extern CHudCar *g_hudCars[];            // 0x00731E90 (vehicle_012.cpp)
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
 struct CLightBlock { unsigned int v[4]; };
+struct CRows3 { CVec4 r[3]; };          // the rotation rows of a CMatrix (esc672)
 
-// FUNCTION: 0x0019a3e0 (NONMATCHING: the original loads the car pointer (racer+0x50) and a.from (+0xE80) before the row3 constant, keeps the car in EDI and holds a.from in XMM1 across the block; ours loads them after the row3 stores, car in EAX, a.from in XMM0 (sub esp 0xf8 vs 0xb8); tried: dir/a/b scope blocks (dir+a/b blocks = best), b.z store before b.from, a.to before a.from, car reloaded per access (49), car at top (58), a.from hoisted before row3 (80), a.from first in block (29); suspect: the car-pointer load placement/register (EDI home) and the racer local's lifetime; best score 25; esc586 25 -> 17: a block ending m's scope before SetAlphaBlendStages hoists the car load above the row-3 stores (block around the whole body incl. racer 25, without the inner a/b block 54); left: the game also hoists a.from into XMM1 above the row-2 store and moves the car to EDI before the lane load; typed car struct, const char *, a seg pointer, a named copy of a.from: no change; esc671 (17 holds; none better): the game's `mov edi,eax` is a second copy of the car used only for the +0xD index and the +0xB38 read (a.from/a.to/+0xBF8 go through EAX). Tried on the esc586 form: a second `char *car2 = racer+0x50` for the index (27, CSE'd without a copy), the index read through an inline helper / an inline member / a helper building both segments (17 each, identical code), racer reassigned to the car (17), a `wheel = car + idx * 0x40` local (17), racer+0x50 re-read for: to/from/bf8 (19), from only (19), index only (30), bf8 only (23), the inner or outer index term only (27 / 17), everything with no local (41), a CMoveSegment struct copy of car+0xE80 (24), `__m128 from` read before the row-3 stores + an index local (27))
+// FUNCTION: 0x0019a3e0 (NONMATCHING: the original loads the car pointer (racer+0x50) and a.from (+0xE80) before the row3 constant, keeps the car in EDI and holds a.from in XMM1 across the block; ours loads them after the row3 stores, car in EAX, a.from in XMM0 (sub esp 0xf8 vs 0xb8); tried: dir/a/b scope blocks (dir+a/b blocks = best), b.z store before b.from, a.to before a.from, car reloaded per access (49), car at top (58), a.from hoisted before row3 (80), a.from first in block (29); suspect: the car-pointer load placement/register (EDI home) and the racer local's lifetime; best score 25; esc586 25 -> 17: a block ending m's scope before SetAlphaBlendStages hoists the car load above the row-3 stores (block around the whole body incl. racer 25, without the inner a/b block 54); left: the game also hoists a.from into XMM1 above the row-2 store and moves the car to EDI before the lane load; typed car struct, const char *, a seg pointer, a named copy of a.from: no change; esc671 (17 holds; none better): the game's `mov edi,eax` is a second copy of the car used only for the +0xD index and the +0xB38 read (a.from/a.to/+0xBF8 go through EAX). Tried on the esc586 form: a second `char *car2 = racer+0x50` for the index (27, CSE'd without a copy), the index read through an inline helper / an inline member / a helper building both segments (17 each, identical code), racer reassigned to the car (17), a `wheel = car + idx * 0x40` local (17), racer+0x50 re-read for: to/from/bf8 (19), from only (19), index only (30), bf8 only (23), the inner or outer index term only (27 / 17), everything with no local (41), a CMoveSegment struct copy of car+0xE80 (24), `__m128 from` read before the row-3 stores + an index local (27); esc672 17 -> 9: (1) the copy is a pair of adjacent re-reads of racer+0x50 right after a.to (`int i = car2->idx; char *base = car2;`, both through the racer): together they form one temporary that stays a register copy of `car`; one re-read alone, a second local = car, references, casts, struct/union wrappers, out-params, a by-value/modified inline parameter, 21 pointer-arithmetic spellings of the index expression: no copy (all 17); (2) `from` in an __m128 local before the row-3 stores keeps XMM1 once the LookAt result is copied as three rows through the returned pointer (the whole-matrix assignment brings back a dead row-3 copy, 29). Left (9): the from load sits after the row-2 store instead of before it, and the copy takes ECX and dies at the index read: the game's copy is EDI and also bases the +0xB38 read. `base` used for +0xB38 gives exactly that but moves `push 0` behind the b.from store and takes EAX for &m (21; also with the index statements after a.to.y 29, base first 21, +0xBF8 through base 35 / through the racer 27, b.from.z first 26, b.from before b.to 24, a.from before a.to.y 44, a `float &z` reference to the wheel field 19 (lea), three row statements through a pointer 9 (same code), _mm_load_ps 9, a CVec4 from local 70, a const-reference LookAt result 33-35 (rows read from the stack), the segment code in an inline member of the caster 28); a 400 s permuter run from the 9 form: see docs/research/batches/esc672.md)
 // Builds the light view for the racer's score shadow: the graphics manager's light vector, the
 // negated sun direction, and a segment pair (the car's two tracked points) drawn with a look-at
 // matrix.
@@ -44,22 +45,35 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
             dir2.x = 0.0f;
             dir2.y = 1.0f;
             dir2.z = 0.0f;
-            m = LookAt(dir2, RawAt<CVec4>(racer, 0x30));
+            // esc672: only the three rotation rows are copied (through the returned pointer); with the
+            // whole-matrix assignment the car/from loads below bring back a dead row-3 copy.
+            *(CRows3 *)&m = *(const CRows3 *)&LookAt(dir2, RawAt<CVec4>(racer, 0x30));
         }
+        // esc672: the car and its `from` point are read before the row-3 stores (the game holds from in
+        // XMM1 across them).
+        char *car = RawAt<char *>(racer, 0x50);
+        __m128 from = RawAt<CVec4>(car, 0xE80).v;
         m.row[3].v = _mm_setzero_ps();
         m.row[3].y = 0.005f;
 
-        char *car = RawAt<char *>(racer, 0x50);
         {
             CMoveSegment a;
             a.to = RawAt<CVec4>(car, 0xE90);
+            // esc672: the wheel index and the car pointer are re-read from the racer right after a.to.
+            // Two adjacent re-reads of memory a named local already holds become one temporary that is
+            // a register COPY of that local (the game's `mov edi,eax`); one re-read alone folds into
+            // the local with no copy. `base` is not used below: using it for the +0xB38 read gives the
+            // game's EDI base but moves the argument pushes (21); without it there is no copy (32).
+            int i = RawAt<signed char>(RawAt<char *>(racer, 0x50), 0xD);
+            char *base = RawAt<char *>(racer, 0x50);
+            (void)base;
             a.to.y = 0.0f;
-            a.from = RawAt<CVec4>(car, 0xE80);
+            a.from.v = from;
             a.from.y = 0.0f;
             CMoveSegment b;
             b.to = a.to;
             b.from = a.from;
-            b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
+            b.to.z = RawAt<float>(RawAt<char *>(racer, 0x50), i * 0x40 + 0xB38);
             b.from.z = RawAt<float>(car, 0xBF8);
             ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
         }
@@ -123,7 +137,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
 }
 
 
-// FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING esc395 124 -> 64: `strength * 2` its own statement (the game multiplies twice, ours folded 2 * 10/3: 120), the segments in an inner block after the m2 statements (the LookAt temp shares their slots: frame 0xbc as the game, 87), the car's ground height read before k (68), MinF(age * 0.8f, 1.0f) operand order (game slot order), a.to before a.from (64); left: the game loads a.from into XMM1 before the m2.row[3] stores (a.from read above the row[3] lines: 73; a CVec4 `from` local: 150), b.to.z indexes with a copy of car in ESI (ours the other way round), fade pushed first; esc395 end. Older: frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
+// FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING esc395 124 -> 64: `strength * 2` its own statement (the game multiplies twice, ours folded 2 * 10/3: 120), the segments in an inner block after the m2 statements (the LookAt temp shares their slots: frame 0xbc as the game, 87), the car's ground height read before k (68), MinF(age * 0.8f, 1.0f) operand order (game slot order), a.to before a.from (64); left: the game loads a.from into XMM1 before the m2.row[3] stores (a.from read above the row[3] lines: 73; a CVec4 `from` local: 150), b.to.z indexes with a copy of car in ESI (ours the other way round), fade pushed first; esc395 end. Older: frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain; esc672 64 -> 27: `char *c = car` for the points and +0xBF8 with the member re-read twice in the wheel expression gives the game's `mov esi,eax` copy (33), a.to.y right after a.to (27). Left: the from load is not hoisted above the row-3 statements (XMM1 held across them) and the copy + index read sit after the b.from store instead of after the a.to store. Index + base as two early locals (`int i = car[0xD]; char *base = car;` after a.to) puts the copy where the game has it but rotates EAX/ECX/EDX in the scale/argument tail (37); with SetupScoreShadow's three-row copy + early __m128 from, from takes XMM0 and every other temporary XMM1 (39-51; row 3 is a 16-byte copy of pos here, not a constant); base unused 46; the member for all five reads 64, c for the index too 52, c for one of the two index reads 52, an index local 50-64, from before to 34-35, b.to.z before b.from 27-42, a.from in a by-value helper / struct copy 34-36)
 // Draws the shadow of the car under the caster: a look-along matrix at the caster's position
 // (lowered by `height`), the car's two tracked points scaled by 1 + 0.4 * age and faded by
 // x = 1 - min(0.8 * age, 1), age = height - car+0x18. Note for readers of the disassembly: LookAt
@@ -144,16 +158,20 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         m2.row[3] = pos;
         m2.row[3].y -= height;
         {
+        // esc672: the points and +0xBF8 go through a local copy of the car pointer, the wheel read
+        // re-reads the member twice in one expression: the pair becomes a register copy of c
+        // (`mov esi,eax`), as in the game (64 -> 27 with a.to.y right after a.to).
+        char *c = car;
         CMoveSegment a;
-        a.to = RawAt<CVec4>(car, 0xE90);
-        a.from = RawAt<CVec4>(car, 0xE80);
+        a.to = RawAt<CVec4>(c, 0xE90);
         a.to.y = 0.0f;
+        a.from = RawAt<CVec4>(c, 0xE80);
         a.from.y = 0.0f;
         CMoveSegment b;
         b.to = a.to;
         b.from = a.from;
         b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
-        b.from.z = RawAt<float>(car, 0xBF8);
+        b.from.z = RawAt<float>(c, 0xBF8);
         age = age * 0.4f + 1.0f;        // the shadow grows with the height above the ground...
         a.to = a.to * age;
         a.from = a.from * age;

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc671, dated headings 2026-11-06 .. 2026-11-15; 117 sections, 353 KB
+- this file: esc533 to esc672, dated headings 2026-11-06 .. 2026-11-16; 118 sections, 357 KB
 
 | # | Section | File |
 |---|---|---|
@@ -543,6 +543,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 525 | esc670: what triggers identifier-ordered stack slots; the names are solved, not searched (tools/namesearch.py) (2026-11-15) | this file |
 | 526 | esc671: the constant-in-register compare; ten mid-score functions that hold; namesearch over the remaining __asm-helper callers (2026-11-15) | this file |
 | 527 | Host note: CL.exe leaks kernel File handles on drive C: (2026-11-15) | this file |
+| 528 | esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4386,4 +4387,46 @@ never released. A harness TU compile leaks a thousand or more; one progress.py +
 - The same compile with its files on another NTFS volume (D:) leaks nothing, so the cause is a filter attached
   only to C:. It is not identified (fltmc needs admin).
 - Measure with `(Get-Process -Id 4).HandleCount`. A reboot clears it.
+
+## esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16)
+
+Full report: docs/research/batches/esc672.md (0 MATCH; 0x19A3E0 17 -> 9, 0x19A7C0 64 -> 27, and 0x19A7C0 MATCHES in
+the whole-program link; tools/ptrcopy.py).
+
+1. The game's `mov r2,r1` copy of a live pointer (`mov eax,[edi+0x50]` .. `mov edi,eax; movsx ecx,[edi+0xd]` ..
+   `[ecx+edi+0xb38]` while `[eax+0xe90]`, `[eax+0xbf8]` keep using EAX). Source: a named local holds the pointer
+   (`char *car = racer->car`), and the SAME memory is read again TWICE close together: `int i = racer->car->idx;
+   char *base = racer->car;`, or one expression that names the member twice. The two re-reads become one temporary,
+   which is then found equal to the local's load and left as a register copy of it. The copy is emitted where the
+   first of the two re-reads stands; move the statement pair to move the copy.
+   - One re-read never gives a copy (it folds into the local). The pair must be adjacent. A dead second re-read
+     still makes the pair (`char *base = racer->car; (void)base;`), but the copy then lives only up to its first use.
+   - With `this->member` the same holds (0x19A7C0): a local copy of the member for some reads, the member written
+     twice in one expression for the others.
+2. A value the game holds in XMM1 from just after the pointer load to a late store is an `__m128` local read there
+   (0x19A3E0). It takes XMM1 only when the statements between are short constant stores; with a 16-byte copy in
+   between (0x19A7C0) it takes XMM0 and pushes the other temporaries to XMM1. A `CVec4` local is a stack copy.
+3. A statement between `m = F()` (struct returned through a hidden pointer) and the stores that overwrite row 3
+   brings back the dead copy of row 3 (as in esc306). Copy only the live rows through the returned pointer:
+   `struct CRows3 { CVec4 r[3]; }; *(CRows3 *)&m = *(const CRows3 *)&F(..);`. `const CMatrix &t = F(..)` reads the
+   rows from the stack slot instead.
+4. Negative: 0x1664E0's `mov eax,ecx; mov edx,[eax+0x88]; mov eax,[eax+0x84]` is not rule 1. There both argument
+   loads come before the CVec2 temporary of the same call is built; 27 forms (second local, references, float
+   locals, every order) give the base code. Open.
+5. Probe table (0x19A3E0; 17 = unchanged code): a second local, a modified copy (`w += idx * 0x40`), `const`
+   aliases, references, `__assume`, casts through int, `?:`, a single-trip `for`, struct/union/ctor wrappers,
+   out-/reference-parameter inlines, by-value modified parameters, `const int &` index and 21 spellings of the index
+   expression all give 17. Taking an address (`char **pw = &w`, or of an inline's parameter) gives 27 and no copy.
+   Only two adjacent re-reads (rule 1) give the copy.
+6. Tooling: scores mislead across forms that add the copy (the 21-28 forms had every game instruction, only moved;
+   the 17 form lacked two). Read the `!<` rows before ranking forms by score.
+7. Harness vs whole-program: 0x19A7C0 MATCHES in ltcgfull (3126 -> 3127) while its harness scores 27. The remaining
+   harness rows are load-hoisting decisions that follow the callee ShadowDrawSegments 0x43570: the stand-in in
+   harness/score/score_007.drv.cpp stores its pointer arguments into a global, so the callers' locals escape; the
+   real body (src/render/shadow.cpp) only reads through them. A read-through stand-in gives 0x19A7C0 27 -> 9 but
+   moves 0x19A3E0 9 -> 26; none of three variants reproduced the whole-program code for both, so the driver is
+   unchanged (follow-up: link the real shadow.cpp body into the case, as harness/physics/physics_003.render.cpp
+   does). General point: a stand-in that stores a pointer argument makes the caller's locals escape and blocks
+   load hoisting across their stores; use a read-only form when the real callee only reads (the stack-local
+   relative of esc370/esc372's read-only callee audit).
 
