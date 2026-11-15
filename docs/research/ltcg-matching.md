@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc669, dated headings 2026-11-06 .. 2026-11-15; 114 sections, 346 KB
+- this file: esc533 to esc670, dated headings 2026-11-06 .. 2026-11-15; 115 sections, 350 KB
 
 | # | Section | File |
 |---|---|---|
@@ -540,6 +540,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 522 | esc667: an address-taken local frees its slot at the end of its scope; a destination overwritten by a nested sum that reads it (2026-11-15) | this file |
 | 523 | esc668: the scope rule on inlined reference arguments; function-scope loop locals; swapped arguments shown as slot rows (2026-11-15) | this file |
 | 524 | esc669: stack slots that follow identifiers (locals of inlined __asm helpers); a pointed-at value is its own local (2026-11-15) | this file |
+| 525 | esc670: what triggers identifier-ordered stack slots; the names are solved, not searched (tools/namesearch.py) (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4286,4 +4287,61 @@ Full report: docs/research/batches/esc669.md (+2 MATCH: 0x152800, 0x114270; ltcg
 5. (check before work) A note's "best score" can be stale: 0x114270's note said 9 while the tree scored 38,
    because the recorded forms were no longer in the file. Re-apply the note's forms before new work
    (driftnotes.py lists these).
+
+(esc670 answers rule 1's open question: the inlined __asm helper is the trigger; see the next section.)
+
+## esc670: what triggers identifier-ordered stack slots; the names are solved, not searched (tools/namesearch.py) (2026-11-15)
+
+Full report: docs/research/batches/esc670.md (0 MATCH; 21 leads all insensitive; tools/namesearch.py).
+
+1. (corrects esc669 rule 1) What makes stack slots follow identifiers. The probe (build/agent_esc670/probe.py)
+   is a function with six 16-byte locals, each loaded from in[k] and handed in pairs to a helper H. The listing
+   gives each local's slot.
+
+   | helper form | slot order of the six locals |
+   |---|---|
+   | inline, __asm, reference params, pointer locals (esc669's shape) | BY NAME |
+   | inline, __asm reading the reference params directly | BY NAME |
+   | __forceinline, same | BY NAME |
+   | inline, __asm, POINTER params, called as H(&x, &y) | BY NAME |
+   | the asm helper with __declspec(noinline) | declaration order |
+   | inline C helper, an opaque call gets &a, &b | fixed (1 0 3 2 5 4), names irrelevant |
+   | inline C helper storing &a, &b into volatile pointer locals | fixed (1 0 3 2 5 4), names irrelevant |
+   | no helper: __asm in the function reads the locals | fixed (1 0 3 2 5 4), names irrelevant |
+   | plain g_fp(&local), no asm | declaration order |
+   | the same + an unrelated __asm block in the function | declaration order |
+   | the same + an unrelated INLINED __asm helper | declaration order |
+   | inline __asm helper with by-value params | locals stay in registers |
+
+   - The trigger: the local's ADDRESS is an argument (reference or pointer) of a function that contains __asm
+     and is inlined into this one. asm alone, inlining alone, or address-taking alone does not do it.
+   - A local that C code ALSO takes the address of leaves the class. With one extra `g_fp1(&first)`, the
+     first local sits at the lowest slot whatever its name, and the other five stay name-ordered.
+   - The order: all 30 ordered pairs of a..f give one total order, a < f < b < {c, d} < e, the same as the
+     six together. c and d TIE, and a tie is broken by REVERSE declaration order. So for one count of locals
+     there is a key per name. The key depends on the count: sixteen single-letter names give other ties, and
+     b sorts below a. Not identified: a hash of the name modulo something that grows with the count fits the
+     data, simple models did not (data: build/agent_esc670/r2_pairs.log, r3.log).
+   - Scope in the tree: 21 leads tried, 0 sensitive. Callers of TransformPoint / TransformDirection / Lerp /
+     Vec4Min / Vec4Max mostly pass one or two such locals of different lifetimes, and their slot rows have
+     other causes. Run the tool (1 minute) before spending time on names.
+2. (tools/namesearch.py, direct solve) With K name-ordered locals, build once with the names as they are and
+   once with the names rotated one local along: local i takes local i+1's name, and a declaration statement
+   keeps its sequence of NAMES, so ties break the same way. Each build gives a slot map, our slot -> game
+   slot, from the aligned listing. Let rho(name) be the slot a name lands on. Local i needs the game slot
+   D(i) = pi0[rho(n_i)] = pi1[rho(n_i+1)], so rho(n_i+1) = pi1^-1(pi0(rho(n_i))). That fixes rho up to its
+   start slot: at most K choices, each a complete assignment of the same names to the locals.
+   - Validation: 0x114270 from the old names (xlo..zhi) took 2 + 3 builds to MATCH (6 candidates). The
+     random search alone found nothing in 150 builds.
+   - Triage: the same two builds. Equal maps and equal scores mean the names do not matter (INSENSITIVE).
+3. (tooling) Parallel cl.exe runs that share a working directory wait on each other (vc70.pdb in the cwd).
+   Four workers got 6 builds a minute until each compile ran in its own directory. Even so, one compile of a
+   1,000-line cut costs 5-8 s, against 1 s for a hand-made mini case, so `--case` stays the fast path for a
+   long random search.
+4. (tooling) A cut of a TU (the other FUNCTION bodies dropped) links only with /FORCE:UNRESOLVED, because the
+   TU's driver still names the dropped functions. Unannotated helpers that call a dropped function do not
+   compile at all (corona.cpp FxSpawnGlassCall). The tool falls back to the full TU when the cut does not
+   build or scores differently.
+5. Untested: about 40 more callers of reference/pointer asm helpers (build/agent_esc670/asmcallers.tsv), for
+   `namesearch.py <tu> <va> --solve-only` in a cheap batch; 0x367C0 needs a re-run (it ran before a tool fix).
 
