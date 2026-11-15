@@ -28,7 +28,7 @@ CTrafficCar *CTrafficPath::CarNear(float param)
     return car;
 }
 
-// FUNCTION: 0x0019e430  (NONMATCHING: register allocation only (ahead car in ESI vs EDI, curve table in EBX vs ECX); blocks and instruction order match; tried: ahead computed later (167), local curve copy/ref (50), nearest=ahead single return (57); suspect: DistanceAt inline allocation; best score 50)
+// FUNCTION: 0x0019e430  (NONMATCHING: register allocation only (ahead car in ESI vs EDI, curve table in EBX vs ECX); blocks and instruction order match; tried: ahead computed later (167), local curve copy/ref (50), nearest=ahead single return (57); suspect: DistanceAt inline allocation; best score 50; esc671: game ahead=EDI, i=ESI, prev=EBX, entries=ECX (the curve pointer's own register), count=EDX; ours ahead=ESI, i=EDX, prev=EDI, entries=EBX, count=ECX; a 420 s permuter run (432 variants) stayed at 50)
 // Caller 0x1A0BC3.
 CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car)
 {
@@ -160,7 +160,7 @@ void CTrafficLight::ReleaseCars()
     }
 }
 
-// FUNCTION: 0x0019e860  (NONMATCHING: same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation; esc135: the lane car's `ahead` read through GetTrafficCar(last)->ahead, as the game computes the car pointer (290 -> 281))
+// FUNCTION: 0x0019e860  (NONMATCHING: same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation; esc135: the lane car's `ahead` read through GetTrafficCar(last)->ahead, as the game computes the car pointer (290 -> 281); dds2: the whole body in ddc's form, 47. esc671 (47 holds): the only real rows are the lane-car read, game `movzx eax,[laneBase]; mov esi,[g_laneCars]; add eax,edi; mov al,[eax+esi]`, ours with ESI/EAX exchanged (5-byte `mov eax,[abs]`, which shifts every jump after it); tried: an inline accessor over g_laneCars (49) or over the local (47), an index local with the global (49), `*(laneBase + approach + laneCars)` (47) / `+ g_laneCars` (49), `(laneBase + approach)[laneCars]` (47))
 // While the light is not in phase 0: on each lane, keep the queued car's distance to the line up
 // to date, or find the first car approaching the line that can still stop and queue it.
 void CTrafficLights::QueueCars(CTrafficLight *light)

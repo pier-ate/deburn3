@@ -895,6 +895,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - (esc670) Identifier-ordered stack slots need a local whose ADDRESS is an argument (reference or pointer) of an INLINED function containing __asm, and that no C code takes the address of; a C helper, a noinline asm helper, __asm in the function itself or by-value asm helpers do not do it.
 - (esc670) Such locals are ordered by a per-name key (ties broken by reverse declaration order; the key changes with the number of such locals): solve the names with `python tools/namesearch.py <tu> <va>` (two builds + at most K candidates); INSENSITIVE = not a names case (21 leads, all insensitive: run it before spending time on names).
 - (esc670) Parallel cl.exe in one working directory serialise on vc70.pdb: give each worker its own cwd.
+- (esc671) `movss xmmN,[K]; comiss xmmN,[value slot]; jae skip` (constant in the register) = `if (!(value <= K))`; `K < value` / `value > K` give `comiss value,K; jbe` (0x13B270 45 -> 36; differs for NaN).
+- (esc671) Name-sensitive stack slots are rare: 2 of 92 callers of ref/ptr __asm helpers (0x18E3E0 vehiclemodel, 8 CVec4 Lerp locals; 0x12EBA0 physics_002, 5 CDebugBox), only where 3+ such locals are live together. Fix their other rows first, then run namesearch.
 - (esc669) A value a parameter record points at is its own local, not a struct member beside the record, when the game keeps them apart (0x152800 67 -> MATCH); a `{ }` block around them is worse.
 - (esc669) "instructions agree but addresses map inconsistently" = ICF-folded identical stand-ins: distinct sink globals (0x152800).
 - (esc669) A note's best score can be stale (0x114270 said 9, tree scored 38): re-apply the note's forms before new work.

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc670, dated headings 2026-11-06 .. 2026-11-15; 115 sections, 350 KB
+- this file: esc533 to esc671, dated headings 2026-11-06 .. 2026-11-15; 117 sections, 353 KB
 
 | # | Section | File |
 |---|---|---|
@@ -541,6 +541,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 523 | esc668: the scope rule on inlined reference arguments; function-scope loop locals; swapped arguments shown as slot rows (2026-11-15) | this file |
 | 524 | esc669: stack slots that follow identifiers (locals of inlined __asm helpers); a pointed-at value is its own local (2026-11-15) | this file |
 | 525 | esc670: what triggers identifier-ordered stack slots; the names are solved, not searched (tools/namesearch.py) (2026-11-15) | this file |
+| 526 | esc671: the constant-in-register compare; ten mid-score functions that hold; namesearch over the remaining __asm-helper callers (2026-11-15) | this file |
+| 527 | Host note: CL.exe leaks kernel File handles on drive C: (2026-11-15) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4344,4 +4346,44 @@ Full report: docs/research/batches/esc670.md (0 MATCH; 21 leads all insensitive;
    build or scores differently.
 5. Untested: about 40 more callers of reference/pointer asm helpers (build/agent_esc670/asmcallers.tsv), for
    `namesearch.py <tu> <va> --solve-only` in a cheap batch; 0x367C0 needs a re-run (it ran before a tool fix).
+   (Done in esc671: 2 of the 71 were sensitive; 0x367C0 is insensitive.)
+
+## esc671: the constant-in-register compare; ten mid-score functions that hold; namesearch over the remaining __asm-helper callers (2026-11-15)
+
+Full report: docs/research/batches/esc671.md (0 MATCH; 0x13B270 45 -> 36; 2 name-sensitive leads).
+
+1. (0x13B270 UpdateRacerSounds 45 -> 36) `movss xmmN,[K]; comiss xmmN,[slot]; jae skip`, with the CONSTANT in
+   the register, the value in memory and jae, is `if (!(value <= K))`. `K < value` and `value > K` both
+   compile to `comiss value,K; jbe skip`. The two forms differ only when the value is NaN. Seen with an x87
+   Abs() result that lives in a stack slot; cmpform.py's RM/MR classes list such rows.
+2. (0x1B2F90, negative) A 16-bit loop character keeps AX whether or not the function's return value is computed
+   from it. Rewriting the return to re-read memory removes the `movzx` rows but not the register names.
+3. (0x29140, negative) esc594's "raw offsets give `movaps copy; addss [field]`" does not carry over to a
+   `float *raw` index or to a reference-returning template in this function. There the field is loaded and the
+   register added whenever the addend is still live. The copy form appears only for `float e = v; e += field;`,
+   and then the next `field2 += v` loads its field.
+4. (0x11D90, negative) VC 7.1 forwards `float t = s.y; t = 1.0f - t * t;` completely (t's first value is never
+   a register copy), in every statement shape and through by-value inline parameters.
+5. (namesearch, fact) Of 71 more callers of reference/pointer __asm helpers, 2 are name-sensitive: 0x18E3E0
+   vehiclemodel (8 CVec4 Lerp locals, 153 -> 151) and 0x12EBA0 physics_002 (5 CDebugBox locals of GetBoxFrom,
+   957 -> 939). Counting esc670's 21, that is 2 of 92. The identifier rule matters only where three or more such
+   locals are live together. Both functions are far from a match for other reasons; no name set was applied.
+6. (tooling) Three variants.py batches plus a namesearch queue at once slow each other 3-4x (a 6-variant
+   gamemodes_013 batch took 15 min). Run at most two build streams.
+7. Open: 0x19A3E0, 0x19A7C0 and 0x1664E0 share one unsolved shape. A pointer is copied to a second register for
+   one access group (`mov edi,eax` / `mov eax,ecx`); neither a second local, an inline helper nor a re-read
+   reproduces it.
+
+## Host note: CL.exe leaks kernel File handles on drive C: (2026-11-15)
+
+Not a matching rule, but it shapes how long a machine can run rounds. On this machine, each XDK CL.Exe compile
+leaves about 6 `File` handles per file it opens (source + every header) in the System process, and they are
+never released. A harness TU compile leaks a thousand or more; one progress.py + ltcgfull.py pass leaked
+~620,000. After three days of rounds, 13.6M handles held ~47 GB of kernel pool, and pagefile.sys grew to
+60 GB.
+- Not affected: link.exe, lib.exe, python, cmd, mmap, the temp directory's location, and batching files into one
+  CL process (the cost is per file opened).
+- The same compile with its files on another NTFS volume (D:) leaks nothing, so the cause is a filter attached
+  only to C:. It is not identified (fltmc needs admin).
+- Measure with `(Get-Process -Id 4).HandleCount`. A reboot clears it.
 
