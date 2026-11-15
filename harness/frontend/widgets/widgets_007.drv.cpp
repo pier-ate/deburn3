@@ -344,7 +344,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     g_widgetMgr.m_w5B58.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);
     g_widgetMgr.m_w5B58.SelectPrev();
     g_widgetMgr.m_w5B58.SelectNext();
-    g_widgetMgr.m_w5B58.C_vt_003AB520::Slot0(flag);   // virtual slot 0 (the game has no direct caller)
+    { static C_vt_003AB520 *volatile s_vp = &g_widgetMgr.m_w5B58; s_vp->Slot0(flag); }   // esc675: virtual slot 0 (the game has no direct caller)
     g_widgetMgr.m_w5B58.C_vt_003AB520::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
     ReleaseTailSite();
     g_ssSink[8] = (int)FeFitText(row, g_table, 0, g_text);

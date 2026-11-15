@@ -85,6 +85,11 @@ static bool g_resetOk;
 // CAmbientSlots::Reset's caller (0x13EE8C) isn't aligned in the game: reach it through a pointer held in data.
 static void ResetCaller() { g_resetOk = g_resetSlots->Reset(); }
 static void (*volatile g_resetCaller)() = &ResetCaller;
+// esc675: Func_145F60's only caller (0x13F0B7, in CVehicleAudioMgr::Func_13EF40: `sub esp,0x3c`, no aligned frame)
+// gives it no aligned entry either. Called directly from the aligned HarnessEntry it padded its frame by 4
+// (0x20 against the game's 0x1c) and pushed EBX/EBP at entry.
+static void TrafficAmbientCaller() { ((CAudioGame1A90 *)g_resetSlots)->Func_145F60(); }
+static void (*volatile g_trafficAmbientCaller)() = &TrafficAmbientCaller;
 static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
@@ -117,7 +122,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     loop->UpdateSkid();                 // 0x1427a4 (this=EAX)
     AmbientLoopStart(loop);             // 0x14277d (loop pushed)
     AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
-    ((CAudioGame1A90 *)audio)->Func_145F60();   // 0x13F0B7 (this pushed)
+    g_resetSlots = audio;
+    g_trafficAmbientCaller();           // 0x13F0B7 (this pushed), from a caller that is not aligned (esc675)
     // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CAmbientLoop::Init realigns itself.
     g_resetSlots = audio;
     g_resetCaller();

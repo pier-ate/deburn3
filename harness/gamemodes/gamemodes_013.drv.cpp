@@ -697,7 +697,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3GameMode *mode, int a, int 
     // r4_gm
     g_modeAA240.C_vt_003AA240::V29(racer);
     g_modeAA240.C_vt_003AA240::V23(racer, (CRacer *)car);
-    g_modeAA240.C_vt_003AA240::ResetForRace();
+    { static C_vt_003AA240 *volatile s_vp = &g_modeAA240; s_vp->ResetForRace(); }   // esc675: vtable-only (0x29140)
     r += on->Func_2A060(true, true);
     r += on->Func_2A060(false, true);
     on->Func_2AC30();

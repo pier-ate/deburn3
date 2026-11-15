@@ -286,7 +286,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     Func_88720();
     Func_88170(v);
     Func_88230(v);
-    g_screenMgr.m_s0D28.C_vt_003ABE3C::Slot0();
+    { static C_vt_003ABE3C *volatile s_vp = &g_screenMgr.m_s0D28; s_vp->Slot0(); }   // esc675: vtable-only (0x87DE0)
     v->Func_887C0();
     v->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
     v->Func_88490(&g_onlinePlayers[g_onlineActivePlayer]);

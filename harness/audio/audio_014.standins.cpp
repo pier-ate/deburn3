@@ -152,7 +152,6 @@ CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);
-    ALIGN_NEED();
     g_abSink = (int)*id;
     g_abFp();
     return (CSound *)((char *)bank + flags);

@@ -16,6 +16,7 @@ CFont g_debugFont;
 
 // TransformPointsSSE (0x38C00): the real one, linked from assets_004.render008.cpp (esc264, ddc).
 
+#ifdef A4_OLD_STANDINS      // esc675: the real bodies now (assets_004.line3d.cpp)
 void CLine3D::Draw(const CColourF *colour)
 {
     // 0x14090: this=EDI (never written), colour on the stack, ret 4 (as harness/vehicle/debugdraw_standins.h).
@@ -34,6 +35,7 @@ void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float sca
     pos.x = scale;
     g_fp();
 }
+#endif
 
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_fp(); *buf = *fmt; return 0; }
 PIN_FUNC(sprintf);

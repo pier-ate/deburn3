@@ -151,7 +151,8 @@ static __declspec(noinline) void ProviderE5270()
 }
 static __declspec(noinline) void CallRelease()
 {
-    g_w500.CB3PostEventComponent::Release();
+    static CB3PostEventComponent *volatile s_vp = &g_w500;   // esc675: vtable-only (0xE99A0)
+    s_vp->Release();
 }
 // sv29_02: the game's only caller of 0xE5B10 is 0xE6200 (entry-aligned, at-call A): call it from a provider,
 // not from the aligned CallerA/AlignedHelper frames (esc29).

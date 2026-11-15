@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc674, dated headings 2026-11-06 .. 2026-11-16; 120 sections, 363 KB
+- this file: esc533 to esc675, dated headings 2026-11-06 .. 2026-11-16; 121 sections, 365 KB
 
 | # | Section | File |
 |---|---|---|
@@ -546,6 +546,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 528 | esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16) | this file |
 | 529 | esc673: an unfaithful stand-in is fixed with the real body, not a read-through sink (2026-11-16) | this file |
 | 530 | esc674: vtable-only entry, exported entry alignment, and real callee pairs (2026-11-16) | this file |
+| 531 | esc675: 2D batch-draw stand-ins, a wrong ALIGN_NEED two levels down, and the esc674 sweeps (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4496,4 +4497,28 @@ FULL-MATCH or FULL-BETTER rows of esc673's tools/fullscore.py, i.e. harness repa
    `corner[3].z = ..`).
 6. (0x156F20) Forms ranked against the old stand-in (esc517 and earlier) score 70-135 against the real callees;
    declaration order and a block around ToMatrix are neutral (29). The slot swap is open.
+
+## esc675: 2D batch-draw stand-ins, a wrong ALIGN_NEED two levels down, and the esc674 sweeps (2026-11-16)
+
+Full report: docs/research/batches/esc675.md (0 MATCH; 0x1C5500 104 -> 14, 0x145F60 142 -> 65, 0x147800 53 -> 30;
+ten more NONMATCHING functions in the same TUs moved with them).
+
+1. The 2D batch draws (Draw2DRects 0x1C7430, Draw2DTexturedStrip 0x1C7710, Draw2DFlatRects, Draw2DColouredVerts,
+   Flush2D) had per-driver stand-ins that store their pointer arguments (esc672 rule 7). Linking the real
+   src/cg1/render2d/render2d_006.cpp through harness/cg1/render2d/render2d006_real.h and a `<tu>.r2d6.cpp` case file:
+   render2d_005 0x1C5500 104 -> 21 (then 14 with `black.w = a2` before the `col` copy), 0x1C5330 53 -> 25, 0x1C23E0
+   211 -> 190, 0x1C2D90 199 -> 188; game_010 0x5C380 430 -> 384, 0x5AC20 813 -> 724, 0x5CA10 885 -> 863 (0x5DD40 and
+   0x5B670 rose 4-5 points, toward their ltcgfull scores). 24 more drivers carry the old stand-in.
+2. A wrong `ALIGN_NEED()` (audio_014's FindBankSound stand-in; the game's 0x1C99D0 has a plain `sub esp` frame) pads
+   the frames of its callers two levels up: ours exactly 4 bigger, callee-saved pushes at entry. Check every
+   ALIGN_NEED against `alignscan.py 0x<callee> --hint`. Removing it: 0x145F60 142 -> 65 (its ltcgfull score),
+   0x147800 53 -> 30.
+3. esc674 rule 1 (vtable-only targets called through a volatile pointer) swept tree-wide: 33 candidate rows outside
+   lowprio TUs, none with the signature; four drivers changed neutrally, one (screens_008) broke because the link
+   dropped the virtual-only target Slot2 0x755E0 (reverted). esc674 rule 2 (/EXPORT): four entry-realignment rows,
+   none address-taken-only. Neither is a blind sweep.
+4. Negatives: 0x116E30 (96; ltcgfull 37) reaches 37 with no combination of app/render objects plus one other group:
+   a combination or a full-link-only property. 0x168380 (436; ltcgfull 103) takes its context from six or more TUs.
+5. Scratch tools (build/agent_esc675/): tuscore.py (every annotated function of a TU scored from any DLL dir, ~2 s),
+   subscan.py (esc674's sublink method, one ltcgfull object at a time), vtonly.py, andextra.py. Not yet promoted.
 
