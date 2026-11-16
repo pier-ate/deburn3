@@ -149,7 +149,7 @@ void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_sh
 #include "score/scoreprogress.h"
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void Func_197260(CRaceProgress *p);
-struct SMeetArg { int v; };
+// SMeetArg: score/scoreprogress.h (esc688)
 int Func_197F90(CCarEntity *b, CCarEntity *a, SMeetArg arg);
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);

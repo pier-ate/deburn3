@@ -517,7 +517,7 @@ void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *othe
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg)
 {
     CONV_STACK(arg);
-    TradingPaintImpl(g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car, g_slotCars[racer->progress.slot].car, arg, flag);
+    TradingPaintImpl(g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car, g_slotCars[racer->progress.slot].car, MeetArg(arg), MeetFlag(flag));
 }
 
 // Score object view for the gate checks (the CB3Score fields at +0x290..+0x2E8).
@@ -1565,7 +1565,7 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
         return false;
     if (q->TimeSinceMarkA(1.0f))
         return false;
-    TradingPaintImpl((CSlotCar *)a, (CSlotCar *)b, d, flag);
+    TradingPaintImpl((CSlotCar *)a, (CSlotCar *)b, MeetArg(d), MeetFlag(flag));
     CRacer *ra = ((CRacer *)a)->progress.opponent;
     if (ra->progress.kind == 2) {
         if (((CRacer *)b)->progress.opponent->progress.kind == 0) {
@@ -1584,7 +1584,7 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
 // Func_197F90's third argument: the body never reads it, yet both game callers push it (push / add esp,4).
 // LTCG drops an unread scalar parameter but keeps an unread aggregate passed by value, so it is a one-int POD
 // struct (no constructor: a converting constructor builds it in the argument slot instead of a push). esc384.
-struct SMeetArg { int v; };
+// SMeetArg is declared in score/scoreprogress.h (esc688: TradingPaintImpl takes it and SMeetFlag by value too).
 
 // The orientation matrix (four CVec4 rows, position in row 3) of a car.
 static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return RawAt<CVec4 *>(car, 0x204); }
@@ -2001,7 +2001,11 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING esc594 68 -> 62: CBoostBar::Add's tail through a `CBoostBar *bar = &pa->boostBar`
+// FUNCTION: 0x001987a0 (NONMATCHING esc688 62 -> 55 and the game's convention in the whole-program link (a, b, arg,
+// flag all pushed): arg and the never-read flag are one-member PODs passed by value (SMeetArg / SMeetFlag,
+// score/scoreprogress.h); with `int arg, bool flag` LTCG took arg in EAX and dropped flag, which cost
+// RegisterNetworkTradingPaint 0x1976D0 and Func_197D20 0x197D20 their call set-up there. Tried: points/kind as one
+// local struct (60: VC splits it). esc594 68 -> 62: CBoostBar::Add's tail through a `CBoostBar *bar = &pa->boostBar`
 // pointer (both adds now load the field and add v's register, the whole boost block agrees); left: the game loads rb
 // right after Func_197F90 and spills points/kind (sub esp,8), ours keeps points in ECX and puts kind in the arg slot;
 // esc592 81 -> 68: the boost fields loaded into a local before `+= v` (the game loads
@@ -2013,11 +2017,10 @@ extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 // Pays out a paint trade between the cars a and b (placeholder names; the progress objects are
 // those of the racers each car belongs to): combo award for `a`'s racer, scaled boost and score
 // on the first racer, a flash when a human trades with an AI.
-bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
+bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
 {
     CRaceProgress *pa = &RawAt<CRacer *>(a, 0x13F4)->progress;
     CRaceProgress *pb = &RawAt<CRacer *>(b, 0x13F4)->progress;
-    SMeetArg m = { arg };
     bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, m) == 1;
     int points = g_tradePoints;
     CRacer *rb = RawAt<CRacer *>(b, 0x13F4);

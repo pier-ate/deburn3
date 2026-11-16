@@ -885,7 +885,10 @@ struct CKeyCtxY
 };
 
 // BlendKeys (0x163440) as the inline the game builds here.
-static inline CVec4 BlendKeysInline(unsigned short i, CKeyIndex *tbl, int base, float t)
+// esc688: `static __forceinline`. As a plain `static inline` the whole-program link kept it out of line (the
+// harness and an own-object sublink expand it), with `base` in ESI, which moved Func_166C90's ctx from ESI to EDI
+// and cost its callers 0x1655A0 / 0x165750 / 0x165840 (and 0x165F30 through Build's lost EDI) their full-link match.
+static __forceinline CVec4 BlendKeysInline(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
     struct SPair { unsigned short k[2]; };
     SPair *idx = (SPair *)tbl->m_idx + i;

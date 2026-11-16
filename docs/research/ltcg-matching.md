@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc687, dated headings 2026-11-06 .. 2026-11-17; 133 sections, 398 KB
+- this file: esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
 
 | # | Section | File |
 |---|---|---|
@@ -559,6 +559,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 541 | esc685: Func_10DD20 visible with the game's convention; forwarder wrappers; D3D CIL libraries in ltcgfull (2026-11-17) | this file |
 | 542 | esc686: ltcgfull links the XDK CIL libraries by default; native references pin library conventions; LTCG's walk order and call cycles (2026-11-17) | this file |
 | 543 | esc687: a linker alias pins a callee's declared convention; cuts below a must-stay-direct edge; judging a wrapper by its loser (2026-11-17) | this file |
+| 544 | esc688: an unread aggregate parameter pins a plain convention; a static inline helper kept out of line only by the whole-program link (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4898,4 +4899,28 @@ Full report: docs/research/batches/esc687.md (harness 3440, 0 lost; 0x113890 74 
    0x116CB0, a CPhysicsDebug draw). subscan.py now honours $B3_EBXHUNT_WORK. Left: the "lost with own object alone"
    roots 0xCDAD0, 0xCFDE0, 0xD3F30, 0xD45E0, 0xBFCB0, 0x41480, 0x12FA40, 0x1434E0, 0x165F0 (scanned only);
    TradingPaintImpl 0x1987A0 needs its body.
+
+## esc688: an unread aggregate parameter pins a plain convention; a static inline helper kept out of line only by the whole-program link (2026-11-17)
+
+Full report: docs/research/batches/esc688.md (harness 3440, 0 lost; 0x1987A0 62 -> 55; library ltcgfull 3306 -> 3314,
++8, 0 lost).
+
+1. TradingPaintImpl 0x1987A0 is plain cdecl in the game with all four arguments pushed, among custom-convention
+   neighbours, and its fourth argument is never read. An unread aggregate parameter pins more than its own push
+   (esc384): `arg` and the never-read `flag` became one-member PODs passed by value (`SMeetArg`, `SMeetFlag`, with
+   forceinline builders MeetArg / MeetFlag in include/score/scoreprogress.h). Whole-program link: the game's cdecl;
+   gained 0x1976D0, 0x197D20, 0x102810. PIN_FUNC in the driver had hidden the difference in the harness; an `extern
+   inline` COMDAT does not pin a convention.
+2. Func_166C90 0x166C90 was the hidden root behind CFlowSnapshot::Build 0x165750 (hubscan: clean, no culprit caller
+   object). Its `static inline` BlendKeysInline was expanded in the harness but stayed a real call in the
+   whole-program link, which moved ctx from ESI to EDI. `static __forceinline` fixed it: gained 0x165750, 0x165840,
+   0x1655A0, 0x165F30, 0x165940 (0x166C90 itself stays NONMATCHING, ltcgfull 95 -> 63). For a root with no culprit
+   caller, diff its callees between the harness and ltcgfull builds first (`dllcmp --mask`).
+3. 0xCDAD0, 0xCFDE0, 0xD3F30, 0xD45E0 are hub cases, not body cases: fullgap lists 25 / 15 / 112 aligned ancestors
+   through the forwarders 0xCDDD0, 0xCF2E0, 0xD0060 and 0xD4700 (our Func_D4700, 236, also keeps `this` in ESI where
+   the game has EBX). hubscan's "lost with its own object alone" was a sublink artefact: unresolved callees are
+   opaque cdecl calls with other register homes (0xCFDE0 scores 159 alone, 47 in the full link with the game's EBX
+   home).
+4. 0x10DD20: namesearch on its seven locals is INSENSITIVE (20 builds, all 214). The game shares frame slots between
+   locals (+0x20 lb / v / q, +0x40 la / p, +0x60 inv / st): a scope / lifetime job.
 

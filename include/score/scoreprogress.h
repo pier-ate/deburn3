@@ -45,7 +45,18 @@ void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgre
 // (18), (other, mine, arg, flag) gives the game's flag=EAX/racer=EDX (with CONV_STACK on its value: MATCH).
 // esc479: returns bool like TradingPaintImpl (the game ends `mov al, 1` at 0x198E4E; no caller reads it).
 bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag);
-bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag);    // 0x001987A0
+// The pass-through arguments of the paint-trade path are one-member PODs passed by value (esc384 / esc688): LTCG
+// drops an unread scalar parameter but keeps an unread aggregate, and an aggregate never takes a register.
+// Func_197F90 0x197F90 never reads its SMeetArg, TradingPaintImpl never reads its SMeetFlag, yet every game
+// caller pushes them (0x197708: `push eax` flag, `push ecx` arg, then b and a; `add esp,0x10`).
+struct SMeetArg { int v; };
+struct SMeetFlag { bool v; };
+static __forceinline SMeetArg MeetArg(int v) { SMeetArg m = { v }; return m; }
+static __forceinline SMeetFlag MeetFlag(bool v) { SMeetFlag m = { v }; return m; }
+// 0x001987A0: plain cdecl, a / b / arg / flag all on the stack (esc688: with `int arg, bool flag` LTCG took arg in
+// EAX and dropped flag, so RegisterNetworkTradingPaint 0x1976D0 lost its flag=AL / racer=EDX convention in the
+// whole-program link).
+bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg arg, SMeetFlag flag);
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);
 
