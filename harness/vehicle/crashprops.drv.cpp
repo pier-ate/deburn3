@@ -34,26 +34,10 @@ char g_modeA[0x74];
 CSnapSession *g_session;                // 0x004D5370
 static void (*volatile g_fp)();
 static int g_sink, g_sink2;
-// 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
-// esc15 recipe: zeroA/slot used first (declaration order -> EAX, ECX); `this` used twice after a call and
-// never inside the loop, whose two locals take ESI/EDI, so `this` gets EBX directly. The caller chain must not
-// hold a CVec4 (a 16-class caller re-homes EBX parameters on the stack: e43_ebxaligned.cpp).
-static int g_rdArr[8];
-static volatile int g_rdN;
-#ifndef B3_FINAL_DRAFTS
-void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
-{
-    CONV_STACK(table); CONV_STACK(zeroB);
-    g_sink = zeroA;
-    g_sink2 = slot;
-    g_fp();
-    g_sink = *(int *)this;
-    int *p = g_rdArr;
-    for (int n = g_rdN; n; n--, p++) { g_fp(); *p = n; }
-    g_sink = ((int *)this)[1] + zeroB;
-    g_sink2 = ((int *)this)[2] + (int)table;
-}
-#endif
+// 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8): esc685, the real body in
+// src/vehicle/crashprops.cpp has the game's convention (its callees' stand-ins: crashprops.esc685.cpp); the
+// esc15-recipe stand-in that was here is gone. The caller chain must not hold a CVec4 (a 16-class caller
+// re-homes EBX parameters on the stack: e43_ebxaligned.cpp).
 int g_zeroA, g_zeroB;
 CSlotCar *volatile g_car;
 float g_worldTime;                      // 0x0060EA20

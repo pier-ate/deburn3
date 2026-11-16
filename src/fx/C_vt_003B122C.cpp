@@ -179,7 +179,7 @@ void CEnvSlot::Update(float time)
                             }
                             if (g_raceState.racers[other]->progress.kind == 0) {
                                 SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
-                                Func_10DCA0(g_64ACE8, g_slotCars[other].car, other, 0, 0);
+                                CrashStartCall(g_64ACE8, g_slotCars[other].car, other, 0, 0);
                                 oc->V02(other, 0);
                                 oc->V08(1);
                                 *(float *)((char *)oc + 0x3a74) = g_worldTime;

@@ -2670,7 +2670,7 @@ address,name,kind,convention,confidence,source,notes
 0x0057087C,g_fe_57087C,data,float,tentative,p33_fe,help box width
 0x0046889C,g_fe_46889C,data,CFeHelpText,likely,p33_fe,single help entry (text, list pos/count at +4)
 0x005578B0,g_fe_5578B0,data,CVec4,tentative,p33_fe,g_feColourHighlight+0x10
-0x0010DD20,CSlotCar::Func_10DD20,function,custom(this=EBX eax ecx ret 8),low,p34_veh,per-slot-car update called by 0x10DCA0 (not decompiled; 0x7df bytes)
+0x0010DD20,CSlotCar::Func_10DD20,function,custom(this=EBX zeroA=EAX slot=ECX table/zeroB stack ret 8),medium,esc685,crash start of a racer's car (src/vehicle/crashprops.cpp; NONMATCHING 214; declared (table; zeroB; slot; zeroA)); 0x7df bytes
 0x001066A0,CPlayerCar::VelocityAt,function,custom(this=ECX out=EAX ret 4),medium,p34_veh,m_B0 + m_D0 x (p - pos)
 0x00106630,Func_106630,function,custom(eax=car),medium,p34_veh,removes component of m_E0 along matrix row 2
 0x00186BB0,SFxHitCar::HitSound,func,"this=EDI,type=ESI,arg stack ret 4",likely,p35_phys,plays track-audio hit sound via 0x14E510; types 3,5,6 also call 0x187E40

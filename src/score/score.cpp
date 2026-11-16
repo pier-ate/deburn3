@@ -1502,7 +1502,7 @@ void Func_197260(CRaceProgress *p)
                 car->Func_125100(4, 0.25f, RawAt<char *>(car, 0x204) + 0x10);
             else
                 car->Func_125100(8, 0.25f, RawAt<char *>(car, 0x204) + 0x10);
-            Func_10DCA0(g_64ACE8, car, RawAt<signed char>(RawAt<CRacer *>(p, 0x5E0), 0x19BC), 0, 0);
+            CrashStartCall(g_64ACE8, car, RawAt<signed char>(RawAt<CRacer *>(p, 0x5E0), 0x19BC), 0, 0);
         }
     } else if (RawAt<bool>(p, 0x5D4)) {
         int s = RawAt<signed char>(p, 0x5D5);

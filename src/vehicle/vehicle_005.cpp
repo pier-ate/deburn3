@@ -195,7 +195,7 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
 // esc44-style wrapper: the aligned body calls CSlotCar::Func_10DD20 (this=EBX) through a helper with no aligned object.
 static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 {
-    ((CSlotCar *)car)->Func_10DD20(0, slot, g_64ACE8, 0);
+    ((CSlotCar *)car)->Func_10DD20(g_64ACE8, 0, slot, 0);
 }
 
 // FUNCTION: 0x0010f370 (the CSlotCar::Func_10DD20 call goes through CallSlotCarStep: this=EBX kept)

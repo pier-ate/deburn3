@@ -40,6 +40,14 @@ extern char g_463C78[];                 // 0x00463C78 (placeholder; passed to 0x
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
+// esc685 (esc568 wrapper, a plain function): for callers that hold an aligned (CVec4 / CMatrix) frame. Called from
+// such a body directly, the whole-program link re-homes Func_10DCA0's ESI and the EBX `this` of the function it
+// forwards to (CSlotCar::Func_10DD20 0x10DD20) on the stack (sublinks: surfaces, score, playercarrumble,
+// net/C_vt_003AC6E8, fx/C_vt_003B122C each alone with crashprops).
+static __forceinline void CrashStartCall(void *table, void *car, int slot, int zeroB, int zeroA)
+{
+    Func_10DCA0(table, (CSlotCar *)car, slot, zeroB, zeroA);
+}
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall Func_61FC0(const void *request);
 extern bool g_752D81;                   // 0x00752D81 (cleared by the 0x3A9170 mode start)

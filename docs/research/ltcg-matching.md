@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc684, dated headings 2026-11-06 .. 2026-11-17; 130 sections, 389 KB
+- this file: esc533 to esc685, dated headings 2026-11-06 .. 2026-11-17; 131 sections, 392 KB
 
 | # | Section | File |
 |---|---|---|
@@ -556,6 +556,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 538 | esc682: hubs scanned by call-graph layer (tools/hubscan.py): IntToWStr and WStrFormat closed; const tables from the XBE (tools/gentables.py) (2026-11-16) | this file |
 | 539 | esc683: FindSound closed in one hubscan pass; the wrapper inside the forwarders (SfxPlayInline in the cue members); plain helpers only (2026-11-16) | this file |
 | 540 | esc684: SetText's convention from the asm helper's form; CB5F0's EBX from its second caller; hubscan --try / --calls (2026-11-17) | this file |
+| 541 | esc685: Func_10DD20 visible with the game's convention; forwarder wrappers; D3D CIL libraries in ltcgfull (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4801,4 +4802,38 @@ among the gains is a documented layout flipper).
    `--calls SRC FIRST LAST` (removes one call statement at a time in a line range: the call to wrap).
 5. Left: CMusicStream::Stop 0x155C00; 0x503E0 (14); render_004's FeTextDrawA / FeTextDrawB score 700 / 1098 against
    688 / 1081 in scores.tsv, unchanged with the old SetText body, so not from this round.
+
+## esc685: Func_10DD20 visible with the game's convention; forwarder wrappers; D3D CIL libraries in ltcgfull (2026-11-17)
+
+Full report: docs/research/batches/esc685.md (harness 3440, 0 lost; ltcgfull 3258 -> 3263: 0x10DCA0, 0x10DAC0,
+0x10F370, 0x197260, 0x24F10, 0x25C50 gained, 0x5F4A0 lost = the documented layout flipper).
+
+1. CSlotCar::Func_10DD20 0x10DD20 (the MVP build's crash start) was a `B3_MVP`-only draft because, visible, it cost
+   its matched caller 0x10DCA0. Rebuilt in the game's block order (the pair arm first, one CMatrix `inv` assigned
+   twice, the two row-2 pointers kept as locals, TransformPoint results through esc254's out-of-line CopyVec4, a
+   single kick float, ClampF, `(unsigned)Next() % 5`, each tail arm storing the whole record) it got the game's EBX
+   `this` with no convention macro: 916 -> 253. Declared (zeroA, slot, table, zeroB) slot took EAX and zeroA ECX;
+   declared (table, zeroB, slot, zeroA), stack params first and the EAX one last (esc224), the roles are the game's
+   (233; 214 with scopes, 86 of the rows stack slots). 0x10DCA0 keeps its harness MATCH against the real body.
+2. Behaviour fixes in that draft: the two outputs of Func_10D9E0 were swapped (the game passes +0x0C / +0x14 second,
+   +0x08 / +0x10 third; record fields renamed quadA / edgeA / quadB / edgeB); `Next() % 5` is unsigned in the game;
+   the car matrix (+0x204) is re-read after the Func_125100 / Func_125380 kicks.
+3. A register lost by a stdcall forwarder's callers takes the forwarded-to function's register param with it:
+   0x10DD20 lost EBX and 0x10DCA0 ESI through five aligned caller objects (playercarrumble, surfaces, score,
+   net/C_vt_003AC6E8, fx/C_vt_003B122C), each found with a 2-object sublink. Fixed with the plain `static
+   __forceinline CrashStartCall` (include/gamemodes/modes007.h) at 7 sites plus TU-local CrashStartRacer /
+   CrashStartWall; in playercarrumble the direct call's wrapper alone was not enough, the six forwarder calls needed
+   it too. Trade: CEnvSlot::Update 0x17C170 212 -> 233 (its inline_depth(0) makes the wrapper a real call).
+   `ebxhunt.py sub` uses only the last `--cc`: test one per sublink.
+4. tools/ltcgfull.py `$B3_LTCGFULL_LIBS` (default off): with "d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib" the D3D CIL
+   libraries join LTCG as in the real final link. Snapshot relink: 3258 -> 3279 (+28 -7); RenderWater 0x3D9E0,
+   CPackedTexture::Fixup 0x1C8E20 and BeginDebugDraw's callers match, so they were artefacts of the plain run. Lost:
+   0x39140, 0x3A740 (render_009), 0x3C790 (render_014) and four lowprio debug/entitymgr functions, whose plain-run
+   match relied on the opaque D3D calls. Not yet the default.
+5. CMusicStream::Stop 0x155C00 (game this=ESI, ECX in ltcgfull): Stop and Update 0x155900 form a cycle; the member
+   compiled first gets the custom convention. The game's Stop=ESI means the walk entered through Update; untested
+   lever: make the first object that reaches the cycle in link order call Update before Stop (find it with a removal
+   sublink).
+6. convroots `ebx(fwd ..)` rows that forward to the unresolved `__aulldvrm` are probe noise (CgsIDToString 0x1AECC0,
+   IsRegionAvailable 0x158920 and others).
 

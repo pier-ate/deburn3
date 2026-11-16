@@ -31,7 +31,7 @@ void *volatile harness_escape_slot0[] = { g_racerTimers, g_64ACE8, g_carMgrStora
 static int g_rdArr[8];
 static volatile int g_rdN;
 static int g_sk1, g_sk2;
-void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
+void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
 {
     CONV_STACK(table); CONV_STACK(zeroB);
     g_sk1 = zeroA;

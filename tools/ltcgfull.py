@@ -341,7 +341,11 @@ def link(objs, exports):
     if os.path.exists(dll):
         os.remove(dll)
     rsp = os.path.join(OUT, "link.rsp")
-    open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n'
+    # $B3_LTCGFULL_LIBS (esc685): extra XDK libraries for the link, e.g. "d3d8ltcg.lib xgraphicsltcg.lib
+    # xboxkrnl.lib" (the CIL libraries join LTCG as in the final link, so D3D inlines expand in their callers
+    # instead of being opaque unresolved calls: RenderWater 0x3D9E0, CPackedTexture::Fixup 0x1C8E20).
+    extra_libs = "".join(f'"{lib}"\n' for lib in os.environ.get("B3_LTCGFULL_LIBS", "").split())
+    open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n' + extra_libs
                          # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
     r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", "/LTCG",

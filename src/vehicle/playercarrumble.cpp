@@ -2080,6 +2080,14 @@ struct CRumbleCarView
     bool             m_4AC4;            // +0x4AC4
 };
 
+// esc685 (esc568 wrappers): the crash-start calls of this TU sit in aligned (CVec4-holding) bodies; made from
+// those bodies they re-homed the EBX `this` of CSlotCar::Func_10DD20 0x10DD20 (and Func_10DCA0's ESI) on the
+// stack in the whole-program link.
+static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
+{
+    Func_10DCA0(g_64ACE8, (CSlotCar *)car, slot, zeroB, zeroA);
+}
+
 // FUNCTION: 0x00117f90(NONMATCHING: esc262: the add->sub rewrite happens for every cast type, operand order, int/float temp and for `- (int)(x * -K)` written out (lab build/agent_esc262/neg.cpp); only a non-const global K keeps add, loaded first; esc259 27 -> 14: the gear bits in an unsigned char local set to 7 when gear < 0 (mov cl,7, ddc's form) and (int) casts on the two packs; left: the two `sub cl/dl,al`: VC rewrites `b + (int)(x * 31.0f)` as `b - (int)(x * -31.0f)` (our pool holds -31.0, checked in case.dll), the game keeps +31.0 at 0x3B1E24 and adds; an opaque g_k3B1E24/g_k3B1708 stops the rewrite but loads the constant first (fld k; fmul [m], 23, ddc's 22 form); and the TimeSinceMarkC `add eax,0x10d0` placement; esc40: the Button16 reload is fixed: the call goes to the plain CPad::ClampedButton16 0x211B0 (R6e), and 0.1f stays in xmm2 across it as in the game (no inline_depth(0)); left, also present with inline_depth(0) as of esc40: Receive 0x18FFB0 gets this in ESI (game EAX, stand-in convention), two `sub cl/dl,al` where the game adds, `(int)(m_1408 * 127.0f)` goes through _ftol (game mulss + cvttss2si), and the TimeSinceMarkC 0x198210 call pushes this (game EAX=this); tried earlier: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts; sv27_07: (char) cast on the steer store - same score 33; suspect: ftol paths are an unsigned-char/bitfield packet type, see CControlPacket in carcontrols.h; esc150: the steer byte stored as signed char gives the game's mulss+cvttss2si (33 -> 27; float->unsigned char goes through x87 _ftol, float->signed char through cvttss2si); still `sub` for the game's `add` in both 5/3-bit packs (tried value-first, `&=` then `+=` (66), uchar local, (int) casts: all keep sub), `mov ecx,7` for `mov cl,7` (tried ternary, uchar gear with else (33)), TimeSinceMarkC `add eax,0x10d0` not hoisted (tried &m_progress[0], CRacerMark local (34)); best score 27)
 void CVehicle::Func_117F90()
 {
@@ -2135,16 +2143,16 @@ void CVehicle::Func_117F90()
         c->m_1400 = 1.0f;
     if (c->m_4AC2) {
         if (c->m_13FC & 4) {
-            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            CrashStartRacer(this, ri->m_19BC, 0, 0);
             ((CSlotCar *)this)->Func_125100(9, 0.6f, (char *)m_matrix + 0x10);
         } else if (c->m_13FC & 0x10) {
-            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            CrashStartRacer(this, ri->m_19BC, 0, 0);
             ((CSlotCar *)this)->Func_125100(5, 0.6f, (char *)m_matrix + 0x10);
         } else if (c->m_13FC & 1) {
-            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            CrashStartRacer(this, ri->m_19BC, 0, 0);
             ((CSlotCar *)this)->Func_125100(10, 0.6f, (char *)m_matrix + 0x10);
         } else if (c->m_13FC & 2) {
-            Func_10DCA0(g_64ACE8, (CSlotCar *)this, ri->m_19BC, 0, 0);
+            CrashStartRacer(this, ri->m_19BC, 0, 0);
             ((CSlotCar *)this)->Func_125100(6, 0.6f, (char *)m_matrix + 0x10);
         }
     }
@@ -3025,7 +3033,7 @@ int CVehicle::Func_11AEF0()
                 rec.z8 = 0;
                 rec.zC = 0;
                 CarAt<unsigned char>(CarAt<char *>(c, 0x13F4), 0x15CC) = (unsigned char)((sf >> 15) & 1);
-                Func_10DCA0(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(CarAt<char *>(c, 0x13F4), 0x19BC), 0, (int)&rec);
+                CrashStartRacer(this, CarAt<signed char>(CarAt<char *>(c, 0x13F4), 0x19BC), 0, (int)&rec);
                 return acc.countFlat;
             }
             CVec4 rel;
@@ -3810,6 +3818,14 @@ tail:
 }
 #undef MvpDot3
 
+// esc685 (esc568 wrapper): Func_11BE50 holds an aligned frame; calling CSlotCar::Func_10DD20 0x10DD20 from its own
+// body re-homes that function's EBX `this` on the stack in the whole-program link (with CrashStartRacer above
+// at the Func_10DCA0 sites, sublink crashprops + playercarrumble: regs eax ecx -> eax ecx ebx).
+static __forceinline void CrashStartWall(void *car, int slot, void *rec)
+{
+    ((CSlotCar *)car)->Func_10DD20(g_64ACE8, 0, slot, (int)rec);
+}
+
 // FUNCTION: 0x0011be50 ?Func_11BE50@CCarSlot9Base@@ (NONMATCHING esc448 494 -> 247; MVP draft (p564: harness-visible) from the pseudo-C/disassembly)
 // esc448: driver pins 0x11BE50 and 0x123000 (both plain thiscall/fastcall in the game: 463), stand-in for 0x10DD20
 // (harness/vehicle/playercarrumble.p10dd20.cpp; ours still pushes `this`, game EBX), model/racer pointers re-read per
@@ -3930,7 +3946,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
     car->Func_11FFA0();
     racer = CarAt<char *>(this, 0x13F4);
     if (m_matrix->row[1].y < 0.5f && CarAt<char>(this, 0x215) != 3)
-        Func_10DCA0(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(racer, 0x19BC), 0, 0);
+        CrashStartRacer(this, CarAt<signed char>(racer, 0x19BC), 0, 0);
     if (!g_session)
         return;
     CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
@@ -3969,7 +3985,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
         slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
     else
         slot = idx;
-    ((CSlotCar *)this)->Func_10DD20((int)&rec, slot, g_64ACE8, 0);
+    CrashStartWall(this, slot, &rec);
     slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
     if (g_finishKind[slot] == 2) {
         ((CSlotCar *)this)->Func_125100(0x10, 0.65f, (char *)m_matrix + 0x10);

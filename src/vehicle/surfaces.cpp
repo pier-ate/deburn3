@@ -1444,7 +1444,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
         info.kind = 0;
         info.other = objB;
         info.zero = 0;
-        Func_10DCA0(g_64ACE8, (CSlotCar *)car, *(signed char *)(TrafAt<char *>(car, 0x13F4) + 0x19BC),
+        CrashStartCall(g_64ACE8, (CSlotCar *)car, *(signed char *)(TrafAt<char *>(car, 0x13F4) + 0x19BC),
                     (int)pair, (int)&info);
         break;
     }
@@ -1584,7 +1584,7 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     } else {
         int slot;
         if (g_collideTable[pair->a->Category()][pair->b->Category()]) {
-            Func_10DCA0(g_64ACE8, (CSlotCar *)carA, *(signed char *)(TrafAt<char *>(carA, 0x13F4) + 0x19BC), (int)pair, 0);
+            CrashStartCall(g_64ACE8, (CSlotCar *)carA, *(signed char *)(TrafAt<char *>(carA, 0x13F4) + 0x19BC), (int)pair, 0);
             slot = *(signed char *)(TrafAt<char *>(carA, 0x13F4) + 0x19BC);
         } else {
             slot = *(signed char *)(TrafAt<char *>(carB, 0x13F4) + 0x19BC);
@@ -1597,7 +1597,7 @@ void __stdcall Func_1121F0(CSlotContact *pair)
             rev.b = pair->a;
             rev.point = pair->point;
             rev.depth = j > 0.0f ? j : 0.0f;
-            Func_10DCA0(g_64ACE8, (CSlotCar *)carB, slot, (int)&rev, 0);
+            CrashStartCall(g_64ACE8, (CSlotCar *)carB, slot, (int)&rev, 0);
         }
     }
     const CMatrix *mxA = TrafAt<CMatrix *>(carA, 0x204);
@@ -1887,7 +1887,7 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
         if (sb->type == 3 && (TrafAt<unsigned char>(sb->obj, 0x174) & 8))
             crash = false;
         if (!(sb->type == 4 && (TrafAt<unsigned char>(pair->a->obj, 0x1353) & 0x10)) && crash == true)
-            Func_10DCA0(g_64ACE8, (CSlotCar *)pair->a->obj, TrafAt<signed char>(sb->obj, 0x218), (int)pair, (int)infoPtr);
+            CrashStartCall(g_64ACE8, (CSlotCar *)pair->a->obj, TrafAt<signed char>(sb->obj, 0x218), (int)pair, (int)infoPtr);
     }
     if (pair->a->type == 6) {
         CCrashPairType6 *wa = (CCrashPairType6 *)pair->a->obj;

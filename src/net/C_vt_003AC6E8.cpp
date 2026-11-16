@@ -2181,7 +2181,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         if (tail->m_18) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             int idx = g_raceState.racerPool[0].progress.slot;
-            Func_10DCA0(g_64ACE8, (CSlotCar *)a, idx, 0, 0);
+            CrashStartCall(g_64ACE8, (CSlotCar *)a, idx, 0, 0);
             ((CNetVObj *)a)->S02(idx, 0);
             ((CNetVObj *)a)->S08(1);
             *(float *)((char *)a + 0x3a74) = g_worldTime;
