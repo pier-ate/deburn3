@@ -216,7 +216,7 @@ public:
     void FUN_10F8A0();                  // 0x10F8A0
 
     // Callees outside this TU (stand-ins in the harness).
-    bool Func_11A8F0(CPlayerInput *in); // 0x11A8F0 (this=ECX, ret 4; returns true; src/vehicle/playercarrumble.cpp)
+    // 0x11A8F0 is CCarSlot9Base::Func_11A8F0 (below, esc681): the car base's own slot 6.
     // 0x11ECF0 is CCarSlot9Base::Slot9 (below, esc680).
     // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
     // on the same car object.
@@ -238,6 +238,9 @@ public:
     // 0x104A90 (vtable 0x3B1240), 0x117870 (0x3B1160) and the 0x3B1138 one (call at 0x10F65D). Declared here it
     // is a new virtual of the view (CPlayerCar::V0 takes no argument), which is all the convention needs.
     virtual void Func_11BE50(int arg);  // 0x11BE50 (src/vehicle/playercarrumble.cpp)
+    // esc681, slot 6: 0x11A8F0 (this=ECX, in on the stack, ret 4; returns true) is called only by the slot-6
+    // overrides 0x1049A0 (vtable 0x3B1240) and 0x10EDF0 (0x3B1138).
+    virtual bool Func_11A8F0(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarrumble.cpp)
 };
 
 void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2

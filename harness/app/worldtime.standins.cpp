@@ -21,15 +21,13 @@ struct CBoostEffectView { int x[4]; };
 CBoostEffectView g_boostEffectView;
 
 // 0x17450 CTaskLink::StartRace: this=ECX (copied to ESI), returns AL.
-bool CTaskLink::StartRace()
+bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681): no pin needed
 {
     g_op();
     g_sink = reset;
     g_op();
     return g_sink + (int)mode != 0;
 }
-typedef bool (CTaskLink::*PFN_StartRace)();
-PIN_METHOD(CTaskLink, StartRace, PFN_StartRace);
 
 // 0x2F380 CGraphicsManager::SetView: this=EDI, view on the stack, ret 4.
 static int g_viewTab[8];

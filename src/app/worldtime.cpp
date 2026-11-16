@@ -46,7 +46,7 @@ bool CB3OnePlayerStage::Start()
     if (g_raceStartDelay <= 0) {
         if (g_localOwnerId != 1)
             g_localOwnerId = 1;
-        if (!StartRace())
+        if (!CTaskLink::Start())
             return false;
         raceStarted = true;
     }
@@ -247,7 +247,7 @@ bool CB3OnlineStage::Start()
     if (g_raceStartDelay <= 0) {
         if (g_localOwnerId != 1)
             g_localOwnerId = 1;
-        if (!StartRace())
+        if (!CTaskLink::Start())
             return false;
         started = true;
     }

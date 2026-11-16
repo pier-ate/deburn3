@@ -595,7 +595,7 @@ bool CB3FrontEnd::Start()
     if (*(int *)&g_netSession == 0x17)
         g_netSession.Func_1B7CC0();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)(c + 0x248), 0);
-    ((CTaskLink *)this)->StartRace();
+    ((CTaskLink *)this)->CTaskLink::Start();
     g_race2E1F0 = 1;
     g_race2E1ED = false;
     if (!g_rsQueuedTab[0x7F]) {

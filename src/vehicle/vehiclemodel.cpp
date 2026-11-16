@@ -663,16 +663,21 @@ void UpdateSpeedSpread(CModelSpeedView *m)
 #include "debug/entitymgr.h"
 // hud/racestate.h redefines CPlayerCar (clashes with vehicle/playercar.h): the CCarMgr view it declares,
 // same layout, with the out-of-line GetPlayerCar at 0x1A8F0 (this=ECX, player=EAX).
+// esc681 (behaviour fix): the two cars are 0x4AD0 apart (racestate.h's CPlayerCar). This TU sees
+// vehicle/playercar.h's shorter CPlayerCar, so `&cars[player]` had the wrong stride here, and the whole-program
+// link kept THIS copy of ?GetPlayerCar@CCarMgr@@ (one COMDAT per name): 0x1A8F0 differed by `imul eax,eax,0x1560`
+// for the game's 0x4AD0, and player 2's car would have been wrong. The stride is written out so both copies agree.
 struct CCarMgr
 {
+    enum { kPlayerCarStride = 0x4AD0 };
     char        pad00000[0x1CB80];
-    CPlayerCar  cars[2];                // +0x1CB80
-    char        pad26120[0xE6C80 - 0x1CB80 - sizeof(CPlayerCar) * 2];
+    char        cars[2 * kPlayerCarStride];     // +0x1CB80: CPlayerCar[2]
+    char        pad26120[0xE6C80 - 0x1CB80 - 2 * kPlayerCarStride];
     int         numPlayers;             // +0xE6C80
     __declspec(noinline) CPlayerCar *GetPlayerCar(int player)
     {
         if (player < numPlayers)
-            return &cars[player];
+            return (CPlayerCar *)&cars[player * kPlayerCarStride];
         return 0;
     }
 };
@@ -1202,6 +1207,15 @@ static __forceinline void ModelAlign16()
     CVec4 frame16_;                     // dead 16-aligned local: the game's frame is realigned (and esp,-16)
     (void)frame16_;
 }
+// esc681: the same for CIdList::GetVehiclePath 0x157210 (`ebxhunt hunt --ltcgfull 0x157210:eax` names this object
+// alone): called directly from the aligned 0x18D0E0 its `out` went to the stack in the whole program (game EAX).
+// The helper takes the id's address and does the IndexOf lookup itself: with the lookup left in the caller a
+// by-value CgsID parameter loads the low dword first (0x18D0E0 0 -> 78 in its harness), a `const CgsID &` leaves a
+// dead `lea` (55), and an `int index` parameter flips an unrelated `lea edi,[esi+eax]` tie 140 rows later (2).
+static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
+{
+    g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[g_vehicleList.IndexOf(*id)]);
+}
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
 // Under inline_depth(0): matrix rows copied inline as .v moves (CMatrix::operator= would be a call).
@@ -1248,7 +1262,9 @@ bool CModelBase::Slot0()
         if (!v->m_50)
             return false;
         char path[0x28];
-        g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[g_vehicleList.IndexOf(*(CgsID *)&v->m_1970)]);
+#pragma inline_depth(1)                 // esc681: only this statement, so ModelVehiclePath expands (see above)
+        ModelVehiclePath((CgsID *)&v->m_1970, path);
+#pragma inline_depth(0)
         strcat(path, ".bgv");
         int size;
         if (g_localOwnerId == 0)

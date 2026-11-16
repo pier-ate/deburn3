@@ -18,14 +18,12 @@ PIN_FUNC(strstr);
 // 0x11A8F0: this=ECX, one stack argument, ret 4.
 #include "core/conv.h"
 #include "vehicle/playercar.h"
-bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
+bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual slot 6 (esc681): no pin needed
 {
     CONV_STACK(in);
     g_clob((int)in);
     return true;
 }
-typedef bool (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
-PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
 
 // ---- p140_veh: callees of 0x104D30 / 0x106290 ----
 #include "common/align.h"

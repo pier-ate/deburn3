@@ -31,15 +31,13 @@ bool CTaskLink::IsFinished() { return false; }
 int CTaskLink::GetLapCount() { return 0; }
 // 0x17450: this=ECX.
 static void (*volatile g_fp)();
-bool CTaskLink::StartRace()
+bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681): no pin needed
 {
     g_fp();
     g_sink = reset;
     g_fp();
     return g_sink + (int)mode != 0;
 }
-typedef bool (CTaskLink::*PFN_StartRace)();
-PIN_METHOD(CTaskLink, StartRace, PFN_StartRace);
 
 int g_localOwnerId;                     // 0x003FA644
 int g_bootKeepView;                     // 0x004A1C70

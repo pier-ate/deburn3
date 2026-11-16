@@ -2169,7 +2169,7 @@ address,name,kind,convention,confidence,source,notes
 0x0018EE10,DrawHudCarTags,func,stdcall arg stack ret 4,nonmatching,vehicle/vehicle_012,"placeholder name; loops 0x731E90[0x731F9C], BreakerId + 0x18EF10"
 0x0018EF10,CHudCar::DrawTag,func,this=esi idx=eax 4 stack args ret 0x10,unmatched,vehicle/vehicle_012,placeholder name; not decompiled
 0x00104840,CPlayerCar_ResetState,func,car=edx,unmatched,vehicle/vehicle_001,"placeholder; flags1353|=4, zeroes +0x160..0x1C0, +0x190 word, +0x194 float, +0x198, +0x212"
-0x0011A8F0,CPlayerCar_SetInputHelper,func,thiscall this=ecx arg stack ret 4,unmatched,vehicle/playercarrumble,placeholder; called by SetInput
+0x0011A8F0,CCarSlot9Base::Func_11A8F0,func,thiscall this=ecx arg stack ret 4,unmatched,vehicle/playercarrumble,car base virtual slot 6 (esc681); called by SetInput
 0x0011ECF0,CPlayerCar_Update1,func,this=ecx,unmatched,vehicle/playercarrumble,placeholder; tail-called by slot 9
 0x000FFDD0,StepToMatrix,func,"src=edi dst=esi stack n,a,out ret caller",unmatched,net/C_vt_003AC6E8,"placeholder; aligned frame; uses 0x40AE0, CMatrix::operator*, divides pos delta by n"
 0x00731F9C,g_hudCarCount,data,int,high,vehicle/vehicle_012,
@@ -3896,10 +3896,10 @@ address,name,kind,convention,confidence,source,notes
 0x00105AA0,CPlayerCar::Func_105AA0,function,thiscall(this=ESI),medium,p168_veh,re-aims velocity along the car then re-selects the gear (calls 0x125D70 limit 30.0)
 0x00106370,CPlayerCar::Func_106370,function,thiscall(this=ESI),medium,p168_veh,follow-racer state and ahead/behind blend (0x1558 = 1/2/3; 0x155C blend)
 0x0011A330,CVehicle::Func_11A330,function,thiscall ret 4,medium,p168_veh,virtual slot 0 of C_vt_003B1120: drag impulses then 0x109560 then restore matrix w lanes
-0x00109560,CVehicle::Func_109560,function,thiscall ret 4,low,p168_veh,callee of 0x11A330 / 0x106D00; not decompiled
+0x00109560,CVehicleBaseView::Func_109560,function,thiscall ret 4,low,p168_veh,rigid-body base virtual slot 0, body CVehicle::IntegrateStep (esc681); callee of 0x11A330 / 0x106D00
 0x001072A0,CVtCar::Func_1072A0,function,thiscall,medium,p168_veh,virtual slot 4 of C_vt_003B1108: offset move + CollectSurfaces
 0x001073E0,Func_1073E0,function,stdcall(car) ret 4,low,p168_veh,not decompiled; called from 0x1072A0
-0x00109EA0,CVtCar::Func_109EA0,function,thiscall,low,p168_veh,not decompiled; called from 0x1072A0
+0x00109EA0,CVehicleBaseView::Func_109EA0,function,thiscall,low,p168_veh,rigid-body base virtual slot 4, body CVtCar::BodyContactStep (esc681); called from 0x1072A0
 0x0006EAC0,FlowState164_6EAC0,func,"result=eax state=ecx (caller-pop)",matched,p169_fe,"C_vt_003AC164 result handler: friends/report sub-screen modes 0,3,4"
 0x0006E950,FlowState164_6E950,func,"result=eax state=ecx (caller-pop)",matched,p169_fe,"C_vt_003AC164 result handler: list screen, switch on 0x55DF54"
 0x00084CF0,ApplySoundtrackFlags,func,stdcall(screen),likely,p169_fe,"fills g_options song flag bytes from the preset/XGetSoundtrackSongInfo; NONMATCHING tail"
@@ -4072,7 +4072,7 @@ address,name,kind,convention,confidence,source,notes
 0x0005F4A0,SetupMultiRace,function,custom(eax=request),medium,p199_game,multi-car race set-up (mode 1); fills g_crashSetup1P
 0x0005F7B0,SetupTeamRace,function,custom(eax=request),medium,p199_game,two-player race set-up (mode 2 rule != 4); fills g_crashSetup2P
 0x0005DD40,DrawFadeQuads,function,custom(eax=dir ecx=span; 8 stack args; cdecl),medium,p199_game,quads faded along an axis between two tinted colours; callers 0x5B63F 0x5BFCA 0x5C334
-0x00017450,?StartRace@CTaskLink@@QAE_NXZ,function,thiscall(ecx=this),medium,p199_game,copies the set-up's cars into racer/AI/opponent slots then starts mode and owner
+0x00017450,CTaskLink::Start,function,thiscall(ecx=this),medium,p199_game,the base's own virtual slot 1 (esc681; was ?StartRace@CTaskLink@@QAE_NXZ); copies the set-up's cars into racer/AI/opponent slots then starts mode and owner
 0x001AACB0,EntityMgr_StartRace,function,custom(eax=mgr ecx=numOpponents edx=numB; numA stack; ret 4),low,p199_game,not decompiled; clears entity slot lists for numA/numB/numOpponents cars
 0x004D4B40,g_multiRules0,data,-,low,p199_game,CB3GameMode inside g_game; SetupMultiRace rule 0
 0x004D4B8C,g_multiRules1,data,-,low,p199_game,CB3GameMode inside g_game; SetupMultiRace rule 1

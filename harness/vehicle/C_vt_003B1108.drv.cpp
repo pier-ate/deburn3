@@ -169,8 +169,7 @@ CVehicle *volatile g_car109560;
 volatile float g_dt109560;
 extern "C" __declspec(dllexport) void HarnessEntry40()
 {
-    g_car109560->Func_109560(g_dt109560);
+    ((CVehicleBaseView *)g_car109560)->CVehicleBaseView::Func_109560(g_dt109560);
 }
 // The game calls 0x109560 from five places in three units (0x106D00, 0x11A330, 0x11BE50, ...) with the standard
-// thiscall (this=ECX): its address escapes here so the linker can't give it a custom register convention.
-void (CVehicle::*volatile g_esc109560)(float) = &CVehicle::Func_109560;
+// thiscall (this=ECX): esc681: it is the base's own virtual slot 0 (CVehicleBaseView), no escape needed.

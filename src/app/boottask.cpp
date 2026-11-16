@@ -280,7 +280,7 @@ bool CBootTask::Start()
         d->m_234 = false;
         } else return false;
     case 2:
-        StartRace();
+        CTaskLink::Start();
         d->m_230 = false;
         d->m_231 = false;
         d->m_232 = false;

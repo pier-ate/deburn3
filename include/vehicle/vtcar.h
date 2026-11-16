@@ -30,7 +30,7 @@ public:
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
     void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; C_vt_003B1108.cpp): per-frame update
-    void Func_109EA0();                                 // 0x109EA0 (this=ECX; not decompiled)
+    void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarrumble.cpp; esc681): the function is CVehicleBaseView::Func_109EA0 (vehiclesim.h)
 
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];

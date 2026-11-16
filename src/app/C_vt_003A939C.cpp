@@ -51,7 +51,7 @@ bool CB3TwoPlayerSplitScreenStage::Start()
     if (g_raceStartDelay <= 0) {
         if (g_localOwnerId != 2)
             g_localOwnerId = 2;
-        if (!StartRace())
+        if (!CTaskLink::Start())
             return false;
         started = true;
     }

@@ -11,14 +11,12 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
 // 0x11A8F0: this=ECX, one stack argument, ret 4.
-bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
+bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // the base's own virtual slot 6 (esc681): no pin needed
 {
     CONV_STACK(in);
     g_clob((int)in);
     return true;
 }
-typedef bool (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
-PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
 
 // 0x11ECF0: this=ECX (the car base's own virtual slot 9, esc680).
 void CCarSlot9Base::Slot9()

@@ -60,7 +60,7 @@ void CVtCar::Func_106D00(float dt)
             m_E0 -= upComponent;
         }
     }
-    ((CVehicle *)this)->Func_109560(dt);
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(dt);   // the base's slot 0 (esc681)
     if (m_2BA == 1) {
         CVec4 offset;
         offset = TransformDirection(*m_matrix, m_260);
@@ -982,7 +982,7 @@ void CVtCar::Func_1072A0()
     if (m_2BA == 1)
         MoveByOffset(this);
     CollectSurfaces();
-    Func_109EA0();
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4 (esc681)
 }
 
 // Componentwise |a| (the AbsVec helper of 0xFF090, expanded here).
@@ -1205,13 +1205,19 @@ struct CRigidBody
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
 // 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicle@@QAEXM@Z (NONMATCHING esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left))
+// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z (NONMATCHING esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left))
 // One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
 // the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
 // the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
-void CVehicle::Func_109560(float dt)
+// esc681: the function is the rigid-body base's own virtual slot 0 (vehiclesim.h CVehicleBaseView); this is its
+// body, a forceinline member of the struct that has the fields.
+void CVehicleBaseView::Func_109560(float dt)
 {
     CONV_STACK(dt);
+    ((CVehicle *)this)->IntegrateStep(dt);
+}
+__forceinline void CVehicle::IntegrateStep(float dt)
+{
     CRigidBody *b = (CRigidBody *)this;
     CVec4 g = g_gravity4;
     CVec4 dtv;

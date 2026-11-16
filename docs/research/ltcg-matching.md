@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc680, dated headings 2026-11-06 .. 2026-11-16; 126 sections, 380 KB
+- this file: esc533 to esc681, dated headings 2026-11-06 .. 2026-11-16; 127 sections, 382 KB
 
 | # | Section | File |
 |---|---|---|
@@ -552,6 +552,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 534 | esc678: inline helpers the whole-program link calls (11 ltcgfull MATCHes), a repair that loses a MATCH for the right reason (0xE1AF0), and FULL-WORSE harnesses (2026-11-16) | this file |
 | 535 | esc679: the remaining `3+` helper rows: 15 real, 26 name pairing / tail jumps / twins; tools/gap3.py (2026-11-16) | this file |
 | 536 | esc680: TAIL rows = dead base-class virtuals; a callee's convention two levels down (CGearbox::Select); ButtonAPressed's wrapper (2026-11-16) | this file |
+| 537 | esc681: final-link losers ranked by convention root (tools/convroots.py); four more dead base-class virtuals, a virtual-only view for vptr-less structs (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4690,4 +4691,29 @@ Full report: docs/research/batches/esc680.md (harness 3439, 0 lost; ltcgfull 315
    hardlinks its objects, and the relink then reports the new run's result (the `--cpp-escape 0x3F7530` relink's
    "+20 -0" was this, i.e. +0 -0).
 5. Side-effect ltcgfull gains, not analysed: 0x106290, 0x111230, 0x11FE90.
+
+## esc681: final-link losers ranked by convention root (tools/convroots.py); four more dead base-class virtuals, a virtual-only view for vptr-less structs (2026-11-16)
+
+Full report: docs/research/batches/esc681.md (harness 3439, 0 lost; ltcgfull 3179 -> 3194, +15, 0 lost).
+
+1. tools/convroots.py probes every annotated function in a finished ltcgfull dir against the game, groups the
+   harness-MATCH losers by the callee whose entry convention differs and ranks roots by `sole` (losers with no other
+   differing callee). Each root fixed this round gained exactly its `sole` losers. Its `basevirt` column flags dead
+   base-class virtuals (game `regs[ecx]`, >= 2 direct callers that override one vtable slot).
+2. Four more dead base-class virtuals (+10): 0x17450 is CTaskLink::Start (the base's slot 1; was `= 0` plus a
+   separate StartRace), 0x11A8F0 a virtual of the CCarSlot9Base view, 0x109560 / 0x109EA0 virtuals of a new
+   virtual-only view CVehicleBaseView whose bodies are forceinline members of the vptr-less structs
+   (CVehicle::IntegrateStep, CVtCar::BodyContactStep). A basevirt root needs no tail jump; extra qualified callers
+   do not change the rule. Their own NONMATCHING scores are unchanged.
+3. One aligned-holder wrapper (+4): `ModelVehiclePath` in 0x18D0E0 gives GetVehiclePath 0x157210 its EAX back
+   (0x157210, 0x18D0E0, 0x1490E0, 0x1A4260 match). Inside a harness MATCH, pass the caller's existing pointers and
+   evaluate the arguments inside the helper: a by-value 64-bit, a const reference or a new int temporary at the
+   call site each cost 0x18D0E0 its harness MATCH. 0x14FC80's wrapper gained nothing in the full link (reverted).
+4. Behaviour fix (+1): CCarMgr::GetPlayerCar 0x1A8F0. vehiclemodel.cpp's TU-local CCarMgr had the wrong element
+   stride (0x1560 for 0x4AD0) and the whole-program link kept that copy, so player 2's car address would have been
+   wrong in a linked build. Signature: a one-immediate `imul r,r,SIZE` difference in ltcgfull = two TUs defining one
+   inline member over different element types (ODR); check game.map for the owning object.
+5. Left: the three hubs IntToWStr, WStrFormat, FindSound still lead convroots' ranking; then the CMusicStream
+   Stop/Update cycle, RenderWater, 0x10DCA0 and Show 0x86F70. The const tables g_carIds / g_vehicleIds are defined
+   nowhere in src (0x158AA0, 0x74640): generate them with a script, not by hand.
 

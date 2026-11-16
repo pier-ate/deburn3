@@ -38,7 +38,7 @@ void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is
 PIN_FUNC(NormaliseLook);
 
 // 0x109EA0: this=ECX, aligned frame.
-void CVtCar::Func_109EA0()
+void CVehicleBaseView::Func_109EA0()
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_s <<= (int)this;

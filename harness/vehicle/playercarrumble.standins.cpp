@@ -280,7 +280,7 @@ void CVtCar::CollectSurfaces()
 // 0x109EA0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x109560 (float view): this=ECX, dt on the stack, ret 4, aligned frame.
 static volatile float g_s9560f;
-void CVehicle::Func_109560(float dt)
+void CVehicleBaseView::Func_109560(float dt)    // the base's own virtual slot 0 (esc681)
 {
     CONV_STACK(dt);
     ALIGN_NEED();

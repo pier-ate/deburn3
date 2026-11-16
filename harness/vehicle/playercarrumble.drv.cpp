@@ -207,17 +207,14 @@ void *volatile harness_escape_p227[] = { g_vehicleTuning, &g_game.crashSetup2P }
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_11A490, PFN_v);
 // 0x109EA0 keeps the standard this=ECX at all three game call sites (0x1073CF, 0x11A706, 0x122F81; one is in
-// another TU): pinned so LTCG doesn't move `this` to EAX (esc259: 0x11A490's last register diff).
-typedef void (CVtCar::*PFN_vtv)();
-PIN_METHOD(CVtCar, Func_109EA0, PFN_vtv);
+// another TU): esc681: it is the base's own virtual slot 4 (CVehicleBaseView::Func_109EA0), no pin needed.
 
 // 0x11A8F0: callers 0x1049A9 / 0x10EDFE (this=ECX, one stack argument).
 int g_p227Sink;
-typedef bool (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
-PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
+// esc681: no pin needed, it is the car base's own virtual slot 6 (CCarSlot9Base::Func_11A8F0).
 extern "C" __declspec(dllexport) void HarnessEntry11(CPlayerCar *car, CPlayerInput *in)
 {
-    g_p227Sink += car->Func_11A8F0(in);
+    g_p227Sink += ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11A8F0(in);
 }
 
 // 0x11C490: caller 0x10F273 (mov edi,ebx; two pushes).

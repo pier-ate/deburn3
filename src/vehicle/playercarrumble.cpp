@@ -596,7 +596,7 @@ void CVehicle::Func_11A330(int a)
     c->m_impulse += c->m_C0 * drag;
     float spin = c->m_D0.Length() * -2.0f;
     c->m_angImpulse += c->m_D0 * spin;
-    Func_109560(*(float *)&a);
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(*(float *)&a);     // the base's slot 0 (esc681)
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
     m->row[2].w = saved.row[2].w;
@@ -1817,7 +1817,7 @@ void CVehicle::Func_11A490()
         CarAt<CVec4>(this, 0x130) = CVec4(_mm_setzero_ps());
     }
     if (m_216 != -1)
-        ((CVtCar *)this)->Func_109EA0();
+        ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109EA0();     // the base's slot 4 (esc681)
 }
 
 // The identity basis as the game writes it: through a CVec4 temporary inside an inline helper (the
@@ -1841,7 +1841,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
     return lo == kLo && hi == kHi;
 }
 
-// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6; esc566: no-op casts on the value
+// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CCarSlot9Base@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); esc323: the 0x40 clear as a byte loop (esc318 lea-first rule; 6), an int loop (153), a 4-byte struct copy for +0x1440 (6), a float copy (38); class: register-copy tie (a pointless `mov ecx,eax`), skip; best score 6; esc566: no-op casts on the value
 // (void *, (__int64), float pun, char *), a local + unsigned copy, an inline ResetBasisRows(basis, v) store+memset
 // helper (11), a read through state - 0xB0 (39): all >= 6; the ui64 suffixes dropped so the permuter parses
 // the body (same code), permuter 600 s mix: 6; esc657 (6 unless noted; the value is a float, so is +0x1390, but
@@ -1851,7 +1851,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
 // memset's result (62), through `basis` before the memset (11))
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
-bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
+bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // esc681: the car base's own slot 6 (virtual: thiscall without a pin)
 {
     CVehicle *car = (CVehicle *)this;
     car->Func_122830((char *)in + 0x10, (char *)in + 0x90);
@@ -1980,9 +1980,9 @@ void CPlayerCar::Func_11C490(int a, int steps)
                 m_impulse.z = 0.0f;
             }
             if (two)
-                car->Func_109560(dt * 2.0f);
+                ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt * 2.0f);
             else
-                car->Func_109560(dt);
+                ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt);
             i--;
             if (two) {
                 i--;
@@ -3908,7 +3908,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
             m_impulse.x = 0.0f;
             m_impulse.z = 0.0f;
         }
-        car->Func_109560(dt);
+        ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt);
     } while (--steps);
     if (half) {
         for (int w = 0; w < m_numWheels; w++) {
@@ -4005,14 +4005,20 @@ static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
 static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
 extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -20, 0, 0), .data
 
-// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING esc626 176 -> 146: +0x212/+0x214/+0x190 through char/short slots in the SetupPairFromBody arm (they had sunk below the CVec4 copies); left: lea edi placement, frame offsets, xmm0 vs xmm6 after 0x1066A0; draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949; esc466 888 -> 187: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; it returns the hit flag in AL) instead of the inlined copy, 0x4A52B2 a plain global (a `static const` 0 deleted the BoxContactTriangles branch), the 0x140-byte pair buffer of the game's 0x174 frame, the friction part as vector code (Vec4Add(v, g_gravity4), Vec4Sub(t, n * d) * mass * -0.6f, LengthSq per arm, xyz stores of `vel * k`, `w *= k` / `w.v = (w * k).v` where the game inlines), +0x215 re-read per test, out-of-line `n.Dot(row)` (game: row in EAX, n in ECX) with the matrix re-read per row and maths.h Abs (x87 fabs through the slot); left: the game re-reads v and spills j to [esp+0xc] across the Func_106720/ApplyForce calls where ours keeps them in XMM6/XMM4, the game parks the driven arm (t = v, al = 1) after the impulse code, imp/push slots 0x20/0x30 swapped, the SetupPairFromBody result copies scheduled later in ours (tried: `!=` chain inverted, imp declared first: no change))
+// FUNCTION: 0x00109ea0 ?Func_109EA0@CVehicleBaseView@@ (NONMATCHING esc626 176 -> 146: +0x212/+0x214/+0x190 through char/short slots in the SetupPairFromBody arm (they had sunk below the CVec4 copies); left: lea edi placement, frame offsets, xmm0 vs xmm6 after 0x1066A0; draft from the disassembly, harness-visible since p563; this=ECX; esc183: VelocityAt .v form 956 -> 949; esc466 888 -> 187: real SetupPairFromBody 0x10AAD0 linked (harness playercarrumble.setuppair.cpp; it returns the hit flag in AL) instead of the inlined copy, 0x4A52B2 a plain global (a `static const` 0 deleted the BoxContactTriangles branch), the 0x140-byte pair buffer of the game's 0x174 frame, the friction part as vector code (Vec4Add(v, g_gravity4), Vec4Sub(t, n * d) * mass * -0.6f, LengthSq per arm, xyz stores of `vel * k`, `w *= k` / `w.v = (w * k).v` where the game inlines), +0x215 re-read per test, out-of-line `n.Dot(row)` (game: row in EAX, n in ECX) with the matrix re-read per row and maths.h Abs (x87 fabs through the slot); left: the game re-reads v and spills j to [esp+0xc] across the Func_106720/ApplyForce calls where ours keeps them in XMM6/XMM4, the game parks the driven arm (t = v, al = 1) after the impulse code, imp/push slots 0x20/0x30 swapped, the SetupPairFromBody result copies scheduled later in ours (tried: `!=` chain inverted, imp declared first: no change))
 // Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
 // (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
 // +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
 // the point, then friction: the tangential velocity (plus gravity for a car not driven, +0x215 not 1..3) times
 // mass * -0.6 as an impulse when large enough, else a plain velocity damping (0.95, or 0.7/0.6/0.9/0.875 by state);
 // spin damping, the at-rest test (+0x20E) when slow and resting flat on a face, and the push-out added to +0x130.
-void CVtCar::Func_109EA0()
+// esc681: the function is the rigid-body base's own virtual slot 4 (vehiclesim.h CVehicleBaseView); the body is a
+// forceinline member of the struct that has the fields.
+void CVehicleBaseView::Func_109EA0()
+{
+    ((CVtCar *)this)->BodyContactStep();
+}
+__forceinline void CVtCar::BodyContactStep()
 {
     char *c = (char *)this;
     CarAt<char>(c, 0x213) = 0;
@@ -4211,7 +4217,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
     }
 #undef RUMBLE_TAIL
 #undef RUMBLE_HEAD
-    ((CVtCar *)c)->Func_109EA0();
+    ((CVehicleBaseView *)c)->CVehicleBaseView::Func_109EA0();
     char *obj = CarAt<char *>(c, 0xCC0);
     for (int p = 0; p < CarAt<signed char>(CarAt<char *>(obj, 0x40), 0xC); p++) {
         if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + p) == 2)
@@ -4368,7 +4374,7 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
         }
         if (integrate)
             car->Func_123FD0(dt);
-        car->Func_109560(dt);
+        ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt);
     } while (--steps);
     if (half)
         dt *= 2.0f;

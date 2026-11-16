@@ -167,7 +167,7 @@ struct CCarSlotState
 bool CVehicle::Func_1049A0(void *racer)
 {
     CCarSlotState *s = (CCarSlotState *)this;
-    ((CPlayerCar *)this)->Func_11A8F0((CPlayerInput *)racer);
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11A8F0((CPlayerInput *)racer);   // 0x11A8F0: the base's slot 6 (esc681)
     s->m_155C = 0.0f;
     s->m_1560 = FLT_MAX;
     s->m_1564 = FLT_MAX;

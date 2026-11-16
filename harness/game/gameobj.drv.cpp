@@ -196,8 +196,6 @@ void CStateMachine::OnEnter(CState *, int arg) { g_sinkSm = arg + 2; }
 CPlayerFlow g_flowVtKeep;
 
 CTaskLink *volatile g_taskLink;
-typedef bool (CTaskLink::*PFN_StartRace)();
-PIN_METHOD(CTaskLink, StartRace, PFN_StartRace);
 extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)
 {
@@ -234,7 +232,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng
     g_game.ShutdownRace();              // 0x1564FA: mov edi,0x4a71a0; call
     self->UpdatePreSimulation();           // 0x16A76: mov esi,ebp; call
     self->FrameService();               // 0x16C12: mov edi,ebp; call
-    g_taskLink->StartRace();            // 0x128c6: mov ecx,esi; call
+    g_taskLink->CTaskLink::Start();     // 0x128c6: mov ecx,esi; call
     g_game.Init();                      // 0x156442: push 0x4a71a0; call 0x15a60 (ret 4)
     if (g_game.LoadStep())              // 0x15644c: push 0x4a71a0; call 0x15f10; test al,al
         r++;

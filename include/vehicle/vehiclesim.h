@@ -108,7 +108,7 @@ struct CVehicle
     // p227_veh additions.
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
     void Func_11A490();
-    void Func_109560(float dt);             // 0x00109560 (this=ECX, dt on the stack, ret 4)
+    void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/C_vt_003B1108.cpp; esc681): see CVehicleBaseView
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
     void Func_117F90();
     void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
@@ -116,6 +116,22 @@ struct CVehicle
     void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
     void Func_11FFA0();                     // 0x0011FFA0 (this=ESI; not decompiled)
     bool Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; C_vt_003B1188.cpp)
+};
+
+// esc681: the rigid-body base class's own virtual slots (esc56's dead base-class virtuals). The vehicle objects
+// (vtables 0x3B1108 / 0x3B1120) override slots 0 and 4, and the overrides call the base versions qualified:
+// 0x109560 from the slot-0 overrides 0x106D00 / 0x11A330 (and 0x11BE50, 0x11C490, 0x123704), 0x109EA0 from the
+// slot-4 overrides 0x1072A0 / 0x11A490 (and 0x122F81). The base vtable is discarded, so neither address is in the
+// XBE, but a virtual function keeps thiscall (this=ECX) in the whole-program link; as plain members they got EAX
+// or the stack there. CVehicle / CVtCar are non-virtual structs (a vptr would shift their 16-aligned members), so
+// this is a VIEW of the vptr only: never instantiated, always called qualified,
+// `((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt)`. Each body is a forceinline member of the
+// struct that has the fields (CVehicle::IntegrateStep, CVtCar::BodyContactStep), expanded in the virtual.
+class CVehicleBaseView
+{
+public:
+    virtual void Func_109560(float dt);     // 0x00109560, slot 0 (dt on the stack, ret 4; src/vehicle/C_vt_003B1108.cpp)
+    virtual void Func_109EA0();             // 0x00109EA0, slot 4 (src/vehicle/playercarrumble.cpp)
 };
 
 extern float g_frameTime;               // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)

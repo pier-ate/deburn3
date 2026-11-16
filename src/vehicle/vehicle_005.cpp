@@ -31,7 +31,7 @@ typedef char CheckOff_PlayerRacer[offsetof(CPlayerRacer, m_19BC) == 0x19BC ? 1 :
 bool CPlayerCar::SetInput(CPlayerInput *in)
 {
     m_input = in;
-    Func_11A8F0(in);
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11A8F0(in);     // 0x11A8F0: the base's slot 6 (esc681)
     m_217 = 0;
     m_13FC = 0;
     m_1554 = false;
