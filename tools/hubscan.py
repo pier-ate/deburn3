@@ -25,9 +25,25 @@ object (ebxhunt's path report: the call to wrap in a `static __forceinline` help
 build/reports/hubscan.tsv; its BASE rows list the clean objects per depth, i.e. the base to test a fix against:
 `ebxhunt.py sub --ltcgfull <BASE objects of the depths below the culprit's> <culprit TU> --cc src/<culprit>.cpp
 --va <hub>` (a few seconds).
+
+(esc684) Two modes run that test from the report instead of by hand (no scan; one target written 0xVA:reg):
+
+  python tools/hubscan.py 0x1c9e50:ebx --try hud/hud_002 widgets/C_vt_003AB478:2=build/x/copy.cpp [--extra TU,..]
+      per TU: BASE rows below its culprit depth + the TU compiled fresh from src/ (or the scratch copy);
+      prints `<tu> d<N> | <ebxhunt line> GOOD|LOST` (GOOD = the register is kept)
+  python tools/hubscan.py 0x1c9e50:ebx --calls src/hud/hud_002.cpp 120 180 [--base-depth N] [--extra TU,..]
+      one copy of the file per call statement in lines 120..180 with that call removed (`f(..);` -> `;`,
+      `x = f(..);` -> `x = 0;`), each sublinked with the BASE rows: GOOD = the call to wrap (esc683 rule 5).
+      Copies go to $B3_EBXHUNT_WORK/hubscan_calls (build/ebxhunt/hubscan_calls); src/ is never written.
+
+--tsv names the scan report (default --out, build/reports/hubscan.tsv). --extra adds objects to every sublink:
+use it when the TU calls into a SETCULPRIT object that is outside the base (esc683 rule 4).
 """
 import argparse
+import csv
 import os
+import re
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -130,6 +146,132 @@ def scan(ctx, va, reg, depth, jobs, max_sets, with_objs, log=print):
     return rows
 
 
+# --- (esc684, from esc683's try.py / callloop.py) testing a fix against a finished scan's BASE rows ---------------
+
+def tu_of_obj(obj):
+    """'hud__hud_002.obj' -> 'hud/hud_002' (pure; tested)."""
+    return (obj[:-4] if obj.endswith(".obj") else obj).replace("__", "/")
+
+
+def tsv_depths(rows, va):
+    """{TU: depth} of the CULPRIT / SETCULPRIT rows of one hub in a hubscan.tsv (pure; tested)."""
+    out = {}
+    for r in rows:
+        if r["va"] == va and "CULPRIT" in r["kind"]:
+            for o in r["objects"].split():
+                out[tu_of_obj(o)] = int(r["depth"])
+    return out
+
+
+def tsv_base(rows, va, depth):
+    """The BASE objects of the depths below `depth` (the clean context a culprit of that depth is tested in)."""
+    out = []
+    for r in rows:
+        if r["va"] == va and r["kind"] == "BASE" and int(r["depth"]) < depth:
+            out += r["objects"].split()
+    return out
+
+
+def parse_try_spec(spec):
+    """'TU[:depth][=scratch.cpp]' -> (tu, depth or None, scratch or None) (pure; tested)."""
+    scratch = None
+    if "=" in spec:
+        spec, scratch = spec.split("=", 1)
+    depth = None
+    if ":" in spec:
+        spec, d = spec.rsplit(":", 1)
+        depth = int(d)
+    return spec, depth, scratch
+
+
+_STMT = re.compile(r"^(\s*)(?:case [^:]+:\s*|default:\s*)?([A-Za-z_][\w.>:&<\-\[\]\* ()]*?)\((.*)\);"
+                   r"(\s*(break;)?\s*(//.*)?)$")
+_ASSIGN = re.compile(r"^(\s*)([^=!<>]+?[^=!<>+\-*/|&])\s*=\s*([A-Za-z_(][^;]*\(.*\));\s*(//.*)?$")
+_KEYWORDS = ("if", "for", "while", "switch", "return", "sizeof")
+
+
+def call_variant(line):
+    """The source line with its call removed, or None when the line holds no removable call (pure; tested):
+    `f(..);` -> `;` (a trailing `break;` kept), `x = f(..);` -> `x = 0;`."""
+    if line.lstrip().startswith("//") or "(" not in line:
+        return None
+    m = _ASSIGN.match(line)
+    if m and m.group(2).strip().split("(")[0] not in _KEYWORDS:
+        return m.group(1) + m.group(2) + " = 0;"
+    m = _STMT.match(line)
+    if m and m.group(2).strip().split()[-1] not in _KEYWORDS and not m.group(2).strip().startswith(_KEYWORDS):
+        return m.group(1) + ";" + (" break;" if m.group(5) else "")
+    return None
+
+
+def sublink_kept(name, objs, tu, src, va, reg, timeout=230):
+    """One `ebxhunt.py sub --ltcgfull` of objs + tu (compiled from src): (kept, the result line or the error)."""
+    cmd = [sys.executable, os.path.join(ROOT, "tools", "ebxhunt.py"), "sub", "--ltcgfull", "--name", name] + \
+        list(objs) + [tu, "--cc", f"{src}={tu}", "--va", va]
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False, f"timeout after {timeout}s"
+    res = [x for x in r.stdout.splitlines() if x.startswith("0x")]
+    if not res:
+        return False, "ERR " + (r.stdout[-200:] + r.stderr[-200:]).replace("\n", " ")
+    return reg in res[0].split("sub=")[1].split(" ?")[0].split(), res[0][:100]
+
+
+def read_tsv(path):
+    with open(path) as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def try_tus(a, va, reg):
+    """--try: per TU, the scan's BASE rows below the culprit's depth + the TU compiled fresh. GOOD = register kept."""
+    rows = read_tsv(a.tsv)
+    depth_of = tsv_depths(rows, va)
+    extra = [e for e in a.extra.split(",") if e]
+
+    def one(spec):
+        tu, d, scratch = parse_try_spec(spec)
+        d = depth_of.get(tu, 2) if d is None else d
+        kept, line = sublink_kept("t_" + tu.replace("/", "_"), tsv_base(rows, va, d) + extra, tu,
+                                  scratch or f"src/{tu}.cpp", va, reg)
+        return f"{tu} d{d} | {line} " + ("GOOD" if kept else "LOST")
+
+    with ThreadPoolExecutor(a.jobs) as ex:
+        for line in ex.map(one, a.try_tus):
+            print(line, flush=True)
+    return 0
+
+
+def try_calls(a, va, reg):
+    """--calls SRC FIRST LAST: one copy of SRC per call statement in the line range, with that call removed,
+    sublinked with the BASE rows. GOOD = register kept without the call = the call to wrap (esc683 rule 5)."""
+    src, first, last = a.calls[0], int(a.calls[1]), int(a.calls[2])
+    tu = os.path.splitext(os.path.relpath(os.path.abspath(src), os.path.join(ROOT, "src")).replace("\\", "/"))[0]
+    rows = read_tsv(a.tsv)
+    d = tsv_depths(rows, va).get(tu, 2) if a.base_depth is None else a.base_depth
+    base = tsv_base(rows, va, d) + [e for e in a.extra.split(",") if e]
+    lines = open(src, encoding="utf-8", errors="replace").read().split("\n")
+    work = os.path.join(os.environ.get("B3_EBXHUNT_WORK") or os.path.join(ROOT, "build", "ebxhunt"), "hubscan_calls")
+    os.makedirs(work, exist_ok=True)
+
+    def run(i):
+        v = call_variant(lines[i])
+        if v is None:
+            return None
+        out = os.path.join(work, f"{os.path.basename(tu)}_c{i + 1}.cpp")
+        with open(out, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines[:i] + [v] + lines[i + 1:]))
+        kept, line = sublink_kept(f"c{os.path.basename(tu)}{i + 1}", base, tu, out, va, reg)
+        tag = "GOOD" if kept else ("lost" if line.startswith("0x") else line)
+        return f"{i + 1} {tag} | {lines[i].strip()[:90]}"
+
+    with ThreadPoolExecutor(a.jobs) as ex:
+        for line in ex.map(run, range(first - 1, last)):
+            if line:
+                print(line, flush=True)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("targets", nargs="+", help="0xVA[:reg]")
@@ -138,7 +280,26 @@ def main():
     ap.add_argument("--max-sets", type=int, default=6)
     ap.add_argument("--with", dest="with_objs", default="", help="OBJ|TU,..: always linked with the hub's object")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "hubscan.tsv"))
+    ap.add_argument("--try", dest="try_tus", nargs="+", metavar="TU[:depth][=scratch.cpp]",
+                    help="no scan: test each TU (fresh compile of src/ or the scratch copy) against the BASE rows "
+                         "of --tsv below its culprit depth; one target 0xVA:reg")
+    ap.add_argument("--calls", nargs=3, metavar=("SRC", "FIRST", "LAST"),
+                    help="no scan: remove one call statement at a time in lines FIRST..LAST of SRC and sublink "
+                         "with the BASE rows; GOOD = the call to wrap")
+    ap.add_argument("--tsv", default=None, help="--try / --calls: the scan report to take BASE rows from (--out)")
+    ap.add_argument("--extra", default="", help="--try / --calls: OBJ|TU,.. added to every sublink (esc683 rule 4)")
+    ap.add_argument("--base-depth", type=int, default=None,
+                    help="--calls: use the BASE rows below this depth (default: the TU's culprit depth, else 2)")
     a = ap.parse_args()
+    if a.try_tus or a.calls:
+        if len(a.targets) != 1 or ":" not in a.targets[0]:
+            ap.error("--try / --calls take exactly one target written 0xVA:reg")
+        va, _, reg = a.targets[0].partition(":")
+        va = f"{int(va, 16):#x}"
+        a.tsv = a.tsv or a.out
+        if not os.path.exists(a.tsv):
+            ap.error(f"no scan report {a.tsv}: run the scan first or pass --tsv")
+        return try_tus(a, va, reg) if a.try_tus else try_calls(a, va, reg)
     eh.EXPORTS[:] = eh.ltcgfull_exports()
     ctx = eh.Ctx(eh.LTCGFULL_DIR)
     rows = []

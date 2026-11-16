@@ -24,7 +24,17 @@ void Func_77BC0();                                  // 0x00077BC0
 extern CVec4  g_feListColour;                       // 0x00557980 (placeholder name)
 extern float  g_fe_56FDE8;                          // 0x0056FDE8 (the screen height static, placeholder name)
 
-// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4. esc394 (122, frame now 0x24 as the game): the convention verdict flags Func_CB5F0 0xCB5F0 (game this=EBX, ours ESI): ours keeps `true` in EBX live to the final `mov al,bl`, so EBX is not free for the callee's `this`; the game's EBX is the zero, dead after `push ebx`; the C_vt_003AC06C.drv.cpp stand-in shape (16-aligned array, two values across the clobbers) left it at ESI; the game also reloads g_feTexDict.m_layers for the second mode store (no `layers` local) but loads it up front in case 1)
+// Gives the caller its `and esp,-16` frame without a 16-byte object in the caller's own body (conv.h
+// CONV_ALIGN16_OBJ; R11 / esc43). esc684: with a `CVec4 dead` and CVec2 rectangle locals in Activate itself,
+// Func_CB5F0 0xCB5F0 lost its this=EBX in the whole program (Activate is one of its two callers; the other,
+// C_vt_003AC06C::Show 0x86F70, already had this form). The rectangle is three plain float pairs for the
+// same reason.
+static __forceinline void FeAlign16Frame()
+{
+    CONV_ALIGN16_OBJ();
+}
+
+// FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ (NONMATCHING esc684: 122 unchanged in the harness with the 16-aligned frame from FeAlign16Frame and float-pair rectangles (the whole-program form, see above); the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4. esc394 (122, frame now 0x24 as the game): the convention verdict flags Func_CB5F0 0xCB5F0 (game this=EBX, ours ESI): ours keeps `true` in EBX live to the final `mov al,bl`, so EBX is not free for the callee's `this`; the game's EBX is the zero, dead after `push ebx`; the C_vt_003AC06C.drv.cpp stand-in shape (16-aligned array, two values across the clobbers) left it at ESI; the game also reloads g_feTexDict.m_layers for the second mode store (no `layers` local) but loads it up front in case 1)
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
 // (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also arms the
 // car-slot wait.
@@ -39,7 +49,7 @@ bool C_vt_003AC014::Activate()
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    CVec4 dead;                         // only gives the 16-aligned frame
+    FeAlign16Frame();
     CB3BackgroundComponent *w = &g_widgetMgr.m_w0000;
     switch (g_fe_463AF0) {
     case 0:
@@ -63,11 +73,11 @@ bool C_vt_003AC014::Activate()
         layers[hi].mode = 0x10;
         layers[lo].mode = 8;
         CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, 0.0f);
+        float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
+        float pivot[2] = { 0.0f, 0.0f };
+        float anchor[2] = { 0.0f, 0.0f };
         w->m_handle = (int)spr;
-        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
         g_widgetMgr.m_w0F08.Func_CB5F0(0);
         break;
     }
@@ -88,11 +98,11 @@ bool C_vt_003AC014::Activate()
         layers[hi].mode = 0x10;
         layers[lo].mode = 8;
         CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
-        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, 0.0f);
+        float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
+        float pivot[2] = { 0.0f, 0.0f };
+        float anchor[2] = { 0.0f, 0.0f };
         w->m_handle = (int)spr;
-        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
         g_widgetMgr.m_w0F08.Func_CB5F0(1);
         break;
     }

@@ -59,7 +59,30 @@ void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (flags & 0x10
 void FeTextDrawB(CFeSprite *spr, void *ctx);            // 0xF6DC0
 void NullFunction();                                    // 0x20CD0
 
-// FUNCTION: 0x000f68e0 ?SetText@CFeSprite@@ (NONMATCHING body, vector math, ftol2 bytes and store order close; differs in the stack layout: the game has this + pos, colour, colour2, height, scale, flags, maxWidth on the stack (ret 0x20) with text=EAX, pivot=ECX, ours puts pos in a register (colour at +0xC) and text at +0x24, and pinning pos/colour/colour2/flags with CONV_STACK moves text to the stack (ret 0x24); MeasureFeText (NONMATCHING callee) also keeps 0.0f in xmm3; tried: CONV_STACK_THIS, CONV_STACK on floats only, on every stack param, invWidth store order)
+// Componentwise min for SetText. The asm names the reference parameters themselves, not address locals as
+// collisionhull.h's Vec4Min does: inlined, `a` is then the caller's own pointer parameter (the game reads
+// colour / colour2 straight from their parameter slots, `mov esi, [ebp+0x10]`) and only &one is spilled.
+// esc684: with Vec4Min's `pa = &a` copy each colour pointer got a second slot, and SetText's convention came
+// out as pos=EAX, pivot=ECX with text on the stack; with this form it is the game's text=EAX, pivot=ECX.
+static inline CVec4 FeVec4Min(const CVec4 &a, const CVec4 &b)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [esi]
+        minps   xmm0, [edi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Vec4Min(a, b);
+#endif
+}
+
+// FUNCTION: 0x000f68e0 ?SetText@CFeSprite@@ (NONMATCHING esc684 120 -> 6: the game's convention (text=EAX, pivot=ECX, pos on the stack, ret 0x20) with FeVec4Min above naming its reference parameters in the asm, and one CVec4 `b` for both byte colours (two locals: 22, slots); left: one scheduling swap, the game stores text (`mov [ebx+0x20], esi`) before the two divss and `lea ecx, [one]` after them, ours the other way round; no better: Vec4Min with pointer parameters / a spilled &b, t declared at the top, a raw this+0x20 store (19), 1/sx and 1/height in locals, the multiply as its own statement, Place written out (62), `one.x / sx` (58); earlier: CONV_STACK_THIS, CONV_STACK on floats only, on every stack param, invWidth store order, a declaration reorder (esc74), CONV_STACK_ASM(pos) (esc683))
 // Lays a string out in this sprite: its width is measured, scaled by height * scale and limited to
 // maxWidth; the sprite is placed at pos - pivot * size and takes the colour(s) and a draw callback.
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
@@ -102,14 +125,14 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     t->invX = 1.0f / sx;
     t->invY = 1.0f / height;
     t->invWidth = invW;
-    CVec4 b0 = Vec4Min(*colour, one) * 255.99f;
-    t->colour[0] = (unsigned char)b0.x;
-    t->colour[1] = (unsigned char)b0.y;
-    t->colour[2] = (unsigned char)b0.z;
-    CVec4 b1 = Vec4Min(*colour2, one) * 255.99f;
-    t->colour2[0] = (unsigned char)b1.x;
-    t->colour2[1] = (unsigned char)b1.y;
-    t->colour2[2] = (unsigned char)b1.z;
+    CVec4 b = FeVec4Min(*colour, one) * 255.99f;
+    t->colour[0] = (unsigned char)b.x;
+    t->colour[1] = (unsigned char)b.y;
+    t->colour[2] = (unsigned char)b.z;
+    b = FeVec4Min(*colour2, one) * 255.99f;
+    t->colour2[0] = (unsigned char)b.x;
+    t->colour2[1] = (unsigned char)b.y;
+    t->colour2[2] = (unsigned char)b.z;
     t->flags = flags;
     t->zero = 0;
 }

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc683, dated headings 2026-11-06 .. 2026-11-16; 129 sections, 387 KB
+- this file: esc533 to esc684, dated headings 2026-11-06 .. 2026-11-17; 130 sections, 389 KB
 
 | # | Section | File |
 |---|---|---|
@@ -555,6 +555,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 537 | esc681: final-link losers ranked by convention root (tools/convroots.py); four more dead base-class virtuals, a virtual-only view for vptr-less structs (2026-11-16) | this file |
 | 538 | esc682: hubs scanned by call-graph layer (tools/hubscan.py): IntToWStr and WStrFormat closed; const tables from the XBE (tools/gentables.py) (2026-11-16) | this file |
 | 539 | esc683: FindSound closed in one hubscan pass; the wrapper inside the forwarders (SfxPlayInline in the cue members); plain helpers only (2026-11-16) | this file |
+| 540 | esc684: SetText's convention from the asm helper's form; CB5F0's EBX from its second caller; hubscan --try / --calls (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4774,4 +4775,30 @@ Full report: docs/research/batches/esc683.md (harness 3439 -> 3440: 0xB9180; ltc
    convroots shows such a root as "none". `CONV_STACK_ASM(pos)` was worse. Show 0x86F70's root Func_CB5F0 0xCB5F0
    (this=EBX in the game), 0x10DCA0 and RenderWater 0x3D9E0 lose with their own object alone: body work, not
    wrappers.
+
+## esc684: SetText's convention from the asm helper's form; CB5F0's EBX from its second caller; hubscan --try / --calls (2026-11-17)
+
+Full report: docs/research/batches/esc684.md (harness 3440, 0 lost; ltcgfull 3237 -> 3258, 21 gained, 0 lost; 0x5F4A0
+among the gains is a documented layout flipper).
+
+1. CFeSprite::SetText 0xF68E0 (120 -> 6, NONMATCHING; convention now the game's text=EAX, pivot=ECX, pos on the
+   stack). The shared `Vec4Min` helper copies its reference params into address locals before its asm reads them
+   (`pa = &a; mov esi, pa`), which gives each pointer argument a second slot and inflated the other parameters'
+   allocation weight so that text lost its register. A TU-local `FeVec4Min` whose asm names the reference params
+   directly (`mov esi, a`) fixed the convention (120 -> 22); one reused `CVec4 b` for two locals that never live
+   together fixed the slots (22 -> 6; one scheduling swap left). 17 callers matched in ltcgfull, including 0x4F630;
+   0x503E0 went 119 -> 14. A parameter that stays on the stack in every declaration order (esc74) can be such a
+   weight loss: a diagnostic second use of it (a second text store) flips it.
+2. Func_CB5F0 0xCB5F0 gets this=EBX back in ltcgfull (72 -> 59; harness 102): the cause was its other caller,
+   Activate 0x778D0 (NONMATCHING), which had `CVec4 dead` and CVec2 locals in its own body. Activate now uses a
+   `FeAlign16Frame()` forceinline helper and float pairs, as Show already did; Show 0x86F70 went 41 -> 6 in
+   ltcgfull. Rule: when hubscan says "lost with its own object alone" for an aligned function, check every game
+   caller's body for CVec2 / CVec4 objects (R11 / esc43), NONMATCHING callers included.
+3. No source fix: 0x10DCA0 forwards to the undecompiled CSlotCar::Func_10DD20 0x10DD20 (unresolved in ltcgfull);
+   RenderWater 0x3D9E0 is an ltcgfull artefact (UpdateViewBlock 0x40660's d3d8ltcg inlines are unresolved there,
+   so it takes its block in ESI).
+4. tools/hubscan.py gained `--try TU[:depth][=scratch.cpp] ..` (fixed TUs against the scan's BASE rows) and
+   `--calls SRC FIRST LAST` (removes one call statement at a time in a line range: the call to wrap).
+5. Left: CMusicStream::Stop 0x155C00; 0x503E0 (14); render_004's FeTextDrawA / FeTextDrawB score 700 / 1098 against
+   688 / 1081 in scores.tsv, unchanged with the old SetText body, so not from this round.
 

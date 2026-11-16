@@ -29,6 +29,44 @@ class HubscanTests(unittest.TestCase):
                          ["b.obj", "c.obj"])
 
 
+class HubscanTryTests(unittest.TestCase):
+    ROWS = [
+        {"va": "0x1c9e50", "reg": "ebx", "depth": "0", "kind": "BASE", "objects": "audio__sfx.obj"},
+        {"va": "0x1c9e50", "reg": "ebx", "depth": "1", "kind": "BASE", "objects": "a__b.obj c__d.obj"},
+        {"va": "0x1c9e50", "reg": "ebx", "depth": "2", "kind": "CULPRIT", "objects": "hud__hud_002.obj"},
+        {"va": "0x1c9e50", "reg": "ebx", "depth": "2", "kind": "BASE", "objects": "e__f.obj"},
+        {"va": "0x1c9e50", "reg": "ebx", "depth": "3", "kind": "SETCULPRIT", "objects": "x__y.obj z__w.obj"},
+        {"va": "0x1b2ef0", "reg": "eax", "depth": "1", "kind": "BASE", "objects": "other.obj"},
+    ]
+
+    def test_tu_of_obj(self):
+        self.assertEqual(hubscan.tu_of_obj("frontend__widgets__C_vt_003AB478.obj"), "frontend/widgets/C_vt_003AB478")
+        self.assertEqual(hubscan.tu_of_obj("hud/hud_002"), "hud/hud_002")
+
+    def test_tsv_depths_one_hub_only(self):
+        self.assertEqual(hubscan.tsv_depths(self.ROWS, "0x1c9e50"), {"hud/hud_002": 2, "x/y": 3, "z/w": 3})
+
+    def test_tsv_base_is_below_the_depth(self):
+        self.assertEqual(hubscan.tsv_base(self.ROWS, "0x1c9e50", 2), ["audio__sfx.obj", "a__b.obj", "c__d.obj"])
+        self.assertEqual(hubscan.tsv_base(self.ROWS, "0x1c9e50", 3)[-1], "e__f.obj")
+        self.assertEqual(hubscan.tsv_base(self.ROWS, "0x1b2ef0", 1), [])
+
+    def test_parse_try_spec(self):
+        self.assertEqual(hubscan.parse_try_spec("hud/hud_002"), ("hud/hud_002", None, None))
+        self.assertEqual(hubscan.parse_try_spec("hud/hud_002:3"), ("hud/hud_002", 3, None))
+        self.assertEqual(hubscan.parse_try_spec("a/b:2=build/x/c.cpp"), ("a/b", 2, "build/x/c.cpp"))
+        self.assertEqual(hubscan.parse_try_spec("a/b=D:/x/c.cpp"), ("a/b", None, "D:/x/c.cpp"))
+
+    def test_call_variant(self):
+        self.assertEqual(hubscan.call_variant("    g_sfx.Play(1, id);"), "    ;")
+        self.assertEqual(hubscan.call_variant("    int n = Count(a, b);"), "    int n = 0;")
+        self.assertEqual(hubscan.call_variant("    case 2: Foo(); break;"), "    ; break;")
+        self.assertIsNone(hubscan.call_variant("    if (Foo(a))"))
+        self.assertIsNone(hubscan.call_variant("    // Foo(a);"))
+        self.assertIsNone(hubscan.call_variant("    x = y + 1;"))
+        self.assertIsNone(hubscan.call_variant("    return Foo(a);"))
+
+
 class GentablesTests(unittest.TestCase):
     def test_render_u64(self):
         data = struct.pack("<QQ", 0x5B55839B95EB4000, 1)
