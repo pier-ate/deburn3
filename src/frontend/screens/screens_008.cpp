@@ -116,6 +116,18 @@ static __forceinline int SessionInt(void *obj, int offset)
     return (*(PFN_SessionInt *)(*(char **)obj + offset))(obj);
 }
 
+// esc682 (esc568 wrappers; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): LayoutResultCells
+// called FormatInt 0x589E0 and FormatWithText 0x2C080 directly.
+static __forceinline void ResultScoreText(const int *score, UTF16 *dst, const UTF16 *fmt)
+{
+    FormatInt(score, dst, fmt);
+}
+
+static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    FormatWithText(name, dst, fmt);
+}
+
 // FUNCTION: 0x000759f0 (NONMATCHING esc473 361 -> 178: the score is re-read only on the `score < session`
 // path and an unused board slot jumps straight to the format with the first read (game 0x75CC1 `je 0x75B58`),
 // written as `if (<) re-read; else if (used) goto withName;` with the name arm last behind `if (0)`, which
@@ -156,7 +168,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     else if (g_onlineBoard[0].m_used)
         goto withName;
     {
-        FormatInt(&score, g_fe_467AB4, g_textBank->strings[0x255]);
+        ResultScoreText(&score, g_fe_467AB4, g_textBank->strings[0x255]);
         g_fe_56D850.m_text = (const char *)g_fe_467AB4;
         g_fe_56C850[0][2] = g_fe_56D850;
         g_fe_56C850[0][2].m_20 = g_feColourSelected;
@@ -170,7 +182,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     withName:
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
-        FormatWithText(name, g_fe_467AB4, g_textBank->strings[0x2F0]);
+        ResultNameText(name, g_fe_467AB4, g_textBank->strings[0x2F0]);
         g_fe_56D730.colour = g_fe_56D660.colour;
         g_fe_56D730.m_18 = g_fe_56D660.m_18;
         g_fe_56D730.m_1c = g_fe_56D660.m_1c;

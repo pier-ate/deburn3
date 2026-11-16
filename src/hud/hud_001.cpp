@@ -60,6 +60,13 @@ void CB3HUDCrashStyle::SetLabel(bool bonus)
                      g_textBank->strings[bonus ? 0x8A5 : 0x8A4]);
 }
 
+// esc682 (esc568 wrapper): SetCount holds CVec4 locals; its direct IntToWStr call took the hub's dst=EAX away in
+// the whole-program link (single-object culprit scan, build/agent_esc682/scan1.py).
+static __forceinline void CrashCountDigits(wchar_t *text, int count)
+{
+    IntToWStr(text, count, 1, 0);
+}
+
 // FUNCTION: 0x0004f630
 void CB3HUDCrashStyle::SetCount()
 {
@@ -72,7 +79,7 @@ void CB3HUDCrashStyle::SetCount()
         count = -count;
         *text++ = g_minusSign;
     }
-    IntToWStr(text, count, 1, 0);
+    CrashCountDigits(text, count);
 
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     CVec4 colour2;

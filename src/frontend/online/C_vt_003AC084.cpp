@@ -58,6 +58,14 @@ static inline void SetTitleText(const unsigned short *title)
     g_widgetMgr.m_w0D08.SetText(title, 1, 0, g_k395D54);
 }
 
+// esc682 (esc568 wrapper; tools/hubscan.py depth-4 culprit of WStrFormat 0x1B2FF0's EBX, path Slot0 ->
+// UpdateOnlineScreen -> PollCountdown -> FormatTextNumber -> FormatInt). Wrappers at the three lower levels
+// (in C_vt_003ABF04) did not give EBX back; only this one at the aligned holder did.
+static __forceinline void BoardUpdate(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
+{
+    UpdateOnlineScreen(screen, player);
+}
+
 // FUNCTION: 0x00096a90
 // The `and esp,-8` provider frame needs 4 W: its own deleted CVec2, aligned-mode 0x8A730 and 0xCAD00,
 // and the inlined title helper's deleted CVec2.
@@ -68,7 +76,7 @@ void COnlineScreen3ABF84::Slot0()
     CONV_ALIGN_OBJ();
     if (g_feScreenPhase == 5) {
         COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
-        UpdateOnlineScreen(this, player);
+        BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
             CB3GameMode *mode = g_game.current->mode;
             int title = ((CModeTitle *)mode)->GetTitle();

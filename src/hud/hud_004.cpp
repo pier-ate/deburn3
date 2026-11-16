@@ -71,6 +71,13 @@ static __forceinline float DistanceToGo(CRaceProgress *p)
     return d;
 }
 
+// esc682 (esc568 wrapper): Refresh holds CVec4 locals; its direct IntToWStr call took the hub's dst=EAX away in
+// the whole-program link (build/agent_esc682/scan1.py).
+static __forceinline void EscapeTenthDigit(wchar_t *s, unsigned tenth)
+{
+    IntToWStr(s, tenth, 1, 0);
+}
+
 // FUNCTION: 0x000503e0
 // (history: was NONMATCHING; dds1: ddc's body + real LapDistance/_ftol2 stand-ins and g_hudFont escape; IntToWStr stand-in convention (out pushed, game passes EAX); register allocation of this/p)
 void CB3HUDEscapeDistance::Refresh()
@@ -108,7 +115,7 @@ void CB3HUDEscapeDistance::Refresh()
     int whole = (int)value;
     s = FormatInt(s, whole);
     *s = g_decimalPoint;
-    IntToWStr(s + 1, (unsigned)((value - (float)whole) * 10.0f), 1, 0);
+    EscapeTenthDigit(s + 1, (unsigned)((value - (float)whole) * 10.0f));
 
     CHudSprite *label = m_sprites[LABEL];
     float y = label->size.y + label->pos.y + 20.0f;

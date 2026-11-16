@@ -358,6 +358,13 @@ void __stdcall Func_96FE0(int row, int column)
     }
 }
 
+// esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Refresh
+// called FormatWithText 0x2C080 directly.
+static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    FormatWithText(name, dst, fmt);
+}
+
 // FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING esc275: the prompt block is
 // C_vt_003AB550::BuildText's a10 arm (textpanel.h, same code, still 9; the link-only dead-arm callees are in
 // harness/.../C_vt_003ABF84.textpanel.cpp); tried esc275 (9 or worse): pos as two field stores, flags before
@@ -428,7 +435,7 @@ void COnlineScreen3ABF84::Refresh()
         g_feTextHeap += 0x40;
         {
             CUtf8Text name = { (const char *)key };
-            FormatWithText(name, text, g_textBank->strings[0x2F0]);
+            BoardNameText(name, text, g_textBank->strings[0x2F0]);
         }
         {
             // esc275: the game's code is BuildText's prompt-text arm (mode false, a10 set), as the other

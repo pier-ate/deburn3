@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc681, dated headings 2026-11-06 .. 2026-11-16; 127 sections, 382 KB
+- this file: esc533 to esc682, dated headings 2026-11-06 .. 2026-11-16; 128 sections, 385 KB
 
 | # | Section | File |
 |---|---|---|
@@ -553,6 +553,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 535 | esc679: the remaining `3+` helper rows: 15 real, 26 name pairing / tail jumps / twins; tools/gap3.py (2026-11-16) | this file |
 | 536 | esc680: TAIL rows = dead base-class virtuals; a callee's convention two levels down (CGearbox::Select); ButtonAPressed's wrapper (2026-11-16) | this file |
 | 537 | esc681: final-link losers ranked by convention root (tools/convroots.py); four more dead base-class virtuals, a virtual-only view for vptr-less structs (2026-11-16) | this file |
+| 538 | esc682: hubs scanned by call-graph layer (tools/hubscan.py): IntToWStr and WStrFormat closed; const tables from the XBE (tools/gentables.py) (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4716,4 +4717,33 @@ Full report: docs/research/batches/esc681.md (harness 3439, 0 lost; ltcgfull 317
 5. Left: the three hubs IntToWStr, WStrFormat, FindSound still lead convroots' ranking; then the CMusicStream
    Stop/Update cycle, RenderWater, 0x10DCA0 and Show 0x86F70. The const tables g_carIds / g_vehicleIds are defined
    nowhere in src (0x158AA0, 0x74640): generate them with a script, not by hand.
+
+## esc682: hubs scanned by call-graph layer (tools/hubscan.py): IntToWStr and WStrFormat closed; const tables from the XBE (tools/gentables.py) (2026-11-16)
+
+Full report: docs/research/batches/esc682.md (harness 3439, 0 lost; ltcgfull 3194 -> 3225: 32 gained, 1 lost =
+0xB4B10, a known layout flipper).
+
+1. tools/hubscan.py: for a hub that loses a register param in ltcgfull, links base + one call-graph layer of its
+   callers' objects at a time (on ebxhunt's ltcgfull snapshot); a clean layer joins the base, otherwise base + each
+   object alone names every single-object culprit of the layer in one pass (a minimal set when only a pair moves it).
+   Fix each culprit with an esc568 `static __forceinline` wrapper and test it against the scan's BASE rows with
+   `ebxhunt sub --cc` before a full run.
+2. IntToWStr 0x1B2EF0: three culprits left (hud_001, hud_004, hud_013), one wrapper each: now MATCH in ltcgfull.
+   WStrFormat 0x1B2FF0 lost EBX through its forwarders (FormatInt, FormatWithText, FormatTextArgs,
+   FormatMoney/FormatBankText), not its direct callers: six culprit objects at depth 2 and one at depth 4
+   (C_vt_003AC084 Slot0, a realigning provider that kept its harness MATCH under the wrapper). Now MATCH in ltcgfull.
+   The wrapper level is a measurement: the holder's call and one level down can both fix the sublink with different
+   NONMATCHING scores.
+3. Const tables the game folds (g_carIds 0x39FC90, g_vehicleIds 0x39D870) had no definition in src: generated from
+   the XBE's .rdata by tools/gentables.py into src/camera/carids.inc and src/assets/vehicleids.inc, included by one
+   `extern const` definition in the owning TU (camera_005.cpp, assets_010.cpp). 0x158AA0 and 0x74640 now match in
+   ltcgfull.
+4. The loss: 0xB4B10 (statkeys Func_B4B10, lowprio online) differs only in the first three-global sum (an add after
+   the second load instead of three loads first); the second sum of the same shape matches. Not g_carIds (run
+   without it still lost it), not the tables' escape (escblame relink with both denied: +0 -0), callees unchanged.
+   esc593 already listed it as flipping with link order, and esc679 gained it as an unanalysed side effect: treat
+   it as a layout flipper, not a regression.
+5. Left: FindSound 0x1C9E50 (scanned: 22 culprit rows, build/reports/hubscan_findsound_esc682.log), the CMusicStream
+   Stop/Update cycle, RenderWater, 0x10DCA0, Show 0x86F70; 0x4F630 and 0x503E0 got wrappers but differ in ltcgfull
+   for another reason.
 

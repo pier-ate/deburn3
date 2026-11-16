@@ -158,6 +158,13 @@ static __forceinline void HudCat(UTF16 *dst, const UTF16 *src)
         *++dst = *++src;
 }
 
+// esc682 (esc568 wrapper): Func_58F80 holds CVec4 locals; its direct IntToWStr call took the hub's dst=EAX away
+// in the whole-program link (build/agent_esc682/scan1.py).
+static __forceinline void ScoreTenthDigit(UTF16 *s, unsigned tenth)
+{
+    IntToWStr(s, tenth, 1, 0);
+}
+
 // CRaceProgress::LapDistance (0x194380) expanded.
 static __forceinline float RacerLapDistance(CRaceProgress *p)
 {
@@ -308,7 +315,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             int whole = (int)value;
             s = FormatInt(s, whole);
             *s = g_decimalPoint;
-            IntToWStr(s + 1, (unsigned)((value - (float)whole) * 10.0f), 1, 0);
+            ScoreTenthDigit(s + 1, (unsigned)((value - (float)whole) * 10.0f));
             HudNCat(buf, space, 0x20);
             HudNCat(buf, unitText, 0x20);
 

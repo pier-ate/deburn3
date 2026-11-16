@@ -3604,6 +3604,13 @@ static __forceinline int EventStatusOf(const signed char *profile, int id)
     return profile[0x386 + id];
 }
 
+// esc682 (esc568 wrapper; stubloop on WStrFormat 0x1B2FF0's EBX named Func_DF960, which holds CVec2 locals):
+// its FormatInt 0x589E0 call goes through an inline candidate.
+static __forceinline void SatNavCountText(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    FormatInt(value, dst, fmt);
+}
+
 // FUNCTION: 0x000df960 ?Func_DF960@CB3SatNavComponent@@QAEXXZ (NONMATCHING convention (this=EAX, caller-pop), prologue, title/caption section, jump table and every callee set-up match; differs in frame 0x3C vs 0x44 (the game keeps the zero pivot at ebp-0x40, ours ebp-0x38), kind/event registers (game: kind=EDX, event=EAX; ours swapped), the game keeps a second `cmp esi,-1` before the status read that ours folds, and the textBank string-load register names; tried: nested if for the unlocked test, EventStatusOf forceinline helper, ev/kind declaration order, GetLayoutPoint inline copies, slot-2 pointer view)
 // Builds both slide slots of the picker for the current layout row: the caption and the
 // event-kind / count text sprites of the first slot, the number sprites and icon of the second.
@@ -3688,7 +3695,7 @@ none:
             Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3B8 / 4];
         } else {
             Raw<bool>(0x8E9) = true;
-            FormatInt(value, (UTF16 *)((char *)this + 0x930), g_textBank->strings[0x3B4 / 4]);
+            SatNavCountText(value, (UTF16 *)((char *)this + 0x930), g_textBank->strings[0x3B4 / 4]);
         }
     }
 shown:

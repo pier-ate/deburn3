@@ -4,6 +4,13 @@
 #include "camera/cartables.h"
 #include "camera/trackscene.h"
 
+// 0x0039FC90: the car ids. The game folds g_carIds[0] to immediates (GetCarId below, frontend_001,
+// widgets_007), so the table is a const array whose initialiser the whole program sees. The values come
+// from the XBE through tools/gentables.py (esc682).
+extern const CgsID g_carIds[NUM_CARS] = {
+#include "carids.inc"
+};
+
 // FUNCTION: 0x00158a60
 int FindCarIndex(CgsID id)
 {

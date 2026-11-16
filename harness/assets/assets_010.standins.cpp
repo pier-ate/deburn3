@@ -3,7 +3,7 @@
 #include "frontend/randomunlock.h"
 #include "common/pin.h"
 
-const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
+// g_vehicleIds 0x0039D870: the real table, defined in assets_010.cpp (esc682).
 extern const CgsID g_courseIds[10] = { 2 };                // 0x0039DD38
 char g_unlocked[kNumUnlockables];                   // 0x0044D068
 

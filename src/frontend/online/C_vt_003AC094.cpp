@@ -180,6 +180,14 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C47
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
 extern CVec4 g_feColourSelected;                // 0x00557890
 
+// esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Func_AE800
+// called FormatTextArgs 0x7CC90 directly.
+static __forceinline void StatTotalText(const int *args, unsigned short *out, const unsigned short *fmt,
+                                        const int *rest)
+{
+    FormatTextArgs(args, out, fmt, rest);
+}
+
 // FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ (NONMATCHING)
 // NONMATCHING: frame (0x38), convention (this=EBX), both cell loops (int, rolled), the row loop (char counter,
 // rolled) and every store address/value are in the game's shape. Differs: g_minusSign/g_thousandSep are loaded
@@ -217,7 +225,7 @@ void COnlineScreen3AC094::Func_AE800()
     {
         int total = m_30 + m_2c;
         int rest = 0xAD;
-        FormatTextArgs(&total, m_buf[5], g_textBank->strings[0x3B5], &rest);
+        StatTotalText(&total, m_buf[5], g_textBank->strings[0x3B5], &rest);
     }
     m_list6.rows = m_list6.rowArr;
     m_list6.m_1c = m_440;
@@ -321,6 +329,8 @@ void COnlineScreen3AC094::Func_AE800()
 // screens_021); with these wrappers the sublink gives IntToWStr eax ecx (= game). Same rule as StatDigits above.
 static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
 static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
+static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
+static __forceinline void OptBankText(UTF16 *d, int a, int b) { FormatBankText(d, a, b); }
 
 // FUNCTION: 0x000aee30 (NONMATCHING structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy; esc351: every copy is the plain WStrCopy (0x1B2DF0; the game cross-jumps the caption copy into case 7's call and all "--" fallbacks into one `mov ecx,L"--"` block, which needs one callee symbol: mixing the header-inline WStrCpy COMDAT and WStrCopy kept them apart) 149 -> 123; left: the this/index role swap and case 6 (m_34) cross-jumped into case 13's sign tail (the game keeps case 6 separate: `mov dx,[minus]; neg ecx; mov [esi],dx` vs case 13 `mov ax,..; mov [esi],ax; neg ecx`); case 6 with neg-before-store is the same code (123))
 // Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value
@@ -343,7 +353,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         FORMAT_SIGNED(dst, m_04);
         break;
     case 1:
-        FormatMoney(dst, m_08);
+        OptMoney(dst, m_08);
         break;
     case 2:
         FORMAT_SIGNED(dst, m_10);
@@ -355,7 +365,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         FORMAT_SIGNED(dst, m_28);
         break;
     case 5:
-        FormatBankText(dst, m_30 + m_2c, 0xad);
+        OptBankText(dst, m_30 + m_2c, 0xad);
         break;
     case 6:
         FORMAT_SIGNED(dst, m_34);
@@ -410,7 +420,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         WStrCopy(dst, L"---");
         break;
     case 12:
-        FormatBankText(dst, m_38, 0x14);
+        OptBankText(dst, m_38, 0x14);
         break;
     case 13:
         FORMAT_SIGNED(dst, m_3c);
@@ -504,6 +514,9 @@ bool COnlineScreen3AC094::Func_AF090()
     return true;
 }
 
+// esc682: stubloop on WStrFormat 0x1B2FF0's EBX named UpdateList -> Func_AEE30. Wrapping that call fixed the
+// sublink but cost both functions (123 -> 138, 28 -> 38); wrapping Func_AEE30's FormatMoney / FormatBankText
+// calls (OptMoney / OptBankText) fixed it with both scores unchanged.
 // FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@ (NONMATCHING the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74; esc348: 74 -> 28 with a `dst = m_text[i]` local read before the text test (the game loads it once before `je`; gives the dst-src offset WStrCpy loop) and `*sp` in the clear branch too (the sprite array becomes the strength-reduced base, +0xBE4); left: register roles only, the call to Func_AEE30 (game index=EAX from EBX, ours ECX) follows 0xAEE30's own this/index swap (see its note), so fix 0xAEE30's convention first)
 // Fills the seven rows around the selected caption: the text, and a colour that fades with the
 // distance from the middle row; rows outside the list are cleared.

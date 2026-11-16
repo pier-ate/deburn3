@@ -168,6 +168,14 @@ void CMaskScreenView::RefreshButtons()
 #include "frontend/feheap.h"            // g_feHeapLayers
 #include "game/racers.h"                // g_raceState
 
+// esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): Init called
+// FormatTextArgs 0x7CC90 directly.
+static __forceinline void MaskCaptionText(const int *args, unsigned short *out, const unsigned short *fmt,
+                                          const int *rest)
+{
+    FormatTextArgs(args, out, fmt, rest);
+}
+
 // FUNCTION: 0x00087900 (match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local; esc112: the fader block's lo/hi member reads)
 // The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
 // callers 0x87AD0/0x87B40/0x87BA0 pad and Init's this moves from EBX to the stack (R7d/esc43).
@@ -244,7 +252,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         caption = text;
         int arg1 = *((signed char *)&g_frontEndRequest + 0xDC);
         int arg0 = *((signed char *)&g_frontEndRequest + 0xDB);
-        FormatTextArgs(&arg0, caption, g_textBank->strings[id], &arg1);
+        MaskCaptionText(&arg0, caption, g_textBank->strings[id], &arg1);
         g_widgetMgr.m_w0A98.SetText(style, caption);
     } else {
         caption = 0;

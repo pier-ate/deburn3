@@ -2222,6 +2222,13 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     }
 }
 
+// esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Func_E6320
+// called FormatInt 0x589E0 directly.
+static __forceinline void TallyCountText(const int *count, UTF16 *buf, const UTF16 *fmt)
+{
+    FormatInt(count, buf, fmt);
+}
+
 // FUNCTION: 0x000e6320 ?Func_E6320@CB3PostEventComponent@@QAEXHHHH@Z (NONMATCHING esc567 182 -> 169: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 221 -> 182: `one` is the literal 1.0f again, not the opaque g_k3B168C[0] that esc240/esc242's ddc body brought in (scorebisect: 182 -> 262 at e92ec5c5); the 38.0f literal is neutral; was 262 after esc240's g_k3B168C[] change: esc255 `one` local for the first bar block; esc202: 251 -> 182 with SetRowType's bar set-up form in both bar blocks (the wrap block: sz2/anchor2 CVec2s first, label->pos.x - 30.0f literal); left: the 1.0 hoist lands in XMM0 (game XMM1) from the AddChild stores on, which renumbers the rest; prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
 // Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
 // then the text (a plain string for a count of 1, else textB with the count formatted in) centred
@@ -2268,7 +2275,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     } else {
         UTF16 *buf = g_feTextHeap;
         g_feTextHeap += 0x40;
-        FormatInt(&count, buf, g_textBank->strings[textB]);
+        TallyCountText(&count, buf, g_textBank->strings[textB]);
         text = buf;
     }
     CFeSpriteDef *label = g_feTexDict.Alloc(item->m_08, m_layer + 2);

@@ -8,6 +8,12 @@
 #include "cg1/cgsid.h"
 #include "frontend/randomunlock.h"
 
+// 0x0039D870: the vehicle ids by save/unlock slot. Defined nowhere before esc682, so every reader was
+// unresolved in the whole-program link. The values come from the XBE through tools/gentables.py.
+extern const CgsID g_vehicleIds[kNumVehicleIds] = {
+#include "vehicleids.inc"
+};
+
 extern const CgsID g_courseIds[10];     // 0x0039DD38, grouped by region
 
 // Course ID of an entry: "RR_CC" from characters 6-9 of its name.
