@@ -188,7 +188,7 @@ public:
     void Func_10F370(int arg);          // 0x10F370 (p255_veh; this=ECX, arg on the stack, ret 4; slot 0 of C_vt_003B1138): per-frame input/replay step
     void Func_104A90(int arg);          // 0x104A90 (this=ECX, arg on the stack, ret 4; virtual slot 0 of the shared car interface)
     void Func_105BD0();                 // 0x105BD0 (this=ESI; not decompiled; holds an aligned frame)
-    void Func_11BE50(int arg);          // 0x11BE50 (this=ECX, arg on the stack, ret 4; not decompiled)
+    // 0x11BE50 is CCarSlot9Base::Func_11BE50 (below, esc680): the car base's own slot 0.
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
     void Func_104D30();                 // 0x104D30 (this=ECX; virtual slot 9 of the shared car interface): per-frame throttle/brake update, then Func_11ECF0
     void Func_105150();                 // 0x105150 (this=ECX; not decompiled)
@@ -217,10 +217,27 @@ public:
 
     // Callees outside this TU (stand-ins in the harness).
     bool Func_11A8F0(CPlayerInput *in); // 0x11A8F0 (this=ECX, ret 4; returns true; src/vehicle/playercarrumble.cpp)
-    void Func_11ECF0();                 // 0x11ECF0 (this=ECX)
+    // 0x11ECF0 is CCarSlot9Base::Slot9 (below, esc680).
     // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
     // on the same car object.
     void SetVelocityRatios(const CVec4 &v) { ((CVehicle *)this)->SetVelocityRatios(v); }
+};
+
+// esc680: 0x11ECF0 (the drive-force step) is the car family base's own slot 9 (esc56's dead base-class virtual).
+// Every concrete car overrides slot 9 again (0x104D30 of vtable 0x3B1240, 0x10F670 of 0x3B1138, 0x117F90 of
+// 0x3B1160) and ends in a tail `jmp 0x11ECF0`; the base vtable is discarded, so the address is nowhere in the XBE,
+// but the function is still virtual and keeps thiscall (this=ECX). As a plain member the whole-program link gave
+// it another `this` register and the overrides could not tail-jump. Our headers have no common car base, so this
+// is a VIEW: a class that sees the CPlayerCar fields and declares the one slot. Never instantiated (no vtable);
+// always call it qualified: ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9().
+class CCarSlot9Base : public CPlayerCar
+{
+public:
+    virtual void Slot9();               // 0x11ECF0 (src/vehicle/playercarrumble.cpp)
+    // The same for slot 0: 0x11BE50 (this=ECX, arg on the stack, ret 4) is called only by the slot-0 overrides
+    // 0x104A90 (vtable 0x3B1240), 0x117870 (0x3B1160) and the 0x3B1138 one (call at 0x10F65D). Declared here it
+    // is a new virtual of the view (CPlayerCar::V0 takes no argument), which is all the convention needs.
+    virtual void Func_11BE50(int arg);  // 0x11BE50 (src/vehicle/playercarrumble.cpp)
 };
 
 void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2

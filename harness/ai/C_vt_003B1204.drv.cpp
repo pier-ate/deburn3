@@ -101,10 +101,9 @@ void CAIPlanner::ResetLanes()
 float g_frameTime;                      // 0x0060EA1C
 CAITuning g_aiTuning;                   // 0x0047A140
 void *volatile harness_escape8[] = { &g_frameTime };
-class CModelSlot1 { public: void Func_18D790(); };
+// esc680: 0x18D790 is the family base's own slot 1 (virtual, so thiscall without a pin).
+class CModelSlot1 { public: virtual void S0(); virtual void Func_18D790(); };
 void CModelSlot1::Func_18D790() { g_sink = (int)this; g_fp(); }
-typedef void (CModelSlot1::*PFN_18D790)();
-PIN_METHOD(CModelSlot1, Func_18D790, PFN_18D790);
 volatile int g_sinkUpd;
 void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
 static CVec4 *volatile g_fwdEsc;
@@ -155,9 +154,8 @@ extern "C" __declspec(dllexport) void HarnessEntry7(CRacer *d, int v, void *f)
 extern "C" __declspec(dllexport) void HarnessEntry8(CB3AICar *d) { d->Slot1(); }
 
 // Slot0 (0x1706A0) callees: 0x18D0E0 (this=ECX, bool in AL) and 0x1718A0 (this=ESI, bool in AL).
-bool C_vt_003B11C8::Func_18D0E0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
-typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
-PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
+// esc680: 0x18D0E0 is CModelBase::Slot0 (virtual: no pin needed).
+bool CModelBase::Slot0() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 static void *volatile g_prepEsc;
 // this=ESI: kept live over the opaque call.
 bool CB3AIDriver::Prepare() { g_fp(); g_prepEsc = this; g_sink = (int)this; return g_sink != 0; }

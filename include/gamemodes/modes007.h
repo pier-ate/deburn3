@@ -50,8 +50,26 @@ struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0; ret 8; returns the slot car; not decompiled).
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero);
 
+// esc680: the slot-pair base's own slot 23, 0x278B0 (esc56's dead base-class virtual). Both slot-23 overrides of the
+// family call it qualified: 0x26B90 (six vtables) is a bare `jmp 0x278B0`, 0x273F0 (three vtables) calls it first.
+// Its address is nowhere in the XBE (the base vtable is discarded), but being virtual it keeps thiscall (this=ECX,
+// a/b on the stack, ret 8), which is what lets 0x26B90 be a tail jump; as the plain member OnRaceEvent the
+// whole-program link gave it regs[eax ebx edi]. It owns the +0x20 slot pair it reads.
+class CModeSlotsBase : public CGameModeB
+{
+public:
+    virtual void V23(CRacer *a, CRacer *b); // 0x000278B0 (ret 8)
+    SModeSlot m_slots[2];               // +0x20
+    int   m_40;                         // +0x40
+    char  m_pad44;
+    bool  m_45;                         // +0x45
+    bool  m_46;                         // +0x46
+    char  m_pad47;
+    float m_48;                         // +0x48
+};
+
 // Shared layout of the modes that use the +0x20 slot pair (0x3A9048, 0x3A9B18, 0x3A9770, ...).
-class CModeSlots : public CGameModeB
+class CModeSlots : public CModeSlotsBase
 {
 public:
     // esc56: 0x276C0 and 0x27700 are this base's own slot 9 / slot 2 overrides. Every concrete mode overrides
@@ -69,13 +87,6 @@ public:
     // Shared slot bodies of 0x3A9048/0x3A9770/0x3A99A8/0x3A9B18/0x3A9D50/0x3A9FB8 (formerly CModeStubsB/C).
     virtual void V04();                 // 0x000247C0: m_04, m_40, m_05 cleared (also slot 5, ICF; gamemodes_007)
     virtual bool V66();                 // 0x000155D0: m_40 == 2 (gameobj)
-    SModeSlot m_slots[2];               // +0x20
-    int   m_40;                         // +0x40
-    char  m_pad44;
-    bool  m_45;                         // +0x45
-    bool  m_46;                         // +0x46
-    char  m_pad47;
-    float m_48;                         // +0x48
 };
 
 class C_vt_003A9048 : public CModeSlots
@@ -86,8 +97,7 @@ public:
     virtual bool V09();                                                     // 0x248F0
     virtual void ResetForRace();                                            // 0x24A40 (slot 27)
     virtual void V20(CCarEntity *car);                                      // 0x24960 (slot 20, ret 4)
-    virtual void V23(CRacer *a, CRacer *b);                                 // 0x26B90 (slot 23, jmp 0x278B0)
-    void OnRaceEvent(CRacer *a, CRacer *b);                                 // 0x278B0 (ret 8)
+    virtual void V23(CRacer *a, CRacer *b);                                 // 0x26B90 (slot 23, jmp 0x278B0 = CModeSlotsBase::V23)
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x24940 (slot 18)
     virtual int  V10();                                                     // 0x24B60
     virtual int  Slot13();                                                  // 0x247D0

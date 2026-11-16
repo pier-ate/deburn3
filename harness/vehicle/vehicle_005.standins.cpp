@@ -20,8 +20,8 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
 typedef bool (CPlayerCar::*PFN_11A8F0)(CPlayerInput *);
 PIN_METHOD(CPlayerCar, Func_11A8F0, PFN_11A8F0);
 
-// 0x11ECF0: this=ECX.
-void CPlayerCar::Func_11ECF0()
+// 0x11ECF0: this=ECX (the car base's own virtual slot 9, esc680).
+void CCarSlot9Base::Slot9()
 {
     g_s <<= (int)this;
     g_clob(1);

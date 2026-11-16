@@ -366,8 +366,7 @@ PIN_METHOD(C_vt_003A9170, OnV21, PFN_OnV21b);
 
 PIN_FUNC(Func_197920);
 // 0x27670 needs no pin: CModeSlots's own virtual V01 (p562).
-typedef void (C_vt_003A9048::*PFN_ORE)(CRacer *, CRacer *);
-PIN_METHOD(C_vt_003A9048, OnRaceEvent, PFN_ORE);
+// 0x278B0 needs no pin: CModeSlotsBase's own virtual V23 (esc680).
 
 C_vt_003A9048 g_m1;
 C_vt_003A9170 g_m2;
@@ -434,7 +433,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A9048 *a, C_vt_003A91
     g_sink += a->V09();
     g_sink += a->V01();
     a->C_vt_003A9048::V20(car);
-    a->OnRaceEvent(racer, racer);
+    a->CModeSlotsBase::V23(racer, racer);
     g_sink += b->V33(g_sink);
     a->C_vt_003A9048::V26(racer);
     d->C_vt_003A9D50::V26(racer);

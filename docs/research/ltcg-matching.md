@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc679, dated headings 2026-11-06 .. 2026-11-16; 125 sections, 377 KB
+- this file: esc533 to esc680, dated headings 2026-11-06 .. 2026-11-16; 126 sections, 380 KB
 
 | # | Section | File |
 |---|---|---|
@@ -551,6 +551,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 533 | esc677: real BuildFrustumPlanes / SetupTextBox in the harness, crossed parameter roles (0x1AF280), and drivers without an inline threshold (2026-11-16) | this file |
 | 534 | esc678: inline helpers the whole-program link calls (11 ltcgfull MATCHes), a repair that loses a MATCH for the right reason (0xE1AF0), and FULL-WORSE harnesses (2026-11-16) | this file |
 | 535 | esc679: the remaining `3+` helper rows: 15 real, 26 name pairing / tail jumps / twins; tools/gap3.py (2026-11-16) | this file |
+| 536 | esc680: TAIL rows = dead base-class virtuals; a callee's convention two levels down (CGearbox::Select); ButtonAPressed's wrapper (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4659,5 +4660,34 @@ Full report: docs/research/batches/esc679.md (harness 3439, 0 lost; ltcgfull 314
    functions (five side-effect gains here): always compare the full gained/lost list.
 6. Left: TAIL rows (0x26B90, 0x18C3B0, 0x18C2C0, 0x104D30, 0x10F670, 0x188880: each the callee's `this` register;
    0x11ECF0 would fix two), 0x25050 / 0x26D30 (184 -> 60, only escape rows left: escblame candidates), the folded
-   twins 0x6EEE0 / 0x6E730.
+   twins 0x6EEE0 / 0x6E730. (esc680 fixed all but 0x188880 and the twins.)
+
+## esc680: TAIL rows = dead base-class virtuals; a callee's convention two levels down (CGearbox::Select); ButtonAPressed's wrapper (2026-11-16)
+
+Full report: docs/research/batches/esc680.md (harness 3439, 0 lost; ltcgfull 3158 -> 3179, +21, 0 lost).
+
+1. gap3's TAIL rows (the game tail-jumps to a callee whose `this` is ECX, ours calls it) are not a caller effect:
+   each callee already has the wrong `this` register with its own object linked alone. They are esc56's dead
+   base-class virtuals: the callers are one vtable slot index in several vtables, and the address is referenced
+   nowhere else in the XBE. Declared virtual and called qualified, driver pins dropped: 0x278B0 (new
+   `CModeSlotsBase::V23` in include/gamemodes/modes007.h, which takes CModeSlots's data members; layout unchanged),
+   0x18D790 (virtual in the TU's CModelSlot1 view), 0x18D0E0 (`CModelBase::Slot0`), 0x11ECF0 and 0x11BE50 (new view
+   `CCarSlot9Base : CPlayerCar` in include/vehicle/playercar.h). New ltcgfull MATCHes: 0x26B90, 0x273F0, 0x278B0,
+   0x18C3B0, 0x18C2C0, 0x1706A0, 0x170820, 0x104D30, 0x10F670. 0x188880 stays: its callee 0x1C8E20 needs
+   D3DResource_Register inlined from d3d8ltcg.lib, which ltcgfull leaves unresolved.
+2. (0x1204C0, `this` in EDI where the game uses EAX) The root was two levels down: CGearbox::Select 0x121B50
+   (NONMATCHING) re-reads its loop count each pass in the game, which keeps `this` in ECX; ours kept it in ESI.
+   Re-reading the bound through MATCH_VOLATILE took 0x121B50 45 -> 27 and made 0x1204C0, 0x105AA0 and (with
+   0x11BE50) 0x104A90 match in ltcgfull. The natural source of the reload is not found. Rule: for a harness-MATCH
+   caller whose `this` register differs in ltcgfull, find the call whose argument register differs and fix that
+   callee's body, whether or not it matches.
+3. (0x25050 / 0x26D30) The kind-2 escape rows were not the cause: both differed by ButtonAPressed 0x179D0's EBX, and
+   `ebxhunt hunt` named C_vt_003ABEFC alone. A `static __forceinline MovieAccept()` wrapper around the call in Slot0
+   0x787C0 (esc568) fixed 0x179D0, 0x25050, 0x26D30, 0x25500, 0x2A5D0 and 0x8DA30 in ltcgfull, at the cost of 0x787C0's
+   own harness score (93 -> 103, NONMATCHING both ways): the trade esc502/esc568 had declined, taken here for six
+   final-link MATCHes. Read `dllcmp --game --mask` before treating kind-2 rows as an escape lead.
+4. Never run ltcgfull.py into the dir an escblame snapshot was taken from while relinks are pending: the snapshot
+   hardlinks its objects, and the relink then reports the new run's result (the `--cpp-escape 0x3F7530` relink's
+   "+20 -0" was this, i.e. +0 -0).
+5. Side-effect ltcgfull gains, not analysed: 0x106290, 0x111230, 0x11FE90.
 

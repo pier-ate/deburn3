@@ -78,7 +78,7 @@ void CVehicle::Refresh()
 }
 
 // 0x11BE50: this=ECX, one stack argument, ret 4.
-void CPlayerCar::Func_11BE50(int arg)
+void CCarSlot9Base::Func_11BE50(int arg)
 {
     CONV_STACK(arg);
     g_s1 <<= (int)this;

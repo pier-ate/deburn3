@@ -45,8 +45,8 @@ bool CB3Game::IsShowingReplay()
     return g_s != 0;
 }
 // 0x105340 is defined by src/vehicle/vehicle_001.cpp (p349_vehi).
-// 0x11ECF0: this=ECX.
-void CPlayerCar::Func_11ECF0()
+// 0x11ECF0: this=ECX (the car base's own virtual slot 9, esc680).
+void CCarSlot9Base::Slot9()
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     g_s <<= (int)this;
     g_clob(1);
@@ -103,7 +103,7 @@ CAITuning g_aiTuning;                   // 0x0047A140
 
 static CVec4 *volatile g_clobv4;
 // 0x11BE50: this=ECX, one stack argument, ret 4.
-void CPlayerCar::Func_11BE50(int arg)
+void CCarSlot9Base::Func_11BE50(int arg)
 {
     CONV_STACK(arg);
     g_s <<= (int)this;

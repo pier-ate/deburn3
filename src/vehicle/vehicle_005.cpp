@@ -277,7 +277,7 @@ void CPlayerCar::Func_10F370(int arg)
         }
     }
     if (m_input->m_1AA0) {
-        Func_11BE50(arg);
+        ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11BE50(arg);    // 0x11BE50: the base's slot 0 (esc680)
     }
 }
 
@@ -299,7 +299,7 @@ void CPlayerCar::Slot9()
     if (m_1400 > 1.0f)
         m_1400 = 1.0f;
     in->m_18FD = (m_13FC >> 3) & 1;
-    Func_11ECF0();
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
 }
 
 // FUNCTION: 0x0010f770

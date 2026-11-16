@@ -278,6 +278,7 @@ void C_vt_003A99A8::V23(CRacer *, CRacer *) { s_modeSink = 723; }
 void C_vt_003A99A8::V29(CRacer *) { s_modeSink = 729; }
 bool C_vt_003A99A8::V33(int) { return s_modeSink == 733; }
 void CModeSlots::V23(CRacer *, CRacer *) { s_modeSink = 823; }
+void CModeSlotsBase::V23(CRacer *, CRacer *) { s_modeSink = 923; }      // 0x278B0 (esc680)
 void C_vt_003A9048::V20(CCarEntity *) { s_modeSink = 520; }
 void C_vt_003A9170::V20(CCarEntity *) { s_modeSink = 620; }
 #endif

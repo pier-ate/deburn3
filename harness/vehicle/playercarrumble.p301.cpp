@@ -74,5 +74,5 @@ float g_minBoostTime = 1.0f;                // 0x003F72DC
 float g_minBoostRecoveryTime = 0.5f;        // 0x003F72E0
 float g_boostBarSizes[4] = { 240.0f, 360.0f, 600.0f, 720.0f };  // 0x003F72E4
 typedef void (CPlayerCar::*PFN_pcv)();
-PIN_METHOD(CPlayerCar, Func_11ECF0, PFN_pcv);
+// 0x11ECF0 needs no pin: CCarSlot9Base's own virtual Slot9 (esc680).
 PIN_METHOD(CPlayerCar, Func_104D30, PFN_pcv);

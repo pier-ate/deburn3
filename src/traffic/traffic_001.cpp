@@ -236,7 +236,13 @@ void CCarView::ReleaseTowed()
 // tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
 // esc230: returns the gear index it stopped at (EAX; the callers 0x105AA0 and 0x1204C0 store it). The B3_MVP-only
 // second name SelectGear (a trap in the final link) is gone.
-int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: not measurable in the harness (B3_MVP only); kept as it was
+// esc680 45 -> 27: the loop bound re-read through MATCH_VOLATILE gives the game's reload (`mov esi,[ecx+0x84]` per
+// iteration) and with it the game's registers: the entry count dies in EDX, the pointer walks in EDX and `this`
+// arrives in ECX (it was ESI here and in the whole program, where the callers 0x1204C0 / 0x105AA0 then homed their
+// own `this` in EDI: `lea esi,[edi+0x1448]` for the game's `lea ecx,[esi+0x1448]`). Left: `divss xmm2,[esp+4]`
+// (ours loads y first; plain y arrives in XMM0 = 38, CONV_STACK(y) shares one load = 45) and the game's
+// `movss xmm0,[edx]; mulss xmm0,[ecx+0x20]` operand order (ours loads m_final first in every spelling tried).
+int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
 {
     float limit = m_limit * 0.10471976f;
     float k = x / y;
@@ -250,7 +256,7 @@ int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MAT
                 break;
             i++;
             p++;
-        } while (i < m_count);
+        } while (i < *(MATCH_VOLATILE int *)&m_count);      // MATCH_VOLATILE: the game re-reads the count each pass
     } else {
         v = y;
     }

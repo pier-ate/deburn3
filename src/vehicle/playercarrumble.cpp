@@ -2089,7 +2089,7 @@ void CVehicle::Func_117F90()
         c->m_1404 = 0.0f;
         c->m_1400 = 0.0f;
         c->m_1414 = 0.0f;
-        ((CPlayerCar *)this)->Func_11ECF0();
+        ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();
         return;
     }
     if (r->m_out) {
@@ -2187,7 +2187,7 @@ void CVehicle::Func_117F90()
         boost = 0.3f;
     }
     c->m_boostScale = boost;
-    ((CPlayerCar *)this)->Func_11ECF0();
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();
 }
 
 // Small helpers of the drafts below and of Func_123FD0 (harness-visible since mvploop88).
@@ -2248,7 +2248,7 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
     if (CarAt<int>(in, 0x134C) == 3)
         CarAt<int>(car, 0x3A50) = 0;
     if (!CarAt<char>(CarAt<char *>(car, 0x1580), 0x27D8))
-        car->Func_11BE50(arg);
+        ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(arg);
     else
         car->Func_104A90(arg);
     ((CMvpCarSlots *)car)->S7();
@@ -3075,7 +3075,7 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // Wheel records (0xC0 each from +0x820): +0x870 radius, +0x874 drive torque, +0x87C spin rate, +0x894 rest height,
 // +0x8D3 contact; wheel mounts (matrices) at +0xCC8[i].
 
-// FUNCTION: 0x0011ecf0 ?Func_11ECF0@CPlayerCar@@QAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
 // per use (RIVAL), nearA = true as the shared tail laid out last (goto past it), nearB's two arms tested on useAlt
 // first as the game does. Left: this in EDI vs EBX, xmm4/xmm5 swapped, the flag byte slots)
 // (this=ECX; callers 0x104E1B, 0x10F762, 0x117FC5, 0x1183FF): after the pad update, the
@@ -3086,7 +3086,8 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // The first dot product (0x13C60) is the out-of-line CVec4::Dot; the second (powerslide blend) is the same
 // helper expanded in place, written with the intrinsics because one function cannot do both.
 #pragma inline_depth(0)
-void CPlayerCar::Func_11ECF0()
+// esc680: the car family base's own slot 9 (playercar.h CCarSlot9Base): virtual, so thiscall in the whole program.
+void CCarSlot9Base::Slot9()
 {
     char *c = (char *)this;
     float spd = FAT(float, c, 0xBC);
@@ -3809,7 +3810,7 @@ tail:
 }
 #undef MvpDot3
 
-// FUNCTION: 0x0011be50 ?Func_11BE50@CPlayerCar@@ (NONMATCHING esc448 494 -> 247; MVP draft (p564: harness-visible) from the pseudo-C/disassembly)
+// FUNCTION: 0x0011be50 ?Func_11BE50@CCarSlot9Base@@ (NONMATCHING esc448 494 -> 247; MVP draft (p564: harness-visible) from the pseudo-C/disassembly)
 // esc448: driver pins 0x11BE50 and 0x123000 (both plain thiscall/fastcall in the game: 463), stand-in for 0x10DD20
 // (harness/vehicle/playercarrumble.p10dd20.cpp; ours still pushes `this`, game EBX), model/racer pointers re-read per
 // statement (365), the crash record + slot re-read tail (BEHAVIOUR FIX, 328), `float &dt` on the argument slot
@@ -3821,7 +3822,7 @@ tail:
 // integration; wheel parts, the model, the definition copy, then the finish checks of the crash modes.
 extern CB3GameMode g_teamRules2;            // 0x004D4CF4
 extern CB3GameMode g_crashRules2P;          // 0x004D4DA4
-void CPlayerCar::Func_11BE50(int arg)
+void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0 (virtual: thiscall without a pin)
 {
     float &dt = *(float *)&arg;         // esc448: the game reads and halves/doubles dt in its argument slot [ebp+8]
     CVehicle *car = (CVehicle *)this;

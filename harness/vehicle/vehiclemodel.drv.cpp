@@ -100,9 +100,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
     g_sink = (int)this;
     g_fp();
 }
-// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi); pinned for its caller 0x18C2C0 / 0x1706A0.
-typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
-PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
+// 0x18D0E0 is defined by src/vehicle/vehiclemodel.cpp (p349_vehi) as CModelBase::Slot0: virtual, no pin (esc680).
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
 void __stdcall CB3AICar::Func_1709F0(CB3AICar *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': was distinct from the 0x18C940 stand-in (ICF; the real body since esc500)
 bool g_noFrontEndReturn;                          // 0x00752D33
@@ -189,7 +187,7 @@ bool CVehicle::Func_11F890(int a, int b)
     g_sink = t;
     return t != 0;
 }
-struct CModelSlot1 { void Func_18D790(); };
+struct CModelSlot1 { virtual void S0(); virtual void Func_18D790(); };   // esc680: the base's slot 1 (virtual)
 // 0x1711B0 (this=ECX)
 #include "common/leafclob.h"
 void CB3AICar::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
@@ -277,9 +275,7 @@ extern "C" __declspec(dllexport) void HarnessEntryDraw(CModelDrawView *m)
     DrawModel(m);
 }
 
-// 0x18D790 keeps this=ECX in the game (its other caller, 0x170820 in the AI driver, is outside this TU).
-typedef void (CModelSlot1::*PFN_18D790)();
-PIN_METHOD(CModelSlot1, Func_18D790, PFN_18D790);
+// 0x18D790 keeps this=ECX in the game: it is the family base's own slot 1, virtual in the TU (esc680), so no pin.
 
 // 0x18CBC0: lea eax,[ebp+0x128c74]; call (this-like block in EAX); result tested (test al,al).
 struct SStreamCopy;

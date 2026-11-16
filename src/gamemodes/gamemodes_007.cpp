@@ -331,9 +331,10 @@ int C_vt_003A9770::Slot13()
     return 7;
 }
 
-// FUNCTION: 0x000278b0 ?OnRaceEvent@C_vt_003A9048@@QAEXPAUCRacer@@0@Z (esc601 MATCH: the driver's RecordGoals
+// FUNCTION: 0x000278b0 ?V23@CModeSlotsBase@@UAEXPAUCRacer@@0@Z (esc601 MATCH: the driver's RecordGoals
 // stand-in now reads `this` (convverdict DIFF: ours regs[-], game ECX), body unchanged; history, formerly not matching: callee-saved reg rotation: this=EDI/b=ESI vs orig this=ESI/b=EDI, the slot-65 `test al` matches since BothKindZero returns bool, esc20; tried: early-return form, nested ifs, no player local = 36, slot pointer local = 54, local copy of m_slots = 35, condition order; suspect: the BothKindZero/RecordGoals stand-ins or the driver's call `OnRaceEvent with racer,racer` give the use-count tie to b; esc574: the driver's call with distinct a/b (`racer, (CRacer *)car`) instead of `racer, racer`: 14, reverted; permuter 600 s mix 14; best score 14)
-void C_vt_003A9048::OnRaceEvent(CRacer *a, CRacer *b)
+// esc680: the slot-pair base's own slot 23 (modes007.h): virtual, so thiscall + ret 8 in the whole program too.
+void CModeSlotsBase::V23(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.kind == 0) {
@@ -976,7 +977,7 @@ static __forceinline void StepBoostLevel(CBoostBar &bar)
 // up (capped at 3) and awards boost, scaled by the game mode; no award during replays.
 void CModeSlots::V23(CRacer *racerA, CRacer *racerB)
 {
-    ((C_vt_003A9048 *)this)->OnRaceEvent(racerA, racerB);
+    CModeSlotsBase::V23(racerA, racerB);
     if (racerB->progress.boostBar.m_30 < 3)
         StepBoostLevel(racerB->progress.boostBar);
     float boostEarned = g_boostEarnBase;
@@ -1103,7 +1104,7 @@ void CB3GameMode::V31(CRacer *, int) {}
 bool C_vt_003A9170::V08() { return m_51; }
 
 // FUNCTION: 0x00026b90 ?V23@C_vt_003A9048@@UAEXPAUCRacer@@0@Z
-void C_vt_003A9048::V23(CRacer *a, CRacer *b) { OnRaceEvent(a, b); }
+void C_vt_003A9048::V23(CRacer *a, CRacer *b) { CModeSlotsBase::V23(a, b); }
 
 // FUNCTION: 0x00026ba0 ?V25@C_vt_003A9170@@UAE_NHPAUCCarEntity@@0H@Z
 bool C_vt_003A9170::V25(int, CCarEntity *, CCarEntity *, int) { return true; }

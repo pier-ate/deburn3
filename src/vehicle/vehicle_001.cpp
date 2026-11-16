@@ -291,7 +291,7 @@ void CPlayerCar::Func_104A90(int arg)
         }
     }
     if (s->m_1550)
-        Func_11BE50(arg);
+        ((CCarSlot9Base *)this)->CCarSlot9Base::Func_11BE50(arg);    // 0x11BE50: the base's slot 0 (esc680)
     s->m_1551 = s->m_1550;
 }
 #pragma inline_depth()
@@ -675,7 +675,7 @@ void CPlayerCar::Func_104D30()
         if (m_1400 > 1.0f)
             m_1400 = 1.0f;
     }
-    Func_11ECF0();
+    ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9();     // 0x11ECF0: the base's slot 9, a tail jmp in the game
 }
 
 // The racer's timing/slot fields 0x104E20 reads.

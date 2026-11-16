@@ -62,7 +62,8 @@ struct CAIDriverUpdateView
     int            m_2460;              // +0x2460
 };
 extern void Func_1714F0(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
-class CModelSlot1 { public: void Func_18D790(); };   // 0x18D790 (this=ECX; vehiclemodel.cpp)
+// 0x18D790 (vehiclemodel.cpp): the family base's own slot 1, virtual and called qualified (esc680).
+class CModelSlot1 { public: virtual void S0(); virtual void Func_18D790(); };
 // Only slot 9 is called (jmp [vtable+0x24]); never instantiated, so no vtable is emitted.
 struct CAIDriverSlotView
 {
@@ -90,7 +91,7 @@ void CB3AICar::Slot1()
             v->m_1be8 = 50.0f;
         }
     }
-    ((CModelSlot1 *)this)->Func_18D790();
+    ((CModelSlot1 *)this)->CModelSlot1::Func_18D790();
     if (!v->m_seg || !v->m_car || !m_19a8)
         return;
     if (v->m_245e) {
@@ -699,7 +700,7 @@ struct CAIDriverStartView
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
 bool CB3AICar::Slot0()
 {
-    if (!((C_vt_003B11C8 *)this)->Func_18D0E0())
+    if (!((CModelBase *)this)->CModelBase::Slot0())
         return false;
     if ((g_raceState.f10 | g_raceState.f0c) == 0)
         goto done;

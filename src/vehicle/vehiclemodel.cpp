@@ -705,11 +705,14 @@ struct CModelStateView
 class CModelSlot1
 {
 public:
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(int a);
+    // esc680: 0x18D790 IS the family base's own slot 1 (esc56's dead base-class virtual: its three callers are the
+    // slot-1 overrides 0x18C3B0 / 0x18C510 / 0x170820, which call it qualified; the base vtable is discarded).
+    // Virtual, it keeps thiscall (this=ECX) in the whole program and the 0x18C3B0 override is the game's bare
+    // `jmp`; as a plain member the whole-program link gave it this=EDI. Always call it qualified.
+    virtual void S0(); virtual void Func_18D790(); virtual void S2(); virtual void S3(int a);
     virtual void Slot4();
     virtual void S5(); virtual void S6(); virtual void S7();
     virtual void Slot8(bool restart);
-    void Func_18D790();
 
     char            pad10[0x30 - 0x10];
     CVec4           m_30;               // +0x30
@@ -875,7 +878,7 @@ void CB3PlayerCar::Slot4()
 }
 
 // FUNCTION: 0x0018c3b0 ?Slot1@C_vt_003B11C8@@UAEXXZ
-void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->Func_18D790(); }
+void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->CModelSlot1::Func_18D790(); }
 
 // FUNCTION: 0x0018c3c0 ?Slot2@C_vt_003B11C8@@UAEXXZ
 void C_vt_003B11C8::Slot2() { ((CB3AICar *)this)->Func_18DD20(); }
@@ -922,7 +925,7 @@ void CB3PlayerCar::Slot1()
             s->m_27d4 = -1.0f;
         }
     } else {
-        ((CModelSlot1 *)this)->Func_18D790();
+        ((CModelSlot1 *)this)->CModelSlot1::Func_18D790();
         ((CB3AICar *)this)->Func_1711B0();
         if (s->m_134c == 3) {
             if (s->m_27d8 != true) {
@@ -1059,7 +1062,7 @@ void C_vt_003B11C8::Slot0()
     v->m_1a80 = g_vecOrigin;
     v->m_1a90 = 0;
     v->m_1aa0 = true;
-    Func_18D0E0();
+    ((CModelBase *)this)->CModelBase::Slot0();
 }
 
 // ---- p349_vehi: 0x18D0E0, the .bgv model loader state machine ----
@@ -1203,7 +1206,9 @@ static __forceinline void ModelAlign16()
 // FUNCTION: 0x0018d0e0
 // Under inline_depth(0): matrix rows copied inline as .v moves (CMatrix::operator= would be a call).
 // esc246: matched with ddc's case-23 body (was 248); g_raceState.f10 | f0c order fixes ddc's swapped DATA.
-bool C_vt_003B11C8::Func_18D0E0()
+// esc680: the family base's own slot 0 (vehicle/modelbase.h; esc56's dead base-class virtual: its callers are the
+// slot-0 overrides 0x18C2C0 (tail jmp) and 0x1706A0). Virtual, so thiscall as in the game.
+bool CModelBase::Slot0()
 {
     CBgvModelView *v = (CBgvModelView *)this;
 #pragma inline_depth(1)                 // esc593: only this statement, so ModelAlign16 expands
@@ -1385,7 +1390,7 @@ bool C_vt_003B11C8::Func_18D0E0()
         break;
     }
     }
-    return Slot7();
+    return ((C_vt_003B11C8 *)this)->Slot7();    // virtual (the view base only declares slots 0-2)
 }
 #pragma inline_depth()
 

@@ -73,8 +73,8 @@ PIN_METHOD(CVehicle, Func_119C00, PFN_v);
 typedef bool (CVehicle::*PFN_irs)(void *);
 PIN_METHOD(CVehicle, InitRacerSlot, PFN_irs);
 // esc448: 0x11BE50 keeps plain thiscall (this=ECX) at all three game call sites: pin it.
+// esc680: no pin needed, it is the car base's own virtual slot 0 (CCarSlot9Base::Func_11BE50).
 typedef void (CPlayerCar::*PFN_pc_i)(int);
-PIN_METHOD(CPlayerCar, Func_11BE50, PFN_pc_i);
 // 0x123000 is slot 0 of C_vt_003B1188 (address-taken: car=ECX, unused EDX, dt pushed); ours had moved it to EDI.
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);
 void *volatile harness_pin_crashparts = (void *)&Mvp_CrashParts_123000;   // (PIN_FUNC's name would make the TARGET substring ambiguous)
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car)
 // 0x1178xx (slot 0 of C_vt_003B1160): this=ECX, dt bits pushed (ret 4); p564 promoted draft.
 extern "C" __declspec(dllexport) void HarnessEntry4b(CPlayerCar *car, int dtBits)
 {
-    car->Func_11BE50(dtBits);
+    ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(dtBits);
 }
 
 // 0x117870 slot 0 of C_vt_003B1160 (virtual-only in the game): this=ECX, dt bits pushed (ret 4); p565 promoted draft.
@@ -291,7 +291,7 @@ extern "C" __declspec(dllexport) void HarnessEntry62(CVehicle *car, int n)
 // 0x104E1B / 0x10F762 / 0x117FC5 / 0x1183FF: mov ecx,car; call 0x11ECF0.
 extern "C" __declspec(dllexport) void HarnessEntry64(CPlayerCar *car)
 {
-    car->Func_11ECF0();
+    ((CCarSlot9Base *)car)->CCarSlot9Base::Slot9();
 }
 // 0x11D460 (the only caller of 0x11C7C0, p523): push dt; push car; call 0x11C7C0.
 volatile float g_tyreDt;
