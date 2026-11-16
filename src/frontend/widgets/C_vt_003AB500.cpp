@@ -1173,6 +1173,17 @@ static inline int *RowInt(CB3PostEventComponent *w, int off) { return (int *)((c
 static __forceinline SNetSlot *LobbyFindSlot(int id) { return g_netSession.FindSlot(id); }
 #pragma inline_depth()
 
+// esc679: the expanded form for 0xE59A0 (the whole-program link called the member there; the game
+// expands it).
+static __forceinline SNetSlot *LobbyFindSlotInline(int id)
+{
+    for (int j = 0; j < g_netSession.m_numSlots; j++) {
+        if (id == g_netSession.m_slots[j].id)
+            return &g_netSession.m_slots[j];
+    }
+    return 0;
+}
+
 // FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVCB3PostEventComponent@@HHH@Z (NONMATCHING esc613 235 -> 214: the
 // invSize pointer stores after the pivot/anchor locals (the game stores invSize right before pos); esc607 370 -> 235: FindSlot 0xFE590 called out of line through LobbyFindSlot (inline_depth(0) wrapper) with the harness copy emitted by `extern inline` instead of a member-pointer pin: this=ESI/id=EDI as the game (the pin made it thiscall ECX + stack); esc567 378 -> 370: the driver no longer escapes &g_hudGridRight/&g_hudGridLeft (tools/escprune.py); esc367 404 -> 378: `one` = the literal 1.0f, not g_k3B168C[0]; esc260: 422 -> 404 with `const float one` for the six 1.0 stores (the game loads 1.0 once); esc202: 410 -> 380 with SetRowType's bar set-up form; convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
 // Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
@@ -1344,7 +1355,7 @@ bool Func_E59A0(CB3PostEventComponent *component)
             int sortKey;
             if (player) {
                 playerId = player->id;
-                SNetSlot *slot = g_netSession.FindSlot(playerId);
+                SNetSlot *slot = LobbyFindSlotInline(playerId);
                 if (slot) {
                     sortKey = slot->m_44;
                     if (sortKey < 0)

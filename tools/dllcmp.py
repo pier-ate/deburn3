@@ -1,7 +1,10 @@
 """(esc674/esc676) Score one function of any built DLL(s) against the game and diff OUR two builds against
 each other. No compile.
 
-usage: python tools/dllcmp.py 0x<va> <name-substr> <dirA|dll,map> [<dirB|dll,map>] [--game]
+usage: python tools/dllcmp.py 0x<va> <name-substr> <dirA|dll,map> [<dirB|dll,map>] [--game] [--gameB] [--mask]
+
+--mask (esc679, from esc678's mdiff.py) masks absolute addresses and jump targets on both sides of every
+diff, so only real differences are listed; --gameB diffs the game against the second build.
 
 A dir holds case.dll+case.map (harness), game.dll+game.map (ltcgfull) or x.dll+x.map (ebxhunt sub); a
 relative dir is taken from the repo root. Prints each build's score against the game; with two builds, the
@@ -12,6 +15,7 @@ The name must select exactly one map symbol (use a decorated piece such as "OnMe
 """
 import difflib
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,6 +85,22 @@ def texts(ins):
     return [harness.text(i, lo, hi) for i in ins]
 
 
+_ADDR = re.compile(r'(?<![+\-] )(?<![+\-])0x[0-9a-f]{5,8}\b')
+
+
+def mask(ts):
+    """(esc678/esc679 --mask) instruction texts with absolute addresses and jump targets masked, so that a
+    game-vs-ours or harness-vs-ltcgfull diff shows only real differences (call targets become ADDR too)."""
+    out = []
+    for t in ts:
+        if t.startswith('j') or t.startswith('loop'):
+            t = t.split()[0] + ' L'
+        else:
+            t = _ADDR.sub('ADDR', t)
+        out.append(t)
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     args = [a for a in argv if not a.startswith('--')]
@@ -96,14 +116,16 @@ def main(argv=None):
             sys.exit('%s: %s' % (b, e))
         print('%s: score %d (%d insns, game %d)' % (b, harness.score(o, ins, oimg, img), len(ins), len(o)))
         loaded.append(ins)
+    tx = (lambda ins: mask(texts(ins))) if '--mask' in argv else texts
     if len(loaded) == 2:
         print('--- A vs B (ours vs ours)')
-        for line in difflib.unified_diff(texts(loaded[0]), texts(loaded[1]), 'A', 'B', n=2, lineterm=''):
+        for line in difflib.unified_diff(tx(loaded[0]), tx(loaded[1]), 'A', 'B', n=2, lineterm=''):
             print(line)
-    if '--game' in argv:
-        print('--- game vs A')
-        for line in difflib.unified_diff(texts(o), texts(loaded[0]), 'game', 'A', n=2, lineterm=''):
-            print(line)
+    for flag, idx in (('--game', 0), ('--gameB', 1)):
+        if flag in argv and idx < len(loaded):
+            print('--- game vs %s' % 'AB'[idx])
+            for line in difflib.unified_diff(tx(o), tx(loaded[idx]), 'game', 'AB'[idx], n=2, lineterm=''):
+                print(line)
 
 
 if __name__ == '__main__':

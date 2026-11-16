@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc678, dated headings 2026-11-06 .. 2026-11-16; 124 sections, 375 KB
+- this file: esc533 to esc679, dated headings 2026-11-06 .. 2026-11-16; 125 sections, 377 KB
 
 | # | Section | File |
 |---|---|---|
@@ -550,6 +550,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 532 | esc676: real 2D batch draws in 19 harnesses, copy propagation vs CSE (0x55400), and the ALIGN_NEED audit (2026-11-16) | this file |
 | 533 | esc677: real BuildFrustumPlanes / SetupTextBox in the harness, crossed parameter roles (0x1AF280), and drivers without an inline threshold (2026-11-16) | this file |
 | 534 | esc678: inline helpers the whole-program link calls (11 ltcgfull MATCHes), a repair that loses a MATCH for the right reason (0xE1AF0), and FULL-WORSE harnesses (2026-11-16) | this file |
+| 535 | esc679: the remaining `3+` helper rows: 15 real, 26 name pairing / tail jumps / twins; tools/gap3.py (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4628,4 +4629,35 @@ Full report: docs/research/batches/esc678.md (harness 3439, 0 lost; ltcgfull 313
    FE_ALLOC renames the real one in the case file (`#define Alloc Alloc_r2d6_unused`).
 7. Host: on D: 56 TUs build in 47 s and 247 in 178 s at --jobs 4; an incremental full progress run is cheap enough
    after every shared-header edit.
+
+## esc679: the remaining `3+` helper rows: 15 real, 26 name pairing / tail jumps / twins; tools/gap3.py (2026-11-16)
+
+Full report: docs/research/batches/esc679.md (harness 3439, 0 lost; ltcgfull 3143 -> 3158: 0x21B40, 0x16F400,
+0x2AB80, 0x2AC30, 0xE59A0, lowprio 0xA1250, 0xA1450, 0xA1870, 0xA19B0, 0xAC9A0, side effects 0x18170, 0x18250,
+0x66490, 0x87AD0, 0xB4B10).
+
+1. esc678 rule 1 holds on every row where it applies: `__forceinline` for a helper with no game copy (SendRumble in
+   include/game/input.h, Lerp in include/core/vec4.h, OnlineIsController, ChangeState in
+   include/cg1/statemachine.h), a TU-local `static __forceinline` copy where the game has one (FindSlot 0xFE590 in
+   gamemodes_013 and C_vt_003AB500). No harness MATCH moved (vec4.h rebuilt 444 TUs).
+2. A fullgap `3+` row is NOT proof of an inlining decision. fullgap counts direct calls per name; "?Helper ours N
+   game 0" also appears when (NAMING) the game calls the helper's own address and the two sides name it
+   differently (a `5` row pairs it with `_f_<addr>`: __ftol2 0x244DF0, CVec4 operators, members reached through a
+   second declaration), (TWIN) one game body has two of our names or the game's linker folded two identical bodies
+   (0x6EEE0, 0x6E730, GetQuatOf / GetQuat), or (TAIL) the game tail-jumps to the helper and ours calls it because
+   the callee's convention differs. Quick test: ours has FEWER instructions than the game and the function's `3-`
+   rows list the helper's own callees. `python tools/gap3.py` classes each row (26 of the 41 rows were not inlining
+   decisions).
+3. (0x104A90) Under `#pragma inline_depth(0)` a header forwarder (`void F(x) { ((CBase *)this)->F(x); }`) is not
+   expanded, `__forceinline` or not: the whole-program link emits it as a second function calling the real one. In
+   such a region call the real member through the cast (gap3 class WRAPPER). 0x104A90 still differs: its callee
+   0x1204C0 takes `this` in EDI where the game uses EAX.
+4. (0x14B600) A convprobe `regs[ebx(fwd ..)]` on our side can be a register the function loads late, not a
+   parameter: the game caches zero in EBX, ours a string-literal address. Writing CgsIDToTrimmedString out inline
+   lost the harness MATCH (0 -> 416; reverted).
+5. Removing an out-of-line helper copy changes the whole-program layout and call graph enough to move unrelated
+   functions (five side-effect gains here): always compare the full gained/lost list.
+6. Left: TAIL rows (0x26B90, 0x18C3B0, 0x18C2C0, 0x104D30, 0x10F670, 0x188880: each the callee's `this` register;
+   0x11ECF0 would fix two), 0x25050 / 0x26D30 (184 -> 60, only escape rows left: escblame candidates), the folded
+   twins 0x6EEE0 / 0x6E730.
 

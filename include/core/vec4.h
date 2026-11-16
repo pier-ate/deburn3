@@ -273,7 +273,8 @@ inline bool IsNearZero(const CVec4 &v)
 // and left pa/pb copied out of the parameter slots).
 // Other source forms of the same asm: LerpDirect (operands named in the asm; math_001, game_010,
 // C_vt_003AB368) and LerpSpillA (only `a` through a pointer local; C_vt_003AB500).
-inline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
+// esc679: __forceinline (the whole-program link called it twice from 0x16F400).
+__forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)
     const CVec4 *pb = &b;

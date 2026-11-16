@@ -857,6 +857,18 @@ bool Func_2A720()
     return true;
 }
 
+// CNetSession::FindSlot (0x0FE590) as the game inlines it into 0x2AB80, 0x2AC30 and 0x2B4C0 (p587: the
+// link resolves the member to the game's out-of-line copy, so the harness-visible inline body is
+// repeated here; esc679: the whole-program link called the member from 0x2AB80 / 0x2AC30).
+static __forceinline SNetSlot *FindSlotInline(int id)
+{
+    for (int j = 0; j < g_netSession.m_numSlots; j++) {
+        if (id == g_netSession.m_slots[j].id)
+            return &g_netSession.m_slots[j];
+    }
+    return 0;
+}
+
 // FUNCTION: 0x0002ab80
 // True once every player seen in the last minute has a lobby slot; then the pending block is kept.
 bool Func_2AB80()
@@ -867,7 +879,7 @@ bool Func_2AB80()
         CNetPlayer *p = g_netSession.m_players[i];
         if (p && !(const_cast<float &>(g_timeNow) - PlayerLastSeen(p) > 60.0f)) {
             int id = p->id;
-            if (!g_netSession.FindSlot(id))
+            if (!FindSlotInline(id))
                 ok = false;
         }
     }
@@ -893,7 +905,7 @@ void CModeCOnline::Func_2AC30()
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
             int id = p->id;
-            SNetSlot *slot = g_netSession.FindSlot(id);
+            SNetSlot *slot = FindSlotInline(id);
             if (slot->m_4C) {
                 if (slot->m_40 > best) {
                     m_slot[0] = id;
@@ -1131,17 +1143,6 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
         return -1;
     else
         return a->m_tie > b->m_tie ? 1 : 0;
-}
-
-// CNetSession::FindSlot (0x0FE590) as the game inlines it into 0x2B4C0 (p587: the link resolves the
-// member to the game's out-of-line copy, so the harness-visible inline body is repeated here).
-static __forceinline SNetSlot *FindSlotInline(int id)
-{
-    for (int j = 0; j < g_netSession.m_numSlots; j++) {
-        if (id == g_netSession.m_slots[j].id)
-            return &g_netSession.m_slots[j];
-    }
-    return 0;
 }
 
 // FUNCTION: 0x0002b4c0

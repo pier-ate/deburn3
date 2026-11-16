@@ -104,7 +104,7 @@ inline unsigned char FePromptState() { return *((unsigned char *)&g_widgetMgr.m_
 
 // Whether this console controls the session (inlined in 0xA19B0, 0xA1450, 0xA41B0): in a game its
 // owner, else the host.
-inline bool OnlineIsController()
+__forceinline bool OnlineIsController()     // esc679: no out-of-line copy in the game
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if (lobby->IsConnected() || g_fe_5A3759) {

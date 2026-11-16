@@ -289,7 +289,7 @@ struct CInput
     void  PollDevices();                                // 0x001B57E0 (this=EDI), low-level input TU
 
     // Send one player's motor levels to their pad (inlined into 0x21920, 0x219C0, 0x21B40).
-    void  SendRumble(int player)
+    __forceinline void SendRumble(int player)   // esc679: no out-of-line copy in the game
     {
         if (m_b3b[player] && UpdateRumble(player)) {
             int pad = padOfPlayer[player];

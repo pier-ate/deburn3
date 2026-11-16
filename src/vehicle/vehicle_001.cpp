@@ -262,7 +262,9 @@ void CPlayerCar::Func_104A90(int arg)
         Func_104840(unused, this);
     }
     if (((CRacerLink *)m_racer)->m_134C == 0) {
-        ((CPlayerCar *)g_slotCars[((CRacerSlotView *)m_racer)->m_19BC].car)->Func_1204C0(g_5A39D8);
+        // esc679: the CVehicle members directly here and at SetVelocityRatios below: under inline_depth(0)
+        // playercar.h's forwarders are not expanded, and the whole-program link called out-of-line copies.
+        ((CVehicle *)g_slotCars[((CRacerSlotView *)m_racer)->m_19BC].car)->Func_1204C0(g_5A39D8);
         float pulse = g_worldTime * 0.16666667f + 0.75f;
         float blend = (b->m_148C * 1.25f + b->m_1490) * 0.35f;
         b->m_149C = blend * pulse;
@@ -284,7 +286,7 @@ void CPlayerCar::Func_104A90(int arg)
                     dir.Normalise();
                 dir *= ((CDriverBlendView *)s->m_racer)->m_23DC * g_frameTime;
                 v.v = _mm_add_ps(v.v, dir.v);
-                SetVelocityRatios(v);
+                ((CVehicle *)this)->SetVelocityRatios(v);
             }
         }
     }
