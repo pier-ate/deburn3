@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc685, dated headings 2026-11-06 .. 2026-11-17; 131 sections, 392 KB
+- this file: esc533 to esc686, dated headings 2026-11-06 .. 2026-11-17; 132 sections, 395 KB
 
 | # | Section | File |
 |---|---|---|
@@ -557,6 +557,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 539 | esc683: FindSound closed in one hubscan pass; the wrapper inside the forwarders (SfxPlayInline in the cue members); plain helpers only (2026-11-16) | this file |
 | 540 | esc684: SetText's convention from the asm helper's form; CB5F0's EBX from its second caller; hubscan --try / --calls (2026-11-17) | this file |
 | 541 | esc685: Func_10DD20 visible with the game's convention; forwarder wrappers; D3D CIL libraries in ltcgfull (2026-11-17) | this file |
+| 542 | esc686: ltcgfull links the XDK CIL libraries by default; native references pin library conventions; LTCG's walk order and call cycles (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4836,4 +4837,36 @@ Full report: docs/research/batches/esc685.md (harness 3440, 0 lost; ltcgfull 325
    sublink).
 6. convroots `ebx(fwd ..)` rows that forward to the unresolved `__aulldvrm` are probe noise (CgsIDToString 0x1AECC0,
    IsRegionAvailable 0x158920 and others).
+
+## esc686: ltcgfull links the XDK CIL libraries by default; native references pin library conventions; LTCG's walk order and call cycles (2026-11-17)
+
+Full report: docs/research/batches/esc686.md (harness 3440, 0 lost; plain ltcgfull 3263 -> 3265: 0x503E0, 0x81800;
+library ltcgfull 3294 = plain +30 -1).
+
+1. tools/ltcgfull.py now links d3d8ltcg.lib, xgraphicsltcg.lib and xboxkrnl.lib by default, as the real final link
+   does. The 7 functions esc685's library relink lost (0x39140, 0x3A740, 0x3C790 lost a `push 0`; four in
+   debug/entitymgr) were a link fault: with no RenderWare in ltcgfull, nothing native references the CIL library
+   functions, so LTCG gave them custom conventions (D3DDevice_SetStreamSource 0x34EDB0 took its first argument in
+   EAX). In the game RenderWare's native calls pin them to their declared convention. Fix: tools/nativerefs.py lists
+   the library functions the game's native code references (calls from RenderWare / CRT / XDK sections, pointers in
+   data; 58 names in config/ltcgfull_native_refs.txt) and ltcgfull.py links a native object taking their addresses.
+   /EXPORT of library names crashes the linker (LNK1000), and so do native references to three XG functions (skipped).
+   6 of the 7 are back; 0x1AABD0 (lowprio debug) stays lost (the library link inlines D3DResource_Release where the
+   game calls it). `B3_LTCGFULL_LIBS=""` = the plain link, `B3_LTCGFULL_NATIVE_REFS=0` = no native object.
+2. Baselines: library runs compare against build/esc686_ltcgfull_libs.json (3294), plain runs against
+   build/esc686_ltcgfull.json (3265); 31 functions differ by link kind, so never compare across kinds. fullgap,
+   convroots, fullscore, escblame snap/relink and ebxhunt snap/sub run on library output (ebxhunt sublinks stay
+   plain); subscan and hubscan were not checked.
+3. 0x503E0 14 -> MATCH: g_minusSign 0x3F7B0C was exported by ltcgfull's stand-in though the game never takes its
+   address; the export cost CSE across pointer stores. One config/data_noescape.csv row (also gains 0x81800).
+   `escblame.py relink --deny` takes addresses, not names.
+4. CMusicStream::Stop 0x155C00 is a link-order artefact: LTCG walks a link's objects last to first; a call cycle is
+   entered through the first walked function that reaches it, and the member compiled first gets the custom
+   convention. Stop is ESI (the game's) in sublinks where audio_021 is walked first with Stop defined before Update,
+   ECX as soon as a later object calls Stop (game/gameobj.cpp ShutdownRace 0x16D00). esc685's "earlier object"
+   reading was the wrong way round. Moving Stop above Update in audio_021.cpp gained nothing in the full link and
+   was reverted at landing.
+5. 0x10DD20 (214): `static __forceinline` on CrashCopyVec4 gives the game's third operator= call (a `static
+   inline` helper under inline_depth(0) is not always expanded) but flips the tail's vtable register (EAX for EDX);
+   not landed. The game's slot-sharing map is in the report.
 

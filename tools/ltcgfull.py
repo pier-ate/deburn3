@@ -24,6 +24,14 @@ vtables and tables that aren't decompiled yet. Causes of the remaining gap: docs
     --no-data-standins   don't define still-unresolved data in generated stand-in TUs (data_standins; esc14)
     --no-export-data     don't /EXPORT defined data (export_data: every global escapes except config/data_noescape.csv)
     --extra f.cpp ...    link extra experiment sources
+
+esc686: the XDK libraries d3d8ltcg.lib, xgraphicsltcg.lib (both CIL, so D3D inlines expand in their callers as in the
+final link) and xboxkrnl.lib are linked by default; $B3_LTCGFULL_LIBS overrides the list and B3_LTCGFULL_LIBS="" gives
+the pre-esc686 plain link. With libraries, a native object (nativerefs.obj) takes the address of every library
+function the game's native code references (config/ltcgfull_native_refs.txt, tools/nativerefs.py), which keeps
+those functions' declared conventions as RenderWare does in the game; B3_LTCGFULL_NATIVE_REFS=0 turns that off, a
+path uses another list. A json from a plain run and one from a library run are different baselines: compare
+like with like.
 """
 import argparse
 import concurrent.futures
@@ -44,6 +52,11 @@ ROOT = xdk.ROOT
 FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
 # $B3_LTCGFULL_OUT: a private output directory (esc593: two agents running ltcgfull at once in build/ltcgfull
 # deleted each other's objects: LNK1181, C1083 "Invalid argument"); ebxhunt.py and fullgap.py read it too.
+# esc686: XDK libraries of the whole-program link ($B3_LTCGFULL_LIBS overrides; "" = none, the pre-esc686 link)
+DEFAULT_LIBS = "d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib"
+# A native reference to any of these three ends the link in LNK1000 "Internal error during BuildImage" (each alone,
+# in a link of one native object + the three libraries: build/agent_esc686/minibisect.py); the other 53 are fine.
+NATIVE_REF_CRASH = {"XGBytesPerPixelFromFormat", "XGSwizzleRect", "XGUnswizzleRect"}
 OUT = os.path.abspath(os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull"))
 
 
@@ -344,7 +357,35 @@ def link(objs, exports):
     # $B3_LTCGFULL_LIBS (esc685): extra XDK libraries for the link, e.g. "d3d8ltcg.lib xgraphicsltcg.lib
     # xboxkrnl.lib" (the CIL libraries join LTCG as in the final link, so D3D inlines expand in their callers
     # instead of being opaque unresolved calls: RenderWater 0x3D9E0, CPackedTexture::Fixup 0x1C8E20).
-    extra_libs = "".join(f'"{lib}"\n' for lib in os.environ.get("B3_LTCGFULL_LIBS", "").split())
+    # esc686: the three libraries are the DEFAULT (the real final link has them; unset = default, set to "" = the
+    # old plain link). With them linked, the library functions that the game's NATIVE code references
+    # (RenderWare, CRT, data tables: config/ltcgfull_native_refs.txt from tools/nativerefs.py) are exported, which
+    # keeps their declared conventions as in the game: without RenderWare in the link LTCG gave e.g.
+    # D3DDevice_SetStreamSource 0x34EDB0 its stream number in EAX and 0x39140 / 0x3A740 / 0x3C790 lost their
+    # match. $B3_LTCGFULL_NATIVE_REFS=0 turns the exports off.
+    libs = os.environ.get("B3_LTCGFULL_LIBS", DEFAULT_LIBS).split()
+    extra_libs = "".join(f'"{lib}"\n' for lib in libs)
+    native = os.environ.get("B3_LTCGFULL_NATIVE_REFS", "1")     # "0" = off, "1" = the config list, else a list file
+    if libs and native != "0":
+        # A NATIVE object (no /GL) that takes the functions' addresses, as RenderWare's objects do in the game.
+        # (/EXPORT of the library names ends in LNK1000 "Internal error during BuildImage".) Only the stdcall C
+        # names `_Name@N` can be declared from C; the two C++ names of the list are skipped.
+        import nativerefs
+        listed = nativerefs.read_names() if native == "1" else nativerefs.read_names(native)
+        names = [m.groups() for m in (re.fullmatch(r"_(\w+)@(\d+)", n) for n in listed) if m]
+        names = [n for n in names if n[0] not in NATIVE_REF_CRASH]
+        if names:
+            ref_c = os.path.join(OUT, "nativerefs.c")
+            open(ref_c, "w").write(
+                "".join(f"extern void __stdcall {n}({', '.join(['int'] * (int(b) // 4)) or 'void'});\n"
+                        for n, b in names)
+                + "void *const b3_ltcgfull_native_refs[] = {\n"
+                + "".join(f"    (void *){n},\n" for n, _ in names) + "};\n")
+            ref_obj = os.path.join(OUT, "nativerefs.obj")
+            rr = xdk.run("cl", ["/nologo", "/c", "/O1", ref_c, f"/Fo{ref_obj}"], capture_output=True, text=True)
+            if not os.path.exists(ref_obj):
+                sys.exit("nativerefs.c failed:\n" + rr.stdout + rr.stderr)
+            extra_libs += f'"{ref_obj}"\n'
     open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n' + extra_libs
                          # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
