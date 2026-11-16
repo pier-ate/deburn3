@@ -76,37 +76,8 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ptrEsc = (void *)dst;
     g_ptrEsc = (void *)fmt;
 }
-// 0x1C2790 SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
-{
-    g_fl = height;
-    XmmBusy6();
-    g_fl2 = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    char *p = (char *)this;
-    // esc415: the game's SetupTextBox writes XMM0-5 only (xmmclobber; CreateEntry keeps its zero in XMM7
-    // across the call): exact register clobbers plus a store through an escaped pointer, no opaque call.
-    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_XMM4(); CLOB_XMM5(); CLOB_ECX(); CLOB_EDX();
-    __asm { xor eax, eax }
-    *(int *)g_ptrEsc = p[11];
-    g_sk[4] = p[8];
-    g_sk[5] = p[10];
-    g_sk[6] = p[9];
-    g_ptrEsc = (void *)pos;
-    g_ptrEsc = (void *)pivot;
-    g_ptrEsc = (void *)fade;
-    g_ptrEsc = (void *)text;
-    g_ptrEsc = (void *)params;
-    g_sk[0] = a + b;
-}
+// 0x1C2790 SetupTextBox: the real render2d_005.cpp body, from C_vt_003AB4B8.r2d5.cpp (esc678; was the esc415
+// clobber-set stand-in).
 
 void C_vt_003AB4B8::Release() {}
 C_vt_003AB4B8 g_w4B8;

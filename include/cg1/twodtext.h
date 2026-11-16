@@ -27,7 +27,9 @@ inline void DrawStripRef(const CVec4 *colour, const CVec2 &origin, int n)
     Draw2DTexturedStrip(colour, &origin, g_2dCorners, n, g_2dUVs);
 }
 
-inline void DrawTexStrip(const CVec4 *colour, const CVec2 &origin, int n, C2DTexture *tex)
+// esc678: DrawTexStrip / DrawTexRects are __forceinline (no out-of-line copies in the game; the whole-program
+// link called them from 0x1C2110 / 0x1C5230, both harness MATCHes).
+__forceinline void DrawTexStrip(const CVec4 *colour, const CVec2 &origin, int n, C2DTexture *tex)
 {
     Set2DTexture(tex);
     Draw2DTexturedStrip(colour, &origin, g_2dCorners, n, g_2dUVs);
@@ -39,7 +41,7 @@ inline void DrawRectsRef(const CVec4 *colour, const CVec2 &origin, int n)
     Draw2DRects((const C2DColour *)colour, &origin, g_2dCorners, n, g_2dUVs);
 }
 
-inline void DrawTexRects(const CVec4 *colour, const CVec2 &origin, int n, C2DTexture *tex)
+__forceinline void DrawTexRects(const CVec4 *colour, const CVec2 &origin, int n, C2DTexture *tex)
 {
     Set2DTexture(tex);
     Draw2DRects((const C2DColour *)colour, &origin, g_2dCorners, n, g_2dUVs);

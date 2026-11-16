@@ -67,28 +67,7 @@ float g_promptBoxTextH;
 static volatile float g_tbF, g_tbF2;
 static const void *volatile g_tbArgs[8];
 static void (*volatile g_tbLib)(int);
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
-{
-    g_tbF = height;
-    XmmBusy6();
-    g_tbF2 = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    char *p = (char *)this;
-    g_feSink[10] = p[8];
-    g_tbLib(8);
-    g_feSink[14] = p[10];
-    g_feSink[11] = p[9];
-    g_tbArgs[0] = pos; g_tbArgs[1] = pivot; g_tbArgs[2] = fade; g_tbArgs[3] = text;
-    g_tbArgs[4] = params; g_tbArgs[5] = (const void *)a; g_tbArgs[6] = (const void *)b;
-}
+// (esc678) the real render2d_005.cpp body, from C_vt_003AB5A0.r2d5.cpp; was a stand-in ending in an opaque call.
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"

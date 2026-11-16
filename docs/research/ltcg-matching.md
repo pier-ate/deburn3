@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc677, dated headings 2026-11-06 .. 2026-11-16; 123 sections, 370 KB
+- this file: esc533 to esc678, dated headings 2026-11-06 .. 2026-11-16; 124 sections, 375 KB
 
 | # | Section | File |
 |---|---|---|
@@ -549,6 +549,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 531 | esc675: 2D batch-draw stand-ins, a wrong ALIGN_NEED two levels down, and the esc674 sweeps (2026-11-16) | this file |
 | 532 | esc676: real 2D batch draws in 19 harnesses, copy propagation vs CSE (0x55400), and the ALIGN_NEED audit (2026-11-16) | this file |
 | 533 | esc677: real BuildFrustumPlanes / SetupTextBox in the harness, crossed parameter roles (0x1AF280), and drivers without an inline threshold (2026-11-16) | this file |
+| 534 | esc678: inline helpers the whole-program link calls (11 ltcgfull MATCHes), a repair that loses a MATCH for the right reason (0xE1AF0), and FULL-WORSE harnesses (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4586,4 +4587,45 @@ Full report: docs/research/batches/esc677.md (2 MATCH: 0x166DA0, 0xD0150; 0x155F
    lines first. subscan's "alone" score has every callee unresolved: compare its rows only with each other.
 6. dllcmp diffs: a filter that drops address-bearing lines also drops our `call ext 0x10..` rows; filter the
    game's addresses only.
+
+## esc678: inline helpers the whole-program link calls (11 ltcgfull MATCHes), a repair that loses a MATCH for the right reason (0xE1AF0), and FULL-WORSE harnesses (2026-11-16)
+
+Full report: docs/research/batches/esc678.md (harness 3439, 0 lost; ltcgfull 3132 -> 3143: 0xE1AF0, 0x152E0,
+0x19BF30, 0x197430, 0x197750, 0x1B1050, 0x1B1780, 0x24940, 0x27250, 0x27CC0, 0x2BFE0; 0x11BC60 26 -> 17, 0xDA910
+270 -> 199).
+
+1. A harness MATCH that fails in the whole-program link with fullgap class `3+` naming one of OUR helpers ("?Helper@@
+   ours N game 0", not UNRESOLVED, not `_f_`) is an inlining decision: LTCG expands a plain `inline` / `static
+   inline` helper in the small harness program and calls an out-of-line copy in the whole program. Fix by what the
+   game has:
+   (a) no out-of-line copy in the game: make it `__forceinline` (LayoutPointOff, FeReleaseVoice, GetTrafficCar,
+       UnregisterValue, DrawTexStrip/Rects, CFeTexDict::FreeInline; header edits in include/core/valuedb.h,
+       include/world/trafficlight.h, include/cg1/twodtext.h, include/frontend/feheap.h);
+   (b) the game has an out-of-line copy other sites call (LengthSq 0x38BC0, Normalise 0x11640): leave the header
+       alone and give the expanding function a TU-local `static __forceinline` copy of the body, or write the body
+       out when the call sits inside a helper that is itself forceinline (a forceinline wrapper around the header
+       inline does not help: the inner call is decided on its own).
+   List: `awk -F'\t' '$4=="3+" && $5 !~ /^UNRESOLVED/ && $5 !~ /^_f_/' build/reports/fullgap.tsv` after
+   `B3_LTCGFULL_OUT=<dir> python tools/fullgap.py` (41 rows left). The harness cannot see this class, so each row
+   is a silent final-link loss. Five more functions matched in the whole-program link untouched (0x24940, 0x27250,
+   0x27CC0, 0x2BFE0, 0x197750). Not gained although the helper call went: 0x14B600 (an EBX param the game lacks),
+   0x503E0, 0x1C2110 / 0x1C5230 (convention).
+2. (0xE1AF0) A harness repair can lose a MATCH for the right reason: with render2d_006.cpp's real bodies the harness
+   made the whole-program link's inline-vs-call decision and 0xE1AF0 went 0 -> 249. Before reverting a repair for a
+   lost MATCH, score the function in the ltcgfull dir (`tools/dllcmp.py 0x<va> <name> <ltcgfull dir>`): the same
+   score there means the repair is right and the source is missing a `__forceinline`.
+3. (0xC2FC0 76 -> 88, 0xCC080 242 -> 245, both exactly their whole-program scores) FULL-WORSE rows are unfaithful
+   harnesses too: a clobber-set or opaque stand-in can flatter a caller. Variants ranked against the stand-in are
+   void (0xC2FC0's block scopes: 114-143 before, all 88 against the real SetupTextBox).
+4. (0x11BC60 26 -> 17) esc673's ptrescape class again: WalkMesh's stand-in handed the sphere pointer to an opaque
+   call; the real math_001.cpp body only reads it (harness/vehicle/playercarrumble.math001.cpp, with the functions
+   the harness already defines renamed by `#define X X_m1_unused`).
+5. (0x87F40, 0x66C40) Two more FULL-BETTER shapes that are not harness faults: the whole-program build drops a stack
+   argument the game pushes, or the only difference is one load-order tie (esc593). Check with an address-masked
+   harness-vs-ltcgfull diff before a subscan (scratch: build/agent_esc678/mdiff.py).
+6. r2d6switch --own leaves widget_standins.h's Alloc / Free: a driver using FE_W3B_SET drops them by taking
+   `#define FE_FREEROOT_FUNC` plus the four globals itself (C_vt_003AB4C0.drv.cpp); a driver that must keep
+   FE_ALLOC renames the real one in the case file (`#define Alloc Alloc_r2d6_unused`).
+7. Host: on D: 56 TUs build in 47 s and 247 in 178 s at --jobs 4; an incremental full progress run is cheap enough
+   after every shared-header edit.
 

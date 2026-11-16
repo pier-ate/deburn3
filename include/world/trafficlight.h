@@ -61,7 +61,9 @@ extern CTrafficCar g_trafficCars[];     // 0x0063DCB0
 
 enum { TRAFFICCAR_DRIVING = 1, TRAFFICCAR_STOPPING = 2, TRAFFICCAR_NONE = 0xFF };
 
-inline CTrafficCar *GetTrafficCar(unsigned char index)
+// esc678: __forceinline (no out-of-line copy in the game; the whole-program link called one twice from
+// 0x19BF30, a harness MATCH).
+__forceinline CTrafficCar *GetTrafficCar(unsigned char index)
 {
     if (index == TRAFFICCAR_NONE)
         return 0;

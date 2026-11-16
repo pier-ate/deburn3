@@ -3663,6 +3663,19 @@ extern char  g_scorePlayerCars667E90[]; // 0x00667E90 CPlayerCar[2], stride 0x4A
 // the rival's "took down slot s" time +0x15A8[s] and flags +0x15C0/+0x15C6. The racer that last slammed it (+0x5EC
 // within a second of +0x5F0) gets the same, and the crash record's other racer (+0xC) when it is a local human.
 // The game reads player-car+0x4AC5 even when the slot is out of range (null + 0x4AC5).
+// esc678: vec4.h's LengthSq as a TU-local __forceinline copy: the game expands both uses below; with the header
+// `inline` the whole-program link called the out-of-line copy 0x38BC0 for one (the harness expanded both).
+static __forceinline float TakeDownLengthSq(const CVec4 &v)
+{
+    __m128 sq = _mm_mul_ps(v.v, v.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, len);
+    return lenSq;
+}
 // FUNCTION: 0x00197430
 // progress=ESI, record on the stack, ret 4.
 void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
@@ -3679,7 +3692,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
         if (*contact > g_takedownContactMin
             || (RawAt<char>(p, 0x5B8) && RawAt<int>(r, 0x1684) == RawAt<signed char>(RawAt<char *>(p, 0xC8), 0x19BC))) {
             char *me = RawAt<char *>(p, 0xC8);
-            if (25600.0f > LengthSq(Vec4Sub(RawAt<CVec4>(r, 0x40), RawAt<CVec4>(me, 0x40)))) {
+            if (25600.0f > TakeDownLengthSq(Vec4Sub(RawAt<CVec4>(r, 0x40), RawAt<CVec4>(me, 0x40)))) {
                 char takedown = RawAt<char>(p, 0x5B8);
                 if (RawAt<int>(r, 0x134C) != 3 && !RawAt<char>(RawAt<char *>(r, 0x1198), 0x18FA)) {
                     int s = RawAt<signed char>(me, 0x19BC);
@@ -3697,7 +3710,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
         && RawAt<char *>(p, 0x5EC)) {
         char *o = RawAt<char *>(p, 0x5EC);
         char *me = RawAt<char *>(p, 0xC8);
-        if (25600.0f > LengthSq(Vec4Sub(RawAt<CVec4>(o, 0x40), RawAt<CVec4>(me, 0x40)))) {
+        if (25600.0f > TakeDownLengthSq(Vec4Sub(RawAt<CVec4>(o, 0x40), RawAt<CVec4>(me, 0x40)))) {
             RawAt<char *>(o, 0x15D8) = me;
             if (RawAt<int>(o, 0x134C) != 3 && !RawAt<char>(RawAt<char *>(o, 0x1198), 0x18FA)) {
                 int s = RawAt<signed char>(RawAt<char *>(p, 0xC8), 0x19BC);

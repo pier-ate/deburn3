@@ -320,7 +320,9 @@ bool CB3FrontEnd::StreamReady()
 
 // Fades a stream voice out (state 5, RenderWare stream state 1) unless it is already stopping, releases it
 // to the voice pool and forgets it (the same idiom as audio_015's ReleaseStream).
-static inline void FeReleaseVoice(CStreamVoice *&slot)
+// esc678: __forceinline (the whole-program link called an out-of-line copy from StopMovie 0x152E0; the game
+// has none).
+static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 {
     CStreamVoice *v = slot;
     if (v) {

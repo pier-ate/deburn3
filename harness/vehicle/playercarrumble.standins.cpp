@@ -263,15 +263,8 @@ int CGearbox::Select(float a, float b, float x, volatile float y)   // esc230: w
 
 // ---- p168_veh: 0x109560: the int view merged into Func_109560(float) below (esc53) ----
 
-// 0x1AFF70 (mesh, pos, fn, ctx on the stack, ret 0x10).
-void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)
-{
-    CONV_STACK(mesh);
-    CONV_STACK(pos);
-    CONV_STACK(fn);
-    CONV_STACK(ctx);
-    g_clob(mesh + (int)pos + (int)fn + (int)ctx);
-}
+// 0x1AFF70 WalkMesh (mesh, pos, fn, ctx on the stack, ret 0x10): the real math_001.cpp body, from
+// playercarrumble.math001.cpp (esc678; the stand-in handed `pos` to an opaque call).
 
 // ---- p227_veh: callees of 0x11A490 / 0x11A8F0 / 0x11C490 ----
 // 0x109D20: this=EDI, aligned frame (C_vt_003B1108.cpp; NONMATCHING there).

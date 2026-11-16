@@ -3,8 +3,14 @@
 #include "frontend/C_vt_003AB4C0.h"
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
-#define FE_W3B_SET
+// esc678: FE_W3B_SET without its CFeTexDict::Alloc / Free stand-ins (the real render2d_006.cpp bodies come from
+// C_vt_003AB4C0.r2d6.cpp): only the FeFreeRootSprite stand-in and the globals.
+#define FE_FREEROOT_FUNC
 #include "frontend/widgets/widget_standins.h"
+int           g_feNextLayer;
+CFeWidget    *g_feWidgets;
+CFeTexDict    g_feTexDict;
+void *volatile g_feEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
 #include "common/xmmparam.h"
 #include "common/align.h"
 #include "core/vec4.h"
@@ -36,24 +42,14 @@ C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 CVec2 g_2dCorners[508], g_2dUVs[508];
-void Flush2D() { g_feClob(); }
+// esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: corners=EAX, colour=ECX, origin/count/uvs on the stack.
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 static void *volatile g_esc2;
 int g_stripColourShift;
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    ALIGN_NEED();
-    g_esc2 = (void *)corners;
-    g_stripColourShift <<= (int)colour;
-    g_feClob();
-    g_esc2 = (void *)origin;
-    g_esc2 = (void *)uvs;
-    g_esc2 = (void *)count;
-}
+// esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
 
 // 0xCA090 SetHelp is real source in src (esc76; called by SetHelpOne 0xC9F10, this=EAX, help=EBX).
 static volatile int g_sk[16];

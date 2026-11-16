@@ -727,6 +727,21 @@ extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CV
 }
 #pragma inline_depth()
 
+// esc678: vec4.h's LengthSq as a TU-local __forceinline copy. The game expands all three uses in
+// TriangleBoxTest; with the header `inline` the whole-program link called the out-of-line copy 0x38BC0 for one
+// of them (the harness expanded all three).
+static __forceinline float LengthSqInl(const CVec4 &v)
+{
+    __m128 sq = _mm_mul_ps(v.v, v.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float lenSq;
+    _mm_store_ss(&lenSq, len);
+    return lenSq;
+}
+
 // FUNCTION: 0x001b1050
 // Sphere (xyz centre, w radius = box->a) against the triangle (a, b, c): writes the triangle's normal to
 // out and returns whether the sphere touches it. (Ericson's TestSphereTriangle, with the nearest vertex
@@ -746,13 +761,13 @@ bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVe
     float d = p.Dot(n);
     if (d * d > rr)
         return false;
-    float aa = LengthSq(p);
+    float aa = LengthSqInl(p);
     if (aa <= rr)
         return true;
-    float bb = LengthSq(q);
+    float bb = LengthSqInl(q);
     if (bb <= rr)
         return true;
-    float cc = LengthSq(r);
+    float cc = LengthSqInl(r);
     if (cc <= rr)
         return true;
     float ab = p.Dot(q);
@@ -915,7 +930,18 @@ static __forceinline CVec4 TriangleNormalInline(const CVec4 *a, const CVec4 *b, 
     __m128 w2 = _mm_shuffle_ps(w1, w1, 0xD2);
     CVec4 n;
     n.v = _mm_sub_ps(_mm_mul_ps(u1, w1), _mm_mul_ps(u2, w2));
-    n.Normalise();
+    {
+        // CVec4::Normalise 0x11640 written out (esc678: as `n.Normalise()` the whole-program link called the
+        // out-of-line copy here; the harness expanded it).
+        __m128 sq = _mm_mul_ps(n.v, n.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 len = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        len = _mm_add_ss(len, zwxy);
+        len = _mm_sqrt_ss(len);
+        __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+        n.v = _mm_mul_ps(n.v, _mm_shuffle_ps(inv, inv, 0));
+    }
     return n;
 }
 

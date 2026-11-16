@@ -57,7 +57,8 @@ static __forceinline float RacerLapDistance(CRaceProgress *p)
 }
 
 // Distance left for a racer to cover (inlined into Refresh).
-static inline float DistanceToGo(CRaceProgress *p)
+// esc678: __forceinline (the whole-program link called an out-of-line copy from 0x503E0; the game has none).
+static __forceinline float DistanceToGo(CRaceProgress *p)
 {
     float d;
     if (g_raceState.pointToPoint) {

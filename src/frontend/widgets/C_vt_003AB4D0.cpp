@@ -2012,7 +2012,10 @@ void CB3SatNavComponent::Func_DD9C0()
     FeLoaderRaw<bool>(0x232) = true;
 }
 
-static inline CVec2 LayoutPointOff(int layout, int index)
+// esc678: __forceinline. As `static inline` the three call sites (two in 0xE1AF0, one in 0xDF6E0) were expanded
+// only while the harness had stand-ins for the 2D batch draws; with the real render2d_006.cpp bodies, as in the
+// whole-program link, LTCG called an out-of-line copy the game does not have (0xE1AF0 249 there).
+static __forceinline CVec2 LayoutPointOff(int layout, int index)
 {
     int off = (LayoutBase(layout) + index) << 2;
     CVec2 r;

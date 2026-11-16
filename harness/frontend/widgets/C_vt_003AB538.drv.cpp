@@ -67,36 +67,8 @@ struct CPinnedD { void Touch(); };
 void CPinnedD::Touch() { g_sink[12] = (int)this; g_clob(); }
 // 0xED140 CB3TableComponent::Func_ED140: this=ECX, calls out.
 void CB3TableComponent::Func_ED140() { g_sink[12] <<= (int)this; g_clob(); }
-// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
-void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
-                                const unsigned short *text, const void *params, int a, int b)
-{
-    g_fsink[0] = height;
-    XmmBusy6();
-    g_fsink[1] = height;
-    CONV_STACK(pos);
-    CONV_STACK(pivot);
-    CONV_STACK(fade);
-    CONV_STACK(text);
-    CONV_STACK(params);
-    CONV_STACK(a);
-    CONV_STACK(b);
-    ALIGN_NEED();
-    g_crtEsc[4] = (void *)pos;
-    g_crtEsc[5] = (void *)pivot;
-    char *p = (char *)this;
-    g_sink[10] = p[8];
-    // esc588: the game's write set xmm0-5/eax/ecx/edx (was g_clob(): 0xD0890 keeps 0.5 in XMM7 across this call,
-    // 59 -> 35). The `xor eax,eax` is needed: without it this stand-in takes `this` in EAX, not ESI, and
-    // 0xD1660 (MATCH -> 27), 0xD1E10 (13 -> 66) and 0xD0890 (-> 324) fall apart.
-    XmmBusy6(); __asm { xor eax, eax } __asm { xor ecx, ecx } __asm { xor edx, edx }
-    g_sink[14] = p[10];
-    g_sink[11] = p[9];
-    g_crtEsc[0] = (void *)fade;
-    g_crtEsc[1] = (void *)text;
-    g_crtEsc[2] = (void *)params;
-    g_sink[9] = a + b;
-}
+// 0x1C2790 CFeSpriteDef::SetupTextBox: the real render2d_005.cpp body, from C_vt_003AB538.r2d5.cpp (esc678; was
+// the esc588 clobber-set stand-in).
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)

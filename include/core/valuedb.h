@@ -106,7 +106,9 @@ int      ValueDBCrc(const char *buf, int len);                                //
 extern const int g_valueDBCrcTable[256];    // 0x003F7700
 
 // Drops the registration of a variable (the unregister functions are runs of this).
-inline void UnregisterValue(void *var)
+// esc678: __forceinline. The game has no out-of-line copy; as plain `inline` the whole-program link called one
+// 28 times from Func_14B600 0x14B600 (a harness MATCH, where it was expanded).
+__forceinline void UnregisterValue(void *var)
 {
     CValueRegistry *r = &g_valueDB->m_registry;
     CValueEntry *e = r->Find(var);

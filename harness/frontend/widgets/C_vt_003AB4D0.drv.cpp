@@ -151,7 +151,7 @@ bool CB3FrontEnd::StreamReady()
     return g_sink[2] != 0;
 }
 // 0x1C68C0: mem=EAX, layer=ECX, this on the stack, ret 4.
-void CFeTexDict::Free(int layer, void *mem) { CONV_STACK_THIS(); g_sink[6] = (int)mem; g_sink[7] = layer; FreeInline(mem, layer); }
+// esc676: CFeTexDict::Free = the real render2d_006.cpp body (r2d6 case file).
 CB3SatNavComponent g_picker;
 // The layout table is const data in the game; raw storage keeps LTCG from folding the index (R: 0xE1AF0).
 extern "C" short g_layoutPointsStorage[64];

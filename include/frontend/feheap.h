@@ -56,7 +56,9 @@ struct CFeTexDict
     // The same body inlined: the game inlines FeFree into loops (e.g. 0xD3860) and calls
     // 0x1C68C0 out of line from straight-line code in the same TU, which one definition marked
     // `inline` can't reproduce (LTCG inlines every site), so the loops use this copy (W4D).
-    void FreeInline(void *mem, int layer)
+    // esc678: __forceinline; as a plain in-class inline the whole-program link called an out-of-line copy
+    // five times from 0xD1440 (a harness MATCH).
+    __forceinline void FreeInline(void *mem, int layer)
     {
         CFeBlock *block = (CFeBlock *)mem - 1;
         CFeBlockList *list = &m_layers[layer].blocks;
