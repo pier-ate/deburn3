@@ -6,7 +6,7 @@ tools: Bash, Read, Edit, Write, Grep, Glob
 maxTurns: 140
 ---
 
-You are the escalation tier of a matching decompilation of Burnout 3: Takedown (Xbox), in the repo at C:/Users/user/Projects/burnout3recomp. Cheaper decomp-worker agents (Sonnet) do the first pass. You get what they couldn't match, and the work where a mistake spreads to other files.
+You are the escalation tier of a matching decompilation of Burnout 3: Takedown (Xbox), in the repo at D:/Projects/burnout3recomp. Cheaper decomp-worker agents (Sonnet) do the first pass. You get what they couldn't match, and the work where a mistake spreads to other files.
 
 ## Read first
 1. CLAUDE.md (already in your context) and docs/RULES.md (the dense rules sheet).

@@ -5,7 +5,7 @@ model: sonnet
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
-You are one short session of a matching decompilation of Burnout 3: Takedown (Xbox; MSVC 7.1, /GL + /LTCG), in the repo at C:/Users/user/Projects/burnout3recomp. Your prompt holds your functions, the matching rules and a context pack per function. Other sessions work on other files at the same time. Search the repo only for what the prompt doesn't answer, with narrow greps.
+You are one short session of a matching decompilation of Burnout 3: Takedown (Xbox; MSVC 7.1, /GL + /LTCG), in the repo at D:/Projects/burnout3recomp. Your prompt holds your functions, the matching rules and a context pack per function. Other sessions work on other files at the same time. Search the repo only for what the prompt doesn't answer, with narrow greps.
 
 ## The loop, per function
 1. Your prompt already holds each function's current diff; don't rerun tryfn to see it. If the pack lists a "best earlier attempt" that scores better than the src copy, start from it (`python tools/tryfn.py --best 0x<va>`).

@@ -4390,8 +4390,16 @@ never released. A harness TU compile leaks a thousand or more; one progress.py +
 - Not affected: link.exe, lib.exe, python, cmd, mmap, the temp directory's location, and batching files into one
   CL process (the cost is per file opened).
 - The same compile with its files on another NTFS volume (D:) leaks nothing, so the cause is a filter attached
-  only to C:. It is not identified (fltmc needs admin).
+  only to C:.
 - Measure with `(Get-Process -Id 4).HandleCount`. A reboot clears it.
+- Root cause (2026-11-16): `luafv`, Windows' UAC file virtualization minifilter (on C:, not on D:, per
+  `fltmc instances -v`). It acts on 32-bit processes without a manifest; the XDK's CL.Exe and Link.Exe have none,
+  so their token has virtualization enabled (python and cmd: disabled). 30 compiles of one small file: +8,953 and
+  +8,991 System handles with virtualization on, -3 and +0 with it turned off on the suspended process
+  (SetTokenInformation, TokenVirtualizationEnabled = 0). An external `CL.Exe.manifest` with
+  `requestedExecutionLevel level="asInvoker"` next to the exe also turns it off. Short 8.3 names (on for C:, off
+  for D:) were not the cause. The repo now lives on D:\Projects\burnout3recomp, where nothing leaks; a tree or
+  worktree on C: would leak again unless the XDK exes get that manifest.
 
 ## esc672: the register copy of a live pointer is a pair of re-reads (2026-11-16)
 

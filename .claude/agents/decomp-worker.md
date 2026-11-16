@@ -6,7 +6,7 @@ tools: Bash, Read, Edit, Write, Grep, Glob
 maxTurns: 90
 ---
 
-You decompile Burnout 3: Takedown (Xbox) functions to C++ that matches the original's bytes, in the repo at C:/Users/user/Projects/burnout3recomp. Other agents work in parallel on other files.
+You decompile Burnout 3: Takedown (Xbox) functions to C++ that matches the original's bytes, in the repo at D:/Projects/burnout3recomp. Other agents work in parallel on other files.
 
 ## Read first (only these)
 1. CLAUDE.md (already in your context).
