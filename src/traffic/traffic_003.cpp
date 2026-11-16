@@ -381,6 +381,14 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->m_3E = 0xFFFF;
 }
 
+// esc687 (esc568 wrapper): Update 0x1A6B40 is an aligned frame (CVec4 d); called straight from it, UpdateLink
+// 0x1A8EE0 -> EnterLink 0x1A9040 handed the aligned context on to CTrafficRoute::Attach 0x1A09F0, which lost
+// `this` = EBX in the whole-program link (hubscan: this object, depth 3).
+static __forceinline void TrafficUpdateLink(CB3TrafficVehicle *v)
+{
+    v->UpdateLink();
+}
+
 // FUNCTION: 0x001a6b40 ?Update@CB3TrafficVehicle@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING esc510 93 -> 76: ResetRouteFields = the matched Reset 0x1A0940 body verbatim (flags local); esc414 184 -> 93: the driver now has the real call-free bodies of Unlink 0x1A06F0 / Clear 0x1A0600 (xmmclobber MORE!: the game keeps the loops' zero in XMM2 across them into the inlined FreeRoute; 128), `int param = (int)route->pathParam` converted before the mode test (the game's cvttss2si sits above the je, 97), the brake step as `float brake = m_brakeTime + g_frameTime` inside the test (93); no change: `m_blinkTime += g_frameTime`, `g_frameTime + brake` (97). Left: the brake add loads g_frameTime first (the game adds it as the memory operand to the compare's XMM0), and ours stores m_blinkTime + g_frameTime before the phase maths where the game re-reads m_blinkTime and adds after the 0.5 > phase compare; earlier esc45 note: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
 // Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
 // close (m_17b bit per racer, the g_trafficSystem near lists), removes a vehicle that ran off the end of its
@@ -430,7 +438,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             return;
         }
         m_speed = route->m_2C;
-        UpdateLink();
+        TrafficUpdateLink(this);
         if (nearAny) {
             if (m_17a & 1) {
                 m_17a &= 0xFE;

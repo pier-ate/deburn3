@@ -167,6 +167,14 @@ static __forceinline CCarView *DetachFindPart(CCarView *car, int part)
     return CarMgrFind(&g_carMgr, car, part, 1);
 }
 
+// esc687: the same cut for the crash-kind sound. Called straight from DetachPart, CTrackAudio::Func_14FC30 handed the
+// aligned context on to Func_14FE60 0x14FE60, which lost `pos` = EBX in the whole-program link (hubscan:
+// playercarrumble.obj at depth 3, path 0x11BE50 -> 0x123000 -> 0x125A50 -> 0x14FC30 -> 0x14FE60).
+static __forceinline void DetachSound(int part, CCarView *other)
+{
+    g_trackAudio.Func_14FC30(part, &other->m_matrix->row[3], 100.0f);
+}
+
 // FUNCTION: 0x00125a50
 void __stdcall DetachPart(CCarEntity *car, int part)
 {
@@ -179,7 +187,7 @@ void __stdcall DetachPart(CCarEntity *car, int part)
             return;
         }
         other->Func_106F20();
-        g_trackAudio.Func_14FC30(part, &other->m_matrix->row[3], 100.0f);
+        DetachSound(part, other);
     }
 }
 
@@ -1162,6 +1170,13 @@ void __stdcall PartIntegrate(char *rec, float dt)
     dl = tq;
 }
 
+// esc687 (esc568 wrapper): Func_126520 is an aligned frame; called straight from it, CTrackAudio::Func_14FC80
+// 0x14FC80 lost its EBX `pos` to the stack in the whole-program link (hubscan: this object, depth 1).
+static __forceinline void PartBangSound(const CVec4 *pos, float volume)
+{
+    g_trackAudio.Func_14FC80(pos, volume);
+}
+
 // FUNCTION: 0x00126520 ?Func_126520@@ (NONMATCHING esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
@@ -1302,6 +1317,6 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     if (clamped) {
         mom *= 0.0f - kPartBounce;
         if (CarField<char>(c, 0x215) == 1)
-            g_trackAudio.Func_14FC80(&pm->row[3], kPartBangVolume);
+            PartBangSound(&pm->row[3], kPartBangVolume);
     }
 }

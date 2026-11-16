@@ -2161,6 +2161,15 @@ static inline void NetRaceSetFlag(CNetVObj *race, bool on)
     }
 }
 
+// esc687 (esc568 wrapper, one level below the realigning holder Func_101120 as esc683 did for the sound): called
+// straight from DealWithShuntsAndSlams, RegisterNetworkSlam 0x197680 handed the aligned context on to SlamImpl
+// 0x1989A0, which lost `mine` = EAX in the whole-program link (hubscan: this object, depth 2). The trading-paint
+// calls stay direct: the game's TradingPaintImpl 0x1987A0 takes everything on the stack.
+static __forceinline void NetSlam(bool flag, CRacer *racer, CRaceProgress *other)
+{
+    RegisterNetworkSlam(flag, racer, other, 0);
+}
+
 // FUNCTION: 0x00102810
 // esc246 (ddc): the race byte's double test comes from the accessors taking p's race pointer twice,
 // `NetRaceFlag(race)` then `NetRaceSetFlag(race, false)`; a session local in the first S16 branch gives its
@@ -2225,14 +2234,14 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
     }
     case 2: {
         CRacer *other = g_raceState.racers[tail->m_28];
-        if (tail->m_24) RegisterNetworkSlam(true, other, &((CRacer *)p->m_race)->progress, 0);
-        else RegisterNetworkSlam(true, (CRacer *)p->m_race, &other->progress, 0);
+        if (tail->m_24) NetSlam(true, other, &((CRacer *)p->m_race)->progress);
+        else NetSlam(true, (CRacer *)p->m_race, &other->progress);
         break;
     }
     case 1: {
         CRacer *other = g_raceState.racers[tail->m_28];
-        if (tail->m_24) RegisterNetworkSlam(false, other, &((CRacer *)p->m_race)->progress, 0);
-        else RegisterNetworkSlam(false, (CRacer *)p->m_race, &other->progress, 0);
+        if (tail->m_24) NetSlam(false, other, &((CRacer *)p->m_race)->progress);
+        else NetSlam(false, (CRacer *)p->m_race, &other->progress);
         break;
     }
     case 0: {

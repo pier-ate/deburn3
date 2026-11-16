@@ -1199,10 +1199,18 @@ struct CHitResult
     bool          hit;                  // +0x2C
 };
 
-// 0x0010ABC0 GenerateContacts (vehicle_004.cpp; pair in EAX): its parameter type is named CCollisionPair there, which is
-// the slot pair here, so it is reached through the linker alias below.
-bool GenerateContactsFor(CHullPairBlock *block);
-#pragma comment(linker, "/alternatename:?GenerateContactsFor@@YA_NPAUCHullPairBlock@@@Z=?GenerateContacts@@YA_NPAUCCollisionPair@@@Z")
+// 0x0010ABC0 GenerateContacts (vehicle_004.cpp; pair in EAX). CHullPairBlock is this file's view of the head of
+// collisionhull.h's CCollisionPair (included further down).
+// esc687: called by its real name through a cast. It used to be reached through a linker /alternatename alias
+// (GenerateContactsFor): in the whole-program link the alias is an external reference LTCG cannot see through,
+// which pinned GenerateContacts to its declared cdecl form (pair on the stack; game EAX). No esc568 wrapper is
+// needed: the cast call written at the two sites keeps EAX as well (sublinks, batches/esc687.md).
+struct CCollisionPair;
+bool GenerateContacts(CCollisionPair *pair);
+static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
+{
+    return GenerateContacts((CCollisionPair *)block);
+}
 // 0x0010A490 (carB=EDI, carA=ESI, five stack arguments, ret 0x14): the impulse response; returns the strength and
 // writes the force to apply to the first car.
 float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
@@ -1230,7 +1238,7 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
     c.hullB = hull;
     c.flag = 1;
     CHitResult *res = (CHitResult *)pair;
-    res->hit = GenerateContactsFor(&c);
+    res->hit = GenerateContactsCall(&c);
     if (!res->hit)
         return;
     carA->m_211 = 1;
@@ -1266,13 +1274,21 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
 // HandleCrashedPair's own scope, so that body's `and esp,-16` frame doesn't limit its callees' register
 // parameters (R11: Func_1084E0 a=EAX, b=EDX, c=ECX as the game). inline_depth(1) below inlines this helper
 // but keeps operator* (depth 2) out of line, as in the game.
+// esc687 (esc568 wrapper): the call alone in a plain helper. Inside CrashedPairHulls (which holds the matrices and is
+// expanded into the aligned HandleCrashedPair) Func_1084E0 0x1084E0 still lost a=EAX in the whole-program link
+// (hubscan: this object, depth 1); with it 0x108EF0 matches there and 0x113890 scores 74 -> 60 in its harness.
+static __forceinline bool CrashedHullTest(const CMatrix *m, void *hullB, int hullA)
+{
+    return Func_1084E0(m, hullB, hullA, 0, 0, 0);
+}
+
 static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObject *objA, void *hullB, int hullA)
 {
     CMatrix tmp = b->model->operator*(*(const CMatrix *)((char *)objA + 0x70));
     CMatrix m;
     for (unsigned i = 0; i < 4; ++i)
         *(__m128 *)&m.row[i] = *(__m128 *)&tmp.row[i];
-    return Func_1084E0(&m, hullB, hullA, 0, 0, 0);
+    return CrashedHullTest(&m, hullB, hullA);
 }
 
 // operator* is called out of line in the game.
@@ -1360,7 +1376,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
     NormaliseLook(&c.prevMatrixB);
     c.hullB = pair->b->GetShape();
     c.flag = 1;
-    bool canCrash = GenerateContactsFor(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
+    bool canCrash = GenerateContactsCall(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
     if (pair->b->type == 3 && (TrafAt<unsigned char>(pair->b->obj, 0x174) & 8))
         canCrash = false;
     if (plain) {

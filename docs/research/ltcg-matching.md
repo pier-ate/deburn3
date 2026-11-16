@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc686, dated headings 2026-11-06 .. 2026-11-17; 132 sections, 395 KB
+- this file: esc533 to esc687, dated headings 2026-11-06 .. 2026-11-17; 133 sections, 398 KB
 
 | # | Section | File |
 |---|---|---|
@@ -558,6 +558,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 540 | esc684: SetText's convention from the asm helper's form; CB5F0's EBX from its second caller; hubscan --try / --calls (2026-11-17) | this file |
 | 541 | esc685: Func_10DD20 visible with the game's convention; forwarder wrappers; D3D CIL libraries in ltcgfull (2026-11-17) | this file |
 | 542 | esc686: ltcgfull links the XDK CIL libraries by default; native references pin library conventions; LTCG's walk order and call cycles (2026-11-17) | this file |
+| 543 | esc687: a linker alias pins a callee's declared convention; cuts below a must-stay-direct edge; judging a wrapper by its loser (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4869,4 +4870,32 @@ library ltcgfull 3294 = plain +30 -1).
 5. 0x10DD20 (214): `static __forceinline` on CrashCopyVec4 gives the game's third operator= call (a `static
    inline` helper under inline_depth(0) is not always expanded) but flips the tail's vtable register (EAX for EDX);
    not landed. The game's slot-sharing map is in the report.
+
+## esc687: a linker alias pins a callee's declared convention; cuts below a must-stay-direct edge; judging a wrapper by its loser (2026-11-17)
+
+Full report: docs/research/batches/esc687.md (harness 3440, 0 lost; 0x113890 74 -> 60; library ltcgfull 3294 ->
+3306: 13 gained, 1 lost = the 0xB4B10 flipper).
+
+1. src/vehicle/surfaces.cpp reached GenerateContacts 0x10ABC0 through a `/alternatename` alias. The alias is an
+   external reference LTCG cannot see through, so the function kept its declared convention (pair on the stack; the
+   game passes it in EAX) in the whole-program link. Calling the real name through a cast fixed 0x10ABC0 and 0x10A9D0
+   with no wrapper. A hubscan CULPRIT that no wrapper fixes: grep its source for `alternatename`. The only other
+   function alias in src/ (Min 0x114E0) is harmless.
+2. esc568 cuts, each sublink-verified before the full run: PartBangSound in Func_126520 (0x14FC80 EBX back);
+   DetachSound in DetachPart 0x125A50 (0x14FE60 EBX back; a cut below esc665's must-stay-direct edge 0x11BE50 ->
+   0x123000, at the last plain function above the hub's forwarder; 0x125A50 keeps its MATCH); TrafficUpdateLink in
+   CB3TrafficVehicle::Update 0x1A6B40 (Attach 0x1A09F0 EBX back); NetSlam in DealWithShuntsAndSlams 0x102810 (SlamImpl
+   0x1989A0 EAX back); CrashedHullTest's call of Func_1084E0 (EAX back): a call inside a forceinlined helper that holds
+   the aligned locals is not cut, so the call needs a plain helper of its own.
+3. Judge a wrapper by the loser's sublink score, not the root's register line: a wrapper around UpdateSpeed's
+   Func_111750 calls gave the root EBX back, but its loser 0x26A70 went 29 -> 52 and UpdateSpeed 510 -> 610 in the
+   harness (reverted).
+4. A new helper goes ABOVE the `// FUNCTION:` comment of the function it serves: tuscore / progress give the
+   annotation to the next definition (0x102810 briefly showed as lost).
+5. config/data_noescape.csv rows for g_decimalPoint 0x3F7B04 / g_plusSign 0x3F7B08 / g_thousandSep 0x3F7B00 (never
+   address-taken, like esc686's g_minusSign): +0x63F50 +0x640B0.
+6. BeginDebugDraw 0x43920 is a false convroots lead: its losers call undecompiled register callees (DrawStreamDebug
+   0x116CB0, a CPhysicsDebug draw). subscan.py now honours $B3_EBXHUNT_WORK. Left: the "lost with own object alone"
+   roots 0xCDAD0, 0xCFDE0, 0xD3F30, 0xD45E0, 0xBFCB0, 0x41480, 0x12FA40, 0x1434E0, 0x165F0 (scanned only);
+   TradingPaintImpl 0x1987A0 needs its body.
 

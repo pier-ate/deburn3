@@ -36,8 +36,10 @@ def objects(obj_dir, groups, tu):
 def score(tu, va, name, extra, d, tag):
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'ebxhunt.py'), 'sub', '--ltcgfull', '--dir', d,
                     '--name', tag, tu] + extra, cwd=ROOT, capture_output=True, text=True, timeout=200)
+    # esc687: ebxhunt writes its sublinks under $B3_EBXHUNT_WORK when that is set (esc593); read them there.
+    work = os.path.abspath(os.environ.get('B3_EBXHUNT_WORK') or os.path.join(ROOT, 'build', 'ebxhunt'))
     try:
-        return dllcmp.score_of(va, name, os.path.join('build', 'ebxhunt', 'sub', 'sub_' + tag))
+        return dllcmp.score_of(va, name, os.path.join(work, 'sub', 'sub_' + tag))
     except (FileNotFoundError, LookupError):
         return -1
 
