@@ -171,6 +171,13 @@ static inline float ProgressTimer(CStrikeProgress *p) { return *(float *)((char 
 static inline int   ProgressBusy(CStrikeProgress *p)  { return *(int *)((char *)p + 0x8); }
 static inline int   ProgressExtra(CStrikeProgress *p) { return *(int *)((char *)p + 0x260); }
 
+// esc683: the award cue through an inline candidate. Refresh is an aligned frame; its direct call took FindSound
+// 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+static __forceinline void AwardCue(int kind, int award, int extra)
+{
+    g_sfx.PlayAward(kind, award, extra);
+}
+
 // FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
 // Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
 // and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
@@ -274,7 +281,7 @@ void CB3HUDPrimaryMessage::Refresh()
     pos.x = pos.x / root->size.x;
     pos.y = pos.y / root->size.y;
     StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[arg], slot, extra, flagB, 0, flagA);
-    g_sfx.PlayAward(row->kind, row->award, extra);
+    AwardCue(row->kind, row->award, extra);
     CScoreCombo *cb = m_progress->Combo();
     cb->m_award = 0;
     cb->m_awardValue = 0;

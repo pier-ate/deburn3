@@ -239,6 +239,17 @@ static float kRowWindow = 0.4f;
 static float kRowWindowInv = 1.0f / 0.4f;
 static float kHoldInv = 1.0f / 0.4f;
 
+// esc683: the two cues through inline candidates. Slot0 is an aligned frame; its direct calls took FindSound
+// 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+static __forceinline void RowSelectCue()
+{
+    g_sfx.Func_141440();
+}
+static __forceinline void RowMoveCue()
+{
+    g_sfx.Func_141400();
+}
+
 // FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z NONMATCHING
 // NONMATCHING: first draft written from the disassembly (1 compile, whole body differs): the game keeps this in
 // EDI and mode in CL (ours ESI/EBX), hoists the pooled constants (0.5, 1.0, 320, 0.9) into XMM5-7 once, builds the
@@ -285,7 +296,7 @@ void C_vt_003AB5A0::Slot0(int arg)
         int hold = g_feScreenPhase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
         if (Raw<int>(0x48) >= 0) {
             Raw<int>(0x48) = -1;
-            g_sfx.Func_141440();
+            RowSelectCue();
             for (int i = 0; i < n; i++) {
                 if (mode == 8) {
                     PlaceIcon(i, 320.0f);
@@ -338,7 +349,7 @@ void C_vt_003AB5A0::Slot0(int arg)
             } else {
                 PlaceLabel(cur, 320.0f, false);
             }
-            g_sfx.Func_141400();
+            RowMoveCue();
             Raw<int>(0x48) = Raw<unsigned short>(0x0C);
             if (mode == 8)
                 PlaceIcon(Raw<int>(0x48), 320.0f);

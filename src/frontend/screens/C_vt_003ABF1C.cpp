@@ -245,9 +245,9 @@ void C_vt_003ABF1C::Func_8D020()
     if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::Func_141400 inlined
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            SfxPlayInline(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
     }
     if (variant != 0)
         return;
@@ -284,6 +284,15 @@ void C_vt_003ABF1C::Func_8D020()
     }
 }
 
+// esc683: the move cue through an inline candidate, like this file's Play calls (sfxplayer.h's SfxPlayInline):
+// Func_8CDF0 runs under Slot0's realigned frame, and its direct sound calls took FindSound 0x1C9E50's id out
+// of EBX for the whole program (hubscan depth 2; stubbing named Slot0 and this function). esc568's rule, one
+// level below the holder: wrapping Slot0's own calls loses its provider frame (esc577).
+static __forceinline void EventMoveCue()
+{
+    g_sfx.Func_141400();
+}
+
 // FUNCTION: 0x0008cdf0 ?Func_8CDF0@C_vt_003ABF1C@@
 // Phase-5 step in state 0: accept starts the selected event (mode 3 looks its track up from the
 // event table at +0x1E8, otherwise the entry at +0xF0), back leaves with the back cue, up/down
@@ -314,9 +323,9 @@ void C_vt_003ABF1C::Func_8CDF0()
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -328,20 +337,20 @@ void C_vt_003ABF1C::Func_8CDF0()
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                SfxPlayInline(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
     if (g_game.input.MenuUp(0) && *selected != 0) {
         (*selected)--;
-        g_sfx.Func_141400();
+        EventMoveCue();
         return;
     }
     if (g_game.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
         (*selected)++;
-        g_sfx.Func_141400();
+        EventMoveCue();
         return;
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0))

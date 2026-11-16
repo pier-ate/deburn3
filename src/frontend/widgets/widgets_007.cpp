@@ -220,6 +220,13 @@ extern float g_fe_571BAC;               // 0x00571BAC
 // whose colour fades and the label.
 struct SGoalBand { CFeSpriteDef *icon, *bar, *label; };
 
+// esc683: the goal-pick cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
+// 0x1C9E50's id out of EBX for the whole program (hubscan depth 2, with audio_012). esc568's rule.
+static __forceinline void GoalPickCue()
+{
+    g_sfx.Func_142480();
+}
+
 // FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 32)
 // esc528 (52 -> 32): the frame time read into a `dt` local before t (the game adds [ebp+8] as a memory operand to a
 // copy of t: 52 -> 35); the two limits in `lo`/`hi` locals loaded where the game loads them (35 -> 32). Left: t in
@@ -280,7 +287,7 @@ void C_vt_003AB520::Slot0(int arg)
                     ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
                 } else {
                     if (hi >= t)
-                        g_sfx.Func_142480();
+                        GoalPickCue();
                     Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), g_fe_4A1D44, Raw<int>(0x64));
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
                     img->texture = g_feTexture46468C[3];

@@ -285,6 +285,12 @@ static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
         j--;
     return j;
 }
+// esc683: the invite/message cue through an inline candidate. Slot0 0xD5180 is an aligned frame; its direct
+// Play calls took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
+static __forceinline void PromptsNotifyCue()
+{
+    g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+}
 static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
 {
     int j = i + 1;
@@ -410,7 +416,7 @@ void CB3PromptsComponent::Slot0(int arg)
     if ((shown & 0x40) || (shown & 0x1000000000ui64)) {
         if (g_buddyClient.HasGameInvites()) {
             if (!Raw<bool>(0xB1)) {
-                g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                PromptsNotifyCue();
                 Raw<bool>(0xB1) = true;
             }
             icon = 0x83;
@@ -418,7 +424,7 @@ void CB3PromptsComponent::Slot0(int arg)
         }
         if (g_buddyClient.HasInvites()) {
             if (!Raw<bool>(0xB2)) {
-                g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                PromptsNotifyCue();
                 Raw<bool>(0xB2) = true;
             }
             if (!lit) {
@@ -428,7 +434,7 @@ void CB3PromptsComponent::Slot0(int arg)
         }
         if (g_buddyClient.HasMessages()) {
             if (!Raw<bool>(0xB0)) {
-                g_sfx.Play(g_sfx.m_channelB, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+                PromptsNotifyCue();
                 Raw<bool>(0xB0) = true;
             }
             if (!lit) {

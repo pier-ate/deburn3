@@ -344,6 +344,17 @@ struct SLayout478
 };
 typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
 
+// esc683: the two cues through inline candidates. Layout is an aligned frame; its direct sound calls took
+// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
+static __forceinline void LayoutCueA()
+{
+    g_sfx.Func_1423F0();
+}
+static __forceinline void LayoutCueB()
+{
+    g_sfx.Func_142420();
+}
+
 // FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (NONMATCHING esc599: datacheck: the game multiplies by 360 (0x3B1C1C) BEFORE pi/180; the split form `ph = ph * 360.0f; ph = ph * g_k3A1248;` gives that order but flips the start + fadeTime add operands (30, swapped operands too), so the one-expression form (wrong constant order, 24) stays; esc257: ddc's pulse block, `* g_k3A1248 * 360.0f` (radians first), ns = ScaleVec2(s, size) by value, h = (ns - size) * 0.5f and pos = base - h in one expression, 210 -> 24 (= ddc): frame and XMM numbering now right; left only s * size.x (game copies s: movaps xmm2,xmm0; mulss xmm2,[x]; ours loads x first), v.x * s and mixed orders same 24. Before: control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best), else-arm for c.w (219, worse), split clamp arg (210, tie), named one=1.0f constant (213), inv computed before the colour copy (210, tie); suspect: the ClampF inline stores its 0/1 bounds to stack slots before the division (game 0x1c/0x5c slots) and the CVec4 copy order; best score 210)
 // Animates the five elements (this=EDI): fades each in over its duration, runs the per-element effect
 // (sound cue, pulse, alpha) and fades it out again once its end time has passed.
@@ -368,7 +379,7 @@ void C_vt_003AB478::Layout()
         case 3:
             v->spr[i]->m_2C = g_fe_56FCA0 * inv;
             if (!v->played[i]) {
-                g_sfx.Play(g_sfx.m_channelB, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_channelB, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
                 v->played[i] = 1;
             }
             break;
@@ -381,14 +392,14 @@ void C_vt_003AB478::Layout()
             v->spr[i]->pos = v->pos[i - 1] - h;
             v->spr[i]->size = ns;
             if (!v->played[i]) {
-                g_sfx.Func_1423F0();
+                LayoutCueA();
                 v->played[i] = 1;
             }
             break;
         }
         case 4:
             if (!v->played[4]) {
-                g_sfx.Func_142420();
+                LayoutCueB();
                 v->played[4] = 1;
             }
             *((unsigned char *)v->spr[i] + 0x37) = (unsigned char)(inv * 255.0f + 0.5f);

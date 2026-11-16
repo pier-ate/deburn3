@@ -204,6 +204,12 @@ update:
     m->m_0C = m->m_08;
     return created;
 }
+// esc683: the message cue through an inline candidate. MessagesUpdate is an aligned frame; its direct Play call
+// took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
+static __forceinline void BoostMessageCue(float volume)
+{
+    g_sfx.Play(g_sfx.m_channelA, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
+}
 // FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING esc582: 16, the four reloads after Play come
 // out in exactly the reverse order (game: 1.0, dt, base, low); prev declared before the Play block 25, Play args
 // inline 16, colour declared late 16, int created 64, alpha before the m_08 update 22, base -= 26 before low 18
@@ -239,7 +245,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
     colour.w = 1.0f;
     if (created) {
         float volume = *(float *)((char *)&g_sfx + 0x20);
-        g_sfx.Play(g_sfx.m_channelA, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
+        BoostMessageCue(volume);
     }
     SBoostMsg *prev = 0;
     for (SBoostMsg *m = m_msgList; m; m = m->next) {

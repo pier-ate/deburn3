@@ -184,6 +184,17 @@ struct SRaceTimeView
 extern float g_hudSmall;                // 0x0054F898
 extern float g_hudHeight;               // 0x0054F8D8
 
+// esc683: the two cues through inline candidates. UpdateRaceTimeView is an aligned frame; its direct calls took
+// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2). esc568's rule.
+static __forceinline void RaceTimeMarkTick(float left)
+{
+    g_sfx.PlayCountdownTick5(left);
+}
+static __forceinline void RaceTimeMarkCue()
+{
+    g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
+}
+
 // FUNCTION: 0x000521f0 (NONMATCHING best-effort reconstruction: the control flow (countdown mark search, sound cue, best-time lookup, time formatting, text/icon set-up) follows the original, but the argument slots of the two SetText calls and the SetImage call are approximated; compiles and links, harness differs; tried: one draft only; esc520 266 -> 191: m_d4 stores the marks POINTER (behaviour fix), `int i = 3; while (i--)` mark loop, busy test flattened to `if (state < busy || ..) {..} if (state == 4) state = 0;`, the CgsID read as one 64-bit field, FormatRaceTime's tmp2 form; entry to +0x101 matches. Left: frame 0x74 vs 0x54 (the SetText/SetImage locals share slots in the game), the lap sum order (source order of the final add made no difference), `pos.x - 2.0f` for x: 208)
 // Refreshes the time widget: plays the countdown cues as the shown time passes its marks and
 // formats the best time next to the label (a clock icon when no time is shown).
@@ -199,14 +210,14 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             if (r->marks[i] >= w->shown && (i > state || state == 4)) {
                 w->markValue = ((int *)r->marks)[i];
                 state = i;
-                g_sfx.PlayCountdownTick5(r->marks[i] - w->shown);
+                RaceTimeMarkTick(r->marks[i] - w->shown);
                 break;
             }
         }
         int *busy = (int *)((char *)&g_sfx + 0x74);
         if (state < *busy || (state == 4 && *busy == 0)) {
             *busy = state;
-            g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
+            RaceTimeMarkCue();
         }
         if (state == 4)
             state = 0;

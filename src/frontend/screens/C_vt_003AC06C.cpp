@@ -119,6 +119,11 @@ static __forceinline bool SaveStreamReady()
     return g_frontEnd.StreamReady();
 }
 
+static __forceinline void NoticeAcceptCue()
+{
+    g_sfx.Func_141440();
+}
+
 // FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX; esc504: NoticeAccept wrapper, ButtonAPressed conv SAME, 57 -> 43; left: the inlined SetMode(0) copies the old mode (game `mov esi,eax` ... `lea eax,[esi-1]`, ours `dec eax`; 0x787C0 has the same, the matched SetMode(0) users 0x14860/0x14D80/0x67880/0x6C280/0x8D790 use `dec eax`), the rest are jump offsets from those 4 bytes)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size), stand-in added in the driver (it was
 // unresolved, so all-stack): 311 -> 305.
@@ -174,7 +179,7 @@ void C_vt_003AC06C::Slot0()
         if (NoticeAccept() && s->needButton) {
             int st = g_fe_4D4248;
             if (st != 0 && st != 1 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 7 && st != 8 && st != 9)
-                g_sfx.Func_141440();
+                NoticeAcceptCue();
             s->step = 4;
         }
         return;

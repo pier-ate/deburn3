@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc682, dated headings 2026-11-06 .. 2026-11-16; 128 sections, 385 KB
+- this file: esc533 to esc683, dated headings 2026-11-06 .. 2026-11-16; 129 sections, 387 KB
 
 | # | Section | File |
 |---|---|---|
@@ -554,6 +554,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 536 | esc680: TAIL rows = dead base-class virtuals; a callee's convention two levels down (CGearbox::Select); ButtonAPressed's wrapper (2026-11-16) | this file |
 | 537 | esc681: final-link losers ranked by convention root (tools/convroots.py); four more dead base-class virtuals, a virtual-only view for vptr-less structs (2026-11-16) | this file |
 | 538 | esc682: hubs scanned by call-graph layer (tools/hubscan.py): IntToWStr and WStrFormat closed; const tables from the XBE (tools/gentables.py) (2026-11-16) | this file |
+| 539 | esc683: FindSound closed in one hubscan pass; the wrapper inside the forwarders (SfxPlayInline in the cue members); plain helpers only (2026-11-16) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4746,4 +4747,31 @@ Full report: docs/research/batches/esc682.md (harness 3439, 0 lost; ltcgfull 319
 5. Left: FindSound 0x1C9E50 (scanned: 22 culprit rows, build/reports/hubscan_findsound_esc682.log), the CMusicStream
    Stop/Update cycle, RenderWater, 0x10DCA0, Show 0x86F70; 0x4F630 and 0x503E0 got wrappers but differ in ltcgfull
    for another reason.
+
+## esc683: FindSound closed in one hubscan pass; the wrapper inside the forwarders (SfxPlayInline in the cue members); plain helpers only (2026-11-16)
+
+Full report: docs/research/batches/esc683.md (harness 3439 -> 3440: 0xB9180; ltcgfull 3225 -> 3237, 12 gained, 0 lost;
+0xB4B10 matched in two of three runs: the layout flipper).
+
+1. FindSound 0x1C9E50: all 22 hubscan culprit rows (the same 22 as esc682 on a fresh snapshot) fixed in one pass:
+   21 TUs got `static __forceinline` wrappers around their sound calls, each tested against the scan's BASE rows
+   before the full run. Gained in ltcgfull: 0x1C9E50, 0x141010, 0x13F2C0, 0x1419F0, 0x141D20, 0x14E510, 0x156300,
+   0x135F40, 0x136F80, 0x137600, 0xB9180 (also a new harness MATCH, C_vt_003AB478::Layout 24 -> 0, from the wrappers
+   alone). One trade: NONMATCHING 0xE8BC0 1212 -> 1243.
+2. The wrapper can sit inside the hub's forwarders. fx/C_vt_003B122C's Update is under `inline_depth(0)` and cannot
+   take a helper, so every cue member in src/audio/C_vt_003AD188.cpp now calls Play through include/audio/
+   sfxplayer.h's new `SfxPlayInline` (68 sites; AD188 keeps 45/50, 0 changed). That alone did not close the hub
+   (FindSound stayed 22 in the full sublink): it is the fix for holders that cannot take a wrapper, combined with
+   wrappers elsewhere.
+3. Provider / harness-MATCH aligned holders (Slot0 0x8CDB0, esc577's blocked case; 0x101120): wrap the calls in the
+   plain function they call (0x8CDF0 / 0x8D020, 0x102810), leaving the holder untouched.
+4. The esc568 helper must be a plain function: a template over the member pointer expands to the same call and the
+   object stays a culprit (0x871D0, 0xEA220).
+5. A hubscan row can pass its sublink only because the callee's object is a SETCULPRIT outside the base
+   (C_vt_003AB478 vs audio_012): add that object to the test.
+6. Not fixed: 0x4F630 / 0x503E0 differ through CFeSprite::SetText 0xF68E0 (NONMATCHING, 44 call sites): the same
+   register set as the game, other roles (game text=EAX, pivot=ECX; ours pos=EAX, pivot=ECX, text on the stack);
+   convroots shows such a root as "none". `CONV_STACK_ASM(pos)` was worse. Show 0x86F70's root Func_CB5F0 0xCB5F0
+   (this=EBX in the game), 0x10DCA0 and RenderWater 0x3D9E0 lose with their own object alone: body work, not
+   wrappers.
 

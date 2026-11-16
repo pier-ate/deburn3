@@ -638,6 +638,13 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, f
     lvl->pos.y = val->pos.y;
 }
 
+// esc683: the move cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
+// 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+static __forceinline void OptionsMoveCue()
+{
+    g_sfx.Func_141400();
+}
+
 // FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING MVP draft, mvploop11; harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
@@ -719,7 +726,7 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
         return;
     }
     if ((int)list->pos != sel) {
-        g_sfx.Func_141400();
+        OptionsMoveCue();
         if (sel < 0) {
             for (int i = 0; i < list->count; i++) {
                 ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f;

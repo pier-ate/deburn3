@@ -304,6 +304,13 @@ static __forceinline void SetStripColours9(void *const *blk, const CVec4 &white,
     ((CFeSpriteDef *)blk[8])->colour = tint;
 }
 
+// esc683: the globe cue through an inline candidate. Slot0 is an aligned frame; its direct calls took FindSound
+// 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+static __forceinline void GlobeMoveCue()
+{
+    g_sfx.PlayGlobeHigh();
+}
+
 // FUNCTION: 0x000c6720 (NONMATCHING convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores)
 // Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
 // position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
@@ -355,7 +362,7 @@ void CB3GlobeComponent::Slot0(int arg)
         float pitch = kGlobePitch[m_58];
         float yaw = kGlobeYaw[m_58];
         if (m_60 > 1.5f) {
-            g_sfx.PlayGlobeHigh();
+            GlobeMoveCue();
             m_60 = 0.0f;
             m_54 = 1;
             COPY_POS();
@@ -491,7 +498,7 @@ void CB3GlobeComponent::Slot0(int arg)
             m_60 = 0.0f;
             FLD(float, 0x6c) = 0.0f;
             m_54 = 2;
-            g_sfx.PlayGlobeHigh();
+            GlobeMoveCue();
             return;
         }
         // Turning: blend the pitch and yaw between the old and the new region, the shorter way round.

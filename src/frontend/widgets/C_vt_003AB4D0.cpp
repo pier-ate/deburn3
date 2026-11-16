@@ -1909,9 +1909,9 @@ void CB3SatNavComponent::Func_DD850(float dt)
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                SfxPlayInline(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
         }
     }
     g_fe4A1D68 = 0.0f;
@@ -2491,7 +2491,7 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
             barsT = 0.0f;
             if (!g_sfx.m_countBusy) {
                 g_sfx.m_countBusy = 0x3C;
-                g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
             }
         }
     } else {
@@ -2506,7 +2506,7 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
         // m_busy (+0x69); only this function uses it (header merge item: name CSfxPlayer +0x6A)
         if (Raw<signed char>(0x8E4) == 5 && !g_sfx.pad6A[0]) {
             g_sfx.pad6A[0] = 0x1E;
-            g_sfx.Play(g_sfx.m_channelB, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_channelB, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
         }
     }
     CFeSpriteDef *parent = Raw<CFeSpriteDef *>(0x228);
@@ -2688,7 +2688,7 @@ void CB3SatNavComponent::Func_E0740()
     int root = g_feTexDict.m_textureId;
     CgsID id = g_events[Raw<int>(0x300)];   // esc585: EventFirstId written out as a ternary (255 -> 173)
     CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;
-    g_sfx.Play(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &Raw<CPickSlot>(0x40);
     slot->spr0 = g_feTexDict.Alloc(root, l10);
     slot->spr1 = g_feTexDict.Alloc(root, l13);
@@ -2830,7 +2830,7 @@ void CB3SatNavComponent::Func_E0CA0()
         *act = CVec2((g_fe571778 - g_fe571610) * 0.0f + g_fe571610, 0.0f);
     if (!g_sfx.m_countBusy) {
         g_sfx.m_countBusy = 60;
-        g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
     }
 }
 
@@ -2987,7 +2987,7 @@ void CB3SatNavComponent::Func_E0E80()
     Raw<float>(0x704) = zero;
     if (act)
         PickStoreActive(act, (g_fe571778 - g_fe571610) + g_fe571610);
-    g_sfx.Play(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
     g_fe4A1D54 = false;
     if (g_fe4A1D50) {
         g_feTexDict.Free(layer, g_fe4A1D50);
@@ -3215,7 +3215,7 @@ void CB3SatNavComponent::Func_DAC70()
     *((char *)&g_game + 0x2D09A) = 1;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
-        g_sfx.Play(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
     }
 }
 
@@ -3630,7 +3630,7 @@ void CB3SatNavComponent::Func_DF960()
     Raw<CFeSpriteDef *>(0x44) = g_feTexDict.Alloc(root, l13);
     Raw<CFeSpriteDef *>(0x48) = g_feTexDict.Alloc(root, l13);
     Raw<char>(0x4C) = g_pickReverse[LayoutBase(m_region) + m_pos];
-    g_sfx.Play(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     Raw<CFeSpriteDef *>(0x44)->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget,
                          g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]],
                          (PFN_FeSpriteDraw)Draw2DTextB, 18.0f);
@@ -3898,6 +3898,14 @@ static __forceinline void SetSpriteColour(CVec4 &c, CFeSprite *spr, float x, flo
     spr->colour = c;
 }
 
+// esc683: the RESOLVE cue through an inline candidate. Func_DE220 is an aligned frame; its direct calls took
+// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2; stubbing named this function).
+// esc568's rule. The Play calls of this file go through sfxplayer.h's SfxPlayInline for the same reason.
+static __forceinline void SatNavResolveCue()
+{
+    g_sfx.PlayResolve();
+}
+
 // FUNCTION: 0x000de220 ?Func_DE220@CB3SatNavComponent@@QAEXM@Z (NONMATCHING first full body p542_fe: convention (this=ESI, t=XMM0), `and esp,-16` frame 0x48, prologue, the 12-way jump table, case/phase structure, calls and constants all follow the disassembly; differs in: stack slot homes of the SetImage locals (game: pivot 0x8, uv0 0x10, uv1 0x18, size 0x20, pos 0x28, colour 0x30, with the colour temp shared by the sprite-blanking run; ours put colour at 0x40), the ZoomUV operator temporaries (the game keeps c in XMM5/XMM6 loaded from uv1 before the multiply), and the resulting scheduling; tried: c as copy / ctor copy, function-scope vs block-scope pivot/uv0/size/pos/colour, shared colour local vs per-helper temp, Clock/time store order (swapped = game's))
 // Per-frame intro animation of the picker (this=ESI, t=XMM0; and esp,-16 frame): advances the clocks, blanks
 // the sprites, then by phase (+0x21C, 0..11 through a jump table, past it the outro) zooms the backdrop
@@ -4037,7 +4045,7 @@ void CB3SatNavComponent::Func_DE220(float t)
         colour.x = colour.y = colour.z = colour.w =1.0f;
         Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
         if (Raw<float>(0x704) >= kIntroT9) {
-            g_sfx.PlayResolve();
+            SatNavResolveCue();
             Raw<int>(0x21C) = 9;
         }
         break;
@@ -4050,7 +4058,7 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetSpriteColour(Raw<CFeSprite *>(0x20C), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT8) {
-            g_sfx.PlayResolve();
+            SatNavResolveCue();
             Raw<int>(0x21C) = 9;
         }
         break;
@@ -4067,7 +4075,7 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetSpriteColour(Raw<CFeSprite *>(0x210), 1.0f, 1.0f, 1.0f, y2 * y2);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT10) {
-            g_sfx.PlayResolve();
+            SatNavResolveCue();
             Raw<int>(0x21C) = 10;
         }
         break;
@@ -4090,7 +4098,7 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, w);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT11) {
-            g_sfx.Play(g_sfx.m_channelB, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_channelB, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
             Raw<int>(0x21C) = 11;
         }
         break;
@@ -4114,7 +4122,7 @@ void CB3SatNavComponent::Func_DE220(float t)
     default:
         if (!g_sfx.m_busy) {
             g_sfx.m_busy = 5;
-            g_sfx.Play(g_sfx.m_channelB, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_channelB, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
         }
         SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
         SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);

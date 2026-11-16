@@ -246,6 +246,13 @@ static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w, float t)
     down->colour = c2;
 }
 
+// esc683: the move cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
+// 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+static __forceinline void ScrollMoveCue()
+{
+    g_sfx.Func_141400();
+}
+
 // FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING esc478 784 -> 364: the phase-5 body moved into
 // the switch between case 2 and case 3/4 (arm order 2, 5, 3/4 from jump table 0xE3968) and the arrow ternaries test `!=`
 // with the fade value first; reading g_fe_557A60 in FadeArrows instead of t: 393/375 (worse). Left: case 2 builds the
@@ -289,7 +296,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
             Raw<float>(0x54) = 0.0f;
             MoveBar(1.0f);
             if (Raw<int>(0x3C) != -1)
-                g_sfx.Func_141400();
+                ScrollMoveCue();
             Raw<int>(0x3C) = Raw<CFeListPos *>(0xC)->pos;
         }
         if (Raw<float>(0x54) < 0.0f)

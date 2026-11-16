@@ -694,7 +694,7 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
     FormatMoney(text, pos);
     if (!g_sfx.m_countBusy) {
-        g_sfx.Play(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
+        SfxPlayInline(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
         g_sfx.m_countBusy = 2;
     }
     g_engineDuckTime = g_worldTime + g_k3A7F34;

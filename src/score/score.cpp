@@ -3016,6 +3016,14 @@ static __forceinline void ScoreGateA(CRaceProgress *s)
     ScoreGateCheckA(s);
 }
 
+// esc683: CVehicle::Func_119C90 through an inline candidate. ScoreUpdate has a realigned frame; its direct call
+// (Func_119C90 reaches CSfxPlayer) took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan
+// depth 3). esc568's rule.
+static __forceinline void ScoreCarCue(CVehicle *car)
+{
+    car->Func_119C90();
+}
+
 // FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING MVP draft from the disassembly, harness-visible (p566); progress=EAX; not tried for a match)
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -3270,7 +3278,7 @@ void ScoreUpdate(CRaceProgress *progress)
                     int idx = *(int *)(racer + 0x27D0);
                     CVehicle *car = idx < g_scoreNumPlayers731F90
                                   ? (CVehicle *)(g_scorePlayerCars667E90 + idx * 0x4AD0) : 0;
-                    car->Func_119C90();
+                    ScoreCarCue(car);
                     p[0x3CB] = 1;
                 }
             }

@@ -39,6 +39,13 @@ static __forceinline void CrashTimerDigits(wchar_t *p, int n)
     IntToWStr(p, n, 1, 0);
 }
 
+// esc683: the countdown tick through an inline candidate. Refresh (aligned for its CVec4) calling Play directly
+// took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2 named this object). esc568's rule.
+static __forceinline void CrashTimerTick()
+{
+    g_sfx.Play(g_sfx.m_channelA, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
+}
+
 // FUNCTION: 0x0004fa10
 // Matching (esc297): the harness SetupFontText 0x1C1B20 must keep to XMM0-3 as the game's body does
 // (HUD_FONTTEXT_GAMEBODY in hud_002.standins.cpp); the caller then keeps 1.0 in XMM4 across the call.
@@ -101,7 +108,7 @@ void CB3HUDCrashTimer::Refresh()
         colour.w = alpha;
         size = (1.0f - alpha) * 40.0f + 66.0f;
         if (seconds > 0 && seconds < g_sfx.m_lastTick) {
-            g_sfx.Play(g_sfx.m_channelA, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
+            CrashTimerTick();
             g_sfx.m_lastTick = seconds;
         }
     } else {

@@ -150,4 +150,17 @@ struct CSfxPlayer
 
 extern CSfxPlayer g_sfx;                // 0x00411560
 
+// esc683: g_sfx.Play through an inline candidate, for callers with a realigned (`and esp`) frame. Such a caller
+// calling Play (or a cue member) directly takes FindSound 0x1C9E50's id out of EBX in the whole-program link
+// (tools/hubscan.py named 21 objects); the call expanded from a __forceinline helper does not (esc568's rule).
+// The caller's own code is the same either way.
+static __forceinline void SfxPlayInline(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    g_sfx.Play(channel, id, volume, pitch, loop, fade);
+}
+// The cue members need a plain helper each, next to the caller (`static __forceinline void RowMoveCue() {
+// g_sfx.Func_141400(); }`). A template over the member pointer (`template <void (CSfxPlayer::*Cue)()> ..
+// (g_sfx.*Cue)();`) expands to the same call but does NOT give the register back (measured: C_vt_003AC06C Slot0
+// 0x871D0, widgets_007 Slot0 0xEA220).
+
 #endif

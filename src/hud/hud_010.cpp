@@ -185,6 +185,13 @@ done:
     Refresh();
 }
 
+// esc683: the lead-flash tick through an inline candidate. Refresh is an aligned frame; its direct call took
+// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 3). esc568's rule.
+static __forceinline void LeadFlashTick()
+{
+    g_sfx.PlayTimerTick(0.9f);
+}
+
 // FUNCTION: 0x000542d0
 // (esc616 23 -> MATCH: the closing pos/size stores through named CVec2 pointers `ps`/`sz` (17, 9), and m_progress read
 // in both m_useSlot arms with the `progress` local after the test (the game tests the bool, then loads m_progress).
@@ -211,7 +218,7 @@ void CB3HUDPos::Refresh()
             if (m_leadFlash <= 0.5f) {
                 f = m_leadFlash * 2.0f;
                 if (f > 0.95f)
-                    g_sfx.PlayTimerTick(0.9f);
+                    LeadFlashTick();
             }
             t = m_leadFlash - g_frameTime;
         }

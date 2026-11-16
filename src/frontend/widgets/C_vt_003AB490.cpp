@@ -477,6 +477,15 @@ void Func_C8A60(int newState, CB3HeadingComponent *heading)
     }
 }
 
+// esc683: the medal cue through an inline candidate. SetArrow / FeTitleSetStyle are reached from realigned
+// frames in other objects (C_vt_003AC06C Show 0x86F70 -> SetText 0xC9240); their direct PlayMedal calls took
+// FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 3: no aligned function in this
+// object). esc568's rule, below the holder.
+static __forceinline void HeadingMedalCue(int medal)
+{
+    g_sfx.PlayMedal(medal, false);
+}
+
 // FUNCTION: 0x000c8bf0
 // Shows the arrow `dir` (0-2) once the title has reached state 3 and records the new state.
 void CB3HeadingComponent::SetArrow(int dir, int value)
@@ -496,7 +505,7 @@ void CB3HeadingComponent::SetArrow(int dir, int value)
             CVec2 anchor(g_fe_570750, g_fe_5707C0);
             ((CFeTitleSprite *)m_14)->SetupArrow(&anchor, &pivot, &size, (const CVec4 *)g_feCameraTarget,
                                                  g_feTexture46468C[dir], 0.0f);
-            g_sfx.PlayMedal(dir, false);
+            HeadingMedalCue(dir);
         }
     store:
         Raw<signed char>(0x26) = (signed char)dir;
@@ -831,7 +840,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
                                             g_feTexture46468C[w->Raw<signed char>(0x26)], 0.0f);
         int medal = w->Raw<signed char>(0x26);
         w->Raw<char>(0x27) = 1;
-        g_sfx.PlayMedal(medal, false);
+        HeadingMedalCue(medal);
         break;
     }
     case 14: {

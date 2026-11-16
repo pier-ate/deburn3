@@ -43,6 +43,21 @@ static __forceinline void FeAddFormatTime(unsigned short *out, float seconds)
     FormatTime(out, seconds);
 }
 
+// esc683: this component's sound cues through inline candidates (its Play calls use sfxplayer.h's SfxPlayInline).
+// Six of its functions have a realigned frame (0xE5570, 0xE6CB0, 0xE6F60, 0xE7640, 0xE8BC0, Slot0 0xE9900); a
+// direct call from one of them, or from a function they call, to a CSfxPlayer cue took FindSound 0x1C9E50's id
+// out of EBX for the whole program (hubscan depth 2). esc568's rule.
+static __forceinline void PostEventIntroCue() { g_sfx.PlayIntro(); }
+static __forceinline void PostEventCue1421A0() { g_sfx.Func_1421A0(); }
+static __forceinline void PostEventCue141F90() { g_sfx.Func_141F90(0.75f, 1.25992f); }
+static __forceinline void PostEventMoveCue() { g_sfx.Func_141400(); }
+static __forceinline void PostEventCue141FF0() { g_sfx.Func_141FF0(); }
+static __forceinline void PostEventSwooshCue() { g_sfx.PlaySwoosh(); }
+static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
+static __forceinline void PostEventCue1423C0() { g_sfx.Func_1423C0(); }
+static __forceinline void PostEventCue1421D0() { PostEventCue1421D0(); }
+static __forceinline void PostEventCountdownCue(int step) { g_sfx.PlayCountdown(step); }
+
 // FUNCTION: 0x000e3af0
 // CFeStringPool::AddTime (0x64180) with the pool reached from the front-end object at 0x557880.
 unsigned short *CFeFrontEnd::AddTime(float seconds)
@@ -523,7 +538,7 @@ void CB3PostEventComponent::Func_E4840(int index)
     CVec2 pos(g_k3A7964, 0.0f);
     spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464650,
                   &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
-    g_sfx.PlayIntro();
+    PostEventIntroCue();
 }
 
 extern CTexture *g_feIconSlotTextures[8];  // 0x004646D4 (= g_feIconTextures[0xAF]; own name so the symbol is unambiguous)
@@ -732,7 +747,7 @@ void CB3PostEventComponent::Func_E7A70(float t, int index)
     UTF16 *text = (UTF16 *)m_140[index_0];
     if (t > 0.0f && one > t) {
         if (gained > 1) {
-            g_sfx.Func_1421A0();
+            PostEventCue1421A0();
         }
     }
     if (m_134 == 1) {
@@ -774,7 +789,7 @@ void CB3PostEventComponent::Func_E7C40(float *slidePos, float *outFade, float *o
     float fadeInDelayed = ClampF(remaining - 0.02f, 0.0f, 0.25f);
     fadeIn = 1.0f - g_fe_5719BC * fadeIn;
     if (fadeIn == 0.0f && 1.0f - g_fe_5719BC * fadeInDelayed > 0.0f && !g_sfx.m_busy) {
-        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
+        SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
         g_sfx.m_busy = 5;
     }
     *outFade = g_fe_571AA4 * fadeIn;
@@ -1388,7 +1403,7 @@ void CB3PostEventComponent::Func_E81C0(int count)
             if (Raw<signed char>(0x1c0 + j) == pos) {
                 if (j != pos) {
                     if (g_sfx.m_cooldown == 0) {
-                        g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.4f, 2.0f, true, 0.0f);
+                        SfxPlayInline(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.4f, 2.0f, true, 0.0f);
                         g_sfx.m_cooldown = 5;
                     }
                     Raw<signed char>(0x1f9) = (signed char)j;
@@ -1661,12 +1676,12 @@ void CB3PostEventComponent::Func_E7EA0(float dt)
                         CVec2 pos = ((CFeSpriteDef *)* spritePtr)->pos;
                         if ((prevTime - rowStart) <= 0.0f) {
                             if (*(float *)& m_13c - rowStart >= 0.0f) {
-                                g_sfx.Func_141F90(0.75f, 1.25992f);
+                                PostEventCue141F90();
                             }
                         }
                         if ((prevTime - rowStart) <= 0.4f) {
                             if ((*(float *)& m_13c - rowStart) >= 0.4f) {
-                                g_sfx.Func_141400();
+                                PostEventMoveCue();
                             }
                         }
                         pos.x = g_fe_57198C + (slideScale * ClampF(*(float *)& m_13c - rowStart, 0.0f, 0.4f)) * (0.0f - g_fe_57198C);
@@ -1817,7 +1832,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
                 if (dt <= 1.0f) {
                     for (int k = 0; k < 8; k++)
                         if (m_140[16 + k] != m_140[24 + k])
-                            g_sfx.Func_141FF0();
+                            PostEventCue141FF0();
                 }
                 prog = 1.0f;
             } else {
@@ -1827,7 +1842,7 @@ void CB3PostEventComponent::Func_E84E0(float dt)
                 if (cu > 0.0f && 1.0f > cu) {
                     for (int k = 0; k < 8; k++)
                         if (m_140[16 + k] != m_140[24 + k])
-                            g_sfx.Func_141FF0();
+                            PostEventCue141FF0();
                 }
                 prog = cu * g_fe_571A50;
             }
@@ -3054,7 +3069,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         cursor += 0.4f;
         if (body) {
             if (b == 0.0f && a > 0.0f)
-                g_sfx.PlaySwoosh();
+                PostEventSwooshCue();
             float *pos = *(float **)&m_items[i].m_08;
             pos[0] = (0.0f - g_fe_57198C) * f + g_fe_57198C;
         }
@@ -3064,14 +3079,14 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                 if (b * k == 0.0f) {
                     if (m_134 == 6) {
                         switch (prevType) {
-                        case 7: case 9: case 10: case 11: g_sfx.PlayCash(); break;
-                        case 8: g_sfx.Func_1423C0(); break;
-                        default: g_sfx.Func_1421D0(); break;
+                        case 7: case 9: case 10: case 11: PostEventCashCue(); break;
+                        case 8: PostEventCue1423C0(); break;
+                        default: PostEventCue1421D0(); break;
                         }
                     } else if (Raw<int>(0x200) == 1) {
-                        g_sfx.PlayCountdown(i);
+                        PostEventCountdownCue(i);
                     } else {
-                        g_sfx.Func_1421D0();
+                        PostEventCue1421D0();
                     }
                 }
                 if (f < 1.0f) {
@@ -3132,9 +3147,9 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                 g_feRowFadeA[0] = f2;
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_134 != 6)
-                    g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
+                    SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
+                    SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
             }
         }
         *(float **)(*(char **)((char *)&m_items[i] + 0x14) + 0x2C) = fade;
@@ -3160,7 +3175,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         }
         float h = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80);
         if (h > 0.0f && h <= 0.03f && !g_sfx.m_busy) {
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
+            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
             g_sfx.m_busy = 5;
         }
         h *= g_fe_5719DC;
@@ -3174,7 +3189,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         float s1 = ClampF(clock - cursor, 0.0f, 0.25f);
         float s2 = ClampF(clock - cursor - dt, 0.0f, 0.25f);
         if (s1 > 0.0f && s2 == 0.0f)
-            g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
         cursor += 0.25f;
         float scale;
         if (cursor < clock) {

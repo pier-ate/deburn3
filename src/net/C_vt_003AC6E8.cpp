@@ -2202,7 +2202,9 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
                 r->m_138 = r->m_148->progress.time;
                 r->m_10 = 1;
             }
-            g_sfx.Play(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
+            // esc683: through the inline helper: this function runs under Func_101120's realigned frame, and the
+            // direct call took FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2).
+            SfxPlayInline(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
         }
     }
     *(unsigned char *)((char *)p + 0x4d9d) = tail->m_0C;
