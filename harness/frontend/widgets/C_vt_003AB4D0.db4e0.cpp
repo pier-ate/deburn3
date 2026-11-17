@@ -23,7 +23,7 @@ CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 }
 
 // 0x158770 GetTrackValue (cdecl, id on the stack, result in XMM0).
-float GetTrackValue(CgsID id)
+__declspec(noinline) float GetTrackValue(CgsID id)
 {
     g_dbSink[0] = (int)id;
     // esc346: the game's body (and its callee 0x158640) writes only XMM0/EAX/ECX/EDX (tools/xmmclobber.py);
@@ -31,7 +31,6 @@ float GetTrackValue(CgsID id)
     CLOB_ECX(); CLOB_EDX();
     return g_dbFSink[0];
 }
-PIN_FUNC(GetTrackValue);
 
 // 0x157A60: region = EAX, entry = ECX.
 int GetCourse(int region, int entry)

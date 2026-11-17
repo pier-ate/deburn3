@@ -1189,8 +1189,8 @@ void CB3SatNavComponent::Func_DC3E0()
     int l11 = layer + 0x11;
     int l12 = layer + 0x12;
     int l13 = layer + 0x13;
-    int l14 = layer + 0x14;
     int l0f = layer + 0xF;
+    int l14 = layer + 0x14;
     CTexDict *textures = g_feTextures;
     signed char *profile = (signed char *)g_profile;
     struct CTexture *arrowTex = textures->Find("CarArrow");
@@ -3240,7 +3240,7 @@ extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry
 extern int   g_fe_4D4244;               // 0x004D4244 (g_frontEnd+0x23C)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
 
-// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING first full body: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w12a 1392 -> 886: CVec2 operator forms (`unit = CVec2(a, b) / Raw<CVec2>(0x18)`: the scale at this+0x18 is a CVec2 read by reference, so the divisor is a memory operand; `sz = sc * K / Raw<CVec2>(0x18)`, `s8 = CVec2(a, b) * k`, event blink `sz = CVec2(..) * 0.6f / ext`), `half` built per call site, locals declared region/pos/id/unit/l8/carCount, `.colour.v = c.v` (the CVec4 operator= copy ran out of the inline budget), the g_fe57173C pairs stored as CVec2 copies, the cycle stores before the box call; behaviour fixes: locked entry -> movie 0x80 (was inverted) and the early return when g_fe4A1D50 is null. Left: frame 0x54 vs 0x74 (the game keeps `unit`'s operator temporary and the dead `anchor` sum, a2/pt2 CVec2 temporaries in more slots), the game keeps `mode` in ESI and reloads g_fe4A1D50 (escaping it in the driver drops the 0x158840 call: 1059), the dead `anchor = box + pt` is not kept; earlier: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
 // Per-frame step of state 3. A vehicle page scales the point list panel in from the previous entry's
 // position (time since the pick against 0.5 / the phase ends), and once the loader is ready fades the
 // panel and shows the entry's pulse rect; an event page blinks the track-record sprites (five rows at
@@ -3248,11 +3248,11 @@ CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=
 void CB3SatNavComponent::Func_DB4E0()
 {
     CONV_STACK_THIS();
-    int l8 = m_layer + 8;
     int region = m_region;
     int pos = m_pos;
     int id = m_ids[region][pos];
-    CVec2 unit(g_fe408128 / Raw<float>(0x18), g_fe40812C / Raw<float>(0x1C));
+    CVec2 unit = CVec2(g_fe408128, g_fe40812C) / Raw<CVec2>(0x18);
+    int l8 = m_layer + 8;
     int carCount = *(int *)((char *)&g_carSlots + 0x5BC);
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
@@ -3260,10 +3260,12 @@ void CB3SatNavComponent::Func_DB4E0()
         CVec2 pt((float)((short *)pl)[0], (float)((short *)pl)[1]);
         CVec2 anchor = GetLayoutBoxPos(region, pos) + pt;
         int mode;
-        if (entry == -1 || g_unlocked[entry] == 0)
+        if (!IsLocked(entry))
             mode = pl->m_08;
         else
             mode = 0x80;
+        if (!g_fe4A1D50)
+            return;
         float tt;
         bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && g_fe57173C_4 == pt.x && g_fe57173C_8 == pt.y;
         if (!same && !g_fe4A1D6C) {
@@ -3272,7 +3274,6 @@ void CB3SatNavComponent::Func_DB4E0()
             g_fe4A1D60 = g_audioTime;
             return;
         }
-        CVec2 half(0.5f, 0.5f);
         if (g_fe4A1D6C) {
             // the panel zooms out towards the new entry
             tt = g_audioTime - g_fe4A1D60;
@@ -3311,18 +3312,17 @@ void CB3SatNavComponent::Func_DB4E0()
                 c.y = 1.0f;
                 c.z = 1.0f;
                 c.w = 0.0f;
-                ((CFeFlashSprite *)g_fe4A1D50)->colour = c;
-                CVec2 box = GetLayoutBoxPos(m_region, m_pos);
+                ((CFeFlashSprite *)g_fe4A1D50)->colour.v = c.v;
                 g_fe4A1D5C = g_audioTime;
                 g_fe4A1D64 = 0.0f;
                 g_fe4A1D6C = false;
-                CVec2 a2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) + box;
-                g_fe57173C_14 = a2.x;
-                g_fe57173C_18 = a2.y;
-                g_fe57173C_4 = (float)((short *)pl)[0];
-                g_fe57173C_8 = (float)((short *)pl)[1];
+                CVec2 box = GetLayoutBoxPos(m_region, m_pos);
+                CVec2 a2 = g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18) + box;
+                *(CVec2 *)&g_fe57173C_14 = a2;
+                *(CVec2 *)&g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
             }
-            CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
+            CVec2 sz = sc * g_fe4131C0 / Raw<CVec2>(0x18);
+            CVec2 half(0.5f, 0.5f);
             SatNavSetupScaled((const CVec2 *)&g_fe57173C_14, &half, &sz);
             return;
         }
@@ -3330,7 +3330,7 @@ void CB3SatNavComponent::Func_DB4E0()
         if (g_fe_4D4244 == 0x17) {
             CVec2 box = GetLayoutBoxPos(region, pos);
             tt = g_audioTime - g_fe4A1D5C;
-            CVec2 a2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) + box;
+            CVec2 a2 = g_fe4131C8[pl->m_04] / Raw<CVec2>(0x18) + box;
             CVec2 sc;
             if (tt < 0.5f) {
                 sc = CVec2(0.0f, 0.0f);
@@ -3343,7 +3343,8 @@ void CB3SatNavComponent::Func_DB4E0()
             } else {
                 sc = CVec2(0.0f, 0.0f);
             }
-            CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
+            CVec2 sz = sc * g_fe4131C0 / Raw<CVec2>(0x18);
+            CVec2 half(0.5f, 0.5f);
             SatNavSetupScaled(&a2, &half, &sz);
         } else {
             if (g_fe4A1D58) {
@@ -3353,7 +3354,8 @@ void CB3SatNavComponent::Func_DB4E0()
         }
         if (!(tt >= 0.5f))
             return;
-        CVec2 s8(g_fe408128 * g_k3A69B4, g_fe40812C * g_k3A69B4);
+        CVec2 half(0.5f, 0.5f);
+        CVec2 s8 = CVec2(g_fe408128, g_fe40812C) * g_k3A69B4;
         ((CFeFlashSprite *)g_fe4A1D50)->Init(&s8, &half, &unit, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
                                              0xFF);
         float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
@@ -3381,12 +3383,12 @@ void CB3SatNavComponent::Func_DB4E0()
             c.y = 1.0f;
             c.z = 1.0f;
             c.w = tt2;
-            Raw<SUiPanel *>(0x22C)->m_color = c;
+            Raw<SUiPanel *>(0x22C)->m_color.v = c.v;
         }
         return;
     }
     // an event page
-    CVec2 ext(Raw<float>(0x18), Raw<float>(0x1C));
+    CVec2 ext = Raw<CVec2>(0x18);
     if (ext.x > g_fe41A4A8)
         ext.x = g_fe41A4A8;
     if (ext.y > g_fe41A4A8)
@@ -3450,19 +3452,21 @@ void CB3SatNavComponent::Func_DB4E0()
     if (t64 <= 0.5f) {
         for (int n = 5; n != 0; n--, slot++, row++) {
             if (*slot) {
-                CVec2 sz(g_fe408128 * 0.6f / ext.x, g_fe40812C * 0.6f / ext.y);
+                CVec2 sz = CVec2(g_fe408128, g_fe40812C) * 0.6f / ext;
                 FePulseRect(*slot, &sz, row, t64 * 2.0f);
-                (*slot)->p.m_24 = 0.0f;
-                (*slot)->p.m_28 = 1.0f;
+                CFeFlashParams *fp = &(*slot)->p;
+                fp->m_24 = 0.0f;
+                fp->m_28 = 1.0f;
             }
         }
     } else {
         for (int n = 5; n != 0; n--, slot++, row++) {
             if (*slot) {
-                CVec2 sz(g_fe408128 * 0.6f / ext.x, g_fe40812C * 0.6f / ext.y);
+                CVec2 sz = CVec2(g_fe408128, g_fe40812C) * 0.6f / ext;
                 FePulseRect(*slot, &sz, row, 1.0f);
-                (*slot)->p.m_24 = 0.0f;
-                (*slot)->p.m_28 = 1.0f;
+                CFeFlashParams *fp = &(*slot)->p;
+                fp->m_24 = 0.0f;
+                fp->m_28 = 1.0f;
             }
         }
     }
