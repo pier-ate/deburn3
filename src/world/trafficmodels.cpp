@@ -3300,7 +3300,7 @@ void __stdcall PrepareTrafficView(char *view, char *flags);   // 0x314F0 (view=E
 // (3 AxisAlignedRotation results + 6 operator* results; w8c).
 static __forceinline const CMatrix &TempRef(const CMatrix &m) { return m; }
 
-// FUNCTION: 0x001a4710 (NONMATCHING w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
+// FUNCTION: 0x001a4710 (NONMATCHING w11b 798 -> 765: cam scale read twice through g_currentView (no camScale local: the game's mulss takes [view+0x90] as a memory operand), no `pos` reference, the stream pointer formed just before ForEachB (the game stores it after the count stores), the wheel result rows loaded into four locals before the destination address is formed (game: 4 loads, then 4 stores). Open: (1) the game reloads [d+0xB0] for the radius after the SphereInFrustum call and the byte store, ours keeps the model pointer in EBX; a stand-in that writes memory (`g_sR = 0;` in harness/world/trafficmodels.render.cpp SphereInFrustum) reloads it like the game and scores 10 lower, but the real body is call-free and read-only, so it was not kept; (2) lod is spilled to [esp+0xc] because the lea of &d->pos takes EBX; (3) spinA/steer matrix slot order, scalar slot order (racer / near2 / far2 / d2 at the game's 0x14 / 0x24 / 0x20 / 0x10), the glow loop's word/maskp slots. w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
 void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 {
     char *tw = (char *)traffic;
@@ -3312,11 +3312,13 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     up.z = 0.0f;
     if (!*(int *)tw || !g_trafficDrawOn)
         return;
-    float camScale = TF(float, g_currentView, 0x90);
-    float near2 = g_trafficLodNear * camScale; near2 *= near2;
-    float far2 = g_trafficLodFar * camScale; far2 *= far2;
+    float near2 = g_trafficLodNear;
+    near2 *= TF(float, g_currentView, 0x90);
+    near2 *= near2;
+    float far2 = g_trafficLodFar;
+    far2 *= TF(float, g_currentView, 0x90);
+    far2 *= far2;
     int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
-    CWorldStream *stream = &g_worldStreams[view];
 
     SRenderFrame frame;
     SViewBatch &sb = frame.sb;
@@ -3326,6 +3328,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     CDriverBatch *batch = (CDriverBatch *)&frame;
     sb.count = 0;
     list.n = 0; vip.n = 0; flow.n = 0;
+    CWorldStream *stream = &g_worldStreams[view];
     stream->ForEachB((CWorldStream::BlockFn)AddDriverToBatch, batch);
     for (int i = 0; i < sb.count; i++) {
         unsigned char v = 1;
@@ -3350,15 +3353,16 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         unsigned char fl = TF(unsigned char, d, 0x174);
         if (!(fl & 1))
             continue;
-        CVec4 &pos = TF(CVec4, d, 0xA0);
-        float d2 = DistSq4(pos, eye);
+        CVec4 dp;
+        dp.v = _mm_sub_ps(TF(CVec4, d, 0xA0).v, eye.v);
+        float d2 = LengthSq(dp);
         if (d2 > g_trafficDrawDist2 && !(fl & 4))
             continue;
         int lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
         if (fl & 4) {
-            TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(&pos.x, batch);
+            TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(&TF(float, d, 0xA0), batch);
         } else {
-            signed char s = (signed char)FindDriverInBatch(&pos.x, batch);
+            signed char s = (signed char)FindDriverInBatch(&TF(float, d, 0xA0), batch);
             TF(signed char, d, 0xCA) = s;
             int i = 0;
             while (i < sb.count && sb.ids[i] != s)
@@ -3383,7 +3387,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 m.row[0].v = TF(CVec4, d, 0x70).v;
                 m.row[1].v = TF(CVec4, d, 0x80).v;
                 m.row[2].v = TF(CVec4, d, 0x90).v;
-                m.row[3].v = pos.v;
+                m.row[3].v = TF(CVec4, d, 0xA0).v;
                 NormaliseLook(&m);
                 CVec4 boxMax, boxMin;
                 boxMax.v = TF(CVec4, TF(char *, d, 0xB0), 0xE80).v;
@@ -3505,7 +3509,13 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                     wheel = &TempRef(spinB * TF(CMatrix, model, 0xB80 + j * 0x40));
                 break;
             }
-            TF(CMatrix, tw, 0x363C0 + j * 0x40) = *wheel;
+            // The game loads the four rows of the arm's result before it forms the destination address.
+            __m128 r0 = wheel->row[0].v, r1 = wheel->row[1].v, r2 = wheel->row[2].v, r3 = wheel->row[3].v;
+            CMatrix &dst = TF(CMatrix, tw, 0x363C0 + j * 0x40);
+            dst.row[0].v = r0;
+            dst.row[1].v = r1;
+            dst.row[2].v = r2;
+            dst.row[3].v = r3;
         }
         TF(char, tw, 0x373E3) = 0;
         TF(char *, tw, 0x373E4) = TF(signed char, model, 0x16C8) > 0
