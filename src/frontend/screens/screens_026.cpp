@@ -371,11 +371,12 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // esc538: the flag goes through a setter so the `ready || m_48` value is materialised (AL) and stored once.
 static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = b; }
 
-// FUNCTION: 0x00087de0 (NONMATCHING esc538 100 -> 28: the w0D80 flag store goes through a forceinline bool setter (SetW0D80Flag), so `ready || m_48` is materialised in AL and stored once; with that the zero constant lives in ECX only up to SetHelp and later tests are `mov al; test al,al` as the game (the zero register was a consequence of the per-path constant stores); the driver's SetArrow stand-in now takes this in EBX (two longer-lived locals, conv SAME; 100 -> 92 on its own). Left: the else arm loads m_28 into ECX (game EAX, then `mov ecx,this` before the store) and the m_48 copy after the join uses DL (game CL): 1 byte longer (`mov [abs],ecx` vs `a3`); tried esc538: m_28 through a local (28), a Release stand-in with a real store through this (it then takes ESI). esc387 115 -> 100 with a BEHAVIOUR FIX: the arrow switch reads 0x463D40 (g_frontEndRequest+0xC8), not m_1c (+0x1C); SetArrow's value is an int (the game pushes the full dword at +0x18); `ready = a && !b; w0D80.AC = ready || m_48;` (the game's shared `mov al,1` store; if/else arms 118, a char `!= 0` setne 121); help text stored before list.pos (game order). Left: ours stores the constant per path instead of one `mov [m],al`, and the zero register. Earlier: the `and esp,-8` frame, call set-ups and branch layout match; the game holds the zero constant in ECX only up to the SetHelp call and tests later bytes with `mov al,[m]; test al,al` / immediate 0, ours keeps zero in EBX for the whole body (cmp [m],bl; mov [edi+4d],bl; sub eax,ebx); tried: if/else vs `ready || m_48`, bool local init-false, stand-ins with ALIGN_NEED on SetHelp/SetArrow/Release)
+// FUNCTION: 0x00087de0 (history: was NONMATCHING; w3b permuter 28 -> 0: a dead `bank = g_textBank->strings` read at the top of the help arm (the game keeps the bank pointer in a register before the text pick) and the text store after list.pos; older notes: esc538 100 -> 28: the w0D80 flag store goes through a forceinline bool setter (SetW0D80Flag), so `ready || m_48` is materialised in AL and stored once; with that the zero constant lives in ECX only up to SetHelp and later tests are `mov al; test al,al` as the game (the zero register was a consequence of the per-path constant stores); the driver's SetArrow stand-in now takes this in EBX (two longer-lived locals, conv SAME; 100 -> 92 on its own). Left: the else arm loads m_28 into ECX (game EAX, then `mov ecx,this` before the store) and the m_48 copy after the join uses DL (game CL): 1 byte longer (`mov [abs],ecx` vs `a3`); tried esc538: m_28 through a local (28), a Release stand-in with a real store through this (it then takes ESI). esc387 115 -> 100 with a BEHAVIOUR FIX: the arrow switch reads 0x463D40 (g_frontEndRequest+0xC8), not m_1c (+0x1C); SetArrow's value is an int (the game pushes the full dword at +0x18); `ready = a && !b; w0D80.AC = ready || m_48;` (the game's shared `mov al,1` store; if/else arms 118, a char `!= 0` setne 121); help text stored before list.pos (game order). Left: ours stores the constant per path instead of one `mov [m],al`, and the zero register. Earlier: the `and esp,-8` frame, call set-ups and branch layout match; the game holds the zero constant in ECX only up to the SetHelp call and tests later bytes with `mov al,[m]; test al,al` / immediate 0, ours keeps zero in EBX for the whole body (cmp [m],bl; mov [edi+4d],bl; sub eax,ebx); tried: if/else vs `ready || m_48`, bool local init-false, stand-ins with ALIGN_NEED on SetHelp/SetArrow/Release)
 // Per frame while the screen runs (phase 5): shows or hides the help text when the status flag
 // changes, then (nobody on the pick list) resets the arrow and updates the active online player.
 void C_vt_003ABE3C::Slot0()
 {
+    const unsigned short **bank;        // dead: only its load shapes the schedule (permuter new_var)
     CONV_ALIGN_NEED();
     CMaskScreenView *view = (CMaskScreenView *)this;
     bool ready = g_widgetMgr.m_w6620.m_active && !RawAt<bool>(&g_widgetMgr.m_w6620, 0x204);
@@ -386,9 +387,10 @@ void C_vt_003ABE3C::Slot0()
         view->m_48 = g_feFlag_55927D;
         if (view->m_48) {
             RawAt<short>(&g_widgetMgr.m_w0A98, 0x24) = 0xC1;
+            bank = g_textBank->strings;
             const unsigned short *help = g_textBank->strings[0xC1];   // esc142 help-bar form
-            g_fe_46889C.text = help;
             g_fe_46889C.list.pos = 0;
+            g_fe_46889C.text = help;
             g_fe_46889C.list.count = 1;
             g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         } else {
