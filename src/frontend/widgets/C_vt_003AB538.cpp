@@ -527,28 +527,30 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
     return count & -(Raw<char>(0x90) != 0);
 }
 
-// FUNCTION: 0x000d1e10 (NONMATCHING esc296: game layout = default case computes f then falls into the rows tail at 0xD1ED4, case 6 computes f and jumps back into it (xmm0 = B8, xmm3 = 2.0 shared); a goto into the default's rows block (88) and a re-read sprite pointer / B8 local (19) don't help; convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6 and case 0, f split into two statements either order (all score-neutral), goto-shared tail (worse), sprite-first locals; suspect: the original shares the 6/default tail through a phi the duplicated tails lose, or an inline helper; best score 19)
+// FUNCTION: 0x000d1e10 ?Func_D1E10@CB3MessageBoxComponent@@QAE?AUCVec2@@PBGH@Z
+// MATCH w2b (permuter 13 -> 0): explicit parentheses `(g_fe_5710B8 * 2.0f) + x` (VC keeps an explicit grouping: without them 13), the case-0 box through the raw member with a function-scope `unsigned long` offset variable for the size.y re-read, case 5 as the chained store `Raw<float>(0xF4) = y = g_fe_5710B8`, case 6 `f = a*2; f += 5 * g_fe_5710B0`, default `(n - 1) * k` int-first. Was NONMATCHING esc296: game layout = default case computes f then falls into the rows tail at 0xD1ED4, case 6 computes f and jumps back into it (xmm0 = B8, xmm3 = 2.0 shared); a goto into the default's rows block (88) and a re-read sprite pointer / B8 local (19) don't help; convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6 and case 0, f split into two statements either order (all score-neutral), goto-shared tail (worse), sprite-first locals; suspect: the original shares the 6/default tail through a phi the duplicated tails lose, or an inline helper; best score 19)
 CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
 {
     CONV_STACK(n);
     CVec2 result;
     result.x = g_fe_407C58;
     float y;
+    unsigned long boxOff;               // w2b: function scope (a block-local copy scores 13 against this form's MATCH)
     switch (Raw<char>(0x90)) {
     case 0: {
         CVec4 colour;
         colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x8C);
-        spr->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
-        y = g_fe_5710B8 * 2.0f + Raw<CFeSpriteDef *>(0x8C)->size.y;
+        // w2b (permuter 13 -> 0): the box through the raw member, its size.y re-read through an offset variable
+        boxOff = 0x8C;
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        y = (g_fe_5710B8 * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;   // w2b: the parentheses matter (explicit grouping kept)
         Raw<float>(0xF4) = y;
         break;
     }
     case 5: {
-        y = g_fe_5710B8;
-        Raw<float>(0xF4) = y;
+        Raw<float>(0xF4) = y = g_fe_5710B8;     // w2b: chained assignment (the separate `y = ..; store y` is 13)
         float k = (float)(n - 1);
         y += 40.0f;
         y += k * g_k3A7964;
@@ -556,7 +558,8 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
         break;
     }
     case 6: {
-        float f = g_fe_5710B8 * 2.0f + (float)(g_fe_5710B0 * 5);
+        float f = (g_fe_5710B8 * 2.0f);
+        f += 5 * g_fe_5710B0;
         float k = (float)(n - 1);
         y = g_fe_5710B8 + 40.0f;
         y += k * g_k3A7964;
@@ -570,13 +573,11 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
         colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x8C);
-        spr->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
-        float f = g_fe_5710B8 * 2.0f + Raw<CFeSpriteDef *>(0x8C)->size.y;
-        float k = (float)(n - 1);
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        float f = (g_fe_5710B8 * 2.0f) + Raw<CFeSpriteDef *>(0x8C)->size.y;
         y = g_fe_5710B8 + 40.0f;
-        y += k * g_k3A7964;
-        y += k * 2.0f;
+        y += (n - 1) * g_k3A7964;
+        y += 2.0f * (n - 1);
         y += f;
         Raw<float>(0xF4) = f;
         break;

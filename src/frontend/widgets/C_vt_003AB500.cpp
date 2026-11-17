@@ -1975,7 +1975,7 @@ static __forceinline void FeFreeRootNode(void *p)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000e99a0 ?Release@CB3PostEventComponent@@UAEXXZ (NONMATCHING body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
+// FUNCTION: 0x000e99a0 ?Release@CB3PostEventComponent@@UAEXXZ (NONMATCHING w2b 50 -> 11: `int l1 = layer + 1;` before the loop, used by the first free and as l1 + 1 / l1 + 2 for the inner layers (the game keeps (layer+1)<<4 unfolded because the sum is shared); left: the inner `if (type == 0 && (j == 2 || j == 4))` arms are laid out +3 first, the game +2 first (every condition form tried gives the same layout or worse: prein 31, chain 38, while(j != 5) 14), and the root free's edx/ecx names; was: body/frame/spill slots match; differs only in the first sprite free: game computes (layer+1)<<4 then +4 (lea ecx,[edi+1]; shl) where ours folds +0x14 into the displacement, and the order of the two loop-init spills/reloads (i, p); tried: pointer-walk p[-3..5] (the inner pointer walk with do/while gave 350 -> 98 differing lines), short layer, layer1 local, (short)(m_layer+1), per-item struct fields, decl order of i/p)
 // Widget slot 1: hands every item's sprite blocks (and the root node) back to their heaps.
 void CB3PostEventComponent::Release()
 {
@@ -1987,10 +1987,11 @@ void CB3PostEventComponent::Release()
     }
     int i = 0;
     void **p = (void **)((char *)this + 0x18);
+    int l1 = layer + 1;                 // w2b: shared by the first free and the +2/+3 layers (game keeps (layer+1)<<4 unfolded)
     for (; i < 8; i++, p += 9) {
         int type = m_1c8[i];
         if (p[-3]) {
-            FreeSpriteLayer(p[-3], layer + 1);
+            FreeSpriteLayer(p[-3], l1);
             p[-3] = 0;
         }
         if (p[-2]) {
@@ -2010,10 +2011,10 @@ void CB3PostEventComponent::Release()
         do {
             if (*q) {
                 int l;
-                if (type != 0 || (j != 2 && j != 4))
-                    l = layer + 2;
+                if (type == 0 && (j == 2 || j == 4))
+                    l = l1 + 2;
                 else
-                    l = layer + 3;
+                    l = l1 + 1;
                 FreeSpriteLayer(*q, l);
                 *q = 0;
             }
