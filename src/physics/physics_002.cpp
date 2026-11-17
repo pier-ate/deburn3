@@ -2657,18 +2657,26 @@ void CPartDyn::Func_12C860()
 }
 
 
-// FUNCTION: 0x0012d460 (NONMATCHING esc314 37 -> 26: d = Vec4Sub(ent[b], ent[a]) (reference args) loads m_model before the index shl as the game does; left: the game loads m_pose into EAX early (during the t-slot reload) and moves it to EDI after the subss, ours homes it in EDI and copies to EAX; no change from Vec4Add(ent[a], d * t) or a CMatrix & to mats[0x1F]; esc182: PartAnchor(...) * 0.5f in the expression reads the result through EAX as the game does, 47 -> 42; esc200: no `pose = m_pose` local (every m_pose access from this) gives the game's this=ESI / index=EDI homes, 42 -> 37; left: the first m_model load is scheduled after `shl eax,6; mov edi,eax` (game: before), and the game loads m_pose into EAX early (before the t-slot store) and copies it to EDI after the subss; tried (esc200): pose local before `s = d * t` (70), a `CMatrix *m = &m_pose->mats[0x1F]` (52), an origin-x local, Dot inline in the product, the r sub as its own statement (all 37); earlier: wide as bool/uchar, a/b declaration order and unsigned; best score 37)
+// FUNCTION: 0x0012d460
+// w1b MATCH (26 -> 0): a named row pointer `CVec4 *tmp0 = m_pose->mats[0x1F].row` used ONLY for the first
+// origin read (`d.x - tmp0[3].x`; the later reads stay m_pose->mats[0x1F]...) gives the game's m_pose-in-EAX
+// early and the late `mov edi,eax` copy; `unsigned int a` plus `wide = ..; b = ..` stored in that order in
+// case 0 give the case-arm moves, the result is returned through `diff` (the permuter, 12d460 best 10, found
+// the pointer and the case order; the pointer's use site was found by hand: using it for the later reads, or
+// for both, scores 10 / 34). Earlier: esc314 37 -> 26 (reference args to Vec4Sub), esc182 (PartAnchor(...) * 0.5f read
+// through EAX), esc200 (no `pose` local), tried: pose local before `s = d * t`, a CMatrix & to mats[0x1F], an origin-x local.
 // The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
 // with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
 CVec4 CPartFxEnd::EdgeAnchor(int edge)
 {
-    int a, b;
+    int b;
+    unsigned int a;
     bool wide;
     switch (edge) {
     case 0:
         a = 4;
-        b = 1;
         wide = true;
+        b = 1;
         break;
     case 4:
         a = 1;
@@ -2688,18 +2696,17 @@ CVec4 CPartFxEnd::EdgeAnchor(int edge)
     }
     CVec4 d = Vec4Sub(m_model->ent[b].b, m_model->ent[a].b);
     d.x = 0.0f;
-    d.Normalise();
     CVec4 diff;
+    d.Normalise();
     diff.v = _mm_sub_ps(m_model->ent[3].b.v, m_model->ent[a].b.v);
     float t = diff.Dot(d);
     CVec4 s = d * t;
     d.v = _mm_add_ps(m_model->ent[a].b.v, s.v);
-    float len = m_pose->mats[0x1F].row[0].Length();
-    d.x = (d.x - m_pose->mats[0x1F].row[3].x) * len + m_pose->mats[0x1F].row[3].x;
-    CVec4 r;
+    CVec4 *tmp0 = m_pose->mats[0x1F].row;
+    d.x = ((d.x - tmp0[3].x) * m_pose->mats[0x1F].row[0].Length()) + m_pose->mats[0x1F].row[3].x;
     CVec4 half = PartAnchor(wide, false) * 0.5f;
-    r.v = _mm_add_ps(_mm_sub_ps(d.v, m_pose->mats[0x1F].row[3].v), half.v);
-    return r;
+    diff.v = _mm_add_ps(_mm_sub_ps(d.v, (*(m_pose->mats[0x1F].row + 3)).v), half.v);
+    return diff;
 }
 
 // FUNCTION: 0x001293d0 ?Func_1293D0@@YGXHPAUCPartFx@@PBUCVec4@@@Z
