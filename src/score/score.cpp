@@ -3027,7 +3027,7 @@ static __forceinline void ScoreCarCue(CVehicle *car)
     car->Func_119C90();
 }
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING MVP draft from the disassembly, harness-visible (p566); progress=EAX; not tried for a match)
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 391 (w6d, was 721): MVP draft from the disassembly, harness-visible (p566); progress=EAX. w6d: the racer's 0x19D0 zero is one CVec4 store (movaps), `d.Length()` and `CVec4::Dot` for the distance and the facing test (the game uses the inline SSE forms), the air tracking is `if (!p[0x11E]) {p[0x2D6] = 0;} else {..}` (the air block sits behind the else arm), `bool kind = ReplayType() == 2` (sete/test). Left: the game hoists `mov esi,edi` (progress for the three StartLap/GateCheck calls) above the case-2 branch and keeps two separate StartLap calls, ours cross-jumps them into one at the end (every later jump target is 0x15 bytes off); frame 0x14 vs 0x24 (ours keeps `d` 16 bytes higher); ebx holds -1 here for the 0x3E8/0x3EC/0x5B4 stores, the game uses eax and an immediate; the near-miss/crash-escape hunks in the else branch are untouched)
 void ScoreUpdate(CRaceProgress *progress)
 {
     char *p = (char *)progress;
@@ -3045,9 +3045,9 @@ void ScoreUpdate(CRaceProgress *progress)
     }
     switch (P_(int, 0x27C)) {
     case 0: {                                           // grid: the countdown
-        int kind = ScoreMode()->ReplayType();
+        bool kind = ScoreMode()->ReplayType() == 2;
         float now = g_worldTime;
-        if (kind == 2 && p[0xA0]) {
+        if (kind && p[0xA0]) {
             if (!(P_(float, 0x280) >= 0.0f && 3.0f >= P_(float, 0x280) - now))
                 goto notStarted;
         } else if (P_(float, 0x280) < 0.0f) {
@@ -3059,8 +3059,7 @@ void ScoreUpdate(CRaceProgress *progress)
             char *racer = P_(char *, 0xC8);
             if (*(int *)(racer + 0x1920) == 0 && racer[0x27D8] != 1) {
                 racer[0x27D8] = 1;
-                float *z = (float *)(racer + 0x19D0);
-                z[0] = z[1] = z[2] = z[3] = 0.0f;
+                ((CVec4 *)(racer + 0x19D0))->v = _mm_setzero_ps();
                 ((CAIPlanner *)(racer + 0x1A00))->Reset();
             }
             *(int *)(P_(char *, 0xC8) + 0x179C) = 1;
@@ -3178,11 +3177,11 @@ void ScoreUpdate(CRaceProgress *progress)
         }
         racer = P_(char *, 0xC8);
         if (!racer[0x18FB])
-            P_(float, 0x10) += Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);  // distance driven
+            P_(float, 0x10) += d.Length();                  // distance driven
         p[0x2C0] = 0;
         if (*(int *)(racer + 0x18C4)) {
-            const float *a = (const float *)(racer + 0x18E0), *b = (const float *)(racer + 0x30);
-            if (-0.7f > a[0] * b[0] + a[1] * b[1] + a[2] * b[2])      // 0x39B264: facing backwards
+            const CVec4 *a = (const CVec4 *)(racer + 0x18E0), *b = (const CVec4 *)(racer + 0x30);
+            if (-0.7f > a->Dot(*b))                                   // 0x39B264: facing backwards
                 p[0x2C0] = 1;
             int pos = *(int *)(racer + 0x18D0);
             if (pos >= 0 && g_scoreRacerCount73A188 > 0) {
@@ -3204,7 +3203,9 @@ void ScoreUpdate(CRaceProgress *progress)
     ((CBoostBar *)(p + 0xCC))->Update((CRacer *)racer);
 
     bool trackAir = false;
-    if (p[0x11E]) {
+    if (!p[0x11E]) {
+        p[0x2D6] = 0;
+    } else {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (*(float *)(obj + 0xBC) * g_k38994C > 120.0f) {            // faster than 120 mph
             float v = g_frameTime + P_(float, 0x3AC);
@@ -3228,8 +3229,6 @@ void ScoreUpdate(CRaceProgress *progress)
             p[0x3BC] = 1;
             trackAir = true;
         }
-    } else {
-        p[0x2D6] = 0;
     }
     if (!trackAir) {
         if (!P_(char *, 0xC8)[0x18FA] && g_session && RawAt<char *>(g_session, 0x1B8) == g_scoreMode4D4B8C &&

@@ -156,8 +156,7 @@ typedef char CheckSize_CCamPlayerRec[sizeof(CCamPlayerRec) == 0x188 ? 1 : -1];
 // Rotates m about `axis` with the translation held out (zeroed around the product).
 static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float degrees)
 {
-    CVec4 saved;
-    saved.v = m.row[3].v;
+    CVec4 saved = m.row[3];             // the game copies it memberwise (four integer moves)
     m.row[3].v = _mm_setzero_ps();
     // The game copies the Rotation result into rot through the returned pointer (EAX), an inlined
     // CMatrix::operator=; under this file's inline_depth(0) `rot = ...` is a call, so the rows are
@@ -188,13 +187,13 @@ static __forceinline void RetargetCall(int slot, CCamOut *out, C_vt_003A9514 *ca
 }
 
 #pragma inline_depth(255)
-// FUNCTION: 0x0015c130 ?V04@C_vt_003A9514@@UAEXPAUCCamOut@@M@Z (NONMATCHING semantics follow the disassembly (sticks, 4 modes, Turn rotations) but our Retarget/Setup callees keep the stand-in conventions (slot pushed, Setup this/out on the stack), which hoists `out` into EBX at entry (frame 0x1a4 vs 0x194, game loads [ebp+8] lazily) and shifts the abs temp slot; the game's mode-2 toggle `if (m_74==2) m_74=1; else m_74=2` becomes setne/inc here; tried: inline_depth(0) with forceinline Abs (asm helpers are not expanded: macro ABS_INTO), inline_depth(255) around V04, switch(m_74) cases 3,2,1, noinline Setup, ToMatrix via operator= vs CopyMatrix)
+// FUNCTION: 0x0015c130 ?V04@C_vt_003A9514@@UAEXPAUCCamOut@@M@Z (NONMATCHING 228 (w6d, was 838 in the harness): conventions agree and the frame (0x194) and every stack slot of the big locals match. w6d structure fixes: Turn's `saved` is a memberwise `CVec4 saved = m.row[3]` (four integer moves, slot 0x70), `if (m_74 != 3) {m_74 = 3; Setup} else m_74 = 0` and `if (m_89) {m_58 += 3 ..} else {..}` (the game lays the second arm out of line), locals declared fwd, side, yaw, pitch, zoomA, zoomB, roll (init store order), `strafe`/`turn` = 0 - side / 0 - yaw computed before the `fwd != 0` test, the m_10 copy through a named `dst` pointer (keeps the m_88 load behind the stores, as in Begin). Left: (1) the game keeps `out` in EBX through the function and spills `out+0x20` (the CSE'd quat pointer) to [esp+0x10] (GetQuatOf ecx = reload, store `[esi+0x10]`), ours keeps the quat pointer in EDI and reloads `out` for the zoom clamp, car in EBX instead of EDI (about 40 rows); locals `qp` / `o` / out->quat everywhere: no change (228-243). (2) the mode-2 toggle is a `switch (m_74) { case 2: m_74 = 1; break; default: m_74 = 2; }` in the game (`sub eax,2; je`), which gives the exact block here but moves later registers (score 400 with it: kept the `if`); (3) our CMatrix::Rotation (0x11900, 96, shared header) clobbers XMM6, the game's only XMM0-5 (tools/xmmclobber.py); (4) `m_54 = yawIn + m_54` loads the field first here, the local first in the game (operand order does not follow the source: 4 spellings), pitch kept in XMM4 after the m_88 merge)
 // Per-frame update of the player-controlled free camera: pad sticks move or turn the held pose
 // (modes 0-2 by relative moves, mode 3 orbits), the pose is written back to out.
 void C_vt_003A9514::V04(CCamOut *out, float dt)
 {
     float absTmp;
-    float fwd = 0.0f, side = 0.0f, pitchIn = 0.0f, yawIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
+    float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
     if (m_6c != m_68)
         RetargetCall(m_68, out, this);
     CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_60];
@@ -248,11 +247,11 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
     if (b7c != 0.0f) {
-        if (m_74 == 3) {
-            m_74 = 0;
-        } else {
+        if (m_74 != 3) {
             m_74 = 3;
             Setup(out);
+        } else {
+            m_74 = 0;
         }
     }
     float b80 = 0.0f;
@@ -289,23 +288,13 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
         break;
     }
     }
-    CopyMatrix(*(CMatrix *)m_10, *car);
+    CMatrix *dst = (CMatrix *)m_10;     // as in Begin (esc332): stores through a named pointer keep m_88 behind them
+    CopyMatrix(*dst, *car);
     if (!m_88)
         pitchIn = 0.0f - pitchIn;
     if (m_74 == 3) {
         CVec4 back;
-        if (!m_89) {
-            m_50 = m_50 - fwd * 0.3f;
-            m_54 = yawIn + m_54;
-            m_5c = m_5c + pitchIn;
-            back = cur.row[2] * (0.0f - m_50);
-            cur.row[3].v = back.v;
-            CMatrix rot;
-            rot = CMatrix::Rotation(car->row[1], m_54);
-            CopyMatrix(cur, cur * rot);
-            rot = CMatrix::Rotation(cur.row[0], m_5c);
-            CopyMatrix(cur, cur * rot);
-        } else {
+        if (m_89) {
             m_58 = m_58 + 3.0f;
             back = cur.row[2] * (0.0f - m_50);
             cur.row[3].v = back.v;
@@ -316,19 +305,30 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             CopyMatrix(cur, cur * rot);
             rot = CMatrix::Rotation(g_camUp, m_58);
             CopyMatrix(cur, cur * rot);
+        } else {
+            m_50 = m_50 - fwd * 0.3f;
+            m_54 = yawIn + m_54;
+            m_5c = m_5c + pitchIn;
+            back = cur.row[2] * (0.0f - m_50);
+            cur.row[3].v = back.v;
+            CMatrix rot;
+            rot = CMatrix::Rotation(car->row[1], m_54);
+            CopyMatrix(cur, cur * rot);
+            rot = CMatrix::Rotation(cur.row[0], m_5c);
+            CopyMatrix(cur, cur * rot);
         }
         cur.row[3].v = _mm_add_ps(cur.row[3].v, car->row[3].v);
     } else {
+        float strafe = 0.0f - side;
+        float turn = 0.0f - yawIn;
         if (fwd != 0.0f)
             cur.row[3].v = _mm_add_ps(cur.row[3].v, (cur.row[2] * (fwd * dt * 50.0f) * 0.3f).v);
-        float x = 0.0f - side;
-        if (x != 0.0f)
-            cur.row[3].v = _mm_add_ps(cur.row[3].v, (cur.row[0] * (x * dt * 50.0f) * 0.6f).v);
-        x = 0.0f - yawIn;
-        if (x != 0.0f) {
+        if (strafe != 0.0f)
+            cur.row[3].v = _mm_add_ps(cur.row[3].v, (cur.row[0] * (strafe * dt * 50.0f) * 0.6f).v);
+        if (turn != 0.0f) {
             CVec4 axis;
             axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
-            Turn(cur, axis, UnitSignF(x) * x * x * dt * 90.0f);
+            Turn(cur, axis, UnitSignF(turn) * turn * turn * dt * 90.0f);
         }
         if (pitchIn != 0.0f)
             Turn(cur, cur.row[0], UnitSignF(pitchIn) * pitchIn * pitchIn * dt * 90.0f);
