@@ -512,8 +512,8 @@ static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv,
     if (drv->m_23F8 != 2) {
         CAiRacer *o = r->m_1198;
         CAiProgress *p = (CAiProgress *)((char *)r + 0x10D0);
-        if (!(0.0f > o->m_1598) && !(o->m_10DC > o->m_1598 + c->m_13E4) && p->m_5F0 != -1.0f &&
-            !(p->m_time > p->m_5F0 + c->m_13E4) && p->m_5EC && p->m_5EC->m_1920 == 0) {
+        if (!(0.0f > o->m_1598) && !(o->m_10DC > (o->m_1598 + c->m_13E4)) && p->m_5F0 != -1.0f &&
+            !(p->m_time > (p->m_5F0 + c->m_13E4)) && p->m_5EC && p->m_5EC->m_1920 == 0) {
             c->m_1534 = 0.05f;
             switch (drv->m_23F8) {
             case 0:
@@ -632,7 +632,7 @@ ramp:
     goto tail;
 }
 
-// FUNCTION: 0x00105340 (NONMATCHING esc441 350 -> 122: the constant hoisting was the ClampedDotR stand-in (the game caller re-loads 0/1/-1 after that call as if it clobbered every XMM register; the p349 stand-in is now opaque), then `mode != 2` arm first and the `!(k > x)` compare forms. Left: the drift arm's `1414 = 0; 1400 = 0; goto ramp` tail is merged into the else arm's zero block (ours reorders it 1404, 1414, 1400; the game keeps both); `c->m_13E4 + o->m_1598` loads 13E4 first whatever the source order; `m_23F8` is loaded into EAX before the cmp (game: cmp mem). tried: main body as a forceinline helper (no change), `r` assigned per arm (240), chained `1400 = 1414 = 0` in the drift arm (no change), `!= -1` vs `<= 0` countdown shape, switch for the mode, progress-view arm, countdown in a forceinline helper, leaf TimeSinceMarkA stand-in)
+// FUNCTION: 0x00105340 (NONMATCHING w3c 122 -> 120: parentheses `(o->m_1598 + c->m_13E4)` in the near-racer tests; no change: `2 != m_23F8`, swapping the sum operands, `float sf = sign.f` (stack-slot row), parenthesised ramp exprs; esc441 350 -> 122: the constant hoisting was the ClampedDotR stand-in (the game caller re-loads 0/1/-1 after that call as if it clobbered every XMM register; the p349 stand-in is now opaque), then `mode != 2` arm first and the `!(k > x)` compare forms. Left: the drift arm's `1414 = 0; 1400 = 0; goto ramp` tail is merged into the else arm's zero block (ours reorders it 1404, 1414, 1400; the game keeps both); `c->m_13E4 + o->m_1598` loads 13E4 first whatever the source order; `m_23F8` is loaded into EAX before the cmp (game: cmp mem). tried: main body as a forceinline helper (no change), `r` assigned per arm (240), chained `1400 = 1414 = 0` in the drift arm (no change), `!= -1` vs `<= 0` countdown shape, switch for the mode, progress-view arm, countdown in a forceinline helper, leaf TimeSinceMarkA stand-in)
 // Steering and throttle/brake for the AI-driven car (this=EDI; called from Func_104D30 when the racer's mode is 1): a
 // reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
 // (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
