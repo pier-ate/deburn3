@@ -460,7 +460,10 @@ void CVehicle::Func_118E30(int a, int b)
     Func_11FC60(a, b);
 }
 
-// FUNCTION: 0x00118e60 ??4CCarSimState@@QAEAAU0@ABU0@@Z (NONMATCHING esc654 2003 -> 40: frame, convention (this=ESI, o=EDI), every block and the 12 x CMatrix loops match; left: the two CCarSimSlot[2] loops anchor their pointers at +4 (dst) / +0xC (src) where the game uses +0 / +8 (the diff-addressed access is field 1 in ours, field 0 in the game). Tried: for (unrolled, 182), implicit operator= (unrolled, 182; arrays elsewhere become loops, 1558), pointer do-while (convention swaps, 495), dst-pointer + index (558), 2-D [2][2] nested loop (67), trivial slot (186), 3+3 sub-structs (48), out-of-line slot op= (not inlined at /Ob1, 129); permuter 300 s: 40)
+// FUNCTION: 0x00118e60 ??4CCarSimState@@QAEAAU0@ABU0@@Z
+// w1a: MATCH (esc654 40 -> 0): the two CCarSimSlot[2] loops copy the six fields as explicit `s[i].iNN = o.s[i].iNN`
+// statements in the do-while; the slot's inlined operator= (a reference-taking member call) moved the induction
+// pointers' anchors to field 1 / field 3 where the game's sit on field 0 / field 2.
 // The member-wise copy of the 0x1040-byte simulation state (0x118E30 saves it, 0x119C00 restores it). Behaviour fix
 // (esc654): the MVP draft was memcpy(dst, src, 0xF88) and left +0xF88..+0x1033 (the part target, mode and flag
 // bytes) uncopied.
@@ -485,11 +488,17 @@ CCarSimState &CCarSimState::operator=(const CCarSimState &o)
     // aligned frame's slot), which a do-while gives
     {
         int i = 0;
-        do { sF00[i] = o.sF00[i]; } while (++i < 2);
+        do {
+            sF00[i].i00 = o.sF00[i].i00; sF00[i].i04 = o.sF00[i].i04; sF00[i].i08 = o.sF00[i].i08;
+            sF00[i].i0C = o.sF00[i].i0C; sF00[i].i10 = o.sF00[i].i10; sF00[i].i14 = o.sF00[i].i14;
+        } while (++i < 2);
     }
     {
         int i = 0;
-        do { sF30[i] = o.sF30[i]; } while (++i < 2);
+        do {
+            sF30[i].i00 = o.sF30[i].i00; sF30[i].i04 = o.sF30[i].i04; sF30[i].i08 = o.sF30[i].i08;
+            sF30[i].i0C = o.sF30[i].i0C; sF30[i].i10 = o.sF30[i].i10; sF30[i].i14 = o.sF30[i].i14;
+        } while (++i < 2);
     }
     iF60[0] = o.iF60[0]; iF60[1] = o.iF60[1]; iF60[2] = o.iF60[2]; iF60[3] = o.iF60[3]; iF60[4] = o.iF60[4]; iF60[5] = o.iF60[5];
     iF60[6] = o.iF60[6]; iF60[7] = o.iF60[7]; iF60[8] = o.iF60[8]; iF60[9] = o.iF60[9]; iF60[10] = o.iF60[10]; iF60[11] = o.iF60[11];
