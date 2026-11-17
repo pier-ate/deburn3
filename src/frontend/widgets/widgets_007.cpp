@@ -1205,7 +1205,7 @@ extern CVec2 g_fe_4085A0, g_fe_4085A8;  // 0x004085A0 (pivot 0,0), 0x004085A8 (s
 extern CVec2 g_fe_4085B0, g_fe_4085B8;  // 0x004085B0 (uv1 .3125,0), 0x004085B8 (uv0 0,0)
 extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
 
-// FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NHPAX00_NPBX2@Z (NONMATCHING)
+// FUNCTION: 0x000ecb60 ?Func_ECB60@CB3TableComponent@@QAE_NHPAX00_NPBX2@Z (NONMATCHING w3a 72 -> 45 (permuter 200 s): `int i = first;` before the `m_20 = e` store, `white.w` stored after k, invSize written `(inv * kx) * sz.y` / `(scale.y * inv) * sz.y` with no sx/sy locals; left: 28 stack-slot rows (the game's root is at [esp+0x18] and the scale.y float at [esp+0x1c], ours 0x14 / 0x3c: the whole frame below is 8 lower), `push esi` order; tried w3a: `float ky` instead of CVec2 scale (58), pv before scale (same), count read through e / `((const int *)e)[2]` (same 72 before the rest))
 // Convention, frame (and esp,-16; 0x54), call sequence, loop body and arrow set-up are in the game's shape;
 // differs: the game's `push esi` sits right after the 0x4A1D70 store (ours later), the loop-invariant
 // constants (k*19, k*38, white, zero) are hoisted into XMM4-XMM6/stack differently, and the SetImage
@@ -1242,18 +1242,18 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
     m_0c = text;
     text->SetupAnchoredRect(e, anchor, &g_feListColour, pivot, size);
     m_18 = (CFeSpriteDef **)f;
-    m_20 = (void *)e;
     int i = first;
+    m_20 = (void *)e;
     if (i < *(int *)((char *)m_20 + 8)) {
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
         white.z = 1.0f;
-        white.w = 1.0f;
         float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+        white.w = 1.0f;
         float kx = k * 38.0f;
-        CVec2 scale(kx, k * 19.0f);
         CVec2 pv(0.0f, 0.0f);
+        CVec2 scale(kx, k * 19.0f);
         do {
             CVec2 head;
             head.x = anchor->x;
@@ -1266,11 +1266,9 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
             m_18[i] = s;
             s = m_18[i];
             float inv = 1.0f / sz.x;
-            float sx = inv * kx;
-            float sy = scale.y * inv;
             CVec2 *invSize = &s->invSize;   // esc628 (esc610's sub-object pointer): 80 -> 72
-            invSize->x = sx * sz.y;
-            invSize->y = sy * sz.y;
+            invSize->x = (inv * kx) * sz.y;     // w3a: no sx/sy locals (permuter: 72 -> 45 with the white.w / m_20 order)
+            invSize->y = (scale.y * inv) * sz.y;
             s->pos = head - pv * sz;
             s->size = sz;
             s->colour = white;
@@ -1472,7 +1470,7 @@ struct CFeIconBoxData
     CVec2 size;                         // +0x18
 };
 
-// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING esc668 96 -> 53: uv1/uv0 in a block closed after SetImage (esc667 rule 1; the game builds the tint product over their slots at 0x20). Left: the frame is still 0x10 bigger: the game puts the Vec4Min result in the placed position's dead 16 bytes (0x70) while white (0x80) stays live, ours keeps `place` whole and takes a new slot (0x90 for the product, the result at 0x20); name is 4 lower in the game (0x60); the x half of `out.pos * scale + offset` loads the product first. Tried esc668 (specs build/agent_esc668/sed280_*.py), all with the uv block: a separate white + `CVec2 at` in the outer block 131 (aligned at: same), white + a {pos, size} struct in the outer block 88, that struct declared before white 116, at before white 171, without the nested uv block: white + at block 131, at block then white 173, at outside 106, place itself in the block 125. Before: instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
+// FUNCTION: 0x000ed280 ?DrawFeIconBox@@YAXPBUCVec2@@0HHPAUCFeIconBox@@@Z (NONMATCHING 53; w3a permuter form 39, NOT kept (implausible source: a second pointer copy `boxView_0 = boxView`, a dead `SFeIconRect tmp2 = place` between the colour.y and colour.z stores, nested blocks with tmp0/tmp1/tmp3 copies; each alone is worse); the lead is the dead copy of `place` there, i.e. a second rect local; esc668 96 -> 53: uv1/uv0 in a block closed after SetImage (esc667 rule 1; the game builds the tint product over their slots at 0x20). Left: the frame is still 0x10 bigger: the game puts the Vec4Min result in the placed position's dead 16 bytes (0x70) while white (0x80) stays live, ours keeps `place` whole and takes a new slot (0x90 for the product, the result at 0x20); name is 4 lower in the game (0x60); the x half of `out.pos * scale + offset` loads the product first. Tried esc668 (specs build/agent_esc668/sed280_*.py), all with the uv block: a separate white + `CVec2 at` in the outer block 131 (aligned at: same), white + a {pos, size} struct in the outer block 88, that struct declared before white 116, at before white 171, without the nested uv block: white + at block 131, at block then white 173, at outside 106, place itself in the block 125. Before: instruction sequence, calls and frame size (0xc4, and esp,-16) match; stack slots differ (game: white vec at +0x80, name at +0x60, at at +0x70, uv at +0x18/+0x20; ours white +0x60, name +0x54), the white stores come after the box/size loads in the game, and the game computes box->pivot * size with the pivot loaded first; tried: size*pivot vs pivot*size (no change), local declaration order as DrawFeIcon; esc397 130 -> 96: `at` assigned apart from its declaration gives the pivot-first product (121), and at + white as the pos/colour of one SFeIconRect local puts them at the game's +0x70/+0x80 (96); left: the frame is 16 bigger (0xd4) because the tint product sits at +0x90 (game: +0x20, over the dead product temps) and the Vec4Min result at +0x60 (game: at's dead +0x70 slot, so the game's `at` is a plain CVec2 alone in a 16-byte slot, not a struct member); tried esc397: at/name/uv/SetImage in a block (120), spr/white/at/name declared in frame order (121), tint as an unnamed temporary (96, kept); esc404: separate `CVec4 white` + `CVec2 at` (assigned apart) with `out.pos = out.pos * xf->scale + xf->offset` as one expression gives the game's frame size 0xc4 but 121 (white at +0x60, temps at +0x10 not +0x18); `xf->offset + ...` and `xf->scale * out.size` change nothing (the add and the size product keep loading the xf operand first, the game loads the temp / out.size first); the struct form with the one-expression out.pos is 96 (kept))
 // Draws one inline icon box (a draw callback; same five stack arguments as DrawFeIcon 0x1C4320):
 // looks the image up by name (falling back to COMPCAR1), places the sprite at pos + size * pivot and
 // draws it transformed by `b` like DrawFeIcon.
