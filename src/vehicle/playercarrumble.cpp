@@ -836,7 +836,10 @@ struct CContactAccum
     int            countFlat;           // +0xD0
     int            countWall;           // +0xD4
     CVehicle      *car;                 // +0xD8 the colliding car (set by Func_11AEF0)
-    unsigned short surface;             // +0xDC
+    union {
+        unsigned short surface;         // +0xDC
+        struct { unsigned short type : 8, flags : 8; };     // Func_11AEF0 clears only the type byte
+    };
 };
 
 // FUNCTION: 0x0011ac30
@@ -2568,8 +2571,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             k = CarAt<float>(this, 0xCB8);
             damp = CarAt<float>(this, 0xCB4);
         }
-        float &y0 = *(float *)(W + 0x60);
-        float &y1 = *(float *)(W + 0x64);
+        float &y0 = *(float *)((char *)&nrm + 0x40);
+        float &y1 = *(float *)((char *)&nrm + 0x44);
         CVec4 &pos = *(CVec4 *)W;
         if (W[0xB3]) {
             int doImp = 0;
@@ -2857,7 +2860,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     }
 }
 
-// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING esc493 1134 -> 1119: operator*=(CVec4) 0x328B0 now has the game's convention (aligned, o pushed, ret 4) because the harness gives it a second caller (playercarrumble.callees.cpp HarnessDebrisScale, SpawnDebrisPiece's site shape), so the debris-scale argument is the game's push per arm; esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
+// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING w4c 1080 -> 1064: y0/y1 addressed from the wheel normal (`(char *)&nrm + 0x40/0x44`) moves the loop pointer from W+0x60 to W+0xB2 (the game's is nrm = W+0x20); all W[] fields through nrm (1078), bool/CONV_EXPOSE doImp (1094/1089: the game keeps doImp in a byte stack slot [esp+0x1b] and this in EBX, ours in a register and ESI) are worse; esc493 1134 -> 1119: operator*=(CVec4) 0x328B0 now has the game's convention (aligned, o pushed, ret 4) because the harness gives it a second caller (playercarrumble.callees.cpp HarnessDebrisScale, SpawnDebrisPiece's site shape), so the debris-scale argument is the game's push per arm; esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
 // The game's this is on the stack (ret 8) but loaded once into EBX. CONV_STACK_THIS's dead asm pins `this` in memory
 // for the whole function (every use re-read [ebp+8]: 1439); with the body in a forceinline member the pinned `this`
 // is read once into a register (1139) and the callers keep their MATCH (without the pin it arrives in EAX and
@@ -2895,7 +2898,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING w4c 392 -> 253: the first dir.Normalise() is out of line as in the game (per-statement inline_depth(0): 330; it moved this to EAX, so the driver pins the method, this=ECX as at both game callers: 321), pt.y stored through the car (c + 0x164: 313), the surface TYPE byte cleared through a bit-field view (`and byte [esp+0x15c],0`), surf kept in a stack slot (CONV_EXPOSE) and the extra-triangle test written `countFlat > before` (255); left: surf is stored as a dword (game `mov word`), the -1000 force's two float temps (game stores both before either multiply), the a/b Dot temp slots, rec/point/imp/pv slot order (game rec 0x30, point 0x40, imp 0x50, pv 0x70), `w *= k` operand order, crash bool in AL vs CL; tried: stack slot order of rec/imp/pv declarations (347), MvpAdd(row2*b, row0*a) (281) or named products (273), `vel4.w = vel4.w * k`, zero/mode declaration moves, CONV_STACK_ASM(surf) via `mov ax, surf` (312), permuter 480 s: 239 only with an extra copy `c0 = nHi` (not kept); draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
 // clears only the surface TYPE byte (`and byte ptr [esp+0x15c],0`, read back as a word at 0x11BB74): a bit-field view
 // `struct { unsigned short type : 8, flags : 8; }` with `->type = 0` produces that instruction (393, reverted: it lands
 // before the game's `mov eax,[edi+0x200]`, which ours hoists to the top as ECX; the game also reuses its zero register
@@ -2918,7 +2921,7 @@ int CVehicle::Func_11AEF0()
         char *racer = CarAt<char *>(c, 0x13F4);
         char *self = (CarAt<int>(racer, 0x1920) != 0) ? 0 : c;
         acc.m = CarAt<CMatrix>(c, 0x70);
-        acc.surface = 0;
+        acc.type = 0;
         CVec4 zero;
         zero.v = _mm_setzero_ps();
         acc.sumFlat = zero;
@@ -2936,11 +2939,12 @@ int CVehicle::Func_11AEF0()
             AddContactTriangle(this, (const CContactTri *)(CarAt<char **>(c, 0x200)[1] + i * 0x40),
                                ((unsigned short **)CarAt<char **>(c, 0x200))[2][i], &acc);
         if (self && CarAt<int>(self, 0x3A50) > 0) {
-            int before = acc.countFlat;
             unsigned short surf = 0x20;
+            int before = acc.countFlat;
+            CONV_EXPOSE(surf);
             for (int i = 0; i < CarAt<int>(self, 0x3A50); i++)
                 AddContactTriangle(this, (const CContactTri *)(self + 0x1590 + i * 0x40), surf, &acc);
-            if (before < acc.countFlat) {
+            if (acc.countFlat > before) {
                 CVec4 &f = CarAt<CVec4>(c, 0xF0);
                 f = MvpAdd(f, CarAt<CVec4>(c, 0xC0) * CarAt<float>(c, 0x1F0) * -1000.0f);
             }
@@ -2958,10 +2962,12 @@ int CVehicle::Func_11AEF0()
             }
             acc.sumFlat = acc.sumFlat * (1.0f / (float)acc.countFlat);
             dir.y = 0.0f;
+#pragma inline_depth(0)
             dir.Normalise();
+#pragma inline_depth()
             CVec4 &pt = CarAt<CVec4>(c, 0x160);
             pt = acc.sumFlat;
-            pt.y = (CarAt<float>(c, 0x1D4) - CarAt<float>(c, 0x1E4)) * 0.33f + CarAt<float>(c, 0x1E4);
+            CarAt<float>(c, 0x164) = (CarAt<float>(c, 0x1D4) - CarAt<float>(c, 0x1E4)) * 0.33f + CarAt<float>(c, 0x1E4);
             pt = TransformPoint(*m_matrix, pt);
             CVec4 &n = CarAt<CVec4>(c, 0x170);
             n = dir;
@@ -2996,7 +3002,7 @@ int CVehicle::Func_11AEF0()
             if (self) {
                 CVec4 t = vel4 * CarAt<float>(self, 0x13A8);
                 vel4.x = t.x; vel4.y = t.y; vel4.z = t.z;
-                vel4.w = CarAt<float>(self, 0x13A8) * vel4.w;
+                vel4.w = vel4.w * CarAt<float>(self, 0x13A8);
                 if (CarAt<int>(self, 0x14C8) == -1)
                     CarAt<float>(c, 0x1434) *= -1.0f;
             } else if (!CarAt<char>(c, 0x153E)) {
@@ -3006,10 +3012,10 @@ int CVehicle::Func_11AEF0()
             }
             s = acc.sumFlat;
             CVec4 point;
-            point.v = TransformPoint(*m_matrix, s).v;
-            CVec4 pv;
-            pv.v = ((CPlayerCar *)this)->VelocityAt(&point).v;
             CVec4 imp;
+            CVec4 pv;
+            point.v = TransformPoint(*m_matrix, s).v;
+            pv.v = ((CPlayerCar *)this)->VelocityAt(&point).v;
             float jm = Func_106720((CImpulseBody *)this, &n, &point, &pv, 0.0f, &imp) / CarAt<float>(c, 0x1F0);
             if (jm > 0.0f) {
                 float spd = MinF(CarAt<float>(c, 0xBC), 89.408f);

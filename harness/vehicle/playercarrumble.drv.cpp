@@ -208,6 +208,8 @@ CVec4 g_vecOrigin;                          // 0x004A1F70
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_3EBF60
 void *volatile harness_escape_p227[] = { g_vehicleTuning, &g_game.crashSetup2P };
 
+typedef int (CVehicle::*PFN_i)();
+PIN_METHOD(CVehicle, Func_11AEF0, PFN_i);       // w4c: this=ECX at both game call sites (0x11C490, 0x11D460)
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_11A490, PFN_v);
 // 0x109EA0 keeps the standard this=ECX at all three game call sites (0x1073CF, 0x11A706, 0x122F81; one is in
