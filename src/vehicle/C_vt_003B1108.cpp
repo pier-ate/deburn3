@@ -202,9 +202,11 @@ struct CImpulseBody
 };
 
 // FUNCTION: 0x00106720
+// w14d: `extern inline` (esc514's COMDAT form): the game's caller 0x1073E0 keeps nothing in XMM across the call (it reloads
+// `v` from its slot) while with a plain body ours held v in XMM6 across Func_106720 / ApplyForce: 0x1073E0 124 -> 74, 0x109EA0 146 -> 139.
 // Collision impulse along normal at `point` for a closing velocity `vel`: out = normal * |-(e + 1) (n.vel) /
 // (1/m + n.((I^-1 (r x n)) x r))|, r = point - position (car=EAX, normal=ECX, the rest on the stack, ret 0x10).
-float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal, const CVec4 *point, const CVec4 *vel, float restitution, CVec4 *out)
+extern inline float __stdcall Func_106720(CImpulseBody *car, const CVec4 *normal, const CVec4 *point, const CVec4 *vel, float restitution, CVec4 *out)
 {
     __m128 normalV = normal->v;         // normal stays in XMM1 for the final scale
     float closingSpeed = normal->Dot(*vel);
@@ -342,7 +344,7 @@ static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata
 // 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
 extern "C" CVec4 g_satUnitAxes[3];
 
-// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING MVP draft from the disassembly (mvploop66); first compare p568; esc486 1746 -> 557: the 15 axis tests written out (the game has 15 call sites), head in CVec4 operator form (the `lea; movss; shufps` splats), CVec4 operator= / *= / unary - / Dot called from the 6th axis on (the inline budget runs out there, ours too), per-arm result stores and returns, box C axes copied from .data 0x40A5B0; tried: inline_depth(0) over the body (CSatBox ctor calls, 1572); left: frame 0x2c4 vs ours, slot layout, regalloc)
+// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING w14d 557 -> 480: boxB.axis[] copied from a->row[] before the corner / extent stores (the later axis stores are then fed from the rows' spill copies; still not: the game spills row 0 / row 1 to [esp+0x20/0x30] before the in-place splat multiplies, ours re-reads [eax]); no effect: row locals as CVec4 (558) or __m128 (492), axes first (508) / last (483), `extern inline` on Func_107FD0 / Func_108080 (557); MVP draft from the disassembly (mvploop66); first compare p568; esc486 1746 -> 557: the 15 axis tests written out (the game has 15 call sites), head in CVec4 operator form (the `lea; movss; shufps` splats), CVec4 operator= / *= / unary - / Dot called from the 6th axis on (the inline budget runs out there, ours too), per-arm result stores and returns, box C axes copied from .data 0x40A5B0; tried: inline_depth(0) over the body (CSatBox ctor calls, 1572); left: frame 0x2c4 vs ours, slot layout, regalloc)
 // Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
 // three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
@@ -355,12 +357,12 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     CSatBox boxB, boxC;
     CVec4 mid = Vec4Add(bb[1], bb[0]) * 0.5f;
     boxB.centre = Vec4Add(Vec4Add(Vec4Add(a->row[3], a->row[0] * mid.x), a->row[1] * mid.y), a->row[2] * mid.z);
-    boxB.corner[0] = bb[0];
-    boxB.corner[1] = bb[1];
-    boxB.extent = Vec4Sub(bb[0], bb[1]) * 0.5f;
     boxB.axis[0] = a->row[0];
     boxB.axis[1] = a->row[1];
     boxB.axis[2] = a->row[2];
+    boxB.corner[0] = bb[0];
+    boxB.corner[1] = bb[1];
+    boxB.extent = Vec4Sub(bb[0], bb[1]) * 0.5f;
     boxC.corner[0] = cc[0];
     boxC.corner[1] = cc[1];
     boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
@@ -566,7 +568,7 @@ static __forceinline CVec4 HitAngular(const CMat3 &m, const CVec4 &r, const CVec
     return Vec4Cross(w, r);
 }
 
-// FUNCTION: 0x0010a490 (NONMATCHING esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, d, rt); d = *Mat3Mul(&tmp, r, d);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
+// FUNCTION: 0x0010a490 (NONMATCHING w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, d, rt); d = *Mat3Mul(&tmp, r, d);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
 // The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
 // (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
 // restitution in the `stamp` slot (a float's bits).
@@ -1053,7 +1055,7 @@ struct CVtCarBody
     bool           m_213;               // +0x213
 };
 
-// FUNCTION: 0x001073e0 (NONMATCHING esc225: the TriangleBoxTest stand-in now has the game's b=ECX/a=EDX/box=EDI convention (was EAX/EDX/ESI) and the car is in EBX, list in ESI like the game (287 -> 235); a row-3 reference for the position copy (`add eax,0x30`) 229; left: the game keeps list->count in ECX for both the early return and the loop guard (ours re-reads it) with the entry zero in EDX for the byte stores, the triangle walk by a byte offset at [esp+0x1C] and XMM numbering in the hit arm; tried before: separate zero stores, list reload placement, loop condition through car->m_contacts, per-use list->tris[i] expressions vs a triangle pointer, CONV_STACK; esc225: do-while under a count guard (333); best score 229)
+// FUNCTION: 0x001073e0 (NONMATCHING w14d 124 -> 72: Func_106720 as a COMDAT (`extern inline`, ours kept v in XMM6 across it; 74) and `m_198 = 0` before `m_hit = false` (the byte store takes dl; 72); left: the game keeps the hit-arm normal in XMM1 (ours XMM2, then reloads it after the dot product's shuffle temporaries), TriangleBoxTest's `push eax` after the register leas, frame slots (game: v = sumP/-up slot 0x60, imp = n slot 0x70; ours imp 0x60, v and the VelocityAt return temp 0x70); tried: off/depth locals (72), sumP before sumN (101); esc225: the TriangleBoxTest stand-in now has the game's b=ECX/a=EDX/box=EDI convention (was EAX/EDX/ESI) and the car is in EBX, list in ESI like the game (287 -> 235); a row-3 reference for the position copy (`add eax,0x30`) 229; left: the game keeps list->count in ECX for both the early return and the loop guard (ours re-reads it) with the entry zero in EDX for the byte stores, the triangle walk by a byte offset at [esp+0x1C] and XMM numbering in the hit arm; tried before: separate zero stores, list reload placement, loop condition through car->m_contacts, per-use list->tris[i] expressions vs a triangle pointer, CONV_STACK; esc225: do-while under a count guard (333); best score 229)
 // Sphere-vs-contact-triangle response: accumulates the touching triangles, then pushes the car out
 // and applies the impulse along the averaged normal.
 void __stdcall Func_1073E0(CVtCar *carIn)
@@ -1063,8 +1065,8 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     CVec4 tq;
     CVec4 imp;
     CContactList *list = car->m_contacts;
-    car->m_hit = false;
     car->m_198 = 0;
+    car->m_hit = false;
     car->m_194 = 0.0f;
     car->m_213 = false;
     CVec4 sumN;

@@ -59,7 +59,7 @@ struct CImpulseBody
     char     pad1F4[0x204 - 0x1F4];
     CMatrix *m_matrix;                  // +0x204
 };
-float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+extern inline __declspec(noinline) float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
     __m128 nv = n->v;
     float vn = n->Dot(*vel);
