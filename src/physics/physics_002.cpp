@@ -419,6 +419,7 @@ static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool wide, unsigned char f
 // The box of a part as (min, max): centred on the part's anchor, with half sizes scaled per part and
 // model type (the front and rear parts take theirs from the model's end anchors).
 // (The wear level 0x12EBA0 expands this body five times; the helper is shared.)
+template <bool Split>
 static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 &anchor, CDebugBox *out)
 {
     CVec4 pos;
@@ -474,24 +475,49 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
     // HAND-ASM: the game's min/max of the two corners: 0x128EDC `mov esi,[esp+0xc]; mov edi,[ebp+8]` (the
     // spilled &max and the out parameter in its stack home); the sorted corners swap places.
 #if defined(_M_IX86)
-    const CVec4 *pa = &out->max;
     CVec4 lo, hi;
-    __asm
-    {
-        mov     esi, pa
-        mov     edi, out
-        movaps  xmm0, [esi]
-        minps   xmm0, [edi]
-        movaps  lo, xmm0
-    }
-    pa = &out->max;
-    __asm
-    {
-        mov     esi, pa
-        mov     edi, out
-        movaps  xmm0, [esi]
-        maxps   xmm0, [edi]
-        movaps  hi, xmm0
+    if (Split) {
+        // w8d: the five expansions in 0x12EBA0 re-store the out pointer (and &max) before each asm block
+        // (`mov [esp+0x14],ecx; mov [esp+0x1c],edx` twice per box), which shares the stack home with the scale temp.
+        CDebugBox *o1 = out;
+        const CVec4 *pa = &out->max;
+        __asm
+        {
+            mov     esi, pa
+            mov     edi, o1
+            movaps  xmm0, [esi]
+            minps   xmm0, [edi]
+            movaps  lo, xmm0
+        }
+        CDebugBox *o2 = out;
+        pa = &out->max;
+        __asm
+        {
+            mov     esi, pa
+            mov     edi, o2
+            movaps  xmm0, [esi]
+            maxps   xmm0, [edi]
+            movaps  hi, xmm0
+        }
+    } else {
+        const CVec4 *pa = &out->max;
+        __asm
+        {
+            mov     esi, pa
+            mov     edi, out
+            movaps  xmm0, [esi]
+            minps   xmm0, [edi]
+            movaps  lo, xmm0
+        }
+        pa = &out->max;
+        __asm
+        {
+            mov     esi, pa
+            mov     edi, out
+            movaps  xmm0, [esi]
+            maxps   xmm0, [edi]
+            movaps  hi, xmm0
+        }
     }
     out->max = lo;
     out->min = hi;
@@ -509,7 +535,7 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
 {
     CVec4 p;
     p = ((CPartFx *)this)->PartPos(part);
-    GetBoxFrom(this, part, p, out);
+    GetBoxFrom<false>(this, part, p, out);
 }
 
 // FUNCTION: 0x00128fe0
@@ -2929,49 +2955,57 @@ static inline float WearFrac(float a, float b, float ref)
     return r;
 }
 
-// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z (NONMATCHING first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
+static __forceinline float DamageF(const SCarPartFx *fx, int off)
+{
+    return *(const float *)((const char *)fx->damage + off);
+}
+
+static __forceinline void DamageSetF(const SCarPartFx *fx, int off, float v)
+{
+    *(float *)((char *)fx->damage + off) = v;
+}
+
+// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z (NONMATCHING w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
 void __stdcall Func_12EBA0(SCarPartFx *fx)
 {
-    SCarPartModel *m = fx->model;
-    char *d = (char *)fx->damage;
-    const SCarPartAnchor *an = (const SCarPartAnchor *)((char *)m + 0x90);
-    int kind = fx->m_038;
     // The five part boxes of GetBox 0x128D40 (parts 0, 1, 4, 5, 6), expanded inline. GetBox leaves the lane
-    // minima in .max and the maxima in .min.
+    // minima in .max and the maxima in .min. The game re-reads fx->model / fx->damage / fx->m_038 at every use.
     CDebugBox b0, b1, b4, b5, b6;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
-    { CVec4 r = an[g_partSlotTable[0]].b; GetBoxFrom(dbg, 0, r, &b0); }
-    { CVec4 r = an[g_partSlotTable[1]].b; GetBoxFrom(dbg, 1, r, &b1); }
-    { CVec4 r = an[g_partSlotTable[4]].b; GetBoxFrom(dbg, 4, r, &b4); }
-    { CVec4 r = an[g_partSlotTable[5]].b; GetBoxFrom(dbg, 5, r, &b5); }
-    { CVec4 r = an[g_partSlotTable[6]].b; GetBoxFrom(dbg, 6, r, &b6); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &b0); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &b1); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[4]].b; GetBoxFrom<true>(dbg, 4, r, &b4); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[5]].b; GetBoxFrom<true>(dbg, 5, r, &b5); }
+    { CVec4 r = fx->model->anchors[g_partSlotTable[6]].b; GetBoxFrom<true>(dbg, 6, r, &b6); }
     // The original takes (min - max) for boxes 4 and 5 (z lane), so those two fractions are always 0.
-    float f1 = WearFrac(b0.min.z, b0.max.z, *(float *)(d + 0x838));
-    float f2 = WearFrac(b1.min.z, b1.max.z, *(float *)(d + 0x878));
-    float f3 = WearFrac(b4.max.z, b4.min.z, *(float *)(d + 0x778));
-    float f4 = WearFrac(b5.max.z, b5.min.z, *(float *)(d + 0x7B8));
-    float f5 = WearFrac(b6.min.y, b6.max.y, *(float *)(d + 0x8F4));
-    float inv = 1.0f / Abs(an[4].b.x - an[5].b.x);             // +0x1A0, +0x1E0
-    float n4 = (*(float *)(d + 0x830) - an[4].b.x) * inv;
-    float n5 = (*(float *)(d + 0x870) - an[5].b.x) * inv;
-    float n1 = (*(float *)(d + 0x770) - an[1].b.x) * inv;           // +0xE0
-    float n2 = (*(float *)(d + 0x7B0) - an[2].b.x) * inv;           // +0x120
-    float w = f5 * 0.5f + f4 * 0.35f + f3 * 0.35f + f2 * 0.35f + f1 * 0.35f;
-    SCarDamage *dm = fx->damage;
+    float f1 = WearFrac(b0.min.z, b0.max.z, DamageF(fx, 0x838));
+    float f2 = WearFrac(b1.min.z, b1.max.z, DamageF(fx, 0x878));
+    float f3 = WearFrac(b4.max.z, b4.min.z, DamageF(fx, 0x778));
+    float f4 = WearFrac(b5.max.z, b5.min.z, DamageF(fx, 0x7B8));
+    float f5 = WearFrac(b6.min.y, b6.max.y, DamageF(fx, 0x8F4));
+    float inv = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);   // +0x1A0, +0x1E0
+    float n4 = (DamageF(fx, 0x830) - fx->model->anchors[4].b.x) * inv;
+    float n5 = (DamageF(fx, 0x870) - fx->model->anchors[5].b.x) * inv;
+    float inv2 = 1.0f / Abs(fx->model->anchors[4].b.x - fx->model->anchors[5].b.x);
+    float n1 = (DamageF(fx, 0x770) - fx->model->anchors[1].b.x) * inv2;          // +0xE0
+    float n2 = (DamageF(fx, 0x7B0) - fx->model->anchors[2].b.x) * inv2;          // +0x120
+    float w = f5 * 0.5f;
+    w = w + f4 * 0.35f;
+    w = w + f3 * 0.35f;
+    w = w + f2 * 0.35f;
+    w = w + f1 * 0.35f;
     fx->m_070 = w;
-    if (w >= 1.0f)
-        w = 1.0f;
-    fx->m_070 = w;
-    if (dm->level != 2) {
+    fx->m_070 = MinF(w, 1.0f);
+    if (fx->damage->level != 2) {
         float v = f5 * 3.0f + f2 + f1;
-        float hi = kind ? g_partWearHi : 0.25f;
+        float hi = !fx->m_038 ? 0.25f : g_partWearHi;
         if (v > hi) {
-            dm->level = 2;
-            dm->pending |= 1;
+            fx->damage->pending |= 1;
+            fx->damage->level = 2;
         } else {
-            float lo = kind ? g_partWearLo : 0.1f;
+            float lo = !fx->m_038 ? 0.1f : g_partWearLo;
             if (v > lo)
-                dm->level = 1;
+                fx->damage->level = 1;
         }
     }
     float lo1x = -3.4028235e+38f, hi1x = 3.4028235e+38f, lo2x = -3.4028235e+38f, hi2x = 3.4028235e+38f;
@@ -2982,21 +3016,19 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
             lo1x = -0.55f; hi1x = 0.45f; lo2x = -0.3f; hi2x = 0.2f;
         }
     }
-    int cat = ((SCarPartModel *)fx->def->model)->m_00d;
-    const int one = 0x3F800000;
     if (f2 > 0.5f || n5 > hi1x || lo1x > n5) {
-        if (cat > 0) *(int *)(d + 0xF78) = one;
+        if (fx->def->model->m_00d > 0) DamageSetF(fx, 0xF78, 1.0f);
     }
     if (f1 > 0.5f || n4 > hi1x || lo1x > n4) {
-        if (cat > 1) *(int *)(d + 0xF7C) = one;
+        if (fx->def->model->m_00d > 1) DamageSetF(fx, 0xF7C, 1.0f);
     }
     if (f4 > 0.5f || n2 > hi2x || lo2x > n2) {
-        if (cat > 2) *(int *)(d + 0xF80) = one;
-        if (cat > 4) *(int *)(d + 0xF88) = one;
+        if (fx->def->model->m_00d > 2) DamageSetF(fx, 0xF80, 1.0f);
+        if (fx->def->model->m_00d > 4) DamageSetF(fx, 0xF88, 1.0f);
     }
     if (f3 > 0.5f || n1 > hi2x || lo2x > n1) {
-        if (cat > 3) *(int *)(d + 0xF84) = one;
-        if (cat > 5) *(int *)(d + 0xF8C) = one;
+        if (fx->def->model->m_00d > 3) DamageSetF(fx, 0xF84, 1.0f);
+        if (fx->def->model->m_00d > 5) DamageSetF(fx, 0xF8C, 1.0f);
     }
 }
 
