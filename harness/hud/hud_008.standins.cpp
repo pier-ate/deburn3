@@ -45,6 +45,9 @@ void CSfxPlayer::PlayCountdownTick5(float left)
 #include "common/leafclob.h"
 int FindTrackIndex(CgsID id) { g_sink521 = (int)id; CLOB_ECX(); CLOB_EDX(); return g_sink521; }
 // esc230: CHudSprite::SetText/SetImage are __forceinline views of the CFeSprite members (hud/hudwidget.h).
+// esc691: the real body (hud_008.settext.cpp includes src/frontend/render/render_004.cpp) replaces the stand-in.
+#define H8_SETTEXT_REAL
+#ifndef H8_SETTEXT_REAL
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
                         unsigned char flags, float maxWidth, const CVec2 *pivot, const wchar_t *text)
 {
@@ -61,6 +64,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     g_sink521 += (int)pos + (int)colour + (int)colour2 + flags;
     g_fp521();
 }
+#endif
 // esc357: 0x1C19A0 the real body (this on the stack, size=ECX, pivot=EDI, uv1=EDX, ret 0x18; the sink form was
 // EAX/ECX/EDX, ret 0x14) + Draw2DSprite 0x1C1930.
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink521 = (int)spr + (int)ctx; }

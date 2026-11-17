@@ -3,6 +3,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB5A8.cpp.
 #include "frontend/C_vt_003AB5A8.h"
 #define FE_W3B_SET
+#define FE_R2D6_REAL                    // esc691: CFeTexDict::Free from the real render2d_006.cpp (C_vt_003AB5A8.r2d6.cpp)
 #include "frontend/widgets/widget_standins.h"
 #include "cg1/unicode.h"
 #include "common/align.h"
@@ -144,17 +145,7 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop; 8-aligned frame.
 // esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 int g_flatColourShift;
-void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    CONV_STACK(origin);
-    CONV_STACK(count);
-    ALIGN_NEED();
-    g_feSink[31] = (int)pts;
-    g_flatColourShift <<= (int)colour;
-    g_feClob();
-    g_feClob();
-    g_feSink[29] = (int)origin + count;
-}
+// esc676: Draw2DStrip = the real render2d_006.cpp body (r2d6 case file).
 CVec4 g_fe_4A33A0;
 void *volatile g_escape4A33 = &g_fe_4A33A0;
 #include "frontend/fetextrecord.h"

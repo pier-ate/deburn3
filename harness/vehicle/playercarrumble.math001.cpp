@@ -3,8 +3,8 @@
 // opaque call, so the caller's CVec4 q escaped (CVehicle::Func_11BC60 0x11BC60: `add eax,0x30` scheduled after
 // the q.z load; subscan: alone 32, + cg1/math/math_001 21; esc673 ptrescape class).
 // HARNESS-LINK: /FORCE:UNRESOLVED
-// IntersectSegmentTriangle and ClipTriangleAabb stay the harness's own (case8.obj): this TU's copies are
-// renamed out of the way (LNK2005 otherwise).
-#define IntersectSegmentTriangle IntersectSegmentTriangle_m1_unused
+// ClipTriangleAabb stays the harness's own (case8.obj): this TU's copy is renamed out of the way (LNK2005
+// otherwise). esc691: IntersectSegmentTriangle 0x1B2230 is the real one too (PCR_SEGTRI_REAL in
+// playercarrumble.standins.cpp disables the stand-in, which stored seg / v0 into sinks: ptrescape g=T o=K).
 #define ClipTriangleAabb ClipTriangleAabb_m1_unused
 #include "../../src/cg1/math/math_001.cpp"

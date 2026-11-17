@@ -55,6 +55,11 @@ void C_vt_003A975C::V03() { g_sink = m_carId; }
 CVec4 g_camEyePts[3][3];                // 0x00413D00
 CVec4 g_camAimPts[3][3];                // 0x00413F40
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
+// esc691: CT_LOOKBASIS_REAL = CamLookAt 0xBFBE0 and LookBasis 0xBFB50 are the real bodies from
+// src/frontend/widgets/carstats.cpp (cameratuning.lookbasis.cpp); both stand-ins kept pointers to the callers'
+// locals (ptrescape g=T o=K).
+#define CT_LOOKBASIS_REAL
+#ifndef CT_LOOKBASIS_REAL
 static void *volatile g_lookEscape;
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 {
@@ -66,6 +71,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
     g_fp();
     return m;
 }
+#endif
 C_vt_003A975C g_shot;
 CVec4 g_camRight;                       // 0x00414AD0
 float g_camMountFov = 90.0f;            // 0x003F7214
@@ -211,6 +217,8 @@ bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
 }
 
 // 0xBFB50 LookBasis (dir=EAX, up=ECX, hidden return slot in EBX; an 8-aligned frame).
+// esc691: the real body under CT_LOOKBASIS_REAL (see CamLookAt above).
+#ifndef CT_LOOKBASIS_REAL
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
     CMatrix m;
@@ -223,6 +231,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     m.row[1] = dir;
     return m;
 }
+#endif
 
 // 0x162A90 PlaceAt: the real body in src/camera/cameratuning.cpp since esc481 (stand-in removed).
 // 0x17310 CB3Game::IsShowingReplay: this=EAX, ret AL.

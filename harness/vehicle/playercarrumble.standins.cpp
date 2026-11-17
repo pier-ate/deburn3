@@ -410,6 +410,9 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
 }
 
 // 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop (as harness/world/world_009.drv.cpp).
+// esc691: PCR_SEGTRI_REAL = the real body from src/cg1/math/math_001.cpp (playercarrumble.segtri.cpp).
+#define PCR_SEGTRI_REAL
+#ifndef PCR_SEGTRI_REAL
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v)
 {
@@ -422,3 +425,4 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     g_s = (int)v1 + (int)v2;
     return g_s != 0;
 }
+#endif

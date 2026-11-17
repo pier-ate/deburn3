@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc690, dated headings 2026-11-06 .. 2026-11-17; 136 sections, 405 KB
+- this file: esc533 to esc691, dated headings 2026-11-06 .. 2026-11-17; 137 sections, 407 KB
 
 | # | Section | File |
 |---|---|---|
@@ -562,6 +562,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 544 | esc688: an unread aggregate parameter pins a plain convention; a static inline helper kept out of line only by the whole-program link (2026-11-17) | this file |
 | 545 | esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17) | this file |
 | 546 | esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17) | this file |
+| 547 | esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4980,4 +4981,29 @@ Harness 3442 -> 3443 (0xCB040), 0 lost; ltcgfull (libraries) 3314 unchanged. Rep
 
 escadd.py now skips symbols already in an escape array (`--all-symbols` keeps them) and retries an ALL build without
 aliases that fail to link (NOLINK rows). Don't edit a TU's driver during its `--each` run.
+
+## esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17)
+
+Harness 3443 unchanged, 0 lost; ltcgfull 3314 unchanged; harness-only batch. Report: docs/research/batches/esc691.md.
+fullscore.py had no FULL-MATCH row left, so a faithful harness only brings a function to its ltcgfull score.
+
+1. **The esc690 lever is reliable for FULL-BETTER rows that have a `tools/ptrescape.py` ESCAPES-OURS row**: 6 of 8
+   TUs reached (or came within a point of) the whole-program score in one build each (0x585B0 157 -> 108, 0x18D790
+   121 -> 78, 0xCF820 157 -> 111, 0x123790 113 -> 92, 0x15F0A0 68 -> 63, 0xEDDC0 820 -> 775). Recipe: guard the
+   stand-in with a `<TU>_<NAME>_REAL` macro, add `harness/<dir>/<tu>.<name>.cpp` with `// HARNESS-LINK:
+   /FORCE:UNRESOLVED` and an `#include` of the callee's src TU; LNK2005 names the other stand-ins that TU also
+   defines (guard them with the same macro). widget_standins.h has an opt-in `FE_R2D6_REAL` guard.
+2. 0x59D20 went below its ltcgfull score (49 -> 18, ltcgfull 26): left for source work.
+3. **Not on a function that is not FULL-BETTER**: hud_006 0x51230 24 -> 91 with the real SetText (its stand-in is
+   tuned to it). fullscore.py decides, not ptrescape.py alone.
+4. **The included TU can resolve other callees**: vehiclemodel + carstats.cpp moved 0x18DA00 19 -> 97. Score the
+   whole TU (tuscore --cmp); rename unwanted functions away (`#define X X_unused` before the include, as in
+   playercarrumble.math001.cpp) or copy the one leaf body.
+5. **One real body is not always enough**: worldtime 0x1A1E0 180 -> 205 with only IntToWStr real (ltcgfull 153).
+6. `_ftol2` as a non-/GL naked stand-in is neutral for render_009 0x38D10.
+
+Open: 0x38D10 Render_Begin (174; ltcgfull 43): harness frame 0x54 vs 0x64 and the dirty count loaded late; untried:
+the RW state globals unresolved (as in ltcgfull) instead of defined + pinned in rw.standins.cpp, and dropping
+`&g_environment` / `&g_graphicsManager` from g_pinStates. 0x755E0 (31; ltcgfull 6): try the real cg1/string/unicode
+body. 0xCF2E0 (286; 141) and 0x57FA0 (245; 220): another stand-in.
 

@@ -41,6 +41,9 @@ CTexture *CTexDict::Find(const char *name)
 }
 
 // 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
+// esc691: W11_SETTEXT_REAL = the real body (widgets_011.settext.cpp includes src/frontend/render/render_004.cpp).
+#define W11_SETTEXT_REAL
+#ifndef W11_SETTEXT_REAL
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const unsigned short *text)
@@ -55,6 +58,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     this->colour = *colour;
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
+#endif
 
 static __declspec(noinline) bool CallAligned(C_vt_003AB548 *w, int kind, int textId)
 {

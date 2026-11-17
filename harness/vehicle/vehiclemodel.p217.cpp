@@ -18,6 +18,8 @@ CB3Game g_game;                                        // 0x004A71A0
 void *volatile harness_escape217[] = { g_pickupState, g_64ACE8, &g_game };
 
 // 0x174960 (idxp=EAX, ctx=ESI, four stack args, caller-pop)
+#define VM_KEYACQ_REAL
+#ifndef VM_KEYACQ_REAL
 bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)
 {
     CONV_STACK(hp); CONV_STACK(flag); CONV_STACK(out); CONV_STACK(alt);
@@ -39,6 +41,7 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     out->x = 1.0f;
     out->v = _mm_setzero_ps();
 }
+#endif
 // 0x10E550 (index=EAX, records=EDX)
 void ClearRecordSpeed(int index, CCrashRecords *records)
 {
@@ -60,6 +63,9 @@ void CInput::SetLargeHold(char player, float level, unsigned mask)
 
 // 0xBFB50 (dir=EAX, up=ECX, hidden return slot in EBX) and 0x40AE0 (ret 4), for Func_18E3E0.
 #include "core/matrix.h"
+// esc691: the real LookBasis (a case file including src/frontend/widgets/carstats.cpp, VM_LOOKBASIS_REAL) was
+// tried and rejected: Func_18E3E0 153 -> 152 but Func_18DA00 19 -> 97 (carstats.cpp resolves another callee).
+#ifndef VM_LOOKBASIS_REAL
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
     CMatrix m;
@@ -72,4 +78,5 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     m.row[1] = dir;
     return m;
 }
+#endif
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_pP = m; g_fpP(); }

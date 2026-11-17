@@ -40,7 +40,8 @@ CFeWidget    *g_feWidgets;
 CFeTexDict    g_feTexDict;
 void *volatile g_feEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
 
-#ifndef FE_INLINE_FEFREE
+// esc691: FE_R2D6_REAL = the unit links the real render2d_006.cpp (<tu>.r2d6.cpp), which defines Free itself.
+#if !defined(FE_INLINE_FEFREE) && !defined(FE_R2D6_REAL)
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
 // that uses EDX and ESI (saved).
 void CFeTexDict::Free(int layer, void *mem)
@@ -160,7 +161,7 @@ void *volatile g_keepFreeRoot = (void *)&FeFreeRootSprite;
 void (CFeNodeView::*volatile g_keepFreeKids)() = &CFeNodeView::FreeChildren;
 #endif
 
-#ifdef FE_ALLOC
+#if defined(FE_ALLOC) && !defined(FE_R2D6_REAL)
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf, like the
 // real one, and the real body.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
