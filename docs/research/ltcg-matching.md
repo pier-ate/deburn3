@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 145 sections, 427 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 146 sections, 430 KB
 
 | # | Section | File |
 |---|---|---|
@@ -571,6 +571,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 553 | esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17) | this file |
 | 554 | esc698: the alignment walk and the provider threshold; address order kept (2026-11-18) | this file |
 | 555 | w6a: stack slot order (2026-11-18) | this file |
+| 556 | w13a: a variable index inside one expression moves the frame (2026-11-18) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5245,4 +5246,36 @@ game or harness listing).
    less-referenced temporaries in the game, consistent with an optimizer temporary (loop-invariant hoist) ranked after
    the counted objects. For 0x5CA10 / 0x5B670 the permuter's variable-index lever (w4d) fits rule 3: a variable index
    makes element accesses references to the whole array that are not folded.
+
+## w13a: a variable index inside one expression moves the frame (2026-11-18)
+
+0x5CA10 DrawGradientQuads (game_010.cpp) 863 -> 735, frame 0x454 as the game (ours was 0x464), 823 insns vs 825.
+Report: docs/research/batches/w13a.md. The coordinator did NOT keep the `int second = 1` form in src (an always-1
+variable index is not plausible source for a NONMATCHING function): src stays at 863. It is a diagnostic: the game's
+frame wants those reads as separate loads, so look for the real source form that re-reads (an aliasing pointer, a
+member re-read, a helper taking the element by reference).
+
+1. **The lever is a variable index that makes two reads of the same element different loads inside one expression**:
+   `pts[3] = c[1] + (c[3] - c[second]) * f` with `int second = 1;` declared once before the quad loop (not
+   a constant, not volatile). The w4d permuter result (716/700) reproduced in plain source: 7 sites 730, only the five
+   cut-expression sites (arm 1 `pts[3] tex[3] pts[5] tex[5]`, arm 2 `tex[3]`) 735, only `cols[second] = cols[0]` and
+   `pts[1] = c[second]` 863 (no effect). A variable at EVERY `[1]` site is 897, at all sites of the same value
+   (`c[second]` for each `c[1]`) no gain: it is the MIX (`c[1]` next to `c[second]`) that is not value-numbered into one load.
+2. **What does not work (0x5CA10, each measured)**: an index-parameter helper `Edge(src, i, j, f)` (`__forceinline`,
+   literal i/j at the call: the inliner substitutes constants before the reference count; 869); arrays reached through
+   pointer locals `CVec4 *cols = colsBuf` (967: the arrays move to the top of the frame but in the order tex, pts, cols,
+   the game has cols, tex, pts; init order of the pointers does not matter); a running strip counter `n += 2` with
+   `cols[n]`, `pts[n]` (1033: 765 insns, the arms merge differently); a 2-trip `for (j = 0; j < 2; j++)` over the pair
+   (VC 7.1 DOES unroll a constant 2-trip loop completely, 824 insns, but the frame shrinks to 0x334 and the pts / tex store
+   order interleaves: 978, two loops 1038).
+3. **Left in 0x5CA10 (735)**: register homes of the parameters. The game has uvs=EDX and corners on the stack; ours span=EDX,
+   corners=ECX, uvs on the stack. Cause (R2: a register parameter needs its register free from entry to its first use):
+   our preheader computes `lea edx,[eax+2]; mov eax,0xAAAAAAAB; mul edx` (the /6) before the uvs value is consumed, so EDX is
+   not free; the game keeps count in ESI from the `cmp esi,4` onward (`mov esi,[ebp+0x14]`) and does `mul esi` after
+   forming corners-uvs and uvs+0xC. No source form found that moves count into ESI (w4d: q placement, declaration order,
+   CONV_STACK all unchanged or worse).
+4. **PromptDrawB 0x5B670**: `for (i = 0; i < 2; i++) cols[i].v = LerpCall(.., cols[i], t).v` (the variable-index idea on the
+   cols[2] array that sits at 0xA0 in ours, 0x60 in the game) 805 -> 960; reverted. tools/slotrefs.py stops at the first
+   `ret`, and PromptDrawB has an early return before its frame is used, so its game table is one row: pass
+   `--slots` ranges or cut the listing.
 
