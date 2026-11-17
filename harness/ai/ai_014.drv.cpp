@@ -88,8 +88,8 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
     CONV_STACK(side); CONV_STACK(out);
     g_s = seg;
     g_s = 1 << (int)lane;
-    XmmBusy4();
-    g_s = g_s << g_sh;      // clobbers ECX (the real body does) but not XMM4+
+    XmmBusy1();
+    g_s = g_s << g_sh;      // clobbers ECX (the real body does) but not XMM1+ (tools/xmmclobber.py: game writes XMM0 only)
     out->x = (float)side;
 }
 // 0x174880: lane=ECX, two stack args, ret 8.
