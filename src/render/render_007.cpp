@@ -11,6 +11,8 @@
 #include "render/graphicsmgr.h"
 #include "render/trails.h"
 #include "core/conv.h"
+#include "core/ftoi.h"
+#include "core/vec2.h"
 #include "core/matrix.h"
 #include "core/maths.h"
 #include "race/playerflow.h"
@@ -65,6 +67,16 @@ typedef char CheckOfs_CStreakView[(offsetof(CStreakView, def) == 0x3C && offseto
 
 static inline CVec4 ToVec4(float x, float y, float z, float w);     // defined above CTrail::Init
 
+// A vector built by value with w left unset (the game's DrawList builds its shear constant this way).
+static inline CVec4 ToVec3(float x, float y, float z)
+{
+    CVec4 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+
 // Sets all four lanes in place (arguments evaluated w first, as VC does).
 static inline void SetVec4(CVec4 &v, float x, float y, float z, float w)
 {
@@ -115,8 +127,7 @@ struct CStreakRwCameraView              // RwCamera fields read here
 {
     char  _pad00[0x68];
     float viewWindowX, viewWindowY;     // +0x68
-    char  _pad70[0x84 - 0x70];
-    float nearClip, farClip;            // +0x84
+    char  _pad70[0x8C - 0x70];
     float zScale, zShift;               // +0x8C
 };
 struct CStreakRowObject { char _pad[0x1E]; short yOffset; };
@@ -127,6 +138,8 @@ struct CStreakViewCameraView            // CViewCamera (g_currentView, 0x4D6520)
     CStreakRwCameraView  *camera;                       // +0x58
     char                  _pad5C[4];
     CStreakRowObject     *rowObject;                    // +0x60
+    char                  _pad64[0x84 - 0x64];
+    float                 nearClip, farClip;            // +0x84
 };
 class CViewCamera;
 extern CViewCamera *g_currentView;      // 0x004D6520
@@ -139,15 +152,20 @@ struct CStreakVertex
     float        u, v;                  // +0x14
     float        _pad1C;
 };
+struct CStreakUV { float u, v; };       // the vertex's texture coordinates as a pair (CVec2 is 8-aligned, +0x14 is not)
 CStreakVertex g_streakVerts[256];       // 0x004D9430
 extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
 
 // g_graphicsManager fields without a name yet.
 #define STREAK_GM(T, off) (*(T *)((char *)&g_graphicsManager + (off)))
 
-static unsigned int StreakPackColour(float r, float a, float g, float b)
+static __forceinline unsigned int StreakPackColour(float r, float a, float g, float b)
 {
-    return ((((unsigned int)(int)r & 0xFFu) | ((int)a << 8)) << 8 | ((int)g & 0xFF)) << 8 | ((int)b & 0xFF);
+    int ia = FloatToInt(a);             // alpha is converted first, and lands above the red byte
+    int ir = FloatToInt(r);
+    int ig = FloatToInt(g);
+    int ib = FloatToInt(b);
+    return ((((ir & 0xFF) | (ia << 8)) << 8 | (ig & 0xFF)) << 8) | (ib & 0xFF);
 }
 
 // CVec4::operator*=(float) as the game expands it here (the header copy is called out of line when
@@ -158,34 +176,63 @@ static __forceinline void StreakScale(CVec4 &c, float s)
     c.v = _mm_mul_ps(c.v, _mm_load1_ps(&t));
 }
 
+// min(min(a, b), c) in one asm block, operands through stack slots like MinF (core/maths.h). The game's
+// fade is this: movss xmm0,[a]; minss xmm0,[b]; minss xmm0,[c] with no store/reload between the two
+// (nested MinF calls keep one, 0x34130).
+static __forceinline float StreakMin3(float a, float b, float c)
+{
+#if defined(_M_IX86)
+    float r;
+    __asm movss xmm0, a
+    __asm minss xmm0, b
+    __asm minss xmm0, c
+    __asm movss r, xmm0
+    return r;
+#else
+    return MinF(MinF(a, b), c);
+#endif
+}
+
 static __forceinline void StreakQuadVertex(CStreakVertex *vtx, const CVec4 &off, const CVec4 &pos, float z, float u, float v)
 {
     vtx->x = off.x + pos.x;
     vtx->y = off.y + pos.y;
     vtx->z = z;
     vtx->w = 1.0f;
-    vtx->u = u;
-    vtx->v = v;
+    CVec2 t = CVec2(u, v);              // float stores, then a dword copy into the vertex (0x3F4..0x3F8)
+    *(CStreakUV *)&vtx->u = *(CStreakUV *)&t;
 }
 
-// FUNCTION: 0x00034130 (NONMATCHING esc470: conv verdict now agrees: the ??_H vector constructor iterator call took count/ptr in EAX/ECX (ret 8) until harness/render/render_007.vctor.nogl.cpp gave it a native caller (stdcall, 4 pushes, ret 0x10, as the game): 1636 -> 1645 (two more pushes, kept as the right form); tried esc470 and reverted: q/v/look as per-case locals (1712, no unmerge), case 5's k written in the LerpCall argument (1655; the game computes `cs * inner * sn`, `fadd st0,st0`, `+ outer` on x87, ours stays SSE either way); left: case 2's q.y loads (game pos.y / H * cam->viewWindowY from locals, ours starts from [cam+0x6c]), seg in ESI vs our EBX. esc452: proj/world matrices declared then assigned (game 4 movaps each, ours had rep movsd) 1754 -> 1636. Convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
+// FUNCTION: 0x00034130 (NONMATCHING w13b 1645 -> 1173, frame now the game's 0x598, 996 insns vs 993: the three constant vectors are built in a block temp then assigned (`sq2 = t`: 4 movaps, not dword copies); near/far clip are CViewCamera fields (+0x84/+0x88: behaviour fix, they were read from the RwCamera) and the far clip re-reads g_currentView; gx/gy and the inv window pair are CVec2 copies; `i < (unsigned)count` head/tail; nearRange/farRange before W/H; each Lerp arm has its own LerpCall (the game cross-jumps the shared size tail: k0/k1 locals loaded per arm); the fade is one asm min(min(a,b),c) (StreakMin3) tested `!(fade > 0.005f)`; world assigned after the two off[].x stores; StreakPackColour inline with FloatToInt in alpha,r,g,b order (cvttss2si, 1372 -> 1258); the quad's u,v go through a CVec2 temp and a dword copy (1258 -> 1173); tried and reverted: case 5's k as `(float)(cs * inner * sn * 2.0 + outer)` reproduces the game's x87 sequence (fld cs; fmul inner; fmul sn; fadd st,st; fadd outer; fstp) but scored 1205 (slots) vs 1173; left: stack slot layout (253 `!s` rows: e.g. gx 0x2e8 vs 0x290, view 0x39c vs 0x3ac, t/k float-arg temp at [esp+0x30] vs a high slot), case 2/3 q.y load order (ours loads cam+0x6c first), 6-pointer vertex induction vs ours 5; esc470: conv verdict now agrees: the ??_H vector constructor iterator call took count/ptr in EAX/ECX (ret 8) until harness/render/render_007.vctor.nogl.cpp gave it a native caller (stdcall, 4 pushes, ret 0x10, as the game): 1636 -> 1645 (two more pushes, kept as the right form); tried esc470 and reverted: q/v/look as per-case locals (1712, no unmerge), case 5's k written in the LerpCall argument (1655; the game computes `cs * inner * sn`, `fadd st0,st0`, `+ outer` on x87, ours stays SSE either way); left: case 2's q.y loads (game pos.y / H * cam->viewWindowY from locals, ours starts from [cam+0x6c]), seg in ESI vs our EBX. esc452: proj/world matrices declared then assigned (game 4 movaps each, ours had rep movsd) 1754 -> 1636. Convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
 void CStreak::DrawList(CStreakList *list)
 {
     CStreakDrawView *s = (CStreakDrawView *)this;
     CVec4 sq2;
-    sq2.x = 1.4142135f;
-    sq2.y = 1.4142135f;
-    sq2.z = 0.0f;
     CVec4 c62;
-    c62.x = 1.0f;
-    c62.y = 1.0f;
-    c62.z = 16777215.0f;
-    c62.w = 1.0f;
     CVec4 c61;
-    c61.x = 0.53125f;
-    c61.y = 0.53125f;
-    c61.z = 0.0f;
-    c61.w = 0.0f;
+    {
+        CVec4 t;
+        t.x = 1.4142135f;
+        t.y = 1.4142135f;
+        t.z = 0.0f;
+        sq2 = t;
+    }
+    {
+        CVec4 t;
+        t.x = 1.0f;
+        t.y = 1.0f;
+        t.z = 16777215.0f;
+        t.w = 1.0f;
+        c62 = t;
+    }
+    {
+        CVec4 t;
+        t.x = 0.53125f;
+        t.y = 0.53125f;
+        t.z = 0.0f;
+        t.w = 0.0f;
+        c61 = t;
+    }
     D3DDevice_SetVertexShaderConstant1(0x61, &c61);
     D3DDevice_SetVertexShaderConstant1(0x62, &c62);
     SetTrailBlend((const CStreak *)this);
@@ -195,14 +242,16 @@ void CStreak::DrawList(CStreakList *list)
     proj = STREAK_GM(CMatrix, 0x620);   // game: 4 movaps (assignment), not rep movsd (esc452)
     CStreakViewCameraView *view = (CStreakViewCameraView *)g_currentView;
     CStreakRwCameraView *cam = view->camera;
-    float gx = STREAK_GM(float, 0x9A0);
-    float gy = STREAK_GM(float, 0x9A4);
-    float invX = view->invWindowX;
-    float zmin = MaxF(cam->nearClip, s->fC8 * invX * 1.25f);
-    float zmax = MinF(cam->farClip, s->fCC * invX);
+    CVec2 g = *(const CVec2 *)&STREAK_GM(float, 0x9A0);
+    CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
+    float gx = g.x;
+    float gy = g.y;
+    float invX = inv2.x;
+    float zmin = MaxF(view->nearClip, s->fC8 * invX * 1.25f);
+    float zmax = MinF(((CStreakViewCameraView *)g_currentView)->farClip, s->fCC * invX);
     float nearRange = 1.0f / (s->fC0 * invX);
-    float W = (float)STREAK_GM(int, 0x998);
     float farRange = 1.0f / (s->fC4 * invX);
+    float W = (float)STREAK_GM(int, 0x998);
     float H = (float)STREAK_GM(int, 0x99C);
     float half = s->fD0 * 0.5f;
     float halfX = half / (gx * W);
@@ -217,9 +266,9 @@ void CStreak::DrawList(CStreakList *list)
     scr.z = 0.0f;
 
     int n = 0;
-    if (list->count != 0)
+    unsigned int i = 0;
+    if (i < (unsigned int)list->count)
     {
-        unsigned int i = 0;
         do
         {
             const CStreakSegment *seg = list->segs + i;
@@ -236,28 +285,24 @@ void CStreak::DrawList(CStreakList *list)
                 continue;
 
             float peak = s->peakFrac * s->life;
-            const CVec4 *ca;
-            const CVec4 *cb;
-            float t, k0, k1;
+            float size;
+            CVec4 colour;
             if (peak > age)
             {
-                k0 = s->fD4;
-                t = age / peak;
-                k1 = s->fD8;
-                ca = &s->colour[0];
-                cb = &s->colour[1];
+                float k0 = s->fD4;
+                float t = age / peak;
+                float k1 = s->fD8;
+                size = ((k1 - k0) * t + k0) * seg->u * 0.9f;
+                colour = LerpCall(s->colour[0], s->colour[1], t);
             }
             else
             {
-                t = (age - peak) / (s->life - peak);
-                k0 = s->fD8;
-                k1 = s->fDC;
-                ca = &s->colour[1];
-                cb = &s->colour[2];
+                float t = (age - peak) / (s->life - peak);
+                float k0 = s->fD8;
+                float k1 = s->fDC;
+                size = ((k1 - k0) * t + k0) * seg->u * 0.9f;
+                colour = LerpCall(s->colour[1], s->colour[2], t);
             }
-            float size = ((k1 - k0) * t + k0) * seg->u * 0.9f;
-            CVec4 colour;
-            colour = LerpCall(*ca, *cb, t);
 
             float inv = 1.0f / pos.z;
             CVec4 sz = sizeScale * (inv * size);
@@ -271,8 +316,8 @@ void CStreak::DrawList(CStreakList *list)
                 continue;
             float fadeNear = (pos.z - zmin) * nearRange;
             float fadeFar = (zmax - pos.z) * farRange;
-            float fade = MinF(MinF(fadeNear, fadeFar), 1.0f);
-            if (fade <= 0.005f)
+            float fade = StreakMin3(fadeNear, fadeFar, 1.0f);
+            if (!(fade > 0.005f))
                 continue;
 
             pos.v = ((pos * inv) * scr).v;
@@ -281,11 +326,11 @@ void CStreak::DrawList(CStreakList *list)
 
             CVec4 off[4];
             float nx = 0.0f - sz.x;
-            float ny = 0.0f - sz.y;
             CMatrix world;
-            world = STREAK_GM(CMatrix, 0x500);   // game: 4 movaps (esc452)
             off[0].x = nx;
             off[1].x = nx;
+            world = STREAK_GM(CMatrix, 0x500);   // game: 4 movaps (esc452)
+            float ny = 0.0f - sz.y;
             off[0].y = ny;
             off[1].y = sz.y;
             off[2].x = sz.x;
@@ -472,7 +517,7 @@ void CStreak::DrawList(CStreakList *list)
             StreakQuadVertex(&g_streakVerts[n++], off[1], pos, zb, 1.0f, 0.0f);
             StreakQuadVertex(&g_streakVerts[n++], off[2], pos, zb, 1.0f, 1.0f);
             StreakQuadVertex(&g_streakVerts[n++], off[3], pos, zb, 0.0f, 1.0f);
-        } while (++i < list->count);
+        } while (++i < (unsigned int)list->count);
         if (n > 0)
             RwXbDrawWithState(8, n, (int)g_streakVerts, 0x20);
     }
