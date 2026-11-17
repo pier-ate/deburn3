@@ -648,9 +648,9 @@ bool CVehicle::Func_122830(const void *defp, const void *damagep)
     CarField<char>(c, 0x1169) = model[0xD];
     int i = 0;
     for (; i < CarField<char>(c, 0x1169); i++) {
+        char *src = dmg + i * 0x40;
         char *w = c + 0x820 + i * 0xC0;
         ((CWheelRec *)w)->Reset();
-        char *src = dmg + i * 0x40;
         CarField<char *>(c, 0xCC8 + i * 4) = src;
         int *wp = &CarField<int>(w, 0x70);      // esc622: the game's w+0x70 base (with the +0x20C slot: 73 -> 55)
         wp[0] = CarField<int>(src, 0);
