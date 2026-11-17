@@ -67,16 +67,17 @@ static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *textu
 }
 
 // Lays out the number text `n` ("%d/" or "%d") in the font at (ax, 343), scaled 0.8 / size.
-static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt, unsigned short *dst,
+static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt, CB3GlobeComponent *self, int dstOff,
                                       const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, float height,
                                       float scaleY)
 {
     char text[24];
     sprintf(text, fmt, n);
+    unsigned short *dst = (unsigned short *)((char *)self + dstOff);   // the game forms the address after sprintf
     Utf8ToUnicodeChecked(text, dst, 6);
     spr->SetupFontText(g_font, anchor, pivot, colour, dst, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
-    spr->textScale.x = 0.8f / spr->size.x;
-    spr->textScale.y = scaleY / spr->size.y;
+    CVec2 scale(0.8f / spr->size.x, scaleY / spr->size.y);
+    spr->textScale = *(CFeTextScale *)&scale;
 }
 
 // The level reached in a profile level table (+0x386 events, +0x3CF vehicles); index -1 counts as finished (3).
@@ -86,21 +87,21 @@ static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base,
     return idx == -1 ? 3 : ((const signed char *)profile)[idx + base];
 }
 
-// Whether a vehicle ID (region letter at [6]) belongs to region 0 (US), 1 (EU) or 2 (AS).
-static __forceinline bool VehicleInRegion(CgsID id, int region)
+// Whether a vehicle ID (region letter at [6]) is outside region 0 (US), 1 (EU) or 2 (AS).
+static __forceinline bool VehicleOutOfRegion(CgsID id, int region)
 {
     char name[16];
     CgsIDToString(id, name);
-    bool in = false;
+    bool out = true;
     switch (region) {
-    case 0: if (name[6] == 'U') in = true; break;
-    case 1: if (name[6] == 'E') in = true; break;
-    case 2: if (name[6] == 'A') in = true; break;
+    case 0: if (name[6] == 'U') out = false; break;
+    case 1: if (name[6] == 'E') out = false; break;
+    case 2: if (name[6] == 'A') out = false; break;
     }
-    return in;
+    return out;
 }
 
-// FUNCTION: 0x000c5b20?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause; esc480: this=EBX solved by calling it from a plain export (HarnessEntry2) instead of the FE_ALIGNED_FRAME HarnessEntry (R7d, conv SAME), counts written as if/else on the region test with the m88 increment in both arms, ProfileLevelAt (int-returning: `movsx eax; cmp eax,3`), VehicleInRegion with `if (..) in = true` arms, parent read once at the top, m_layer re-read per Alloc, the uv switch before Alloc, icon/label anchors as the game's CVec2 statics (pos - size * 0.5f): 1150 -> 591; left: frame 0x58 vs 0x48 (name buffers 8 higher), the vehicle-region case blocks laid out in line (game: out of line after the uv switch), slot/regalloc in the sprite blocks; best score 591)
+// FUNCTION: 0x000c5b20?Func_C5B20@CB3GlobeComponent@@QAE_NH@Z (NONMATCHING score 316 (w6c: was 567: FeCountText sets textScale through a CVec2 temp (the game stores both halves through stack slots), the count-text dst address is formed after sprintf (this + offset, not a pointer argument), the vehicle region test is `VehicleOutOfRegion` with the not-in arm first: 567 -> 316); left: frame 0x58 vs 0x48 (an 8-byte slot between the event key buffer and the vehicle name buffer that the game lacks), the vehicle in-region block sits inline (game: out of line after the uv switch), SSE registers in the icon anchors) older notes: convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue; esc165: the region through EventTrackRegion (assets/trackregion.h, one name buffer per step) instead of a separate key buffer, 1288 -> 1224, best score 1224; the this=EBX entry is still the main cause; esc480: this=EBX solved by calling it from a plain export (HarnessEntry2) instead of the FE_ALIGNED_FRAME HarnessEntry (R7d, conv SAME), counts written as if/else on the region test with the m88 increment in both arms, ProfileLevelAt (int-returning: `movsx eax; cmp eax,3`), VehicleInRegion with `if (..) in = true` arms, parent read once at the top, m_layer re-read per Alloc, the uv switch before Alloc, icon/label anchors as the game's CVec2 statics (pos - size * 0.5f): 1150 -> 591; left: frame 0x58 vs 0x48 (name buffers 8 higher), the vehicle-region case blocks laid out in line (game: out of line after the uv switch), slot/regalloc in the sprite blocks; best score 591)
 // Builds the globe screen's statistics strip for region `sel`: counts, per region, the events and vehicles of
 // the profile that are finished (state 3), then creates the nine strip sprites (globe plate, two icons with
 // "n/" and "m" counts, and the same for the totals).
@@ -148,14 +149,15 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
         }
         for (int j = 0; j < 100; j++) {
             FLD(int, 0x8c)++;
-            if (VehicleInRegion(g_vehicleIds[j], i)) {
+            if (VehicleOutOfRegion(g_vehicleIds[j], i)) {
+                if (ProfileLevelAt(profile, 0x3cf, j) == 3)
+                    FLD(int, 0x88)++;
+            } else {
                 FLD(int, 0x7c + i * 4)++;
                 if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
                     FLD(int, 0x70 + i * 4)++;
                     FLD(int, 0x88)++;
                 }
-            } else if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
-                FLD(int, 0x88)++;
             }
         }
     }
@@ -193,13 +195,13 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     if (!blk[3]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[3] = spr;
-        FeCountText(spr, FLD(int, 0x70 + sel * 4), "%d/", &FLD(unsigned short, 0x90), &kLabel1Pos, &kPivotRight,
+        FeCountText(spr, FLD(int, 0x70 + sel * 4), "%d/", this, 0x90, &kLabel1Pos, &kPivotRight,
                     (const CVec4 *)g_feCameraTarget, 36.0f, 0.8f);
     }
     if (!blk[4]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[4] = spr;
-        FeCountText(spr, FLD(int, 0x7c + sel * 4), "%d", &FLD(unsigned short, 0x9c), &kLabel1Pos, &kPivotLeft,
+        FeCountText(spr, FLD(int, 0x7c + sel * 4), "%d", this, 0x9c, &kLabel1Pos, &kPivotLeft,
                     &g_feFade.colour, 25.0f, 0.5f);
     }
     if (!blk[5]) {
@@ -216,13 +218,13 @@ bool CB3GlobeComponent::Func_C5B20(int sel)
     if (!blk[7]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[7] = spr;
-        FeCountText(spr, FLD(int, 0x88), "%d/", &FLD(unsigned short, 0xa8), &kLabel2Pos, &kPivotRight,
+        FeCountText(spr, FLD(int, 0x88), "%d/", this, 0xa8, &kLabel2Pos, &kPivotRight,
                     (const CVec4 *)g_feCameraTarget, 36.0f, 0.8f);
     }
     if (!blk[8]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, m_layer + 2);
         blk[8] = spr;
-        FeCountText(spr, FLD(int, 0x8c), "%d", &FLD(unsigned short, 0xb4), &kLabel2Pos, &kPivotLeft,
+        FeCountText(spr, FLD(int, 0x8c), "%d", this, 0xb4, &kLabel2Pos, &kPivotLeft,
                     &g_feFade.colour, 25.0f, 0.5f);
     }
     CVec4 faded;
