@@ -96,7 +96,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
         }                                                                                           \
     }
 
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING first draft, all 9 kinds written, frame 0xb4 = game; registers differ: the game keeps the slot car in EDI and this in EBX, ours loads the car through a pointer table and uses ESI/EDI differently, so most lines shift; tried: inline_depth(0) with open-coded Length and ENV_AWARD macro, .v row copies instead of operator= / rep movsd; esc437 323 -> 212: CONV_EXPOSE(i) (the game keeps i in [esp+0x14] and rebuilds i*48 each pass, ours had strength-reduced it into two pointer IVs) 230, the point pointer m_00 read in each arm after the m_08 test 212; tried esc437: CMatrix mat declared before CAabb box (212, same); left: our frame is now 0xa4 vs the game's 0xb4, box/mat slots swapped (game mat 0x50, box 0x90), carPos's &row[3] kept in a slot where the game reloads cm)
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING w16c 233 -> 208: the point (m_00) is re-read at every use instead of a `pt` local (the game reloads it after each call; 233 -> 222); `sphere = TransformPoint(..)` assigned to a CVec4 declared in the loop body (the hidden return slot then sits at [esp+0xb0], frame 0xb4 = game, 222 -> 190; a `CVec4 c = ..` + x/y/z copies read the slot directly, 225, and a `.x = c.x` through a const reference the same: the game copies x,y,z with movss through the returned EAX, which needs the copy inlined and inline_depth(0) stops that, even for __forceinline); radius written `if (kind == 4) 1.3 else if (session == crash2P) 2.7 else { 2.5; if (g_fe) 2.7 }` = the game's blocks (208, the jump-offset rows hide the gain); left: the game keeps cm in EAX with ECX as the copy temp (ours cm ECX, temp ESI, &row[3] spilled to [esp+0x18]); slot order (game sphere 0x20, carPos 0x30, lenV 0x40; i at 0x14 with flagA/flagB bytes at 0x12/0x13 below it, ours i 0x10, bytes 0x16/0x17): hoisting the flags to function scope or `CVec4 sphere` first changed nothing; the call to the esc685 wrapper CrashStartCall stays a call under inline_depth(0): a direct Func_10DCA0 call gives the game's three pushes (208 -> 185) but esc685 measured that direct call losing in the final link; the second ENV_AWARD of case 4 stores the breaker flag after the car load in the game, before it in ours; stmtsweep: only mat-row order variants (186, shifts the &row[3] CSE, not the game's order); first draft, all 9 kinds written, frame 0xb4 = game; registers differ: the game keeps the slot car in EDI and this in EBX, ours loads the car through a pointer table and uses ESI/EDI differently, so most lines shift; tried: inline_depth(0) with open-coded Length and ENV_AWARD macro, .v row copies instead of operator= / rep movsd; esc437 323 -> 212: CONV_EXPOSE(i) (the game keeps i in [esp+0x14] and rebuilds i*48 each pass, ours had strength-reduced it into two pointer IVs) 230, the point pointer m_00 read in each arm after the m_08 test 212; tried esc437: CMatrix mat declared before CAabb box (212, same); left: our frame is now 0xa4 vs the game's 0xb4, box/mat slots swapped (game mat 0x50, box 0x90), carPos's &row[3] kept in a slot where the game reloads cm)
 // Per racer: while the slot is idle and the racer's car is within 15 units of the slot's point, tests the
 // car's box against a sphere around the point (transformed into the car's frame); on a touch it arms the
 // slot (m_08/m_09, racer index in m_0A, a 0x1D record in the racer's effects) and awards by the point's
@@ -110,10 +110,10 @@ void CEnvSlot::Update(float time)
         char *car = (char *)g_slotCars[i].car;
         if (!m_08) {
             CMatrix *cm = *(CMatrix **)(car + 0x204);
+            CVec4 sphere;
             CVec4 carPos = cm->row[3];
-            SEnvPoint *pt = (SEnvPoint *)m_00;     // esc437: read after the m_08 test and the car copy (game)
             CVec4 delta;
-            delta.v = _mm_sub_ps(carPos.v, pt->pos.v);
+            delta.v = _mm_sub_ps(carPos.v, ((SEnvPoint *)m_00)->pos.v);   // w16c: m_00 is re-read at every use (the game never keeps it)
             // CVec4::Length open-coded (inline_depth(0) would call it)
             __m128 sq = _mm_mul_ps(delta.v, delta.v);
             __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -134,14 +134,17 @@ void CEnvSlot::Update(float time)
                 mat.row[2].v = cm->row[2].v;
                 mat.row[3].v = cm->row[3].v;
                 NormaliseLook(&mat);
-                CVec4 sphere = TransformPoint(mat, pt->pos);
+                sphere = TransformPoint(mat, ((SEnvPoint *)m_00)->pos);
                 float radius;
-                if (pt->kind == 4)
+                if (((SEnvPoint *)m_00)->kind == 4)
                     radius = 1.3f;
-                else if ((g_session && (void *)g_session == (void *)&g_game.crashSetup2P) || g_fe_5A3759)
+                else if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)
                     radius = 2.7f;
-                else
+                else {
                     radius = 2.5f;
+                    if (g_fe_5A3759)
+                        radius = 2.7f;
+                }
                 sphere.w = radius;
                 if (SphereBoxClass(&box, &sphere)) {
                     SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
@@ -159,7 +162,7 @@ void CEnvSlot::Update(float time)
                         rec->d = 0.0f;
                     }
                     *(float *)&m_04 = time;
-                    switch (pt->kind) {
+                    switch (((SEnvPoint *)m_00)->kind) {
                     case 0: {
                         char *racer = *(char **)(car + 0x13f4);
                         CBoostBar *bar = (CBoostBar *)(racer + 0x119c);

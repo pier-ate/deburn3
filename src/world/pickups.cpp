@@ -205,7 +205,7 @@ extern CLock g_lockA;                               // 0x003FA4C4
 extern CLock g_lockB;                               // 0x003FA004
 extern int g_localOwnerId;                          // 0x003FA644
 
-// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING esc662 254 -> 208: case 5's loop bound written `((int *)e->lock)[0x98]` (re-read through e each pass; the id is then hoisted by the compiler); an `__int64 id` local 257, with the new bound 307, compare reversed 266, `ids` pointer 271; esc523 377 -> 254: id compared as __int64 (offset now in the game's
+// FUNCTION: 0x0018b250 ?Prepare@CB3GameData@@ (NONMATCHING w16c 208 -> 140: case 11's end pointer: `char *end = g_trafficSystem; if (b58B) end += A; else end += B; e->splines = end;` (the game loads the traffic pointer before the branch and stores once after it: 208 -> 155); one function-scope `int i` for the three case-0x17 table loops (the game's loop counter and offset slots [esp+0x10]/[esp+0x14] are shared by all three: 155 -> 140, stack-slot rows 13 -> 0); left: the road-segment loop re-reads g_pickupState[1] in the game (an int-typed store, escaping: no change) and that shifts the register choices of the eight g_pickupState stores above it (game eax/ecx/edx rotation); the last loop keeps `or dl,0xff` (m_0A = -1) and plain in BL in the game, ESI = byte offset, EBP = counter (a `signed char none = -1` local is propagated; stmtsweep: 138 by moving `s->rec = rec`, not kept); esc662 254 -> 208: case 5's loop bound written `((int *)e->lock)[0x98]` (re-read through e each pass; the id is then hoisted by the compiler); an `__int64 id` local 257, with the new bound 307, compare reversed 266, `ids` pointer 271; esc523 377 -> 254: id compared as __int64 (offset now in the game's
 // slot), ptrs[] filled by an unrolled loop (e->data re-read per store), one whole Seek/Read call per b58B arm (common
 // prefix hoisted), `int n = 0; if (lock) n = ..` presets; left: case 5 hoists id (ebx/eax) and re-reads e->lock per pass,
 // case 11 splines = traffic + size (traffic loaded first), road-seg loop re-reads g_pickupState[1] (escaping it: no change),
@@ -314,10 +314,14 @@ bool CB3GameData::Prepare()
         if (!IsIdle())
             return false;
         ((CTrackScene *)*(int *)&g_trafficSystem)->Relocate(*(int *)&g_trafficSystem);
-        if (e->b58B)
-            e->splines = (char *)(*(int *)&g_trafficSystem + *(int *)(e->buf568 + 0x2034 + e->value * 4));
-        else
-            e->splines = (char *)(*(int *)&g_trafficSystem + *(int *)(e->buf564 + 0x3C4));
+        {
+            char *end = (char *)*(int *)&g_trafficSystem;   // w16c: loaded before the branch, one store after it (0x18B3A9..0x18B3DD)
+            if (e->b58B)
+                end += *(int *)(e->buf568 + 0x2034 + e->value * 4);
+            else
+                end += *(int *)(e->buf564 + 0x3C4);
+            e->splines = end;
+        }
         {
             int off = *(int *)(e->buf564 + 0x3D0);
             e->file->Seek(off, 0);
@@ -367,7 +371,8 @@ bool CB3GameData::Prepare()
     case 0x17:
         for (int k = 0; k < 6; k++)   // unrolled; e->data re-read per store (0x18B84A..)
             e->ptrs[k] = e->data + k * 0x50;
-        for (int i = 0; i < 2; i++) {
+        int i;      // w16c: one counter for the three table loops (the game's slots [esp+0x10] / [esp+0x14] are shared)
+        for (i = 0; i < 2; i++) {
             int n = 0;   // esc523: preset before the test (xor eax,eax 0x18B8C6)
             if (e->lock)
                 n = *(int *)(e->data + 0x3EC);
@@ -380,7 +385,7 @@ bool CB3GameData::Prepare()
                 b->rec = rec;
             }
         }
-        for (int i = 0; i < 2; i++) {
+        for (i = 0; i < 2; i++) {
             int n = 0;
             if (e->lock)
                 n = *(int *)(e->data + 0x3F0);
@@ -395,7 +400,7 @@ bool CB3GameData::Prepare()
                 b->rec = rec;
             }
         }
-        for (int i = 0; i < 12; i++) {
+        for (i = 0; i < 12; i++) {
             int n = 0;
             if (e->lock)
                 n = *(int *)(e->data + 0x3F4);
