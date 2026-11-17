@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc696, dated headings 2026-11-06 .. 2026-11-17; 142 sections, 420 KB
+- this file: esc533 to esc697, dated headings 2026-11-06 .. 2026-11-17; 143 sections, 422 KB
 
 | # | Section | File |
 |---|---|---|
@@ -568,6 +568,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 550 | esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17) | this file |
 | 551 | esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17) | this file |
 | 552 | esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17) | this file |
+| 553 | esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5155,5 +5156,35 @@ Harness 3443. Report: docs/research/batches/esc696.md. No behaviour change.
 Open: CMusicStream::Stop 0x155C00 takes `this` in ESI in the game and ECX in ours; that one root explains five fullwhy
 rows (0x155C00, 0x153310, 0x16D00, 0x152ED0, 0x155900). 0x14170 DrawDebugString pads for DrawFontString where the
 game does not. 0x152720 / 0x1270D0: one extra 16-byte temporary, not alignment. alignscan.py `--callers` with several
-VAs dies with a TypeError (line 402).
+VAs died with a TypeError (line 402; fixed in esc697).
+
+## esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17)
+
+ltcgfull default order is now `addr` (3366; `--order path` / `B3_LTCGFULL_ORDER=path` = 3361, another baseline; the
+json carries `"order"`). Harness 3443. No source change. Report: docs/research/batches/esc697.md.
+
+1. **A function with one aligned and one unaligned caller in two different objects is aligned-entry only when the
+   aligned caller's object comes BEFORE the unaligned caller's on the link line**; the callee's own position does not
+   matter (order-only experiments over all 523 objects). 0x76010 Activate (callers 0x6AAC0 in flow/C_vt_003AC150,
+   aligned, and 0x672C0 in flow/C_vt_003AC1E8, unaligned) and 0x8A730 UpdateOnlineScreen (0x96A90 in
+   online/C_vt_003AC084, provider; 0x88CC0 in screens/screens_026): good with the aligned caller first, bad otherwise.
+   That is why both match in path order and not in address order.
+2. **Open contradiction:** by address the game has the unaligned caller first in both cases and still the good
+   frame. Either the game's link order is not the address order for these objects, or "first" is not the link
+   position (first IL reference; our C_vt_*.cpp splits are one vtable's functions, not known source files), or a
+   caller differs (0x6AAC0 is NONMATCHING, 17). Address order is the better approximation by count, not proven.
+   8 TUs overlap another TU's address range, so no lowest-address key can be exact for them.
+3. **`ebxhunt.py sub --cc` appended the fresh object at the end of the line instead of replacing it in place**, so
+   every `--cc` verdict measured a move. Fixed. A source variant counts only when its object keeps its place and the
+   export list is the run's own (set B3_LTCGFULL_OUT for `sub`); confirm with one full run. Re-check older `--cc` and
+   `hubscan --try` verdicts that no full run confirmed.
+4. A whole-set sublink (all 523 src objects, address order, ~1.5 min) reproduces the full link's frames for these
+   functions; small sublinks (3 objects, or frontend/ only) do not.
+5. esc696's two CONV_ALIGN_NEED() lines (0x179FD0, 0xE8B70) are needed in address order too: not an order mask.
+6. CMusicStream::Stop 0x155C00: ECX in every order tried, including address order; ESI only with audio_021 last and
+   Stop above Update together (not separated). The game's direct path main -> 0x165F0 -> 0x170B0 -> 0x13EF40 ->
+   0x153E50 -> 0x152F30 -> Update 0x155900 is all in src; which entry LTCG takes first is not established.
+
+escblame.py relink takes the snapshot's order from the json; snapshots from before esc697 need `B3_LTCGFULL_ORDER=path`.
+tools/mvplink.py still links in path order.
 

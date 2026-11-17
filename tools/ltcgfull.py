@@ -38,6 +38,16 @@ so they escape as in the game. B3_LTCGFULL_NATIVE_DATA=0 leaves the globals out 
 esc694/esc695: main (0x156400) is /EXPORTed by default, standing in for the native CRT's call to it: with no
 reference LTCG never makes it the stack-alignment provider it is in the game (NATIVE_CALLED in export_names).
 B3_LTCGFULL_NATIVE_CALLED=0 turns that off (the pre-esc695 default; a different baseline).
+
+Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else addr):
+    addr  (default since esc697) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
+          This is the game's own link order as far as its code layout shows it (our links lay functions out in
+          link-line order too). LTCG's decisions follow the order: stack-alignment pads and providers (esc696:
+          0x1633F0, 0x174960), which member of a call cycle gets the custom convention (esc697: CMusicStream::Stop
+          0x155C00), register tie-breaks (esc593: 0x5F4A0, 0xB4B10).
+    path  the pre-esc697 default: sorted source paths (src/ai/.. first). Kept for comparing with older baselines.
+A json from an addr run and one from a path run are different baselines (esc696: +7 -2 on one tree); the summary
+line and ltcgfull.json's "order" key say which one a run used. tools/escblame.py relink uses ordered_sources() too.
 """
 import argparse
 import concurrent.futures
@@ -113,6 +123,25 @@ def compile_one(src):
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 
 
+DEFAULT_ORDER = os.environ.get("B3_LTCGFULL_ORDER") or "addr"     # esc697: address order (was path)
+
+
+def ordered_sources(order=None):
+    """src/**/*.cpp in link-line order: 'addr' = by each TU's lowest FUNCTION address (the game's layout), 'path' =
+    sorted paths. (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)"""
+    order = order or DEFAULT_ORDER
+    if order not in ("addr", "path"):
+        sys.exit(f"ltcgfull: unknown object order {order!r} (addr | path)")
+    srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
+                  if not os.path.basename(s).startswith("_variant_"))
+    if order == "addr":
+        def _lowest(s):
+            vas = [int(v, 16) for v, _n in harness.find_targets([s])]
+            return (min(vas) if vas else 1 << 32, s)
+        srcs.sort(key=_lowest)
+    return srcs
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--show-diffs", action="store_true")
@@ -128,19 +157,14 @@ def main():
     ap.add_argument("--no-cpp-standins", dest="cpp_standins", action="store_false",
                     help="data stand-ins only for header-declared globals (the pre-esc491 behaviour)")
     ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
-    ap.add_argument("--order", choices=("path", "addr"), default="path",
-                    help="object order on the link line: path (default) or addr = by each TU's lowest FUNCTION "
-                         "address, the original's own link order (esc593: LTCG code generation follows the input "
-                         "order, and register tie-breaks follow it: 0x5F4A0)")
+    ap.add_argument("--order", choices=("path", "addr"), default=DEFAULT_ORDER,
+                    help="object order on the link line: addr (default since esc697; $B3_LTCGFULL_ORDER overrides) = "
+                         "by each TU's lowest FUNCTION address, the original's own link order, or path = sorted "
+                         "source paths (the older baselines). LTCG's alignment, call-cycle convention and register "
+                         "tie-break decisions follow the input order (esc593, esc696, esc697)")
     a = ap.parse_args()
-    # (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)
-    srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
-                  if not os.path.basename(s).startswith("_variant_"))
-    if a.order == "addr":
-        def _lowest(s):
-            vas = [int(v, 16) for v, _n in harness.find_targets([s])]
-            return (min(vas) if vas else 1 << 32, s)
-        srcs.sort(key=_lowest)
+    srcs = ordered_sources(a.order)
+    print(f"  object order: {a.order}")
     objs, failed, extra_objs = [], [], []
     if a.reuse or a.relink:
         objs = [(s, _obj_path(s)) for s in srcs if os.path.exists(_obj_path(s))]
@@ -480,8 +504,14 @@ def compare_all(a, objs, failed):
             print(f"{rel:60} {m:4}/{len(res):<4} match in whole-program link")
     print(f"\nltcg-full: {matched}/{total} annotated functions match in the whole-program link "
           f"({len(failed)} files failed to compile)")
-    json.dump(dict(files=per_file, matched=matched, total=total), open(os.path.join(OUT, "ltcgfull.json"), "w"),
-              indent=1)
+    order = getattr(a, "order", None)
+    jpath = os.path.join(OUT, "ltcgfull.json")
+    if getattr(a, "reuse", False) and os.path.exists(jpath):      # --reuse compares the last link: keep its order
+        try:
+            order = json.load(open(jpath)).get("order", order)
+        except ValueError:
+            pass
+    json.dump(dict(files=per_file, matched=matched, total=total, order=order), open(jpath, "w"), indent=1)
 
 
 def _quiet_compare(o, n, orig_img, new_img, unresolved):

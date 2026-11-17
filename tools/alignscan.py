@@ -399,7 +399,9 @@ def main():
             continue
         print(fmt(r))
         if args.callers and cidx:
-            for (c, cl) in sorted(set(cidx.get(va, []))):
+            # (esc697) a call-site entry can carry None beside an int (a VA without a callers row): sort by a
+            # total key instead of comparing (int, None) tuples
+            for (c, cl) in sorted(set(cidx.get(va, [])), key=lambda t: (t[0], t[1] is not None, t[1] or 0)):
                 rc = analyse(c, cidx)
                 if rc is None:
                     continue

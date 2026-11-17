@@ -225,10 +225,15 @@ def cmd_relink(a):
         os.environ["DATADEFS_ESCAPE_EXTRA"] = a.escape
     if a.cpp_escape:
         os.environ["DATADEFS_CPP_ESCAPE_EXTRA"] = a.cpp_escape
-    import glob
     import ltcgfull
-    srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
-                  if not os.path.basename(s).startswith("_variant_"))
+    # (esc697) the snapshot run's own object order (ltcgfull.json "order"; runs before esc697 have no key and were
+    # path order unless made with --order addr: set B3_LTCGFULL_ORDER for those), so a null relink reproduces it
+    order = None
+    try:
+        order = json.load(open(os.path.join(ltcgfull.OUT, "ltcgfull.json"))).get("order")
+    except (OSError, ValueError):
+        pass
+    srcs = ltcgfull.ordered_sources(order)
     objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]
     extra = ltcgfull.data_standins(a.jobs, True)
     exports = ltcgfull.export_names(objs) + export_data_src(ltcgfull)

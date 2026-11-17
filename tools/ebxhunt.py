@@ -426,7 +426,10 @@ def sub(a):
         if err:
             print(f"compile error {src}:\n{err[-1500:]}")
             return 2
-        objs = [o for o in objs if o != ob] + [dst]
+        # (esc697) the fresh object takes the replaced object's PLACE on the link line. It used to go to the end, and
+        # LTCG's alignment / call-cycle decisions follow the object order: a --cc verdict then measured the move, not
+        # the source change (esc697: three "fixes" for 0x76010, 0x8A730 and 0x155C00 were only that move).
+        objs = [dst if o == ob else o for o in objs] if ob in objs else objs + [dst]
     missing = [o for o in objs if not os.path.isabs(o) and not os.path.exists(os.path.join(SNAP, o))]
     if missing:
         print("not in the snapshot", SNAP + ":", " ".join(missing))
