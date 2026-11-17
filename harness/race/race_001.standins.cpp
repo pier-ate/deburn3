@@ -68,7 +68,7 @@ PIN_FUNC(KeyLookupP);
 // stand-in in race_001.timer.cpp taking `this` in ESI instead of the game's EDI).
 
 // 0x15B170: dst=EAX, snapshot=ECX; keeps EAX.
-void CFlowSnapshot::Apply(void *dst)
+extern inline __declspec(noinline) void CFlowSnapshot::Apply(void *dst)   // f1d: COMDAT form, callers keep no XMM across it
 {
     *(int *)dst = 0;
     g_sink2 = 1 << (int)this;

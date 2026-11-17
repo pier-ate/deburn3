@@ -426,7 +426,7 @@ inline CVec4 MaxZeroVec4(const CVec4 &a)
 // FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z
 // esc134: declared (tMin, tMax) and the result held in `bool hit = <test>; if (hit) {...} return hit;`: the
 // live result keeps EAX out of the parameter set (tMax=ECX, tMin=EDX as in the game) and sets AL before the stores.
-bool __stdcall SlabClip(float *tMin, float *tMax, float p1, float p0, float lo, float hi)
+extern inline __declspec(noinline) bool __stdcall SlabClip(float *tMin, float *tMax, float p1, float p0, float lo, float hi)
 {
     float d = p1 - p0;
     if (IsNearZero(d)) {

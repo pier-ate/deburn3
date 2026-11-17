@@ -1486,7 +1486,7 @@ float TrafficCarLaneOffset(CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a0f50
-float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
+extern inline __declspec(noinline) float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
 {
     CVec4 d;
     d.v = _mm_sub_ps(g_trafficFrames[self->m_49].m.row[3].v, g_trafficFrames[other->m_49].m.row[3].v);

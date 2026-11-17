@@ -11,7 +11,7 @@
 #include "vehicle/carentity.h"
 
 // 0x106590 TorqueAt: this in EAX; return slot, point and force on the stack (ret 0xC); the real body.
-void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const
+extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const   // f1d: COMDAT as in vehicle_002.cpp
 {
     out = Vec4Cross(Vec4Sub(point, GetPosition()), force);
 }
