@@ -21,6 +21,7 @@
 #include "physics/corona.h"
 #include "cg1/audioengine.h"
 #include "core/conv.h"
+#include "core/assign.h"
 #include "gamemodes/modec.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
@@ -572,7 +573,7 @@ static __forceinline void RegisterTuningInline(char *tag, const char *name, cons
 #define TUNE_OUT(name, group, field) \
     g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 
-// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ (NONMATCHING w6b 3480 -> 24: the old draft lacked the game's default-value stores (boost block +0x40..+0x6C, crash arrays +0x78..+0xA4, horns +0xA8..+0xCC) and registered +0x40..+0x74 against Sound/Traffic instead of Sound/Boost (cfg 0x3EC284, group 0x3EC288); with them `this` is ESI (copied from EAX) as in the game, the stack arrival was register pressure, not a convention heuristic. Also: IsFileEnabled(cfg) with the cfg param (spilled), one shared `char tag[16]` (a per-expansion local gave two alternating buffers and frame 0x5c vs 0x4c), int registrations clear min/max as ints, the loop as an index loop (IV base +8 as the game; the pointer walk gave +0), 8 ascending 1.0f stores. Left (24): `lea edi,[loops]` before `lea ebp,[slots]` (game: slots first), the m_0c/m_08 immediate stores after the first push/arg set-up (game: before), `mov edi,[g_valueDB]` after `movss [this+0x8c]` (game: before); tried: m_08 before m_0c, stores after the 1.0f block (24 both), slot pointer local (24))
+// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ (NONMATCHING w7b 22 -> 6: AssignRef (core/assign.h, esc631/633) on the m_0c/m_08 id stores pulls them before the first push, as in the game (22 -> 6); left: `mov edi,[g_valueDB]` of the first horn registration sits one store earlier than the game's (before `movss [esi+0x8c]`, game after); tried w7b: AssignRef on every single store of the crash/horn default block (crashSmall[5] 8, crashLarge[0] 8 = edi right but a store lands 4 rows early; none below 6), 15 pairs (best 8-10), source order crashSmall[5] before [4] (20), 400 s permuter (6). w6b 3480 -> 24: the old draft lacked the game's default-value stores (boost block +0x40..+0x6C, crash arrays +0x78..+0xA4, horns +0xA8..+0xCC) and registered +0x40..+0x74 against Sound/Traffic instead of Sound/Boost (cfg 0x3EC284, group 0x3EC288); with them `this` is ESI (copied from EAX) as in the game, the stack arrival was register pressure, not a convention heuristic. Also: IsFileEnabled(cfg) with the cfg param (spilled), one shared `char tag[16]` (a per-expansion local gave two alternating buffers and frame 0x5c vs 0x4c), int registrations clear min/max as ints, the loop as an index loop (IV base +8 as the game; the pointer walk gave +0), 8 ascending 1.0f stores. Left (24): `lea edi,[loops]` before `lea ebp,[slots]` (game: slots first), the m_0c/m_08 immediate stores after the first push/arg set-up (game: before), `mov edi,[g_valueDB]` after `movss [this+0x8c]` (game: before); tried: m_08 before m_0c, stores after the 1.0f block (24 both), slot pointer local (24))
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
 // pitches, crash skids, horns) and the pitch curve tables with the ValueDB (this=EAX).
 void CAudioGame1A90::Init()
@@ -596,8 +597,8 @@ void CAudioGame1A90::Init()
         loop->m30 = 1.0f;
         loop->m34 = 1.0f;
     }
-    v->m_0c = 0x2B9D6F8;
-    v->m_08 = 0xFD462907;
+    AssignRef(v->m_0c, 0x2B9D6F8);
+    AssignRef(v->m_08, 0xFD462907);
     v->busVolume = 1.0f;
     v->lorryVolume = 1.0f;
     v->vanVolume = 1.0f;
@@ -1568,7 +1569,7 @@ void CVehicleSoundBank::Release()
     r->m_5f = false;
 }
 
-// FUNCTION: 0x00149db0 (NONMATCHING scheduling only, best score 12 (esc159, 49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32); esc168: a by-value `SetVec3(CVec4 &, CVec3f)` forceinline helper 12, one CVec3f temp reassigned per vector 12, `const CVec3f *` then copy 49)
+// FUNCTION: 0x00149db0 (NONMATCHING w7b 12 -> 6: the listenerVel components copied x, z, y (a permuter swap_adjacent hit, confirmed by hand: the pos/dir copies then load all three dwords first as in the game); left: the game's vel y/z dword temps are stored y then z ([esp+0x14] then [esp+0x18]), ours z then y; tried w7b: all 6 orders of each of vel/dir/pos (vel xzy/yxz 6, yzx 9, the rest 15-36), direct member reads (174), all temps first (48), AssignRef on pos/dir x/y/z (12), `*pitchOut = *gainOut = 1.0f` (neutral), 420 s permuter (6). esc159 best score 12 (49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32); esc168: a by-value `SetVec3(CVec4 &, CVec3f)` forceinline helper 12, one CVec3f temp reassigned per vector 12, `const CVec3f *` then copy 49)
 // Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
@@ -1599,8 +1600,8 @@ void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleS
     CVec3f lv = l->m_vel;
     CVec4 listenerVel;
     listenerVel.x = lv.x;
-    listenerVel.y = lv.y;
     listenerVel.z = lv.z;
+    listenerVel.y = lv.y;
     CVec4 d;
     d.v = _mm_sub_ps(SRC->m_pos.v, listenerPos.v);
     float dist = d.Length();
