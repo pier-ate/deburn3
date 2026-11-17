@@ -3942,7 +3942,7 @@ static __forceinline void SatNavResolveCue()
     g_sfx.PlayResolve();
 }
 
-// FUNCTION: 0x000de220 ?Func_DE220@CB3SatNavComponent@@QAEXM@Z (NONMATCHING w9c 1537 -> 387: SetImage's pivot/size/pos/colour are per-call locals (SetBackdrop helpers, colour first, then size, pivot, pos), ZoomUV is `uv0 = c - c * s; uv1 = c * s + c` with c read from a separate `centre` local (frame slots now the game's: uv0 0x10, uv1 0x18); left: the first ZoomUV's operator temporaries sit at 8/0xc where the game has 0x10/0x14 (slot sharing with uv0), the game keeps the merged `jb; mov phase,N; ret` tail in the EARLIER case (1/5/7) and jumps back from the later one (2/6/8) while ours merges the other way, the m_region*8 index load is scheduled earlier in the game, a few xmm copy-vs-in-place multiplies; tried: function-scope pivot/size/pos, a named `half`, a CFeUVRect uv struct (frame 0x38), one shared `CVec4 c` for all SetSpriteColour (frame 0x58), texA/texB before centre)
+// FUNCTION: 0x000de220 ?Func_DE220@CB3SatNavComponent@@QAEXM@Z (NONMATCHING w10c 1537 -> 387 (w9c) -> 33: SetImage's pivot/size/pos/colour are per-call locals (SetBackdrop helpers, colour first, then size, pivot, pos), ZoomUV is `uv0 = c - c * s; uv1 = c * s + c` with c read from a separate `centre` local (frame slots the game's); w10c: the six-sprite colour groups of cases 10/11/default share one block-scope `CVec4 c` (slot 0x30), the first arm of each merged-tail pair (cases 1/5/7) ends `{ phase = N; return; }` so the late cross-jump keeps its copy and the later arm (2/6/8) jumps back, cases 3/4/7 name the zoom factor (`float zs = d + 1.0f`; case 4 also `zx` before the first zoom); left: case 0's first ZoomUV operator temporaries sit at 8/0xc where the game has 0x10/0x14, the m_region*8 index load is scheduled between the centre multiplies in the game (4 moved rows + 3 operands at +4e..+74); tried: function-scope pivot/size/pos, a named `half`, a CFeUVRect uv struct (frame 0x38), one function-scope `CVec4 c` for all SetSpriteColour (frame 0x58), texA/texB before centre (122), `int region = m_region` first (143), a `tex` local, `now` local, `!(t < K)`, swapped case order; permuter 420 s / 812 variants: 33 -> 33)
 // Per-frame intro animation of the picker (this=ESI, t=XMM0; and esp,-16 frame): advances the clocks, blanks
 // the sprites, then by phase (+0x21C, 0..11 through a jump table, past it the outro) zooms the backdrop
 // images in and fades them, cueing the sounds, and moves to the next phase when the clock passes its time.
@@ -3995,22 +3995,26 @@ void CB3SatNavComponent::Func_DE220(float t)
         float d = b * -0.975f;
         ZoomUV(uv0, uv1, centre, d + 1.0f);
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
-        if (Raw<float>(0x704) >= kIntroT3)
+        if (Raw<float>(0x704) >= kIntroT3) {
             Raw<int>(0x21C) = 3;
+            return;
+        }
         break;
     }
-    case 2:
+    case 2: {
         SetSpriteColour(Raw<CFeSprite *>(0x204), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT2)
             Raw<int>(0x21C) = 3;
         break;
+    }
     case 3: {
         float b = (Raw<float>(0x704) - kIntroT2 + g_k3A69B4) / kIntroDiv;
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
-        ZoomUV(uv0, uv1, centre, d + 1.0f);
+        float zs = d + 1.0f;
+        ZoomUV(uv0, uv1, centre, zs);
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
         if (Raw<float>(0x704) >= kIntroT4)
             Raw<int>(0x21C) = 4;
@@ -4029,9 +4033,11 @@ void CB3SatNavComponent::Func_DE220(float t)
             x = 1.0f;
         float dy = y * -0.975f;
         float dx = x * -0.75f;
-        ZoomUV(uv0, uv1, centre, dy + 1.0f);
+        float zx = dx + 1.0f;
+        float zy = dy + 1.0f;
+        ZoomUV(uv0, uv1, centre, zy);
         SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
-        ZoomUV(uv0, uv1, centre, dx + 1.0f);
+        ZoomUV(uv0, uv1, centre, zx);
         SetBackdropFade(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, fade);
         if (Raw<float>(0x704) >= kIntroT5)
             Raw<int>(0x21C) = 5;
@@ -4045,8 +4051,10 @@ void CB3SatNavComponent::Func_DE220(float t)
         float dx = x * -0.75f;
         ZoomUV(uv0, uv1, centre, dx + 1.0f);
         SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
-        if (Raw<float>(0x704) >= kIntroT7)
+        if (Raw<float>(0x704) >= kIntroT7) {
             Raw<int>(0x21C) = 7;
+            return;
+        }
         break;
     }
     case 6:
@@ -4063,11 +4071,13 @@ void CB3SatNavComponent::Func_DE220(float t)
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = m * 0.7f;
         float q = m * m;
         float dx = (1.0f - q) * -0.75f;
-        ZoomUV(uv0, uv1, centre, dx + 1.0f);
+        float zs = dx + 1.0f;
+        ZoomUV(uv0, uv1, centre, zs);
         SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
         if (Raw<float>(0x704) >= kIntroT9) {
             SatNavResolveCue();
             Raw<int>(0x21C) = 9;
+            return;
         }
         break;
     }
@@ -4109,12 +4119,13 @@ void CB3SatNavComponent::Func_DE220(float t)
         SetSpriteColour(Raw<CFeSprite *>(0x210), 1.0f, 1.0f, 1.0f, 1.0f);
         float y2 = y * y;
         float w = y2 * y2;
-        SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, w);
-        SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, w);
-        SetSpriteColour(Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, w);
-        SetSpriteColour(Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, w);
-        SetSpriteColour(Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, w);
-        SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, w);
+        CVec4 c;
+        SetSpriteColour(c, Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, w);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT11) {
             SfxPlayInline(g_sfx.m_channelB, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
@@ -4127,12 +4138,13 @@ void CB3SatNavComponent::Func_DE220(float t)
         if (x > 1.0f)
             x = 1.0f;
         Func_E1AF0(x);
-        SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
+        CVec4 c;
+        SetSpriteColour(c, Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT12)
             Raw<int>(0x21C) = 12;
@@ -4143,12 +4155,13 @@ void CB3SatNavComponent::Func_DE220(float t)
             g_sfx.m_busy = 5;
             SfxPlayInline(g_sfx.m_channelB, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
         }
-        SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
-        SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
+        CVec4 c;
+        SetSpriteColour(c, Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         Func_E1AF0(1.0f);
         Flag8E8() = false;
