@@ -183,23 +183,27 @@ struct __declspec(align(16)) CMatrix
         float c = Cos(rad);
         float t = 1.0f - c;
 
-        CVec4 diag = (-(n * n) + 1.0f) * t;     // t * (1 - n^2) = 1 - (c + t n^2)
+        // w7a: frame = the game's. diag is the n*n local reused (its slot, not the negation's) and `ns`
+        // is its own local (`n *= s` in place made n the highest-count slot: the 96 layout).
+        CVec4 diag = n * n;
+        diag = -diag + 1.0f;
+        diag *= t;     // t * (1 - n^2) = 1 - (c + t n^2)
         CVec4 cross;
-        cross.x = n.y * n.z;
+        cross.x = n.z * n.y;
         cross.y = n.z * n.x;
         cross.z = n.x * n.y;
         cross *= t;
-        n *= s;
+        CVec4 ns = n * s;
 
         CMatrix r;
         r.row[0].x = 1.0f - diag.x;
-        r.row[0].y = cross.z + n.z;
-        r.row[0].z = cross.y - n.y;
-        r.row[1].x = cross.z - n.z;
+        r.row[0].y = cross.z + ns.z;
+        r.row[0].z = cross.y - ns.y;
+        r.row[1].x = cross.z - ns.z;
         r.row[1].y = 1.0f - diag.y;
-        r.row[1].z = cross.x + n.x;
-        r.row[2].x = cross.y + n.y;
-        r.row[2].y = cross.x - n.x;
+        r.row[1].z = cross.x + ns.x;
+        r.row[2].x = cross.y + ns.y;
+        r.row[2].y = cross.x - ns.x;
         r.row[2].z = 1.0f - diag.z;
         r.row[3].v = _mm_setzero_ps();
         return r;

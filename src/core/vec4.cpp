@@ -58,7 +58,7 @@ HEADER_INLINE(CMatrix CMatrix::operator*(const CMatrix &b) const)
 // FUNCTION: 0x000117e0 ??XCMatrix@@
 HEADER_INLINE(CMatrix CMatrix::operator*=(const CMatrix &b))
 
-// FUNCTION: 0x00011900 ?Rotation@CMatrix@@  (NONMATCHING: local slot layout and the diag splat order)
+// FUNCTION: 0x00011900 ?Rotation@CMatrix@@  (NONMATCHING 37 (w7a, was 96): frame and splat order now the game's (diag reuses the n*n local, `diag *= t`, ns = n * s as a separate local); left: ours loads n.z after the diag store (game before), so z lands in XMM5 and the n.x copy needs XMM6 where the game uses only XMM0-5; tried: cross statement order x6 and operand order x8 (identical), float locals for n.x/y/z, ns before cross (92), cross.x before diag *= t (91), `diag = (..) * t` (60), split neg local (37))
 // esc31: with the game inliner thresholds (driver HARNESS-LINK /d2:"-inlT56 -inlfcsw20") Normalise (0x11640)
 // is called out of line and the convention matches (axis=EAX, degrees=XMM0, return slot pushed and
 // loaded into EBX, caller-pop). Without them the harness inlines Normalise and the function takes the
