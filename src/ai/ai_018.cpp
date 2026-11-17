@@ -186,6 +186,10 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
 // flow is in the right state), the neutral ones otherwise.
 void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
 {
+    // esc696: the game's 4-byte pad (`sub esp,0xc`) in the whole-program link: an 8-aligned object of its own
+    // (deleted). ComputeBoostFx's alone leaves this function NEED-only, and its `and esp,-8` callers
+    // (0x1A6A0, 0x1AD00, 0x20B30) did not align for it there (the harness driver's provider hid that).
+    CONV_ALIGN_NEED();
     fx->m_50 = g_boostFxA;
     fx->m_54 = g_boostFxB;
     CPlayerFlow *flow;

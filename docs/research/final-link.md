@@ -2073,6 +2073,8 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
 - (esc695) main is referenced by default: baseline build/esc695_ltcgfull_libs.json (3358); earlier jsons made
   without `B3_LTCGFULL_NATIVE_CALLED=1` are another baseline. 0x1AA990 EntityMgr_Release (lowprio) matched only in
   the old link (pads for ResetLighting's CONV_ALIGN_NEED). W-function call-site rule: ltcg-matching.md "esc695".
+- (esc696) `--order addr` is +7/-2 against path order (3366 vs 3361, build/esc696_ltcgfull_libs_addr.json): alignment
+  pads follow object order. 0x76010 / 0x8A730 (frontend/screens) decide whether it can become the default.
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
 
 

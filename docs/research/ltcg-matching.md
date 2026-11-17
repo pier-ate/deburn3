@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc695, dated headings 2026-11-06 .. 2026-11-17; 141 sections, 417 KB
+- this file: esc533 to esc696, dated headings 2026-11-06 .. 2026-11-17; 142 sections, 420 KB
 
 | # | Section | File |
 |---|---|---|
@@ -567,6 +567,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 549 | esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17) | this file |
 | 550 | esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17) | this file |
 | 551 | esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17) | this file |
+| 552 | esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5125,4 +5126,34 @@ False leads (do not repeat): stack parity (the game's chain is 8-aligned at ever
 makes a callee aligned-entry); link order; Create's own aligned objects (`__declspec(align(8))`, CONV_ALIGN_OBJ,
 `extern inline`). esc694's "an unreferenced function counts as called-aligned" does not hold for main: in the old
 link nothing below main was aligned at all.
+
+## esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17)
+
+ltcgfull (default) 3358 -> 3361 (+3, 0 lost); `--order addr` 3366 (+7 -2 against path order: +0x1633F0 +0x174960
++0xFF160 +0x118E30 +0x1C0790 and the flippers 0x5F4A0 / 0xB4B10, -0x76010 -0x8A730), build/esc696_ltcgfull_libs_addr.json.
+Harness 3443. Report: docs/research/batches/esc696.md. No behaviour change.
+
+1. **Alignment pads in a whole-program link depend on the order of the objects on the link line.** Whether a function
+   is aligned-entry can flip when an object holding another caller of a shared W callee moves in front of or behind
+   it. Sublinks with unmodified source: camera/C_vt_003A93D0, camera/cameratuning, race/race_001, race/race_003,
+   ai/ai_016, vehicle/vehiclemodel in game address order: KeyUpdate 0x1633F0 `push ecx; push ebx` (the game's pad);
+   reversed: no pad. Of 19 vehicle objects only vehiclemodel (callers of KeyAcquire sharing Score 0x173790 / KeyLookup
+   0x175570 with KeyUpdate) flips it. Before giving a function a dead aligned object for a pad missing only in
+   ltcgfull, sublink its chain (target, callers up to the provider, other callers of its W callees) in address order
+   and reversed: a pad that follows the order is not a source problem.
+2. A function whose pad is missing although its callee carries CONV_ALIGN_NEED: a dead double in the target itself
+   made its real aligned callers align for it (0x179FD0 SetupBoostFx, 0xE8B70 SetItemsOfType). Unproven whether that
+   is the cause or masks an order effect (follow-up: remove and re-run --order addr). Not where the target has three
+   or more W callees: the own object makes it a provider (0x174960 KeyAcquire gets `and esp,-8`).
+3. A sublink root is an aligned context: alignment sublinks need the chain up to the real provider (CFlowPartState::
+   Update 0x165940 and its caller's TU race/race_003).
+4. fullwhy `orig A -> new X and Y` on CODE addresses: check symbols.csv for "ICF-folded twin" first (0x1B3190,
+   0x6EEE0, 0x6E730).
+5. One function may mix a block's view with its separate extern names in the harness (adjacent stand-ins) but not in
+   the whole-program link: all accesses through the view (0x6DAC0 CLobbyFlowState::HandleResult).
+
+Open: CMusicStream::Stop 0x155C00 takes `this` in ESI in the game and ECX in ours; that one root explains five fullwhy
+rows (0x155C00, 0x153310, 0x16D00, 0x152ED0, 0x155900). 0x14170 DrawDebugString pads for DrawFontString where the
+game does not. 0x152720 / 0x1270D0: one extra 16-byte temporary, not alignment. alignscan.py `--callers` with several
+VAs dies with a TypeError (line 402).
 

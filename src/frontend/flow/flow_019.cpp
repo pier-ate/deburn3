@@ -421,10 +421,13 @@ extern int  g_fe_463AF0;                // 0x00463AF0 (frontend/flow.h)
 // into the tour tables and leaves the lobby, the rest open the next screen or state.
 void CLobbyFlowState::HandleResult(int result)
 {
+    // esc696: every access of the block goes through the one g_lobbyRace view (m_ids[0] = g_fe_463B70/74,
+    // m_raceArgs = g_tourRaceArgs): two names for one game object in one function are two objects in the
+    // whole-program link (esc694 rule 2).
     switch (result) {
     case 29:
-        g_fe_463B70 = 0;
-        g_fe_463B74 = 0;
+        g_lobbyRace.m_ids[0][0] = 0;
+        g_lobbyRace.m_ids[0][1] = 0;
         g_netSession.Func_1B7CC0();
         g_menuFlow.SetState(kState_928, 0);
         break;
@@ -440,12 +443,12 @@ void CLobbyFlowState::HandleResult(int result)
             CNetPlayer *player = g_netSession.m_players[i];
             if (player == 0) {
                 found = true;
-                g_fe_463B70 = *(int *)((char *)&g_netSession + 0x9A38);
-                g_fe_463B74 = *(int *)((char *)&g_netSession + 0x9A3C);
+                g_lobbyRace.m_ids[0][0] = *(int *)((char *)&g_netSession + 0x9A38);
+                g_lobbyRace.m_ids[0][1] = *(int *)((char *)&g_netSession + 0x9A3C);
                 if (mode == 1)
-                    g_tourRaceArgs[0] = g_localPlayerKey.m_32 ? 6 : 7;
+                    g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_32 ? 6 : 7;
                 else
-                    g_tourRaceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
+                    g_lobbyRace.m_raceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
             } else {
                 int slot = found ? i : i + 1;
                 g_lobbyRace.m_ids[slot][0] = PlayerAt<int>(player, 0x4D8);

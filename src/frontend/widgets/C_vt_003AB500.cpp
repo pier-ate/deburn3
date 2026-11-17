@@ -1531,6 +1531,10 @@ void CFeRowItem::Func_E8A70(float value, int flag)
 // Applies a value to every item of a type.
 void CB3PostEventComponent::SetItemsOfType(int type, float value, int flag)
 {
+    // esc696: the game's `push ecx` pad in the whole-program link: an 8-aligned object of its own (deleted).
+    // Func_E8A70's CONV_ALIGN_NEED alone leaves this function NEED-only and its realign16 caller 0xE8BC0 did
+    // not align for it there (the harness driver's provider hid that).
+    CONV_ALIGN_NEED();
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] == type)
             m_items[i].Func_E8A70(value, flag);

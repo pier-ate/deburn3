@@ -231,6 +231,8 @@ even below a provider. With TWO or more (two calls from one caller suffice) it b
 and every caller above it, transitively up to the provider, become NEED (they pad). Calls through one inline helper
 count as one call site. A dead double (CONV_ALIGN_NEED) is not subject to the count: it makes an aligned caller pad
 even with one call site. Toys and the 0x1C8C10 proof: ltcg-matching.md "esc695".
+(esc696) Alignment decisions also follow the object order of the whole-program link: KeyUpdate 0x1633F0 pads with
+its objects in game address order and not reversed (esc674 says the same for harness drivers). ltcg-matching.md "esc696".
 
 **Aligned entry (AE).** An aligned function keeps esp aligned at its calls to NEED callees (dead `push ecx`
 / `pop ecx`, a non-tail final call such as on1 TailL, or a register parameter re-homed on the stack as in R7a);
