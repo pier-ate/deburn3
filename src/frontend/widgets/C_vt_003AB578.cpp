@@ -275,7 +275,12 @@ static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, co
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING esc337 (45, not attempted beyond reading): every
+// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING w15b 45 -> 33: the first text's anchor is written `pos[0] * scale + offset`
+// like the second's: the written operand order of CVec2 operator*(a, b) decides which global the first mulss loads, and
+// it is INVERTED for this site (written `scale * pos[0]` ours loaded pos.x first, the game loads scale first; the
+// second text's `pos[1] * scale` loads pos first as the game does); the add's written order and a named anchor local
+// change nothing, a by-value `CVec2(off.x + t.x, t.y + off.y)` builder 262); permuter 400 s: 45; the rest as below.
+// esc337 (45, not attempted beyond reading): every
 // difference is a scheduler/commutative-operand tie: the first text offset's x add takes offset.x as the
 // register operand (y matches the other way round), two mulss one row late, `[ebx+edx+8]` base/index order,
 // and SetImage's size.x * pivot.x loads pivot.x before the size store; esc251: decompdecomp's body (CGt2dFrame::AddChild, CTexDict::Find, SetupFontText and SetImage inlined as forceinline helpers; returns true) and its driver (CFeTexDict::Alloc stand-in, Open's globals defined, the call on 0x556358 as OpenCarShow); was a p567 harness build of the mvploop12 draft)
@@ -305,7 +310,7 @@ bool C_vt_003AB578::Open(bool b)
     CVec4 colour(g_feItemColour.v);
     {
         const unsigned short *text = g_textBank->strings[0x16E];
-        CursorSetupTextAt(m_b[0], g_fontSmall, g_carCursorScale * g_carCursorPos[0] + g_carCursorTextOffset,
+        CursorSetupTextAt(m_b[0], g_fontSmall, g_carCursorPos[0] * g_carCursorScale + g_carCursorTextOffset,
                           &g_carCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, 20.0f);
     }
     {
