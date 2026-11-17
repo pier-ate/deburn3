@@ -132,7 +132,7 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
     *drawSlot = draw;
 }
 
-// FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@ (NONMATCHING esc590 29 -> 10: the draw store through a named pointer local in MsgBoxFontText (`*drawSlot = draw`, like the font/text/1-over-w slots; the plain member store was sunk below the 1/size divides, and that also swapped XMM4/XMM5 for 30.0/320.0 in the loop: 29 -> 15), the text-box pivot/pos written member by member (pivot.y first, pos.y, pivot.x, pos.x: 23 -> 18, with the draw slot 10). Left: the game stores the label's text before the font (every text-first form: 185, the font gets spilled across HudFontTextWidth and the store sinks; tried direct casts, declaration orders, a text copy local), and pivot.x/pos.x/pos.y store order after the pushes (game x, x, y; ours y, x, x; `float ty` first 13, x-x-y 23, x-y-x 16). Permuter 900 s at 29 found nothing. esc588 731 -> 29, conv SAME (this=EBX, flag=CL, four on the stack, ret 0x10). Fixed: the game expands CFeTexDict::Alloc in the item loop and the bar block (TU-local MsgBoxAlloc; the first two Allocs stay calls) and SetupFontText in the labels (MsgBoxFontText, only HudFontTextWidth called): that was the missing 0x135 bytes; wide is a bool (byte test), panelFlags = 0x1B set at the top, `size` assigned (copied out of the return slot), Func_D19F0 returns int (no movzx), +0x70 is a CVec2 store, the text-heap bump `t = g; g += n`, returns true (`mov al,1`); in the driver: unaligned direct callers (this=EBX), g_font escaped, SetupTextBox stand-in with the game's write set. Left: XMM4/XMM5 swapped for 320.0/30.0 in the loop, the label's font store after the text store and the draw store scheduled earlier in the game, the text-box pivot.x stored after the pushes; tried: text-before-font with direct casts or named slots (frame +0x10), direct casts (39), tpos before tpivot (53). Before: p590 frame/this-on-stack notes; mvploop8 draft)
+// FUNCTION: 0x000d0890 ?Func_D0890@CB3MessageBoxComponent@@ (NONMATCHING w3d 10 -> 7 (permuter 540 s): the text-box block nested as `if (mode != 5) { if (mode != 6) {..} }` and tpos.y assigned after tpos.x (stores x, x, y as the game); left: the label's text store before the font store (a swap in MsgBoxFontText: 185 again); esc590 29 -> 10: the draw store through a named pointer local in MsgBoxFontText (`*drawSlot = draw`, like the font/text/1-over-w slots; the plain member store was sunk below the 1/size divides, and that also swapped XMM4/XMM5 for 30.0/320.0 in the loop: 29 -> 15), the text-box pivot/pos written member by member (pivot.y first, pos.y, pivot.x, pos.x: 23 -> 18, with the draw slot 10). Left: the game stores the label's text before the font (every text-first form: 185, the font gets spilled across HudFontTextWidth and the store sinks; tried direct casts, declaration orders, a text copy local), and pivot.x/pos.x/pos.y store order after the pushes (game x, x, y; ours y, x, x; `float ty` first 13, x-x-y 23, x-y-x 16). Permuter 900 s at 29 found nothing. esc588 731 -> 29, conv SAME (this=EBX, flag=CL, four on the stack, ret 0x10). Fixed: the game expands CFeTexDict::Alloc in the item loop and the bar block (TU-local MsgBoxAlloc; the first two Allocs stay calls) and SetupFontText in the labels (MsgBoxFontText, only HudFontTextWidth called): that was the missing 0x135 bytes; wide is a bool (byte test), panelFlags = 0x1B set at the top, `size` assigned (copied out of the return slot), Func_D19F0 returns int (no movzx), +0x70 is a CVec2 store, the text-heap bump `t = g; g += n`, returns true (`mov al,1`); in the driver: unaligned direct callers (this=EBX), g_font escaped, SetupTextBox stand-in with the game's write set. Left: XMM4/XMM5 swapped for 320.0/30.0 in the loop, the label's font store after the text store and the draw store scheduled earlier in the game, the text-box pivot.x stored after the pushes; tried: text-before-font with direct casts or named slots (frame +0x10), direct casts (39), tpos before tpivot (53). Before: p590 frame/this-on-stack notes; mvploop8 draft)
 // Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save
 // slots. The panel goes to +0x88, the text sprite to +0x8C, one label per item to +0x38.., the bar to +0x4C.
 bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, bool wide)
@@ -177,14 +177,16 @@ bool CB3MessageBoxComponent::Func_D0890(bool flag, int mode, const unsigned shor
         Raw<CFeSpriteDef *>(0x38 + i * 4) = MsgBoxAlloc(parent, m_layer + 1);
         MsgBoxItemLabel(this, false, i, 320.0f);
     }
-    if (Raw<char>(0x90) != 5 && Raw<char>(0x90) != 6) {
-        CVec2 tpivot;                   // esc590: member by member (the game stores pivot.y before the pushes)
-        tpivot.y = 0.0f;
-        CVec2 tpos;
-        tpos.y = Raw<CFeSpriteDef *>(0x88)->pos.y + g_fe_5710B8;
-        tpivot.x = 0.5f;
-        tpos.x = 320.0f;
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
+    if (Raw<char>(0x90) != 5) {
+        if (Raw<char>(0x90) != 6) {
+            CVec2 tpivot;                   // esc590: member by member (the game stores pivot.y before the pushes)
+            tpivot.y = 0.0f;
+            CVec2 tpos;
+            tpivot.x = 0.5f;
+            tpos.x = 320.0f;
+            tpos.y = Raw<CFeSpriteDef *>(0x88)->pos.y + g_fe_5710B8;    // w3d (permuter): x, x, y store order
+            Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
+        }
     }
     if (Raw<char>(0x90) == 6)
         Func_D2020(Raw<int>(0x68));
