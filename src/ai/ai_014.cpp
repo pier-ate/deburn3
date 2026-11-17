@@ -378,6 +378,46 @@ struct SSweepDist { float m_d, m_e; };
 // An entry of a track's point list: two indices into the road point table.
 struct SSweepPtPair { unsigned short m_a, m_b; };
 
+// CRoadSeg::StepLink (0x175020) as the walk below expands it: the node is written through `node` only when the
+// neighbouring segment's first node ahead is clear (ClearAhead stays a call here).
+static __forceinline CRoadSeg *SweepStepLink(CRoadSeg *seg, int link, unsigned short *node)
+{
+    unsigned char id = seg->m_track->m_nodes[*node].m_seg[link];
+    if (id == 0xFF)
+        return 0;
+    unsigned short next = seg->m_track->m_nodes[*node].m_next[link];
+    if (!g_roadSegs[id].m_track->ClearAhead(next, 1))
+        return 0;
+    *node = next;
+    return &g_roadSegs[id];
+}
+
+// CVec4::Normalise and CVec4::Dot on a value held in a register (the game keeps the normalised b and c of
+// AIAddSweptBox in XMM registers, never stored back to their slots).
+static __forceinline __m128 NormalisedV(__m128 v)
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_sqrt_ss(len);
+    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    return _mm_mul_ps(v, _mm_shuffle_ps(inv, inv, 0));
+}
+
+static __forceinline float DotV(__m128 a, const CVec4 &o)
+{
+    __m128 sq = _mm_mul_ps(a, o.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float r;
+    _mm_store_ss(&r, len);
+    return r;
+}
+
 // The fill shared by both arms of AIAddSweptBox: lowers the free-space and cover values of channels lo..hi.
 static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int kind, float cover, float dist)
 {
@@ -395,7 +435,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING w7d 1719 -> 1431: (1) the s-vs-half test is `if (s > m_444 * 0.5f) {else-arm} else {..}`: the game lays the s > half arm (AILanePoint side 1) out as the fall-through, ours had the two arms swapped (1719 -> 1493); (2) the Common path computes A = (acc + t0) - m_44c right after the acc loop, before the Point/AILaneRight calls (1493 -> 1431); (3) `s = d.Dot(cr)` straight on cr (the __m128 dirA copy changed nothing); harness: AILanePoint stand-in clobbers XMM0 only (game, tools/xmmclobber.py), no score change. Evidence the game's node/seg/rn are address-taken memory objects (node [esp+0xC], seg [esp+0x10], rn [esp+0x14], 32-bit stores, a reload right after each store, `cmp word [esp+0xC],0`): the f&1/f&2 arms are probably CRoadSeg::StepLink (0x175020: `s = seg->StepLink(link, &node)`, null = break, *node written only after ClearAhead succeeds) expanded in place and the walk is KeyLookupSeg 0x1756E0's body: a static __forceinline StepLink copy taking (unsigned short *)&node with `unsigned node` puts node in [esp+0xC] like the game but scored 1463 (kept out: 1431 is better; also tried &seg through a bool helper 1481, node as plain unsigned 1755, escape store of &node 1830). Earlier: esc231: the span clamps in the game's form (`hi = (int)(..) + 0x80; if (hi >= 0)`, `lo = (int)(..) + 0x80; if (lo < 0x100) { lo--; hi++; .. if (hi >= 0x100) hi = 0xFF; }`; fieldcheck IMM rows cmp 0x100 / add 0x80) 1789 -> 1745; a shift-pinned KeyNodeFlags stand-in (node as the shift count) put node on the stack (1753), reverted; best score 1745. Earlier: semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
+// FUNCTION: 0x0016d420 (NONMATCHING w13d 1431 -> 1294 (frame 0x74 vs the game's 0x64: the sqrtss temp of the three inline Normalise/Length sites has its own slot where the game puts it in the dead b/c slot): (1) the first two chain walks read `id` as `unsigned` (the game zero-extends it in a register: 1382 -> 1327 for the first walk, -33 for the second; the Common walk and the StepLink / step-loop ids stay `unsigned char`, `unsigned` there cost +70..+170); (2) node is `unsigned` and the f&1 / f&2 arms are CRoadSeg::StepLink expanded in place on `(unsigned short *)&node` (SweepStepLink: node lives in [esp+0xC] like the game; with the next change 1431 -> 1457, frame 0x84); (3) the non-common tail keeps the normalised b/c in __m128 locals (NormalisedV/DotV, no store back to b/c) 1457 -> 1381; (4) the Fill arms are `if (A > B) {E0+A, B-E1} else {E1+B, A-E0}` (1382 -> 1373); (5) the second chain walk re-reads `rl2->m_track->m_nodes[map->m_racer->m_seg]` for id; (6) `if (f == 0) break; if (++iter == 0x80) break;` and `side -= node == 0 ? ..` (permuter, neutral-better); the Common block now precedes the non-common one in the source (neutral); tried and worse: b/c copies (`CVec4 bn = b`: frame 0x84, 1528), per-path b/c locals (0x84), `NormalisedV` taking the CVec4 and using n.v as the sqrt scratch (1413), a bool SweepStepLink(&seg, &node) (1488), NormalisedV in the Common path (1589: the game calls 0x11640 there); w7d 1719 -> 1431: (1) the s-vs-half test is `if (s > m_444 * 0.5f) {else-arm} else {..}`: the game lays the s > half arm (AILanePoint side 1) out as the fall-through, ours had the two arms swapped (1719 -> 1493); (2) the Common path computes A = (acc + t0) - m_44c right after the acc loop, before the Point/AILaneRight calls (1493 -> 1431); (3) `s = d.Dot(cr)` straight on cr (the __m128 dirA copy changed nothing); harness: AILanePoint stand-in clobbers XMM0 only (game, tools/xmmclobber.py), no score change. Evidence the game's node/seg/rn are address-taken memory objects (node [esp+0xC], seg [esp+0x10], rn [esp+0x14], 32-bit stores, a reload right after each store, `cmp word [esp+0xC],0`): the f&1/f&2 arms are probably CRoadSeg::StepLink (0x175020: `s = seg->StepLink(link, &node)`, null = break, *node written only after ClearAhead succeeds) expanded in place and the walk is KeyLookupSeg 0x1756E0's body: a static __forceinline StepLink copy taking (unsigned short *)&node with `unsigned node` puts node in [esp+0xC] like the game but scored 1463 (kept out: 1431 is better; also tried &seg through a bool helper 1481, node as plain unsigned 1755, escape store of &node 1830). Earlier: esc231: the span clamps in the game's form (`hi = (int)(..) + 0x80; if (hi >= 0)`, `lo = (int)(..) + 0x80; if (lo < 0x100) { lo--; hi++; .. if (hi >= 0x100) hi = 0xFF; }`; fieldcheck IMM rows cmp 0x100 / add 0x80) 1789 -> 1745; a shift-pinned KeyNodeFlags stand-in (node as the shift count) put node on the stack (1753), reverted; best score 1745. Earlier: semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
 // Adds the box swept by a car (the two world rows p0/p1, at0/at1 the matching directions, `box` its two corner
 // rows) to the map's channels: finds the road node holding p0 (walking the lanes from the racer node), turns
 // p0/p1 into offsets along the road, and lowers the free-space (m_b, with its kind in m_a) and cover (m_c)
@@ -407,9 +447,10 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     CRoadSeg *seg = (CRoadSeg *)map->m_racer->m_lane;
     int dir = 0x10;
     int iter = 0;
-    unsigned short node;
+    unsigned node;                      // the walk's step helpers write it through an unsigned short pointer
     unsigned short rn;
     CVec4 pt, b, c, d, cr;
+    __m128 bn, cn;
     float t0, t1, acc, s, lenL, lenR, A, B, E0, E1, bDot1, xd, zd;
 
     if (side > 0.0f)
@@ -418,7 +459,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         node = map->m_racer->m_seg;
     {
         CRoadTrack *t = seg->m_track;
-        if (node >= t->m_count) {
+        if ((unsigned short)node >= t->m_count) {
             if (!t->m_loops)
                 node = t->m_count - 1;
             else
@@ -428,14 +469,16 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     unsigned f;
     do {
         f = seg->KeyNodeFlags(node, ctx);
-        if (f == 0 || ++iter == 0x80)
+        if (f == 0)
+            break;
+        if (++iter == 0x80)
             break;
         if (f & 4) {
             if (dir == 8)
                 break;
             CRoadTrack *t = seg->m_track;
             node++;
-            if (node >= t->m_count) {
+            if ((unsigned short)node >= t->m_count) {
                 if (!t->m_loops) {
                     node = t->m_count - 1;
                     break;
@@ -446,7 +489,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         } else if (f & 8) {
             if (dir == 4)
                 break;
-            if (node == 0) {
+            if ((unsigned short)node == 0) {
                 if (!seg->m_track->m_loops)
                     break;
                 node = seg->m_track->m_count - 1;
@@ -457,23 +500,19 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         } else if (f & 1) {
             if (dir == 2)
                 break;
-            unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
-            unsigned short n = seg->m_track->m_nodes[node].m_next[0];
-            if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(n, 1))
+            CRoadSeg *next = SweepStepLink(seg, 0, (unsigned short *)&node);
+            if (!next)
                 break;
             dir = 1;
-            node = n;
-            seg = &g_roadSegs[id];
+            seg = next;
         } else if (f & 2) {
             if (dir == 1)
                 break;
-            unsigned char id = seg->m_track->m_nodes[node].m_seg[1];
-            unsigned short n = seg->m_track->m_nodes[node].m_next[1];
-            if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(n, 1))
+            CRoadSeg *next = SweepStepLink(seg, 1, (unsigned short *)&node);
+            if (!next)
                 break;
             dir = 2;
-            node = n;
-            seg = &g_roadSegs[id];
+            seg = next;
         }
     } while (f != 0);
 
@@ -485,7 +524,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             goto Common;
         {
             const CRoadNode *nd = &rl->m_track->m_nodes[rn];
-            unsigned char id = nd->m_seg[0];
+            unsigned id = nd->m_seg[0];
             unsigned short n = nd->m_next[0];
             // Done-flag walks (here and below): top-tested like the game's (esc171).
             bool done = false;
@@ -508,7 +547,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         {
             CRoadSeg *rl2 = (CRoadSeg *)map->m_racer->m_lane;
             const CRoadNode *nd = &rl2->m_track->m_nodes[map->m_racer->m_seg];
-            unsigned char id = nd->m_seg[1];
+            unsigned id = rl2->m_track->m_nodes[map->m_racer->m_seg].m_seg[1];
             unsigned short n = nd->m_next[1];
             bool done = false;
             while (!done) {
@@ -529,6 +568,72 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
     }
 
+    goto NonCommon;
+
+Common:
+    {
+        const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
+        pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
+    }
+    seg->Func1746F0(node, &cr);
+    cr.y = 0.0f;
+    cr.Normalise();
+    d.v = _mm_sub_ps((*p0).v, pt.v);
+    d.y = 0.0f;
+    s = d.Dot(cr);
+    lenL = ((CAILaneView *)seg)->SegLength(node);
+    lenR = ((CAILaneView *)seg)->SegLength(rn);
+    if (!IsNearZero(lenL) && !IsNearZero(lenR))
+        t0 = (s / lenL) * lenR;
+    else
+        t0 = 0.0f;
+    acc = 0.0f;
+    {
+        const CRoadNode *nd = &seg->m_track->m_nodes[rn];
+        unsigned char id = nd->m_seg[1];
+        unsigned short n = nd->m_next[1];
+        bool done = false;
+        while (!done) {
+            if (id == 0xFF) {
+                done = true;
+            } else {
+                if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
+                    break;
+                CRoadSeg *s2 = &g_roadSegs[id];
+                acc = ((CAILaneView *)s2)->SegLength(n) + acc;
+                nd = &s2->m_track->m_nodes[n];
+                n = nd->m_next[1];
+                id = nd->m_seg[1];
+            }
+        }
+    }
+    A = (acc + t0) - map->m_44c;
+    {
+        seg->Point(node, &b);
+        AILaneRight((CAISegHolder *)seg, node, &c);
+        b.y = 0.0f;
+        c.y = 0.0f;
+        b.Normalise();
+        c.Normalise();
+        E0 = (box[0].z - box[1].z) * Abs(c.Dot(*at0)) * 0.3f + (box[0].x - box[1].x) * Abs(b.Dot(*at0)) * 0.5f;
+        d.v = _mm_sub_ps((*p1).v, pt.v);
+        d.y = 0.0f;
+        s = d.Dot(cr);
+        lenL = ((CAILaneView *)seg)->SegLength(node);
+        lenR = ((CAILaneView *)seg)->SegLength(rn);
+        if (IsNearZero(lenL) || IsNearZero(lenR))
+            t1 = 0.0f;
+        else
+            t1 = (s / lenL) * lenR;
+        B = (acc + t1) - map->m_44c;
+        bDot1 = b.Dot(*at1);
+        zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
+        xd = box[0].x - box[1].x;
+        E1 = zd + xd * Abs(bDot1) * 0.5f;
+    }
+    goto Fill;
+
+NonCommon:
     // The racer's lane does not reach the node: step along the road by `side` metres.
     if (!seg->m_track->ClearAhead(node, 1)) {
         int n = 0;
@@ -537,8 +642,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                 break;
             CRoadTrack *t = seg->m_track;
             const SSweepDist *tab = (const SSweepDist *)t->m_04;
-            float len = node == 0 ? tab[node].m_d : tab[node].m_d - tab[node - 1].m_d;
-            side = side - len;
+            side -= node == 0 ? tab[node].m_d : tab[node].m_d - tab[node - 1].m_d;
             node++;
             if (node >= t->m_count) {
                 if (t->m_loops) {
@@ -602,10 +706,10 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     seg->Point(node, &c);
     c.v = Vec4Cross(c, g_vecUp).v;
     b.y = 0.0f;
-    b.Normalise();
+    bn = NormalisedV(b.v);
     c.y = 0.0f;
-    c.Normalise();
-    E0 = (box[0].z - box[1].z) * Abs(c.Dot(*at0)) * 0.3f + (box[0].x - box[1].x) * Abs(b.Dot(*at0)) * 0.5f;
+    cn = NormalisedV(c.v);
+    E0 = (box[0].z - box[1].z) * Abs(DotV(cn, *at0)) * 0.3f + (box[0].x - box[1].x) * Abs(DotV(bn, *at0)) * 0.5f;
     d.v = _mm_sub_ps((*p1).v, pt.v);
     d.y = 0.0f;
     s = d.Dot(cr);
@@ -617,81 +721,18 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         t1 = lenR * (s / lenL);
     }
     B = t1 - map->m_44c;
-    bDot1 = b.Dot(*at1);
-    zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
+    bDot1 = DotV(bn, *at1);
+    zd = (box[0].z - box[1].z) * Abs(DotV(cn, *at1)) * 0.3f;
     xd = box[0].x - box[1].x;
     E1 = zd + xd * Abs(bDot1) * 0.5f;
-    goto Fill;
-
-Common:
-    {
-        const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
-        pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
-    }
-    seg->Func1746F0(node, &cr);
-    cr.y = 0.0f;
-    cr.Normalise();
-    d.v = _mm_sub_ps((*p0).v, pt.v);
-    d.y = 0.0f;
-    s = d.Dot(cr);
-    lenL = ((CAILaneView *)seg)->SegLength(node);
-    lenR = ((CAILaneView *)seg)->SegLength(rn);
-    if (!IsNearZero(lenL) && !IsNearZero(lenR))
-        t0 = (s / lenL) * lenR;
-    else
-        t0 = 0.0f;
-    acc = 0.0f;
-    {
-        const CRoadNode *nd = &seg->m_track->m_nodes[rn];
-        unsigned char id = nd->m_seg[1];
-        unsigned short n = nd->m_next[1];
-        bool done = false;
-        while (!done) {
-            if (id == 0xFF) {
-                done = true;
-            } else {
-                if (!ClearAheadInline(g_roadSegs[id].m_track, n, 1))
-                    break;
-                CRoadSeg *s2 = &g_roadSegs[id];
-                acc = ((CAILaneView *)s2)->SegLength(n) + acc;
-                nd = &s2->m_track->m_nodes[n];
-                n = nd->m_next[1];
-                id = nd->m_seg[1];
-            }
-        }
-    }
-    A = (acc + t0) - map->m_44c;
-    {
-        seg->Point(node, &b);
-        AILaneRight((CAISegHolder *)seg, node, &c);
-        b.y = 0.0f;
-        c.y = 0.0f;
-        b.Normalise();
-        c.Normalise();
-        E0 = (box[0].z - box[1].z) * Abs(c.Dot(*at0)) * 0.3f + (box[0].x - box[1].x) * Abs(b.Dot(*at0)) * 0.5f;
-        d.v = _mm_sub_ps((*p1).v, pt.v);
-        d.y = 0.0f;
-        s = d.Dot(cr);
-        lenL = ((CAILaneView *)seg)->SegLength(node);
-        lenR = ((CAILaneView *)seg)->SegLength(rn);
-        if (IsNearZero(lenL) || IsNearZero(lenR))
-            t1 = 0.0f;
-        else
-            t1 = (s / lenL) * lenR;
-        B = (acc + t1) - map->m_44c;
-        bDot1 = b.Dot(*at1);
-        zd = (box[0].z - box[1].z) * Abs(c.Dot(*at1)) * 0.3f;
-        xd = box[0].x - box[1].x;
-        E1 = zd + xd * Abs(bDot1) * 0.5f;
-    }
 
 Fill:
     cover = (8.0f - cover) * map->m_450 + cover;
     dist = (g_k3A2808 - dist) * map->m_450 + dist;
-    if (A <= B) {
-        int hi = (int)((E1 + B) * g_aiRiskScale) + 0x80;
+    if (A > B) {
+        int hi = (int)((E0 + A) * g_aiRiskScale) + 0x80;
         if (hi >= 0) {
-            int lo = (int)((A - E0) * g_aiRiskScale) + 0x80;
+            int lo = (int)((B - E1) * g_aiRiskScale) + 0x80;
             if (lo < 0x100) {
                 lo--;
                 hi++;
@@ -704,9 +745,9 @@ Fill:
             }
         }
     } else {
-        int hi = (int)((E0 + A) * g_aiRiskScale) + 0x80;
+        int hi = (int)((E1 + B) * g_aiRiskScale) + 0x80;
         if (hi >= 0) {
-            int lo = (int)((B - E1) * g_aiRiskScale) + 0x80;
+            int lo = (int)((A - E0) * g_aiRiskScale) + 0x80;
             if (lo < 0x100) {
                 lo--;
                 hi++;
