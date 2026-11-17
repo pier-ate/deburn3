@@ -55,7 +55,7 @@ static __forceinline void PostEventCue141FF0() { g_sfx.Func_141FF0(); }
 static __forceinline void PostEventSwooshCue() { g_sfx.PlaySwoosh(); }
 static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
 static __forceinline void PostEventCue1423C0() { g_sfx.Func_1423C0(); }
-static __forceinline void PostEventCue1421D0() { PostEventCue1421D0(); }
+static __forceinline void PostEventCue1421D0() { g_sfx.Func_1421D0(); }
 static __forceinline void PostEventCountdownCue(int step) { g_sfx.PlayCountdown(step); }
 
 // FUNCTION: 0x000e3af0
@@ -3006,7 +3006,14 @@ static __forceinline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // esc75: promoted. With the harness stand-in in CB3PostEventComponent.stubs.cpp removed (the p570 test linked the draft
 // next to that stand-in, /FORCE kept the first), SetItemsOfType and the other 25 matches hold (26/58 both ways).
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
-// the stack, ret 4, `and esp,-16` frame; not tried for a match)
+// the stack, ret 4, `and esp,-16` frame; w11d: 1243 -> 405 (700 insns, game 715), frame 0x84 = game. Levers: Cos() asm helper
+// (not (float)cos), PostEventCue1421D0 was infinitely recursive (behaviour fix), one shared `Pair p` for every item-position
+// copy (two Pair locals took a second slot: frame 0x94 and score 647 -> 422 with one), the arms in the game's physical order
+// (phase > 4 first, m_134 == 6 first, cursor >= clock first, `if (body) .. else prev = 0` with the skip around the work as
+// `if (body || prev)`), f0 = clamp * k before the lerps, fb = b * k hoisted, MaxF(g_k3A69BC, s) for the 0.05 floor; left: the
+// game walks m_1c8 / the items with pointers and rebuilds i (loop 1 keeps an index here), its loop-carried slots sit in another
+// order (f 0x18, k 0x1c, prev 0x20 vs ours k 0x18, prev 0x1c), prev is `item ptr - 8`, the node colour copy is a movaps
+// round trip through the frame slot (`colour.v = node->colour.v; colour.w = scale; ..` gave it but grew the frame to 0x94: 644))
 // Per-frame update of the summary rows (states 5/6): phases 2..4 re-colour the camera target; phase 5 runs the
 // reveal clock m_13c: each row slides in 0.4 s after the previous one (swoosh cue), its value counts up, the
 // coloured rows (types 5/10/11) pulse; the "next car" row (+0x1FE) grows in last. When the clock passes the
@@ -3021,110 +3028,116 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
 
 void CB3PostEventComponent::Func_E8BC0(int arg)
 {
+    struct Pair { float x, y; };    // an item's sprite position, copied whole (the game's stack round trip)
+    Pair p;
     float dt = *(float *)&arg;
-    float k = g_fe_5719CC;
     float &clock = *(float *)&m_13c;
     if (g_feScreenPhase < 2)
         return;
-    if (g_feScreenPhase <= 4) {
+    if (g_feScreenPhase > 4) {
+        if (g_feScreenPhase != 5)
+            return;
+    } else {
         SetCameraTarget();
         return;
     }
-    if (g_feScreenPhase != 5)
-        return;
 
     if (Raw<char>(0x204)) {
         if (Raw<signed char>(0x1fe) >= 0) {
             float t = clock + dt;
-            float fr = t - (float)(int)t;
-            clock = fr;
-            float arg2 = fr * g_fe_571998;
+            *(MATCH_VOLATILE float *)&clock = t;
+            clock = t - (float)(int)t;
+            float arg2 = clock * g_fe_571998;
             arg2 = arg2 * 3.6e+02f;
             arg2 = arg2 * g_k3A1248;
-            float c = (float)cos(arg2);
+            float c = Cos(arg2);
             CallSetItemsOfType(this, 0xB, (1.0f - c) * 0.5f, 1);
         }
         return;
     }
 
+    float k = g_fe_5719CC;
+    char *prev = 0;
+    int prevType;
     clock += dt;
-    float t0 = FeClamp04(clock);
-    float xB = (0.0f - g_fe_5719D4) * t0 * k + g_fe_5719D4;
-    float xA = (0.0f - g_fe_57198C) * t0 * k + g_fe_57198C;
+    float f0 = FeClamp04(clock) * k;
+    float xB = (0.0f - g_fe_5719D4) * f0 + g_fe_5719D4;
+    float xA = (0.0f - g_fe_57198C) * f0 + g_fe_57198C;
     float cursor = 0.4f;
-    int n = m_138;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < m_138; i++) {
         signed char type = m_1c8[i];
         if (type == 5 || type == 10 || type == 11) {
-            float *pos = *(float **)&m_items[i].m_08;
-            pos[0] = type != 5 ? xB : xA;
+            Pair *pos = *(Pair **)&m_items[i].m_08;
+            p = *pos;
+            p.x = type == 5 ? xA : xB;
+            *pos = p;
         }
     }
 
-    char *prev = 0;
-    int prevType = 0;
     for (int i = 0; i < m_138; i++) {
-        signed char type = m_1c8[i];
-        bool body = !(type == 5 || type == 10 || type == 11);
-        if (!body && !prev)
-            continue;
-        float a = FeClamp04(clock - cursor);
-        float b = FeClamp04(clock - cursor - dt);
-        float f = a * k;
-        cursor += 0.4f;
-        if (body) {
-            if (b == 0.0f && a > 0.0f)
-                PostEventSwooshCue();
-            float *pos = *(float **)&m_items[i].m_08;
-            pos[0] = (0.0f - g_fe_57198C) * f + g_fe_57198C;
-        }
-        if (prev) {
-            float *fade = 0;
-            if (f > 0.0f) {
-                if (b * k == 0.0f) {
-                    if (m_134 == 6) {
-                        switch (prevType) {
-                        case 7: case 9: case 10: case 11: PostEventCashCue(); break;
-                        case 8: PostEventCue1423C0(); break;
-                        default: PostEventCue1421D0(); break;
-                        }
-                    } else if (Raw<int>(0x200) == 1) {
-                        PostEventCountdownCue(i);
-                    } else {
-                        PostEventCue1421D0();
-                    }
-                }
-                if (f < 1.0f) {
-                    fade = g_feRowFadeA;
-                    g_feRowFadeA[1] = -1.0f;
-                    g_feRowFadeA[0] = f;
-                }
-            }
-            if (!body) {
-                float p = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80) * g_fe_5719DC;
-                if (p > 0.0f && p < 2.0f) {
-                    if (!fade) {
-                        fade = g_feRowFadeA;
-                        g_feRowFadeA[0] = -1.0f;
-                    }
-                    fade[1] = (1.0f - (float)cos(p * 360.0f * g_k3A1248)) * 0.5f;
-                }
-                cursor += g_fe_571A80 - 0.4f;
-            }
-            *(float **)(*(char **)(prev + 0x14) + 0x2C) = fade;
-        }
-        if (!body) {
-            prev = 0;
-            continue;
-        }
-        if (type != 8) {
-            float c = FeClamp04(clock - cursor);
-            Func_E7A70(c * k, i);
-            FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
+        bool body = !(m_1c8[i] == 5 || m_1c8[i] == 10 || m_1c8[i] == 11);
+        if (body || prev) {
+            float a = FeClamp04(clock - cursor);
+            float b = FeClamp04(clock - cursor - dt);
+            float f = a * k;
+            float fb = b * k;
             cursor += 0.4f;
+            if (body) {
+                if (b == 0.0f && a > 0.0f)
+                    PostEventSwooshCue();
+                Pair *pos = *(Pair **)&m_items[i].m_08;
+                p = *pos;
+                p.x = (0.0f - g_fe_57198C) * f + g_fe_57198C;
+                *pos = p;
+            }
+            if (prev) {
+                float *fade = 0;
+                if (f > 0.0f) {
+                    if (fb == 0.0f) {
+                        if (m_134 == 6) {
+                            switch (prevType) {
+                            case 7: case 9: case 10: case 11: PostEventCashCue(); break;
+                            case 8: PostEventCue1423C0(); break;
+                            default: PostEventCue1421D0(); break;
+                            }
+                        } else if (Raw<int>(0x200) == 1) {
+                            PostEventCountdownCue(i);
+                        } else {
+                            PostEventCue1421D0();
+                        }
+                    }
+                    if (f < 1.0f) {
+                        fade = g_feRowFadeA;
+                        g_feRowFadeA[0] = f;
+                        g_feRowFadeA[1] = -1.0f;
+                    }
+                }
+                if (!body) {
+                    float pulse = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80) * g_fe_5719DC;
+                    if (pulse > 0.0f && pulse < 2.0f) {
+                        if (!fade) {
+                            fade = g_feRowFadeA;
+                            g_feRowFadeA[0] = -1.0f;
+                        }
+                        fade[1] = (1.0f - Cos(pulse * 360.0f * g_k3A1248)) * 0.5f;
+                    }
+                    cursor += g_fe_571A80 - 0.4f;
+                }
+                *(float **)(*(char **)(prev + 0x14) + 0x2C) = fade;
+            }
         }
-        prevType = type;
-        prev = (char *)&m_items[i];
+        if (body) {
+            if (m_1c8[i] != 8) {
+                float c = FeClamp04(clock - cursor);
+                Func_E7A70(c * k, i);
+                FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
+                cursor += 0.4f;
+            }
+            prevType = m_1c8[i];
+            prev = (char *)&m_items[i];
+        } else {
+            prev = 0;
+        }
     }
 
     float e = FeClamp04(clock - cursor);
@@ -3146,15 +3159,15 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             float b2 = FeClamp04(clock - cursor - dt);
             float f2 = a2 * k;
             cursor += 0.4f;
-            if (f2 <= 0.0f || f2 >= 1.0f)
-                g_feRowFadeA[0] = -1.0f;
-            else
+            if (f2 > 0.0f && f2 < 1.0f)
                 g_feRowFadeA[0] = f2;
+            else
+                g_feRowFadeA[0] = -1.0f;
             if (f2 > 0.0f && b2 == 0.0f) {
-                if (m_134 != 6)
-                    SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
-                else
+                if (m_134 == 6)
                     SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
+                else
+                    SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
             }
         }
         *(float **)(*(char **)((char *)&m_items[i] + 0x14) + 0x2C) = fade;
@@ -3188,7 +3201,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         if (h > 0.0f && h < 2.0f) {
             fade = g_feRowFadeB;
             g_feRowFadeB[0] = -1.0f;
-            g_feRowFadeB[1] = (1.0f - (float)cos(h * 360.0f * g_k3A1248)) * 0.5f;
+            g_feRowFadeB[1] = (1.0f - Cos(h * 360.0f * g_k3A1248)) * 0.5f;
         }
         *(float **)(*(char **)(item + 0x14) + 0x2C) = fade;
         float s1 = ClampF(clock - cursor, 0.0f, 0.25f);
@@ -3197,24 +3210,24 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
         cursor += 0.25f;
         float scale;
-        if (cursor < clock) {
+        if (cursor >= clock) {
+            float s = 1.0f - s1 * g_fe_5719F0;
+            scale = MaxF(g_k3A69BC, s);
+        } else {
             float s = ClampF(clock - cursor, 0.0f, 0.25f) * g_fe_5719F0;
-            scale = s >= 0.05f ? s : 0.05f;
+            scale = MaxF(g_k3A69BC, s);
             *(CVec4 *)(*(char **)(item + 0x10) + 0x10) = g_fe_4A3490;
             *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_fe_4A3490;
             *(CVec4 *)(*(char **)(item + 0x20) + 0x10) = g_feWhite;
-        } else {
-            float s = 1.0f - s1 * g_fe_5719F0;
-            scale = s >= 0.05f ? s : 0.05f;
         }
-        char *node = *(char **)(item + 0xC);
-        *(float *)(node + 8) = scale;
-        *(float *)(node + 0xC) = scale;
-        *(float *)(node + 0x1C) = scale;
+        CGt2dFrame *node = *(CGt2dFrame **)(item + 0xC);
+        Pair sz = { scale, scale };
+        *(Pair *)&node->size = sz;
+        node->colour.w = scale;
         cursor += 0.25f;
     }
-    bool done = cursor < clock;
-    Raw<char>(0x204) = done;
+    int done = cursor < clock;
+    Raw<char>(0x204) = (char)done;
     if (done)
         clock = 0.0f;
 }
