@@ -6,33 +6,8 @@
 #include "../../../src/cg1/string/string_001.cpp"
 #include "track/texdict.h"
 
-extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
-{
-    __asm
-    {
-        mov     ecx, [esp + 4]
-        mov     edx, [esp + 8]
-    again:
-        mov     al, [ecx]
-        cmp     al, [edx]
-        jne     done
-        inc     ecx
-        inc     edx
-        test    al, al
-        jne     again
-    done:
-        sbb     eax, eax
-        xorps   xmm0, xmm0
-        xorps   xmm1, xmm1
-        xorps   xmm2, xmm2
-        xorps   xmm3, xmm3
-        xorps   xmm4, xmm4
-        xorps   xmm5, xmm5
-        xorps   xmm6, xmm6
-        xorps   xmm7, xmm7
-        ret
-    }
-}
+// esc690: _stricmp is in C_vt_003AB4C8.stricmp.nogl.cpp (was a naked /GL leaf here: SetItem 0xEF600 427 -> 412
+// with the opaque non-LTCG copy, the other functions unchanged).
 
 #include "../../../src/track/track_006.cpp"
 

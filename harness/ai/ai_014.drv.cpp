@@ -35,6 +35,9 @@ int             g_hudCarCount;          // 0x00731F9C
 CRoadSeg        g_roadSegs[256];        // 0x0060EA2C
 CVec4           g_vecUp;                // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
+// esc690 (tools/escadd.py --each): g_aiTuning escapes as in the whole-program link (AddBox 0x16E5E0 96 -> 80,
+// nothing else moves); g_k3A2808 and g_ai3F72D4 must stay unescaped (each loses a MATCH: 0x16D200, 0x1705F0).
+void *volatile g_escAi690[] = { &g_aiTuning };
 int g_ai3F72C4 = -1, g_ai3F72C8 = -1, g_ai3F72CC = -1, g_ai3F72D0 = -1, g_ai3F72D4 = -1;
 
 // 0x59840 (hud_013, matching): leaf, this=EAX, result XMM0.

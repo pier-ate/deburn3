@@ -23,6 +23,9 @@ float g_pad;
 float g_widthSink;
 CVec2 g_2dCorners[508], g_2dUVs[508];     // 0x0049FAD0, 0x004A0AB0
 void *volatile g_pin2d[] = { g_2dCorners, g_2dUVs };
+// esc690 (tools/escadd.py --each): g_font escapes as in the whole-program link (FeTextDrawA 0xF7C20 700 -> 631,
+// FeTextDrawB 0xF6DC0 1098 -> 1040 = their ltcgfull scores per esc676; nothing else moves).
+void *volatile g_escFont690[] = { &g_font };
 struct SFeTextTail;
 int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail);   // 0xF6B40 (spr=EAX, tail on the stack; src)
 // 0xF6E2E (FeTextDrawB): count = BuildFeTextRects(spr, tail).

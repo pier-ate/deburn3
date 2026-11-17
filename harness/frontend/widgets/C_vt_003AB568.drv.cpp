@@ -124,25 +124,8 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
 // 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const unsigned short *text)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(pos);
-    CONV_STACK(colour);
-    CONV_STACK(colour2);
-    CONV_STACK(height);
-    CONV_STACK(scale);
-    CONV_STACK(flags);
-    CONV_STACK(maxWidth);
-    g_feSink[0] = (int)text;
-    g_feSink[1] = (int)pivot;
-    g_feClob();
-    this->pos = *pos;
-    this->colour = *colour;
-    this->colour.w = colour2->w + height + scale + maxWidth + flags;
-}
+// esc690: the real body, from C_vt_003AB568.settext.cpp (src/frontend/render/render_004.cpp). The stand-in
+// that was here (three field stores + an opaque call) left Refresh 0xCB040 at 9.
 
 static __declspec(noinline) int CallRefresh()
 {

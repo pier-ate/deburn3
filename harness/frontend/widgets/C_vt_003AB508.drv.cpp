@@ -27,6 +27,9 @@ CFeFade g_feFade;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FF78, g_fe_56FF00
 // esc312: re-escaped g_feTextHeap (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape508[] = { &g_feTexDict.m_textureId, /* esc284: g_fe_406850 unescaped (game W0 A0) */ &g_fe_56FF58, &g_feColourSelected, &g_feTextHeap };
+// esc690 (tools/escadd.py --each): g_textBank and g_fontSmall escape as in the whole-program link (0xBC4F0
+// 263 -> 247 / 261 alone); g_font must stay unescaped here (313).
+void *volatile g_esc508b[] = { &g_textBank, &g_fontSmall };
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 // esc677: the real body, from C_vt_003AB508.r2d5.cpp (harness/cg1/render2d/render2d005_real.h), instead of the

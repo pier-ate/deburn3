@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc689, dated headings 2026-11-06 .. 2026-11-17; 135 sections, 402 KB
+- this file: esc533 to esc690, dated headings 2026-11-06 .. 2026-11-17; 136 sections, 405 KB
 
 | # | Section | File |
 |---|---|---|
@@ -561,6 +561,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 543 | esc687: a linker alias pins a callee's declared convention; cuts below a must-stay-direct edge; judging a wrapper by its loser (2026-11-17) | this file |
 | 544 | esc688: an unread aggregate parameter pins a plain convention; a static inline helper kept out of line only by the whole-program link (2026-11-17) | this file |
 | 545 | esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17) | this file |
+| 546 | esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4954,4 +4955,29 @@ Tools: `tools/libleaf.py` (call-free /GL `extern "C"` stand-ins outside `.nogl.c
 33 rows tree-wide), `tools/escadd.py` (reverse of escprune.py: escapes driver data symbols through
 `/alternatename:_escadd_N=<decorated>` aliases, which count as escapes for LTCG, in build/escadd/; `--each` one per
 build; 13 of 64 TUs fail to link in ALL mode: use `--skip`).
+
+## esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17)
+
+Harness 3442 -> 3443 (0xCB040), 0 lost; ltcgfull (libraries) 3314 unchanged. Report: docs/research/batches/esc690.md.
+
+1. **A stand-in for a callee that takes the addresses of the caller's locals must be the real body when the caller
+   is FULL-MATCH** (0xCB040, 9 -> MATCH in one build). C_vt_003AB568::Refresh passes `&pos`, `&pivot`, colours and
+   floats to CFeSprite::SetText 0xF68E0; the driver's stand-in stored three fields and called opaque code, and the
+   residue was only the XMM numbers of four hoisted constants, insensitive to ~1000 source variants and 7 harness
+   variants. `harness/frontend/widgets/C_vt_003AB568.settext.cpp` includes `src/frontend/render/render_004.cpp`
+   (+ a `g_font` definition, `// HARNESS-LINK: /FORCE:UNRESOLVED`) and gives the game's code. The real SetText is
+   itself NONMATCHING (6), which did not matter: the caller needs its read/write/clobber summary and convention. An
+   "XMM register tie, skipped" label on a FULL-MATCH function is a harness fault, not a tie.
+2. **The naked /GL `_stricmp` is not always neutral** (correction to "esc689" rule 1): replaced by the opaque non-/GL
+   form in five TUs, 0 lost, one better (0xEF600 427 -> 412), no gain. libleaf rows are safe to convert (0 lost in
+   7 TUs) but only hud_016's was a match lever.
+3. **Single escapes from `escadd.py --each`:** no MATCH gained; engine-wide singletons help alone (g_frameTime
+   0x11F890 123 -> 91, g_font 0xF7C20 700 -> 631 / 0xF6DC0 1098 -> 1040 = their ltcgfull scores, g_audioTime
+   0x15C130 889 -> 838, g_aiTuning in ai_014 0x16E5E0 96 -> 80, g_textBank + g_fontSmall 0xBC4F0 263 -> 245).
+   Must stay unescaped: `g_k<addr>` float constants and plain state the game stores directly (playercarrumble
+   g_k39B2B0, g_k3A69B4, g_audio3EBFD0, g_contactLock; ai_014 g_k3A2808, g_ai3F72D4; C_vt_003AB508 g_font).
+4. hud_001: g_textBank alone is the 0x4F520 lever.
+
+escadd.py now skips symbols already in an escape array (`--all-symbols` keeps them) and retries an ALL build without
+aliases that fail to link (NOLINK rows). Don't edit a TU's driver during its `--each` run.
 

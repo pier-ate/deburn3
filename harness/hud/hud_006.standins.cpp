@@ -1,5 +1,6 @@
 // Stand-in callees for src/hud/hud_006.cpp (shared definitions in hud_standins.h).
 #define HUD_SETTEXT_OWN
+#define HUD_STRICMP_NOGL    // esc690: _stricmp in hud_006.stricmp.nogl.cpp (esc539 / esc689 rule 1)
 #include "hud_standins.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
 

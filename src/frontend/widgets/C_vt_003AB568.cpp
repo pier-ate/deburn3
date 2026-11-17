@@ -65,12 +65,11 @@ CgsID C_vt_003AB568::Next()
     return Refresh();
 }
 
-// FUNCTION: 0x000cb040 (NONMATCHING: 9 lines left, only the XMM numbers of the hoisted constants (game 1.0=xmm2 0.5=xmm3 X=xmm1 Y=xmm4, ours 1.0=xmm3 0.5=xmm4 Y=xmm2); m40: this=EBX now direct (driver calls Refresh from an unaligned helper), mode!=0 outer arm, pivot-then-pos in sibling blocks fixed frame 0x38->0x20 and slots; sv46_10 tried: namePos before namePivot, pos before pivot, x/y float locals at top + function-scope pivot, namePos member stores y-first, permuter 1000 variants: all 9 or worse; suspect: interference-graph tie of hoisted 1.0/0.5 vs s_arrowY, not source order; best score 9; esc325 class: XMM register tie, skipped;
-// esc689: this source MATCHES in the whole-program link (fullscore FULL-MATCH), so the residue is the harness, not
-// the code: do not tune the source. Harness changes that kept 9: _stricmp in a non-/GL file, every driver global
-// escaped (tools/escadd.py), -inlT56/64, the driver object first, 1.0f/0.5f literals created before the statics;
-// sublinks with screens_020 + render2d_005 + render_004 + track_006 give 134 (this=EBX lost), so no callee TU is
-// isolated yet. Next: the real CFeSprite::SetText body in the driver.)
+// FUNCTION: 0x000cb040
+// esc690: the old residue (score 9: the XMM numbers of the hoisted 1.0 / 0.5 / X / Y constants, insensitive to
+// ~1000 source variants) was the harness: its CFeSprite::SetText stand-in wrote three fields and called opaque
+// code; with the real body linked in (harness/frontend/widgets/C_vt_003AB568.settext.cpp) this source matches,
+// as it did in the whole-program link (esc689 FULL-MATCH).
 // Places the right arrow at (610, 96), the name to its left and the left arrow before the
 // name; returns the id shown.
 CgsID C_vt_003AB568::Refresh()

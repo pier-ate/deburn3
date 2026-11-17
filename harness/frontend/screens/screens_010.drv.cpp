@@ -24,16 +24,8 @@ void C_vt_003ABF64::Slot2() {}
 void C_vt_003ABF74::Slot1() { g_feClob1(); }
 
 // ---- CRT _snprintf (0x243816, outside LTCG): cdecl, lets its pointers escape and writes the buffer.
-static void *volatile g_snpEscape;
-extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
-{
-    g_snpEscape = buf;
-    g_snpEscape = (void *)fmt;
-    buf[0] = fmt[0];
-    buf[n - 1] = 0;
-    return 0;
-}
-PIN_FUNC(_snprintf);
+//      esc690: the body is in screens_010.snprintf.nogl.cpp (a /GL leaf is transparent to LTCG, esc689 rule 1).
+extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...);
 
 // ---- 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop (hud_text_standins.h).
 static volatile int g_u8Sink;

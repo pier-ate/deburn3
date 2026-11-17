@@ -39,9 +39,9 @@ PIN_FUNC(RwStreamQuery); PIN_FUNC(RwStreamGetVoice);
 PIN_FUNC(RwSoundStop); PIN_FUNC(RwSoundSetCallback); PIN_FUNC(RwSoundStopHandle);
 static volatile float g_gainVal;
 extern "C" {
-float RwSoundGetGain(void *h) { g_esc = h; return g_gainVal; }     // 0x20BCD0: leaf, keeps ECX/EDX
+float RwSoundGetGain(void *h);
 void RwSoundSetPosition(void *h, int p) { g_esc = h; g_sink = p; g_fp(); g_sink = 5; }
-int RwSoundGetPosition(void *h) { g_esc = h; return g_sink; }      // 0x20BDB0: leaf, keeps ECX/EDX
+int RwSoundGetPosition(void *h);
 }
 PIN_FUNC(RwSoundGetGain); PIN_FUNC(RwSoundSetPosition); PIN_FUNC(RwSoundGetPosition);
 PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
@@ -100,7 +100,7 @@ void (*g_onlineFree)(void *mem);                      // 0x7593D8
 SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
 CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
 static SOnlineMemHooks g_hooks;
-extern "C" SOnlineMemHooks *GetOnlineMemHooks() { return &g_hooks; }
+extern "C" SOnlineMemHooks *GetOnlineMemHooks();
 PIN_FUNC(GetOnlineMemHooks);
 extern "C" unsigned RwListCount(void *list) { g_esc = list; g_fp(); return g_cs8; }
 extern "C" void *RwListGet(void *list, unsigned i) { g_esc = list; g_cs8 = i; g_fp(); return (void *)g_cs8; }
@@ -288,8 +288,8 @@ static float g_cs12;
 extern "C" void RwSoundSetVelocity(int h, const float *v) { g_cs11 = h; g_esc = (void *)v; g_cs12 = v[0] + v[2]; g_fp(); }
 extern "C" void Rw20BC40(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
 extern "C" void Rw20BC60(int h, float v) { g_cs12 = v; g_cs11 = h; g_fp(); }   // body differs from Rw20BC40's so the link doesn't fold them
-extern "C" void RwSoundSetPan(int h, float v) { g_cs11 = h; g_cs12 = v; }       // 0x20C290: leaf, keeps EDX
-extern "C" void RwSoundSetLooped(int h, int v) { g_cs11 = h; g_cs11 = v; }      // 0x20BDC0: leaf, keeps EDX
+extern "C" void RwSoundSetPan(int h, float v);
+extern "C" void RwSoundSetLooped(int h, int v);
 extern "C" void RwDspSetPosition(int h, const CVec3f *pos) { g_cs11 = h; g_esc = (void *)pos; g_cs12 = pos->x; g_fp(); }
 PIN_FUNC(RwSoundSetVelocity); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20BC60); PIN_FUNC(RwSoundSetPan); PIN_FUNC(RwSoundSetLooped); PIN_FUNC(RwDspSetPosition);
 // 0x14B6A8 (in 0x14B600): name=ESI, the rest pushed; kept out of HarnessEntry's busy frame.

@@ -62,34 +62,8 @@ CVec2 g_fe_406900(0.5f, 0.5f), g_fe_406908(96.0f, 0.0f), g_fe_406910(96.0f, 0.0f
 CVec2 g_fe_406920(0.3125f, 0.0f), g_fe_406928(0.0f, 0.0f), g_fe_406930(0.3125f, 0.65625f), g_fe_4A3210(0.0f, 0.0f);
 char g_feCameraTarget[16];
 CTexDict *g_feTextures;
-extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
-{
-    __asm
-    {
-        mov     ecx, [esp + 4]
-        mov     edx, [esp + 8]
-    again:
-        mov     al, [ecx]
-        cmp     al, [edx]
-        jne     done
-        inc     ecx
-        inc     edx
-        test    al, al
-        jne     again
-    done:
-        sbb     eax, eax
-        // esc496: the CRT's _stricmp is outside LTCG, so its callers keep no XMM value across it (esc494)
-        xorps   xmm0, xmm0
-        xorps   xmm1, xmm1
-        xorps   xmm2, xmm2
-        xorps   xmm3, xmm3
-        xorps   xmm4, xmm4
-        xorps   xmm5, xmm5
-        xorps   xmm6, xmm6
-        xorps   xmm7, xmm7
-        ret
-    }
-}
+// esc690: _stricmp is in C_vt_003AB4E0.stricmp.nogl.cpp (was a naked /GL leaf here; neutral for this TU's scores).
+extern "C" int __cdecl _stricmp(const char *a, const char *b);
 #include "track/texdict.h"
 CTexture *CTexDict::Find(const char *name)
 {
