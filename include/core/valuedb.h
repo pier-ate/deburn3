@@ -98,7 +98,7 @@ struct CValueDB
     CValueRegistry m_registry;          // +0x10
 };
 
-extern CValueDB *g_valueDB;             // 0x004A1E94 (= g_game+0x83E0)
+extern CValueDB *g_valueDB;             // 0x004A1E94 (a standalone global: below g_game 0x4A71A0, not inside it)
 
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg);  // 0x1AEEB0 (name=EAX)
 int      ValueDBCrc(const char *buf, int len);                                // 0x1AF250 (buf=ECX, len=EDX)
