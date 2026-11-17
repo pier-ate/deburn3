@@ -528,11 +528,17 @@ void InitSlot(CReplaySlot *s)
     g_valueDB->m_registry.RegisterFloat("Down Angle", "Camera/Follow/", down, cfg, 0.0f, 0.0f, 0, 0);
 }
 
-// FUNCTION: 0x00160b90 (NONMATCHING calls, strings, store values, the first block (named spring/damping pointers give the game's EBP/stack-spilled entry) and the register/branch shape agree; the game stores each effect block's 18 floats before pushing the Register args (stores 0x58 before 0x50/0x54, `lea ebp` for the block's spring pointer after them) and ours interleaves the `push 0`/group pushes and `mov edi,g_valueDB` earlier; tried: plain f[] indices, named per-block spring pointers, stores sorted ascending vs pseudo-C order)
-// esc434: 250. The game's block-1 store order is 12,13,14, 16,17,18, 22 (50.0 kept in XMM1 from well before), 20, 21
-// (zeros from xorps xmm0), 24-26, 28-30 (1.0 in XMM1), then `push 0`, two string pushes, 32-34. Writing f[22] before
-// f[20]/f[21] gave 248 (pushes still hoisted above the 0x48 store; reverted). The difference is the scheduler placing
-// the RegisterVector pushes and `lea ebp,[esi+0x30]`, not the store order in the source.
+// w16b: one inlined three-float store per vector (the game's per-vector unit). With the 18 stores of an effect block
+// written out as plain `f[i] = k;` statements the scheduler hoists the Register argument pushes and `lea ebp` right
+// behind the first vector (250); with one SetVec3 per vector they sink between the vectors as in the game (0).
+static __forceinline void SetVec3(float *v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+}
+
+// FUNCTION: 0x00160b90
 // Sets the crash / burnout / shunt / shunted / slam / shake camera-effect spring defaults of the tuning
 // block `p` and registers each vector (and the two safe-fov floats) with the ValueDB, cfg = the
 // block's own path (+0x240, "../Export/ValueDB/Camera/Camera.cfg").
@@ -560,24 +566,12 @@ void InitCamTuning(char *p)
     g_valueDB->m_registry.RegisterFloat("Safe FOV Horiz", "Crash/HandyCam/", &f[8], cfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Safe FOV Vert", "Crash/HandyCam/", &f[9], cfg, 0.0f, 0.0f, 0, 0);
     float *sp0 = &f[12];
-    sp0[0] = 15.0f;
-    sp0[1] = 15.0f;
-    sp0[2] = 15.0f;
-    f[16] = 10.0f;
-    f[17] = 10.0f;
-    f[18] = 10.0f;
-    f[20] = 0.0f;
-    f[21] = 0.0f;
-    f[22] = 50.0f;
-    f[24] = 150.0f;
-    f[25] = 150.0f;
-    f[26] = 150.0f;
-    f[28] = 1.0f;
-    f[29] = 1.0f;
-    f[30] = 1.0f;
-    f[32] = 0.0f;
-    f[33] = 0.0f;
-    f[34] = 0.0f;
+    SetVec3(sp0, 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[16], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[20], 0.0f, 0.0f, 50.0f);
+    SetVec3(&f[24], 150.0f, 150.0f, 150.0f);
+    SetVec3(&f[28], 1.0f, 1.0f, 1.0f);
+    SetVec3(&f[32], 0.0f, 0.0f, 0.0f);
     RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Position/", sp0, cfg);
     RegisterVector("Damping", "InGame/Effect/Burnout/Position/", &f[16], cfg);
     RegisterVector("Force", "InGame/Effect/Burnout/Position/", &f[20], cfg);
@@ -585,24 +579,12 @@ void InitCamTuning(char *p)
     RegisterVector("Damping", "InGame/Effect/Burnout/Angular/", &f[28], cfg);
     RegisterVector("Force", "InGame/Effect/Burnout/Angular/", &f[32], cfg);
     float *sp1 = &f[36];
-    sp1[0] = 15.0f;
-    sp1[1] = 15.0f;
-    sp1[2] = 15.0f;
-    f[40] = 10.0f;
-    f[41] = 10.0f;
-    f[42] = 10.0f;
-    f[44] = 0.0f;
-    f[45] = 0.0f;
-    f[46] = 20.0f;
-    f[48] = 15.0f;
-    f[49] = 15.0f;
-    f[50] = 15.0f;
-    f[52] = 10.0f;
-    f[53] = 10.0f;
-    f[54] = 10.0f;
-    f[56] = 0.0f;
-    f[57] = 0.0f;
-    f[58] = 20.0f;
+    SetVec3(sp1, 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[40], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[44], 0.0f, 0.0f, 20.0f);
+    SetVec3(&f[48], 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[52], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[56], 0.0f, 0.0f, 20.0f);
     RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Position/", sp1, cfg);
     RegisterVector("Damping", "InGame/Effect/Shunt/Position/", &f[40], cfg);
     RegisterVector("Force", "InGame/Effect/Shunt/Position/", &f[44], cfg);
@@ -610,24 +592,12 @@ void InitCamTuning(char *p)
     RegisterVector("Damping", "InGame/Effect/Shunt/Angular/", &f[52], cfg);
     RegisterVector("Force", "InGame/Effect/Shunt/Angular/", &f[56], cfg);
     float *sp2 = &f[60];
-    sp2[0] = 15.0f;
-    sp2[1] = 15.0f;
-    sp2[2] = 15.0f;
-    f[64] = 10.0f;
-    f[65] = 10.0f;
-    f[66] = 10.0f;
-    f[68] = 0.0f;
-    f[69] = 0.0f;
-    f[70] = -20.0f;
-    f[72] = 15.0f;
-    f[73] = 15.0f;
-    f[74] = 15.0f;
-    f[76] = 10.0f;
-    f[77] = 10.0f;
-    f[78] = 10.0f;
-    f[80] = 0.0f;
-    f[81] = 0.0f;
-    f[82] = 20.0f;
+    SetVec3(sp2, 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[64], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[68], 0.0f, 0.0f, -20.0f);
+    SetVec3(&f[72], 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[76], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[80], 0.0f, 0.0f, 20.0f);
     RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Position/", sp2, cfg);
     RegisterVector("Damping", "InGame/Effect/Shunted/Position/", &f[64], cfg);
     RegisterVector("Force", "InGame/Effect/Shunted/Position/", &f[68], cfg);
@@ -635,24 +605,12 @@ void InitCamTuning(char *p)
     RegisterVector("Damping", "InGame/Effect/Shunted/Angular/", &f[76], cfg);
     RegisterVector("Force", "InGame/Effect/Shunted/Angular/", &f[80], cfg);
     float *sp3 = &f[84];
-    sp3[0] = 15.0f;
-    sp3[1] = 15.0f;
-    sp3[2] = 15.0f;
-    f[88] = 10.0f;
-    f[89] = 10.0f;
-    f[90] = 10.0f;
-    f[92] = 0.0f;
-    f[93] = 0.0f;
-    f[94] = 0.0f;
-    f[96] = 15.0f;
-    f[97] = 15.0f;
-    f[98] = 15.0f;
-    f[100] = 10.0f;
-    f[101] = 10.0f;
-    f[102] = 10.0f;
-    f[104] = 0.0f;
-    f[105] = 0.0f;
-    f[106] = 20.0f;
+    SetVec3(sp3, 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[88], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[92], 0.0f, 0.0f, 0.0f);
+    SetVec3(&f[96], 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[100], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[104], 0.0f, 0.0f, 20.0f);
     RegisterVector("Spring Coeff", "InGame/Effect/Slam/Position/", sp3, cfg);
     RegisterVector("Damping", "InGame/Effect/Slam/Position/", &f[88], cfg);
     RegisterVector("Force", "InGame/Effect/Slam/Position/", &f[92], cfg);
@@ -660,24 +618,12 @@ void InitCamTuning(char *p)
     RegisterVector("Damping", "InGame/Effect/Slam/Angular/", &f[100], cfg);
     RegisterVector("Force", "InGame/Effect/Slam/Angular/", &f[104], cfg);
     float *sp4 = &f[108];
-    sp4[0] = 15.0f;
-    sp4[1] = 15.0f;
-    sp4[2] = 15.0f;
-    f[112] = 10.0f;
-    f[113] = 10.0f;
-    f[114] = 10.0f;
-    f[116] = 0.0f;
-    f[117] = 0.0f;
-    f[118] = 0.0f;
-    f[120] = 15.0f;
-    f[121] = 15.0f;
-    f[122] = 15.0f;
-    f[124] = 10.0f;
-    f[125] = 10.0f;
-    f[126] = 10.0f;
-    f[128] = 0.0f;
-    f[129] = 0.0f;
-    f[130] = 20.0f;
+    SetVec3(sp4, 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[112], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[116], 0.0f, 0.0f, 0.0f);
+    SetVec3(&f[120], 15.0f, 15.0f, 15.0f);
+    SetVec3(&f[124], 10.0f, 10.0f, 10.0f);
+    SetVec3(&f[128], 0.0f, 0.0f, 20.0f);
     RegisterVector("Spring Coeff", "InGame/Effect/Shake/Position/", sp4, cfg);
     RegisterVector("Damping", "InGame/Effect/Shake/Position/", &f[112], cfg);
     RegisterVector("Force", "InGame/Effect/Shake/Position/", &f[116], cfg);
@@ -1220,7 +1166,13 @@ struct CMountCarFull
     const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
-// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING esc459 638 -> 302: t = the inline-asm
+// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING w16b 228 -> 66: `blend = 1 - blend` in place right
+// after the damping loop (slots [esp+0x24]/[0x28] as the game), `pull` broadcast through its address (_mm_load1_ps(&pull): the
+// extra address-taken scalar ranks `c` below the pitch blend), and `ang *= yawBlend` before the m_24 test with Rotation(g_camUp, ang)
+// getting the damped angle (behaviour fix); left 66: xmm allocation through the two inlined Normalise calls (ours scales e1 after
+// e2's length, the game right after its divss; tried: Normalise right after each vector 254, e2 first 80, e2.Dot(e1) 69, e2.y/e1
+// order no change), the out->pos re-read after CQuat::ToMatrix (ours forwards a stack copy: the callee body is visible, the game's
+// COMDAT copy is memory-opaque), the PAL pow tail's load order; older: esc459 638 -> 302: t = the inline-asm
 // TransformPoint(a, mount row 1) (keeps `a` in memory: the game's four movaps row stores at entry), the speed re-read
 // from car+0xBC at the end (no `speed` local), `row[2] * 5.0f` through CVec4::operator*, and the distance vector from
 // [car+0x204]+0x30 (behaviour fix: was +0x208). Left: the blend loop: the game keeps pitchBlend/yawBlend in memory
@@ -1253,6 +1205,8 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
         pitchBlend = pitchBlend * cp;
         yawBlend = yawBlend * cy;
     }
+    pitchBlend = 1.0f - pitchBlend;     // from here on: how far this step follows the car
+    yawBlend = 1.0f - yawBlend;
     if (m_flip) {
         a.row[2] = a.row[2] * -1.0f;
         a.row[0] = a.row[0] * -1.0f;
@@ -1265,7 +1219,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     b.row[3] = g_vecOrigin;
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
-    m_1c = (ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78 - m_1c) * (1.0f - pitchBlend) + m_1c;
+    m_1c = (ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78 - m_1c) * pitchBlend + m_1c;
     CMatrix rot;
     rot = CMatrix::Rotation(g_camRight, 0.0f - m_1c);
     CMatrix r = b * rot;
@@ -1287,8 +1241,9 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     float ang = (g_k39A25C - ATan2(c, Sqrt(1.0f - c * c))) * g_k395D78;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
+    ang *= yawBlend;                 // the step turns by the damped angle (the draft rotated by the full ang)
     if (m_24)
-        m_18 += ang * (1.0f - yawBlend);
+        m_18 += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
     CMatrix r2 = b * rot;
     b = r2;
@@ -1301,7 +1256,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     out->m_10 = fov;
     float halfFov = fov * 0.5f;         // esc437: no folded 0.5 * DEG_TO_RAD
     float pull = g_camMountPull - (1.0f / Tan(halfFov * DEG_TO_RAD)) * g_camMountPull;
-    b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_set1_ps(pull)));
+    b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_load1_ps(&pull)));   // w10d: the game broadcasts from the stored scalar
     out->Pose().FromMatrix(b);
     if (((CMountCarFull *)car)->m_bc * 2.2369363f < g_camMountSpeedMax) {   // esc459: the game re-reads the speed
         CVec4 d;
