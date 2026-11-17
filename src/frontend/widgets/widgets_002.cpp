@@ -1215,6 +1215,7 @@ void CFeTallyObj::Rebuild(int parent, int inv)
 // tally when their inverse size word (`invLeft` / `invRight`) is non-zero.
 void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
 {
+    CONV_STACK_ASM(parent);     // esc693: the game reads it from [ebp+8]; the whole-program link passed it in EBX
     if (invLeft) {
         if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_extra[0]) {   // MATCH_VOLATILE: the game reloads m_extra[0] for the Free call; only form found (plain loses 0xB8730)
             m_dict->Free(m_layerB, m_extra[0]);

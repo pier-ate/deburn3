@@ -226,6 +226,9 @@ static const float kShotRoadsideHeight = 2.5f;  // 0x003A2D50 (mode 0)
 void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode,
                         bool fwd)
 {
+    // esc693: the game has seg=EAX, node=EDX and these four on the stack (ret 0x10); unpinned, the whole-program
+    // link passed link in ESI and node on the stack, which cost CRoadSeg::Step 0x175360.
+    CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode); CONV_STACK(fwd);
     if (seg->m_track->m_nodes[node].m_seg[link] == 0xFF) {
         *outSeg = seg->m_id;
         *outNode = node;

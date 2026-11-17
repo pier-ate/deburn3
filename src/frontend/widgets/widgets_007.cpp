@@ -348,6 +348,7 @@ void C_vt_003AB520::Slot0(int arg)
 void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int f)
 {
     CONV_STACK_THIS();
+    CONV_STACK_ASM(mode);       // esc693: the game reads mode from [ebp+0xc] (all seven on the stack, ret 0x1C); the whole-program link took it in EAX (0x70B40, 0x80730, 0x809D0)
     m_active = true;
     m_0B = false;
     CVec4 colour = *(const CVec4 *)g_feCameraTarget;

@@ -615,6 +615,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
 // damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
 void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
 {
+    CONV_STACK_ASM(fx); CONV_STACK_ASM(pts);    // esc693: both on the stack in the game (ret 8); the whole-program link passed one in EDI (0x1803C0)
     const SFxRacerSmoke *r = (const SFxRacerSmoke *)racer;
     if (r->m_64 >= 9.0f || r->m_10bc >= 9999)
         return;

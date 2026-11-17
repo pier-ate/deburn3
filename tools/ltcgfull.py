@@ -32,6 +32,9 @@ function the game's native code references (config/ltcgfull_native_refs.txt, too
 those functions' declared conventions as RenderWare does in the game; B3_LTCGFULL_NATIVE_REFS=0 turns that off, a
 path uses another list. A json from a plain run and one from a library run are different baselines: compare
 like with like.
+esc693: the list also carries fastcall names (`@Name@N`) and library GLOBALS the native code references (bare
+`_Name` rows: D3D__DirtyFlags, D3D__RenderState, D3D__TextureState); the native object takes their addresses too,
+so they escape as in the game. B3_LTCGFULL_NATIVE_DATA=0 leaves the globals out (the esc692 behaviour for data).
 """
 import argparse
 import concurrent.futures
@@ -378,15 +381,24 @@ def link(objs, exports):
         # names `_Name@N` can be declared from C; the two C++ names of the list are skipped.
         import nativerefs
         listed = nativerefs.read_names() if native == "1" else nativerefs.read_names(native)
-        names = [m.groups() for m in (re.fullmatch(r"_(\w+)@(\d+)", n) for n in listed) if m]
-        names = [n for n in names if n[0] not in NATIVE_REF_CRASH]
-        if names:
+        # (esc693) `@Name@N` = fastcall functions; a bare `_Name` = a library GLOBAL the native code references
+        # (D3D__DirtyFlags, D3D__RenderState, D3D__TextureState: RenderWare's inline state setters), which makes
+        # it escape as in the game: +0x43020 +0x44470 +0x38200 +0x3B6B0. $B3_LTCGFULL_NATIVE_DATA=0 skips those.
+        names = [("__stdcall",) + m.groups() for m in (re.fullmatch(r"_(\w+)@(\d+)", n) for n in listed) if m]
+        names += [("__fastcall",) + m.groups() for m in (re.fullmatch(r"@(\w+)@(\d+)", n) for n in listed) if m]
+        names = [n for n in names if n[1] not in NATIVE_REF_CRASH]
+        data = [n[1:] for n in listed if re.fullmatch(r"_[A-Za-z]\w*", n)]
+        if os.environ.get("B3_LTCGFULL_NATIVE_DATA", "1") == "0":
+            data = []
+        if names or data:
             ref_c = os.path.join(OUT, "nativerefs.c")
             open(ref_c, "w").write(
-                "".join(f"extern void __stdcall {n}({', '.join(['int'] * (int(b) // 4)) or 'void'});\n"
-                        for n, b in names)
+                "".join(f"extern void {cc} {n}({', '.join(['int'] * (int(b) // 4)) or 'void'});\n"
+                        for cc, n, b in names)
+                + "".join(f"extern char {n}[];\n" for n in data)
                 + "void *const b3_ltcgfull_native_refs[] = {\n"
-                + "".join(f"    (void *){n},\n" for n, _ in names) + "};\n")
+                + "".join(f"    (void *){n},\n" for _, n, _b in names)
+                + "".join(f"    (void *){n},\n" for n in data) + "};\n")
             ref_obj = os.path.join(OUT, "nativerefs.obj")
             rr = xdk.run("cl", ["/nologo", "/c", "/O1", ref_c, f"/Fo{ref_obj}"], capture_output=True, text=True)
             if not os.path.exists(ref_obj):

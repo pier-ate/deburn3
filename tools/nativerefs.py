@@ -13,12 +13,20 @@ carry their decorated name) with at least one native reference in orig/default.x
   ptr    a 32-bit absolute pointer anywhere outside the game's LTCG code and outside D3D/XGRPH.
 ltcgfull.py reads the written list and exports those names, which pins their conventions.
 
+(esc693) The same holds for library DATA: RenderWare's inline D3D state setters reference D3D__DirtyFlags (99
+times), D3D__RenderState and D3D__TextureState directly, so in the game those globals escape and a load of them is
+not hoisted above a store through the device pointer (BeginShapeParticles 0x43020). symbols.csv `data` rows in
+D3D / XGRPH whose notes start with the decorated C name are listed as `name  # data 0xVA ptrs=N` when the native
+code references them; ltcgfull.py's native object takes their addresses too. D3D__pDevice has no native
+reference and must stay unlisted (referencing it lost 0x32810, 0x3C810, 0x40660).
+
 usage: python tools/nativerefs.py [--out config/ltcgfull_native_refs.txt] [--check]
   --check   exit 1 if the file on disk differs from a fresh scan (nothing written)
 Output rows: `decorated_name  # 0xVA calls=N ptrs=M`. ~10 s, no compile."""
 import argparse
 import csv
 import os
+import re
 import struct
 import sys
 
@@ -44,9 +52,54 @@ def library_functions(xb):
             continue
         va = int(row[0], 16)
         deco = row[6].split()[0] if row[6].split() else ""
-        if any(lo <= va < hi for lo, hi in spans) and deco[:1] in ("_", "?"):
+        # (esc693) `@Name@N` = fastcall (D3DDevice_SetRenderState_Simple 0x355360: 7 RenderWare calls)
+        if any(lo <= va < hi for lo, hi in spans) and deco[:1] in ("_", "?", "@"):
             out[va] = deco
     return out
+
+
+DATA_EXTENT_CAP = 0x400
+
+
+def library_data(xb):
+    """(esc693) {va: (decorated C name, extent)} of the symbols.csv `data` rows inside the CIL libraries' sections
+    whose notes start with the decorated name (`_D3D__DirtyFlags`). The extent runs to the next symbols.csv row,
+    at most DATA_EXTENT_CAP bytes (arrays are referenced at element addresses)."""
+    spans = [(s["va"], s["va"] + s["vsize"]) for s in xb.sections if s["name"] in LIB_SECTIONS]
+    rows = []
+    for row in csv.reader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8", errors="replace")):
+        if len(row) >= 7 and row[0].startswith("0x") and any(lo <= int(row[0], 16) < hi for lo, hi in spans):
+            rows.append((int(row[0], 16), row))
+    rows.sort(key=lambda r: r[0])
+    out = {}
+    for i, (va, row) in enumerate(rows):
+        deco = row[6].split()[0] if row[6].split() else ""
+        if row[2] == "data" and re.fullmatch(r"_[A-Za-z]\w*", deco):
+            nxt = rows[i + 1][0] if i + 1 < len(rows) else va + DATA_EXTENT_CAP
+            out[va] = (deco, max(4, min(nxt - va, DATA_EXTENT_CAP)))
+    return out
+
+
+def scan_data(xb, data_syms):
+    """{va: ptrs} native 32-bit absolute references into each data symbol's extent (same regions as scan())."""
+    refs = {}
+    spans = sorted((va, va + ext) for va, (_n, ext) in data_syms.items())
+    if not spans:
+        return refs
+    lo_all, hi_all = spans[0][0], max(h for _l, h in spans)
+    for s in xb.sections:
+        if s["name"] in SKIP_SECTIONS:
+            continue
+        data = xb.d[s["raw"]:s["raw"] + s["rsize"]]
+        skip = [(lo - s["va"], hi - s["va"]) for lo, hi in GAME_LTCG] if s["name"] == ".text" else []
+        for o in range(len(data) - 3):
+            v = struct.unpack_from("<I", data, o)[0]
+            if not lo_all <= v < hi_all or any(lo <= o < hi for lo, hi in skip):
+                continue
+            for lo, hi in spans:
+                if lo <= v < hi:
+                    refs[lo] = refs.get(lo, 0) + 1
+    return refs
 
 
 def scan(xb, funcs):
@@ -71,12 +124,35 @@ def scan(xb, funcs):
     return refs
 
 
-def render(funcs, refs):
+def unnamed_targets(xb, funcs):
+    """(esc693) {va: calls} native E8/E9 call targets inside the CIL libraries that library_functions() does not
+    know: a symbols.csv row without its decorated name (or no row) cannot be pinned. esc693 found
+    D3DResource_Release 0x34C8A0 (13 calls) and D3DDevice_SetTransform 0x34D410 (5) this way."""
+    spans = [(s["va"], s["va"] + s["vsize"]) for s in xb.sections if s["name"] in LIB_SECTIONS]
+    out = {}
+    for s in xb.sections:
+        if s["name"] not in CODE_SECTIONS:
+            continue
+        data = xb.d[s["raw"]:s["raw"] + s["rsize"]]
+        skip = [(lo - s["va"], hi - s["va"]) for lo, hi in GAME_LTCG] if s["name"] == ".text" else []
+        for o in range(1, len(data) - 3):
+            if data[o - 1] not in (0xE8, 0xE9) or any(lo <= o < hi for lo, hi in skip):
+                continue
+            t = (s["va"] + o + 4 + struct.unpack_from("<I", data, o)[0]) & 0xFFFFFFFF
+            if t not in funcs and any(lo <= t < hi for lo, hi in spans):
+                out[t] = out.get(t, 0) + 1
+    return out
+
+
+def render(funcs, refs, data_syms=None, data_refs=None):
     lines = ["# (esc686) XDK CIL-library functions referenced by the game's native code (RenderWare, CRT, XDK",
              "# sections, data tables): tools/ltcgfull.py exports them so they keep the declared convention.",
+             "# (esc693) `# data` rows: library globals the native code references (they escape, as in the game).",
              "# Generated by tools/nativerefs.py from orig/default.xbe + config/symbols.csv; do not edit by hand."]
     for va in sorted(refs):
         lines.append(f"{funcs[va]}  # {va:#x} calls={refs[va][0]} ptrs={refs[va][1]}")
+    for va in sorted(data_refs or {}):
+        lines.append(f"{data_syms[va][0]}  # data {va:#x} ptrs={data_refs[va]}")
     return "\n".join(lines) + "\n"
 
 
@@ -91,12 +167,26 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--unnamed", action="store_true",
+                    help="list native call targets in D3D / XGRPH that have no decorated name in symbols.csv "
+                         "(candidates to name; single-call rows can be mid-instruction noise); nothing written")
     a = ap.parse_args()
     xb = Xbe(repo_paths.orig("default.xbe"))
     funcs = library_functions(xb)
+    if a.unnamed:
+        rows = {int(r[0], 16): r for r in csv.reader(open(os.path.join(ROOT, "config", "symbols.csv"),
+                                                          encoding="utf-8", errors="replace"))
+                if len(r) >= 7 and r[0].startswith("0x")}
+        for va, n in sorted(unnamed_targets(xb, funcs).items()):
+            r = rows.get(va)
+            print(f"{va:#x} calls={n} " + (f"{r[1]} [{r[3]}] notes: {r[6][:60]}" if r else "(no symbols.csv row)"))
+        return
     refs = scan(xb, funcs)
-    text = render(funcs, refs)
-    print(f"{len(funcs)} library functions named in symbols.csv, {len(refs)} with native references")
+    data_syms = library_data(xb)
+    data_refs = scan_data(xb, data_syms)
+    text = render(funcs, refs, data_syms, data_refs)
+    print(f"{len(funcs)} library functions named in symbols.csv, {len(refs)} with native references; "
+          f"{len(data_syms)} library globals, {len(data_refs)} with native references")
     if a.check:
         same = os.path.exists(a.out) and open(a.out, encoding="utf-8").read() == text
         print("up to date" if same else f"DIFFERS from {a.out}")

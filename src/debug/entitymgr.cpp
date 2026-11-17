@@ -2477,6 +2477,7 @@ extern SBlurTune g_blurTune;                                        // 0x004D6FE
 // FUNCTION: 0x001ae6f0 (NONMATCHING harness-visible draft from the disassembly (p556); not tuned: callees are linked with /FORCE:UNRESOLVED)
 void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
 {
+    CONV_STACK_ASM(mgr);    // esc693: the game pushes both (ret 8); the whole-program link took mgr in ECX (0x14D20)
     char *base = (char *)mgr;
     char *gm = (char *)&g_graphicsManager;
     char *car = cursor >= 0 ? Field<char *>(base, 0x12B7A8 + cursor * 4) : 0;

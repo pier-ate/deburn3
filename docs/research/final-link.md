@@ -2064,6 +2064,9 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
   stand-in in ltcgfull, and `address_taken()` misses .rdata/.data dwords (sections flagged executable;
   `B3_LTCGFULL_DATAREFS=1` opts in).
 - `B3_LTCGFULL_ICF=1` = `/OPT:ICF` (the game folded twin handlers 0x6E730 / 0x6EEE0): +3 -2, opt-in.
+- (esc693) The native-reference object also takes the address of D3D globals the game's native code (RenderWare)
+  references (D3D__DirtyFlags, D3D__RenderState, D3D__TextureState: +4); never a global without native references
+  (D3D__pDevice lost 3). ltcg-matching.md "esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17)".
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
 
 

@@ -22,6 +22,9 @@ address,name,kind,convention,confidence,source,notes
 0x002F7432,DirectSoundCreate,func,stdcall,likely,sp00nznet boot.md,
 0x00350EC0,D3D::SwapFirstFlip,func,,confirmed,sp00nznet boot.md+cilmatch esc16,was D3D_VBlankHandler (corrected by esc16 cilmatch)
 0x0035FB48,g_pD3DDevice,data,,likely,sp00nznet boot.md,D3D device global
+0x0035D498,D3D__TextureState,data,DWORD[4][32],high,esc693,_D3D__TextureState d3d8ltcg globals.obj; referenced by RenderWare's native code (tools/nativerefs.py data row)
+0x0035FB50,D3D__DirtyFlags,data,DWORD,high,esc693,_D3D__DirtyFlags d3d8ltcg globals.obj; 99 native references (RenderWare inline state setters)
+0x0035FB58,D3D__RenderState,data,DWORD[],high,esc693,_D3D__RenderState d3d8ltcg globals.obj; referenced by RenderWare's native code
 0x003C6F44,__security_cookie,data,,confirmed,scan,never referenced: no /GS
 0x003FA604,g_locks,data,,guess,disasm,array of CLock
 0x003FA644,g_localOwnerId,data,,guess,disasm,
@@ -298,7 +301,7 @@ address,name,kind,convention,confidence,source,notes
 0x001DABD0,RwXbSetPixelShader,func,cdecl,guess,disasm,cached; current at 0x41AABC
 0x001D7040,RwXbFlushRenderStates,func,cdecl,guess,disasm,applies the dirty render-state list
 0x0034C860,D3DResource_AddRef,func,stdcall,confirmed,disasm+xbsymbol,
-0x0034D410,D3DDevice_SetTransform,func,stdcall,confirmed,ghidra,"transforms at device+0xC60, dirty table 0x35BEB4"
+0x0034D410,D3DDevice_SetTransform,func,stdcall,confirmed,ghidra,"_D3DDevice_SetTransform@8 transforms at device+0xC60, dirty table 0x35BEB4"
 0x00351770,D3D_BlockOnTime,func,time=eax flags=stack ret 4,likely,ghidra,
 0x003518E0,D3D_MakeRequestedSpace,func,stdcall ret 8,likely,ghidra,
 0x00387358,g_shapeDefs,data,CShapeDef[4],likely,disasm,
@@ -330,7 +333,7 @@ address,name,kind,convention,confidence,source,notes
 0x001C92C0,CXmvMovie::Open,func,this=edi,likely,disasm,moviectl (part 2)
 0x001C93D0,CXmvMovie::Update,func,this=esi,likely,disasm,moviectl (part 2); GetNextFrame loop
 0x004D41D8,g_frontEndMovie,data,,likely,disasm,CXmvMovie; app's is at app+0x1D0
-0x0034C8A0,D3DResource_Release,func,stdcall ret 4 (recursive),likely,disasm,d3d8ltcg; inlined into game code
+0x0034C8A0,D3DResource_Release,func,stdcall ret 4 (recursive),likely,disasm,_D3DResource_Release@4 d3d8ltcg; inlined into game code
 0x0034C750,D3D_DestroyResource,func,res=edi,likely,disasm,d3d8ltcg
 0x001C8F70,CLightRig::GetShaderLighting,func,this=eax out=ecx,guess,src/cg1/movie/movie_005.cpp,water constants (caller 0x40660)
 0x001BD0A0,CLobbyClient::OpenRankQuery,func,this=esi ret 4,matched,src/cg1/online/online_003.cpp,'PS2.en'

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc692, dated headings 2026-11-06 .. 2026-11-17; 138 sections, 410 KB
+- this file: esc533 to esc693, dated headings 2026-11-06 .. 2026-11-17; 139 sections, 412 KB
 
 | # | Section | File |
 |---|---|---|
@@ -564,6 +564,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 546 | esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17) | this file |
 | 547 | esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17) | this file |
 | 548 | esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17) | this file |
+| 549 | esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5039,4 +5040,33 @@ docs/research/batches/esc692.md. No behaviour change.
 6. ltcgfull links without ICF. `B3_LTCGFULL_ICF=1` adds `/OPT:ICF`: +0x6E730 +0x6EEE0 (the twin flow handlers, which
    the game's linker folded) +0x1B3190, -0x1516C0 -0x1A9930 (unresolved callees make distinct functions identical).
 7. progress.py takes ONE filter argument; a second is an argparse error and leaves stale rows in progress.json.
+
+## esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17)
+
+ltcgfull (libraries) 3333 -> 3347 (+15, -1 = the 0xB4B10 flipper); harness 3443 unchanged. Report:
+docs/research/batches/esc693.md. No behaviour change.
+
+1. **Library globals that the game's native code references must escape in the whole-program link.** RenderWare's
+   native objects use the XDK's inline state setters, so they reference `D3D__DirtyFlags` 0x35FB50 (99 references),
+   `D3D__RenderState` 0x35FB58 (24) and `D3D__TextureState` 0x35D498 (46) directly. With no RenderWare in ltcgfull,
+   LTCG saw every reference and hoisted `mov edx,[D3D__DirtyFlags]` above the `rep movsd` into the device
+   (SetTransform inlined in BeginShapeParticles 0x43020). The native object now takes their addresses: +0x43020
+   +0x44470 +0x38200 +0x3B6B0. `D3D__pDevice` has no native reference and must NOT be listed (lost 0x32810, 0x3C810,
+   0x40660). nativerefs.py writes `_Name  # data 0xVA ptrs=N` rows for D3D / XGRPH `data` rows in symbols.csv whose
+   notes start with the decorated name; `B3_LTCGFULL_NATIVE_DATA=0` turns them off.
+2. **nativerefs can only pin what symbols.csv names with its decoration.** `nativerefs.py --unnamed` lists the native
+   call targets without one: D3DResource_Release 0x34C8A0, D3DDevice_SetTransform 0x34D410 (pinned: +0x405F0, the game
+   pushes both arguments), the fastcall SetVertexShaderConstant1Fast 0x34F8A0 / SetRenderState_Simple 0x355360
+   (`@Name@N` rows, now declared `__fastcall`). C++-named rows pinned through `/ALTERNATENAME` changed nothing.
+3. **A NONMATCHING root with a register the game does not have is a one-line pin** (esc692 rule 4 on roots from
+   convroots_losers.tsv): CONV_STACK_ASM in 0xE9DA0 (+3), 0x180EE0 (+1), 0x1AE6F0 (+1), 0xB8730 (self). Roots where the
+   game has a register ours lacks (0xBFCB0 EBX, 0x12FA40 ECX, 0x1871E0 / 0x19AAC0 / 0x181780 / 0x184BE0) follow their
+   own bodies. Forwarder cut CallLayoutBoxEndAt in Func_E12D0: +0x1588A0.
+4. **Deny-all relink + blame, once per batch**: `escblame.py cands --deny-ok`, one `relink --deny`, `blame`; keep the
+   globals with `L=[]`: 8 data_noescape rows, +0x12790 +0x1C72F0 +0x1C7960 (the deny-all relink itself lost 46).
+5. `B3_LTCGFULL_DATAREFS=1`: 9 more exports, 0 gained / 0 lost; no further callback table to define.
+6. gap3's NAMING rows for library callees say nothing (the game side is unnamed); read `dllcmp.py --game --mask`, whose
+   masked score counts unresolved-array displacements (a function can show 30 and be a MATCH in ltcgfull's compare).
+
+Not fixed: 0x175360 (22 -> 18, seg/node registers), library-internal conventions 0x3BFB0 / 0x3D500 / 0x1C8DA0, 0x1AABD0.
 

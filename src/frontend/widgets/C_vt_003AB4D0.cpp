@@ -2437,6 +2437,13 @@ static __forceinline void CallUpdateBars(CB3SatNavComponent *w, float t)
     w->UpdateBars(t);
 }
 
+// esc693: the same cut for GetLayoutBoxEndAt 0x1588A0 (layout=ECX, index=EDX, result=EAX in the game): called
+// directly from the aligned body the whole-program link left index on the stack.
+static __forceinline CVec2 CallLayoutBoxEndAt(int layout, int index)
+{
+    return GetLayoutBoxEndAt(layout, index);
+}
+
 // FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
 // Lays the picker out for animation time t (flag: the direction of the final grow): slides the
 // corner at +0x28 away (t before the first phase), or the box corner / end towards the layout box in
@@ -2447,7 +2454,7 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     CVec2 cur;
     CVec2 target(g_fe_571598, g_fe_5716F4);
     CVec2 boxPos = GetLayoutBoxPos(m_region, m_pos);
-    CVec2 boxEnd = GetLayoutBoxEndAt(m_region, m_pos);
+    CVec2 boxEnd = CallLayoutBoxEndAt(m_region, m_pos);
     float k, grow, off, alpha, down, barsT;
     bool bars = false;
     Flag8E8() = true;
