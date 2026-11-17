@@ -1,0 +1,15 @@
+# Order file for `python tools/ltcgfull.py --order file:config/ltcgfull_order.txt` (esc698; OPT-IN, not the default).
+#
+# ltcgfull's default object order is address order (each TU by its lowest FUNCTION address), which is the game's
+# link order as far as its layout, its .CRT$XCU table (docs/research/xcu-segmentation.md) and esc698's scan show.
+# The moves below are applied to that order, top to bottom:
+#     <tu> before <tu>     <tu> after <tu>     <tu> first     <tu> last        (tu = path under src/ without .cpp)
+#
+# A move here is a statement that our TU split or one of our function bodies is still wrong, not that the game was
+# linked in another order: LTCG's alignment pass walks the call graph preorder from the roots (address-taken or
+# uncalled functions) in link order, and a provider-capable function is decided by its first visitor (esc698).
+#
+# 0x8A730 UpdateOnlineScreen: first reached from the plain root 0x88CC0 (screens_026) in address order, where ours
+# becomes a provider (`and esp,-8; push ecx`); the game's has no frame. With the provider 0x96A90's TU in front it is
+# aligned-entry and matches. Cause not found (esc698 report, follow-up F1).
+frontend/online/C_vt_003AC084 before frontend/screens/screens_026

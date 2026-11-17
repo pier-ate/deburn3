@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc697, dated headings 2026-11-06 .. 2026-11-17; 143 sections, 422 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 144 sections, 425 KB
 
 | # | Section | File |
 |---|---|---|
@@ -569,6 +569,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 551 | esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17) | this file |
 | 552 | esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17) | this file |
 | 553 | esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17) | this file |
+| 554 | esc698: the alignment walk and the provider threshold; address order kept (2026-11-18) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5187,4 +5188,33 @@ json carries `"order"`). Harness 3443. No source change. Report: docs/research/b
 
 escblame.py relink takes the snapshot's order from the json; snapshots from before esc697 need `B3_LTCGFULL_ORDER=path`.
 tools/mvplink.py still links in path order.
+
+## esc698: the alignment walk and the provider threshold; address order kept (2026-11-18)
+
+ltcgfull (default, address order) 3366 -> 3369 on the current tree (+0x76010; +0x118E60 / +0x12D460 are wave w1's),
+0 lost; harness 3445. Report: docs/research/batches/esc698.md (toys under build/agent_esc698/toy).
+
+1. **Order matters only for a provider-capable callee.** A callee with one aligned and one unaligned caller is
+   aligned-entry in every object order unless it has >= 4 W call sites below it (the provider threshold: 2 W callees
+   called twice or 4 called once; 1 W callee twice + a dead double, or 3 once: not order-sensitive). esc697's rule 1
+   holds only for such callees.
+2. **What "first" means:** LTCG walks the call graph preorder from the roots, roots in link order (objects on the
+   line, definition order inside an object), children in body order; the first visitor decides. A root is an
+   exported or otherwise unreferenced function; a non-exported function called from a later object is reached
+   through that caller, not as a root; virtual-only functions count at the objects that define them. The callee's own
+   position never matters; /EXPORT order does not either.
+3. **Game scan** (build/reports/esc698_f1_alignorder.tsv, 280 callees; esc698_f1_dfs.tsv, the walk on the game's
+   direct call graph): "aligned caller first by address" is not a rule of the game (3 strict / 8 loose
+   counter-examples, e.g. 0xC8A60), and need not be by rule 1. The walk in address order reaches the 4 not-aligned-
+   entry callees first from a non-aligned caller: 0 contradictions (reversed order: 1; path order: 0). Address order
+   is supported, not proven. With the .CRT$XCU evidence (xcu-segmentation.md) it stays the default.
+4. **A harness CONV_ALIGN_NEED() / CONV_ALIGN_OBJ() is a W object in the whole-program link too** and can push a
+   function over the threshold: 0x76010 Activate's own macro made it provider-capable; removed, it matches in address
+   order (harness unchanged; 0x76110 36 -> 18). Signature: harness MATCH, ltcgfull diff starts with an extra
+   `push ebp; mov ebp,esp; and esp,-8`, the function or a direct callee carries the macro. build/agent_esc698/crutch.py
+   lists them (today only 0x73AE0, neutral).
+5. The 8 TUs whose address range overlaps another's (render_006, C_vt_003B1108, C_vt_003B1188, playercarrumble,
+   surfaces, fx_001, corona, score) cannot be ordered right by any whole-object order; the fix is the split.
+6. 0x8A730 still differs in address order (5 of its 6 member callees count as W/NEED in ours). The opt-in
+   `--order file:config/ltcgfull_order.txt` fixes it but flips 0xB4B10: net 0 (build/esc698_ltcgfull_libs_orderfile.json).
 

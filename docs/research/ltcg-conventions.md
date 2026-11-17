@@ -236,6 +236,8 @@ its objects in game address order and not reversed (esc674 says the same for har
 (esc697) With one aligned and one unaligned caller in different objects, the callee is aligned-entry only when the
 aligned caller's object precedes the unaligned caller's on the link line (0x76010, 0x8A730); the game shows the
 opposite order by address: open (ltcg-matching.md "esc697").
+(esc698) Resolved: order matters only when the callee is provider-capable (>= 4 W call sites below it); LTCG walks the
+call graph preorder from the roots in link order and the first visitor decides (ltcg-matching.md "esc698").
 
 **Aligned entry (AE).** An aligned function keeps esp aligned at its calls to NEED callees (dead `push ecx`
 / `pop ecx`, a non-tail final call such as on1 TailL, or a register parameter re-homed on the stack as in R7a);

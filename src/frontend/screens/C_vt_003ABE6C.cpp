@@ -30,9 +30,11 @@ struct CTimedScreenView
 // FUNCTION: 0x00076010
 // Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
 // the mode, either schedules the result commit or runs it now.
+// (esc698) No CONV_ALIGN_NEED() here: the dead double made Activate provider-capable, and LTCG's alignment pass
+// (preorder from the roots in link order) reaches it first from OnMessage 0x672C0, an unaligned root, where a
+// provider-capable function realigns (`and esp,-8`). The game's has no aligned object of its own.
 bool C_vt_003ABE6C::Activate()
 {
-    CONV_ALIGN_NEED();
     CTimedScreenView *view = (CTimedScreenView *)this;
     if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();

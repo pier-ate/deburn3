@@ -2077,6 +2077,8 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
   pads follow object order. 0x76010 / 0x8A730 (frontend/screens) decide whether it can become the default.
 - (esc697) Default order is now `addr`: baseline build/esc697_ltcgfull_libs.json (3366); path order
   build/esc696_ltcgfull_libs.json (3361). Not proven to be the game's link order (ltcg-matching.md "esc697", rule 2).
+- (esc698) Address order stays the default (the game scan and the .CRT$XCU table support it); baseline
+  build/esc698_ltcgfull_libs.json (3369). `--order file:config/ltcgfull_order.txt` is an opt-in experiment.
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
 
 

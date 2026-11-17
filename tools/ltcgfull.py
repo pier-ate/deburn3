@@ -46,6 +46,14 @@ Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else ad
           0x1633F0, 0x174960), which member of a call cycle gets the custom convention (esc697: CMusicStream::Stop
           0x155C00), register tie-breaks (esc593: 0x5F4A0, 0xB4B10).
     path  the pre-esc697 default: sorted source paths (src/ai/.. first). Kept for comparing with older baselines.
+    file:<path>  (esc698, opt-in, experiments) address order with the moves of an order file applied in file order.
+          One directive per line, TU names = paths under src/ without `.cpp`, `#` starts a comment:
+              frontend/online/C_vt_003AC084 before frontend/screens/screens_026
+              audio/audio_021 after assets/assets_001
+              audio/audio_021 last            (or: first)
+          Example and the open case it is for: config/ltcgfull_order.txt. Not a model of the game's link: esc698
+          found no evidence against address order (LTCG's alignment pass walks the call graph preorder from the roots
+          in link order; the first visit decides), so a function that needs a move is a source problem first.
 A json from an addr run and one from a path run are different baselines (esc696: +7 -2 on one tree); the summary
 line and ltcgfull.json's "order" key say which one a run used. tools/escblame.py relink uses ordered_sources() too.
 """
@@ -130,16 +138,43 @@ def ordered_sources(order=None):
     """src/**/*.cpp in link-line order: 'addr' = by each TU's lowest FUNCTION address (the game's layout), 'path' =
     sorted paths. (never a variants.py/permuter scratch copy `_variant_*`: its definitions would duplicate the TU's)"""
     order = order or DEFAULT_ORDER
-    if order not in ("addr", "path"):
-        sys.exit(f"ltcgfull: unknown object order {order!r} (addr | path)")
+    if order not in ("addr", "path") and not order.startswith("file:"):
+        sys.exit(f"ltcgfull: unknown object order {order!r} (addr | path | file:<order file>)")
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_variant_"))
-    if order == "addr":
+    if order != "path":
         def _lowest(s):
             vas = [int(v, 16) for v, _n in harness.find_targets([s])]
             return (min(vas) if vas else 1 << 32, s)
         srcs.sort(key=_lowest)
+    if order.startswith("file:"):
+        srcs = apply_order_file(srcs, order[5:])
     return srcs
+
+
+def apply_order_file(srcs, path):
+    """(esc698) Apply an order file's moves to the address-ordered source list: `<tu> before|after <tu>`,
+    `<tu> first|last`; TU = path under src/ without .cpp. Unknown TUs and malformed lines are errors."""
+    if not os.path.isabs(path):
+        path = os.path.join(ROOT, path)
+    rel = lambda s: os.path.relpath(s, os.path.join(ROOT, "src")).replace("\\", "/")[:-4]
+    names = [rel(s) for s in srcs]
+    by_name = dict(zip(names, srcs))
+    for n, line in enumerate(open(path), 1):
+        p = line.split("#", 1)[0].split()
+        if not p:
+            continue
+        ok = (len(p) == 3 and p[1] in ("before", "after")) or (len(p) == 2 and p[1] in ("first", "last"))
+        if not ok or any(t not in by_name for t in p[::2]):
+            sys.exit(f"ltcgfull: {path}:{n}: bad order directive {line.strip()!r}")
+        names.remove(p[0])
+        if p[1] == "first":
+            names.insert(0, p[0])
+        elif p[1] == "last":
+            names.append(p[0])
+        else:
+            names.insert(names.index(p[2]) + (p[1] == "after"), p[0])
+    return [by_name[t] for t in names]
 
 
 def main():
@@ -157,8 +192,9 @@ def main():
     ap.add_argument("--no-cpp-standins", dest="cpp_standins", action="store_false",
                     help="data stand-ins only for header-declared globals (the pre-esc491 behaviour)")
     ap.add_argument("--extra", nargs="*", default=[], help="extra .cpp files linked in (experiments; not compared)")
-    ap.add_argument("--order", choices=("path", "addr"), default=DEFAULT_ORDER,
-                    help="object order on the link line: addr (default since esc697; $B3_LTCGFULL_ORDER overrides) = "
+    ap.add_argument("--order", default=DEFAULT_ORDER, metavar="addr|path|file:F",
+                    help="(esc698: file:<order file> = addr plus that file's moves, see the docstring) "
+                         "object order on the link line: addr (default since esc697; $B3_LTCGFULL_ORDER overrides) = "
                          "by each TU's lowest FUNCTION address, the original's own link order, or path = sorted "
                          "source paths (the older baselines). LTCG's alignment, call-cycle convention and register "
                          "tie-break decisions follow the input order (esc593, esc696, esc697)")
