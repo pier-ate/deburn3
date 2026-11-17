@@ -483,6 +483,15 @@ def link(objs, exports):
             if not os.path.exists(ref_obj):
                 sys.exit("nativerefs.c failed:\n" + rr.stdout + rr.stderr)
             extra_libs += f'"{ref_obj}"\n'
+        # (w5d) C++-named library functions the list cannot declare from C (`?MakeRequestedSpace@D3D@@YGPCKKK@Z`): one
+        # hand-written native C++ object, config/ltcgfull_native_pins.cpp, takes their addresses the same way.
+        pins_src = os.path.join(ROOT, "config", "ltcgfull_native_pins.cpp")
+        if os.path.exists(pins_src) and os.environ.get("B3_LTCGFULL_NATIVE_PINS", "1") != "0":
+            pins_obj = os.path.join(OUT, "nativepins.obj")
+            rr = xdk.run("cl", ["/nologo", "/c", "/O1", pins_src, f"/Fo{pins_obj}"], capture_output=True, text=True)
+            if not os.path.exists(pins_obj):
+                sys.exit("native pins failed:\n" + rr.stdout + rr.stderr)
+            extra_libs += f'"{pins_obj}"\n'
     open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n' + extra_libs
                          # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
@@ -490,7 +499,9 @@ def link(objs, exports):
     # share one address there: FlowState130_PromptResult/2 0x6F0C0, FlowState164_6EBA0/Mode4 0x6EBA0, CMatrix::GetQuat /
     # GetQuatOf 0x11B10). Opt-in: unresolved callees make more bodies identical here than in the game.
     icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") == "1" else []
-    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", *icf, "/LTCG",
+    # (w5d) $B3_LTCGFULL_LINKFLAGS: extra linker flags for experiments (`/d2:-inlT52`: the inliner's threshold)
+    xflags = shlex.split(os.environ.get("B3_LTCGFULL_LINKFLAGS", ""))
+    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", *icf, "/LTCG", *xflags,
                          "/FORCE:UNRESOLVED", "/FORCE:MULTIPLE", f"/MAP:{mapf}", f"/OUT:{dll}", f"@{rsp}"],
                 capture_output=True, text=True)
     # the unresolved-symbol warnings (LNK2001/2019) list undecompiled callees and declaration/definition mismatches

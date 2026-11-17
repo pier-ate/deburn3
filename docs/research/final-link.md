@@ -2079,6 +2079,7 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
   build/esc696_ltcgfull_libs.json (3361). Not proven to be the game's link order (ltcg-matching.md "esc697", rule 2).
 - (esc698) Address order stays the default (the game scan and the .CRT$XCU table support it); baseline
   build/esc698_ltcgfull_libs.json (3369). `--order file:config/ltcgfull_order.txt` is an opt-in experiment.
+- (w5d) config/ltcgfull_native_pins.cpp pins library-internal conventions the game's native callers fix (D3D::MakeRequestedSpace 0x3518E0 stays stdcall with two pushes): RenderBloom 1211 -> 969, CompositeView 1204 -> 1028, DrawLightTrails 651 -> 461, count unchanged (3373). `$B3_LTCGFULL_LINKFLAGS` adds link flags for experiments. RenderBloom's remaining gap: the game calls D3DDevice_End at all three sites where ours inlines it (a per-site inliner decision; global -inlT <= 52 fixes it but loses 200+), SetRenderTargetFast's EBX param lost through 0x1AE6F0's CVec4 (docs/research/batches/w5d.md).
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
 
 
