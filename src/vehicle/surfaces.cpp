@@ -2629,16 +2629,18 @@ inline void BlastHitCar(SBlastCar *car, CCarMgr *mgr, CB3TrafficVehicle *drv)
 {
     Func_111750((CRacer *)car, mgr, (CRacer *)drv, 1);
 }
-// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING esc500 610 -> 604: the 0x111750 call through BlastHitCar; frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING w4b 604 -> 376: pool loops name the singleton g_carMgr (absolute 0x71E894/0x70F894 pointer walks ending on `cmp esi,end`, masks at 0x734FA8/0x734FB0), not the mgr parameter; the traffic loop is an index `for` over &g_trafficDrivers[ti] (pointer end compare instead of a stack down-counter); near list = float dist + nd[4]/nc[4] indexed k-1 with `0 < k - 1` (the operand direction of that test moved d/case-0 to the game's slots 0x30/0x20; `k - 1 > 0` is +150); d block-scoped in the cars loop (frame 0x134 -> 0x114 -> 0x124); case 1/4/default vectors at function scope (permuter); m_flags |= 1 before m_mode = 2. Left: frame 0x124 vs 0x114 (nc/myPos slots 0x10 high), car in EBX/mgr in ESI/loop counter in EDI vs ours (callee 0x111750 takes mgr in EDI, game ESI), final loop's pointer IV; esc500 610 -> 604: the 0x111750 call through BlastHitCar; frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools; esc468 944 -> 610: per-arm `CVec4 v; v.v = g.v;` (movaps into its own slot per arm, one shared call: 710), the traffic loop's distance on its own local (the game never stores it; the shared address-taken d did: 653 with the p sum below), the car loop's row copied into `pos` (int moves at [esp+0x90]: 610); ApplyForce's point is a separate sum `p` (game: at at 0x60, at+rv at 0xC0); tried: d shared with BlastObject by reference (748). Left: frame still 0x134 vs 0x114 (slot packing) and Func_111750's convention (game racer EBX, mgr ESI; ours pushes mgr), which is that function's open problem)
 // The shock wave of a crash: pushes nearby traffic, racers' cars, manager objects and crash-pool objects.
 void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool wide, MATCH_VOLATILE bool narrow)
 {
     CONV_STACK(wide);
     CONV_STACK(narrow);
+    CVec4 kickB;                        // the direction vectors of the arms 1, 4 and default (function scope: slot order)
+    CVec4 kickE;
+    CVec4 kickD;
     SMgrBlast *mgr = (SMgrBlast *)mgrIn;
     SBlastCar *car = (SBlastCar *)carIn;
     CVec4 myPos = car->m_matrix->row[3];
-    CVec4 d;
     int nearCount = 0;
     if (car->m_215 == 4) {
         unsigned char cid = car->m_2429;
@@ -2675,23 +2677,28 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
     float limit = range;
     if (wide)
         ((CCarView *)car)->Func_127180();
-    for (CB3TrafficVehicle *drv = g_trafficDrivers; drv < g_trafficDrivers + 254; drv++) {
-        if ((drv->m_174 & 1) && !(drv->m_174 & 2)) {
-            CVec4 dt;
-            dt.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
-            float dist = dt.Length();
-            if (range > dist)
-                BlastHitCar(car, mgrIn, drv);
+    for (int ti = 0; ti < 254; ti++) {
+        CB3TrafficVehicle *drv = &g_trafficDrivers[ti];
+        if (1 & drv->m_174) {
+            if (!(drv->m_174 & 2)) {
+                CVec4 dt;
+                dt.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
+                {
+                    if (range > dt.Length())
+                        BlastHitCar(car, mgrIn, drv);
+                }
+            }
         }
     }
-    float nd[5];
-    SBlastCar *nc[5];
+    float nd[4];
+    SBlastCar *nc[4];
     for (int i = 0; i < mgr->m_carCount; i++) {
         SBlastCar *c = mgr->m_cars[i];
         CVec4 pos = c->m_matrix->row[3];
+        CVec4 d;
         d.v = _mm_sub_ps(pos.v, myPos.v);
-        nd[0] = d.Length();
-        if (range > nd[0]) {
+        float dist = d.Length();
+        if (dist < range) {
             if (IsNearZero(d)) {
                 d.x = 0.0f;
                 d.z = 0.0f;
@@ -2699,7 +2706,7 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
                 d.Normalise();
             d.y = 0.7f;
             d.Normalise();
-            float fall = ClampF((1.0f - nd[0] / range) * 2.0f, 0.0f, 1.0f);
+            float fall = ClampF((1.0f - dist / range) * 2.0f, 0.0f, 1.0f);
             float f = fall / c->m_1F0 * force * 1600.0f;
             ((CSlotCar *)c)->Func_125100(0x10, f, &d);
             switch (i % g_blastDirs) {
@@ -2709,8 +2716,8 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
                 break;
             }
             case 1: {
-                CVec4 v; v.v = g_40ADF0.v;
-                ((CSlotCar *)c)->Func_125100(8, f, &v);
+                kickB.v = g_40ADF0.v;
+                ((CSlotCar *)c)->Func_125100(8, f, &kickB);
                 break;
             }
             case 2: {
@@ -2724,8 +2731,8 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
                 break;
             }
             case 4: {
-                CVec4 v; v.v = g_40ADF0.v;
-                ((CSlotCar *)c)->Func_125100(4, f, &v);
+                kickE.v = g_40ADF0.v;
+                ((CSlotCar *)c)->Func_125100(4, f, &kickE);
                 break;
             }
             case 5: {
@@ -2734,49 +2741,53 @@ void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, MATCH_VOLATILE bool w
                 break;
             }
             default: {
-                CVec4 v; v.v = g_40ADF0.v;
-                ((CSlotCar *)c)->Func_125100(2, f, &v);
+                kickD.v = g_40ADF0.v;
+                ((CSlotCar *)c)->Func_125100(2, f, &kickD);
                 break;
             }
             }
-            c->m_damage->m_mode = 2;
             c->m_damage->m_flags |= 1;
+            c->m_damage->m_mode = 2;
             ((CCarView *)c)->Func_1253C0(true);
-            if (g_trafficCarIds[c->m_242A] == 0x77042838671E0800ULL && range * 0.5f > nd[0]) {
+            if (g_trafficCarIds[c->m_242A] == 0x77042838671E0800ULL && range * 0.5f > dist) {
                 SetPartTarget((const CPartVec3 *)&c->m_matrix->row[3], (CVehicle *)c);
                 ((CCarView *)c)->Func_127180();
-            } else if (((1 << c->m_215) & 2) && limit > nd[0]) {
-                int n = nearCount;
-                if (n < 4)
-                    nearCount = ++n;
-                int k = n;
-                while (k - 1 > 0 && nd[0] < nd[k]) {
-                    nc[k] = nc[k - 1];
-                    nd[k] = nd[k - 1];
-                    k--;
+            } else if ((1 << c->m_215) & 2) {
+                if (limit > dist) {
+                    int n = nearCount;
+                    if (n < 4)
+                        nearCount = ++n;
+                    int k = n;
+                    while (0 < k - 1 && dist < nd[k - 1]) {
+                        nc[k - 1] = nc[k - 2];
+                        nd[k - 1] = nd[k - 2];
+                        k--;
+                    }
+                    nc[k - 1] = c;
+                    nd[k - 1] = dist;
+                    if (n == 4)
+                        limit = nd[3];
                 }
-                nc[k] = c;
-                nd[k] = nd[0];
-                if (n == 4)
-                    limit = nd[4];
             }
         }
     }
+    // The pool loops name the manager object itself (absolute addresses in the game), not the parameter.
+    SMgrBlast *pools = (SMgrBlast *)&g_carMgr;
     for (int i = 0; i < 64; i++) {
-        SBlastObjA *o = &mgr->m_objs[i];
-        if (((1ULL << i) & mgr->m_used) != 0 && o)
+        SBlastObjA *o = &pools->m_objs[i];
+        if (((1ULL << i) & pools->m_used) != 0 && o)
             BlastObject(o, myPos, range);
     }
     for (int i = 0; i < 32; i++) {
-        SBlastObjB *o = &mgr->m_crash[i];
-        if (((1ULL << i) & mgr->m_usedCrash) != 0 && o)
+        SBlastObjB *o = &pools->m_crash[i];
+        if (((1ULL << i) & pools->m_usedCrash) != 0 && o)
             BlastObject(o, myPos, range);
     }
     SetPartTarget((const CPartVec3 *)&car->m_matrix->row[3], (CVehicle *)car);
     int n = nearCount;
     if (n != 0) {
         do {
-            SBlastCar *c = nc[n];
+            SBlastCar *c = nc[n - 1];
             n--;
             c->m_damage->m_dirty |= 0xF0;
             c->m_damage->m_flags |= 0x10;
@@ -3001,7 +3012,7 @@ struct CBankObject
 
 #define BK(T, off) (*(T *)(bank + (off)))
 
-// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
+// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING w4b 315 -> 240: the sweep entry is copied (`SSweep entry = sweep[e]`), the overlap test is two nested ifs with the last x test written `a.0x84 < b.0x94` (the operand direction of the comparison changes the code, as in CarMgrCall); permuter 240 also hoisted `char t`/`racer` to function scope (not kept, no gain after the nesting); NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
 // Promoted from the MVP draft (behaviour unchanged). Suspect: the ALIGN_NEED stand-in of SpawnDebrisPiece makes this an aligned provider.
 void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 {
@@ -3025,17 +3036,19 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
     int last = -1;
     for (int e = 0; e < BK(int, 0x1CB74); e++) {
         short *cur = &sweep[e].slot;
-        if (sweep[e].isMin) {
+        SSweep entry = sweep[e];
+        if (entry.isMin) {
             for (int k = 0; k < numActive; k++) {
                 int ia = *cur, ib = active[k];
                 char *a = bank + ia * 0x30, *b = bank + ib * 0x30;
                 if (*(float *)(a + 0x98) > *(float *)(b + 0x88) && *(float *)(b + 0x98) > *(float *)(a + 0x88) &&
                     CanSlotsInteract((CEntitySlot *)(a + 0x70), (CEntitySlot *)(b + 0x70)) &&
-                    *(float *)(a + 0x94) > *(float *)(b + 0x84) && *(float *)(b + 0x94) > *(float *)(a + 0x84) &&
-                    BK(int, 0xE9C90) < 0x100) {
-                    contacts[BK(int, 0xE9C90)].b = &((CEntitySlot *)(bank + 0x70))[Max(ia, ib)];
-                    contacts[BK(int, 0xE9C90)].a = &((CEntitySlot *)(bank + 0x70))[Min(ia, ib)];
-                    BK(int, 0xE9C90)++;
+                    *(float *)(a + 0x94) > *(float *)(b + 0x84)) {
+                    if (*(float *)(a + 0x84) < *(float *)(b + 0x94) && BK(int, 0xE9C90) < 0x100) {
+                        contacts[BK(int, 0xE9C90)].b = &((CEntitySlot *)(bank + 0x70))[Max(ia, ib)];
+                        contacts[BK(int, 0xE9C90)].a = &((CEntitySlot *)(bank + 0x70))[Min(ia, ib)];
+                        BK(int, 0xE9C90)++;
+                    }
                 }
             }
             active[numActive] = *cur;
