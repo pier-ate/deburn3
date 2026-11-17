@@ -791,7 +791,13 @@ void CTrail::Init(int trailType)
     colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * g_k395BE0;
 }
 
-// FUNCTION: 0x000365d0  (NONMATCHING: register allocation; esc401 (144): the convention verdict is big=ECX/height=XMM4
+// FUNCTION: 0x000365d0  (NONMATCHING: w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
+// add of `this` and the convention agree for the GPRs (big = EAX as the game; the old `if (big) pool = &pools[1]; else
+// pool = &pools[0]` and the byte/ternary forms give big = ECX; `&pools[big ? 1 : 0]` 156, `&pools[big]` 176), then the
+// permuter's reorder of the bounce stores (pos.z after the vel.y load, pos.w split in two statements, vel.x after vel.y,
+// chained `ring->lastTime = group->time[slot] = time`) 142 -> 120; left: height XMM4 (game XMM5), pool/this in EBP and vel
+// in EBX where the game keeps pool in EBX and promotes pos to EBP at entry (`mov ebp,[esp+0x10]`), the game's branch arms
+// `add ebx,0x94` / `add ebx,0x40` against our `add ebp,0x40` / `add ebp,0x54`; old: esc401 (144): the convention verdict is big=ECX/height=XMM4
 // in ours vs AL/XMM5 in the game (pos/vel/this/time are on the stack in both); the game loads `this` into EBX and
 // adds 0x94/0x40 in place for the pool (big already holds AL), ours loads this into EAX and builds the pool
 // with lea into EBP; tried, all exactly 144: the three dead-asm pins rewritten to `mov edx, ..` (not the asm's
@@ -808,11 +814,9 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
     CONV_STACK_THIS();
     CONV_STACK_ASM(pos);
     CONV_STACK_ASM(vel);
-    CTrailPool *pool;
+    CTrailPool *pool = pools;
     if (big)
-        pool = &pools[1];
-    else
-        pool = &pools[0];
+        pool++;
     CTrailRing *ring = &pool->ring[pool->current];
     int index = ring->next;
     CTrailGroup *group = &ring->groups[index / 4];
@@ -836,16 +840,16 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
             float pz = pos.z;
             point->pos.x = pos.x;
             point->pos.y = py;
-            point->pos.z = pz;
-            point->pos.w = (py - height) - bounce * t - t * (t * (def->gravity * 0.5f));
             float wy = vel.y;
+            point->pos.z = pz;
+            point->pos.w = (py - height) - bounce * t;
+            point->pos.w -= t * (t * (def->gravity * 0.5f));
             float wz = vel.z;
-            point->vel.x = vel.x;
             point->vel.y = wy;
+            point->vel.x = vel.x;
             point->vel.z = wz;
             point->vel.w = bounce;
-            group->time[slot] = time;
-            ring->lastTime = time;
+            ring->lastTime = group->time[slot] = time;
             return;
         }
     }
@@ -861,8 +865,7 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
     point->vel.y = wy;
     point->vel.z = wz;
     point->vel.w = wy;
-    group->time[slot] = time;
-    ring->lastTime = time;
+    ring->lastTime = group->time[slot] = time;
 }
 
 // A ring's share of a pool's points, rounded up to whole groups of four.
