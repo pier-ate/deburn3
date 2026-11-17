@@ -2378,7 +2378,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 extern CVec4 g_debrisScaleA;            // 0x0040AF40
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING w9d 138 -> 58: (1) behaviour fix: `if (one != 2)` (was `c != 2`; the game's edi holds `one` there since 0x12FBBF and c is dead after the size-class test): 138 -> 125; (2) the height reads through the `def` parameter (`((const SCarDefinition *)def)->model`, the game's EBX = def until the height test), not fx->def: ours no longer parks def in ECX at entry, so c arrives in ECX and the entry convention is the game's regs[eax ecx] ret 0x2c (conv SAME): 125 -> 58; left: the car store loads `[ebp+0xc]` before the two/one stores (game after), the TransformPoint/Direction argument leas use ECX/EDX where the game uses EAX/ECX, one stack slot (+0x10 vs +0x14); a parameter reorder (esc224) leaves both register params on the stack, tried); esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
 // definition and model, normalises the launch direction (flattened when it is mostly vertical and the
 // piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
@@ -2417,7 +2417,8 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
             return;
         d.Normalise();
     }
-    float height = fx->def->model->anchorA.z - fx->def->model->anchorB.z;   // esc231: +0xE88/+0xE98 (was .y)
+    const SCarDefinition *dd = (const SCarDefinition *)def;
+    float height = dd->model->anchorA.z - dd->model->anchorB.z;   // esc231: +0xE88/+0xE98 (was .y); w9d: through the `def` param (the game's EBX)
     if (c >= 6 && c <= 10) {
         fx->m_038 = 3;
     } else {
@@ -2477,7 +2478,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
             *v *= g_debrisScaleB;
         else
             *v *= g_debrisScaleA;
-        if (c != 2) {
+        if (one != 2) {                 // w9d: the game compares the `one` stack param here (edi = [ebp+0x20] since 0x12FBBF), not the type
             fx->m_17c = v->Length() * fx->m_024;
             fx->m_150[1] = fx->m_150[1] / fx->m_024;
         }

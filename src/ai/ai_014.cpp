@@ -69,7 +69,7 @@ void CB3AIAvoidance::Update()
 // p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
 // FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
 // frame 0x48 vs the game's 0x68, game spills more); reverted.
-// FUNCTION: 0x0016c4b0 (NONMATCHING structure follows the original (87% of mnemonics align) but the frame is 0x58 vs 0x68, the zero/constant XMM homes differ (game: xmm5=0, xmm3/xmm4 = 8/255 and 500/32767 scales hoisted; ours xmm4=0), and the compiler lays out the four scan loops differently (game puts the i--/k++ exits after the loop body, ours inline; goto forms give identical output); tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails; permuter candidate)
+// FUNCTION: 0x0016c4b0 (NONMATCHING w9d 836 -> 455, frame 0x68 = the game's: the four scan loops are plain loops (`i--; break;` for the exit that steps back, the d <= hi8 arm as `else if (t > f) { if (!(f >= minFree)) break; continue; }` = the game's layout, the `!(f >= minFree)` form gives its comiss/jb), the m_490/m_494 averages and the two side sums are locals (wl, wr, leftSum before rightSum) computed before the risk loop like the game, the L arm is the fall-through (`if (!(R-conditions)) {L} else {R}`), the mc chain is one else-if chain in both branches (no guard, no goto), `lo` is re-read after the min scan, the done tail re-reads m_owner->m_car (no `car` local); remaining: the scale constants take xmm4/xmm3 where the game has xmm3/xmm4 (free/cover swapped; swapping the min-loop statements made it worse, 502), the spill slots sit 8 higher than the game's (qword Clamp temps are separate slots at 0x48/0x50 in the game), the risk loop is an index loop (a pointer walk with `risk - m_a` gives a second induction variable, 544/603), the else branch holds m_owner->m_car in EBX where the game keeps &m_owner->m_car in EDI and reloads it after the operator* call; tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails, Lout/Rout copies (copy-propagated, no change), opaque GetSpeed stand-in (514); permuter candidate)
 // Picks the point the AI aims at from the map: finds how clear the channels around the racer are
 // (m_b = free space, m_c = cover value), then either heads for the best channel (clear road) or steers
 // to the wider side of the gap it is in (m_4ac 1 = left, 2 = right, 0x10 = none); m_460 is the target,
@@ -83,18 +83,19 @@ void CB3AIAvoidance::GenerateTarget()
         if (k == 1 || k == 2)
             mode = *(int *)((char *)m_owner + 0x1BF4);
     }
-    int lo = m_442;
+    int first = m_442;
     m_494 = 0.0f;
     m_490 = 0.0f;
     m_4ac = 0x10;
-    float minFree = GetFreeSpace(lo);
-    float minC = GetCoverValue(lo);
-    for (int i = lo + 1; i <= m_441; i++) {
+    float minFree = GetFreeSpace(first);
+    float minC = GetCoverValue(first);
+    for (int i = first + 1; i <= m_441; i++) {
         minFree = MinF(minFree, GetFreeSpace(i));
         minC = MinF(minC, GetCoverValue(i));
     }
     int L, R;
     if (4.0f > minFree) {
+        int lo = m_442;
         float thr = minFree - 0.2f;
         float t1 = thr;
         if (t1 < 0.0f)
@@ -107,37 +108,33 @@ void CB3AIAvoidance::GenerateTarget()
             do {
                 float f = GetFreeSpace(i);
                 if (d > hi8) {
-                    if (t1 > f)
-                        goto dec1;
-                common1:
-                    if (f >= prev)
-                        t1 = f - 0.2f;
-                    prev = f;
-                } else {
-                    if (!(t1 > f))
-                        goto common1;
-                    if (f < minFree)
+                    if (t1 > f) {
+                        i--;
                         break;
+                    }
+                } else if (t1 > f) {
+                    if (!(f >= minFree))
+                        break;
+                    i++;
+                    d++;
+                    continue;
                 }
+                if (f >= prev)
+                    t1 = f - 0.2f;
+                prev = f;
                 i++;
                 d++;
             } while (i <= 0xFF);
-            goto end1;
-        dec1:
-            i--;
-        end1:;
         }
         int j = i;
         if (lo < i) {
             do {
-                if (t1 > GetFreeSpace(j))
-                    goto inc3;
+                if (t1 > GetFreeSpace(j)) {
+                    j++;
+                    break;
+                }
                 j--;
             } while (j > m_442);
-            goto end3;
-        inc3:
-            j++;
-        end3:;
         }
         L = Clamp((i + j) / 2, 1, 0xFF);
         float t2 = thr;
@@ -149,37 +146,33 @@ void CB3AIAvoidance::GenerateTarget()
             int d2 = m_440 + k;
             do {
                 if (d2 < m_442) {
-                    if (t2 > GetFreeSpace(k))
-                        goto inc2;
-                common2:
-                    if (GetFreeSpace(k) >= prev2)
-                        t2 = GetFreeSpace(k) - 0.2f;
-                    prev2 = GetFreeSpace(k);
-                } else {
-                    if (!(t2 > GetFreeSpace(k)))
-                        goto common2;
-                    if (GetFreeSpace(k) < minFree)
+                    if (t2 > GetFreeSpace(k)) {
+                        k++;
                         break;
+                    }
+                } else if (t2 > GetFreeSpace(k)) {
+                    if (!(GetFreeSpace(k) >= minFree))
+                        break;
+                    k--;
+                    d2--;
+                    continue;
                 }
+                if (GetFreeSpace(k) >= prev2)
+                    t2 = GetFreeSpace(k) - 0.2f;
+                prev2 = GetFreeSpace(k);
                 k--;
                 d2--;
             } while (k >= 0);
-            goto end2;
-        inc2:
-            k++;
-        end2:;
         }
         int m = k;
         if (k < m_441) {
             do {
-                if (t2 > GetFreeSpace(m))
-                    goto dec4;
+                if (t2 > GetFreeSpace(m)) {
+                    m--;
+                    break;
+                }
                 m++;
             } while (m < m_441);
-            goto end4;
-        dec4:
-            m--;
-        end4:;
         }
         R = Clamp((m + k) / 2, 0, 0xFE);
         m_490 = 0.0f;
@@ -187,7 +180,8 @@ void CB3AIAvoidance::GenerateTarget()
             m_490 += 8.0f - GetFreeSpace(L - q);
         float n = (float)m_440;
         float inv = 1.0f / n;
-        m_490 = inv * m_490;
+        float wl = inv * m_490;
+        m_490 = wl;
         m_498 = 0.0f;
         for (int j2 = m_442; j2 <= L; j2++) {
             if (GetFreeSpace(j2) < 2.0f)
@@ -196,12 +190,15 @@ void CB3AIAvoidance::GenerateTarget()
         m_494 = 0.0f;
         for (int q = 0; q < m_440; q++)
             m_494 += 8.0f - GetFreeSpace(R + q);
-        m_494 = m_494 * inv;
+        float wr = m_494 * inv;
+        m_494 = wr;
         m_49c = 0.0f;
         for (int j2 = m_441; j2 >= R; j2--) {
             if (GetFreeSpace(j2) < 2.0f)
                 m_49c += 8.0f - GetFreeSpace(j2);
         }
+        float leftSum = m_498 + wl;
+        float rightSum = wr + m_49c;
         float acc = 0.0f;
         for (int q = 0; q < m_440; q++) {
             int idx = m_442 + q;
@@ -209,14 +206,13 @@ void CB3AIAvoidance::GenerateTarget()
                 acc += 8.0f - GetFreeSpace(idx);
         }
         float ratio = acc / (n * 8.0f);
-        if ((m_494 != 8.0f && (mode == 4 || m_490 == 8.0f)) || m_441 == L ||
-            ((m_490 == 8.0f || (mode != 2 && m_494 != 8.0f)) && m_442 != R &&
-             m_494 + m_49c <= m_498 + m_490)) {
-            m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(R - m_442) * 0.2f);
-            m_4ac = 2;
-        } else {
+        if ((wr == 8.0f || (mode != 4 && wl != 8.0f)) && m_441 != L &&
+            ((wl != 8.0f && (mode == 2 || wr == 8.0f)) || m_442 == R || rightSum > leftSum)) {
             m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(L - m_441) * 0.2f);
             m_4ac = 1;
+        } else {
+            m_460 = *(CVec4 *)((char *)m_owner + 0x1AE0) * ((float)(R - m_442) * 0.2f);
+            m_4ac = 2;
         }
         float ms = MaxF(5.0f, (minC / g_aiTuning.m_avoidSteeringFactor) * 2.0f);
         CVec4 pos = m_owner->m_car->m_matrix->row[3];
@@ -224,25 +220,17 @@ void CB3AIAvoidance::GenerateTarget()
         float mc = g_k3A2808;
         int q4 = (m_441 - m_442) / 4;
         int a = m_442 + q4, b = m_441 - q4;
-        if (a < b) {
-            for (; a < b; a++) {
-                if (50.0f > m_48c || m_a[a] != 6)
-                    mc = MinF(mc, GetCoverValue(a));
-            }
-            if (mc < 10.0f) {
-                m_488 = g_aiTuning.m_speedCarLt10mAway;
-                goto done;
-            }
-            if (mc < 20.0f) {
-                m_488 = g_aiTuning.m_speedCarLt20mAway;
-                goto done;
-            }
-            if (mc < 30.0f) {
-                m_488 = g_aiTuning.m_speedCarLt30mAway;
-                goto done;
-            }
+        for (; a < b; a++) {
+            if (50.0f > m_48c || m_a[a] != 6)
+                mc = MinF(mc, GetCoverValue(a));
         }
-        if (ratio > 0.9f) {
+        if (mc < 10.0f)
+            m_488 = g_aiTuning.m_speedCarLt10mAway;
+        else if (mc < 20.0f)
+            m_488 = g_aiTuning.m_speedCarLt20mAway;
+        else if (mc < 30.0f)
+            m_488 = g_aiTuning.m_speedCarLt30mAway;
+        else if (ratio > 0.9f) {
             if (ratio > 0.95f)
                 m_488 = g_aiTuning.m_speedRiskGt095;
             else
@@ -286,31 +274,25 @@ void CB3AIAvoidance::GenerateTarget()
         float mc = g_k3A2808;
         int q4 = (m_441 - m_442) / 4;
         int a = m_442 + q4, b = m_441 - q4;
-        if (a < b) {
-            for (; a < b; a++) {
-                if (50.0f > m_48c || m_a[a] != 6)
-                    mc = MinF(mc, GetCoverValue(a));
-            }
-            if (mc < 10.0f)
-                m_488 = g_aiTuning.m_speedCarLt10mAway;
-            else if (mc < 20.0f)
-                m_488 = g_aiTuning.m_speedCarLt20mAway;
-            else if (mc < 30.0f)
-                m_488 = g_aiTuning.m_speedCarLt30mAway;
-            else
-                m_488 = *(float *)(P4A0 + 0x1D0);
-        } else {
-            m_488 = *(float *)(P4A0 + 0x1D0);
+        for (; a < b; a++) {
+            if (50.0f > m_48c || m_a[a] != 6)
+                mc = MinF(mc, GetCoverValue(a));
         }
+        if (mc < 10.0f)
+            m_488 = g_aiTuning.m_speedCarLt10mAway;
+        else if (mc < 20.0f)
+            m_488 = g_aiTuning.m_speedCarLt20mAway;
+        else if (mc < 30.0f)
+            m_488 = g_aiTuning.m_speedCarLt30mAway;
+        else
+            m_488 = *(float *)(P4A0 + 0x1D0);
     }
-done:
-    CCarEntity *car = m_owner->m_car;
-    CVec4 pos = car->m_matrix->row[3];
+    CVec4 pos = m_owner->m_car->m_matrix->row[3];
     m_470 = Vec4Sub(m_460, pos);
     if (IsNearZero(m_470))
-        m_470 = car->m_matrix->row[2];
-    if (((CPlayerCar *)car)->GetSpeed() > 1.0f)
-        m_484 = m_470.Length() / ((CPlayerCar *)car)->GetSpeed();
+        m_470 = m_owner->m_car->m_matrix->row[2];
+    if (((CPlayerCar *)m_owner->m_car)->GetSpeed() > 1.0f)
+        m_484 = m_470.Length() / ((CPlayerCar *)m_owner->m_car)->GetSpeed();
     else
         m_484 = m_470.Length();
     m_470.Normalise();
