@@ -2226,13 +2226,14 @@ int CPartDyn::Func_12C3F0(const CVec4 *v)
     return best;
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float s, float dy)
 {
     CVec4 r = Vec4Add(o, d * s);
     r.y += dy;
     return r;
 }
+
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
 // fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
 // least 0.2 and pulls the two extra points onto their edges when they fall behind.

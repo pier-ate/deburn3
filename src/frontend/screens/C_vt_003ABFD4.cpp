@@ -49,10 +49,6 @@ struct CSoundScreenView
 };
 typedef char CheckSize_SoundScreenView[sizeof(CSoundScreenView) == 0x58 ? 1 : -1];
 
-// FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@ (NONMATCHING prologue/this=EBX/and esp,-16 reproduced via a dead CVec4 local, but the original keeps a live 16-byte object (sub esp,0x18 with count/a/c at [esp+0x14..0x1c]) and shares edi=0 / edx=3 constant registers; ours uses eax/ecx for the zeros and keeps a/c in registers; tried: no CVec4 (and esp,-8 only), ALIGN_UNTRUSTED_CALL driver, dead CVec4; esc390: the driver's IsShowingReplay stand-in now reads `this` (+0x2E1D0) so it keeps the game's this=EAX (`mov eax,0x4A71A0` before the call): 115 -> 106; left: ours hoists the m_rows[1]/m_rows[2] = 1/2 stores above the m_body1/m_body2 stores (the game keeps them last, constant in ECX), the rep-stosd tail order and the case-1 SetText argument registers)
-// Activation (this EBX, `x` on the stack): lays out the headings and the option rows by game mode
-// (replay / crash set-up: one row; options: two rows; else three), opens the header widgets and
-// starts the speaker or effects test, then shows the value of every row.
 // The 16-aligned frame of 0x828F0 without an __m128-class object in the body itself: a dead CVec4 written
 // in Func_828F0 made it an aligned holder (esc570) and took FindSound 0x1C9E50's EBX id away in the whole
 // program (through StartEffectsTest 0x141D20); in a forceinline helper it still gives `and esp,-16` (esc591).
@@ -62,6 +58,10 @@ static __forceinline void SoundScreenAlign16()
     (void)align16;
 }
 
+// FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@ (NONMATCHING prologue/this=EBX/and esp,-16 reproduced via a dead CVec4 local, but the original keeps a live 16-byte object (sub esp,0x18 with count/a/c at [esp+0x14..0x1c]) and shares edi=0 / edx=3 constant registers; ours uses eax/ecx for the zeros and keeps a/c in registers; tried: no CVec4 (and esp,-8 only), ALIGN_UNTRUSTED_CALL driver, dead CVec4; esc390: the driver's IsShowingReplay stand-in now reads `this` (+0x2E1D0) so it keeps the game's this=EAX (`mov eax,0x4A71A0` before the call): 115 -> 106; left: ours hoists the m_rows[1]/m_rows[2] = 1/2 stores above the m_body1/m_body2 stores (the game keeps them last, constant in ECX), the rep-stosd tail order and the case-1 SetText argument registers)
+// Activation (this EBX, `x` on the stack): lays out the headings and the option rows by game mode
+// (replay / crash set-up: one row; options: two rows; else three), opens the header widgets and
+// starts the speaker or effects test, then shows the value of every row.
 bool C_vt_003ABFD4::Func_828F0(bool x)
 {
     CSoundScreenView *v = (CSoundScreenView *)this;

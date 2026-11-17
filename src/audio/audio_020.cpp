@@ -1508,6 +1508,8 @@ void CMusicPlayerImpl::Func_1554A0(char *path, int *b, int *a)
     LoadTrackBank(b, a, *(CgsID *)&g_raceState.f0c, path, 0, 0);
 }
 
+template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { return *(T *)((char *)mp + off); }
+
 // FUNCTION: 0x00153be0 ?Func_153BE0@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
 // The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
 // 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
@@ -1515,8 +1517,6 @@ void CMusicPlayerImpl::Func_1554A0(char *path, int *b, int *a)
 extern void *g_raceMode4D5370;                  // 0x004D5370 (g_game's current mode)
 extern signed char g_audioVolumeA;              // 0x004AE1D5 (percent)
 extern float g_breakerRandScale;                // 0x0054F46C
-
-template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { return *(T *)((char *)mp + off); }
 
 bool CMusicPlayer::Func_153BE0(int a)
 {

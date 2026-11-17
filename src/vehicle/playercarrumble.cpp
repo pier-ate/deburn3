@@ -1340,9 +1340,6 @@ struct SWheelView
 
 // CarAt without the call: inline_depth(0) would out-line the template.
 #define FAT(T, base, off) (*(T *)((char *)(base) + (off)))
-// FUNCTION: 0x0011ffa0 ?Func_11FFA0@CVehicle@@ (NONMATCHING block layout, branch conditions, Length/Abs sequences, Normalise/Dot out-of-line calls and VelocityAt result read through EAX all match; differs: the saved speed lives in xmm3 here (xmm0 in the game, reloaded from [esp+0x1c] at the 29.0 test, no reload at the loop bottom) so the slow test/constants shift registers, and the drag type argument is movzx here vs the game xor ecx/mov cl/and ecx,0xff; tried: speed local vs m_speed in the slow test (and no speed local at all: 65), reversed slow compare (54), slow as if/else with zero store (61), lim local (54), & 0xFF / unsigned char type, branch order, goto-shared A block, reading mode afresh, a VelocityAt stand-in with the real cross-product XMM0-4 clobbers (speed moved to xmm5 and this to EDX: 55, reverted); suspect: speed's XMM home is set by the callees' exact XMM clobbers (real VelocityAt clobbers xmm0-4, stand-in only xmm0-1) and the game spills it; esc265 (ddc's body): inline_depth(1) with Abs/Length as header inlines and Normalise/Dot behind inline wrappers (depth 2 stays out of line), `int slow = <cond>`, the drag type read as `*(unsigned short *)&m_60 & 0xFF` (the game's xor/mov cl/and): 54 -> 27; left: speed in xmm5 vs the game's xmm0 (register shift through the slow test); best score 27)
-// Classifies each wheel's surface state from its slip (|wheel speed ratio| against the ground speed), the player's
-// gear/handbrake state and the speed, then adds the drag of the surface type.
 // The game expands Abs and CVec4::Length here but calls Normalise (0x11640) and Dot (0x13C60) out of line:
 // inline_depth(1) expands the direct header inlines, and the two calls made from these inline wrappers sit at
 // depth 2, so they stay out of line (the vehicle_surfaces SlotNormalise trick; esc265, from ddc: replaces the
@@ -1357,6 +1354,9 @@ static inline float WheelDot(const CVec4 *a, const CVec4 &b)
     return a->Dot(b);
 }
 
+// FUNCTION: 0x0011ffa0 ?Func_11FFA0@CVehicle@@ (NONMATCHING block layout, branch conditions, Length/Abs sequences, Normalise/Dot out-of-line calls and VelocityAt result read through EAX all match; differs: the saved speed lives in xmm3 here (xmm0 in the game, reloaded from [esp+0x1c] at the 29.0 test, no reload at the loop bottom) so the slow test/constants shift registers, and the drag type argument is movzx here vs the game xor ecx/mov cl/and ecx,0xff; tried: speed local vs m_speed in the slow test (and no speed local at all: 65), reversed slow compare (54), slow as if/else with zero store (61), lim local (54), & 0xFF / unsigned char type, branch order, goto-shared A block, reading mode afresh, a VelocityAt stand-in with the real cross-product XMM0-4 clobbers (speed moved to xmm5 and this to EDX: 55, reverted); suspect: speed's XMM home is set by the callees' exact XMM clobbers (real VelocityAt clobbers xmm0-4, stand-in only xmm0-1) and the game spills it; esc265 (ddc's body): inline_depth(1) with Abs/Length as header inlines and Normalise/Dot behind inline wrappers (depth 2 stays out of line), `int slow = <cond>`, the drag type read as `*(unsigned short *)&m_60 & 0xFF` (the game's xor/mov cl/and): 54 -> 27; left: speed in xmm5 vs the game's xmm0 (register shift through the slow test); best score 27)
+// Classifies each wheel's surface state from its slip (|wheel speed ratio| against the ground speed), the player's
+// gear/handbrake state and the speed, then adds the drag of the surface type.
 #pragma inline_depth(1)
 void CVehicle::Func_11FFA0()
 {
@@ -4208,12 +4208,6 @@ __forceinline void CVtCar::BodyContactStep()
 
 #include "vehicle/crashprops.h"
 
-// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
-// The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
-// world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
-// +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
-// (surface 0x21); then the contact pass 0x109EA0, the broken parts (state 2) 0x126D40, the wheels 0x1239C0 and
-// (+0x212) the part target 0x10ED30.
 // One 0x40-byte contact triangle (four SSE rows, as the game copies it).
 static __forceinline void RumbleCopy64(char *dst, const char *src)
 {
@@ -4225,6 +4219,12 @@ static __forceinline void RumbleCopy64(char *dst, const char *src)
     d[3].v = s[3].v;
 }
 
+// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
+// The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
+// world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
+// +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
+// (surface 0x21); then the contact pass 0x109EA0, the broken parts (state 2) 0x126D40, the wheels 0x1239C0 and
+// (+0x212) the part target 0x10ED30.
 void __fastcall CarGatherContacts(CVehicle *car)
 {
     char *c = (char *)car;
@@ -4306,17 +4306,18 @@ void __fastcall CarGatherContacts(CVehicle *car)
         Func_10ED30((CRecordTable *)g_64ACE8, car);
 }
 
+// esc665: the CarMgrFind call in an inline candidate (see the note at the declaration of 0x123000 above).
+static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
+{
+    return CarMgrFind((CCarMgr *)&g_carMgr, car, wheel, 0);
+}
+
 // FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
 // 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the
 // broken-part steps 0x126520.
-// esc665: the CarMgrFind call in an inline candidate (see the note at the declaration of 0x123000 above).
-static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
-{
-    return CarMgrFind((CCarMgr *)&g_carMgr, car, wheel, 0);
-}
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
 {
     char *c = (char *)car;

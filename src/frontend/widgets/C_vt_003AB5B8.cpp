@@ -76,23 +76,11 @@ static __forceinline CVec4 Zero4()
     return c;
 }
 
-// FUNCTION: 0x000c24e0 ?Slot0@CB3ConnectionAnimationComponent@@UAEXH@Z (NONMATCHING esc645 47 -> 9: the st == 1 fold is VC's equality propagation, cured by testing the state through IsLerpState(const int &) (see there; `st - 1 == 0` 20, `(short)st == 1` 16); left only the state==6 loop preheader: the game computes &zero into EAX and spills it before copying sp into ECX, ours copies sp first and builds &zero in EDX (tried: sp/pp order, CVec4 &/* views of zero, a branch-local or loop-local zero, new sp/pp locals, a const ref inside the loop: all 9; permuter 300 s: 9). Older notes: frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop; esc343: the Max arg as `const int &b` in MaxOutOfLine (was a `short` copy: movsx; a plain int arg takes EAX) gives the game's `mov ecx,[edi]; push ecx` and the whole switch's EDX/EAX/ECX rotation (61 -> 47); the lerp loop still folds st == 1 (tried `*sp == 1` with *sp in the index: same; a one-case switch: 45 but `dec esi`, not kept); best score 47; esc380: vec4.h's stack-convention pin for the out-of-line Lerp (dead `__asm mov eax, a/b`) moved this function to 97: every local one slot lower (count [esp+0xc] vs the game's [esp+0x10]) on top of the st == 1 fold; `*sp == 1` with *sp in the index under the pin: 157; esc383: the pin is gone (out-of-line sites call LerpCall), back to 47; the st == 1 fold stays with `*sp == 1` in both (47), `switch (st) { case 1: }` (45: st loaded into ESI but `dec esi` and still folded), from/to references computed before the test (47))
-// Per-frame update: four sprite pairs follow a colour state machine (states 0..6 pick one of the
-// colour presets at +0x70, +0x10 apart; 5 and 6 also tint the second group of four pairs), stepping
-// every 0.2s; between steps the colours are lerped towards the next preset.
 #pragma inline_depth(0)             // the game calls Max (0x11510) out of line here
 static __forceinline int MaxOutOfLine(int a, const int &b)
 {
     return Max(a, b);
 }
-#pragma inline_depth()
-// Field views of the update (offsets from the widget): sprites +0x10 (pairs; the second group of
-// four pairs starts at +0x30), colour states +0x50 (+0x60: their restart values), colour presets
-// +0x70 (16 bytes each), blend timer +0xe0.
-#define FE_B8_STATE     ((int *)((char *)this + 0x50))
-#define FE_B8_COL(k)    (((CVec4 *)((char *)this + 0x70))[k])
-#define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
-#pragma inline_depth(0)
 #pragma inline_depth()
 // esc645: the blend test reads the state through a reference. A plain `st == 1` (or `*sp == 1`,
 // `1 == st`, a bool local, a by-value predicate) lets VC propagate st == 1 into the then-block and fold
@@ -102,6 +90,19 @@ static __forceinline bool IsLerpState(const int &s)
 {
     return s == 1;
 }
+
+// FUNCTION: 0x000c24e0 ?Slot0@CB3ConnectionAnimationComponent@@UAEXH@Z (NONMATCHING esc645 47 -> 9: the st == 1 fold is VC's equality propagation, cured by testing the state through IsLerpState(const int &) (see there; `st - 1 == 0` 20, `(short)st == 1` 16); left only the state==6 loop preheader: the game computes &zero into EAX and spills it before copying sp into ECX, ours copies sp first and builds &zero in EDX (tried: sp/pp order, CVec4 &/* views of zero, a branch-local or loop-local zero, new sp/pp locals, a const ref inside the loop: all 9; permuter 300 s: 9). Older notes: frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop; esc343: the Max arg as `const int &b` in MaxOutOfLine (was a `short` copy: movsx; a plain int arg takes EAX) gives the game's `mov ecx,[edi]; push ecx` and the whole switch's EDX/EAX/ECX rotation (61 -> 47); the lerp loop still folds st == 1 (tried `*sp == 1` with *sp in the index: same; a one-case switch: 45 but `dec esi`, not kept); best score 47; esc380: vec4.h's stack-convention pin for the out-of-line Lerp (dead `__asm mov eax, a/b`) moved this function to 97: every local one slot lower (count [esp+0xc] vs the game's [esp+0x10]) on top of the st == 1 fold; `*sp == 1` with *sp in the index under the pin: 157; esc383: the pin is gone (out-of-line sites call LerpCall), back to 47; the st == 1 fold stays with `*sp == 1` in both (47), `switch (st) { case 1: }` (45: st loaded into ESI but `dec esi` and still folded), from/to references computed before the test (47))
+// Per-frame update: four sprite pairs follow a colour state machine (states 0..6 pick one of the
+// colour presets at +0x70, +0x10 apart; 5 and 6 also tint the second group of four pairs), stepping
+// every 0.2s; between steps the colours are lerped towards the next preset.
+// Field views of the update (offsets from the widget): sprites +0x10 (pairs; the second group of
+// four pairs starts at +0x30), colour states +0x50 (+0x60: their restart values), colour presets
+// +0x70 (16 bytes each), blend timer +0xe0.
+#define FE_B8_STATE     ((int *)((char *)this + 0x50))
+#define FE_B8_COL(k)    (((CVec4 *)((char *)this + 0x70))[k])
+#define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
+#pragma inline_depth(0)
+#pragma inline_depth()
 void CB3ConnectionAnimationComponent::Slot0(int arg)
 {
     if (g_feScreenPhase != 5)

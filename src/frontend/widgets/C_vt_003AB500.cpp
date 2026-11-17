@@ -2053,16 +2053,17 @@ extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4F;                // 0x00463D4F
 extern unsigned short g_fe_74C144[];    // 0x0074C144 (a racer-name-sized string slot after the race state)
 
-// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVCB3PostEventComponent@@HH@Z
-// esc202: MATCH (75 -> 16 -> 0): the second text-bank string is read whenever g_fe_463D4D is set (the game tests
-// `first` only for the first FeRowSetText call), and the colour copy moved into FeCopyColour (no entry pad).
-// Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
-// (slot 1) take the racers' names, or the front-end's two strings.
 // esc202: the colour copy written in FeRowSetNames' own body (`colour.v = g_fe_4A3490.v`, an __m128 temporary;
 // CVec4::operator= gives `and esp,-16`, esc30) made the body aligned-class: a `push ecx` entry pad the game does
 // not have. The same copy in a call-free forceinline helper keeps the plain entry (R11: an aligned object inside
 // an inline helper that calls nothing does not count).
 static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
+
+// FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVCB3PostEventComponent@@HH@Z
+// esc202: MATCH (75 -> 16 -> 0): the second text-bank string is read whenever g_fe_463D4D is set (the game tests
+// `first` only for the first FeRowSetText call), and the colour copy moved into FeCopyColour (no entry pad).
+// Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
+// (slot 1) take the racers' names, or the front-end's two strings.
 void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
 {
     w->SetRowType(index, 2, a);
@@ -3005,6 +3006,14 @@ static __forceinline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // tried: CONV_ALIGN16_OBJ in the draft, the driver's provider calling the draft instead of SetItemsOfType, neither.
 // esc75: promoted. With the harness stand-in in CB3PostEventComponent.stubs.cpp removed (the p570 test linked the draft
 // next to that stand-in, /FORCE kept the first), SetItemsOfType and the other 25 matches hold (26/58 both ways).
+// esc75 (RULES esc44/esc43_traffic): E8BC0's 16-aligned body would re-home the EBX item parameter of 0xE8A70 two
+// levels below (via SetItemsOfType) on the stack; the call into that subtree goes through a wrapper with no
+// aligned object, so the pre-inlining direct caller of SetItemsOfType holds none.
+static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type, float value, int flag)
+{
+    w->SetItemsOfType(type, value, flag);
+}
+
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; w11d: 1243 -> 405 (700 insns, game 715), frame 0x84 = game. Levers: Cos() asm helper
 // (not (float)cos), PostEventCue1421D0 was infinitely recursive (behaviour fix), one shared `Pair p` for every item-position
@@ -3018,14 +3027,6 @@ static __forceinline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // reveal clock m_13c: each row slides in 0.4 s after the previous one (swoosh cue), its value counts up, the
 // coloured rows (types 5/10/11) pulse; the "next car" row (+0x1FE) grows in last. When the clock passes the
 // end, +0x204 is set (the screen's A then leaves) and the clock restarts for the idle pulse of type-11 rows.
-// esc75 (RULES esc44/esc43_traffic): E8BC0's 16-aligned body would re-home the EBX item parameter of 0xE8A70 two
-// levels below (via SetItemsOfType) on the stack; the call into that subtree goes through a wrapper with no
-// aligned object, so the pre-inlining direct caller of SetItemsOfType holds none.
-static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type, float value, int flag)
-{
-    w->SetItemsOfType(type, value, flag);
-}
-
 void CB3PostEventComponent::Func_E8BC0(int arg)
 {
     struct Pair { float x, y; };    // an item's sprite position, copied whole (the game's stack round trip)

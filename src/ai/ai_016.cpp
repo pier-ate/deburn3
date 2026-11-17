@@ -1092,13 +1092,6 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
     return true;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
-// CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
-// position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
-// passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
-// target offset (+0x280), distance (+0x1E0), brake distance, spline vectors and behaviour.
-// mvploop50: the round-16 draft replaced UpdateCurrentSegment 0x176290 with "first node only", so the node never
-// followed the car (rivals steered at a point behind them from GO). Both 0x176290 and the re-sync are drafted now.
 // esc58 (esc44 recipe): UpdateTarget's CVec4 locals make it a 16-class caller; calling 0x176AF0 directly from its
 // body re-homes UpdateRoadDistance 0x178190's EBX `this` (two levels down) on the stack. The game keeps EBX.
 static __forceinline void CallNextTargetPosition(CAIPlanner *pl)
@@ -1112,6 +1105,13 @@ static __forceinline void CallSplineVectors(CAISplineBlock *b)
     b->CalculateSplineVectors();
 }
 
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
+// CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
+// position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
+// passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
+// target offset (+0x280), distance (+0x1E0), brake distance, spline vectors and behaviour.
+// mvploop50: the round-16 draft replaced UpdateCurrentSegment 0x176290 with "first node only", so the node never
+// followed the car (rivals steered at a point behind them from GO). Both 0x176290 and the re-sync are drafted now.
 void CAIPlanner::UpdateTarget()
 {
     char *self = (char *)this;
@@ -3822,6 +3822,14 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
+static inline bool EdgeNodeClear(unsigned char slot, unsigned short node)
+{
+    // ClearAhead(node, 1), inlined. The game expands the whole ClearAhead loop here (0x177CB4, 0x177DA0);
+    // ClearAheadInline(g_roadSegs[slot].m_track, node, 1) in a __forceinline EdgeNodeClear reproduces the
+    // loop but scores worse (858 -> 896, esc148) until the walks' loop shape (not rotated in the game) is fixed.
+    return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;
+}
+
 // FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING semantics follow the disassembly (promoted from the MVP draft, B3_MVP gate removed, driver stand-in deleted, no other match lost); register homes differ: game keeps node216=EBX, seg=EDI, lane=ESI with cur/curSeg in [esp+0x1c]/[esp+0x14], ours EDI/ESI/EBX with different spills, so every block is shifted; tried: RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop; left to the permuter)
 // CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), from the disassembly.
 // From node216 on the planner's segment: while the lanes there are blocked, step along link `lane` (then from the
@@ -3841,13 +3849,6 @@ struct CAIEdgeView
     char              pad1F4[0x213 - 0x1F4];
     bool              m_213;            // +0x213
 };
-static inline bool EdgeNodeClear(unsigned char slot, unsigned short node)
-{
-    // ClearAhead(node, 1), inlined. The game expands the whole ClearAhead loop here (0x177CB4, 0x177DA0);
-    // ClearAheadInline(g_roadSegs[slot].m_track, node, 1) in a __forceinline EdgeNodeClear reproduces the
-    // loop but scores worse (858 -> 896, esc148) until the walks' loop shape (not rotated in the game) is fixed.
-    return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;
-}
 void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                        unsigned char *outSeg, unsigned short *outNode)
 {

@@ -1135,6 +1135,12 @@ void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
 // FUNCTION: 0x00026890 ?V04@C_vt_003A9170@@UAEXXZ
 void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
 
+// SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
+static __forceinline void SetMusicMode6()
+{
+    g_musicPlayer.SetMode(6);
+}
+
 // FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ (NONMATCHING structure and callees agree, prologue matches with CONV_ALIGN_NEED; registers differ: game this=EBP, const 6=EDI, esi free for IsReady, immediates for 1; ours this=ESI (spilled around IsReady), 6=EBP, a register for 1; also case 2/3 block layout; tried: plain build, CONV_ALIGN_NEED)
 // Slot 2 of the single-race modes. State 1: with the intro flag (m_50) the music switches to mode 6
 // and, once the front end has released the flows, the race starts (state 2); without it the front
@@ -1151,12 +1157,6 @@ void FeExitScreen();                    // 0x00073C60
 void NotifyLeader();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall Func_72A30(void *screen);    // 0x00072A30 (one stack argument, ret 4; realigns the stack)
-
-// SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
-static __forceinline void SetMusicMode6()
-{
-    g_musicPlayer.SetMode(6);
-}
 
 void C_vt_003A9170::V02()
 {

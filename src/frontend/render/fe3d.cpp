@@ -469,19 +469,6 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     }
 }
 
-// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING 85.8%: instructions, corners and uvs follow the
-// game; scale is computed before size is copied (that order gives the game's `size.x` load, `mulss [where+8]`); the uv
-// rect is built in MakeUvRect's local and copied out, as the game does. Left: the game doesn't CSE the quad base
-// (stores [esi+0x19230..], then `add esi,0x19230; push esi`), ours keeps mesh+0x19230 from the first vertex and spills
-// it; the game pops the Rotation push before the first TransformPoint (ours defers it); scale/size/x/y slots and the
-// colour load/store schedule differ; esc442 (375): the game's slots after the Rotation push are x 0x4C, scale 0x50,
-// y 0x54, size 0x58 (ours scale 0x58, size 0x50); `CVec2 size;` declared before scale and assigned after: no change
-// (375); no look-alike; a slot/scheduling case for the permuter)
-// DrawGlobeQuads' textured twin: the quad around `where` is split into four quarters (half extents hw, hh scaled by
-// 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
-// (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
-extern void *g_fe_4645C4;               // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
-
 static inline CFeUvRect MakeUvRect(float u0, float v0, float u1, float v1)
 {
     CFeUvRect r;
@@ -507,6 +494,19 @@ static __forceinline void DrawGlobeQuad()
     D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
     RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
 }
+
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING 85.8%: instructions, corners and uvs follow the
+// game; scale is computed before size is copied (that order gives the game's `size.x` load, `mulss [where+8]`); the uv
+// rect is built in MakeUvRect's local and copied out, as the game does. Left: the game doesn't CSE the quad base
+// (stores [esi+0x19230..], then `add esi,0x19230; push esi`), ours keeps mesh+0x19230 from the first vertex and spills
+// it; the game pops the Rotation push before the first TransformPoint (ours defers it); scale/size/x/y slots and the
+// colour load/store schedule differ; esc442 (375): the game's slots after the Rotation push are x 0x4C, scale 0x50,
+// y 0x54, size 0x58 (ours scale 0x58, size 0x50); `CVec2 size;` declared before scale and assigned after: no change
+// (375); no look-alike; a slot/scheduling case for the permuter)
+// DrawGlobeQuads' textured twin: the quad around `where` is split into four quarters (half extents hw, hh scaled by
+// 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
+// (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
+extern void *g_fe_4645C4;               // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
 
 extern void *g_fe_4645C4;
 

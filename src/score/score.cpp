@@ -2564,28 +2564,6 @@ done:
 }
 #undef NM_F
 
-// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING esc594 94 -> 39: the boost tail through a CBoostBar pointer
-// (94 -> 54; raw-offset `t = field; t += add` forms reached 76), the +0x418 tracker update as ThresholdUpdate
-// 0x192D20's body inlined (ThresholdUpdateInl through a CThresholdTracker pointer, v converted once first: 54 -> 47)
-// with the +0x428 flag stored through `p` (a char store through the other pointer keeps the tracker loads below it,
-// the game's order; `tr->f10 = 1` let them rise: 47 -> 39). Left: the streak message block loads +0x429 before the
-// +0x258/+0x134 stores (game after) and the EAX/ECX/EDX rotation that follows; tried esc594: level through the tracker
-// pointer / an inline accessor, *(bool *) for +0x134 (all 39), f10 store before v (51), MvpInlineBoost in the bar form
-// (costs 0x194A80 152 -> 187, 0x195490 39 -> 48; kept raw); esc543 129 -> 94: the +0x4C add through the inline reference
-// accessor ProgressPointsA (as the takedown scorer does) keeps the +0xB8 load below that store, so the game's
-// `add [esi+0xb8],eax`; tried esc543: the level / +0x134 flag through inline reference accessors (94, no change; the
-// game still loads +0x429 after the +0x134 store, ours right after the Max call). 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
-// ScoreTrackerClose were out of line in ours, inlined in the game (__forceinline; that alone fixed conv DIFF
-// EAX -> the game's ESI), Max out of line through MvpMaxOutOfLine (inline_depth(0)), the streak message's level
-// re-read at the end, `P_(0x254) > msg` arm first, the boost in MvpInlineBoost's form, the slot search with the
-// game's goto exits, `signed char lvl`, `!(mph >= K)`. Left: tc stays in ECX across the DetectNormalNearMiss call
-// in ours (our 0x195DD0, score 1165 and not CVec4-shaped yet, leaves ECX alone; the game's clobbers it, so tc
-// is in EDI, slot in EBP and k in a stack slot); the 0x4C/0xB8 point adds (`add [esi+0xb8],eax` in the game;
-// pointer locals and per-statement casts gave the same). progress=ESI)
-// Up to 8 traffic cars seen near (+0x3E8 ids, +0x3F0 last-near times, +0x410 armed flags). A car that was near
-// and has been left behind counts one near miss: boost g_score3F73CC (the inlined CBoostBar::Add, no replay
-// test), points count*20, the streak tracker +0x418 steps up its level. The streak ends 5 s after the last one
-// or below 30 mph and pays g_score3F74E4[level] (message 0x74).
 // ThresholdUpdate 0x192D20's body, expanded inline by the near-miss scorer (esc594).
 static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
 {
@@ -2608,6 +2586,28 @@ static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
     }
 }
 
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING esc594 94 -> 39: the boost tail through a CBoostBar pointer
+// (94 -> 54; raw-offset `t = field; t += add` forms reached 76), the +0x418 tracker update as ThresholdUpdate
+// 0x192D20's body inlined (ThresholdUpdateInl through a CThresholdTracker pointer, v converted once first: 54 -> 47)
+// with the +0x428 flag stored through `p` (a char store through the other pointer keeps the tracker loads below it,
+// the game's order; `tr->f10 = 1` let them rise: 47 -> 39). Left: the streak message block loads +0x429 before the
+// +0x258/+0x134 stores (game after) and the EAX/ECX/EDX rotation that follows; tried esc594: level through the tracker
+// pointer / an inline accessor, *(bool *) for +0x134 (all 39), f10 store before v (51), MvpInlineBoost in the bar form
+// (costs 0x194A80 152 -> 187, 0x195490 39 -> 48; kept raw); esc543 129 -> 94: the +0x4C add through the inline reference
+// accessor ProgressPointsA (as the takedown scorer does) keeps the +0xB8 load below that store, so the game's
+// `add [esi+0xb8],eax`; tried esc543: the level / +0x134 flag through inline reference accessors (94, no change; the
+// game still loads +0x429 after the +0x134 store, ours right after the Max call). 172, esc444 from 502: MvpScorePoints/MvpScoreStreakMessage/
+// ScoreTrackerClose were out of line in ours, inlined in the game (__forceinline; that alone fixed conv DIFF
+// EAX -> the game's ESI), Max out of line through MvpMaxOutOfLine (inline_depth(0)), the streak message's level
+// re-read at the end, `P_(0x254) > msg` arm first, the boost in MvpInlineBoost's form, the slot search with the
+// game's goto exits, `signed char lvl`, `!(mph >= K)`. Left: tc stays in ECX across the DetectNormalNearMiss call
+// in ours (our 0x195DD0, score 1165 and not CVec4-shaped yet, leaves ECX alone; the game's clobbers it, so tc
+// is in EDI, slot in EBP and k in a stack slot); the 0x4C/0xB8 point adds (`add [esi+0xb8],eax` in the game;
+// pointer locals and per-statement casts gave the same). progress=ESI)
+// Up to 8 traffic cars seen near (+0x3E8 ids, +0x3F0 last-near times, +0x410 armed flags). A car that was near
+// and has been left behind counts one near miss: boost g_score3F73CC (the inlined CBoostBar::Add, no replay
+// test), points count*20, the streak tracker +0x418 steps up its level. The streak ends 5 s after the last one
+// or below 30 mph and pays g_score3F74E4[level] (message 0x74).
 void DetectAndScoreNearMiss(char *p)
 {
     float mph = MvpMph(*(float *)(P_(char *, 0xC8) + 0x64));
@@ -3418,6 +3418,8 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // g_tradePointsBonus 0x3F7444 (added when the attacker's flag +0x11EE is set) and the AI headlight-flash
 // patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
 
+static inline char *SlotRacer(CSlotCar *c) { return RawAt<char *>(c, 0x13F4); }
+
 // FUNCTION: 0x001989a0 SlamImpl (NONMATCHING esc479 398 -> 274: conv SAME with the right param in EAX, Func_140480/140610 stand-ins SAME; left: rO/pM in ESI/EDI swapped vs the game)
 // History (the cost below is fixed by the esc479 rewrite):
 // p574 (lab build/agent_p574/s, stand-in removed): visible, only Func_197BE0 is lost (48/73 vs 49; ScoreMarkMet stays MATCH).
@@ -3436,7 +3438,6 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // esc479: the game reads mine->racer (+0x13F4) afresh at each use (6 loads off EBX: 0x198A42, 0x198ABF, 0x198B28,
 // 0x198C93, 0x198D61) and keeps only the attacker's racer and the victim's progress in locals; with a cached rM
 // `other` was the hotter param and took EAX (the esc471 wrong-param-in-EAX finding).
-static inline char *SlotRacer(CSlotCar *c) { return RawAt<char *>(c, 0x13F4); }
 bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 {
     float s = *(float *)&arg;

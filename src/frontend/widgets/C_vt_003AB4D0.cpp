@@ -2547,13 +2547,6 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }
 
-// FUNCTION: 0x000e1f10 ?Func_E1F10@CB3SatNavComponent@@QAEXM@Z
-// (esc250, from decompdecomp: the state-6 test against the pool zero g_k3B16E0 (kills the EDI zero), state 1 as
-// if/else with the 0.4 pool constant g_k3B16E8, and g_fe571668 no longer escaped in the driver (the game only writes it
-// from its dynamic initialiser), so state 5 loads it before its +0x704 store.)
-// Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
-// 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).
-// dt is the frame time (on the stack).
 // esc236 R11 forwarders (esc195 form): E0250 is W (its CVec2 locals) and E1F10 holds a CVec2 too; a direct call
 // from such a body moves the callee's EBX `this` to the stack (E0740: game this=EBX direct).
 static __forceinline void PickE0740(CB3SatNavComponent *w)
@@ -2564,6 +2557,14 @@ static __forceinline void PickE0250(CB3SatNavComponent *w, float dt)
 {
     w->Func_E0250(dt);
 }
+
+// FUNCTION: 0x000e1f10 ?Func_E1F10@CB3SatNavComponent@@QAEXM@Z
+// (esc250, from decompdecomp: the state-6 test against the pool zero g_k3B16E0 (kills the EDI zero), state 1 as
+// if/else with the 0.4 pool constant g_k3B16E8, and g_fe571668 no longer escaped in the driver (the game only writes it
+// from its dynamic initialiser), so state 5 loads it before its +0x704 store.)
+// Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
+// 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).
+// dt is the frame time (on the stack).
 void CB3SatNavComponent::Func_E1F10(float dt)
 {
     switch (Raw<signed char>(0x8E4)) {

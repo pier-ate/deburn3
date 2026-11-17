@@ -30,14 +30,14 @@ void BeginShapeParticleDraw()
     RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 }
 
-// FUNCTION: 0x0003c390 ?DrawShapePool@@YAXPAUCShapeParticlePool@@M@Z (NONMATCHING esc432 289 -> 74: a free function (the game's `ret` is caller-pop; conv SAME now), XGMatrixIdentity(&world) before AND after the rotation call, the axis passed as an XGVECTOR3 built from three by-value CVec4 copies (Vec4X/Y/Z), the tint clamped z, y, x into locals then stored x, y, z, w, `p++, i++`. Left: scheduling around the rotation call: the game multiplies the angle (`mulss xmm1,[0x3A1248]`) and pushes it before the axis copies and stores the first identity after them; ours loads the constant late (`movss xmm0,[k]; mulss xmm0,xmm1`). Tried without change: angle local before/after dir, `deg` local, XGVECTOR3 temporary in the argument list (101: zeros first))
-// Draws every live particle: position = p + v*t + g*t^2 (y floored at landY), spun about its axis,
-// then world * view-projection transposed into vertex-shader constants 0x70..0x73, the tint
-// (first particle's colour clamped to 0.2) in 0x60.
 static inline float Vec4X(__m128 v) { CVec4 c(v); return c.x; }
 static inline float Vec4Y(__m128 v) { CVec4 c(v); return c.y; }
 static inline float Vec4Z(__m128 v) { CVec4 c(v); return c.z; }
 
+// FUNCTION: 0x0003c390 ?DrawShapePool@@YAXPAUCShapeParticlePool@@M@Z (NONMATCHING esc432 289 -> 74: a free function (the game's `ret` is caller-pop; conv SAME now), XGMatrixIdentity(&world) before AND after the rotation call, the axis passed as an XGVECTOR3 built from three by-value CVec4 copies (Vec4X/Y/Z), the tint clamped z, y, x into locals then stored x, y, z, w, `p++, i++`. Left: scheduling around the rotation call: the game multiplies the angle (`mulss xmm1,[0x3A1248]`) and pushes it before the axis copies and stores the first identity after them; ours loads the constant late (`movss xmm0,[k]; mulss xmm0,xmm1`). Tried without change: angle local before/after dir, `deg` local, XGVECTOR3 temporary in the argument list (101: zeros first))
+// Draws every live particle: position = p + v*t + g*t^2 (y floored at landY), spun about its axis,
+// then world * view-projection transposed into vertex-shader constants 0x70..0x73, the tint
+// (first particle's colour clamped to 0.2) in 0x60.
 void DrawShapePool(CShapeParticlePool *pool, float time)
 {
     D3DDevice_SetStreamSource(0, pool->vb, 12);
