@@ -311,7 +311,16 @@ static __forceinline CVec4 LerpAB(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
+// The point a fraction f of the way from a to b: the body of the HUD's Lerp(const CVec2 &, const CVec2 &, float)
+// (0x485F0, render_026.cpp), which the game expands inline in DrawGradientQuads. Every cut point goes through it
+// by reference (w14b: all twelve sites through the helper 863 -> 823; one component group only, 902-904; the
+// same expression written inline, or as a pair helper taking the quad pointer, 863/869).
+static __forceinline CVec2 CutPoint(const CVec2 &a, const CVec2 &b, float f)
+{
+    return a + (b - a) * f;
+}
+
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING w14b 863 -> 823: the cut points through the by-reference CutPoint helper (see it); the frame is still 0x464 against the game's 0x454 and uvs is on the stack (ours dir=EAX span=EDX corners=ECX): the preheader's /6 (`mul`) clobbers EDX before uvs is used, so R2 demotes uvs and promotes corners, while the game does `add esi,2; mul esi` after `lea ebx,[edx+0xc]` with count in ESI (c/uv/q declaration order and q placement change nothing: all 823); w13a's `int k = 1` variable index at c[k]/uv[k] sites reaches 735 only in one particular mix (uniform at every lane-1 site 850, five sites 859: a numbering accident, not the re-read the diagnosis assumed); esc497 898 -> 885: convention now SAME (dir=EAX span=ECX uvs=EDX): PromptDrawA calls it through the esc44 forceinline wrapper PromptGradientQuads and the driver's CallGradient holds no CVec4; register params still differ (ours dir=EAX span=EDX corners=ECX, uvs on the stack; declaration/placement of c/uv/q, an index loop and c derived from uv changed nothing or cost); stack layout: game order low->high = hot set, 4-byte temps, the seven LerpAB result temps (0x2F0..0x35C), then cols/tex/pts contiguous at the top; our arrays always sit right above the hot set (0x80) whatever their scope, order or owner (inline helper); a struct { cols; tex; pts } lands after the 4-byte temps but still below the Lerp temps (901; reversed field order 838 by chance, not the game's layout); scratch build/agent_esc497/var1..6,13; esc477 2155 -> 898: rewritten from the disassembly: stops copied by `switch (style)` into four CVec4 locals, faded with the LerpSpillA asm form, the six t0/t1 cases as nested ifs with CVec2-operator split points, `cols[k] = LerpAB(..); cols[k+1] = cols[k];` (the game's dword copy + movaps copy), n = 4/6/8 and the shared end-pair tail; same control flow and frame 0x454 now; left: stack-slot layout (game puts cols/tex/pts at the top of the frame, 0x360/0x3E0/0x420, and the hot scalars low; ours puts the arrays at 0x80..0x180: neither block nor function scope moves them), ECX/EDX roles in the loop (game ECX = corner pointer, EDX = copy-out temp, corners-uvs spilled at [esp+0x1c]; ours keeps it in EDX), and the convention: game dir=EAX span=ECX uvs=EDX, ours dir on the stack = R11 from TWO callers' forced-alignment objects (PromptDrawA's CVec2 locals passed by address, the esc19 open question, and the driver's CVec4 in CallGradient): with both removed (build/agent_esc477 experiment) conv is SAME and the score 885; tried: arrays at function scope (935), a `float tt = t` copy in LerpSpillA (same))
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient
 // along an axis (dir=EAX, span=ECX, uvs=EDX, the rest on the stack); a quad that crosses the stops at
 // 0.48 or 0.51 is cut into up to four strips, each pair of points with its own colour.
@@ -365,10 +374,10 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
                     cols[2] = s1;
                     cols[3] = s1;
                     float f = (0.48f - t0) / (t1 - t0);
-                    pts[2] = c[0] + (c[2] - c[0]) * f;
-                    pts[3] = c[1] + (c[3] - c[1]) * f;
-                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
-                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    pts[2] = CutPoint(c[0], c[2], f);
+                    pts[3] = CutPoint(c[1], c[3], f);
+                    tex[2] = CutPoint(uv[0], uv[2], f);
+                    tex[3] = CutPoint(uv[1], uv[3], f);
                     if (t1 < 0.51f) {
                         cols[4] = LerpAB(s1, s2, (t1 - 0.48f) * 33.333332f);
                         cols[5] = cols[4];
@@ -377,10 +386,10 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
                         cols[4] = s2;
                         cols[5] = s2;
                         float g = (0.51f - t0) / (t1 - t0);
-                        pts[4] = c[0] + (c[2] - c[0]) * g;
-                        pts[5] = c[1] + (c[3] - c[1]) * g;
-                        tex[4] = uv[0] + (uv[2] - uv[0]) * g;
-                        tex[5] = uv[1] + (uv[3] - uv[1]) * g;
+                        pts[4] = CutPoint(c[0], c[2], g);
+                        pts[5] = CutPoint(c[1], c[3], g);
+                        tex[4] = CutPoint(uv[0], uv[2], g);
+                        tex[5] = CutPoint(uv[1], uv[3], g);
                         cols[6] = LerpAB(s2, s3, (t1 - 0.51f) * 2.0408163f);
                         cols[7] = cols[6];
                         n = 8;
@@ -397,10 +406,10 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
                     cols[2] = s2;
                     cols[3] = s2;
                     float f = (0.51f - t0) / (t1 - t0);
-                    pts[2] = c[0] + (c[2] - c[0]) * f;
-                    pts[3] = c[1] + (c[3] - c[1]) * f;
-                    tex[2] = uv[0] + (uv[2] - uv[0]) * f;
-                    tex[3] = uv[1] + (uv[3] - uv[1]) * f;
+                    pts[2] = CutPoint(c[0], c[2], f);
+                    pts[3] = CutPoint(c[1], c[3], f);
+                    tex[2] = CutPoint(uv[0], uv[2], f);
+                    tex[3] = CutPoint(uv[1], uv[3], f);
                     // GAME BUG (kept for matching): the end pair's colour (cols[4], cols[5]) is never
                     // set on this path (0x5D7B2..0x5DB2B: n = 6 with no store to [esp+0x3a0]/[0x3b0]),
                     // so it draws with whatever an earlier quad left there.

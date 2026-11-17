@@ -5250,7 +5250,11 @@ game or harness listing).
 ## w13a: a variable index inside one expression moves the frame (2026-11-18)
 
 0x5CA10 DrawGradientQuads (game_010.cpp) 863 -> 735, frame 0x454 as the game (ours was 0x464), 823 insns vs 825.
-Report: docs/research/batches/w13a.md. The coordinator did NOT keep the `int second = 1` form in src (an always-1
+Report: docs/research/batches/w13a.md. **Correction (w14b, docs/research/batches/w14b.md): the variable-index result is a
+value-numbering accident, not a re-read lever** — the same five sites give 735 or 859 depending on the exact mix of
+`c[1]` and `c[k]`, a uniform index gives 850, and only w13a's exact variant reaches 735; do not build on it. The kept
+source is a `CutPoint(a, b, f)` forceinline helper (the game's inlined CVec2 Lerp 0x485F0 body) at all 12 cut sites:
+863 -> 823. The coordinator did NOT keep the `int second = 1` form in src (an always-1
 variable index is not plausible source for a NONMATCHING function): src stays at 863. It is a diagnostic: the game's
 frame wants those reads as separate loads, so look for the real source form that re-reads (an aliasing pointer, a
 member re-read, a helper taking the element by reference).
