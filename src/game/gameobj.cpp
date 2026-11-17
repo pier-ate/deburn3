@@ -526,6 +526,10 @@ extern char         g_app2609;          // 0x004A7199 (g_app+0x2609)
 extern int          g_4A719C;           // 0x004A719C
 extern int          g_gm4D64D8;         // 0x004D64D8 (g_graphicsManager+0x368)
 extern CB3World   g_world;        // 0x0060EA00
+// esc694: g_raceClock (gamemodes/modec.h) IS the clock at the start of g_world, 0x60EA00 for both. Update 0x165F0
+// uses both, and two extern names are two objects in the whole-program link ("orig 0x60ea00 -> two of ours"),
+// so in this TU the clock is a view of g_world.
+#define g_raceClock (*(CRaceClock *)&g_world)
 extern CFeFade      g_feFade;           // 0x00557880
 extern char         g_activePadTable[]; // 0x004AED45
 extern char         g_onlinePlayersTable[];  // 0x004AE724 (stride 0x188)
@@ -598,6 +602,7 @@ static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterp
 bool CB3Game::LoadStep()
 {
     CONV_STACK_THIS();
+    CONV_ALIGN_NEED();      // esc694: a deleted 8-aligned temporary (R7b W): harness 133 -> 125
     char *p = reinterpret_cast<char *>(this);
     CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(p + 0x7C3C);
     queue->Update();

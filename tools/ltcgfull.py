@@ -172,6 +172,9 @@ def main():
     compare_all(a, objs, failed)
 
 
+NATIVE_CALLED = {0x156400}      # main (esc694, see export_names)
+
+
 def export_names(objs):
     """Map symbols of decompiled functions whose address the original takes: vtable slots (config/vtable_slots.csv)
     and function pointers elsewhere in the image (callbacks, handler tables; see address_taken).
@@ -204,6 +207,16 @@ def export_names(objs):
             if regs and all((c["why"].get(r) or (0, 1))[1] is None for r in regs):
                 custom.add(va)
         taken -= custom
+    # esc694: game functions the game's NATIVE code calls directly (no dword in the image, so address_taken() misses
+    # them). main 0x156400 is called by the CRT's mainCRTStartup. With no reference at all LTCG treated it as
+    # called-aligned (zero callers, all of them aligned), so it never realigned (`and esp,-8`) as the provider it is
+    # in the game (R7b), and CB3Game::Update 0x165F0 / UpdateCurrent / RenderCurrent below it lost their aligned
+    # entry. OPT-IN for now ($B3_LTCGFULL_NATIVE_CALLED=1): +8 (0x156400, 0x165F0, 0x17060, 0x171A0, 0x2EB50,
+    # 0x32CA0, 0x63590, 0x188CF0) but it exposes 2 functions that only matched because nothing below main had an
+    # aligned entry (CRenderTarget::Create 0x1C8C10 loses its `and esp,-8`, EntityMgr_Release 0x1AA990 gains a pad):
+    # make it the default once those are fixed (docs/research/batches/esc694.md).
+    if os.environ.get("B3_LTCGFULL_NATIVE_CALLED", "0") == "1":
+        taken |= NATIVE_CALLED
     out = []
     for src, va, name in targets:
         if va in taken:

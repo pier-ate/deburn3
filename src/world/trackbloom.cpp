@@ -23,11 +23,11 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
     bloom->m_00 = false;
     bloom->m_04 = 0;
     if (g_localOwnerId == 0)
-        g_3FA5F4 = 2;
+        g_3FA5F4.busy = 2;
     else if (g_localOwnerId == 2)
-        g_3FA154 = 2;
+        g_3FA154.busy = 2;
     else
-        g_3F9E34 = 2;
+        g_3F9E34.busy = 2;
     UnregisterValue(&bloom->m_value0);
     UnregisterValue(&bloom->m_value1);
     bloom->m_state = 0x18;
@@ -40,7 +40,7 @@ extern char g_cfgPath[100];
 // The three per-owner lock/buffer slots (g_3FA5F4, g_3FA154, g_3F9E34 are their first words).
 static inline CLock *BloomLock()
 {
-    return g_localOwnerId == 0 ? (CLock *)&g_3FA5F4 : g_localOwnerId == 2 ? (CLock *)&g_3FA154 : (CLock *)&g_3F9E34;
+    return g_localOwnerId == 0 ? &g_3FA5F4 : g_localOwnerId == 2 ? &g_3FA154 : &g_3F9E34;
 }
 
 // FUNCTION: 0x0019ae10
@@ -70,11 +70,11 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         // fall through
     case 2: {
         if (g_localOwnerId == 0)
-            bloom->m_04 = ((CLock *)&g_3FA5F4)->TryAcquire(g_localOwnerId);
+            bloom->m_04 = g_3FA5F4.TryAcquire(g_localOwnerId);
         else if (g_localOwnerId == 2)
-            bloom->m_04 = ((CLock *)&g_3FA154)->TryAcquire(g_localOwnerId);
+            bloom->m_04 = g_3FA154.TryAcquire(g_localOwnerId);
         else
-            bloom->m_04 = ((CLock *)&g_3F9E34)->TryAcquire(g_localOwnerId);
+            bloom->m_04 = g_3F9E34.TryAcquire(g_localOwnerId);
         if (!bloom->m_04)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
@@ -84,11 +84,11 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         strcat(path, "static.dat");
         int size;
         if (g_localOwnerId == 0)
-            size = ((CLock *)&g_3FA5F4)->pad;
+            size = g_3FA5F4.pad;
         else if (g_localOwnerId == 2)
-            size = ((CLock *)&g_3FA154)->pad;
+            size = g_3FA154.pad;
         else
-            size = ((CLock *)&g_3F9E34)->pad;
+            size = g_3F9E34.pad;
         bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_00, (void *)bloom->m_04, size);
         bloom->m_state = 3;
         return false;

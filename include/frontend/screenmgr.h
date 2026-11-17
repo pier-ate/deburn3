@@ -761,7 +761,9 @@ public:
     void Slot0();
     void Slot1();
     // 0xA66A0 (this on the stack, ret 4). Heads the TU after online/C_vt_003ABDFC.cpp.
-    void Activate();
+    // esc694: declared __stdcall (a member's `this` is then pushed): the call is an unresolved external in the
+    // whole-program link (the body is COnlineScreen3ABFA4::Activate), which took this in ECX (0x6EBF0).
+    void __stdcall Activate();
 private:
     char m_data[0x34];
 };

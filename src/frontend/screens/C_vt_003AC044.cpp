@@ -23,6 +23,11 @@ struct SWStrArg
     const UTF16 *text;
 };
 
+// esc694: g_feLobby 0x5560F0 IS g_widgetMgr.m_w61C0 (0x54FF30 + 0x61C0). This TU uses both views in one
+// function (Slot0 0x71AF0), and two extern names are two objects in the whole-program link (one game address
+// mapped to two of ours), so the lobby view goes through the widget manager here.
+#define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
+
 extern int g_gameMode;                  // 0x00463AF4
 extern int g_fe_463AFC;                 // 0x00463AFC
 extern int g_fe_463B20;                 // 0x00463B20 the player slot (0/1) being shown

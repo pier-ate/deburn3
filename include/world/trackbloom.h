@@ -14,8 +14,12 @@ struct CTrackBloom
     float m_value1;         // +0x14 registered in the value database
 };
 
-// "Light changed" words per owner (placeholder names; 0x3FA5F4 is g_3FA5E4+0x10).
-extern int g_3FA5F4, g_3FA154, g_3F9E34;
+#include "game/locks.h"
+
+// The three per-owner lock / buffer slots (placeholder names; 0x3FA5F4 is g_3FA5E4+0x10). Typed as the
+// 16-byte CLock they are read as (->pad at +8): as `int` each was a 4-byte object in the whole-program
+// link and g_3F9E34 + 8 landed on g_3FA5F4 (esc694: 0x19AE10's address map).
+extern CLock g_3FA5F4, g_3FA154, g_3F9E34;
 
 // 0x19B110 (bloom on the stack, ret 4): cancels the pending load, clears the record, marks the
 // lighting of the local owner as changed and drops the two registered values.

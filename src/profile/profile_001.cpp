@@ -20,6 +20,9 @@ extern int  g_profileTrackB;            // 0x0044D138
 extern bool g_trackOpen[];              // 0x0044D0CC per track
 extern bool g_carUnlocked[NUM_CARS];    // 0x0044CFC8
 extern int  g_numCarsUnlocked;          // 0x0044D154
+// (esc694: must stay a second name. Profile_1BFD0 0x1BFD0 stores these 20 bytes twice, once as g_savedGoalMet;
+// under one name the first set of stores is dead and removed, 0 -> 45. In the game the second access path is
+// probably the tail of the g_carUnlocked block, 0x44CFC8 + 67.)
 extern bool g_goalDone[20];             // 0x0044D00B (racestats.h's g_savedGoalMet)
 extern int  g_numGoalsDone;             // 0x0044D158
 

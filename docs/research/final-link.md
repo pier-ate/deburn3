@@ -2067,6 +2067,9 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
 - (esc693) The native-reference object also takes the address of D3D globals the game's native code (RenderWare)
   references (D3D__DirtyFlags, D3D__RenderState, D3D__TextureState: +4); never a global without native references
   (D3D__pDevice lost 3). ltcg-matching.md "esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17)".
+- (esc694) main must be referenced as the native CRT references it, or LTCG treats it as called-aligned and the
+  aligned entries below it are wrong: `B3_LTCGFULL_NATIVE_CALLED=1` (3357 vs the default 3351; +12 -2, opt-in until
+  0x1C8C10 / 0x1AA990 are fixed; build/esc694_ltcgfull_libs_main.json). ltcg-matching.md "esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17)".
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
 
 

@@ -133,7 +133,9 @@ struct CExtrasCredits
 {
     void *vptr;
     char  pad04[0x14];
-    bool  Show();                       // 0x00080BD0 (this on the stack, ret 4; returns true, p580: was void)
+    // esc694: __stdcall (a member's `this` is then pushed) while the body is a draft the whole-program link
+    // does not compile: the unresolved call took this in ECX (ResultMenu 0x69340).
+    bool __stdcall Show();              // 0x00080BD0 (this on the stack, ret 4; returns true, p580: was void)
 };
 inline CExtrasCredits &ExtrasCredits() { return *(CExtrasCredits *)&g_screenMgr.m_s1078; }
 

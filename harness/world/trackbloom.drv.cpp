@@ -16,11 +16,8 @@
 CValueDB *g_valueDB;                    // 0x004A1E94
 int       g_localOwnerId;               // 0x003FA644
 // The three lock slots are 16-byte CLocks (the unit reads ->pad at +8): give each its full size (dds1, from ddc).
-extern "C" CLock g_lock3FA5F4, g_lock3FA154, g_lock3F9E34;
-CLock g_lock3FA5F4, g_lock3FA154, g_lock3F9E34;
-#pragma comment(linker, "/alternatename:?g_3FA5F4@@3HA=_g_lock3FA5F4")
-#pragma comment(linker, "/alternatename:?g_3FA154@@3HA=_g_lock3FA154")
-#pragma comment(linker, "/alternatename:?g_3F9E34@@3HA=_g_lock3F9E34")
+// (esc694: world/trackbloom.h declares them as CLock, so no alias is needed.)
+CLock g_3FA5F4, g_3FA154, g_3F9E34;
 CRaceState g_raceState;
 CB3Game g_game;
 const char *g_cfgPathPrefix;

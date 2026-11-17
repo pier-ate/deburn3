@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc693, dated headings 2026-11-06 .. 2026-11-17; 139 sections, 412 KB
+- this file: esc533 to esc694, dated headings 2026-11-06 .. 2026-11-17; 140 sections, 414 KB
 
 | # | Section | File |
 |---|---|---|
@@ -565,6 +565,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 547 | esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17) | this file |
 | 548 | esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17) | this file |
 | 549 | esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17) | this file |
+| 550 | esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5069,4 +5070,29 @@ docs/research/batches/esc693.md. No behaviour change.
    masked score counts unresolved-array displacements (a function can show 30 and be a MATCH in ltcgfull's compare).
 
 Not fixed: 0x175360 (22 -> 18, seg/node registers), library-internal conventions 0x3BFB0 / 0x3D500 / 0x1C8DA0, 0x1AABD0.
+
+## esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17)
+
+ltcgfull (libraries) 3347 -> 3351 (+4, 0 lost); with `B3_LTCGFULL_NATIVE_CALLED=1` 3357 (+12, -2), opt-in. Harness
+3443 unchanged. Report: docs/research/batches/esc694.md.
+
+1. **Read the diff of every harness-MATCH / ltcgfull-differs function first** (`tools/fullwhy.py`, ~1 min, no
+   compile). fullgap / convroots hide the cheapest class, `instructions agree but addresses map inconsistently`
+   (9 of 95 rows).
+2. `orig A -> new X and Y` = two extern names for one game object used in ONE function: in that TU, a view macro of
+   the containing object (0x71AF0: `#define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)`; 0x165F0 g_raceClock over
+   g_world). Not when the game writes the bytes twice (0x1BFD0: under one name the first store run is dead).
+3. `new X <- orig A and B` = an object declared smaller than it is read (0x19AE10: three lock slots `extern int`,
+   read as 16-byte CLock). Give it its real type. On a one-past-the-end loop bound it is a false conflict (0x17EE00).
+4. An unresolved member call whose `this` the game pushes (`push obj` vs `mov ecx,obj`; the callee body is a draft
+   outside the link): declare the member `__stdcall` (0x69340 CExtrasCredits::Show, 0x6EBF0 C_vt_003ABFA4::Activate).
+5. **A function with no reference in the whole-program link is treated as called-aligned (R7b)** and never realigns
+   as a provider. ltcgfull's main had none (the game's native mainCRTStartup calls it at 0x1D27EF), so it lacked the
+   game's `and esp,-8`. `B3_LTCGFULL_NATIVE_CALLED=1` references it: main, Update 0x165F0 and six functions below it
+   gain; 0x1C8C10 CRenderTarget::Create (loses its realign; chain main -> Init -> CGraphicsManager::Construct 0x3C8A0
+   -> InitBlurEffects -> CreateEffectTargets) and 0x1AA990 (gains a pad) are exposed: they matched only because
+   nothing below main was aligned. Make it the default once those two are fixed.
+6. A provider needs no W marks in callees the game does not mark: test unmarked objects in a sublink first.
+7. convroots' `ebx(fwd ..)` rows next to `__aulldvrm` (returns the remainder in EBX:ECX, unresolved in ltcgfull) are
+   false.
 
