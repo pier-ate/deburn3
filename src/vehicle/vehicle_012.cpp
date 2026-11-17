@@ -362,9 +362,8 @@ struct CTagColour : CVec4
 static __forceinline float TagBarLeft() { return 16.5f; }
 
 // Hands a set-up sprite to its draw callback.
-static __forceinline void TagDrawSprite(CFeSpriteDef &spr)
+static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 {
-    SFeIconRect out;
     out.colour = spr.colour;
     out.pos = spr.pos;
     out.size = spr.size;
@@ -372,7 +371,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0018f060 (NONMATCHING w9b 1196 -> 931: harness repaired (vehicle_012.r2d5.cpp = the real SetupStyledText/B + SetupFontText bodies, vehicle_012.vctor.nogl.cpp = 0x11000's stdcall convention, tag.cpp = the real EitherMet / CurrentEvent bodies: conv verdict now "agree"); source: aspect computed in place in window.x as `window.x * (invWindow.y / w) * h` (the game's load order), switch cases in the game's physical order 1,2,4,5,3 (-78). Tried, not kept: sx/sy/z as references into vp (the game stores them in vp.x/vp.y: 960), `CVec4 vp; vp.v = ...` (copy of the TransformPoint result: frame +16, 1125), a local copy of b (no change), alpha assigned after the switch (989 with real callees; 1047 with stand-ins). Left: frame 0x1C4 vs 0x1B4, tags in EBX / b in ESI (ours b EBX), the game's matrix copies before the w/h conversion, w/h/inv kept in XMM6/XMM5/XMM3 where ours spills; w8c: the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing). esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
+// FUNCTION: 0x0018f060 (NONMATCHING w12b 931 -> 811: frame now the game's 0x1b4 (one function-scope SFeIconRect `out` shared by the four TagDrawSprite expansions instead of one per expansion: -16 bytes, and it takes the game's low slot; the bump bar's rr[] written member by member as the game, not via CVec2 temporaries: -14 insns); `w` reused as the bump bar's unit (850), case 1 `name` before `box` (811). Tried, no gain: `&zero` for the Draw2DFlatRects origins (875; the game stores a fresh CVec2(0,0) temporary before each call), viewM copied first, early-return shape, int/bool `mine`, k as if/else, `(1.0f / z)` in cw, `kTagDim * textColour`, a dead `pad0[2]` copy of scale (permuter, frame +16), stmtsweep (0 of 15 better). Left: the game's top group is p, clip, tri(24 B), clipM, viewM (ours has rr there and tri low), tags in EBX / b in ESI (ours reversed; `mine` is then sunk past EitherMet for lack of a free register), viewM copy before the cvtsi2ss pair. w9b 1196 -> 931: harness repaired (vehicle_012.r2d5.cpp = the real SetupStyledText/B + SetupFontText bodies, vehicle_012.vctor.nogl.cpp = 0x11000's stdcall convention, tag.cpp = the real EitherMet / CurrentEvent bodies: conv verdict now "agree"); source: aspect computed in place in window.x as `window.x * (invWindow.y / w) * h` (the game's load order), switch cases in the game's physical order 1,2,4,5,3 (-78). Tried, not kept: sx/sy/z as references into vp (the game stores them in vp.x/vp.y: 960), `CVec4 vp; vp.v = ...` (copy of the TransformPoint result: frame +16, 1125), a local copy of b (no change), alpha assigned after the switch (989 with real callees; 1047 with stand-ins). Left: frame 0x1C4 vs 0x1B4, tags in EBX / b in ESI (ours b EBX), the game's matrix copies before the w/h conversion, w/h/inv kept in XMM6/XMM5/XMM3 where ours spills; w8c: the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing). esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
 // game calls TransformPoint 0x13CA0 out of line on *pos, and an inlined copy of it made pos a late memory use (stack
 // param); TransformPoint and CVec4::operator= 0x116A0 are kept calls by inline_depth(0) helpers; one function-scope
 // CFeSpriteDef for all four sprites; guarded statics (s_scale from a const, s_black member-stored by a ctor). Left:
@@ -387,11 +386,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                              float scale, int money, bool moneyTag, float flagScale)
 {
     CTagView *view = (CTagView *)g_currentView;
+    CMatrix viewM = view->matrix;
     CVec2 window = view->viewWindow;
     CVec2 invWindow = view->invWindow;
     float w = (float)view->width;
     float h = (float)view->height;
-    CMatrix viewM = view->matrix;
     window.x = window.x * (invWindow.y / w) * h;      // the bar-height scale (aspect)
     CVec2 zero(0.0f, 0.0f);
     float nearZ = view->nearZ;
@@ -456,6 +455,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     CVec4 col1, col2;
     CFeSpriteDef spr;           // every text and rectangle sprite of the tag
+    SFeIconRect out;            // the transformed rectangle handed to its draw callback
     float alpha = 1.0f;
     if (moneyTag) {
         // Money tag: the colour follows the amount, the fade follows the tag's scale.
@@ -482,9 +482,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         switch (state[8]) {
         case 1:
             col1 = kTagBlue;
-            box = true;
             if (TAG_FLAG((void *)b) == 0)
                 name = true;
+            box = true;
             break;
         case 2:
             if (TAG_STATE((void *)b) == 3)
@@ -571,7 +571,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         CVec2 scl(k, k);
         CVec2 pivot(flagScale, 0.0f);
         spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, 2, text, &scl, &anchor, &pivot, &col1, g_font);
-        TagDrawSprite(spr);
+        TagDrawSprite(spr, out);
     }
 
     if (moneyTag) {
@@ -584,34 +584,38 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         CVec2 pivot(0.0f, 1.0f);
         float lineH = bar * 2.0f;
         spr.SetupStyledText(0.0f, 0.0f, lineH, 2, g_hudTagName, &scl, &anchor, &pivot, &col2, g_font);
-        TagDrawSprite(spr);
+        TagDrawSprite(spr, out);
 
         CVec2 rectSize(4.0f, lineH + tagH + bar);
         anchor = CVec2((sx - 10.0f) - 0.45f, (top - lineH * 0.9f) - 0.45f);
         CVec2 rectPivot(0.0f, 0.0f);
         spr.SetupRect(&anchor, &rectPivot, &rectSize, &col2);
-        TagDrawSprite(spr);
+        TagDrawSprite(spr, out);
     }
 
     if (chevron) {
         // The bump bar: a black frame, filled to the racer's bump amount.
         static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
-        float u = cw * 0.015625f;
-        if (u < 0.5f)
-            u = 0.5f;
-        float base = u * 16.0f + sy;
+        w = cw * 0.015625f;
+        if (w < 0.5f)
+            w = 0.5f;
+        float base = w * 16.0f + sy;
         if (0.1f >= TAG_BUMP((void *)b))
             col2 = kTagRed;
         else
             col2 = g_hudManager.textColour * kTagDim;
-        float x0 = sx - s_scale * u;
+        float x0 = sx - s_scale * w;
         CVec2 rr[2];
-        rr[0] = CVec2(x0, base - u);
-        rr[1] = CVec2(u * 34.0f + x0, u * 5.0f + base);
+        rr[0].y = base - w;
+        rr[0].x = x0;
+        rr[1].x = w * 34.0f + x0;
+        rr[1].y = w * 5.0f + base;
         Draw2DFlatRects(rr, &s_black, &CVec2(0.0f, 0.0f), 1);
-        rr[0] = CVec2(x0 + u, base);
-        rr[1] = CVec2(TAG_BUMP((void *)b) * 32.0f * u + rr[0].x, u * 4.0f + base);
+        rr[0].x = x0 + w;
+        rr[0].y = base;
+        rr[1].x = TAG_BUMP((void *)b) * 32.0f * w + rr[0].x;
+        rr[1].y = w * 4.0f + base;
         Draw2DFlatRects(rr, &col2, &CVec2(0.0f, 0.0f), 1);
     }
 
@@ -627,6 +631,6 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         CVec2 pivot(0.5f, 1.0f);
         spr.SetupStyledTextB(0.0f, 0.0f, bar * 2.0f, 2, (unsigned short *)((char *)b + 0x1984), &scl, &anchor,
                              &pivot, &col1, g_font);
-        TagDrawSprite(spr);
+        TagDrawSprite(spr, out);
     }
 }
