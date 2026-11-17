@@ -1442,56 +1442,25 @@ const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skid
                                "Sound/Skids/Sample2", "Sound/Skids/Sample2/Variant1",
                                "Sound/Skids/Sample3", "Sound/Skids/Sample3/Variant1" };    // 0x003EC0E4
 
-// The same registration as RegisterFloatInline, as the game's compiler expanded it into Clear: the entry
-// array is loaded once for the free-slot search.
-static __forceinline void RegisterFloatInlineB(const char *name, const char *group, float *var, const char *cfg)
-{
-    CValueDB *db = g_valueDB;
-    CValueRegistry *r = &db->m_registry;
-    char tag[16];
-    unsigned hash = ValueDBMakeKey(name, group, cfg);
-    CValueEntry *ents = r->m_entries;
-    int slot = r->m_cursor;
-    while (ents[slot].type != VALUE_FREE) {
-        if (++slot >= r->m_capacity)
-            slot = 0;
-    }
-    r->m_cursor = slot;
-    sprintf(tag, "GtCommVa%04d", slot);
-    CValueEntry *e = &r->m_entries[slot];
-    e->name  = name;
-    e->group = group;
-    e->cfg   = cfg;
-    e->hash  = hash;
-    e->flags = 0;
-    r->m_count++;
-    e->type  = VALUE_FLOAT;
-    e->var   = var;
-    e->count = 0;
-    e->min   = 0.0f;
-    e->max   = 0.0f;
-    r->Apply(e);
-    if (r->IsFileEnabled(cfg) == true) {
-        r->Notify(e);
-    } else {
-        e->type = VALUE_FREE;
-        r->m_count--;
-    }
-}
-
 // The three layer blocks are 0x48 bytes apart from 0x003EC108; the tuned floats start at +8 of each.
 #define LCF(base, k) ((float *)g_engineLayerCfg + (base) + (k))
-#define SKID_INL(name, gi, var) RegisterFloatInlineB(name, g_skidGroup[gi], var, g_skidCfg)
+#define SKID_INL(name, gi, var) RegisterFloatInline(name, g_skidGroup[gi], var, g_skidCfg)
 #define SKID_OUT(name, gi, var) \
     g_valueDB->m_registry.RegisterFloat(name, g_skidGroup[gi], var, g_skidCfg, 0.0f, 0.0f, 0, 0)
 
-// FUNCTION: 0x0013b480 (NONMATCHING full body, every registration and global in order; 2 remaining causes: (1) register homes: the game's free-slot search keeps the first test's byte in CL/AL with the entry array in EDX (copied to EAX in the loop), ours uses DL with EAX, and the voice zeroing is direct [eax+0xc..] stores with ECX zero where ours (memset) is lea edx,[eax+0xc]; (2) the 7-byte loop-head padding (lea esp,[esp]) lands on different loops, so jump offsets shift; tried: voices/sounds as for loops (zero hoisted into EBX), memset for both (closest), entry array cached in a local for the search (fixed the loop's EAX reload), local loaded before/after the slot)
+// FUNCTION: 0x0013b480 (w5a MATCH 931 -> 0: the voices and sounds are cleared by two counted pointer-increment loops
+// (n = 6, n = 3; fully unrolled, each with its own zero register, as CEngineLayers::Load clears m_state), not memset
+// or index loops; the registrations are the shared RegisterFloatInline form (a cached entry-array local was wrong))
 // Empties the engine layers (voices, sounds, bank), restarts the sample-start generator and, the first time, registers
 // the skid-layer tuning (Sound/Skids.cfg) with the ValueDB. The first 27 registrations are expanded inline.
 void CEngineLayers::Clear()
 {
-    memset(m_voices, 0, sizeof(m_voices));
-    memset(m_sounds, 0, sizeof(m_sounds));
+    CSfxVoice **voice = m_voices;
+    for (int n = 6; n != 0; n--)
+        *voice++ = 0;
+    CSound **sound = m_sounds;
+    for (int n = 3; n != 0; n--)
+        *sound++ = 0;
     m_bank = 0;
     m_randB = 0x2B9D6F8;
     m_randA = (int)0xFD462907;
