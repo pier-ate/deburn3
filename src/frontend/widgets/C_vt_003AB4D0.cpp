@@ -1436,7 +1436,7 @@ static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
     w->RefreshStatus();
 }
 
-// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING first full body: this=EBX, ret 0xC, call sequence and branch structure follow the game; frame 0x78 vs 0x58 (more CVec2/CVec4 temporaries live at once), prologue stores and the unrolled tile/bar loops scheduled differently, dynamic-initialiser constants are placeholders; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
+// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
 // Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
 // from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
 // the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
@@ -1721,11 +1721,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             ((CFeSprite *)bar[1])->Place(anchorH, pivot, szH, g_feColourFade, Draw2DSprite);
         }
     }
-    if (kind != 0) {
-        Func_DAED0();
-        Func_E0CA0();
-        Raw<char>(0x8E4) = 3;
-    } else {
+    if (kind == 0) {
         Func_DA0B0();
         Raw<char>(0x8E4) = 0;
         Raw<float>(0x18) = 1.0f;
@@ -1736,8 +1732,6 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         Raw<float>(0x28) = g_fe_57164C;
         Raw<float>(0x2C) = g_fe_57177C;
         *((char *)&g_game + 0x2D09A) = 0;
-    }
-    if (kind == 0) {
         switch (b) {
         case 0:
         case 2:
@@ -1748,12 +1742,20 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
             break;
         }
     } else {
-        if (b == 0)
+        Func_DAED0();
+        Func_E0CA0();
+        Raw<char>(0x8E4) = 3;
+        switch (b) {
+        case 0:
             Func_E12D0(0.0f, true);
-        else if (b == 1)
+            break;
+        case 1:
             Func_E12D0(g_fe571668, false);
-        else if (b == 2)
+            break;
+        case 2:
             Func_E12D0(g_fe571668, false);
+            break;
+        }
     }
     Raw<float>(0x714) = 0.0f;
     Func_DA910(0.0f);
@@ -3878,12 +3880,11 @@ static float kIntroT12    = 2.225f;     // 0x57156C
 
 // The zoom of a backdrop image's texture window about the centre c (the half rectangle): uv0 = c - c*s,
 // uv1 = c*s + c.
-static __forceinline void ZoomUV(CVec2 &uv0, CVec2 &uv1, float s)
+static __forceinline void ZoomUV(CVec2 &uv0, CVec2 &uv1, const CVec2 &centre, float s)
 {
-    CVec2 c(uv1.x, uv1.y);
-    uv1 = c * s;
-    uv0 = c - uv1;
-    uv1 = uv1 + c;
+    CVec2 c(centre.x, centre.y);
+    uv0 = c - c * s;
+    uv1 = c * s + c;
 }
 
 static __forceinline void SetSpriteColour(CFeSprite *spr, float x, float y, float z, float w)
@@ -3905,6 +3906,34 @@ static __forceinline void SetSpriteColour(CVec4 &c, CFeSprite *spr, float x, flo
     spr->colour = c;
 }
 
+// One full-screen backdrop image of the picker's intro: every call builds its own position, pivot, size and
+// colour (the game stores them right before each SetImage call, and homes them in separate slots).
+static __forceinline void SetBackdrop(CFeSprite *spr, C2DTexture *tex, CVec2 &uv0, CVec2 &uv1, float a)
+{
+    CVec4 colour;
+    colour.x = a;
+    colour.y = a;
+    colour.z = a;
+    colour.w = a;
+    CVec2 size(640.0f, 416.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 pos(0.0f, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)tex, &uv0, &uv1, 0);
+}
+
+static __forceinline void SetBackdropFade(CFeSprite *spr, C2DTexture *tex, CVec2 &uv0, CVec2 &uv1, float a)
+{
+    CVec4 colour;
+    colour.x = 1.0f;
+    colour.y = 1.0f;
+    colour.z = 1.0f;
+    colour.w = a;
+    CVec2 size(640.0f, 416.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 pos(0.0f, 0.0f);
+    spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)tex, &uv0, &uv1, 0);
+}
+
 // esc683: the RESOLVE cue through an inline candidate. Func_DE220 is an aligned frame; its direct calls took
 // FindSound 0x1C9E50's id out of EBX for the whole program (hubscan depth 2; stubbing named this function).
 // esc568's rule. The Play calls of this file go through sfxplayer.h's SfxPlayInline for the same reason.
@@ -3913,7 +3942,7 @@ static __forceinline void SatNavResolveCue()
     g_sfx.PlayResolve();
 }
 
-// FUNCTION: 0x000de220 ?Func_DE220@CB3SatNavComponent@@QAEXM@Z (NONMATCHING first full body p542_fe: convention (this=ESI, t=XMM0), `and esp,-16` frame 0x48, prologue, the 12-way jump table, case/phase structure, calls and constants all follow the disassembly; differs in: stack slot homes of the SetImage locals (game: pivot 0x8, uv0 0x10, uv1 0x18, size 0x20, pos 0x28, colour 0x30, with the colour temp shared by the sprite-blanking run; ours put colour at 0x40), the ZoomUV operator temporaries (the game keeps c in XMM5/XMM6 loaded from uv1 before the multiply), and the resulting scheduling; tried: c as copy / ctor copy, function-scope vs block-scope pivot/uv0/size/pos/colour, shared colour local vs per-helper temp, Clock/time store order (swapped = game's))
+// FUNCTION: 0x000de220 ?Func_DE220@CB3SatNavComponent@@QAEXM@Z (NONMATCHING w9c 1537 -> 387: SetImage's pivot/size/pos/colour are per-call locals (SetBackdrop helpers, colour first, then size, pivot, pos), ZoomUV is `uv0 = c - c * s; uv1 = c * s + c` with c read from a separate `centre` local (frame slots now the game's: uv0 0x10, uv1 0x18); left: the first ZoomUV's operator temporaries sit at 8/0xc where the game has 0x10/0x14 (slot sharing with uv0), the game keeps the merged `jb; mov phase,N; ret` tail in the EARLIER case (1/5/7) and jumps back from the later one (2/6/8) while ours merges the other way, the m_region*8 index load is scheduled earlier in the game, a few xmm copy-vs-in-place multiplies; tried: function-scope pivot/size/pos, a named `half`, a CFeUVRect uv struct (frame 0x38), one shared `CVec4 c` for all SetSpriteColour (frame 0x58), texA/texB before centre)
 // Per-frame intro animation of the picker (this=ESI, t=XMM0; and esp,-16 frame): advances the clocks, blanks
 // the sprites, then by phase (+0x21C, 0..11 through a jump table, past it the outro) zooms the backdrop
 // images in and fades them, cueing the sounds, and moves to the next phase when the clock passes its time.
@@ -3922,11 +3951,9 @@ void CB3SatNavComponent::Func_DE220(float t)
     Raw<float>(0x704) = t + Raw<float>(0x704);
     Clock() = t + Clock();
 
-    CVec2 pivot(0.0f, 0.0f);
     CVec2 uv0;
-    CVec2 uv1 = g_feIconUVs[0].uv1 * 0.5f;
-    CVec2 size(640.0f, 416.0f);
-    CVec2 pos(0.0f, 0.0f);
+    CVec2 uv1;
+    CVec2 centre = g_feIconUVs[0].uv1 * 0.5f;
     int texA = kPickerFrontTex[m_region * 2];
     int texB = kPickerFrontTex[m_region * 2 + 1];
 
@@ -3948,17 +3975,15 @@ void CB3SatNavComponent::Func_DE220(float t)
 
     switch (Raw<int>(0x21C)) {
     case 0: {
-        float a =Raw<float>(0x704) * 10.0f;
+        float a = Raw<float>(0x704) * 10.0f;
         float b = Raw<float>(0x704) / kIntroDiv;
         if (a > 1.0f)
             a = 1.0f;
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
-        ZoomUV(uv0, uv1, d + 1.0f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =a;
-        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, d + 1.0f);
+        SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, a);
         if (Raw<float>(0x704) >= kIntroT1)
             Raw<int>(0x21C) = 1;
         break;
@@ -3968,10 +3993,8 @@ void CB3SatNavComponent::Func_DE220(float t)
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
-        ZoomUV(uv0, uv1, d + 1.0f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =1.0f;
-        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, d + 1.0f);
+        SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
         if (Raw<float>(0x704) >= kIntroT3)
             Raw<int>(0x21C) = 3;
         break;
@@ -3987,10 +4010,8 @@ void CB3SatNavComponent::Func_DE220(float t)
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
-        ZoomUV(uv0, uv1, d + 1.0f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =1.0f;
-        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, d + 1.0f);
+        SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
         if (Raw<float>(0x704) >= kIntroT4)
             Raw<int>(0x21C) = 4;
         break;
@@ -4008,13 +4029,10 @@ void CB3SatNavComponent::Func_DE220(float t)
             x = 1.0f;
         float dy = y * -0.975f;
         float dx = x * -0.75f;
-        ZoomUV(uv0, uv1, dy + 1.0f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =1.0f;
-        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
-        ZoomUV(uv0, uv1, dx + 1.0f);
-        colour.w = fade;
-        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, dy + 1.0f);
+        SetBackdrop(Raw<CFeSprite *>(0x204), g_feIconTextures[texA], uv0, uv1, 1.0f);
+        ZoomUV(uv0, uv1, centre, dx + 1.0f);
+        SetBackdropFade(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, fade);
         if (Raw<float>(0x704) >= kIntroT5)
             Raw<int>(0x21C) = 5;
         break;
@@ -4025,10 +4043,8 @@ void CB3SatNavComponent::Func_DE220(float t)
         if (x > 1.0f)
             x = 1.0f;
         float dx = x * -0.75f;
-        ZoomUV(uv0, uv1, dx + 1.0f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =1.0f;
-        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, dx + 1.0f);
+        SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
         if (Raw<float>(0x704) >= kIntroT7)
             Raw<int>(0x21C) = 7;
         break;
@@ -4047,10 +4063,8 @@ void CB3SatNavComponent::Func_DE220(float t)
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = m * 0.7f;
         float q = m * m;
         float dx = (1.0f - q) * -0.75f;
-        ZoomUV(uv0, uv1, dx + 1.0f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =1.0f;
-        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, dx + 1.0f);
+        SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
         if (Raw<float>(0x704) >= kIntroT9) {
             SatNavResolveCue();
             Raw<int>(0x21C) = 9;
@@ -4058,10 +4072,8 @@ void CB3SatNavComponent::Func_DE220(float t)
         break;
     }
     case 8: {
-        ZoomUV(uv0, uv1, 0.25f);
-        CVec4 colour;
-        colour.x = colour.y = colour.z = colour.w =1.0f;
-        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, centre, 0.25f);
+        SetBackdrop(Raw<CFeSprite *>(0x208), g_feIconTextures[texB], uv0, uv1, 1.0f);
         SetSpriteColour(Raw<CFeSprite *>(0x20C), 1.0f, 1.0f, 1.0f, 1.0f);
         ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
         if (Raw<float>(0x704) >= kIntroT8) {
