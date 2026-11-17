@@ -47,16 +47,6 @@ struct SScreenBlurVertex                // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DI
 
 static __forceinline int Mvp_GmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
 
-// The safe-area rectangle both passes use (gm+0x9B0/+0x9B4 x margins, +0x9B8 y margin, the viewport
-// Y +0x604 and Height +0x60C as unsigned, the screen width +0x3BC).
-static __forceinline void Mvp_BlurSafeRect(float r[4])
-{
-    r[0] = (float)Mvp_GmInt(0x9B0);
-    r[1] = (float)(DWORD)Mvp_GmInt(0x604) + (float)Mvp_GmInt(0x9B8);
-    r[2] = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
-    r[3] = (float)(DWORD)Mvp_GmInt(0x60C) - (float)Mvp_GmInt(0x9B8);
-}
-
 static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
 {
     v->x = x;
@@ -82,17 +72,13 @@ static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const C
     CVec2 b = BlurSub(c, (c - CVec2(r, t)) * s);
     CVec2 d = BlurSub(c, (c - CVec2(r, bt)) * s);
     CVec2 e = BlurSub(c, (c - CVec2(l, bt)) * s);
-    a.x = MaxF(a.x, l); a.y = MaxF(a.y, t);
-    b.x = MinF(b.x, r); b.y = MaxF(b.y, t);
-    d.x = MinF(d.x, r); d.y = MinF(d.y, bt);
-    e.x = MaxF(e.x, l); e.y = MinF(e.y, bt);
-    *(CVec2 *)v[0].t[i] = a;
-    *(CVec2 *)v[1].t[i] = b;
-    *(CVec2 *)v[2].t[i] = d;
-    *(CVec2 *)v[3].t[i] = e;
+    v[0].t[i][0] = MaxF(a.x, l); v[0].t[i][1] = MaxF(a.y, t);
+    v[1].t[i][0] = MinF(b.x, r); v[1].t[i][1] = MaxF(b.y, t);
+    v[2].t[i][0] = MinF(d.x, r); v[2].t[i][1] = MinF(d.y, bt);
+    v[3].t[i][0] = MaxF(e.x, l); v[3].t[i][1] = MinF(e.y, bt);
 }
 
-// FUNCTION: 0x000461c0 (NONMATCHING esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
+// FUNCTION: 0x000461c0 (NONMATCHING w5b 1556 -> 1329: the clamped corner values are stored one by one straight into the vertex (`v[k].t[i][0] = MaxF(a.x, l)`), not written back into the CVec2 temporaries and copied through integer registers; the game still has ~96 more copies in the early taps (left/s kept in xmm6/xmm7/xmm4 there); esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
 // First speed-blur pass (EntityMgr_Prepare 0x1AE68E, params = the view's blur block in EAX): the
 // current render target (the back buffer after the view composite) -> the half-size target
 // gm+0x8A8 (no depth), SetScreenBlurStates, PS gm+0x474 (average of the four taps; lerps by
@@ -163,7 +149,7 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
     *(CVec2 *)v[3].t[i] = e;
 }
 
-// FUNCTION: 0x000474d0 (NONMATCHING esc475 2046 -> 524: four unrolled taps of CVec2 code; the OUTER `c - m` of each corner is built by a ctor-return subtraction (BlurSub: the result lands in its slot with no integer copy-out, the shared operator- copies out) and the corner results are CVec2 locals copied into the vertices after all four; shader constants are 16-aligned stack arrays (the `and esp,-16`); hw/hh are float scalars, not a CVec2; left: the safe-rect block (the game keeps the y margin fild on the x87 stack for both r1 and r3 and stores x0 at the end), some c/s load order in the prologue, 4 regalloc; tried: named-r operator- (1117), direct `*(CVec2*)v.t = ..` stores (1050), s before c (527 -> 524))
+// FUNCTION: 0x000474d0 (NONMATCHING w5b 524 -> 398: the safe rect is no longer built as an array first; v[0] and v[1] are written before `bottom` is formed (the game's order: ym stays on the x87 stack, `fadd st(1)` / `fsub st(1)`), c = (p[4], p[5]) then `c.x *= hw; c.y *= hh`; insn count 615 = the game's; left: the game spills the x87 call results late (k after _ftol2, s.y after the c/s loads of each tap), 116 moved rows; tried: diffuse first (456), s as one ctor (821), scalar t stores (1098), rect loads before tap 4 (462), docs/research/batches/w5b.md; esc475 2046 -> 524: four unrolled taps of CVec2 code; the OUTER `c - m` of each corner is built by a ctor-return subtraction (BlurSub: the result lands in its slot with no integer copy-out, the shared operator- copies out) and the corner results are CVec2 locals copied into the vertices after all four; shader constants are 16-aligned stack arrays (the `and esp,-16`); hw/hh are float scalars, not a CVec2; left: the safe-rect block (the game keeps the y margin fild on the x87 stack for both r1 and r3 and stores x0 at the end), some c/s load order in the prologue, 4 regalloc; tried: named-r operator- (1117), direct `*(CVec2*)v.t = ..` stores (1050), s before c (527 -> 524))
 // Second speed-blur pass (EntityMgr_Prepare 0x1AE693, params = the view's blur block in EDI): the
 // half-size target gm+0x8A8 -> the back buffer, SRCALPHA / INVSRCALPHA, PS gm+0x478. Taps: pow(s, K)
 // four times with K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle.
@@ -173,19 +159,24 @@ void DrawScreenBlur2(const float *p)
     double k = pow((double)-1.1f, 3.0);
     float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    CVec2 s = *(const CVec2 *)&p[6];
-    CVec2 c(p[4] * hw, p[5] * hh);
+    CVec2 s(p[6], p[7]);
+    CVec2 c(p[4], p[5]);
+    c.x *= hw;
+    c.y *= hh;
     SScreenBlurVertex v[4];
     SetBlurTap(v, 0, c, hw, hh, s, k);
     SetBlurTap(v, 1, c, hw, hh, s, k);
     SetBlurTap(v, 2, c, hw, hh, s, k);
     SetBlurTap(v, 3, c, hw, hh, s, k);
-    float r[4];
-    Mvp_BlurSafeRect(r);
-    Mvp_BlurVertex(&v[0], r[0], r[1], diffuse);
-    Mvp_BlurVertex(&v[1], r[2], r[1], diffuse);
-    Mvp_BlurVertex(&v[2], r[2], r[3], diffuse);
-    Mvp_BlurVertex(&v[3], r[0], r[3], diffuse);
+    float ym = (float)Mvp_GmInt(0x9B8);
+    float left = (float)Mvp_GmInt(0x9B0);
+    float top = (float)(DWORD)Mvp_GmInt(0x604) + ym;
+    Mvp_BlurVertex(&v[0], left, top, diffuse);
+    float right = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
+    Mvp_BlurVertex(&v[1], right, top, diffuse);
+    float bottom = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    Mvp_BlurVertex(&v[2], right, bottom, diffuse);
+    Mvp_BlurVertex(&v[3], left, bottom, diffuse);
     RwXbSetRenderState(0x3E, 0x302);            // RW cache slot 0x3E (SRCBLEND) = SRCALPHA
     RwXbSetRenderState(0x3F, 0x303);            // RW cache slot 0x3F (DESTBLEND) = INVSRCALPHA
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
