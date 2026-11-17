@@ -468,8 +468,6 @@ void Fx17B0A0(char *fx)
         w.v = TransformDirection(*(const CMatrix *)(car + 0x70), av).v;
     }
     float *acc = &FXF(float, 0x18C);
-    int *cnt = &FXF(int, 0x164);
-    int *tot = &FXF(int, 0x170);
     bool forced = FXF(char, 0x119) || FXF(int, 0x334) > 0;
     bool flag[3];
     flag[0] = forced || FxSignsDiffer(w.x, FXF(float, 0x150));
@@ -481,6 +479,9 @@ void Fx17B0A0(char *fx)
         FXF(float, 0x184) += g_frameTime;
     if (FxSignOne(w.z) > 0.01f)
         FXF(float, 0x188) += g_frameTime;
+    // declared here, not with acc: the declaration position alone moved 18 -> 14 (w15a); acc moved down 16
+    int *cnt = &FXF(int, 0x164);
+    int *tot = &FXF(int, 0x170);
     int i = 3;
     while (i--) {                       // the game tests the counter at the bottom, then decrements (not i >= 0)
         if (flag[i]) {
