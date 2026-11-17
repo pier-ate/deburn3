@@ -531,7 +531,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
     s->m_2e = true;
 }
 
-int __stdcall Func_1E180(int unused);                   // 0x1E180 (profile_001.cpp): the unlock-movie count
+// Func_1E180 0x1E180 (profile_001.cpp, the unlock-movie count): declared in game/savegame.h (SProfileArg by value).
 
 // The title block of the last unlock movie (case 8 of FlowStepC with list entry 0): style 7, fixed text.
 static __forceinline void FlowCTitle()
@@ -610,7 +610,7 @@ void __stdcall FlowStepC(C_vt_003AC15C *state)
         if (s->m_28 == -1 && Func_1E5C0(profile, *(int *)((char *)&g_eventRequest + 0xE0))
             && req->m_398 != -1) {
             if ((s->m_28 = req->m_398) == 0) {
-                int last = s->m_28 = Func_1E180((int)profile) - 1;
+                int last = s->m_28 = Func_1E180(ProfileArg(profile)) - 1;
                 FlowBBegin();
                 FlowBFader(0x24);
                 g_widgetMgr.m_w6868.Setup(0xB, last);

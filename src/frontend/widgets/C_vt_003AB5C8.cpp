@@ -325,6 +325,14 @@ bool C_vt_003AB5C8::Open(int currentEntry)
     return true;
 }
 
+// esc692: SetupMeter 0xFA4E0 (one argument in EBX in the game) through an inline candidate: LayoutMeters is
+// reached from the aligned Show 0x80290 / Slot0 0x804D0 of C_vt_003ABF44 through SetValue and Layout (esc568).
+static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, const CVec2 *pivot, int a, int b,
+                                     int c, int d)
+{
+    s->SetupMeter(anchor, pivot, a, b, c, d);
+}
+
 // FUNCTION: 0x000d2d50 ?LayoutMeters@C_vt_003AB5C8@@ (NONMATCHING the game spills the row counter [ebp-0x14] and keeps 0 in ECX, frame 0x30; ours keeps the counter in EBX (frame 0x28), and SetupMeter d is passed on the stack (ret 0x10) in our build instead of EBX: alignment context of the harness (R7d); tried: scalar-only getters, separate rest getter (d-a-b-c loaded in its own switch like the game), root escaped, ALIGN_PROVIDER helper vs plain caller)
 // // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
 void C_vt_003AB5C8::LayoutMeters()
@@ -339,6 +347,6 @@ void C_vt_003AB5C8::LayoutMeters()
         CFeSpriteSetup *s = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer + 2);
         m_d[i] = (CFeSprite *)s;
         CVec2 anchor(g_meterPosX[i], g_meterPosY[i]);
-        s->SetupMeter(&anchor, &pivot, c, b, a, d);
+        MeterSetup(s, &anchor, &pivot, c, b, a, d);
     }
 }

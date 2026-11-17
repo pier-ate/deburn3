@@ -552,7 +552,7 @@ void SelectEventOrVehicle(int level, SProfileRecord *record)
 }
 
 // FUNCTION: 0x0001e180
-int __stdcall Func_1E180(int unused)
+int __stdcall Func_1E180(SProfileArg unused)
 {
     return Func_1E050() / 13;
 }

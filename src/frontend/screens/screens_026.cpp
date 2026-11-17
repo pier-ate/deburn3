@@ -444,7 +444,7 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
             Func_887C0();
             return;
         case 2:
-            Func_88230(this);
+            Func_88230(MaskViewArg(this));
             Func_887C0();
             return;
         case 3:
@@ -559,7 +559,7 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
 // The mask screen's prompt poll (stdcall, the view argument is unused): leaves (Func_88720) when
 // the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
 // to phase 3 (start sound).
-void __stdcall Func_88230(CMaskScreenView *view)
+void __stdcall Func_88230(SMaskViewArg view)
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
         Func_88720();

@@ -70,7 +70,6 @@ void *volatile harness_escape[] = { &g_vehicleDb, g_goalDoneCopy, &g_numGoalsDon
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
-int __stdcall Func_1E180(int unused);
 bool Func_1E5C0(SProfileRecord *record, int skip);
 CgsID SelectedTrackA();
 CgsID CarAOf(const SProfileRecord *record);
@@ -265,7 +264,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     UpdateGoals(g_goalSetRec);
     ApplyProfile(g_goalSetRec);
     g_out = (int)FloorF((float)id);
-    g_sink = Func_1E180(g_s4);
+    g_sink = Func_1E180(ProfileArg(g_goalSetRec));
     ResetProfile(g_goalSetRec);
     AddClamped(g_goalSetRec, g_s4);
     UpdateCupFlags();

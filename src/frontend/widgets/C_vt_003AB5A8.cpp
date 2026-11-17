@@ -24,6 +24,22 @@
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
 
+// esc692: the calls to the three this=EBX members (Func_CDAD0 0xCDAD0, Func_CFDE0 0xCFDE0, Func_CFCC0 0xCFCC0)
+// go through inline candidates in their plain callers (Func_CDDD0, SetText, Func_CFA90, Func_CF2E0), which are
+// reached from aligned screen functions in other objects: esc568 cuts below every caller.
+static __forceinline bool KbOpenPanel(CB3OnScreenKeyboardComponent *k, char arg)
+{
+    return k->Func_CDAD0(arg);
+}
+static __forceinline void KbCursorRight(CB3OnScreenKeyboardComponent *k)
+{
+    k->Func_CFDE0();
+}
+static __forceinline void KbCursorLeft(CB3OnScreenKeyboardComponent *k)
+{
+    k->Func_CFCC0();
+}
+
 // FUNCTION: 0x000cdcb0
 // Per-frame update while the screen is idle: blinks the cursor flag every half second, then
 // rebuilds the shown text (masked with '*' when the widget hides its input) and redraws it.
@@ -80,7 +96,7 @@ void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int pageArg)
     if (show) {
         if (m_active)
             Release();
-        Func_CDAD0(pageArg);
+        KbOpenPanel(this, pageArg);
         if (g_feCurrentScreen == &g_screenMgr.m_s3810) {
             Raw<void *>(0x35C) = 0;
             Raw<bool>(0x1FA1) = false;
@@ -390,7 +406,7 @@ void CB3OnScreenKeyboardComponent::SetText(const UTF16 *text, bool flag)
                 Raw<bool>(0x1D) = flag;
                 return;
             }
-            Func_CFDE0();
+            KbCursorRight(this);
             continue;
         }
         Raw<bool>(0x1D) = flag;
@@ -529,7 +545,7 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
         WStrNCat(end, &Raw<UTF16 *>(0x30D4)[Raw<int>(0x0C)], Raw<int>(0x320C));
         WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
         --Raw<UTF16 *>(0x30D0);
-        Func_CFCC0();
+        KbCursorLeft(this);
         Raw<bool>(0x1E) = true;
         Raw<float>(0x20) = 0.0f;
         return;
@@ -546,7 +562,7 @@ void CB3OnScreenKeyboardComponent::Func_CFA90(unsigned short key)
         WStrNCat(end, rest, Raw<int>(0x320C));
         WStrNCpy(Raw<UTF16 *>(0x30D4), buf, Raw<int>(0x320C));
         Raw<UTF16 *>(0x30D0) += 1;
-        Func_CFDE0();
+        KbCursorRight(this);
         return;
     }
     }
@@ -843,13 +859,13 @@ void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
         m_1A = false;
     } else if (page->Is(g_fePageIds[7].type, g_fePageIds[7].index)) {
         if (Raw<int>(0x0C) > 0) {
-            Func_CFCC0();
+            KbCursorLeft(this);
             Raw<bool>(0x1E) = true;
             Raw<float>(0x20) = 0.0f;
         }
     } else if (page->Is(g_fePageIds[8].type, g_fePageIds[8].index)) {
         if (Raw<int>(0x0C) < WStrLen(Raw<UTF16 *>(0x30D4))) {
-            Func_CFDE0();
+            KbCursorRight(this);
             Raw<bool>(0x1E) = true;
             Raw<float>(0x20) = 0.0f;
         }

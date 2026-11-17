@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc691, dated headings 2026-11-06 .. 2026-11-17; 137 sections, 407 KB
+- this file: esc533 to esc692, dated headings 2026-11-06 .. 2026-11-17; 138 sections, 410 KB
 
 | # | Section | File |
 |---|---|---|
@@ -563,6 +563,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 545 | esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17) | this file |
 | 546 | esc690: a real callee body fixes an XMM-numbering residue (0xCB040); libleaf and escadd follow-ups (2026-11-17) | this file |
 | 547 | esc691: real callee bodies for FULL-BETTER rows: 12 functions to their whole-program scores, no MATCH (2026-11-17) | this file |
+| 548 | esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5006,4 +5007,36 @@ Open: 0x38D10 Render_Begin (174; ltcgfull 43): harness frame 0x54 vs 0x64 and th
 the RW state globals unresolved (as in ltcgfull) instead of defined + pinned in rw.standins.cpp, and dropping
 `&g_environment` / `&g_graphicsManager` from g_pinStates. 0x755E0 (31; ltcgfull 6): try the real cg1/string/unicode
 body. 0xCF2E0 (286; 141) and 0x57FA0 (245; 220): another stand-in.
+
+## esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)
+
+ltcgfull (libraries) 3314 -> 3333 (+19 incl. the 0xB4B10 flipper, 0 lost); harness 3443 unchanged. Report:
+docs/research/batches/esc692.md. No behaviour change.
+
+1. **Cut a hub inside its forwarder, not in every aligned caller.** AddHint 0xD3F30 and Func_D45E0 (this=EBX) are
+   only called by Func_D4700 0xD4700, a plain frame with ~190 callers. hubscan (`--depth 2 --with` the callee
+   objects) named 13 single culprit objects and one set; wrapping the forwarder's own calls to the hub in a plain
+   `static __forceinline` helper fixed all of them at once: 0xD3F30, 0xD45E0 and 0xD4700 itself (236 -> 0: it kept
+   `this` in ESI only because its callees no longer wanted it in EBX). The same cut in the four plain callers of the
+   keyboard's three this=EBX members gained 0xCDAD0, 0xCFDE0, 0xCFCC0, 0xCDDD0, 0xD0060; SetupMeter 0xFA4E0's one
+   caller too. When a register loser has few DIRECT callers and they are plain frames, wrap those calls first;
+   hubscan is for hubs whose direct callers are themselves aligned.
+2. The cut fails where the direct caller's harness MATCH depends on its frame: FeViewDrawPasses 0x42AD0 (R7b pad)
+   went 0 -> 17 with a wrapper around FeViewPassA. Check `tuscore.py --cmp` on the caller's TU first.
+3. **An unread scalar parameter (or an unused `this`) is dropped by the whole-program link with the caller's push.**
+   Signature: harness MATCH through PIN_FUNC, ltcgfull `ret` for the game's `ret N` (convroots: game `stack[+4] ret
+   0x4`, ours `stack[-]`). A one-member POD by value keeps `ret 4` (esc688's aggregate rule, stdcall too):
+   0x88230 `SMaskViewArg`, 0x1E180 `SProfileArg`.
+4. **A READ parameter the game keeps on the stack where the full link picks a register:** `CONV_STACK_ASM(param)` /
+   `CONV_STACK_THIS()` (core/conv.h, dead asm) in the body; the harness had the stack form only through a driver pin.
+   0xC3D00, 0xA5EE0 (+0xA5500), 0x44860 (convention only).
+5. **A callback table that only exists as an `extern` is not an address-taking reference.** g_2dTextDraw 0x3A7ADC,
+   g_2dTextBoxDraw 0x3A7B18, g_2dTextDrawB 0x3A7B80, g_2dRectDraw 0x3A7BCC were defined nowhere in src/; ltcgfull's
+   zero stand-in gave their callbacks register conventions. Defined in src/cg1/render2d/drawtables.cpp (data only,
+   no harness): +4. ltcgfull's `address_taken()` never saw them because the XBE flags .rdata / .data executable;
+   `B3_LTCGFULL_DATAREFS=1` (opt-in) treats them as data (13 more functions, 4 of them coincidental dwords; not run
+   as a full link).
+6. ltcgfull links without ICF. `B3_LTCGFULL_ICF=1` adds `/OPT:ICF`: +0x6E730 +0x6EEE0 (the twin flow handlers, which
+   the game's linker folded) +0x1B3190, -0x1516C0 -0x1A9930 (unresolved callees make distinct functions identical).
+7. progress.py takes ONE filter argument; a second is an argparse error and leaves stale rows in progress.json.
 

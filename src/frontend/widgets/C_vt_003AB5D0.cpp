@@ -519,6 +519,19 @@ void CB3PromptsComponent::Slot0(int arg)
         SlideHint(Raw<CFeSpritePtr>(0xA4), y);
 }
 
+// esc692: Func_D4700's AddHint / Func_D45E0 calls go through inline candidates. Func_D4700 is a plain frame with
+// ~190 callers, 14 of whose objects hold aligned functions; each took `this` out of EBX for AddHint 0xD3F30 and
+// Func_D45E0 0xD45E0 in the whole-program link (hubscan depth 2). One esc568 cut here, below every caller,
+// instead of one wrapper per aligned caller (esc602).
+static __forceinline void PromptsAddHint(CB3PromptsComponent *w, int textId, int slot, float scale)
+{
+    w->AddHint(textId, slot, scale);
+}
+static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, bool flag)
+{
+    w->Func_D45E0(textId, flag);
+}
+
 // FUNCTION: 0x000d5da0
 void CB3PromptsComponent::Func_D5DA0(unsigned __int64 flags, int c)
 {
@@ -577,7 +590,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
             stringId = 0x82;
         else if (promptFlags & 0x40000000)
             stringId = 0xBFB;
-        AddHint(stringId, 0, -1.0f);
+        PromptsAddHint(this,stringId, 0, -1.0f);
     }
     unsigned __int64 flags = Raw<unsigned __int64>(0x10);
     if (flags & 0x1C00020681CULL) {
@@ -601,7 +614,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
             stringId = 0xBF6;
         else if (flags & 0x10000000000ULL)
             stringId = 0xC4D;
-        AddHint(stringId, 1, -1.0f);
+        PromptsAddHint(this,stringId, 1, -1.0f);
     }
     if (Raw<unsigned __int64>(0x10) & 0x480) {
         float scale = -1.0f;
@@ -611,10 +624,10 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
             scale = 0.24f;
             stringId = 0x145;
         }
-        AddHint(stringId, 2, scale);
+        PromptsAddHint(this,stringId, 2, scale);
     }
     if (Raw<unsigned __int64>(0x10) & 0x4000000)
-        AddHint(0x986, 6, -1.0f);
+        PromptsAddHint(this,0x986, 6, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x200)
         Func_D4180(0);
     if (Raw<unsigned __int64>(0x10) & 0x400000)
@@ -629,29 +642,29 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
         BuildPromptLabelFlag(this, (Raw<unsigned __int64>(0x10) & 0x10000000) == 0x10000000);
     if (Raw<unsigned __int64>(0x10) & 0x20) {
         stringId = 0x143;
-        AddHint(stringId, 3, -1.0f);
+        PromptsAddHint(this,stringId, 3, -1.0f);
     }
     if (Raw<unsigned __int64>(0x10) & 0x1000000040ULL) {
         if (Raw<unsigned __int64>(0x10) & 0x40)
             stringId = 0x13;
         else if (Raw<unsigned __int64>(0x10) & 0x1000000000ULL)
             stringId = 0xBF0;
-        AddHint(stringId, 4, -1.0f);
+        PromptsAddHint(this,stringId, 4, -1.0f);
     }
     if (Raw<unsigned __int64>(0x10) & 0x10000)
-        AddHint(0x411, 4, -1.0f);
+        PromptsAddHint(this,0x411, 4, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x100)
-        Func_D45E0(0x141, (Raw<unsigned __int64>(0x10) & 0x80000000) != 0);
+        PromptsFlagBox(this, 0x141,(Raw<unsigned __int64>(0x10) & 0x80000000) != 0);
     if (Raw<unsigned __int64>(0x10) & 0x80000000)
-        AddHint(0x9CF, 7, -1.0f);
+        PromptsAddHint(this,0x9CF, 7, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x100000000ULL)
-        AddHint(0x28, 9, -1.0f);
+        PromptsAddHint(this,0x28, 9, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x200000000ULL)
-        AddHint(0x29, 9, -1.0f);
+        PromptsAddHint(this,0x29, 9, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x400000000ULL)
-        AddHint(0x20, 10, -1.0f);
+        PromptsAddHint(this,0x20, 10, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x800000000ULL)
-        AddHint(0xBE2, 9, -1.0f);
+        PromptsAddHint(this,0xBE2, 9, -1.0f);
     Raw<bool>(0xB0) = g_buddyClient.HasMessages() ? true : false;
     Raw<bool>(0xB1) = g_buddyClient.HasGameInvites() ? true : false;
     Raw<bool>(0xB2) = g_buddyClient.HasInvites() ? true : false;

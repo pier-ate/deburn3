@@ -312,6 +312,12 @@ def address_taken(vas, slots=True):
     for sec in x.sections:
         b = x.d[sec["raw"]:sec["raw"] + sec["rsize"]]
         code = sec["flags"] & 4   # executable
+        # (esc692) the XBE flags .rdata (0x6) and .data (0x7) executable too, so the "aligned dword in a non-code
+        # section" test never ran and callback tables in .rdata were missed (g_2dTextDraw 0x3A7ADC: Draw2DTextShadowA
+        # 0x1C2110 got a register convention). B3_LTCGFULL_DATAREFS=1 treats the data sections as data (opt-in: it
+        # changes the export set, so it is another baseline until a full run shows gains with nothing lost).
+        if os.environ.get("B3_LTCGFULL_DATAREFS") == "1" and sec["name"] in (".rdata", ".data", ".data1"):
+            code = 0
         for va in vas - out:
             k, i = va.to_bytes(4, "little"), b.find(va.to_bytes(4, "little"))
             while i >= 0:
@@ -389,7 +395,11 @@ def link(objs, exports):
     open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n' + extra_libs
                          # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
-    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", "/LTCG",
+    # (esc692) B3_LTCGFULL_ICF=1: identical-COMDAT folding, as the game's link did (twins written twice in the source
+    # share one address there: FlowState130_PromptResult/2 0x6F0C0, FlowState164_6EBA0/Mode4 0x6EBA0, CMatrix::GetQuat /
+    # GetQuatOf 0x11B10). Opt-in: unresolved callees make more bodies identical here than in the game.
+    icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") == "1" else []
+    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", *icf, "/LTCG",
                          "/FORCE:UNRESOLVED", "/FORCE:MULTIPLE", f"/MAP:{mapf}", f"/OUT:{dll}", f"@{rsp}"],
                 capture_output=True, text=True)
     # the unresolved-symbol warnings (LNK2001/2019) list undecompiled callees and declaration/definition mismatches

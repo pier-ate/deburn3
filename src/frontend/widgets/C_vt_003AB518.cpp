@@ -4,6 +4,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/maths.h"
+#include "core/conv.h"                  // CONV_STACK_ASM
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
@@ -297,6 +298,7 @@ void C_vt_003AB518::NextSprite()
 // the pixel height it needs (per kind, plus extras for some styles) and the rate to get there.
 void __stdcall Func_C3D00(C_vt_003AB518 *w)
 {
+    CONV_STACK_ASM(w);      // esc692: w on the stack in the whole-program link too (it took EAX there, caller-pop)
     C518Data &d = *(C518Data *)((char *)w + 0xC);
     int i = d.m_94;
     if (i != -1) {

@@ -196,6 +196,7 @@ void COnlineScreen3AC0C0::PollDownload()
 // and its panel again.
 void COnlineScreen3AC0C0::PollTermsPrompt()
 {
+    CONV_STACK_THIS();      // esc692: this on the stack, ret 4 (EAX and caller-pop in the whole-program link)
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4:
         m_accepted = 1;

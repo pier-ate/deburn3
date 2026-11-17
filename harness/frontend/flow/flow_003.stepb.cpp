@@ -10,6 +10,7 @@
 #include "frontend/p23_fe.h"
 #include "camera/cartables.h"
 #include "app/feloader.h"
+#include "game/savegame.h"              // SProfileArg
 #include "common/conv.h"
 #include "common/xmmparam.h"
 #include "../flow/w4a_align.h"
@@ -180,10 +181,9 @@ int NextList6(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
 int NextList4(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(12) }
 
 // 0x1E180 (profile_001.cpp): stdcall, the record on the stack, ret 4.
-int __stdcall Func_1E180(int unused)
+int __stdcall Func_1E180(SProfileArg unused)      // esc692: the record in a one-member struct by value
 {
-    CONV_STACK(unused);
-    g_sbSink[1] = unused;
+    g_sbSink[1] = (int)unused.record;
     g_sbClob();
     return g_sbSink[2];
 }

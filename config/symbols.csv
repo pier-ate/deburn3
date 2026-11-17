@@ -861,6 +861,7 @@ address,name,kind,convention,confidence,source,notes
 0x001C19A0,CFeSprite::SetImage,func,this=stack size=ecx pivot=edi uv1=edx ret 0x18,likely,,= CHudSprite::SetImage
 0x001C1930,Draw2DSprite,func,cdecl,guess,,
 0x003A7ADC,g_2dTextDraw,data,,likely,,draw callbacks
+0x003A7B18,g_2dTextBoxDraw,data,PFN_FeSpriteDraw[3],high,esc692,{0x1C2BC0 0x1C2D90 0x1C3020} text-box draw callbacks by style; defined in src/cg1/render2d/drawtables.cpp
 0x003A7B80,g_2dTextDrawB,data,,likely,,draw callbacks
 0x005709D4,s_captionX,data,,likely,src/frontend/widgets/C_vt_003AB4F8.cpp,kScreenWidth*0.5
 0x00557A00,g_feCaptionColour,data,,guess,,g_feFade+0x180

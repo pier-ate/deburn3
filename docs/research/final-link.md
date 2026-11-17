@@ -2056,4 +2056,14 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
 `SLaneKey g_laneKeys[128]` (fxtypes.h); `bool *g_carUnlocked` (C_vt_003ABEE4) vs `char g_carUnlocked[67]`;
 `CEntityTable g_carMgr` (crashprops) vs `CCarMgr g_carMgr`.
 
+## esc692: forwarder cuts, callback tables, ICF (2026-11-17)
+
+- A register loser whose direct callers are few plain frames: wrap those callers' calls in `static __forceinline`
+  helpers before scanning the aligned ancestors (Func_D4700: one edit fixed 14 hubscan culprits, +3; keyboard +5).
+- Callback tables must be defined in src/ (src/cg1/render2d/drawtables.cpp, +4): an `extern`-only table is a zero
+  stand-in in ltcgfull, and `address_taken()` misses .rdata/.data dwords (sections flagged executable;
+  `B3_LTCGFULL_DATAREFS=1` opts in).
+- `B3_LTCGFULL_ICF=1` = `/OPT:ICF` (the game folded twin handlers 0x6E730 / 0x6EEE0): +3 -2, opt-in.
+- Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
+
 

@@ -9,6 +9,7 @@
 #include "core/vec4.h"
 #include "core/ftoi.h"
 #include "core/rdataconst.h"            // g_k3A5600
+#include "core/conv.h"                  // CONV_STACK_ASM
 
 extern float g_worldTime;               // 0x0060EA20
 
@@ -131,6 +132,7 @@ void BeginSparks()
 // FUNCTION: 0x00044860
 void DrawSparks(CSparkPool *pool)
 {
+    CONV_STACK_ASM(pool);   // esc692: plain cdecl in the game (pool pushed); ESI in the whole-program link
     switch (pool->blendMode) {
     case 0:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);

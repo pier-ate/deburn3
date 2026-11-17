@@ -167,4 +167,19 @@ extern SGameOptions    g_options;       // 0x004AE1A0 (= g_game+0x7000)
 extern CSaveJob        g_saveJob;       // 0x0044CAA8 (p128_fe: the slot save job)
 extern SProfileRecord *g_profile;       // 0x0044CFBC (once also g_goalSet; racestats.h's CGoalSet is a view of the record)
 
+// The profile record handed over by value in a one-member struct. Func_1E180 0x1E180 never reads its argument,
+// yet the game's caller pushes it and the callee ends `ret 4`: an unread scalar parameter (or an unused `this`)
+// is dropped by the whole-program link, an unread aggregate is not (esc688 / esc692).
+struct SProfileArg
+{
+    SProfileRecord *record;
+};
+static __forceinline SProfileArg ProfileArg(SProfileRecord *record)
+{
+    SProfileArg arg;
+    arg.record = record;
+    return arg;
+}
+int __stdcall Func_1E180(SProfileArg unused);       // 0x1E180 (profile_001.cpp): the unlock-movie count
+
 #endif

@@ -93,8 +93,20 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 // 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
 void __stdcall Func_88170(CMaskScreenView *view);
 
-// 0x88230 (this on the stack, ret 4; the argument is unused).
-void __stdcall Func_88230(CMaskScreenView *view);
+// 0x88230 (the view on the stack, ret 4; the argument is unused). The view travels in a one-member struct by
+// value: the whole-program link drops an unread scalar parameter (or an unused `this`) together with the caller's
+// push, an unread aggregate stays (esc688 / esc692).
+struct SMaskViewArg
+{
+    CMaskScreenView *view;
+};
+static __forceinline SMaskViewArg MaskViewArg(CMaskScreenView *view)
+{
+    SMaskViewArg arg;
+    arg.view = view;
+    return arg;
+}
+void __stdcall Func_88230(SMaskViewArg view);
 
 // 0x88720: leaves the screen (phase 3), sound once.
 void Func_88720();
