@@ -459,33 +459,33 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 // esc557: 111 -> 104 with a named `size = ctx->scale * spr->size` (spr->size loaded first, as in 0x1c23e0) and
 // shadow = size * style->shadow, outline = size * style->outline after the black zeros (spr->size * ctx->scale: 108;
 // outline after a2: 235). Left: the game loads style->shadow into XMM1/XMM2 before the size products are stored.
-// FUNCTION: 0x001c5500 (NONMATCHING score 14; esc675: 104 -> 21 by the harness alone (the real render2d_006.cpp bodies of Draw2DRects / Flush2D in render2d_005.r2d6.cpp instead of stand-ins that stored their pointer arguments; the "shadow loaded into XMM1/XMM2 early" and "Set2DTexture compare" items below were that), 21 -> 14 with `black.w = a2` before the `col` copy. Left: size.y's product operands (game `movss xmm0,[spr+0xc]; mulss [ctx+0x14]`, ours the reverse; size.x is right) and XMM1/XMM2 swapped in y1/y2 with the subss after y1's store. Tried against the real callees: `spr->size * ctx->scale` 33, CVec2 size(x, y) constructor / field-by-field 106-110, named oy/sy floats for y1/y2 61-62, `outline.y + shadow.y` 22. Older notes, taken against the stand-ins: esc181: 252 -> 111. The draws go through cg1/twodtext.h's DrawRectsRef with the offsets as Vec2(...) reference temporaries, y1/y2 named before the first loop (the game keeps y1 in EBX and y2 in a slot), the black ring's Vec2(nx, ny) with nx stored back after the call, the font local, `shadow.y + outline.y` / `shadow.x + outline.x` operand order (136 -> 131), `outline = shadow * style->outline; shadow = shadow * style->shadow` (115 -> 111). Left: the game computes the shadow product first (its r temp in outline's slot [esp+0x18]) and the outline after, from the old size held in XMM0/XMM1; the Set2DTexture compare (ours hoists `mov eax,[g_2dTexture]` and the col.w product, the game folds the compare between them); the first loop carries outline.x in XMM0 across the back edge where the game reloads it. Tried (variants.py): font local before/after col.w, a texture local (EAX), `col.w *= a2`, do/while and i-- loops, a named x1, `-outline.x`, three named size/shadow/outline, a copy-then-multiply outline, outline through Vec2 (115), outline built from sx/sy floats; esc388: `shadow = style->shadow * shadow` (the game's operand order for that product: style field loaded, times s.x) 115)
+// FUNCTION: 0x001c5500 (NONMATCHING w2c score 14 -> 7: a `spr_0` local copy of spr used for every spr read, `col.w *= a2`, y2 written inline in its draw (permuter 240 s); left: size.y's product operand order and the XMM1/XMM2 swap of y1/y2; tried w2c: size as CVec2(ctx.x*spr.x, spr.y*ctx.y) 103, y2 named before y1 62; esc675: 104 -> 21 by the harness alone (the real render2d_006.cpp bodies of Draw2DRects / Flush2D in render2d_005.r2d6.cpp instead of stand-ins that stored their pointer arguments; the "shadow loaded into XMM1/XMM2 early" and "Set2DTexture compare" items below were that), 21 -> 14 with `black.w = a2` before the `col` copy. Left: size.y's product operands (game `movss xmm0,[spr+0xc]; mulss [ctx+0x14]`, ours the reverse; size.x is right) and XMM1/XMM2 swapped in y1/y2 with the subss after y1's store. Tried against the real callees: `spr->size * ctx->scale` 33, CVec2 size(x, y) constructor / field-by-field 106-110, named oy/sy floats for y1/y2 61-62, `outline.y + shadow.y` 22. Older notes, taken against the stand-ins: esc181: 252 -> 111. The draws go through cg1/twodtext.h's DrawRectsRef with the offsets as Vec2(...) reference temporaries, y1/y2 named before the first loop (the game keeps y1 in EBX and y2 in a slot), the black ring's Vec2(nx, ny) with nx stored back after the call, the font local, `shadow.y + outline.y` / `shadow.x + outline.x` operand order (136 -> 131), `outline = shadow * style->outline; shadow = shadow * style->shadow` (115 -> 111). Left: the game computes the shadow product first (its r temp in outline's slot [esp+0x18]) and the outline after, from the old size held in XMM0/XMM1; the Set2DTexture compare (ours hoists `mov eax,[g_2dTexture]` and the col.w product, the game folds the compare between them); the first loop carries outline.x in XMM0 across the back edge where the game reloads it. Tried (variants.py): font local before/after col.w, a texture local (EAX), `col.w *= a2`, do/while and i-- loops, a named x1, `-outline.x`, three named size/shadow/outline, a copy-then-multiply outline, outline through Vec2 (115), outline built from sx/sy floats; esc388: `shadow = style->shadow * shadow` (the game's operand order for that product: style field loaded, times s.x) 115)
 // Set B of DrawFeCaptionText (0x1C23E0): the same outlined caption through the rectangle list. The game
 // runs the eight ring draws as two 2-pass loops (outline.x is negated each pass).
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
 {
     CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
     const CFeCaptionStyle *style = ctx->style;
-    CVec2 size = ctx->scale * spr->size;
+    CFeSpriteDef *spr_0 = spr;
+    CVec2 size = ctx->scale * spr_0->size;
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
     black.z = 0.0f;
     CVec2 shadow = size * style->shadow;
     CVec2 outline = size * style->outline;
-    float a2 = spr->colour.w * spr->colour.w;
+    float a2 = spr_0->colour.w * spr_0->colour.w;
     black.w = a2;
     CVec4 col = style->colour;
-    int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
+    int n = FeTextRectsB(spr_0, (CFeTextCtx *)ctx);
     if (n > 0) {
-        col.w = col.w * a2;
+        col.w *= a2;
         const CFont *font = ctx->font;
         Set2DTexture(font->texture);
         float y1 = shadow.y + outline.y;
-        float y2 = shadow.y - outline.y;
         for (int i = 0; i < 2; i++) {
             DrawRectsRef(&col, Vec2(shadow.x + outline.x, y1), n);
-            DrawRectsRef(&col, Vec2(shadow.x - outline.x, y2), n);
+            DrawRectsRef(&col, Vec2(shadow.x - outline.x, shadow.y - outline.y), n);
             outline.x = 0.0f - outline.x;
         }
         float ny = 0.0f - outline.y;
@@ -1391,22 +1391,23 @@ int FeTextBoxRectsA(const CVec2 *scale2, CFont *font, float size, float scale, C
     return n;
 }
 
-// FUNCTION: 0x001c2bc0 (NONMATCHING esc412 163 -> 43: ctx->params re-read at every use (the game reloads [esi+0xc] three times: no `p` local, 134), `CVec2 scale2; scale2 = spr->size * ctx->invSize;` declared then assigned (the game's temp [esp+0x30] copied to [esp+0x38]) and origin block-scoped in the draw (`CVec2 origin(0.0f, y)`, 43); left: font loads through ECX with params kept in EAX (ours reuses EAX), and the scale2 copy's dwords go through EDX/EAX scheduled around the align load; earlier tried: operator* vs explicit ctor vs copy-init, origin at function scope vs loop, tex hoisted, XmmBusy5/6 stand-in; best score 43)
+// FUNCTION: 0x001c2bc0 (NONMATCHING w2c 43 -> 16 (permuter 240 s): the draw callback's locals reordered (size, then text, ..., first after line), scale2 initialised, n declared before the loop, `over = (last != -1) && (line > last); if (over) break;`; older: esc412 163 -> 43: ctx->params re-read at every use (the game reloads [esi+0xc] three times: no `p` local, 134), `CVec2 scale2; scale2 = spr->size * ctx->invSize;` declared then assigned (the game's temp [esp+0x30] copied to [esp+0x38]) and origin block-scoped in the draw (`CVec2 origin(0.0f, y)`, 43); left: font loads through ECX with params kept in EAX (ours reuses EAX), and the scale2 copy's dwords go through EDX/EAX scheduled around the align load; earlier tried: operator* vs explicit ctor vs copy-init, origin at function scope vs loop, tex hoisted, XmmBusy5/6 stand-in; best score 43)
 // Draw callback of SetupTextBox (set A): draws the wrapped lines one after the other, only those
 // between firstLine and lastLine.
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
-    const unsigned short *text = ctx->text;
+    bool over;                          // w2c (permuter 43 -> 16): declaration order and the `over` flag
+    int n;
     float size = ctx->params->size;
+    const unsigned short *text = ctx->text;
     CFont *font = ctx->params->font;
     C2DTexture *tex = font->texture;
-    CVec2 scale2;
-    scale2 = spr->size * ctx->invSize;
+    CVec2 scale2 = spr->size * ctx->invSize;
     float align = g_2dTextAlign[ctx->flags & 3];
-    int first = ctx->params->firstLine;
     float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
     float y = 0.0f;
     int line = 0;
+    int first = ctx->params->firstLine;
     int last;
     if (ctx->params->lastLine == -1)
         last = -1;
@@ -1414,7 +1415,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
         last = ctx->params->lastLine + first;
     Set2DTexture(tex);
     while (*text != 0) {
-        int n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
+        n = FeTextBoxRectsA(&scale2, font, size, ctx->scale, spr, &text, align, ctx->flags);
         if (n == 0)
             break;
         if (last == -1 || (line >= first && line <= last)) {
@@ -1423,7 +1424,8 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
                 Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
             }
         }
-        if (last != -1 && line > last)
+        over = (last != -1) && (line > last);
+        if (over)
             break;
         y += lineH;
         line++;
@@ -1527,7 +1529,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 }
 
 // ---- 0x001C4320 icon draw --------------------------------------------------------------------------
-// FUNCTION: 0x001c4320 (NONMATCHING esc668 36 -> 11: `at` in its own block closed after SetImage (esc667 rule 1): all 27 stack-slot rows gone. Left: the x half of `scaled + xf->offset` loads scaled first in the game (`movss xmm1,[scaled.x]; addss xmm1,[xf+0x20]`), ours the offset; y agrees. Tried esc668 (specs build/agent_esc668/s1c4320_*.py): at initialised / as one expression, with or without the scaled block (11, same code), offset + scaled 11, xf->scale first in either product 11, two statements through out.pos 13, tint assigned from xf->tint first 17, scaled declared then assigned / at function scope / copied / the sum or the at sum written twice (0x1C4510's forms) / a pointer to the offset or to out.pos 26, per-component sums 37-66, size product before the pos product 72. Before: frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18, 8 unused bytes at +0x08; ours uses +0x08 as a third temp slot) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out, sv30: operand swaps of both products/adds (no code change), one-expression scale+offset, at reused for product (worse 39), block-scoped off/scaled; suspect: an inline helper taking the CVec2s by reference (esc51 Place-like) owns the temporaries; best score 36)
+// FUNCTION: 0x001c4320 (w2c MATCH 11 -> 0 (permuter, 44 s): `CVec2 off;` declared at function scope, `off = *size * pivot` assigned and the product computed again inside `at = *pos + *size * pivot` (off is never read; the game's x operand order follows), tint local dropped: `Vec4Min(out.colour * xf->tint, white)`; history, all before that: esc668 36 -> 11: `at` in its own block closed after SetImage (esc667 rule 1): all 27 stack-slot rows gone. Left: the x half of `scaled + xf->offset` loads scaled first in the game (`movss xmm1,[scaled.x]; addss xmm1,[xf+0x20]`), ours the offset; y agrees. Tried esc668 (specs build/agent_esc668/s1c4320_*.py): at initialised / as one expression, with or without the scaled block (11, same code), offset + scaled 11, xf->scale first in either product 11, two statements through out.pos 13, tint assigned from xf->tint first 17, scaled declared then assigned / at function scope / copied / the sum or the at sum written twice (0x1C4510's forms) / a pointer to the offset or to out.pos 26, per-component sums 37-66, size product before the pos product 72. Before: frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18, 8 unused bytes at +0x08; ours uses +0x08 as a third temp slot) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out, sv30: operand swaps of both products/adds (no code change), one-expression scale+offset, at reused for product (worse 39), block-scoped off/scaled; suspect: an inline helper taking the CVec2s by reference (esc51 Place-like) owns the temporaries; best score 36)
 // Draws one icon: the image sprite is placed at pos + size * pivot, then drawn transformed by
 // b (scaled, offset, tinted and clamped to white) through its own draw callback.
 // The declaration (fedraw.h) keeps `b` an int and `row` the row view; both are the icon's data here.
@@ -1536,6 +1538,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     const CFeIconXform *xf = (const CFeIconXform *)b;
     const CFeIconData *icon = (const CFeIconData *)row;
     CVec4 white;
+    CVec2 off;          // w2c (permuter): assigned, then the product is computed again for `at` (pure; off is not read)
     white.x = 1.0f;
     white.y = 1.0f;
     white.z = 1.0f;
@@ -1544,8 +1547,8 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     {
         CVec2 at;       // esc668 (esc667 rule 1): its scope closes after SetImage takes its address (36 -> 11)
         {
-            CVec2 off = *size * icon->pivot;
-            at = *pos + off;
+            off = *size * icon->pivot;
+            at = *pos + *size * icon->pivot;
         }
         spr.SetImage(&at, &icon->pivot, &icon->size, &icon->colour, icon->texture, &icon->uv0, &icon->uv1, 0);
     }
@@ -1558,8 +1561,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
         out.pos = scaled + xf->offset;
     }
     out.size = out.size * xf->scale;
-    CVec4 tint = out.colour * xf->tint;
-    out.colour = Vec4Min(tint, white);
+    out.colour = Vec4Min(out.colour * xf->tint, white);
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
 }
 
