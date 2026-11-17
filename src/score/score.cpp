@@ -3027,7 +3027,7 @@ static __forceinline void ScoreCarCue(CVehicle *car)
     car->Func_119C90();
 }
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 391 (w6d, was 721): MVP draft from the disassembly, harness-visible (p566); progress=EAX. w6d: the racer's 0x19D0 zero is one CVec4 store (movaps), `d.Length()` and `CVec4::Dot` for the distance and the facing test (the game uses the inline SSE forms), the air tracking is `if (!p[0x11E]) {p[0x2D6] = 0;} else {..}` (the air block sits behind the else arm), `bool kind = ReplayType() == 2` (sete/test). Left: the game hoists `mov esi,edi` (progress for the three StartLap/GateCheck calls) above the case-2 branch and keeps two separate StartLap calls, ours cross-jumps them into one at the end (every later jump target is 0x15 bytes off); frame 0x14 vs 0x24 (ours keeps `d` 16 bytes higher); ebx holds -1 here for the 0x3E8/0x3EC/0x5B4 stores, the game uses eax and an immediate; the near-miss/crash-escape hunks in the else branch are untouched)
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 341 (w7c, was 391; w6d 721): w7c: the harness stand-in Func_1204C0 (score.fold.cpp) now has the game's convention (this=EAX, aligned frame: the old `this + (int)(t*t)` form homed it in ECX, conv verdict "differs"), the air points through MvpScorePoints (`add [edi+0xb8],eax` as in the game), `P_(0x3AC) + g_frameTime` operand order, the countdown's `kind && A0` arms swapped and `!(x >= 0.0f)` for the NaN-taking `jb` (game `comiss x,[0]; jb`), case 2's gate test as `2E0 >= 2DC + 1` (permuter; flips the jl/jge polarity: 356 -> 341, equivalent for ints). Not reproduced: the game's three separate StartLap calls (cross-jump merges ours; the game's esi copy is hoisted above case 2's test) and ns laid out after GO (ours: ns first; the permuter reached 296 only with a semantic change, [179c]=1 moved into the Reset block and `now` not re-read: rejected); `or ebx,-1` hoisted for the 3E8/3EC/5B4 stores (game: `or eax,-1` after the CalcTakedowns call, cmp/store 5B4 with immediates: unsigned compare / chain assign / local `none`: no change); `mov [2d6],al` vs imm (p[0x2D6] = p[0x11E] folds to imm). w6d: MVP draft from the disassembly, harness-visible (p566); progress=EAX. w6d: the racer's 0x19D0 zero is one CVec4 store (movaps), `d.Length()` and `CVec4::Dot` for the distance and the facing test (the game uses the inline SSE forms), the air tracking is `if (!p[0x11E]) {p[0x2D6] = 0;} else {..}` (the air block sits behind the else arm), `bool kind = ReplayType() == 2` (sete/test). Left: the game hoists `mov esi,edi` (progress for the three StartLap/GateCheck calls) above the case-2 branch and keeps two separate StartLap calls, ours cross-jumps them into one at the end (every later jump target is 0x15 bytes off); frame 0x14 vs 0x24 (ours keeps `d` 16 bytes higher); ebx holds -1 here for the 0x3E8/0x3EC/0x5B4 stores, the game uses eax and an immediate; the near-miss/crash-escape hunks in the else branch are untouched)
 void ScoreUpdate(CRaceProgress *progress)
 {
     char *p = (char *)progress;
@@ -3047,10 +3047,10 @@ void ScoreUpdate(CRaceProgress *progress)
     case 0: {                                           // grid: the countdown
         bool kind = ScoreMode()->ReplayType() == 2;
         float now = g_worldTime;
-        if (kind && p[0xA0]) {
-            if (!(P_(float, 0x280) >= 0.0f && 3.0f >= P_(float, 0x280) - now))
+        if (!(kind && p[0xA0])) {
+            if (!(P_(float, 0x280) >= 0.0f))
                 goto notStarted;
-        } else if (P_(float, 0x280) < 0.0f) {
+        } else if (!(P_(float, 0x280) >= 0.0f && 3.0f >= P_(float, 0x280) - now)) {
             goto notStarted;
         }
         if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0) {
@@ -3114,7 +3114,7 @@ void ScoreUpdate(CRaceProgress *progress)
         P_(float, 0x2C8) = P_(float, 0xC) - P_(float, 0x2CC);
         if (P_(float, 0x28C) == -1.0f)
             ProgressStartLap(progress);
-        else if (P_(int, 0x2DC) < P_(int, 0x2E0))
+        else if (P_(int, 0x2E0) >= P_(int, 0x2DC) + 1)
             ScoreGateCheckB(progress);
         else
             ScoreGateA(progress);
@@ -3129,24 +3129,7 @@ void ScoreUpdate(CRaceProgress *progress)
     char *racer = P_(char *, 0xC8);
     if (*(int *)(racer + 0x179C) != 0) {
         CVec4 d = Vec4Sub(P_(CVec4, 0x2B0), P_(CVec4, 0x2A0));  // moved this frame
-        if (!racer[0x18FA] && !racer[0x18FB]) {
-            float len = d.Length();
-            P_(float, 0x288) += len;
-            DetectNonSlamTakedowns(p);                     // 0x194A80 (mvploop56)
-            DetectAndScoreNearMiss(p);                          // 0x194EE0
-            DetectAndScoreCrashEscape(p);                       // 0x195490 (mvploop56)
-            DetectAndScoreTailgating(progress);                 // 0x1959A0
-            ScoreWindowAwards(progress);
-            Func_197260(progress);
-            ScorePositionAwards(progress);
-            CalculateScoreForAir(progress, len);
-            CalculateScoreForOncoming(progress, len);
-            CalculateScoreForDrift(progress, len);
-            CalculateScoreForTakedowns(progress);
-            // esc630: the tunable "Prop Hit Chain time" (addss [0x3F741C] at 0x193A5B), was the literal 2.0f
-            if (P_(float, 0xC) > P_(float, 0x58C) + g_score3F741C)
-                P_(int, 0x590) = 0;
-        } else {
+        if (racer[0x18FA] || racer[0x18FB]) {
             CalculateScoreForTakedowns(progress);
             P_(int, 0x3E8) = -1;
             P_(int, 0x3EC) = -1;
@@ -3174,6 +3157,23 @@ void ScoreUpdate(CRaceProgress *progress)
             ScoreTrackerClose(p + 0x598);
             ScoreTrackerClose(p + 0x5C4);
             ScoreTrackerClose(p + 0x418);
+        } else {
+            float len = d.Length();
+            P_(float, 0x288) += len;
+            DetectNonSlamTakedowns(p);                     // 0x194A80 (mvploop56)
+            DetectAndScoreNearMiss(p);                          // 0x194EE0
+            DetectAndScoreCrashEscape(p);                       // 0x195490 (mvploop56)
+            DetectAndScoreTailgating(progress);                 // 0x1959A0
+            ScoreWindowAwards(progress);
+            Func_197260(progress);
+            ScorePositionAwards(progress);
+            CalculateScoreForAir(progress, len);
+            CalculateScoreForOncoming(progress, len);
+            CalculateScoreForDrift(progress, len);
+            CalculateScoreForTakedowns(progress);
+            // esc630: the tunable "Prop Hit Chain time" (addss [0x3F741C] at 0x193A5B), was the literal 2.0f
+            if (P_(float, 0xC) > P_(float, 0x58C) + g_score3F741C)
+                P_(int, 0x590) = 0;
         }
         racer = P_(char *, 0xC8);
         if (!racer[0x18FB])
@@ -3208,7 +3208,7 @@ void ScoreUpdate(CRaceProgress *progress)
     } else {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (*(float *)(obj + 0xBC) * g_k38994C > 120.0f) {            // faster than 120 mph
-            float v = g_frameTime + P_(float, 0x3AC);
+            float v = P_(float, 0x3AC) + g_frameTime;
             P_(int, 0x3B4) = P_(int, 0x3AC);
             P_(float, 0x3AC) = v;
             P_(int, 0x3B0) = *(int *)(*(char **)(p + 0x3C4) + 0xC);
@@ -3234,11 +3234,7 @@ void ScoreUpdate(CRaceProgress *progress)
         if (!P_(char *, 0xC8)[0x18FA] && g_session && RawAt<char *>(g_session, 0x1B8) == g_scoreMode4D4B8C &&
             p[0x3BC] && (signed char)p[0x3BD] >= 0) {
             int pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
-            if (ScoreMode()->CountsScore() & 1) {
-                int v = (int)(float)pts;
-                P_(int, 0x4C) += v;
-                P_(int, 0xB8) += v;
-            }
+            MvpScorePoints(p, pts);
             pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
             if (!g_game.IsShowingReplay()) {
                 if (P_(int, 0x254) > 0x75) {
