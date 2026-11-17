@@ -817,6 +817,18 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char shifted, bool symbo
         Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x277];
 }
 
+// After a typed key: a one-shot shift (not caps lock: m_1A) is dropped and the shift cells redrawn
+// (Func_CF2E0's helper; above the annotation so the annotation binds to the function).
+static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
+{
+    if (!kb->m_1A) {
+        if (kb->m_18) {
+            kb->m_18 = false;
+            kb->Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+        }
+    }
+}
+
 // FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
 // esc472: behaviour fix: the game calls CFA90 (types the key) FIRST and only then drops a one-shot shift (one call +
 // shift test per key arm, the 0x20 arm cross-jumping into the default arm's call); the draft dropped the shift before
@@ -828,17 +840,6 @@ void CB3OnScreenKeyboardComponent::Func_CED80B(unsigned char shifted, bool symbo
 // cell types its character (CFA90); the modifier/key caption cells are rebuilt when the flags
 // changed and the cursor cell is redrawn. this=EAX; `type` and `index` are the two words of a
 // CFeIdPair passed by value (the pair's address is taken for Is()).
-// After a typed key: a one-shot shift (not caps lock: m_1A) is dropped and the shift cells redrawn.
-static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
-{
-    if (!kb->m_1A) {
-        if (kb->m_18) {
-            kb->m_18 = false;
-            kb->Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
-        }
-    }
-}
-
 void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     const CFeIdPair *page = (const CFeIdPair *)&type;
