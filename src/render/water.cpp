@@ -614,7 +614,7 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DResource_Release(src);
 }
 
-// FUNCTION: 0x00041ec0 (NONMATCHING; w4a: 877 -> 858 and 440 -> 500 of the game's 503 instructions: the game computes the vertex geometry (x0/y0/x1/y1, u0/u1/vB, lx*/rx*) separately inside each of the one-quad and two-quad branches (the two-quad path redoes the safe-area loads, 1/mu, 1/mv, K), only dx, q*, h* and hw/hh/hm are common before the test; the rest is the SSE schedule/spill order; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
+// FUNCTION: 0x00041ec0 (NONMATCHING; w12d 858 -> 825 (494 of the game's 503 instructions): dx and q1 convert the half sizes per use from re-reads of the graphics manager ints, not from named ints / named floats (845, then 825 with the re-read; the int value is CSE'd across _ftol2 but the float conversion is not in the game, ours still reloads hw from its spill slot where the game does `cvtsi2ss xmm4,edi` from EDI = w2 kept across the call); tried without gain: named w2/h2 ints, hh per use (879/883), hw+hh+hm per use (914), hw/hh/hm in a local struct (837), x1/y1 moved after the lx/rx set (829-837), vertex positions after the taps (827-838); w4a: 877 -> 858 and 440 -> 500 of the game's 503 instructions: the game computes the vertex geometry (x0/y0/x1/y1, u0/u1/vB, lx*/rx*) separately inside each of the one-quad and two-quad branches (the two-quad path redoes the safe-area loads, 1/mu, 1/mv, K), only dx, q*, h* and hw/hh/hm are common before the test; the rest is the SSE schedule/spill order; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
 // Structure agrees (frame 0x2d8 vs the game's 0x2ec, three separate vertex blocks, locals c0/c1 for the pixel-shader
 // constants, hw converted from the int at each use), but the SSE schedule of the tap set-up differs throughout
 // (score 914, ~490 diff lines): the game computes the tap coordinates in a different order and spills 0x14 more.
@@ -628,16 +628,17 @@ void FeViewPassB(CFeViewRecord *recp)
 {
     CONV_ALIGN16_OBJ();                 // the game's frame is `and esp,-16` (deleted aligned object)
     const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
-    int w2 = BlurGmInt(0x4F8) / 2, h2 = BlurGmInt(0x4FC) / 2;
-    float hw = (float)w2;
-    float hh = (float)h2;
+    // w12d: the half sizes are re-read from the graphics manager at each use (not named ints): the int value is
+    // CSE'd across _ftol2 into EDI, the float conversions are not (the game converts (float)w2 again after the call)
+    float hw = (float)(BlurGmInt(0x4F8) / 2);
+    float hh = (float)(BlurGmInt(0x4FC) / 2);
     float vpH = (float)(DWORD)BlurGmInt(0x60C), vpY = (float)(DWORD)BlurGmInt(0x604);
     float hm = hh * 0.5f;
     float ymid = vpH * 0.5f + vpY;
     float mu = rec->sizeW * 2.5f, mv = rec->sizeH * 2.5f;
     DWORD diffuse = (DWORD)(int)(rec->strength * 255.0f) << 24;
-    float dx = 0.0f - (hw * 0.5f - hw * rec->centreX) * rec->tapX * 0.05f;
-    float q1 = hh / hw * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
+    float dx = 0.0f - ((float)(BlurGmInt(0x4F8) / 2) * 0.5f - (float)(BlurGmInt(0x4F8) / 2) * rec->centreX) * rec->tapX * 0.05f;
+    float q1 = (float)(BlurGmInt(0x4FC) / 2) / (float)(BlurGmInt(0x4F8) / 2) * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
     float h1 = rec->tapX * 6.0f, h2f = h1 * 2.0f, h3 = h1 * 3.0f;
     SScreenBlurVertex one[4], q[2][4];      // the game keeps the one-quad block apart from the two-quad blocks
     if (rec->oneQuad) {
@@ -786,14 +787,17 @@ static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 v
     }
     g_rwXbStageState[type][stage] = value;
 }
-#define RwXbSetStageState CvStageState
 
-// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z (NONMATCHING instruction order of the inlined RenderWare state caches; see notes; esc488: End 0x350320 called out of line (0x3E3FA, harness D3D_END_OUTOFLINE): 1466 -> 1383; esc492: the SetVertexData2f mix (20 expanded: the whole non-split quad and every all-constant call of the split halves; 15 calls) is the LTCG inliner's per-site decision: a plain `inline` stand-in plus -inlT55 in the water harness gives the same 20/15: 1383 -> 999)
-// Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd);
-// the harness compares 676 game instructions with ours: the first 30 (prologue, split test, shaders) agree; differences
-// are the stage-state cache scheduling (game keeps a zero register and `inc dword [count]`), and the inlined
-// D3DDevice_SetVertexData2f runs (game mixes inline push-buffer writes with out-of-line 0x3502E0 calls for the
-// variable arguments). tried: header RwXbSetStageState vs list-first expansion, CVec4 vs float[4] constant block.
+// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z
+// Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd).
+// w12d 990 -> 0 (harness MATCH), in the order found: (1) the game's `if (split)` arm comes FIRST (the `!split` form put
+// the full quad first and moved 429 rows: 990 -> 141); (2) the pixel constant is `cw` computed first, then c.x/y/z = 0 and
+// c.w = cw (the zero stores sink to the call: 141 -> 109); (3) the first group of stage states uses CvStageState (list
+// slot, then re-read count) but the second group, after End, the header's RwXbSetStageState (dirty flag, `list[n++]`)
+// (109 -> 69), and the very first call (0, 0, 3) the header form too (69 -> 6); (4) `ih` before `texQ` in each arm moves the
+// texQ store after the merge (6 -> 0). esc488: End 0x350320 is called out of line (harness D3D_END_OUTOFLINE); esc492: the
+// SetVertexData2f mix (20 expanded: the whole non-split quad and every all-constant call of the split halves; 15 calls) is
+// the LTCG inliner's per-site decision (plain `inline` stand-in plus -inlT55 in the water harness).
 // Composites the view's off-screen scene (+0x890, stage 0) and its quarter-size copy (+0x8D8, stage 1)
 // into the back buffer through the manager's shaders (+0x494 / +0x4A4), pixel constant 0 =
 // (0, 0, 0, min(view[1] / 2, 1)). The two-player crash split draws one half of the screen per call
@@ -806,9 +810,9 @@ void CGraphicsManager::CompositeView(const float *view)
     bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_752D80;
     g_rwXbStageTexture[0] = self + 0x890;
     RwXbSetStageState(0, 0, 3);
-    RwXbSetStageState(0, 1, 3);
-    RwXbSetStageState(1, 0, 3);
-    RwXbSetStageState(1, 1, 3);
+    CvStageState(0, 1, 3);
+    CvStageState(1, 0, 3);
+    CvStageState(1, 1, 3);
     RwXbSetRenderState(0x8F, 0);
     RwXbSetRenderState(0x93, 0);
     RwXbSetRenderState(0x3B, 0);
@@ -816,10 +820,11 @@ void CGraphicsManager::CompositeView(const float *view)
     RwXbSetVertexShader(*(RwUInt32 *)(self + 0x494));
     RwXbSetPixelShader(*(RwUInt32 *)(self + 0x4A4));
     CVec4 c;                                // the aligned local behind the game's `and esp,-16` frame
+    float cw = view[1] > 2.0f ? 1.0f : view[1] * 0.5f;
     c.x = 0.0f;
     c.y = 0.0f;
     c.z = 0.0f;
-    c.w = view[1] > 2.0f ? 1.0f : view[1] * 0.5f;
+    c.w = cw;
     D3DDevice_SetPixelShaderConstant(0, &c, 1);
     g_rwXbStageTexture[0] = self + 0x890;
     g_rwXbStageTexture[1] = self + 0x8D8;
@@ -827,29 +832,16 @@ void CGraphicsManager::CompositeView(const float *view)
     float texH, texQ;
     if (split) {
         texH = 240.0f;
-        texQ = 60.0f;
         ih = *(int *)(self + 0x3C0) / 2;
+        texQ = 60.0f;
     } else {
         texH = 480.0f;
-        texQ = 120.0f;
         ih = *(int *)(self + 0x3C0) - *(int *)(self + 0x9B8);
+        texQ = 120.0f;
     }
     RwXbFlushRenderStates();
     D3DDevice_Begin(D3DPT_QUADLIST);
-    if (!split) {
-        D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
-        D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
-        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
-        D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
-        D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
-        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
-        D3DDevice_SetVertexData2f(9, 640.0f, texH);
-        D3DDevice_SetVertexData2f(10, 160.0f, texQ);
-        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
-        D3DDevice_SetVertexData2f(9, 0.0f, texH);
-        D3DDevice_SetVertexData2f(10, 0.0f, texQ);
-        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
-    } else {
+    if (split) {
         if (g_compositeParity % 2 == 0) {
             D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
             D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
@@ -879,6 +871,19 @@ void CGraphicsManager::CompositeView(const float *view)
             D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
         }
         g_compositeParity++;
+    } else {
+        D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
+        D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
+        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
+        D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(9, 640.0f, texH);
+        D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+        D3DDevice_SetVertexData2f(9, 0.0f, texH);
+        D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
     }
     D3DDevice_End();
     RwXbSetStageState(0, 0, 1);
@@ -889,7 +894,6 @@ void CGraphicsManager::CompositeView(const float *view)
     RwXbSetRenderState(0x8F, 1);
     RwXbSetRenderState(0x93, 0x900);
 }
-#undef RwXbSetStageState
 
 // One vertex of the bloom passes' screen-covering triangles: four (or three) texture-coordinate sets
 // (attributes 9..12) then the position (attribute 0), written by the original as inline
