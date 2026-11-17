@@ -4,7 +4,7 @@
 #include "common/pin.h"
 
 static void (*volatile g_bloomFp)();
-static volatile int g_bloomSink;
+static volatile int g_bloomSink, g_bloomSink2, g_bloomSink3;
 static const void *volatile g_bloomEscape;
 
 // 0x34DCA0 D3DDevice_SetTexture (ret 8, plain stdcall).
@@ -21,8 +21,11 @@ void WINAPI D3DDevice_SetRenderTargetFast(D3DSurface *rt, D3DSurface *z, DWORD f
 {
     CONV_STACK(rt);
     g_bloomEscape = rt;
-    g_bloomFp();
-    g_bloomSink = (int)z;
-    g_bloomFp();
-    g_bloomEscape = (const void *)flags;
+    for (int i = 0; i < g_bloomSink2; i++)
+        for (int j = 0; j < g_bloomSink3; j++) {
+            g_bloomFp();
+            g_bloomSink = i + j;
+        }
+    g_bloomSink = *(int *)z;
+    g_bloomSink2 = ((int *)z)[5];
 }

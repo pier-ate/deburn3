@@ -614,7 +614,7 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DResource_Release(src);
 }
 
-// FUNCTION: 0x00041ec0 (NONMATCHING; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
+// FUNCTION: 0x00041ec0 (NONMATCHING; w4a: 877 -> 858 and 440 -> 500 of the game's 503 instructions: the game computes the vertex geometry (x0/y0/x1/y1, u0/u1/vB, lx*/rx*) separately inside each of the one-quad and two-quad branches (the two-quad path redoes the safe-area loads, 1/mu, 1/mv, K), only dx, q*, h* and hw/hh/hm are common before the test; the rest is the SSE schedule/spill order; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
 // Structure agrees (frame 0x2d8 vs the game's 0x2ec, three separate vertex blocks, locals c0/c1 for the pixel-shader
 // constants, hw converted from the int at each use), but the SSE schedule of the tap set-up differs throughout
 // (score 914, ~490 diff lines): the game computes the tap coordinates in a different order and spills 0x14 more.
@@ -629,26 +629,27 @@ void FeViewPassB(CFeViewRecord *recp)
     CONV_ALIGN16_OBJ();                 // the game's frame is `and esp,-16` (deleted aligned object)
     const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
     int w2 = BlurGmInt(0x4F8) / 2, h2 = BlurGmInt(0x4FC) / 2;
+    float hw = (float)w2;
     float hh = (float)h2;
     float vpH = (float)(DWORD)BlurGmInt(0x60C), vpY = (float)(DWORD)BlurGmInt(0x604);
     float hm = hh * 0.5f;
     float ymid = vpH * 0.5f + vpY;
     float mu = rec->sizeW * 2.5f, mv = rec->sizeH * 2.5f;
     DWORD diffuse = (DWORD)(int)(rec->strength * 255.0f) << 24;
-    float dx = 0.0f - ((float)w2 * 0.5f - (float)w2 * rec->centreX) * rec->tapX * 0.05f;
-    float q1 = hh / (float)w2 * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
+    float dx = 0.0f - (hw * 0.5f - hw * rec->centreX) * rec->tapX * 0.05f;
+    float q1 = hh / hw * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
     float h1 = rec->tapX * 6.0f, h2f = h1 * 2.0f, h3 = h1 * 3.0f;
-    float x0 = (float)g_safeAreaLeft;
-    float y0 = (float)g_safeAreaTop + vpY;
-    float x1 = (float)g_screenWidth - (float)g_safeAreaRight;
-    float y1 = vpH - (float)g_safeAreaTop;
-    float iu = 1.0f / mu, u0 = 0.5f - iu * rec->centreX, u1 = u0 + iu;
-    float iv = 1.0f / mv, vB = 0.5f - rec->centreY * iv + iv;
-    const float K = 0.53125f;                       // D3D constant 0x35BEE0
-    float lx0 = h1 + dx + K, lx1 = h2f + dx + K, lx2 = h3 + dx + K;
-    float rx0 = (float)w2 - h1 + dx + K, rx1 = (float)w2 - h2f + dx + K, rx2 = (float)w2 - h3 + dx + K;
     SScreenBlurVertex one[4], q[2][4];      // the game keeps the one-quad block apart from the two-quad blocks
     if (rec->oneQuad) {
+        float x0 = (float)g_safeAreaLeft;
+        float y0 = (float)g_safeAreaTop + vpY;
+        float x1 = (float)g_screenWidth - (float)g_safeAreaRight;
+        float y1 = vpH - (float)g_safeAreaTop;
+        float iu = 1.0f / mu, u0 = 0.5f - iu * rec->centreX, u1 = u0 + iu;
+        float iv = 1.0f / mv, vB = 0.5f - rec->centreY * iv + iv;
+        const float K = 0.53125f;                       // D3D constant 0x35BEE0
+        float lx0 = h1 + dx + K, lx1 = h2f + dx + K, lx2 = h3 + dx + K;
+        float rx0 = hw - h1 + dx + K, rx1 = hw - h2f + dx + K, rx2 = hw - h3 + dx + K;
         BlurVertex(&one[0], x0, y0, diffuse);
         BlurVertex(&one[1], x1, y0, diffuse);
         BlurVertex(&one[2], x1, y1, diffuse);
@@ -662,6 +663,15 @@ void FeViewPassB(CFeViewRecord *recp)
         BlurTaps(&one[2], 3, u1, vB);
         BlurTaps(&one[3], 3, u0, vB);
     } else {
+        float x0 = (float)g_safeAreaLeft;
+        float y0 = (float)g_safeAreaTop + vpY;
+        float x1 = (float)g_screenWidth - (float)g_safeAreaRight;
+        float y1 = vpH - (float)g_safeAreaTop;
+        float iu = 1.0f / mu, u0 = 0.5f - iu * rec->centreX, u1 = u0 + iu;
+        float iv = 1.0f / mv, vB = 0.5f - rec->centreY * iv + iv;
+        const float K = 0.53125f;                       // D3D constant 0x35BEE0
+        float lx0 = h1 + dx + K, lx1 = h2f + dx + K, lx2 = h3 + dx + K;
+        float rx0 = hw - h1 + dx + K, rx1 = hw - h2f + dx + K, rx2 = hw - h3 + dx + K;
         BlurVertex(&q[0][0], x0, y0, diffuse);
         BlurVertex(&q[0][1], x1, y0, diffuse);
         BlurVertex(&q[0][2], x1, ymid, diffuse);
@@ -917,15 +927,40 @@ static inline int BloomTrunc(float f)
 static inline int BloomTrunc(float f) { return (int)f; }
 #endif
 
-static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
+// The game's frame is 16-aligned (`and esp,-16`) although RenderBloom's own locals are plain floats: a deleted 16-byte
+// object in an inlined, call-free helper gives the frame without making it a 16-class caller of D3DDevice_SetRenderTargetFast
+// (z in EBX).
+static __forceinline void BloomAlignFrame() { CONV_ALIGN16_OBJ(); }
+
+// x, y and z of a pixel-shader constant (w is left as it was: the game never writes it).
+static __forceinline void BloomFill3(float *v, float s)
 {
-    r->x1 = BloomTrunc((float)gm->m_viewport[0] * s);
-    r->x2 = BloomTrunc((float)gm->m_viewport[2] * s + r->x1);
-    r->y1 = BloomTrunc((float)gm->m_viewport[1] * s);
-    r->y2 = BloomTrunc((float)gm->m_viewport[3] * s + r->y1);
+    v[0] = s;
+    v[1] = s;
+    v[2] = s;
 }
 
-// FUNCTION: 0x0003e520 RenderBloom (NONMATCHING esc488: 933 -> 623, the game calls D3DDevice_End 0x350320 out of line in all three passes (its only game callers with CompositeView): harness/render/water.d3d.cpp defines D3D_END_OUTOFLINE; esc466: the four scissor conversions now match the game (`fstp [slot]; cvttss2si eax,[slot]`, the int slot reused for the fiadd) through BloomTrunc, an inline-asm cvttss2si on a memory float (audio/dspfilter.h TruncSS, esc83); the score went 868 -> 933 because the rest of the function is now register-shifted: ours keeps gm in EBX for the whole body where the game re-reads [ebp+8] at four points (0x3E5FC, 0x3E95D, 0x3ED8E, 0x3F389) and uses ESI = 0 / EDI = 1 in pass 1; the harness compares the whole 0x3E520-0x3FA16 extent since 2026-10-11; earlier tries: float locals, volatile float temp, (int)(float) cast, _mm_cvttss_si32(_mm_load_ss(&volatile t)), inline float->int helper)
+static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
+{
+    int x1 = BloomTrunc((float)gm->m_viewport[0] * s);
+    r->x1 = x1;
+    r->x2 = BloomTrunc((float)gm->m_viewport[2] * s + x1);
+    int y1 = BloomTrunc((float)gm->m_viewport[1] * s);
+    r->y1 = y1;
+    r->y2 = BloomTrunc((float)gm->m_viewport[3] * s + y1);
+}
+
+// FUNCTION: 0x0003e520 RenderBloom
+// w4a: 623 -> 0. What decided it: (1) the harness stand-in for D3DDevice_SetRenderTargetFast 0x34CEF0 had the wrong
+// convention (3 stack args; the game passes the surface on the stack and the depth surface, NULL, in EBX, ret 4);
+// (2) RenderBloom's own locals are plain floats, not CVec4 (a 16-class local in the body moves that EBX parameter
+// to the stack, R11), the aligned frame (`and esp,-16`) comes from BloomAlignFrame (a deleted 16-byte object in a
+// call-free helper); (3) the three locals sit in ONE struct so the frame order is threshold 0x20, rect 0x30,
+// constants 0x40 (declaration order of separate locals did not move them); (4) the constants are written as
+// x, y, z only (w stays unwritten, as in the game) in ascending order; (5) BloomRect keeps x1/y1 in int locals
+// (the game's fiadd reads the temp slot, not the rect); (6) the harness D3DDevice_Begin stores the push pointer
+// before the state flags. Earlier (esc466/esc488): D3DDevice_End 0x350320 is called out of line (D3D_END_OUTOFLINE),
+// and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (BloomTrunc, inline asm).
 // The view's bloom texture, in three screen passes of one big triangle each:
 //   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
 //      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;
@@ -936,16 +971,18 @@ static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT
 // Composite 0x3DA90 adds +0x8D8 to the scene. Restores the scene render target.
 void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
-    CVec4 threshold;
-    threshold.x = threshold.y = threshold.z = 0.75f;
-    threshold.w = 0.0f;
-    CVec4 c[4];
+    struct {
+        float threshold[4];
+        D3DRECT r;
+        float c[16];
+    } k;
+    BloomAlignFrame();
+    BloomFill3(k.threshold, 0.75f);        // w is never set (the game passes it uninitialised)
 
     // pass 1: bright pass into +0x8A8
-    D3DRECT r;
-    BloomRect(&g_graphicsManager, 0.5f, &r);
+    BloomRect(&g_graphicsManager, 0.5f, &k.r);
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[1], NULL);
-    D3DDevice_SetScissors(1, FALSE, &r);
+    D3DDevice_SetScissors(1, FALSE, &k.r);
     RwXbSetRenderState(0x3B, 0);
     RwXbSetRenderState(0x3C, 0);
     RwXbSetRenderState(0x93, 0);
@@ -962,7 +999,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     RwXbSetVertexShader(gm->m_bloomVS_A);
     RwXbSetPixelShader(gm->m_bloomBrightPS);
     RwXbFlushRenderStates();
-    D3DDevice_SetPixelShaderConstant(1, &threshold, 1);
+    D3DDevice_SetPixelShaderConstant(1, k.threshold, 1);
     D3DDevice_Begin(D3DPT_TRIANGLELIST);
     BloomVert4(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.0f, 0.0f);
     BloomVert4(2559.5f, -0.5f, 2560.5f, -0.5f, 2559.5f, 0.5f, 2560.5f, 0.5f, 1280.0f, 0.0f);
@@ -977,16 +1014,13 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
         g_rwXbStageTexture[s] = gm->m_blurSurfaces[1];
     RwXbSetPixelShader(gm->m_bloomBlurVPS);
     RwXbFlushRenderStates();
-    for (int i = 0; i < 3; i++) {
-        c[0].v.m128_f32[i] = 0.18f;
-        c[1].v.m128_f32[i] = 0.42000002f;
-        c[2].v.m128_f32[i] = 0.42000002f;
-        c[3].v.m128_f32[i] = 0.18f;
-    }
-    c[1].w = c[2].w = c[3].w = 0.0f;
-    BloomRect(&g_graphicsManager, 0.25f, &r);
-    D3DDevice_SetScissors(1, FALSE, &r);
-    D3DDevice_SetPixelShaderConstant(2, c, 4);
+    BloomFill3(&k.c[0], 0.18f);
+    BloomFill3(&k.c[4], 0.42000002f);
+    BloomFill3(&k.c[8], 0.42000002f);
+    BloomFill3(&k.c[12], 0.18f);
+    BloomRect(&g_graphicsManager, 0.25f, &k.r);
+    D3DDevice_SetScissors(1, FALSE, &k.r);
+    D3DDevice_SetPixelShaderConstant(2, k.c, 4);
     D3DDevice_Begin(D3DPT_TRIANGLELIST);
     BloomVert4(0.0f, -2.8333333f, 0.0f, -0.9285714f, 0.0f, 0.9285714f, 0.0f, 2.8333333f, 0.0f, 0.0f);
     BloomVert4(1280.0f, -2.8333333f, 1280.0f, -0.9285714f, 1280.0f, 0.9285714f, 1280.0f, 2.8333333f, 640.0f, 0.0f);
@@ -1010,9 +1044,10 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
         RwXbSetRenderState(0x4B, (RwUInt32)(int)(view[2] * 244.0f) << 24);
     }
     RwXbFlushRenderStates();
-    for (int i = 0; i < 3; i++)
-        c[0].v.m128_f32[i] = c[1].v.m128_f32[i] = c[2].v.m128_f32[i] = 0.399996f;
-    D3DDevice_SetPixelShaderConstant(2, c, 4);
+    BloomFill3(&k.c[0], 0.399996f);
+    BloomFill3(&k.c[4], 0.399996f);
+    BloomFill3(&k.c[8], 0.399996f);
+    D3DDevice_SetPixelShaderConstant(2, k.c, 4);
     D3DDevice_Begin(D3DPT_TRIANGLELIST);
     BloomVert3(-1.3333334f, 0.0f, 0.0f, 0.0f, 1.3333334f, 0.0f, 0.0f, 0.0f);
     BloomVert3(638.66669f, 0.0f, 640.0f, 0.0f, 641.33331f, 0.0f, 640.0f, 0.0f);

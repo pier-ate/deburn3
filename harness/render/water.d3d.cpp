@@ -7,10 +7,26 @@
 #define D3DDevice_SetTransform D3DDevice_SetTransformShared
 #define D3D_END_OUTOFLINE                   // esc488: RenderBloom / CompositeView call End 0x350320
 #define D3DDevice_SetVertexData2f D3DDevice_SetVertexData2fShared
+#define D3DDevice_Begin D3DDevice_BeginShared
 #include "render/d3d.standins.cpp"
 #undef D3DDevice_SetTransform
 #undef D3DDevice_SetVertexData2f
+#undef D3DDevice_Begin
 #include "common/pin.h"
+
+// w4a: RenderBloom 0x3E520's three inline Begin expansions store the push pointer before the state flags
+// (`mov [esi],eax` then `mov [esi+8],edx`); the shared stand-in stores them the other way round.
+extern "C" __forceinline void WINAPI D3DDevice_Begin(D3DPRIMITIVETYPE type)
+{
+    D3DDeviceState *dev = DEV;
+    D3D_SetStateUP();
+    DWORD *p = D3D_ReservePush(dev);
+    p[0] = 0x417FC;                         // NV097_SET_BEGIN_END
+    p[1] = type;
+    dev->push = p + 2;
+    dev->stateFlags |= 0x800;
+}
+PIN_FUNC(D3DDevice_Begin);
 
 // esc492: CompositeView 0x3DA90 expands SetVertexData2f 0x3502E0 at 20 sites (every call whose floats are
 // constants, plus the whole non-split quad) and calls it at 15. A plain `inline` body (the d3d8ltcg one) with
