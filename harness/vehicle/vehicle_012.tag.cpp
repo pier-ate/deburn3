@@ -34,33 +34,31 @@ static volatile int g_tagStrip;
 // (the volatile read-modify-write takes EAX as its scratch and pushes the params to ECX/EDX).
 static volatile int g_tagFlat, g_tagMet, g_tagEvent;
 // esc676: Draw2DFlatRects = the real render2d_006.cpp body (r2d6 case file).
-bool CRaceProgress::EitherMet(CRaceProgress *other) { g_tagMet = (int)this + (int)other; g_tagFp(); return g_tagSink != 0; }
+// w9b: the real bodies of 0x1941C0 (score.cpp) and 0x19A030 (score_006.cpp), plain (inlinable) as in the game's
+// whole-program link: the game callee writes no XMM register, so the caller keeps values in XMM across the call
+// (the opaque stand-ins clobbered them all).
+bool CRaceProgress::EitherMet(CRaceProgress *other)
+{
+    signed char otherSlot = *(signed char *)(*(char **)((char *)other + 0xC8) + 0x19BC);
+    if (*((char *)this + 0x5B9 + otherSlot) == 0) {
+        signed char mySlot = *(signed char *)(*(char **)((char *)this + 0xC8) + 0x19BC);
+        if (*((char *)other + 0x5B9 + mySlot) == 0)
+            return false;
+    }
+    return true;
+}
 // esc416: the real body (noinline; game set eax,ecx, xmmclobber --gp MORE!: the game keeps EDX across it) scored
 // 0x18F060 1880 -> 1881, so the opaque stand-in stays.
-int CScoreCombo::CurrentEvent() const { g_tagEvent = (int)this; g_tagFp(); return g_tagSink; }
+int CScoreCombo::CurrentEvent() const
+{
+    if (m_kind > 0)
+        return m_lastEvent;
+    return 0;
+}
 // esc352: convention DIFF (these build regs[ecx edx] xmm0 ret 0x18; the game's 0x1C1BF0/0x1C4EE0 style=EAX
 // text=EDX scale=EDI, height XMM2, ret 0x14) but kept: render2d_005's bodies over a game-body SetupFontText
 // gave the game's conventions yet scored 2184 -> 2198 (0x18F060 1882 -> 1896).
-void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text,
-                                   const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
-                                   const CVec4 *colour, CFont *font)
-{
-    g_tagSink += (int)text + style + (int)scale + (int)anchor + (int)pivot + (int)colour + (int)font;
-    pos = *anchor;
-    size = CVec2(height, height);
-    this->colour = *colour;
-    g_tagFp();
-}
-void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text,
-                                    const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
-                                    const CVec4 *colour, CFont *font)
-{
-    g_tagSink += (int)text + style + (int)scale + (int)anchor + (int)pivot + (int)colour + (int)font + 2;
-    pos = *anchor;
-    size = CVec2(height, height);
-    this->colour = *colour;
-    g_tagFp();
-}
+// w9b: SetupStyledText / SetupStyledTextB (and SetupFontText) are the real render2d_005.cpp bodies (vehicle_012.r2d5.cpp).
 void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour)
 {
     g_tagSink += (int)anchor + (int)pivot + (int)size + (int)colour;

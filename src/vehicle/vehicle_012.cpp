@@ -372,7 +372,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0018f060 (NONMATCHING w8c 1196 (score unchanged): the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing); harness stand-ins SetupStyledText/B 0x1C1BF0/0x1C4EE0 (regs[ecx edx] xmm0 ret 0x18 vs the game's eax edx edi xmm2 ret 0x14) and the 0x11000 vector-constructor helper (ret 0x10) are DIFF conventions: fix those first. esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
+// FUNCTION: 0x0018f060 (NONMATCHING w9b 1196 -> 931: harness repaired (vehicle_012.r2d5.cpp = the real SetupStyledText/B + SetupFontText bodies, vehicle_012.vctor.nogl.cpp = 0x11000's stdcall convention, tag.cpp = the real EitherMet / CurrentEvent bodies: conv verdict now "agree"); source: aspect computed in place in window.x as `window.x * (invWindow.y / w) * h` (the game's load order), switch cases in the game's physical order 1,2,4,5,3 (-78). Tried, not kept: sx/sy/z as references into vp (the game stores them in vp.x/vp.y: 960), `CVec4 vp; vp.v = ...` (copy of the TransformPoint result: frame +16, 1125), a local copy of b (no change), alpha assigned after the switch (989 with real callees; 1047 with stand-ins). Left: frame 0x1C4 vs 0x1B4, tags in EBX / b in ESI (ours b EBX), the game's matrix copies before the w/h conversion, w/h/inv kept in XMM6/XMM5/XMM3 where ours spills; w8c: the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing). esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
 // game calls TransformPoint 0x13CA0 out of line on *pos, and an inlined copy of it made pos a late memory use (stack
 // param); TransformPoint and CVec4::operator= 0x116A0 are kept calls by inline_depth(0) helpers; one function-scope
 // CFeSpriteDef for all four sprites; guarded statics (s_scale from a const, s_black member-stored by a ctor). Left:
@@ -389,10 +389,10 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     CTagView *view = (CTagView *)g_currentView;
     CVec2 window = view->viewWindow;
     CVec2 invWindow = view->invWindow;
-    CMatrix viewM = view->matrix;
     float w = (float)view->width;
     float h = (float)view->height;
-    float aspect = invWindow.y / w * window.x * h;
+    CMatrix viewM = view->matrix;
+    window.x = window.x * (invWindow.y / w) * h;      // the bar-height scale (aspect)
     CVec2 zero(0.0f, 0.0f);
     float nearZ = view->nearZ;
     float farZ = view->farZ;
@@ -440,7 +440,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     float sx = vp.x * inv * w;
     if (320.0f < cw)
         cw = 320.0f;
-    float bar = cw * aspect * 0.33333334f;
+    float bar = cw * window.x * 0.33333334f;
     float sy = vp.y * inv * h - bar;
     float tagH = invWindow.y * inv * h * g_hudTagHeight * 0.5f;
     if (sx < cw * -0.5f)
@@ -498,14 +498,6 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             else
                 col1 = g_hudManager.textColour * kTagDim;
             break;
-        case 3:
-            chevron = !box;
-            box = true;
-            if (0.1f >= TAG_BUMP((void *)b))
-                col1 = kTagRed;
-            else
-                col1 = kTagBlue;
-            break;
         case 4: {
             if (TAG_STATE((void *)b) == 3)
                 box = true;
@@ -528,6 +520,14 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 box = true;
             } else
                 col1 = kTagGrey;
+            break;
+        case 3:
+            chevron = !box;
+            box = true;
+            if (0.1f >= TAG_BUMP((void *)b))
+                col1 = kTagRed;
+            else
+                col1 = kTagBlue;
             break;
         }
         // Fade out with the distance (the far limit is shorter in the 0x5A3759 mode) and very close up.

@@ -3359,7 +3359,20 @@ haveLock:
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING loop allocation differs)
+// The four trig values of a bicycle sub-step (wheel yaw sin/cos, steer sin/cos) as one vector built from a temporary.
+struct CBicycleTrig : CVec4
+{
+    // Arguments are evaluated right to left: listed in reverse so the sin / cos calls run in field order.
+    CBicycleTrig(float steerCos, float steerSin, float yawCos, float yawSin)
+    {
+        x = yawSin;
+        y = yawCos;
+        z = steerSin;
+        w = steerCos;
+    }
+};
+
+// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING loop allocation differs; w9b 1124 -> 1115: the four trig values are ONE CVec4 built from a temporary, `CVec4 trig = CBicycleTrig(..)`: the game's slots 0x30..0x3c are the temporary's members, 0x60..0x6c the copy (the integer-move copies and the movss reload are the memberwise CVec4 copy); the constructor lists its arguments in reverse because they are evaluated right to left (sin yaw, cos yaw, sin steer, cos steer as the game); left: the game stores each fstp result straight into the temporary's member (`fstp [0xc4]; movss xmm1,[0xc4]; movss [0x30],xmm1`), the frame (0x124 vs ours) and the loop's register allocation)
 // (score 1129 -> prologue, Dot/TransformDirection call and first lines agree; frame is 0x20 smaller than the game's
 // 0x124; the game keeps sin/cos/steer values in 4-byte stack slots and re-copies them with integer moves
 // (`mov edx,[esp+0x34]; mov [esp+0x64],edx; movss xmm4,[esp+0x64]`) where ours holds them in XMM registers, so the
@@ -3393,8 +3406,9 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     float slipMag = 0.0f;
     for (int i = 0; i < 4; i++) {
         float steerRad = CarAt<float>(c, 0x1164) * g_k3A1248 + yaw;
-        float s = Sin(yaw), co = Cos(yaw);
-        float ss = Sin(steerRad), cs = Cos(steerRad);
+        CVec4 trig = CBicycleTrig(Cos(steerRad), Sin(steerRad), Cos(yaw), Sin(yaw));
+        float s = trig.x, co = trig.y;
+        float ss = trig.z, cs = trig.w;
         float fx = co * w + vx;
         float ns = 0.0f - s;
         float fz = vz + ns * w;
