@@ -35,6 +35,9 @@ like with like.
 esc693: the list also carries fastcall names (`@Name@N`) and library GLOBALS the native code references (bare
 `_Name` rows: D3D__DirtyFlags, D3D__RenderState, D3D__TextureState); the native object takes their addresses too,
 so they escape as in the game. B3_LTCGFULL_NATIVE_DATA=0 leaves the globals out (the esc692 behaviour for data).
+esc694/esc695: main (0x156400) is /EXPORTed by default, standing in for the native CRT's call to it: with no
+reference LTCG never makes it the stack-alignment provider it is in the game (NATIVE_CALLED in export_names).
+B3_LTCGFULL_NATIVE_CALLED=0 turns that off (the pre-esc695 default; a different baseline).
 """
 import argparse
 import concurrent.futures
@@ -211,11 +214,14 @@ def export_names(objs):
     # them). main 0x156400 is called by the CRT's mainCRTStartup. With no reference at all LTCG treated it as
     # called-aligned (zero callers, all of them aligned), so it never realigned (`and esp,-8`) as the provider it is
     # in the game (R7b), and CB3Game::Update 0x165F0 / UpdateCurrent / RenderCurrent below it lost their aligned
-    # entry. OPT-IN for now ($B3_LTCGFULL_NATIVE_CALLED=1): +8 (0x156400, 0x165F0, 0x17060, 0x171A0, 0x2EB50,
-    # 0x32CA0, 0x63590, 0x188CF0) but it exposes 2 functions that only matched because nothing below main had an
-    # aligned entry (CRenderTarget::Create 0x1C8C10 loses its `and esp,-8`, EntityMgr_Release 0x1AA990 gains a pad):
-    # make it the default once those are fixed (docs/research/batches/esc694.md).
-    if os.environ.get("B3_LTCGFULL_NATIVE_CALLED", "0") == "1":
+    # entry. esc694 measured +8 (0x156400, 0x165F0, 0x17060, 0x171A0, 0x2EB50, 0x32CA0, 0x63590, 0x188CF0) and two
+    # functions exposed. esc695: DEFAULT ON. CRenderTarget::Create 0x1C8C10 is fixed (its three calls go through an
+    # inline helper: one call site on the pre-inlining call graph, so it realigns itself as in the game).
+    # EntityMgr_Release 0x1AA990 (debug/entitymgr.cpp, low priority) still gains a `push ecx` pad: it pads for
+    # CEnvironment::ResetLighting's CONV_ALIGN_NEED (docs/research/batches/esc695.md).
+    # $B3_LTCGFULL_NATIVE_CALLED=0 gives the pre-esc695 link (main unreferenced); a json from that link and one
+    # from the default are different baselines.
+    if os.environ.get("B3_LTCGFULL_NATIVE_CALLED", "1") != "0":
         taken |= NATIVE_CALLED
     out = []
     for src, va, name in targets:

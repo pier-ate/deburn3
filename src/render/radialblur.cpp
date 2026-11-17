@@ -100,6 +100,16 @@ static __forceinline void FreeViewSlot(char *v)
     *(int *)(v + 0x10) = 0;
 }
 
+// esc695: CreateEffectTargets' three Create calls go through this inline helper. LTCG decides who aligns the stack on the call
+// graph as written, before inlining: a function holding an 8-aligned object (Create's deleted CVec2) that is
+// called from two or more places is aligned by its callers, all the way up to main; called from ONE place it
+// realigns itself (`and esp,-8`), which is what the game's Create does. With three direct calls ours lost the
+// `and esp,-8` as soon as main was referenced in the whole-program link (docs/research/batches/esc695.md).
+static inline void CreateTarget(CRenderTarget *target, int width, int height, int depth)
+{
+    target->Create(width, height, depth);
+}
+
 // FUNCTION: 0x0002ecc0
 // Creates the manager's render targets (the full-size one at +0x310; the views at +0x90 and +0x130 are created
 // empty) and gives the full-size one a 15 degree view window, then sets near 0.5 / far 10000 on all three.
@@ -112,16 +122,16 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
     CGraphicsManager *gmBase = gmAlias;
     gmBase = gmAlias = gmBase;
     CRenderTarget *mainTarget = (CRenderTarget *)(0x310 + ((char *)gmBase));
-    mainTarget->Create(*(int *)(((char *)gmBase) + 0x00), *(int *)(((char *)gmBase) + 0x04), *(int *)(0x08 + ((char *)gmBase)));
+    CreateTarget(mainTarget, *(int *)(((char *)gmBase) + 0x00), *(int *)(((char *)gmBase) + 0x04), *(int *)(0x08 + ((char *)gmBase)));
     mainTarget->m_90 = 1.0f;
     CRenderTarget *viewA = (CRenderTarget *)(0x90 + ((char *)gmBase));
     RwV2d *viewWindowRecip = (RwV2d *)((char *)mainTarget + 0x50);
     {
-        viewA->Create(0, 0, 0);
+        CreateTarget(viewA, 0, 0, 0);
     }
     viewA->m_90 = 1.0f;
     CRenderTarget *viewB = (CRenderTarget *)(0x130 + ((char *)gmBase));
-    viewB->Create(0, 0, 0);
+    CreateTarget(viewB, 0, 0, 0);
     viewB->m_90 = 1.0f;
     float windowX = Tan(0.261799395f) * mainTarget->m_viewScale;
     {

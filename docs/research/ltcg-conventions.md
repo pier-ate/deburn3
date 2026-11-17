@@ -225,6 +225,13 @@ rules: mx_16_16_16_16).
 without a pad (on12; also on1 Mid2C/Chain, on2 ChainB). Indirect calls (`g_fp()`), non-LTCG callees
 (`*.nogl.cpp`, ng2) and NEED-only callees do not make a caller NEED.
 
+(esc695 refinement of "depth 1 only") The depth depends on the W function's number of call sites on the call graph
+AS WRITTEN, before inlining. With ONE call site the W function realigns itself (`and esp,-8`) and makes nobody NEED,
+even below a provider. With TWO or more (two calls from one caller suffice) it becomes aligned-entry, and its caller
+and every caller above it, transitively up to the provider, become NEED (they pad). Calls through one inline helper
+count as one call site. A dead double (CONV_ALIGN_NEED) is not subject to the count: it makes an aligned caller pad
+even with one call site. Toys and the 0x1C8C10 proof: ltcg-matching.md "esc695".
+
 **Aligned entry (AE).** An aligned function keeps esp aligned at its calls to NEED callees (dead `push ecx`
 / `pop ecx`, a non-tail final call such as on1 TailL, or a register parameter re-homed on the stack as in R7a);
 calls to non-NEED callees keep whatever parity they have (on1 Mid2P, TailP keeps its tail jmp). A callee is AE

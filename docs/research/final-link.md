@@ -2070,6 +2070,9 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
 - (esc694) main must be referenced as the native CRT references it, or LTCG treats it as called-aligned and the
   aligned entries below it are wrong: `B3_LTCGFULL_NATIVE_CALLED=1` (3357 vs the default 3351; +12 -2, opt-in until
   0x1C8C10 / 0x1AA990 are fixed; build/esc694_ltcgfull_libs_main.json). ltcg-matching.md "esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17)".
+- (esc695) main is referenced by default: baseline build/esc695_ltcgfull_libs.json (3358); earlier jsons made
+  without `B3_LTCGFULL_NATIVE_CALLED=1` are another baseline. 0x1AA990 EntityMgr_Release (lowprio) matched only in
+  the old link (pads for ResetLighting's CONV_ALIGN_NEED). W-function call-site rule: ltcg-matching.md "esc695".
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
 
 

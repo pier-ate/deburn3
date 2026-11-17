@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc694, dated headings 2026-11-06 .. 2026-11-17; 140 sections, 414 KB
+- this file: esc533 to esc695, dated headings 2026-11-06 .. 2026-11-17; 141 sections, 417 KB
 
 | # | Section | File |
 |---|---|---|
@@ -566,6 +566,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 548 | esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17) | this file |
 | 549 | esc693: native references to D3D globals; decorated names for nativerefs; CONV_STACK pins on roots (2026-11-17) | this file |
 | 550 | esc694: one view per game object, real types, stdcall members; main must be referenced; fullwhy.py (2026-11-17) | this file |
+| 551 | esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5095,4 +5096,33 @@ ltcgfull (libraries) 3347 -> 3351 (+4, 0 lost); with `B3_LTCGFULL_NATIVE_CALLED=
 6. A provider needs no W marks in callees the game does not mark: test unmarked objects in a sublink first.
 7. convroots' `ebx(fwd ..)` rows next to `__aulldvrm` (returns the remainder in EBX:ECX, unresolved in ltcgfull) are
    false.
+
+## esc695: a W function realigns itself only with one call site; main referenced by default (2026-11-17)
+
+ltcgfull default now references main: 3358 (vs the main-referenced esc694 run 3357: +1 0x1C8C10, 0 lost; vs the old
+default 3351: +8, -1 = 0x1AA990, a lowprio debug function that matched only in the unfaithful link). Harness 3443.
+Report: docs/research/batches/esc695.md. No behaviour change.
+
+1. **Who aligns for an 8-aligned (W) function is decided on the call graph as written, before inlining, by its
+   number of call sites.** ONE call site: the W function realigns itself (`push ebp; mov ebp,esp; and esp,-8`) and
+   makes nobody NEED, even when its caller chain is naturally aligned below a provider. TWO OR MORE (two calls from one
+   caller suffice): it becomes aligned-entry; its caller and every caller above it, transitively up to the provider,
+   become NEED and pad (`sub esp,0x10` for 12 bytes of locals, `push ecx`), and the W function loses its `and esp`.
+   Calls through one inline helper count as the helper's single call site. This replaces ltcg-conventions.md R7b's
+   "depth 1 only". Toys (chain Entry -> A0 -> A1 -> B2 -> C3, C3 with a live align(8) local): B2 calls C3 once -> C3
+   `and esp,-8`, no pads; twice -> C3 no `and`, A0 and B2 padded; members, explicit __stdcall, dead locals alike.
+   Toy source in docs/research/batches/esc695.md.
+2. **Lever:** an aligned-entry W function in our link that realigns in the game (lost `and esp,-8`, harness MATCH):
+   give its callers ONE call site, a TU-local `static inline` wrapper around the call. 0x2ECC0 CreateEffectTargets
+   calls CRenderTarget::Create 0x1C8C10 three times; through `CreateTarget()` Create realigns: MATCH. The reverse (ours
+   realigns, the game's is aligned-entry with one visible call site) = the game had a second call site (a caller not
+   decompiled, or a call the draft dropped).
+3. A dead double (CONV_ALIGN_NEED) is not subject to the count: with one call site it still makes an aligned caller
+   pad (0x1AA990 pads for ResetLighting 0x188CF0). Use it only where every aligned caller pads in the game.
+4. A `// FUNCTION:` annotation binds to the next definition: helpers go above it (tuscore `LOST .. (0 symbols)`).
+
+False leads (do not repeat): stack parity (the game's chain is 8-aligned at every call by frame size, and parity never
+makes a callee aligned-entry); link order; Create's own aligned objects (`__declspec(align(8))`, CONV_ALIGN_OBJ,
+`extern inline`). esc694's "an unreferenced function counts as called-aligned" does not hold for main: in the old
+link nothing below main was aligned at all.
 
