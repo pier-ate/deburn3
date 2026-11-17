@@ -825,7 +825,7 @@ extern float g_bf438;                   // 0x0054F438 burst particle x speed, la
 extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
-// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING esc485 1050 -> 987: PlayBoostGain/Loss stand-ins with this=EAX (harness/render/C_vt_003AB368.callees.cpp, were unresolved), the cue arms as a switch with case 2 first (0x4CC43 movzx; dec; je; dec; jne); esc477 1107 -> 1050: the burst loop IS 2x unrolled in ours too (mov ecx,2); its per-particle stores were in the wrong order: the game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t to [esp+0x10] before vx to [esp+0x14] (t declared first); left there: the walked pointer's bias (game esi+0x2CC with -0x2C..+0x24 offsets, ours esi+0x2A4), the -15.7 fmul scheduled after the fade (game: before the next particle's stores), loop-head padding from the size difference; esc475 1223 -> 1107:`1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
+// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING w11c 973 -> 866: flags[0] = `replay ? 0 : level` (the int, not the byte lb: the game's neg al/sbb/not/and eax,ebx), the fill target compared as `target > s[2]` with the then-arm first (game comiss target,[s2]; jbe else), `if (cond) rising = true` (bool store inside the branch, not `rising = cond`), the front-spawn x as maths.h MaxF(s[2] - 0.05f, 0.0f) (game maxss through stack slots), the front-spawn y taken as `unsigned yBits = m_rng.Int()` BEFORE the x asm block and converted after it (game: rng state update, MaxF asm, then `mov [esp+0x10],ecx; fild`), the end store as `m_flame->pos = CVec2(m_flamePos.x + shake, m_flamePos.y)` (game's two stack temps + int copies); w11c left: the burst loop (651 of the rows are `moved`: the game's x87 `fmul -15.7` / `fstp pad0` sit after the next particle's pos0/pos1 stores and the t spill, ours right after the fade `mulss`; tried: pad0 last (1163), rng into a `spin` local with pad0 last (1290), `p->pad[0] = Rand(); p->pad[0] *= K` (851 but +3 insns, reverted), pad1/pad2 first (1163)), the post-loop XMM numbering (game dt=XMM2 zero=XMM5 all through, ours dt=XMM1 zero=XMM3 after the burst loop, which pushes vyRange/vy0 of the front-spawn loop to stack slots), shake at [esp+0x38] (ours 0x1c, frame 0x28 vs 0x38); esc485 1050 -> 987: PlayBoostGain/Loss stand-ins with this=EAX (harness/render/C_vt_003AB368.callees.cpp, were unresolved), the cue arms as a switch with case 2 first (0x4CC43 movzx; dec; je; dec; jne); esc477 1107 -> 1050: the burst loop IS 2x unrolled in ours too (mov ecx,2); its per-particle stores were in the wrong order: the game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t to [esp+0x10] before vx to [esp+0x14] (t declared first); left there: the walked pointer's bias (game esi+0x2CC with -0x2C..+0x24 offsets, ours esi+0x2A4), the -15.7 fmul scheduled after the fade (game: before the next particle's stores), loop-head padding from the size difference; esc475 1223 -> 1107:`1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
 // mvploop47; hk5_11: SinCosVec result read as a CVec4 copy `.v` right after the call, retslot agrees, 2190 -> 2187;
 // tried: hoisted `50 - u*125` before the call (2190, no change), CRandom pointer for the first Int (neutral);
 // suspect: ours is 340 insns vs the game's 719: the 20-particle burst loop and the front-particle loop are unrolled
@@ -839,7 +839,7 @@ void CB3HUDBoostBar::Animate(float dt)
     float invMax = 1.0f / *(const float *)((const char *)m_ref + 0x100);
     float shake = 0.0f;
     bool rising = false;
-    s[0] += dt;
+    s[0] = dt + s[0];
     flags[1] = (unsigned char)m_rng.Int();
     unsigned level = *(const int *)((const char *)m_ref +0xFC) + 1;
     unsigned char lb = (unsigned char)level;
@@ -906,17 +906,20 @@ void CB3HUDBoostBar::Animate(float dt)
             break;
         }
     }
-    flags[0] = g_game.IsShowingReplay() ? 0 : lb;
+    flags[0] = g_game.IsShowingReplay() ? 0 : level;
     if (*(const float *)((const char *)m_ref +0x110) <= *(const float *)((const char *)m_ref +0x104) || *(const char *)((const char *)m_ref +0x11E)) {
         float target = *(const float *)((const char *)m_ref +0x104) * invMax * s[1];
-        if (target <= s[2]) {
+        if (target > s[2]) {
+            if (flags[2] != 2 || 1.2f < s[5]) {
+                if (0.025f < target - s[2])
+                    rising = true;
+                float v = g_bf4A0 * dt + s[2];
+                s[2] = v;
+                if (target < v)
+                    s[2] = target;
+            }
+        } else {
             s[2] = target;
-        } else if (flags[2] != 2 || 1.2f < s[5]) {
-            rising = 0.025f < target - s[2];
-            float v = g_bf4A0 * dt + s[2];
-            s[2] = v;
-            if (target < v)
-                s[2] = target;
         }
     } else {
         s[2] = 0.0f;
@@ -934,11 +937,9 @@ void CB3HUDBoostBar::Animate(float dt)
             do {
                 CBoostFlameParticle *p = &m_flames.front[m_flames.m_528];
                 p->time = s[0];
-                float x = s[2] - 0.05f;
-                if (x <= 0.0f)
-                    x = 0.0f;
-                p->pos[0] = x;
-                float y = RandFloatInl(m_rng) * 0.5f;
+                unsigned yBits = m_rng.Int();
+                p->pos[0] = MaxF(s[2] - 0.05f, 0.0f);
+                float y = (float)yBits * kRandScale * 0.5f;
                 p->pos[1] = y;
                 float r = RandFloatInl(m_rng);
                 p->pos[3] = vyRange * y + vy0;
@@ -969,8 +970,7 @@ void CB3HUDBoostBar::Animate(float dt)
             s[3] = 0.0f;
     }
     m_flames.m_51c = *(const float *)((const char *)m_ref +0x108);
-    m_flame->pos.x = m_flamePos.x + shake;
-    m_flame->pos.y = m_flamePos.y;
+    m_flame->pos = CVec2(m_flamePos.x + shake, m_flamePos.y);
 }
 
 extern float g_bf47C;                  // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
