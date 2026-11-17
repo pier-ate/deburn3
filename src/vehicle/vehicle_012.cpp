@@ -356,7 +356,10 @@ struct CTagColour : CVec4
         w = a;
     }
 };
-static const float kTagBarLeft = 16.5f;
+// w8c: the game's static is guarded and its first use stores the pool literal 16.5f (0x3B1F44; the .rdata pool, so
+// not a named object): dynamic initialisation, which a function call (inlined afterwards) gives and a `static const
+// float` initialiser does not (that one is folded into the data, no guard, no store).
+static __forceinline float TagBarLeft() { return 16.5f; }
 
 // Hands a set-up sprite to its draw callback.
 static __forceinline void TagDrawSprite(CFeSpriteDef &spr)
@@ -369,7 +372,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0018f060 (NONMATCHING esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
+// FUNCTION: 0x0018f060 (NONMATCHING w8c 1196 (score unchanged): the bump bar's `static float s_scale` is now initialised by a call (guard bit 1 + movss of the pool literal 16.5f, as the game), was a folded constant (no guard, no store: the game's `movss [0x754BB0],xmm1` was missing); harness stand-ins SetupStyledText/B 0x1C1BF0/0x1C4EE0 (regs[ecx edx] xmm0 ret 0x18 vs the game's eax edx edi xmm2 ret 0x14) and the 0x11000 vector-constructor helper (ret 0x10) are DIFF conventions: fix those first. esc524 1879 -> 1203: rewritten from the disassembly. pos=EDX now (conv SAME): the
 // game calls TransformPoint 0x13CA0 out of line on *pos, and an inlined copy of it made pos a late memory use (stack
 // param); TransformPoint and CVec4::operator= 0x116A0 are kept calls by inline_depth(0) helpers; one function-scope
 // CFeSpriteDef for all four sprites; guarded statics (s_scale from a const, s_black member-stored by a ctor). Left:
@@ -592,7 +595,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 
     if (chevron) {
         // The bump bar: a black frame, filled to the racer's bump amount.
-        static float s_scale = kTagBarLeft;             // 0x754BB0 (guard bit 1 of 0x754BB4)
+        static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
         float u = cw * 0.015625f;
         if (u < 0.5f)

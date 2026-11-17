@@ -3262,6 +3262,17 @@ struct SViewBatch
     int            count;               // +0x9B0
 };
 
+// The game's frame object: the draw lists sit in the 0x7D0 bytes in front of the batch, and the whole object is
+// the CDriverBatch the stream's blocks fill (w8c: the lists + batch at one address, 0x9B4 bytes; the batch
+// pointer is the frame's address, `lea edx,[esp+0x180]`, not a runtime `&sb - 0x7D0`).
+struct SRenderFrame
+{
+    SDrawList<STrafficDraw, 64> list;       // +0x000 (count +0x300)
+    SDrawList<STrafficDraw, 16> vip;        // +0x304 (count +0x3C4)
+    SDrawList<SFlowDraw, 64>    flow;       // +0x3C8 (count +0x7C8)
+    SViewBatch                  sb;         // +0x7D0
+};
+
 // FUNCTION: 0x001a46f0
 int CompareByKeyDword12(const void *a, const void *b)
 {
@@ -3272,8 +3283,7 @@ static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b)
 {
     CVec4 d;
     d.v = _mm_sub_ps(a.v, b.v);
-    d.v = _mm_mul_ps(d.v, d.v);
-    return d.x + d.y + d.z;
+    return LengthSq(d);
 }
 
 // 0x314F0 (EDI = the draw view at car+0x1360, the pushed flag block at car+0x13E0): the frustum test of the
@@ -3282,45 +3292,24 @@ static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b)
 // (esc57/esc65). Called through a forceinline helper, which carries no aligned context (esc500).
 static __forceinline void RenderTraffic_CarFx(char *car) { FxSub187C70(&g_effectsManager, car, 0); }
 
-static __forceinline void PrepareModelView(char *view, char *flags)
-{
-    CVec4 sphere = TF(CVec4, view, 0x30);
-    char *model = TF(char *, view, 0x40);
-    sphere.w = TF(float, model, 0x14);
-    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
-    unsigned char any = 0;
-    for (int j = 0; j < TF(signed char, model, 0xC); j++)
-        if (flags[0x4B2 + j] == 3) { any = 1; break; }
-    for (int j = 0; j < TF(signed char, model, 0xD); j++)
-        if (flags[0x4AC + j] == 3) { any = 1; break; }
-    TF(unsigned char, view, 0x5B) = vis;
-    flags[0x1022] = any;
-}
+void __stdcall PrepareTrafficView(char *view, char *flags);   // 0x314F0 (view=EDI; src/render/radialblur.cpp)
 
-// The wheel's matrix: front wheels (0, 1) spin then steer, the rest spin only (even = left, odd = right).
-// A by-value helper: the game stores its result once, after the arms join (generic j in the store address,
-// esc452), and its switch is `sub eax,0; je; dec eax; je`.
-static __forceinline CMatrix WheelMatrix(int j, const CMatrix &spinA, const CMatrix &spinB, const CMatrix &steer,
-                                         char *model)
-{
-    switch (j) {
-    case 0:
-        return (spinA * steer) * TF(CMatrix, model, 0xB80);
-    case 1:
-        return (spinB * steer) * TF(CMatrix, model, 0xBC0);
-    default:
-        if (j % 2 == 0)
-            return spinA * TF(CMatrix, model, 0xB80 + j * 0x40);
-        return spinB * TF(CMatrix, model, 0xB80 + j * 0x40);
-    }
-}
+// The address of a call's by-value result. The wheel switch below takes each arm's result by pointer and copies
+// once after the arms join, as the game does (generic j in the store address; a store inside each arm gets the
+// arm's constant j folded into its address). Each arm keeps its own frame temporary: the game's 9 matrix temps
+// (3 AxisAlignedRotation results + 6 operator* results; w8c).
+static __forceinline const CMatrix &TempRef(const CMatrix &m) { return m; }
 
-// FUNCTION: 0x001a4710 (NONMATCHING esc452: draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment, wheel switch in the by-value WheelMatrix helper (2 operator* call sites like the game) 1897 -> 1424. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
+// FUNCTION: 0x001a4710 (NONMATCHING w8c 1424 -> 798: frame object SRenderFrame (lists + batch, the game's 0xE74 frame with every slot at the game's offset), PrepareTrafficView 0x314F0 called not inlined, wheel arms with own temporaries, DistSq4 = LengthSq, field-wise list appends, no model/fl locals. Left: lod and the model pointer compete for EBX (game: lod in EBX, model re-read after the sphere test), visibility byte in DL, scheduling. esc452 (1897 -> 1424): draw lists as {array; count} structs (the vip append loop was a rep movsd memcpy), wheel matrix memcpy -> CMatrix assignment. Older: whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
 void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 {
     char *tw = (char *)traffic;
     char *cam = TF(char *, g_currentView, 0x68);
     CVec4 eye = TF(CVec4, cam, 0x30);
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
     if (!*(int *)tw || !g_trafficDrawOn)
         return;
     float camScale = TF(float, g_currentView, 0x90);
@@ -3329,12 +3318,13 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
     CWorldStream *stream = &g_worldStreams[view];
 
-    SViewBatch sb;
+    SRenderFrame frame;
+    SViewBatch &sb = frame.sb;
+    SDrawList<STrafficDraw, 64> &list = frame.list;
+    SDrawList<STrafficDraw, 16> &vip = frame.vip;
+    SDrawList<SFlowDraw, 64> &flow = frame.flow;
+    CDriverBatch *batch = (CDriverBatch *)&frame;
     sb.count = 0;
-    CDriverBatch *batch = (CDriverBatch *)((char *)&sb - 0x7D0);
-    SDrawList<STrafficDraw, 64> list;
-    SDrawList<STrafficDraw, 16> vip;
-    SDrawList<SFlowDraw, 64> flow;
     list.n = 0; vip.n = 0; flow.n = 0;
     stream->ForEachB((CWorldStream::BlockFn)AddDriverToBatch, batch);
     for (int i = 0; i < sb.count; i++) {
@@ -3355,8 +3345,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         sb.vis[i] = v;
     }
 
-    int cnt = *(unsigned char *)(tw + 0x36350 + racer);
-    for (int k = 0; k < cnt; k++) {
+    for (int k = 0; k < *(unsigned char *)(tw + 0x36350 + racer); k++) {
         char *d = tw + 0x127D0 + *(unsigned char *)(tw + 0x35C24 + racer * 0xFE + k) * 0x180;
         unsigned char fl = TF(unsigned char, d, 0x174);
         if (!(fl & 1))
@@ -3365,7 +3354,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         float d2 = DistSq4(pos, eye);
         if (d2 > g_trafficDrawDist2 && !(fl & 4))
             continue;
-        signed char lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
+        int lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
         if (fl & 4) {
             TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(&pos.x, batch);
         } else {
@@ -3377,15 +3366,18 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             if (i >= sb.count || !sb.vis[i])
                 continue;
         }
-        char *model = TF(char *, d, 0xB0);
-        CVec4 sphere = pos;
-        sphere.w = TF(float, model, 0x14);
-        int vis = SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
-        TF(unsigned char, d, 0xCB) = (unsigned char)vis;
+        CVec4 sphere;
+        sphere.x = TF(float, d, 0xA0);
+        sphere.y = TF(float, d, 0xA4);
+        sphere.z = TF(float, d, 0xA8);
+        sphere.w = TF(float, TF(char *, d, 0xB0), 0x14);
+        unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+        TF(unsigned char, d, 0xCB) = vis;
         if (!vis)
             continue;
+        bool inside = false;
         if ((*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 4) && vis == 1) {
-            float r = TF(float, model, 0x14);
+            float r = TF(float, TF(char *, d, 0xB0), 0x14);
             if (r * r > d2) {
                 CMatrix m;
                 m.row[0].v = TF(CVec4, d, 0x70).v;
@@ -3393,29 +3385,36 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 m.row[2].v = TF(CVec4, d, 0x90).v;
                 m.row[3].v = pos.v;
                 NormaliseLook(&m);
-                CVec4 boxMax = TF(CVec4, model, 0xE80);
-                CVec4 boxMin = TF(CVec4, model, 0xE90);
+                CVec4 boxMax, boxMin;
+                boxMax.v = TF(CVec4, TF(char *, d, 0xB0), 0xE80).v;
+                boxMin.v = TF(CVec4, TF(char *, d, 0xB0), 0xE90).v;
                 CVec4 lp = TransformPoint(m, eye);
-                if (lp.x >= boxMin.x && lp.y >= boxMin.y && lp.z >= boxMin.z
-                    && boxMax.x >= lp.x && boxMax.y >= lp.y && boxMax.z >= lp.z) {
-                    TF(unsigned char, d, 0x17A) |= 2;
-                    continue;
-                }
+                inside = lp.x >= boxMin.x && lp.y >= boxMin.y && lp.z >= boxMin.z
+                    && boxMax.x >= lp.x && boxMax.y >= lp.y && boxMax.z >= lp.z;
             }
         }
-        STrafficDraw e;
-        e.d = d;
-        e.dist2 = d2;
-        e.lod = lod;
-        e.model = TF(unsigned char, d, 0x176);
-        if (fl & 4) {
-            if (vip.n < 16)
-                vip.e[vip.n++] = e;
+        if (!inside) {
+            if (TF(unsigned char, d, 0x174) & 4) {
+                if (vip.n < 16) {
+                    vip.e[vip.n].lod = lod;
+                    vip.e[vip.n].d = d;
+                    vip.e[vip.n].dist2 = d2;
+                    vip.e[vip.n].model = TF(unsigned char, d, 0x176);
+                    vip.n++;
+                }
+            } else {
+                if (list.n < 64) {
+                    list.e[list.n].lod = lod;
+                    list.e[list.n].d = d;
+                    list.e[list.n].dist2 = d2;
+                    list.e[list.n].model = TF(unsigned char, d, 0x176);
+                    list.n++;
+                }
+            }
+            TF(unsigned char, d, 0x17A) &= 0xFD;
         } else {
-            if (list.n < 64)
-                list.e[list.n++] = e;
+            TF(unsigned char, d, 0x17A) |= 2;
         }
-        TF(unsigned char, d, 0x17A) &= 0xFD;
     }
 
     for (int i = 0; i < g_hudCarCount; i++) {
@@ -3431,7 +3430,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             j++;
         if (j >= sb.count || !sb.vis[j])
             continue;
-        PrepareModelView(car + 0x1360, car + 0x13E0);
+        PrepareTrafficView(car + 0x1360, car + 0x13E0);
         if (TF(char, car, 0x13BB) || TF(char, car, 0x2402)) {
             if (flow.n < 64) {
                 flow.e[flow.n].lod = lod;
@@ -3491,7 +3490,22 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         steer = AxisAlignedRotation(g_axisY, 0.0f - TF(float, d, 0x130));
         for (int j = 0; j < TF(signed char, model, 0xD); j++) {
             TF(float, tw, 0x368A8 + j * 4) = TF(float, d, 0xC4) * inv;
-            TF(CMatrix, tw, 0x363C0 + j * 0x40) = WheelMatrix(j, spinA, spinB, steer, model);
+            const CMatrix *wheel;
+            switch (j) {
+            case 0:
+                wheel = &TempRef((spinA * steer) * TF(CMatrix, model, 0xB80));
+                break;
+            case 1:
+                wheel = &TempRef((spinB * steer) * TF(CMatrix, model, 0xBC0));
+                break;
+            default:
+                if (j % 2 == 0)
+                    wheel = &TempRef(spinA * TF(CMatrix, model, 0xB80 + j * 0x40));
+                else
+                    wheel = &TempRef(spinB * TF(CMatrix, model, 0xB80 + j * 0x40));
+                break;
+            }
+            TF(CMatrix, tw, 0x363C0 + j * 0x40) = *wheel;
         }
         TF(char, tw, 0x373E3) = 0;
         TF(char *, tw, 0x373E4) = TF(signed char, model, 0x16C8) > 0
@@ -3502,18 +3516,18 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         DrawModelAtLod(flowLods[i], &g_modelBlurState, (CMatrix *)(flowCars[i] + 0x1360), flowCars[i] + 0x13E0);
     ResetBlurDeviceState();
 
-    for (int i = 0; i < n; i++)
-        if (TF(char, cars[i], 0xC8))
-            RenderTraffic_CarFx(cars[i] + 0x70);
-    for (int i = nf - 1; i >= 0; i--)
-        if (TF(char, flowCars[i], 0x13B8))
-            RenderTraffic_CarFx(flowCars[i] + 0x1360);
+    for (int i = 0; i < n; i++) {
+        char *car = cars[i];
+        if (TF(char, car, 0xC8))
+            RenderTraffic_CarFx(car + 0x70);
+    }
+    for (int i = nf - 1; i >= 0; i--) {
+        char *car = flowCars[i];
+        if (TF(char, car, 0x13B8))
+            RenderTraffic_CarFx(car + 0x1360);
+    }
 
     CGlowModelRef *glow = (CGlowModelRef *)tw;
-    CVec4 up;
-    up.x = 0.0f;
-    up.y = 1.0f;
-    up.z = 0.0f;
     for (int i = 0; i < TF(int, *(char **)tw, 0x38); i++) {
         char *light = tw + 0x117CC + i * 0x18;
         CVec4 vel, origin;
@@ -3536,11 +3550,14 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             if (!TF(char, tw, 0x363BA)) {
                 CVec4 pu = glow->model->points[idx].up * -1.0f;
                 CVec4 cr = Vec4Cross(up, pu);
-                int phase = TF(unsigned char, light, 0x14);
-                if (phase == 0)
+                switch (TF(unsigned char, light, 0x14)) {
+                case 0:
                     origin = cr * 0.5f;
-                else if (phase == 2)
+                    break;
+                case 2:
                     origin = cr * -0.5f;
+                    break;
+                }
             }
             glow->Streak(idx, &origin, &vel, (const CTrafficRacer *)cam);
         }

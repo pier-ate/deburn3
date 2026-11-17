@@ -90,6 +90,34 @@ int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum)
     return result;
 }
 
+// 0x314F0: view=EDI, flags pushed (ret 4); a copy of the matched body in src/render/radialblur.cpp (the game calls it
+// from the flow-car loop, 0x1A4D16: the draft had it inlined, w8c).
+void __stdcall PrepareTrafficView(char *view, char *flags)
+{
+    char *model = *(char **)(view + 0x40);
+    CVec4 sphere;
+    sphere.x = *(float *)(view + 0x30);
+    sphere.y = *(float *)(view + 0x34);
+    sphere.z = *(float *)(view + 0x38);
+    sphere.w = *(float *)(model + 0x14);
+    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+    unsigned char any = 0;
+    for (int j = 0; j < *(signed char *)(model + 0xC); j++) {
+        if (flags[0x4B2 + j] == 3) {
+            any = 1;
+            break;
+        }
+    }
+    for (int j = 0; j < *(signed char *)(model + 0xD); j++) {
+        if (flags[0x4AC + j] == 3) {
+            any = 1;
+            break;
+        }
+    }
+    view[0x5B] = vis;
+    flags[0x1022] = any;
+}
+
 // 0x31690: this=EDI.
 void SetupModelBlur(SModelBlurLights *s)
 {
@@ -120,9 +148,9 @@ void FxSub187C70(CB3EffectsManager *fx, void *p, unsigned char b)
 {
     g_fpR();
     ((int *)p)[0] = (int)fx;
-    ((int *)p)[1] = b;
+    ((char *)p)[4] = b;
     ((int *)p)[2] = (int)fx;
-    ((int *)p)[3] = b;
+    ((char *)p)[12] = b;
     ((int *)fx)[1] = ((int *)p)[4];
 }
 
