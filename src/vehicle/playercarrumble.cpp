@@ -2527,6 +2527,20 @@ void CVehicle::Func_1239C0()
 // operator*=(CVec4) 0x328B0 and IsNearZero 0x3B060 out of line here, but expands `v * s` and the Dot after the loop.
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
+// The spin/scale view of a wheel record (c + 0x878 + w * 0xC0): member accesses keep the record pointer as the loop's
+// induction pointer (raw `pf[5]` float indexing made the compiler walk pf + 0x14 instead).
+struct CWheelSpin
+{
+    float angle;                // +0x00 spin angle (radians, wrapped to +-100 turns)
+    float rate;                 // +0x04 spin rate
+    int   hub;                  // +0x08 copied into the wheel matrix (+0x34)
+    float unk0C, unk10;
+    float scaleY;               // +0x14
+    float scaleX;               // +0x18
+    char  pad1C[0x5B - 0x1C];
+    char  locked;               // +0x5B
+    char  pad5C[0xC0 - 0x5C];
+};
 static inline float WheelSinPoly(float x)   // the game's order: P(x2) * (x2 * x) + x (0x124C38, 0x124DED)
 {
     float x2 = x * x;
@@ -2538,7 +2552,11 @@ extern CVec4 g_debrisScaleA;            // 0x0040AF40 (also declared in src/phys
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 __forceinline void CVehicle::SuspensionStep(float dt)
 {
+    char *N = (char *)this + 0x840;
     char *c = (char *)this;
+#define y0 (*(float *)(N + 0x40))
+#define y1 (*(float *)(N + 0x44))
+#define pos (*(CVec4 *)(N - 0x20))
     int hits = 0;
     CVec4 sumN;
     sumN.x = 0.0f;
@@ -2553,14 +2571,13 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     if (m_numWheels <= 0)
         return;
     const CVec4 *up = &m_matrix->row[1];
-    for (int w = 0; w < m_numWheels; w++) {
-        CVec4 &nrm = *(CVec4 *)(c + 0x840 + w * 0xC0);
-        char *W = (char *)&nrm - 0x20;
-        W[0xB2] = 0;
-        W[0xB4] = 0;
+    for (int w = 0; w < m_numWheels; w++, N += 0xC0) {
+        CVec4 &nrm = *(CVec4 *)N;
+        N[0x72] = 0;
+        N[0x74] = 0;
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 3)
             continue;
-        float rest = *(float *)(W + 0x74);
+        float rest = *(float *)(N + 0x54);
         float k, travel, damp;
         if (w < 2) {
             k = CarAt<float>(this, 0xCA8);
@@ -2571,25 +2588,22 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             k = CarAt<float>(this, 0xCB8);
             damp = CarAt<float>(this, 0xCB4);
         }
-        float &y0 = *(float *)((char *)&nrm + 0x40);
-        float &y1 = *(float *)((char *)&nrm + 0x44);
-        CVec4 &pos = *(CVec4 *)W;
-        if (W[0xB3]) {
+        if (N[0x73]) {
             int doImp = 0;
-            W[0xB2] = 0;
+            N[0x72] = 0;
             if (y1 - y0 > 0.12f)
-                W[0xB2] = 1;
+                N[0x72] = 1;
             float comp = rest - y1;
             float lo = travel * 0.25f;
             if (lo > comp) {
-                y1 = rest - lo;
                 float p = lo - comp;
                 comp = lo;
+                y1 = rest - lo;
                 if (CarAt<float>(this, 0xBC) > 1.0f || !CarAt<char>(this, 0x210))
                     doImp = 1;
                 if (p > 0.001f) {
-                    pen++;
                     sumN = Vec4Add(sumN, nrm * p);
+                    pen++;
                 }
             } else if (CarAt<char>(this, 0x210) && comp > travel * 0.75f) {
                 comp = travel * 0.75f;
@@ -2600,11 +2614,12 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 vel = (y1 - y0) / (dt * 1.2f);
             else
                 vel = (y1 - y0) / dt;
-            y0 = y1;
+            float ycur = y1;
+            y0 = ycur;
             {
                 CVec4 lp;
                 lp.v = CarAt<CMatrix *>(this, 0xCC8 + w * 4)->row[3].v;
-                lp.y = y1;
+                lp.y = ycur;
                 pos = TransformPoint(*m_matrix, lp);
             }
             float F = (0.0f - x * k) + vel * damp;
@@ -2620,7 +2635,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             CVec4 tq;
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
             CarAt<CVec4>(this, 0x100) = Vec4Add(CarAt<CVec4>(this, 0x100), tq);
-            W[0xB4] = 0;
+            N[0x74] = 0;
             if (doImp) {
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
@@ -2628,7 +2643,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 // at 0x1243AD), not the wheel's contact normal.
                 float j = Func_106720((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
-                    W[0xB4] = 1;
+                    N[0x74] = 1;
                     hits++;
                     // 0x1243DB: a crashed car's hard landing on a front wheel damages the parts (esc490: was left out).
                     if (CarAt<char>(this, 0x210) && CarAt<char>(this, 0x215) == 1 && w < 2 && j > 2000.0f) {
@@ -2703,7 +2718,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                                 CarAt<float>(D, 0x17C) = CarAt<float>(D, 0x24) * D->m_17c;
                             } else {
                                 CVec4 &hd = *(CVec4 *)D->m_150;
-                                hd = hd * D->m_17c;
+                                float mag17c = D->m_17c;
+                                hd.v = _mm_mul_ps(hd.v, _mm_load1_ps(&mag17c));
                                 if (CarAt<char>(D, 0x46))   // a push per arm (0x124776 / 0x12477D)
                                     hd *= g_debrisScaleB;
                                 else
@@ -2721,7 +2737,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                             if (CarAt<float>(D, 0x24) <= 1.0f)
                                 CarAt<float>(D, 0x24) = 3.0f;
                             D->m_17c *= 0.0125f;
-                            float s01 = MinF(MaxF(D->m_17c, 0.0f), 1.0f);
+                            float s01 = ClampF(D->m_17c, 0.0f, 1.0f);
                             D->m_17c = s01;
                             D->m_180 = s01;
                             float lim = g_frameTime * 20.0f;
@@ -2742,9 +2758,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             char st2 = CarAt<char>(this, 0x215);
             bool drv = st2 == 1 || st2 == 2 || st2 == 3;
             if (CarAt<char>(this, 0x210) && !CarAt<char>(this, 0x116B)) {
-                *(int *)(W + 0x78) = 5;
+                *(int *)(N + 0x58) = 5;
                 if (CarAt<float>(this, 0xBC) > 0.1f) {
-                    CVec4 *cp = (CVec4 *)(W + 0x10);
+                    CVec4 *cp = (CVec4 *)(N - 0x10);
                     CVec4 dirv;
                     dirv.v = ((CPlayerCar *)this)->VelocityAt(cp).v;
                     dirv.Normalise();
@@ -2760,7 +2776,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         } else {
             float maxd = travel * 0.75f;
             y0 = rest - maxd;
-            float fr = MinF(MaxF(1.0f - travel / (rest - y0), 0.0f), 1.0f);
+            float fr = ClampF(1.0f - travel / (rest - y0), 0.0f, 1.0f);
             float lo = travel * 0.25f;
             y0 = y0 - fr * k * dt * dt * dt;
             float d = rest - y0;
@@ -2793,23 +2809,23 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     float s = WheelSinPoly(CarAt<float>(this, 0x1164) * -0.017453292f);
     float cs = Sqrt(MaxF(0.0f, 1.0f - s * s));
     for (int w = 0; w < m_numWheels; w++) {
-        float *pf = (float *)(c + 0x878 + w * 0xC0);
+        CWheelSpin *pf = (CWheelSpin *)(c + 0x878 + w * 0xC0);
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 3)
             continue;
         char st = CarAt<char>(this, 0x215);
         bool driven = st == 1 || st == 2 || st == 3;
         if (CarAt<char>(this, 0x210) || !driven) {
-            pf[1] *= 0.99f;
-            if (((char *)pf)[0x5B])
-                pf[1] *= 0.8f;
+            pf->rate *= 0.99f;
+            if (pf->locked)
+                pf->rate *= 0.8f;
         }
-        float a = dt * pf[1] + pf[0];
-        pf[0] = a;
+        float a = dt * pf->rate + pf->angle;
+        pf->angle = a;
         if (a > 628.31854f)
-            pf[0] = a - 628.31854f;
+            pf->angle = a - 628.31854f;
         else if (-628.31854f > a)
-            pf[0] = a + 628.31854f;
-        float r = pf[0];
+            pf->angle = a + 628.31854f;
+        float r = pf->angle;
         r = r - (float)(int)(r * 0.15915494f) * 6.2831855f;
         if (r > 3.1415927f)
             r -= 6.2831855f;
@@ -2822,14 +2838,14 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             cy = cs;
         else
             sy = 0.0f;
-        CVec4 sc;
-        sc.x = pf[6];
-        sc.y = pf[5];
-        if (w & 1)
-            sc.z = 0.0f - pf[5];
-        else
-            sc.z = pf[5];
         CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
+        CVec4 sc;
+        sc.x = pf->scaleX;
+        sc.y = pf->scaleY;
+        if (w & 1)
+            sc.z = 0.0f - pf->scaleY;
+        else
+            sc.z = pf->scaleY;
         float *e = (float *)wm;
         e[0] = cy;
         e[1] = 0.0f;
@@ -2840,7 +2856,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         e[8] = 0.0f - sy * ca;
         e[9] = 0.0f - sa;
         e[10] = cy * ca;
-        CarAt<int>(wm, 0x34) = ((int *)pf)[2];
+        CarAt<int>(wm, 0x34) = pf->hub;
         // 0x124F53 (esc490: was left out): a state-2 wheel is tilted 20 degrees about z.
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 2) {
             CMatrix rot;
@@ -2856,11 +2872,14 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         t.row[1].y = sc.y;
         t.row[2].z = sc.z;
         *wm = t * *wm;
-        CarAt<int>(CarAt<char *>(this, 0xCC4), 0x4E8 + w * 4) = ((int *)pf)[1];
+        CarAt<int>(CarAt<char *>(this, 0xCC4), 0x4E8 + w * 4) = *(int *)&pf->rate;
     }
+#undef y0
+#undef y1
+#undef pos
 }
 
-// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING w4c 1080 -> 1064: y0/y1 addressed from the wheel normal (`(char *)&nrm + 0x40/0x44`) moves the loop pointer from W+0x60 to W+0xB2 (the game's is nrm = W+0x20); all W[] fields through nrm (1078), bool/CONV_EXPOSE doImp (1094/1089: the game keeps doImp in a byte stack slot [esp+0x1b] and this in EBX, ours in a register and ESI) are worse; esc493 1134 -> 1119: operator*=(CVec4) 0x328B0 now has the game's convention (aligned, o pushed, ret 4) because the harness gives it a second caller (playercarrumble.callees.cpp HarnessDebrisScale, SpawnDebrisPiece's site shape), so the debris-scale argument is the game's push per arm; esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
+// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING w12c 1064 -> 801 (938 insns = the game's 938): the wheel loop walks an explicit pointer (`char *N = c + 0x840; ... w++, N += 0xC0`) so the induction pointer is nrm exactly (a compiler-made one picked the most-referenced field's address: y0/y1/pos), y0/y1/pos are macros over N (a named `float &y0` is an address value and became the candidate; 968), `float ycur = y1; y0 = ycur; lp.y = ycur` (float copy through xmm0, not an int mov: 897), the debris `hd` scale as `_mm_mul_ps(hd.v, _mm_load1_ps(&t))` (the header operator* call was out of line there: 882), ClampF for the two [0,1] clamps (822), `sumN` store before `pen++` (820), `wm` loaded before the scale locals (809), `p = lo - comp; comp = lo; y1 = ...` order (801); left: register permutation (game this=EBX, wheel pointer EDI, part object ESI; ours ESI/EBX/EDI: ~700 of the remaining rows are that and the displacements/frame slots that follow), frame 0x2f4 vs 0x2e4, the product temp `[esp+0x50]` the game stores before the sumN add, the loop-entry `jmp` over the alignment pad, the 2nd wheel loop's IV (game pf = c+0x878, ours exact pf with EBX); earlier w4c 1080 -> 1064: y0/y1 addressed from the wheel normal (`(char *)&nrm + 0x40/0x44`) moves the loop pointer from W+0x60 to W+0xB2 (the game's is nrm = W+0x20); all W[] fields through nrm (1078), bool/CONV_EXPOSE doImp (1094/1089: the game keeps doImp in a byte stack slot [esp+0x1b] and this in EBX, ours in a register and ESI) are worse; esc493 1134 -> 1119: operator*=(CVec4) 0x328B0 now has the game's convention (aligned, o pushed, ret 4) because the harness gives it a second caller (playercarrumble.callees.cpp HarnessDebrisScale, SpawnDebrisPiece's site shape), so the debris-scale argument is the game's push per arm; esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
 // The game's this is on the stack (ret 8) but loaded once into EBX. CONV_STACK_THIS's dead asm pins `this` in memory
 // for the whole function (every use re-read [ebp+8]: 1439); with the body in a forceinline member the pinned `this`
 // is read once into a register (1139) and the callers keep their MATCH (without the pin it arrives in EAX and
