@@ -43,11 +43,10 @@ static __forceinline int HudBreakersLeft(int slot)
     return CrashBreakersLeft(slot, &g_breakerState);
 }
 
-// FUNCTION: 0x0004f520 (NONMATCHING esc337 48 -> 11: BEHAVIOUR FIX: the Lerp result is the second colour
-// (the game pushes its copy first, like SetCount's colourHi copy) and colourLo the first; text id as
-// `bonus ? 0x8A5 : 0x8A4` (game `add eax,0x8A4` before the scaled load); pivot declared before pos;
-// left: the 16-byte copy of the Lerp temp into colour2 stores y before x (game x first); tried:
-// `colour2 = Lerp()` assignment (12), Lerp first (17); earlier: the game reads icon x/y first, keeps the sum in XMM2 across the colour work, and builds pos last; ours loads the colour before the icon; tried: pos last, colour2 first, text id local, colour first, float x local, pivot first, text id first, colour2 first then x then colour; suspect: statement order of the icon sum vs the colour Lerp (XMM2 live range); best score 48)
+// FUNCTION: 0x0004f520
+// esc337: the Lerp result is the second colour (the game pushes its copy first, like SetCount's colourHi copy)
+// and colourLo the first; text id as `bonus ? 0x8A5 : 0x8A4`; pivot declared before pos. esc689: the last
+// residue (the colour2 copy's store order, 11) was the harness: g_hudManager / g_textBank were not escaped.
 void CB3HUDCrashStyle::SetLabel(bool bonus)
 {
     float x = m_icon->size.x + m_icon->pos.x + 5.0f;

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
+- this file: esc533 to esc689, dated headings 2026-11-06 .. 2026-11-17; 135 sections, 402 KB
 
 | # | Section | File |
 |---|---|---|
@@ -560,6 +560,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 542 | esc686: ltcgfull links the XDK CIL libraries by default; native references pin library conventions; LTCG's walk order and call cycles (2026-11-17) | this file |
 | 543 | esc687: a linker alias pins a callee's declared convention; cuts below a must-stay-direct edge; judging a wrapper by its loser (2026-11-17) | this file |
 | 544 | esc688: an unread aggregate parameter pins a plain convention; a static inline helper kept out of line only by the whole-program link (2026-11-17) | this file |
+| 545 | esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -4923,4 +4924,34 @@ Full report: docs/research/batches/esc688.md (harness 3440, 0 lost; 0x1987A0 62 
    home).
 4. 0x10DD20: namesearch on its seven locals is INSENSITIVE (20 builds, all 214). The game shares frame slots between
    locals (+0x20 lb / v / q, +0x40 la / p, +0x60 inv / st): a scope / lifetime job.
+
+## esc689: a /GL CRT leaf stand-in and two unescaped read-only globals; libleaf.py, escadd.py (2026-11-17)
+
+Harness 3440 -> 3442 (0x5A640, 0x4F520), 0 lost; ltcgfull (libraries) 3314 unchanged. Report:
+docs/research/batches/esc689.md. Of the 70 near misses (score <= 12) exactly three are FULL-MATCH in
+`tools/fullscore.py` (0x5A640, 0x4F520, 0xCB040): harness faults, not source work.
+
+1. **A CRT stand-in written as a /GL leaf is transparent** (0x5A640, 6 -> MATCH). hud_text_standins.h's `_snprintf`
+   was a call-free C body compiled with /GL, so LTCG knew exactly what the "library" reads, writes and clobbers, and
+   CB3HUDTimer::Refresh's `m_shown` store moved one instruction earlier (`movss [ebx+0x30],xmm0` before
+   `subss xmm3,xmm2`); ~25 source forms and two permuter runs had all scored 6. The same body in
+   `harness/hud/hud_016.snprintf.nogl.cpp` (no /GL; opt-in macro `HUD_SNPRINTF_NOGL`) matches. Signature: FULL-MATCH,
+   one or two moved rows in a block that ends in a CRT / RenderWare call. Naked clobber-only stand-ins behaved the
+   same in both forms (`_CIacos` ai_016, `_CIpow` profile_001, naked `_stricmp` C_vt_003AB568).
+2. **Globals the game escapes must escape in the harness even when the function only reads them** (0x4F520,
+   11 -> MATCH). SetLabel reads g_hudManager.colourLo/Hi and g_textBank->strings and writes only stack locals; with
+   the two unescaped, the Lerp-result copy's four dword stores interleaved with the pushes in another order. Fix:
+   `void *volatile g_escHud689[] = { &g_hudManager, &g_textBank };` in hud_001.standins.cpp. Not a sweep: escaping
+   every driver data symbol (escadd ALL) over the 64 near-miss TUs gained 0 and lost MATCHes in most TUs; in hud_001
+   g_hudGridLeft/Right must stay unescaped (0x4F020 8 -> 33 / 25).
+3. **fullscore.py first.** Only the FULL-MATCH rows were harness faults; two fell in a few builds each after 25-40
+   recorded source forms.
+4. 0xCB040 stays 9 in the harness (0 in ltcgfull; only XMM numbers of four hoisted constants differ) after non-/GL
+   `_stricmp`, escadd ALL, -inlT56/64, driver first and literal-order probes; sublinks lose `this`=EBX everywhere.
+   Next: the real CFeSprite::SetText (render_004) in its driver. 0x149510: 12 AssignRef variants, none below 2.
+
+Tools: `tools/libleaf.py` (call-free /GL `extern "C"` stand-ins outside `.nogl.cpp` files -> build/reports/libleaf.tsv,
+33 rows tree-wide), `tools/escadd.py` (reverse of escprune.py: escapes driver data symbols through
+`/alternatename:_escadd_N=<decorated>` aliases, which count as escapes for LTCG, in build/escadd/; `--each` one per
+build; 13 of 64 TUs fail to link in ALL mode: use `--skip`).
 

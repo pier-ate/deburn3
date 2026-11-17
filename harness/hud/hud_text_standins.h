@@ -35,6 +35,13 @@ UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
 }
 
 // ---- CRT _snprintf (0x243816, outside LTCG): cdecl, lets its pointers escape and writes the buffer.
+//      esc689: a unit that calls it defines HUD_SNPRINTF_NOGL and carries the stand-in in a
+//      <tu>.snprintf.nogl.cpp file (as HUD_STRICMP_NOGL, esc539): a /GL leaf body tells the caller exactly
+//      what it reads and writes, and CB3HUDTimer::Refresh 0x5A640 then scheduled its m_shown store one
+//      instruction early (6 -> MATCH with the non-LTCG copy, as in the whole-program link).
+#ifdef HUD_SNPRINTF_NOGL
+extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...);
+#else
 static void *volatile g_snpEscape;
 extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)
 {
@@ -45,6 +52,7 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
     return 0;
 }
 PIN_FUNC(_snprintf);
+#endif
 
 // ---- 0x1C0F50 font text width (font=EDI, text=EDX, ret XMM0; uses XMM0/XMM1 only) and
 //      0x1C1B20 CFeSpriteDef::SetupFontText (this=ESI, font=EAX, height=XMM2, 5 stack, ret 0x14).
