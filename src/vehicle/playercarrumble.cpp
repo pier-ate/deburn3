@@ -2898,7 +2898,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING w7c 251 (253 w4c; the -1000 force through named `mass`/`k` locals: 253 -> 251; left: the game stores both float temps before either multiply, the Dot temp copies (game a: temp 0xc -> local 0x10, b in place) come from MvpAdd's right-to-left argument order evaluating row2*b first, rec shares a slot with the 0x44 object in ours but has its own at the lowest address in the game (S 0x24); the head-pointer load [edi+0x200] is hoisted to ECX at the top, the game loads it after `cmp eax,esi` into EAX and reloads per iteration); w4c 392 -> 253: the first dir.Normalise() is out of line as in the game (per-statement inline_depth(0): 330; it moved this to EAX, so the driver pins the method, this=ECX as at both game callers: 321), pt.y stored through the car (c + 0x164: 313), the surface TYPE byte cleared through a bit-field view (`and byte [esp+0x15c],0`), surf kept in a stack slot (CONV_EXPOSE) and the extra-triangle test written `countFlat > before` (255); left: surf is stored as a dword (game `mov word`), the -1000 force's two float temps (game stores both before either multiply), the a/b Dot temp slots, rec/point/imp/pv slot order (game rec 0x30, point 0x40, imp 0x50, pv 0x70), `w *= k` operand order, crash bool in AL vs CL; tried: stack slot order of rec/imp/pv declarations (347), MvpAdd(row2*b, row0*a) (281) or named products (273), `vel4.w = vel4.w * k`, zero/mode declaration moves, CONV_STACK_ASM(surf) via `mov ax, surf` (312), permuter 480 s: 239 only with an extra copy `c0 = nHi` (not kept); draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING w10d 189 (251 -> 189: the extra-triangle surface is a word store through a type/flags union view (247), the -1000 force and the a/b products broadcast named floats from their own stack slots, `_mm_load1_ps(&x)` (220, 189; the game's CVec4 * float t-copies are all stored before either product), the a/b sum in the game's operand order; left: head pointer [edi+0x200] loaded into ECX at the top where the game loads it into EAX after `cmp eax,esi` (the cascade of EAX/ECX swaps through both loops), `xor eax,eax` zero for countFlat where the game shares ESI, the countFlat load hoisted above `test self` (game reloads at the join: 9 bytes, every later jcc operand), slot groups (game rec own slot 0x30, point shares the TransformPoint buffer slot 0x40, imp 0x50, pv shares the VelocityAt buffer 0x70; ours point own 0x30, pv 0x40, rec 0x50, imp 0x70: no declaration/type/reference form moves them), crash bool AL vs CL, vel4.w operand order, the 0x194 store position; tried w10d: stmtsweep (40 moves, 0 gain), self/before/rec/loop forms, do-while, reference-bound point/pv (209), char-array rec, countFlat/countWall init order (190); w7c 251 (253 w4c; the -1000 force through named `mass`/`k` locals: 253 -> 251; left: the game stores both float temps before either multiply, the Dot temp copies (game a: temp 0xc -> local 0x10, b in place) come from MvpAdd's right-to-left argument order evaluating row2*b first, rec shares a slot with the 0x44 object in ours but has its own at the lowest address in the game (S 0x24); the head-pointer load [edi+0x200] is hoisted to ECX at the top, the game loads it after `cmp eax,esi` into EAX and reloads per iteration); w4c 392 -> 253: the first dir.Normalise() is out of line as in the game (per-statement inline_depth(0): 330; it moved this to EAX, so the driver pins the method, this=ECX as at both game callers: 321), pt.y stored through the car (c + 0x164: 313), the surface TYPE byte cleared through a bit-field view (`and byte [esp+0x15c],0`), surf kept in a stack slot (CONV_EXPOSE) and the extra-triangle test written `countFlat > before` (255); left: surf is stored as a dword (game `mov word`), the -1000 force's two float temps (game stores both before either multiply), the a/b Dot temp slots, rec/point/imp/pv slot order (game rec 0x30, point 0x40, imp 0x50, pv 0x70), `w *= k` operand order, crash bool in AL vs CL; tried: stack slot order of rec/imp/pv declarations (347), MvpAdd(row2*b, row0*a) (281) or named products (273), `vel4.w = vel4.w * k`, zero/mode declaration moves, CONV_STACK_ASM(surf) via `mov ax, surf` (312), permuter 480 s: 239 only with an extra copy `c0 = nHi` (not kept); draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
 // clears only the surface TYPE byte (`and byte ptr [esp+0x15c],0`, read back as a word at 0x11BB74): a bit-field view
 // `struct { unsigned short type : 8, flags : 8; }` with `->type = 0` produces that instruction (393, reverted: it lands
 // before the game's `mov eax,[edi+0x200]`, which ours hoists to the top as ECX; the game also reuses its zero register
@@ -2939,16 +2939,23 @@ int CVehicle::Func_11AEF0()
             AddContactTriangle(this, (const CContactTri *)(CarAt<char **>(c, 0x200)[1] + i * 0x40),
                                ((unsigned short **)CarAt<char **>(c, 0x200))[2][i], &acc);
         if (self && CarAt<int>(self, 0x3A50) > 0) {
-            unsigned short surf = 0x20;
+            // the game stores this word into a stack slot (`mov word [esp+0xc],0x20`) and pushes the dword; the
+            // type/flags view (as CContactAccum::surface) gives the word store (251 -> 247)
+            union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } surf;
+            surf.w = 0x20;
             int before = acc.countFlat;
             CONV_EXPOSE(surf);
             for (int i = 0; i < CarAt<int>(self, 0x3A50); i++)
-                AddContactTriangle(this, (const CContactTri *)(self + 0x1590 + i * 0x40), surf, &acc);
+                AddContactTriangle(this, (const CContactTri *)(self + 0x1590 + i * 0x40), surf.w, &acc);
             if (acc.countFlat > before) {
                 CVec4 &f = CarAt<CVec4>(c, 0xF0);
                 float mass = CarAt<float>(c, 0x1F0);
                 float k = -1000.0f;
-                f = MvpAdd(f, CarAt<CVec4>(c, 0xC0) * mass * k);
+                // both scalars live in their own stack slots and are broadcast from there (the game's two
+                // `lea; movss; shufps` loads come before either multiply: 247 -> 220)
+                CVec4 t;
+                t.v = _mm_mul_ps(_mm_mul_ps(CarAt<CVec4>(c, 0xC0).v, _mm_load1_ps(&mass)), _mm_load1_ps(&k));
+                f.v = _mm_add_ps(f.v, t.v);
             }
         }
         CarAt<int>(c, 0x198) = 0;
@@ -2985,7 +2992,10 @@ int CVehicle::Func_11AEF0()
             pen = MinF(pen, Abs(s.z - CarAt<float>(c, 0x1E8)));
             float a = dir.Dot(row0);
             float b = dir.Dot(row2);
-            CVec4 v = MvpAdd(row0 * a, row2 * b);
+            CVec4 v;
+            // a and b broadcast from their own stack slots (the t copies of CVec4 * float in the game: both are stored
+            // before either product); the sum's operand order is the game's (251 -> 189 with the force above)
+            v.v = _mm_add_ps(_mm_mul_ps(row2.v, _mm_load1_ps(&b)), _mm_mul_ps(row0.v, _mm_load1_ps(&a)));
             if (v.Dot(v) < 2.3283064e-10f)
                 return 0;
             n = v;
