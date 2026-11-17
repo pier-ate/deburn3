@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 144 sections, 425 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 145 sections, 427 KB
 
 | # | Section | File |
 |---|---|---|
@@ -570,6 +570,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 552 | esc696: alignment pads follow link order; dead doubles in the target; one view per block (2026-11-17) | this file |
 | 553 | esc697: address order is ltcgfull's default; caller order decides aligned entry; sub --cc fixed (2026-11-17) | this file |
 | 554 | esc698: the alignment walk and the provider threshold; address order kept (2026-11-18) | this file |
+| 555 | w6a: stack slot order (2026-11-18) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5217,4 +5218,31 @@ ltcgfull (default, address order) 3366 -> 3369 on the current tree (+0x76010; +0
    surfaces, fx_001, corona, score) cannot be ordered right by any whole-object order; the fix is the split.
 6. 0x8A730 still differs in address order (5 of its 6 member callees count as W/NEED in ours). The opt-in
    `--order file:config/ltcgfull_order.txt` fixes it but flips 0xB4B10: net 0 (build/esc698_ltcgfull_libs_orderfile.json).
+
+## w6a: stack slot order (2026-11-18)
+
+Toy-proven rules for where VC 7.1 (harness flags) places address-taken aggregate locals in the frame. Report:
+docs/research/batches/w6a.md (probe table and spec labels). Tool: `tools/slotrefs.py` (per-slot reference table of a
+game or harness listing).
+
+1. **Order = reference count: the highest count gets the lowest address.** Declaration order, init order, first-use
+   order, names and scope of a non-sharing local never matter. Each `&x` call argument counts once, even when the
+   compiler later reuses one `lea` for consecutive calls.
+2. **A tie goes to the local whose LAST reference is earlier: it gets the lower address** (not the earlier first
+   reference; esc46/esc50's "first reference ascending" was this tie-break).
+3. **What counts:** a load counts after value numbering (three identical reads = one) and keeps the initial store
+   alive, so the first read is worth 2; a dead read counts 0; an object with only dead stores gets no slot; an
+   aggregate read directly still gets a memory slot. Loops and branches do not weight the count.
+4. **Locals with disjoint lifetimes share one slot, ranked by the MAX count of its members**, not the sum.
+5. **Size and type do not segregate the order.** Scalars and 8-byte objects pack into the gap just below a 16-aligned
+   object: the allocator places by priority from the top of the frame down, so a realigned frame's padding sits at the
+   bottom.
+6. Consequence: a frame-order difference is a reference-count or last-use difference, i.e. a source difference in how
+   often an object is read / written / passed by address; declaration-order / rename / scope variants cannot move it.
+   Compare the game's `slotrefs.py` table with ours. Final-code counts are only a proxy for IL counts: 0x185360's U/A
+   pair has the same 6/6 final references and last-use order on both sides yet lands the other way round in ours (an
+   extra IL reference, or right-to-left argument order in the last-use measure), and 0x1824C0's `rest` sits above two
+   less-referenced temporaries in the game, consistent with an optimizer temporary (loop-invariant hoist) ranked after
+   the counted objects. For 0x5CA10 / 0x5B670 the permuter's variable-index lever (w4d) fits rule 3: a variable index
+   makes element accesses references to the whole array that are not folded.
 
