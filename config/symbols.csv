@@ -5767,6 +5767,8 @@ address,name,kind,convention,confidence,source,notes
 0x003EC278,g_trafficGroup,data,char*,likely,p547_aud,"Sound/Traffic"
 0x003EC27C,g_trafficGroupLarge,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Large"
 0x003EC280,g_trafficGroupSmall,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Small"
+0x003EC284,g_boostCfgPath,data,char*,high,w6b,"../export/ValueDB/Sound/Boost.cfg" (CAudioGame1A90::Init 0x1434E0 boost registrations)
+0x003EC288,g_boostGroup,data,char*,high,w6b,"Sound/Boost"
 0x003EC28C,g_pitchCurveGroup,data,char*,likely,p547_aud,"Sound/Doppler" group used for the pitch curve tables
 0x003EC290,g_trafficInit290,data,int,likely,p547_aud,-1 until CAudioGame1A90::Init sets 0
 0x003EC0E0,g_skidCfg,data,-,medium,p548_aud,const char * ValueDB cfg path of the skid-layer tuning (Sound/Skids.cfg)

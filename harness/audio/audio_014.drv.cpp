@@ -74,6 +74,7 @@ bool g_ambTuningRegistered;
 // 0x1434E0 CAudioGame1A90::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
 const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg", *g_trafficGroup = "Sound/Traffic",
            *g_trafficGroupLarge = "Sound/CrashingTraffic/Skids/Large", *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small",
+           *g_boostCfgPath = "../export/ValueDB/Sound/Boost.cfg", *g_boostGroup = "Sound/Boost",
            *g_pitchCurveGroup = "Sound/Doppler";
 int g_trafficInit290 = -1;
 void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
