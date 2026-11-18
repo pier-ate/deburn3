@@ -227,7 +227,15 @@ static __forceinline void GoalPickCue()
     g_sfx.Func_142480();
 }
 
-// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 32)
+// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING best score 23)
+// f5d (32 -> 23): (a) the three angles multiply by pi/180 in a statement of their own (`angle *= g_k3A1248`): in one
+// expression VC moves the const object in front of the other factors (ours x*k*g*720, the game x*g*720*k; the
+// address mask hid it, the score did not change for the two in-place chains: 32 -> 28 from the outro's);
+// (b) `old` holds the time before the step and `t = Raw(0x100) + dt` re-reads the member: old then has two
+// references and takes XMM4 after hi (XMM3) (28 -> 23; `t = old + dt` 28, `t = Raw; old = t; t += dt` 25 with the
+// load in XMM0, store-then-re-read 31). Left: the outro's `t * g` (game multiplies XMM0 in place, ours loads g into
+// XMM1 and multiplies by XMM0; same with `g * t`, `t *= g`, a re-read of +0x100, a DegToRad/CosWave forceinline
+// helper, one `angle` for both arms (35)) and the al/edi load order before FindGoalSlot (a `plain` local: same).
 // esc528 (52 -> 32): the frame time read into a `dt` local before t (the game adds [ebp+8] as a memory operand to a
 // copy of t: 52 -> 35); the two limits in `lo`/`hi` locals loaded where the game loads them (35 -> 32). Left: t in
 // XMM4 / hi in XMM3 (ours swapped), the al/edi load order before FindGoalSlot, the outro angle (the game multiplies
@@ -269,24 +277,24 @@ void C_vt_003AB520::Slot0(int arg)
         if (0.0f > Raw<float>(0x100))
             break;
         float dt = *(float *)&arg;
-        float t = Raw<float>(0x100);
+        float old = Raw<float>(0x100);
         char sel = Raw<char>(0x10D);
-        float nt = t;
-        nt += dt;
+        float t = Raw<float>(0x100) + dt;
         float f = 0.0f;
-        Raw<float>(0x100) = nt;
+        Raw<float>(0x100) = t;
         SGoalBand *bands = &Raw<SGoalBand>(0x80);
         if (sel >= 0) {
             int band = sel % 5;
             float lo = g_fe_571B78;
-            if (!(lo > nt)) {
+            if (!(lo > t)) {
                 float hi = g_fe_571B7C;
-                if (hi > nt) {
-                    float angle = (nt - lo) * g_fe_571B00 * 720.0f * g_k3A1248;
+                if (hi > t) {
+                    float angle = (t - lo) * g_fe_571B00 * 720.0f;
+                    angle *= g_k3A1248;
                     f = (1.0f - Cos(angle)) * 0.5f;
                     ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
                 } else {
-                    if (hi >= t)
+                    if (hi >= old)
                         GoalPickCue();
                     Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), g_fe_4A1D44, Raw<int>(0x64));
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
@@ -319,14 +327,16 @@ void C_vt_003AB520::Slot0(int arg)
             b->size = CVec2(sb, sb);
         } else {
             float v;
-            if (g_fe_571ADC > nt) {
-                float angle = nt * g_fe_571B20 * 180.0f * g_k3A1248;
+            if (g_fe_571ADC > t) {
+                float angle = t * g_fe_571B20 * 180.0f;
+                angle *= g_k3A1248;
                 v = (1.0f - Cos(angle)) * 0.5f;
             } else {
-                float d = nt - g_fe_571ADC;
+                float d = t - g_fe_571ADC;
                 float period = g_fe_571B60;
                 float r = d - (float)(int)(d / period) * period;
-                float angle = r * g_fe_571BAC * 720.0f * g_k3A1248;
+                float angle = r * g_fe_571BAC * 720.0f;
+                angle *= g_k3A1248;
                 v = (Cos(angle) + 1.0f) * 0.25f + 0.5f;
             }
             float w = v * 0.04f;

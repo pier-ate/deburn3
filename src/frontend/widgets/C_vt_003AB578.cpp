@@ -280,6 +280,10 @@ static __forceinline void CursorSetImage(CFeSpriteDef *def, const CVec2 *pos, co
 // it is INVERTED for this site (written `scale * pos[0]` ours loaded pos.x first, the game loads scale first; the
 // second text's `pos[1] * scale` loads pos first as the game does); the add's written order and a named anchor local
 // change nothing, a by-value `CVec2(off.x + t.x, t.y + off.y)` builder 262); permuter 400 s: 45; the rest as below.
+// f5d (33 -> 33): CursorSetImage's `*pivot * *size` compiles to the same code as `*size * *pivot` (VC orders the
+// two memory operands itself); the first text's x add and SetImage's size.x * pivot.x are the same tie in opposite
+// directions (one side loads the global first and takes the just-copied stack slot as the memory operand), and the
+// first CursorFindTexture's `[ebx+edx+8]` has base and index swapped only in the first of two expansions.
 // esc337 (45, not attempted beyond reading): every
 // difference is a scheduler/commutative-operand tie: the first text offset's x add takes offset.x as the
 // register operand (y matches the other way round), two mulss one row late, `[ebx+edx+8]` base/index order,
