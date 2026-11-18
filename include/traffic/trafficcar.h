@@ -181,7 +181,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     void Drive();                       // 0x1A7910 (traffic_003; this=EDI; MVP draft only, not decompiled)
     void Remove();                      // 0x1A75A0 (this=ECX; recursive through m_trailer)
     void ReleaseRoute();                // 0x1A8C30 (this=ESI)
-    bool Setup(int type, int a2);       // 0x1A7210 (traffic_003; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
+    bool Setup(int type, unsigned char a2);      // 0x1A7210 (traffic_003; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
     void InitalisePosition();           // 0x1A7600 (traffic_003; this=ESI; PS2 CB3TrafficVehicle::InitalisePosition)
     void InitaliseTrailerPosition();    // 0x1A8220 (this=EAX; not decompiled)
     void Update(CTrafficRacer *racers, int count);   // 0x1A6B40 (traffic_003; this=EAX, racers and count pushed, ret 8)

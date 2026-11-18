@@ -19,7 +19,7 @@ CRoadNode g_roadNodes[64];
 // 0x1A7210: this=ECX, two stack arguments, ret 8.
 // Shaped like the real body (src/auto/b3_traffic_traffic_003.cpp): no calls, this kept in a register,
 // the vehicle type stored as a signed char and only bit 0 of the flags read.
-bool CB3TrafficVehicle::Setup(int type, int a2)
+bool CB3TrafficVehicle::Setup(int type, unsigned char a2)
 {
     m_route = 0;
     m_link = 0;
