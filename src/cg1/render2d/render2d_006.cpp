@@ -1487,6 +1487,10 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, co
 // Appends a triangle strip of `count` points (corners[i] + origin) with one colour per point (colours[i]) to
 // the batch, joined to a strip already in it like Draw2DStrip (0x1C7C90). eax=corners; origin, count and
 // colours on the stack.
+// w20b (twin 0x1C7960, score 2 unchanged; twin's own increment order points, uvs, colours, vert is not what the game emits either:
+// ebx, edx, edi, esi): the colour pointer is a stack parameter, loaded into ESI only for `add esi,0x10` at the loop tail.
+// Tried: colours++ / corners++ / v++ (10, colours moves to EBX), corners++ / v++ / colours++ (11), `const CVec4 *c = colours++`
+// before the pack (26). Left: `add edx,0x18` before `add esi,0x10`.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours)
 {
     if (g_2dModeB == 2)

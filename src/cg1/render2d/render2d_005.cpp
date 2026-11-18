@@ -1031,6 +1031,11 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
+// w20b (twins 0x1C3750 / 0x1C3A80, score 102 unchanged): the twins' `out.size = xf->scale * out.size` here gives 107 (kept
+// `out.size * xf->scale`); `pivot` declared after `at` as in the twins 102, `*offset * *pivot` 108, no pivot local (`&cell->pivot`
+// in each call) 118. Still the pivot pointer in EDI where the game has EBX (the game keeps three callee-saved registers:
+// ebx = pivot, esi = cell, edi = the SetupStyledText register argument &cell->scale and later Vec4Min's &white copy), the frame
+// 0x10 smaller and the early `mov ecx,[ebp+8]; movss xmm0,[ecx]` not hoisted; the Vec4Min tail itself is the twins' form.
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell)
 {
     CVec4 white;

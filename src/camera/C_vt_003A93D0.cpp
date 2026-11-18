@@ -397,6 +397,9 @@ void CCamRig::Refresh()
 // kinds 1-3 chase the subject by steps: the yaw and pitch toward the subject are capped by the
 // smoothed slope angle, the roll is levelled, and the basis is re-orthonormalised.
 #pragma inline_depth()
+// w20b (score 6 unchanged): case 6 `mov eax,edi` / `lea ecx,&dir` order (the game's callers 0x15A131 and 0x15A9FE both do
+// eax first for a stack dir, 0x15A762 does lea ecx first for a heap dir): `const CVec4 *dp = &dir` 6, dir declared with eye
+// at switch scope and assigned in the arm 164 (worse).
 void CCamRig::Prepare(float f)
 {
     CRigAimView *v = (CRigAimView *)this;
