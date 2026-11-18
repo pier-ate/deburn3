@@ -232,7 +232,7 @@ void CAmbientLoop::Update()
     }
 }
 
-// FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags; esc405: the real cause is esc21's dead stores: the game KEEPS every overwritten ctor default (xyz = FLT_MIN, sound 0 via an EBX zero, looped 0, volume/min/max) because params escapes; with the Play stand-in storing params (g_abEscapeParams = params) this function goes 150 -> 50, but 0x147EA0/0x147F90 (same TU, same Play) lose their MATCH (they need the drop), so it was reverted; a `CSoundParams *p = &params` access path is folded (150); next: find what escapes params only here (both Play calls are 0x1CD8D0); esc419: CONV_EXPOSE(params) (exposed in this function only, Play stand-in unchanged) 150 -> 50 with 0x147EA0/0x147F90 kept; left: the game emits push ebx/push ebp between the pan/max/min stores and the zero stores, ours after all of them (store scheduling vs the pushes))
+// FUNCTION: 0x00142990 (NONMATCHING w21b 50 -> 48: `CSound *snd = r->sound` read before the max/min distance stores (the game loads [ebp+0x48] right after the z load); with snd before the z store 59; the twin 0x135C80 (StartIdle, MATCH) has the same kept-default ctor stores but no position copy, so it does not show the store/push interleave; left: the game's `push ebx` sits after the first 6 default stores and the rest (volume/min/max/zero stores, `xor ebx,ebx`) after `mov eax,[ebp]`, ours puts all of them before the pushes, and the z store follows the sound load in the game; instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags; esc405: the real cause is esc21's dead stores: the game KEEPS every overwritten ctor default (xyz = FLT_MIN, sound 0 via an EBX zero, looped 0, volume/min/max) because params escapes; with the Play stand-in storing params (g_abEscapeParams = params) this function goes 150 -> 50, but 0x147EA0/0x147F90 (same TU, same Play) lose their MATCH (they need the drop), so it was reverted; a `CSoundParams *p = &params` access path is folded (150); next: find what escapes params only here (both Play calls are 0x1CD8D0); esc419: CONV_EXPOSE(params) (exposed in this function only, Play stand-in unchanged) 150 -> 50 with 0x147EA0/0x147F90 kept; left: the game emits push ebx/push ebp between the pan/max/min stores and the zero stores, ours after all of them (store scheduling vs the pushes))
 // Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
 void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 {
@@ -245,10 +245,10 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
     params.m_x = pos[0];
     params.m_y = pos[1];
     params.m_z = pos[2];
+    CSound *snd = r->sound;
     params.m_maxDistance = 25.0f;
     params.m_minDistance = 5.0f;
     params.m_looped = true;
-    CSound *snd = r->sound;
     params.m_volume = 0.0f;
     params.m_sound = snd;
     params.m_frequency = (float)snd->m_data->m_sampleRate * 2.0f;
