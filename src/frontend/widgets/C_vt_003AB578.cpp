@@ -130,7 +130,7 @@ void C_vt_003AB578::Slot0(int arg)
     Update(*(float *)&arg);
 }
 
-// FUNCTION: 0x000bf860 (NONMATCHING two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8; esc325 class: register tie (the free-list push re-reads list->heap into ECX then EDX in the game, EDX then ECX here), skipped)
+// FUNCTION: 0x000bf860 (NONMATCHING w21d: twin 0xD1440 uses the FreeInline of the TexDict (list-shaped, item frees) which already is what the sprite frees here do; the 8 rows are only the two root-free tails (game `mov ecx,[esi]; mov ecx,[ecx+0x10]` ... `mov edx,[esi]`, ours edx then ecx); the matched out-of-line twin 0x1C1610 ends differently (edx, then ecx after `pop esi`), so it does not show the game's inline-copy register choice (esc563 class); two register swaps in the tail of each inlined root-free (4 lines; ecx/edx order); tried: 4 spellings of the tail, shared list helper, harness FeListFree `if (f = block->next = ..)` tail; suspect: the inlined root-free is another header-inline helper, see ltcg-matching.md esc87 free-list push tie; best score 8; esc325 class: register tie (the free-list push re-reads list->heap into ECX then EDX in the game, EDX then ECX here), skipped)
 void C_vt_003AB578::Release()
 {
     m_active = false;

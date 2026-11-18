@@ -461,7 +461,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;                        // esc204/esc206: the game ends `mov al,1`, like Func_CA200
 }
 
-// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z (NONMATCHING esc612 17 -> 5: FeAddChildInlineH
+// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z (NONMATCHING w21d (twins 0xCA090/0xC9F50 already ported: same FeAddChildInline family; the 5 rows = the game loads px into XMM2 at the first free load slot after `add eax,8` and 0.5 late, ours the reverse: SetHelp matches with px used once; here px and 0.5 are each used twice (root pos + SetPromptText args); tried 9 more: no px local (25), px/py/w locals (40, 48), w before px (28), pivot/pos block order (6), px in pivot block only, `half` local (5), member-wise pos.x/pos.y (77), (x = px - w*0.5f) local (6): 5 stays); esc612 17 -> 5:FeAddChildInlineH
 // (G's early-return FeTakeBlock with SetHelp's pos, slot-parent, size order before `block++`) puts `add eax,8` after
 // the size stores; left: the game loads px into XMM2 right after the add and 0.5 (0x3B1684) into XMM0 late, ours
 // hoists 0.5 into XMM2 and loads px late (5 regalloc rows); tried: 0.5f * w, a `half` local, pos before pivot (6),
