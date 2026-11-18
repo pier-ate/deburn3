@@ -17,7 +17,7 @@ struct CListScreenView
 
 // FUNCTION: 0x00085170 ?Activate@C_vt_003AC0C8@@ (NONMATCHING w20d 15 -> 4: the only difference is the game's `mov al,1` (it returns bool; include/frontend/screenmgr.h declares void: MERGE ITEM, `bool Activate();` + `return true;` here was verified 0 = instructions agree with a shadow header, build/agent_w20d); the body is in the shape of the matched twin 0x85440 (screens_023.cpp): the count through its own `unsigned short *`, a local `items` pointer, `&view->m_list` at the Setup call: that moves both Setup pointer LEAs late as the game has them; earlier tried (no effect): list/items locals taken early, direct this->m_cursor stores, view->m_list stores)
 // Becomes the current screen, fills in the four rows, lays the list out and opens the fader.
-void C_vt_003AC0C8::Activate()
+bool C_vt_003AC0C8::Activate()
 {
     CONV_ALIGN_NEED();
     CListScreenView *view = (CListScreenView *)this;
@@ -43,6 +43,7 @@ void C_vt_003AC0C8::Activate()
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
+    return true;
 }
 
 // FUNCTION: 0x000852b0

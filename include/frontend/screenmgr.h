@@ -1160,8 +1160,8 @@ class C_vt_003AC0C8 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    // 0x85170 (this=EAX): resets the cursor and sets the item count to 4.
-    void Activate();
+    // 0x85170 (this=EAX): resets the cursor and sets the item count to 4; returns true.
+    bool Activate();
 
     unsigned short m_cursor;            // +0x04
     short          m_count;             // +0x06

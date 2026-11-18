@@ -14,7 +14,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 // 0x85170 stand-in: screen=EAX (copied to ESI), plain ret; calls out.
 static void (*volatile g_clob85170)();
 static volatile int g_sink85170[4];
-void C_vt_003AC0C8::Activate()
+bool C_vt_003AC0C8::Activate()
 {
     short *p = (short *)this;
     p[2] = 0;
@@ -27,6 +27,7 @@ void C_vt_003AC0C8::Activate()
         g_clob85170();
         g_sink85170[3] = i + n;
     }
+    return true;
 }
 
 C_vt_003AC1AC g_state3C8;
