@@ -1977,14 +1977,10 @@ extern CB3GameMode g_teamRules2;        // 0x004D4CF4 (g_game+0x2DB54)
 extern CB3GameMode g_modeNoGoalsB;        // 0x004D4D4C (g_game+0x2DBAC)
 extern CB3GameMode g_teamRules3;        // 0x004D4DFC (g_game+0x2DC5C)
 
-// FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING esc607 182 -> 126: the SubmitRaceRecords stand-in
-// (harness/frontend/loadscreen.profile.cpp) took flags=ECX (convprobe's old pairing hid it); with flags read-only to
-// the end and records' register reused after its last use it takes records=EAX/flags=EBX as the game (conv SAME), and
-// everything up to the profile-credit block (+0x1FA) now agrees; esc518 185 -> 182: the level is a switch (the game's sub/dec/je
-// chain), the bool arguments read the flag bytes as bool (the game's xor edx,edx / mov dl,[..] zero-extend, not
-// setne), stand-ins for SubmitRaceRecords / SelectEventOrVehicle reshaped to the game's conventions (conv verdict
-// now agrees); left: the switch's constant 3 is hoisted into EBX (the game stores m_24 = 3 as an immediate), the
-// profile-credit block's register homes; MVP draft from the disassembly, mvp_loop52)
+// FUNCTION: 0x00061fc0
+// (w25b 126 -> MATCH: the track is one CgsID read once and handed to ProfileAdd as its two halves, declared before
+// `before`; Func_61CF0's flag is read as a bool; earlier: esc607 SubmitRaceRecords stand-in conventions, esc518 level
+// switch, bool flag reads)
 // The race is over (C_vt_003A9D50::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
 // resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
 // submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
@@ -2079,16 +2075,15 @@ void __stdcall Func_61FC0(const void *request)
                      || m2 == &g_teamRules3);
     c[0x6D] = counted;
     if (counted) {
-        int before = g_44D15C + g_44D160;
         CgsID track = *(const CgsID *)((char *)cur + 8);
-        int trackLo = *(int *)((char *)cur + 8), trackHi = *(int *)((char *)cur + 0xC);
+        int before = g_44D15C + g_44D160;
         char *racer = (char *)&g_raceState.racerPool[0];
         char *res = racer + 0x16D0;
         if (c[0xD8]) {
             if (c[0xD6] && c[0xD5])
                 c[0x39C] = 1;
             else
-                ProfileAdd(*(int *)(res + 0x98), prof, trackLo, trackHi);
+                ProfileAdd(*(int *)(res + 0x98), prof, (int)track, (int)(track >> 32));
             if (c[0xD6])
                 ++*(int *)(p + 0x338);
             else
@@ -2118,7 +2113,7 @@ void __stdcall Func_61FC0(const void *request)
         }
         ApplyProfile(prof);
         c[0xDE] = (char)(g_44D15C - before + g_44D160);
-        Func_61CF0(c[0xD8] != 0, blk);
+        Func_61CF0(*(bool *)(c + 0xD8), blk);
     } else
         memcpy(g_profileCopyB, g_vehicleUnlocked, 0x162);
     for (int i = 0; i < 12; i++)
