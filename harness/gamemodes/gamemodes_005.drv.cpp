@@ -105,6 +105,14 @@ public:
 bool CModeCaller::V45() { return false; }
 CModeCaller g_modeCaller;
 
+// f8b: RecordGoals 0x242E0 keeps plain thiscall (both arguments pushed by both callers, the overrides 0x278B0 /
+// 0x29DF0), so its convention is fixed: pin it. Unpinned, LTCG treats racer as a register-candidate parameter left
+// on the stack and loads it into EBP in the entry block; pinned, it is loaded in the block that dominates its uses
+// (25 -> MATCH). Why the game keeps the convention fixed is open (it is in no vtable): follow-up in f8b.md.
+#include "common/pin.h"
+typedef void (CB3GameMode::*PFN_RecordGoals)(const CRaceEvent *, CRacer *);
+PIN_METHOD(CB3GameMode, RecordGoals, PFN_RecordGoals);
+
 extern "C" __declspec(dllexport) void HarnessEntry(CModeCaller *mode, const CRaceEvent *e, CRacer *r)
 {
     mode->Caller(e, r);

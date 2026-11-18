@@ -111,7 +111,9 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 HEADER_INLINE(int CDspFilter::ToFixed(float x))
 
 // FUNCTION: 0x00152b50
-void CDspFilter::SetGains(float a, float b)
+// f8b: `extern inline` (a COMDAT, esc514/esc516): its caller 0x159240 moves `settings` out of ECX to EDI as if
+// this call clobbered every scratch register, although the body never writes EDX.
+extern inline __declspec(noinline) void CDspFilter::SetGains(float a, float b)
 {
     m_gainA = ToFixed(a);
     m_gainB = ToFixed(b);
