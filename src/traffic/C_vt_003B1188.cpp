@@ -629,7 +629,27 @@ static __forceinline void BindPartFx(char *dmg, const void *def)
     ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
 }
 
-// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING esc622 73 -> 45: the wheel pair through `int *wp =
+// f5a: three floats cleared from one zeroed XMM value. As plain `= 0.0f` stores VC shares ONE zero register
+// between these and the 0.0f stores at the end of Func_122830, a web that spans the part loop's calls and so
+// is coloured after the short 9999.0f one (zero XMM1 / 9999 XMM0; the game XMM0 / XMM1, with the tail's xorps
+// at its first use). The game's two zeros are separate values.
+static __forceinline void ZeroVec3(float *v)
+{
+    __m128 zero = _mm_setzero_ps();
+    _mm_store_ss(&v[0], zero);
+    _mm_store_ss(&v[1], zero);
+    _mm_store_ss(&v[2], zero);
+}
+
+// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING f5a 39 -> 18: ZeroVec3 for +0x1C0..+0x1C8 (above) fixes all 18
+// register rows and the tail xorps position, and the +0x20C store no longer needs its slot; left, 6 moved rows:
+// `mov ecx,[ebp+8]` (def, for the +0x1CC store) sits before the xorps in ours, after it in the game, and in both
+// loop pre-headers the game's `lea edi,[..]` comes before the last spill store, ours after. Tried, all 18: the
+// zero value declared before the +0x20C store, +0x20C through the slot again, ZeroVec3 by three references, the
+// +0x1C0 pointer taken before BindPartFx; worse: stores first then +0x20C 31, `_mm_set_ss(0.0f)` 42, a CVec4 zero
+// read as .x 38, the tail's thirteen zero stores through _mm_store_ss instead 28; no change at 39 before the
+// split: pointer-returning Zero3/Set3/Set4 helpers for the +0x490/+0xFF0/+0x1000 groups, a reference-returning
+// store of 9999, a 9999 local, a `still` local / `(float)0` / `0.0` for the three stores. Earlier, esc622 73 -> 45: the wheel pair through `int *wp =
 // &w+0x70` (the game's w+0x70 loop base; alone 65, with the next one 55), `+0x20C = 2` and the +0x1164/+0x1160
 // tail stores through named slots; left: zero in XMM1 / 9999 in XMM0 (game XMM0 / XMM1) everywhere, two spill
 // stores order; no effect: a 0x1C0 float pointer, a 9999 local, +0x116A slot; v[3] = 9999 95. History: p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8; esc426 228 -> 77: the damage pointer +0xCC4 re-read at every use (never cached), the 0x490/0xFF0/0x1000 float groups through one pointer each (the game keeps the dead `add eax,0x490`), BindPartFx's args read from the members, the 0xE80 box through a pointer, Func_1318F0 stand-in defined in the harness; left: the wheel loop's base register is w+0x70 in the game (ours w+0x6C), the `+0x20C = 2` store scheduled before the 0x1C0 floats, the game returns `mov al,1` (bool return: MERGE ITEM, vehiclesim.h + 2 stand-ins), XMM0/XMM1 swap of 0 and 9999)
@@ -660,11 +680,8 @@ bool CVehicle::Func_122830(const void *defp, const void *damagep)
     for (; i < 6; i++)
         CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
     BindPartFx(CarField<char *>(c, 0xCC4), CarField<char *>(c, 0xCC0));
-    char *mode = &CarField<char>(c, 0x20C);    // esc622: through a slot the store stays before the 0x1C0 floats
-    *mode = 2;
-    CarField<float>(c, 0x1C0) = 0.0f;
-    CarField<float>(c, 0x1C4) = 0.0f;
-    CarField<float>(c, 0x1C8) = 0.0f;
+    CarField<char>(c, 0x20C) = 2;
+    ZeroVec3(&CarField<float>(c, 0x1C0));
     CarField<int>(c, 0x1CC) = CarField<int>(CarField<char *>(def, 0x40), 0x14);
     const CVec4 *box = (const CVec4 *)(CarField<char *>(def, 0x40) + 0xE80);
     CarField<CVec4>(c, 0x1D0) = box[0];

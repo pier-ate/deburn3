@@ -5,6 +5,7 @@
 #include "core/vec4.h"
 #include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
 #include "core/conv.h"
+#include "core/assign.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
 #include "audio/ambientaudio.h"
@@ -31,19 +32,22 @@ static inline int FindPartId(const SPartModel *m, int id)
     return -1;
 }
 
-static __forceinline void FitBoxX(CVec4 *p, const CVec4 *c0, const CVec4 *c1, float base)
+// Signed x distance from p to the edge c0-c1 at p's z (the edge's x there minus p's x).
+static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *c0, const CVec4 *c1)
 {
-    float den = c1->z - c0->z;
-    float num = p->z - c0->z;
-    float t = num / den;
-    float lerp = t * (c1->x - c0->x);
-    p->x = lerp + (c0->x - p->x) + base;
+    float t = (p->z - c0->z) / (c1->z - c0->z);
+    return t * (c1->x - c0->x) + (c0->x - p->x);
 }
 
-// FUNCTION: 0x00127cc0 PartBoxFromVerts (NONMATCHING only the four divisions differ: the game loads the numerator p.z - c0.z into xmm0 before the denominator c1.z - c0.z, ours loads the denominator first into xmm1; tried: num/den locals both orders, t = num; t /= den, folded (num*dx)/den, -(c0.z - p.z) numerator (num first but extra negate), -c0.z + x forms, dx local first, base + (...) form; suspect: VC evaluates the right operand first on equal weight, so the original numerator was heavier in the IL without costing code; best score 32)
+// FUNCTION: 0x00127cc0 PartBoxFromVerts
+// f5a MATCH (32 -> 0): the helper RETURNS the x distance to the corner edge and the caller adds it to the
+// point's x (`c[8].x += EdgeDistX(..)`). With the store inside a void helper (FitBoxX(p, c0, c1, base):
+// `p->x = lerp + (c0->x - p->x) + base`) VC evaluated every division's denominator first (xmm1), the game the
+// numerator (xmm0); no form of the division itself moved that (num/den locals in both orders, t /= den,
+// InvLerp / Div / Dz sub-helpers by value or reference, AssignRef / returning the stored value: all 32).
 // Fits the twelve-point box of a part from sixteen vertices (stride 0x20): the box's top is the highest
 // y of the vertices and of the first eight corners; the last four points are the vertices 12..15 pulled
-// inside the corner pairs (z clamped 0.1 clear of the corners, x re-interpolated along the corner edge).
+// inside the corner pairs (z clamped 0.1 clear of the corners, x moved onto the corner edge).
 SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box)
 {
     float top = -3.402823466e+38f;
@@ -69,12 +73,12 @@ SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box)
     box->c[9].y = top;
     box->c[10].y = top;
     box->c[11].y = top;
-    FitBoxX(&box->c[8], &box->c[0], &box->c[1], box->c[8].x);
-    FitBoxX(&box->c[9], &box->c[0], &box->c[1], box->c[9].x);
+    box->c[8].x += EdgeDistX(&box->c[8], &box->c[0], &box->c[1]);
+    box->c[9].x += EdgeDistX(&box->c[9], &box->c[0], &box->c[1]);
     CVec4 u = src->verts[13].pos;
-    FitBoxX(&box->c[10], &box->c[2], &box->c[3], u.x);
+    box->c[10].x = EdgeDistX(&box->c[10], &box->c[2], &box->c[3]) + u.x;
     CVec4 w = src->verts[15].pos;
-    FitBoxX(&box->c[11], &box->c[2], &box->c[3], w.x);
+    box->c[11].x = EdgeDistX(&box->c[11], &box->c[2], &box->c[3]) + w.x;
     return box;
 }
 
@@ -2802,7 +2806,7 @@ static __forceinline void PartSetIdentity(CMatrix *m)
     m->row[3].v = g_vecOrigin.v;
 }
 
-// FUNCTION: 0x0012fee0 (NONMATCHING esc571 77 -> 22: the two wheel-timer float stores through named `float *` locals (esc569's punned-store form; one alone or the m_1010 store that way: 77); left: the tail's three pops are interleaved with the CVec4-row zero stores in the game (pop edi/esi early, ebx last) where ours pops after them, and the 64-byte copy loop's base register (ecx vs edi). Before: all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
+// FUNCTION: 0x0012fee0 (NONMATCHING f5a 22 -> 6: the four hits[i].dirTime stores through AssignRef (esc631: the inline's dead result tuple is still there when the block is scheduled) put `pop edi` / `pop esi` among the last hit's stores as in the game; on dirTime.w alone 14, on all seven or on pos only 15, CVec4 operator= for m_140 / m_150 22. Left, 6 register rows in the partBase copy of the third loop: the source address is model + (0xB60 - damage) + dst; the game adds the first two into ECX (model) and indexes with dst, ours adds delta + dst into EDI and indexes with model (the second loop's inputs() copy has ours' shape in the game too). 28 forms of the copy all 6: src / dst / both through pointer or reference locals, `*(partBase + i)`, row-by-row copies, a model local declared in the loop / at the top / assigned in the condition, the shared or an unsigned loop counter, (model + i * 64) + 0xD00. Earlier, esc571 77 -> 22:the two wheel-timer float stores through named `float *` locals (esc569's punned-store form; one alone or the m_1010 store that way: 77); left: the tail's three pops are interleaved with the CVec4-row zero stores in the game (pop edi/esi early, ebx last) where ours pops after them, and the 64-byte copy loop's base register (ecx vs edi). Before: all stores, loops and constants agree in order; register homes differ: the game keeps damage in EBX and def in ESI (reloaded after the first loop) with zero in ECX/EDI per region, ours homes def in EDI and damage in EDX/ESI and one zero in EBX; the inner pair loop is rolled only with a char counter; tried: CONV_STACK pins, char j, separate-statement constants, local declaration order, k-loop form)
 // Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
 // identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
 void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
@@ -2885,10 +2889,10 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
     fx->m_140.v = _mm_setzero_ps();
     ((CVec4 *)fx->m_150)->v = _mm_setzero_ps();
     for (i = 0; i < 4; i++) {
-        fx->hits[i].dirTime.x = 0.0f;
-        fx->hits[i].dirTime.y = 0.0f;
-        fx->hits[i].dirTime.z = 0.0f;
-        fx->hits[i].dirTime.w = 0.0f;
+        AssignRef(fx->hits[i].dirTime.x, 0.0f);
+        AssignRef(fx->hits[i].dirTime.y, 0.0f);
+        AssignRef(fx->hits[i].dirTime.z, 0.0f);
+        AssignRef(fx->hits[i].dirTime.w, 0.0f);
         fx->hits[i].pos.x = 0.0f;
         fx->hits[i].pos.y = 0.0f;
         fx->hits[i].pos.z = 0.0f;
