@@ -495,7 +495,7 @@ static __forceinline void DrawGlobeQuad()
     RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING 85.8%: instructions, corners and uvs follow the
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING w19d (375, no change; the draft is the game's shape, 499 vs 502 instructions): the 78 stack-slot rows come from one swap, game scale at ebp-slot 0x50 below size at 0x58 (ours size 0x50, scale 0x58), plus the MakeUvRect temporary at 0x10 (ours 0x20); computing the last block's y before x moved the score to 398 (not kept); the game loads the mesh once per quad and stores the colour between the u load and u store, ours stores it first through eax and keeps `lea esi,[eax+0x19230]` for the push; 85.8%: instructions, corners and uvs follow the
 // game; scale is computed before size is copied (that order gives the game's `size.x` load, `mulss [where+8]`); the uv
 // rect is built in MakeUvRect's local and copied out, as the game does. Left: the game doesn't CSE the quad base
 // (stores [esi+0x19230..], then `add esi,0x19230; push esi`), ours keeps mesh+0x19230 from the first vertex and spills

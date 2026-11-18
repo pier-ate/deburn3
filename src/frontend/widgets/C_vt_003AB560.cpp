@@ -88,6 +88,11 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 }
 
 // FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z NONMATCHING
+// w19d (178, no change): the game has no call to CFeSpriteSetup::SetupPanelEx (0xFAD30) here, the panel fields are
+// written inline; calling the real body (a stand-in copy in the harness) stays an out-of-line call here (386), so the
+// game's panel block is hand-written source or inlined under another threshold; the m_28/m_2C stores before the
+// invSize assignment: 188. The game stores invSize.x, m_28, m_2C and only then invSize.y (spilled to [esp+0x1c] and
+// reloaded after them); ours stores y before x and both before m_28.
 // NONMATCHING (esc162: 691 -> 254). Fixed: returns bool (true), the list anchor is (0, 1) and the
 // name/state pivots (0, 0.5) (were 0), name[0x10], the second root reset through m_root, a white
 // CVec4 local per icon (hoisted temporaries + movaps), the used-list link through a local, the panel
