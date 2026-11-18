@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 146 sections, 430 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 147 sections, 432 KB
 
 | # | Section | File |
 |---|---|---|
@@ -572,6 +572,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 554 | esc698: the alignment walk and the provider threshold; address order kept (2026-11-18) | this file |
 | 555 | w6a: stack slot order (2026-11-18) | this file |
 | 556 | w13a: a variable index inside one expression moves the frame (2026-11-18) | this file |
+| 557 | w16a: register allocation order (2026-11-18) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5282,4 +5283,26 @@ member re-read, a helper taking the element by reference).
    cols[2] array that sits at 0xA0 in ours, 0x60 in the game) 805 -> 960; reverted. tools/slotrefs.py stops at the first
    `ret`, and PromptDrawB has an early return before its frame is used, so its game table is one row: pass
    `--slots` ranges or cut the listing.
+
+## w16a: register allocation order (2026-11-18)
+
+Toy-proven (build/agent_w16a, about 190 toy functions in 13 batteries; report docs/research/batches/w16a.md). Tool:
+tools/regwebs.py (webs per callee-saved register, game vs ours; --scan = pure home swaps among the near misses).
+
+1. Inside a block: most uses -> ESI, then EDI, EBX, EBP; ties to the value defined first. A definition counts +1,
+   a stack parameter -1 (it needs two more uses than a local). A re-assigned variable is two values.
+2. Uses that CSE removes do not count. A read through q = p + K counts for q even when emitted as [p+K+d].
+   Moving a field read between a base pointer and a sub-object pointer is the lever (0x172FA0 15 -> 1).
+3. Across blocks: a loop use is worth 4-5 plain uses; an if-arm use 0.75-0.87; a value competing with a
+   block-local one from another block needs about 2.5 times its uses; equal counts go to the range covering fewer
+   blocks. So `this` / a long-lived stack parameter lands in the last register when block-local values are dense.
+   (Measured at points; two toy results do not fit one per-block factor: open.)
+4. The lowest-ranked value has no register. A stack parameter is re-loaded (looks split); `add r,K` for q = p + K
+   means p lost its register to q, `lea` + store means q lost (V04 0x15C130: one counted use apart).
+5. A zero used 3+ times across calls is one register value for bytes and dwords, in EBX if any byte store uses
+   it; cut by a higher-ranked value it is re-made with a second xor and its byte stores become immediates.
+6. Scratch registers rotate EAX -> ECX -> EDX per new short-lived value in source order, across calls and blocks;
+   immediates, float ops and memory compares take no turn; a load only tested against zero takes EAX out of turn;
+   emission order can differ from allocation order (hoisted loads).
+7. A register argument of a pinned callee takes that register before rule 1 (0x113890).
 
