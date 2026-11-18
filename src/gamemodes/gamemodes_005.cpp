@@ -30,7 +30,18 @@ int CB3GameMode::Slot60(int value)
     return value;
 }
 
-// FUNCTION: 0x000242e0  (NONMATCHING esc599: racer read through `CRacer *const *pr = &racer`, `CRacer *&`, `CRacer *const &` (to make it a non-enregistered param whose loads CSE late): all 25; permuter 600 s 25; push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25; f7b: all 25: racer tests in a nested if, the mode test / the goal loop / the message stores as `static __forceinline` helpers, `if (set) {..}`, `CRacer *const racer`, a `shown` copy for the message, a second call site in the driver; our code is the game's except that `push ebp; mov ebp,[racer]` sits at entry, not in the block after the mode tests)
+// FUNCTION: 0x000242e0
+// (f8b: 25 -> MATCH with the function pinned in the driver, no source change; see the note under this one.
+// History: esc599: racer read through `CRacer *const *pr = &racer`, `CRacer *&`, `CRacer *const &` (to make it a non-enregistered param whose loads CSE late): all 25; permuter 600 s 25; push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25; f7b: all 25: racer tests in a nested if, the mode test / the goal loop / the message stores as `static __forceinline` helpers, `if (set) {..}`, `CRacer *const racer`, a `shown` copy for the message, a second call site in the driver; our code is the game's except that `push ebp; mov ebp,[racer]` sits at entry, not in the block after the mode tests)
+// f8b lab (build/agent_f8b/gm, 11 builds): the entry `push ebp; mov ebp,[racer]` stays when any one part is
+// removed (the `!set` return, Slot44, Record, three of the mode tests, one racer test, the loop, the flag local).
+// Without the two message stores racer becomes an ESI register parameter (ret 4): unpinned, racer is a
+// register-candidate parameter that LTCG leaves on the stack, and such a parameter is loaded into its register in
+// the entry block. With the convention fixed (PIN_METHOD in harness/gamemodes/gamemodes_005.drv.cpp) the load and
+// the EBP save sink to the block that dominates racer's uses, as in the game. The game's 0x242E0 is in no vtable
+// and both callers (the slot-23 overrides 0x278B0 / 0x29DF0; the base slot holds NopArg 0x249B0) push both
+// arguments. Why the game keeps the convention fixed is open, so the whole-program link may still differ
+// (follow-up in docs/research/batches/f8b.md).
 void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);
