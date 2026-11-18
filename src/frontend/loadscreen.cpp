@@ -352,6 +352,9 @@ void *FindLoadScreenRacerInfo()
 }
 
 // FUNCTION: 0x000615d0 (NONMATCHING esc170 135 -> 104: one WStrFormat call per flagB arm, each with its own fmt local (the game pushes the flagB arm's args itself and jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail; one shared fmt local 136, dst local 150); WStrFormat's arg4 is already EBX here, and the WStrFormat1 wrapper changes nothing (104). Left: ours keeps fmt in EBX (game EBP, saved at entry; ours saves EBP only around the racer loop), so the game's 3 pushes vs our 2 shift every [esp] slot by 4; the flagA switch's block layout (game: `done` in CL, case 5 tail-duplicated into the 0x357/0x35A arm) differs; tried: `char *r` outside the loop, fmt declared at the top (both 104). Earlier: orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; tried: fmt local per arm / hoisted / direct m_04; esc381 91 -> 60: per-arm calls again on top of the later fixes (the shared call had drifted back in): a fmt local in both arms 60, block->m_04 read inline in the flagB arm 62, in both arms 69; the arms' args, the tail and the flag/switch layout now agree. Left: fmt in EBX where the game has EBP (saved at entry with EBX, so every [esp] is 4 off); no change from fmt declared at block or function scope (60), allDone as int 80; esc383: flagB arms swapped (`if (!flagB)` first) 99)
+// f9d (read only): our build also uses EBP for the racer loop's `[r+0x16D8]` load but saves it around the loop
+// (`push ebp` after the `jle`, `pop ebp` at the loop exit), because nothing else lives in EBP; the game saves EBP at
+// entry because fmt lives there too. So the one open point is fmt's home (EBX free in both at that point).
 // Sets up the result screen layout for the lobby outcome (block = ESI): the three texts and the mode
 // by the lobby state (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
 // string filled with a racer's info block.
@@ -729,6 +732,11 @@ static __forceinline void FeTickPrompt(int dt)
 // XMM0 (scale in XMM1) and gives dt its own slot (frame 0x10); dt read at the top in any position before the scale
 // store gives the frame but puts dt in XMM1 (118-128), so dt is read after the scale store (frame 8, 44); also
 // `mov eax,ecx; mov [0x4D5380],eax` (int/bool locals: no change). Older note: structure and prologue (EBP frame, CVec2 scale) agree; differs in the fade switch codegen: game keeps dt in XMM0 and the 0.4/hold-time constants in XMM1/XMM2 with `addss xmm0,[timer]`, ours loads timer first; `xor cl,cl` (done flag) hoisted to entry in ours vs after the g_app test in the game; case 2 compare shape; tried: raw CFeFade::Reset call, CVec2 scale local)
+// f9d: dt read at the top (any position; scale through the CVec2 constructor arguments or one expression; a `step`
+// copy for the fade arms; the bits read once into an int for the two tick calls) always gives the game's frame
+// (0x10) with dt in XMM1 and the scale temps in XMM0, the reverse of the game (118). The game pushes dt for the tick
+// calls as `mov ebx,[ebp-4]` / `mov eax,[ebp-4]; push`, but a float-typed virtual view for Slot0 is worse (130/135).
+// A named bool for the 0x4D5380 store: 55.
 // Per-frame front-end update (this=ESI=g_feFade): scales the root node to the safe area, advances the
 // fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 hold, 3/4 fade to the caller's result, 5/6 idle), then
 // ticks the screen and the registered widgets.

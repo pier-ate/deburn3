@@ -49,6 +49,11 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
 // Before esc400: conventions, frame size (0x44, via CFeSprite::Place with named locals), this=EBX, i=EDI agreed.
 // Tried then: real CharPos/CharSize bodies as stand-ins (leaves; clobbering stand-ins spill x/y), ESI-param 1C4A60 stand-in
 // via two opaque calls, Place helper, k19/k38 locals, escaping the widget.
+// f9d: the game's pre-header computes k*19 first (in k's own register, then spilled to [esp+0xc]) and k*38 in the
+// copy (XMM6), while its loop stores +0x20 (the k*38 product) first; ours computes k*38 first. k19/k38 locals before
+// or after `white` with either store order 83-87, an `inv` local 77, spr->invSize.x/.y direct 73, a CVec2
+// constructor 98, x before y 57. Index forms for the missing `movzx edi,al`: uchar local, bitfield view, forceinline
+// helper taking uchar, bound local (all 56: VC narrows them the same), bool `!` 59, unsigned i 60.
 // Re-lays out the box's sprites after the text changed: the panel takes the text sprite's rect
 // (m_flags 2), or the row sprites (m_flags 8) are placed one per text line under it with their
 // text scale refreshed.

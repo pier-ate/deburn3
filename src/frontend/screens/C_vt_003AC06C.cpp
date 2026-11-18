@@ -125,6 +125,8 @@ static __forceinline void NoticeAcceptCue()
 }
 
 // FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX; esc504: NoticeAccept wrapper, ButtonAPressed conv SAME, 57 -> 43; left: the inlined SetMode(0) copies the old mode (game `mov esi,eax` ... `lea eax,[esi-1]`, ours `dec eax`; 0x787C0 has the same, the matched SetMode(0) users 0x14860/0x14D80/0x67880/0x6C280/0x8D790 use `dec eax`), the rest are jump offsets from those 4 bytes)
+// f9d: the out-of-line SetMode 0x154110 compares with `cmp eax,[esi+0x5F8]` (m_mode re-read although `old` is in
+// ECX), but `if (m_mode == mode)` in the header's inline is worse here (a second load of the mode into ECX and `cmp ecx,edi`, still `dec eax`): reverted.
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size), stand-in added in the driver (it was
 // unresolved, so all-stack): 311 -> 305.
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie

@@ -358,6 +358,8 @@ extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 // and the g_textBank->strings base into locals first (the game loads both before the pivot/pos floats); left: the
 // game loads strings[id] right after pushing &pivot, before the pivot/pos stores (a text local before/after
 // pivot/pos: 54-56), and h/strings registers swapped (EAX/EDX); see below; esc228: not a declaration order case, this=EBX follows the caller 0xC3D00's stack param; best score 107)
+// f9d: no change (39) from strings declared before h, h inline in the call, a `bank` local, a `spr` local before or
+// after the vectors; no h/strings locals at all 66.
 // esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
 // 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
 // its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.

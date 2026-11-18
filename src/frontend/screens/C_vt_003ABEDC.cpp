@@ -22,6 +22,10 @@ static __forceinline void MsgStartScreenForward(int result)
 }
 
 // FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ (NONMATCHING esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 122 unchanged. esc394 122 -> 32: the `and esp,-8` frame is R7b's provider realign (no local: Slot0 calls >= 4 W callees), so the driver gives ALIGN_NEED to the SetHelp, Func_CCC90, Release and MenuBack stand-ins and calls Slot0 virtually, and the dead CONV_ALIGN_OBJ is gone (it added a `push ecx` local); SetHelp then keeps help=EBX and EBP is the button-id register as in the game; esc396 32 -> 27: the held arm reads the help string into a local and stores list.pos before text (the game's store order): the g_textBank load is no longer hoisted above the `je` (both arms now load it, ECX / EAX, as the game); left: a register rotation over the whole body (game this=ESI, text/Poll-4=EDI, button id=EBP; ours this=EBP, ESI, EDI) and ours pushes EDI with the others at entry (game after the phase test); esc396 tried: help load before the 0xC1 word store (43), local without pos-first (34 = pos-first alone), m_08 read after the button locals (31), `if (view->m_0c)` for `if (held)` (27); earlier tried: m_08 read before strings (32), list.pos stored before text (34), g_textBank escaped in the driver (34 -> 32, kept); earlier tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ, CVec4-holding SetPromptTexts stand-in (flips its convention))
+// f9d: tools/regwebs.py shows the same webs on both sides, in other homes (this ESI / ours EBP; button id EBP / EDI;
+// text and the constant 4 EDI / ESI): `this` is allocated first in the game and last in ours. Button ids in locals
+// 37, text inline in the call 52, text read before `strings` 27, buttons declared first 31, if/else for the
+// buttons 61.
 // Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
 // one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
 // stored code, 5 or a back press leaves with the back cue.

@@ -35,7 +35,14 @@ struct SMainMenuView
 // dropped or a volatile read, not reproduced); esc535 83 -> 56: returns bool true (the game's `mov al,1` before
 // `pop ebx`, 79) and each item filled through a `CMenuItem *it` (text stored before the enabled byte, 56); left: the
 // game's text chains use ESI (so the enabled byte loads into DL before the text store), ours EDX; tried: one
-// `items` pointer from the top (117), a walking `it++` / `v->items + i` (56))
+// `items` pointer from the top (117), a walking `it++` / `v->items + i` (56); f9d 56 -> 23: each item's text and
+// enabled flag read into locals before the two stores (the game loads both, then stores both: text chain in ESI,
+// flag in DL; a CMenuItem temp copied whole 161, locals without the `it` pointer 79). Left: only the dead
+// `mov al,[0x57BD1E]` before Func_D4700's pushes (and `mov edx,3` before `push this` there, unlike the other
+// D4700 callers). A MATCH_VOLATILE read (statement, local, `if`, comma/ternary in either argument or in the object
+// expression, uchar cast, forceinline helper taking it) always loads into CL and renames the text chains
+// (47; ternary object 32); a helper that returns it is dropped. The game's AL without a temp-rotation step looks
+// like a register argument of a callee that never reads it (0xD4700 reads only EDX and the stack).)
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
 // XBOX LIVE / DRIVER DETAILS; mgr on the stack, ret 4): makes it the current screen in phase 2,
 // fills the five items (texts 0xD0, 0xD1, 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8),
@@ -57,8 +64,10 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr)
 // esc535: each item filled through its own `CMenuItem *it` (the game's text store comes before the enabled byte).
 #define MAIN_MENU_ITEM(i, str) { \
     CMenuItem *it = &v->items[i]; \
-    it->text = g_textBank->strings[str]; \
-    it->enabled = v->enabled[i]; \
+    const unsigned short *text = g_textBank->strings[str]; \
+    bool enabled = v->enabled[i]; \
+    it->text = text; \
+    it->enabled = enabled; \
     it->highlight = false; }
     MAIN_MENU_ITEM(0, 0x340 / 4)
     MAIN_MENU_ITEM(1, 0x344 / 4)

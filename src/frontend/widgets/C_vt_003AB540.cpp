@@ -195,6 +195,8 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n)
 // +0x858 copy, and the callback IV base (game edi+0xD0 = [i][1].text, ours edi+0xC4 = [i][0].text; a
 // switch gives 0xD0 but switch code, 121; arms setting only `cell` + common stores: 126). Tried also:
 // int-split copy of +0x10 (same), +0x20 store next to +0x30 (40).
+// f9d: the stores in the game's literal order (+0x24, +0x28, three 10.0f, +0x20, +0x10, [+0x30], 0x18, 0x1C, 0x2C,
+// +0x14 as two int copies) 40; with the +0x30 store through a `widths` pointer 47; the pointer form alone 42.
 // esc197 304 -> 284: g_feTexDict.m_textureId read once into a `tex` local (the game keeps it in ESI
 // across both Allocs; ours reloaded it). Its 9-entry column loop already matches the game's shape.
 // Left: the game keeps the constant 0 in EBX (`xor ebx,ebx` at entry, bl stores, `cmp eax,ebx` in the

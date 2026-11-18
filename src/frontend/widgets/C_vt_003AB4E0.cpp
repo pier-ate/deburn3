@@ -553,6 +553,10 @@ void CB3CarouselComponent::Release()
 // esc265 (ddc): the driver's direct call removed (BCBA0 is the only caller; the direct call put index on the
 // stack), BCBA0 through the EntryPos wrapper, `index -= pos` in place and s reused for the second smoothstep:
 // 80 -> 46; left: x/2.0 xmm4/xmm5 swap, the mode test hoisted above the first load; best score 46)
+// f9d: the game reads pos into EDI in both arms and subtracts once (`sub esi,edi`), but a `pos` local with one
+// `index -= pos` is 59; an Ease helper taking `const float &` 46, by value 109; s1/s locals 46; `t * 2` as its own
+// statement 46. Left as before: 3.0 is loaded early into XMM1 (game: into XMM0 after y, once baseY is dead), which
+// swaps x / 2.0 (XMM4/XMM5) and costs a final `movaps xmm0,xmm1`.
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.

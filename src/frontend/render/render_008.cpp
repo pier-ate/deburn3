@@ -117,6 +117,10 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
 // mid declared early, ternary centre, colour local/reference, *= forms, left/right ternaries; found: the uv
 // columns as one forceinline helper with an if on flags&1 (185 -> 108) and Set2DTexture in both arms of an
 // if/else instead of a ternary argument (cmov -> the game's branch, 69 -> 40); best score 40)
+// f9d: 13 more forms, none below 40: `pts[4].x + mid` in either or both sums, `mid + pts[5].x`, `mid +=` running
+// forms, left/right declared or assigned in the other order, a `bottom` local, mid as four statements (all 40);
+// pts[6].x before pts[5] (56), mid before pts[2] (65), all x then all y (86), `q->colour * wide` (56), `edge *=`
+// (114). The x6 add direction (game: mid's register is the destination) does not follow the source operand order.
 // The list widget's row bar (the sprite draw callback C_vt_003AB520::Select 0xEAA10 and 0xC5E55 store at
 // +0x3C) as one 10-vertex strip: a left cap, a middle stretched over two columns, a right cap.
 // ctx flags: 4 = the large size (caps 49/22 wide, other texture and uvs), 2 = the middle columns get the
