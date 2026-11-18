@@ -115,7 +115,7 @@ struct SHullBlock
     char           pad10[4];                // +0x10
     int            m_14;                    // +0x14
     char           count;                   // +0x18: points in use
-    char           numTris;                 // +0x19
+    unsigned char  numTris;                 // +0x19
     char           m_1a;                    // +0x1A
 };
 #define HULL_BLK ((SHullBlock *)hull->m_arr)
@@ -124,7 +124,7 @@ struct SHullBlock
 #define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t[base] = a; t[(base) + 1] = b; t[(base) + 2] = c; t += base; }
 #define HULL_TRI_ADV(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
 
-// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z (NONMATCHING convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests; esc429: a __forceinline HullSetTri(p, base, a, b, c) returning the unused `p + base` (int-typed values) is folded the same, 281; the second group's `t += 3; t[1] = 10` shows it best: ours folds it into [eax+4], the game keeps `add eax,3; mov [eax+1],bl`; esc558: HULL_TRI/HULL_TRI_ADV as __forceinline helpers taking `unsigned char *&t` 295 (adds still folded))
+// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z (NONMATCHING w23c 281 -> 266: `if (!(K > n.Dot(n)))` gives the game's `comiss xmm3,[d]; ja` (266), numTris `unsigned char` (the game's `test cl,cl; jbe`), ea/eb/ec `int` (signed jge compares); left: the byte-constant register (bl = 2 in ours from the two `count - 2`, 0xa full ebx in the game: it is also the pushed int argument; `(char)((count-2)*2)` form changes nothing), the dead `add eax,base`, the edge counter `e` and the loop's i / 3i / 16i slots on the stack in the game (ours keeps e in ECX), eax (hull->m_arr) kept across the cross-product block in the game; convention (hull=EAX, src=EDX, caller-pop), the 12-point copy loop (2 x 6 movaps) and the Func_1280C0 call set-up match up to the first triangle group; differs: the game keeps a real `add eax,base` of the triangle pointer (dead after the stores in most groups, live in the 0x1e/0x21 style groups) which our compiler deletes, and the byte constant register is 0xa in the game (bl, first loaded after the first add) but 2 in ours, so every later store differs; edge/plane loop untested past that point; tried: stores through one pointer per group, trailing/leading pointer advance, shared tails after the convex tests; esc429: a __forceinline HullSetTri(p, base, a, b, c) returning the unused `p + base` (int-typed values) is folded the same, 281; the second group's `t += 3; t[1] = 10` shows it best: ours folds it into [eax+4], the game keeps `add eax,3; mov [eax+1],bl`; esc558: HULL_TRI/HULL_TRI_ADV as __forceinline helpers taking `unsigned char *&t` 295 (adds still folded))
 // Builds the twelve-point hull from the source points: copies them, writes the twenty triangle
 // corner triples (two pairs depend on which diagonal of a quad is convex, tested with
 // CPartHull::Func_1280C0), then the plane of each triangle and its edge list.
@@ -133,8 +133,8 @@ void BuildHull128180(CPartHull *hull, const CVec4 *src)
     for (int i = 0; i < 12; i++)
         HULL_BLK->pts[i] = src[i];
     HULL_BLK->count = 12;
-    HULL_BLK->numTris = (char)(HULL_BLK->count - 2) * 2;
-    HULL_BLK->m_1a = (char)(HULL_BLK->count - 2) * 3;
+    HULL_BLK->numTris = (char)((HULL_BLK->count - 2) * 2);
+    HULL_BLK->m_1a = (char)((HULL_BLK->count - 2) * 3);
     HULL_BLK->m_14 = 0;
     unsigned char *t;
     HULL_TRI(0, 0, 1, 2);
@@ -180,7 +180,7 @@ void BuildHull128180(CPartHull *hull, const CVec4 *src)
         CVec4 v0 = Vec4Sub(HULL_BLK->pts[b], HULL_BLK->pts[a]);
         CVec4 v1 = Vec4Sub(HULL_BLK->pts[c], HULL_BLK->pts[a]);
         CVec4 n = Vec4Cross(v1, v0);
-        if (n.Dot(n) >= 2.3283064e-10f)
+        if (!(2.3283064e-10f > n.Dot(n)))
             n.Normalise();
         CVec4 *pl = HULL_BLK->planes;
         pl[i].x = n.x;
@@ -188,7 +188,7 @@ void BuildHull128180(CPartHull *hull, const CVec4 *src)
         pl[i].z = n.z;
         HULL_BLK->planes[i].w = n.Dot(HULL_BLK->pts[a]);
         t = HULL_BLK->idx + i * 3;
-        unsigned char ea = t[0], eb = t[1], ec = t[2];
+        int ea = t[0], eb = t[1], ec = t[2];
         if (ea < eb) {
             HULL_BLK->edges[e] = ea;
             HULL_BLK->edges[e + 1] = eb;
@@ -1800,7 +1800,7 @@ static __forceinline void PlayPart(SPartPlay *self, SPlayLayout *L, int slotIdx,
 #pragma inline_depth(0)                 // the game calls CVec4::operator= (0x116A0) out of line here
 static __forceinline void PeAssignOutOfLine(CVec4 &d, const CVec4 &s) { d = s; }
 #pragma inline_depth()
-// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z (NONMATCHING esc550: the function-wide inline_depth(0) and its depth(1) islands lifted (only operator= through PeAssignOutOfLine), 310 -> 330; then the damage local dropped (`m_b = ..; if (!m_b)`, the 0x101B store through m_b: the game reloads [ebx+0x14]): car arrives in EAX as in the game (conv SAME), 330 -> 310; frame now 0x58 (game 0x88, was 0x28); left: the 0.5 constant is loaded before the s5/s4 copies and the add sinks to the mulps, s5/s4/half slots; tried: half by assignment / declared first, Vec4Add, sum declared first (310), s4/s5 by assignment (368); esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
+// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z (NONMATCHING w23c: unchanged 310; `sum *= 0.5f; Assign(.., sum)` calls CVec4::operator*= (0x115C0) out of line here (312, instruction count 302 = the game by accident); the game's order is s5 copy (table +0x14), s4 copy, addps, THEN the 0.5 load; esc550: the function-wide inline_depth(0) and its depth(1) islands lifted (only operator= through PeAssignOutOfLine), 310 -> 330; then the damage local dropped (`m_b = ..; if (!m_b)`, the 0x101B store through m_b: the game reloads [ebx+0x14]): car arrives in EAX as in the game (conv SAME), 330 -> 310; frame now 0x58 (game 0x88, was 0x28); left: the 0.5 constant is loaded before the s5/s4 copies and the add sinks to the mulps, s5/s4/half slots; tried: half by assignment / declared first, Vec4Add, sum declared first (310), s4/s5 by assignment (368); esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
 // Plays the part-closing effect for the car: binds to its parts, opens the flaps by the intensity
 // and pushes the two end parts of the layout inwards between their box corners.
 void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration)

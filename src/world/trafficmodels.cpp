@@ -943,7 +943,7 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 }
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING esc553 246 -> 198: the key pairs as `struct { int a, b; }` locals as in StepLink (216; key slots +0x40/+0x48 now the game's) and then lo/hi as one if/else (no longer moves pos to the stack once the zero key2 is a struct: StepLinks still MATCH); left: every slot below +0x30 4 higher than the game's, the game keeps `mask` in a stack slot (+0x34, shared with the fild temp) where ours propagates 11, the sc re-test; tried esc553: GetTrafficCar(c) for sc (same), `int start = 0; if (sc) ..` (258); esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
+// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING w23c 198 -> 71: `*2.0f` kept as its own statement (`signedRand`) so the compiler does not fold it into the 0.3f / 0.15f (it turned `(r-0.5)*2*p*0.3 + p` into `(r*0.6+1)*p`: 198 -> 154), `mask = 11` before PickSpawnEntry(mask) with an if/else for 0 (the game keeps the 11 in a stack slot: 112), `r` as if/else, `count <= 0`, `start` as if (!sc) / else (71); left: the game re-tests the computed sc pointer (`test ecx,ecx`; ours drops it whatever the form: char-arithmetic base, `sc = &cars[c]; if (c == 0xFF) sc = 0` 127), sum/zero take xmm3/xmm0 in the game and xmm0/xmm3 in ours (so n = sum/speed*span*K reassociated), ours reloads the random state after ParamAt (the harness stand-in writes g_s2/g_sf2; a read-only stand-in loses AdvanceLink 0x1A5C70 and FlushLink 0x1A6A30); esc553 246 -> 198: the key pairs as `struct { int a, b; }` locals as in StepLink (216; key slots +0x40/+0x48 now the game's) and then lo/hi as one if/else (no longer moves pos to the stack once the zero key2 is a struct: StepLinks still MATCH); left: every slot below +0x30 4 higher than the game's, the game keeps `mask` in a stack slot (+0x34, shared with the fild temp) where ours propagates 11, the sc re-test; tried esc553: GetTrafficCar(c) for sc (same), `int start = 0; if (sc) ..` (258); esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
 // esc43: the convention of this body is fragile. pos is a register param (EAX, copied to ESI) only while its uses
 // outrank the entry zero constant (key2/key3/weight2 = 0 and the null path): the ternary pair gives pos four uses;
 // the if/else form gives three and the zero takes ESI, pos goes to the stack and StepLinks stops matching. The two
@@ -986,7 +986,11 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
             c = *((unsigned char *)car + 0x45);
         }
         CTrafficCar *sc = (c == 0xFF) ? 0 : &g_trafficCars[c]; // esc427: the game tests the pointer again
-        int start = sc ? (int)*(float *)((char *)sc + 0x30) : 0;
+        int start;
+        if (!sc)
+            start = 0;
+        else
+            start = (int)*(float *)((char *)sc + 0x30);
         if (end < hi)
             span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
         else if (end - hi < lo - start)
@@ -1011,11 +1015,15 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
     float spacing = span / n;
     int total = (int)(n + 0.5f);
     for (int i = 0; i < total; i++) {
-        float r = spacing;
+        float r;
         if (!g_trafficFrozen && !g_trafficNoBlink)
             r = (float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale * spacing;
+        else
+            r = spacing;
         float p = path->curve.ParamAt((float)i * r) + (float)lo;
-        p = ((float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale - 0.5f) * 2.0f * p * 0.3f + p;
+        float signedRand = ((float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale - 0.5f) * 2.0f;
+        float jitter = signedRand * p * 0.3f;
+        p += jitter;
         if ((float)lo > p) p = (float)lo;
         if (p > (float)hi) p = (float)hi;
         if (!node->CanUse(link, side, (int)p))
@@ -1032,13 +1040,15 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
             key.b = se->keyB;
             weight = ((CSpawnWeights *)se)->Pick();
         }
-        int mask = 0;
+        int mask;
         if (slot == 4) {
-            CSpawnEntry *s2 = PickSpawnEntry(11);
+            mask = 11;
+            CSpawnEntry *s2 = PickSpawnEntry(mask);
             key2.a = s2->keyA;
             key2.b = s2->keyB;
             weight2 = ((CSpawnWeights *)s2)->Pick();
-            mask = 11;
+        } else {
+            mask = 0;
         }
         CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key.a, key.b, mask, key2.a, key2.b, path, p,
                                                        *(float *)node->m_00[link], node->m_times[link][slot],
@@ -1047,7 +1057,7 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
             return;
         char *cursor = (char *)d->m_route + 0x47;
         CDistanceTable *t;
-        if (node->m_tables[link]->count < 1) {
+        if (node->m_tables[link]->count <= 0) {
             *cursor = (char)0xFF;
             t = 0;
         } else {
@@ -1061,8 +1071,11 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
         *(CDistanceTable **)((char *)d->m_route + 0x38) = t;
         *(float *)d->m_route = *(float *)node->m_00[link];
         float *speedp = (float *)d->m_route;
-        if (!*(CDistanceTable **)((char *)speedp + 0x38) && !g_trafficFrozen && !g_trafficNoBlink)
-            *speedp = (g_trafficRandom.Float() - 0.5f) * 2.0f * *speedp * 0.15f + *speedp;
+        if (!*(CDistanceTable **)((char *)speedp + 0x38) && !g_trafficFrozen && !g_trafficNoBlink) {
+            float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
+            float jitter = signedRand * *speedp * 0.15f;
+            *speedp += jitter;
+        }
         for (int k = 0; k < count; k++) {
             CVec4 diff;
             diff.v = _mm_sub_ps((*(const CVec4 **)(racers + k * 0x10))->v, ((const CVec4 *)((char *)d + 0xA0))->v);
