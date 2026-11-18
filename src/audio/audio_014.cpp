@@ -1895,14 +1895,20 @@ static __forceinline float AmbSlotGeometry(const SAmbSlotCar *car, const CVec4 *
 }
 
 // |car velocity| (Length out of line, depth 2).
-static __forceinline float AmbSlotCarSpeed(const SAmbSlotCar *car)
+static __forceinline float AmbSlotCarSpeed(int slot)
 {
     CVec4 p;
-    p.v = car->velocity.v;
+    p.v = ((const SAmbSlotCar *)g_slotCars[slot].car)->velocity.v;
     return p.Length();
 }
 
-// FUNCTION: 0x00146fa0 (NONMATCHING esc214 145 -> 121: vector work moved into AmbSlotGeometry/AmbSlotCarSpeed under inline_depth(1) (FindSound keeps EBX), header ClampF, `along = 0` when the car is slow (missed before); left: the car-velocity copy for the speed test is stored to its own slot at entry (CSE with vel's load; game re-copies [car+0xB0] into p's slot 0x70, so its aligned slots are 0x30..0x70 and ours 0x20..0x70), scalar slots shifted with it, and the dead `bool` byte at [esp+0x17] is missing; tried esc214: speed helper as `CVec4 p = car->velocity`, CVec4(..).Length() (234), a body-local p (re-homes FindSound), the helpers at inline_depth(2) with operator= copies and Length/IsNearZero behind depth-3 wrappers (121, same code); before: switch vs if-chain, named locals p/c30/rel order, reusing p and along as scratch, hi/lo/x declaration order)
+// FUNCTION: 0x00146fa0 (NONMATCHING w19c 121 -> 91 (53 with the volatile dead byte of (2), not kept: volatile only where it is the one matching form): (1) the speed helper takes the SLOT and reads `g_slotCars[slot].car->velocity` itself: the game's
+// reload of [car+0xB0] for the speed test (121 -> 91; passing `car` or a non-const car was CSE'd to a second store of vel's load at
+// entry, 121); (2) tried: the game's dead byte at [esp+0x17] as `MATCH_VOLATILE bool ahead = false; if (toward > 0) ahead = true;` before
+// UpdateParamsC (-> 67 as `= toward > 0`, 53 as the if form with the game's `mov byte,0 / jbe / mov byte,1`). Left: the speed test's
+// `p` is the geometry's p slot in the game (0x70, c30 0x60), ours p 0x60 / c30 0x70 (declaration order `p, c30` no change); scalar
+// slots 0x14.. vs game 0x18.. (the bool sits at 0x13 vs 0x17: the game has one more dword below it, same frame size).
+// Earlier: esc214 145 -> 121: vector work moved into AmbSlotGeometry/AmbSlotCarSpeed under inline_depth(1) (FindSound keeps EBX), header ClampF, `along = 0` when the car is slow (missed before); left: the car-velocity copy for the speed test is stored to its own slot at entry (CSE with vel's load; game re-copies [car+0xB0] into p's slot 0x70, so its aligned slots are 0x30..0x70 and ours 0x20..0x70), scalar slots shifted with it, and the dead `bool` byte at [esp+0x17] is missing; tried esc214: speed helper as `CVec4 p = car->velocity`, CVec4(..).Length() (234), a body-local p (re-homes FindSound), the helpers at inline_depth(2) with operator= copies and Length/IsNearZero behind depth-3 wrappers (121, same code); before: switch vs if-chain, named locals p/c30/rel order, reusing p and along as scratch, hi/lo/x declaration order)
 // Per-frame update of an ambient traffic-sound slot (this=EDI, level on the stack): derives the
 // closing Doppler values, starts the horn when a car is about to pass, keeps the squeak/rails voices
 // of a train slot going and finally hands the car state to UpdateVoice.
@@ -1973,7 +1979,7 @@ void CAmbientSlot::UpdateSlot(float level)
                 }
             }
         } else {
-            if (AmbSlotCarSpeed(car) > 15.0f) {
+            if (AmbSlotCarSpeed(r->slot) > 15.0f) {
                 float k = ClampF((100.0f - dist) * 0.01f, 0.0f, 1.0f);
                 float w = k * k;
                 if (level > 0.5f)

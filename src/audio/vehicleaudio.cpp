@@ -204,6 +204,13 @@ void CEngineLayers::Update(const CRacer *racer)
 }
 
 
+// The surface byte of a wheel record (+0xB0) as the game declares it: an 8-bit bitfield (esc557; w19c: the switch in
+// 0x13DE10 reads it the same way, `movzx; and 0xff`).
+struct CEngineWheelSurface {
+    unsigned char pad00[0xB0];
+    unsigned short kind : 8;            // +0xB0 surface kind (0x136610 reads xor/mov dl/and 0xff)
+};
+
 // Lookup of a one-segment piecewise-linear curve (x0, y0, x1, y1) at `level`.
 // esc464: the game indexes the curve table (base in EBP) by curve and point, [ebp + (k*2 + j)*8],
 // instead of folding a curve pointer: the curve index is a parameter, not a pre-added pointer.
@@ -233,6 +240,13 @@ static __forceinline float CurveAt(const SLayerCurve *c, int k, float level)
 }
 
 // FUNCTION: 0x0013de10 (NONMATCHING control flow and calls match; the game keeps layers in EBX and the config pointer in EBP with the zero constant in XMM4, ours has layers in memory, cfg in EBX and zero in XMM2, so every XMM/GPR home differs; tried: separate turn/radian products, volatile noKind (reloads it in the loop like the game))
+// w19c 587 -> 569: the pitch curves are CurveAt(p + 1, row) / CurveAt(p + 3, row) (the game folds the +1/+3 curve into the
+// displacement, `[edx+ebp+0x10]`; `1 + row` indexed gave `inc; shl` first: 587 -> 579), the switch reads the byte through
+// CEngineWheelSurface::kind (8-bit bitfield, `movzx; and 0xff` as in 0x136610: -> 570), `noKind ? 5 : 7` (569; the game's
+// `sete; lea [edx*2+5]` is not reproduced, ours narrows to neg/sbb/inc on AL). Left: the register homes (game layers EBX w=57
+// 1+7L, p EBP w=672, voices walker EDI, pos NOT enregistered; ours p EBX biased by +0x28 w=336, walker EBP, pos EDI, layers in
+// memory). tried w19c: layers copied to a local (no change), index-based `g_engineLayerCfg[i].m_cfg` (630), `& 0xFF`, `!noKind`, an
+// int local for the priority (590).
 // esc464 848 -> 587: CurveAt indexes the table by (curve, point) [ebp+(k*2+j)*8] with unsigned j, d != 0 arm first and
 // y0 in a local; level >= 0 arm first; `v * scale * sign` one expression; pos copied per float component; stop arm
 // (`k >= av`) first. Left: register homes only (game ebx=layers ebp=cfg edi=voices; ours ebx=cfg ebp=voices edi=pos).
@@ -277,7 +291,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
         }
         state[w] = v;
         float weight;
-        switch (((const unsigned char *)wheels[w])[0xB0]) {
+        switch (((const CEngineWheelSurface *)wheels[w])->kind) {
         case 1: case 2: case 3: case 6: case 8: case 9: case 12: case 13: case 17: case 20:
             weight = 1.0f;
             break;
@@ -305,17 +319,17 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
     for (int i = 0; i < 3; i++, cfg++) {
         const SLayerCurve *p = (const SLayerCurve *)cfg->m_cfg;
         CSoundParams params;
-        params.m_priority = (noKind == 0) * 2 + 5;
+        params.m_priority = noKind ? 5 : 7;
         float rate = (float)layers->m_sounds[i]->m_data->m_sampleRate;
         int u = (side + i) ? 0 : 3;
         float vol, pitch;
         if (level >= 0.0f) {
             vol = CurveAt(p, 0, level);
-            pitch = CurveAt(p, 1 + (signed char)layers->m_row[u], level);
+            pitch = CurveAt(p + 1, (signed char)layers->m_row[u], level);
         } else {
             level = 0.0f - level;
             vol = CurveAt(p, 2, level);
-            pitch = CurveAt(p, 3 + (signed char)layers->m_row[u], level);
+            pitch = CurveAt(p + 3, (signed char)layers->m_row[u], level);
         }
         params.m_frequency = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + (pitch + rate);
         if (human)
@@ -755,12 +769,6 @@ void CVehicleAudio::Stop()
         m_slot = 0;
     }
 }
-
-// The surface byte of a wheel record (+0xB0) as the game declares it: an 8-bit bitfield (esc557).
-struct CEngineWheelSurface {
-    unsigned char pad00[0xB0];
-    unsigned short kind : 8;            // +0xB0 surface kind (0x136610 reads xor/mov dl/and 0xff)
-};
 
 // Surfaces with no engine slip effect (table 0x136C2C/byte map 0x136C34 in 0x136610). A predicate the game
 // inlines: as a switch in the caller the zero arm is laid out first, the game puts it after the slip arm (esc557).
