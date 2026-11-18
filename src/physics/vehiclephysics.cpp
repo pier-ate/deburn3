@@ -1,6 +1,6 @@
 // Vehicle physics tuning registration (config/tu_split.csv tu 387, 0x132D10-0x134DA0).
-// Decompiled so far: Unregister. Not yet: Register 0x132D10 (64 RegisterFloat calls with
-// sprintf'd groups), the copy into the car 0x134710 and CVehicleStats::Register 0x134AC0.
+// RegisterTuning 0x132D10 (64 RegisterFloat calls with sprintf'd keys), Unregister 0x133EC0, the copy into the
+// car 0x134710 and CVehicleStats::Register 0x134AC0.
 #include "physics/vehicletuning.h"
 #include "core/valuedb.h"
 #include "core/maths.h"
@@ -11,12 +11,14 @@
 #include "game/racers.h"
 
 // Registers one float: the "<id>/<group>" key is formatted (and unused) before each call, as in the game.
-static __forceinline void TuneFloat(CVehicleTuning *t, const char *id, const char *group, const char *value, float *var)
-{
-    char key[0x80];
-    sprintf(key, "%s/%s", id, group);
-    g_valueDB->m_registry.RegisterFloat(value, group, var, t->m_stats.m_cfg, 0.0f, 0.0f, 0, 0);
-}
+// A macro, not an inline function: with 32 or more inline expansions in one function VC gives the record
+// parameter ECX instead of EAX (f4a: the flip is at exactly 32 of the 64, whatever the helper's body holds).
+// It uses the caller's `key` buffer.
+#define TuneFloat(t, id, group, value, var) \
+    do { \
+        sprintf(key, "%s/%s", id, group); \
+        g_valueDB->m_registry.RegisterFloat(value, group, var, (t)->m_stats.m_cfg, 0.0f, 0.0f, 0, 0); \
+    } while (0)
 
 #define TG_VEHICLE   "Physics/Vehicle"
 #define TG_SUSP_F    "Physics/Suspension/Front"
@@ -31,21 +33,16 @@ static __forceinline void TuneFloat(CVehicleTuning *t, const char *id, const cha
 #define TG_DRIFT     "Physics/Drift"
 #define TG_HIT       "Physics/Aggressive Driving Reaction"
 
-// FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z (NONMATCHING)
-// esc579: 14 kept. A driver calling it from a copy of AcquireTuning 0x11A810's new-slot arm changes nothing (the
-// record register is the callee's choice); an early `char *cfg = t->m_stats.m_cfg`, CVehicleStats * or racer local
-// 14; the body cut after m_id moves car to ESI (the TuneFloat run shapes the convention); permuter 474 variants 14.
-// Only the first 6 prologue lines differ: the record arrives in ECX here and is copied to ESI after the racer
-// load, the game has it in EAX and copies it first; the body and all 64 registrations agree. Tried: id local,
-// racer local, (car, record) parameter order, early pointer local to the cfg path; sv52_03: member
-// CVehicleTuning::Register (this=EAX), __forceinline CgsIDToTrimmedString-shaped helper, driver keeping the
-// record live for CopyTuning (all score 14). Suspect: allocator tie on EAX between the record and the racer
-// temp; best score 14.
+// FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z
+// f4a: 14 -> MATCH with TuneFloat as a macro (it was a __forceinline function). The record arrived in ECX and
+// the racer load was scheduled above it; cutting the 64 registrations down showed the flip at exactly 32 inline
+// expansions (31: EAX, the game's prologue), with or without the sprintf or the record use in the helper.
 // Fills one tuning record (record=EAX, car=EBX; the one caller is AcquireTuning 0x11A810): the record's id and
 // .cfg path from the car's racer, then 64 floats registered in Unregister's order (min = max = count = flags = 0).
 void RegisterTuning(CVehicleTuning *t, CVehicle *car)
 {
     char name[16];
+    char key[0x80];
     // snapA/snapB (racer+0x1970/0x1974) form the car's id; the game reloads it from the racer at each use.
     CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.snapA, name);
     for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)

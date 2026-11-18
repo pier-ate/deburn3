@@ -2106,7 +2106,10 @@ static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int ze
     Func_10DCA0(g_64ACE8, (CSlotCar *)car, slot, zeroB, zeroA);
 }
 
-// FUNCTION: 0x00117f90(NONMATCHING: esc262: the add->sub rewrite happens for every cast type, operand order, int/float temp and for `- (int)(x * -K)` written out (lab build/agent_esc262/neg.cpp); only a non-const global K keeps add, loaded first; esc259 27 -> 14: the gear bits in an unsigned char local set to 7 when gear < 0 (mov cl,7, ddc's form) and (int) casts on the two packs; left: the two `sub cl/dl,al`: VC rewrites `b + (int)(x * 31.0f)` as `b - (int)(x * -31.0f)` (our pool holds -31.0, checked in case.dll), the game keeps +31.0 at 0x3B1E24 and adds; an opaque g_k3B1E24/g_k3B1708 stops the rewrite but loads the constant first (fld k; fmul [m], 23, ddc's 22 form); and the TimeSinceMarkC `add eax,0x10d0` placement; esc40: the Button16 reload is fixed: the call goes to the plain CPad::ClampedButton16 0x211B0 (R6e), and 0.1f stays in xmm2 across it as in the game (no inline_depth(0)); left, also present with inline_depth(0) as of esc40: Receive 0x18FFB0 gets this in ESI (game EAX, stand-in convention), two `sub cl/dl,al` where the game adds, `(int)(m_1408 * 127.0f)` goes through _ftol (game mulss + cvttss2si), and the TimeSinceMarkC 0x198210 call pushes this (game EAX=this); tried earlier: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts; sv27_07: (char) cast on the steer store - same score 33; suspect: ftol paths are an unsigned-char/bitfield packet type, see CControlPacket in carcontrols.h; esc150: the steer byte stored as signed char gives the game's mulss+cvttss2si (33 -> 27; float->unsigned char goes through x87 _ftol, float->signed char through cvttss2si); still `sub` for the game's `add` in both 5/3-bit packs (tried value-first, `&=` then `+=` (66), uchar local, (int) casts: all keep sub), `mov ecx,7` for `mov cl,7` (tried ternary, uchar gear with else (33)), TimeSinceMarkC `add eax,0x10d0` not hoisted (tried &m_progress[0], CRacerMark local (34)); best score 27)
+// The followed racer as the race progress block (racer +0x10D0) reaches it: +0xC8 of the block = racer +0x1198.
+struct CRaceProgressMarkView { char pad[0x1198 - 0x10D0]; CRacerMark *m_followed; };
+
+// FUNCTION: 0x00117f90 (f4a 14 -> MATCH. (1) The two packs: the converted value in an unsigned char local that is tested twice (`if (!(thr < 1) || !(thr >= 1))`, always true, folded late): with one use VC forwards the conversion into the add and rewrites `b + (uchar)(x * 31.0f)` as `b - (uchar)(x * -31.0f)` (esc262); a second use keeps the add and +31.0 / +7.0 (14 -> 8; lab build/agent_f4a/neg3.cpp; `unsigned` local the same; `thr ? thr : 0` 62, Max(thr, 0) 68, value before the pk pointer 54). (2) The draft test reads the followed racer THROUGH the progress pointer (one `prog` set in the condition, used for m_followed and TimeSinceMarkC): two uses keep `add eax,0x10d0` where the game has it, above the compares (8 -> 0; the progress cast repeated per use 8, an inline bool helper 55-56). Earlier notes: esc262: the add->sub rewrite happens for every cast type, operand order, int/float temp and for `- (int)(x * -K)` written out (lab build/agent_esc262/neg.cpp); only a non-const global K keeps add, loaded first; esc259 27 -> 14: the gear bits in an unsigned char local set to 7 when gear < 0 (mov cl,7, ddc's form) and (int) casts on the two packs; left: the two `sub cl/dl,al`: VC rewrites `b + (int)(x * 31.0f)` as `b - (int)(x * -31.0f)` (our pool holds -31.0, checked in case.dll), the game keeps +31.0 at 0x3B1E24 and adds; an opaque g_k3B1E24/g_k3B1708 stops the rewrite but loads the constant first (fld k; fmul [m], 23, ddc's 22 form); and the TimeSinceMarkC `add eax,0x10d0` placement; esc40: the Button16 reload is fixed: the call goes to the plain CPad::ClampedButton16 0x211B0 (R6e), and 0.1f stays in xmm2 across it as in the game (no inline_depth(0)); left, also present with inline_depth(0) as of esc40: Receive 0x18FFB0 gets this in ESI (game EAX, stand-in convention), two `sub cl/dl,al` where the game adds, `(int)(m_1408 * 127.0f)` goes through _ftol (game mulss + cvttss2si), and the TimeSinceMarkC 0x198210 call pushes this (game EAX=this); tried earlier: reload of racer locals, CCarControls pointer vs member bytes, unsigned ftol casts; sv27_07: (char) cast on the steer store - same score 33; suspect: ftol paths are an unsigned-char/bitfield packet type, see CControlPacket in carcontrols.h; esc150: the steer byte stored as signed char gives the game's mulss+cvttss2si (33 -> 27; float->unsigned char goes through x87 _ftol, float->signed char through cvttss2si); still `sub` for the game's `add` in both 5/3-bit packs (tried value-first, `&=` then `+=` (66), uchar local, (int) casts: all keep sub), `mov ecx,7` for `mov cl,7` (tried ternary, uchar gear with else (33)), TimeSinceMarkC `add eax,0x10d0` not hoisted (tried &m_progress[0], CRacerMark local (34)); best score 27)
 void CVehicle::Func_117F90()
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
@@ -2178,10 +2181,17 @@ void CVehicle::Func_117F90()
         c->m_racerIn->m_18FD = true;
     else
         c->m_racerIn->m_18FD = false;
+    // Throttle in the low 5 bits, brake in the top 3. Each converted value is tested twice before the add (an
+    // always-true test VC folds late): with a single use VC rewrites the add as `- (uchar)(x * -31.0f)`, the
+    // siblings CCarControls::Pack/PackFull's form; the game adds +31.0 / +7.0 here.
     unsigned char *pk = c->m_racerIn->m_pack;
-    pk[0] = (unsigned char)((pk[0] & 0xE0) + (int)(c->m_1414 * 31.0f));
+    unsigned char thr = (unsigned char)(c->m_1414 * 31.0f);
+    if (!(thr < 1) || !(thr >= 1))
+        pk[0] = (unsigned char)((pk[0] & 0xE0) + thr);
     pk = c->m_racerIn->m_pack;
-    pk[0] = (unsigned char)((pk[0] & 0x1F) + ((int)(c->m_1404 * 7.0f) << 5));
+    unsigned char brk = (unsigned char)(c->m_1404 * 7.0f);
+    if (!(brk < 1) || !(brk >= 1))
+        pk[0] = (unsigned char)((pk[0] & 0x1F) + (brk << 5));
     ((signed char *)c->m_racerIn->m_pack)[1] = (signed char)(c->m_1408 * 127.0f);
     pk = c->m_racerIn->m_pack;
     if (c->m_13FC & 8)
@@ -2201,10 +2211,13 @@ void CVehicle::Func_117F90()
     pk[2] = (pk[2] & 0xF8) | bits;
     CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
     float boost;
+    // The progress pointer is set once the mode asks for the draft test and serves both the followed racer's
+    // times and TimeSinceMarkC (f4a: its two uses keep `add eax,0x10d0` above the compares).
+    CRaceProgress *prog;
     if (!mode->V35() ||
-        0.0f > c->m_racer->m_followed->m_1598 ||
-        c->m_racer->m_followed->m_time > c->m_racer->m_followed->m_1598 + 1.0f ||
-        ((CRaceProgress *)c->m_racer->m_progress)->TimeSinceMarkC(1.0f)) {
+        (prog = (CRaceProgress *)c->m_racer->m_progress, 0.0f > ((CRaceProgressMarkView *)prog)->m_followed->m_1598) ||
+        ((CRaceProgressMarkView *)prog)->m_followed->m_time > ((CRaceProgressMarkView *)prog)->m_followed->m_1598 + 1.0f ||
+        prog->TimeSinceMarkC(1.0f)) {
         if (c->m_racer->m_11F1 && c->m_racer->m_11EE)
             boost = 0.25f;
         else
