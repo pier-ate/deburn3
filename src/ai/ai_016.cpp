@@ -3504,8 +3504,7 @@ struct CSpeedMatchRacer
     struct CSpeedMatchCar *m_car;       // +0x2440
     char                pad2444[0x2450 - 0x2444];
     int                 m_2450;         // +0x2450
-    CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }
-};
+    CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }};
 // The racer's progress block (+0x10D0) as CalcSpeedMatchSpeed's boost test reads it.
 struct CSpeedMatchProg
 {
@@ -3542,7 +3541,7 @@ struct CSpeedMatchDriver
     CSpeedMatchRacer  *m_racer;         // +0x7A0
 };
 
-// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z (NONMATCHING 1 (w16a 15 -> 1: the me/mp home swap was a use-count difference, tools/regwebs.py: the game's &me->progress web (EDI) must outrank me (EBX), so the two progress fields +0x5F0 (racer +0x16C0) and numLaps (racer +0x1394) are read through mp; left: `mov eax,[ebx+0x1394]` in the game vs `[edi+0x2c4]` here; with m_1394 through me (16c0 through mp) mp is right but me and the zero/target register swap EBX/EBP: 25; both through me: 15; mixed 16c0 reads are two loads: 55/65; re-reads of d->m_racer are CSE'd and move nothing). esc259: 199 -> 15 with ddc's body (0.01f literal, ClampF(..) * speedB, CSpeedMatchSteer::Diff for the dead add eax,0x119c, CSpeedMatchProg::BoostedFor, combined && tests, goto tail); left only me EBX vs &me->progress EDI swapped (tried: mp via Progress(), mp after flag, mp first, mp from d->m_racer, limit local, split declarations: all 15); earlier: all ops/branches match (284 vs 284 insns, only the dead fabs, constants and register homes differ); the game keeps a zero constant in XMM5 (xorps at entry) and EBP (live into mode 4 until the target is loaded there), me=EBX, &me.progress=EDI, target=EBP, ours uses EBX for zero, EDI for me and a register for &target.progress, loads 0.0/0.01 etc. from memory; the game also has a dead `add eax,0x119c` before the Abs; the m_a30 = ahead && gap>10 tail is sete/xor in ours vs the game's shared al=1 / xor eax,eax with the hoisted EAX=1; tried: cached racer locals vs reloads, progress pointer local, dead Abs, real LapFraction body in the harness; permuter candidate)
+// FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z (f2b MATCH: numLaps read as `me->m_1394` (the game's [ebx+0x1394]) AND the target's LapDistance through a `d->m_target` re-read instead of `t`: with one use fewer the target web (EBP, shared with the zero) ranks below me (EBX) again; `me->m_1394` alone: 25. Before: 1 (w16a 15 -> 1:the me/mp home swap was a use-count difference, tools/regwebs.py: the game's &me->progress web (EDI) must outrank me (EBX), so the two progress fields +0x5F0 (racer +0x16C0) and numLaps (racer +0x1394) are read through mp; left: `mov eax,[ebx+0x1394]` in the game vs `[edi+0x2c4]` here; with m_1394 through me (16c0 through mp) mp is right but me and the zero/target register swap EBX/EBP: 25; both through me: 15; mixed 16c0 reads are two loads: 55/65; re-reads of d->m_racer are CSE'd and move nothing). esc259: 199 -> 15 with ddc's body (0.01f literal, ClampF(..) * speedB, CSpeedMatchSteer::Diff for the dead add eax,0x119c, CSpeedMatchProg::BoostedFor, combined && tests, goto tail); left only me EBX vs &me->progress EDI swapped (tried: mp via Progress(), mp after flag, mp first, mp from d->m_racer, limit local, split declarations: all 15); earlier: all ops/branches match (284 vs 284 insns, only the dead fabs, constants and register homes differ); the game keeps a zero constant in XMM5 (xorps at entry) and EBP (live into mode 4 until the target is loaded there), me=EBX, &me.progress=EDI, target=EBP, ours uses EBX for zero, EDI for me and a register for &target.progress, loads 0.0/0.01 etc. from memory; the game also has a dead `add eax,0x119c` before the Abs; the m_a30 = ahead && gap>10 tail is sete/xor in ours vs the game's shared al=1 / xor eax,eax with the hoisted EAX=1; tried: cached racer locals vs reloads, progress pointer local, dead Abs, real LapFraction body in the harness; permuter candidate)
 // The speed the driver aims for while matching another car's pace (this=ESI, road speed on the stack, ret 4):
 // the target car's speed adjusted by their gap, the lap distances and the tuned thresholds. Sets the boost
 // request (m_a17), the "ahead" memory (m_a30) and the remembered target (m_a1c). Modes 1/2/3 simply follow the
@@ -3578,22 +3577,22 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         CSpeedMatchRacer *me = d->m_racer;
         CRaceProgress *mp = &((CRacer *) me)->progress;
         bool flag = true;
-        // w16a: +0x16C0 and +0x1394 are read through the progress pointer (mp +0x5F0, numLaps): that gives mp
-        // more uses than me, so mp takes EDI and me EBX as in the game (through `me` they come out swapped).
-        // The game reads numLaps as [me+0x1394]; with `me->m_1394` here me outranks the zero constant and
-        // takes EBP (25), so numLaps stays on mp (1 operand row).
+        // w16a: +0x16C0 is read through the progress pointer (mp +0x5F0): that gives mp more uses than me,
+        // so mp takes EDI and me EBX as in the game (through `me` they come out swapped). numLaps is read
+        // through me (racer +0x1394) as the game does; me then keeps EBX over the target (EBP) only while
+        // the target's LapDistance below re-reads d->m_target instead of using `t` (f2b).
         if (((CSpeedMatchProg *) mp)->m_5f0 != -1.0f && !(mp->time > ((CSpeedMatchProg *) mp)->m_5f0 + 1.0f)) {
             CSpeedMatchRacer *other = *(CSpeedMatchRacer * *)((char *) mp + 0x5EC);
             if (other && other->m_kind == 0)
                 flag = false;
         }
-        if (d->m_target->Progress()->LapFraction() == 0.0f && mp->numLaps > 0 && g_pickupState[0])
+        if (d->m_target->Progress()->LapFraction() == 0.0f && me->m_1394 > 0 && g_pickupState[0])
             flag = false;
         float result = speed;
         CSpeedMatchRacer *t = d->m_target;
         if (me->m_2450 != 1) {
             float myDist = mp->LapDistance();
-            float tDist = t->Progress()->LapDistance();
+            float tDist = d->m_target->Progress()->LapDistance();
             float dd = tDist - myDist;
             if (m_a1c == (int) t) {
                 bool done = false;

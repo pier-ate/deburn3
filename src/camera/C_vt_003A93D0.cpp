@@ -29,7 +29,14 @@ float __stdcall SlopeAngle(float rise, float run)
 // FUNCTION: 0x00159c90 Solve
 // The point (sin f, g, cos f) * dir->w placed in the frame of the basis rows 0-2 with dir as the
 // origin row.
-void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
+// f2b: parameter order (out, dir, basis, f, g) from the callers' register set-up. Arguments are evaluated
+// right to left and the two register arguments keep that order when nothing else decides: basis (`mov eax`)
+// then dir (`lea ecx`) at the stack-dir sites 0x15A131 / 0x15A9FE, and `lea ecx,[esi+0x90]` before the out
+// push at 0x15A75F. Tried: (basis, out, dir) = lea ecx first at the stack sites (Prepare 6);
+// (dir, basis, out) = Prepare matches but 0x15A710 pushes out before the lea (6); a member of a CVec4-derived
+// class with this = dir changes the convention (Solve 3, Prepare 33). include/camera/C_vt_003A93D0.h still
+// declares the old order (an unused overload; merge item).
+void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
 {
     CVec4 p;
     float w = dir->w;
@@ -185,7 +192,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     }
     {
         CVec4 *p = &rig->m_mat.row[3];
-        Solve(&rig->m_look, p, dir, rig->m_b0, rig->m_b4);
+        Solve(p, dir, &rig->m_look, rig->m_b0, rig->m_b4);
         rig->m_a0.v = TransformPoint(*look, *p).v;
         if (!one2) {
             CVec4 r;
@@ -228,7 +235,7 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
-// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING w19a 134 -> 86 (`d.GetZ()` for the yaw, as 0x160080: same score as the `dz` copy; the same `mov eax,edi` / `lea ecx,&dir` order rows as Prepare remain; SlopeAngle(speed, d2.Length()) instead of the inline ClampF(AtanDeg) calls it out of line: 301): each `m_mat = m_mat * rot` is `{ CMatrix prod = m_mat * rot; m_mat = prod; }`: the game reads the product through its stack slot (not [eax]) and the three products share ONE slot, which also puts the first matrix temp at +0x80 (a plain assignment gave one temp per statement and +0xa0). Left (86): the slope block's second d2.Length() (see esc420 below: the game does not CSE d2*d2 across the two inline Lengths; ours does, so xmm numbering shifts from there). esc420 195 -> 134:`float dz = d.z;` passed to ATan2 (the game copies d.z to its own slot before `fld`, d.x is read from d; the copy also repacked the frame). Left: the slope block's two d2.Length() calls: the game recomputes d2*d2 for the second (no CSE, d2 kept in xmm1), ours CSEs the multiply and interleaves the shuffles (XMM numbering shifts from there); the kind 5/6 temporaries sit 0x40 lower than the game's. Before esc420: structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
+// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING f2b 86 -> 80: Solve's parameter order (out, dir, basis), which fixes the `mov eax,edi` / `lea ecx,&dir` rows named below; w19a 134 -> 86 (`d.GetZ()` for the yaw, as 0x160080: same score as the `dz` copy; the same `mov eax,edi` / `lea ecx,&dir` order rows as Prepare remain; SlopeAngle(speed, d2.Length()) instead of the inline ClampF(AtanDeg) calls it out of line: 301): each `m_mat = m_mat * rot` is `{ CMatrix prod = m_mat * rot; m_mat = prod; }`: the game reads the product through its stack slot (not [eax]) and the three products share ONE slot, which also puts the first matrix temp at +0x80 (a plain assignment gave one temp per statement and +0xa0). Left (86): the slope block's second d2.Length() (see esc420 below: the game does not CSE d2*d2 across the two inline Lengths; ours does, so xmm numbering shifts from there). esc420 195 -> 134:`float dz = d.z;` passed to ATan2 (the game copies d.z to its own slot before `fld`, d.x is read from d; the copy also repacked the frame). Left: the slope block's two d2.Length() calls: the game recomputes d2*d2 for the second (no CSE, d2 kept in xmm1), ours CSEs the multiply and interleaves the shuffles (XMM numbering shifts from there); the kind 5/6 temporaries sit 0x40 lower than the game's. Before esc420: structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
 // Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
 // 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
 // toward it by a capped step, the pitch toward its slope, then the roll is levelled.
@@ -254,7 +261,7 @@ void CCamRig::Resume(float dt)
         case 6: {
             CVec4 dir = m_90;
             dir.w = v->m_bc;
-            Solve(&m_look, &eye, &dir, v->m_c0, 0.0f);
+            Solve(&eye, &dir, &m_look, v->m_c0, 0.0f);
             break;
         }
         }
@@ -331,8 +338,9 @@ void CCamRig::UpdateLookPoint()
     for (int i = 0; i < 4; i++)
         look.row[i].v = m_look.row[i].v;
     NormaliseLook(&look);
-    Solve(&m_look, &m_mat.row[3], &m_90, m_b0, m_b4);
-    m_a0.v = TransformPoint(look, m_mat.row[3]).v;
+    CVec4 *p = &m_mat.row[3];
+    Solve(p, &m_90, &m_look, m_b0, m_b4);
+    m_a0.v = TransformPoint(look, *p).v;
 }
 
 extern CgsID g_tourEvent;               // 0x00463C30
@@ -392,14 +400,15 @@ void CCamRig::Refresh()
 
 // 0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
-// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING w19a 213 -> 6, written after its matched twin 0x160080 (cameratuning.cpp; found with lookalike.py --source): block-scoped products (213 -> 168), the angles as `q.z = 0; q.x = pn; q.y = yaw; CVec4 ang; ang.v = q.v;` then Rotation(.., ang.y) / (.., ang.x) (168 -> 71: the game's z, x, y stores and the movaps copy, and the eye/dir/d slots follow), `d.GetZ()` for the yaw (71 -> 36), the roll as `(Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f` (36 -> 14), `live` loaded before the look copy and `&live->m_pos` after NormaliseLook (14 -> 6). Left (6, 2 moved rows): in case 6 the game sets `mov eax,edi` (&m_look) before `lea ecx,&dir`, ours the reverse (the same two rows differ in Resume 0x15A030); a `CMatrix *basis = &m_look` local changed nothing. Intermediate text, 213 -> 168: the three `m_mat = m_mat * rot` as block-scoped `CMatrix prod = m_mat * rot; m_mat = prod;` (as Resume 0x15A030): the matrix temps now sit at the game's +0xC0/+0x120 slots, 0 rows differ in the Rotation/operator* tail. Left (168): eye/dir swapped (game eye +0x20 sharing d's slot, dir +0x30; ours eye +0x30, dir +0x20), pn/lim/step slots ([esp+0x10/0x14/0x18] in the game, ours rotated), the game keeps q = (pn, yaw, 0) in memory (z, x, y stores, then a movaps self-copy [esp+0x20] -> [esp+0x20]) where ours keeps the three in registers. Tried w19a: `float dz = d.z` before ATan2 (Resume's form; moved d to +0x30: 174), block-scoped eye (neutral), step declared before lim (neutral), q from a forceinline returning-by-value helper (GPR copies: 184), a TurnBy(CMatrix*, const CVec4 &q) helper (344). Earlier esc433: 290 -> 213:`look = m_mat` (CMatrix assignment: rows through ESI = &m_mat, as the game) with lp computed before it (a `live` local with &live->m_pos after NormaliseLook: 256), `g * (m_b8 / f)` operand order, and both `0.0f - ATan2(..) * RAD_TO_DEG` split into a named product then `0.0f - p` (one expression folds to `* -57.29578f`, constset ours-only -57.2958). Left: the 64 stack-slot rows (eye/dir +0x20/+0x30 swapped in kinds 5/6, the game's CamLookAt/TransformPoint result temps 0x40 higher). The SlopeAngle Length is out of line in ours too now. Earlier: kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
+// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (f2b MATCH: Solve's parameter order is (out, dir, basis, f, g), so the call evaluates basis (`mov eax,edi`) before `&dir` (`lea ecx`); see the note at Solve. Before: w19a 213 -> 6,written after its matched twin 0x160080 (cameratuning.cpp; found with lookalike.py --source): block-scoped products (213 -> 168), the angles as `q.z = 0; q.x = pn; q.y = yaw; CVec4 ang; ang.v = q.v;` then Rotation(.., ang.y) / (.., ang.x) (168 -> 71: the game's z, x, y stores and the movaps copy, and the eye/dir/d slots follow), `d.GetZ()` for the yaw (71 -> 36), the roll as `(Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f` (36 -> 14), `live` loaded before the look copy and `&live->m_pos` after NormaliseLook (14 -> 6). Left (6, 2 moved rows): in case 6 the game sets `mov eax,edi` (&m_look) before `lea ecx,&dir`, ours the reverse (the same two rows differ in Resume 0x15A030); a `CMatrix *basis = &m_look` local changed nothing. Intermediate text, 213 -> 168: the three `m_mat = m_mat * rot` as block-scoped `CMatrix prod = m_mat * rot; m_mat = prod;` (as Resume 0x15A030): the matrix temps now sit at the game's +0xC0/+0x120 slots, 0 rows differ in the Rotation/operator* tail. Left (168): eye/dir swapped (game eye +0x20 sharing d's slot, dir +0x30; ours eye +0x30, dir +0x20), pn/lim/step slots ([esp+0x10/0x14/0x18] in the game, ours rotated), the game keeps q = (pn, yaw, 0) in memory (z, x, y stores, then a movaps self-copy [esp+0x20] -> [esp+0x20]) where ours keeps the three in registers. Tried w19a: `float dz = d.z` before ATan2 (Resume's form; moved d to +0x30: 174), block-scoped eye (neutral), step declared before lim (neutral), q from a forceinline returning-by-value helper (GPR copies: 184), a TurnBy(CMatrix*, const CVec4 &q) helper (344). Earlier esc433: 290 -> 213:`look = m_mat` (CMatrix assignment: rows through ESI = &m_mat, as the game) with lp computed before it (a `live` local with &live->m_pos after NormaliseLook: 256), `g * (m_b8 / f)` operand order, and both `0.0f - ATan2(..) * RAD_TO_DEG` split into a named product then `0.0f - p` (one expression folds to `* -57.29578f`, constset ours-only -57.2958). Left: the 64 stack-slot rows (eye/dir +0x20/+0x30 swapped in kinds 5/6, the game's CamLookAt/TransformPoint result temps 0x40 higher). The SlopeAngle Length is out of line in ours too now. Earlier: kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
 // Brings the rig matrix up to date for this frame (dt = f): kinds 4-6 look at their point like Resume;
 // kinds 1-3 chase the subject by steps: the yaw and pitch toward the subject are capped by the
 // smoothed slope angle, the roll is levelled, and the basis is re-orthonormalised.
 #pragma inline_depth()
-// w20b (score 6 unchanged): case 6 `mov eax,edi` / `lea ecx,&dir` order (the game's callers 0x15A131 and 0x15A9FE both do
-// eax first for a stack dir, 0x15A762 does lea ecx first for a heap dir): `const CVec4 *dp = &dir` 6, dir declared with eye
-// at switch scope and assigned in the arm 164 (worse).
+// w20b (6, before f2b's Solve parameter order): case 6 `mov eax,edi` / `lea ecx,&dir` order (the game's callers 0x15A131
+// and 0x15A9FE both do eax first for a stack dir, 0x15A762 does lea ecx first for a heap dir): `const CVec4 *dp = &dir` 6,
+// dir declared with eye at switch scope and assigned in the arm 164 (worse). f2b tries with the old order: a forceinline
+// SolveFrom(basis, out, from, f, w) that copies the direction 6, the w store through a pointer local 34.
 void CCamRig::Prepare(float f)
 {
     CRigAimView *v = (CRigAimView *)this;
@@ -500,7 +509,7 @@ void CCamRig::Prepare(float f)
         case 6: {
             CVec4 dir = m_90;
             dir.w = v->m_bc;
-            Solve(&m_look, &eye, &dir, v->m_c0, 0.0f);
+            Solve(&eye, &dir, &m_look, v->m_c0, 0.0f);
             break;
         }
         }
