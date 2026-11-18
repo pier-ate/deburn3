@@ -693,6 +693,11 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
 // FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z (NONMATCHING only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; esc322 class: reload order of three values live across SinCosVec2 (the real 0x486E0 body is a leaf using XMM0 only, yet the game reloads XMM5-7: the game's caller treats it as clobbering all XMM, as XmmBusy8 does); esc563 (6 each): k before the call with `0.5f < t`, k folded into `sc * (..)`, extra parentheses on the t - 0.5 and icon->time reads; `d = t - 0.5f` shared by the test and f 51; 500 s permuter --gen mix 6; esc658: no new source form tried (read only): the three reloads are compensation code at the end of the call block for values the other path keeps (t XMM5 from entry, 1.0 XMM7 from the fade test, 0.5 XMM6 from the pos sum), wanted only at the join's `comiss xmm5,xmm6`; the game's order 0.5, t, 1.0 is neither register order, first-definition order (t, 1.0, 0.5) nor next-use order, and `0.5f < t` compiles to the same comiss, so no statement order is left to try; best score 6)
+// f3a (10 forms, none kept): the three reloads are ordinary instructions scheduled into the middle of the call
+// block (after the k product), so the order is the one they were inserted in. Tested whether a later-created
+// variable for t would follow 0.5: a `float u = t` copy for the spiral and score blocks 6, the spiral block in a
+// __forceinline (pos, t) helper 6, the score block in one 13, `0.5f < t` / nested score ifs / `0.7f > t` 6,
+// `t > 0.5f && icon->score` 22, `!(t >= 0.7f)` 26, f set in an else arm 24.
 // First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
 // angles), and the score text fades in from half a second on. Runs until 1.5 s.
 bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)

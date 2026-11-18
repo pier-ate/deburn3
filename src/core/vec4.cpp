@@ -74,6 +74,12 @@ HEADER_INLINE(CMatrix &CMatrix::operator=(const CMatrix &o))
 // Only the operand order of `m00 + m22` in case 1 differs. VC 7.1 reassociates and
 // canonicalises these float sums, so source order has no effect (64 orderings tried); the m[i][j]
 // array view gets the trace and case 2 right, the row[i].x view gets case 1 right.
+// f3a (34 header variants built from a scratch copy of matrix.h, none kept): the game's three sums are
+// m11+m22, m00+m22, m00+m11 (offsets ascending), ours m11+m22, m22+m00, m00+m11 (cyclic). The three selection
+// compares written `a > b` or `b < a` (all 8 combinations) and as ternaries: 6; with swapped arms (`<=` / `>=`)
+// 35-46, `i = 0` preset 36, Shoemake's flat `m[i][i]` form 71; case 1 as m11 - m00 - m22 23-25, 1.0f first 16,
+// through row[0].x / *(float *)this 14, `trace - m11` 22, a/b locals 8, m[0][10] / *m[0] / (*(m + 2))[2] 6;
+// xx/yy/zz diagonal locals at the top or after the trace test (in the compares, the cases or both) 33-72.
 HEADER_INLINE(void CMatrix::GetQuat(CVec4 &q) const)
 
 // FUNCTION: 0x00011d90 ?QuatRight@@  (NONMATCHING 1.0f load scheduled early + game's extra y copy; tried: 128 operand orders, float locals y/z, x=s.y then reassigned, r.x -= steps, ToMatrix-style yy/zz/... locals, -(yy)+1-zz: all score 34, r.y first 61; suspect: game y passed through a by-value helper param, extra movaps xmm1,xmm2; best score 34; esc671 (34 holds): the game's `movaps xmm1,xmm2; movaps xmm3,xmm1; mulss xmm3,xmm1; movss xmm1,[1.0]; subss xmm1,xmm3` reads as one variable t = s.y that is then assigned `1.0f - t * t` (the 1.0 load cannot rise because its register still holds t), but VC forwards every such copy: `float t = s.y; t = 1.0f - t * t; t -= s.z * s.z;` (also with y/z locals, `t *= t; t = 1.0f - t`, one-statement forms, r.x as the variable), inline by-value square helpers, a __forceinline (y, z) helper all build the same code (34); `1.0f - Y(s) * Y(s)` through a reference accessor is 29 with the 1.0 still loaded at entry (not kept: the layout is no closer))

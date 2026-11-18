@@ -1849,6 +1849,10 @@ void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const
 }
 
 // FUNCTION: 0x00186d50 (NONMATCHING esc565: vel read first into an `__m128` temp (with or without a `const CVec4 &` / pointer to def->pos) 6, so the load order does not follow the source; CVec4 value copies 109; 600 s permuter 6; only the order of the two movaps loads: the game loads car->vel (xmm1) before def->pos (xmm0), we load pos first; everything else (convention, frame, constants, loop, call) matches; tried: pos/vel statement order, scaled temp, constant folding split, dt re-read, vel-first copy (worse, 13 lines), operator-= on a newPos copy, raw _mm_sub_ps/_mm_mul_ps, Vec4Sub on car fields directly (worse); sv67_04: _mm_sub_ps with inline vel*dt, newPos=vel*dt then sub, .v copies, both decls first (all same 6), def-pointer local / vel-first assignment / car->vel*dt (worse); suspect: scheduler tie between two independent movaps, maybe a different helper shape for pos - vel*dt; esc322: the game fills the def-pointer load's latency with the vel load (load-fill, address use); vel statement first (with or without a `const CVec4 &` to def->pos) loads vel before the def pointer (26), `_mm_load_ps` both (12), `const CVec4 &` to car->vel / to def->pos in place, a `float &` to fx's dt: all 6; class: load-fill tie (esc281), best score 6)
+// f3a (8 forms, none kept): a `SFxFlashDef *def` / `const CVec4 *src` local with the vel copy between it and the
+// pos copy 26 (the def load is forwarded to its use, vel then loads before it), vel copied after newPos 23, dt read
+// in the product 27, pos and vel through `__m128` locals in the game's store order 6, newPos reused for the scaled
+// velocity 6.
 // While a crash is under 5 s old, leaves a spark trail along the car's path over the last frame
 // for each of three spark kinds; the trail fades out between 2.5 s and 5 s.
 void __stdcall FxCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec2 *uv)
