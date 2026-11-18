@@ -29,6 +29,8 @@ void CScrapeEmitter::AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &no
     g_s407 = n;
 }
 // 0x150480: this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4.
+// f4c: the real body (audio_015.cpp) pasted here with two more callers (a plain frame with a variable flag, a
+// variable this) takes this in ESI in this harness, not EAX (0x183BD0 12 -> 146): the stand-in stays.
 void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
 {
     CONV_STACK(flag);

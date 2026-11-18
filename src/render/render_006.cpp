@@ -178,7 +178,7 @@ static __forceinline CVec4 FlareRight(const CVec4 &p)
     return right;
 }
 
-// FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z (NONMATCHING prologue/convention (a=EAX->ESI, p=EDI, two stack floats) and TransformDirection out-of-line call match, r.z lands in XMM4 (game XMM3), the game holds a*128 in XMM4 and stores the globals later (frame 0x4c vs ours 0x5c: one slot too many); tried: CVec4 r; r = ..., right *= 6000, helper for the up/cross, w/h loads first; esc298 (score 20 left: the game loads *a before size*2 and computes ProjY as movss xmm2,[r.y]; mulss xmm2,xmm0): an `inv = 1/r.z` local in any operand order fixes ProjY but hoists the r.x load for ProjX (still 20), py precomputed (20), (1/r.z)*r.y (20))
+// FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z (NONMATCHING prologue/convention (a=EAX->ESI, p=EDI, two stack floats) and TransformDirection out-of-line call match, r.z lands in XMM4 (game XMM3), the game holds a*128 in XMM4 and stores the globals later (frame 0x4c vs ours 0x5c: one slot too many); tried: CVec4 r; r = ..., right *= 6000, helper for the up/cross, w/h loads first; esc298 (score 20 left: the game loads *a before size*2 and computes ProjY as movss xmm2,[r.y]; mulss xmm2,xmm0): an `inv = 1/r.z` local in any operand order fixes ProjY but hoists the r.x load for ProjX (still 20), py precomputed (20), (1/r.z)*r.y (20); f4c 20 -> 8: ProjX keeps the expression, then `r.z = 1.0f / r.z` and ProjY = r.y * r.z (the reciprocal as a stored member, not a temp, is what keeps it in XMM0 and loads r.y into its own register; VC folds every pure-expression or named-local form to `mulss xmm0,[r.y]`). Left (2 rows, 8): `movaps xmm4,[a]` is the block's first instruction in the game, ours puts it after the size*2 and 128.0 loads; 40 forms: SunA before SizeX gives a, 128, size (27), a CVec4 copy/assign of *a before SizeX, `=` then `*=`, a `sun` temp, size *= 2, 2.0f * size, a 128 local, a reference: all 8 or worse; none of the flare globals has its address taken in the XBE, so it is not an alias barrier)
 // Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
 // screen-size globals and builds the four corner positions (right/up from p, far-plane offsets).
 // a = EAX, p = EDI, the two floats are on the stack (ret 0 / caller-pop).
@@ -208,7 +208,8 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
         g_flareBehind = false;
         g_flareWidth = w;
         g_flareHeight = h;
-        g_flareProjY = r.y * (1.0f / r.z);
+        r.z = 1.0f / r.z;
+        g_flareProjY = r.y * r.z;
     }
     {
         CVec4 right = FlareRight(*p);
@@ -843,7 +844,12 @@ extern const float g_k3A69C4;  // 0x003A69C4
 // FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING esc582: 16: the negated environment colour's temp and `dir` swap
 // homes (game temp 0x40, dir 0x50 shared with the quads' col) plus 5 scratch picks; `CVec4 dir = -..` / temp argument
 // / `const CVec4 &env` 85, env copy + dir init 16, one function-level vector for dir and both cols 29, function-level
-// col 25, permuter 600 s; draft; the streak draws 0x34130 are not drafted; esc75: promoted out of B3_MVP: compiled and called from the driver it costs no match in this TU)
+// col 25, permuter 600 s; f4c: 20 more forms, all 16 or 85 with the same two facts: (a) operator-'s result r and
+// the copy passed to Update swap slots (game r 0x40, copy 0x50) whether the copy is a named dir, an initialised
+// dir, a const dir, a bound reference, the argument temporary, or sits in its own block / at function level (the
+// env copy is needed: without it 85); (b) the player's car pointer reuses EAX in the game (`mov eax,[eax+car]`),
+// ours takes ECX and the two `lea` for &col rotate with it: a car local, pointer-to-pointer, array index and a
+// shared racer-offset local all give the same code; draft; the streak draws 0x34130 are not drafted; esc75: promoted out of B3_MVP: compiled and called from the driver it costs no match in this TU)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
 //   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
 // 0x38200 and 0x367C0 x6 (fx+0x39DD0, stride 0xF0) are the drafts above (mvp_loop57).

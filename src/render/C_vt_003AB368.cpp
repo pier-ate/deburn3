@@ -216,7 +216,9 @@ static __forceinline void BoostMessageCue(float volume)
 // (fixes the loop-end homes, breaks the entry ones), permuter 600 s; esc667: the Play block's shape does not move
 // the reloads (a dead `created = false` after the call, a __forceinline cue helper, `if (!created) goto walk`, a
 // do-while(0) around it, base/low declared apart from their assignments: all 16, same code); rate computed
-// after the block 129, the colour stores after it 106; older: score 165: every instruction is the game's; only the stack homes of base/low are swapped (game base=[esp+0x14], low=[esp+0x10]) and so is the order of the four reloads after Play; tried: declaration orders of rate/base/low/colour, while vs for loop, low via a copy local, 26.0f extern for 26, update order, y declared outside the loop)
+// after the block 129, the colour stores after it 106; f4c: colour.w written directly instead of an alpha local
+// 119, a while loop with a `next` local and alpha declared at the top 124, the removal arm as if/else instead of
+// `continue` 16 (same code); older: score 165: every instruction is the game's; only the stack homes of base/low are swapped (game base=[esp+0x14], low=[esp+0x10]) and so is the order of the four reloads after Play; tried: declaration orders of rate/base/low/colour, while vs for loop, low via a copy local, 26.0f extern for 26, update order, y declared outside the loop)
 // Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
 // then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
 // and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).

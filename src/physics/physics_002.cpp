@@ -896,7 +896,22 @@ void CPartFx::Func_1298B0(float t)
 // SignedAngleAbout, Func_129640 and MarkPart (0x128830) stay calls without any pragma. Forwarding wrappers for
 // them were not neutral: wrapping SignedAngleAbout moved its argument `lea` after the push (37 -> 43).
 
-// FUNCTION: 0x00129d00 (NONMATCHING esc548 37 -> 20: out of the function-wide inline_depth(0) (FindPartId/ClampF called normally: same 37), then the 14D8A0 argument as `*(void **)&duration` (the game pushes the param's own slot; the union copy took [esp+0x10] and shifted i and the clamp slots: 20); `*(CMatrix *)dst = Func_129640(..)` for the two rotations (same code as PF_ROWS); left: the row stores' `add ecx,edi` one movaps later in the game (two sites), branch offsets follow; esc200: PF_ROWS evaluates its source (the 0x129640 call) before the destination pointer, so m_pose is reloaded after the call as in the game: 116 -> 37; left: the i / clamp lo,hi,x spill slots in another order (block-local declaration orders: no change) and the game's row-store address form ([ecx+edi], [ecx+edi+0x10], then add ecx,edi); best score 37. Earlier: convention (this=EAX, type/duration on the stack, intensity XMM1, ret 8), flow, constants, calls (SignedAngleAbout, 0x129640 x2, operator* x2, MarkPart, 14D8A0, 14EB00) and the hand-asm clamp match; differs: the swing/amount spill slots are swapped ([esp+0xc]/[esp+0x10]), the clamp locals sit in a different slot order, and the game's pose pointer is reloaded after each 0x129640 call while we hoist it before the call (movaps copies then use EAX/ECX differently); tried: CMatrix assignment (calls operator= under inline_depth(0)), per-row copies from a local vs from the call result, local declaration orders, clamp local order)
+// f4c: a matrix copy whose rows go through CVec4::operator= (which returns by value), not CMatrix::operator='s
+// `.v =` stores: with it VC keeps the destination's base+index address form for the first two row stores and
+// only then forms the pointer (`[ecx+edi]`, `[ecx+edi+0x10]`, `add ecx,edi`, `[ecx+0x20]`, `[ecx+0x30]`), as the
+// game does at both rotation stores of 0x129D00. The destination is evaluated after the source (a call).
+static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix &src)
+{
+    dst->row[0] = src.row[0];
+    dst->row[1] = src.row[1];
+    dst->row[2] = src.row[2];
+    dst->row[3] = src.row[3];
+}
+
+// FUNCTION: 0x00129d00
+// f4c 20 -> MATCH: the two rotation stores copy their rows through CVec4::operator= (CopyMatrixRows), which gives
+// the game's `[ecx+edi]`, `[ecx+edi+0x10]`, `add ecx,edi` address forms; a `const CMatrix &` or by-value local for
+// the call result does not (91). (formerly not matching: esc548 37 -> 20: out of the function-wide inline_depth(0) (FindPartId/ClampF called normally: same 37), then the 14D8A0 argument as `*(void **)&duration` (the game pushes the param's own slot; the union copy took [esp+0x10] and shifted i and the clamp slots: 20); `*(CMatrix *)dst = Func_129640(..)` for the two rotations (same code as PF_ROWS); left: the row stores' `add ecx,edi` one movaps later in the game (two sites), branch offsets follow; esc200: PF_ROWS evaluates its source (the 0x129640 call) before the destination pointer, so m_pose is reloaded after the call as in the game: 116 -> 37; left: the i / clamp lo,hi,x spill slots in another order (block-local declaration orders: no change) and the game's row-store address form ([ecx+edi], [ecx+edi+0x10], then add ecx,edi); best score 37. Earlier: convention (this=EAX, type/duration on the stack, intensity XMM1, ret 8), flow, constants, calls (SignedAngleAbout, 0x129640 x2, operator* x2, MarkPart, 14D8A0, 14EB00) and the hand-asm clamp match; differs: the swing/amount spill slots are swapped ([esp+0xc]/[esp+0x10]), the clamp locals sit in a different slot order, and the game's pose pointer is reloaded after each 0x129640 call while we hoist it before the call (movaps copies then use EAX/ECX differently); tried: CMatrix assignment (calls operator= under inline_depth(0)), per-row copies from a local vs from the call result, local declaration orders, clamp local order)
 // Rocks the hinge part of the given type (0: bonnet, 1: boot) by `intensity`: accumulates the swing
 // into the pose, re-derives the part's two rotated matrices clamped to +-20 degrees, rebuilds the two
 // dependent pose matrices and plays the creak when `duration` is positive.
@@ -924,15 +939,17 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     float d = amount - angle;
     float lim = ClampF(d, -20.0f, g_k3A7950);
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
+// f4c: the same copy through CVec4::operator= (see CopyMatrixRows): 0x12A210 353 -> 337; 0x12A8B0 is worse with it (205 -> 399).
+#define PF_VROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0] = s_[0]; d_[1] = s_[1]; d_[2] = s_[2]; d_[3] = s_[3]; }
     CVec4 keep0;
     keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
-    *(CMatrix *)((char *)m_pose + ((i + 0x18) << 7)) =
-        Func_129640((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0);
+    CopyMatrixRows((CMatrix *)((char *)m_pose + ((i + 0x18) << 7)),
+                   Func_129640((const CMatrix *)((char *)m_model + off + 0x270), -lim, &g_partAngleAxis2, 0));
     ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
     CVec4 keep1;
     keep1.v = ((CVec4 *)((char *)m_pose + off + 0xC70))->v;
-    *(CMatrix *)((char *)m_pose + off + 0xC40) =
-        Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0);
+    CopyMatrixRows((CMatrix *)((char *)m_pose + off + 0xC40),
+                   Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), lim, &g_partAngleAxis2, 0));
     ((CVec4 *)((char *)m_pose + off + 0xC70))->v = keep1.v;
     {
         CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
@@ -1079,12 +1096,12 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         axis.z = 0.0f;
         CVec4 keep0;
         keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
-        PF_ROWS((char *)m_pose + ((i + 0x18) << 7),
-                Func_129640((const CMatrix *)((char *)m_model + off + 0x270), angA - ang1 - acosDeg, &axis, 0).row);
-        PF_ROWS((char *)m_pose + off + 0xC40,
-                Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), ang2 - angB - acosDeg, &axis, 0).row);
-        PF_ROWS((char *)m_pose + off + 0xC40,
-                Func_129640((const CMatrix *)((char *)m_pose + off + 0xC40), clamped, &g_partAngleAxis, 0).row);
+        PF_VROWS((char *)m_pose + ((i + 0x18) << 7),
+                 Func_129640((const CMatrix *)((char *)m_model + off + 0x270), angA - ang1 - acosDeg, &axis, 0).row);
+        PF_VROWS((char *)m_pose + off + 0xC40,
+                 Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), ang2 - angB - acosDeg, &axis, 0).row);
+        PF_VROWS((char *)m_pose + off + 0xC40,
+                 Func_129640((const CMatrix *)((char *)m_pose + off + 0xC40), clamped, &g_partAngleAxis, 0).row);
         ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
         CVec4 *rowA = (CVec4 *)((char *)m_pose + off);
         CVec4 t;
@@ -1093,11 +1110,11 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
     }
     {
         CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
-        PF_ROWS((char *)m_pose + ((i + 0x12) << 7), &r2);
+        PF_VROWS((char *)m_pose + ((i + 0x12) << 7), &r2);
     }
     {
         CMatrix r3 = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-        PF_ROWS((char *)m_pose + off + 0x940, &r3);
+        PF_VROWS((char *)m_pose + off + 0x940, &r3);
     }
     MarkPart(4);
     if (duration > 0.0f)
