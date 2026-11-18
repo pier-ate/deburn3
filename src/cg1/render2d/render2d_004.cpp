@@ -8,7 +8,11 @@
 #include "camera/cameratuning.h"
 #include <math.h>
 
-// FUNCTION: 0x001c0790 (NONMATCHING only the entry `push ecx` alignment pad is missing, the body is the same; tried: no cached list local (reloads view->m_list each iteration as the game does: 16->12), ALIGN_PROVIDER in CallA (UpdateUiList is entry-aligned but still no pad); esc190 bisected the cause: our DrawUiItem is not NEED (a probe callback calling it from an ALIGN_TAKE does not pad, one calling UiItemIsLeaf or a CVec2 leaf does); a driver copy of DrawUiItem loses NEED only with both the self-recursion and the UiItemIsLeaf call (drop either and its callers pad); not reproduced in toys with a W leaf + recursion (build/agent_esc190/toy3-5.cpp); also tried: no data pin, call only through m_update (Init's realign16 address-take), ALIGN_TAKE of the address, CONV_ALIGN_NEED in the body (45: and esp,-8, so not AE); esc651: game definition order (12), no direct DrawUiItem driver call (12); with NO address taken anywhere (Init's m_update store removed, CallA the only caller) it pads, but LTCG then gives it a custom convention (view=ESI, 35); any address take (Init's store, a data pin or ALIGN_TAKE alone) removes the pad, and CONV_ALIGN_NEED in an address-taken body always realigns (so it is no AE test there); best score 12)
+// FUNCTION: 0x001c0790
+// f7c 12 -> MATCH with no source change: the driver is linked before this TU (`// HARNESS-ORDER: drv-first` in
+// harness/cg1/render2d/render2d_004.drv.cpp). The entry `push ecx` is the alignment pad for the recursive
+// DrawUiItem, and LTCG's alignment decisions follow object order (esc674, esc696: this function already matched
+// in the whole-program link in address order). The view->m_list re-read each iteration is the game's.
 void UpdateUiList(SUiState *state, SUiView *view)
 {
     g_uiClock.Update();

@@ -128,7 +128,7 @@ void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status)
     stream->m_packetsDone++;
 }
 
-// FUNCTION: 0x001ce290  (NONMATCHING the available update after the first wrap memcpy: game loads m_wrap before sub/store of m_available, ECX vs EDI; tried: if/else instead of early return 60->8, dst local, Consume-helper shape, statement reorders; esc274: dst local after the memcpy, int first/rest, readPos before available (11), one copy helper for both chunks (89), dead `wrap` local removed; esc324 (all 8, identical code): `BYTE *dst = m_wrap + first` right after the first memcpy, avail/pos/wrap read into locals before the stores, dst += first after the stores; class: regalloc tie (game gives the m_available temp ECX, the freed rep count; ours EDI, so the m_wrap reload waits); esc574: permuter 600 s mix 8; esc664: one function-wide `int avail` (assigned in the range test, reused in the skip block and after the first memcpy: 9; in the range test and the arm only: 8), the `m_readOffset + size` end local reused for the available temp (8), `m_available = m_available - first` / `+= -(int)first` (8), readPos updated before available (23); best score 8)
+// FUNCTION: 0x001ce290  (NONMATCHING the available update after the first wrap memcpy: game loads m_wrap before sub/store of m_available, ECX vs EDI; tried: if/else instead of early return 60->8, dst local, Consume-helper shape, statement reorders; esc274: dst local after the memcpy, int first/rest, readPos before available (11), one copy helper for both chunks (89), dead `wrap` local removed; esc324 (all 8, identical code): `BYTE *dst = m_wrap + first` right after the first memcpy, avail/pos/wrap read into locals before the stores, dst += first after the stores; class: regalloc tie (game gives the m_available temp ECX, the freed rep count; ours EDI, so the m_wrap reload waits); esc574: permuter 600 s mix 8; esc664: one function-wide `int avail` (assigned in the range test, reused in the skip block and after the first memcpy: 9; in the range test and the arm only: 8), the `m_readOffset + size` end local reused for the available temp (8), `m_available = m_available - first` / `+= -(int)first` (8), readPos updated before available (23); f7c (24 forms, none below 8): 8 = rest as `size; rest -= first` with a dst local, m_readOffset = 0 right after the memcpy, a dst local assigned twice, `&m_wrap[first]`, the second source as m_ring + m_readOffset after the zero, a dead `m_readOffset += first`, the range test's sum swapped, an unsigned available subtract, a `wrap` local for the second copy, driver object first; worse: rest before the first memcpy 63, rest right after it 24, rest between the two updates 19, `size - first` spelled out three times 63, size reduced in place 69, dst from STREAM_RING_SIZE - m_readOffset 29, *data stored before the first copy 42, `first` hoisted with `size > first` as the test 40, a return in the wrap arm 60; best score 8)
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
 // into the scratch area after the ring); 0 if the data isn't buffered.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
@@ -266,7 +266,11 @@ bool CAudioStream::LoadBank(const char *path)
     return false;
 }
 
-// FUNCTION: 0x001ce6a0  (NONMATCHING 11 operand + 2 moved; tried: entry/table local, song-first product, start-local + sum, Seek before dataEnd, dataEnd from start (the m_dataStart += form scored 21, the rest 76-107); suspect: the game loads m_table into ECX before the add and stores m_dataStart once after the sum, ours keeps a memory add and an early store to +0x22c; esc298: the early store stays because entry->m_offset is read after it (entry may alias this); reading it first (`int start = entry->m_offset;` before the first store, or header+offset into locals) removes the dead store as the game does but scores 28 (ours then loads the offset into EAX with `lea ecx,[edx+eax]` where the game has `mov edx,[eax+8]; add ecx,edx`); one store `m_dataStart = h + o` (90) and a start local (107) forward the value to Seek where the game reloads [esi+0x22c]; &m_table[..] (no change); best score 21)
+// FUNCTION: 0x001ce6a0
+// f7c 21 -> MATCH: the entry is read through the member m_entry, never through a local. The value VC forwards
+// from the m_entry store keeps its register (EAX) to the end of the block, so m_table and the two sum operands
+// are loaded into registers of their own (`mov ecx,[esi+0x254]; add eax,ecx`, `mov edx,[eax+8]; add ecx,edx`)
+// and the sum is one statement; a local `entry` gave `add eax,[mem]` and reused EAX (21-107 in every form).
 // Starts song `song` of the bank at `path`, `offset` bytes in (one step per call; true once the
 // stream is primed).
 bool CAudioStream::Play(const char *path, int song, int offset)
@@ -279,20 +283,16 @@ bool CAudioStream::Play(const char *path, int song, int offset)
     case STREAM_CLOSED:
         if (!LoadBank(path))
             return false;
-    case STREAM_READY: {
-        SStreamEntry *entry = (SStreamEntry *)(m_table + m_format->m_entrySize * song);
-        m_entry = entry;
-        if (offset >= (int)entry->m_length)
-            offset = entry->m_length - 0x2800;
+    case STREAM_READY:
+        m_entry = (SStreamEntry *)(m_table + m_format->m_entrySize * song);
+        if (offset >= (int)m_entry->m_length)
+            offset = m_entry->m_length - 0x2800;
         if (offset < 0)
             offset = 0;
-        m_dataStart = m_header->m_dataOffset;
-        int start = entry->m_offset;
-        m_dataStart += start;
+        m_dataStart = m_header->m_dataOffset + m_entry->m_offset;
         m_dataEnd = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
         m_file->Seek(m_dataStart, FILE_BEGIN);
         m_state = STREAM_SEEKING;
-    }
     case STREAM_SEEKING:
         if (m_file->Poll() == FILESTATE_BUSY)
             return false;

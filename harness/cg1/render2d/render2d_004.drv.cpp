@@ -1,4 +1,8 @@
 // Harness driver for src/cg1/render2d/render2d_004.cpp.
+// HARNESS-ORDER: drv-first
+// (f7c) LTCG's alignment decisions follow object order (esc674/esc696): with this driver's object linked before
+// the TU, UpdateUiList 0x1C0790 gets the game's entry pad (`push ecx`) for the recursive DrawUiItem, as it does
+// in the whole-program link in address order. TU-first it has no pad (12).
 #include "cg1/uilist.h"
 #include "cg1/twod.h"
 #include "common/pin.h"
