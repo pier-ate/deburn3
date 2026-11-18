@@ -15,19 +15,20 @@ struct CListScreenView
     CMenuItem   m_items[4];             // +0x08
 };
 
-// FUNCTION: 0x00085170 C_vt_003AC0C8::Activate (NONMATCHING the game returns bool (mov al,1; header declares void: merge item) and computes both Setup pointer LEAs late (list=ECX, items=EAX) where ours computes the list pointer early and swaps the registers; tried: list/items locals, direct this->m_cursor stores, view->m_list stores)
+// FUNCTION: 0x00085170 ?Activate@C_vt_003AC0C8@@ (NONMATCHING w20d 15 -> 4: the only difference is the game's `mov al,1` (it returns bool; include/frontend/screenmgr.h declares void: MERGE ITEM, `bool Activate();` + `return true;` here was verified 0 = instructions agree with a shadow header, build/agent_w20d); the body is in the shape of the matched twin 0x85440 (screens_023.cpp): the count through its own `unsigned short *`, a local `items` pointer, `&view->m_list` at the Setup call: that moves both Setup pointer LEAs late as the game has them; earlier tried (no effect): list/items locals taken early, direct this->m_cursor stores, view->m_list stores)
 // Becomes the current screen, fills in the four rows, lays the list out and opens the fader.
 void C_vt_003AC0C8::Activate()
 {
     CONV_ALIGN_NEED();
     CListScreenView *view = (CListScreenView *)this;
     SetCurrentScreen(this);
-    CFeListPos *list = &view->m_list;
-    list->pos = 0;
-    list->count = 4;
-    view->m_items[0].text = g_textBank->strings[0x25F4 / 4];
-    view->m_items[0].enabled = false;
-    view->m_items[0].highlight = false;
+    view->m_list.pos = 0;
+    unsigned short *count = (unsigned short *)&view->m_list.count;
+    *count = 4;
+    CMenuItem *items = view->m_items;
+    items->text = g_textBank->strings[0x25F4 / 4];
+    items->enabled = false;
+    items->highlight = false;
     view->m_items[1].text = g_textBank->strings[0x60C / 4];
     view->m_items[1].enabled = false;
     view->m_items[1].highlight = false;
@@ -37,7 +38,7 @@ void C_vt_003AC0C8::Activate()
     view->m_items[3].text = g_textBank->strings[0x610 / 4];
     view->m_items[3].enabled = false;
     view->m_items[3].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, items, false, kScreenWidth, false);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x6C4 / 4]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
