@@ -96,6 +96,10 @@ static __forceinline int ActivateMax(int a, int b)
 #pragma inline_depth()
 
 // FUNCTION: 0x00085f70 ?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (NONMATCHING esc533: score 73 is now ONE instruction plus jump offsets: the first Slot38 test loads the mode into EAX and copies it to ECX (`mov eax,[eax+0x1b8]; test; mov edx,[eax]; mov ecx,eax`), the game loads it straight into ECX (the third Slot38 site already does); tried esc533: a `mode` local, empty-then/else, De Morgan `!a || !b || !c`, an inline ModeSlot38() helper (all the same), the null test and the call through two different access paths (71: ECX load but `mov eax,ecx` for the vtable read); a permuter candidate. Older note, 96.9%: left were the first Slot38 call's register (game loads the mode straight into ECX), the count++ / text-bank load order before FormatInt, the fader block's g_feTexDict.m_layers load (game: after the m_0B store) and the register choice after Func_86D90; tried: fader indices from one layer read / at the stores, a `linked` bool local, a strings local before count++)
+// f8a (73, unchanged): the f7 menu-entry sweep is moot here, the seven-entry local arm and the n-indexed arm already
+// match row for row (only the first Slot38 site and the jump offsets it shifts differ). Two more forms of that site, both
+// 73: the call through the unused ActivateSessionBool(mode, 0x98) helper, and `bool slot38 = g_session && mode &&
+// mode->Slot38(); if (!slot38)`.
 // Makes the screen current and builds its menu: the local mode lists seven fixed captions, the other
 // mode builds the action table (the third row only in a running series, the last caption by session
 // state), captions the title (in the two-player crash setup with the local player's number), lays the list
