@@ -18,7 +18,9 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
 
-// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING esc601 27 -> 25: the driver's leaf SetupFull (conv SAME) and anchor=&box.z / pivot=&box.x as the
+// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (f7d 25 -> MATCH: the heading's texture id read into a local BEFORE its layer (texId ECX; alone 29),
+// and the fader's layers as `lo` / `hi` locals read from g_widgetMgr.m_w0000.m_layer itself (not through the `fader` reference: 27-31; a single
+// `fl` local with fl + 1 / fl + 2 or lo/hi derived from it: 29). History: esc601 27 -> 25: the driver's leaf SetupFull (conv SAME) and anchor=&box.z / pivot=&box.x as the
 // game's EDX/ECX; left: the fader layer in EAX (game ESI, freeing the zero ESI so Start gets `push 0`) and the
 // layers base loaded after the m_64 byte store (game before); a hoisted `layers` local in 3 positions 25-35;
 // esc389 BEHAVIOUR FIX: the prompt buttons are g_promptButtons[7] (0x3EBCD0), not [0]; score 27 unchanged.SetupFull stand-in convention: game passes this=EAX, ECX=&box.x, EDX=&box.z, the harness stand-in (still not a register-exact copy) takes ESI/EDI; fader layer in ESI vs ours EAX and `push 0` vs zero in ESI follow from that; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping globals, esc44 S004SetupFull wrapper (42->27 with a register-param stand-in), leaf stand-ins (pointer stores in each order give this=EDX); suspect: stand-in needs the real body shape of 0xC7F10 (leaf, this=EAX pivot=ECX anchor=EDX; then pass &box.z as anchor); best score 27)
@@ -40,6 +42,7 @@ bool CScreenView0D78::Show(int code, int textId)
     m_0c = false;
 
     CB3HeadingComponent &w = g_widgetMgr.m_w0A98;
+    int texId = g_feTexDict.m_textureId;    // read before the layer (game ECX, then EAX)
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
@@ -50,7 +53,7 @@ bool CScreenView0D78::Show(int code, int textId)
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
     w.m_0c = 0;
-    w.m_10 = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
+    w.m_10 = g_feTexDict.Alloc(texId, layer);
     float extra = 0.0f;
     if (g_feScreenPhase != 0)
         extra = g_fe_5707B0;
@@ -65,7 +68,9 @@ bool CScreenView0D78::Show(int code, int textId)
     g_widgetMgr.m_w0A7C.Refresh();
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
-    int fl = fader.m_layer;
+    // the two heap layers as Open's (0xB9620) own lo/hi locals, read from the widget itself
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
     fader.m_active = true;
     fader.m_0B = false;
@@ -73,8 +78,8 @@ bool CScreenView0D78::Show(int code, int textId)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[fl + 2].mode = 16;
-    g_feTexDict.m_layers[fl + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

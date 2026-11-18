@@ -294,6 +294,10 @@ void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z (NONMATCHING block layout, best 17 (esc254 from ddc: `if (c != 3) {..} else ..` ENTER form + `case 0x19: return` 45 -> 23, real-shaped ReleasePlayer stand-in in flow_018.drv.cpp 23 -> 17): the game keeps a separate FlowStepD copy for result 3 m_18 0/2 (result 0 jumps to it); ours cross-jumps it into the ENTER path's FlowStepD tail; tried before: return-per-arm vs break-per-arm, case orders, per-branch 463C3C stores, CONV_ALIGN_NEED, esc44 forceinline wrapper on ReleasePlayer; esc291: the game's ENTER arm (`cmp c,3; je` to the shared FlowStepC block) is the last block with its own FlowStepD + epilogue, the result-0/result-3 FlowStepD share one block at 0x6C5EE; ours tail-merges all three: ENTER with `return` after FlowStepD, FlowStepD((CFlowSel1D4 *)this) in ENTER, result-3 case 0/2 `return` (all 17), `if (c == 3) { FlowStepC; break; }` first (39))
+// f7d (17, unchanged): the three FlowStepD tails are all cross-jumped in ours (one copy, in the ENTER block); the game
+// merges only result 0 / result 3 (copy at 0x6C5EE) and keeps ENTER's. Also 17: ENTER through a `static __forceinline`
+// helper, a second `me` pointer for ENTER's FlowStepD, result 3's case 1 before cases 0/2, `return` in every result-0/3
+// arm; an `if (msg == ENTER) {..; return;}` ahead of the switch 244.
 // State at g_menuFlow+0x100 (the four/five-item mode menu): entering it refills the menu (or
 // goes on at once when c is 3); results come from the menu and the name-entry keyboard.
 void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)

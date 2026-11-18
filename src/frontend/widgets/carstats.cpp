@@ -400,6 +400,9 @@ extern CViewCamera g_viewCamera;        // 0x004D6200
 extern float g_invViewWidth;            // 0x004D6290
 
 // FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_timeStep before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local, Slot4(g_timeStep) direct, g_viewCamera.Update() direct, separate CMatrix r for the CamLookAt result (assign: same; init: worse); esc222: `CVec4 off = m.row[0] * k` local (20), &g_viewCamera taken before the m_target store (20); suspect: XMM tie row0/row1 (R8 two-value tie) and vptr-load scheduling; esc297 20 -> 12: the +0x40 back-pointer stored through the reloaded `g_viewCamera.m_target` (not comp) keeps the vptr load after it, as in the game (likely an inline CViewCamera::SetTarget: m_target = t; m_target->cam = this); left: the XMM tie only (k outside the if 12, intrinsics or `t *= -1` 19, CMatrix r local 33); esc303: literal `* -1.0f`, `CVec4 d = row0 * k` local, `CVec4 &t = m.row[3]`, a `side = m.row[0]` copy: all 12, `side *= -1` 14; best score 12)
+// f7d (12, unchanged): only the XMM home tie is left (row 0 in XMM0, the row 1/2 copy temp and k in XMM1; ours the
+// reverse). Also 12: Vec4Sub(row3, row0 * k), _mm_sub_ps on the rows, `row3 -= (CVec4(row0.v) *= k)`, a `CVec4 *p =
+// &m.row[3]` for the -=, a `CVec4 d = m.row[0]` copy.
 // Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
 // around the vertical axis, aims the view at the car and updates the shared view camera.
 void CB3CarViewComponent::Func_C07E0(int dt)

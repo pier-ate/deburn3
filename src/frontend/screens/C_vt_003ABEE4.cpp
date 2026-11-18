@@ -43,7 +43,7 @@ extern bool g_carUnlocked[0x58 * 4 + 2];    // 0x0044CFC8 start of the profile b
 extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
 extern CFeHelpText g_fe_46889C;             // 0x0046889C
 
-// FUNCTION: 0x0007be00 (NONMATCHING esc404 149 -> 52: the game's frame is `and esp,-8` (a provider, alignscan realign8+pad): the driver now reaches Activate through ALIGN_UNTRUSTED_CALL so it is not AE in the harness either; that gave the game's prologue, this=EBX from [ebp+8], immediate zero stores (no xor ebx,ebx zero register) and the tail. Left: scheduling only: the game computes lea ecx,&m_list / lea eax,m_items between item[1]/item[2] stores and pushes &m_list after the item[5] stores, ours swaps the two lea registers and pushes earlier. Before: body and stores follow the game but the game loads `this` (EBX) only after the Reset block and interleaves the Setup argument pushes and the lea of the list/items among the item stores, while ours loads it first and keeps the pushes after the items; the final SetHelp/Func_7CB90 tail also reuses EBX differently; tried: SS_ stand-ins with R7B, escaped globals, named class members instead of a view pointer (fixed the zero-in-EBX), CONV_STACK_THIS before/after SetCurrentScreen)
+// FUNCTION: 0x0007be00 (f7d 52 -> MATCH: all seven entries through their own CMenuItem pointers (items, second .. seventh; 1 pointer 51, 3: 42, 5: 35, 6: 27, 7: 9) and the help string read into a local stored between list.pos and list.count (0x80290's form; 9 -> MATCH). History: esc404 149 -> 52: the game's frame is `and esp,-8` (a provider, alignscan realign8+pad): the driver now reaches Activate through ALIGN_UNTRUSTED_CALL so it is not AE in the harness either; that gave the game's prologue, this=EBX from [ebp+8], immediate zero stores (no xor ebx,ebx zero register) and the tail. Left: scheduling only: the game computes lea ecx,&m_list / lea eax,m_items between item[1]/item[2] stores and pushes &m_list after the item[5] stores, ours swaps the two lea registers and pushes earlier. Before: body and stores follow the game but the game loads `this` (EBX) only after the Reset block and interleaves the Setup argument pushes and the lea of the list/items among the item stores, while ours loads it first and keeps the pushes after the items; the final SetHelp/Func_7CB90 tail also reuses EBX differently; tried: SS_ stand-ins with R7B, escaped globals, named class members instead of a view pointer (fixed the zero-in-EBX), CONV_STACK_THIS before/after SetCurrentScreen)
 // Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
 bool C_vt_003ABEE4::Activate()
 {
@@ -53,35 +53,45 @@ bool C_vt_003ABEE4::Activate()
     memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
     m_list.pos = m_selection;
     m_list.count = 7;
-    m_items[0].text = g_textBank->strings[0x1AF];
-    m_items[0].enabled = false;
-    m_items[0].highlight = false;
-    m_items[1].text = g_textBank->strings[0x36E];
-    m_items[1].enabled = false;
-    m_items[1].highlight = false;
-    m_items[2].text = g_textBank->strings[0x283];
-    m_items[2].enabled = false;
-    m_items[2].highlight = false;
-    m_items[3].text = g_textBank->strings[0x1B0];
-    m_items[3].enabled = false;
-    m_items[3].highlight = false;
-    m_items[4].text = g_textBank->strings[0x1B1];
-    m_items[4].enabled = false;
-    m_items[4].highlight = false;
-    m_items[5].text = g_textBank->strings[0xDC];
-    m_items[5].enabled = false;
-    m_items[5].highlight = false;
-    m_items[6].text = g_textBank->strings[0xBE3];
-    m_items[6].enabled = false;
-    m_items[6].highlight = false;
+    // Every entry through its own CMenuItem pointer (f7d; 0x7B970's lever): each pointer local moves the
+    // Setup call's &m_list / items leas and pushes one entry later, and all seven give the game's order.
+    CMenuItem *items = m_items;
+    items->text = g_textBank->strings[0x1AF];
+    items->enabled = false;
+    items->highlight = false;
+    CMenuItem *second = &m_items[1];
+    second->text = g_textBank->strings[0x36E];
+    second->enabled = false;
+    second->highlight = false;
+    CMenuItem *third = &m_items[2];
+    third->text = g_textBank->strings[0x283];
+    third->enabled = false;
+    third->highlight = false;
+    CMenuItem *fourth = &m_items[3];
+    fourth->text = g_textBank->strings[0x1B0];
+    fourth->enabled = false;
+    fourth->highlight = false;
+    CMenuItem *fifth = &m_items[4];
+    fifth->text = g_textBank->strings[0x1B1];
+    fifth->enabled = false;
+    fifth->highlight = false;
+    CMenuItem *sixth = &m_items[5];
+    sixth->text = g_textBank->strings[0xDC];
+    sixth->enabled = false;
+    sixth->highlight = false;
+    CMenuItem *seventh = &m_items[6];
+    seventh->text = g_textBank->strings[0xBE3];
+    seventh->enabled = false;
+    seventh->highlight = false;
     m_808 = -1;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 192.0f, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, 192.0f, false);
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0xC9]);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_fe_46889C.text = g_textBank->strings[0xD8];
+    const unsigned short *help = g_textBank->strings[0xD8];
     g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     Func_7CB90(m_selection);
@@ -89,6 +99,10 @@ bool C_vt_003ABEE4::Activate()
 }
 
 // FUNCTION: 0x0007c060 (NONMATCHING esc257: ddc's `CFeListPos *l = EntryList(this)` before both tests (ListPrev(l), l->Next(), the up arm re-reads EntryList(this)->pos) 20 -> 15 (= ddc): ESI now holds the list, but formed once before the test where the game forms it inside each arm. Before: only the up arm: the game keeps the list pointer in ESI (lea esi,[edi+80Ch] after the push esi, then [esi] load/store, selection=esi) where ours addresses [edi+80Ch] directly; with a pointer local we get lea eax,[ecx-1] instead of dec ecx; everything else matches; tried: ListPrev inline, comma-local, pre-decrement, arm-local pointers, harness inline CFeListPos::Prev, ushort temp, sv57_09: shared else-block pointer local 21, arm-local `if (l->pos) m_selection = --l->pos; return;` 23, `ListPrev(list = ...)` 23, real member m_list 20, ListPrev if/else form 20; esc125: ListPrev with a pos value local 20, a derived-struct inline member Prev 20, `(l = EntryList(this))->pos != 0` in the && test 23; suspect: allocator materialises the pointer only with some IL shape not yet found, maybe an inlined header Prev with a different body; best score 20; esc286 on the 15 form: no shared local (EntryList(this) in each test) 20, nested `if (up) { l = ...; if (ListPrev(l)) {...; return;} }` 23, `ListPrev(l = EntryList(this))` / `(l = EntryList(this))->Next()` 23: an arm-local pointer is always folded into [edi+80Ch] addressing, so the game's per-arm lea esi looks like a shared local sunk into both arms)
+// f7d (15, unchanged): the game's up arm returns on its own and the down test follows it (`if (up && prev) {..;
+// return;} if (down && next) {..}` is the same code as the else-if). Two separate ifs with an arm-local `l` each and
+// `m_selection = l->pos` (pos-- in place, ListPrev(l), an `unsigned short *pos`): 23; an int `pos` local written
+// back: 30; the shared `l` with `m_selection = l->pos` in both arms: 21.
 // While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
 // selection and rebuild the icon.
 void C_vt_003ABEE4::Slot0()

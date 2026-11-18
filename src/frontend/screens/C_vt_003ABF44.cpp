@@ -52,9 +52,10 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
     g_feScreenPhase = 2;
     v->list.pos = (unsigned short)v->selection;
     v->list.count = 4;
-    v->items[0].text = g_textBank->strings[0x9E7];
-    v->items[0].enabled = false;
-    v->items[0].highlight = false;
+    CMenuItem *items = v->items;
+    items->text = g_textBank->strings[0x9E7];
+    items->enabled = false;
+    items->highlight = false;
     v->items[1].text = g_textBank->strings[0x9E8];
     v->items[1].enabled = false;
     v->items[1].highlight = false;
@@ -64,10 +65,10 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
     v->items[3].text = g_textBank->strings[0x1B5];
     v->items[3].enabled = false;
     v->items[3].highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, kScreenWidth, false);
 }
 
-// FUNCTION: 0x00080290 (NONMATCHING esc340: 53 -> 13 by escaping g_feCurrentScreen/g_feFlag_55927F/g_feScreenTimer/g_feScreenPhase in the driver (escapeaudit: address-taken / field of g_feObject); without the escapes LTCG sank the four global stores below the menu-item stores; left: scratch tie, the game builds &list in EDX late and &items in ECX (ours ECX early, EDX), and the selection copy temp CX vs DX; tried esc340: a named CFeListPos *list for the pos/count stores and the Setup arg (13, no change); earlier: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store, help-string local hoisted (70), no help local (68), switch on a copied int selection; best score 13)
+// FUNCTION: 0x00080290 (f7d 13 -> MATCH: the menu array through an `items` local, used for item 0's stores and as Setup's argument (the f6c lever of 0x7B970): the game's late &list EDX / &items ECX leas and the CX selection copy; history: esc340: 53 -> 13 by escaping g_feCurrentScreen/g_feFlag_55927F/g_feScreenTimer/g_feScreenPhase in the driver (escapeaudit: address-taken / field of g_feObject); without the escapes LTCG sank the four global stores below the menu-item stores; left: scratch tie, the game builds &list in EDX late and &items in ECX (ours ECX early, EDX), and the selection copy temp CX vs DX; tried esc340: a named CFeListPos *list for the pos/count stores and the Setup arg (13, no change); earlier: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store, help-string local hoisted (70), no help local (68), switch on a copied int selection; best score 13)
 // Makes this the current screen: builds the four-entry menu with its caption and help line, opens the
 // grid panel and shows the page for the cursor.
 bool C_vt_003ABF44::Show()
