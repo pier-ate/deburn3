@@ -48,6 +48,8 @@ int CLock::TryAcquire(int id)
 // esc479: both params feed a shift (count in ECX) so pos takes EAX and car EDX, as the game's (conv SAME; the old
 // `&pos + car` form gave pos=ECX car=EAX, a plain `g_sink = car` store left car on the stack).
 volatile int g_sfxShift[2];
+// w25a: in the 2026-11-18 build these take pos=EDX car=EAX (shl edx first), the reverse of the game's; no statement
+// order, use count or use after the call changed it (tried: car first, pos read x3, pos read after g_fp()).
 void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS(); CONV_STACK(other);

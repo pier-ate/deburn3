@@ -3424,8 +3424,11 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
 
 static inline char *SlotRacer(CSlotCar *c) { return RawAt<char *>(c, 0x13F4); }
+// The flow object of a player index, formed inside each arm (the game computes imul + the folded array address
+// per arm, after the `flag` test; a shared `flow` local computed the address before the test).
+static __forceinline CSlamFlowView *FlowOf(int i) { return (CSlamFlowView *)&g_playerFlows[i]; }
 
-// FUNCTION: 0x001989a0 SlamImpl (NONMATCHING esc479 398 -> 274: conv SAME with the right param in EAX, Func_140480/140610 stand-ins SAME; left: rO/pM in ESI/EDI swapped vs the game)
+// FUNCTION: 0x001989a0 SlamImpl (NONMATCHING w25a 274 -> 196: the flow object formed per arm (FlowOf, `&g_playerFlows[i]` after the flag test: the game's imul + folded `[ecx+0x4CFB20]` vtable load; a shared `flow` local computed the address before the test) 274 -> 207; Func_197F90 args (other, mine) = game's EAX=mine ECX=other (206); `rMine` local for the victim's racer (the game spills it to [esp+0x18] after the call) 198; left: the harness stand-ins Func_140480/140610 take pos=EDX car=EAX where the game's are pos=EAX car=EDX (no statement order, read count, read after the call changed it; a deref of car makes it ECX or the stack), rO/pM in ESI/EDI swapped vs the game (game: pM ESI, rO EDI, mine EBX; pM defined first did not change it); esc479 398 -> 274: conv SAME with the right param in EAX, Func_140480/140610 stand-ins SAME; left: rO/pM in ESI/EDI swapped vs the game)
 // History (the cost below is fixed by the esc479 rewrite):
 // p574 (lab build/agent_p574/s, stand-in removed): visible, only Func_197BE0 is lost (48/73 vs 49; ScoreMarkMet stays MATCH).
 // Cause: ours takes `other` (first declared) in EAX and `mine` on the stack ([ebp+0x10]); the game has mine=EAX copied
@@ -3451,22 +3454,20 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     pos.v = RawAt<CVec4>(rO, 0x40).v;
     char *pM = SlotRacer(mine) + 0x10D0;
     if (RawAt<int>(rO, 0x1920) == 0) {
-        CSlamFlowView *flow = (CSlamFlowView *)((char *)g_playerFlows + RawAt<int>(rO, 0x27D0) * 0xC50);
         if (flag) {
-            flow->ShowSlam(1, 0);
+            FlowOf(RawAt<int>(rO, 0x27D0))->ShowSlam(1, 0);
             g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
         } else {
-            flow->ShowSlam(4, (char *)other + 0x153C);
+            FlowOf(RawAt<int>(rO, 0x27D0))->ShowSlam(4, (char *)other + 0x153C);
             g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
         }
     }
     if (RawAt<int>(SlotRacer(mine), 0x1920) == 0) {
-        CSlamFlowView *flow = (CSlamFlowView *)((char *)g_playerFlows + RawAt<int>(SlotRacer(mine), 0x27D0) * 0xC50);
         if (flag) {
-            flow->ShowSlam(2, 0);
+            FlowOf(RawAt<int>(SlotRacer(mine), 0x27D0))->ShowSlam(2, 0);
             g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
         } else {
-            flow->ShowSlam(3, (char *)other + 0x153C);
+            FlowOf(RawAt<int>(SlotRacer(mine), 0x27D0))->ShowSlam(3, (char *)other + 0x153C);
             g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
         }
     }
@@ -3476,8 +3477,11 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
         || 70.0f > RawAt<float>(mine, 0xBC) * g_k38994C)
         weak = true;
     SMeetArg meet = { arg };
-    // esc479 behaviour fix: the game passes b=EAX=mine, a=ECX=other (0x198B1E..0x198B23); the draft had them swapped.
-    int kind = Func_197F90((CCarEntity *)mine, (CCarEntity *)other, meet);
+    // w25a behaviour fix: the game passes EAX=mine, ECX=other (0x198B1E..0x198B23), and Func_197F90 takes its
+    // first declared parameter in ECX (b) and the second in EAX (a): so the call is (other, mine). esc479's
+    // (mine, other) put the registers the wrong way round (the callee then measures the cars the other way).
+    int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, meet);
+    char *rMine = SlotRacer(mine);
     char *combo = rO + 0x11F4;
     RawAt<bool>(combo, 4) = weak;
     RawAt<int>(combo, 0) = kind;
@@ -3486,7 +3490,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     int points = weak ? g_slamPointsWeak[kind] : g_slamPoints[kind];
     if (bonus)
         points += g_tradePointsBonus;
-    ScoreComboStep((CScoreCombo *)combo, 5, (CRacer *)SlotRacer(mine), points, -1);
+    ScoreComboStep((CScoreCombo *)combo, 5, (CRacer *)rMine, points, -1);
     RawAt<int>(rO, 0x1174) += 1;
     RawAt<float>(rO, 0x1588) += pts;
     RawAt<float>(rO, 0x158C) = RawAt<float>(rO, 0x10DC);

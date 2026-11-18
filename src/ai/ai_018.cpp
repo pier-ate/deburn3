@@ -46,16 +46,16 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 // TODO(merge): include/audio/soundmgr.h declares this too.
 extern float g_timeStep;             // 0x004AE1FC frame time
 
-// FUNCTION: 0x001797F0 (NONMATCHING esc427 250 -> 103: the not-boosting flame arm is an `else if (!m_self->m_boosting) { ..; goto flame_done; }` (the game lays it out at the end and jumps back into the shared MaxF store tail; the `bool grow` form inlined it); left: XMM register numbering only (permuter); earlier: XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
+// FUNCTION: 0x001797F0 (NONMATCHING w25a 103 -> 74: `step = dt * 2.0f` computed before the t block (not after it) puts the hoisted 2.0 in the game's XMM6 (more uses of it ranks it higher; 7 -> 6); load/declaration order of mph/lo/hi/dt: all 24 permutations tried, 74-76, none moves hi to XMM2 / mph to XMM3 / zero to XMM4; esc427 250 -> 103: the not-boosting flame arm is an `else if (!m_self->m_boosting) { ..; goto flame_done; }` (the game lays it out at the end and jumps back into the shared MaxF store tail; the `bool grow` form inlined it); left: XMM register numbering only (permuter); earlier: XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
 // Per-frame blur/flame animation of the boost bar (called from CBoostBar::Update): eases the
 // flame strength and the three blur blend factors (m_04, m_08, m_0c, m_10, m_20) from the boost
 // state and the car's speed (in mph).
 void CBoostBar::UpdateEffects(CRacer *racer)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
-    float mph = car->m_speed * 2.2369363f;
     float lo = *(float *)((char *)car + 0x13D4) * 0.0f;
     float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
+    float mph = car->m_speed * 2.2369363f;
     float dt = g_timeStep;
 
     if (*(char *)(*(char **)((char *)car + 0xCC4) + 0x1033)) {
@@ -87,6 +87,7 @@ flame_done:
         m_pending = m_pending + dt;
     }
 
+    float step = dt * 2.0f;
     float t;
     if (mph > lo) {
         if (mph >= hi)
@@ -96,7 +97,6 @@ flame_done:
     } else {
         t = 0.0f;
     }
-    float step = dt * 2.0f;
     if (m_04 > t)
         m_04 = MinF(m_04 + step, t);
     else
@@ -107,7 +107,7 @@ flame_done:
         if (mph >= 165.0f)
             u = 1.0f;
         else
-            u = (mph - 100.0f) * 0.015384615f;  // 1/65 (0x3C7C0FC1 at 0x3B1894; 0.0153846f rounds to 0x3C7C0FB0)
+            u = (mph - 100.0f) * 0.015384615f;
     } else {
         u = 0.0f;
     }
