@@ -222,14 +222,10 @@ float g_score3F75C4 = 0.5f;
 extern const unsigned g_flashPatterns[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
 int   g_nextFlashPattern;
 CRandom g_aiRandom;
-// 0x48760 CRandom::Float (this=EAX, result on x87); clobbers like a call.
-static void (*volatile g_fpm19)();
-static volatile int g_sinkm19;
-float CRandom::Float()
+// 0x48760 CRandom::Float (this=EAX, result on x87): the game's leaf body.
+extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {
-    g_sinkm19 = a;
-    g_fpm19();
-    return (float)(unsigned)g_sinkm19;
+    return (float)Int() * kRandScale;
 }
 void DetectAndScoreTailgating(CRaceProgress *p);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextFlashPattern

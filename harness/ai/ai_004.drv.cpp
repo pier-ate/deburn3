@@ -20,11 +20,9 @@ volatile int g_sink;
 volatile float g_fsink;
 
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
-float CRandom::Float()
+extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {
-    g_sink = a;
-    g_fp();
-    return (float)(unsigned)g_sink;
+    return (float)Int() * kRandScale;
 }
 
 // 0x16A7D0 (ai_003): this in EAX.

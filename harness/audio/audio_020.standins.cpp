@@ -286,11 +286,9 @@ bool CAudioStream::IsNotPlaying()
 // 0x1CED70: this=EAX, returns AL.
 bool CAudioStream::IsLoading() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
-float CRandom::Float()
+extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {
-    g_mpSink = a;
-    g_mpFp();
-    return (float)(unsigned)g_mpSink;
+    return (float)Int() * kRandScale;
 }
 float g_frameTime;                      // 0x60EA1C
 bool g_hudHidden;                       // 0x73BACA (+ i * 0x27E0)
