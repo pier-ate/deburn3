@@ -313,9 +313,10 @@ BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
     return TRUE;
 }
 
-// FUNCTION: 0x001b4cf0 (NONMATCHING 6 lines: case layout now equal (default,4,7/8,5,1,11,0 in source, each case returns); left: `wait` lives in EDX (CONV_STACK in WaitIO) where the game keeps it in ECX and the state load uses EDX; tried: if/else and pre-test forms of the mode switch, case orders, nested if, int/DWORD wait, state/unit locals, mode reused as wait, mode==0 jump-threading, goto fail, no CONV_STACK in WaitIO (worse), case 1 first, wait=TRUE/FALSE initialiser (worse), unsigned char wait (worse), hoisted cluster/bytes in 3 orders, mode reused as cluster, unsigned switch index, copy of wait in the arm, return m_state = K; suspect: WaitIO's own shape (its game body loads wait late from [esp+8], ours still differs) decides Poll's ECX/EDX tie; esc322 class: pure scratch-register tie (ECX/EDX swap on the wait phi), skip; best score 6; esc566: permuter
-// 600 s --gen mix: 6)
+// FUNCTION: 0x001b4cf0
 // Advances the current unit's state machine. mode 0 blocks on pending I/O, mode 1 polls.
+// (f3d) READING and WRITING are two case arms with the same body: the arms are merged after
+// register allocation, and the second use of `wait` is what puts it in ECX (one shared arm: EDX).
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
     BOOL wait;
@@ -348,6 +349,9 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
         return m_state;
 
     case SAVESTATE_READING:
+        m_state = WaitIO(wait);
+        return m_state;
+
     case SAVESTATE_WRITING:
         m_state = WaitIO(wait);
         return m_state;
