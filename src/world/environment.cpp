@@ -332,6 +332,10 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
 // w through a local, z = w * x. Left: the game computes z (w * x in place) before storing x and stores z before y
 // (ours x, y, z: tried y-load-first, z-first, `cw *= x`, xzy/xyz orders). Earlier note: the game
 // keeps keeps `extra` in the key's stack slot across the SinCosVec2 call and loads the deg->rad constant into XMM2; ours keeps extra in XMM2 and shares a 0x10 frame instead of 0x20; tried: struct/float[3]/CVec4/memcpy key, const-ref inline helper, `CVec4 sc = f()`, volatile z or volatile member, extra stored before the call, extra stored after the call (69), key through a pointer (67, same), float key[3] array (99); suspect: SinCosVec2 is a header inline in the game (0x48C00 expands it) so its out-of-line COMDAT copy clobbers all XMM; the harness stand-in is a plain function that only touches XMM0: make it a COMDAT inline under inline_depth 0 in the driver; best score 67)
+// f7a: the game multiplies w in place by sc.x from memory (`mulss xmm0,[x]`) BEFORE the x store; ours always loads
+// sc.x after that store and multiplies it by the kept w. 13 more forms: dx/dz locals stored x,z,y (13) or x,y,z
+// (14), `cw *= sc.x` with a named y (13), no cw local in four operand orders (13-19), a CVec4 * for the entry (13),
+// `sc.y *= cw; sc.x *= cw` (16), a CVec4 local for the direction (16).
 // Blends two sun keys (azimuth, elevation in degrees, and a third value) by t (t <= 0 gives `from`, t >= 1 gives
 // `to`) and stores the sun direction (cos az * cos el, sin el, sin az * cos el) and the third value into the entry.
 // (A real function: EnvTintUS/EU/UpdateRacerTint tail-jump to it.)

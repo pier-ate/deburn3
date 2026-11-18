@@ -1182,6 +1182,11 @@ struct CAwardTracker
 };
 
 // FUNCTION: 0x00198e60 (NONMATCHING esc583 22 -> 14: Credit 0x1994D0 pinned to its declared thiscall in score.drv.cpp (the game's push-victim arg set-up); left: the game stores +0x500 before the +0x68 increment's store and loads +0x80 between them; 17 statement orders: those with the 0x500 store first re-allocate the whole function (51-84), the rest 14-17; permuter 600 s no gain. Older: register roles in the level loop (orig i=EAX lp=EBP tmp=EDX, ours lp=ECX i=EDX tmp=EBP) and the load/store schedule: the game loads [p+0x80] after the [p+0x500] store, ours hoists it above; same shape otherwise; tried: index loop, ++ forms, levels local before/after the 0x500 store, hits0 loaded first, i/lp declaration order, do-while vs while, pointer-end loop, hits through a pointer; suspect: a load/store scheduling difference from the caller context or a struct-typed p; best score 67; esc264: ddc's loop/statement order 67 -> 54, Credit's two flags typed unsigned char (the game's xor ecx,ecx; mov cl,[..] arg loads) 37, byVictim pointer (add eax,esi) 27; left: the 0x500/0x68 store order (game loads +0xC and +0x68, stores +0x500, loads +0x80, inc, stores +0x68; separate hits/increment forms 43-62) and the session/+0xC8 load order after Credit)
+// f7a: 11 more forms of the five statements, none better: +0x500 store first with levels before/after the increment
+// (61 / 51: the head is then the game's except the +0x68/+0x80 load order, but the Credit argument set-up turns into
+// movzx + another push order), post-increment and re-read (61, 68), `hits = old + 1` stored after the levels load
+// (78, levels in EBP), AssignRef on the +0x500 or +0x68 store (17, 78, 61), hits through an int pointer (61), levels
+// before the +0x4D4 store (14, identical).
 // Registers the hit of `p`'s racer on `victim`: marks the contact, advances the level and credits the award.
 // victim=EDI, p=ESI. Returns false if the victim was already hit.
 bool Func_198E60(CRacer *victim, CRaceProgress *p)

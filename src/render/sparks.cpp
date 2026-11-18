@@ -180,6 +180,9 @@ int CScrape::Update()
 // declared first 17 (same). Left: the first block's XMM homes (game now=XMM1, src.x held in XMM2 and stored
 // AFTER p.y, y in XMM0; ours now=XMM0, x stored at once from XMM1): an inline (d, x, y, z) setter 17, x/y/z
 // float locals 17, x local stored after y 27. Older: the game copies pos into a second local before lifting it and passes TransformPoint a fresh copy; local layout and scheduling differ; esc371: 81 -> 49: pos int-copied into `src`, p built x/y+0.0254/z from it (w never written: the game stores only x, y, z of its copy), TransformPoint given `CVec4(p.v)` (a movaps temp in src's dead slot; a named `CVec4 t = p` is a 4-int union copy: 89), `side.w = now` before the transform (frame 0x38 -> the game's 0x48); left: slot order (game src/temp 0x10, result 0x20, p 0x30, side 0x40; ours p 0x10, side 0x20) and now in XMM0 not XMM1; p declared before src: no change)
+// f7a: the game holds x in XMM2 from its load (right after src.x's int store) to its store after p.y's, as a value
+// with two uses would be (f4); tried: stores y,x,z (27) / y,z,x (28), locals x,y,z stored y,x,z (27), `y += K`
+// local (27), now read after the y store (19), `src.x + 0.0f` / `* 1.0f` on x or x and z (folded: 17).
 // Appends a point 2.54 cm above the contact (moved into world space by mat), or moves the last
 // point instead while the trail keeps going straight. The side vector is dir x normal; its w is
 // the time.
