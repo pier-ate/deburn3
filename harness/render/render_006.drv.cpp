@@ -150,7 +150,9 @@ void *g_pD3DDevice;
 float g_flareSizeY_unused;
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 extern const SFlareGhost g_flareGhostTab[12] = { {0.1f, 0.2f, 1, 1, 1, 0}, {0.2f, 0.3f, 1, 1, 1, 1}, {0.3f, 0.4f, 1, 1, 1, 2}, {0.4f, 0.5f, 1, 1, 1, 3}, {0.5f, 0.2f, 1, 1, 1, 4}, {0.6f, 0.2f, 1, 1, 1, 5}, {0.7f, 0.2f, 1, 1, 1, 6}, {0.8f, 0.2f, 1, 1, 1, 7}, {0.9f, 0.2f, 1, 1, 1, 0}, {1.0f, 0.2f, 1, 1, 1, 1}, {1.1f, 0.2f, 1, 1, 1, 2}, {1.2f, 0.2f, 1, 1, 1, 3} };
-extern const CFlareVertex g_flareGhostUV[8] = { { 0.0f, 0.0f, 1.0f, 0.0f, 0, 1.0f, 1.0f, 0.0f, 1.0f } };
+struct CFlareUV { float u, v; };
+struct SFlareUVSet { int w[8]; };
+extern const SFlareUVSet g_flareGhostUV[8] = { { { 0, 0, 0x3f800000, 0, 0x3f800000, 0x3f800000, 0, 0x3f800000 } } };
 static volatile unsigned g_oolSink;
 static void (*volatile g_oolFp)();
 static void __fastcall OolSink(int a, unsigned b) { g_oolSink = a + b; g_oolFp(); }

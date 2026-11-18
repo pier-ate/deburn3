@@ -275,7 +275,8 @@ void D3D_DestroyResource(D3DResource *res);    // 0x0034C750 (resource in EDI)
 // One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 extern const SFlareGhost g_flareGhostTab[12];       // 0x00386A70
-extern const CFlareVertex g_flareGhostUV[8];        // 0x003FB9E0 (stride 0x20: uv pairs of the four corners)
+struct SFlareUVSet { int w[8]; };                   // the four corners' uv pairs (0x20 bytes)
+extern const SFlareUVSet g_flareGhostUV[8];         // 0x003FB9E0
 
 static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
 {
@@ -291,7 +292,7 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
     v[3].x = x1; v[3].y = y0; v[3].z = 0.9f; v[3].rhw = 1.0f;
 }
 
-// FUNCTION: 0x00033740 (NONMATCHING structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
+// FUNCTION: 0x00033740 (NONMATCHING w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
 
 void FlushFlareC()
 {
@@ -330,7 +331,7 @@ void FlushFlareC()
     FlareUV(g_flareSunVerts[1], 1.0f, 0.0f);
     FlareUV(g_flareSunVerts[2], 1.0f, 0.5f);
     FlareUV(g_flareSunVerts[3], 0.0f, 0.5f);
-    CVec4 col = g_flareSunB;
+    CVec4 col(g_flareSunB.v);
     g_flareFade = vis * g_flareFade;
     col *= g_flareFade;
     unsigned int r = (unsigned int)col.x;
@@ -339,7 +340,10 @@ void FlushFlareC()
     int a = (int)(unsigned int)(g_flareFade * 255.0f);
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
     g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = colour;
-    RwXbSetRenderStateOOL(0x8f, g_flareNoZ ? D3DZB_FALSE : D3DZB_TRUE);
+    unsigned int zEnable = D3DZB_TRUE;
+    if (g_flareNoZ)
+        zEnable = D3DZB_FALSE;
+    RwXbSetRenderStateOOL(0x8f, zEnable);
     RwXbSetRenderStateOOL(0x3b, 1);
     RwXbSetRenderStateOOL(0x3c, 0);
     RwXbSetRenderStateOOL(0x3e, 1);
@@ -363,22 +367,22 @@ void FlushFlareC()
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
             int bits = *(int *)&seed;
             int scale = (0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff)) * 0x40;
+            signed char cr = (signed char)((float)((int)(r * scale) / 0xff00) * gh->r);
+            signed char cg = (signed char)((float)((int)(g * scale) / 0xff00) * gh->g);
+            signed char cb = (signed char)((float)((int)(b * scale) / 0xff00) * gh->b);
             float mx = (float)(g_flareWidth / 2);
             float my = (float)(g_flareHeight / 2);
             float px = (cx - mx) * gh->pos + mx;
             float py = (cy - my) * gh->pos + my;
             float sx = gh->size * halfW * 0.5f;
             float sy = gh->size * halfH * 0.5f;
-            int cr = (int)((float)((int)(r * scale) / 0xff00) * gh->r);
-            int cg = (int)((float)((int)(g * scale) / 0xff00) * gh->g);
-            int cb = (int)((float)((int)(b * scale) / 0xff00) * gh->b);
-            const CFlareUV *uv = (const CFlareUV *)g_flareGhostUV + gh->uvSet * 4;
+            const SFlareUVSet &uv = g_flareGhostUV[gh->uvSet];
             unsigned int c = (((cr & 0xff) | g_flareAlpha << 8) << 8 | (cg & 0xff)) << 8 | (cb & 0xff);
+            for (int k = 0; k < 4; k++) {
+                ((int *)&g_flareSunVerts[k].u)[0] = uv.w[2 * k];
+                ((int *)&g_flareSunVerts[k].u)[1] = uv.w[2 * k + 1];
+            }
             FlareCorners(g_flareSunVerts, px - sx, py - sy, px + sx, py + sy);
-            *(CFlareUV *)&g_flareSunVerts[0].u = uv[0];
-            *(CFlareUV *)&g_flareSunVerts[1].u = uv[1];
-            *(CFlareUV *)&g_flareSunVerts[2].u = uv[2];
-            *(CFlareUV *)&g_flareSunVerts[3].u = uv[3];
             g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = c;
             RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
         }
