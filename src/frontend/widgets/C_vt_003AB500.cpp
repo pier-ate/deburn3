@@ -3120,7 +3120,11 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                             fade = g_feRowFadeA;
                             g_feRowFadeA[0] = -1.0f;
                         }
-                        fade[1] = (1.0f - Cos(pulse * 360.0f * g_k3A1248)) * 0.5f;
+                        // f6c: the degrees-to-radians multiply as its own statement (RULES f5): 405 -> 395,
+                        // and 395 -> 387 with the same form at the g_feRowFadeB site below
+                        float angle = pulse * 360.0f;
+                        angle *= g_k3A1248;
+                        fade[1] = (1.0f - Cos(angle)) * 0.5f;
                     }
                     cursor += g_fe_571A80 - 0.4f;
                 }
@@ -3202,7 +3206,9 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         if (h > 0.0f && h < 2.0f) {
             fade = g_feRowFadeB;
             g_feRowFadeB[0] = -1.0f;
-            g_feRowFadeB[1] = (1.0f - Cos(h * 360.0f * g_k3A1248)) * 0.5f;
+            float angle = h * 360.0f;
+            angle *= g_k3A1248;
+            g_feRowFadeB[1] = (1.0f - Cos(angle)) * 0.5f;
         }
         *(float **)(*(char **)(item + 0x14) + 0x2C) = fade;
         float s1 = ClampF(clock - cursor, 0.0f, 0.25f);

@@ -37,13 +37,21 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf that writes
 // only through dst (the real body's loop made LTCG move dst to the stack).
 // esc411 tried: value as a shift count (`<<` here, and the shared common/inttowstr_leaf.h `>>`), `value / 10`:
-// all move value to the stack in this build (0x84570 17 -> 30..54); this body keeps value in EDX (game ECX).
+// all move value to the stack in this build (0x84570 17 -> 30..54); that body kept value in EDX (game ECX).
+// f6c: C_vt_003AB500.stubs.cpp's shape (dst stored to a sink first, a global shifted by value, value stored)
+// gives dst=EAX, value=ECX like the game (17 -> 16); the shift alone (`x >> value` into dst[0]) still sends all
+// three other arguments to the stack.
+int g_iwSink[4];
 extern inline __declspec(noinline) UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
-    dst[0] = (UTF16)(value + minDigits + separator);
+    g_iwSink[0] = (int)dst;
+    g_iwSink[1] <<= (int)value;
+    g_iwSink[2] = (int)value;
+    dst[0] = (UTF16)value;
     dst[1] = 0;
+    g_iwSink[3] = minDigits + separator;
     // esc514: a COMDAT (inline, kept out of line) like the game's; replaces esc512's CLOB_XMM_ALL().
-    return dst;
+    return dst + 1;
 }

@@ -561,9 +561,11 @@ static __forceinline void SongNumberDigits(UTF16 *p, unsigned n)
 }
 
 // The line break is appended with the header-inline string helpers (the game expands it at both sites).
-static __forceinline void AppendLineBreak(UTF16 *s)
+// f6c: the copy is a two-parameter inline string append with g_lineBreak passed in (the game sets the source
+// up before the destination copy: `mov ecx,0x3EAFE0; mov eax,edi`); a `src` local in the helper gave the
+// opposite order (16 -> 4).
+static __forceinline void WStrCatInline(UTF16 *s, const UTF16 *src)
 {
-    const UTF16 *src = g_lineBreak;
     while (*s != 0)
         s++;
     *s = *src;
@@ -571,7 +573,12 @@ static __forceinline void AppendLineBreak(UTF16 *s)
         *++s = *++src;
 }
 
-// FUNCTION: 0x00084570 (NONMATCHING tried: WStrCat calls, WStrLen idx form, forceinline pointer-walk helper, inline WStrCat stand-in (becomes cdecl), row load order, unsigned char flags; esc411: AppendLineBreak copies with `*s = *src; while (*src) *++s = *++src;` from a src pointer declared before the end scan (the game's `mov ecx,0x3EAFE0` before the scan and two walking pointers; WStrCpy gave the dst-src offset form: 166 -> 104; src declared after the scan 66), g_textBank escaped in the driver (the game re-reads it after every inline copy: 104 -> 49), colour.w computed after the x/y/z stores (49 -> 17); left: IntToWStr stand-in value=EDX (game ECX; shift-count and divide bodies move value to the stack), `mov ecx,0x3EAFE0`/`mov eax,edi` order, and a row/line2 EDX/ECX swap in the empty-row arm; best score 17)
+static __forceinline void AppendLineBreak(UTF16 *s)
+{
+    WStrCatInline(s, g_lineBreak);
+}
+
+// FUNCTION: 0x00084570 (NONMATCHING tried: WStrCat calls, WStrLen idx form, forceinline pointer-walk helper, inline WStrCat stand-in (becomes cdecl), row load order, unsigned char flags; esc411: AppendLineBreak copies with `*s = *src; while (*src) *++s = *++src;` from a src pointer declared before the end scan (the game's `mov ecx,0x3EAFE0` before the scan and two walking pointers; WStrCpy gave the dst-src offset form: 166 -> 104; src declared after the scan 66), g_textBank escaped in the driver (the game re-reads it after every inline copy: 104 -> 49), colour.w computed after the x/y/z stores (49 -> 17); left: IntToWStr stand-in value=EDX (game ECX; shift-count and divide bodies move value to the stack), `mov ecx,0x3EAFE0`/`mov eax,edi` order, and a row/line2 EDX/ECX swap in the empty-row arm; f6c 17 -> 4: the IntToWStr stand-in in the shape of C_vt_003AB500.stubs.cpp's has value=ECX (16), and the line break goes through WStrCatInline(s, src) with g_lineBreak passed in, which sets the source up before the destination copy (4); left: in the empty-row arm the game reloads the row slot pointer into EDX and line2 into ECX, ours the other way round (4 rows, all !r); ~45 forms did not move it: row read first/last/between, slot pointer locals (arm, loop top), chained assignments, line1/line2 order (17), shared row variable, no info local, signed compare (7), `if (!row) continue`, inverted condition, direct expressions instead of the locals (14-31), walking pointers in the for header (20-82); best score 4)
 // Refreshes the three visible rows of the soundtrack list (the selected song m_938 and its
 // neighbours): the row number, the "album/title/artist" lines, the second line with the song's
 // menu/race setting, and the row colour fading out with the distance from the selected row.

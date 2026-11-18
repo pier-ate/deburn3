@@ -313,7 +313,7 @@ static __forceinline void GlobeMoveCue()
     g_sfx.PlayGlobeHigh();
 }
 
-// FUNCTION: 0x000c6720 (NONMATCHING convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores)
+// FUNCTION: 0x000c6720 (NONMATCHING convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
 // Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
 // position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
 // (4) the Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
@@ -504,7 +504,9 @@ void CB3GlobeComponent::Slot0(int arg)
             return;
         }
         // Turning: blend the pitch and yaw between the old and the new region, the shorter way round.
-        float b = (Cos(m_60 * 720.0f * g_k3A1248) + 1.0f) * 0.5f;
+        float angle = m_60 * 720.0f;
+        angle *= g_k3A1248;
+        float b = (Cos(angle) + 1.0f) * 0.5f;
         float pitch = kGlobePitch[m_5c] * (1.0f - b) + kGlobePitch[m_58] * b;
         float yaw;
         if (m_54 == 3) {
