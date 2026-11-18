@@ -1475,9 +1475,28 @@ static float kShakeDurB = 0.75f;        // 0x3F737C
 static float kShakeAmpD = 10.0f;        // 0x3F7380
 static float kShakeSpinB = 720.0f;      // 0x3F7384
 
+// The mark-window test of CRaceProgress::TimeSinceMarkA (0x198190) and its siblings, expanded: true while the
+// followed racer's race time (+0x10DC) is within `margin` of its mark at +markOff (a negative mark = unset). Like
+// those members it reads the followed racer through the progress pointer (progress +0xC8 = racer +0x1198) at
+// every use.
+static __forceinline void *ShakeFollowed(CRaceProgress *q) { return *(void **)((char *)q + 0xC8); }
+static __forceinline bool ShakeMarkWithin(CRaceProgress *q, int markOff, float margin)
+{
+    if (0.0f > *(float *)((char *)ShakeFollowed(q) + markOff))
+        return false;
+    if (*(float *)((char *)ShakeFollowed(q) + 0x10DC) > *(float *)((char *)ShakeFollowed(q) + markOff) + margin)
+        return false;
+    return true;
+}
+
 // racer=ESI. Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
 // the pivot and stores the sin/cos pair of the wobble angle (m_54/m_58 for kind 0, m_5c/m_60 for kind 1).
-// FUNCTION: 0x0018da00 (NONMATCHING esc667: still 19: the second block as nested ifs, one `||` return, one `&&`
+// FUNCTION: 0x0018da00
+// f6a 19 -> MATCH: both window tests are the inlined mark test of CRaceProgress (TimeSinceMarkA's body with the
+// mark offset and margin as parameters), called on &racer->progress: the followed racer is then read through the
+// progress pointer at each use, which gives the game's scratch registers in the first block and the
+// `mov eax,edx` pointer copy in the second (m->m_1198 re-read by hand: 24; an f local or helpers taking f: 19).
+// History (esc667: still 19:the second block as nested ifs, one `||` return, one `&&`
 // (all 19, same code), `0.0f <= x` / `x >= 0.0f &&` forms (33), first test through m->m_1198 then the f local (19),
 // the first block's window test with an extra && (97); esc585: still 19; the scratch picks of the first block (m_50 load, the three
 // return-slot lea pushes) are all rotated by one register against the game (game ECX/EDX/EAX/ECX, ours
@@ -1499,38 +1518,32 @@ void Func_18DA00(void *racer)
     pivot.z = 0.0f;
     float t, w;
     if (!m->m_159c) {
-        CModelShakeView *f = m->m_1198;
-        if (!(0.0f > f->m_1598)) {
-            if (!(f->m_10dc > f->m_1598 + kShakeDur)) {
-                pivot.z = ((float *)m->m_50)[0xE88 / 4];
-                m->m_1930.row[0] = m->m_10.row[0];
-                CMatrix *place = &m->m_1930;
-                place->row[1] = m->m_10.row[1];
-                place->row[2] = m->m_10.row[2];
-                place->row[3] = m->m_10.row[3];
-                t = m->m_10dc - m->m_1598;
-                float fade = 1.0f - t / kShakeDur;
-                if (m->m_1920 == 0)
-                    rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpA * fade);
-                else
-                    rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpB * fade);
-                m->m_1930.row[3] -= pivot;
-                const CMatrix &r = rot * *place;
-                *place = r;
-                m->m_1930.row[3] += pivot;
-                w = Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpC * fade;
-                m->m_54 = Sin(w);
-                m->m_58 = Cos(w);
-                m->m_19ab = true;
-            }
+        if (ShakeMarkWithin(&((CRacer *)m)->progress, 0x1598, kShakeDur)) {
+            pivot.z = ((float *)m->m_50)[0xE88 / 4];
+            m->m_1930.row[0] = m->m_10.row[0];
+            CMatrix *place = &m->m_1930;
+            place->row[1] = m->m_10.row[1];
+            place->row[2] = m->m_10.row[2];
+            place->row[3] = m->m_10.row[3];
+            t = m->m_10dc - m->m_1598;
+            float fade = 1.0f - t / kShakeDur;
+            if (m->m_1920 == 0)
+                rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpA * fade);
+            else
+                rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpB * fade);
+            m->m_1930.row[3] -= pivot;
+            const CMatrix &r = rot * *place;
+            *place = r;
+            m->m_1930.row[3] += pivot;
+            w = Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpC * fade;
+            m->m_54 = Sin(w);
+            m->m_58 = Cos(w);
+            m->m_19ab = true;
         }
     }
     if (m->m_159c != 1)
         return;
-    CModelShakeView *f = m->m_1198;
-    if (0.0f > f->m_158c)
-        return;
-    if (f->m_10dc > f->m_158c + kShakeDurB)
+    if (!ShakeMarkWithin(&((CRacer *)m)->progress, 0x158C, kShakeDurB))
         return;
     t = m->m_10dc - m->m_158c;
     w = (1.0f - t / kShakeDurB) * Sin(kShakeSpinB * t * DEG_TO_RAD) * kShakeAmpD;
