@@ -39,13 +39,14 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00050a70  (NONMATCHING: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour; esc441 422 -> 348: each mode-3 SetImage call in its own block with its own white/pivot (the game re-stores both before the second call), white stored x..w one by one, g_feTexture464658 escaped in the driver (the game re-reads it after the leaf SetImage). Left: the else arm's zero/1.0 loads (ours hoists them to the entry) and the frame (0x64 vs 0x54); CFeBarSprite::Setup is conv DIFF here (frac in XMM0, ret 0x10; game frac on the stack, ret 0x14): a driver site with a variable frac did not move it, CONV_STACK(frac) in widgets_001.cpp is untested)
+// FUNCTION: 0x00050a70  (NONMATCHING w23d 348 -> 217: (1) harness: CFeBarSprite::Setup conv was DIFF because the harness _ftol2 was a /GL naked stand-in that keeps ECX, so Setup's `this` went to ECX; the game's _ftol2 clobbers it and Setup takes this=ESI, outer=EDI, ret 0x14 (the real body's frac stays on the stack too): C_vt_003AB374.ftol2.nogl.cpp (the hud_013 body) + HUD_OWN_FTOL2 in the standins file -> conv SAME, 348 -> 303; (2) the glow-line anchors are CVec2 temporaries copied out (`anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y)`: the game stores x, y into a temp and copies through eax/ecx) 303 -> 252; (3) slot sharing: one `col` CVec4 for the bars' black and the lines' centre colour (game slot 0x40), one `black` CVec4 for the lines' outer colour and the prompt's transparent colour (slot 0x50): frame 0x64 -> 0x54, 252 -> 217. Left: the game keeps zero/1.0 in XMM1/XMM2 from the entry (ours reloads), the store order of the centre/outer/pivot floats before each Setup call, the prompt arm's `s_promptPos - CVec2(0,0)` (ours folds x - 0, the game keeps both subss through a CVec2 temp copy; a named `CVec2 origin` did not stop the fold). Older notes: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour; esc441 422 -> 348: each mode-3 SetImage call in its own block with its own white/pivot (the game re-stores both before the second call), white stored x..w one by one, g_feTexture464658 escaped in the driver (the game re-reads it after the leaf SetImage). Left: the else arm's zero/1.0 loads (ours hoists them to the entry) and the frame (0x64 vs 0x54); CFeBarSprite::Setup is conv DIFF here (frac in XMM0, ret 0x10; game frac on the stack, ret 0x14): a driver site with a variable frac did not move it, CONV_STACK(frac) in widgets_001.cpp is untested)
 void CLetterboxWidget::Rebuild(int mode)
 {
     CONV_STACK_THIS();
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId + 2;
     const wchar_t *text = 0;
+    CVec4 col;      // the bars' black, then the edge lines' centre colour (one 16-byte slot in the game)
 
     if (mode == 3) {
         {
@@ -75,53 +76,51 @@ void CLetterboxWidget::Rebuild(int mode)
         CHudSprite *top = m_topBar;
         top->pos = s_topPos - s_topSize * CVec2(0.0f, 0.0f);
         top->size = s_topSize;
-        CVec4 black;
-        black.w = 1.0f;
-        black.x = 0.0f;
-        black.y = 0.0f;
-        black.z = 0.0f;
-        top->colour = black;
+        col.w = 1.0f;
+        col.x = 0.0f;
+        col.y = 0.0f;
+        col.z = 0.0f;
+        top->colour = col;
         top->draw = (HudDrawFn)Draw2DSprite;
         CHudSprite *bottom = m_bottomBar;
         bottom->pos = s_bottomPos - s_bottomSize * CVec2(0.0f, 0.0f);
         bottom->size = s_bottomSize;
-        bottom->colour = black;
+        bottom->colour = col;
         bottom->draw = (HudDrawFn)Draw2DSprite;
     }
 
-    // The glowing edge lines: a blue-white centre fading to black at the outer quarters.
+    // The glowing edge lines: a blue-white centre fading to black at the outer quarters. `black` (the outer
+    // colour) is the same local as the prompt's clear colour below: the game shares one 16-byte slot.
+    CVec4 black;
     {
-        CVec2 anchor(s_topPos.x, s_topPos.y + s_topSize.y);
+        CVec2 anchor;
+        anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y);
         CVec2 pivot(0.0f, 0.0f);
-        CVec4 centre;
-        centre.x = 0.47f;
-        centre.y = 0.72f;
-        centre.z = 1.0f;
-        centre.w = 1.0f;
-        CVec4 outer;
-        outer.x = outer.y = outer.z = 0.0f;
-        outer.w = 1.0f;
-        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
+        col.x = 0.47f;
+        col.y = 0.72f;
+        col.z = 1.0f;
+        col.w = 1.0f;
+        black.x = black.y = black.z = 0.0f;
+        black.w = 1.0f;
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &col, 0.0f, &black);
     }
     {
-        CVec2 anchor(s_bottomPos.x, s_bottomPos.y + s_bottomSize.y);
+        CVec2 anchor;
+        anchor = CVec2(s_bottomPos.x, s_bottomPos.y + s_bottomSize.y);
         CVec2 pivot(0.0f, 1.0f);
-        CVec4 outer;
-        outer.x = outer.y = outer.z = 0.0f;
-        outer.w = 1.0f;
-        CVec4 centre;
-        centre.x = 0.47f;
-        centre.y = 0.72f;
-        centre.z = 1.0f;
-        centre.w = 1.0f;
-        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
+        black.x = black.y = black.z = 0.0f;
+        black.w = 1.0f;
+        col.x = 0.47f;
+        col.y = 0.72f;
+        col.z = 1.0f;
+        col.w = 1.0f;
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &col, 0.0f, &black);
     }
 
-    CVec4 clear;
-    clear.x = clear.y = clear.z = clear.w = 0.0f;
+    black.x = black.y = black.z = black.w = 0.0f;       // transparent from here on
     if (text) {
         CVec2 one(1.0f, 1.0f);
-        m_prompt->SetPromptText(g_hudFont, text, &s_promptPos, &one, &clear, 1, 1, 0, 36.0f, 1,
+        m_prompt->SetPromptText(g_hudFont, text, &s_promptPos, &one, &black, 1, 1, 0, 36.0f, 1,
                                 FLT_MAX);
         view->pools[pool].flags = 0;
         return;
@@ -129,7 +128,7 @@ void CLetterboxWidget::Rebuild(int mode)
     CHudSprite *prompt = m_prompt;
     prompt->pos = s_promptPos - CVec2(0.0f, 0.0f);
     prompt->size = CVec2(1.0f, 1.0f);
-    prompt->colour = clear;
+    prompt->colour = black;
     prompt->draw = (HudDrawFn)Draw2DSprite;
     view->pools[pool].flags = 1;
 }
