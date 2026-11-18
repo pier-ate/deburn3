@@ -109,8 +109,8 @@ extern float g_camScanSpeedB;                                         // 0x3F712
 extern float g_camSlopeBlend;                                         // 0x3F7130 (0.2)
 // 0x159C90 (not decompiled): basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms
 // (sin(f), g, cos(f)) * dir->w by the basis rows 0-2 with dir as the origin row, into *out.
-// Parameter order from the caller's set-up order (0x15A747: g pushed, dir computed, out pushed).
-void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g);
+// Parameter order (out, dir, basis, f, g): f2b's MATCH of the caller 0x15A970 (the old basis-first order did not).
+void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g);
 float __stdcall SlopeAngle(float rise, float run);                            // 0x159C10
 
 #endif

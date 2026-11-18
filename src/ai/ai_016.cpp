@@ -3504,7 +3504,8 @@ struct CSpeedMatchRacer
     struct CSpeedMatchCar *m_car;       // +0x2440
     char                pad2444[0x2450 - 0x2444];
     int                 m_2450;         // +0x2450
-    CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }};
+    CRaceProgress      *Progress() { return (CRaceProgress *)((char *)this + 0x10D0); }
+};
 // The racer's progress block (+0x10D0) as CalcSpeedMatchSpeed's boost test reads it.
 struct CSpeedMatchProg
 {
