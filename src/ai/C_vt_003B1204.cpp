@@ -265,7 +265,7 @@ static __forceinline CMatrix AiRotation(const CVec4 &axis, float deg) { return C
 static __forceinline CVec4 AiTransformPoint(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 #pragma inline_depth()
 
-// FUNCTION: 0x00170b30 (NONMATCHING esc550 386 -> 380: out of the function-wide inline_depth(0); Normalise/Rotation/TransformPoint through forwarding wrappers, the V4_SUB/V4_CROSS/V4_DOT/V4_ADD_SCALED macros replaced by Vec4Sub/Vec4Cross/Dot/`+= v * s`; left: the frame (0xb4 vs 0xa4), node loaded `xor eax,eax; mov ax,[..]` by the game (ours movzx), the first cross/dot schedule; structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, esc31: CMatrix::Rotation (0x11900) now gets the game convention (axis=EAX, pushed slot) from the driver's /d2:"-inlT56 -inlfcsw20", but the frame stays 0xC4 vs the game's 0xA4 (body-level: the opening loads/order differ too); also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate; esc182: the Rotation result read through a pointer to the temporary gives the game's [eax] read, 475 -> 454; esc525 397 -> 386: SideFlags 0x173E40 real body in the harness (this EAX, conv SAME), each arm stores m_19c0 itself (no `dir` local: the game re-reads m_19c0 after Normalise, 0x170CCA), p0 declared before p1 (p1 spilled, p0 in EDI). Left: frame 0xB4 vs 0xA4, node loaded `xor eax,eax; mov ax,..` and read back as a word in the flag arms, and ours cross-jumps the two flag arms' dot product (the game keeps both copies, 0x170F07/0x170FEC); tried: `CVec4 &prev = v->m_19d0` (426), `__m128 dir` (no change))
+// FUNCTION: 0x00170b30 (NONMATCHING w22b 380 -> 266: `node` is an `unsigned short` (was `unsigned` read through a (unsigned short *) cast: the node then sat in a dword slot, the game keeps a word at [esp+0x10] and re-extends it per arm, which also keeps the two flag arms' dot products from being cross-jumped, 380 -> 269); a `CVec4 &right = dir` alias (one 16-byte local like the game) scored 266 but is a misleading reuse, so `right` is its own local: 269 (the game shares one slot for dir/right); named dot/k locals vs one expression: no change; TransformPoint result through a named `turned` local: no change; left: the game's frame 0xa4 vs 0xb4 (our TransformPoint return slot is not shared with dir), the opening loads (`xor eax,eax; mov ax,..` + p1 spilled), the first cross/dot schedule (game loads m_21b0 early into xmm3), ang/side register roles (game: ang XMM2, side XMM1), float temps at [esp+0xc]/[esp+0x18] per arm (ours 0x10); earlier: esc550 386 -> 380: out of the function-wide inline_depth(0); Normalise/Rotation/TransformPoint through forwarding wrappers, the V4_SUB/V4_CROSS/V4_DOT/V4_ADD_SCALED macros replaced by Vec4Sub/Vec4Cross/Dot/`+= v * s`; left: the frame (0xb4 vs 0xa4), node loaded `xor eax,eax; mov ax,[..]` by the game (ours movzx), the first cross/dot schedule; structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, esc31: CMatrix::Rotation (0x11900) now gets the game convention (axis=EAX, pushed slot) from the driver's /d2:"-inlT56 -inlfcsw20", but the frame stays 0xC4 vs the game's 0xA4 (body-level: the opening loads/order differ too); also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate; esc182: the Rotation result read through a pointer to the temporary gives the game's [eax] read, 475 -> 454; esc525 397 -> 386: SideFlags 0x173E40 real body in the harness (this EAX, conv SAME), each arm stores m_19c0 itself (no `dir` local: the game re-reads m_19c0 after Normalise, 0x170CCA), p0 declared before p1 (p1 spilled, p0 in EDI). Left: frame 0xB4 vs 0xA4, node loaded `xor eax,eax; mov ax,..` and read back as a word in the flag arms, and ours cross-jumps the two flag arms' dot product (the game keeps both copies, 0x170F07/0x170FEC); tried: `CVec4 &prev = v->m_19d0` (426), `__m128 dir` (no change))
 // Slot 9 of the driver/model vtables (called through the vtable only): re-aims the model matrix along the road
 // (the previous direction turned towards the wanted one by at most the tuning angle), re-bases the position on
 // the road lane edges and writes the matrix to the car.
@@ -274,7 +274,7 @@ void CB3AICar::Func_170B30()
     CAIDriverMoveView *v = (CAIDriverMoveView *)this;
     CMatrix &m = v->m_mat;
     CRoadSeg *seg = v->m_seg;
-    unsigned node = v->m_node;
+    unsigned short node = v->m_node;
     const unsigned short *pts = (const unsigned short *)seg->m_track->m_points + node * 2;
     unsigned p0 = pts[0];
     unsigned p1 = pts[2];
@@ -296,10 +296,10 @@ void CB3AICar::Func_170B30()
     } else {
         v->m_19c0.v = v->m_21b0.v;
     }
-    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[p1], ((const CVec4 *)g_pickupState[4])[p0]);
-    AiNormalise(d);
+    CVec4 dir = Vec4Sub(((const CVec4 *)g_pickupState[4])[p1], ((const CVec4 *)g_pickupState[4])[p0]);
+    AiNormalise(dir);
     m.row[2].v = v->m_19c0.v;
-    m.row[2].y = m.row[2].y + d.y;
+    m.row[2].y = m.row[2].y + dir.y;
     m.row[3].y = (m.row[3].y - v->m_244c) + v->m_car->m_870;
     m.row[1].v = g_vecUp.v;
     m.row[0].v = Vec4Cross(m.row[1], m.row[2]).v;
@@ -343,9 +343,7 @@ void CB3AICar::Func_170B30()
             ((CAILaneView *)seg)->Right0(node, &right);
             AiNormalise(right);
             CVec4 diff = Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)t->m_points)[node * 2]]);
-            float dot = right.Dot(diff);
-            float k = 0.0f - (v->m_2444 * 0.5f + dot);
-            m.row[3] += right * k;
+            m.row[3] += right * (0.0f - (v->m_2444 * 0.5f + right.Dot(diff)));
             goto placed;
         }
     }
@@ -356,9 +354,7 @@ void CB3AICar::Func_170B30()
             ((CAILaneView *)seg)->Right1(node, &right);
             AiNormalise(right);
             CVec4 diff = Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)t->m_points)[node * 2 + 1]]);
-            float dot = right.Dot(diff);
-            float k = 0.0f - (v->m_2444 * 0.5f + dot);
-            m.row[3] += right * k;
+            m.row[3] += right * (0.0f - (v->m_2444 * 0.5f + right.Dot(diff)));
         }
     }
 placed:

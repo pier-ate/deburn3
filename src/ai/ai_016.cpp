@@ -1555,9 +1555,13 @@ static __forceinline short LaneStepNode(const CRoadSeg *seg, short node, short d
 }
 
 // The tail of the lane step: the angle (degrees) between the directions at the two nodes.
-#define LANE_STEP_ANGLE(self, seg)     do {         CVec4 p0, p1;         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
+#define LANE_STEP_ANGLE(self, seg)     do {         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
-// FUNCTION: 0x001772a0 (NONMATCHING esc543 135 -> 122: the node read as a `short` (LaneStepNode's param; same as
+// FUNCTION: 0x001772a0 (NONMATCHING w22b 122 -> 105: ONE `CVec4 p0, p1` pair at function scope for both arms' angle tail
+// (the macro's block-scoped pair gave each arm other slots, so the compiler could not cross-jump the second Normalise;
+// declaration order p1,p0 same 105); left: the slot order (ours p0 > p1 > sqrt scratch, game scratch > p0 > p1: the
+// game's scratch float sits highest, the same as the block-scoped pair gave in arm 1), the 16-bit loads below;
+// esc543 135 -> 122: the node read as a `short` (LaneStepNode's param; same as
 // `short na = *a;`) gives the game's 16-bit `mov dx,[ebx]` and no movzx at the join (ushort: 139, int result: 135);
 // left: the xor before each 16-bit load, `test cx,cx` placement, the angle tail's cross-jump. esc413 177 -> 135: each node is stored ONCE after its `if (back)` (game: the
 // false arm jumps straight to `mov [ebx],dx`, 177 -> 146); `unsigned short total` gives the per-arm
@@ -1573,6 +1577,9 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
 {
     CONV_STACK(self); CONV_STACK(seg); CONV_STACK(node); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g); CONV_STACK(h); CONV_STACK(i); CONV_STACK(j);
+    CVec4 p0, p1;                       // the angle tail's two directions (one pair for both arms: the compiler then
+                                        // cross-jumps the shared Normalise code, 122 -> 105 (w22b); the slots
+                                        // come out p0 > p1 > temp, the game has temp > p0 > p1)
     int best = 10000;
     for (int k = 0; k < g_pickupState[6]; k++) {
         int ent = LANE_TABLE[k].m_seg;

@@ -53,7 +53,8 @@ void CStateMachine::SetState(CgsID id, int arg)
 void CChaseState::Setup(int slot, int mode)
 {
     g_u98Sink[6] = slot;
-    g_u98Sink[7] = mode;                    // (mode in ECX here, game EDX: a shift-count use sent it to the stack)
+    g_u98Sink[7] = mode;                    // (mode in ECX here, game EDX: a shift-count use sent it to the stack; w22b: a
+                                            // shift by another value while mode is live sends it to the stack too, 436 -> 440)
     g_u98Clob();
     g_u98Sink[8] = (int)this;
     int *p = (int *)&g_u98Sink[0];
