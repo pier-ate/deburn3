@@ -166,10 +166,26 @@ def accept(sc, cur_score, rng, opts):
     return p > 0 and rng.random() < p
 
 
+def _exit_with_parent():
+    """End this worker when the coordinator process goes away. `daemon=True` only covers a normal parent exit; on
+    Windows a terminated parent (an agent's shell ended, a kill of the main process) left the workers compiling for
+    hours (2026-11-18: six orphaned pools, 34 workers). A watchdog thread waits on the parent's sentinel and exits."""
+    import threading
+    parent = mp.parent_process()
+    if parent is None:
+        return
+
+    def watch():
+        parent.join()
+        os._exit(0)
+    threading.Thread(target=watch, name="parent-watch", daemon=True).start()
+
+
 def _child_main(adapter, outdir, text, opts, wid, inbox, outq, stop):
     """Entry point of a worker process (spawned; everything here is rebuilt from the pickled arguments)."""
     try:
         signal.signal(signal.SIGINT, signal.SIG_IGN)    # the coordinator handles ^C and ends the workers
+        _exit_with_parent()
         adapter.attach()
         srch = Search(adapter, outdir, opts, child=True, text=text)
         outq.put(("ready", wid))
