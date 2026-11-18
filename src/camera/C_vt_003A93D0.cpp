@@ -228,7 +228,7 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
-// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING esc420 195 -> 134: `float dz = d.z;` passed to ATan2 (the game copies d.z to its own slot before `fld`, d.x is read from d; the copy also repacked the frame). Left: the slope block's two d2.Length() calls: the game recomputes d2*d2 for the second (no CSE, d2 kept in xmm1), ours CSEs the multiply and interleaves the shuffles (XMM numbering shifts from there); the kind 5/6 temporaries sit 0x40 lower than the game's. Before esc420: structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
+// FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z (NONMATCHING w19a 134 -> 86 (`d.GetZ()` for the yaw, as 0x160080: same score as the `dz` copy; the same `mov eax,edi` / `lea ecx,&dir` order rows as Prepare remain; SlopeAngle(speed, d2.Length()) instead of the inline ClampF(AtanDeg) calls it out of line: 301): each `m_mat = m_mat * rot` is `{ CMatrix prod = m_mat * rot; m_mat = prod; }`: the game reads the product through its stack slot (not [eax]) and the three products share ONE slot, which also puts the first matrix temp at +0x80 (a plain assignment gave one temp per statement and +0xa0). Left (86): the slope block's second d2.Length() (see esc420 below: the game does not CSE d2*d2 across the two inline Lengths; ours does, so xmm numbering shifts from there). esc420 195 -> 134:`float dz = d.z;` passed to ATan2 (the game copies d.z to its own slot before `fld`, d.x is read from d; the copy also repacked the frame). Left: the slope block's two d2.Length() calls: the game recomputes d2*d2 for the second (no CSE, d2 kept in xmm1), ours CSEs the multiply and interleaves the shuffles (XMM numbering shifts from there); the kind 5/6 temporaries sit 0x40 lower than the game's. Before esc420: structure, calls, constants and the first half (kinds 0/4/5/6 up to CamLookAt) match; the frame layout differs: the game puts the operator*/Rotation return temporaries at +0x80/+0xe0/+0x120 with the Rotation copy at +0x40 and the length temp at +0x30, d at +0x20, ours packs them differently, which also shifts XMM numbering (d in xmm4 vs xmm3, RAD_TO_DEG in xmm6 vs xmm5); tried: eye scoped inside the first block, d/eye order, CMatrix rot local (as the game: copy of Rotation then operator*), inline SlopeAngle as ClampF(AtanDeg), reloading the kind from [edi+0xC8])
 // Re-aims the rig matrix. Kinds 0 and 4 look at the subject's position, 5 at the mirrored look point,
 // 6 at the point Solve gives for the stored direction; kinds 1-3 chase the subject: the yaw is turned
 // toward it by a capped step, the pitch toward its slope, then the roll is levelled.
@@ -264,8 +264,7 @@ void CCamRig::Resume(float dt)
     CVec4 d;
     d.v = _mm_sub_ps(v->m_owner->m_40->m_live->m_pos.v, m_mat.row[3].v);
     float len = d.Length();
-    float dz = d.z;
-    float yaw = ATan2(d.x, dz) * RAD_TO_DEG;
+    float yaw = ATan2(d.x, d.GetZ()) * RAD_TO_DEG;
     float s = d.y / len;
     float pitch;
     if (Abs(1.0f - Abs(s)) <= 1.5258789e-05f)
@@ -305,13 +304,22 @@ void CCamRig::Resume(float dt)
     m_mat.row[3].v = _mm_setzero_ps();
     CMatrix rot;
     rot = CMatrix::Rotation(m_mat.row[1], yaw);
-    m_mat = m_mat * rot;
+    {
+        CMatrix prod = m_mat * rot;
+        m_mat = prod;
+    }
     rot = CMatrix::Rotation(m_mat.row[0], pitchNeg);
-    m_mat = m_mat * rot;
+    {
+        CMatrix prod = m_mat * rot;
+        m_mat = prod;
+    }
     float r = m_mat.row[0].y;
     float roll = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
     rot = CMatrix::Rotation(m_mat.row[2], 0.0f - roll);
-    m_mat = m_mat * rot;
+    {
+        CMatrix prod = m_mat * rot;
+        m_mat = prod;
+    }
     m_mat.row[3].v = saved.v;
 }
 #pragma inline_depth(0)
@@ -384,7 +392,7 @@ void CCamRig::Refresh()
 
 // 0xFF270 CMatrix::Orthonormalise (core/matrix.h; net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
-// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING esc433: 290 -> 213: `look = m_mat` (CMatrix assignment: rows through ESI = &m_mat, as the game) with lp computed before it (a `live` local with &live->m_pos after NormaliseLook: 256), `g * (m_b8 / f)` operand order, and both `0.0f - ATan2(..) * RAD_TO_DEG` split into a named product then `0.0f - p` (one expression folds to `* -57.29578f`, constset ours-only -57.2958). Left: the 64 stack-slot rows (eye/dir +0x20/+0x30 swapped in kinds 5/6, the game's CamLookAt/TransformPoint result temps 0x40 higher). The SlopeAngle Length is out of line in ours too now. Earlier: kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
+// FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z (NONMATCHING w19a 213 -> 6, written after its matched twin 0x160080 (cameratuning.cpp; found with lookalike.py --source): block-scoped products (213 -> 168), the angles as `q.z = 0; q.x = pn; q.y = yaw; CVec4 ang; ang.v = q.v;` then Rotation(.., ang.y) / (.., ang.x) (168 -> 71: the game's z, x, y stores and the movaps copy, and the eye/dir/d slots follow), `d.GetZ()` for the yaw (71 -> 36), the roll as `(Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f` (36 -> 14), `live` loaded before the look copy and `&live->m_pos` after NormaliseLook (14 -> 6). Left (6, 2 moved rows): in case 6 the game sets `mov eax,edi` (&m_look) before `lea ecx,&dir`, ours the reverse (the same two rows differ in Resume 0x15A030); a `CMatrix *basis = &m_look` local changed nothing. Intermediate text, 213 -> 168: the three `m_mat = m_mat * rot` as block-scoped `CMatrix prod = m_mat * rot; m_mat = prod;` (as Resume 0x15A030): the matrix temps now sit at the game's +0xC0/+0x120 slots, 0 rows differ in the Rotation/operator* tail. Left (168): eye/dir swapped (game eye +0x20 sharing d's slot, dir +0x30; ours eye +0x30, dir +0x20), pn/lim/step slots ([esp+0x10/0x14/0x18] in the game, ours rotated), the game keeps q = (pn, yaw, 0) in memory (z, x, y stores, then a movaps self-copy [esp+0x20] -> [esp+0x20]) where ours keeps the three in registers. Tried w19a: `float dz = d.z` before ATan2 (Resume's form; moved d to +0x30: 174), block-scoped eye (neutral), step declared before lim (neutral), q from a forceinline returning-by-value helper (GPR copies: 184), a TurnBy(CMatrix*, const CVec4 &q) helper (344). Earlier esc433: 290 -> 213:`look = m_mat` (CMatrix assignment: rows through ESI = &m_mat, as the game) with lp computed before it (a `live` local with &live->m_pos after NormaliseLook: 256), `g * (m_b8 / f)` operand order, and both `0.0f - ATan2(..) * RAD_TO_DEG` split into a named product then `0.0f - p` (one expression folds to `* -57.29578f`, constset ours-only -57.2958). Left: the 64 stack-slot rows (eye/dir +0x20/+0x30 swapped in kinds 5/6, the game's CamLookAt/TransformPoint result temps 0x40 higher). The SlopeAngle Length is out of line in ours too now. Earlier: kind dispatch (test, cmp 1-3, sub/dec chain), reloads of [edi+0xC8] and the first half match; differs: the game calls CVec4::Length out of line for the SlopeAngle argument (0x13C10) while inline for the first and last Length, ours inlines all three (inline_depth(0) also stops Abs/ATan2/Sqrt/Dot expanding, so no depth setting gives the game's mix), eye/dir stack slots swapped (+0x20/+0x30), temporaries layout; tried: inline_depth(0) with __forceinline wrappers, default depth, switch vs if-chain, eye at function scope, block-scoped eye)
 // Brings the rig matrix up to date for this frame (dt = f): kinds 4-6 look at their point like Resume;
 // kinds 1-3 chase the subject by steps: the yaw and pitch toward the subject are capped by the
 // smoothed slope angle, the roll is levelled, and the basis is re-orthonormalised.
@@ -392,20 +400,19 @@ void CCamRig::Refresh()
 void CCamRig::Prepare(float f)
 {
     CRigAimView *v = (CRigAimView *)this;
-    CVec4 eye;
     if (v->m_c8 == 0)
         return;
     if (v->m_c8 == 1 || v->m_c8 == 2 || v->m_c8 == 3) {
-        CVec4 *lp = &v->m_owner->m_40->m_live->m_pos;
+        CRefreshLive *live = v->m_owner->m_40->m_live;
         CMatrix look;
         look = m_mat;
         NormaliseLook(&look);
+        CVec4 *lp = &live->m_pos;
         CVec4 d;
         d.v = TransformPoint(look, *lp).v;
         float len = d.Length();
-        float yaw = ATan2(d.x, d.z);
+        float yaw = ATan2(d.x, d.GetZ()) * RAD_TO_DEG;
         float s = d.y / len;
-        yaw = yaw * RAD_TO_DEG;
         float pdeg = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
         float pn = 0.0f - pdeg;     // esc433: `0.0f - a * K` folded to `a * -K` (the game keeps xorps/subss)
         float lim, step;
@@ -441,30 +448,40 @@ void CCamRig::Prepare(float f)
         float unused = d4.Length();
         (void)unused;
         CVec4 q;
+        q.z = 0.0f;
         q.x = pn;
         q.y = yaw;
-        q.z = 0.0f;
+        CVec4 ang;
+        ang.v = q.v;
         m_mat.row[3].v = _mm_setzero_ps();
         CMatrix rot;
-        rot = CMatrix::Rotation(m_mat.row[1], q.y);
-        m_mat = m_mat * rot;
-        rot = CMatrix::Rotation(m_mat.row[0], q.x);
-        m_mat = m_mat * rot;
+        rot = CMatrix::Rotation(m_mat.row[1], ang.y);
+        {
+            CMatrix prod = m_mat * rot;
+            m_mat = prod;
+        }
+        rot = CMatrix::Rotation(m_mat.row[0], ang.x);
+        {
+            CMatrix prod = m_mat * rot;
+            m_mat = prod;
+        }
         float roll;
         if (Abs(m_mat.row[0].y) <= 1.5258789e-05f) {
-            roll = 0.0f;
-            if (m_mat.row[1].Dot(g_camUp) < 0.0f)
-                roll = 180.0f;
+            roll = (m_mat.row[1].Dot(g_camUp) < 0.0f) ? 180.0f : 0.0f;
         } else {
             float r = m_mat.row[0].y;
             float rdeg = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
             roll = 0.0f - rdeg;
         }
         rot = CMatrix::Rotation(m_mat.row[2], roll);
-        m_mat = m_mat * rot;
+        {
+            CMatrix prod = m_mat * rot;
+            m_mat = prod;
+        }
         m_mat.row[3].v = saved.v;
         m_mat.Orthonormalise();
     } else {
+        CVec4 eye;
         switch (v->m_c8) {
         case 4:
             eye = v->m_owner->m_40->m_live->m_pos;
