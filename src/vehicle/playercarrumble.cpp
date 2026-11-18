@@ -1860,7 +1860,13 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
 // float-typed copies give movss: 19-45): an inline getter, the store inside any memset argument (comma), a
 // 1-iteration loop (39), memcpy 4, a 4-byte struct for both copies (direct 13, through state 6, temp, by-value
 // getter, by-value setter 13, copy-ctor temp), the store after the memset or after the identity rows (45), through
-// memset's result (62), through `basis` before the memset (11))
+// memset's result (62), through `basis` before the memset (11); f2c (the three fields are floats, see 0x11B5C0's
+// uses): the store in its natural place after +0x143C is hoisted next to +0x1430 (19: VC groups the stores of
+// one value); both copies float-typed = one movss value with two stores (24, also with the store inside the
+// memset argument); float copy then an int re-read of +0x1430 = a real reload `mov eax,[esi+0x1430]`, hoisted
+// (45); the four +0x1528 bytes as a loop (int index, unsigned char index, counted pointer) become one dword
+// store and a real barrier: the store stays late but reloads +0x1430 (44). So the game's value is forwarded
+// (no reload) yet is a second int-class temporary defined late: no source form found)
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
 bool CCarSlot9Base::Func_11A8F0(CPlayerInput *in)   // esc681: the car base's own slot 6 (virtual: thiscall without a pin)

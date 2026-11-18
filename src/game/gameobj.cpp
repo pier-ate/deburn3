@@ -1327,7 +1327,10 @@ static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, con
     slot->flag = (char)colour;
 }
 
-// FUNCTION: 0x00017450 ?Start@CTaskLink@@UAE_NXZ (NONMATCHING only the first loop's pointer increments swap (add edx,8 / add eax,0x27E0 order); loops 2 and 3 match; tried: racerPool cast, CRacer* local with per-element cast, &racerPool[0], colour by reference, &racerPool[i] per element, CRacer* walked (37), cars pointer walked (14), open-coded body with slot/id read order swapped, char* + i*0x27E0, racers as (char *)&g_raceState + 0x4C (6), cars[0 + i] (6), loop-1 open-coded with a car local (49); esc187: racers + i, the racerPool cast inside the call, a car ref local (6), car + colour ref locals in either order or with a slot local last (14), cars/colours base-pointer locals (79); suspect: IV creation order in loop 1 (counter in EDI, unlike loops 2/3) comes from something outside the loop body, maybe a different original source shape for the racer loop; best score 6; esc323: racers declared before data / before EntityMgr_StartRace, drivers hoisted too, `int i` outside the for: all 6 (IV order insensitive to declaration order); class: IV increment-order tie, skip; esc660: 15 more forms, all 6 or worse: FillCarSlot copies with every parameter order (car/slot/colour permutations: IV order does not follow argument order), pointer params (14), by-value params (93), a slot local / car ref local before the call, FindCarIndex taking the id by const ref or pointer, flag store first (57), numA local (95), while / guarded do-while loop forms; the game's order is i, colours, cars, slot in all three loops, ours puts slot before cars only in loop 1)
+// FUNCTION: 0x00017450 ?Start@CTaskLink@@UAE_NXZ
+// (f2c 6 -> MATCH: the first loop's `add edx,8` / `add eax,0x27E0` order follows the base the car array is
+// read from: `this` + member offset, not the Data() sub-object pointer; esc187/esc323/esc660 tried ~40 loop
+// and helper forms on the data-pointer base, all 6 or worse.)
 // Start the race a task was set up for: copy the set-up's cars into the car slots, hand the track
 // and event to the world environment and entity manager, then start the mode and its owner.
 // (this is a CRaceSetup: the task classes derive from the set-up's layout.)
@@ -1335,17 +1338,21 @@ static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, con
 bool CTaskLink::Start()
 {
     if (reset) {
-        SRaceSetupData *data = ((CRaceSetup *)this)->Data();
+        CRaceSetup *setup = (CRaceSetup *)this;
+        SRaceSetupData *data = setup->Data();
         EntityMgr_StartRace(&g_world, data->numB, data->numOpponents, data->numA);
+        // f2c: the cars and colours are read as the set-up's own members (this + 0x10 + i*8). Through the
+        // data pointer (`data->cars[i]` = (this + 8) + 8 + i*8) the first loop advanced its slot pointer
+        // before its car pointer (6 -> MATCH).
         SCarSlot<0x27E0> *racers = (SCarSlot<0x27E0> *)g_raceState.racerPool;
         for (int i = 0; i < data->numA; i++)
-            FillCarSlot(&racers[i], data->cars[i], data->colours[i]);
+            FillCarSlot(&racers[i], setup->m_cars[i], setup->m_colours[i]);
         SCarSlot<0x2470> *drivers = (SCarSlot<0x2470> *)g_raceState.aiDrivers;
         for (int i = 0; i < data->numB; i++)
-            FillCarSlot(&drivers[i], data->cars[2 + i], data->colours[2 + i]);
+            FillCarSlot(&drivers[i], setup->m_cars[2 + i], setup->m_colours[2 + i]);
         SCarSlot<0x1AB0> *opponents = (SCarSlot<0x1AB0> *)((char *)&g_world + 0x13BDC0);
         for (int i = 0; i < data->numOpponents; i++)
-            FillCarSlot(&opponents[i], data->cars[7 + i], data->colours[7 + i]);
+            FillCarSlot(&opponents[i], setup->m_cars[7 + i], setup->m_colours[7 + i]);
         if (data->track != 0) {
             strncpy((char *)&g_gameData + 0x458, data->trackPath, 0x100);
             g_gameData.m_589 = true;

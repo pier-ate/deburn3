@@ -531,6 +531,15 @@ struct CVehicleTensor
     CMat3 *m_basis;                     // +0x204
 };
 
+// One row of a 3x3 matrix from its components (f2c: the diagonal set-up of 0x109190 is three of these; the
+// stores through the row reference keep the m_basis load below them and the plain `this`-relative operands).
+static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
+{
+    row.x = x;
+    row.y = y;
+    row.z = z;
+}
+
 // What 0x10A490 reads of the first car (ESI): the half-extent pairs at +0x1D0/+0x1E0 (the inertia box), the world-space
 // inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix at +0x204; of the second (EDI) a point and the mass.
 struct CHitBoxCar
@@ -581,15 +590,9 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
     CMatrix *m = a->m_matrix;
     CMat3 d;
-    d.row[0].x = 1.0f / ((y * y + z * z) * b->m_mass * 0.5f);
-    d.row[0].y = 0.0f;
-    d.row[0].z = 0.0f;
-    d.row[1].x = 0.0f;
-    d.row[1].y = 1.0f / ((x * x + z * z) * b->m_mass * 0.5f);
-    d.row[1].z = 0.0f;
-    d.row[2].x = 0.0f;
-    d.row[2].y = 0.0f;
-    d.row[2].z = 1.0f / ((x * x + y * y) * b->m_mass * 0.5f);
+    SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
+    SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
+    SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
     CMat3 r;
     r = *(CMat3 *)m;
     CMat3 rt;
@@ -612,7 +615,8 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     return j;
 }
 
-// FUNCTION: 0x00109190 (NONMATCHING w20a: already in the shape of its twin 0x121EB0 (lookalike 0.973); the one real difference is that the twin's m_local sits at +0 so it has no `lea edi,[esi+0x10]`: here the CSE'd edi base takes the row[2].x/.y zeros ([edi+0x20/0x24], game [esi+0x30/0x34]); nothing new tried in w20a beyond esc566's list; esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
+// FUNCTION: 0x00109190 (f2c 2 -> MATCH: the diagonal rows written by three SetRow3(CVec4 &, x, y, z) calls
+// instead of nine member stores / the permuter's pointer copies; history of the earlier forms: w20a: already in the shape of its twin 0x121EB0 (lookalike 0.973); the one real difference is that the twin's m_local sits at +0 so it has no `lea edi,[esi+0x10]`: here the CSE'd edi base takes the row[2].x/.y zeros ([edi+0x20/0x24], game [esi+0x30/0x34]); nothing new tried in w20a beyond esc566's list; esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
 // `lea edi,[esi+0x10]` above the b store as in the game; left: the row[2].x/.y zeros use [edi+0x20/0x24] (game
 // [esi+0x30/0x34]); esc566 tried: those stores through v-> / a CMat3 &L / a CMat3 *L used only for Mat3Mul / one
 // through c0 (lea no longer hoisted: 15-24), an always-true `c0 && v` guard (25), an int index local (2), a
@@ -621,20 +625,9 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
 void CVehicle::Func_109190(float a, float b, float c)
 {
     CVehicleTensor *v = (CVehicleTensor *) this;
-    v->m_local.row->x = a;
-    v->m_local.row->y = 0.0f;
-    v->m_local.row->z = 0.0f;
-    v->m_local.row[1].x = 0.0f;
-    {
-        v->m_local.row[1].z = 0.0f;
-        v->m_local.row[1].y = b;     // esc566 (permuter): b after the z zero puts `lea edi` before it (6 -> 2)
-    }
-    CVec4 *c0 = v->m_local.row;
-    c0[2].x = 0.0f;
-    c0[2].y = 0.0f;                 // the game's store at 0x1091C9 (the ddc body zeroed a dead copy)
-    CVehicleTensor *tmp1 = v;
-    CVehicleTensor *tmp3 = tmp1;
-    tmp3->m_local.row[2].z = c;
+    SetRow3(v->m_local.row[0], a, 0.0f, 0.0f);
+    SetRow3(v->m_local.row[1], 0.0f, b, 0.0f);
+    SetRow3(v->m_local.row[2], 0.0f, 0.0f, c);
     CMat3 r;
     CMat3 rt;
     rt = r = *v->m_basis;
@@ -1207,7 +1200,7 @@ struct CRigidBody
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) in .data
 // 0x000FF270 CMatrix::Orthonormalise (core/matrix.h; this=ESI; src/net/C_vt_003AC6E8.cpp)
 
-// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z (NONMATCHING esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left))
+// FUNCTION: 0x00109560 ?Func_109560@CVehicleBaseView@@UAEXM@Z (NONMATCHING esc579 SKIP CLASS (scheduler latency fill, RULES.md esc579): forceinline wrappers with (out,rhs,lhs)/(lhs,out,rhs)/(rhs,lhs,out) params, comma lhs, this-based lhs, const CMat3 * lhs, rt written in place from `CMat3 c(rt)`, `true && this`, by-value result read: all 6 (71 for the read); permuter 525 variants 6; body shape and call set-up agree through the whole step but the allocation differs: the game keeps this in EBX (ours EDI), stores the dt splat to [esp+0x80..] and pushes &force before building the force point, frame 0xE4 vs 0xD8 (the game keeps the g copy at [esp+0x30], s at [esp+0x20], the torque out at [esp+0x70], and the rotation temporaries at different slots); tried: CONV_STACK(dt), dt/s/g locals order; esc275: now score 8, only the first Mat3Mul's `push ecx` (game after `lea edx,[ebx+0x10]`, ours before); tried: named rt copy (8), lhs reference (8), result assigned straight into m_invInertia (71), copy-assign (172), a local Transposed() helper returning CMat3 (131-275); esc284: `const CMat3 &rc = CMat3(rt)` (8); the game's 13 other Mat3Mul sites all push first, only this one (copy-temp rhs) fills; esc325: the forceinline Mat3Transposed(r) return copy as the argument (8, same push), `rt = Mat3Mul(m_local, rt)` (235), a by-value CMat3 helper parameter is illegal (C2719 align 16); the game's copy source [esp+0x40] is also the result slot, so rt and t share one slot; esc335: the game reads 1.0 from 0x3B168C in all three places, so the `1.0f / Sqrt` is g_k3B168C[0] too (8 -> 6, foldaudit SPLIT row gone; only the push ecx left); f2c: the transpose is now the Mat3Transposed(r) helper's by-value result (same 6, no hand-built rt + CMat3(rt) copy); an out-pointer helper `*Mat3TransposeTo(&rt, r)` as the argument changes the whole allocation (170: this in EDI, a zero register in EBX); the game's order is `lea ecx,[tmp]; lea edx,[ebx+0x10]; push ecx`, so its lhs address is computed between taking the copy's address and pushing it)
 // One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
 // the velocity (clamped to 120 m/s) and the angular velocity move the position and rotate the matrix rows,
 // the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are re-published.
@@ -1308,14 +1301,10 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     m->Orthonormalise();
     m->row[3].v = _mm_add_ps(m->row[3].v, b->m_shift.v);
     b->m_shift = zero;
-    CMat3 rt;
     CMat3 r;
     r = *(const CMat3 *)m;
-    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
-    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
-    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
     CMat3 t;
-    Mat3Mul(&t, b->m_local, CMat3(rt));
+    Mat3Mul(&t, b->m_local, Mat3Transposed(r));
     b->m_invInertia = t;
     CMat3 t2;
     Mat3Mul(&t2, r, b->m_invInertia);
