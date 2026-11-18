@@ -1106,7 +1106,11 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 // Racer record fields read by AcquireTuning: the id at +0x1970.
 struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 
-// FUNCTION: 0x0011a810 (NONMATCHING esc582: 18; car copies in the loop / in the new-slot arm, CONV_STACK_ASM(car),
+// FUNCTION: 0x0011a810 (NONMATCHING f7b: 18, no change: car as a one-pointer struct by value (RULES esc688; VC
+// scalarises it, same code), do/while, a racer local (18), `break` with the new-slot arm after the loop (66), the
+// id compared as two halves (86); the game's car is two separate loads (EDI in the compare block, which dominates
+// the found arm, EBX in the new-slot arm): loads CSE'd along dominator paths, not one enregistered parameter, the
+// same thing as 0x242E0's late racer load. esc582: 18; car copies in the loop / in the new-slot arm, CONV_STACK_ASM(car),
 // CONV_EXPOSE(car) (36) and permuter 600 s (15 only with a copy left uninitialised on the loop path: invalid) did not
 // make car a per-block memory load; esc292: all 18, no change: id compare through an inline helper taking car by value or by `CVehicle *const &`, a `const CgsID &id` local in the loop, slots re-read with no t local, CONV_STACK(car) (optimised away in src); the game's car looks like a non-candidate param (loaded per block, CSE'd in-block) where ours is enregistered at entry; esc262: 20 -> 18 with CopyTuning declared (record, car) (R9: the game sets EAX=car before ECX=record); left: car loaded once into EBX at entry (game: re-read from its slot per path, EDI in the loop, EBX in the new-slot arm; id low word in EBX), tried copy local in the loop 18, slot pointer local 32; esc259: 33 -> 20 with ddc's body (i declared before the loop, &bank[i] repeated at each use, the id compare through a cast instead of an id local); left: car still loaded once at entry into EBX (the game reloads it from the stack per path, EDI in the loop, EBX in the new-slot arm) and CopyTuning's EAX/ECX setup order in the first arm; earlier: regalloc: game i=ESI, car reloaded into EDI/EBX per path, bank=EBP; RegisterTuning 0x132D10 stand-in takes car in EBX but re-homed from the stack; tried: volatile car (55), plain car + recipe-5 EBX stand-in (42), call from an unaligned driver entry HarnessEntryAcq (R11, 33); suspect: remaining regalloc of i/bank/car homes, check RegisterTuning --dump for direct EBX; best score 33)
 CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car)

@@ -45,7 +45,13 @@ struct SMusicSongs
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern bool g_fe_5A3759;                // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
-// FUNCTION: 0x00152f30 (NONMATCHING esc601: datacheck ORDER fixed, `f10 | f0c` (the game loads f0c first), still 25;
+// FUNCTION: 0x00152f30 (NONMATCHING f7b: 25, no change. The game's test is `mov eax,[f0c]; or eax,[f10]`, the
+// shape of a 64-bit `!= 0` test of the pair at g_raceState+0xC (`*(__int64 *)&g_raceState.f0c`: same code, 25).
+// Every other row is one scratch-register step off, starting at the dead load (game EAX, ours ECX): with the
+// song computed in Play's argument list the instruction order is the game's and all 8 rows are register rows
+// (29; EAX/EDX/ECX against the game's EDX/ECX/EAX), so the dead load's register is the one thing to find;
+// `(void)(n == 1)`, `> 1`, `!= 0`, `* 2`, `n = 1; if (..) n = ..`, `cond ? n : 1`, a bool: all the same.
+// esc601: datacheck ORDER fixed, `f10 | f0c` (the game loads f0c first), still 25;
 // the dead g_numLocalRacers load wants EAX (ours ECX, 1 byte longer: every later jcc is off by one): a named
 // `n = f10|f0c; if (n) n = volatile` (29), a volatile n (29), unsigned, a ternary (25); Play's args with the song
 // inline / bank-only / `song -= bank` (25-33); esc259 29 -> 25: ddc's bank/song locals in a block for the Play call; left: Play arg loads m_550/m_554 order and scratch registers (tried mode local first/middle 29, inline args 29); earlier: the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)

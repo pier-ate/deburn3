@@ -30,7 +30,7 @@ int CB3GameMode::Slot60(int value)
     return value;
 }
 
-// FUNCTION: 0x000242e0  (NONMATCHING esc599: racer read through `CRacer *const *pr = &racer`, `CRacer *&`, `CRacer *const &` (to make it a non-enregistered param whose loads CSE late): all 25; permuter 600 s 25; push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25)
+// FUNCTION: 0x000242e0  (NONMATCHING esc599: racer read through `CRacer *const *pr = &racer`, `CRacer *&`, `CRacer *const &` (to make it a non-enregistered param whose loads CSE late): all 25; permuter 600 s 25; push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25; f7b: all 25: racer tests in a nested if, the mode test / the goal loop / the message stores as `static __forceinline` helpers, `if (set) {..}`, `CRacer *const racer`, a `shown` copy for the message, a second call site in the driver; our code is the game's except that `push ebp; mov ebp,[racer]` sits at entry, not in the block after the mode tests)
 void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);

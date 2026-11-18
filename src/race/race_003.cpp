@@ -119,7 +119,7 @@ void CPlayerFlow::Shutdown()
     CStateMachine::Shutdown();
 }
 
-// FUNCTION: 0x00167bf0  (NONMATCHING esc582: 19, permuter 600 s no change; block order only: game puts the outer return-false block before the 'return ok' tail, ours after; tried 21 forms: early returns, goto label, else-return, ok=false init, do/while break, inline flag-test helpers, inline timer helper, if(ok) return true; esc294: else-if early returns, ok declared on top + else return false, nested ifs, goto fail label after `return ok`, == 0 / != 0 tests: no change; suspect: layout decided outside the source shape; best score 19)
+// FUNCTION: 0x00167bf0  (NONMATCHING esc582: 19, permuter 600 s no change; block order only: game puts the outer return-false block before the 'return ok' tail, ours after; tried 21 forms: early returns, goto label, else-return, ok=false init, do/while break, inline flag-test helpers, inline timer helper, if(ok) return true; esc294: else-if early returns, ok declared on top + else return false, nested ifs, goto fail label after `return ok`, == 0 / != 0 tests: no change; suspect: layout decided outside the source shape; best score 19; f7b: 13 more forms, none better: the whole timer part / the second timer test / the flag test as `static __forceinline` helpers (19), `ok = false` in both timer arms (26), `ok` false-initialised with one `return ok` (51), early returns on the flags and on !0x400 (57), `return ok ? true : false` (23))
 // Whether the flow can go on: not while flags 0x10/0x20 are set, and, with flag 0x400, not once
 // either timer is within 0.2 of its end.
 bool CPlayerFlow::CanContinue()

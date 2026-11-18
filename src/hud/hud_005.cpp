@@ -56,7 +56,7 @@ bool CMessageWidget::ChooseMessage()
     return true;
 }
 
-// FUNCTION: 0x00050790  (NONMATCHING: slots are = game; only the pivot store schedule differs, game stores pivot.y early and pivot.x after lea of pivot, with x/y in ECX/EDX swapped vs ours; tried: pivot/pos declaration order, local sprite pointer, volatile reload of m_sprite (47 -> 22), pivot assigned after decl, y-then-x field copies, anchor pointer, pos assigned later; suspect: SetPromptText stand-in shape or a CVec2 helper in the original; best score 22)
+// FUNCTION: 0x00050790  (NONMATCHING: slots are = game; only the pivot store schedule differs, game stores pivot.y early and pivot.x after lea of pivot, with x/y in ECX/EDX swapped vs ours; tried: pivot/pos declaration order, local sprite pointer, volatile reload of m_sprite (47 -> 22), pivot assigned after decl, y-then-x field copies, anchor pointer, pos assigned later; suspect: SetPromptText stand-in shape or a CVec2 helper in the original; best score 22; f7b: AssignRef(m_sprite, ..) gives the game's m_sprite reload without volatile but keeps the store ahead of `push FLT_MAX` (30), a `CHudSprite **slot` (35), `(m_sprite = Alloc())->SetPromptText` (82), AssignRef / a CVec2 pointer for the pivot copy, pivot declared first, temporaries in the argument list (all 22); CVec2 cannot be passed by value (C2719), so no by-value wrapper)
 void CMessageWidget::Update(float dt)
 {
     CHudView *view = &m_owner->players[m_player].view;
