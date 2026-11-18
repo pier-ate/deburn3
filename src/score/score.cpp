@@ -2477,8 +2477,9 @@ static __forceinline void MvpScoreStreakMessage(char *p, int pts, int msg)
             P_(int, 0x254) = msg;
             P_(int, 0x258) = MvpMaxOutOfLine(pts, P_(int, 0x258));
             P_(int, 0x25C) = *(int *)(P_(char *, 0x26C) + 0x10DC);
-            p[0x134] = 1;
-            P_(int, 0x260) = (signed char)p[0x429];
+            bool *posted = (bool *)(p + 0x134);
+            *posted = true;
+            P_(int, 0x260) = (int)*(signed char *)(p + 0x429);
         }
     }
 }
@@ -2595,7 +2596,12 @@ static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
     }
 }
 
-// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING esc594 94 -> 39: the boost tail through a CBoostBar pointer
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING 33, f5b 39 -> 33: MvpScoreStreakMessage stores +0x134
+// through a named `bool *posted` as the matched twin 0x196BE0 does (the +0x429 load now follows it as in the game).
+// Left: 0x74 hoisted into EBP (game EBX; VC hoists it for a literal too) and the else arm's temps one step off (game
+// racer ECX / flag AL / session EDX / mode ECX / vtable EAX, the twin's pattern; ours EAX / CL / ECX / ECX / EDX);
+// f5b no change: bool / CRacer* typed reads, the session expression written out, the helper expanded by hand with a
+// literal id. esc594 94 -> 39: the boost tail through a CBoostBar pointer
 // (94 -> 54; raw-offset `t = field; t += add` forms reached 76), the +0x418 tracker update as ThresholdUpdate
 // 0x192D20's body inlined (ThresholdUpdateInl through a CThresholdTracker pointer, v converted once first: 54 -> 47)
 // with the +0x428 flag stored through `p` (a char store through the other pointer keeps the tracker loads below it,
@@ -2922,7 +2928,11 @@ bool __stdcall DetectCrashNearMiss(char *p, int idx, const CMatrix *wreckMat, co
 // call at 0x19560E); the traffic loop inlines it. `inline` makes the wrapper a COMDAT (esc327/esc174).
 inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Length(); }
 
-// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (NONMATCHING 39, esc444 from 434: CrashLengthOf out-of-line wrapper,
+// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (NONMATCHING 22, f5b 39 -> 22: the traffic car's matrix pointer is a
+// local named BEFORE the DetectCrashNearMiss call and read again after it (the argument temps then take the game's
+// ECX box / EAX m). Left: only `K + left` (game `movss xmm0,[K]; addss xmm0,[ebx]`, ours reuses the compare's xmm0);
+// f5b tried: the second read as P_(0x440 + i*4) (59), a by-value CrashTimeSet(left) helper or `float t = left` for
+// the compare (42 each: still shared, and the boost tail changes). esc444 from 434: CrashLengthOf out-of-line wrapper,
 // MvpInlineBoost __forceinline with its own `add` local (boost keeps its slot), MvpModePaysBoost as nested ifs, one
 // `int i` for loops 1 and 3 (the game's slot), the near-list count re-read each pass, the matrix re-read after the
 // call. Left: `K + left` re-loads K and adds [ebx] in the game (ours reuses left in xmm0; `!(left < 0)`, direct
@@ -2977,10 +2987,11 @@ void DetectAndScoreCrashEscape(char *p)
         int idx = *(signed char *)(tc + 0x218);
         if (idx == -1 || !(P_(float, 0xC) > P_(float, 0x458 + idx * 4) + g_score3F73DC))
             continue;
-        isNear[idx] = DetectCrashNearMiss(p, idx, *(const CMatrix **)(tc + 0x204), *(char **)(tc + 0x13A0) + 0xE80);
+        const CMatrix *m = *(const CMatrix **)(tc + 0x204);    // named before the call: box in ECX, m in EAX (f5b)
+        isNear[idx] = DetectCrashNearMiss(p, idx, m, *(char **)(tc + 0x13A0) + 0xE80);
         if (!isNear[idx])
             continue;
-        const CMatrix *m = *(const CMatrix **)(tc + 0x204);
+        m = *(const CMatrix **)(tc + 0x204);                    // the game reads the pointer again after the call
         own = P_(char *, 0xC8);
         float dy = m->row[3].y - *(float *)(own + 0x44);
         float d = Vec4Sub(m->row[3], *(const CVec4 *)(own + 0x40)).Length();
