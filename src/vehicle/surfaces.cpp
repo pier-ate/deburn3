@@ -149,7 +149,7 @@ struct CVehicleBank
     int         m_E9CA8;                // +0xE9CA8 (-1 after ResetEntityTable)
 };
 
-// FUNCTION: 0x0010fce0 (NONMATCHING same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
+// FUNCTION: 0x0010fce0 (NONMATCHING w23a (385, no change): the game's first dot product has the d2.y term first (copy of d2.y times d1.y, then the d1.x copy times d2.x) with d1.x in XMM2 / d1.y in XMM1, ours does the d1.x term first; the operand orders `d2.y*d1.y + d1.x*d2.x` (388) and `d1.x*d2.x + d1.y*d2.y` (386) do not move it; the inlined CVec2 operator- results share one slot in the game (-0x38) but sit in 3 slots in ours; same ops, frame (0x3c, EBP, no and esp with ALIGN_PROVIDER in the driver), clamps, compares and tail; the temp/local stack slots and XMM roles differ: the game puts d1.x in XMM2/d1.y in XMM1, d2 in XMM5/XMM3 and uses [ebp-0x38] as the CVec2 return temp with d1 at -0x30, ours puts d1 at -0x18 and loads x into XMM1; tried: dot operand order, compare direction (fixed), CVec2 operator forms; permuter candidate; esc442 (385): the game
 // uses ONE operator- result slot (-0x38) for every difference and gives d2 and the later w the same slot (-0x28), frame
 // 0x3c vs ours 0x34 (two result slots); all 385: d1/d2 declared then assigned, w (both uses) in its own block, w declared
 // then assigned)

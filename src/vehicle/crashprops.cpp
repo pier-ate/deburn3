@@ -205,7 +205,7 @@ static inline float FlowDot(const CVec4 *a, const CVec4 &b)
 }
 
 #pragma inline_depth(1)
-// FUNCTION: 0x0010d490 (NONMATCHING first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); esc438: 350 -> 202: the first Dot through FlowDot (defined under inline_depth(0), so its own body keeps the call; the function under inline_depth(1)): 269; g_flowTune[3] in one `maxSteer` local: 265; CONV_EXPOSE(a) (the game re-reads a from its slot): 223; `half` named before `+ 0.5f` (else (x+1)*0.5): 211; speed = m_vel.w local and `r1 = Float() - 0.5f`: 205; `!(dist < 15)`: 202. Left: the game computes k before the `speed < g_flowTune[0]` test (ours sinks it into the if), 0.5 held in XMM3; the towed arm's r1 kept in a slot; best score 202)
+// FUNCTION: 0x0010d490 (NONMATCHING; w23a 202 -> 15: CRandom::Float stand-in is the real leaf body (harness/vehicle/crashprops.p301.cpp; the opaque g_fp301 call let ours keep r1 on the x87 stack across the 2nd Float call, the game spills it: 202 -> 133), `lim = min(lim, k*0.5)` written as `if (k * 0.5f < lim) lim = k * 0.5f` (k*0.5 used twice keeps `half`/`k` before the speed test: 158), the wheel scan a plain `for (w < car->m_numWheels)` and `if (allOn == true)` (-> 133 .. 84 .. 19), the last two Func_125100 calls use `car->m_matrix->row[1]` (re-read after the calls, not `m`), the 75/15 exit as `!(Abs(a) > 75) && !(dist < 15)`, `CVec4 d(row3); d += vel*1.0f; d -= m->row[3]`; left (15): the game loads m->row[3] before the 1.0f temp (xmm1/xmm2 swap in the first block) and delays the x87 `fmul 0.25` of the last arm after the m_steer compare (ours multiplies at once); earlier note: first draft: structure/callees/constants written from the disassembly; differs: the game calls CVec4::Dot (0x13C60) out of line for `dist` and keeps m in a stack slot, ours inlines it; rng is loaded at entry (game: just before the Float call); g_flowTune[3] is hoisted into XMM1 in the game; tried: CONV_STACK(rng), /d2 inliner thresholds (made it worse for the TU, removed); esc180: one Abs(a) test guarding both turn arms with m_steer re-read per use (462 -> 408), an x87-returning CRandom::Float stand-in (408 -> 350); esc438: 350 -> 202: the first Dot through FlowDot (defined under inline_depth(0), so its own body keeps the call; the function under inline_depth(1)): 269; g_flowTune[3] in one `maxSteer` local: 265; CONV_EXPOSE(a) (the game re-reads a from its slot): 223; `half` named before `+ 0.5f` (else (x+1)*0.5): 211; speed = m_vel.w local and `r1 = Float() - 0.5f`: 205; `!(dist < 15)`: 202. Left: the game computes k before the `speed < g_flowTune[0]` test (ours sinks it into the if), 0.5 held in XMM3; the towed arm's r1 kept in a slot; best score 202)
 void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
@@ -214,7 +214,9 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
     CMatrix *m = car->m_matrix;
     CFlowCarView *target = (CFlowCarView *)mark->i4;
     if (target && car->m_follow == 1) {
-        CVec4 d = Vec4Sub(Vec4Add(target->m_matrix->row[3], target->m_vel * 1.0f), m->row[3]);
+        CVec4 d(target->m_matrix->row[3].v);
+        d += target->m_vel * 1.0f;
+        d -= m->row[3];
         float dist = FlowDot(&m->row[2], d);
         float angle = SignedAngleAbout(&d, &m->row[2], &m->row[1]);
         if (angle > 180.0f)
@@ -245,11 +247,10 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
         float speed = car->m_vel.w;
         if (speed < g_flowTune[0]) {
             float lim = g_flowTune[0] - speed;
-            float add = k * 0.5f;
-            if (lim < add)
-                add = lim;
+            if (k * 0.5f < lim)
+                lim = k * 0.5f;
             CVec4 v = car->m_up;
-            v = v * (add + speed);
+            v = v * (lim + speed);
             ((CVehicle *)car)->SetVelocity(v);
         }
         if (mark->b9)
@@ -269,7 +270,7 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
             mark->b8 = true;
             return;
         }
-        if (Abs(a) <= 75.0f && dist >= 15.0f)
+        if (!(Abs(a) > 75.0f) && !(dist < 15.0f))
             return;
         car->m_follow = 0;
         mark->i4 = 0;
@@ -282,18 +283,16 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
     }
     float timer;
     bool allOn = true;
-    if (car->m_numWheels > 0) {
-        for (int i = car->m_numWheels, w = 0; i != 0; i--, w++)
-            if (car->m_wheels[w].m_flag == 0)
-                allOn = false;
-    }
-    if (!allOn)
-        timer = 0.0f;
-    else
+    for (int w = 0; w < car->m_numWheels; w++)
+        if (car->m_wheels[w].m_flag == 0)
+            allOn = false;
+    if (allOn == true)
         timer = mark->f0 + dt;
+    else
+        timer = 0.0f;
     mark->f0 = timer;
     if (!mark->b8 && timer > 0.5f) {
-        CVec4 v = car->m_vel;
+        CVec4 v(car->m_vel.v);
         float s = Abs(m->row[0].Dot(v));
         if (s > 5.0f) {
             float angle = SignedAngleAbout(&v, &m->row[2], &m->row[1]);
@@ -301,12 +300,12 @@ void __stdcall Func_10D490(CFlowCarView *car, CFlowMark *mark, CRandom *rng, flo
                 angle -= 360.0f;
             float amp = ClampF(s * 0.05f, 0.4f, 1.0f);
             if (angle > 60.0f && angle < 120.0f) {
-                ((CSlotCar *)car)->Func_125100(4, amp, &m->row[1]);
+                ((CSlotCar *)car)->Func_125100(4, amp, &car->m_matrix->row[1]);
                 mark->b8 = true;
                 return;
             }
             if (angle < -60.0f && angle > -120.0f) {
-                ((CSlotCar *)car)->Func_125100(8, amp, &m->row[1]);
+                ((CSlotCar *)car)->Func_125100(8, amp, &car->m_matrix->row[1]);
                 mark->b8 = true;
             }
         }

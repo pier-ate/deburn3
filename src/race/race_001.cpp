@@ -339,6 +339,14 @@ struct CFlowWorldStream
 // shot arms and the section lookup follow the disassembly; the rest of the diff is the EBX/ESI swap
 // cascading (the game keeps `best` in EBX). Tried: if/goto form of the session test, `0.0f >= m_1C`
 // compare form, `best` declared at the top (no change to the register homes).
+// w23a 163 -> 157: the section test is `(*slot)->m_kind == 2 && *slot` (the game keeps the null test AFTER the
+// dereference: `cmp [ecx],2 / jne / test ecx,ecx / je`; a local `s` makes the compiler drop it, re-reading the
+// slot keeps it). Left (all tried or read from the diff): the game holds dt in XMM5 from entry (loaded before the
+// m_18 test, reloaded after Build2 and at the tail: `movss xmm5,[ebp+8] ... addss xmm5,[esi+0x18]`), ours folds
+// [ebp+8] into subss/addss (a `float step = dt` local changes nothing); the m_20 == 0 arm in the game is NOT
+// tail-merged with the other arm (its own `mov eax,[c20]; mov ecx,[c24]; or eax,0x400` tail, i170 re-read from
+// [edi+0xa90] for the shift count; reading it through `o->m_timer.i170` un-merges the arms but costs 41);
+// the stream pointer is `lea edi,[eax+0x7397c8]` (eax = index * 0x1CC) in the game, ours imul/add in EDI.
 void CFlowPartState::Func_1659A0(float dt)
 {
     CONV_STACK(dt);
@@ -423,9 +431,9 @@ noted:
         bool hit = false;
         if (!(ws->m_24 != ws->m_2C && sec == ws->m_24 % ws->m_count)) {
             if (sec >= 0 && sec < ws->m_count) {
-                CFlowSection *s = ws->m_sections[sec];
-                if (s->m_kind == 2 && s) {
-                    s->m_tree->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
+                CFlowSection **slot = &ws->m_sections[sec];
+                if ((*slot)->m_kind == 2 && *slot) {
+                    (*slot)->m_tree->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
                     if (hit) {
                         m_flow->m_c46 = true;
                         snap.Apply((char *)m_540 + 0x10);
