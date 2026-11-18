@@ -61,7 +61,12 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 // after the store). Left: the last FeFreeNodeInline (m_D8) takes EDX/ECX where the game takes ECX/EDX; permuter.
 // Earlier: plain layer locals, named layer2 = layer + 2 alone. esc563: still 4, the free-list tie class shared with
 // 0xC3620/0xEA640 (see 0xC3620's note: the game takes the heap in the else arm's next register; ours EDX whenever
-// the list is in a callee-saved register); no source form tried there moves it)
+// the list is in a callee-saved register); no source form tried there moves it; f2d: 15 more forms of the helper,
+// all 4 unless noted (build/agent_f2d/gen_f0910*.py): heap local re-read, one variable for heap and head, a
+// `CFeHeap *&` / `CFeHeap **` to list->heap, `&list->heap->freeList` pointer (33; re-taken before the store 4),
+// the first or the second heap read through its own `*(CFeHeap **)list` cast, `void **` views of the list or of the
+// block, a `prev` local, a `next` local reused for the head, `heap->freeList` re-read for the test (29).
+// Only the m_D8 site differs (list = ESI, the dead node register); the m_D4 site (list = ECX) matches)
 // Virtual slot 1: frees every sprite the menu owns (the four item columns on layers +1..+4, the arrow
 // sprites, the two label nodes and the bar), unregisters the widget and clears its layer.
 void CB3VOptionsSelectComponent::Release()
