@@ -34,7 +34,12 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
     DrawUiItem(state, view, &second, a, state->m_10, c, d);
 }
 
-// FUNCTION: 0x001c0430 (NONMATCHING esc398 135 -> 44: CVec2 n local scaled in place (n *= inv, n *= thickness: the CVec2 local ends the and-esp-8 frame, entry-aligned EBP frame as the game), segs indexed, corners walked with *corners++ and uvs += 2 at the body end (convention now eax/ecx/xmm3 + stack count/uvs = the game's); left: the game's corners advance once by 0x10 (c[0]/c[1] with one += 2 was worse, 68-81, regalloc), uvs biased +4 ([edx-4]), the increments in segs/corners/uvs order, uvs loaded after the jle; tried esc398: all-index (76-78), header pointer walks (69-87), uvs CVec2 ctor (105), g_k3B168C vs 1.0f (1.0f hoists into XMM5 as the game). esc224: five declaration orders with count/uvs first all 135, the and-esp-8 frame comes first; mine gets an `and esp,-8` frame with thickness in XMM4 and the loop uses unrolled index addressing; the original is an entry-aligned EBP frame, thickness in XMM3, pointer-walk with segs+4/uvs+4 bases and the count param slot reused; tried: sqrtf vs Sqrt asm, CVec2 uv temps vs raw floats, CONV_STACK count/uvs, aligned helper caller in the driver)
+// FUNCTION: 0x001c0430 (NONMATCHING f9c 44 -> 25: corners indexed (`corners[i * 2]`, `corners[i * 2 + 1]`) with uvs
+// still walked: one corners advance by 0x10, [ecx+8]/[ecx+0xc] stores and the game's `movaps; addss [x]` sum.
+// Left: the game's uvs pointer is biased +4 ([edx-4] .. [edx+8]) and loaded after the jle, and the advances run
+// segs, corners, uvs (ours uvs, corners, segs). Worse: uvs indexed too (74), a `CVec2 *uv = &uvs[i * 2]` local
+// (75), {a, b} pair views for uvs / both (83) or corners only (48), a float view of uvs (84), a j += 2 index (78),
+// corners walked with [0]/[1] and += 2 (64-68). esc398 135 -> 44: CVec2 n local scaled in place (n *= inv, n *= thickness: the CVec2 local ends the and-esp-8 frame, entry-aligned EBP frame as the game), segs indexed, corners walked with *corners++ and uvs += 2 at the body end (convention now eax/ecx/xmm3 + stack count/uvs = the game's); left: the game's corners advance once by 0x10 (c[0]/c[1] with one += 2 was worse, 68-81, regalloc), uvs biased +4 ([edx-4]), the increments in segs/corners/uvs order, uvs loaded after the jle; tried esc398: all-index (76-78), header pointer walks (69-87), uvs CVec2 ctor (105), g_k3B168C vs 1.0f (1.0f hoists into XMM5 as the game). esc224: five declaration orders with count/uvs first all 135, the and-esp-8 frame comes first; mine gets an `and esp,-8` frame with thickness in XMM4 and the loop uses unrolled index addressing; the original is an entry-aligned EBP frame, thickness in XMM3, pointer-walk with segs+4/uvs+4 bases and the count param slot reused; tried: sqrtf vs Sqrt asm, CVec2 uv temps vs raw floats, CONV_STACK count/uvs, aligned helper caller in the driver)
 void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs, float thickness)
 {
     CONV_STACK(count);
@@ -47,10 +52,10 @@ void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs,
         n.y *= inv;
         n.x *= thickness;
         n.y *= thickness;
-        *corners++ = CVec2(n.x + segs[i].x, segs[i].y + n.y);
+        corners[i * 2] = CVec2(n.x + segs[i].x, segs[i].y + n.y);
         uvs[0].x = segs[i].v;
         uvs[0].y = 0.0f;
-        *corners++ = CVec2(segs[i].x - n.x, segs[i].y - n.y);
+        corners[i * 2 + 1] = CVec2(segs[i].x - n.x, segs[i].y - n.y);
         uvs[1].x = segs[i].v;
         uvs[1].y = 1.0f;
         uvs += 2;

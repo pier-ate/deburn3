@@ -42,7 +42,17 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING esc509 170 -> 102: a named `const CVec4 *pos = &rv->pos` local used for WorldSectionAt, the ray adds and both p copies makes LTCG strength-reduce on the position pointer (edi = racer+0x40, car at [edi+0x2400]) as the game; seg[0] = rv->pos or *pos: same; left: frame 0x114 vs 0x104 (hit 0x10 higher in the game), the game re-loads *pos for the first ray add after the 20.0f temp store (ours CSEs one load) and loads dirB later; older: logic, calls, SSE ops and the block layout follow the game (174 of ~200 lines differ only through the induction base: the game strength-reduces on the racer+0x40 position pointer (edi, the WorldSectionAt arg) with the car at [edi+0x2400], ours bases on the active byte (raw offsets) or on the car field (SRacerView); also frame 0x104 vs 0x114; tried: raw byte pointer, SRacerView struct; not tried: named CVec4 *pos local as the base, separate seg temporaries)
+// FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ (NONMATCHING f9c 58 -> 34, see below)
+// (f9c 58 -> 34: (1) seg[0] is loaded with `_mm_load_ps` (58 -> 37): an intrinsic load is a different IL op from
+// the `pos->v` reads of the two ray adds, so VC keeps the game's two loads of *pos (one for the seg[0] copy, one
+// shared by the adds) instead of one; the reverse (operator= for seg[0], `_mm_load_ps` in both adds) is also 37.
+// (2) a `CWorldStream *ws` local declared before rv (37 -> 34: the loop-end stream advance uses EDX as the game).
+// Left: the game loads *pos for the first add after the dirA * 20 product and dirB after the 0.1 scale (ours
+// hoists both loads above the temp stores), XMM1/XMM2 follow; the entry sets EDI before the stream slot (ours
+// after). No change: a Vec4Sum(a, b) reference helper, named `ahead` / `side` products, seg[1] through CVec4(m);
+// worse: operator= for seg[0] with any add form (55-58), a `CVec4 t = *pos; t += ..` temp (173), a named dirA
+// copy (201), pos computed first with rv derived from it (113), ws declared after rv / at its first use (37).)
+// (esc509 170 -> 102: a named `const CVec4 *pos = &rv->pos` local used for WorldSectionAt, the ray adds and both p copies makes LTCG strength-reduce on the position pointer (edi = racer+0x40, car at [edi+0x2400]) as the game; seg[0] = rv->pos or *pos: same; left: frame 0x114 vs 0x104 (hit 0x10 higher in the game), the game re-loads *pos for the first ray add after the 20.0f temp store (ours CSEs one load) and loads dirB later; older: logic, calls, SSE ops and the block layout follow the game (174 of ~200 lines differ only through the induction base: the game strength-reduces on the racer+0x40 position pointer (edi, the WorldSectionAt arg) with the car at [edi+0x2400], ours bases on the active byte (raw offsets) or on the car field (SRacerView); also frame 0x104 vs 0x114; tried: raw byte pointer, SRacerView struct; not tried: named CVec4 *pos local as the base, separate seg temporaries)
 // Per-frame proximity whoosh (this on the stack, ret 4): for every local racer fast enough (25+) it casts
 // a short ray from the car (ahead along its velocity, scaled by the slot car's speed factor) into the
 // world; a hit on an ordinary surface starts the whoosh once (debounced through m_nextTime) and
@@ -66,6 +76,7 @@ void CProximityAudio::Update()
         const char *car;                // +0x2440
     };
     for (int i = 0; i < g_raceState.numLocal; i++) {
+        CWorldStream *ws = &g_worldStreams[i];
         const SRacerView *rv = (const SRacerView *)((const char *)&g_raceState.racerPool[0] + i * 0x27E0);
         const CVec4 *pos = &rv->pos;
         if (!rv->car || !rv->active)
@@ -73,16 +84,16 @@ void CProximityAudio::Update()
         float speed = ((const CVec4 *)(rv->car + 0xB0))->Length();
         if (25.0f > speed)
             continue;
-        int section = WorldSectionAt(&g_worldStreams[i], pos);
+        int section = WorldSectionAt(ws, pos);
         CVec4 seg[2];
-        seg[0] = rv->pos;
+        seg[0].v = _mm_load_ps(&pos->x);
         seg[1].v = _mm_add_ps(pos->v, (rv->dirA * 20.0f).v);
         const char *slotCar = (const char *)g_slotCars[rv->slot].car;
         seg[1].v = _mm_add_ps(pos->v,(rv->dirB * (*(const float *)(slotCar + 0x1164) * 0.1f)).v);
         seg[0].y += 5.0f;
         seg[1].y += 15.0f;
         SQueryHit hit;
-        if (g_worldStreams[i].QueryB(section, seg, &hit)) {
+        if (ws->QueryB(section, seg, &hit)) {
             unsigned short flags = hit.surface[2];
             if (flags & 0x100)
                 continue;

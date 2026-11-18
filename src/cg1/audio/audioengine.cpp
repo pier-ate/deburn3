@@ -2368,7 +2368,14 @@ extern int g_channelSerial;                                        // 0x004A1EE8
 // Next start serial (inlined into StartChannel 0x1CAE30 and StartVoice 0x1CC910).
 static inline int NextChannelSerial() { return g_channelSerial++; }
 
-// FUNCTION: 0x001ca9a0 (NONMATCHING esc388 111 -> 44, see below)
+// FUNCTION: 0x001ca9a0 (NONMATCHING f9c 44 -> 10, see below)
+// (f9c 44 -> 10: the gain product written out in both arms (`gain * g * groupVol` / `gain * groupVol`, the form
+// the frequency already had) gives the game's `mulss xmm0,[g]`; `v *= g` under an if loaded g into XMM2 + movaps.
+// Left: 10 stack-slot rows, one swap: the game keeps gainSet in place's dead arg slot [esp+0x3c] and the
+// fild temp / `a` in a local; ours has the temp / `a` in the arg slot and gainSet in a new lowest local (frame
+// 0x2c, game 0x28). No change (10): int bits / float size locals, a/b at function scope, nested volume test,
+// gainSet set through a `bool *` local or through inline helpers taking &gainSet; worse: flag-first or nested
+// `!gainSet` test (46), gainSet = false just before the m_30 test (52), if/else init (69), ternary scale (84).)
 // (esc388 111 -> 44: (1) the game keeps both params on the stack (ret 8) though its two
 // callers are visible; our harness's single call gave `place` EBX. Two driver call sites with a stack
 // CSoundParams still gave EBX; the driver now takes &PlaceVoice (R1: declared stdcall kept) -> 75.
@@ -2428,10 +2435,11 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         gainSet = true;
     }
     {
-        float v = ch->gain;
+        float v;
         if (!ch->noScale)
-            v *= g_audio4A1EF0;
-        v *= groupVol;
+            v = ch->gain * g_audio4A1EF0 * groupVol;
+        else
+            v = ch->gain * groupVol;
         if (v < 0.0f)
             v = 0.0f;
         else if (v > 1.0f)
@@ -2444,10 +2452,11 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     if (p->m_volume >= 0.0f && !gainSet)
         ch->gain = p->m_volume;
     if (!gainSet) {
-        float v = ch->gain;
+        float v;
         if (!ch->noScale)
-            v *= g_audio4A1EF0;
-        v *= groupVol;
+            v = ch->gain * g_audio4A1EF0 * groupVol;
+        else
+            v = ch->gain * groupVol;
         if (v < 0.0f)
             v = 0.0f;
         else if (v > 1.0f)

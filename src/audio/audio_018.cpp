@@ -65,7 +65,14 @@ void CLayeredLoop::Start(int layer, CSound *sound)
     }
 }
 
-// FUNCTION: 0x00152400 (NONMATCHING this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap), free function UpdateLoopLayer(layer, loop) (sv83_02: identical, param order is not the lever); flags37 |= 4 before the fade stores fixed the fail-path schedule (53 -> 45); fail arm split first (45, same); slot pointer &m_voices[layer] (45); life read once (77, worse); suspect: allocation tie between this and layer across the ctor; best score 45)
+// FUNCTION: 0x00152400 (NONMATCHING f9c 28 -> 23, see below)
+// (f9c 28 -> 23: this=ESI / layer=EDX now agree. `(m_volume * gain) * LifeScale()` gives the game's
+// m_volume * gain first (unparenthesised VC built life * m_volume). Left: the game computes life * 0.04 into XMM4
+// before the sample-rate branch (between the pitch and gain products) and multiplies by it last; ours converts
+// m_life after the branch and multiplies by the 0.04 literal from memory. Worse: a named `float life =
+// LifeScale()` after gain / before pitch (45) or between pitch and gain (35), the volume statement before the
+// frequency (92), `gain *= LifeScale()` (62), the scale written out `((float)m_life * 0.04f)` (29).)
+// (older: this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap), free function UpdateLoopLayer(layer, loop) (sv83_02: identical, param order is not the lever); flags37 |= 4 before the fade stores fixed the fail-path schedule (53 -> 45); fail arm split first (45, same); slot pointer &m_voices[layer] (45); life read once (77, worse); suspect: allocation tie between this and layer across the ctor; best score 45)
 void CLayeredLoop::UpdateLayer(int layer)
 {
     if (!(s_fadeInStart[layer] > m_value) && !(s_bendStart[layer] > m_value) && m_life > 0) {
@@ -78,7 +85,7 @@ void CLayeredLoop::UpdateLayer(int layer)
         float gain = (s_gainMax[layer] - s_gainMin[layer]) * bend + s_gainMin[layer];
         params.m_frequency = layer == 0 ? (float)m_sounds[0]->m_data->m_sampleRate : (float)m_sounds[1]->m_data->m_sampleRate;
         params.m_frequency *= pitch;
-        params.m_volume = m_volume * gain * LifeScale();
+        params.m_volume = (m_volume * gain) * LifeScale();
         float fade = m_fade;
         float inv = 1.0f - m_fade;
         params.m_volume *= s_fadeInGain[layer] * ClampF(fade, 0.0f, 1.0f) + s_fadeOutGain[layer] * ClampF(inv, 0.0f, 1.0f);
