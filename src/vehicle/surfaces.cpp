@@ -1341,6 +1341,10 @@ struct CTrafficHitRules
 
 extern void *g_raceMode4D5370;  // 0x004D5370
 // FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING draft from the disassembly (mvploop63), harness-visible since p565; esc443 400 -> 391: `bool canCrash = Generate.. && table[..][..];` (the game stores 1, then 0 on either failure); tried: objB = slotB->obj before objRef 427, qa/qb stored through a float pointer 391 (no change); left: the game swaps pair=ESI/slotB=EDI against ours, recomputes box[6]+box[0] / box[2]-box[0] for each component after the qa.x/qb.x stores (ours CSEs them), ApplyImpulseCapped stand-in convention DIFF (esc356: fixing it cost 400 -> 411))
+// w18a 391 -> 390: the crash-path type dispatch is the game's `== 2 || == 0 || == 1` chain (not a switch), and
+// `res->point.v = pos.v` (the CVec4 assignment was an out-of-line call; the game copies with movaps); tried, no change:
+// qa/qb as a CVec2 array. Left: slot numbers of the stack temporaries (the game's qa/qb/pa/pb sit at other offsets
+// with the same frame size 0x2b4), the non-shared box sums, esi/edi swap.
 // A racer's car (slot a, kinds 0/1/2/4) against a traffic car (slot b, kind 3). Contacts from the hull pair as for
 // HandleCarContact; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
 // A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
@@ -1438,7 +1442,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
                 n *= MinF(TrafAt<float>(car, 0x1F0), g_carTrafficImpulseCap) * g_carTrafficImpulseScale;
                 ((CCarEntity *)car)->ApplyImpulseCapped(n, pos);
                 rules->CarHitTraffic(car, objB);
-                res->point = pos;
+                res->point.v = pos.v;
                 return;
             }
             if (!canCrash)
@@ -1451,10 +1455,7 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
     res->hit = true;
     TrafAt<char>(car, 0x211) = 1;
     int playerSlot = g_raceState.racerPool[0].progress.slot;
-    switch (pair->a->type) {
-    case 0:
-    case 1:
-    case 2: {
+    if (pair->a->type == 2 || pair->a->type == 0 || pair->a->type == 1) {
         struct { char kind; char one; char pad[6]; void *other; int zero; } info;
         info.one = 1;
         info.kind = 0;
@@ -1462,11 +1463,8 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
         info.zero = 0;
         CrashStartCall(g_64ACE8, (CSlotCar *)car, *(signed char *)(TrafAt<char *>(car, 0x13F4) + 0x19BC),
                     (int)pair, (int)&info);
-        break;
-    }
-    default:
+    } else {
         Func_10E580(TrafAt<signed char>(car, 0x218), (ICrashSlotOwner *)car, (CRecordTable *)g_64ACE8);
-        break;
     }
     ((CEntityTable *)world)->Func_114910(slotB, playerSlot, TrafAt<signed char>(car, 0x218), 1, 1, 1);
     TrafAt<char>((char *)objRef, 0x211) = 1;
