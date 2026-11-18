@@ -27,7 +27,15 @@ static inline void StickBoost(float &digital, float stick)
     }
 }
 
-// FUNCTION: 0x00019a10  (NONMATCHING score 12; esc620 28 -> 12: CPadRepeat::Update/UpdateBody take (value, dt,
+// FUNCTION: 0x00019a10  (NONMATCHING score 12; f4b: MATCHes (3/3 in this TU) with two changes to the shared
+// include/game/input.h, tested through a scratch copy of the header and left as a merge item (docs/research/
+// batches/f4b.md): (1) a bool validity helper under Get, `bool Valid(int i) const { return i >= 0 && i <
+// kPadNumButtons; }` + `float Get(int i) const { if (!Valid(i)) return 0.0f; return value[i]; }`, puts the zero arm
+// before the load (12 -> 2; without the helper layer every form of the test stays 12, two separate `return 0.0f`
+// 44); (2) UpdateBody's `timer = 0.67f` reads the const object at 0x384150 (`extern const float g_k384150`, defined
+// in harness/game/game_009.consts.cpp), which gives the tail block's load order 0.67, 0.01, 0.03 (2 -> 0; 0.01
+// stays a literal: g_k3A7ED8 for it keeps 2; 0.03 as g_k384148 or a literal both match). Neither moved the last 2
+// alone: the press test nested, a named 0.03, a no-repeat body; other press store orders 10-30. esc620 28 -> 12: CPadRepeat::Update/UpdateBody take (value, dt,
 // repeat): arguments are evaluated right to left, so dt is pushed before `0.0f - x` is computed, as in the game.
 // Left (12): the variable-index Get() puts its zero arm before the load in the game (tried, all no change: `if (i < 0
 // || i >= N) return 0; [else] return value[i];`, `float r; if (||) r = 0; else r = value[i];`, `(||) ? 0 : value[i]`,

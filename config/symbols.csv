@@ -5940,3 +5940,5 @@ address,name,kind,convention,confidence,source,notes
 0x0056A8CC,g_fe_56A8CC,data,,low,esc483,"float (0 in the image, set at run time) read by C_vt_003ABEBC::Start's inlined menu set-up as the menu width base (0x73EC2); the out-of-line Setup 0xE2D80 reads 0x571890 instead"
 0x00731FC0,g_fxContactTable,data,,medium,esc562,"0x30-byte contact records (stamp e0 e1 active); g_fxContacts 0x731FC4 is its +4 view (0x1643B0)"
 0x00731FC4,g_fxContacts,data,,medium,esc564,"+4 view of g_fxContactTable 0x731FC0 (fx/fxtypes.h macro; FxContactsAddAll 0x17AAC0 walks from here)"
+0x00384148,g_k384148,data,,high,f4b,const float 0.03f (pad repeat press threshold; read by 0x19900 and 0x19A10)
+0x00384150,g_k384150,data,,high,f4b,const float 0.67f (pad repeat first delay; read by 0x19900 and 0x19A10)

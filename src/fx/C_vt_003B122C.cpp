@@ -434,7 +434,11 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
     d.uv.u = u; d.uv.v = v;
 }
 
-// FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z (NONMATCHING 15 diff lines in the 4th draw's set-up only: the game keeps xmm3 as the temp (ours xmm2) and interleaves the mode load, v2/v0 stores differently; header, first three draws, callees, aligned frame match; tried: CONV_ALIGN16_OBJ (needed for and esp,-16), v[3].u hoisted out of the branches (78 lines), mode local before the stores (15, kept), per-branch Fx2Vert; sv57: target-pointer local + direct compare 42, v[2] before v[0] 31, bool flat local 36, explicit v[3].u store before the if 18 (no change); suspect: the game's mode web takes ECX and p[3] takes xmm3, so another value is live there = a different variable structure for the 4th set; esc667: the game's zero stores run v2.v, v2.u, v0.v (ours v0.v, v2.u, v2.v) and both branches' code matches; member-wise v[0]/v[2] position copies with `v[0].uv.v = v[2].uv.u = v[2].uv.v = 0.0f` (or three statements in that order; mode read early, mid or late; v[2] first) 29-42: the zero stores then come in the game's order but the two position copies run one after the other through XMM0 instead of interleaved; the interleave needs the copies inside __forceinline helpers, yet position-only helpers + the chain 29, a helper storing v before u for both 20, v[2] first with it 32; best score 18)
+// FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z
+// f4b: 18 -> MATCH with the fourth quad written as six Fx2Vert calls in EACH arm (v[0]..v[5] in order); the
+// set-up the game runs before the `cmp mode, 2` branch is VC hoisting the arms' common v[0]/v[2] code, and the
+// hoisted p[3] temporary takes XMM3 because XMM2 belongs to the arms' 0.5f. CONV_ALIGN16_OBJ is needed for
+// `and esp, -16`.
 // Debug draw of the six corner points as three groups of triangles with the shadow texture (the pushed
 // argument is the texture; this=EDI). The game interleaves the vertex stores with the xmm reloads.
 void CModelFx2::Update(int texture)
@@ -469,16 +473,19 @@ void CModelFx2::Update(int texture)
     Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
     D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
-    int mode = fx->m_target->m_mode;
-    Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
-    Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
-    if (mode == 2) {
+    // Each arm sets all six vertices; the compiler hoists the two that are the same (v[0], v[2]) above the
+    // branch, which is what keeps XMM2 free for the arms' 0.5f.
+    if (fx->m_target->m_mode == 2) {
+        Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
         Fx2Vert(v[1], fx->m_p[2], 0.0f, 0.5f);
+        Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
         Fx2Vert(v[3], fx->m_p[5], 1.0f, 0.0f);
         Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
         Fx2Vert(v[5], fx->m_p[2], 0.0f, 0.5f);
     } else {
+        Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
         Fx2Vert(v[1], fx->m_p[4], 1.0f, 0.5f);
+        Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
         Fx2Vert(v[3], fx->m_p[4], 1.0f, 0.5f);
         Fx2Vert(v[4], fx->m_p[2], 0.0f, 0.5f);
         Fx2Vert(v[5], fx->m_p[3], 0.0f, 0.0f);
