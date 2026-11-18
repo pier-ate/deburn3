@@ -85,7 +85,13 @@ static inline CVec4 FeVec4Min(const CVec4 &a, const CVec4 &b)
 #endif
 }
 
-// FUNCTION: 0x000f68e0 ?SetText@CFeSprite@@ (NONMATCHING esc684 120 -> 6: the game's convention (text=EAX, pivot=ECX, pos on the stack, ret 0x20) with FeVec4Min above naming its reference parameters in the asm, and one CVec4 `b` for both byte colours (two locals: 22, slots); left: one scheduling swap, the game stores text (`mov [ebx+0x20], esi`) before the two divss and `lea ecx, [one]` after them, ours the other way round; no better: Vec4Min with pointer parameters / a spilled &b, t declared at the top, a raw this+0x20 store (19), 1/sx and 1/height in locals, the multiply as its own statement, Place written out (62), `one.x / sx` (58); earlier: CONV_STACK_THIS, CONV_STACK on floats only, on every stack param, invWidth store order, a declaration reorder (esc74), CONV_STACK_ASM(pos) (esc683))
+// FUNCTION: 0x000f68e0 ?SetText@CFeSprite@@
+// (esc684 120 -> 6: the game's convention (text=EAX, pivot=ECX, pos on the stack, ret 0x20) with FeVec4Min above
+// naming its reference parameters in the asm, and one CVec4 `b` for both byte colours. f3c 6 -> MATCH: the two
+// reciprocals are stored through one `float *inv = &t->invX` pair pointer; with `t->invX = ..; t->invY = ..` the
+// text store sank below the two divss and `lea ecx, [one]` rose above them. No better before that: text stored
+// before Place / through this (19), after the floats (10-11), a named CVec2 size (6), Vec4Min with pointer
+// parameters, 1/sx and 1/height in locals, Place written out (62), `one.x / sx` (58).)
 // Lays a string out in this sprite: its width is measured, scaled by height * scale and limited to
 // maxWidth; the sprite is placed at pos - pivot * size and takes the colour(s) and a draw callback.
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
@@ -125,10 +131,11 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     Place(*pos, *pivot, CVec2(sx, height), c, fn);
     SFeTextTail *t = (SFeTextTail *)((char *)this + 0x20);
     t->text = text;
-    t->invX = 1.0f / sx;
-    t->invY = 1.0f / height;
+    float *inv = &t->invX;              // the (1 / width, 1 / height) pair
+    inv[0] = 1.0f / sx;
+    inv[1] = 1.0f / height;
     t->invWidth = invW;
-    CVec4 b = FeVec4Min(*colour, one) * 255.99f;
+    CVec4 b =FeVec4Min(*colour, one) * 255.99f;
     t->colour[0] = (unsigned char)b.x;
     t->colour[1] = (unsigned char)b.y;
     t->colour[2] = (unsigned char)b.z;
