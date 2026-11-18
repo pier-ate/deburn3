@@ -506,10 +506,9 @@ void FlushFlareA()
     UINT visible;
     HRESULT hr = D3DDevice_GetVisibilityTestResult(g_flareQueryIdx, &visible, 0);
     if (hr == 0) {
-        float fade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
+        g_flareFade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
         g_flareQueryIdx++;
         g_flareNoZ = true;
-        g_flareFade = fade;
     } else if (hr == (HRESULT)0x88760828) {
         g_flareFade = 1.0f;
         g_flareNoZ = false;

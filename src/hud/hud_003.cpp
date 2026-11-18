@@ -38,7 +38,13 @@ static const unsigned char s_boostPolys[4][5] =
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
 static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 
-// FUNCTION: 0x0004fca0  (NONMATCHING esc451: 562 -> 207: both vertex loops are do-whiles with walking pointers
+// FUNCTION: 0x0004fca0  (NONMATCHING w22d 207 -> 189: the vertex table is read through a `const CVec2 *vp` into
+// s_boostVerts (`verts[i] = vp[i] * spr->size`): the game's const-first x / size-first y multiply operand order
+// now matches (indexing `s_boostVerts[i]` gives size-first on both whichever way the product is written, and
+// the explicit .x/.y forms flip y); tried: struct `st[5]` holding pulse before fade (256: pulse stays in memory
+// in the game, [esp+0x7c] next to fade, but the rest moves), `const CVec2 *` locals in the poly loop (213),
+// `unsigned v` (same), none of them give the game's `shl ecx,3` + [ecx+disp] byte-offset form;
+// esc451: 562 -> 207: both vertex loops are do-whiles with walking pointers
 // (the game has no n == 0 test and does not unroll the mirror loop), the tint/glow statics are __m128 (the game
 // multiplies straight from 0x3FCF70/0x3FCF80, no `mov eax,addr`), verts[i] = size * vert (CVec2 operator: int
 // copy-out), pulse computed after the steering reads, and the harness's Set2DMode (mode=ESI) / Flush2D (opaque
@@ -63,8 +69,9 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
     dim.v = _mm_mul_ps(s_boostTint, spr->colour.v);
     lit.v = _mm_mul_ps(g_hudManager.colourLo.v, spr->colour.v);
     CVec2 verts[7];
+    const CVec2 *vp = (const CVec2 *)s_boostVerts;
     for (int i = 0; i < 7; i++)
-        verts[i] = spr->size * *(const CVec2 *)s_boostVerts[i];
+        verts[i] = vp[i] * spr->size;      // w22d: through a pointer into the table (operand order of the products)
 
     Set2DTexture(g_boostTexture);
 

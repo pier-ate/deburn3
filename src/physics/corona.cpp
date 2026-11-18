@@ -2042,7 +2042,7 @@ static __forceinline unsigned SparkRngStep(CRandom *r)
     return (unsigned)r->a;
 }
 
-// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING esc179: Rand*InRange called directly, v1/r2/j assigned (game reads EAX), o initialised (game reads the slot), 656->637;convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
+// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING w22d 585 -> 521: the loop's vector maths and the range set-up use the CVec4 header forms like FxSpawnSteam (`Vec4Sub(*oldPos, *newPos) * inv`, `Vec4Add(*newPos, step * r)`, `q = Vec4Sub(Vec4Add(Vec4Add(o, vh * r2.z), up * r2.w), j * 0.5f)`, `rpos.base = Vec4Add(c, vh)`: the game's per-scalar slot + `lea ecx,[slot]; movss xmm,[ecx]; shufps` pattern, 572 -> 521 with the rpos pair alone 544 -> 521), and vh / up are computed first (the game stores m0c and 0.5 to slots, then `up` at [esp+0x90], before the hi/lo stores; 585 -> 565); left: the game defers vh's `mulps` chain past the hi/lo and c/d scalar stores (ours multiplies at the statement), the temporaries' slots (game: three distinct slots 0x44/0x2c/0x28, ours one), frame 0x194 vs 0x184, AddSegment's raw a/b dwords; esc179: Rand*InRange called directly, v1/r2/j assigned (game reads EAX), o initialised (game reads the slot), 656->637;convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
 // Spawns streak segments for a spark moving from oldPos to newPos: the number of segments comes from
 // the length, fade and kind density (jittered by the effects generator, the fraction carried in
 // *flag as a byte); with `second` set the work is done twice, once for each of the two counts.
@@ -2078,6 +2078,12 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     int c0 = Min(n0, 8);
     int c1 = Min(n1, 8);
     float dt = *(float *)((char *)fxArg + 0x64580);
+    CVec4 vh = *vel * def->m0c * 0.5f * 0.5f;
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = dt * def->m1c * length;
+    up.z = 0.0f;
+    up.w = 0.0f;
     CVec4 hi, lo;
     hi.x = def->m2c * width;
     hi.y = def->m18;
@@ -2087,8 +2093,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     lo.z = def->m20;
     SFxRandRange rsize;
     rsize.base = lo;
-    rsize.scale.v = _mm_sub_ps(hi.v, lo.v);
-    CVec4 vh = *vel * def->m0c * 0.5f * 0.5f;
+    rsize.scale = Vec4Sub(hi, lo);
     CVec4 c, d;
     c.x = 0.0f - def->m10;
     c.y = 0.0f;
@@ -2097,14 +2102,14 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     d.y = def->m14;
     d.z = def->m10;
     SFxRandRange rpos;
-    rpos.base.v = _mm_add_ps(c.v, vh.v);
-    rpos.scale.v = _mm_sub_ps(_mm_add_ps(d.v, vh.v), rpos.base.v);
+    rpos.base = Vec4Add(c, vh);
+    rpos.scale = Vec4Sub(Vec4Add(d, vh), rpos.base);
     CVec4 e, f;
     e.x = e.y = e.z = def->m08;
     f.x = f.y = f.z = 0.0f - def->m08;
     SFxRandRange rjit;
     rjit.base = f;
-    rjit.scale.v = _mm_sub_ps(e.v, f.v);
+    rjit.scale = Vec4Sub(e, f);
     CVec4 g0, g1;
     g0.x = uv->x * g_fxSparkRange[3];
     g0.y = uv->y * g_fxSparkRange[1];
@@ -2116,21 +2121,14 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     g1.w = 1.0f;
     SFxRandRange rcol;
     rcol.base = g0;
-    rcol.scale.v = _mm_sub_ps(g1.v, g0.v);
-    CVec4 up;
-    up.x = 0.0f;
-    up.y = dt * def->m1c * length;
-    up.z = 0.0f;
-    up.w = 0.0f;
+    rcol.scale = Vec4Sub(g1, g0);
     do {
         int count = (char)b ? c1 : c0;
         if (count > 0) {
             float inv = 1.0f / (float)count;
-            CVec4 step;
-            step.v = _mm_mul_ps(_mm_sub_ps(oldPos->v, newPos->v), _mm_set1_ps(inv));
+            CVec4 step = Vec4Sub(*oldPos, *newPos) * inv;
             float r = (float)SparkRngStep(&fx->rng) * g_breakerRandScale;
-            CVec4 p;
-            p.v = _mm_add_ps(newPos->v, _mm_mul_ps(step.v, _mm_set1_ps(r)));
+            CVec4 p = Vec4Add(*newPos, step * r);
             float dtStep = fx->m_dt * inv;
             float time = fx->m_time - fx->m_dt;
             do {
@@ -2141,10 +2139,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                     r2 = RandVec4InRange(&fx->rng, &rcol);
                     j = RandPointInRange(&fx->rng, &rjit);
                     CVec4 o = RandPointInRange(&fx->rng, &rpos);
-                    CVec4 q;
-                    q.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(o.v, _mm_mul_ps(vh.v, _mm_set1_ps(r2.z))),
-                                                _mm_mul_ps(up.v, _mm_set1_ps(r2.w))),
-                                     _mm_mul_ps(j.v, _mm_set1_ps(0.5f)));
+                    CVec4 q = Vec4Sub(Vec4Add(Vec4Add(o, vh * r2.z), up * r2.w), j * 0.5f);
                     float inner = r2.x;
                     float wd = r2.y;
                     if (wd < 1.0f) {
@@ -2154,12 +2149,11 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                         wd = 1.0f;
                         inner = 0.0f;
                     }
-                    CVec4 col;
-                    col.v = _mm_add_ps(p.v, j.v);
+                    CVec4 col = Vec4Add(p, j);
                     streak->AddSegment(q, col, time, inner, wd, v1.z, v1.x, v1.y, a, b);
                     // (the game passes a and b raw)
                 }
-                p.v = _mm_add_ps(p.v, step.v);
+                p = Vec4Add(p, step);
                 time += dtStep;
             } while (--count);
         }

@@ -303,7 +303,20 @@ extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idl
 
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
 
-// FUNCTION: 0x00121560 (NONMATCHING)
+// FUNCTION: 0x00121560 (NONMATCHING w22d 548 -> 58: branch arms in the game's layout, the same inverted-if rule as
+// w12d: the rev-limit arm (`m_result >= limit - 0.001f`: the revCur/20.0f/pedal block) is the FIRST arm (548 -> 246,
+// the game's `comiss; jb` jumps to the revMax arm placed last); `if (boost) limit *= 1.1f; else if (m_70) limit *=
+// 1.05f` (boost first); the knee test `if (m_result < m_knee1) .. else if (m_knee2 < m_result) <slope> else 1.0f`
+// (load = 1.0 is the last arm); the up/dn clamp `if (up < w) m_result = up; else { dn = m_result - dn; if (w < dn)
+// m_result = dn; else m_result = w; }` (two stores, no select); the upshift's `w` computed before the m_80/m_5C/
+// m_58 stores and without a `ratio` local; a product with a register-held parameter written parameter-first:
+// `wheel * (m_final * m_ratio[gear - 1])`, `pedal * (revCur * 0.10471976f)` (the game multiplies the memory pair
+// first, the parameter last; `a * b * wheel` made VC multiply the register first: 76 -> 58); left (all register
+// numbering / scheduling): `up`/`dn` in XMM1/XMM2 in the game, ours XMM2/XMM3 with the m_result load in XMM1
+// before the `addss` (no source form moved it: `up = m_result + up`, declaration order), the limit/w reload order
+// at 0x296, `dec eax` vs the 1.0f load in the downshift arm, and the game's dead `add eax, 0x10d0` (racer + 0x10D0,
+// a member-object pointer) before `test cl,cl` in the boost-range block (our flag-first form 58, the inverted
+// `if (!flag) { if (gap < range) .. } else ..` 89).
 // esc459 726 -> 611: boost now arrives in EDI (convention SAME): the game tests `gear` BEFORE the rng.Float() call and
 // calls it in each arm (x87 fmul/fsubr straight on ST0), so gear no longer lives in EDI across the call; g_frameTime
 // escapes in the driver (the game reloads it after the m_8C store); branch arms in the game's order (boost first,
@@ -323,12 +336,12 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     int gear = m_80;
     if (gear == 1 && wheel < 0.0f)
         wheel *= 100.0f;
-    float w = m_final * m_ratio[gear - 1] * wheel;
+    float w = wheel * (m_final * m_ratio[gear - 1]);
     float idle = m_idle * 0.10471976f;
     float down = m_down * 0.10471976f;
     float shiftUp = m_limit * 0.10471976f;
     if (gear == 0)
-        w = revCur * 0.10471976f * pedal;
+        w = pedal * (revCur * 0.10471976f);
     if (m_5C != 0) {
         float t = m_58 - g_frameTime;
         m_58 = t;
@@ -349,7 +362,7 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
                     m_88 = 1.0f;
                 }
             } else if (shiftUp < w && gear > 0 && gear < m_count && m_60 == 0 && hold <= 0.0f) {
-                float ratio = m_ratio[gear - 1];
+                w = wheel * (m_final * m_ratio[gear - 1]);
                 m_80 = gear + 1;
                 m_5C = 1;
                 if (boost) {
@@ -359,7 +372,6 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
                     m_58 = 0.35f;
                     m_8C = 1.0f;
                 }
-                w = m_final * ratio * wheel;
             }
         }
     }
@@ -369,14 +381,24 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     if (gear == -1)
         limit *= 0.8f;
     else if (gear != 0) {
-        if (!boost) {
-            if (m_70 != 0)
-                limit *= 1.05f;
-        } else
+        if (boost)
             limit *= 1.1f;
+        else if (m_70 != 0)
+            limit *= 1.05f;
     }
     float load;
-    if (m_result < limit - 0.001f) {
+    if (m_result >= limit - 0.001f) {
+        if (revCur == revMax && !boost) {
+            if (gear == 0)
+                revCur = revMax - rng.Float() * revMax * 0.1f;
+            else
+                revCur = (revMax - rng.Float() * 50.0f) - 70.0f;
+        }
+        m_result -= 20.0f;
+        pedal = (w / limit) * -1.0f;
+        if (pedal > 0.0f)
+            pedal = 0.0f;
+    } else {
         revCur = revMax;
         float up, dn;
         if (gear == 0) {
@@ -394,11 +416,15 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
             up = boost ? 45.0f : 15.0f;
         }
         up += m_result;
-        if (w <= up) {
-            dn = m_result - dn;
-            m_result = dn <= w ? w : dn;
-        } else
+        if (up < w)
             m_result = up;
+        else {
+            dn = m_result - dn;
+            if (w < dn)
+                m_result = dn;
+            else
+                m_result = w;
+        }
         float mph = m_90->m_speed * 2.2369363f;
         if (m_result < idle || mph < 1.0f) {
             if (m_result <= idle + g_engineIdleTune[1]) {
@@ -411,25 +437,13 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
                 m_58 = 0.035f;
             }
         }
-    } else {
-        if (revCur == revMax && !boost) {
-            if (gear == 0)
-                revCur = revMax - rng.Float() * revMax * 0.1f;
-            else
-                revCur = (revMax - rng.Float() * 50.0f) - 70.0f;
-        }
-        m_result -= 20.0f;
-        pedal = (w / limit) * -1.0f;
-        if (pedal > 0.0f)
-            pedal = 0.0f;
     }
-    if (m_knee1 <= m_result) {
-        if (m_result <= m_knee2)
-            load = 1.0f;
-        else
-            load = ((limit - m_result) / (limit - m_knee2)) * 0.25f + 0.75f;
-    } else
+    if (m_result < m_knee1)
         load = (m_result / m_knee1 + 1.0f) * 0.5f;
+    else if (m_knee2 < m_result)
+        load = ((limit - m_result) / (limit - m_knee2)) * 0.25f + 0.75f;
+    else
+        load = 1.0f;
     if (autoBox)
         load = 2.0f;
     if (m_80 == -1)
@@ -439,11 +453,10 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
         if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
             char *racer = At<char *>(car, 0x13F4);
             float gap = At<float>(racer, 0x10DC) - At<float>(racer, 0x11C0);
-            if (!At<char>(racer, 0x11F1)) {
-                if (gap < m_boostRange)
-                    load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;
-            } else
+            if (At<char>(racer, 0x11F1))
                 load = m_boost + 1.0f;
+            else if (gap < m_boostRange)
+                load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;
         }
     }
     float r = (float)rng.Int() * g_breakerRandScale;
