@@ -145,7 +145,13 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     g_feTexDict.m_layers[outer].mode = 8;
 }
 
-// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING esc522 307 -> 181 with no source change: the three conv-DIFF stand-ins in the driver now have the real bodies' register shapes (Func_154A0 passes its movie block to a noinline ESI-param helper, so this=EDI; Setup stores arg once (EDX); Refresh keeps layer+1 live next to this (EDI)): conv SAME for every callee. Left: frame 0x14 vs 0x24 (the game spills movie to [esp+0x24] after the switch and keeps two string pointers in [esp+0x28]/[esp+0x2c]), the per-case SetHelp argument stores before the CA200 call (ours after). esc328 345 -> 330: FeFaderBegin in the esc326 form (reference local, both layers read from g_widgetMgr.m_w0000, __forceinline); register homes: the game keeps movie in EBX, the constant 5 in EDI and `this` in ESI, with a 0x24 frame; ours has movie in EDI, 5 in EBX, this reloaded from [ebp+8] and a 0x14 frame (the game spills movie/text/style/flag to 0x1B..0x2C); same shape, tables and calls; tried: style=5 in cases 8/9 (constant now kept in a register), 2 builds)
+// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING w25d 181 -> 166: case 5's `need` is the SAME local as the cases' movie id
+// `v` (the game's default arm reads [esp+0x2C], which is also the slot FormatInt(&v, ..) writes: one address-taken local, no `need`);
+// the text-heap length is computed before g_feTextHeap is read (the game's `mov esi,[0x559278]` sits after both strlen loops);
+// `int arg = movie` after the m_fade store (the game's `mov [esp+0x24],ebx` at 0x78392 is after `movss [esi+8],xmm0`). Left: the game
+// spills s2 (kPlayText5b string, EAX when loaded: the base register is its result) to [esp+0x28] before the strlen loops while ours
+// keeps it in EDX, so ours has 5 frame slots (sub 0x14) against the game's 6 (sub 0x24); ours loads the milestone value before the
+// s2 add. Before w25d: esc522 307 -> 181 with no source change: the three conv-DIFF stand-ins in the driver now have the real bodies' register shapes (Func_154A0 passes its movie block to a noinline ESI-param helper, so this=EDI; Setup stores arg once (EDX); Refresh keeps layer+1 live next to this (EDI)): conv SAME for every callee. Left: frame 0x14 vs 0x24 (the game spills movie to [esp+0x24] after the switch and keeps two string pointers in [esp+0x28]/[esp+0x2c]), the per-case SetHelp argument stores before the CA200 call (ours after). esc328 345 -> 330: FeFaderBegin in the esc326 form (reference local, both layers read from g_widgetMgr.m_w0000, __forceinline); register homes: the game keeps movie in EBX, the constant 5 in EDI and `this` in ESI, with a 0x24 frame; ours has movie in EDI, 5 in EBX, this reloaded from [ebp+8] and a 0x14 frame (the game spills movie/text/style/flag to 0x1B..0x2C); same shape, tables and calls; tried: style=5 in cases 8/9 (constant now kept in a register), 2 builds)
 // Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_s37E4): makes it the
 // current screen, stops the loader's movie, picks the title/help texts and fade time of the kind, restarts the
 // full-screen fader and sets up the caption widgets. b = the button is not needed. movie=EAX, this/a/b on the
@@ -155,7 +161,6 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     int  textId = 0x547;                // no title text
     int  style = 5;
     bool show = true;
-    int  arg = movie;
     int  v;     // esc635: unset for a outside the cases; the game's default (0x7863B) reads [esp+0x2C] unset too
     SetCurrentScreen(this);
     m_0f = false;
@@ -164,6 +169,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         g_frontEnd.StopMovie();
     }
     m_fade = g_feMovieFadeA;
+    int arg = movie;                    // w25d: the game stores it here (0x78392), after the m_fade store
     switch (a) {
     case 6:
         textId = kPlayTextB[movie];
@@ -200,12 +206,13 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     case 5: {
         const UTF16 *s1 = g_textBank->strings[g_modeTextIdsOn0[movie]];
         const UTF16 *s2 = g_textBank->strings[kPlayText5b[movie]];
-        int need = g_milestoneNeed[movie];
         textId = 0x6D7;
         style = 7;
+        v = g_milestoneNeed[movie];     // the same local as the other cases' movie id (its address goes to FormatInt)
+        int len = WStrLen(s1) + WStrLen(kPlayTextSep) + 0x42;
         UTF16 *dst = g_feTextHeap;
-        g_feTextHeap = dst + WStrLen(s1) + WStrLen(kPlayTextSep) + 0x42;
-        FormatInt(&need, dst, s2);
+        g_feTextHeap = dst + len;
+        FormatInt((int *)&v, dst, s2);
         WStrCat(dst, kPlayTextSep);
         WStrCat(dst, s1);
         g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, 80.0f);

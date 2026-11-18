@@ -31,7 +31,14 @@ static __forceinline bool MovieAccept()
     return g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0);
 }
 
-// FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)
+// FUNCTION: 0x000787c0 (NONMATCHING w25d 103 -> 67: (1) the driver's CB3BackgroundComponent::Close stand-in was `m_active = false;
+// m_handle = 0`, which made the caller's `m_active = false` before it a dead store (and put the later zero stores through a
+// `xor dl,dl` register); the real 0xBA990 reads +8 and writes +0x65..+0x67 only, so the stand-in is opaque (reads m_layer, calls
+// g_efOp) and the game's immediate `mov byte [m_active], 0` before the call is back (103 -> 75); (2) the camera rect set up as
+// `r.max.x = g_fe_56FD58; offset = {0,0}; r.min.x = 0; r.max.y = 352; r.min.y = 64` (the game's store order, 0x78A0E..) 75 -> 67;
+// separate CVec2f locals instead of CFeRect lose the `and esp` frame (301). Left: the inlined SetMode(3) copies the old mode to ESI
+// (`mov esi,eax` / `lea eax,[esi-1]`, musicplayer.h: merge item), the three camera locals' slots (game: r at +0x18, offset at +0x28;
+// ours offset below r). Before w25d: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_fe_557A68 = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size) and its stand-in given the real body
 // (this=ESI, size=ECX, pivot=EDI): 167 -> 151.
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
@@ -73,8 +80,12 @@ void C_vt_003ABEFC::Slot0()
         fader.m_66 = true;
         fader.m_fade = 0.0f;
         fader.m_handle = (int)g_feTexDict.Alloc(texture, layer);
-        CFeRect r = { { 0.0f, 64.0f }, { g_fe_56FD58, 352.0f } };
+        CFeRect r;
+        r.max.x = g_fe_56FD58;
         CVec2f offset = { 0.0f, 0.0f };
+        r.min.x = 0.0f;
+        r.max.y = 352.0f;
+        r.min.y = 64.0f;
         FeCameraSetup((CFeSpriteDef *)fader.m_handle, (const CVec2 *)&r.min, (const CVec4 *)g_feCameraTarget,
                       (const CVec2 *)&offset, (const CVec2 *)&r.max, &g_feCamera);
         fader.FadeTo(-1.0f);

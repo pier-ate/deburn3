@@ -493,6 +493,8 @@ extern int g_gameMode;                  // 0x00463AF4
 extern int g_gameSubMode;               // 0x00463AF8 (0..3)
 extern int g_seriesTable[];             // 0x00463C1C
 // Profile counters (two groups of nine: the race kinds played); all zero = the first time, show the hint.
+// They are the first three ints of the cells of g_settingsCol12 (C_vt_003AB5C8.cpp); w25d: the struct form
+// (`col[0].a + ..`) scores 133 against 93 for the separate globals.
 extern int g_fe_44D1C8;            // 0x0044D1C8
 extern int g_fe_44D1CC;            // 0x0044D1CC
 extern int g_fe_44D1D0;            // 0x0044D1D0
@@ -519,7 +521,11 @@ extern int g_fe_44D234;            // 0x0044D234
 // (22C / 1D0), parenthesising `20C + (...)` changes nothing) and `show = !seenA` is stored before the language load in
 // the game. esc578: the sums are written in the order that loads the game's globals at the game's positions (VC loads
 // the last two operands in source order, then the rest backwards: tools/datacheck.py --report); the score (113) cannot
-// see it because the harness masks addresses, the final link can)
+// see it because the harness masks addresses, the final link can). w25d: the nine counters are the first three ints of
+// the cells of g_settingsCol12 (0x44D1C8, C_vt_003AB5C8.cpp: col 1 at +0 / col 2 at +0x14 of each 0x28 row; the sum order
+// is row 0, 2, 1); one chain `col[0].a + .b + .c + col[4].. + col[2]..` over that struct table (data.nogl.cpp as one table)
+// scored 133 against these separate globals' 93 (its chain runs through EDX; the memory-operand add stays either way), so
+// the globals stay; the game adds all nine through registers)
 // State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
 // (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
 // when the message is closed, it starts the event (CEventRequest::Start).
