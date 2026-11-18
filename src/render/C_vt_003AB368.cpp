@@ -1048,19 +1048,19 @@ static __forceinline CVec4 SinCosVec2Inl(float a, float b)
 
 extern const float g_k3A69C4;  // 0x003A69C4
 extern const float g_k384A80;  // 0x00384A80
-// FUNCTION: 0x00048c00 (NONMATCHING esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
+// FUNCTION: 0x00048c00 (NONMATCHING w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
 // The flame strip's ragged trailing edge: `count` (10, small bar 5) fading rows of three jittered
 // quads (6 triangles) each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a
 // fixed seed, so the pattern is the same every frame; only `level` (0..2) scales it. level, small and
 // spr are on the stack, x (the strip's scroll) arrives in XMM2.
 void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
 {
-    float x6 = x * 6.0f;        // esc386: x used first gets the game's XMM2 param (else LTCG pushes it)
     CVec4 tint = g_boostFlameTint * spr->colour;
     CVec4 clear(_mm_setzero_ps());
     float h3 = spr->size.y * 0.33333334f;
     float w4 = spr->size.x * 0.25f;
     float w40 = w4 * g_k3A69C4;
+    float x6 = x * 6.0f;
     float cell = g_k384A80;
     float step = 0.02f;
     int count = 10;
@@ -1095,9 +1095,9 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
                 float ox = run - w40 * 0.5f;
                 float oy = slideY * level * level + h3 * 0.5f;
                 float uv = 0.130859375f;
-                for (int i = 0; i < 3; i++) {
-                    CVec2 *q = (CVec2 *)(pts + i * 12);
-                    float *t = uvs + i * 12;
+                CVec2 *q = (CVec2 *)pts;
+                float *t = uvs;
+                for (int i = 0; i < 3; i++, q += 6, t += 12) {
                     float ra = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
                     float rb = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
                     CVec4 sc = SinCosVec2Inl(ra, rb);
@@ -1122,9 +1122,8 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
                     float t17 = 0.0f - sc.z * c;
                     CVec2 jit2(sxL * ((g_bfEdge4B0 - g_bfEdge414) * f6 + g_bfEdge414),
                                syL * ((g_bfEdge41C - g_bfEdge494) * f6 + g_bfEdge494));
-                    CVec2 at2 = jit2 + CVec2(ox, oy);
                     CVec2 half2 = CVec2(t17 + t29, t27 + t31) * 0.5f;
-                    q[3] = half2 + at2;
+                    q[3] = (half2 + jit2) + CVec2(ox, oy);
                     q[4] = CVec2(q[3].x - t29, q[3].y - t31);
                     q[5] = CVec2(q[4].x - t17, q[4].y - t27);
                     t[0] = vPrev;
@@ -1223,7 +1222,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 }
 
 // mvploop47 drafts: the flame particles and the pop-up messages (p564: BoostFlameDrawA is harness-visible)
-// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
+// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
@@ -1334,13 +1333,15 @@ int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
     }
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
+// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
 // as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
 // one pip per level after the text (the last one scaled by m_1C) and, while m_24 > 0, a star spinning at angle
 // m_20 after the pips (alpha * m_24).
 extern float g_bfSignStyle[8];
+extern const float g_k388458;   // 0x00388458 0.4921875 (the pip's right uv)
+extern const float g_k38845C;   // 0x0038845C 0.984375
 void DrawBoostGlow(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
@@ -1408,46 +1409,53 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         float hy = hy0;
         CVec4 col = spr->colour;
         Set2DTexture(g_boostPipTex);
-        for (int c = msg->level; c > 0; ) {
+        char lv = msg->level;
+        if (lv > 0) {
+            CVec2 *cp = &g_2dCorners[4];
+            CVec2 *up = &g_2dUVs[4];
             float px = hx, py = hy;
-            c--;
-            int k = msg->level - 1 - c;
-            if (c == 0) {
-                px = hx * msg->m_1C;
-                py = hy * msg->m_1C;
-            }
-            g_2dUVs[4 + 2 * k].x = 0.0078125f;
-            g_2dUVs[4 + 2 * k].y = 0.015625f;
-            g_2dCorners[4 + 2 * k].x = x - px;
-            g_2dCorners[4 + 2 * k].y = hy0 - py;
-            g_2dUVs[5 + 2 * k].x = 0.4921875f;
-            g_2dUVs[5 + 2 * k].y = 0.984375f;
-            g_2dCorners[5 + 2 * k].x = px + x;
-            g_2dCorners[5 + 2 * k].y = py + hy0;
-            x = x + step;
+            do {
+                lv--;
+                if (lv == 0) {
+                    px = px * msg->m_1C;
+                    py = py * msg->m_1C;
+                }
+                up->x = 0.0078125f;
+                up->y = 0.015625f;
+                cp->x = x - px;
+                cp->y = hy0 - py;
+                cp++;
+                up++;
+                up->x = g_k388458;
+                up->y = g_k38845C;
+                cp->x = px + x;
+                cp->y = py + hy0;
+                cp++;
+                up++;
+                x = x + step;
+            } while (lv != 0);
         }
         if (msg->m_24 > 0.0f) {
             float s = Sin(msg->m_20);
             float co = Cos(msg->m_20);
-            g_2dCorners[0].x = s * hx;
-            g_2dCorners[0].y = co * hy;
-            g_2dCorners[1].x = co * hx;
-            g_2dCorners[1].y = -s * hy;
-            g_2dCorners[2].x = -g_2dCorners[1].x;
-            g_2dCorners[2].y = -g_2dCorners[1].y;
-            g_2dCorners[3].x = -g_2dCorners[0].x;
-            g_2dCorners[3].y = -g_2dCorners[0].y;
+            CVec2 c0(s * hx, co * hy);
+            CVec2 c1(co * hx, (0.0f - s) * hy);
+            g_2dCorners[0] = c0;
+            g_2dCorners[1] = c1;
+            g_2dCorners[2] = zero - c1;
+            g_2dCorners[3] = zero - c0;
             g_2dUVs[0].x = 0.5078125f;  g_2dUVs[0].y = 0.015625f;
             g_2dUVs[1].x = 0.9921875f;  g_2dUVs[1].y = 0.015625f;
             g_2dUVs[2].x = 0.5078125f;  g_2dUVs[2].y = 0.984375f;
             g_2dUVs[3].x = 0.9921875f;  g_2dUVs[3].y = 0.984375f;
             CVec2 at(x + spr->pos.x, spr->pos.y + hy0);
-            CVec4 sc = col;
-            sc.w = spr->colour.w * msg->m_24;
-            Draw2DTexturedStrip(&sc, &at, g_2dCorners, 4, g_2dUVs);
+            col.w = spr->colour.w * msg->m_24;
+            Draw2DTexturedStrip(&col, &at, g_2dCorners, 4, g_2dUVs);
         }
-        if (msg->level > 0)
+        if (msg->level > 0) {
+            col.w = spr->colour.w;
             Draw2DRects((const C2DColour *)&col, &spr->pos, &g_2dCorners[4], msg->level, &g_2dUVs[4]);
+        }
     }
 }
 

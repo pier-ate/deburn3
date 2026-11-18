@@ -464,6 +464,13 @@ static __forceinline void BlurTaps(SScreenBlurVertex *v, int k, float u, float v
     v->t[k][1] = vv;
 }
 
+// One tap coordinate stored to the two vertices that share it (component c of tap k).
+static __forceinline void BlurTapPair(SScreenBlurVertex *a, SScreenBlurVertex *b, int k, int c, float val)
+{
+    a->t[k][c] = val;
+    b->t[k][c] = val;
+}
+
 // The vertex positions of FeViewPassA's quads over the w x h target (esc485: the game converts the int half sizes
 // again in each arm, 0x416F7 / 0x41800 / 0x419AF / 0x41AAA).
 static __forceinline void BlurOneQuadPos(SScreenBlurVertex *v, int w, int h, DWORD d)
@@ -474,16 +481,20 @@ static __forceinline void BlurOneQuadPos(SScreenBlurVertex *v, int w, int h, DWO
     BlurVertex(&v[3], 0.0f, (float)h, d);
 }
 
-static __forceinline void BlurTwoQuadPos(SScreenBlurVertex (*q)[4], int w, int h, DWORD d)
+static __forceinline void BlurTopQuadPos(SScreenBlurVertex *q, int w, int h, DWORD d)
 {
-    BlurVertex(&q[0][0], 0.0f, 0.0f, d);
-    BlurVertex(&q[0][1], (float)w, 0.0f, d);
-    BlurVertex(&q[0][2], (float)w, (float)h * 0.5f, d);
-    BlurVertex(&q[0][3], 0.0f, (float)h * 0.5f, d);
-    BlurVertex(&q[1][0], 0.0f, (float)h * 0.5f, d);
-    BlurVertex(&q[1][1], (float)w, (float)h * 0.5f, d);
-    BlurVertex(&q[1][2], (float)w, (float)h, d);
-    BlurVertex(&q[1][3], 0.0f, (float)h, d);
+    BlurVertex(&q[0], 0.0f, 0.0f, d);
+    BlurVertex(&q[1], (float)w, 0.0f, d);
+    BlurVertex(&q[2], (float)w, (float)h * 0.5f, d);
+    BlurVertex(&q[3], 0.0f, (float)h * 0.5f, d);
+}
+
+static __forceinline void BlurBottomQuadPos(SScreenBlurVertex *q, int w, int h, DWORD d)
+{
+    BlurVertex(&q[0], 0.0f, (float)h * 0.5f, d);
+    BlurVertex(&q[1], (float)w, (float)h * 0.5f, d);
+    BlurVertex(&q[2], (float)w, (float)h, d);
+    BlurVertex(&q[3], 0.0f, (float)h, d);
 }
 
 // TODO(merge): the viewport/screen fields at gm+0x4F8/0x4FC/0x604/0x60C are not named in graphicsmgr.h (padding).
@@ -510,7 +521,7 @@ extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: the names were swa
 extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 
-// FUNCTION: 0x00041480 (NONMATCHING esc485 785: conv SAME (rec=EBX); left: SSE schedule/slots of the tap set-up)
+// FUNCTION: 0x00041480 (NONMATCHING w18c 785 -> 689: the game stores each distinct tap value to the two vertices that share it back to back (rx0 to v1+v2, lx0+o1 to v0+v3, y0+p1 to v0+v1, ...), in a fixed value order and with the vertex positions between the groups (one-quad arm: positions after the x-groups; two-quad arm: top-quad positions after its taps, bottom quad's after its taps), so the taps are BlurTapPair calls in the game's order (decoded from the store addresses: build/agent_w18c/decode.py); esc485 785: conv SAME (rec=EBX); left: SSE schedule/slots of the tap set-up, the prologue loads (the game loads 0.5 and the tap scale first))
 // The per-frame speed blur, pass A: one quad (the +0x30 byte) or two (top/bottom halves), taps shifted inward. The
 // game inlines GetRenderTarget2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0,
 // Release 0x34C8A0).
@@ -540,60 +551,63 @@ void FeViewPassA(CFeViewRecord *recp)
         // One-quad variant (0x415E3..0x41851): one quad over the whole target, top taps / bottom taps,
         // diffuse alpha only (the game stores alpha << 24 without the 0xFFFFFF here).
         float lx0 = dx + x0, rx0 = dx + x1;
+        // The game stores each distinct value to both vertices that share it, in this order (0x41608..0x417B6).
+        BlurTapPair(&one[1], &one[2], 0, 0, rx0);
+        BlurTapPair(&one[1], &one[2], 1, 0, x1 - o1 + dx);
+        BlurTapPair(&one[2], &one[3], 1, 1, y1 - p1);
+        BlurTapPair(&one[0], &one[3], 1, 0, lx0 + o1);
+        BlurTapPair(&one[1], &one[2], 2, 0, x1 - o2 + dx);
+        BlurTapPair(&one[2], &one[3], 2, 1, y1 - p2);
+        BlurTapPair(&one[0], &one[3], 0, 0, lx0);
+        BlurTapPair(&one[0], &one[1], 1, 1, y0 + p1);
+        BlurTapPair(&one[0], &one[3], 2, 0, lx0 + o2);
+        BlurTapPair(&one[0], &one[1], 0, 1, y0);
+        BlurTapPair(&one[2], &one[3], 0, 1, y1);
+        BlurTapPair(&one[0], &one[3], 3, 0, lx0 + o3);
+        BlurTapPair(&one[1], &one[2], 3, 0, x1 - o3 + dx);
         BlurOneQuadPos(one, BlurGmInt(0x4F8) / 2, BlurGmInt(0x4FC) / 2, a);
-        BlurTaps(&one[0], 0, lx0, y0);
-        BlurTaps(&one[0], 1, lx0 + o1, y0 + p1);
-        BlurTaps(&one[0], 2, lx0 + o2, y0 + p2);
-        BlurTaps(&one[0], 3, lx0 + o3, y0 + p3);
-        BlurTaps(&one[1], 0, rx0, y0);
-        BlurTaps(&one[1], 1, x1 - o1 + dx, y0 + p1);
-        BlurTaps(&one[1], 2, x1 - o2 + dx, y0 + p2);
-        BlurTaps(&one[1], 3, x1 - o3 + dx, y0 + p3);
-        BlurTaps(&one[2], 0, rx0, y1);
-        BlurTaps(&one[2], 1, x1 - o1 + dx, y1 - p1);
-        BlurTaps(&one[2], 2, x1 - o2 + dx, y1 - p2);
-        BlurTaps(&one[2], 3, x1 - o3 + dx, y1 - p3);
-        BlurTaps(&one[3], 0, lx0, y1);
-        BlurTaps(&one[3], 1, lx0 + o1, y1 - p1);
-        BlurTaps(&one[3], 2, lx0 + o2, y1 - p2);
-        BlurTaps(&one[3], 3, lx0 + o3, y1 - p3);
+        BlurTapPair(&one[0], &one[1], 2, 1, y0 + p2);
+        BlurTapPair(&one[0], &one[1], 3, 1, y0 + p3);
+        BlurTapPair(&one[2], &one[3], 3, 1, y1 - p3);
     } else {
         // Two quads (0x41856..0x41D26): top and bottom halves, split at the middle line.
         DWORD d = a | 0xFFFFFF;
         float lx0 = dx + x0, rx0 = dx + x1;
-        BlurTwoQuadPos(q, BlurGmInt(0x4F8) / 2, BlurGmInt(0x4FC) / 2, d);
-        BlurTaps(&q[0][0], 0, lx0, y0);
-        BlurTaps(&q[0][0], 1, lx0 + o1, y0 + p1);
-        BlurTaps(&q[0][0], 2, lx0 + o2, y0 + p2);
-        BlurTaps(&q[0][0], 3, lx0 + o3, y0 + p3);
-        BlurTaps(&q[0][1], 0, rx0, y0);
-        BlurTaps(&q[0][1], 1, x1 - o1 + dx, y0 + p1);
-        BlurTaps(&q[0][1], 2, x1 - o2 + dx, y0 + p2);
-        BlurTaps(&q[0][1], 3, x1 - o3 + dx, y0 + p3);
-        BlurTaps(&q[0][2], 0, rx0, ymid);
-        BlurTaps(&q[0][2], 1, x1 - o1 + dx, ymid);
-        BlurTaps(&q[0][2], 2, x1 - o2 + dx, ymid);
-        BlurTaps(&q[0][2], 3, x1 - o3 + dx, ymid);
-        BlurTaps(&q[0][3], 0, lx0, ymid);
-        BlurTaps(&q[0][3], 1, lx0 + o1, ymid);
-        BlurTaps(&q[0][3], 2, lx0 + o2, ymid);
-        BlurTaps(&q[0][3], 3, lx0 + o3, ymid);
-        BlurTaps(&q[1][0], 0, lx0, ymid);
-        BlurTaps(&q[1][0], 1, lx0 + o1, ymid);
-        BlurTaps(&q[1][0], 2, lx0 + o2, ymid);
-        BlurTaps(&q[1][0], 3, lx0 + o3, ymid);
-        BlurTaps(&q[1][1], 0, rx0, ymid);
-        BlurTaps(&q[1][1], 1, x1 - o1 + dx, ymid);
-        BlurTaps(&q[1][1], 2, x1 - o2 + dx, ymid);
-        BlurTaps(&q[1][1], 3, x1 - o3 + dx, ymid);
-        BlurTaps(&q[1][2], 0, rx0, y1);
-        BlurTaps(&q[1][2], 1, x1 - o1 + dx, y1 - p1);
-        BlurTaps(&q[1][2], 2, x1 - o2 + dx, y1 - p2);
-        BlurTaps(&q[1][2], 3, x1 - o3 + dx, y1 - p3);
-        BlurTaps(&q[1][3], 0, lx0, y1);
-        BlurTaps(&q[1][3], 1, lx0 + o1, y1 - p1);
-        BlurTaps(&q[1][3], 2, lx0 + o2, y1 - p2);
-        BlurTaps(&q[1][3], 3, lx0 + o3, y1 - p3);
+        // Each distinct value goes to both vertices that share it, in the game's order (0x4187D..0x41C81).
+        BlurTapPair(&q[0][0], &q[0][1], 1, 1, y0 + p1);
+        BlurTapPair(&q[0][0], &q[0][3], 0, 0, lx0);
+        BlurTapPair(&q[0][0], &q[0][3], 2, 0, lx0 + o2);
+        BlurTapPair(&q[0][0], &q[0][1], 0, 1, y0);
+        BlurTapPair(&q[0][0], &q[0][1], 2, 1, y0 + p2);
+        BlurTapPair(&q[0][0], &q[0][3], 3, 0, lx0 + o3);
+        BlurTapPair(&q[0][0], &q[0][1], 3, 1, y0 + p3);
+        BlurTapPair(&q[0][1], &q[0][2], 3, 0, x1 - o3 + dx);
+        BlurTapPair(&q[0][1], &q[0][2], 0, 0, rx0);
+        BlurTapPair(&q[0][2], &q[0][3], 0, 1, ymid);
+        BlurTapPair(&q[0][0], &q[0][3], 1, 0, lx0 + o1);
+        BlurTapPair(&q[0][1], &q[0][2], 1, 0, x1 - o1 + dx);
+        BlurTapPair(&q[0][2], &q[0][3], 1, 1, ymid);
+        BlurTapPair(&q[0][1], &q[0][2], 2, 0, x1 - o2 + dx);
+        BlurTapPair(&q[0][2], &q[0][3], 2, 1, ymid);
+        BlurTapPair(&q[0][2], &q[0][3], 3, 1, ymid);
+        BlurTopQuadPos(q[0], BlurGmInt(0x4F8) / 2, BlurGmInt(0x4FC) / 2, d);
+        BlurTapPair(&q[1][1], &q[1][2], 1, 0, x1 - o1 + dx);
+        BlurTapPair(&q[1][1], &q[1][2], 0, 0, rx0);
+        BlurTapPair(&q[1][2], &q[1][3], 1, 1, y1 - p1);
+        BlurTapPair(&q[1][0], &q[1][3], 0, 0, lx0);
+        BlurTapPair(&q[1][2], &q[1][3], 0, 1, y1);
+        BlurTapPair(&q[1][0], &q[1][1], 0, 1, ymid);
+        BlurTapPair(&q[1][0], &q[1][1], 1, 1, ymid);
+        BlurTapPair(&q[1][0], &q[1][1], 2, 1, ymid);
+        BlurTapPair(&q[1][2], &q[1][3], 2, 1, y1 - p2);
+        BlurTapPair(&q[1][0], &q[1][1], 3, 1, ymid);
+        BlurTapPair(&q[1][0], &q[1][3], 1, 0, lx0 + o1);
+        BlurTapPair(&q[1][1], &q[1][2], 2, 0, x1 - o2 + dx);
+        BlurTapPair(&q[1][0], &q[1][3], 2, 0, lx0 + o2);
+        BlurTapPair(&q[1][0], &q[1][3], 3, 0, lx0 + o3);
+        BlurTapPair(&q[1][1], &q[1][2], 3, 0, x1 - o3 + dx);
+        BlurTapPair(&q[1][2], &q[1][3], 3, 1, y1 - p3);
+        BlurBottomQuadPos(q[1], BlurGmInt(0x4F8) / 2, BlurGmInt(0x4FC) / 2, d);
     }
     SetWaterBlurPassStates();
     float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
