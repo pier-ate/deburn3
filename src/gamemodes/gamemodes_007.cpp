@@ -1661,6 +1661,10 @@ static __forceinline int GmMax(int a, int b) { return Max(a, b); }
 // Releases a racer (counts it out of the active racers and drains its boost to 0); a human racer
 // retires (and ends the mode), and the opponent's counter +0x113C goes up. Each local racer
 // that is the opponent then collects the award for its combo step, scaled by the mode's score flags.
+// f9a (35 holds): locals do not move this function. A `mode` local for the two later ScoreFlags() calls, the
+// GmMax result and the chased racer (+0x133C) read into locals before the +0x1328 store (the game loads +0x133C
+// into EDX before storing the result), a local for the +0x18FA test and a kind local for the `*last` store: all
+// eight combinations give the same code as before. xmmclobber.py --gp: no callee pair differs.
 void C_vt_003A99A8::Func_25CC0(CRacer *racer, CRacer *other)
 {
     int active = (*(int *)((char *)(racer) + (0x16C8)));

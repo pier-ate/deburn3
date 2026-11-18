@@ -28,7 +28,30 @@ CTrafficCar *CTrafficPath::CarNear(float param)
     return car;
 }
 
-// FUNCTION: 0x0019e430  (NONMATCHING: register allocation only (ahead car in ESI vs EDI, curve table in EBX vs ECX); blocks and instruction order match; tried: ahead computed later (167), local curve copy/ref (50), nearest=ahead single return (57); suspect: DistanceAt inline allocation; best score 50; esc671: game ahead=EDI, i=ESI, prev=EBX, entries=ECX (the curve pointer's own register), count=EDX; ours ahead=ESI, i=EDX, prev=EDI, entries=EBX, count=ECX; a 420 s permuter run (432 variants) stayed at 50)
+// CDistancePath::DistanceAt with the clamp written as one selection (`i` is defined once) instead of the header's
+// `if (i > count) i = count;`. Same instructions; NearestNeighbour's register homes need this form (f9a).
+static __forceinline float ClampedDistanceAt(const CDistancePath &curve, float t)
+{
+    int count = curve.m_table->count;
+    const CDistanceEntry *entries = curve.m_table->entries;
+    int whole = (int)t;
+    int i = (whole > count) ? count : whole;
+    int prev = i - 1;
+    float d = (prev >= 0) ? entries[prev].distance : 0.0f;
+    if (i < count)
+        d = (entries[i].distance - d) * (t - (float)i) + d;
+    return d;
+}
+
+// FUNCTION: 0x0019e430
+// f9a: MATCH (50 -> 0) with the four distances through ClampedDistanceAt above: with `i` defined once, i / prev
+// take ESI / EBX and the table's entries / count stay in ECX / EDX, as the game has them.
+// (history, when NONMATCHING: register allocation only (ahead car in ESI vs EDI, curve table in EBX vs ECX); blocks and instruction order match; tried: ahead computed later (167), local curve copy/ref (50), nearest=ahead single return (57); suspect: DistanceAt inline allocation; best score 50; esc671: game ahead=EDI, i=ESI, prev=EBX, entries=ECX (the curve pointer's own register), count=EDX; ours ahead=ESI, i=EDX, prev=EDI, entries=EBX, count=ECX; a 420 s permuter run (432 variants) stayed at 50)
+// f9a, on the way: the caller's form does not matter (named float locals, the difference inside the test, negated
+// test, curve pointer, path->curve at each use: 50; ternary return 57). The inlinee's form does: `int i = (int)t;`
+// ahead of the count / entries locals 41 (ahead=EDI, prev=EBX; i / entries / count still exchanged), entries
+// before count 49, no count or entries local 100, a table pointer local 131, entries after the clamp 72, `d` by
+// if instead of ?: 104.
 // Caller 0x1A0BC3.
 CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car)
 {
@@ -38,8 +61,8 @@ CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTraffic
     if (car->ahead != TRAFFICCAR_NONE) {
         CTrafficCar *ahead = &g_trafficCars[car->ahead];
         const CDistancePath &curve = path->curve;
-        float toBehind = curve.DistanceAt(nearest->pathParam) - curve.DistanceAt(car->pathParam);
-        float toAhead = curve.DistanceAt(car->pathParam) - curve.DistanceAt(ahead->pathParam);
+        float toBehind = ClampedDistanceAt(curve, nearest->pathParam) - ClampedDistanceAt(curve, car->pathParam);
+        float toAhead = ClampedDistanceAt(curve, car->pathParam) - ClampedDistanceAt(curve, ahead->pathParam);
         if (toAhead > toBehind)
             return nearest;
         return ahead;
@@ -161,6 +184,14 @@ void CTrafficLight::ReleaseCars()
 }
 
 // FUNCTION: 0x0019e860  (NONMATCHING: same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation; esc135: the lane car's `ahead` read through GetTrafficCar(last)->ahead, as the game computes the car pointer (290 -> 281); dds2: the whole body in ddc's form, 47. esc671 (47 holds): the only real rows are the lane-car read, game `movzx eax,[laneBase]; mov esi,[g_laneCars]; add eax,edi; mov al,[eax+esi]`, ours with ESI/EAX exchanged (5-byte `mov eax,[abs]`, which shifts every jump after it); tried: an inline accessor over g_laneCars (49) or over the local (47), an index local with the global (49), `*(laneBase + approach + laneCars)` (47) / `+ g_laneCars` (49), `(laneBase + approach)[laneCars]` (47))
+// f9a 47 -> 19: the lane byte read twice (in the test and again for the car; VC merges the loads) 35, the lane base in
+// an int local 19; a second block-local copy of the laneCars pointer gave 7 but is a redundant alias of the local
+// (not kept). Left at 7 with that copy, 3 rows:
+// the game adds in place and keeps the table in ESI (`mov esi,[g_laneCars]; add eax,edi; mov al,[eax+esi]`), ours
+// forms the index in ESI (`lea esi,[eax+edi]; mov eax,[g_laneCars]; mov al,[esi+eax]`). No change from: the index
+// operand order, `(lane + base)[approach]`, mixed forms for the two reads, unsigned base; worse: an index local
+// (35), `base += approach` (35), one read into a local (47), a slot pointer (49), g_laneCars read in the block
+// (14), base read before approach (14), the else arm first (26).
 // While the light is not in phase 0: on each lane, keep the queued car's distance to the line up
 // to date, or find the first car approaching the line that can still stop and queue it.
 void CTrafficLights::QueueCars(CTrafficLight *light)
@@ -190,10 +221,10 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
             continue;
         }
         int approach = light->m_lanes->approachParam[i];
-        unsigned char last = laneCars[path->laneBase + approach];
+        int base = path->laneBase;
         CTrafficCar *car;
-        if (last != TRAFFICCAR_NONE)
-            car = GetTrafficCar(GetTrafficCar(last)->ahead);
+        if (laneCars[base + approach] != TRAFFICCAR_NONE)
+            car = GetTrafficCar(GetTrafficCar(laneCars[base + approach])->ahead);
         else
             car = GetTrafficCar(path->firstCar);
         while (car) {

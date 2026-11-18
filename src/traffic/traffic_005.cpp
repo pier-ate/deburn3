@@ -20,7 +20,11 @@ __forceinline void CB3TrafficVehicle::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better; esc343: StartHorn __forceinline (the game expands it in both callees) 63 -> 60 and DoTraffic now takes this in EAX (convprobe SAME); left: Oncoming takes this in EDI (game ESI) so ours copies this to EBX/EDI, now XMM2 vs XMM5; an esc44 wrapper on the oncoming call is not needed (same 152 for the callee, 66 for this); best score 60; esc405: with 0x1A9600 matched (GetFrame stand-in this=ECX) 60 -> 38: left the first loop (ours jumps over loop-head padding, `jmp; lea esp,[esp]; nop`, the game has none) and its XMM numbering (game: row3 into XMM0 first, pos-row3 in XMM2 then copied to XMM0 for the multiply))
+// FUNCTION: 0x001a9170
+// f9a: MATCH (38 -> 0) with the first loop's difference as a declared-then-assigned CVec4 (`CVec4 rel; rel =
+// Vec4Sub(..);`, the esc369 form of 0x1A9360): the game loads row3 before pos and copies the difference for the
+// multiply; the loop-head padding went with it. `m_matrix.row[2].Dot(rel)` stays at 38, a `float *` walk 14.
+// (history, when NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our ApplyNiceOncomingBehaviour 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game ApplyNiceOncomingBehaviour re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; esc228: done (ApplyNiceOncomingBehaviour re-reads m_route, neutral for both); DoTrafficBehaviour' only register param is this, so no declaration order applies: the cause is ApplyNiceOncomingBehaviour's this-on-stack entry (R3f); best score 63; hk3_27 tried: `now` read after the vector loop (85), `reacted` inside the speed block (74), else-nested oncoming call (63, same): all no better; esc343: StartHorn __forceinline (the game expands it in both callees) 63 -> 60 and DoTraffic now takes this in EAX (convprobe SAME); left: Oncoming takes this in EDI (game ESI) so ours copies this to EBX/EDI, now XMM2 vs XMM5; an esc44 wrapper on the oncoming call is not needed (same 152 for the callee, 66 for this); best score 60; esc405: with 0x1A9600 matched (GetFrame stand-in this=ECX) 60 -> 38: left the first loop (ours jumps over loop-head padding, `jmp; lea esp,[esp]; nop`, the game has none) and its XMM numbering (game: row3 into XMM0 first, pos-row3 in XMM2 then copied to XMM0 for the multiply))
 // Caller 0x1A6E20 (0x1A6B40).
 void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
@@ -28,8 +32,11 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
     float now = g_worldTime;
     bool reacted = false;
 
-    for (int i = 0; i < count; i++)
-        m_racerAhead[i] = Vec4Sub(racers[i].pos, m_matrix.row[3]).Dot(m_matrix.row[2]);
+    for (int i = 0; i < count; i++) {
+        CVec4 rel;
+        rel = Vec4Sub(racers[i].pos, m_matrix.row[3]);
+        m_racerAhead[i] = rel.Dot(m_matrix.row[2]);
+    }
 
     if (now > m_nextScan) {
         m_route->m_lateral = 0.0f;

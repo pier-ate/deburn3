@@ -26,6 +26,10 @@ static __forceinline char FrameHold(const CTexAnim *anim, int index)
 // set to 1 before the delay store and stored once, tick cleared before phase++; left: ours cross-jumps the
 // non-pingpong FrameHold tail into the pingpong one (game keeps both copies; a naked atol stand-in and a swapped
 // mulss operand were neutral), atol argument in EDX (game EAX). esc433: 292 -> 124: FrameHold __forceinline (the game inlines strlen and calls atol 0x243A41 directly at all three uses; `static inline` stayed out of line) and the driver escapes g_texAnimTick/g_texAnimPhase too (the owner->set reload and numActive double check now match, owner stays in EDX). Left: the pingpong block: the game re-reads anim->current (movsx edi,[esi+0x10]) at the join after the direction/hold stores, ours forwards the register; cur/dir register choice (bl/al vs al/dl). Earlier: the game re-reads owner->set after the tick stores and checks numActive twice; register allocation differs from there on)
+// f9a (54 holds): ours merges the looping arm's tail into the pingpong `direction == -1` tail with the two movsx
+// registers exchanged (`sub edx,ecx` serves both `hold - anim->hold` and `anim->hold - hold`); the game keeps its
+// own copy. Same code from: `anim->period * (float)(..)` in the looping arm, in the pingpong arms, an int `steps`
+// local, `delay = (float)(..); delay *= period`, a signed char hold.
 void CTexAnimator::Update(CTexAnimOwner *owner)
 {
     float now = g_worldTime;

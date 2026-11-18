@@ -542,6 +542,10 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int
 extern bool g_752D80;                   // 0x00752D80
 
 // FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
+// f9a (50 holds): the rows left are the section/stage byte homes (game section=DL, sections=ECX, stage=CL; ours
+// CL/EDX/DL) and case 7's `cmp ecx,[data+0x50]`, which ours loads into EDX first. Tried: a section byte local used
+// in case 0 only 51, in case 7 (`++section` stored back) 88, in both 116, with a data local 116, no stage local
+// (`world->m_stage++` in case 1) 52, the case 7 tests negated 50.
 void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 {
     CLoadSection *rec = &world->m_data->sections[world->m_section];
@@ -1543,6 +1547,11 @@ bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
 }
 
 // FUNCTION: 0x0019f3b0 (NONMATCHING near-miss, best 34: esc332 wrote the found loop's test `lane[..] != occ->m_49` (the game's cmp cl,dl has the lane byte as the left operand and loads lane from its stack copy first: 43 -> 34); left: the occ->Place set-up hoists the mode load above the path select (game loads it right before the pushes; mode passed directly in the call, a route pointer local, a path local: 55; the else-site form makes no difference) and the else-site Place pushes m_34/pathParam from eax/ecx instead of ecx/edx; esc258 declared i before lane (48 -> 43, now g_laneCars ESI / i EDI as the game); left: the occ->Place set-up loads mode before the path select (game after; passing occ->mode directly or a path local first: 48) and the last loop folds [esp+0x14]; older note: CTrafficRoute::Clear (0x1A0600) is this=EAX in the game but ECX in our build, so both Clear sites differ; the regalloc diff is in the lane loops (game: g_laneCars in ESI, i in EDI; ours swapped); g_laneCars index order (lane+laneBase)[i] kept; tried: lane local vs global, i declared first vs lane first (both 64), dec-before-store, do-while ancestor walk, row local, (laneBase+lane)[i], lane[i+laneBase] (all 64: the add order is canonicalised), CTrafficRoute local for Clear/Place (no change); suspect: the callee Clear's convention (fix 0x1A0600 first); best score 64)
+// f9a (34 holds): the game loads m_34, pathParam and mode into registers before the first push at both Place sites
+// (ECX/EDX/EAX at the else site), ours interleaves loads and pushes. Tried: a __forceinline PlaceCar(car, path,
+// param, m34) helper that reads car->mode itself at both sites 55 (else site only: 34, same code), one taking only
+// the path 55, float locals for m_34/pathParam at the else site in either order 34 (same code), at the occ site 55,
+// mode passed directly 55.
 bool CTrafficCar::SettleOnLane()
 {
     int i = pathParam;
@@ -1792,6 +1801,11 @@ float TrafficCarJitter(const CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a1000 CarCheckLane (NONMATCHING same ops, XMM allocation: orig keeps p0 in XMM0 copied to XMM2 and 0.01 in XMM1, loads m_24 into a register and multiplies by p in arms 1-2; ours p0 in XMM1, 0.01 in XMM2, folds [m_24] into p; tried: *= vs a = a * p vs s = m_24 local, p2 * m_24 in arm 3 (33->28), cum/sum copy of p0 in several forms, one reused p, p0 before r, if/else chain, p0 > r, tbl + v base; suspect: a value or helper shape keeping p0 live in arm 1, maybe an unrolled loop over the 3 table columns; best score 28; esc310 (all 28 unless noted): `m_24 = m_24 * p` (the compiler commutes it back), opaque g_k3A7ED8 for 0.01, `float pct` local, sum copy, tail-shared `scale` multiply (82), tbl + v base (87), if/else-if with the p1 assignment in the condition (33). The game keeps p0 live in a second register through arm 1, so it looks like p0 is used after that arm in the source)
+// f9a (28 holds): the caller 0x1A0B00 passes p4c = &car->m_4c and p48 = &car->m_48 (EBX/EDI, car in ECX). The game
+// reuses XMM0 for all three percentages and copies the first to XMM2 for the sum, so one `p` variable plus a copy
+// of the first value is likely; that form with `m_24 * p` scores 29 (the multiply still folds [m_24]). A
+// __forceinline scale helper (s = m_24; s *= p; m_24 = s) 28, a helper adding into a `float &acc` 28, a two-step
+// loop over the columns 133.
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
 {
     float r = (float)g_trafficRandom.Int() * g_breakerRandScale;

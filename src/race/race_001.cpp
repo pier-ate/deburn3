@@ -1557,6 +1557,8 @@ extern float         g_flowReachSqB;        // 0x005A9288
 // Sums the weights of the attractors that lie ahead of the ray (this = origin) and close to it: for every enabled
 // slot with positive projection t on `dir` from the origin, the squared distance from `pos` and the squared
 // distance of the entity from the ray each give a falloff factor; the kind picks the weight (dir=ESI, ret 8).
+// f9a (51 holds; 3 min per build): same code from d1 and/or d3 as declared-then-assigned CVec4s (the lever that
+// matched 0x1A9170), from `d1 = Vec4Sub(d1, dir * t)` with the square taken on d1, and from a named `dir * t`.
 float CFlowRay::Reach(const void *dir, const void *pos)
 {
     float total = 0.0f;
@@ -1670,6 +1672,9 @@ static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *s
 // Final setup of the chosen shot (this=EAX the snapshot, part on the stack, ret 4): re-runs the shot setup
 // in mode 3 from the snapshot's own pose and distances (the near distance widens from 1.5 to 4.5 once the
 // part has seen the car leave its key track) and returns the flow weight inside the resulting frustum.
+// f9a (42 holds, no build spent): read the diff against the esc345/esc671/esc672 notes; nothing new. The first
+// row is also a name rotation: the game converts m_19BC in the register that held the driver pointer
+// (`movsx eax,[eax+0x19BC]`), ours takes a fresh one, and the FlowShotSetup pushes inherit the shift.
 float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 {
     CONV_STACK(part);
