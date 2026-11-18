@@ -11,7 +11,7 @@ static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
     dst.row[3] = src.row[3];
 }
 
-// FUNCTION: 0x001c8870  (NONMATCHING: convention matches; SSE scheduling differs: the game keeps -0.5f as a memory operand and 0.5f in XMM2)
+// FUNCTION: 0x001c8870  (NONMATCHING w21c 121 (twin 0x40310 BuildTexProjMatrix uses CVec4 * float, this one the load1 form, so no shape to port): the game reads -0.5f from 0x3B16A4 as a memory operand twice (`mulss xmm0,[k]` for sx, later for sy) and 0.5f from 0x3B1684 once into XMM2; ours loads -0.5 once into a register. Tried: `g_k3B16A4` (extern const, defined in movieplayer.consts.nogl.cpp) and an incomplete-array read `g_k3B16A4a[0]`: same code (LTCG still loads once); also the game loads row2 ([ecx+0x20]) twice (xmm3, then xmm4 for c1 and the final Dot) where ours keeps it in XMM6; convention matches; SSE scheduling differs: the game keeps -0.5f as a memory operand and 0.5f in XMM2)
 CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow)
 {
     CMatrix r;
