@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 147 sections, 432 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 148 sections, 434 KB
 
 | # | Section | File |
 |---|---|---|
@@ -573,6 +573,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 555 | w6a: stack slot order (2026-11-18) | this file |
 | 556 | w13a: a variable index inside one expression moves the frame (2026-11-18) | this file |
 | 557 | w16a: register allocation order (2026-11-18) | this file |
+| 558 | w17: limits of the register-allocation rules | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5305,4 +5306,24 @@ tools/regwebs.py (webs per callee-saved register, game vs ours; --scan = pure ho
    immediates, float ops and memory compares take no turn; a load only tested against zero takes EAX out of turn;
    emission order can differ from allocation order (hoisted loads).
 7. A register argument of a pinned callee takes that register before rule 1 (0x113890).
+
+## w17: limits of the register-allocation rules
+
+Wave w17 (2026-11-18) applied the w16a rules to 12 `regwebs.py --scan` near misses (scores 17-70) and found no
+MATCH (reports docs/research/batches/w17a.md .. w17d.md). Counter-examples to rule 1 (most uses -> ESI first):
+- 0x59D20 CB3HUDTakedowns::Init: the game gives EDI to the player/pool group (2+2+4 uses, pool spilled and
+  reloaded) over `view` (5 uses + definition); ours follows the rule.
+- 0xBCBA0: the game gives ESI to idx (37) over the entry-pointer reload web (56).
+- 0x128D40 CPhysicsDebug::GetBox: equal counts on both sides, part/this swapped ESI/EDI.
+- 0x178E10: one c0/e0 ESI/EDI swap; a first-mention tie-break (in the AISplineEval call) is a guess, untested.
+Common thread (unproven): the heavier value is spilled-and-reloaded, strength-reduced or starts later than the
+lighter one. A toy for "a spilled + reloaded web ranks below the first-defined value" is the next step.
+`--scan` false positives: 0x755E0 pairs webs by start order, so same registers with another pre-header init
+order (game [46779C, 467B86, 56C850], ours [46779C, 56C850, 467B86]) show as 4 swaps.
+Other findings: 0x147800's remaining diff is rule 5 (the game's zero sits in EDI with immediate byte stores, ours
+in EBX with `bl`); five source forms left it at 30. A caller's harness MATCH that only passes a register
+parameter through is no evidence for the callee's convention (0x1CC130). In an inlined lerp helper,
+`const CVec4 &a = pts[i]` costs a dead `add reg,base` per reference: index a `pts` local with `unsigned` index
+locals (0x1632E0 111 -> 107). 0x13FE10: the game keeps a `float *vol[8]` stack array that ours promotes to
+registers.
 
