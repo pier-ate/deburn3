@@ -171,6 +171,9 @@ void C_vt_003AB518::Slot0(int arg)
 // choice source-invariant: VC rotates block-local scratch temps and the fall-through else arm's temp is the last
 // one before the push; only a different block order or an extra live temp flips it, both change the bytes
 // (ltcg-matching.md "esc640"); best score 4)
+// w20c (still 4): the twins 0xB8360/0xB8410 (CFeTallyObj::FreeSprites/FreeAll) have only the sprite FreeInline loop,
+// not the root-node unlink, so no new shape to port. The diff is the same two rows: the game keeps list->heap in the
+// register that then holds heap->freeList (ecx, the else arm's block->next temp), ours puts heap in edx.
 void C_vt_003AB518::Release()
 {
     C518Data &d = *(C518Data *)m_data;

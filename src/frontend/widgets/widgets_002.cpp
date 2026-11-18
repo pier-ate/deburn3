@@ -562,6 +562,9 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 // (8), pair + m_28 pointer / pair at the top (6), pair y-first (9), pair by value (8), `mode = kind = 0` (8), mode/kind
 // first (21) / between the pair stores (20), m_28 between (10); permuter 600 s on the old form: 8. Before: score 8,
 // only the draw (+0x3C) store's slot differs: the game stores it after xorps, before invY; draw after colour puts it after invY, draw before colour (current) puts it before the colour movaps; sv46: also tried draw first/last, after invX/invY, after m_28, invY before invX (all worse, 3-7 lines vs 2); esc274: SetupScaledRect's shape (pos local + fn local, 8), no CONV_STACK (8), m_28 before draw / invY first (worse), the real SetupRect body linked for cross-file inlining (29); suspect: the store run is the inlined sprite-init shape of another helper, scheduler tie; esc324: not re-tried (class: scheduler tie; game order colour, xorps, draw, invY, invX, m_28); best score 8. Earlier notes: this arrived on the stack once (ret 0xc), now EAX/ret 8 OK; esc81: +0x28 is stored as a float (xorps; was an int 0); tried: ALIGNED_FRAME callers for AddTallyRow/Rebuild in the driver (no change), draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
+// w20c (still 6): the twin 0x4B1C0 InitGlow has no inverse-size/byte stores, so nothing to port; also tried x stored
+// last (21), pair around m_28 (19), int[] pair with mode between (17); stmtsweep 0xB6ED0: 39 variants, none below 6
+// (8-9 worse). Only the xor cl,cl row vs the invX store differs (game: invY, xor, invX).
 // A sprite record at anchor - pivot * size, white, with the caller's inverse size words.
 void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX,
                            int invY)

@@ -77,6 +77,9 @@ void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 // layer of the widget. Only called from Func_D4700 (this=EDI).
 
 // FUNCTION: 0x000d4080 BuildPromptLabelAlt (NONMATCHING xmm register assignment only: the game keeps the anchor x in xmm1 with a copy in xmm6 for the button anchor, we get xmm6=x and the copy in xmm0, and builds the button anchor from xmm6/xmm5 into [ebp-0x10]; tried: CVec2 anchor copy, float locals ax/ay, ay-first, x in place, -half+ax; esc11: also tried ax loaded first, x = ax; x -= half, textPos(ax - half), CVec2 anchor copy of g_feLayoutPos[6], re-reading the global for the anchor, x declared at its use; sv53: x loaded then copied to bx before x -= half gives 9 (x now in xmm1 like the game, remaining: half/0.5 in xmm1/xmm4 vs game xmm0, 1.0f in xmm1 vs xmm0); textPos copy of anchor CVec2 (73), anchor at top (21), half after loads, pointer to g_feLayoutPos[6], scoped text block, reuse pivot/textPos for button: all worse or same; suspect: half's first-use order vs x; best score 9; esc325: class register tie: 8 orders of the x/y/bx/half statements all 9, one-expression text x (15), and the widget_standins FE_FONTTEXT_GAMEBODY SetupFontText in place of the driver's own stand-in (9))
+// w20c (still 9): the twins 0xD43D0/0xD42E0 pass g_feLayoutPos[n] straight to SetupButton; Alt's copy ({bx, y}) is
+// the one difference. Their shape (`labelX = pos.x - (size*0.5+5)`, anchor re-read or copied) gives 15 / 45, in-place
+// textPos.x -= half 57, y-first / half-first / size-first orders 9 (the identical rows: game x=xmm1 half=xmm0, ours swapped).
 void BuildPromptLabelAlt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
