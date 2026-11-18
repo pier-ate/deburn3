@@ -882,7 +882,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     return out;
 }
 
-// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants; sv4_01: named d = b-a local (no change), CVec4 value copies via .v (31, worse); suspect: ours keeps &a live (extra `add ecx,edi`) and so needs EDI for the base; best score 22; esc583 22 -> 18: the two indices read into `unsigned ia, ib` locals and the points indexed through a `pts` local (the dead `add ecx,edi` goes); left: the base still takes EDI (push edi) and a/b swap XMM0/XMM1; tried 23 variants (pts declared first 38, ushort indices 33, int 18, d/r locals 18, add operands swapped 19, a forceinline lerp helper 22, raw _mm 44, value copies 113) + permuter 600 s (16 with a junk do-while copy, not kept))
+// FUNCTION: 0x00163440  (NONMATCHING w17d (all 18, or 22 with refs): regwebs shows the game's two webs (tbl->m_idx and the g_pickupState[4] base, w=2 each) share ESI while ours puts the base in EDI, i.e. the allocator sees them as overlapping: the pts load sits before the index loads in our IL; tried: the base read inline in each of the three uses, `ia + (CVec4 *)g_pickupState[4]` (index first), d/s named products, a `static __forceinline KeyPoint(ix)` helper taking the index as its argument (22: it brings back the dead `add ecx,edi` of the const refs); same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants; sv4_01: named d = b-a local (no change), CVec4 value copies via .v (31, worse); suspect: ours keeps &a live (extra `add ecx,edi`) and so needs EDI for the base; best score 22; esc583 22 -> 18: the two indices read into `unsigned ia, ib` locals and the points indexed through a `pts` local (the dead `add ecx,edi` goes); left: the base still takes EDI (push edi) and a/b swap XMM0/XMM1; tried 23 variants (pts declared first 38, ushort indices 33, int 18, d/r locals 18, add operands swapped 19, a forceinline lerp helper 22, raw _mm 44, value copies 113) + permuter 600 s (16 with a junk do-while copy, not kept))
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
     int k = base + i * 2;
@@ -897,9 +897,9 @@ static __forceinline CVec4 BlendKeysInl(unsigned short i, CKeyIndex *tbl, int ba
 {
     int k = base + i * 2;
     unsigned short *idx = tbl->m_idx;
-    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[k]];
-    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[k + 2]];
-    return Vec4Add(a, Vec4Sub(b, a) * t);
+    unsigned ia = idx[k], ib = idx[k + 2];
+    CVec4 *pts = (CVec4 *)g_pickupState[4];
+    return Vec4Add(pts[ia], Vec4Sub(pts[ib], pts[ia]) * t);
 }
 
 // The point on the key line nearest ctx: the key pair of h at idx is lerped by f between g_pickupState[4]
@@ -1046,7 +1046,7 @@ bool ShotAllowed(CShotPick *p, float *range)
     return true;
 }
 
-// FUNCTION: 0x001632e0  (NONMATCHING score 111; esc386: the game keeps tbl in EDI and out in EBX (3 pushes, frame 0x24) and indexes with idx*4 bytes (`shl eax,2; lea edx,[ecx+eax]`); tried (esc386, BlendKeysInl/ProjectOnKeyLine only): `p = tbl->m_idx + i*2; p[base]` / byte-offset forms (113), CVec4 a/b declared then assigned (111), the g_pickupState[4] base read first and passed in (108; not kept, small); 0x162D70 64 and 0x163440 22 unchanged by all. Older: convention, frame, the out-of-line CVec4::Normalise call and the projection tail match with /d2:-inlT50; the front lerps differ the way BlendKeys 0x163440 does: the game loads the g_pickupState[4] base into ESI first, reloads the key table pointer per pair and keeps idx*4 in a register, ours keeps tbl->m_idx in ECX and uses idx*2 addressing; tried: ref vs value vectors, volatile table pointer (gives the reload), BlendKeys call (not inlined), forceinline BlendKeys copy, load order of base/tbl)
+// FUNCTION: 0x001632e0  (NONMATCHING score 107; w17d 111 -> 107: BlendKeysInl reads its two indices into unsigned locals and indexes a `pts` local like BlendKeys (const CVec4 & a/b made the base web 6 uses against the game's 4: the dead `add ecx,edi` of &a); SubjectEye 64 unchanged; left: the game keeps idx*4 in a register (`shl eax,2; lea edx,[ecx+eax]`) and reloads tbl->m_idx for the second pair, the base is in ESI (ours EDI, as BlendKeys); score 111 notes: esc386: the game keeps tbl in EDI and out in EBX (3 pushes, frame 0x24) and indexes with idx*4 bytes (`shl eax,2; lea edx,[ecx+eax]`); tried (esc386, BlendKeysInl/ProjectOnKeyLine only): `p = tbl->m_idx + i*2; p[base]` / byte-offset forms (113), CVec4 a/b declared then assigned (111), the g_pickupState[4] base read first and passed in (108; not kept, small); 0x162D70 64 and 0x163440 22 unchanged by all. Older: convention, frame, the out-of-line CVec4::Normalise call and the projection tail match with /d2:-inlT50; the front lerps differ the way BlendKeys 0x163440 does: the game loads the g_pickupState[4] base into ESI first, reloads the key table pointer per pair and keeps idx*4 in a register, ours keeps tbl->m_idx in ECX and uses idx*2 addressing; tried: ref vs value vectors, volatile table pointer (gives the reload), BlendKeys call (not inlined), forceinline BlendKeys copy, load order of base/tbl)
 // h in EAX, f in XMM3; arg is the hidden return slot (a CVec4 *), returned in EAX.
 unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
 {
