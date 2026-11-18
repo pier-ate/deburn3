@@ -497,7 +497,7 @@ typedef char CheckSize_SFxWheelRec[sizeof(SFxWheelRec) == 0xC0 ? 1 : -1];
 // The effects object's per-frame fields the wheel code reads.
 struct SFxWheelFx { char pad00[0x6457C]; float step; float vscale; };
 
-// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names; esc438: wet read before active 351 -> 345; the game loads kind as `xor edx,edx; mov dl,[ebx+0xb0]` plus a redundant `and edx,0xff` into EDI: `unsigned kind = w->kind & 0xFF` (351) and `(unsigned char)` cast (351) do not produce it)
+// FUNCTION: 0x001807c0 ?FxWheelEffect@@YGXPAUCB3EffectsManager@@PAUSFxCrashCar@@HPBUCMatrix@@PAUSFxPoints@@_NC@Z (NONMATCHING w18b: `unsigned short kind : 8` (+0xB0, esc557) in SFxWheelRec gives the game's `xor edx,edx; mov dl,[w+0xb0]; .. and edx,0xff` load but the score goes 368 -> 401 (kind then lands in EAX/ESI, `wet` is not kept in CL: `cmp byte [eax+0x215],1; sete [esp+0xf]`), so the plain byte stays; combine with the game's EDI for kind and ESI for sk only after the registers agree; structure/frame (0x84)/call order match; differs: the original keeps kind in EDI/sk in ESI/w in EBX and fx reloaded into EDI late (ours sk=ESI w=EBX but the XMM zero/vector registers are numbered differently), the three CVec4 slots are old=0x30 new=0x40 vel=0x50 (ours vel=0x30 old=0x40 new=0x50), and the first SpawnSparks call pushes the raw bool in EAX (ours movzx); tried: bool/int flag, shared e/d vector, local declaration order, SFxWheelRec field names; esc438: wet read before active 351 -> 345; the game loads kind as `xor edx,edx; mov dl,[ebx+0xb0]` plus a redundant `and edx,0xff` into EDI: `unsigned kind = w->kind & 0xFF` (351) and `(unsigned char)` cast (351) do not produce it)
 // Per-wheel crash effects: skid points for the surface the wheel runs on, then the colour fades
 // and the spark/smoke streaks along the wheel's last-frame path.
 void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int wheelIdx, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel)
@@ -2823,6 +2823,13 @@ struct SFxSurface
     char        pad0F;
 };
 static inline const SFxSurface *FxSurface(int idx) { return (const SFxSurface *)&g_fxSurfaceKinds[idx]; }
+// The surface byte of the car record (+0x190) as an 8-bit bitfield: the game loads it xor edx/mov dl and adds
+// `and edx,0xff` (esc557; SCarBody::m_190 is a plain unsigned char in the shared header).
+struct SFxCarSurfaceByte
+{
+    char           pad000[0x190];
+    unsigned short kind : 8;            // +0x190
+};
 static inline float FxDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 // One generator step as the effects inline it: a float in [0, 1).
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
@@ -2836,7 +2843,7 @@ static __forceinline float FxRandAt(char *f)
     return (float)(unsigned)a * g_breakerRandScale;
 }
 
-// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); left: the frame (0x98 vs 0xa8) and slot layout, the surface index as xor/mov dl/and 0xff, x87/SSE interleaving of the rng steps; esc446: `*(signed char *)..+0x190 & 0xFF` still movzx (486); the conv verdict's FxGlassSpray183140 DIFF is that callee's own body convention)
+// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z (NONMATCHING w18b 486 -> 461: the car's surface byte +0x190 read through `struct { char pad[0x190]; unsigned short kind : 8; }` (esc557's bitfield) gives the game's `xor edx,edx; mov dl,[car+0x190]; .. and edx,0xff` exactly (SCarBody::m_190 in cardamage.h is a plain unsigned char: merge item); left: frame 0x98 vs 0xa8 (the `-U` temporary of V.Dot(-U) sits in its own slot 0xa0, the game puts it in Q1's slot 0x70, Q1 reused as the temp 486 -> 537; the game's Q1 has 3 pointer uses + the temp), slot order, and the rng steps: the game reloads BOTH generator words from memory at every step (`mov eax,[fx+0x64558]; mov ecx,[fx+0x6455c]` after each fild), ours keeps the stored `a` in EAX after the first FxRandAt; esc248: decompdecomp's body, 803 -> 486 (in ddc's own build 395, where the fx offsets are D_ symbols); esc446: `*(signed char *)..+0x190 & 0xFF` still movzx (486); the conv verdict's FxGlassSpray183140 DIFF is that callee's own body convention)
 // fx=EBX, car on the stack, ret 4. A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
 // the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
@@ -2860,7 +2867,7 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
     U = car->m_170;
     t = car->m_194;
     h = A.y - car->def->m.row[3].y + car->damage->heat;
-    const SFxSurface *surf = FxSurface(*(unsigned char *)((char *)car + 0x190) & 0xFF);
+    const SFxSurface *surf = FxSurface(((SFxCarSurfaceByte *)car)->kind);
     V = car->vel * *(float *)(f + 0x6457C);
     float k = *(float *)((char *)car + 0xBC) * *(float *)(f + 0x6457C);
     FxPoints180650((const float *)((char *)car->def + 0x5C), &pts);
@@ -2911,8 +2918,7 @@ void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
         }
     }
     V0 = car->vel;
-    CVec4 N = -U;
-    if (0.707f > V.Dot(N) && t > 3500.0f) {
+    if (0.707f > V.Dot(-U) && t > 3500.0f) {
         V = V0 * 0.75f;
         FxGlassSpray183140(&V, 3, fxArg, &A, V, &V0, U, 150.0f, h);
     }
@@ -3439,7 +3445,7 @@ static inline CVec4 FxMad(const CVec4 &base, const CVec4 &range, float t)
     return r;
 }
 
-// FUNCTION: 0x001871e0 Func_1871E0 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); esc459 687 -> 589:
+// FUNCTION: 0x001871e0 Func_1871E0 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); w18b 589 -> 539: the exhaust point and direction are copied to local CVec4s first (`CVec4 P = *(const CVec4 *)e`, `D = ..(e + 0x10)`); TransformPoint/TransformDirection are hand-asm helpers that name their args, so each argument's ADDRESS gets a hoisted stack slot: the game has eight (R twice, P, D, M twice, Pl, Dl), ours had six because P and D were read in place (frame 0x2b4 vs 0x2e4; the matrix R/M/identity slots and Pl/Dl now sit in another order: game Dl 0x20 < Pl 0x30 < D 0xc0 < P 0xd0 < M 0xe0 < R 0x120, ours D < P < Dl < Pl < R < M); esc459 687 -> 589:
 // GetFlame gets the byte car+0x1901 as is (bool), the identity rows are a CMatrix built from g_vecX/g_vecY/g_vecZ/g_vecOrigin
 // (four stack row copies, as the game), and C * 0.28 is computed twice (range3 = C*0.28 - base3). Left: the loop prologue
 // (the game hoists the splats of 0.08/0.14/0.18 into stack slots and stores eight local addresses before the loop),
@@ -3499,8 +3505,10 @@ void CB3EffectsManager::Func_1871E0(SFxCar *carArg)
         R.row[1] = FxLerpRow(ba.row[1], w1, bb.row[1], w2, k1, w0);
         R.row[2] = FxLerpRow(ba.row[2], w1, bb.row[2], w2, k2, w0);
         R.row[3] = FxLerpRow(ba.row[3], w1, bb.row[3], w2, Id.row[3], w0);
-        CVec4 Pl = TransformPoint(R, *(const CVec4 *)e);
-        CVec4 Dl = TransformDirection(R, *(const CVec4 *)(e + 0x10));
+        CVec4 P = *(const CVec4 *)e;                // the game copies the exhaust's point and direction first
+        CVec4 D = *(const CVec4 *)(e + 0x10);
+        CVec4 Pl = TransformPoint(R, P);
+        CVec4 Dl = TransformDirection(R, D);
         CVec4 Pw = TransformPoint(M, Pl);
         CVec4 Dw = TransformDirection(M, Dl);
         CVec4 col1 = FxMad(base1, range1, FxRand01(rnd));

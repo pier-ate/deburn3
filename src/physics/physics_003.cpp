@@ -105,19 +105,12 @@ static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *
 static inline CVec4 &VecAt(void *base, int off) { return *(CVec4 *)((char *)base + off); }
 static inline float &FloatAt(void *base, int off) { return *(float *)((char *)base + off); }
 static inline CMatrix &MatAt(void *base, int off) { return *(CMatrix *)((char *)base + off); }
-static inline CVec4 Splat(float f)
-{
-    float t = f;
-    CVec4 r;
-    r.v = _mm_load1_ps(&t);
-    return r;
-}
-
 // A small marker rect where the model's bound segment (ent[lo]..ent[hi]) meets the owner's line.
 static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour)
 {
     void *m = dbg->m_model;
-    CVec4 L = VecAt(m, lo);
+    CVec4 L;
+    L.v = VecAt(m, lo).v;
     CVec4 d;
     d.v = _mm_sub_ps(VecAt(m, hi).v, L.v);
     d.x = 0.0f;
@@ -136,7 +129,7 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
     dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING esc517 911 -> 888: the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc466: the conv verdict had drifted to dbg in EAX (ret 4); CONV_STACK on both params restores the game's this=ECX + 2 pushed (913 -> 911); PartAnchor's stand-in still takes the return slot in ESI (game: stacked), the real body gives EBX (976); structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING w18b 797 -> 534: the 0.2/0.3 splat locals were not source: the game hoists `(r - q) * 0.2f * 0.3f` (CVec4::operator*(float) twice) per loop (loop-invariant splats in stack slots, one pair per arrow loop, slots shared with other locals), so write the expression plainly (797 -> 686, prologue now identical); the arrow tail is a by-value copy `CVec4 p; p.v = ..` (one movaps, not a union copy) while q and r stay reached through the owner (686 -> 648); the tick's `L` likewise `.v` (648 -> 534). Left: slot layout (frame 0x254 vs 0x264: the game keeps a and b in ONE slot, 0x20, and does a partial x/y/w copy of each into 0x50 that ours drops as dead, together with the .y adjust), the second loop's tail argument (game: copy of r.row[3] at 0x110; copying it here cost 5), register homes of owner/model pointers (game EAX/ECX, ours EDI); esc517 911 -> 888: the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc466: the conv verdict had drifted to dbg in EAX (ret 4); CONV_STACK on both params restores the game's this=ECX + 2 pushed (913 -> 911); PartAnchor's stand-in still takes the return slot in ESI (game: stacked), the real body gives EBX (976); structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
 void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 {
     CONV_STACK(dbg); CONV_STACK(matrix);    // esc466: the game's only caller (0x134D0) pushes both
@@ -157,24 +150,25 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     yellow.x = 1.0f; yellow.y = 1.0f; yellow.z = 0.0f; yellow.w = 1.0f;
     green.x = 0.0f;  green.y = 1.0f;  green.z = 0.0f;  green.w = 0.5f;
     red2.x = 1.0f;   red2.y = 0.0f;   red2.z = 0.0f;   red2.w = 1.0f;
-    CVec4 k02a = Splat(0.2f);
-    CVec4 k03a = Splat(0.3f);
-    CVec4 k02b = Splat(0.2f);
-    CVec4 k03b = Splat(0.3f);
 
     CDebugArrow arrow;
     int off = 0xa70;
     for (int i = 0; off < 0xa90; i++, off += 4) {
         float s = FloatAt(dbg->m_model, off);
-        CVec4 &p = VecAt(dbg->m_owner, 0x730 + i * 0x40);
+        CVec4 p;
+        p.v = VecAt(dbg->m_owner, 0x730 + i * 0x40).v;
         CVec4 &q = VecAt(dbg->m_owner, 0x720 + i * 0x40);
         CVec4 &r = VecAt(dbg->m_owner, 0x700 + i * 0x40);
         CVec4 d = Vec4Add(p, q * s);
+        CVec4 dr;
+        dr.v = _mm_sub_ps(r.v, q.v);
         CVec4 h1;
-        h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.v, q.v), k02b.v), k03b.v));
+        h1.v = _mm_add_ps(d.v, (dr * 0.2f * 0.3f).v);
         CVec4 nr = -r;
+        CVec4 dn;
+        dn.v = _mm_sub_ps(nr.v, q.v);
         CVec4 h2;
-        h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, q.v), k02a.v), k03a.v));
+        h2.v = _mm_add_ps(d.v, (dn * 0.2f * 0.3f).v);
         arrow.Set(red, p, d, h1, h2);
         BeginDebugDraw();
         BindShadowTexture(0);
@@ -188,11 +182,9 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         float s3 = FloatAt(m, 0xa7c);
         CVec4 a = Vec4Add(VecAt(o, 0x7f0), VecAt(o, 0x7e0) * s3);
         a.y += (FloatAt(m, 0x264) - FloatAt(m, 0x164)) * 0.4f;
-        CVec4 a2 = a;
         float s0 = FloatAt(m, 0xa70);
         CVec4 b = Vec4Add(VecAt(o, 0x730), VecAt(o, 0x720) * s0);
         b.y += (FloatAt(m, 0x224) - FloatAt(m, 0xa4)) * 0.5f;
-        CVec4 b2 = b;
         dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), a.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), a.z, &green);
         m = dbg->m_model;
         dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), b.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), b.z, &green);
@@ -209,11 +201,15 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
             m = r;
             float s = FloatAt(dbg->m_owner, 0xf30 + j * 4);
             CVec4 d = Vec4Add(r.row[3], r.row[2] * s);
+            CVec4 dr;
+            dr.v = _mm_sub_ps(r.row[0].v, r.row[2].v);
             CVec4 h1;
-            h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.row[0].v, r.row[2].v), k02b.v), k03b.v));
+            h1.v = _mm_add_ps(d.v, (dr * 0.2f * 0.3f).v);
             CVec4 nr = -m.row[0];
+            CVec4 dn;
+            dn.v = _mm_sub_ps(nr.v, m.row[2].v);
             CVec4 h2;
-            h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, m.row[2].v), k02a.v), k03a.v));
+            h2.v = _mm_add_ps(d.v, (dn * 0.2f * 0.3f).v);
             arrow.Set(yellow, m.row[3], d, h1, h2);
             BeginDebugDraw();
             SetDebugUntextured();
