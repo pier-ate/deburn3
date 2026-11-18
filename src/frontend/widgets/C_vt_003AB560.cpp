@@ -504,6 +504,14 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
 // esc579: 9 kept: no row local, row hoisted out of the if (88), bool result, `!Cmp`, `&& this` all 9; permuter 363
 // variants 9.
+// f4d: 9 kept, 12 more forms of the inlined compare. ESI is the function's zero register, re-made by `xor esi,esi`
+// at the page loop's bottom, so inside the loop it is a free scratch: the game puts m_scroll and then the string
+// offset in it and the name's character in DX, ours m_scroll EAX, offset EDX, character SI. The same
+// `mov esi,[edi+0xe80]; mov ecx,ebx; sub ecx,esi; mov eax,[edi+ecx*4+0xe44]` sequence in front of the
+// Utf8ToUnicode(name, m_nameB[..]) call (0xBC031, where EAX/EDX are the call's argument registers) matches in ours.
+// Same code (9): the offset kept in the `b` parameter, an `unsigned` / `const char *` offset, no row local with
+// `newPos = i - m_scroll`, name / saved pointer locals before the call. Worse: element offset `a[off]` 39, int c/d
+// 47, `b[k]` with an index beside the walked name 79-82, `b[a - a0]` 115, `*(b + (a - a0))` in bytes 96.
 // NONMATCHING (esc162: 713 -> 70; esc164: 70 -> 61; esc166: 61 -> 9, register choice only: the game
 // keeps m_scroll and the string offset in ESI and the name's character in DX, ours EAX/EDX and SI.
 // esc166: the loop-head padding was a side effect of ours being 2 bytes longer before the loop (c2 pads

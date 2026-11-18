@@ -564,6 +564,19 @@ static __forceinline bool TrackAvailable(CgsID id)
 // if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feCurrentScreen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
 // esc669: 17, no change: the vehicle loop's counter shared with `region` or with `t` (one variable for both
 // loops), and `text` as one function-scope variable for both loops (alone or with either sharing): identical code.
+// f4d: 17 kept (58 variants). Two separate facts about the frame. (1) Slot ORDER: the game has region at +0 and t at
+// +4; ours has t at +4 and region at +8. With one block-scoped counter per track loop (`for (int t1 ..)` in the
+// region loop, `for (int t2 ..)` in the else arm, either or both) the two counters share one slot BEHIND region
+// (region +4, t +8), the game's relative order; scored 25 only because all rows then sit 4 higher, so the function-
+// scope `t` stays until (2) is solved. (2) The extra 8 bytes (dword at +0, 4 at the top): esc629's "0x28" variants (no
+// vehicle loop, no text store, no id copy) are NOT the game's frame: each also changes the convention to `this` on the
+// stack (`push ebx; mov ebx,[esp+0x30]`, ret 4), 4 pushes + 0x28. Every variant that keeps this=EBX has 0x30: text
+// before the copy, IsLocked written out, continue form, list-Add member helper (68), SId2 struct / memcpy / local
+// CgsID copy, `this` instead of `p`, no `screen` local, a `mode` copy, other constants at each store after the loop
+// (the 0 / 1 / 0x2CB register constants are not it), no region loop, no else arm, no switch, no variant search, the
+// driver passing a global like the game's caller 0x6C8B0. So the 8 bytes follow the register-`this` convention
+// itself, not a local of this body. Untested (needs p17_fe.h + flow_018): the function as a non-member / static
+// member taking the view pointer.
 // Sets the screen up (this=EBX, value=EAX = the mode): lists the unlocked cars, one random track per
 // region (US, EU, AS) and the tracks of the chosen region, then builds the menu for the mode.
 bool CScreenView2A08::Func_78DD0(int value)
