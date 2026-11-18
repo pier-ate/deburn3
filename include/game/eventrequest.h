@@ -78,12 +78,10 @@ public:
     int   m_id;                         // +0x04
     int   m_08;                         // +0x08
     int   m_0C;                         // +0x0C
-    SCarId m_cars[kMaxEventCars];       // +0x10 team A from [0], team B from [2]
-    char  pad50[0x70 - 0x50];
+    SCarId m_cars[12];                  // +0x10 team A from [0], team B from [2] (12 as SRaceSetupData: 0x17450 reads [7 + i])
     int   m_70;                         // +0x70
     int   m_74;                         // +0x74
-    int   m_colours[kMaxEventCars];     // +0x78
-    char  pad98[0xA8 - 0x98];
+    int   m_colours[12];                // +0x78
     int   m_numA;                       // +0xA8
     int   m_numB;                       // +0xAC
     char  padB0[0x1B8 - 0xB0];

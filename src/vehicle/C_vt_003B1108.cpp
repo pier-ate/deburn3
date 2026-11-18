@@ -1304,7 +1304,13 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     CMat3 r;
     r = *(const CMat3 *)m;
     CMat3 t;
-    Mat3Mul(&t, b->m_local, Mat3Transposed(r));
+    // f2c tried Mat3Transposed(r) here (same score 6), but in ltcgfull it cost the MATCH of Mat3Transpose
+    // 0x108F90 (one more call site of the out-of-line helper): keep the transpose written out.
+    CMat3 rt;
+    rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
+    rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
+    rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
+    Mat3Mul(&t, b->m_local, CMat3(rt));
     b->m_invInertia = t;
     CMat3 t2;
     Mat3Mul(&t2, r, b->m_invInertia);
