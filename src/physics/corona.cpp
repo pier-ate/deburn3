@@ -44,15 +44,21 @@ static __forceinline void FxSkidAddPoint(CSkidTrail *e, CSkidMgr *mgr, int type,
 // from the quaternion scaled by sqrt(2).
 CVec4 PlacementDirection(const CQuatPos &q);
 
-// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; esc304: QuatUp's form (separate `CVec4 r`, w unset, its slot shared with s) with `r.x = s.y*s.w + s.x*s.z; r.y = s.z*s.y - s.x*s.w` scores 22 but leaves r.w uninitialised in source (kept the in-place form, which returns s.w explicitly as the game does); 18 other operand orders/product locals 10-23 diff lines, none moves w to xmm0: the game computes w*x in place right after w*y (w dies there), ours keeps z*y in place; best score 23; esc586 23 -> 22: declaring the locals y, w, x, z (the only lever: other declaration orders 23-50); operand orders, product/sum temporaries, `w *= x`, s.y first all 22 (canonicalised); permuter --gen mix 540 s nothing)
+// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING w20a 22 -> 14: written as CQuat::ToMatrix's third row (matrix.h, matched 0x13D10): product locals xx, yz, wx, xz, wy, yy in that order, then `CVec4 r` with r.x = wy + xz, r.y = yz - wx, r.z = 1 - xx - yy (w left unset, as QuatUp); left only x and y swapped between xmm1/xmm2 (game x=xmm1, y=xmm2, z=xmm3, w=xmm0); w20a variants 10-41: yy first 41, wy/xz first 24, xx last 31, locals x,y,z,w first 44, yy before xx 31, wx/xz/wy order 23; the old in-place form was 22; older: z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; esc304: QuatUp's form (separate `CVec4 r`, w unset, its slot shared with s) with `r.x = s.y*s.w + s.x*s.z; r.y = s.z*s.y - s.x*s.w` scores 22 but leaves r.w uninitialised in source (kept the in-place form, which returns s.w explicitly as the game does); 18 other operand orders/product locals 10-23 diff lines, none moves w to xmm0: the game computes w*x in place right after w*y (w dies there), ours keeps z*y in place; best score 23; esc586 23 -> 22: declaring the locals y, w, x, z (the only lever: other declaration orders 23-50); operand orders, product/sum temporaries, `w *= x`, s.y first all 22 (canonicalised); permuter --gen mix 540 s nothing)
 CVec4 PlacementDirection(const CQuatPos &qp)
 {
     CVec4 s = qp.rot * 1.4142135f;
-    float y = s.y, w = s.w, x = s.x, z = s.z;
-    s.x = w * y + z * x;
-    s.y = y * z - w * x;
-    s.z = 1.0f - x * x - y * y;
-    return s;
+    float xx = s.x * s.x;
+    float yz = s.z * s.y;
+    float wx = s.w * s.x;
+    float xz = s.z * s.x;
+    float wy = s.w * s.y;
+    float yy = s.y * s.y;
+    CVec4 r;
+    r.x = wy + xz;
+    r.y = yz - wx;
+    r.z = 1.0f - xx - yy;
+    return r;
 }
 
 // FUNCTION: 0x00188720

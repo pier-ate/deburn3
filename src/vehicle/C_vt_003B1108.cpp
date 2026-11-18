@@ -612,7 +612,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     return j;
 }
 
-// FUNCTION: 0x00109190 (NONMATCHING esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
+// FUNCTION: 0x00109190 (NONMATCHING w20a: already in the shape of its twin 0x121EB0 (lookalike 0.973); the one real difference is that the twin's m_local sits at +0 so it has no `lea edi,[esi+0x10]`: here the CSE'd edi base takes the row[2].x/.y zeros ([edi+0x20/0x24], game [esi+0x30/0x34]); nothing new tried in w20a beyond esc566's list; esc566 6 -> 2 (permuter): row[1].y = b written after the row[1].z zero hoists
 // `lea edi,[esi+0x10]` above the b store as in the game; left: the row[2].x/.y zeros use [edi+0x20/0x24] (game
 // [esi+0x30/0x34]); esc566 tried: those stores through v-> / a CMat3 &L / a CMat3 *L used only for Mat3Mul / one
 // through c0 (lea no longer hoisted: 15-24), an always-true `c0 && v` guard (25), an int index local (2), a

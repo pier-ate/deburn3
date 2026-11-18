@@ -797,43 +797,52 @@ extern void __stdcall Func_18E3E0(CB3PlayerCar *self);     // 0x18E3E0 (ret 4; n
 // compiled this body). NEED is judged before inlining (esc97), so the wrapper hides the W callee: Slot1 15, this 107 -> 60.
 static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { Func_18E3E0(self); }
 
-// FUNCTION: 0x0018c940 (NONMATCHING esc500: compiled everywhere, score 107 (esc646: 60 with the PlaceAtFreeNode wrapper); game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
+// FUNCTION: 0x0018c940
+// w20a: 60 -> MATCH by porting the whole source shape of the matched twin 0x1709F0 (CB3AICar::Func_1709F0, ai/C_vt_003B1204.cpp):
+// `side = pointToPoint != 0`, a `nodes` local, `pnode = &P->m_node` read once, the walk, then `pseg = &P->m_seg` taken AFTER
+// the walk, `done = Find(..) ? true : found` with `found` MATCH_VOLATILE (the game's zeroed byte [esp+0x13]), `start = node`
+// after the first call and the retry loop as `if (Find(..) || node == start) break`, final flags read through *pseg/*pnode.
+// (Before: score 107 / 60 with the PlaceAtFreeNode wrapper; ECX/EDX order, the start slot and `found` all came from this shape.)
 // Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
 // searches (wrapping on a looped track) from there for the first free node and handles its node flags.
 void __stdcall Func_18C940(CB3PlayerCar *self, bool pointToPoint)
 {
 #define P ((CRoadPos *)self)
+    // w20a: the shape of the matched twin 0x1709F0 (CB3AICar::Func_1709F0): `side`, a `nodes` local, the node
+    // position read through a pointer to the driver's m_node, the seg pointer taken after the walk.
     CRoadSeg *seg = P->m_seg;
     if (!seg)
         return;
-    int dir = pointToPoint ? 1 : 0;
-    int node = P->m_node;
+    int side = pointToPoint != 0;
     CRoadNode *nodes = seg->m_track->m_nodes;
-    unsigned char next = nodes[node].m_seg[dir];
-    unsigned short nextNode = nodes[node].m_next[dir];
-    bool found = false;
+    unsigned short *pnode = &P->m_node;
+    int node = *pnode;
+    unsigned char next = nodes[node].m_seg[side];
+    unsigned short nextNode = nodes[node].m_next[side];
+    MATCH_VOLATILE bool found = false;   // MATCH_VOLATILE: the game's zeroed byte local [esp+0x13], read only after a failed first call (as 0x1709F0)
     while (next != 0xFF) {
         seg = &g_roadSegs[next];
         node = nextNode;
         nodes = seg->m_track->m_nodes;
-        next = nodes[node].m_seg[dir];
-        nextNode = nodes[node].m_next[dir];
+        next = nodes[node].m_seg[side];
+        nextNode = nodes[node].m_next[side];
     }
+    CRoadSeg **pseg = &P->m_seg;
+    bool done = seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, pseg, pnode) ? true : found;
     int start = node;
-    bool done = seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) || found;
-    if (!done) {
-        do {
-            CRoadTrack *t = seg->m_track;
-            node++;
-            if (node >= t->m_count) {
-                if (t->m_loops)
-                    node -= t->m_count;
-                else
-                    node = start;
-            }
-        } while (!seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, &P->m_seg, &P->m_node) && node != start);
+    while (!done) {
+        CRoadTrack *t = seg->m_track;
+        node++;
+        if (node >= t->m_count) {
+            if (t->m_loops)
+                node -= t->m_count;
+            else
+                node = start;
+        }
+        if (seg->FindFreeRoadNode(node, (CRacer *)self, pointToPoint, pseg, pnode) || node == start)
+            break;
     }
-    if (P->m_seg->m_track->m_nodes[P->m_node].m_flags & 0xC0)
+    if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
         PlaceAtFreeNode(self);
     else
         PlaceAtFreeNode(self);

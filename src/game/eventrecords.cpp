@@ -534,7 +534,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
     return &g_crashSetup1P;
 }
 
-// FUNCTION: 0x0005f7b0 (NONMATCHING only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP), game stores each half right after its load; tried: tail local copy, default arm reload, local declared at top / after memset / initialised from data->track (68), chained assignment, no local (103), data store before local copy (118), const& in FindTrackIndexInList, swapped compare (58), index local; suspect: __int64 pair allocation order, maybe a different track-copy shape; best score 32)
+// FUNCTION: 0x0005f7b0 (NONMATCHING w20a (twin 0x5F4A0, lookalike 0.843): the twin has no track local (`data->track = request->m_track` per arm, tail reads data->track) = 103 here; the game keeps the pair in registers and reloads it from data in the default arm (hi first: edi=[0x4d47a4], ebp=[0x4d47a0]); w20a also tried `data->track = request->m_track; track = data->track;` per arm (34) and `track = data->track = request->m_track;` (34); only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP), game stores each half right after its load; tried: tail local copy, default arm reload, local declared at top / after memset / initialised from data->track (68), chained assignment, no local (103), data store before local copy (118), const& in FindTrackIndexInList, swapped compare (58), index local; suspect: __int64 pair allocation order, maybe a different track-copy shape; best score 32)
 // The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A.
 CRaceSetup *SetupTeamRace(CEventRequest *request)
 {
