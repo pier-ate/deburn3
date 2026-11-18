@@ -1204,7 +1204,16 @@ bool C_vt_003A98A0::V01()
     return true;
 }
 
-// FUNCTION: 0x0002b690 (NONMATCHING esc606: 39 -> 34: the FE4D0 stand-in now has the game's convention (this=EAX,
+// FUNCTION: 0x0002b690 (NONMATCHING f5c 34 -> 18: the game's frame has ONE slot ([esp+0x10]) that holds both the
+// V62() result here and state 6's query result (whose address is taken: 0x2B910), so both are one function-scope
+// `int value`: memory-resident without volatile, with `mode` read first (ESI, before the V62 call) and the 0xB /
+// 0xF constants kept in EDI / EBX. Left (3 rows + the loop-head pad that follows the size): the game stores the
+// result after `mov edx,[esi]; mov ecx,esi` and reloads it (`mov ecx,[esp+0x10]; cmp ecx,eax`), ours stores at
+// once and folds `cmp [esp+0x10],eax`; all 18: `!(value < laps)`, a laps local, `(value = V62()) >= ..`, a copy
+// of value read after GetLapCount, the store through `int *`; `laps <= value` 20, `value - laps >= 0` 31, the
+// inverted if 119, `int ahead = V62(); value = ahead` 81; a separate `int ahead` with mode first takes EDI (72;
+// also as a (laps, mode) helper in three forms), a `const int &` helper reads mode after the call (34).
+// Earlier: esc606: 39 -> 34: the FE4D0 stand-in now has the game's convention (this=EAX,
 // full on the stack, ret 4; the old loop body kept `this` in EBP, which LTCG cannot pass in a register, so it went
 // on the stack) and case 10 stores m_11d before m_11c (as case 9); tried esc606: `CLink *mode = g_game.current;`
 // after the m_121 store (ESI = mode as the game, but `ahead` then takes EDI and the hoisted 0xB constant is lost:
@@ -1220,6 +1229,9 @@ bool C_vt_003A98A0::V01()
 // 10 snapshot received, 12 wait for the guests, 13 leave, 14 load the next screen, 15 done.
 void C_vt_003A98A0::V02()
 {
+    // One function-scope local serves both the lap count reached (state 11 check) and the query result of
+    // state 6: its address is taken there, so it lives in the frame's only slot ([esp+0x10]) in both uses.
+    int value;
     g_netSession.Func_FCE80(0);
     if (m_state == 15) {
         return;
@@ -1236,8 +1248,9 @@ void C_vt_003A98A0::V02()
     } else if (m_4a && !m_121) {
         if (m_state != 11) {
             m_121 = true;
-            int ahead = V62();
-            if (ahead >= g_game.current->GetLapCount()) {
+            CLink *mode = g_game.current;
+            value = V62();
+            if (value >= mode->GetLapCount()) {
                 m_state = 14;
             } else if (g_netSession.IsGameOwner()) {
                 int n = g_netSession.m_numPlayers;
@@ -1302,9 +1315,8 @@ void C_vt_003A98A0::V02()
                 return;
             }
             if (!g_noFrontEndReturn) {
-                int out;
-                GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *) & g_block73B8A0, &out);
-                ModeIface(this).Slot59(out);
+                GetQueryValue(g_netSession.m_localPlayerId, (const CModeQuery *) & g_block73B8A0, &value);
+                ModeIface(this).Slot59(value);
             }
             if (g_73B8A8 == 1) {
                 CStateMachine &flow = g_playerFlows[0];

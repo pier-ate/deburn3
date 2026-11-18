@@ -301,7 +301,7 @@ extern SHudWidgetHdr g_hudWidget3FF304;      // 0x003FF304
 extern void *g_hudViewMem[2];
 
 // The palette as the original builds it: byte-valued components scaled by 1/255.
-// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ (NONMATCHING esc420 191 -> 31: the game keeps BOTH rectMin store pairs; two identical member pairs folded into one, which freed a register and moved this/zero/counter homes; one pair through a CVec2 pointer keeps both (this=EDI, zero EBX, counter spilled, as the game). Left: the loop pointer is based at this+0x10 (player) where the game bases it at +0x4C (rectMin.y); r declared at the loop top, pairs swapped, a float* to .y, widgets/m_64 order: all 31; and the s=1/255 slot store scheduled before v.z in the white/colourMid blocks. tried before: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter)
+// FUNCTION: 0x000526c0 ?Construct@CB3HUDManager@@QAEXXZ (NONMATCHING esc420 191 -> 31: the game keeps BOTH rectMin store pairs; two identical member pairs folded into one, which freed a register and moved this/zero/counter homes; one pair through a CVec2 pointer keeps both (this=EDI, zero EBX, counter spilled, as the game). Left: the loop pointer is based at this+0x10 (player) where the game bases it at +0x4C (rectMin.y); r declared at the loop top, pairs swapped, a float* to .y, widgets/m_64 order: all 31; and the s=1/255 slot store scheduled before v.z in the white/colourMid blocks. tried before: layoutMode/m_174 order, CVec2 temp vs per-float rect stores x2, volatile counter; f5c 31 -> 16: the two pairs are two `rectMin.Set(0, 0)` calls (CVec2::Set keeps both pairs AND bases the loop pointer at rectMin.y; two CVec2* locals to rectMin do the same; `= CVec2(0, 0)` twice 173, i++ between the pairs 196). Left (16): only the operator* scale slot store in the white / colourMid blocks, scheduled before v.z / v.w in the game; insensitive to source order: s before v, s between y and z, `v * (1.0f / 255.0f)` all 16; `v *= s; white = v` 36, `white = v; white *= s` 33, w..x store order 17)
 void CB3HUDManager::Construct()
 {
     layoutMode = 0;
@@ -366,13 +366,10 @@ void CB3HUDManager::Construct()
         players[i].widgets = 0;
         players[i].m_64 = 0;
         InitSpriteView(0x2F, 0x1880, (CSpriteView *)&players[i].view, 0x12, 0x12, g_hudViewMem[i]);
-        // The game stores the rectangle twice (one store pair through a pointer, one through the
-        // member: two plain member pairs fold into one and the loop loses its registers).
-        CVec2 *r = &players[i].rectMin;
-        r->x = 0.0f;
-        r->y = 0.0f;
-        players[i].rectMin.x = 0.0f;
-        players[i].rectMin.y = 0.0f;
+        // The game stores rectMin twice and never sets rectMax (two CVec2::Set calls keep both store
+        // pairs and base the loop pointer at rectMin.y, as the game; plain member pairs fold into one).
+        players[i].rectMin.Set(0.0f, 0.0f);
+        players[i].rectMin.Set(0.0f, 0.0f);
         i++;
     } while (i < 2);
     CVec4 v;
