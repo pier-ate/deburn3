@@ -3806,11 +3806,12 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
     ((int *)spr)[0x24 / 4] = ((int *)g_feIconUVs)[1];
     ((int *)spr)[0x28 / 4] = ((int *)g_feIconUVs)[2];
     ((int *)spr)[0x2C / 4] = ((int *)g_feIconUVs)[3];
+    CVec2 size(w, h);
     CVec2 anchor(0.0f, 0.0f);
     CVec2 off0(0.0f, 0.0f);
     CVec2 pivot = off0;
-    CVec2 size(w, h);
-    spr->pos = CVec2(anchor.x - pivot.x, anchor.y - pivot.y);
+    CVec2 pos = anchor - pivot;
+    spr->pos = pos;
     spr->size = size;
     spr->colour = *(CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
@@ -3822,6 +3823,11 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 // [esp+0xc] and the list temp at [esp+0x18]; ours 0x10/0x20, one slot more below), and the SIB order of the
 // layer address ([edx+ecx+4], ours [ecx+edx+4]: the 0x1C6850 Alloc residue). esc628: 92 -> 84 with a size
 // pointer for the quad; the SIB order did not move with a `layers` local or a copy of the layer param.
+// w25c: 84 -> 60 by declaring the quad's `uv1` BEFORE `uv0` (the game's stack pair order: uv1 at [esp+0x20],
+// uv0 at [esp+0x28], copies uv0 -> quad+0x20 first). Left: 48 stack-slot rows: the game keeps the backdrop
+// helper's `anchor - pivot` sum in its own pair ([esp+0x18], size at 0x10 sharing the dead parent slot,
+// pivot 0x20, anchor 0x28) where ours folds the sum into anchor's pair (0x28) and puts size at 0x18; tried:
+// `spr->pos = anchor - pivot` / named `CVec2 pos` local / size declared first (all 84 or 60, no slot change).
 // FUNCTION: 0x000ddcf0 ?Func_DDCF0@CB3SatNavComponent@@QAEXXZ (NONMATCHING score 92; prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
 // Allocates the picker's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
 // current region and the full-screen fade quad, and clears the clocks (this=EAX; and esp,-16 frame).
@@ -3846,8 +3852,8 @@ void CB3SatNavComponent::Func_DDCF0()
     FeBackdropSprite(Raw<CFeSpriteDef *>(0x210), kPickerBackTex[m_region * 2 + 1], 640.0f, 416.0f);
 
     CFeSpriteDef *quad = Raw<CFeSpriteDef *>(0x218);
-    CVec2 uv0(0.1f, 0.1f);
     CVec2 uv1(g_k3A69C0, g_k3A69C0);
+    CVec2 uv0(0.1f, 0.1f);
     ((CVec2 *)((char *)quad + 0x20))[0] = uv0;
     ((CVec2 *)((char *)quad + 0x20))[1] = uv1;
     CVec2 anchor(0.0f, 0.0f);
