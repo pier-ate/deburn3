@@ -337,6 +337,10 @@ void CB3ChatDisplayComponent::Func_C1ED0(const unsigned short *text, const char 
 // FUNCTION: 0x000c21f0 ?Func_C21F0@CB3ChatDisplayComponent@@QAEXH@Z (NONMATCHING esc573 tried: cursor declared at the
 // top, `while (true)` (113), the text through a `**pc` pointer, text+font locals (6); permuter 600 s mix: 6;
 // convverdict's FeWrapLine DIFF (ours lacks ECX) is a probe artefact: the call set-up rows agree; esc252 124 -> 6 (ddc's form): next/buf declared at the top, guarded do-while over a row pointer walking down from +0x818 + n*4 (name row = row[-10]), `from` copy of cursor after FeWrapLine; left: the game loads cursor before g_fontSmall for FeWrapLine (a font local: no change); before: frame 0x88 vs 0x8c: the game spills the row counter i and keeps `next` in EDX across the memcpy (len in EBX), mine keeps i in EBX and reloads next from the stack after the stores; the rest of the shape and XMM4 limit match; tried: i>=1, i outside for, split condition, end local, cursor assigned before the copy; esc322: the game's other FeWrapLine site 0xC2162 loads the font first, this one the cursor first (loop head); `line = cursor` local, font local, `CFont *&` font reference, `cursor` through a pointer or a reference local, text+font locals: all score 6; class: argument load order at a loop head, best score 6)
+// f3b (still 6, 11 variants): the tail of the inner loop as an `if (*next != 0) { .. }` block, a forceinline
+// WrapSmall(cursor, text, limit, next) wrapper, text/font locals assigned at the loop head, `&cursor` in a pointer
+// declared outside the loop, no `from` copy (cursor read directly), `rest = next` local, `*cursor` in the first
+// break test, the result kept in a float: all 6; a loop-carried `text` local 32, a by-value wrapper 51.
 // The widget keeps two parallel tables of text rows: short strings (+0x7F0, 0x22 bytes each) and
 // long ones (+0x818, 0x80 bytes each, one-based from this side). Every long row wider than the box
 // is cut to its first wrapped line; the remainder moves down one row at a time through the rows

@@ -211,6 +211,13 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
 // test (6) / over the zero stores (12) / mul-only (8) / separate refs for mul and add (12), `!(m_fade < 0)`
 // (30), `0 <= m_fade` and a const zero (6); esc263: the Setup call's `mov esi,g_feCamera` order fixed by
 // FeCameraSetup's camera-last declaration, 15 -> 8)
+// f3b (still 6, ~90 variants): grid of 63 over which of the six m_fade accesses (zero stores, >= 0 test, 0.4
+// compare, mul, -1 store, add) go through the reference: 6 needs mul AND add through it; the add through it is what
+// turns the game's second xorps into the movaps (add plain: xorps right, both operand orders wrong, 8); never both.
+// Also 6: m_fade = 0 / 0.0 / a static const / an inline setter, `f = f + dt`, const reference, a sub-struct pointer
+// (this+0x58)->time for the block or for everything, the level in a local or a lerp helper; worse: a real float
+// parameter (pinned thiscall helper, plain adds: 14, the movaps appears there too, so the int/float argument is not
+// the cause), `limit = 0` after case 1's if (33), speed initialised to 1 (30), a non-const static zero (16+).
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
 void CB3BackgroundComponent::Slot0(int arg)

@@ -44,6 +44,16 @@ struct STallySpriteState
     STallyAnim    anim;                 // +0x20
 };
 typedef char CheckOffset_STallyAnim_state[sizeof(STallySpriteState) == 0x30 ? 1 : -1];
+// The same +0x20 block as CFeTallySprite::Setup 0xB6ED0 fills it: the two words of the caller, then STallyAnim's
+// time / state / flag byte (written whole there).
+struct STallyData
+{
+    int           x;                    // +0x20
+    int           y;                    // +0x24
+    float         time;                 // +0x28
+    unsigned char state;                // +0x2C
+    unsigned char flags;                // +0x2D
+};
 
 // Per-row duration of TallyStartRow's row types (.rdata 0x3953C8).
 static const float s_rowDuration[21] = {
@@ -556,7 +566,11 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     *(float *)(tail + 8) = 0.0f;
 }
 
-// FUNCTION: 0x000b6ed0 (NONMATCHING esc573 8 -> 6: invX/invY through one int-pair pointer local (colour, then draw)
+// FUNCTION: 0x000b6ed0
+// f3b 6 -> MATCH: all five tail stores (x, y, time, state, flags) go through ONE pointer to the sprite's +0x20 block
+// typed as its own struct (STallyData); with the pair pointer for x/y only and the sprite's own m_28/mode/kind
+// members the invX store came before `xor cl,cl`. 120 permutations of the five tail statements on the old form: none
+// below 6. History (NONMATCHING esc573 8 -> 6: invX/invY through one int-pair pointer local (colour, then draw)
 // puts the draw store after the xorps like the game; left: the invX store before `xor cl,cl` (game after); tried
 // esc573: three separate pointer locals (11), with draw after colour (7) / last (12), y first (9), m_28 pointer only
 // (8), pair + m_28 pointer / pair at the top (6), pair y-first (9), pair by value (8), `mode = kind = 0` (8), mode/kind
@@ -580,14 +594,13 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     this->size = *size;
     colour = white;
     draw = DrawTallySprite;
-    // matching (esc573): the two inverse-size words go through one int-pair pointer (esc569/esc571's punned-store
-    // form); it puts the draw store after the xorps like the game (8 -> 6)
-    struct IntPair { int x, y; } *inv = (IntPair *)&invSize;
-    inv->x = invX;
-    inv->y = invY;
-    *(float *)&m_28 = 0.0f;
-    mode = 0;
-    kind = 0;
+    // matching (f3b): the whole +0x20 block through one typed pointer (see the note above)
+    STallyData *d = (STallyData *)&invSize;
+    d->x = invX;
+    d->y = invY;
+    d->time = 0.0f;
+    d->state = 0;
+    d->flags = 0;
 }
 
 // FUNCTION: 0x000b8410

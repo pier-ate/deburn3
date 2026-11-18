@@ -5,6 +5,13 @@
 #include "frontend/fedraw.h"
 
 // FUNCTION: 0x000ed530  (NONMATCHING esc252 118 -> 4 (ddc's form): an aligned s = scale * size, at = s, t built by hand from at and p, at reused for scale * (18, 12) and t - at; left: s at [esp+0x10] in the game, [esp+0x20] in ours (p/at/t declared first 4, s unaligned 35, the old {size, pos} aligned struct with this body 113); esc318 class: stack-slot packing (game s 0x10, at 0x18, hole 0x20, p 0x28; ours hole 0x10, at 0x18, s 0x20): an extra aligned CVec2 local (dropped, 4 or 13), t aligned (4), aligned {s, at} pair (113), s as a 16-byte aligned struct (13, s stays at 0x20), aligned {pad, p} struct (74), p aligned (33); esc563 all keep s at 0x20: s declared then assigned (13), s from components (26), at aligned instead (21), t aligned too (4), s in an inner block (4), at declared first (4), a named CVec2 k(18, 12) on top (13) / aligned after s (4), t aligned before s (107), t from s (99), an unused aligned s with a reference to the product (13), at(s) (4); 600 s permuter --gen mix 4)
+// f3b (still 4, 24 variants): read with w6a's rule (highest reference count = lowest address) the game's frame is
+// s 0x10 > at 0x18 > an unused 8-byte object 0x20 > p 0x28, ours at 0x18 > s 0x20 > p 0x28 with only padding below:
+// the game has a FOURTH object (dead in the final code, counted between at and p) and reads s more often than at.
+// Tried: t aligned with s plain / t declared first (4 / 13: s stays at 0x20 even unaligned), p aligned (33), an
+// aligned k(18, 12) with s plain (4), the product stored into t and t reused (13), p reused for the (18, 12) product
+// and the difference (4), t = p + at / at + p / p + s / s + p through operator+ (112-134), += / -= forms (112-130),
+// t from s.x / s.y (99), one expression `*pos + s - scale * k` (118-122). CVec2 is align(8): no by-value helpers.
 void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
 {
     __declspec(align(16)) CVec2 s = row->scale * *size;
