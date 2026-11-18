@@ -574,7 +574,7 @@ void CB3EventSummaryComponent::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (NONMATCHING tail, best 16 (esc254 from ddc, was 48: layerB = 1 + layer declared first, chained m_48[4] = m_48[3] = 0, a `self` copy for the root free fixed the prologue): left ECX/EDX swapped in the inlined root-node unlink and the pop/store order after it; tried before: layer locals, inline layer+1, flag local)
+// FUNCTION: 0x000c5670 ?Release@CB3EventSummaryComponent@@UAEXXZ (NONMATCHING f6b 16 -> 16: all 12 rows are the inlined root free's free-list push, the esc563 skip class (ltcg-matching.md: list in a callee-saved register, else temp ECX: ours loads the heap into EDX then ECX, the game ECX then EDX) plus what follows from it: with EDX free the game reloads `this` into EAX after the last store, ours into EDX before it. The `self` copy of this is not needed for the prologue any more (plain m_60: same 16). Tried in the driver: the real 0x1C1610 body as an inline, list first 36 (list moves to ECX), block first 16; as a plain function in its own harness file it is called, not inlined (354). Older: tail, best 16 (esc254 from ddc, was 48: layerB = 1 + layer declared first, chained m_48[4] = m_48[3] = 0, a `self` copy for the root free fixed the prologue): left ECX/EDX swapped in the inlined root-node unlink and the pop/store order after it; tried before: layer locals, inline layer+1, flag local)
 // Widget slot 1: frees the items' blocks, the extra blocks and the root node. Byte +0x68 selects
 // the whole-block form (out-of-line FeFree) over the per-item form (FeFree inlined).
 void CB3EventSummaryComponent::Release()
@@ -622,9 +622,8 @@ void CB3EventSummaryComponent::Release()
         if (m_48[1]) { g_feTexDict.FreeInline(m_48[1], layerA); m_48[1] = 0; }
         if (m_48[2]) { g_feTexDict.FreeInline(m_48[2], layerA); m_48[2] = 0; }
     }
-    CB3EventSummaryComponent *self = this;
-    FeFreeRootSprite(self->m_60);
-    self->m_60 = 0;
+    FeFreeRootSprite(m_60);
+    m_60 = 0;
 }
 
 // FUNCTION: 0x000c5a20

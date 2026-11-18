@@ -264,7 +264,10 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z (NONMATCHING esc612 30 -> 12:
+// FUNCTION: 0x000ef170 ?Func_EF170@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z
+// (f6b 12 -> MATCH: the flag stores first, then root, then layer: root's load then precedes layer's spill, so the two
+// overlap and layer takes EDX with root in ECX (layer first: no overlap, both ECX); with that order m_10 is a plain
+// member store again (the `int *` slot put the +0xE0 store before the spill: 7). Formerly not matching, esc612 30 -> 12:
 // the AddChild's size pair through a CVec2 pointer and `block++; n = block` before the colour (the game's `add eax,8`
 // after the size stores; 21), FeResetRect's size pair through a CVec2 pointer (the `h + 64` add after it: 13), m_10
 // through an `int *` slot (12); a slot parent in the AddChild went one row too early (27); left: the prologue loads
@@ -275,14 +278,13 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
 // per column entry (SetItem / Func_EF450), the highlight bar (m_D0) and the bar's position.
 bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {
-    int layer = m_layer;
     m_active = true;
     m_0B = false;
     CGt2dFrame *root = (CGt2dFrame *)g_feTexDict.m_textureId;
+    int layer = m_layer;
     Raw<float>(0xE0) = -1.0f;
     m_0C = (int)header;
-    int *bs = &m_10;
-    *bs = (int)body;
+    m_10 = (int)body;
     Raw<int>(0xDC) = -1;
     float h = (float)header->columns * 32.0f;
     Raw<float>(0xE4) = centreX - h * 0.5f;
