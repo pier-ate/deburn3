@@ -3,7 +3,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000f2140  (NONMATCHING esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
+// FUNCTION: 0x000f2140  (NONMATCHING w21c (twins 0xFB810 SetupBar / 0xC7F10: SetupBar stores `*(float *)&m_28 = a` after invSize exactly like ours, so the twin does not show the early store; 8 unchanged); esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
 // copy (or `int *idSlot = &m_28` before it), with the late plain store kept, puts that early store exactly where the
 // game's single store is (4, one extra instruction: not a form to keep); with only the early store in any spelling
 // (slot pointer, char* offset, `spr` copy, const-ref glyph) the glyph/temp slots move (44); permuter 540 s mix: 7 only
