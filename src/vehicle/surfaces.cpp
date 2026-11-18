@@ -1743,7 +1743,7 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
 
-// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
+// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
 // remaining rows are slot offsets. The tail reads pair->a directly (a `sa` local makes VC cache the type byte in a spill);
 // the stores before each tow update are _mm_store_ps (the game reloads the tow pointer after them; only those two:
 // more of them swap carA/carB between ESI/EBX).)
@@ -1756,6 +1756,7 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 // takedown gap forbid it. Type-6 objects are told when a wreck hits them.
 void __stdcall Func_113960(void *world, CSlotContact *pair)
 {
+    CVec4 imp;
     CCollisionPair work;
     char *carA = (char *)pair->a->obj;
     char *carB = (char *)pair->b->obj;
@@ -1840,13 +1841,11 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
         CVec4 rel;
         rel.v = _mm_sub_ps(((CPlayerCar *)carB)->VelocityAt(&ptB).v, vA.v);
         if (!IsNearZero(rel)) {
-            CVec4 t;
-            t = rel;
-            t.Normalise();
-            n.v = _mm_add_ps(n.v, (t * g_crashPairNormalBlend).v);
+            vA = rel;
+            vA.Normalise();
+            n.v = _mm_add_ps(n.v, (vA * g_crashPairNormalBlend).v);
             n.Normalise();
         }
-        CVec4 imp;
         float j = Func_10F8D0((CImpactBody *)carA, (CImpactBody *)carB, &ptA, &ptB, &rel, &n, g_crashPairRestitution, &imp);
         pair->point = ptA;
         pair->normal = n;
