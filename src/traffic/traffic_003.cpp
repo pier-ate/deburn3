@@ -50,12 +50,12 @@ extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0x
 extern unsigned char g_trafficScriptLock;               // 0x00649B99
 extern CB3TrafficVehicle *g_trafficScriptDriver;           // 0x00739C68
 
-// FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHH@Z
+// FUNCTION: 0x001a7210 ?Setup@CB3TrafficVehicle@@QAE_NHE@Z
 // (esc244, ddc body.) The axles are reset by the inline member CTrafficAxle::Reset (a member, not a free helper:
 // that keeps the body load below the axle stores), and the +0xCC floats are real members (m_cc) so the m_176
 // load schedules above their stores.
 // Initialises a freshly popped driver for a vehicle type (flags & 1: scripted).
-bool CB3TrafficVehicle::Setup(int type, int flags)
+bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
 {
     CTrafficAxle *axles = (CTrafficAxle *)this;
     m_linkDist = -1.0f;
