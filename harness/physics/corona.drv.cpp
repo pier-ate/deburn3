@@ -150,27 +150,7 @@ extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) 
     out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
     return out;
 }
-extern "C" __declspec(naked) void _ftol2()
-{
-    __asm
-    {
-        fistp   qword ptr [esp - 8]
-        mov     eax, [esp - 8]
-        mov     edx, [esp - 4]
-        xor     ecx, ecx
-        // esc248 (from decompdecomp): the CRT's _ftol2 is library code LTCG can't see into, so its
-        // callers keep no XMM value across it
-        xorps   xmm0, xmm0
-        xorps   xmm1, xmm1
-        xorps   xmm2, xmm2
-        xorps   xmm3, xmm3
-        xorps   xmm4, xmm4
-        xorps   xmm5, xmm5
-        xorps   xmm6, xmm6
-        xorps   xmm7, xmm7
-        ret
-    }
-}
+// _ftol2 (0x244DF0): corona.ftol2.nogl.cpp (library code outside LTCG).
 // g_soundMgr has virtuals: raw storage (0x40B310).
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
