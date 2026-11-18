@@ -2194,7 +2194,9 @@ extern char g_scoreEvtVt3F7598_[];      // 0x003F7598
 #define S_(T, off) (*(T *)((char *)this + (off)))
 
 // One 0x1C-byte score-event slot: vtable, kind, owner (this score block), time base from +0xC.
-static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, unsigned char b17, int timeBase)
+// The game stores the +0x13 byte before the owner / vtable stores when its value already sits in AL
+// (records 0x374, 0x390, 0x564, 0x598, 0x5C4), after them when it is a byte immediate (0x3AC, 0x418): scheduling.
+static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, unsigned char b17)
 {
     char *e = base + at;                 // e = +0x358-style record start (vt at +0xC)
     e[0x13] = (char)b17;
@@ -2202,14 +2204,14 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
     *(char **)(e + 0x0C) = vt;
     *(int *)(e + 0x14) = kind;
     *(float *)(e + 0x00) = 0.0f;
-    *(int *)(e + 0x04) = timeBase;
+    *(int *)(e + 0x04) = *(int *)(base + 0x0C);   // the time base, re-read for every record (the game does not cache it)
     *(float *)(e + 0x08) = 0.0f;
     e[0x10] = 0;
     e[0x11] = (char)0xFF;
     e[0x12] = (char)0xFF;
 }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING XMM homes swapped (game: -1.0f=XMM0, 0.0f=XMM1; ours reverse) which is ~half of the 248 differing lines; the rest is store scheduling of the 8 score-event records and the 0xC8/0x34C reloads; tried: record store order, tb re-read per record (frees the loop registers), CVec4 zero stores, neg/sbb for !CanRestart (early local), split zero runs, racer re-read)
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING w18d 334 -> 97 (81 with a `tagFirst` flag that stored the +0x13 byte before or after the vtable store per record, dropped as a scheduling-only form; 0 MATCH lost): (1) the XMM0/XMM1 swap came from the start-key copy: the game copies the 16-byte vector with movaps (`CVec4 pos(((const CVec4 *)**(char ***)(this+0x294))->v)`), our scalar copy kept 0.0f live in XMM0; with the vector copy the zero lives longest and takes XMM1; (2) InitScoreEvt reads the time base inside the record (was an argument evaluated first); the +0x13 byte is stored first when its value already sits in AL (records 0x374/0x390/0x564/0x598/0x5C4), after the vtable store when it is a byte immediate (0x3AC, 0x418); (3) +0x528[i] is a float 0.0f store (movss xmm1) not an int zero; (4) the game has no `if (seg)` around the last-split store (null seg read, see comment); (5) split cursors stored through an `int *sp` (the racer pointer is re-read after the +0x34C store). Left: grid in EAX/ESI at the +0x34C store (game reloads +0x34C into ESI instead of keeping grid), the h/idx stack slots swapped (game h 0x14, idx 0x18, found 0x1C; ours idx 0x14, h 0x18; declaration order does not move them), the start (game loads the racer into ESI, stores, then lea esi,[edi+0xCC]; ours lea first), g_game read via EAX vs ECX, +0x5B9 dword + +0x5BD word zero stores use a second zero (xor edx,edx) in the game (memset(.,0,7) 3 more; ebx/bx in ours), loop-head padding. Tried before w18d: record store order, tb re-read per record, CVec4 zero stores, neg/sbb for !CanRestart, split zero runs, racer re-read)
 bool CB3Score::Prepare(int slot)
 {
     ((CB3FinishedScore *)this)->Prepare((short)slot);
@@ -2249,26 +2251,26 @@ bool CB3Score::Prepare(int slot)
     S_(float, 0x33C) = -1.0f;
     S_(float, 0x340) = -1.0f;
     int grid = *(int *)(S_(char *, 0xC8) + 0x18D0);
+    int *sp = &S_(int, 0x344);       // the split cursors: start, current, grid slot, half flag
     if (grid < 0 || g_raceState.numSplits <= 0) {
-        S_(int, 0x350) = -1;
-        S_(int, 0x34C) = -1;
-        S_(int, 0x344) = -1;
+        sp[3] = -1;
+        sp[2] = -1;
+        sp[0] = -1;
     } else {
-        S_(int, 0x34C) = grid;
-        S_(int, 0x348) = *(int *)(S_(char *, 0xC8) + 0x18CC);
-        S_(int, 0x344) = S_(int, 0x34C);
-        S_(int, 0x350) = (S_(int, 0x34C) < g_raceState.numSplits / 2 + 1) - 1;
+        sp[2] = grid;
+        sp[1] = *(int *)(S_(char *, 0xC8) + 0x18CC);
+        sp[0] = sp[2];
+        sp[3] = (sp[2] < g_raceState.numSplits / 2 + 1) - 1;
     }
-#define tb S_(int, 0xC)     // re-read for every event record (the game does not cache it)
     char *self = (char *)this;
-    InitScoreEvt(self, 0x358, g_scoreEvtVt3F7550_, 0, 4, tb);   // +0x358..+0x373
+    InitScoreEvt(self, 0x358, g_scoreEvtVt3F7550_, 0, 4);   // +0x358..+0x373
     S_(char, 0x3C8) = 0;
     S_(int, 0x354) = 0;
-    InitScoreEvt(self, 0x374, g_scoreEvtVt3F7560_, 1, 4, tb);
+    InitScoreEvt(self, 0x374, g_scoreEvtVt3F7560_, 1, 4);
     S_(char, 0x3C9) = 0;
-    InitScoreEvt(self, 0x390, g_scoreEvtVt3F7570_, 2, 4, tb);
+    InitScoreEvt(self, 0x390, g_scoreEvtVt3F7570_, 2, 4);
     S_(char, 0x3CA) = 0;
-    InitScoreEvt(self, 0x3AC, g_scoreEvtVt3A4A0C_, 7, 3, tb);
+    InitScoreEvt(self, 0x3AC, g_scoreEvtVt3A4A0C_, 7, 3);
     S_(int, 0x3CC) = 0;
     S_(int, 0x3D0) = 0;
     S_(int, 0x3D4) = 0;
@@ -2281,7 +2283,7 @@ bool CB3Score::Prepare(int slot)
         S_(float, 0x3F0 + i * 4) = 0.0f;
         S_(char, 0x410 + i) = 0;
     }
-    InitScoreEvt(self, 0x418, g_scoreEvtVt3F75A4_, 6, 4, tb);
+    InitScoreEvt(self, 0x418, g_scoreEvtVt3F75A4_, 6, 4);
     S_(int, 0x434) = 0;
     for (int i = 0; i < 6; i++) {
         S_(char, 0x438 + i) = 0;
@@ -2317,26 +2319,26 @@ bool CB3Score::Prepare(int slot)
     S_(int, 0x50C) = 0;
     for (int i = 0; i < 6; i++) {
         S_(float, 0x510 + i * 4) = -1.0f;
-        S_(int, 0x528 + i * 4) = 0;
+        S_(float, 0x528 + i * 4) = 0.0f;
         S_(float, 0x540 + i * 4) = -1.0f;
         S_(char, 0x558 + i) = 0;
         S_(char, 0x55E + i) = 0;
     }
-    InitScoreEvt(self, 0x564, g_scoreEvtVt3F758C_, 3, 3, tb);
+    InitScoreEvt(self, 0x564, g_scoreEvtVt3F758C_, 3, 3);
     S_(int, 0x580) = -1;
     S_(float, 0x584) = -1.0f;
     S_(int, 0x588) = 0;
     S_(float, 0x58C) = -1.0f;
     S_(int, 0x590) = 0;
     S_(int, 0x594) = 0;
-    InitScoreEvt(self, 0x598, g_scoreEvtVt3F7580_, 4, 3, tb);
+    InitScoreEvt(self, 0x598, g_scoreEvtVt3F7580_, 4, 3);
     S_(int, 0x5B4) = -1;
     S_(char, 0x5B8) = 0;
-    S_(int, 0x5B9) = 0;
+    S_(int, 0x5B9) = 0;                      // the met-flags, one byte per opposing slot (RacerMet 0x233)
     S_(short, 0x5BD) = 0;
     S_(char, 0x5BF) = 0;
     S_(float, 0x5C0) = -1.0f;
-    InitScoreEvt(self, 0x5C4, g_scoreEvtVt3F7598_, 5, 3, tb);
+    InitScoreEvt(self, 0x5C4, g_scoreEvtVt3F7598_, 5, 3);
     S_(float, 0x5E8) = -1.0f;
     S_(int, 0x5F8) = -1;
     S_(float, 0x5F4) = 1.0f;
@@ -2348,31 +2350,29 @@ bool CB3Score::Prepare(int slot)
     S_(int, 0xA8) = 0;
 
     // distance from the racer's start key to the last split
-    __declspec(align(16)) float pos[4];
-    const float *src = **(float ***)(self + 0x294);
-    pos[0] = src[0]; pos[1] = src[1]; pos[2] = src[2]; pos[3] = src[3];
-    CKeyHandle *h = 0;
-    unsigned short idx = 0xFF, found = 0xFF;
+    CVec4 pos(((const CVec4 *)**(char ***)(self + 0x294))->v);
     unsigned char flag;
+    unsigned short found = 0xFF;
+    unsigned short idx = 0xFF;
+    CKeyHandle *h = 0;
     CRoadSeg *seg = 0;
-    if ((pos[0] != 0.0f || pos[1] != 0.0f || pos[2] != 0.0f) && g_pickupState[5] > 0) {
-        KeyFind(&h, &idx, &flag, (CKeyCtx *)pos);
+    if ((pos.x != 0.0f || pos.y != 0.0f || pos.z != 0.0f) && g_pickupState[5] > 0) {
+        KeyFind(&h, &idx, &flag, (CKeyCtx *)&pos);
         if (h) {
-            seg = (CRoadSeg *)KeyLookup(idx, (unsigned)h, &idx, (CKeyCtx *)pos);
+            seg = (CRoadSeg *)KeyLookup(idx, (unsigned)h, &idx, (CKeyCtx *)&pos);
             found = idx;
-            ((CKeyHandle *)seg)->Score(idx, (CKeyCtx *)pos);
+            ((CKeyHandle *)seg)->Score(idx, (CKeyCtx *)&pos);
         }
     }
-    if (seg) {
-        const short *keys = *(const short **)(*(char **)((char *)seg + 4) + 8);
-        int split = keys[found * 5];
-        const float *splits = (const float *)g_raceState.splits;
-        S_(float, 0x5FC) = splits[(g_raceState.numSplits - 1) * 2] - splits[split * 2];
-    }
+    // The game has no `if (seg)` here: with no start key found it reads through the null segment (low memory,
+    // harmless on the Xbox). Kept as the game's code; a port must guard it (seg == 0 skips the store).
+    const short *keys = *(const short **)(*(char **)((char *)seg + 4) + 8);
+    int split = keys[found * 5];
+    const float *splits = (const float *)g_raceState.splits;
+    S_(float, 0x5FC) = splits[(g_raceState.numSplits - 1) * 2] - splits[split * 2];
     *((char *)g_game.current->mode + 6) = 0;
     return true;
 }
-#undef tb
 #undef S_
 
 // ---- 0x1935F0 CB3Score::Update (progress=EAX) --------------------------------------------------------------
@@ -2493,7 +2493,12 @@ static __forceinline void MvpScorePoints(char *p, int pts)
 // stack), every box half/centre/axis/corner/edge vector a CVec2 operator temporary (copied out through integer
 // registers), the margin re-read for the final test, the edge-test arms in the game's order. Left: the game copies
 // `centre` into its own slot pair ([esp+0x18]) and reads it from memory in the transforms; ours keeps it in XMM and
-// uses ESI for one copy-out (push esi); frame 0x4c vs 0x50)
+// uses ESI for one copy-out (push esi); frame 0x4c vs 0x50. w18d, no change (707): the game's order is half.x first
+// (sub, store, copy through EDX) where ours subtracts y first; centre.x/.y live in the slot pair [esp+0x18]/[+0x1C]
+// and are read as memory operands (XMM pressure: all of XMM0-7 are live there), the A/B axes are stored to
+// [esp+0x20..0x2C] right after own.y/own.x; the game rematerialises the zero (xorps) at each of the three
+// `0.0f >` tests, ours CSEs it; the second half of the function (the corner/edge projections) is already the same
+// shape, 7 of the 8 jumps agree.)
 // 2D (x/z) test of the racer's model box against the traffic car's: within +-4 m of height, and the closest
 // corner/edge distance under g_nearTrafficMargin.
 #include "core/vec2.h"

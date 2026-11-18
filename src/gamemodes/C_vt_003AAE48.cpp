@@ -66,7 +66,14 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
     l.value = (int)p;
 }
 
-// FUNCTION: 0x00022f60 (NONMATCHING esc446 440 -> 382: the entries the game stores in per-entry order (1-5, 1E-20, 15, 144, 151, 149, 23) go through the inline InitLockEntry helper, which keeps each entry's stores together (raw stores get bunched by constant); left: the 7..14, 16..21, 24..33, 66..71 runs where the game shares a constant register and interleaves entries, and frame 8 vs 0x14; tried: raw per-field order from the asm, int vs pointer base locals, loops for the 5 runs, helper for EVERY entry (445: strict per-entry order everywhere), helper value-first (412), helper via a CLock temporary copy (1745))
+// owner then busy only (the run 7..14: the game stores every entry's pair before any value or size).
+static inline void InitLockHead(CLock &l, int owner)
+{
+    l.owner = owner;
+    l.busy = 0;
+}
+
+// FUNCTION: 0x00022f60 (NONMATCHING w18d 382 -> 335: the run 7..14 as InitLockHead (owner, busy) calls: an inlined helper keeps its stores together and in order, where raw `L[i].owner/.busy` lines are sorted by source register (values, sizes, ebx, edi) by the scheduler: 382 -> 335 for the 7..14 run alone; the game's 7..14 values use EBP as lea temp (ours EAX: the 0x4800 constant's web is live there in the game), pads-before-values 362. Per-entry helpers in the game's field orders for 146/147/148/150 (BOVP/BVOP/VBOP) were worse (356; InitLockEntry with the wrong order 369); the next real difference is the 142/143 group, where ours hoists the 0x9d800 size register and L143's value above L142's owner store (game: value, busy, owner, busy, owner, then `mov ebx,0x9d800`), which shifts everything after it (16..21, 24..33, 66..71 are the same hoisting of lea+value stores). Before: esc446 440 -> 382: the entries the game stores in per-entry order (1-5, 1E-20, 15, 144, 151, 149, 23) go through the inline InitLockEntry helper, which keeps each entry's stores together (raw stores get bunched by constant); left: the 7..14, 16..21, 24..33, 66..71 runs where the game shares a constant register and interleaves entries, and frame 8 vs 0x14; tried: raw per-field order from the asm, int vs pointer base locals, loops for the 5 runs, helper for EVERY entry (445: strict per-entry order everywhere), helper value-first (412), helper via a CLock temporary copy (1745))
 // Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
 // are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 1 and 2 = the
 // two modes.
@@ -102,23 +109,15 @@ void C_vt_003AAE48::V00()
     m_lock1D.owner = -1;
     m_lock1D.pad = 0x20c00;
     InitLockEntry(L[15], -1, 0x20800, b0 + 0x3a3600);
-    L[7].owner = -1;
-    L[7].busy = 0;
-    L[8].owner = -1;
-    L[8].busy = 0;
-    L[9].owner = -1;
-    L[9].busy = 0;
-    L[10].owner = -1;
-    L[10].busy = 0;
-    L[11].owner = -1;
-    L[11].busy = 0;
-    L[12].owner = -1;
-    L[12].busy = 0;
-    L[13].owner = -1;
-    L[13].busy = 0;
-    L[14].owner = -1;
+    InitLockHead(L[7], -1);
+    InitLockHead(L[8], -1);
+    InitLockHead(L[9], -1);
+    InitLockHead(L[10], -1);
+    InitLockHead(L[11], -1);
+    InitLockHead(L[12], -1);
+    InitLockHead(L[13], -1);
+    InitLockHead(L[14], -1);
     L[7].value = (int)(b0 + 0x37f600);
-    L[14].busy = 0;
     L[8].value = (int)(b0 + 0x383e00);
     L[9].value = (int)(b0 + 0x388600);
     L[10].value = (int)(b0 + 0x38ce00);
