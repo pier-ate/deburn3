@@ -43,7 +43,8 @@ bool CInput::ButtonAPressed(bool edge, char player) { g_c6Sink[6] = player; g_c6
 bool CB3BackgroundComponent::Open(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); g_c6Sink[7] = (int)this + mode; g_c6Op(); return g_c6Sink[8] != 0; }
 // 0xBA990 Close (this=EAX), 0xB9D10 FadeTo (this=ESI, target on the stack): call out.
 // esc357: no use of this after the call (the trailing m_active store made it ESI).
-void CB3BackgroundComponent::Close() { m_active = false; g_c6Sink[9] = (int)this; g_c6Op(); }
+// w25d: 0xBA990 reads m_layer (+8) and writes +0x65..+0x67, never m_active.
+void CB3BackgroundComponent::Close() { g_c6Sink[9] = m_layer; g_c6Op(); }
 void CB3BackgroundComponent::FadeTo(float target) { g_c6Sink[10] = (int)this; g_c6Op(); m_fade = target; }
 // 0xCB9D0 (this=ECX, virtual).
 void C_vt_003AB5C0::Release() { g_c6Sink[11] = (int)this; g_c6Op(); }
