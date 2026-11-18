@@ -2233,7 +2233,7 @@ struct CCtlCarView;
 void __stdcall UpdatePlayerControls(CCtlCarView *car);         // 0x00118410 (above)
 extern char g_modeA[];                                          // 0x004D4FFC
 extern char g_modeB[];                                          // 0x004D5070
-extern int g_finishKind[];                                      // 0x007353E8 per racer slot (2, 3: crash finishes; dword: w22c)
+extern int g_envSlotValue[];                                    // 0x007353E8 (world/worldenv.h) per racer slot: the finish kind (2, 3: crash finishes; dword: w22c)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/math_001.cpp)
 // Engine/gearbox step of the block at car+0x1448 (0x00121560, MVP draft below: ESI = block, EDI = boost flag,
@@ -4096,7 +4096,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
     else
         slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
     CrashStartWall(this, slot, &rec);
-    int finish = g_finishKind[CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC)];
+    int finish = g_envSlotValue[CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC)];
     if (finish == 2) {
         ((CSlotCar *)this)->Func_125100(0x10, 0.65f, (char *)m_matrix + 0x10);
         ((CSlotCar *)this)->Func_125100(8, 0.9f, (char *)m_matrix + 0x10);
