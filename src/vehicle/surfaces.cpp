@@ -2063,7 +2063,14 @@ bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
     return true;
 }
 
-// FUNCTION: 0x00114730 (NONMATCHING the convention now matches (world=EAX, slot=ESI; esc348: SetCarMatrix was unresolved in the harness, class/struct CVtCar mangling, and Func_111CD0's direct call of HandleCrashedPair left Init's EBX vec on the stack: CrashedPairCall wrapper), 192 -> 159; what is left is the mask loop: the game hoists the mask's low dword into EBX, re-reads the high dword each pass and spills bit's high dword to [esp+0x10] with the test at the loop top; our for(;;) with `++i >= 16` spills bit-hi too but peels the first test; tried (esc348): `used` local (203), do-while with i++ / ++i in the condition (211, no spill: slot goes to EBP), `bit & mask` order, a for loop (358, unrolled), while(mask & bit) (159, same code as for(;;)); earlier: two 32-bit halves, rolled do-while for the pick loop; esc409: `do { if (!(mask & bit)) break; bit <<= 1; } while (++i < 16);` gives the game's loop SHAPE (test at the top, no peel, jl back) but 196: slot moves ESI -> EBX and bit's high half stays in EBP (the game hoists mask-lo into EBX and spills bit-hi); a `used` mask local and `bit & used` build identical code; `while (i < 16 && (mask & bit))` unrolls (363))
+// FUNCTION: 0x00114730
+// f13a 159 -> MATCH. The mask loop was never the only gap: (1) the cue count and the cue array are one object
+// (SCueTable at 0x737680, as CleanUpCrashSlots reads it), so the game reloads the count after the cues[count]
+// store; (2) the stolen object's cue (`owned`) is read through world + pick * 0x780 before the cue search and the
+// object pointer formed after it; (3) the stores go through one `cue` pointer; (4) `s->type = 6` precedes `pick = 0`.
+// With those in place esc409's loop (`do { if (!(mask & bit)) break; bit <<= 1; } while (++i < 16);`, 196 on its
+// own) gives the game's registers. Convention notes (esc348): world=EAX, slot=ESI; SetCarMatrix must resolve in the
+// harness and Func_111CD0 calls HandleCrashedPair through CrashedPairCall.
 // Gives the slot a crash-effect object: the first free one of the 16 (marked in the 64-bit mask), else the
 // oldest stealable one, whose slot is freed (kind 8) and whose cue handle is reused.
 bool Func_114730(void *world, CEntitySlot *slot)
@@ -2072,17 +2079,16 @@ bool Func_114730(void *world, CEntitySlot *slot)
     unsigned *handle = (unsigned *)s->obj;
     int i = 0;
     unsigned __int64 bit = 1;
-    for (;;) {
+    SCueTable *ct = (SCueTable *)&g_crashCueCount;
+    do {
         if ((*(unsigned __int64 *)((char *)world + 0xE9CA0) & bit) == 0)
             break;
         bit <<= 1;
-        if (++i >= 16)
-            break;
-    }
+    } while (++i < 16);
     if (i == 16) {
         float best = 999999.0f;
-        int pick = 0;
         s->type = 6;
+        int pick = 0;
         int k = 0;
         do {
             CCrashObj *p = (CCrashObj *)((char *)world + 0xC4380) + k;
@@ -2101,17 +2107,19 @@ bool Func_114730(void *world, CEntitySlot *slot)
                 break;
             }
         }
-        CCrashObj *o = (CCrashObj *)((char *)world + 0xC4380) + pick;
+        unsigned *owned = ((CCrashObj *)((char *)world + 0xC4380))[pick].m_220;
         int c = 0;
-        for (; c < g_crashCueCount; c++) {
-            if (o->m_220 == &g_crashCues[c])
+        for (; c < ct->count; c++) {
+            if (owned == &ct->cues[c])
                 break;
         }
+        CCrashObj *o = (CCrashObj *)((char *)world + 0xC4380) + pick;
         o->Release();
-        g_crashCues[c] = *handle;
+        unsigned *cue = &ct->cues[c];
+        *cue = *handle;
         ((char *)handle)[3] = 2;
-        ((char *)&g_crashCues[c])[3] = 1;
-        o->Init(s->model, s->vec, &g_crashCues[c]);
+        ((char *)cue)[3] = 1;
+        o->Init(s->model, s->vec, cue);
         s->obj = o;
         s->index = (char)pick;
         return true;
@@ -2119,9 +2127,9 @@ bool Func_114730(void *world, CEntitySlot *slot)
     s->index = (char)i;
     s->type = 6;
     *(unsigned __int64 *)((char *)world + 0xE9CA0) |= bit;
-    g_crashCues[g_crashCueCount] = *handle;
-    unsigned *cue = &g_crashCues[g_crashCueCount];
-    g_crashCueCount++;
+    ct->cues[ct->count] = *handle;
+    unsigned *cue = &ct->cues[ct->count];
+    ct->count++;
     ((char *)handle)[3] = 2;
     ((char *)cue)[3] = 1;
     CCrashObj *n = (CCrashObj *)((char *)world + 0xC4380) + i;

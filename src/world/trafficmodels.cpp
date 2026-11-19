@@ -2065,17 +2065,17 @@ struct CLanePoint
 };
 typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 
-// FUNCTION: 0x001a0750 (NONMATCHING esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
+// FUNCTION: 0x001a0750 (NONMATCHING f13a 230 -> 93: `w` is read in each arm after its own 0xFF test (the game has two `mov si,[esi+edi*2]`), the isLast arm comes first with `w > back`, and p is `&points[i]` inside the loop (VC's own strength reduction gives the `sub esi,0x12` walk and frees a register: frame is now the game's `push ecx`). Left: the game moves cur EAX -> EBP after _ftol2 and loads keep into AL after the call; ours keeps cur in EAX and loads keep into BL before the call (so count EBP / points EBX+spill instead of EBX / EBP), and `mov cx,bx; dec cx` is still `lea`. Tried f13a: `unsigned short last = keep ? ..` without `end` (keep in AL, count/points right, but cur coalesces with last in ECX: `inc ecx`, frame 8: 109), `int cur` (cvttss2si, 243), table->m_08 read inside the loop (149), `last = count; last--` (same lea). Older note, esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
 // Finds the first point (searching down from the car's position) of the lane table where this lane joins
 // another path; *link receives that path, *dist and *pos the offset into it and the point's position.
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
 {
     CTrafficPath *path = GetTrafficPath(m_path);
     unsigned cur = (unsigned) m_30;
-    int end = keep ? cur + 1 : (m_48 > 1 ? cur + 1 : cur + 3);
+    unsigned end = keep ? cur + 1 : (m_48 > 1 ? cur + 1 : cur + 3);
     CDistanceTable *table = path->curve.m_table;
     int count = table->count;
-    unsigned short last = end;
+    unsigned short last = (unsigned short) end;
     if (last >= count) {
         last = (count - 1);
     }
@@ -2086,8 +2086,8 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
         side = keep ? 1 : 3;
     }
     CLanePoint *points = (CLanePoint *) table->m_08;
-    CLanePoint *p = &points[last];
-    for (int i = last; i >= (unsigned short) cur; i--, p--) {
+    for (int i = last; i >= (unsigned short) cur; i--) {
+        CLanePoint *p = &points[i];
         bool isLast = i >= count - 1;
         int idx = (unsigned short) i;
         if (idx >= count) {
@@ -2095,12 +2095,12 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
         } else if (idx < 0 || 0xFF == points[idx].link[side]) {
             continue;
         }
-        unsigned short w = p->offset[side];
         unsigned char l = p->link[side];
         if (keep) {
             if (l == 0xFF) {
                 continue;
             }
+            unsigned short w = p->offset[side];
             *link = &g_trafficPaths[l];
             if (w == 0) {
                 *dist = 0.0f;
@@ -2114,18 +2114,19 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
         if (l == 0xFF) {
             continue;
         }
+        unsigned short w = p->offset[side];
         *link = &g_trafficPaths[l];
-        if (!isLast) {
-            *pos = (float) i;
-            *dist = (float) w;
+        if (isLast) {
+            unsigned short back = (i - cur - 1);
+            if (back > 4) {
+                back = 4;
+            }
+            *pos = (i - back);
+            *dist = (w > back) ? (float)(w - back) : 0.0f;
             return true;
         }
-        unsigned short back = (i - cur - 1);
-        if (back > 4) {
-            back = 4;
-        }
-        *pos = (i - back);
-        *dist = (back >= w) ? 0.0f : (float)(w - back);
+        *pos = (float) i;
+        *dist = (float) w;
         return true;
     }
     return false;
@@ -2265,7 +2266,7 @@ struct CRacerSlot6
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern char g_racers[];                 // 0x0073A1D0 (0x27E0 bytes each)
 
-// FUNCTION: 0x001a28b0 (NONMATCHING (NONMATCHING; tried: racer loop as for vs do-while with g_numLocalRacers guard, bound on secp - m_section (matches the game's cmp), char* racer pointer-walk vs index r*0x27E0 (worse, 289), m_section pointer walk vs &m_section[r] (worse), hoisted m loop counter (no change); suspect: the game keeps the racer pointer in a stack slot [esp+0x28] reloaded at the loop head and iVar7 = -base in [esp+0x14] (ours spills it to [esp+0x10]), so the racer-loop register/slot homes differ; best score 190)
+// FUNCTION: 0x001a28b0 (NONMATCHING f13a 182 -> 126: the section search stores `list[0] = &sections[k]` inside the loop (the game's `mov [esp+0x18],ecx` after the first cmp), the three sections are walked by index (`mov ebx,[esp+ecx*4+0x18]`), numLinks is read once, `prev = cur - 1` is shared by the cur == 1 and general arms (written inside the `cur == 1` arm VC folds it to 0; a switch keeps `dec cl` but changes the dispatch: 199). Left: the game keeps j in a stack slot and r (= state pointer - base) in EDI across the inner loop, re-reads m_spansLeft[r] through `[edi+ebp+0x363a9]` for the span index and decrements through `[esi+2]` (`mov cl,[m]; dec cl; mov al,cl; test al,al; mov [m],cl`); ours forwards the stored count. `--m_spansLeft[r] > 0` and `m--; while (m > 0)` give `dec byte ptr` (145); an explicit `unsigned char *state` walk with r = state - m_section changes the convention (264). Older note: (NONMATCHING; tried: racer loop as for vs do-while with g_numLocalRacers guard, bound on secp - m_section (matches the game's cmp), char* racer pointer-walk vs index r*0x27E0 (worse, 289), m_section pointer walk vs &m_section[r] (worse), hoisted m loop counter (no change); suspect: the game keeps the racer pointer in a stack slot [esp+0x28] reloaded at the loop head and iVar7 = -base in [esp+0x14] (ours spills it to [esp+0x10]), so the racer-loop register/slot homes differ; best score 190)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 {
     if (world->m_active) {
@@ -2296,18 +2297,15 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                     int key = ((CRacerSlot6 *) racer)->GetSectionKey();
                     CTrafficSection *list[3];
                     int count = world->m_data->numSections;
-                    int k = 0;
-                    if (count > 0) {
-                        list[0] = world->m_data->sections;
-                        for (; k < count; k++, list[0]++) {
-                            if (key > list[0]->hi) {
-                                continue;
-                            } else if (key < list[0]->lo) {
-                                continue;
-                            }
-                            world->m_section[r] = k;
-                            break;
+                    for (int k = 0; k < count; k++) {
+                        list[0] = &world->m_data->sections[k];
+                        if (key > list[0]->hi) {
+                            continue;
+                        } else if (key < list[0]->lo) {
+                            continue;
                         }
+                        world->m_section[r] = k;
+                        break;
                     }
                     CTrafficSection *sec = list[0];
                     for (unsigned char n = 0; n < sec->numNodes; n++) {
@@ -2319,22 +2317,26 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                         CTrafficSections *c0 = world->m_data;
                         prev = (unsigned char) c0->numSections - 1;
                         prev2 = c0->numSections - 2;
-                    } else if (cur == 1) {
-                        prev = cur - 1;
-                        prev2 = world->m_data->numSections - 1;
                     } else {
                         prev = cur - 1;
-                        prev2 = cur - 2;
+                        if (cur == 1) {
+                            prev2 = world->m_data->numSections - 1;
+                        } else {
+                            prev2 = cur - 2;
+                        }
                     }
                     list[1] = &world->m_data->sections[prev];
                     list[2] = &world->m_data->sections[prev2];
-                    for (CTrafficSection **p0 = list; p0 < list + 3; p0++) {
-                        CTrafficSection *s = p0[0];
-                        world->m_spansLeft[r] = s->numLinks;
-                        if (s->numLinks > 0) {
+                    for (int j = 0; j < 3; j++) {
+                        CTrafficSection *s = list[j];
+                        unsigned char spans = s->numLinks;
+                        world->m_spansLeft[r] = spans;
+                        if (spans > 0) {
                             do {
                                 StepLaneSpan(&((CLaneSpan *) s->m_00)[world->m_spansLeft[r] - 1], world, a, b, r);
-                            } while (--world->m_spansLeft[r] > 0);
+                                spans = world->m_spansLeft[r] - 1;
+                                world->m_spansLeft[r] = spans;
+                            } while (spans > 0);
                         }
                     }
                     r++, racer += 0x27E0;

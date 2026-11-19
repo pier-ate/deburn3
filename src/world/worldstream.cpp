@@ -625,7 +625,7 @@ struct SLightHit
     char                  pad68[8];
 };  // 0x70 bytes: SampleLight's frame ends right after it (hit at esp+0xB0, frame 0x118 + 2 saves)
 
-// FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING structure, prologue, calls and ReadyB inline match; only the SSE schedule of the 9-element blend differs (game loads A,B,C into xmm3,xmm1,xmm2 and subtracts C-A first); tried: single expression, dc/db temps, base/s/t temps; esc409: `(c-a)*v + ((b-a)*u + a)` builds the same code as base/s/t (168): the game numbers B=XMM1, C=XMM2, A=XMM3 and adds s INTO A's register (`movaps xmm4,xmm1; addss xmm3,xmm4`), ours A=XMM1 and adds A into s)
+// FUNCTION: 0x0019d400 ?SampleLight@CWorldStream@@ (NONMATCHING structure, prologue, calls and ReadyB inline match; only the SSE schedule of the 9-element blend differs (game loads A,B,C into xmm3,xmm1,xmm2 and subtracts C-A first); tried: single expression, dc/db temps, base/s/t temps; esc409: `(c-a)*v + ((b-a)*u + a)` builds the same code as base/s/t (168): the game numbers B=XMM1, C=XMM2, A=XMM3 and adds s INTO A's register (`movaps xmm4,xmm1; addss xmm3,xmm4`), ours A=XMM1 and adds A into s; f13a: `t` first then `base += (b - base) * u; a = t + base` builds the same code (168), `a.c[i] += s * u; a.c[i] = t * v + a.c[i]` 169)
 void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float depth)
 {
     if (slot < 0)
