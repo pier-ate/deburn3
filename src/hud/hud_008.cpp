@@ -195,7 +195,7 @@ static __forceinline void RaceTimeMarkCue()
     g_sfx.Play(g_sfx.m_channelA, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
 }
 
-// FUNCTION: 0x000521f0 (NONMATCHING best-effort reconstruction: the control flow (countdown mark search, sound cue, best-time lookup, time formatting, text/icon set-up) follows the original, but the argument slots of the two SetText calls and the SetImage call are approximated; compiles and links, harness differs; tried: one draft only; esc520 266 -> 191: m_d4 stores the marks POINTER (behaviour fix), `int i = 3; while (i--)` mark loop, busy test flattened to `if (state < busy || ..) {..} if (state == 4) state = 0;`, the CgsID read as one 64-bit field, FormatRaceTime's tmp2 form; entry to +0x101 matches. Left: frame 0x74 vs 0x54 (the SetText/SetImage locals share slots in the game), the lap sum order (source order of the final add made no difference), `pos.x - 2.0f` for x: 208)
+// FUNCTION: 0x000521f0 (NONMATCHING best-effort reconstruction: the control flow (countdown mark search, sound cue, best-time lookup, time formatting, text/icon set-up) follows the original, but the argument slots of the two SetText calls and the SetImage call are approximated; compiles and links, harness differs; tried: one draft only; esc520 266 -> 191: m_d4 stores the marks POINTER (behaviour fix), `int i = 3; while (i--)` mark loop, busy test flattened to `if (state < busy || ..) {..} if (state == 4) state = 0;`, the CgsID read as one 64-bit field, FormatRaceTime's tmp2 form; entry to +0x101 matches. Left: frame 0x74 vs 0x54 (the SetText/SetImage locals share slots in the game), the lap sum order (source order of the final add made no difference), `pos.x - 2.0f` for x: 208; f13c 191 -> 144: the tail re-read from the game (BEHAVIOUR FIXES: the label's pos is (0, y) with the time text's y, not (0, 0); the icon's pos is (0, 13.5) and its pivot (0, 0.5), not (0, 0) / (0.5, 0.5)); colour/pivot/pos in blocks so the SetImage arm's locals share their slots (frame 0x54 as the game: uv1 on pos, size on pivot, the icon pivot on colour, white on the Lerp temporary), y kept in a local (the game spills it at +0x30 and re-stores pos.y from it), white stored x..w. Left: (a) the lap sum: the game truncates the minutes (`mulss xmm1,xmm3; cvttss2si edx`) and converts them back BEFORE the idiv and accumulates in XMM1; ours after it via XMM0; six forms all compile to the same code (int mins / float mins / `whole` local before or after cs, `lap = ..; lap += cs * 0.01f`, the tmp2 copy on the other conversion, cs inline); (b) one EAX/ECX/EDX rotation through all three calls (game: lea -> EAX, sprite -> EDX, state -> ECX; ours ECX / EAX / EDX), unchanged by direct ((CFeSprite *)spr) calls; (c) store order of y / pos.x and of the SetImage arm's zeros (game: one XMM1 zero stored last). Argument-list temporaries (TempVec2, esc535) 196: the frame grows again)
 // Refreshes the time widget: plays the countdown cues as the shown time passes its marks and
 // formats the best time next to the label (a clock icon when no time is shown).
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
@@ -248,24 +248,34 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
     }
     FormatRaceTime(time, w->text);
     float x = w->m_30->size.x + w->m_30->pos.x - g_k388E90;
-    CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(x, g_hudSmall - g_k388F08);
-    w->m_2c->SetText(&pos, &g_hudManager.colourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
+    float y;
+    {
+        CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
+        CVec2 pivot(0.0f, 0.5f);
+        {
+            CVec2 pos(x, y = g_hudSmall - g_k388F08);
+            w->m_2c->SetText(&pos, &g_hudManager.colourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
+        }
+    }
     if (showText) {
-        CVec2 p2(0.0f, 0.0f);
-        CVec2 pv(0.0f, 0.5f);
-        w->m_28->SetText(&p2, &g_hudManager.white, &g_hudManager.white, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pv,
+        // The label: left edge, the time's line, clipped 2 short of the time text.
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 pos(0.0f, y);
+        w->m_28->SetText(&pos, &g_hudManager.white, &g_hudManager.white, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pivot,
                          g_textBank->strings[0x7E7]);
     } else {
-        CVec2 pos2(0.0f, 0.0f);
-        CVec2 pivot2(0.5f, 0.5f);
-        CVec2 size(40.0f, 40.0f);
-        CVec2 uv0(0.0f, 0.0f);
+        // The countdown icon: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);
         CVec4 white;
-        white.x = white.y = white.z = white.w = 1.0f;
-        w->m_28->SetImage(&pos2, &pivot2, &size, &white, (CTexture *)w->icons[state], &uv0, &uv1, 0);
+        white.x = 1.0f;
+        white.y = 1.0f;
+        white.z = 1.0f;
+        white.w = 1.0f;
+        CVec2 size(40.0f, 40.0f);
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 uv0(0.0f, 0.0f);
+        CVec2 pos(0.0f, 13.5f);
+        w->m_28->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->icons[state], &uv0, &uv1, 0);
     }
 }
 

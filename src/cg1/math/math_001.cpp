@@ -844,27 +844,33 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// FUNCTION: 0x001b1370 (NONMATCHING esc424: slot map game vs ours: game scalars bestT 0x14, p 0x18, bestIdx 0x1c, u 0x20, bestSecond 0x24, end 0x28 (reused by lerpT), t 0x2c, v 0x30, stride 0x34 (reused by &seg->to), bestV 0x38, bestU 0x3c, CVec4s 0x40-0x9f (tri2/point at 0x70); ours puts tri2/point at 0x30 between the scalars, end after v, lerpT on stride's slot; declaring the scalars in the game's slot order: no change (190); the tail also differs in that the game pushes &nc inside each normal arm. esc379 211 -> 190 with LerpDirect; memcpy for out->point no change. Older note: instruction stream, loop/branch structure, vertex copies and call set-up match; only the stack slot layout differs (game: scalars bestT/p/best/second/t/u/v/bestU/bestV at 0x14-0x3c and the temp triangles at 0x40-0x60 / 0x70-0x90; ours has the scalars 8 bytes lower and the triangles at 0x20-0x60/0x80-0x9c), same as 0x1b24a0; tried: CVec4 locals declared at the top vs in the body, na/nb/nc declaration order)
+// FUNCTION: 0x001b1370
+// f13c MATCH (190 -> 0, harness). The "slot layout" was block scope: the triangle vectors are declared where
+// they are used (tri0-2 in the loop body, q0-2 in the quad `if`, na/nb/nc in EACH normal arm), so VC packs the
+// three sets on the same slots and every scalar sits below the vectors (190 -> 163 with the normal arms written
+// out, each with its own TriangleNormal call, as the game's `lea; push` of &nc inside each arm shows; -> 38
+// with the block scopes). Then statement order: bestT / bestIndices initialised before the mesh reads,
+// `bestV = v` last in both hit blocks, the out stores as indices, verts, triIndex, v (0x1B24A0's order).
+// History (esc379, esc424): LerpDirect, declaration orders at function scope, memcpy for out->point.
 // Casts the segment against every triangle of a float-vertex mesh (a quad's second triangle is p2 p1 p3) and
 // keeps the nearest hit closer than the best so far: out receives the point, the normal, t/u/v, the index
 // record, whether it is the second triangle and the vertex array. mesh=ECX, seg and out on the stack.
 int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg, SMeshHit *out)
 {
+    float bestT = 3.402823466e+38f;
+    const unsigned char *bestIndices = 0;
     const unsigned char *p = mesh->m_indices;
     int stride = mesh->m_stride;
     const float *verts = mesh->m_verts;
     const unsigned char *end = p + mesh->m_count * stride;
-    float bestT = 3.402823466e+38f;
-    const unsigned char *bestIndices = 0;
     int bestSecond;
     float bestU;
     float bestV;
     float t;
     float u;
     float v;
-    CVec4 tri2, tri0, tri1;
-    CVec4 q0, q1, q2;
     while (p < end) {
+        CVec4 tri2, tri0, tri1;
         const float *v2 = verts + p[2] * 3;
         SetVec3(&tri2, v2);
         const float *v1 = verts + p[1] * 3;
@@ -873,20 +879,21 @@ int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg,
         if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &t, &u, &v) && t < bestT) {
             bestT = t;
             bestU = u;
-            bestV = v;
             bestIndices = p;
             bestSecond = 0;
+            bestV = v;
         }
         if (p[3] < 0xFF) {
+            CVec4 q0, q1, q2;
             SetVec3(&q0, verts + p[3] * 3);
             SetVec3(&q1, v1);
             SetVec3(&q2, v2);
             if (IntersectSegmentTriangle(&seg->from, &q2, &q1, &q0, &t, &u, &v) && t < bestT) {
                 bestT = t;
                 bestU = u;
-                bestV = v;
                 bestIndices = p;
                 bestSecond = 1;
+                bestV = v;
             }
         }
         p += stride;
@@ -896,25 +903,25 @@ int CastSegmentFloatMeshNearest(const SFloatMesh *mesh, const CMoveSegment *seg,
     float lerpT = bestT;
     CVec4 point = LerpDirect(seg->from, seg->to, lerpT);
     out->point = point;
-    CVec4 na, nb, nc;
-    const float *pa;
     if (!bestSecond) {
+        CVec4 na, nb, nc;
         SetVec3(&nc, verts + bestIndices[2] * 3);
         SetVec3(&nb, verts + bestIndices[1] * 3);
-        pa = verts + bestIndices[0] * 3;
+        SetVec3(&na, verts + bestIndices[0] * 3);
+        out->normal = TriangleNormal(&na, &nb, &nc);
     } else {
+        CVec4 na, nb, nc;
         SetVec3(&nc, verts + bestIndices[3] * 3);
         SetVec3(&nb, verts + bestIndices[1] * 3);
-        pa = verts + bestIndices[2] * 3;
+        SetVec3(&na, verts + bestIndices[2] * 3);
+        out->normal = TriangleNormal(&na, &nb, &nc);
     }
-    SetVec3(&na, pa);
-    out->normal = TriangleNormal(&na, &nb, &nc);
     out->t = bestT;
     out->u = bestU;
-    out->v = bestV;
     out->indices = bestIndices;
-    out->triIndex = bestSecond;
     out->verts = verts;
+    out->triIndex = bestSecond;
+    out->v = bestV;
     return 1;
 }
 

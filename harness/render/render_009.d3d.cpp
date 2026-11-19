@@ -23,17 +23,27 @@ ULONG WINAPI D3DResource_Release(D3DResource *res)                              
 }
 PIN_FUNC(D3DResource_Release);
 
-// A leaf like the real one: it copies the four dwords into the constant cache and changes only
-// EAX/ECX (EBX is saved, EDX untouched).
-static DWORD g_r9Const[96 * 4];
-void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)       // 0x34F840 (ECX, EDX)
+// 0x34F840 (ECX, EDX): the real one is hand-written assembly that copies the four dwords into the push
+// buffer and the constant cache; it changes EAX/ECX (EBX is saved, EDX untouched).
+// f13c (Render_Begin 0x38D10 174 -> MATCH): what its callers show of it is
+//   (1) the data pointer is KEPT (g_r9P): a caller's argument local never shares a stack slot with another
+//       local (frame 0x64; with a read-only leaf the operator- temporary shared lightB's slot, 0x54);
+//   (2) it writes no memory the caller reads: only DIRECT global stores here. With indexed stores through a
+//       computed pointer (`dst = &cache[reg * 4]; dst[0] = ..`) or any __asm in the body the caller reloads
+//       the RenderWare dirty-list count after the call; the game keeps it in ESI across the call;
+//   (3) EAX and ECX are written (`reg << 4`, the copies through EAX): without that the caller keeps the
+//       count in EAX across the call instead of ESI.
+static DWORD g_r9Const[192 * 4];
+static int g_r9T;
+static const void *g_r9P;
+void D3DFASTCALL D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data)
 {
-    DWORD *dst = &g_r9Const[(reg & 0x7F) * 4];
-    const DWORD *src = (const DWORD *)data;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
+    g_r9T = reg << 4;
+    g_r9P = data;
+    g_r9Const[0] = ((const DWORD *)data)[0];
+    g_r9Const[1] = ((const DWORD *)data)[1];
+    g_r9Const[2] = ((const DWORD *)data)[2];
+    g_r9Const[3] = ((const DWORD *)data)[3];
 }
 
 // 0x34F8F0 (ECX, EDX): four constant registers from a 4x4 block, a leaf like Constant1.
