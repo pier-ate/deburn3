@@ -233,7 +233,7 @@ PIN_METHOD(C_vt_003B1188, Reset, PFN_Reset1188);
 
 #if 0   // 0x11F890 is decompiled in src/vehicle/playercarrumble.cpp
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
-bool CVehicle::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(bool a, int b)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(a);
     CONV_STACK(b);

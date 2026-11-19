@@ -246,9 +246,11 @@ void CCarView::ReleaseTowed()
 // own `this` in EDI: `lea esi,[edi+0x1448]` for the game's `lea ecx,[esi+0x1448]`). Left: `divss xmm2,[esp+4]`
 // (ours loads y first; plain y arrives in XMM0 = 38, CONV_STACK(y) shares one load = 45) and the game's
 // `movss xmm0,[edx]; mulss xmm0,[ecx+0x20]` operand order (ours loads m_final first in every spelling tried).
-// f10a (not built): volatile forces a register load, so `divss xmm2,[esp+4]` cannot come from it. Lead: y as a
-// one-member POD by value (esc688: an aggregate parameter stays on the stack and is read as a memory operand);
-// needs carview.h and the two callers' stand-ins (playercarrumble, vehicle_001), so it is a merge item.
+// f11a (tried, not kept): y as a one-member POD by value (`struct { float v; }`, esc688) gives the game's
+// `divss xmm2,[esp+4]` and, with the else-path read through a MATCH_VOLATILE float, 27 -> 6 (only the multiply's
+// operand order left). Not kept: the callers (0x105AA0, 0x1204C0) must pass `*(PodType *)&m_9F0` to keep their
+// MATCH (a local `{ m_9F0 }` copy loads the float and stores it back and loses both), which is not plausible
+// source, and the second MATCH_VOLATILE is not the one form that matches.
 int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
 {
     float limit = m_limit * 0.10471976f;

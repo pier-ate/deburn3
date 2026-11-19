@@ -91,7 +91,7 @@ struct CVehicle
 
     // Callees not decompiled (stand-ins in the harness).
     void Func_1202A0(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to the impulse sum
-    bool Func_11F890(int a, int b);         // 0x0011F890 (this=EDI, two stack arguments, ret 8; not decompiled)
+    bool Func_11F890(bool a, int b);        // 0x0011F890 (this=EDI, two stack arguments, ret 8; not decompiled)
     void Func_11FE90();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
     void Func_11BC60(int a);                // 0x0011BC60 (a=EAX, this=ESI)

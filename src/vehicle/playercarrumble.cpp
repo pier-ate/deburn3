@@ -686,11 +686,11 @@ struct CCarResetView
     int     m_1524;                     // +0x1524
 };
 
-// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_NHH@Z (NONMATCHING esc622 133 -> 123: m_1430/m_1440 through
+// FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_N_NH@Z (NONMATCHING esc622 133 -> 123: m_1430/m_1440 through
 // `int *` slots; left: the game copies t to ECX for m_1440 and loads m_matrix into EDX (ours m into ECX), the second
 // xorps before m_1440; no effect: a float* over m_141C..m_142C, `*p40 = *p30` (127), `= c->m_1430` (134), a t2
 // copy (123). History: esc445 417 -> 133: the QueryB failure path is the fall-through with its own `return false` (`if (!QueryB) {..; return false;} else {..}`: 197); CONV_EXPOSE(zero) keeps the zero local's store after m_120 (190); the vector stores are `_mm_store_ps` (an intrinsic store is a scheduling barrier for VC7.1: the game loads m_217/m_matrix and g_frameTime only after them, and `m_c0` reads the first m_matrix load: 145 -> 133 with the m_f0..m_130 and seg stores); `int t = m_1390` read first; left: the 0x1430/0x1440 int stores still go before the float zeros (with `_mm_store_ss` for the nine float zeros they keep the game's order: 130, not kept: one xorps short and the m_1440 copy comes from EAX where the game copies it to ECX), g_frameTime still loads before the m_f0.. stores; earlier tries: chained vs separate stores, CVec4 operator= vs .v, early m local, one view struct for m_216/m_217, `m_1440 = m_1430` (145), seg via operator= (137))
-bool CVehicle::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(bool a, int b)
 {
     CCarResetView *c = (CCarResetView *)this;
     int t = c->m_1390;

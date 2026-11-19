@@ -70,7 +70,7 @@ void SetCarMatrix(CVtCar *car, const CMatrix *m)
     g_clob(0);
 }
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
-bool CVehicle::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(bool a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);

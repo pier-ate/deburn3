@@ -256,7 +256,7 @@ extern "C" __declspec(dllexport) void HarnessEntry43(CVehicle *car, const CConta
 }
 
 // 0x11F890 (this=EDI, a and b on the stack, ret 8): callers 0x106348 (0, 0), 0x18D928 (flag, 0), 0x11FF15 / 0x11130C.
-extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, int a, int b)
+extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, bool a, int b)
 {
     return car->Func_11F890(a, b);
 }

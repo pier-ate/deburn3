@@ -196,7 +196,7 @@ public:
     static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4; not decompiled)
     // 0x11F890 (this=EDI, two stack arguments, ret 8; holds an aligned frame): defined as
     // CVehicle::Func_11F890 (src/vehicle/playercarrumble.cpp); forwarder, no final-link alias (esc54).
-    bool Func_11F890(int a, int b) { return ((CVehicle *)this)->Func_11F890(a, b); }
+    bool Func_11F890(bool a, int b) { return ((CVehicle *)this)->Func_11F890(a, b); }
     void Func_11C490(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp; not decompiled)
     // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
     static bool __stdcall FUN_10F200(CPlayerCar *car, int arg, CMatrix *out);

@@ -38,7 +38,7 @@ static int (*volatile g_clob)(int) = Sink;
 // 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
 static CMatrix *volatile g_nlSink;
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was ASM_OPAQUE + g_clob)
-bool CVehicle::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(bool a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -48,6 +48,7 @@ bool CVehicle::Func_11F890(int a, int b)
     ((int *)this)[0] = t;
     ((int *)this)[1] = t + 1;
     g_s = a + b + t;
+    g_s = t;                // (as vehicle_001.standins.cpp) reading the bool puts this in EAX; the game has EDI
     return t != 0;
 }
 // 0x111AC0 (LinkSlot) is real now (src/vehicle/surfaces.cpp).

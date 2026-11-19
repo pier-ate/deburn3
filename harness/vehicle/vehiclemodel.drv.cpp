@@ -175,7 +175,7 @@ void Func_17AF50(char *fx)
 }
 // 0x18C940: the real body (src, compiled everywhere since esc500).
 // 0x11F890 (a, b on the stack, this=EDI, ret 8)
-bool CVehicle::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(bool a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     ALIGN_NEED();
@@ -183,8 +183,7 @@ bool CVehicle::Func_11F890(int a, int b)
     g_fp();
     ((int *)this)[0] = t;
     ((int *)this)[1] = t + 1;
-    g_sink = a + b + t;
-    g_sink = t;
+    g_sink = t;             // (the old `a + b + t` store, read through the bool, moved this from EDI to EAX)
     return t != 0;
 }
 struct CModelSlot1 { virtual void S0(); virtual void Func_18D790(); };   // esc680: the base's slot 1 (virtual)
