@@ -69,7 +69,13 @@ void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int
     g_hudMaxPools = MaxInt(p->nPools, g_hudMaxPools);
 }
 
-// FUNCTION: 0x00053ed0  (NONMATCHING esc668 71 -> 70: the label's pivot/pos in a block closed after SetText and a
+// FUNCTION: 0x00053ed0
+// f11b 70 -> MATCH: `totalPivot.x = 0` and the `number` sprite read are written in EACH arm of the m_compact test.
+// With one `totalPivot.x = 0.0f;` before the `if`, totalPivot was live in the block that holds the bar code, so
+// the bar's operator temporaries could not share its slot and took a slot of their own (frame 0x58 for 0x48, 58
+// stack-slot rows). VC merges the two stores back in front of the branch after the frame is packed, so the code is
+// the same and only the slots move (70 -> 7); `number` loaded per arm frees AL for the m_compact byte (7 -> 0).
+// History (esc668 71 -> 70: the label's pivot/pos in a block closed after SetText and a
 // second `CVec2 pos` beside totalPivot: the two pairs now cross as in the game (game: label pivot 0x20 / pos 0x28,
 // total pos 0x20 / pivot 0x28), but every slot is still 0x10 (CVec2s) or 0xc (dwords) higher: the game keeps
 // `size` in an 8-byte slot of its own at 0x10 (shared later with the `*lp = CVec2(..)` temporary and Lerp's pb)
@@ -133,16 +139,18 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     bar->draw = HudDrawBar;
     Refresh();
 
-    CHudSprite *number = m_sprites[POSITION];
     CVec2 totalPivot;
     CVec2 pos;
-    totalPivot.x = 0.0f;
     // esc422: pos written per member (the game stores both halves straight into pos, no temporary)
     if (m_compact) {
+        CHudSprite *number = m_sprites[POSITION];
+        totalPivot.x = 0.0f;
         totalPivot.y = 0.0f;
         pos.x = number->size.x + number->pos.x + 1.0f;
         pos.y = m_sprites[LABEL]->pos.y;
     } else {
+        CHudSprite *number = m_sprites[POSITION];
+        totalPivot.x = 0.0f;
         totalPivot.y = g_hudFont->baseline;
         pos.x = number->size.x + number->pos.x + 1.0f;
         pos.y = number->size.y * totalPivot.y + number->pos.y;

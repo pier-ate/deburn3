@@ -21,7 +21,7 @@ struct SHudSignStyle
 };
 static SHudSignStyle s_signStyle[3];            // 0x0054F510
 extern int g_signA[20];                         // 0x00460770
-extern int g_signTex[25];                       // 0x004607C8 (the sign textures, 0x4DD00)
+extern int g_signTex[30];                       // 0x004607C8 (the sign textures, 0x4DD00: 30 slots up to 0x46083C; g_signTail below is its [25..29] plus health/flare)
 extern int g_signTail[7];                       // 0x0046082C
 extern int g_signMem[41];                       // 0x00460848
 extern int g_strikePipLayers[17];               // 0x004608F0 (hud_008, strikeout: the HUD icon textures)
@@ -32,7 +32,13 @@ extern CTexture *g_signFlare;                   // 0x00460844 (= g_signTail[6])
 extern CTexture *g_signHud;                     // 0x00460934
 extern CTexture *g_signBits;                    // 0x00460938
 
-// FUNCTION: 0x0004da90 (NONMATCHING esc421 200 -> 69: the pad is a CVec2 local struct-copied (the game's movss [esp+8] / mov eax,[esp+8] dword copies), the style colour+pad in one 3-iteration loop, A as ONE loop of 20 (ECX zero web) and B as one loop of 17 (EDX web): each fully unrolled loop gets its own zero register; left: the five scalar texture stores share B's EDX zero in ours (game: the EAX zero of tex/tail/memset); tried scalars after the tail loop (106), after memset (112), last (98), before the tex loop (229), tail as 7 (106), pad copies after the tex loop (152), separate colour/pad loops (96); the store schedule of the zeroing of the parallel arrays is interleaved in the original; the array split is a guess from the store addresses; esc309 behaviour fix: the game also zeroes g_signTail[4] (0x46083C), g_signBits, g_signCore, g_signHud, g_signFlare and g_signHealth, which the draft missed: 154 -> 200 with the stores added, same with B[16] split out in the game's order)
+// FUNCTION: 0x0004da90
+// f11b 69 -> MATCH: the sign textures are ONE array of 30 (0x4607C8-0x46083C) cleared by one loop: the game's
+// lone late EAX store to 0x46083C is that loop's last element, which the scheduler delays (a loop of 29 delays
+// [28] the same way: 25). The loop's zero register (EAX) then also serves memset and the five scalar stores; with
+// separate tex/tail loops the scalars took B's EDX zero. g_signBits / g_signCore sit before the g_strikePipLayers
+// loop and g_signHud / g_signFlare / g_signHealth after it (6 -> 0: the game stores B[16] between core and hud).
+// History (esc421 200 -> 69: the pad is a CVec2 local struct-copied (the game's movss [esp+8] / mov eax,[esp+8] dword copies), the style colour+pad in one 3-iteration loop, A as ONE loop of 20 (ECX zero web) and B as one loop of 17 (EDX web): each fully unrolled loop gets its own zero register; left: the five scalar texture stores share B's EDX zero in ours (game: the EAX zero of tex/tail/memset); tried scalars after the tail loop (106), after memset (112), last (98), before the tex loop (229), tail as 7 (106), pad copies after the tex loop (152), separate colour/pad loops (96); the store schedule of the zeroing of the parallel arrays is interleaved in the original; the array split is a guess from the store addresses; esc309 behaviour fix: the game also zeroes g_signTail[4] (0x46083C), g_signBits, g_signCore, g_signHud, g_signFlare and g_signHealth, which the draft missed: 154 -> 200 with the stores added, same with B[16] split out in the game's order)
 void HudResetSigns()
 {
     CVec4 colour;
@@ -51,20 +57,18 @@ void HudResetSigns()
     s_signStyle[1].size.y = 3.0f;
     s_signStyle[2].size.x = 4.0f;
     s_signStyle[2].size.y = 4.0f;
-    for (int i = 0; i < 25; i++)
+    for (int i = 0; i < 30; i++)
         g_signTex[i] = 0;
-    for (int i = 0; i < 5; i++)
-        g_signTail[i] = 0;
     memset(g_signMem, 0, sizeof(g_signMem));
     for (int i = 0; i < 20; i++)
         g_signA[i] = 0;
     g_signBits = 0;
     g_signCore = 0;
+    for (int i = 0; i < 17; i++)
+        g_strikePipLayers[i] = 0;
     g_signHud = 0;
     g_signFlare = 0;
     g_signHealth = 0;
-    for (int i = 0; i < 17; i++)
-        g_strikePipLayers[i] = 0;
 }
 
 // The sign textures, one global per lookup (.data 0x00460770-0x00460940, also owned by this TU).
