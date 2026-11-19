@@ -3011,21 +3011,38 @@ void CB3AIDriver::Update()
         }
 }
 
+// A human player (kind 0) holds one of the few places ahead of `prog`; the slack depends on the game mode.
+static __forceinline bool HumanJustAhead(const CRaceProgress *prog)
+{
+    static const int kRankSlack[7] = { 1, 1, 2, 2, 3, 3, 1 };      // 0x3A29EC
+    int mode = *(int *)((char *)&g_raceState.racerPool[0] + 0x1980);
+    int slack = (mode != 8) ? kRankSlack[mode] : 2;
+    short rank = prog->rank;
+    int lo = rank - slack;
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        CRacer *other = g_raceState.racers[i];
+        short r = other->progress.rank;
+        if (r >= lo && r < rank && other->progress.kind == 0)
+            return true;
+    }
+    return false;
+}
 
-// FUNCTION: 0x001734c0 (NONMATCHING branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate; esc541 148 -> 139: a per-case `car` local (sub esp,8 frame, the boost reads the case's car), `(mode != 8) ? table : 2` (table load first) and the boost product as a named local (`x*k + k` was folded to `(x+1)*k`); left: ours hoists the two case loads of o->m_car above the switch and CSEs the tail's AIOwner(racer)->m_car with car (the game reloads both; a second view type for the case loads changed nothing), and duplicates case 1's return)
+// FUNCTION: 0x001734c0 (NONMATCHING f12a 139 -> 76: (1) `frac = 0.0f` in the else arm of the lap test instead of an initialiser (the initialiser took XMM0 before the compare: -1.0 is XMM0 and lapStart XMM1 now, 122); (2) the tail tests `AIOwner(m_racer)`, the member read again, not the `racer` local: the re-read is kept as the game's top-of-function racer spill + `mov edi,[slot]; mov eax,[edi+0x2440]` in the tail instead of being merged with the case's car (76); the rank loop is a TU-local forceinline HumanJustAhead (same code as the goto form). Left: racer/car slots swapped (game car 0xc, racer 0x10; declaring car first changes nothing), block layout (the game puts the shared `return speed` after the rank loop and case 1 is `jne ret; jmp found`, ours puts it after case 1 with `je found`), and the tail's speed+45 scheduled before the boost. Tried: `if (Human..) break; return speed;` 76 (same code), a `bool chase` set per case with one `if (!chase) return speed;` 77 (sete/test). Older: branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate; esc541 148 -> 139: a per-case `car` local (sub esp,8 frame, the boost reads the case's car), `(mode != 8) ? table : 2` (table load first) and the boost product as a named local (`x*k + k` was folded to `(x+1)*k`); left: ours hoists the two case loads of o->m_car above the switch and CSEs the tail's AIOwner(racer)->m_car with car (the game reloads both; a second view type for the case loads changed nothing), and duplicates case 1's return)
 // Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
 // slack depends on the game mode; m_9dc gets the boost scale then), otherwise the speed unchanged.
 // A driver past its lap-fraction trigger (m_9e8) resets its catch-up latch (m_a04/m_a31) instead.
 float CB3AIDriver::CalcCatchupSpeed(float speed)
 {
     CONV_STACK_THIS();
-    static const int kRankSlack[7] = { 1, 1, 2, 2, 3, 3, 1 };      // 0x3A29EC
     CRacer *racer = m_racer;
     CRaceProgress *prog = &racer->progress;
     m_9dc = 0.0f;
-    float frac = 0.0f;
+    float frac;
     if (prog->lapStart != -1.0f && prog->numLaps > 0)
         frac = prog->LapProgress() / RaceLength(prog->numLaps);
+    else
+        frac = 0.0f;
     if (frac >= m_9e8 && !m_a31) {
         m_a04 = 0.0f;
         m_a31 = true;
@@ -3034,32 +3051,22 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
     CAIOwner *o = AIOwner(racer);
     CCarEntity *car;
     switch (o->m_2450) {
-    case 0: {
+    case 0:
         car = o->m_car;
         if (*(int *)((char *)car + 0x1558) != 3)
             return speed;
-        int mode = *(int *)((char *)&g_raceState.racerPool[0] + 0x1980);
-        int slack = (mode != 8) ? kRankSlack[mode] : 2;
-        short rank = prog->rank;
-        int lo = rank - slack;
-        for (int i = 0; i < g_raceState.numRacers; i++) {
-            CRacer *other = g_raceState.racers[i];
-            short r = other->progress.rank;
-            if (r >= lo && r < rank && other->progress.kind == 0)
-                goto found;
-        }
-        return speed;
-    }
+        if (!HumanJustAhead(prog))
+            return speed;
+        break;
     case 1:
         car = o->m_car;
         if (*(int *)((char *)car + 0x1558) != 3)
             return speed;
-        goto found;
+        break;
     default:
         return speed;
     }
-found:
-    if (AIOwnerCarFlag(AIOwner(racer))) {
+    if (AIOwnerCarFlag(AIOwner(m_racer))) {
         float boost = *(float *)((char *)car + 0x155C) * 17.8816f;
         m_9dc = boost + 17.8816f;
         return speed + 45.0f;

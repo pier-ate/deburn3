@@ -1428,6 +1428,21 @@ void CFlowRecord::Setup()
     m_1034 = m_numEntries = 0;  // matching: one chained zero
 }
 
+// 0x164DB0: `this` is the ray's origin (on the stack, [ebp+8]), dir arrives in ESI, pos at [ebp+0xc]; ret 8,
+// result in XMM0. The game's call: push pos; push origin; lea esi,[dir]; call.
+struct __declspec(align(16)) CFlowRay
+{
+    CVec4 m_origin;
+    float Reach(const void *dir, const void *pos);
+};
+
+// esc66 (esc44 wrapper): called straight from the aligned bodies of 0x164C80 and 0x166DA0,
+// CSphereQueryTree::Query 0x1BF640 lost its ctx=EDX in the final link (tools/ebxhunt.py).
+static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQueryFn fn, void *ctx)
+{
+    ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
+}
+
 // The state the query callback (0x164AD0) accumulates into (16-aligned on the frame).
 struct __declspec(align(16)) CFlowQueryCtx
 {
@@ -1437,7 +1452,7 @@ struct __declspec(align(16)) CFlowQueryCtx
     bool          m_live;               // +0x18
 };
 
-// FUNCTION: 0x00164ad0 (NONMATCHING: first draft (mvploop79); the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline; esc382 (score 105): a LengthOf noinline COMDAT wrapper (audio_015's) gave the same 105; the game reads the kind byte lazily in each guard (`test cl,cl; je` then `mov al,[edx+0x215]` in both arms, plus a re-test of live before the second kind read) and keeps node in EBX, e in EDI (three saved registers, frame 0x14); tried: the kind test written inline in both guards (an inline helper; unsigned char for the second read; `if (live) {..}` then `live || !racer`): our compiler hoists and CSEs the one load, 129 each; best score 105)
+// FUNCTION: 0x00164ad0 (NONMATCHING: first draft (mvploop79); the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline; esc382 (score 105): a LengthOf noinline COMDAT wrapper (audio_015's) gave the same 105; the game reads the kind byte lazily in each guard (`test cl,cl; je` then `mov al,[edx+0x215]` in both arms, plus a re-test of live before the second kind read) and keeps node in EBX, e in EDI (three saved registers, frame 0x14); tried: the kind test written inline in both guards (an inline helper; unsigned char for the second read; `if (live) {..}` then `live || !racer`): our compiler hoists and CSEs the one load, 129 each; best score 105. f12a: the game's first guard jumps to the FINAL `return true` (pop edi; pop esi; mov al,1), the `test cl,cl; jne` after the first kind test is the second condition's own `!live` test, and A's `je` skips it: the game's optimiser did not know `live` there, only late branch chaining did. Tried: `if (!live || IsRacer(car)) { .. } return true;` with the helper in both conditions 129 (same code as the two-guard form), the helper reading `e->m_car` itself 129, `q->m_live` re-read in every test 129, a second helper with another access width (no hoist, but the live+racer path is threaded past the second test and laid out first) 123, a switch helper (93, but a range test `jle`/`cmp 3`, not the game's 2/3/1 chain: not kept))
 // Sphere-query callback of Func_164C80 (cdecl): adds a node's flow weight to ctx->m_best. The owner's own
 // car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
 // play (in live play only racing cars count, with their score); outside live play the weight also falls
@@ -1484,20 +1499,6 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     }
     q->m_best = box->c.x / (((const CVec4 *)node)->w * 2.0f) * f * w + q->m_best;
     return true;
-}
-// 0x164DB0: `this` is the ray's origin (on the stack, [ebp+8]), dir arrives in ESI, pos at [ebp+0xc]; ret 8,
-// result in XMM0. The game's call: push pos; push origin; lea esi,[dir]; call.
-struct __declspec(align(16)) CFlowRay
-{
-    CVec4 m_origin;
-    float Reach(const void *dir, const void *pos);
-};
-
-// esc66 (esc44 wrapper): called straight from the aligned bodies of 0x164C80 and 0x166DA0,
-// CSphereQueryTree::Query 0x1BF640 lost its ctx=EDX in the final link (tools/ebxhunt.py).
-static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQueryFn fn, void *ctx)
-{
-    ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
 // FUNCTION: 0x00164c80
