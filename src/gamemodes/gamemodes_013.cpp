@@ -753,6 +753,10 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 }
 
 // FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// f10c 91 -> 85: `slot->m_44 += prog->f98 - g_73B938; int old = g_73B938;` (two reads; VC keeps the first in a
+// scratch register and copies it to EBP for the second AddScore, the game's `mov ebp,ecx`; a named `old` first
+// went straight to EBP). Left: old/f98 in EAX/ECX where the game has ECX/EAX, the copy two rows late, and the
+// first slot search loads numSlots before the peer ref (the other two sites load the id first and match).
 // esc538 98 -> 91: BEHAVIOUR FIX: the Send result and Key() go into the peer message (msg.d[11]/d[12],
 // game [esp+0x40]/[esp+0x44] inside the 0x38-byte msg at [esp+0x14]) before it is copied to every player;
 // the slot search compares `id == slot.id` (game `cmp esi,[ecx]`). Left: the game loads old (g_73B938) into
@@ -800,9 +804,8 @@ bool Func_2A720()
         CRacer *other = g_raceState.racers[POOL0(unsigned char, 0x19bc) == 0];
         CRacerEndBlock *prog = (CRacerEndBlock *)((char *)other + 0x16d0);
         SNetSlot *slot = FindLocalSlot();
+        slot->m_44 += prog->f98 - g_73B938;
         int old = g_73B938;
-        int delta = prog->f98 - old;
-        slot->m_44 += delta;
         GmLink()->AddScore(-prog->f98);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);

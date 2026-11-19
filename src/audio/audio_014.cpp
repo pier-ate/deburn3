@@ -357,6 +357,8 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     Raw *r = (Raw *)loop;
     CSoundParams params;
     CONV_EXPOSE(params);            // esc417/esc419: params address-exposed here only (the game keeps the ctor's dead stores)
+    // f10c: an `owner` local read before params pulls the pushes and the loop load ahead of the ctor stores
+    // as in the game, but the zero register then comes last (85; kept at 75).
     const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);
     params.m_x = pos[0];
     params.m_y = pos[1];
@@ -470,14 +472,16 @@ struct SAmbientSlotRaw
 };
 
 // Slot lookup of CAudioGame1A90::Func_145F60: the first slot following `carId` for `racer`.
-static __forceinline int FindAmbientSlot(const SAmbientSlotRaw *slots, int carId, signed char racer)
+static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, signed char racer)
 {
     for (int i = 0; i < 16; i++) {
-        if (slots[i].carId == carId && slots[i].racer == racer)
+        const SAmbientSlotRaw *s = (const SAmbientSlotRaw *)&slots[i];
+        if (s->carId == carId && s->racer == racer)
             return i;
     }
     return -1;
 }
+
 
 // ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
 // ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
@@ -712,7 +716,7 @@ void CAudioGame1A90::Init()
         g_trafficInit290 = 0;
 }
 
-// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING score 65; esc675: 142 -> 65 by the harness alone: the FindBankSound 0x1C99D0 stand-in carried an ALIGN_NEED the game's function does not have, which made AssignAmbientSlot NEED (its 0x1c frame) and this function pad to 0x20 and push EBX/EBP at entry; the frame, the late pushes and the early-out now agree. Left: `found` at [esp+0x13] set with an immediate 0 (ours [esp+0x10] from AL), the id search's slot pointer as `lea ebp,[this+0x21c]` (ours add edx,0xf0 first), index/pointer in EDX/EAX in the free-slot search (ours EAX/EDX). Tried esc675: `(const SAmbientSlotRaw *)r->slots` at the FindAmbientSlot calls 251, no CONV_EXPOSE 160, raw after found 251. Older notes, partly against the old harness: structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry; esc558 291 -> 142: the retire scan reads carId/racer and calls Retire through ONE `slot = &r->slots[s]` pointer (with `raw[s]` + `r->slots[s]` VC strength-reduced two pointers and spilled one; this is EDX now, every register agrees), `raw` defined after the m_d0 early-out (144 -> 142); left: frame 0x20 vs 0x1c (a dead dword at [esp+0x10], found at 0x14 where the game packs it at byte 0x13), all four pushes at entry where the game pushes EBX/EBP after the early-out and pops them after the retire scan, `found = false` stored from AL; tried esc558: numLocal read into a local at the top of the s loop (no change), FindAmbientSlot on `(const SAmbientSlotRaw *)r->slots` (272), m_c8 count through r->slots (269), CONV_STACK(found) instead of CONV_EXPOSE (142, same), CONV_STACK_THIS removed (142, conv still SAME))
+// FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING score 40; f10c 65 -> 40: FindAmbientSlot takes `r->slots` (CAmbientSlot *) and casts per element, so the walk pointer is one `lea ebp,[this+0x21c]` (53); `found` exposed by a byte read, CONV_EXPOSE_BYTE, sits at [esp+0x13] (46; `volatile` puts it there too); `found` declared before `r->m_e0 = 0` gets the immediate 0 store (40). Left: the free-slot search's index/pointer in EAX/EDX where the game has EDX/EAX (one index variable for both searches: same code; a FindFree helper with a pointer walk: 254), two scheduling swaps (lea ebp / mov edi at the racer loop head, the j reload after AssignAmbientSlot). esc675: 142 -> 65 by the harness alone: the FindBankSound 0x1C99D0 stand-in carried an ALIGN_NEED the game's function does not have, which made AssignAmbientSlot NEED (its 0x1c frame) and this function pad to 0x20 and push EBX/EBP at entry; the frame, the late pushes and the early-out now agree. Left: `found` at [esp+0x13] set with an immediate 0 (ours [esp+0x10] from AL), the id search's slot pointer as `lea ebp,[this+0x21c]` (ours add edx,0xf0 first), index/pointer in EDX/EAX in the free-slot search (ours EAX/EDX). Tried esc675: `(const SAmbientSlotRaw *)r->slots` at the FindAmbientSlot calls 251, no CONV_EXPOSE 160, raw after found 251. Older notes, partly against the old harness: structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8; esc437 318 -> 291: CONV_EXPOSE(found) (the dead `found |= active` byte at [esp+0x13] is back, 309), active read as a bool (no setne, 304), `break` after `found = true` in the retire scan (291); tried esc437: CONV_EXPOSE(this) 371; left: the game's `this` is EDX reloaded from the arg slot after each call with EBX/EBP pushed only after the m_d0 early-out, ours homes this in EDI and pushes all four at entry; esc558 291 -> 142: the retire scan reads carId/racer and calls Retire through ONE `slot = &r->slots[s]` pointer (with `raw[s]` + `r->slots[s]` VC strength-reduced two pointers and spilled one; this is EDX now, every register agrees), `raw` defined after the m_d0 early-out (144 -> 142); left: frame 0x20 vs 0x1c (a dead dword at [esp+0x10], found at 0x14 where the game packs it at byte 0x13), all four pushes at entry where the game pushes EBX/EBP after the early-out and pops them after the retire scan, `found = false` stored from AL; tried esc558: numLocal read into a local at the top of the s loop (no change), FindAmbientSlot on `(const SAmbientSlotRaw *)r->slots` (272), m_c8 count through r->slots (269), CONV_STACK(found) instead of CONV_EXPOSE (142, same), CONV_STACK_THIS removed (142, conv still SAME))
 // Per-frame update of the ambient traffic sounds (this on the stack, ret 4): fades the per-racer levels
 // (+0xD8) towards 1 while the racer is active and towards 0 otherwise, gives every near traffic car of
 // each racer a slot (+0xF0, sixteen), retires the slots whose car is no longer near, counts the slots in
@@ -741,9 +745,9 @@ void CAudioGame1A90::Func_145F60()
         return;
     }
     const SAmbientSlotRaw *raw = (const SAmbientSlotRaw *)r->slots;
-    r->m_e0 = 0;
     bool found = false;
-    CONV_EXPOSE(found);
+    CONV_EXPOSE_BYTE(found);
+    r->m_e0 = 0;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         const char *racer = (const char *)&g_raceState.racerPool[0] + i * 0x27E0;
         int ri = (signed char)racer[0x19BC];
@@ -766,8 +770,8 @@ void CAudioGame1A90::Func_145F60()
         }
         for (int j = 0; j < count; j++) {
             int id = g_aiNearCarIds[ri][j];
-            if (FindAmbientSlot(raw, id, (signed char)ri) == -1) {
-                int freeIdx = FindAmbientSlot(raw, -1, -1);
+            if (FindAmbientSlot(r->slots, id, (signed char)ri) == -1) {
+                int freeIdx = FindAmbientSlot(r->slots, -1, -1);
                 if (freeIdx != -1)
                     AssignAmbientSlot(&g_trafficDrivers[id], id, ri, &r->slots[freeIdx]);
             }

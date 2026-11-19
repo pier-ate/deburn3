@@ -16,6 +16,9 @@
 //                       exposed that local there, not through the callee (esc417/esc419: CSoundParams in
 //                       AmbientLoopStartSkid 0x142CD0). Not the same as CONV_STACK_ASM(local.member), which
 //                       asm-reads a value and changes more than the exposure.
+//   CONV_EXPOSE_BYTE(b) the same for a bool/char the game keeps in one byte of a stack slot with dead stores:
+//                       a dead `__asm mov al, b` (CONV_EXPOSE's `lea` gives the value a dword slot of its own).
+//                       Put it on the variable that is itself tested (f10c: 0x1CCED0 76 -> 14, 0x145F60).
 //
 //   CONV_ALIGN_NEED()   the original held an 8-byte-aligned temporary (a double or CVec2) that the optimiser
 //                       deleted: the function still counts as needing an aligned stack, so its callers
@@ -42,10 +45,12 @@
 #define CONV_STACK_THIS()  if (0) { __asm mov eax, this }
 #define CONV_STACK_ASM(x)  if (0) { __asm mov eax, x }
 #define CONV_EXPOSE(x)     if (0) { __asm lea eax, x }
+#define CONV_EXPOSE_BYTE(x) if (0) { __asm mov al, x }
 #else
 #define CONV_STACK_THIS()                   // dead asm only shapes the x86 LTCG convention
 #define CONV_STACK_ASM(x)
 #define CONV_EXPOSE(x)
+#define CONV_EXPOSE_BYTE(x)
 #endif
 // MATCH_VOLATILE: `volatile` used only where it is the only form found that reproduces the game's code
 // (docs/RULES.md POLICY 2026-10-17: a documented exception like hand asm; each use carries a comment saying

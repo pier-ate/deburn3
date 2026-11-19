@@ -111,7 +111,7 @@ extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x004
 // machine at +0x140; the file is relocated in place: FixupPointers runs on the loaded block).
 // Returns true when the state is settled.
 #pragma inline_depth(0)
-// FUNCTION: 0x001888f0 (NONMATCHING esc626 79 -> 74: the 1/480 +0x138 store after the four int zero stores (the game's order); esc567 86 -> 79: the driver no longer escapes &g_sunTexB (esc336's re-escape went stale; tools/escprune.py); esc509 173 -> 86: `else if (m_A4 == 0)` as its own arm (the game's flare arm then lands after the return, jumping back to the shared tail) and path[0x100] scoped to case 2; left: the g_sunTex stores interleave with the track id loads in the game, ESI/EDI swapped in state 3, the m_entries copy loop addresses the vectors off the int pointer (eax-0x24) where ours keeps a second pointer, frame 0x118 vs 0x108; older: state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order; esc425 225 -> 173: under inline_depth(0) the game calls operator- 0x11570 but copies with an inline movaps, i.e. `dir->v = (-*dir).v;` and `->v = ->v` in the m_entries loop (ours called the out-of-line operator= and kept the loop counter on the stack); left: the SetFlareTextures arm is placed after the return in the game (jumps back to the shared m_134 tail), frame 0x118 vs ours 0x108; tried after the fix: path[0x100] (174), negated && condition (175), goto into the m_13C=false arm (175))
+// FUNCTION: 0x001888f0 (NONMATCHING f10c 74 -> 23: the m_entries copy through ONE entry pointer (`SEntryView *e = &m_entries[i]`: one walker for vectors and ints, 56) and the track id compared through a `const CgsID &` instead of a by-value local (the id halves are then loaded after the sun texture reads, in the game's registers, 23); left: the walker's base is +0x24 (vals[1]) in the game, +0x20 here (`*d++` walk: same; ints through `&m_entries[i]` again: 49), and m_9C is read one store late; esc626 79 -> 74: the 1/480 +0x138 store after the four int zero stores (the game's order); esc567 86 -> 79: the driver no longer escapes &g_sunTexB (esc336's re-escape went stale; tools/escprune.py); esc509 173 -> 86: `else if (m_A4 == 0)` as its own arm (the game's flare arm then lands after the return, jumping back to the shared tail) and path[0x100] scoped to case 2; left: the g_sunTex stores interleave with the track id loads in the game, ESI/EDI swapped in state 3, the m_entries copy loop addresses the vectors off the int pointer (eax-0x24) where ours keeps a second pointer, frame 0x118 vs 0x108; older: state machine, calls, strings and table layout match; differs in ESI/EDI homes in state 3 (game: EDI=0 constant, ESI=&this[0x80]; mine swapped) and in stack-slot layout (game overlays the operator- temp with path[], mine puts path 0x10 higher); tried: path size 0x100/0xF0, named dir local, GetTrackPath in each arm, f10|f0c order; esc425 225 -> 173: under inline_depth(0) the game calls operator- 0x11570 but copies with an inline movaps, i.e. `dir->v = (-*dir).v;` and `->v = ->v` in the m_entries loop (ours called the out-of-line operator= and kept the loop counter on the stack); left: the SetFlareTextures arm is placed after the return in the game (jumps back to the shared m_134 tail), frame 0x118 vs ours 0x108; tried after the fix: path[0x100] (174), negated && condition (175), goto into the m_13C=false arm (175))
 bool CEnvironment::LoadStep()
 {
     switch ((*(int *)((char *)this + 0x140))) {
@@ -155,7 +155,7 @@ bool CEnvironment::LoadStep()
         g_sunTexC = m_A0;
         g_sunTexB = m_9C;
         {
-            CgsID track = *(CgsID *)&g_raceState.f0c;
+            const CgsID &track = *(CgsID *)&g_raceState.f0c;
             if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
                 track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64) {
                 m_13C = false;
@@ -173,10 +173,12 @@ bool CEnvironment::LoadStep()
         m_A4 = 0;
         (*(float *)((char *)this + 0x138)) = 0.00208333344f;   // 1/480 (0x3B088889 at 0x3B2034; esc208: was 0.00208333f)
         for (int i = 0; i < 2; i++) {
-            ((CVec4 *)((char *)&m_entries[i] + 0x00))->v = ((CVec4 *)((char *)this + 0x80))->v;
-            ((CVec4 *)((char *)&m_entries[i] + 0x10))->v = ((CVec4 *)this)->v;
+            struct SEntryView { CVec4 sunDir; CVec4 v10; int vals[8]; };
+            SEntryView *e = (SEntryView *)&m_entries[i];
+            e->sunDir.v = ((CVec4 *)((char *)this + 0x80))->v;
+            e->v10.v = ((CVec4 *)this)->v;
             for (int k = 0; k < 8; k++)
-                *(int *)((char *)&m_entries[i] + 0x20 + k * 4) = (*(int *)((char *)this + 0x10 + k * 4));
+                e->vals[k] = (*(int *)((char *)this + 0x10 + k * 4));
         }
         (*(int *)((char *)this + 0x140)) = 0x17;
         return true;

@@ -41,6 +41,12 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x0019aac0 (NONMATCHING)
+// f10c 99 -> 80: each corner written centre first, `pos + (up +- side) + lift`. Reading of the game: corner 2
+// still adds the pos value cached in XMM2 although the first `-up` (an __asm block, which ends every cached
+// load) comes before the add, and only corner 3 re-reads pointer and pos: the pos VALUE is taken before the
+// offset is worked out, yet the offset is the addps destination (`addps offset, pos`), which no form here
+// gives (centre first makes pos the destination and reloads it per corner). Tried: a helper taking the centre
+// as an `__m128` by value (VC substitutes the load at its use: identical to the old 99 form).
 // Differs: SSE register assignment and scheduling only (frame 0xfc, this=ECX, calls and stores agree):
 // the game keeps `lift` in XMM4 across the corners and multiplies the cross terms in the other order.
 // Tried: esc387 a local cross with the two mulps as separate statements (identical, 108), lift declared
@@ -85,10 +91,10 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
     side *= g_lightGlowSide;
 
     CVec4 corner[4];
-    corner[0] = Vec4Add(Vec4Add(Vec4Add(up, side), pose->pos), lift);
-    corner[1] = Vec4Add(Vec4Add(Vec4Sub(up, side), pose->pos), lift);
-    corner[2] = Vec4Add(Vec4Add(Vec4Add(-up, side), (*(SLightPose **)this)->pos), lift);
-    corner[3] = Vec4Add(Vec4Add(Vec4Sub(-up, side), (*(SLightPose **)this)->pos), lift);
+    corner[0] = Vec4Add(Vec4Add(pose->pos, Vec4Add(up, side)), lift);
+    corner[1] = Vec4Add(Vec4Add(pose->pos, Vec4Sub(up, side)), lift);
+    corner[2] = Vec4Add(Vec4Add((*(SLightPose **)this)->pos, Vec4Add(-up, side)), lift);
+    corner[3] = Vec4Add(Vec4Add((*(SLightPose **)this)->pos, Vec4Sub(-up, side)), lift);
 
     SLightVert verts[4];
     for (int i = 0; i < 4; i++) {
