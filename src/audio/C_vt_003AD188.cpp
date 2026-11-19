@@ -413,7 +413,15 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
         SelectStreamGroupLevels((SStreamGroupSet *)a);
 }
 
-// FUNCTION: 0x0013f840 (NONMATCHING esc394 124 -> 111: the pick index chosen by an if/else into an int, the pointer walks advanced in the for header in the game's order src, g, out, slot. NOT KEPT: the scanned entry as a byte offset `(tracks[k]*15+g)*12` read [off+abs] per field (the game's lea/shl ecx,2; [ecx+0x4191b8]) took this to 90 but moved `set` from EAX to EDX and lost the caller 0x13F610's MATCH (mov edx,ebx before the call); left: ours folds src into out + (src0 - out0) (`sub ebp,edx`, both strides 8) where the game keeps src in [esp+0x14], the entry pointer, AL/DL swap; an indexed pick read gave 106. Older note: the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)
+// FUNCTION: 0x0013f840
+// f12c 111 -> MATCH: (1) the outputs and the player slots are INDEXED by g (`set->m_out[g]`, `slots[g]`), only
+// the level table is a walked pointer: with three walked pointers VC folds src into out (`sub ebp,edx`), with
+// the compiler's own strength-reduced out/slot pointers src stays a separate (spilled) pointer as in the game;
+// (2) the scanned definition through an int index `e`, not an entry pointer (lea/shl + [ecx+abs]); alone this
+// moved `set` to EDX and cost the caller 0x13F610 (esc394), with (1) the convention stays EAX; (3) the picked
+// definition is copied as one 8-byte SStreamGroupOut in each arm of `if (found)` (`mov ecx,[eax*4+defs]` /
+// `mov eax,[eax*4+defs+4]`): a `sel` index or ternary scored 13, field stores 60.
+// History (esc394 124 -> 111): the pick index chosen by an if/else into an int, the pointer walks advanced in the for header in the game's order src, g, out, slot. NOT KEPT then:the scanned entry as a byte offset `(tracks[k]*15+g)*12` read [off+abs] per field (the game's lea/shl ecx,2; [ecx+0x4191b8]) took this to 90 but moved `set` from EAX to EDX and lost the caller 0x13F610's MATCH (mov edx,ebx before the call); left: ours folds src into out + (src0 - out0) (`sub ebp,edx`, both strides 8) where the game keeps src in [esp+0x14], the entry pointer, AL/DL swap; an indexed pick read gave 106. Older note: the game indexes g_streamGroupDefs[tracks[k]*15+g] per access (shl-by-2 index in ECX, no entry pointer) and keeps n in memory with best/worst/found, a countdown 15 beside g, src pointer spilled; ours takes an entry pointer, swaps AL/DL in the mask loop and uses a sub-based pointer walk; tried: pointer walks, indexed, do-while, countdown beside g, n/best/worst/found declared together, decl order of bit/n)
 // For each of the 15 stream groups picks, among the active tracks of the set, the one whose
 // definition is exclusive and has the highest volume (else the quietest non-exclusive one), copies
 // its level/volume to the set's output and re-arms the sound player's group slot.
@@ -429,35 +437,31 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
     }
     if (n == 0)
         return;
-    SStreamGroupSlot *slot = (SStreamGroupSlot *)((char *)&g_soundMgr.m_player + 0x2644);
+    SStreamGroupSlot *slots = (SStreamGroupSlot *)((char *)&g_soundMgr.m_player + 0x2644);
     const SStreamGroupLevel *src = g_streamGroupLevels;
-    SStreamGroupOut *out = set->m_out;
-    for (int g = 0, cnt = 15; cnt != 0; src++, g++, out++, slot++, cnt--) {
+    for (int g = 0, cnt = 15; cnt != 0; src++, g++, cnt--) {
         best = 0; worst = 0; found = 0;
         for (char k = 0; k < n; k++) {
-            const SStreamGroupDef *d = &g_streamGroupDefs[tracks[k] * 15 + g];
-            if (d->exclusive) {
-                if (d->volume > g_streamGroupDefs[tracks[best] * 15 + g].volume)
+            int e = tracks[k] * 15 + g;
+            if (g_streamGroupDefs[e].exclusive) {
+                if (g_streamGroupDefs[e].volume > g_streamGroupDefs[tracks[best] * 15 + g].volume)
                     best = k;
                 found = 1;
             } else {
-                if (g_streamGroupDefs[tracks[worst] * 15 + g].volume > d->volume)
+                if (g_streamGroupDefs[tracks[worst] * 15 + g].volume > g_streamGroupDefs[e].volume)
                     worst = k;
             }
         }
-        int sel;
+        // The definition's first two floats are the output pair (one 8-byte copy in the game).
         if (found)
-            sel = best;
+            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[best] * 15 + g];
         else
-            sel = worst;
-        const SStreamGroupDef *pick = &g_streamGroupDefs[tracks[sel] * 15 + g];
-        out->level = pick->level;
-        out->volume = pick->volume;
-        slot->level = src->master;
-        slot->volume = src->volume;
-        slot->out = out;
-        slot->m_0c = 0.1f;
-        slot->m_10 = 0.1f;
+            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[worst] * 15 + g];
+        slots[g].level = src->master;
+        slots[g].volume = src->volume;
+        slots[g].out = &set->m_out[g];
+        slots[g].m_0c = 0.1f;
+        slots[g].m_10 = 0.1f;
     }
 }
 

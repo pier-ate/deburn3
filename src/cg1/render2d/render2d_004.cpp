@@ -176,7 +176,22 @@ void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
     r->range = CVec2(l->range.y, in->range.y);
 }
 
-// FUNCTION: 0x001c0bd0 (NONMATCHING esc426 242 -> 146: the segment directions as CVec2 differences (`*(CVec2 *)&segs[0].dx = pt[1] - pt[0]`: the game builds them in a temp slot and copies them as ints), after the two origin copies; operand order of the sc products makes no difference; and-esp,-16 frame, convention (item=EAX, view=ECX, a=EDI, three stack args), branches, strip/draw calls and loop shape agree; differs in scheduling: the game loads view*extent products first (V[0]*S[8], then S[0xc]*V[4]) and keeps sc in memory with the corner math reading it back, ours computes it later in registers; the game builds both segments' x/y by integer copies interleaved with the dx/dy subtractions; BuildUiStrip's thickness is XMM4 here vs XMM3 in the game (callee NONMATCHING); tried: sc as ctor vs assigned CVec2, operand order of the two products, origin copy vs reference, origin + sc*corner vs corner*sc + origin, CVec2 copies for the segment origins)
+// Scales one strip corner by the view/panel scale and moves it to the panel origin (expanded four times in
+// UiItemDrawLeaf; no out-of-line copy in the game).
+static __forceinline void PlaceUiCorner(CVec2 *corner, const CVec2 &sc, const SUiState *state)
+{
+    CVec2 t = *corner * sc;
+    *corner = CVec2(state->m_originX + t.x, state->m_originY + t.y);
+}
+
+// FUNCTION: 0x001c0bd0 (NONMATCHING f12c 118 -> 47: (1) the four corners are four separate statements, not a
+// loop: a compiler-unrolled loop gives the products and the sums three temp slots, four statements give the
+// game's two (56 stack-slot rows gone); (2) the product is `corner * sc` (sc * corner loads the corner first,
+// the game copies sc: `movaps xmm1,xmm0; mulss xmm1,[corner]`); (3) sc is the CVec2 operator* of the view scale
+// and the panel extent, and the origin is read through state->m_originX/Y, not through a `const CVec2 &origin`
+// local: with the reference local VC swaps the sc.x product's operands. Left (8 operand rows): the y sums, game
+// `movss xmm2,[t.y]; addss xmm2,[esi+4]`, ours loads [esi+4] first; source operand order does not change it
+// (t.y + originY, originY + t.y, operator+ either way, a float* view of the origin: all 47 or 58). esc426 242 -> 146: the segment directions as CVec2 differences (`*(CVec2 *)&segs[0].dx = pt[1] - pt[0]`: the game builds them in a temp slot and copies them as ints), after the two origin copies; operand order of the sc products makes no difference; and-esp,-16 frame, convention (item=EAX, view=ECX, a=EDI, three stack args), branches, strip/draw calls and loop shape agree; differs in scheduling: the game loads view*extent products first (V[0]*S[8], then S[0xc]*V[4]) and keeps sc in memory with the corner math reading it back, ours computes it later in registers; the game builds both segments' x/y by integer copies interleaved with the dx/dy subtractions; BuildUiStrip's thickness is XMM4 here vs XMM3 in the game (callee NONMATCHING); tried: sc as ctor vs assigned CVec2, operand order of the two products, origin copy vs reference, origin + sc*corner vs corner*sc + origin, CVec2 copies for the segment origins)
 // Draws one flat curve item as a two-segment strip (the item's end points and tangents), thickness
 // `d`, scaled by the view and the panel extent and placed at the panel origin. The texture
 // coordinate scrolls with the UI clock. item=EAX, view=ECX, a (texture)=EDI.
@@ -189,7 +204,7 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
     const SUiCurve *it = (const SUiCurve *)item;
     SUiSegment segs[2];
     CVec2 corners[4], uvs[4], sc;
-    sc = CVec2(state->m_extentX * view->m_scaleX, view->m_scaleY * state->m_extentY);
+    sc = *(const CVec2 *)&view->m_scaleX * *(const CVec2 *)&state->m_extentX;
     *(CVec2 *)&segs[0].x = it->pt[0];
     *(CVec2 *)&segs[1].x = it->pt[3];
     *(CVec2 *)&segs[0].dx = it->pt[1] - it->pt[0];
@@ -205,9 +220,10 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
         segs[1].v = 2.0f - (it->range.y + f);
     }
     BuildUiStrip(segs, corners, 2, uvs, d);
-    const CVec2 &origin = *(const CVec2 *)&state->m_originX;
-    for (int j = 0; j < 4; j++)
-        corners[j] = origin + sc * corners[j];
+    PlaceUiCorner(&corners[0], sc, state);
+    PlaceUiCorner(&corners[1], sc, state);
+    PlaceUiCorner(&corners[2], sc, state);
+    PlaceUiCorner(&corners[3], sc, state);
     if (a) {
         Set2DStateA(1);
         Set2DTexture(a);
