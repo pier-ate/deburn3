@@ -1278,7 +1278,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
     return true;
 }
 
-// FUNCTION: 0x001b24a0 (NONMATCHING esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
+// FUNCTION: 0x001b24a0 (NONMATCHING f11c 94 -> 82: the game stores bestV last in the update block (after bestIndices / bestSecond) and out->verts before out->triIndex with out->v last in the tail; written in that order the bestV slot is the game's 0x3c and both store runs agree. Left: verts' slot (game 0x30 below bestU 0x34, ours 0x34 above bestU 0x30: by w6a the game's verts has one more reference or an earlier last use), the prologue (the game loads m_verts first and out->t after the zero stores; verts / end / count+stride declaration orders: 84) and the EAX/ECX/EDX rotation of the IntersectSegmentTriangle pushes that follows from it; `out->verts = mesh->m_verts` up front: 144; verts first in the tail: 83-87. esc537: `end` declared after bestT (the game computes end after the zero stores and the out->t load) builds the same (94); esc386: ours loads out->t (seg+0x50 slot) above the pushes, the game after the zero stores; tried (esc386): verts declared first / after bestV (96), t/u/v declared before bestU/bestV (94), bestT initialised just before the loop (94), verts first + bestT late (96). esc379 105 -> 94 with LerpDirect; memcpy for out->point no change. Older note: instruction stream and vertex slots match; only the scalar spill-slot layout differs (game: second 0x18, bestT 0x1c, v 0x20, u 0x24, bestIdx 0x28, bestSecond 0x2c, verts 0x30, bestU 0x34, t 0x38, bestV 0x3c) plus resulting store/load order and the prologue schedule; tried: separate a/b/c locals vs arrays, stride local vs mesh->m_dimA re-read, bestT init order)
 // Casts the segment against every triangle of a quantised mesh and keeps the nearest hit closer than
 // out->t (the caller's initial limit): out receives the point, the normal, t/u/v, the triangle's index
 // record, whether it is the quad's second triangle and the vertex array. mesh=EAX, seg and out on the stack.
@@ -1313,9 +1313,9 @@ int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMes
             best[2] = tri[2];
             bestT = t;
             bestU = u;
-            bestV = v;
             bestIndices = p;
             bestSecond = second;
+            bestV = v;
         }
         if (p[3] < 0xFF && !second) {
             second = 1;
@@ -1332,10 +1332,10 @@ int CastSegmentMeshNearest(const SQuantMesh *mesh, const CMoveSegment *seg, SMes
     out->normal = TriangleNormal(&best[0], &best[1], &best[2]);
     out->t = bestT;
     out->u = bestU;
-    out->v = bestV;
     out->indices = bestIndices;
-    out->triIndex = bestSecond;
     out->verts = verts;
+    out->triIndex = bestSecond;
+    out->v = bestV;
     return 1;
 }
 

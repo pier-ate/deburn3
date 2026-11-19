@@ -92,7 +92,9 @@ void CFlowCamera::Update()
 // m_ac4 load order), and the flag written in the argument (int `xor ecx,ecx; setne cl`, a bool local gives movzx: 26 but
 // one more wrong row); left: the game loads Keys() before index for the flag and forms &flow->m_timer in ECX after
 // the flag's push (ours in EDX before it); tried: keys local, (Keys() + index)->, timer pointer local: no change;
-// a static Start(timer, ..) is caller-pop (the game's is ret 0xC): 32; best score 27)
+// a static Start(timer, ..) is caller-pop (the game's is ret 0xC): 32; best score 27; f11c: the flag's key byte
+// through six TU-local inline helpers (key pointer / reference, (index, keys) and (keys, index) parameters, each
+// returning the kind or the `!= 0x10` int): all build the same code (27))
 // Starts the move into the next key when the current one asks for it (this=EDI).
 bool CFlowCameraTrack::Advance()
 {
