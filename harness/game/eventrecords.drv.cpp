@@ -180,5 +180,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 // PickEventCar 0x5EC40: body disabled in src (see the note there); a stub keeps SetupMultiRace's shape.
 #ifndef B3_FINAL_DRAFTS
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot)
-{ CONV_STACK(request); SCarId r; *(volatile int *)&r = (int)picks + stage + (int)request + slot; return r; }   // esc411: request on the stack as in the game (was EDX)
+{ CONV_STACK(request); SCarId r; *(volatile int *)&r = (int)picks + stage + (int)request + slot; return r; }   // esc411: request on the stack as in the game (was EDX). f12b: the game has picks=EAX, stage=ECX, this stub the reverse; `stage + (int)picks + ..` changes nothing, the esc224 order (request, slot, stage, picks) scores SetupSingleRace 142 (was 122)
 #endif
