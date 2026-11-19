@@ -2485,7 +2485,7 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
     return false;
 }
 
-// FUNCTION: 0x000e4e10 FeFindRowSource (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// FUNCTION: 0x000e4e10 FeFindRowSource (NONMATCHING f13d 194 -> 30: BEHAVIOUR FIX the 0x20 row's early exits (no net record, money == -1) return result without writing *found (ours stored false); result is address-exposed (CONV_EXPOSE: the game keeps it in [esp+0x14] on every path and reloads it at 0xE51BE instead of folding 0; 191 -> 44); the text-heap slice through a local before `result =` in rows 2 and 8 (row 4 matches with the direct form), `*p = minus; v = -v; p++`. Left: the track record pointer sits in EBX in the game (ours EBP, like `car`), and the shared `return 0` block sits after row 0x20's mode test (ours at the switch default); `if (flag != 0x10) { if (flag == 0x20) {..} return 0; }` scores 209, `if (flag != 0x20 || mode) return 0` and a fall-through default 80. MVP draft from the disassembly, mvp_loop52)
 // The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 a signed count (+0x68),
 // 4/8 distances (+0x64 longest drift?, +0x5C longest oncoming?), 0x10 the money total, 0x20 money of the race;
 // *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
@@ -2496,6 +2496,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     CONV_STACK(mode);
     CONV_STACK(found);
     unsigned short *result = 0;
+    CONV_EXPOSE(result);                // f13d: the game keeps result in its stack slot on every path
     bool net = g_fe_5A3759;
     char *res;
     char *recA;
@@ -2547,8 +2548,9 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             kind = 0;
             break;
         case 2: {
-            result = g_feTextHeap;
+            UTF16 *p = g_feTextHeap;
             g_feTextHeap += 0x10;
+            result = p;
             int v;
             if (res)
                 v = *(int *)(res + 0x68);
@@ -2558,10 +2560,10 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
                 kind = 1;
                 break;
             }
-            UTF16 *p = result;
             if (v < 0) {
-                *p++ = g_minusSign;
+                *p = g_minusSign;
                 v = -v;
+                p++;
             }
             PostDigits(p, v, 0);
             kind = 1;
@@ -2577,9 +2579,10 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             break;
         case 8:
             if (res) {
-                result = g_feTextHeap;
+                UTF16 *buf = g_feTextHeap;
                 g_feTextHeap += 0x10;
-                FormatDistance(result, *(float *)(res + 0x5C));
+                result = buf;
+                FormatDistance(buf, *(float *)(res + 0x5C));
             }
             kind = 3;
             break;
@@ -2618,8 +2621,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     default:
         return 0;
     }
-    *found = false;
-    return (CFeSpriteDef *)result;
+    return (CFeSpriteDef *)result;      // f13d: the 0x20 row's early exits leave *found alone (0xE51BE)
 }
 
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----

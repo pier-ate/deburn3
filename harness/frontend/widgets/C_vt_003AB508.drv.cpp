@@ -29,7 +29,7 @@ CFeFade g_feFade;
 void *volatile g_escape508[] = { &g_feTexDict.m_textureId, /* esc284: g_fe_406850 unescaped (game W0 A0) */ &g_fe_56FF58, &g_feColourSelected, &g_feTextHeap };
 // esc690 (tools/escadd.py --each): g_textBank and g_fontSmall escape as in the whole-program link (0xBC4F0
 // 263 -> 247 / 261 alone); g_font must stay unescaped here (313).
-void *volatile g_esc508b[] = { &g_textBank, &g_fontSmall };
+void *volatile g_esc508b[] = { &g_textBank, &g_fontSmall, &g_font };
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 // esc677: the real body, from C_vt_003AB508.r2d5.cpp (harness/cg1/render2d/render2d005_real.h), instead of the

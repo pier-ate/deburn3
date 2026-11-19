@@ -35,7 +35,7 @@ float g_promptLayoutB[6] = { 64.0f, 80.0f, 513.0f, 321.0f, 320.0f, 240.0f };    
 
 extern float g_promptBoxTextH;          // 0x00570C64 (.data: height of the prompt text box)
 
-// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z (NONMATCHING prologue (and esp,-16 via the CVec4 {pivot,anchor} locals), stack convention and body structure match; we cache boxB/mode in ESI/EAX where the game reloads [ebp+0xc] and re-reads byte [edi+0x94] after each byte store, differ in local slot order (tex at esp+0x10, rows esp+8) and constant loads; tried: no CONV_STACK, CONV_STACK on all 7, CVec2 locals, CVec4 pair locals)
+// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z (NONMATCHING f13d: BEHAVIOUR FIX boxA is the panel ANCHOR and boxB its SIZE (the game passes [ebp+8] in ESI = SetupPanelEx's first parameter, [ebp+0xc] in ECX = its third; g_promptLayoutA = {64,112},{513,241}); ours had them swapped. Also: `char mode` local for the rows test, rows / m_0C as if/else, textScale through a CVec2 temporary. Older: prologue (and esp,-16 via the CVec4 {pivot,anchor} locals), stack convention and body structure match; we cache boxB/mode in ESI/EAX where the game reloads [ebp+0xc] and re-reads byte [edi+0x94] after each byte store, differ in local slot order (tex at esp+0x10, rows esp+8) and constant loads; tried: no CONV_STACK, CONV_STACK on all 7, CVec2 locals, CVec4 pair locals)
 // Lays the prompt rows out inside the three boxes (boxA = panel size, boxB = panel anchor, boxC =
 // text-box anchor; each a {x, y} pair): the panel, the row labels (or, in mode 8, the icon rows)
 // and the title text box. this=EDI, seven stack arguments (ret 0x1C).
@@ -50,15 +50,12 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     CONV_STACK(button1);
     CONV_STACK(button2);
     CONV_STACK(style);
-    const CVec2 *size = (const CVec2 *)boxA;
-    const CVec2 *anchor = (const CVec2 *)boxB;
-    const CVec2 *titleAnchor = (const CVec2 *)boxC;
     int tex = g_feTexDict.m_textureId;
     int panelId = 0x1B;
     if (Raw<char>(0x94) != 1 && !Raw<bool>(0x60))
         panelId = 0x11B;
     CVec2 zero(0.0f, 0.0f);
-    Raw<CFeSpriteSetup *>(0x80)->SetupPanelEx(anchor, &zero, size, panelId, 0);
+    Raw<CFeSpriteSetup *>(0x80)->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelId, 0);
     if (g_promptButtons[Raw<char>(0x94)].first != 0xF) {
         Raw<const unsigned short *>(0x10) = button1;
         Raw<char>(0x14) = 0;
@@ -79,15 +76,21 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     }
     Raw<int>(0x48) = -1;
     Raw<float>(0x5C) = -1.0f;
-    Raw<float>(0x50) = size->y + anchor->y;
-    int rows = 0;
-    if (g_promptButtons[Raw<char>(0x94)].first != 0xF)
+    Raw<float>(0x50) = boxA[1] + boxB[1];
+    char mode = Raw<char>(0x94);
+    int rows;
+    if (g_promptButtons[mode].first != 0xF)
         rows = Raw<unsigned short>(0xE);
+    else
+        rows = 0;
     float extra;
-    if (Raw<char>(0x94) == 8) {
+    if (mode == 8) {
         rows = 3;
-        Raw<short>(0xC) = (style >= 6 && style <= 9) ? (short)(style - 6) : (short)0;
-        Raw<short>(0xE) = 3;
+        if (style >= 6 && style <= 9)
+            Raw<short>(0xC) = (short)(style - 6);
+        else
+            Raw<short>(0xC) = 0;
+        Raw<short>(0xE) = (short)rows;
         extra = g_promptIconSize.h;
         Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - (g_promptIconSize.h + 10.0f) * 2.0f;
         for (int i = 0; i < 3; i++) {
@@ -116,8 +119,8 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x20 + i * 4);
             spr->SetupFontText(g_font, rowPos, pivot, &g_feFade.colour,
                                Raw<const unsigned short *>(0x10 + i * 8), DrawFeMenuText, g_k3A7964);
-            spr->textScale.x = 1.0f / spr->size.x;
-            spr->textScale.y = 1.0f / spr->size.y;
+            CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
+            spr->textScale = *(CFeTextScale *)&ts;
             spr->m_2C = -1.0f;
         }
     }
@@ -129,8 +132,8 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         MoveBar(0.0f);
     }
     CVec4 title;                        // {pos, pivot}: one 16-byte local in the game
-    title.x = titleAnchor->x;
-    title.y = (Raw<float>(0x50) - extra * 0.5f - size->y) * 0.5f + size->y;
+    title.x = boxC[0];
+    title.y = (Raw<float>(0x50) - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
     title.z = 0.5f;
     title.w = 0.5f;
     Raw<CFeSpriteDef *>(0x84)->SetupTextBox(g_promptBoxTextH, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,

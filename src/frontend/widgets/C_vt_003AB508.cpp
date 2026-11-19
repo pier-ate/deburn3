@@ -56,7 +56,7 @@ static __forceinline void SetTextScale(CFeSpriteDef *s)
     s->textScale = *(CFeTextScale *)&ts;
 }
 
-// FUNCTION: 0x000bc4f0 ?Func_BC4F0@C_vt_003AB508@@QAEXPBD00@Z (NONMATCHING the instruction stream is the game's, but the game hoists the zero into XMM7 at entry (ours XMM3, loaded later) and keeps &m_20 in EBX with a 0x14 frame (ours spills it: frame 0x1C); tried: p0/p1/p2 string locals vs field re-reads, panelPivot pointer local, CVec2 declaration order per call (slot order), sprite locals vs m_items re-reads)
+// FUNCTION: 0x000bc4f0 ?Func_BC4F0@C_vt_003AB508@@QAEXPBD00@Z (NONMATCHING f13d 245 -> 100: g_font escaped in the driver (the game reloads it per call; ours kept it in EBX and spilled &m_20), pivot declared before anchor, the panel's size before its anchor with m_items[4] re-read, text box params in BuildText's order. NOT kept (duplicated call, ruled out while NONMATCHING): each empty-string check as `if (*a) Utf8ToUnicodeChecked(a, ..); else Utf8ToUnicodeChecked("Unknown", ..);` scores 43: the game sets the other arguments up before the jne (`cmp byte [edx],0; mov eax,[edi+0xc]; push 0x10; jne; mov edx,"Unknown"`), the kept ternary (same code as a `name` local) picks the string first and also moves the SetTextScale stores before it (100). Left: (0) those three sites, (1) the game returns true (`mov al,1`): the header says void (merge item), (2) `xorps xmm7` at entry (ours 4 rows later), (3) the m_20 zero stores go through EBX after the `lea` (ours [edi+0x20] before it; AssignRef and a named zero CVec2 are the same code), (4) the first SetTextScale stores textScale.x after the second divide. Earlier: p0/p1/p2 string locals vs field re-reads, sprite locals vs m_items re-reads)
 // Online message box (this=EDI, three message strings on the stack, ret 0xC): a panel with two title
 // captions, two names (UTF-8 converted into the widget's text heap) and the message text box.
 void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
@@ -97,52 +97,37 @@ void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     }
     CFeSpriteDef *s1 = m_items[1];
     {
-        CVec2 anchor(3.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(3.0f, 0.0f);
         s1->SetupFontText(g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x31],
                           g_2dTextDrawB[1], height);
         SetTextScale(s1);
     }
-    {
-        const char *name = a;
-        if (!*name)
-            name = "Unknown";
-        Utf8ToUnicodeChecked(name, Raw<unsigned short *>(0xC), 0x10);
-    }
+    Utf8ToUnicodeChecked(*a ? a : "Unknown", Raw<unsigned short *>(0xC), 0x10);
     CFeSpriteDef *s2 = m_items[2];
     {
         CFeSpriteDef *r = m_items[0];
-        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
         CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
         s2->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0xC), g_2dTextDrawB[1], height);
         SetTextScale(s2);
     }
-    {
-        const char *name = b;
-        if (!*name)
-            name = "Unknown";
-        Utf8ToUnicodeChecked(name, Raw<unsigned short *>(0x10), 0xB);
-    }
+    Utf8ToUnicodeChecked(*b ? b : "Unknown", Raw<unsigned short *>(0x10), 0xB);
     CFeSpriteDef *s3 = m_items[3];
     {
         CFeSpriteDef *r = m_items[1];
-        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
         CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
         s3->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0x10), g_2dTextDrawB[1], height);
         SetTextScale(s3);
     }
-    g_fe_56FF58.font = g_fontSmall;
     g_fe_56FF58.offset = CVec2(0.0f, 0.0f);
     g_fe_56FF58.scale = 1.0f;
+    g_fe_56FF58.font = g_fontSmall;
     g_fe_56FF58.size = 24.0f;
     g_fe_56FF58.a = -1;
     g_fe_56FF58.b = -1;
-    {
-        const char *msg = c;
-        if (!*msg)
-            msg = "Message is empty";
-        Utf8ToUnicodeChecked(msg, Raw<unsigned short *>(0x14), 200);
-    }
+    Utf8ToUnicodeChecked(*c ? c : "Message is empty", Raw<unsigned short *>(0x14), 200);
     CFeSpriteDef *s4 = m_items[4];
     {
         CVec2 pivot(0.0f, 0.0f);
@@ -150,8 +135,9 @@ void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
         s4->SetupTextBox(g_fe_56FF78 - 32.0f, &pos, &pivot, &g_feFade, Raw<unsigned short *>(0x14), &g_fe_56FF58, 0x65, 0);
     }
     {
-        CVec2 anchor(0.0f, s4->pos.y);
-        CVec2 size(Raw<CVec2>(0x28).x, Raw<CVec2>(0x28).y - s4->pos.y);
+        CFeSpriteDef *box = m_items[4];
+        CVec2 size(Raw<CVec2>(0x28).x, Raw<CVec2>(0x28).y - box->pos.y);
+        CVec2 anchor(0.0f, box->pos.y);
         ((CFeSpriteSetup *)m_30)->SetupPanelEx(&anchor, panelPivot, &size, 0x1f, 0);
     }
 }
