@@ -420,7 +420,14 @@ static __forceinline void ResetResultWidgets()
 }
 
 // FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING
-// NONMATCHING esc415 186 -> 61: each racer arm carries its own Key/Reset/SENT tail (the game tail-merges
+// NONMATCHING f10d 61 -> 27: the second arm tests the racer's kind field again (`racer->kind == 1`, a re-read)
+// instead of the `kind` local: with the local VC knows kind == 0 on the first arm's failure paths and threads
+// them to the latch; with the re-read it keeps the game's `cmp eax,1` re-test and compares the SENT byte
+// against AL. That removes (1) below. Left at 27: the player loops' numSlots/id in EDX/ECX (ours ECX/EDX),
+// i spilled to this's home 0x5c with out2 in 0x1c / value's 0x64 (game i -> 0x64, out2 -> 0x5c in both
+// loops), and msg[11] stored before Key's vtable load (game after). Tried f10d: AssignRef on the msg[11]
+// stores (no change), out2 at function scope (46, frame 0x4c).
+// esc415 186 -> 61: each racer arm carries its own Key/Reset/SENT tail (the game tail-merges
 // them; one shared tail after the if-chain with `continue` gave net=EBP/this=EDI everywhere, 186).
 // Left: (1) ours threads the kind-0 arm's has/SENT failures straight to the latch, the game re-tests
 // kind == 1 (cmp eax,1), so its SENT test compares against AL (kind, known 0) with this in EDX;
@@ -491,7 +498,7 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
                 msg[12] = net->Key();
                 ResetResultWidgets();
                 SENT(i) = 1;
-            } else if (kind == 1 && has && !SENT(i)) {
+            } else if (*(int *)(racer + 0x1920) == 1 && has && !SENT(i)) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
@@ -508,7 +515,7 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 #undef POST_SLOT_PEERS
 #undef SENT
 
-// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (NONMATCHING esc397 129 -> 97: the racer loop's msg[11] store is one statement after the kind 0 / kind 1 arms (`sent` local; the game tail-merges it at the join). Left: the player loops keep i in ESI (ours EDI) and the slot search n/slot in EBP, id in ECX (ours EAX/ECX/EDX rotated); at each Post the game loads screen's vtable before the msg[12] store; the kind 0 arm's `sent` is EDX in the game (ours EAX). Tried esc397: FindSlotInline (early-return form) for the slot search: 148, 135 with `id` read first (the numSlots bound moves to ESI): reverted)
+// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (NONMATCHING f10d 97 -> 90: the second arm re-reads the racer's kind field as in 0x6A130, so the first arm's failures reach the game's `cmp eax,1` re-test instead of the latch; ours then tests the sent byte as `cmp [..],al` where the game has `mov dl,[..]; test dl,dl` (the EAX/ECX/EDX rotation is off from the player loops on: numRacers EAX in the game, EDX ours); the first test re-read instead (90) and both re-read (88, but memory compares) are not kept; AssignRef on msg[11]: no change. esc397 129 -> 97:the racer loop's msg[11] store is one statement after the kind 0 / kind 1 arms (`sent` local; the game tail-merges it at the join). Left: the player loops keep i in ESI (ours EDI) and the slot search n/slot in EBP, id in ECX (ours EAX/ECX/EDX rotated); at each Post the game loads screen's vtable before the msg[12] store; the kind 0 arm's `sent` is EDX in the game (ours EAX). Tried esc397: FindSlotInline (early-return form) for the slot search: 148, 135 with `id` read first (the numSlots bound moves to ESI): reverted)
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
 // "sent" byte.
@@ -569,7 +576,7 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
                 net->Send(g_netSession.m_localPlayerId, peer, &out);
                 msg[13] = (int)&g_localPlayerKey;
                 sent = out;
-            } else if (kind == 1 && has && !m_sent[i]) {
+            } else if (*(int *)(racer + 0x1920) == 1 && has && !m_sent[i]) {
                 int outB;
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->Send(0, peer, &outB);
