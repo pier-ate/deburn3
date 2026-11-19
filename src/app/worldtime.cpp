@@ -487,7 +487,10 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
 // arm 3's `!(d < 1 && d >= 0)`, the screen scale a named-result CVec2 made before SetPromptText; left: frame 0xD8 vs 0xB8
 // (slot sharing of the temporaries), XMM numbering (colour XMM1 vs XMM3); esc435: colour divided by a 255 splat (divps) as the game: 398 -> 361; older: ~185 diff lines: same
 // branches, constants and calls; racer now arrives in EAX->ESI as in the game (field and mode re-read after the vcall, buf = {0}), frame 0xB8 (ours 0xD8: the
-// UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_game.current load is hoisted ahead of the zeroing; not tuned)
+// UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_game.current load is hoisted ahead of the zeroing; not tuned;
+// f13b 180 -> 168: the final size products are `tmp.size * scale` (the game loads scale and multiplies by the tmp field);
+// unit before scale as the game orders them: 182 (the (1,1,1,1) temp still gets its own slot 0x60; in the game it
+// shares the arms' colour slot 0x10, the 255 shares the scale builder's 0x20 and the scale sits at 0x30/0x34))
 // The centred race message of player `racer`: the countdown digits (255,230,125) while the race
 // start time is ahead (and the mode does not use a rolling start, slot 46), text 0x4A5 fading in over
 // the last 1.2 s of a rolling start (50 high), and text 0x4A3 (GO) for one second after the start.
@@ -546,7 +549,7 @@ void DrawRaceMessages(CRacer *racer)
     tmp.pos = spr.pos;
     tmp.size = spr.size;
     tmp.colour = spr.colour;
-    tmp.size.x = scale.x * tmp.size.x;
-    tmp.size.y = scale.y * tmp.size.y;
+    tmp.size.x = tmp.size.x * scale.x;
+    tmp.size.y = tmp.size.y * scale.y;
     spr.draw((CHudSprite *)&tmp, &spr.u);
 }

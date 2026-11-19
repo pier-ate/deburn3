@@ -938,7 +938,16 @@ struct CShotSubjectEye
 // across WorldSectionAt and the dot reads them (ours reloads m.row[2]/[3] from the stack), 1.0 in XMM5, and pos/lens
 // in EDI/ESI (ours ESI/EDI); tried earlier (p534/esc471): range declared first/after ToMatrix, WorldSectionAt before
 // ToMatrix, pos dereferenced first, pos copied to a local; esc578 188 -> 187: `fov * 0.5f * pi/180` in one expression
-// was folded to one multiply by pi/360 (tools/datacheck.py --report FLOAT row), the half-fov is its own statement)
+// was folded to one multiply by pi/360 (tools/datacheck.py --report FLOAT row), the half-fov is its own statement;
+// f13b 187 -> 79: (1) the driver's WorldSectionAt stand-in wrote sink globals; the game's 0x1AD4A0 only reads
+// (rocallee READONLY-WRITES), which is why the game keeps rows 2/3 in registers across the call: read-only
+// stand-in whose four float temporaries give the XMM0..3 clobber set (an __asm clobber helper counts as a
+// writer; without the clobbers SnapToGround 0x1630D0 / 0x1631E0 lose their MATCH); (2) ext.y / ext.z use the
+// l74 / l84 locals (they re-read lens); (3) `if (range != 1.0f) { .. return true; } return false;` is the
+// game's block order; (4) l70 is read before the dot and l74 / l84 after it (the game reuses row 2's XMM4
+// for l74). Left: 1.0 in XMM5 and row 2 in XMM4 (ours XMM4/XMM5), the game multiplies tan by l70 then l84
+// (ours l84 first in either source order) and keeps ext.x / ext.y in XMM0/XMM3 into the loop, reloading them
+// on the back edge (ours reads the slots))
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
@@ -953,14 +962,16 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     // used first and wins ECX; a separate `ws = &g_worldStreams[stream]` statement before it gave stream ECX).
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     CWorldStream *ws = &g_worldStreams[stream];
-    float l70 = lens->m_70, l74 = lens->m_74, l84 = lens->m_84;   // the game loads them right after the call
-    float depth = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]) - l84;
+    float l70 = lens->m_70;
+    float along = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]);
+    float l74 = lens->m_74, l84 = lens->m_84;
+    float depth = along - l84;
     float halfFov = lens->m_6c * 0.5f;   // a separate statement: in one expression VC folds 0.5f * pi/180 (esc435)
     float hx = Tan(halfFov * 0.017453292f) * l70 * l84;
     CVec4 ext;
     ext.x = hx;
-    ext.y = hx / lens->m_74;
-    ext.z = lens->m_84;
+    ext.y = hx / l74;
+    ext.z = l84;
     CVec4 seg[2];
     for (int i = 0; i < 4; i++) {
         switch (i) {
@@ -978,12 +989,13 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
         if (block)
             ((CShotTree *)block->m_A0)->Cast(seg, (bool (*)(CShotPick *, float *))ShotAllowed2, &range);
     }
-    if (range == 1.0f)
-        return false;
-    float t = (1.0f - range) * depth;
-    m.row[3] = Vec4Add(m.row[3], m.row[2] * t);
-    p->m_pose.FromMatrix(m);
-    return true;
+    if (range != 1.0f) {
+        float t = (1.0f - range) * depth;
+        m.row[3] = Vec4Add(m.row[3], m.row[2] * t);
+        p->m_pose.FromMatrix(m);
+        return true;
+    }
+    return false;
 }
 
 // FUNCTION: 0x00162d70 SubjectEye (NONMATCHING: prologue, mode tests, Score call and tail match; the inlined key-pair lerps differ by register/addressing (game: idx*4 byte offset kept in a register, m_idx reloaded per pair, shl eax,2 explicit; ours folds it into lea scale); tried: value vs ref vectors, byte-offset index (wins), m_idx reload per pair (wins), int/unsigned offset local (no change), pair order b-first (wins), all four index loads first (worse), ctx ref/temp (no change); suspect: the game's pair scheduling after the Score call and its shl/lea choice; best score 64)

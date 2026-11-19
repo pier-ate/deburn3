@@ -1281,7 +1281,7 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
     return pick;
 }
 
-// FUNCTION: 0x0016ec70 (NONMATCHING the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229))
+// FUNCTION: 0x0016ec70 (NONMATCHING the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229); f13b 223 -> 208: the game keeps rows 0-1 only in XMM5/XMM6 and stores them into m1 and m2 last (after the pushes), stores m1.row[2] at once and reloads it for m2.row[2], and loads car->m_vel once: rows 0-1 and row 3 as named locals (right/up/pos), vel as a .v local, m1/m2 rows 0-1 written after s2; this also gives the game's rel/d/dir slots 0x60/0x50/0x70. Left: the game loads row 3 with the other rows (ours sinks the load to the add), which leaves it no free register for row 2 (hence its reload from m1), dt in XMM4/cover in XMM3 (ours XMM7/XMM2), our m1 rows 0-1 stores land before the pushes; `m1.row[3].v = cm->row[3].v; m1.row[3] += v0` loads row 3 early but stores it twice and reloads dt (223), `m2.row[2] = m1.row[2]` through operator= same 208)
 // For every flow car that would cross the racer's path soon: the car's velocity relative to the racer gives
 // the time until they meet (`cover`, 0 when already within 12 m), and the box swept by the car's matrix over
 // the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
@@ -1328,27 +1328,39 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
                 continue;
         }
         CMatrix *cm = car->m_matrix;
-        CMatrix m1;
-        m1.row[0].v = cm->row[0].v;
-        m1.row[1].v = cm->row[1].v;
+        CMatrix m1, m2;
+        CVec4 right, up, pos, vel;
+        right.v = cm->row[0].v;
+        up.v = cm->row[1].v;
         m1.row[2].v = cm->row[2].v;
-        m1.row[3].v = cm->row[3].v;
+        pos.v = cm->row[3].v;
         CVec4 q = ((CAIFlowCar *)r->m_car)->m_matrix->row[3];
-        CVec4 v0 = car->m_vel * cover;
+        vel.v = car->m_vel.v;
+        CVec4 v0 = vel * cover;
+        m2.row[2] = m1.row[2];
         float e = dt + cover;
-        CMatrix m2;
-        m2.row[0].v = m1.row[0].v;
-        m2.row[1].v = m1.row[1].v;
-        m2.row[2].v = m1.row[2].v;
-        m1.row[3] = Vec4Add(m1.row[3], v0);
-        m2.row[3] = Vec4Add(m1.row[3], car->m_vel * e);
-        float s2 = dir.Dot(Vec4Sub(m1.row[3], q));
+        pos = Vec4Add(pos, v0);
+        m1.row[3].v = pos.v;
+        m2.row[3] = Vec4Add(pos, vel * e);
+        float s2 = dir.Dot(Vec4Sub(pos, q));
+        m1.row[0].v = right.v;
+        m1.row[1].v = up.v;
+        m2.row[0].v = right.v;
+        m2.row[1].v = up.v;
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
                       &g_trafficDrivers[car->m_slot].m_body->boxMin);
     }
 }
 
-// FUNCTION: 0x00170260 (NONMATCHING esc458: no better (211): `lane->Node(n)` for the node pointer in the comma test
+// FUNCTION: 0x00170260 (NONMATCHING f13b 211 -> 146: the game's block order is test 1, test 2, the plain
+// StepSeg(&n) arm, then the g_roadSegs arm, and it reloads lane->m_track->m_nodes for the second test: the far
+// side's segment read into an `other` byte (0xFF by default) inside the first test, ONE if/else on it after, and
+// the node taken through a re-read of m_racer->m_lane (stops the CSE of the node base); the `&&`-with-comma form
+// and its `||` inverse both put the g_roadSegs arm first (198), duplicated plain arms hoist `push 0` (204); n
+// read before lane gives the game's `xor r,r; mov r16,[..]` load. Left: registers only: the game holds m_racer
+// in ECX and n in EAX (ours EAX/ECX) and stores n before the index is built, copies lane (`mov ecx,esi`) for
+// the reload and builds the node as index + base (`add eax,ecx`); `&pts[i]` as a pointer local: 147 -> 146;
+// esc458: no better (211): `lane->Node(n)` for the node pointer in the comma test
 // or in both tests (211), `int n/a/b` with `(unsigned short *)&n` casts plus Node(n) (211; Node only in the comma 214,
 // plain ints 215): ours keeps `movzx eax,word [..]` where the game loads n and a with `xor eax,eax; mov ax,[..]` and
 // stores the dword (a ushort widened with don't-care upper bits) and CSEs the node base the game reloads;
@@ -1359,35 +1371,45 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
 // width, m_20 the car's position, and m_44c / m_448 its signed offsets from the two edges.
 void CB3AIAvoidanceMap::CalculateCarPositionInMap()
 {
-    CRoadSeg *lane = (CRoadSeg *)m_racer->m_lane;
     unsigned short n = m_racer->m_seg;
+    CRoadSeg *lane = (CRoadSeg *)m_racer->m_lane;
     unsigned short a, i;
     CRoadSeg *s;
     const CRoadNode *nd;
-    if (lane->m_track->m_nodes[n].m_seg[0] == 0xFF &&
-        (nd = &lane->m_track->m_nodes[n], a = nd->m_next[1], nd->m_seg[1] != 0xFF)) {
-        s = g_roadSegs[nd->m_seg[1]].StepSeg(&a, 0);
-        i = a;
-    } else {
+    unsigned char other = 0xFF;
+    if (lane->m_track->m_nodes[n].m_seg[0] == 0xFF) {
+        nd = ((CRoadSeg *)m_racer->m_lane)->Node(n);
+        other = nd->m_seg[1];
+        a = nd->m_next[1];
+    }
+    if (other == 0xFF) {
         s = lane->StepSeg(&n, 0);
         i = n;
-    }
-    const CAILaneLink *pts = (const CAILaneLink *)s->m_track->m_points;
-    unsigned short a0 = pts[i].m_a, a1 = pts[i + 1].m_a;
-
-    lane = (CRoadSeg *)m_racer->m_lane;
-    n = m_racer->m_seg;
-    unsigned short b;
-    if (lane->m_track->m_nodes[n].m_seg[1] == 0xFF &&
-        (nd = &lane->m_track->m_nodes[n], b = nd->m_next[0], nd->m_seg[0] != 0xFF)) {
-        s = g_roadSegs[nd->m_seg[0]].StepSeg(&b, 1);
-        i = b;
     } else {
+        s = g_roadSegs[other].StepSeg(&a, 0);
+        i = a;
+    }
+    const CAILaneLink *pts = &((const CAILaneLink *)s->m_track->m_points)[i];
+    unsigned short a0 = pts[0].m_a, a1 = pts[1].m_a;
+
+    n = m_racer->m_seg;
+    lane = (CRoadSeg *)m_racer->m_lane;
+    unsigned short b;
+    other = 0xFF;
+    if (lane->m_track->m_nodes[n].m_seg[1] == 0xFF) {
+        nd = ((CRoadSeg *)m_racer->m_lane)->Node(n);
+        other = nd->m_seg[0];
+        b = nd->m_next[0];
+    }
+    if (other == 0xFF) {
         s = lane->StepSeg(&n, 1);
         i = n;
+    } else {
+        s = g_roadSegs[other].StepSeg(&b, 1);
+        i = b;
     }
-    pts = (const CAILaneLink *)s->m_track->m_points;
-    unsigned short b0 = pts[i].m_b, b1 = pts[i + 1].m_b;
+    pts = &((const CAILaneLink *)s->m_track->m_points)[i];
+    unsigned short b0 = pts[0].m_b, b1 = pts[1].m_b;
 
     float t = *(float *)((char *)m_racer + 0x18CC);
     if (a0 == b0)

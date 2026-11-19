@@ -266,23 +266,23 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
     return g_fsink;
 }
 
-// The real 0x1AD4A0 reaches BlockContains 0x19D7F0, which clobbers XMM0..XMM3 (not XMM4+).
-static __declspec(noinline) void WsaXmmBusy4()
-{
-    __asm xorps xmm0, xmm0
-    __asm xorps xmm1, xmm1
-    __asm xorps xmm2, xmm2
-    __asm xorps xmm3, xmm3
-}
+// The real 0x1AD4A0 reaches BlockContains 0x19D7F0, which clobbers XMM0..XMM3 (not XMM4+) and writes no memory.
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
-    WsaXmmBusy4();
-    int r = g_sink2 % (int)stream;       // leaf, but clobbers EAX/ECX/EDX and no XMM
-    g_sink3 = (int)pos << r;
-    return (char)r;
+    // esc370 / f13b: read-only like the game's (no stores): PlaceAt keeps the matrix rows in XMM4/XMM6 across it.
+    if (!((const char *)stream)[0x44])
+        return -1;
+    int slot = ((const int *)stream)[0x4C / 4];
+    const float *b = ((const float *const *)stream)[0x17C / 4 + slot];
+    // Four float temporaries live at once = the XMM0..XMM3 clobber set of the game's BlockContains, in C (the
+    // __asm helper above counts as a memory writer).
+    float p = pos->x * b[0], q = pos->z * b[2], r = pos->x + b[2], s = pos->z + b[0];
+    if (p < q && r < s && q < r && p < s)
+        return (char)slot;
+    return -1;
 }
 CWorldStream g_worldStreams[2];         // 0x007397C8
 // 0x1AFC90: this in EDI, three stack args, ret 0xC, an 8-aligned frame.

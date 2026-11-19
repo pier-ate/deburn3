@@ -184,7 +184,9 @@ static __forceinline float *VoiceVolume(CStreamVoice *v)
     return (float *)((char *)v + 0x15C);
 }
 
-// FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@ (NONMATCHING: the game pushes EDI (the 0x1CB6C0 Open call's 4th arg) at the dominating block before the id==0x24 test so every later return shares a pop-edi epilogue and the first early-out return stays inline; here EDI is saved only around the call so all return-true blocks merge; tried: single-return restructure, flag-test duplicated branches, if(id != 0x24) else-layout, stand-in conv shaping (this EBX, EDI arg))
+// FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@
+// f13b 136 -> MATCH: each of the four Open / Play calls has its own `if (!..) return false;` (the game tests
+// AL and returns after each call; a shared `bool ok` tested once merged them and moved the EDI save).
 // Opens the soundtrack of the current movie (voice or stream) and sets its volume from the music
 // and sfx percentages. Returns false only when the engine refuses to open it.
 bool CB3FrontEnd::LoadMovie()
@@ -202,22 +204,25 @@ bool CB3FrontEnd::LoadMovie()
         } else if (!d->m_stream) {
             d->m_stream = ((CAudioStreamPool *)&g_soundMgr.m_streams)->Allocate();
         }
-        bool ok;
         if (g_feMovieFlags[d->m_240] & 2) {
             id = g_feMovieIds[d->m_240];
-            if (id == 0x22)
-                ok = ((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0);
-            else
-                ok = d->m_stream->Play(g_feMovieBank, id, 0);
+            if (id == 0x22) {
+                if (!((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0))
+                    return false;
+            } else {
+                if (!d->m_stream->Play(g_feMovieBank, id, 0))
+                    return false;
+            }
         } else {
             id = g_feMovieIds[d->m_240];
-            if (id == 0x22)
-                ok = ((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0);
-            else
-                ok = d->m_stream->Play(g_feMovieBank, id, 0);
+            if (id == 0x22) {
+                if (!((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0))
+                    return false;
+            } else {
+                if (!d->m_stream->Play(g_feMovieBank, id, 0))
+                    return false;
+            }
         }
-        if (!ok)
-            return false;
         float a = (float)g_audioVolumeA * 0.01f;
         float b = (float)g_audioVolumeB * 0.01f;
         if (a > b) {

@@ -42,7 +42,9 @@ bool C_vt_003A9EA0::V01()
     return true;
 }
 
-// FUNCTION: 0x000284e0 (NONMATCHING first-cut body, not diffed in detail: the game hoists the constants 13/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)
+// FUNCTION: 0x000284e0
+// f13b 125 -> MATCH: the player count read once into a local in both loops (as 0x27DE0); the "hoisted
+// constants" of the old note were a consequence (EBX free function-wide), not a source difference.
 // The mode's state machine (per frame): the online flow of a group C race. States: 0 start, 1 music up,
 // 2 wait for the net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready,
 // 8 saved block, 10 owner tells the guests, 11 wait for every guest, 12 leave, 13 done.
@@ -112,7 +114,8 @@ void C_vt_003A9EA0::V02()
         break;
     case 10:
         if (g_netSession.IsGameOwner() && m_4a) {
-            for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            int n = g_netSession.m_numPlayers;
+            for (int i = 0; i < n; i++) {
                 CNetPlayer *p = g_netSession.m_players[i];
                 if (p)
                     ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(8);
@@ -121,8 +124,9 @@ void C_vt_003A9EA0::V02()
         }
         break;
     case 11: {
+        int n = g_netSession.m_numPlayers;
         bool all = true;
-        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p && !p->m_dropped)
                 all = false;

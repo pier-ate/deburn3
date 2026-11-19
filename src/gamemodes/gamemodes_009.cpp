@@ -77,7 +77,10 @@ bool C_vt_003A9280::V01()
     return true;
 }
 
-// FUNCTION: 0x00027de0 (NONMATCHING first-cut (same shape as 0x284E0) body, not diffed in detail: the game hoists the constants 0x11/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)
+// FUNCTION: 0x00027de0
+// f13b 210 -> MATCH: the player count is read ONCE into a local in each of the four loops (the game keeps it in
+// EBX/EDX and does not re-read it after Post), and g_game.current is read before the V62 call. With the count
+// in registers EBX is no longer free function-wide, so VC stops hoisting 15 into it and hoists 1 per case.
 // The mode's state machine (per frame): the online flow of 0x3A9280. States: 0 start, 1 music up, 2 net
 // clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 saved block, 10 owner tells the
 // guests, 11 wait for every guest, 12 lap check, 13 wait again, 15 leave, 16 load the next screen, 17 done.
@@ -150,17 +153,20 @@ void C_vt_003A9280::V02()
         if (Func_2AB80())
             m_state = 10;
         break;
-    case 10:
-        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+    case 10: {
+        int n = g_netSession.m_numPlayers;
+        for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p)
                 ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(8);
         }
         m_state = 11;
         break;
+    }
     case 11: {
+        int n = g_netSession.m_numPlayers;
         bool all = true;
-        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p && !p->m_dropped)
                 all = false;
@@ -171,8 +177,11 @@ void C_vt_003A9280::V02()
     }
     case 12:
         if (m_4a) {
-            if (V62() < g_game.current->GetLapCount()) {
-                for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CLink *cur = g_game.current;   // read before the V62 call, as the game does
+            int lap = V62();
+            if (lap < cur->GetLapCount()) {
+                int n = g_netSession.m_numPlayers;
+                for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
                     if (p)
                         ((CNetMsgCarEvent *)((char *)p + 0x1640))->Post(0x10);
@@ -182,8 +191,9 @@ void C_vt_003A9280::V02()
         }
         break;
     case 13: {
+        int n = g_netSession.m_numPlayers;
         bool all = true;
-        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p && !p->m_dropped)
                 all = false;
