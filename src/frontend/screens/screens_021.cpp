@@ -178,6 +178,15 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
 
 // The game calls the plain WStrCopy (0x1B2DF0, R6e) out of line here (esc41: was inline_depth(0) around WStrCpy).
+// f12d (106, no change kept): the game calls FindCarIndex TWICE: 0x81DCE in case 19 (case 22 jumps back to it, 0x81E3E)
+// and 0x81EEB in case 25, which is a full copy of its own (its own 0x4EA arm at 0x81F07 and WStrCopy(out, text) at
+// 0x81F20). The game's block order is 19 [id, FindCarIndex, table arm, jmp], 20, 21, 22 [check, jmp back], then the
+// 0x4EA arm / text load / the one L"---" copy (0x81E55, every case's fallback), 23, 24 [the WStrCopy(out, text) that
+// mode 0, 19, 21, 22 share], 25. Tried: a CopyCarName forceinline helper in all three cases, and the same written
+// out with function-scope id/car/text (136 each: three full copies, nothing merged); case 25 as its own copy with
+// 19/22 sharing through a label in 19, a label in 22, or a `haveCar` label after each case's own FindCarIndex call
+// (121 each, same code: 315 instructions as the game, but VC lays the shared block out in case 22 and keeps the
+// L"---" copy in case 25). Open: which source makes VC keep the shared head in the EARLIER case.
 // FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING esc540 136 -> 106: cases 22 and 25 jump into case 19's
 // FindCarIndex/text tail (game 0x81E3E `jmp 0x81DCC`; one `mov eax,0x4ea` arm at 0x81E40): one function-scope
 // `CgsID id` + `goto carText`; left: ours lays the shared carText block out last (game: inside case 19) and
@@ -487,9 +496,12 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
 // esc504: forwarding inline for Show's SetHelp call (esc500 case 2): written in Show, whose CVec4 colours make it
 // an aligned holder, the call re-homes SetHelp 0xCA090's help (game EBX) to the stack.
-static __forceinline void ExtrasSetHelp(const CFeHelpText *help, float width, CFeListPos *list)
+static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short *text, float width)
 {
-    g_widgetMgr.m_w0D08.SetHelp(help, width, list, 0);
+    help->text = text;
+    help->list.pos = 0;
+    help->list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(help, width, &help->list, 0);
 }
 
 // FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202.
@@ -503,6 +515,14 @@ static __forceinline void ExtrasSetHelp(const CFeHelpText *help, float width, CF
 // esc504: answered by esc500: SetHelp written in the aligned body; through ExtrasSetHelp both conventions are SAME (this
 // EAX copied to EBX after the constant stores, help=EBX), frame 0xF4 as the game, 143 -> 111. Left: the XMM choice of
 // the constant stores (game: 48 in XMM0, 0.5 in XMM1 from the entry, XMM2 the rotating temp; ours rotates XMM0).
+// f12d 111 -> 15: the table stores in natural index order (the scheduler itself sinks the 48s and emits the game's
+// y0 y1 y2 x0..x3 y3 order: 69), the pivots block between positions[0] and positions[1] (0.5 then owns XMM1 from the
+// entry and the temporaries rotate in XMM2 as in the game; pivots after the positions: 56, after the colours: 69), and
+// the loop's colour stores through `CVec4 *c = &colours[i]` (the induction pointer is then anchored on .z as the game's
+// `lea edi,[esp+0xc8]`; direct colours[i].x stores anchor it on .y). Left: the game zeroes j before `met` is copied
+// (`xor eax,eax; mov ecx,edx`): j declared first, or both in the for header, flip the convention (this arrives in
+// EBX, frame 0xF8: 126); the help text goes through EAX and is stored before the list push (a named text local and
+// the three stores inside ExtrasSetHelp: no change).
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.
@@ -515,29 +535,22 @@ bool CExtrasSlide::Show()
     float positions[8];
     float uvs[8];
     CVec4 colours[4];
-    positions[1] = 160.0f;
-    positions[3] = 208.0f;
-    positions[5] = 256.0f;
     positions[0] = 48.0f;
-    positions[2] = 48.0f;
-    positions[4] = 48.0f;
-    positions[6] = 48.0f;
-    positions[7] = 304.0f;
-    sizes[1] = 48.0f;
-    sizes[3] = 48.0f;
-    sizes[5] = 48.0f;
-    sizes[7] = 48.0f;
+    pivots[0] = 0.5f; pivots[1] = 0.5f; pivots[2] = 0.5f; pivots[3] = 0.5f;
+    pivots[4] = 0.5f; pivots[5] = 0.5f; pivots[6] = 0.5f; pivots[7] = 0.5f;
+    positions[1] = 160.0f;
+    positions[2] = 48.0f; positions[3] = 208.0f;
+    positions[4] = 48.0f; positions[5] = 256.0f;
+    positions[6] = 48.0f; positions[7] = 304.0f;
+    sizes[0] = 32.0f; sizes[1] = 48.0f;
+    sizes[2] = 32.0f; sizes[3] = 48.0f;
+    sizes[4] = 32.0f; sizes[5] = 48.0f;
+    sizes[6] = 32.0f; sizes[7] = 48.0f;
     ids[0] = 0x87; ids[1] = 0x87; ids[2] = 0x87; ids[3] = 0x87;
-    sizes[0] = 32.0f;
-    sizes[2] = 32.0f;
-    sizes[4] = 32.0f;
-    sizes[6] = 32.0f;
     colours[0].x = 1.0f; colours[0].y = 1.0f; colours[0].z = 1.0f; colours[0].w = 1.0f;
     colours[1].x = 1.0f; colours[1].y = 1.0f; colours[1].z = 1.0f; colours[1].w = 1.0f;
     colours[2].x = 1.0f; colours[2].y = 1.0f; colours[2].z = 1.0f; colours[2].w = 1.0f;
     colours[3].x = 1.0f; colours[3].y = 1.0f; colours[3].z = 1.0f; colours[3].w = 1.0f;
-    pivots[0] = 0.5f; pivots[1] = 0.5f; pivots[2] = 0.5f; pivots[3] = 0.5f;
-    pivots[4] = 0.5f; pivots[5] = 0.5f; pivots[6] = 0.5f; pivots[7] = 0.5f;
     zeros[0] = 0.0f; zeros[1] = 0.0f; zeros[2] = 0.0f; zeros[3] = 0.0f;
     zeros[4] = 0.0f; zeros[5] = 0.0f; zeros[6] = 0.0f; zeros[7] = 0.0f;
     uvs[0] = 0.25f; uvs[1] = 0.5f; uvs[2] = 0.25f; uvs[3] = 0.5f;
@@ -562,20 +575,18 @@ bool CExtrasSlide::Show()
         const bool *met = &g_savedGoalMet[i * 5];
         for (int j = 0; j < 5; j++, met++) {
             if (!*met) {
-                colours[i].x = 1.0f;
-                colours[i].y = 1.0f;
-                colours[i].z = 1.0f;
-                colours[i].w = 0.0f;
+                CVec4 *c = &colours[i];
+                c->x = 1.0f;
+                c->y = 1.0f;
+                c->z = 1.0f;
+                c->w = 0.0f;
                 break;
             }
         }
     }
     m_movie = 0;
     g_widgetMgr.m_w6ED0.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
-    g_fe_46889C.text = g_textBank->strings[0xC29];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.list.count = 1;
-    ExtrasSetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list);
+    ExtrasSetHelp(&g_fe_46889C, g_textBank->strings[0xC29], 80.0f);
     return true;
 }
 

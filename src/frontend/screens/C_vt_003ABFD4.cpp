@@ -59,6 +59,14 @@ static __forceinline void SoundScreenAlign16()
 }
 
 // FUNCTION: 0x000828f0 ?Func_828F0@C_vt_003ABFD4@@ (NONMATCHING prologue/this=EBX/and esp,-16 reproduced via a dead CVec4 local, but the original keeps a live 16-byte object (sub esp,0x18 with count/a/c at [esp+0x14..0x1c]) and shares edi=0 / edx=3 constant registers; ours uses eax/ecx for the zeros and keeps a/c in registers; tried: no CVec4 (and esp,-8 only), ALIGN_UNTRUSTED_CALL driver, dead CVec4; esc390: the driver's IsShowingReplay stand-in now reads `this` (+0x2E1D0) so it keeps the game's this=EAX (`mov eax,0x4A71A0` before the call): 115 -> 106; left: ours hoists the m_rows[1]/m_rows[2] = 1/2 stores above the m_body1/m_body2 stores (the game keeps them last, constant in ECX), the rep-stosd tail order and the case-1 SetText argument registers)
+// f12d 106 -> 44: the row kinds stored through one walking pointer (`int *row = &v->m_rows[1]; *row++ = 1; .. *row = 2`:
+// the stores then stay after each body's stores and share the mode's constant register, 76), `a` assigned before
+// each SetText call (the game stores [esp+0x1c] before the call: 60), the list count read into a `short rows` local
+// before pos is cleared (44). Left: body0/body1's title load reuses EAX in the game (ours takes the third register),
+// the fill loop computes `3 - count` after the `lea edi`, count is re-read before the `xor edi,edi`, and the last
+// loop keeps count in EDI (ours re-reads the volatile each pass). Lead, not tried (needs an ltcgfull run, esc570):
+// count/a/c sit at +4/+8/+0xC of the 16-aligned 16-byte slot at [esp+8], read like plain members (cached in EDI
+// across Func_82F30): one aligned local aggregate {?, count, a, c} instead of three volatiles + SoundScreenAlign16.
 // Activation (this EBX, `x` on the stack): lays out the headings and the option rows by game mode
 // (replay / crash set-up: one row; options: two rows; else three), opens the header widgets and
 // starts the speaker or effects test, then shows the value of every row.
@@ -80,6 +88,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     v->m_rows[0] = 0;
     volatile int count = 1;
     if (!g_game.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
+        int *row = &v->m_rows[1];
         v->m_mode = 1;
         v->m_body1.title = g_textBank->strings[0x186];
         v->m_body1.kind = 7;
@@ -88,7 +97,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         v->m_body1.m_0e = 0;
         v->m_body1.m_10 = 0;
         v->m_body1.m_04 = 0;
-        v->m_rows[1] = 1;
+        *row++ = 1;
         count = 2;
         if (!g_fe_5A3759) {
             v->m_mode = 2;
@@ -99,7 +108,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
             v->m_body2.m_0e = 0;
             v->m_body2.m_10 = 0;
             v->m_body2.m_04 = 0;
-            v->m_rows[2] = 2;
+            *row = 2;
             count = 3;
             if (!x)
                 v->m_mode = 3;
@@ -107,8 +116,9 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     }
     for (int i = count; i < 3; i++)
         v->m_rows[i] = 3;
+    short rows = (short)count;
     v->m_list.pos = 0;
-    v->m_list.count = count;
+    v->m_list.count = rows;
     volatile int a;
     volatile int c = 0xF;
     switch (v->m_mode) {
@@ -116,8 +126,8 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         c = 0xC;
     case 1:
     case 2: {
-        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x183]);
         a = 0x18A;
+        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x183]);
         CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
         int lo = g_widgetMgr.m_w0000.m_layer + 1;
         int hi = g_widgetMgr.m_w0000.m_layer + 2;
@@ -134,8 +144,8 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         break;
     }
     case 3:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x183]);
         a = 0x10A;
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x183]);
         g_widgetMgr.m_w0000.Open(0);
         g_sfx.StartSpeakerTest();
         break;
