@@ -52,7 +52,21 @@ bool C_vt_003AA118::Begin(float t)
     return true;
 }
 
-// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@ (NONMATCHING the six wave locals still get different stack slots (ours 0x18..0x2c, game 0x14..0x28), and the tail (after the third Rotation: XMM4/XMM2/XMM3 chain for the matrix product) is register-allocated differently; tried: nested if/else clock (matches), local declaration orders (game zero-store order, reversed; worse), rotation temporaries declared rx,ry,rz (best: score 57, from 72) vs ry first (61) vs rz first (72) vs rz after m (91), no a14 write-back (same 57), scale statement order (same), per-case temporaries (72), CMatrix q early (same); suspect: the wave-local slot order follows a first-use/temporary structure in the game's switch that the source does not yet reproduce; best score 57; esc530: the local names are the game's slots (case 0 stores wave0 at 0x14, wave1 0x28, B0 0x20, B1 0x24, B2 0x1c; mode 2/3 a18 at 0x18), and the game scales all six in place plus a seventh zero (pitch, m_to*0 spilled to 0x2c, above the six): seven locals all `*= m_to` gave 36 -> 34 differing lines but score 57 -> 83 (not kept); ours puts that product's spill below the six and the wave slots in another order; declaration order of the seven (zero-store order, reversed, a2c first/last, uninitialised) changes nothing)
+// FUNCTION: 0x0015b750 ?Update@C_vt_003AA118@@
+// History (f9b 57 -> MATCH; stuck at 57 through esc530). Four levers, each needed:
+// (1) the pose product through a named `CMatrix r = m * q; q = r;` like the three turns: the result is read
+//     from its stack temporary, not through EAX (57 -> 45);
+// (2) the angle products rx, ry, rz written BEFORE the in-place scales, and the wave locals declared in the
+//     game's zero-store order (a14, a28, a20, a24, a18, a1c): the pitch product's m_to load then comes early
+//     and the scales use XMM4 (45 -> 11);
+// (3) the z shift as its own local (`shiftZ = m_to * a18`) while x, y and the m_10 push are scaled in place:
+//     a18 then has one reference fewer than a1c / a20, which orders the equal-count slots as the game has
+//     them (a18 0x18, a1c 0x1c; 11 -> 2 with (4));
+// (4) the scales in the order a20, a24, a18, a1c.
+// The local names are the game's stack slots. Not needed: an `a14 = rx` write-back. Tried on the way (105
+// variants): a20 scaled first (31-63), all seven `*= m_to` in place (72-84), every order of the four scales,
+// the m_10 add before the pose is read (45) / after FromMatrix (34), a `static __forceinline TurnMatrix`
+// helper for the identity + three turns (133), named locals for both a18 and a1c (9), for a1c only (5).
 // Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
@@ -60,11 +74,11 @@ bool C_vt_003AA118::Begin(float t)
 void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
 {
     float a14 = 0.0f;
-    float a18 = 0.0f;
-    float a1c = 0.0f;
+    float a28 = 0.0f;
     float a20 = 0.0f;
     float a24 = 0.0f;
-    float a28 = 0.0f;
+    float a18 = 0.0f;
+    float a1c = 0.0f;
     if (m_1C == 0) {
         m_0C = dt + m_0C;
     } else if (m_1C == 1) {
@@ -96,14 +110,13 @@ void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
         a18 = BlendWaveValue(&g_blendWaves[6], m_0C);
         break;
     }
-    a1c *= m_to;
-    a18 *= m_to;
-    a24 *= m_to;
-    a20 *= m_to;
     float rx = m_to * a14;
     float ry = m_to * 0.0f;
     float rz = m_to * a28;
-    a14 = rx;
+    a20 *= m_to;
+    a24 *= m_to;
+    float shiftZ = m_to * a18;
+    a1c *= m_to;
     CMatrix m;
     m.row[0] = g_vecX;
     m.row[1] = g_vecY;
@@ -127,10 +140,11 @@ void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
     }
     m.row[3].x = a20;
     m.row[3].y = a24;
-    m.row[3].z = a18;
+    m.row[3].z = shiftZ;
     CMatrix q;
     q = obj->m_pose.ToMatrix();
-    q = m * q;
+    CMatrix r = m * q;
+    q = r;
     obj->m_10 += a1c;
     obj->m_pose.FromMatrix(q);
 }

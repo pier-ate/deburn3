@@ -1596,7 +1596,15 @@ void CModelBase::Slot2()
     }
 }
 
-// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z (NONMATCHING esc407: 146 -> 27, notes below)
+// FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z (NONMATCHING esc407: 146 -> 27, f9b 27 -> 18, notes below)
+// f9b: the segment index as ONE int local `k = next` used by both `&g_roadSegs[k]` and the flag read: VC then
+// keeps the zero-extended index and uses `[k*8 + ..]` twice as the game does instead of sharing `next*8`
+// (shl eax,3). Left (18): the game keeps k in EBX (s's register) across the m_nodes load, ours in EAX with the
+// `lea ebx` one row earlier, and n / n*10 still sit in EDI/ESI (game ESI/EDI). Tried f9b (85 variants, none
+// below 18): `unsigned k`, `g_roadSegs + next`, k for only one of the two uses (27), every order of the k / s /
+// n / f statements, a `nodes` / `nd` local for the flag read, the tail through `&nodes[n]` (132), nextNode read
+// before next (152), the tail through `g_roadSegs[k].m_track` (129), `int n` / `unsigned n` (66), nextNode in
+// place of n in the read, the call or the tail (same code).
 // esc407: the game's convention (node=ECX, this=EDX, ret 0x10) now agrees: `int node` (callers pass their int node
 // without the (unsigned short) cast: 0x1709F0 stays MATCH), `dir` computed before the m_track load, ONE
 // `return found` that the success path reaches through `found = true; break;` + `if (found)` stores (the game
@@ -1625,9 +1633,10 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
     bool found = false;
     CRoadSeg *s;
     while (next != 0xFF) {
-        s = &g_roadSegs[next];
+        int k = next;
+        s = &g_roadSegs[k];
         unsigned short n = nextNode;
-        unsigned char f = g_roadSegs[next].m_track->m_nodes[n].m_flags;
+        unsigned char f = g_roadSegs[k].m_track->m_nodes[n].m_flags;
         int kind = f & 7;
         if (kind != 7 && kind != 5 && (f & 0xC0) && IsRacerIdFree(self, (int)s, n)) {
             found = true;
