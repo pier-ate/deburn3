@@ -342,14 +342,14 @@ struct SLightTypeA
 // Each case sends its own pixel-shader constant (the game cross-jumps the calls' tails); the scroll
 // constant is built per arm as in SetTypeB, which also puts every stack slot where the game has it.
 // Case 8 sets pc.w in each arm (that places the pending pop after the w load, as the game does).
-// NONMATCHING (97.3%): case 2 loads g_currentView into EAX (game: ECX), which rotates the scratch
-// registers of case 2 and the default case; cases 6/10/default compute `lea` before `add esp,8`
-// (game: after), so 6/9/10 cross-jump into the default's add/push.
-// esc388: the root is the register of the shared `push` before SetPixelShaderConstant: the game's case 2
-// and default join at `push ecx` (both compute &pc into ECX), every other arm pushes EAX and jumps past it;
-// ours computes EAX in all arms, so 6/10 merge one block deeper. The game also loads g_currentView (ECX)
-// and m_target (EAX) before case 2's 0.5f / env loads. Tried: `CViewTarget *target = g_currentView->m_target`
-// hoisted to the top of case 2 (no change, 108).
+// NONMATCHING (score 12): only the load order at the top of case 2 differs: the game loads g_currentView
+// (ECX) and m_target (EAX) before the 0.5f / env loads, ours after them.
+// f12b (108 -> 12): case 2 keeps the view target in a named local declared first and calls
+// `target->m_placement.ToMatrix()`; that gives the game's ECX/EAX pair, which un-rotates the scratch
+// registers of case 2 and the default case and restores the game's cross-jumps (cases 1/2/default join at
+// `push ecx`). Tried after that: `const CQuatPos *place = &...->m_placement` (18: `add eax,0x20` before the
+// push), a `CViewCamera *view` local as well (12, same code), `CVec4 e = env;` first with `e = e * ty->a`
+// later (79).
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
@@ -458,11 +458,12 @@ void CLightVolume::SetType(int *t)
     }
     case 2: {
         CVec4 c40, c30, c10, pc;
+        CViewTarget *target = g_currentView->m_target;
         c40.x = 0.5f; c40.y = ty->a; c40.z = 0.0f; c40.w = ty->b;
         c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
-        const CVec4 &right = g_currentView->m_target->m_placement.ToMatrix().row[0];
+        const CVec4 &right = target->m_placement.ToMatrix().row[0];
         c10.x = right.x; c10.y = right.y; c10.z = right.z; c10.w = 1.0f;
         RwXbSetVertexShader(GmShader(0x3FC));
         RwXbSetPixelShader(GmShader(0x414));

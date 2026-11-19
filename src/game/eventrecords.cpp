@@ -392,6 +392,12 @@ picked:
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
 
 // FUNCTION: 0x0005f0a0 (NONMATCHING structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)
+// f12b (122, nothing kept): by the w16a count the game's stage has 8 uses (EDI, loaded after the memset that
+// clobbers EDI) and i 7 (EBP, with a memory home [esp+0x20] reloaded after the j loop); ours 7 and 8. The game
+// compares the j car's lo/hi (EDX) with [request + slot*8 + 0x80/0x84] in memory; ours hoists the slot's lo
+// into a stack temp. The game calls PickEventCar with picks=EAX, stage=ECX (ours ECX/EAX: the driver stub).
+// Tried: CONV_STACK_ASM(stage) (same code); the car compare as one 64-bit CgsID compare (168: both halves
+// hoisted to the stack); the stub reading stage first (same); PickEventCar(request, slot, stage, picks) (142).
 // The single-event set-up (mode 0) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents.
 CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)

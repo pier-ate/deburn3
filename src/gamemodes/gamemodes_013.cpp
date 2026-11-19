@@ -2096,7 +2096,16 @@ void C_vt_003AA240::V02()
 // Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
 // client syncs to the host, the player list is checked, and once everyone said hello (or the wait
 // timed out) every player gets a start message with the common timeout. Returns whether to go on.
-bool __stdcall Func_2A180(CModeCOnline *volatile mode)
+// f12b (155 -> 157, `volatile` parameter removed): the parameter is plain and the driver pins the function
+// (PIN_FUNC, RULES f8), which gives the game's late `mov reg,[esp+..]` of mode after Func_FCE80 (ours EBX, game ESI).
+// Left: the frame (game 0xC: numPlayers, self and the send loop's index in memory), the else arm's `-1.0f` store
+// re-reads mode from the stack in the game, and the send loop: the game reloads g_netClock (ESI) every iteration
+// (ours hoists it: its address does not escape in the harness), copies the time through XMM0 and stores -1 from
+// ECX (+0x08, +0x24), EDI (+0x0C), EBX (+0x10), EBP (+0x14) and an in-loop copy EDX (+0x18..+0x20).
+// Tried for the payload: a struct with int / unsigned / long / unsigned long fields and a 3-entry loop for
+// +0x18 (178: one -1 register, the loop gives the game's in-loop copy); an inline Set(who, when, a, b, c, d) with
+// by-value parameters (172: gives the game's movss copy of the time, still one -1 register).
+bool __stdcall Func_2A180(CModeCOnline *mode)
 {
     if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
         unsigned short clock = g_netClock;

@@ -515,7 +515,12 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
     g->sprite->size = size;
 }
 
-// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING esc521 185 -> 157: each SetText's pivot/pos
+// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING score 38; f12b 108 -> 38: the bar's u (inv * 38)
+// and v (inv * 19) are named products that are then scaled by the size ratio, u first (the game keeps 27/190 in
+// XMM2 and multiplies last; `inv * 19.0f * aspect` let VC fold inv * aspect first); the bar's anchor is a named
+// CVec2 declared before inv; the text buffer is named as m_padE8 at both uses, no `text` local (the game copies
+// EDI to EAX for FormatInt's cursor). Left: only the first block (m_total into EDX before the subtract, m_10c
+// reloaded after the m_108 store for Min). esc521 185 -> 157: each SetText's pivot/pos
 // and each colour CVec4 in its own { } block (frame 0x4c -> the game's 0x2c, esc507), size declared before inv
 // and the bar's u/v scaled by size.y / size.x, g_textBank escaped in the driver (esc506: the game loads it after
 // the pushes; also 0x57040 1582 -> 1568); left: m_total loaded into EDX before the subtract, m_10c reloaded after
@@ -559,25 +564,27 @@ void CB3HUDScore::Refresh(float dt)
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         CVec2 size(190.0f, 27.0f);
+        CVec2 anchor(0.0f, kBar_c58 - 22.0f);
         float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
         m_28 = (int)bar;
         float aspect = size.y / size.x;
-        bar->v = inv * 19.0f * aspect;
-        bar->u = inv * 38.0f * aspect;
-        bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hudManager.barColour, HudDrawBar);
+        float texU = inv * 38.0f;
+        float texV = inv * 19.0f;
+        bar->u = texU * aspect;
+        bar->v = texV * aspect;
+        bar->Place(anchor, CVec2(0.5f, 0.5f), size, g_hudManager.barColour, HudDrawBar);
     }
     {
         CVec4 c = g_hudManager.white;
         c.w = a;
         ((CHudSprite *)m_20)->colour = c;
     }
-    wchar_t *text = (wchar_t *)m_padE8;
-    wchar_t *end = FormatInt(text, m_108);
+    FormatInt((wchar_t *)m_padE8, m_108);
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(14.0f, kBar_c38 - 22.0f);
         ((CHudSprite *)m_24)->SetText(&pos, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, 0x41,
-                                      FLT_MAX, &pivot, text);
+                                      FLT_MAX, &pivot, (wchar_t *)m_padE8);
     }
     {
         CVec4 c2;

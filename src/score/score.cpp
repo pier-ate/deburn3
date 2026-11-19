@@ -2768,6 +2768,12 @@ static __forceinline void MvpInlineBoost(char *p, float boost)
 // ours indexes slots[i] and keeps the timer pointer in memory; regalloc follows. Tried: HitWithinSecond helper for the
 // rammed tests (231: CSEs the game's second [racer+0x1198] load), timer as a macro (no local; 152, same), racer/timer
 // declaration order, operand order of `g` and the timer add (no change)
+// f12b: the game's preheader is `mov ecx,0x739C80 / sub ecx,esi / lea edi,[esi+0x528]` after the loop guard
+// (0x739C80 = racers - 0x528), with i in memory, racer in EDX and partnerA in EBP. Tried: g_raceState.racers[i] /
+// numRacers instead of the raw externs (kept, same code); a walking `CRacer **slot` (195); a walking `timer++` (232);
+// both walking (229; with timer[6] / timer[-6] 222: this gives the delta form `mov eax,racers / sub eax,ebp`, but the
+// timer is set up before the guard, takes EBP and pushes partnerA into memory). The game's form is compiler-made
+// strength reduction of slots[i] onto the timer family; what makes VC reduce a global array index is not found.
 // Per racer i: while i's takedown flag (+0x55E[i]) is up and neither car was rammed in the last second, the timer
 // +0x528[i] (start +0x540[i]) runs; past 0.3 s it is our takedown of i (+0x580 = i): the grade time +0x564 grows,
 // the grade +0x575 steps up the table at +0x570, boost 15/s goes into the bar. The first frame without one pays
@@ -2775,8 +2781,8 @@ static __forceinline void MvpInlineBoost(char *p, float boost)
 void DetectNonSlamTakedowns(char *p)
 {
     bool found = false;
-    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
-        char *racer = ((char **)g_racerSlots73A1A8)[i];
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        char *racer = (char *)g_raceState.racers[i];
         float *timer = &P_(float, 0x528 + i * 4);
         if (p[0x55E + i]) {
             float win = MaxF(1.0f, 1.0f);    // the game's `maxss` of two 1.0 slots
