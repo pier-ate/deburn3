@@ -25,7 +25,11 @@ struct SReplayCamData
     CVec4 pts[1];
 };
 
-// FUNCTION: 0x00159750 (NONMATCHING esc518 181 -> 73: real FlowProjectCars/AddPoint bodies in the harness
+// FUNCTION: 0x00159750 (NONMATCHING f10b 73 -> 55: the position is row 3 of the matrix `q` that GetQuat reads
+// (the game's pos slot [esp+0x70] is row 3 of the matrix at [esp+0x40]; frame 0xF4 now), and the scan start is
+// a `start` local stored to *lo and divided (the game does not reload *lo after the m_speed store). Left: the
+// replay-key loop pointer bias (+4), m_scan loaded into EAX with m_path before the pushes (named scan / flow
+// locals before the call: no change), EAX/ECX/EDX rotation after it. esc518 181 -> 73: real FlowProjectCars/AddPoint bodies in the harness
 // (C_vt_003A93BC.flow.cpp / .addpoint.cpp), pos.v = PosAt(..).v, a `len` local, the row-by-row CMatrix copy q
 // that the game's GetQuat reads (movaps copy after the rep movsd one), outQuat / outQuat[1], a `path` local for
 // the zero stores; left: frame 0xC4 vs the game's 0xF4 (the second PosAt slot and pos sit 0x40 apart in the
@@ -69,26 +73,28 @@ bool C_vt_003A93BC::V02(CCamOut *out)
         FlowProjectCars(0, (CFlowPathV *)m_path, (CFlowRecordV *)m_scan, (float *)&m_pad3C[0], (float *)&m_pad3C[4]);
         float *lo = (float *)&m_pad3C[0];
         float *hi = (float *)&m_pad3C[4];
-        *lo -= 40.0f;
+        float start = *lo - 40.0f;
+        *lo = start;
         m_speed = g_camScanSpeedMid;
-        m_t = *lo / m_path->m_960;
+        m_t = start / m_path->m_960;
         m_limit = (*hi + 16.0f) / m_path->m_960;
         m_t = MaxF(0.0f, m_t);
         limit = MinF(1.0f, m_limit);
     }
     m_limit = limit;
     m_reached = false;
-    CVec4 pos;
-    pos.v = m_path->PosAt(m_t).v;
+    // The camera's position lives in row 3 of the matrix the quaternion is later read from (one local in the
+    // game: its slot at [esp+0x70] is row 3 of the matrix at [esp+0x40]).
+    CMatrix q;
+    q.row[3].v = m_path->PosAt(m_t).v;
     float len = m_path->m_960;
     Target() = m_path->PosAt(m_t + 40.0f / len);
     Target().y -= 4.0f;
-    CVec4 dir = Vec4Sub(Target(), pos);
+    CVec4 dir = Vec4Sub(Target(), q.row[3]);
     dir.Normalise();
     CMatrix basis = LookBasisCall(dir, g_camUp);
-    basis.row[3] = pos;
+    basis.row[3] = q.row[3];
     CMatrix m = basis;
-    CMatrix q;
     q.row[0].v = m.row[0].v;
     q.row[1].v = m.row[1].v;
     q.row[2].v = m.row[2].v;

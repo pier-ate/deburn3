@@ -92,7 +92,11 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     } while (--n);
 }
 
-// FUNCTION: 0x00054d90 (NONMATCHING esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
+// FUNCTION: 0x00054d90 (NONMATCHING f10b 85 -> 29: t computed after the uv/corner set-up (85 -> 67 with p declared
+// after corners[0]), the shrunk corners as `spr->size * q` / `spr->size * p` through CVec2::operator* (45), and the
+// trail block in the order u, col, w, origin.y (29). Left: `col.w * k` (the game loads col.w into XMM4, then
+// `mulss xmm4,k`; ours `mulss k,[col.w]`; `*=`, `k * col.w` and the store before m change nothing / 80) and the
+// reload order after the trail's second draw (game u, w, t, zero; ours zero, t, u, w). esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
 // our compiler (size.x * sideA * u * 2); three statements keep the game's left-to-right chain; tried for the rest:
 // m = k*k*2 in 2/3 statements or via kk (85/112), col.w after the corners (86), k in two statements (85);
 // 2 statements for x 126/130, 4 statements 112, `2.0f * sideA` 103, `(u * size.x)` 111. Older: all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)
@@ -107,17 +111,17 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
     CVec2 uv[2];
     uv[1].x = 1.0f;
     uv[1].y = 1.0f;
-    float t = (1.5f / kStrike_8c) * ctx->time;
     CVec2 corners[2];
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
     corners[1] = spr->size;
     uv[0].x = 0.0f;
     uv[0].y = 0.0f;
+    float t = (1.5f / kStrike_8c) * ctx->time;
     CVec4 col;
     if (t < 0.8f) {
-        col = spr->colour;
         float u = 0.5f - t;
+        col = spr->colour;
         float w = spr->colour.w * 0.6f;
         CVec2 origin;
         origin.y = spr->pos.y;
@@ -145,9 +149,9 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
             float m = 3.0f - k * k * 2.0f;
             col.w = col.w * k;
             float q = (1.0f - m) * 0.5f;
+            corners[0] = spr->size * q;
             float p = (m + 1.0f) * 0.5f;
-            corners[0] = CVec2(spr->size.x * q, spr->size.y * q);
-            corners[1] = CVec2(spr->size.x * p, spr->size.y * p);
+            corners[1] = spr->size * p;
             Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         }
     }

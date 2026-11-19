@@ -34,7 +34,7 @@ static inline float Vec4X(__m128 v) { CVec4 c(v); return c.x; }
 static inline float Vec4Y(__m128 v) { CVec4 c(v); return c.y; }
 static inline float Vec4Z(__m128 v) { CVec4 c(v); return c.z; }
 
-// FUNCTION: 0x0003c390 ?DrawShapePool@@YAXPAUCShapeParticlePool@@M@Z (NONMATCHING esc432 289 -> 74: a free function (the game's `ret` is caller-pop; conv SAME now), XGMatrixIdentity(&world) before AND after the rotation call, the axis passed as an XGVECTOR3 built from three by-value CVec4 copies (Vec4X/Y/Z), the tint clamped z, y, x into locals then stored x, y, z, w, `p++, i++`. Left: scheduling around the rotation call: the game multiplies the angle (`mulss xmm1,[0x3A1248]`) and pushes it before the axis copies and stores the first identity after them; ours loads the constant late (`movss xmm0,[k]; mulss xmm0,xmm1`). Tried without change: angle local before/after dir, `deg` local, XGVECTOR3 temporary in the argument list (101: zeros first))
+// FUNCTION: 0x0003c390 ?DrawShapePool@@YAXPAUCShapeParticlePool@@M@Z (NONMATCHING esc432 289 -> 74: a free function (the game's `ret` is caller-pop; conv SAME now), XGMatrixIdentity(&world) before AND after the rotation call, the axis passed as an XGVECTOR3 built from three by-value CVec4 copies (Vec4X/Y/Z), the tint clamped z, y, x into locals then stored x, y, z, w, `p++, i++`. f10b 74 -> 32: pi/180 as the literal 0.017453292f, not the const object g_k3A1248 (VC loads a const object first, `movss xmm0,[k]; mulss xmm0,xmm1`; the literal gives the game's `mulss xmm1,[0x3A1248]`). Left: 8 rows around the axis copies: the game reserves the angle's slot (`push ecx`) before the three copies, keeps x in XMM3 and stores x, z, y; ours copies first and stores x, y, z. Tried without change: `angle *= g_k3A1248` as its own statement (74), an `ax` local or three ax/ay/az locals (32), angle local before/after dir, `deg` local; XGVECTOR3 temporary in the argument list is worse (95 with the literal, 101 before: zeros first))
 // Draws every live particle: position = p + v*t + g*t^2 (y floored at landY), spun about its axis,
 // then world * view-projection transposed into vertex-shader constants 0x70..0x73, the tint
 // (first particle's colour clamped to 0.2) in 0x60.
@@ -57,7 +57,7 @@ void DrawShapePool(CShapeParticlePool *pool, float time)
         axis.v = *(__m128 *)&p->spin;
         float f = (t + 1.0f) * axis.w;
         axis.w = (f - (float)(int)f) * 360.0f;
-        float angle = axis.w * g_k3A1248;
+        float angle = axis.w * 0.017453292f;
         XGMATRIX rot;
         XGVECTOR3 dir(Vec4X(axis.v), Vec4Y(axis.v), Vec4Z(axis.v));
         XGMATRIX world;

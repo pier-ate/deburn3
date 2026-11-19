@@ -598,7 +598,7 @@ extern float       g_spriteTuneC;       // 0x0054F3D8
 // FUNCTION: 0x00049e40 (NONMATCHING esc384 104 -> 94: `alpha * 0.5f + 0.5f` in one expression compiles to
 // (alpha + 1.0) * 0.5; two statements keep the game's mul/add on one 0.5 register. Left: ours computes corners[0]
 // before the grow chain, the game after it (reusing the tuneA register of 0.22 - tuneA); tried: tuneA local (94),
-// CVec2 ctor corners (135), k next to grow (94/104), 0.5f + a*0.5f (104), 3-step grow (94), corners after uvs (worse).
+// CVec2 ctor corners (135), k next to grow (94/104), 0.5f + a*0.5f (104), 3-step grow (94), corners after uvs (worse); f10b: `spr->size * CVec2(tuneA, tuneB)` corners 116.
 // Older note: only the frame layout and scheduling: the game keeps the colour vector at [esp+0x30] and the two corners at [esp+0x20] (ours swaps them) and loads the 0.0039/0.06/0.94 constants into xmm4-6 first; tried: declaration order of c/corners/uvs, compute order, CVec4 rect for the corners, align(16) corners, per-step temporaries for the constant folding)
 // Draws one textured rectangle for a HUD sprite: the sprite's colour is scaled by a brightness derived from
 // `shade` (nibbles swapped) and `alpha` (alpha itself is kept), the rectangle spans two scaled corners of
@@ -1542,7 +1542,7 @@ extern float g_bf4B4;                   // 0x0054F4B4 side tiles: start beyond t
 extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 extern const CVec4 g_boostTileTint;     // 0x003FCAF0
 
-// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING convention (y,v stack, spr=EDI) and frame 0xCC match; ~172 diff lines of load scheduling/operand order (game loads the tuning floats first and multiplies in XMM3/XMM2); not tuned)
+// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING convention (y,v stack, spr=EDI) and frame 0xCC match; ~172 diff lines of load scheduling/operand order (game loads the tuning floats first and multiplies in XMM3/XMM2); f10b 66 -> 48: `inv = 1 / tile` declared after origin, before the colours (the divide now sits after the origin stores). Left: g_bf3F0 / g_bf43C live in XMM7 / XMM5 in the game with inv in XMM4, ours XMM5 / XMM4 with inv in XMM1, and xmin's multiply is two rows late. inv right after tile gives the game's three registers but the divide 12 rows early (59); inv after yTop 84; x after rate 69, x after origin 89)
 // spr=EDI. Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
 // (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
@@ -1555,9 +1555,9 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
     float yTop = g_bf3F0 * spr->size.y;
     float rate = 30.0f;
     CVec2 origin(spr->pos.x - spr->size.x * g_bf43C, spr->pos.y);
+    float inv = 1.0f / tile;
     CVec4 cols[4];
     cols[0] = g_boostTileTint * spr->colour;
-    float inv = 1.0f / tile;
     float yBot = (g_bf418 + g_bf3F0) * spr->size.y;
     CVec4 black;
     black.x = 0.0f;  black.y = 0.0f;  black.z = 0.0f;  black.w = 1.0f;
