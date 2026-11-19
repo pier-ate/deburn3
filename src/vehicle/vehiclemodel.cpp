@@ -1820,6 +1820,11 @@ void UpdateSpeedSpread(CModelSpeedView *m);                 // 0x18E710
 static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 #pragma inline_depth()
 // FUNCTION: 0x0018d790 (NONMATCHING layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
+// f10a 78 -> 62: the Func_11F890 flag as `bool b = true; if (!m_19bd) b = false;` (the game's two byte stores
+// around a jne; `!= 0` and `? true : false` give setne). Left: the game keeps b in its own dword slot (0x1C) and
+// pushes it with a dword load, i.e. CVehicle::Func_11F890's first parameter is a bool (vehiclesim.h says int:
+// ours widens with movzx from the byte slot shared with `flag`; header change = merge item); m_1920 loaded
+// into EDI right after m_key and m_node through `xor eax,eax; mov ax` (a `mode` local / idx declared last: 63-80).
 void CModelSlot1::Func_18D790()
 {
     if (*m_1798 == 0)
@@ -1852,7 +1857,9 @@ void CModelSlot1::Func_18D790()
                 if (m_18fa) {
                     ClearRecordSpeed(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
                 } else {
-                    bool b = m_19bd != 0;
+                    bool b = true;          // f10a: the game's `mov byte [slot],1; jne; mov byte [slot],0`
+                    if (!m_19bd)
+                        b = false;
                     Slot4();
                     ((CVehicle *)car)->Func_11F890(b, 0);
                 }

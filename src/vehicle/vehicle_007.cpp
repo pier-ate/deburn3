@@ -4,6 +4,9 @@
 #include "assets/skeldebug.h"
 
 // FUNCTION: 0x00116e30  (NONMATCHING: k kept in a register in the first inner loop where the game spills it to [esp+0x2c], so every slot sits 4 higher; esc403: score 145; esc509: 96 = the pending triangle indexed straight off tris[slot] (a `CDebugTriList &list` local stopped VC folding v's +0x30 into the index: 145 -> 119) and the g/a stores inside an `if (i < numTriCars)` guard over a do-while (the game stores them after the jbe guard; 119 -> 96); a for loop under an if guard: 160; k declared once per car: no change)
+// f10a (96, nothing kept): the k spill is not reached by the loop's spelling: k stepped in the for increment,
+// a `next` local copied into k at the top, unsigned j, q before p, `k++; k %= 3`, `k = (j + 2) % 3`: 96 each;
+// k stepped before Draw: 143.
 // Draws the triangles recorded for each car this frame in green, then the pending triangle of the
 // car's own list in white, and clears the list of cars.
 void CDebugDisplay::DrawCollisionTris()

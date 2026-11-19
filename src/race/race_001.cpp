@@ -1849,6 +1849,11 @@ struct __declspec(align(16)) SFlowProximity
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
 // +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
 // record's whole entry count, not the number of table rows (the game reads stale rows past them).
+// f10a 90 -> 79: the fill writes `prox[n].field` (no row pointer local): the table walker is based at the pos
+// row as in the game. Left: the game lays the fill out on the fall-through (`cmp dl,4; jne clear`), which bases
+// the entry walker at m_car; 17 forms of the kind test (positive / negated / switch / continue / n++ after the
+// if / int kind / re-read byte) all give our clear-first layout; the FlowSegDist push order; two load pairs
+// in the write-back (stores in another order: 117).
 void CFlowRecord::Func_1645A0()
 {
     SFlowProximity prox[30];
@@ -1862,14 +1867,13 @@ void CFlowRecord::Func_1645A0()
             FLOWENT_F(e, 0x54) = 0.0f;
             *(CFlowEntry **)((char *)e + 0x44) = 0;
         } else {
-            SFlowProximity *p = &prox[n];
-            p->vel = *(const CVec4 *)(car + 0xB0);
-            p->pos = *(const CVec4 *)(*(char **)(car + 0x204) + 0x30);
-            p->reachSq = e->node.m_sphere.w * e->node.m_sphere.w;
-            p->closeness = 0.0f;
-            p->time = 0.0f;
-            p->other = 0;
-            p->entry = e;
+            prox[n].vel = *(const CVec4 *)(car + 0xB0);
+            prox[n].pos = *(const CVec4 *)(*(char **)(car + 0x204) + 0x30);
+            prox[n].reachSq = e->node.m_sphere.w * e->node.m_sphere.w;
+            prox[n].closeness = 0.0f;
+            prox[n].time = 0.0f;
+            prox[n].other = 0;
+            prox[n].entry = e;
             n++;
         }
     }

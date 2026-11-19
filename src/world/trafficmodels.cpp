@@ -425,17 +425,28 @@ CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
     return c;
 }
 
+// One byte of g_edgeBits (four edge points, two bits each) as the edge tests copy it: a one-member struct copy
+// is loaded into a register first (`mov al,[..]` .. `test al,dl`); a plain byte read folds into `test [mem],dl`.
+struct SEdgeByte
+{
+    unsigned char b;
+};
+
 // FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; esc217 also tried an unsigned char shift (56), `mask <<= shift` (56), a char pair*2 (58), one-expression byte shift with ?: (42); esc332 restored the best form (src had drifted to 42 -> 33) and tried `(side == 0) + ...` first (37), a pointer to the byte (33), a separate byte shift / int sum (56), bool result local (33); the game evaluates index>>2 and the load before the side test, ours tests side first and folds the load; best score 33)
+// f10a 33 -> 19: the byte is copied as a one-member struct (SEdgeByte): the load is its own instruction, in the
+// game's place before the side test. Left: the bit sum in dword ops with other registers (index EAX, byte DL).
+// A char-typed sum (10 spellings) gives the game's registers and byte ops but schedules the load and `sete`
+// after the `and` (30); result forms `!= 0` / bool local / `bits.b &= mask` 19-48.
 bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
     CONV_STACK(side);
     CONV_STACK(index);
     if (m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];
+    SEdgeByte bits = ((const SEdgeByte *)g_edgeBits)[index >> 2];
     bool s = side == 0;
     unsigned char mask = 1 << ((index % 4) * 2 + s);
-    if (bits & mask)
+    if (bits.b & mask)
         return true;
     return false;
 }
@@ -1217,7 +1228,7 @@ static inline bool EdgeBitSet(int side, unsigned short index)
 {
     if (g_trafficSystem.m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];
+    unsigned char bits = g_edgeBits[index >> 2];        // the SEdgeByte copy is worse here (f10a: 124 -> 145)
     bool s = side == 0;
     unsigned char mask = 1 << ((index % 4) * 2 + s);
     if (bits & mask)
@@ -2338,10 +2349,10 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
 {
     if (tw->m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];
+    SEdgeByte bits = ((const SEdgeByte *)g_edgeBits)[index >> 2];
     unsigned char bit = (unsigned char)((index % 4) * 2) + (side == 0);
     unsigned char mask = (unsigned char)(1 << bit);
-    return (bits & mask) != 0;
+    return (bits.b & mask) != 0;
 }
 
 // CB3TrafficVehicle::Remove (0x1A75A0) with ReleaseRoute (0x1A8C30), CB3TrafficSystem::FreeRoute (0x1A3A80) and
@@ -2459,6 +2470,10 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *view, int 
 // FUNCTION: 0x001a3110 (NONMATCHING esc537 94 -> 82: UpdateLinks's b (and StepLink's) is `unsigned short` (the game pushes it as `xor edx,edx; mov dx,[..]`; UpdateLinks 0x1A5880 still MATCHES with StepLink's b ushort too, 47 with only UpdateLinks changed); a `const CTrafficPath *path` local before the kind test again worse (143); left: the span loop's &g_trafficPaths[path] built before the kind test, the inlined EdgeBitSet folds the g_edgeBits load into `test [mem],dl` (TestEdgeBit 0x1A4150's open problem), push order around StepLaneSpan; older: structure/branches/callees equivalent (StepLaneChoice, node loops, UpdateLinks, span loop, inlined edge-bit test), but homes differ: the game keeps world in EBP and the section in EDI, ours world=EDI and section=EBP; frame is push ecx + 4-byte local in the game vs sub esp,0xc; RefreshTimes (0x1A5790) is a NONMATCHING callee with the wrong convention (game: this=EDI); tried: key as ushort vs int (int right), CONV_STACK(world), ternary vs if/else for the span position (if/else right), hand-inlined EdgeBitSet vs call, sec declared early; esc376: the homes now agree (score 94 is the span loop: the game builds &g_trafficPaths[path] before the kind test and pushes the UpdateLinks key with `xor edx,edx; mov dx` (a CONV_STACK unsigned short param shape, ltcg-matching.md 0x85880) where ours has movzx); a `CTrafficPath *path` local before the kind test: 94 -> 154 (reverted); UpdateLinks's game body reads b as a dword, so its param type was not changed)
 // 0x1A1... caller: CB3TrafficSystem::Update (0x1A26EC), per local racer idx: key = the racer's section key (ECX), t on the stack.
 // Steps the racer's section when StepLaneChoice says it moved, otherwise works through the current section's lane spans.
+// f10a 82 -> 36: the inlined edge test copies its byte as an SEdgeByte (`mov al,[..]` .. `test al,dl`), and with
+// that the `const CTrafficPath *path` local before the kind test is right (it was worse before: 143). Left: the
+// edge test's load and `sete` scheduled after the `and` (TestEdgeBit's open order) and `push ebp` one row early
+// at the StepLaneSpan call. The int-sum form of the edge test is worse here (57).
 void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx)
 {
     CONV_STACK(world);
@@ -2498,14 +2513,13 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         const CLaneSpan *span = &((const CLaneSpan *)sec->m_00)[i];
         if (span->b < span->a)
             continue;
-        int pathIdx = span->path;
-        unsigned short laneBase;
+        const CTrafficPath *path = &g_trafficPaths[span->path];
         int p;
         if (!span->kind)
             p = span->b;
         else
             p = span->a;
-        laneBase = g_trafficPaths[pathIdx].laneBase;
+        unsigned short laneBase = path->laneBase;
         unsigned char slot = tw->m_laneMask[laneBase + p];
         if (slot == 0xFF)
             continue;

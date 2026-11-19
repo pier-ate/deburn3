@@ -377,11 +377,19 @@ struct SDebugSurf
 // sibling 0x116A10's esc373 form): the copies now sit at the game's +0x40/+0x50/+0x60. Left: the
 // game stores V[n].y before a.y's stack write-back and adds b.y/c.y after V[n].z (scheduling); tried
 // b/c adds moved after the V[n].z store (86, worse).
+// f10a 71 -> 29: (1) `type` read from surf->flags BEFORE the `flags` local (the surface pointer as a named
+// local): one more temp ahead of the switch, which shifts the EAX/ECX/EDX rotation of every later temp
+// (the table index and all the &k leas) onto the game's; (2) the lifted y's as named floats stored to the
+// vertex first and written back to the copies after (a at once, b/c before V[n+2].y); (3) the line's two
+// scales as two block-scoped floats (one shared `k` CSEs the second `lea` into `mov eax, edx`).
+// Left (13 rows): the game adds the b/c lifts right after the V[n].z store and loads a.x (XMM3) after b.x;
+// tried 30 orders of the nine stores / three write-backs, x,y,z order, bx/cx locals, count read early.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
 {
     __declspec(align(16)) CColourF colour;
-    unsigned short flags = tri->surf->flags;
-    unsigned int type = flags & 0xFF;
+    const SDebugSurf *surf = tri->surf;
+    unsigned int type = surf->flags & 0xFF;
+    unsigned short flags = surf->flags;
     if (mode == 1) {
         if (type == 0x23 || type == 0x22 || (flags & 0x1000))
             return true;
@@ -462,20 +470,23 @@ queue:
 #define a p.a
 #define b p.b
 #define c p.c
-        int n = g_debugVertCount;
 #define V ((SDebugVert *)g_debugVerts)
-        a.y += 0.0254f;
-        b.y += 0.0254f;
-        c.y += 0.0254f;
-        V[n].y = a.y;
+        float ay = a.y + 0.0254f;
+        float by = b.y + 0.0254f;
+        float cy = c.y + 0.0254f;
+        int n = g_debugVertCount;
+        V[n].y = ay;
+        a.y = ay;
         V[n].z = a.z;
         V[n].x = a.x;
         V[n + 1].x = b.x;
         V[n + 1].z = b.z;
-        V[n + 1].y = b.y;
+        V[n + 1].y = by;
         V[n + 2].x = c.x;
         V[n + 2].z = c.z;
-        V[n + 2].y = c.y;
+        b.y = by;
+        c.y = cy;
+        V[n + 2].y = cy;
         float k;
         {
             CVec4 col;
@@ -504,10 +515,14 @@ queue:
 #undef c
         {
         CLine3D line;
-        k = 3.0f;
-        line.a.v = _mm_div_ps(_mm_add_ps(_mm_add_ps(p.a.v, p.b.v), p.c.v), _mm_load1_ps(&k));
-        k = 2.0f;
-        line.b.v = _mm_add_ps(line.a.v, _mm_mul_ps(tri->normal.v, _mm_load1_ps(&k)));
+        {
+            float third = 3.0f;
+            line.a.v = _mm_div_ps(_mm_add_ps(_mm_add_ps(p.a.v, p.b.v), p.c.v), _mm_load1_ps(&third));
+        }
+        {
+            float len = 2.0f;
+            line.b.v = _mm_add_ps(line.a.v, _mm_mul_ps(tri->normal.v, _mm_load1_ps(&len)));
+        }
     if (tri->normal.y < -0.1f) {
         colour.r = 1.0f;
         colour.g = 0.0f;

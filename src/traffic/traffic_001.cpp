@@ -69,6 +69,10 @@ void CCarView::Func_120800(int arg)
 // ours {imp, v} 0x10, {return slot, n} 0x60, {va, j} 0x70, diff 0x20, pa 0x30, pb 0x40, vb 0x50, a 0x80, b 0x90.
 // Lost: every CVec4 declared up front at the tow block's top in the game's slot order descending / ascending /
 // statement order 104 (with n up front too 98).
+// f10a (89, nothing kept): ptrescape.py says all 10 callees that take a local's address agree with the game
+// (no stand-in keeps a pointer), so the slots are not a harness effect. Insensitive (89 each): diff as a copy of
+// pa then `-= pb`, pb read through a cast, the four results declared at their calls, in other orders, vb used
+// as the shared result temp of all four calls, vb under another name; `CVec4 vb = F()` 106.
 #pragma inline_depth(0)
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
@@ -242,6 +246,9 @@ void CCarView::ReleaseTowed()
 // own `this` in EDI: `lea esi,[edi+0x1448]` for the game's `lea ecx,[esi+0x1448]`). Left: `divss xmm2,[esp+4]`
 // (ours loads y first; plain y arrives in XMM0 = 38, CONV_STACK(y) shares one load = 45) and the game's
 // `movss xmm0,[edx]; mulss xmm0,[ecx+0x20]` operand order (ours loads m_final first in every spelling tried).
+// f10a (not built): volatile forces a register load, so `divss xmm2,[esp+4]` cannot come from it. Lead: y as a
+// one-member POD by value (esc688: an aggregate parameter stays on the stack and is read as a memory operand);
+// needs carview.h and the two callers' stand-ins (playercarrumble, vehicle_001), so it is a merge item.
 int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
 {
     float limit = m_limit * 0.10471976f;
