@@ -548,7 +548,7 @@ static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, fl
              image ? (PFN_FeSpriteFn)Draw2DImage : (PFN_FeSpriteFn)DrawFeQuadIcon92);
 }
 
-// FUNCTION: 0x000ba1c0 ?Func_BA1C0@CB3BackgroundComponent@@QAEXM@Z (NONMATCHING register numbering and frame: same instruction stream, but the game keeps zero/t/base/right/width in XMM1/3/2/7/6 (ours 2/4/1/3/6) and its frame is 0x38 (ours 0x48, the colour CVec4 and uv/pos temps are not packed like the game's); tried: 4 builds: Place helper with float stores, CVec2 uv0/uv1 int-copy helper, hoisted base/right/width locals, flag assigned per arm)
+// FUNCTION: 0x000ba1c0 ?Func_BA1C0@CB3BackgroundComponent@@QAEXM@Z (NONMATCHING register numbering and frame: same instruction stream, but the game keeps zero/t/base/right/width in XMM1/3/2/7/6 (ours 2/4/1/3/6) and its frame is 0x38 (ours 0x48, the colour CVec4 and uv/pos temps are not packed like the game's); tried: 4 builds: Place helper with float stores, CVec2 uv0/uv1 int-copy helper, hoisted base/right/width locals, flag assigned per arm; w27d (377, no change): the game's frame is exactly colour 16 + the BA1C0Sprite temps 16 (its uv0/uv1 int-copy slots share the frame bytes of the dead texId spill [esp+0x10] and the loop counter), ours gives the four BA1C0Sprite temps their own 16 bytes (0x48); the game also computes `right - base` and the `(h + 16) * 0.0625 - base` product into XMM0/XMM4 with the zero in XMM1 and base in XMM2, i.e. 2/3 of the diff rows are the XMM number shift of that one frame/register choice)
 void CB3BackgroundComponent::Func_BA1C0(float t)
 {
     int layer = m_layer + 2;

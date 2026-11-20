@@ -266,6 +266,17 @@ void C_vt_003ABE4C::Func_70400(int key)
 // ---- (p564: harness-visible) mvp_loop55: the autosave screen's update (race results CONTINUE -> AUTOSAVE -> front end) ----
 #include "frontend/fescreen.h"          // BeginScreenExit
 #include "game/input.h"                 // g_timeStep
+// This screen's own exit (w27d: 325 -> 24): the same stores as BeginScreenExit, but the pad index is
+// written last (the game's order in every inlined copy here; the shared helper stores it before the timer).
+static __forceinline void LeaveScreen(bool flag)
+{
+    g_fe_557A68 = 2;
+    g_feFlag_55927F = flag;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 3;
+    g_fe_557A6C = g_game.input.m_b38;
+    PlayFeStartSound();
+}
 extern bool g_fe_5A375A;                // 0x005A375A (in an online game)
 extern char g_fe_4D423D;                // 0x004D423D set when the screen is left from step 0 by the box's result 0
 
@@ -288,16 +299,24 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
-// FUNCTION: 0x0006fda0 ?Slot1@C_vt_003ABE4C@@ (NONMATCHING MVP draft (p564: harness-visible) from the disassembly, mvp_loop55; not harness-iterated)
+// FUNCTION: 0x0006fda0 ?Slot1@C_vt_003ABE4C@@ (NONMATCHING w27d 325 -> 24: only the four timer sums differ (the game loads g_timeStep first, `movss xmm0,[g_timeStep]; addss xmm0,[this+8]`, ours the timer first; tried `+=`, `ts + *timer`, a local ts, a local timer, `view->m_timer`, `this`-based member, the escape of g_timeStep dropped: all the same); levers: this screen's own LeaveScreen (pad index stored LAST, unlike the shared BeginScreenExit), the blank text in the 0x10 arm, and the result-1 steps 1 and 3 as two arms with the same body (the second copy's uses make the blank-text constant win edi over 2))
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
+struct CAutosaveView
+{
+    void *m_vtbl;
+    int m_step;                         // +4
+    float m_timer;                      // +8
+};
+
 void C_vt_003ABE4C::Slot1()
 {
     if (g_feScreenPhase != 5)
         return;
-    int *step = (int *)((char *)this + 4);
-    float *timer = (float *)((char *)this + 8);
+    CAutosaveView *view = (CAutosaveView *)this;
+    int *step = &view->m_step;
+    float *timer = &view->m_timer;
     if (*step == 0x10) {
         int device = *(int *)&g_saveDevice;
         if (device != 0 && device != 0xd)
@@ -309,7 +328,7 @@ void C_vt_003ABE4C::Slot1()
             g_widgetMgr.m_w0D08.Release();
         g_fe_46889C.list.pos = 0;
         g_fe_46889C.list.count = 1;
-        g_fe_46889C.text = 0;
+        g_fe_46889C.text = kFeBlankText;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
@@ -323,11 +342,11 @@ void C_vt_003ABE4C::Slot1()
         switch (*step) {
         case 0:
             g_fe_4D423D = 1;
-            BeginScreenExit(false);
+            LeaveScreen(false);
             break;
         case 1:
             g_options.autosave = false;
-            BeginScreenExit(false);
+            LeaveScreen(false);
             break;
         case 3:
             *step = 2;
@@ -339,7 +358,7 @@ void C_vt_003ABE4C::Slot1()
     case 2:
         switch (*step) {
         case 8:
-            BeginScreenExit(false);
+            LeaveScreen(false);
             break;
         case 9:
             *step = 0;
@@ -359,9 +378,13 @@ void C_vt_003ABE4C::Slot1()
                 *step = 1;
                 Screen_EnterState707E0(1);
             } else
-                BeginScreenExit(false);
+                LeaveScreen(false);
             break;
         case 1:
+            *timer = 0.0f;
+            *step = 0;
+            AutosaveBackToAsk();
+            break;
         case 3:
             *timer = 0.0f;
             *step = 0;
@@ -398,14 +421,14 @@ void C_vt_003ABE4C::Slot1()
             return;
         *timer += g_timeStep;
         if (*timer > 3.0f)
-            BeginScreenExit(false);
+            LeaveScreen(false);
         return;
     case 0:
         if (!g_fe_5A375A)
             return;
         *timer += g_timeStep;
         if (*timer > 3.0f)
-            BeginScreenExit(false);
+            LeaveScreen(false);
         return;
     }
 }
