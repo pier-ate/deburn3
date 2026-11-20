@@ -799,6 +799,15 @@ static __forceinline bool EngineSurfaceNoSlip(int kind)
 // ECX (game ECX/EAX), row in EDX (game EAX), the row store scheduled after the position copy. Tried: no `w`
 // local (`i & 1` written out), unsigned w, `sel` initialised from the kind directly: no change; a `wheel`
 // pointer local 118; `sel = flag ? kind : 0` 202; latch order name, i, vp in the old pointer loop 123.
+// f20a (99, unchanged; 40 variants): every remaining row is one decision: the loop's first value (i reloaded
+// and masked = w) takes ECX in the game and EAX in ours; row (EAX / EDX), the old voice (EDX / ECX), the bank
+// loads and the row store's position (the game stores row right before EAX is reused for the pos pointer)
+// follow from it. w stays in EAX whatever is done to it: `i % 2`, `w = i; w &= 1`, `(i & 1) != 0`, a function-
+// scope w, `for (int i = 0, w; ..)`, w declared after the kind / flag reads (99), a `wheels + w` pointer (99 /
+// 134), `CVoice **vp` / `char *name` locals at the loop top (199 / 99), `i != 4` (102), `unsigned i` (232),
+// the flag test removed or the switch replaced by one compare (diagnostics: still EAX), extra integer
+// temporaries before the loop (diagnostic: the pre-loop rotation does not reach the loop), the row store
+// moved before the products or after the pos pointer (same code), `pos[w].x` without p (114).
 // Drives the four engine-sound voices (two per wheel pair): the smoothed wheel slip picks the pitch
 // and volume scales, the wheel's surface kind picks the sound and its response curve (racer=EAX,
 // this on the stack).

@@ -1351,7 +1351,16 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
     }
 }
 
-// FUNCTION: 0x00170260 (NONMATCHING f19a 146 -> 66, see the f19a note below; f13b 211 -> 146: the game's block order is test 1, test 2, the plain
+// FUNCTION: 0x00170260 (NONMATCHING f20a 66 -> 43: no separate index local: the far arm writes its stepped
+// node back into n (`n = a;`) and the points are indexed by n; the first pass is now the game's (track in EAX,
+// points in EDX, `lea`, a0 then a1 through the pointer). Left: one EAX/EDX flip in the second pass: the game
+// loads m_racer into EDX BEFORE the b1 read and reads t through it after, so b1 has to take AX (the dying pts
+// register) and T / the m_00 copy pointer take EDX; ours reads b1 first into DX (its later movzx home) and
+// everything after is the other register, down to the tail's rotation. Tried, no change (43): `r = m_racer`
+// before b1 with t through r, t through a `const float *` formed before b1, `float t; b1; t = ..`, b1 first,
+// `b1 == a1`; worse: t declared between b0 and b1 (48: racer is dead before b1 and b1 still takes DX), t before
+// both (51), b1 as unsigned / int / short (60 / 60 / 55), `pts[1].m_b` at each use (68), `b0 == a0` (44);
+// per-arm `->m_track` reads into a track local also give 43 (same code). Earlier: f19a 146 -> 66, see the f19a note below; f13b 211 -> 146: the game's block order is test 1, test 2, the plain
 // StepSeg(&n) arm, then the g_roadSegs arm, and it reloads lane->m_track->m_nodes for the second test: the far
 // side's segment read into an `other` byte (0xFF by default) inside the first test, ONE if/else on it after, and
 // the node taken through a re-read of m_racer->m_lane (stops the CSE of the node base); the `&&`-with-comma form
@@ -1384,7 +1393,7 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     CAIAvoidRacer *r = m_racer;
     unsigned short n = r->m_seg;
     CRoadSeg *lane = (CRoadSeg *)r->m_lane;
-    unsigned short a, i;
+    unsigned short a;
     CRoadSeg *s;
     unsigned char other = 0xFF;
     if (lane->m_track->m_nodes[n].m_seg[0] == 0xFF) {
@@ -1393,12 +1402,11 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     }
     if (other == 0xFF) {
         s = lane->StepSeg(&n, 0);
-        i = n;
     } else {
         s = g_roadSegs[other].StepSeg(&a, 0);
-        i = a;
+        n = a;                          // f20a: the stepped node goes back into n (no separate index local)
     }
-    const CAILaneLink *pts = &((const CAILaneLink *)s->m_track->m_points)[i];
+    const CAILaneLink *pts = &((const CAILaneLink *)s->m_track->m_points)[n];
     unsigned short a0 = pts[0].m_a, a1 = pts[1].m_a;
 
     r = m_racer;
@@ -1412,12 +1420,11 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     }
     if (other == 0xFF) {
         s = lane->StepSeg(&n, 1);
-        i = n;
     } else {
         s = g_roadSegs[other].StepSeg(&b, 1);
-        i = b;
+        n = b;
     }
-    pts = &((const CAILaneLink *)s->m_track->m_points)[i];
+    pts = &((const CAILaneLink *)s->m_track->m_points)[n];
     unsigned short b0 = pts[0].m_b, b1 = pts[1].m_b;
 
     float t = *(float *)((char *)m_racer + 0x18CC);

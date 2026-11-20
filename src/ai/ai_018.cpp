@@ -46,7 +46,13 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 // TODO(merge): include/audio/soundmgr.h declares this too.
 extern float g_timeStep;             // 0x004AE1FC frame time
 
-// FUNCTION: 0x001797F0 (NONMATCHING f19a 74 -> 33, see the f19a note below; w25a 103 -> 74: `step = dt * 2.0f` computed before the t block (not after it) puts the hoisted 2.0 in the game's XMM6 (more uses of it ranks it higher; 7 -> 6); load/declaration order of mph/lo/hi/dt: all 24 permutations tried, 74-76, none moves hi to XMM2 / mph to XMM3 / zero to XMM4; esc427 250 -> 103: the not-boosting flame arm is an `else if (!m_self->m_boosting) { ..; goto flame_done; }` (the game lays it out at the end and jumps back into the shared MaxF store tail; the `bool grow` form inlined it); left: XMM register numbering only (permuter); earlier: XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
+// FUNCTION: 0x001797F0 ?UpdateEffects@CBoostBar@@
+// f20a 33 -> MATCH: (1) `float pending = m_pending; pending += dt; m_pending = pending;` (esc592's local form)
+// gives the game's load-member / add-register roles at all three adds (33 -> 2: the m_04 / m_08 adds followed
+// it); (2) the flag byte in AL: the flag is a `char` local tested twice, `if (held && m_flame == 0)` and
+// `if (held || m_self->m_boosting) .. else ..`; VC threads the second test away and lays the else arm out at
+// the end, so the older goto form is not needed (2 -> MATCH; a `bool` / `int` local 60 / 49).
+// History (before f20a): f19a 74 -> 33, see the f19a note below; w25a 103 -> 74: `step = dt * 2.0f` computed before the t block (not after it) puts the hoisted 2.0 in the game's XMM6 (more uses of it ranks it higher; 7 -> 6); load/declaration order of mph/lo/hi/dt: all 24 permutations tried, 74-76, none moves hi to XMM2 / mph to XMM3 / zero to XMM4; esc427 250 -> 103: the not-boosting flame arm is an `else if (!m_self->m_boosting) { ..; goto flame_done; }` (the game lays it out at the end and jumps back into the shared MaxF store tail; the `bool grow` form inlined it); left: XMM register numbering only (permuter); earlier: XMM allocation differs: game dt=xmm1 zero=xmm4 2.0=xmm6 mph=xmm3 lo=xmm5 hi=xmm2, ours zero=xmm3 2.0=xmm7 mph=xmm2 hi=xmm4; flag byte in AL vs DL; tried: clamp as two statements, local order x3, no bool temp)
 // f19a 74 -> 33 (236 instructions as the game): the game stores the stepped value to m_04 / m_08 BEFORE the
 // clamp (`addss; movss [ecx+4]; ..minss..; movss [ecx+4]`), so the two tail blocks are the same two-statement
 // form as the blocks above (`m_04 = m_04 + dt * 2.0f; m_04 = MinF(m_04, t);`), not `MinF(m_04 + step, t)`
@@ -71,18 +77,17 @@ void CBoostBar::UpdateEffects(CRacer *racer)
     float hi = *(float *)((char *)car + 0x13D4) * 0.3f;
     float dt = g_timeStep;
 
-    if (*(char *)(*(char **)((char *)car + 0xCC4) + 0x1033)) {
-        if (m_flame == 0.0f) {
-            m_flame = 2.0f;
-            m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
-            m_pending = 0.0f;
-        }
-    } else if (!m_self->m_boosting) {
-        m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f);
-        goto flame_done;
+    // f20a: the flag is tested twice (VC threads the second test away); as a char local it lives in AL.
+    char boostHeld = *(char *)(*(char **)((char *)car + 0xCC4) + 0x1033);
+    if (boostHeld && m_flame == 0.0f) {
+        m_flame = 2.0f;
+        m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
+        m_pending = 0.0f;
     }
-    m_flame = m_flame - dt * 2.5f; m_flame = MaxF(m_flame, 1.0f);
-flame_done:
+    if (boostHeld || m_self->m_boosting)
+        { m_flame = m_flame - dt * 2.5f; m_flame = MaxF(m_flame, 1.0f); }
+    else
+        { m_flame = m_flame - dt * 2.0f; m_flame = MaxF(m_flame, 0.0f); }
 
     const CBoostBar *self = m_self;
     if (self->m_boosting && self->m_fill / g_boostBarSizes[3] > 0.1f) {
@@ -97,7 +102,9 @@ flame_done:
         { m_10 = m_10 - dt; m_10 = MaxF(m_10, 0.0f); }
         { m_0c = m_0c - dt * 0.5f; m_0c = MaxF(m_0c, 0.0f); }
         { m_20 = m_20 - dt * 2.0f; m_20 = MaxF(m_20, 0.0f); }
-        m_pending = m_pending + dt;
+        float pending = m_pending;      // f20a: read into a local, then stepped (esc592): the game loads the member and adds dt's register
+        pending += dt;
+        m_pending = pending;
     }
 
     float t;
