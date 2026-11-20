@@ -299,7 +299,7 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
-// FUNCTION: 0x0006fda0 ?Slot1@C_vt_003ABE4C@@ (NONMATCHING w27d 325 -> 24: only the four timer sums differ (the game loads g_timeStep first, `movss xmm0,[g_timeStep]; addss xmm0,[this+8]`, ours the timer first; tried `+=`, `ts + *timer`, a local ts, a local timer, `view->m_timer`, `this`-based member, the escape of g_timeStep dropped: all the same); levers: this screen's own LeaveScreen (pad index stored LAST, unlike the shared BeginScreenExit), the blank text in the 0x10 arm, and the result-1 steps 1 and 3 as two arms with the same body (the second copy's uses make the blank-text constant win edi over 2))
+// FUNCTION: 0x0006fda0 ?Slot1@C_vt_003ABE4C@@ (f14 24 -> MATCH: the timer is read and written as the member `view->m_timer` (`view->m_timer += g_timeStep; if (view->m_timer > 3.0f)`), with no `float *timer = &view->m_timer` local: the four sums then load g_timeStep first as the game does (`movss xmm0,[g_timeStep]; addss xmm0,[this+8]`). The sum AND its compare must both go through the member: member everywhere except the four sum/compare pairs, or the pointer local everywhere, stay 24; a block-scope pointer per sum 18; raw `*(float *)((char *)this + 8)` 24; inline helpers (pointer, reference, member Advance, FrameTime()) 24; a `dt` local at the top 88. w27d 325 -> 24 levers: this screen's own LeaveScreen (pad index stored LAST, unlike the shared BeginScreenExit), the blank text in the 0x10 arm, and the result-1 steps 1 and 3 as two arms with the same body (the second copy's uses make the blank-text constant win edi over 2))
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
@@ -316,7 +316,6 @@ void C_vt_003ABE4C::Slot1()
         return;
     CAutosaveView *view = (CAutosaveView *)this;
     int *step = &view->m_step;
-    float *timer = &view->m_timer;
     if (*step == 0x10) {
         int device = *(int *)&g_saveDevice;
         if (device != 0 && device != 0xd)
@@ -362,7 +361,7 @@ void C_vt_003ABE4C::Slot1()
             break;
         case 9:
             *step = 0;
-            *timer = 0.0f;
+            view->m_timer = 0.0f;
             AutosaveBackToAsk();
             break;
         }
@@ -381,12 +380,12 @@ void C_vt_003ABE4C::Slot1()
                 LeaveScreen(false);
             break;
         case 1:
-            *timer = 0.0f;
+            view->m_timer = 0.0f;
             *step = 0;
             AutosaveBackToAsk();
             break;
         case 3:
-            *timer = 0.0f;
+            view->m_timer = 0.0f;
             *step = 0;
             AutosaveBackToAsk();
             break;
@@ -395,13 +394,13 @@ void C_vt_003ABE4C::Slot1()
     }
     switch (*step) {
     case 6:
-        *timer += g_timeStep;
+        view->m_timer += g_timeStep;
         return;
     case 7:
-        *timer += g_timeStep;
-        if (*timer > 1.0f) {
+        view->m_timer += g_timeStep;
+        if (view->m_timer > 1.0f) {
             *step = 8;
-            *timer = 0.0f;
+            view->m_timer = 0.0f;
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
             if (g_widgetMgr.m_w0D08.m_active)
@@ -419,15 +418,15 @@ void C_vt_003ABE4C::Slot1()
     case 8:
         if (!g_fe_5A375A)
             return;
-        *timer += g_timeStep;
-        if (*timer > 3.0f)
+        view->m_timer += g_timeStep;
+        if (view->m_timer > 3.0f)
             LeaveScreen(false);
         return;
     case 0:
         if (!g_fe_5A375A)
             return;
-        *timer += g_timeStep;
-        if (*timer > 3.0f)
+        view->m_timer += g_timeStep;
+        if (view->m_timer > 3.0f)
             LeaveScreen(false);
         return;
     }

@@ -1284,12 +1284,13 @@ struct SPoolVoiceRaw
 };
 
 
-// FUNCTION: 0x001cced0 (NONMATCHING f10c 76 -> 14: `spill` exposed by a dead byte read (CONV_EXPOSE_BYTE) and tested itself (`spill = (flags >> 1) & 1; if (!spill)`; with a second `playing` bool the exposure did nothing): the 8-byte frame, the [esp+7] store and every block now agree; left: two loads in state 3, the game reads step into EAX before volume into EDX, ours volume first (swapped factors, int locals in the game's order, a `fade` float local, `f` in two statements: all the same code). Older: block layout: frame/stack slots, jump targets and instruction set equal but the state-3 fade block schedules loads in a different order (step/volume/priority) and the shared RwSoundSetParam tail sits at a different offset; tried: spill volatile bool, step<5 first, nested clear blocks, !(fl&0x80), single fade bool; esc201: the game frame is `sub esp,8` with a dead `mov [esp+7],dl` store of (sound flags >> 1) & 1 (ours `push ecx`, no store); CONV_ALIGN_NEED (callsiteaudit padshape `both`) leaves 76 and costs 0x1CDB70 MATCH and 0x1CC3E0 100 -> 118; MATCH_VOLATILE spill gives the frame and the store but reshapes the state-3 block (100); best score 76; esc264: ddc's 39 needs volatile spill + nested state-3 ifs + a SIGNED char copy of priority in state 1 (`char tmp1 = v->priority; if (g_audioLangC > tmp1)`, 49 here): the signed compare differs from the game's unsigned byte cmp for priority >= 0x80, it only stops VC cross-jumping the state-1 and state-3 volume/handle tails into one. With a faithful compare: unsigned char local 99, int local 83, plain bool spill 84 - not ported; esc348: the state-3 product loads volume before step (game: step*0.2 first into XMM1, then volume/255, then mulss xmm0,xmm1): `t` local before or after snd and swapped operands give the same code (76); a forceinline step helper gets the load order (70) but VC then reassociates the product to ((vol/255)*step)*0.2, and two helpers fold the constants (72): kept the plain form)
+// FUNCTION: 0x001cced0 ?PoolVoiceUpdate@@ (f14 14 -> MATCH: `snd` is ONE function-scope local declared at the top and assigned in the two fade arms, not a block-scope `SPoolSoundRaw *snd = v->sound` per arm (the fade-done arm keeps its own local): the state-3 product then loads step (EAX) before volume (EDX) as the game does; also MATCH: no snd local in state 3 at all, or step read through `((SPoolVoiceRaw *)voice)->step`; still 14: volume through `v->sound->volume` with snd kept for the store, step factor written first; 37: a `unsigned char *vol` pointer. History, f10c 76 -> 14: `spill` exposed by a dead byte read (CONV_EXPOSE_BYTE) and tested itself (`spill = (flags >> 1) & 1; if (!spill)`; with a second `playing` bool the exposure did nothing): the 8-byte frame, the [esp+7] store and every block now agree; left: two loads in state 3, the game reads step into EAX before volume into EDX, ours volume first (swapped factors, int locals in the game's order, a `fade` float local, `f` in two statements: all the same code). Older: block layout: frame/stack slots, jump targets and instruction set equal but the state-3 fade block schedules loads in a different order (step/volume/priority) and the shared RwSoundSetParam tail sits at a different offset; tried: spill volatile bool, step<5 first, nested clear blocks, !(fl&0x80), single fade bool; esc201: the game frame is `sub esp,8` with a dead `mov [esp+7],dl` store of (sound flags >> 1) & 1 (ours `push ecx`, no store); CONV_ALIGN_NEED (callsiteaudit padshape `both`) leaves 76 and costs 0x1CDB70 MATCH and 0x1CC3E0 100 -> 118; MATCH_VOLATILE spill gives the frame and the store but reshapes the state-3 block (100); best score 76; esc264: ddc's 39 needs volatile spill + nested state-3 ifs + a SIGNED char copy of priority in state 1 (`char tmp1 = v->priority; if (g_audioLangC > tmp1)`, 49 here): the signed compare differs from the game's unsigned byte cmp for priority >= 0x80, it only stops VC cross-jumping the state-1 and state-3 volume/handle tails into one. With a faithful compare: unsigned char local 99, int local 83, plain bool spill 84 - not ported; esc348: the state-3 product loads volume before step (game: step*0.2 first into XMM1, then volume/255, then mulss xmm0,xmm1): `t` local before or after snd and swapped operands give the same code (76); a forceinline step helper gets the load order (70) but VC then reassociates the product to ((vol/255)*step)*0.2, and two helpers fold the constants (72): kept the plain form)
 // Per-frame fade of a pooled voice (voice=ESI).
 void PoolVoiceUpdate(CPoolVoice *voice)
 {
     SPoolVoiceRaw *v = (SPoolVoiceRaw *)voice;
-    bool spill;                 // the game keeps this byte on the stack ([esp+7]) and never reads it back
+    SPoolSoundRaw *snd;
+    bool spill;                // the game keeps this byte on the stack ([esp+7]) and never reads it back
     CONV_EXPOSE_BYTE(spill);
     float f;
     void *h;
@@ -1307,7 +1308,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
                 RwSoundSetParam(h, 9, 1, *(float *)&v->value);
         }
         if (v->step < 5 && ((CVoice *)v)->IsPlaying()) {
-            SPoolSoundRaw *snd = v->sound;
+            snd = v->sound;
             f = ((float)snd->volume * (1.0f / 255.0f)) * ((float)v->step * g_k3A69B4);
             if (v->priority < g_audioLangC)
                 f = 0.0f;
@@ -1337,8 +1338,8 @@ void PoolVoiceUpdate(CPoolVoice *voice)
                     return;
                 }
             }
-            SPoolSoundRaw *snd = v->sound;
-            f = (1.0f - (float)v->step * g_k3A69B4) * ((float)snd->volume * (1.0f / 255.0f));
+            snd = v->sound;
+            f = (1.0f -(float)v->step * g_k3A69B4) * ((float)snd->volume * (1.0f / 255.0f));
             if (v->priority < g_audioLangC)
                 f = 0.0f;
             snd->volume = (unsigned char)(unsigned)(f * 255.0f);
@@ -1346,14 +1347,14 @@ void PoolVoiceUpdate(CPoolVoice *voice)
             break;
         }
         {
-            SPoolSoundRaw *snd = v->sound;
+            SPoolSoundRaw *done = v->sound;
             int value;
-            if (snd->m_64) {
+            if (done->m_64) {
                 v->flags |= 8;
-                if (snd->handle && (snd->flags & 2))
-                    value = RwSoundGetParam(snd->handle, 9, 2, 0);
+                if (done->handle && (done->flags & 2))
+                    value = RwSoundGetParam(done->handle, 9, 2, 0);
                 else
-                    value = snd->value;
+                    value = done->value;
                 v->sound->value = value;
                 v->value = value;
                 RwSoundStop((RwSound *)v->sound, 0);

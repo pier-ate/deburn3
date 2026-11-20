@@ -854,21 +854,27 @@ typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_bd0) == 
                                          && offsetof(CPlayerFlowMembers, m_timer) == 0x920
                                          && offsetof(CPlayerFlowMembers, m_states) == 0x2A0 ? 1 : -1];
 
-// Slot 0 of a sub-state through a pointer (a call on the member itself would be bound statically).
-static inline void MvpResetState(CFlowState *state)
-{
-    state->v0();
-}
+// Link-only, as g_linkEscapeFlowTick above: g_flow47A104 is the byte before g_flow47A105 (one object whose
+// address the game takes). Unescaped, LTCG sinks its store in 0x1674B0 down to the first virtual call (f14).
+__declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 };
 
 // FUNCTION: 0x001674b0 (NONMATCHING w27c 491 -> 39: rewritten from the p556 offset-table draft. The levers: the
 // sub-states as MEMBERS of a flow struct (CPlayerFlowMembers), each set up by its own inline member (Setup / Attach)
 // with the racer re-read from m_racer per call; the three pointer locals the game keeps in EDI/EBP/EBX/EAX for the
-// state table; the table stores in the game's order; CurrentStateId() for the two id tests. Left (3 groups, all one
-// thing): the game sinks the LAST store before a virtual call below the vtable load (m_racer before m_ab0's reset,
-// m_states[8] before ctx->Start(), m_fov before ctx->Begin()); ours keeps those in place and instead sinks the
-// g_flow47A105 store to the first call (tried: both flags in either source order, both as /GL driver globals, both
-// in the non-LTCG data file, an inline helper: one of the two always sinks). And the game returns true (mov al,1):
-// a bool member of CPlayerFlow whose only caller (0x1AA640, debug/entitymgr.cpp) declares it void (merge item).)
+// state table; the table stores in the game's order; CurrentStateId() for the two id tests.
+// f14 39 -> 4, three causes: (1) g_flow47A104 escaped (g_linkEscapeFlowReset): unescaped, LTCG proves it cannot
+// alias the flow object and sinks its store to the first call (39 -> 31); (2) the virtual calls that follow a
+// store are made on the member's address itself, `(&flow->m_ab0)->v0()`, `(&flow->m_context)->Start()` /
+// `->Begin()`, not through a pointer variable (the MvpResetState(CFlowState *) inline helper, the `ctx` local):
+// a vtable load through a pointer variable may alias the store before it and stays below it, through the member
+// expression it is disjoint and the scheduler hoists it, sinking the store as the game does (31 -> 12; a
+// reference parameter 31, a `(void *)` cast the same as the plain `&`); (3) m_states[8] is stored BEFORE
+// m_states[17..19] in source (it is emitted last only because it is the store that sinks): the `lea` of m_b60 then
+// sits before the [18] / [19] stores (12 -> 4; [17],[8],[18],[19] also 4, [17],[18],[8],[19] 10).
+// Left (4): the game returns true (`mov al,1` before the last pop). With `bool` + `return true;` here and in the
+// driver the function MATCHES (scratch build under build/, not applied: the declaration in
+// src/debug/entitymgr.cpp:1777 and the stand-in in harness/debug/entitymgr.prepare.cpp:154 must change with it,
+// merge item in docs/research/batches/f14.md).)
 // Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
@@ -881,13 +887,15 @@ void EntityMgr_ResetPlayerFlow(void *flowp)
     g_flow47A104 = false;
     g_flow47A105 = false;
     flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
-    MvpResetState(&flow->m_ab0);
-    MvpResetState(&flow->m_abc);
-    MvpResetState(&flow->m_2f0);
-    MvpResetState(&flow->m_540);
-    MvpResetState(&flow->m_730);
-    MvpResetState(&flow->m_b90);
-    MvpResetState(&flow->m_520);
+    // Slot 0 (reset) of each plain sub-state, called through the member's address so that it stays a
+    // virtual call (`m_ab0.v0()` would be bound statically) without a pointer variable in between.
+    (&flow->m_ab0)->v0();
+    (&flow->m_abc)->v0();
+    (&flow->m_2f0)->v0();
+    (&flow->m_540)->v0();
+    (&flow->m_730)->v0();
+    (&flow->m_b90)->v0();
+    (&flow->m_520)->v0();
     flow->m_timer.Attach((CPlayerFlow *)flow);
     flow->m_500.Attach((CPlayerFlow *)flow);
     flow->m_b60.m_index = flow->m_index;
@@ -926,19 +934,19 @@ void EntityMgr_ResetPlayerFlow(void *flowp)
     flow->m_states[12] = &flow->m_abc;
     flow->m_states[9] = &flow->m_b90;
     flow->m_states[13] = &flow->m_bd0;
+    flow->m_states[8] = &flow->m_b60;   // emitted last: this store sinks below the vtable load of Start()
     flow->m_states[17] = &flow->m_replay5;
     flow->m_states[18] = &flow->m_replay6;
     flow->m_states[19] = replay7;
-    flow->m_states[8] = &flow->m_b60;
 
     CMvpFlowContext *ctx = &flow->m_context;
-    ctx->Start();
+    (&flow->m_context)->Start();
     if (flow->m_index == 0)             // the context becomes the view camera's target (0x4D6268 / 0x4D6308)
         ctx->Attach(&g_viewCamera);
     else
         ctx->Attach(&g_viewCamera2);
     flow->m_context.m_fov = 90.0f;      // 0x3B1850
-    ctx->Begin();
+    (&flow->m_context)->Begin();
     flow->m_c46 = true;
     flow->m_c44 = true;
     if (CurrentStateId(flow) == 0xBA38E6DC828A38A1ui64)

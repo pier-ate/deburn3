@@ -522,7 +522,7 @@ inline int AbsIntCopy(int x)
 #endif
 }
 
-// FUNCTION: 0x0019d100  (NONMATCHING f11c 82 -> 3: (1) WrapSlot takes the count by reference: 82 -> 48 (by value 94); (2) the link records and m_near indexed by a plain `i` / `e` (VC makes the j = i * 0xA9 offset and the m_near cursor itself, in the game's spill order) with `int diff = offset - delta`: 48 -> 33; (3) the geometry slot through the WrappedA helper, which gives the game's `mov ebp,eax` after ReadyA's merge: 33 -> 3 (the same helper for the lighting slot: 3). Left: the SIB order of the three own-offset reads, game `[j + block + 0x12a]` (ebx+eax, ebx+ecx, eax+edx), ours `[block + j + 0x12a]`; 20 forms all 3: a member array in a block struct, `i * 0xA9` char arithmetic in four operand orders, integer address arithmetic, pointer-typed index, a [17][0xA9] array view, records ending in the offset, an explicit j loop, `int i` at the top, unsigned i (6), a `flush` local, `!= 0` test, `&&` for the two record tests; the delta ifs as ternaries: 91. Earlier: esc395 125 -> 82 with `bool distant` set in each arm (the game's BL flag) and AbsIntCopy (asm on a local copy, so `offset` stays in EDI); `signed char offset`: 107)
+// FUNCTION: 0x0019d100 ?Link@CWorldStream@@ (f14 3 -> MATCH: the link blocks are read through the `links` pointer local (`links[0]`, `links[1]`) that also stores them, not through the members m_1C4 / m_1C8: with the named pointer in the address VC makes the record offset the SIB base, `[j + block + 0x12a]`. History, f11c 82 -> 3: (1) WrapSlot takes the count by reference: 82 -> 48 (by value 94); (2) the link records and m_near indexed by a plain `i` / `e` (VC makes the j = i * 0xA9 offset and the m_near cursor itself, in the game's spill order) with `int diff = offset - delta`: 48 -> 33; (3) the geometry slot through the WrappedA helper, which gives the game's `mov ebp,eax` after ReadyA's merge: 33 -> 3 (the same helper for the lighting slot: 3). Left: the SIB order of the three own-offset reads, game `[j + block + 0x12a]` (ebx+eax, ebx+ecx, eax+edx), ours `[block + j + 0x12a]`; 20 forms all 3: a member array in a block struct, `i * 0xA9` char arithmetic in four operand orders, integer address arithmetic, pointer-typed index, a [17][0xA9] array view, records ending in the offset, an explicit j loop, `int i` at the top, unsigned i (6), a `flush` local, `!= 0` test, `&&` for the two record tests; the delta ifs as ternaries: 91. Earlier: esc395 125 -> 82 with `bool distant` set in each arm (the game's BL flag) and AbsIntCopy (asm on a local copy, so `offset` stays in EDI); `signed char offset`: 107)
 // Links the ring around the current block: for each of the current geometry block's 17 neighbour
 // records, finds the matching record of the block at m_48, then fills the near-block tables
 // (geometry, lighting, lighting table) with the blocks that neighbour maps to.
@@ -554,20 +554,20 @@ void CWorldStream::Link()
     memset(m_near[1], 0, sizeof (m_near[1]));
     memset(m_near[2], 0, sizeof (m_near[2]));
     for (int i = 0; i < kStreamLinks; i++) {
-        int offset = StreamLinks((SStreamBlock *) m_1C4)[i].offset;
+        int offset = StreamLinks(links[0])[i].offset;
         int diff = offset - delta;
         for (int e = 0; e < kStreamLinks; e++) {
-            if (diff == StreamLinks((SStreamBlock *) m_1C8)[e].offset) {
-                if (StreamLinks((SStreamBlock *) m_1C8)[e].valid == 1) {
+            if (diff == StreamLinks(links[1])[e].offset) {
+                if (StreamLinks(links[1])[e].valid == 1) {
                     SStreamBlock *geometry = 0;
                     bool distant;
                     if (AbsIntCopy(offset) > 4) {
                         distant = true;
                     } else {
-                        geometry = WrappedA(this, StreamLinks((SStreamBlock *) m_1C4)[i].offset + m_curA);
+                        geometry = WrappedA(this, StreamLinks(links[0])[i].offset + m_curA);
                         distant = false;
                     }
-                    int slot = StreamLinks((SStreamBlock *) m_1C4)[i].offset + m_curB;
+                    int slot = StreamLinks(links[0])[i].offset + m_curB;
                     WrapSlot(slot, m_numB);
                     SStreamBlock *light = ReadyB(slot);
                     if (distant) {
