@@ -2458,29 +2458,27 @@ extern int   g_nextFlashPattern;                        // 0x004A1E24
 
 static inline float MvpMph(float v) { return v * g_k38994C; }   // 0x38994C
 
-#pragma inline_depth(0)             // the game calls Max (0x11510) out of line here (esc444)
-static __forceinline int MvpMaxOutOfLine(int a, int b)
-{
-    return Max(a, b);
-}
-#pragma inline_depth()
-
 // The pending best-award message (+0x254 id, +0x258 points, +0x25C stamp) for a finished streak; the level
-// (+0x429) is re-read at the end (the game's movsx after the calls).
+// (+0x429) is re-read at the end (the game's movsx after the calls). The game calls Max (0x11510) out of line
+// here (esc444), so the helper itself sits under inline_depth(0) and calls Max directly, with the session's
+// mode read by a macro (an inline accessor would become a call): f16a, a __forceinline wrapper around Max
+// (MvpMaxOutOfLine) cost one argument temp and moved every EAX/ECX/EDX choice after it (0x194EE0 33 -> MATCH).
+#pragma inline_depth(0)
+#define MVP_SCORE_MODE() (*(CMvpScoreMode **)((char *)g_session + 0x1B8))
 static __forceinline void MvpScoreStreakMessage(char *p, int pts, int msg)
 {
     if (g_game.IsShowingReplay())
         return;
     if (P_(int, 0x254) > msg) {
-        if (ScoreMode()->CountsScore() & 1)
-            P_(int, 0x258) = MvpMaxOutOfLine(pts, P_(int, 0x258));
+        if (MVP_SCORE_MODE()->CountsScore() & 1)
+            P_(int, 0x258) = Max(pts, P_(int, 0x258));
     } else {
         p[0x135] = 0;
         if (!P_(char *, 0x26C)[0x18FA]) {
-            if (!(ScoreMode()->CountsScore() & 1))
+            if (!(MVP_SCORE_MODE()->CountsScore() & 1))
                 pts = 0;
             P_(int, 0x254) = msg;
-            P_(int, 0x258) = MvpMaxOutOfLine(pts, P_(int, 0x258));
+            P_(int, 0x258) = Max(pts, P_(int, 0x258));
             P_(int, 0x25C) = *(int *)(P_(char *, 0x26C) + 0x10DC);
             bool *posted = (bool *)(p + 0x134);
             *posted = true;
@@ -2488,6 +2486,7 @@ static __forceinline void MvpScoreStreakMessage(char *p, int pts, int msg)
         }
     }
 }
+#pragma inline_depth()
 
 static __forceinline void MvpScorePoints(char *p, int pts)
 {
@@ -2601,7 +2600,10 @@ static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
     }
 }
 
-// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING 33, f5b 39 -> 33: MvpScoreStreakMessage stores +0x134
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (f16a 33 -> MATCH: MvpScoreStreakMessage is defined under
+// inline_depth(0) and calls Max directly, as the matched twin 0x196BE0 does, instead of through the __forceinline
+// wrapper MvpMaxOutOfLine: the wrapper's argument temp was the "one step off" below and the EBP-for-EBX home of
+// 0x74. History: f5b 39 -> 33: MvpScoreStreakMessage stores +0x134
 // through a named `bool *posted` as the matched twin 0x196BE0 does (the +0x429 load now follows it as in the game).
 // Left: 0x74 hoisted into EBP (game EBX; VC hoists it for a literal too) and the else arm's temps one step off (game
 // racer ECX / flag AL / session EDX / mode ECX / vtable EAX, the twin's pattern; ours EAX / CL / ECX / ECX / EDX);
@@ -2943,7 +2945,10 @@ inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Lengt
 // local named BEFORE the DetectCrashNearMiss call and read again after it (the argument temps then take the game's
 // ECX box / EAX m). Left: only `K + left` (game `movss xmm0,[K]; addss xmm0,[ebx]`, ours reuses the compare's xmm0);
 // f5b tried: the second read as P_(0x440 + i*4) (59), a by-value CrashTimeSet(left) helper or `float t = left` for
-// the compare (42 each: still shared, and the boost tail changes). esc444 from 434: CrashLengthOf out-of-line wrapper,
+// the compare (42 each: still shared, and the boost tail changes). f16a: `left + K` no change; the second read as
+// `P_(float, 0x440 + i * 4)` 42 with the load STILL shared, so it is not the spelling of the access: something
+// in the game's source stops VC reusing the compared value (no instruction sits between the two reads).
+// esc444 from 434: CrashLengthOf out-of-line wrapper,
 // MvpInlineBoost __forceinline with its own `add` local (boost keeps its slot), MvpModePaysBoost as nested ifs, one
 // `int i` for loops 1 and 3 (the game's slot), the near-list count re-read each pass, the matrix re-read after the
 // call. Left: `K + left` re-loads K and adds [ebx] in the game (ours reuses left in xmm0; `!(left < 0)`, direct

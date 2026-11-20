@@ -384,6 +384,12 @@ struct SDebugSurf
 // scales as two block-scoped floats (one shared `k` CSEs the second `lea` into `mov eax, edx`).
 // Left (13 rows): the game adds the b/c lifts right after the V[n].z store and loads a.x (XMM3) after b.x;
 // tried 30 orders of the nine stores / three write-backs, x,y,z order, bx/cx locals, count read early.
+// f16a (29, no change): the sibling 0x116A10's game code has the SAME schedule (b.x loaded into XMM0, then the
+// b/c adds, then a.x into XMM3), so it is not an effect of the copies being read again below: the plain
+// `a.y += K; b.y += K; c.y += K;` form scores 41 here (adds lazy, write-backs before the vertex stores), and
+// it stays lazy when the centroid reads tri->v0..v2 instead of the copies. The game's adds are flushed because
+// a.x needs XMM3 while b.x already sits in XMM0: the open question is what loads b.x (and c.x before the
+// V[n+1].y store) one statement early.
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
 {
     __declspec(align(16)) CColourF colour;

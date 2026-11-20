@@ -312,7 +312,17 @@ extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idl
 
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
 
-// FUNCTION: 0x00121560 (NONMATCHING w22d 548 -> 58: branch arms in the game's layout, the same inverted-if rule as
+// FUNCTION: 0x00121560 (NONMATCHING 38, f16a 58 -> 38: (1) the boost-range block reads the racer's member object
+// through ONE pointer local (`state = racer + 0x10D0`, fields +0xC / +0xF0 / +0x121): VC folds the offsets back
+// onto the racer (`[eax+0x10dc]`) and leaves the game's dead `add eax, 0x10d0` in front of `test cl,cl` (58 -> 46);
+// (2) the downshift arm stores the int m_80 = gear - 1 BEFORE the float m_58 = 0.35f in source: VC still emits the
+// float store first but the `dec eax` moves above it as in the game (46 -> 38). The up/dn clamp is now the plain
+// `if (up + m_result < w) .. else if (w < m_result - dn) .. else` chain (same code as the old `up += m_result`
+// form). Left: up/dn in XMM1/XMM2 with `addss xmm1,[m_result]` in the game (ours XMM2/XMM3 and the sum in a new
+// XMM1; no change: operand order, At<float>(this, 0x54), a by-value RevApproach(rev, target, up, dn) helper) and
+// the limit (XMM4) / w (XMM0) reload order around `fstp [revCur]` after the rng.Float() arms (no change: `limit`
+// declared before `w`, `-1.0f * (w / limit)`; `gear--` before the stores: no change for (2)).
+// w22d 548 -> 58: branch arms in the game's layout, the same inverted-if rule as
 // w12d: the rev-limit arm (`m_result >= limit - 0.001f`: the revCur/20.0f/pedal block) is the FIRST arm (548 -> 246,
 // the game's `comiss; jb` jumps to the revMax arm placed last); `if (boost) limit *= 1.1f; else if (m_70) limit *=
 // 1.05f` (boost first); the knee test `if (m_result < m_knee1) .. else if (m_knee2 < m_result) <slope> else 1.0f`
@@ -365,8 +375,8 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
             m_88 = hold;
             if ((w < down && gear > 1 && pedal < 0.5f) || (w < down * 0.75f && gear > 1)) {
                 if (m_8C <= 0.0f) {
-                    m_58 = 0.35f;
                     m_80 = gear - 1;
+                    m_58 = 0.35f;
                     m_5C = 1;
                     m_88 = 1.0f;
                 }
@@ -424,16 +434,12 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
             dn = 8.0f;
             up = boost ? 45.0f : 15.0f;
         }
-        up += m_result;
-        if (up < w)
-            m_result = up;
-        else {
-            dn = m_result - dn;
-            if (w < dn)
-                m_result = dn;
-            else
-                m_result = w;
-        }
+        if (up + m_result < w)
+            m_result = up + m_result;
+        else if (w < m_result - dn)
+            m_result = m_result - dn;
+        else
+            m_result = w;
         float mph = m_90->m_speed * 2.2369363f;
         if (m_result < idle || mph < 1.0f) {
             if (m_result <= idle + g_engineIdleTune[1]) {
@@ -460,9 +466,9 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     if (boost) {
         CCarView *car = m_90;
         if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
-            char *racer = At<char *>(car, 0x13F4);
-            float gap = At<float>(racer, 0x10DC) - At<float>(racer, 0x11C0);
-            if (At<char>(racer, 0x11F1))
+            char *state = At<char *>(car, 0x13F4) + 0x10D0;    // the racer's member object at +0x10D0
+            float gap = At<float>(state, 0xC) - At<float>(state, 0xF0);
+            if (At<char>(state, 0x121))
                 load = m_boost + 1.0f;
             else if (gap < m_boostRange)
                 load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;
