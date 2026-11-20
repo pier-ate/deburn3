@@ -28,6 +28,32 @@ struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
 extern void *g_fe_4608F4;                                              // 0x4608F4 icon texture
 
+// CFeTexDict::Alloc (0x1C6850, render2d_006) expanded: the game inlines it into Init's three sprite
+// allocations and calls the out-of-line copy from Func_58F80 (w32c: one `inline` definition could not do
+// both; the real body is the out-of-line one, this is the expanded form).
+static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
+{
+    CFeTexDict *dict = (CFeTexDict *)view;
+    CFeBlockList *list = &dict->m_layers[pool].blocks;
+    CFeBlock *block = list->heap->freeList;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *used = list->used;
+        if (!used) {
+            block->next = used;
+        } else {
+            block->next = used;
+            used->prev = block;
+        }
+        list->used = block;
+    }
+    CHudSprite *spr = (CHudSprite *)(block + 1);
+    *(int *)((char *)spr + 0x38) = (int)parent;
+    return spr;
+}
+
 // FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING esc616 373 -> 339: both bars' u/v through
 // `float *uv = &s->u` (hud_007's esc107 form). Older: written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct; esc441 429 -> 373: the driver's inline Alloc now has render2d_006's FeMoveBlock link form (`used` read once, `b->next = used` in both arms: the game's two `mov [eax],ecx`); costs 0x58F80 1259 -> 1291 (it calls Alloc out of line); left: view in EBX (game spills it to [esp+0x14], then BL holds the finished flag), frame 0x78 vs 0x68; tried: the tail bar sprite in its own block (no change), H13_SETTEXT_SAME (372, 0x58F80 1298))
 void CB3HUDScoreList::Init()
@@ -45,7 +71,7 @@ void CB3HUDScoreList::Init()
     m_poolBase = m_poolId;
     int i;
     for (i = 0; i < n; i++)
-        m_sprites[i] = view->AllocSprite(m_poolNext, m_root);
+        m_sprites[i] = InitAllocSprite(view, m_poolNext, m_root);
     for (; i < 12; i++)
         m_sprites[i] = 0;
     m_50[0] = 0;
@@ -57,7 +83,7 @@ void CB3HUDScoreList::Init()
     for (i = 0; i < g_raceState.numRacers; i++) {
         if (g_raceState.racers[i]->progress.finished)
             continue;
-        CHudSprite *s = view->AllocSprite(m_poolBase, m_root);
+        CHudSprite *s = InitAllocSprite(view, m_poolBase, m_root);
         CVec2 size(210.0f, 24.0f);
         m_bars[j] = s;
         float *uv = &s->u;
@@ -70,7 +96,7 @@ void CB3HUDScoreList::Init()
         s->draw = HudDrawBar;
         j++;
     }
-    CHudSprite *s = view->AllocSprite(m_poolBase, m_root);
+    CHudSprite *s = InitAllocSprite(view, m_poolBase, m_root);
     CVec2 size(210.0f, 27.0f);
     m_bars[i] = s;
     float *uv = &s->u;
@@ -221,7 +247,7 @@ static __forceinline void ScoreListFree(CFeTexDict *dict, void *mem, int layer)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING w32c 1280 -> 1182 (skeleton diff 296 -> 251): the harness now has the REAL out-of-line CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, as the game's calls) and Init expands InitAllocSprite (TU-local forceinline copy) instead of the pinned inline member (the pin gave 58F80 the declared convention and merged its two Alloc calls); condition written text-arm-first; left: the compiler lays the icon arm out after the name part (the game: icon arm first, jmp over the text arm) whatever the source order (tried both), register homes (game w=EBX, pos=ESI, slot=EDI; frame 0xe4 vs 0xc4). esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
 // Written from the disassembly: the race standings, one row per unfinished racer in position order
 // (name left, distance to the finish or a retired icon right).
 void __stdcall Func_58F80(CB3HUDScoreList *w)
@@ -247,28 +273,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         colB = g_hudManager.white;
         float y = (float)slot * kHud013_90 + 120.0f;
 
-        if (r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled)) {
-            // Icon.
-            if (w->m_sprites[slot * 2 + 1]) {
-                ScoreListFree(dict, w->m_sprites[slot * 2 + 1], w->m_poolNext);
-                w->m_sprites[slot * 2 + 1] = 0;
-                IconSprite(w, slot) = (CHudSprite *)dict->Alloc((int)w->m_root, w->m_poolNext);
-            }
-            CHudSprite *icon = IconSprite(w, slot);
-            SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
-            ctx->texture = g_fe_4608F4;
-            ctx->u0 = 0.0f;
-            ctx->v0 = 0.0f;
-            ctx->u1 = 1.0f;
-            ctx->v1 = 1.0f;
-            ctx->palette = 0;
-            {
-                CVec2 anchor(kHud013_8c, y);
-                CVec2 pivot(1.0f, 0.0f);
-                CVec2 size(24.0f, 24.0f);
-                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
-            }
-        } else {
+        if (!r->progress.retired && (r->progress.kind != 2 || !r->progress.ai->disabled)) {
             // Distance text.
             if (IconSprite(w, slot)) {
                 ScoreListFree(dict, IconSprite(w, slot), w->m_poolNext);
@@ -333,6 +338,27 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             CVec2 tpivot(1.0f, 0.0f);
             w->m_sprites[slot * 2 + 1]->SetText(&tpos, &colA, &colB, 24.0f, 1.0f, 0x41, FLT_MAX,
                                                 &tpivot, buf);
+        } else {
+            // Icon.
+            if (w->m_sprites[slot * 2 + 1]) {
+                ScoreListFree(dict, w->m_sprites[slot * 2 + 1], w->m_poolNext);
+                w->m_sprites[slot * 2 + 1] = 0;
+                IconSprite(w, slot) = (CHudSprite *)dict->Alloc((int)w->m_root, w->m_poolNext);
+            }
+            CHudSprite *icon = IconSprite(w, slot);
+            SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
+            ctx->texture = g_fe_4608F4;
+            ctx->u0 = 0.0f;
+            ctx->v0 = 0.0f;
+            ctx->u1 = 1.0f;
+            ctx->v1 = 1.0f;
+            ctx->palette = 0;
+            {
+                CVec2 anchor(kHud013_8c, y);
+                CVec2 pivot(1.0f, 0.0f);
+                CVec2 size(24.0f, 24.0f);
+                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
+            }
         }
 
         // The racer's name, shortened with an ellipsis to fit left of the distance.

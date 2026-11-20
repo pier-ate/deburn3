@@ -3226,7 +3226,7 @@ static __forceinline void HingeApply(SCarPartFx *fx, int part, int link, const C
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX; not diffed yet)
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING w32c 1393 -> 1303 (skeleton 449 -> 429): the game copies ma/mc (PartMatrix pairA / c) and reads posC0 right after the switch (its calls 1-4), then again after the move; a third (dead) half rotation in the first group, a dead posC2 read after posA1; the call list is still 51 of 53 (our PartMatrix stand-in is pure, so the unused `posC0/posC2 = PartMatrix(c).row[3]` calls the game keeps are dropped; the third Rotation of the first group is the other), 730 of 787 insns; left: ~300 moved rows (matrix copy order), 123 slot rows. Earlier: first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX)
 void Func_12D640(SCarPartFx *fx)
 {
     CPartFx *pf = (CPartFx *)fx;
@@ -3245,8 +3245,15 @@ void Func_12D640(SCarPartFx *fx)
     }
     CVec4 posA0;
     posA0.v = _mm_setzero_ps();
-    if (!bypass)
+    CMatrix ma, mc;
+    if (!bypass) {
+        // w32c: the game reads these first (its calls 1-4: the matrices are copied again, after the move, below)
         posA0 = pf->PartMatrix(pairA).row[3];
+        CVec4 posC0;
+        posC0.v = pf->PartMatrix(c).row[3].v;
+        ma = pf->PartMatrix(pairA);
+        mc = pf->PartMatrix(c);
+    }
     CDebugBox box0, box1;
     dbg->GetBox(pairA, &box0);
     const CVec4 *dir = (const CVec4 *)fx->m_150;
@@ -3268,6 +3275,8 @@ void Func_12D640(SCarPartFx *fx)
     anchorB.v = pe->EdgeAnchor(c).v;                   // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
     CVec4 posA1;
     posA1.v = pf->PartMatrix(pairA).row[3].v;
+    CVec4 posC2;
+    posC2.v = pf->PartMatrix(c).row[3].v;
     CVec4 d1 = Vec4Sub(posA0, anchorA);
     CVec4 d2 = Vec4Sub(posA1, anchorA);
     if (fx->m_038) {
@@ -3282,13 +3291,15 @@ void Func_12D640(SCarPartFx *fx)
     posA2.v = pf->PartMatrix(pairA).row[3].v;
     CVec4 posC1;
     posC1.v = pf->PartMatrix(c).row[3].v;
-    CMatrix ma = pf->PartMatrix(pairA);
-    CMatrix mc = pf->PartMatrix(c);
+    ma = pf->PartMatrix(pairA);
+    mc = pf->PartMatrix(c);
     CMatrix rotFull;
     rotFull = CMatrix::Rotation(axis, angle);
     float half = angle * 0.5f;
     CMatrix rotHalf;
     rotHalf = CMatrix::Rotation(axis, half);
+    CMatrix rotHalfC0;                                  // (the game builds the same half rotation a third time here)
+    rotHalfC0 = CMatrix::Rotation(axis, half);
     HingeApply(fx, pairA, c, ma, mc, anchorA, rotFull, rotHalf);
     // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
     CVec4 posA3;

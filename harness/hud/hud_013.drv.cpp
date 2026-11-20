@@ -83,11 +83,11 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc (the real body; inlined by the game here). esc431 tried noinline without the pin
-// (this=EAX, layer=ECX like the game's out-of-line copy): 0x58AD0 426 -> 612 (Init inlines it in the game).
-inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+// 0x1C6850 CFeTexDict::Alloc: the real out-of-line body (this=ECX, layer=EAX, parent on the stack: Func_58F80 calls it).
+// w32c: the game inlines it into Init instead, which hud_013.cpp expands itself (InitAllocSprite); one `inline`
+// definition with a member-pointer pin (esc431) gave Func_58F80 the declared convention and merged its two calls.
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
-    CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *block = heap->freeList;
@@ -110,7 +110,6 @@ inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     *(int *)((char *)spr + 0x38) = parent;
     return spr;
 }
-CFeSpriteDef *(CFeTexDict::*volatile harness_pin_alloc)(int, int) = &CFeTexDict::Alloc;
 void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 int g_h13SetTextSink;
 void (*volatile g_h13SetTextFp)();
