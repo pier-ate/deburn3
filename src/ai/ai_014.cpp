@@ -972,7 +972,7 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
     }
 }
 
-// FUNCTION: 0x0016f6c0 (NONMATCHING w25a 213 unchanged; tried (all 213 or worse): n2 declared once at function scope, the kind-5 latches re-reading through `nd` instead of `n2`, `id` read before `nx` in the latch (261); the second pass's kind-5 walk start is where the game re-reads seg->m_track after the wrap join (`mov eax,[ecx+4]`) while ours keeps the track in ECX across it, and the game's kind-5 latch uses `lea ecx,[eax+edi]; mov al,[ecx+4]` (pointer kept apart from `id`) where ours does `add eax,edi; mov al,[eax+4]`; the second kind-4 walk keeps nx in EDX and the nodes pointer in EBP (ours nx in EBP); earlier: structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293); esc425 220 -> 213: the game keeps the second loop's counter in the first loop's slot [esp+0x18] (one `int i` for both loops) and dist/time at +0x10/+0x14 (declared once at the top, before i; shared `i` alone with per-loop dist/time 240); left: the second pass re-reads seg->m_track for m_nodes after the wrap (ours CSEs it), the g_roadSegs[id].m_track load scheduled before nx*10, and the kind-4 loop's latch reloads (ours reloads ecx/ebp in a block before the head))
+// FUNCTION: 0x0016f6c0 (NONMATCHING f19a 213 -> 201: the second walk's start as two reads through seg->Node(node) (`id = seg->Node(node)->m_seg[1]; nx = seg->Node(node)->m_next[1];`, no nd pointer): the game re-reads seg->m_track there and reads id through the folded address before it forms the pointer; the same two-read form in the kind-5 latches is worse (250 with a `next` temporary, 209 with the start form too), `n2 = s->Node(nx)` in the latches changes nothing; left as before: the latches' `lea ecx,[eax+edi]` and the kind-4 walks' registers; w25a 213 unchanged; tried (all 213 or worse): n2 declared once at function scope, the kind-5 latches re-reading through `nd` instead of `n2`, `id` read before `nx` in the latch (261); the second pass's kind-5 walk start is where the game re-reads seg->m_track after the wrap join (`mov eax,[ecx+4]`) while ours keeps the track in ECX across it, and the game's kind-5 latch uses `lea ecx,[eax+edi]; mov al,[ecx+4]` (pointer kept apart from `id`) where ours does `add eax,edi; mov al,[eax+4]`; the second kind-4 walk keeps nx in EDX and the nodes pointer in EBP (ours nx in EBP); earlier: structure/ops match but registers differ: the game holds m_racer in EAX and the track in ECX (ours the reverse) and loads m_nodes after the node*10 index; tried: no/with a CRoadTrack local, load order of next/seg in the chains, inlined ClearAhead count=1; permuter candidate; esc171: the two kind-4 walks as done-flag loops with &g_roadSegs[id] taken after the ClearAhead test: both unrotated like the game, 327 -> 220 (done-flag alone 293); esc425 220 -> 213: the game keeps the second loop's counter in the first loop's slot [esp+0x18] (one `int i` for both loops) and dist/time at +0x10/+0x14 (declared once at the top, before i; shared `i` alone with per-loop dist/time 240); left: the second pass re-reads seg->m_track for m_nodes after the wrap (ours CSEs it), the g_roadSegs[id].m_track load scheduled before nx*10, and the kind-4 loop's latch reloads (ours reloads ecx/ebp in a block before the head))
 // Marks the road's no-go zones in the map: for each of the next ten road points (the first with the hard
 // offsets, the rest with the soft ones plus a growing future extra) the junction nodes (kind 5) and the
 // lanes joining them are added as spans, then (for a car that is not flagged) the kind-4 nodes ahead.
@@ -1020,9 +1020,8 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
         node = m_racer->m_seg + i;
         if (node >= seg->m_track->m_count && seg->m_track->m_loops)
             node -= seg->m_track->m_count;
-        nd = &seg->m_track->m_nodes[node];
-        id = nd->m_seg[1];
-        nx = nd->m_next[1];
+        id = seg->Node(node)->m_seg[1];
+        nx = seg->Node(node)->m_next[1];
         while (id != 0xFF) {
             CRoadSeg *s = &g_roadSegs[id];
             const CRoadNode *n2 = &s->m_track->m_nodes[nx];
@@ -1352,7 +1351,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
     }
 }
 
-// FUNCTION: 0x00170260 (NONMATCHING f13b 211 -> 146: the game's block order is test 1, test 2, the plain
+// FUNCTION: 0x00170260 (NONMATCHING f19a 146 -> 66, see the f19a note below; f13b 211 -> 146: the game's block order is test 1, test 2, the plain
 // StepSeg(&n) arm, then the g_roadSegs arm, and it reloads lane->m_track->m_nodes for the second test: the far
 // side's segment read into an `other` byte (0xFF by default) inside the first test, ONE if/else on it after, and
 // the node taken through a re-read of m_racer->m_lane (stops the CSE of the node base); the `&&`-with-comma form
@@ -1365,22 +1364,32 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
 // plain ints 215): ours keeps `movzx eax,word [..]` where the game loads n and a with `xor eax,eax; mov ax,[..]` and
 // stores the dword (a ushort widened with don't-care upper bits) and CSEs the node base the game reloads;
 // older: the original reloads lane->m_track->m_nodes inside the arm (`mov ecx,esi; mov edx,[ecx+4]; mov ecx,[edx+8]; add eax,ecx`) and keeps node*10 in EAX, loads the node with `xor eax,eax; mov ax,[..]`, and uses separate StepSeg tails; this build CSEs the node pointer and uses movzx (0x345 bytes vs 0x382); tried: shared vs separate node variables, nd pointer vs repeated m_track->m_nodes[n] expressions; StepSeg stand-in needs the real body + an ALIGN_NEED RoadStepFind stand-in to keep this=ESI/node=EDI; esc380: vec4.h's stack-convention pin for the out-of-line Lerp (dead `__asm mov eax, a/b`) moved this function's two inlined Lerps 211 -> 233; the game's sites spill both addresses (a=[esp+0x14], b=[esp+0x18]) as vec4.h does; esc383: pin removed (LerpCall for the out-of-line sites), back to 211)
+// f19a 146 -> 66 (242 instructions as the game): `CAIAvoidRacer *r = m_racer` read into a local for n and
+// lane gives the game's head (racer ECX, n EAX, n stored before the index: 115); the far side's segment and
+// node as TWO reads through the re-read lane's Node(n) (`..->Node(n)->m_seg[1]`, `..->Node(n)->m_next[1]`,
+// no `nd` local) give `add eax,ecx` (index + base), `other` in CL and the `xor edx,edx; mov dx` load (66).
+// Left: the lane-point reads (the game loads m_points, widens i in place, forms the pointer and reads a0 then
+// a1 through it; ours reads a1 through the folded address first) and the EAX/EDX rotation that follows from
+// it down to the tail. Tried there: a0/a1 as two statements, reversed, `pts->` / `(pts + 1)->` (all 66),
+// indexing m_points with i and i + 1 (78), unsigned a0/a1 (107), `unsigned i` (127). Also no better: the
+// first test through a forceinline predicate, `lane->Node(n)->m_seg[0]`, a `nodes` local (146 at the time),
+// `lane->Node(n)` without the m_racer re-read (154 / 160), `m_nodes + n` and `n + m_nodes` (same code),
+// m_next before m_seg (94), `int n` (150).
 // Places the racer in the map: m_00/m_10 are the two edges of the road at the racer's position (the road
 // points of its node and the next, interpolated by how far along it is), m_30 the flat direction from
 // edge 1 to edge 0 (the map's width axis, from the racer's velocity if the edges coincide), m_444 the road
 // width, m_20 the car's position, and m_44c / m_448 its signed offsets from the two edges.
 void CB3AIAvoidanceMap::CalculateCarPositionInMap()
 {
-    unsigned short n = m_racer->m_seg;
-    CRoadSeg *lane = (CRoadSeg *)m_racer->m_lane;
+    CAIAvoidRacer *r = m_racer;
+    unsigned short n = r->m_seg;
+    CRoadSeg *lane = (CRoadSeg *)r->m_lane;
     unsigned short a, i;
     CRoadSeg *s;
-    const CRoadNode *nd;
     unsigned char other = 0xFF;
     if (lane->m_track->m_nodes[n].m_seg[0] == 0xFF) {
-        nd = ((CRoadSeg *)m_racer->m_lane)->Node(n);
-        other = nd->m_seg[1];
-        a = nd->m_next[1];
+        other = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_seg[1];
+        a = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_next[1];
     }
     if (other == 0xFF) {
         s = lane->StepSeg(&n, 0);
@@ -1392,14 +1401,14 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     const CAILaneLink *pts = &((const CAILaneLink *)s->m_track->m_points)[i];
     unsigned short a0 = pts[0].m_a, a1 = pts[1].m_a;
 
-    n = m_racer->m_seg;
-    lane = (CRoadSeg *)m_racer->m_lane;
+    r = m_racer;
+    n = r->m_seg;
+    lane = (CRoadSeg *)r->m_lane;
     unsigned short b;
     other = 0xFF;
     if (lane->m_track->m_nodes[n].m_seg[1] == 0xFF) {
-        nd = ((CRoadSeg *)m_racer->m_lane)->Node(n);
-        other = nd->m_seg[0];
-        b = nd->m_next[0];
+        other = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_seg[0];
+        b = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_next[0];
     }
     if (other == 0xFF) {
         s = lane->StepSeg(&n, 1);

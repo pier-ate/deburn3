@@ -398,6 +398,13 @@ SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *r
 // into a stack temp. The game calls PickEventCar with picks=EAX, stage=ECX (ours ECX/EAX: the driver stub).
 // Tried: CONV_STACK_ASM(stage) (same code); the car compare as one 64-bit CgsID compare (168: both halves
 // hoisted to the stack); the stub reading stage first (same); PickEventCar(request, slot, stage, picks) (142).
+// f19a (122, nothing kept): the car compare through a `SameCar(const SCarId &, const SCarId &)` forceinline helper
+// scores 117 but costs SetupMultiRace 0x5F4A0 its MATCH (the layout flipper); by value 130, pointers 117, slot
+// first 147. The colour search as a forceinline helper taking (request, i) by value / const / reference, one
+// shared `int i` for the three loops, the nested-if compare: all exactly 122. `slot` computed before the random
+// colour 138, the j bound as `slot` 160. Extra stage uses do not flip the EDI/EBP pair (diagnostic stores of
+// stage at the end 126 / 130, after m_used 129): not a plain use-count tie. Passing `stage` instead of 0 to the
+// loop's PickEventCar compiles to the same code (stage == 0 is known there).
 // The single-event set-up (mode 0) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents.
 CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)

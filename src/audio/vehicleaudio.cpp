@@ -781,7 +781,7 @@ static __forceinline bool EngineSurfaceNoSlip(int kind)
     return false;
 }
 
-// FUNCTION: 0x00136610 (NONMATCHING score 192; esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
+// FUNCTION: 0x00136610 (NONMATCHING f19a 192 -> 99, see the f19a note below; esc435: the pitch factor is 0x3B1BE4 = -0.14999998 = (0.85f - 1.0f), not -0.15f, and a named product keeps mulss [k] + addss 1.0: 281 -> 259 (the -0.15 note below is resolved); esc389 BEHAVIOUR FIX: the +0.24 pitch goes to voices m_name[0] and m_name[3] (the game compares 0x479DB0 / 0x479E70), not [2]; score 281 unchanged. structure, frame (0xc4) and prologue match; game keeps kind in ESI and the name pointer in memory, ours swaps them, the two step globals load into XMM5/XMM4 where ours uses XMM4/XMM5, and the -0.15 factor is a memory operand in the game but a hoisted XMM4 here; tried: pointer vs index loop, unrolled curve arms, signed pointer compares, per-component position copy, id access through the voice pointer; esc429: the game reads the surface kind as `xor edx,edx; mov dl,[eax+0xb0]; and edx,0xff`, the 0xB3 flag into DL then `test dl,dl`, and the switch as `movzx; and eax,0xff`; `((const char *)w)[0xB0] & 0xFF` and unsigned char kind/on locals both compile identically to ours, 281)
 // esc557: 259 -> 192 (222 with the bitfield, 213 with the clamp into its own local `c` (the game's three paths
 // leave the value in XMM0 for one add), 192 with the no-slip switch as an inlined bool predicate in an if/else);
 // left: the loop index/name slots (game i at [esp+0x1c], name 0x18) and the two step globals in XMM5/XMM4
@@ -789,29 +789,41 @@ static __forceinline bool EngineSurfaceNoSlip(int kind)
 // game reads it as `xor edx,edx; mov dl,[w+0xb0]; and edx,0xff` (and `movzx; and 0xff` for the switch); a
 // plain unsigned char, `& 0xFF`, an unsigned char/char :8 bitfield or an inline (unsigned char) helper all
 // give a bare movzx (259), `unsigned int kind : 8` a dword load + and (242).
+// f19a 192 -> 99 (312 instructions as the game): (1) the sound lookup is two FindBankSound calls in an if/else
+// (the game pushes the bank in each arm and hoists `push 1`), in both voice branches: 137; with the row store
+// first and the position read through `const CVec4 *p = &pos[w]`: 122; (2) the loop is an index loop (the
+// signed pointer compares are VC's strength reduction of `i <= 1` / `i == 0 || i == 3` / `i < 4`): 114, and
+// i's slot is the game's; (3) `float stepRight = g_engineStepRight` read into a local before pos[] gives the
+// game's XMM5/XMM4 (103; the forward step as a local alone changes nothing), volume product before the pitch
+// product 101, volScale declared before pitchScale 99 (their slots). Left: w in EAX and the wheel pointer in
+// ECX (game ECX/EAX), row in EDX (game EAX), the row store scheduled after the position copy. Tried: no `w`
+// local (`i & 1` written out), unsigned w, `sel` initialised from the kind directly: no change; a `wheel`
+// pointer local 118; `sel = flag ? kind : 0` 202; latch order name, i, vp in the old pointer loop 123.
 // Drives the four engine-sound voices (two per wheel pair): the smoothed wheel slip picks the pitch
 // and volume scales, the wheel's surface kind picks the sound and its response curve (racer=EAX,
 // this on the stack).
 void CVehicleAudio::UpdateEngine(CRacer *racer)
 {
     const CRacerLayers *r = (const CRacerLayers *)racer;
-    float pitchScale = 1.0f;
     float volScale = 1.0f;
+    float pitchScale = 1.0f;
     CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
     if (car->m_1540)
         g_trackAudio.Func_1512C0();
     const unsigned char *wheels[2];
     wheels[0] = (const unsigned char *)car->m_wheels[2];
     wheels[1] = (const unsigned char *)car->m_wheels[3];
+    float stepRight = g_engineStepRight;
+    float stepForward = g_engineStepForward;
     CVec4 pos[2];
-    pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->m_right * g_engineStepRight), r->m_forward * g_engineStepForward);
-    pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->m_right * g_engineStepRight), r->m_forward * g_engineStepForward);
+    pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->m_right * stepRight), r->m_forward * stepForward);
+    pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->m_right * stepRight), r->m_forward * stepForward);
     CSoundParams params;
     float speed = car->m_bc;
     *(float *)((char *)&g_trackAudio + 0x8A8) = speed;
-    char *name = g_engineSoundDebug.m_name[0];
-    CVoice **vp = m_voices;
-    for (int i = 0; (int)name < (int)g_engineSoundDebug.m_name[4]; i++, name += 0x40, vp++) {
+    // f19a: an index loop; VC strength-reduces m_name[i] to a walking pointer and turns `i <= 1`, `i == 0 ||
+    // i == 3` and `i < 4` into (signed) compares of that pointer with m_name[1] / [0] / [3] / [4], as the game has.
+    for (int i = 0; i < 4; i++) {
         int w = i & 1;
         int kind = ((const CEngineWheelSurface *)wheels[w])->kind;
         int sel = kind;
@@ -837,7 +849,7 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
         }
         int row = g_vehicleAudioMgr.m_set.m_row[sel];
         float vol, pitch;
-        if ((int)name <= (int)g_engineSoundDebug.m_name[1]) {
+        if (i <= 1) {
             const CEngineSurfaceCurves *c = &g_vehicleAudioMgr.m_set.m_curves[0];
             float t = ClampF((speed - c->m_lo[row]) / (c->m_hi[row] - c->m_lo[row]), 0.0f, 1.0f);
             vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
@@ -848,41 +860,50 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
             vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
             pitch = (c->m_pitchHi[row] - c->m_pitchLo[row]) * t + c->m_pitchLo[row];
         }
-        if (name == g_engineSoundDebug.m_name[0] || name == g_engineSoundDebug.m_name[3])    // esc389: 0x479E70 = [3]
+        if (i == 0 || i == 3)           // esc389: the game compares the name pointer with 0x479DB0 / 0x479E70
             pitch += 0.24f;
-        if (row != *(int *)(vp + 4) || sel == 0) {
-            CVoice *old = *vp;
+        if (row != *(int *)&m_voices[i + 4] || sel == 0) {
+            CVoice *old = m_voices[i];
             if (old) {
                 old->flags37 |= 4;
                 old->m_fadeB = 0.5f;
                 old->m_fadeA = 0.5f;
-                *vp = 0;
+                m_voices[i] = 0;
             }
             if (sel == 0)
                 continue;
         }
-        float pitchMul = pitch * pitchScale;
         params.m_volume = vol * volScale;
-        params.m_x = pos[w].x;
-        params.m_y = pos[w].y;
-        params.m_z = pos[w].z;
-        *(int *)(vp + 4) = row;
-        if (!*vp) {
-            params.m_sound = FindBankSound((int)name <= (int)g_engineSoundDebug.m_name[1] ? &g_engineSoundIds[1] : &g_engineSoundIds[sel], g_soundMgr.m_engineBank, 1);
+        float pitchMul = pitch * pitchScale;
+        *(int *)&m_voices[i + 4] = row;
+        const CVec4 *p = &pos[w];
+        params.m_x = p->x;
+        params.m_y = p->y;
+        params.m_z = p->z;
+        // The game pushes the bank in each arm of the sound choice (two calls sharing their tail), in both
+        // branches (f19a: one call with a `?:` argument selects EAX only, 192 -> 137).
+        if (!m_voices[i]) {
+            if (i <= 1)
+                params.m_sound = FindBankSound(&g_engineSoundIds[1], g_soundMgr.m_engineBank, 1);
+            else
+                params.m_sound = FindBankSound(&g_engineSoundIds[sel], g_soundMgr.m_engineBank, 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
                 params.m_priority = 0;
-                *vp = g_soundMgr.m_player.Play(&params);
+                m_voices[i] = g_soundMgr.m_player.Play(&params);
             }
         } else {
-            params.m_sound = FindBankSound((int)name <= (int)g_engineSoundDebug.m_name[1] ? &g_engineSoundIds[1] : &g_engineSoundIds[sel], g_soundMgr.m_engineBank, 1);
+            if (i <= 1)
+                params.m_sound = FindBankSound(&g_engineSoundIds[1], g_soundMgr.m_engineBank, 1);
+            else
+                params.m_sound = FindBankSound(&g_engineSoundIds[sel], g_soundMgr.m_engineBank, 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
-                sprintf(name, "[%s]", *(const char **)((char *)params.m_sound->m_data + 4));
+                sprintf(g_engineSoundDebug.m_name[i], "[%s]", *(const char **)((char *)params.m_sound->m_data + 4));
             }
-            (*vp)->SetParams(&params);
+            m_voices[i]->SetParams(&params);
             g_engineSoundDebug.m_freq[i] = params.m_frequency;
             g_engineSoundDebug.m_volume[i] = params.m_volume;
         }
