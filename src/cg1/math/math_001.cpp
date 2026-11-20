@@ -252,7 +252,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     } while (e > stack);
 }
 
-// FUNCTION: 0x001aff70 (NONMATCHING vector set-up, frame (0x254) and stack slots now match; the walk loop differs in register homes: game keeps the mesh in EBX during the box setup and reloads it from [ebp+8] in the loop, flags/mask in EDI+EBX, `first` int with ushort index, count spilled to [esp+0x14]; ours homes mesh in EDI and count in EBX; tried: CVec4 q[4] array for hi/lo/inner/outer, single-expression flags, child/mask locals vs e->child/e->mask, node computed per branch, int first/count)
+// FUNCTION: 0x001aff70 (MATCH w26d 328 -> 0: no goto: `for (;;)` with the leaf (`first = child->index; n = 1`) and walk-all (`n = right->index - first + 1`) arms each `break`ing to ONE walk loop; first/n are `unsigned short` (the game keeps them in ax/cx), the loop copies them (`unsigned short leafNo = first; int count = n`: `mov edi,eax`, count spilled) and calls with the leaf address written in each arm; the guard is `if (n <= 0) continue` (jbe; `== 0` gives je); `unsigned char ax` (byte load, movzx at use); `a >= b` for the split tests (comiss a,b / jb); `e = stack + 1` after `stack[0].mask` (frees ESI for a flag))
 // Calls cb for every triangle of every leaf mesh of the kd-tree that the sphere (xyz centre, w radius)
 // can touch. The flags word of a stack entry tells which sides of the sphere's box are still undecided;
 // with none left, the whole leaf range below an inner node is walked without testing the splits.
@@ -285,33 +285,38 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     else
         root.kind = 0xFF;
     SKdWalkEntry stack[64];
-    SKdWalkEntry *e = stack + 1;
     stack[0].child = &root;
     unsigned int flags = (outer.x > mesh->m_box.b.x ? 1 : 0) | (outer.y > mesh->m_box.b.y ? 4 : 0) |
                          (outer.z > mesh->m_box.b.z ? 0x10 : 0) | (mesh->m_box.a.x > inner.x ? 2 : 0) |
                          (mesh->m_box.a.y > inner.y ? 8 : 0) | (mesh->m_box.a.z > inner.z ? 0x20 : 0);
     stack[0].mask = flags;
+    SKdWalkEntry *e = stack + 1;
     do {
         e--;
         const SKdChild *child = e->child;
         unsigned int mask = e->mask;
-        int first;
-        int count;
-        while (child->kind == 0xFF) {
+        unsigned short first;
+        unsigned short n;
+        for (;;) {
+            if (child->kind != 0xFF) {
+                first = child->index;
+                n = 1;
+                break;
+            }
             if (e->mask != 0) {
                 const SKdNode *node = (const SKdNode *)(mesh->m_nodes + (child->index << 4));
-                int ax = node->child[0].axis;
+                unsigned char ax = node->child[0].axis;
                 if (node->child[1].split > (&hi.x)[ax]) {
                     e->child = &node->child[0];
                 } else {
                     e->child = &node->child[1];
-                    if (!(node->child[0].split < (&lo.x)[ax])) {
-                        if (!(node->child[1].split < (&outer.x)[ax]))
+                    if (node->child[0].split >= (&lo.x)[ax]) {
+                        if (node->child[1].split >= (&outer.x)[ax])
                             e->mask = e->mask & ~(1 << ax);
                         e++;
                         e->child = &node->child[0];
                         e->mask = mask;
-                        if (!((&inner.x)[ax] < node->child[0].split))
+                        if ((&inner.x)[ax] >= node->child[0].split)
                             e->mask = mask & ~(2 << ax);
                     }
                 }
@@ -326,25 +331,22 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
                 while (right->kind == 0xFF)
                     right = &((const SKdNode *)(mesh->m_nodes + (right->index << 4)))->child[1];
                 first = left->index;
-                count = (unsigned short)(right->index - first + 1);
-                if (count == 0)
-                    goto next;
-                goto walk;
+                n = right->index - first + 1;
+                break;
             }
         }
-        first = child->index;
-        count = 1;
-    walk:
+        if (n <= 0)
+            continue;
+        unsigned short leafNo = first;
+        int count = n;
         do {
-            const unsigned char *leaf = mesh->m_leaves + ((unsigned short)first << 4);
             if (mesh->m_quant)
-                WalkQuantMeshSphere(sphere, (const SQuantMesh *)leaf, cb, ctxArg);
+                WalkQuantMeshSphere(sphere, (const SQuantMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), cb, ctxArg);
             else
-                WalkMeshBox((const SFloatMesh *)leaf, (const CAabb *)sphere, cb, ctxArg);
-            first++;
+                WalkMeshBox((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CAabb *)sphere, cb, ctxArg);
+            leafNo++;
             count--;
         } while (count != 0);
-    next:;
     } while (e > stack);
 }
 

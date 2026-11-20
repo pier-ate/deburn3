@@ -2703,8 +2703,10 @@ void CB3SatNavComponent::Func_E0740()
     slot->spr0 = g_feTexDict.Alloc(root, l10);
     slot->spr1 = g_feTexDict.Alloc(root, l13);
     slot->reverse = false;
+    int trackIdx = FindTrackIndex(GetEventTrack(first));
     static CVec2 s_pos;
-    s_pos = g_trackPoints[FindTrackIndex(GetEventTrack(first))];
+    s_pos.x = g_trackPoints[trackIdx].x;
+    s_pos.y = g_trackPoints[trackIdx].y;
     CVec2 p = s_pos;
     int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
     slot->spr1->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget,
@@ -2738,9 +2740,9 @@ void CB3SatNavComponent::Func_E0740()
     CFeSpriteDef *badge = g_feTexDict.Alloc(root, l12);
     Raw<CFeSpriteDef *>(0x80) = badge;
     Raw<bool>(0xA2) = false;
+    CVec2 uv0(0.0f, 0.0f);
     CVec2 uv1(1.0f, 1.0f);
     CVec2 size(47.0f, 23.5f);
-    CVec2 uv0(0.0f, 0.0f);
     ((CFeSprite *)badge)->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464514,
                                    &uv0, &uv1, 0);
 }

@@ -40,6 +40,10 @@ void CRacer::Retire(int reason)
 CBreakerState g_breakerState;
 SBlock200     g_block73B8A0;
 void *volatile g_actEscape2[] = { &g_breakerState, &g_block73B8A0 };
+extern bool g_debugSwitch_4A1D47, g_debugSwitch_4A1D48, g_debugSwitch_4A1D49, g_mode_4D4C74;
+// w26c: the SetCurrentScreen globals, address-taken in the game (its stores stay ahead of the item stores).
+void *volatile g_actEscape3[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase,
+                                  &g_mode_4D4C74, &g_raceState };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 struct CActPinned { void Touch(); };

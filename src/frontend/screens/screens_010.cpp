@@ -56,7 +56,7 @@ static __forceinline void FeFaderOpen7()
     g_feTexDict.m_layers[lo].mode = 8;
 }
 
-// FUNCTION: 0x000769f0 (NONMATCHING esc649 183 -> 148: the frame now matches (`and esp,-16; push ecx`): the driver's stand-ins for SetText 0xC9240, Refresh 0xD3AF0, Func_D4700 and Setup 0xF0EA0 had no W, so this not-AE function had no provider count; with ALIGN_NEED-style W in all four (screens_010.activate.cpp) it is a provider (>= 4 W callees) and FeFaderOpen7's dead CVec4 makes the realign 16; left: store scheduling (item fields interleaved, constants in EAX/ECX); esc328 188 -> 184: fader block in the esc326 form (FeFaderOpen7, CONV_ALIGN16_OBJ inside); the `and esp,-16` frame still does not appear, also with ALIGN_UNTRUSTED_CALL in the driver (the game's caller 0x6779A); the game's frame: is `push ebp; mov ebp,esp; and esp,-16; push ecx` (unexplained 16-byte alignment, as at 0x7E960/0x85440) and its stores are scheduled differently (item fields interleaved, constants kept in EAX/ECX); tried: aligned CVec4 local in the Setup stand-in, unused CVec4/CVec2/double locals, hand-expanded SetCurrentScreen, item store order)
+// FUNCTION: 0x000769f0 (NONMATCHING w26c 148 -> 100: the harness did not escape the SetCurrentScreen globals (g_feCurrentScreen, g_feFlag_55927F, g_feScreenTimer, g_feScreenPhase) or g_mode_4D4C74 / g_raceState (screens_010.activate.cpp g_actEscape3), so their stores sank below the item stores; item stores in the game's order (item14 max first, item44/item5C max first); left: the item-store schedule (ours hoists the float / 1 / INT_MAX constants and the 0x80/0x84 stores, the game keeps the order), the game reads m_numShown as a dword for `m_list.count` (ours narrows to `mov ax, word`: pointer-local / int-local forms did not change it); escaping g_debugSwitch_* gives 97 but breaks Apply 0x771D0 (stores stay in order there); esc649 183 -> 148: the frame now matches (`and esp,-16; push ecx`): the driver's stand-ins for SetText 0xC9240, Refresh 0xD3AF0, Func_D4700 and Setup 0xF0EA0 had no W, so this not-AE function had no provider count; with ALIGN_NEED-style W in all four (screens_010.activate.cpp) it is a provider (>= 4 W callees) and FeFaderOpen7's dead CVec4 makes the realign 16; left: store scheduling (item fields interleaved, constants in EAX/ECX); esc328 188 -> 184: fader block in the esc326 form (FeFaderOpen7, CONV_ALIGN16_OBJ inside); the `and esp,-16` frame still does not appear, also with ALIGN_UNTRUSTED_CALL in the driver (the game's caller 0x6779A); the game's frame: is `push ebp; mov ebp,esp; and esp,-16; push ecx` (unexplained 16-byte alignment, as at 0x7E960/0x85440) and its stores are scheduled differently (item fields interleaved, constants kept in EAX/ECX); tried: aligned CVec4 local in the Setup stand-in, unused CVec4/CVec2/double locals, hand-expanded SetCurrentScreen, item store order)
 // NOTE: config/tu_split.csv lists this function as 0x1F bytes (0x769F0..0x76A10, cut by the
 // 0x76A10 "start"); it really runs to 0x76C86. Becomes the current screen, fills in the entries'
 // names and limits, lays the list out and opens the plain backdrop.
@@ -68,29 +68,29 @@ bool C_vt_003ABF74::Activate()
     m_item04.m_func = ForceCompletion;
     m_item04.m_arg = (int)this;
 
+    m_item14.m_max = g_raceState.numRacers;
     m_item14.m_name = "FIN. POSITION";
     m_item14.m_value = 1;
     m_item14.m_min = 1;
-    m_item14.m_max = g_raceState.numRacers;
     m_item14.m_step = 1;
 
     m_item2C.m_name = "FIN. SCORE";
     m_item2C.m_value = 0;
     m_item2C.m_min = 0;
-    m_item2C.m_max = 0x7FFFFFFF;
     m_item2C.m_step = 100;
+    m_item2C.m_max = 0x7FFFFFFF;
 
+    m_item44.m_max = 0x7FFFFFFF;
     m_item44.m_name = "FIN. CASH";
     m_item44.m_value = 0;
     m_item44.m_min = 0;
-    m_item44.m_max = 0x7FFFFFFF;
     m_item44.m_step = 1000;
 
+    m_item5C.m_max = 0x7FFFFFFF;
+    m_item5C.m_step = 1;
     m_item5C.m_name = "FIN. TAKEDOWNS";
     m_item5C.m_value = 0;
     m_item5C.m_min = 0;
-    m_item5C.m_max = 0x7FFFFFFF;
-    m_item5C.m_step = 1;
 
     m_item74.m_name = "FIN. TIME";
     m_item74.m_value = 60.0f;
@@ -226,7 +226,7 @@ void C_vt_003ABF74::BuildList()
 // The local racer's result block inside g_raceState.racerPool[0] (placeholder: the fields have no names yet).
 #define RACER0_AT(T, off) (*(T *)((char *)&g_raceState.racerPool[0] + (off)))
 
-// FUNCTION: 0x00076fd0 (NONMATCHING esc397 128 -> 119, behaviour fix: case 1 also stores the entered position into g_block73B8A0 after Retire (the game's case 1 pushes 5/2 and jumps into case 0's call + store tail at 0x77019), which also gives `menu` in ESI in cases 0/1 (now the same instructions). Left: case 2 reads the threshold pointer before the 0x111C store in the game; the game's Retire(rank == 4 ? .. : 5) pushes ECX in the ==4 arm and 5 in the other (ours setne/add, or `push 4` with an if/else), and the threshold loops index [esi+eax*4-4] where ours walk a pointer; tried: do-while pointer, for i=2..0, for i=3..1 with i-1, extra dead menu read; esc397: thresholds read between the 0x111C and 0x1138 stores (no change), if/else Retire(rank)/Retire(5) (push 4, 119))
+// FUNCTION: 0x00076fd0 (NONMATCHING w26c 119 -> 76: case 2 reads the thresholds pointer first, then the 0x111C / 0x1138 stores, a second read of m_item5C.m_value into a local (the game's second 0x1138 store and the loop compare use the same register), `thresholds[--i]` in a do/while (3 -> 0, index [eax*4-4], no strength reduction: the earlier `thresholds[i - 1]; i--` and `for (i = 2; i >= 0; ..)` forms were pointer-walked / counted from 2), Retire's argument as `arg = 5; if (rank == 4) arg = rank;`; left: thresholds in EDX/value in ESI where the game has ESI/EDX (+ the `push ebp` before the second store), the game's `push ecx` / `push 5` arms tail-merging into one call (ours selects the argument in EAX and calls); case 3 unchanged. esc397 128 -> 119, behaviour fix: case 1 also stores the entered position into g_block73B8A0 after Retire (the game's case 1 pushes 5/2 and jumps into case 0's call + store tail at 0x77019), which also gives `menu` in ESI in cases 0/1 (now the same instructions). Left: case 2 reads the threshold pointer before the 0x111C store in the game; the game's Retire(rank == 4 ? .. : 5) pushes ECX in the ==4 arm and 5 in the other (ours setne/add, or `push 4` with an if/else), and the threshold loops index [esi+eax*4-4] where ours walk a pointer; tried: do-while pointer, for i=2..0, for i=3..1 with i-1, extra dead menu read; esc397: thresholds read between the 0x111C and 0x1138 stores (no change), if/else Retire(rank)/Retire(5) (push 4, 119))
 // DebugMenuAction ("FORCE COMPLETION"): copies the entered results (time, score, takedowns, position,
 // cash) into the local racer's result block, according to the event type, and ends the race.
 void ForceCompletion(int screen)
@@ -253,24 +253,26 @@ void ForceCompletion(int screen)
         *(short *)&g_block73B8A0 = (short)menu->m_item14.m_value;
         break;
     case 2: {
-        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
         int *thresholds = RACER0_AT(int *, 0x1150);
+        RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
         RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
         int rank = RACER0_AT(int, 0x1144);
-        RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;
+        int takedowns = menu->m_item5C.m_value;
+        RACER0_AT(int, 0x1138) = takedowns;
         if (thresholds) {
             int i = 3;
             do {
-                int need = thresholds[i - 1];
-                i--;
-                if (menu->m_item5C.m_value >= need && (i > rank || rank == 4)) {
+                if (takedowns >= thresholds[--i] && (i > rank || rank == 4)) {
                     rank = i;
                     RACER0_AT(int, 0x1144) = rank;
                     break;
                 }
             } while (i != 0);
         }
-        g_raceState.racerPool[0].Retire(rank == 4 ? rank : 5);
+        int arg = 5;
+        if (rank == 4)
+            arg = rank;
+        g_raceState.racerPool[0].Retire(arg);
         break;
     }
     case 3: {
