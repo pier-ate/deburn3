@@ -48,6 +48,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import repo_paths  # noqa: E402
 
 _OIMG = None
 
@@ -525,7 +526,7 @@ def sym_names():
 def all_orig_sites():
     """target -> [call site] over the whole .text (raw E8 scan, verified on instruction boundaries later)."""
     from xbe import Xbe
-    xb = Xbe(os.path.join(ROOT, 'orig', 'default.xbe'))
+    xb = Xbe(repo_paths.orig('default.xbe'))
     s = xb.section('.text')
     text = xb.d[s['raw']:s['raw'] + s['rsize']]
     out = defaultdict(list)

@@ -24,6 +24,7 @@ import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import convprobe as cp  # noqa: E402
 from capstone import x86  # noqa: E402
 
@@ -85,11 +86,11 @@ def main():
     a = ap.parse_args()
 
     sizes = {}
-    with open(os.path.join(ROOT, "build", "map", "functions.csv")) as fh:
+    with open(repo_paths.build_map("functions.csv")) as fh:
         for row in csv.DictReader(fh):
             sizes[int(row["va"], 16)] = int(row["size"])
     sites = defaultdict(list)
-    with open(os.path.join(ROOT, "build", "map", "calls.csv")) as fh:
+    with open(repo_paths.build_map("calls.csv")) as fh:
         for row in csv.DictReader(fh):
             sites[int(row["callee_va"], 16)].append((int(row["caller_va"], 16), int(row["site_va"], 16)))
     hi, sym = header_inlines(), symbols()

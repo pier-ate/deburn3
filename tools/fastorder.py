@@ -39,6 +39,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import repo_paths  # noqa: E402
 
 import capstone  # noqa: E402
 import capstone.x86  # noqa: E402
@@ -322,7 +323,7 @@ def main():
     full, last = load_symbols()
     scores, status = load_status()
     img = convprobe.xbe_image()
-    xb = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    xb = Xbe(repo_paths.orig("default.xbe"))
     s = xb.section(".text")
     text = xb.d[s["raw"]:s["raw"] + s["rsize"]]
 

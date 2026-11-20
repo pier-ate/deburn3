@@ -32,6 +32,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 RE_INLT = re.compile(r"//\s*HARNESS-LINK:.*?-inlT(\d+)")
@@ -72,7 +73,7 @@ def game_calls_reader(ins=False):
     """A function va -> the game's direct call targets (or, with ins=True, its capstone instructions)."""
     import callsiteaudit as ca
     fsize = {int(r["va"], 16): int(r["size"])
-             for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"), newline=""))}
+             for r in csv.DictReader(open(repo_paths.build_map("functions.csv"), newline=""))}
     # Ghidra's sizes are short for some functions (0x33130: 320 of 0x610, so the scan saw no calls and every
     # call of ours looked extra): extend to the next vetted function start, as harness.py does.
     import bisect
@@ -242,7 +243,7 @@ def local_rows(flt=""):
             pass
     gcalls = game_calls_reader()
     gsites = collections.Counter()
-    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "calls.csv"), newline="")):
+    for r in csv.DictReader(open(repo_paths.build_map("calls.csv"), newline="")):
         gsites[int(r["callee_va"], 16)] += 1
     prog = json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"]
     cs = ca.new_cs()

@@ -12,6 +12,10 @@ INPUT_ROOT: $B3_INPUT_ROOT; else, when ROOT is a worktree, its main checkout (re
 file, no git call); else ROOT.
 
 usage (from a tool):  import repo_paths;  repo_paths.orig("default.xbe");  repo_paths.sdk("xdk5849", "XDK")
+
+RULE: new tools read orig/, sdk/ and build/map/ only through repo_paths (orig(), sdk(), build_map()), never
+os.path.join(ROOT, "orig", ...); outputs and caches under build/ stay relative to ROOT (a worktree writes its own
+build/). tools/inputpaths_fix.py rewrites the old form (dry run by default; 0 sites expected).
 """
 import os
 

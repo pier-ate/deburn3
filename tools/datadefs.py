@@ -37,6 +37,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "research", "phase1", "bsshash"))
 import predict  # noqa: E402
 
@@ -229,7 +230,7 @@ class Owners:
         self.hull = sorted(hull)
         self.hull_lo = [h[0] for h in self.hull]
         self.refs = collections.defaultdict(set)    # target -> {func}
-        for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "datarefs.csv"))):
+        for r in csv.DictReader(open(repo_paths.build_map("datarefs.csv"))):
             self.refs[int(r["target_va"], 16)].add(int(r["func_va"], 16))
         self.ref_addrs = sorted(self.refs)
 
@@ -343,7 +344,7 @@ def initialiser(x, spec, decl, addr):
 def plan(only=None, verbose=False):
     """-> (per_tu {path: [item]}, refused [item]). item: dict(ident, qual, addr, def, why, ...)"""
     from xbe import Xbe
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     unres = unresolved_data()
     decls = declarations()
     syms = symbols_csv()
@@ -736,7 +737,7 @@ def const_initialiser(spec, decl, addr):
         return None
     if not _XBE:
         from xbe import Xbe
-        _XBE.append(Xbe(os.path.join(ROOT, "orig", "default.xbe")))
+        _XBE.append(Xbe(repo_paths.orig("default.xbe")))
     n, fmt_, digits = (4, "<f", 9) if kind == ["float"] else (8, "<d", 17)
     raw = _XBE[0].read_va(addr, n)
     if raw is None or len(raw) != n:

@@ -21,6 +21,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import harness  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -47,7 +48,7 @@ def main():
     ap.add_argument("--csv")
     a = ap.parse_args()
 
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     starts = [s for s in harness.original_function_starts() if GAME[0] <= s < GAME[1]] + [GAME[1]]
     tus = sorted((int(r["start_va"], 16), int(r["end_va"], 16), r["provisional_path"])
                  for r in csv.DictReader(open(os.path.join(ROOT, "config", "tu_split.csv"), encoding="utf-8")))

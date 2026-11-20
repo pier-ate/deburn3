@@ -24,6 +24,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 
 
 def main():
@@ -63,7 +64,7 @@ def main():
     dll, mapf = os.path.join(out, "game.dll"), os.path.join(out, "game.map")
     base, tva, text = harness.pe_text(dll)
     syms = harness.map_symbols(mapf)
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     orig_starts = harness.original_function_starts()
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])

@@ -98,13 +98,8 @@ from capstone.x86 import X86_OP_IMM, X86_OP_MEM
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-try:
-    import repo_paths
-    XBE = os.path.join(repo_paths.input_root(), "orig", "default.xbe") if hasattr(repo_paths, "input_root") else None
-except Exception:
-    XBE = None
-if not XBE or not os.path.exists(XBE):
-    XBE = os.path.join(ROOT, "orig", "default.xbe")
+import repo_paths  # noqa: E402
+XBE = repo_paths.orig("default.xbe")
 
 CODE_SECTIONS = {".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET", "D3D", "XGRPH", "XPP"}
 ARRAY_RE = re.compile(r"void\s*\*\s*(?:const\s+)?volatile\s+(\w+)\s*\[[^\]]*\]\s*=\s*\{(.*?)\}\s*;", re.S)
@@ -224,7 +219,7 @@ class Refs:
         self.cs = Cs(CS_ARCH_X86, CS_MODE_32)
         self.cs.detail = True
         self.funcs = []
-        with open(os.path.join(ROOT, "build", "map", "functions.csv"), newline="") as fh:
+        with open(repo_paths.build_map("functions.csv"), newline="") as fh:
             for r in csv.DictReader(fh):
                 self.funcs.append((int(r["va"], 16), int(r["size"])))
         self.funcs.sort()

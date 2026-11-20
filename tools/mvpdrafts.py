@@ -17,6 +17,8 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)")
 NAME_VA_RE = re.compile(r"\b(?:Mvp_)?[A-Za-z0-9_]*?_([0-9A-Fa-f]{5,6})\s*\(")
 DEF_RE = re.compile(r"^[A-Za-z_][\w\s\*&:<>,]*?\b([A-Za-z_][\w:]*)\s*\([^;]*$")
@@ -95,7 +97,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "reports", "mvp_drafts.csv"))
     a = ap.parse_args()
     sizes = {}
-    with open(os.path.join(ROOT, "build", "map", "functions.csv"), encoding="utf-8") as f:
+    with open(repo_paths.build_map("functions.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             sizes[int(r["va"], 16)] = int(r["size"])
     status = {}

@@ -6,8 +6,10 @@ Presets:
 """
 import re, sys, struct, collections, capstone
 from capstone import x86
-XBE = 'orig/default.xbe'
 import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths
+XBE = repo_paths.orig('default.xbe')
 MINHIT = int(os.environ.get('MINHIT', '2'))
 d = open(XBE, 'rb').read()
 base = struct.unpack_from('<I', d, 0x104)[0]

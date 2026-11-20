@@ -17,6 +17,7 @@ import sys
 import capstone
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -34,7 +35,7 @@ def read(x, va, n):
 
 def names():
     out = {}
-    fc = os.path.join(ROOT, "build", "map", "functions.csv")
+    fc = repo_paths.build_map("functions.csv")
     if os.path.exists(fc):
         out.update({int(r["va"], 16): r["name"] for r in csv.DictReader(open(fc))})
     sc = os.path.join(ROOT, "config", "symbols.csv")
@@ -50,7 +51,7 @@ def main():
     ap.add_argument("--xcu", type=int)
     ap.add_argument("--find-float", type=float)
     a = ap.parse_args()
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
 
     if a.find_float is not None:
         for sec in (".rdata", ".data"):

@@ -73,6 +73,7 @@ import argparse, collections, csv, glob, json, os, re, struct, sys
 from bisect import bisect_right
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import standinaudit as sa   # strip_comments, DEF_RE, load_xbe/read (no side effects on import)
 
 ROOT = sa.ROOT
@@ -286,7 +287,7 @@ class Game:
         self.sites = collections.defaultdict(list)
         self._ins = {}
         self._ab = {}
-        with open(os.path.join(ROOT, 'build', 'map', 'calls.csv'), newline='') as f:
+        with open(repo_paths.build_map('calls.csv'), newline='') as f:
             for r in csv.DictReader(f):
                 self.sites[int(r['callee_va'], 16)].append((int(r['site_va'], 16), int(r['caller_va'], 16)))
 
@@ -520,7 +521,7 @@ class AlignFix:
         """function va -> {code functions that take its address} (build/map/datarefs.csv, DATA refs into .text)."""
         if not hasattr(self, '_taken'):
             self._taken = collections.defaultdict(set)
-            with open(os.path.join(ROOT, 'build', 'map', 'datarefs.csv'), newline='') as f:
+            with open(repo_paths.build_map('datarefs.csv'), newline='') as f:
                 for r in csv.DictReader(f):
                     if r['target_section'] == '.text' and r['ref_type'] == 'DATA' and r['func_va'] != r['target_va']:
                         self._taken[int(r['target_va'], 16)].add(int(r['func_va'], 16))

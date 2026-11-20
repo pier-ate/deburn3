@@ -8,6 +8,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import rocallee as R  # noqa: E402
 import xmmclobber as XC  # noqa: E402
 
@@ -152,7 +153,7 @@ class ReloadTests(unittest.TestCase):
         self.assertEqual(R.reloads(self.site(before, after), self.T), 0)
 
 
-@unittest.skipUnless(os.path.exists(os.path.join(R.ROOT, 'orig', 'default.xbe')), 'needs orig/default.xbe')
+@unittest.skipUnless(os.path.exists(repo_paths.orig('default.xbe')), 'needs orig/default.xbe')
 class GameTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

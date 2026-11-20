@@ -39,6 +39,8 @@ import sys
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
 GAME = (0x11000, 0x1CF05E)
 LEDGER = os.path.join(ROOT, "build", "progress.json")
@@ -173,7 +175,7 @@ def global_hash():
             h.update(f"\n{p}=".encode() + hashlib.sha1(open(os.path.join(ROOT, p), "rb").read()).digest())
         except OSError:
             h.update(f"\n{p}=missing".encode())
-    st = os.stat(os.path.join(ROOT, "orig", "default.xbe"))
+    st = os.stat(repo_paths.orig("default.xbe"))
     h.update(f"\nxbe={st.st_size}/{st.st_mtime_ns}".encode())
     return h.hexdigest()
 
@@ -244,7 +246,7 @@ def main():
     ap.add_argument("--no-map", action="store_true", help="don't regenerate docs/images/progress.svg and build/progress/progress_map.html (tools/progressmap.py)")
     a = ap.parse_args()
     t0 = time.time()
-    sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
+    sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(repo_paths.build_map("functions.csv")))}
     # config/not_functions.txt lists Ghidra starts proven not to be functions (tools/startaudit.py): not game functions.
     # (Only the totals use it, so it is not a cache input.)
     nfp = os.path.join(ROOT, "config", "not_functions.txt")

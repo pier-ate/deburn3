@@ -21,6 +21,7 @@ import sys
 import capstone
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -30,7 +31,7 @@ TERM = {"ret", "retf", "jmp", "int3", "nop", "hlt"}
 
 
 def main():
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     lines = open(CSV).read().splitlines()
     starts = sorted(int(l, 16) for l in lines[1:] if l.strip())
     game = [s for s in starts if GAME[0] <= s < GAME[1]]

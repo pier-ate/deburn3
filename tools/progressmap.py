@@ -32,6 +32,8 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 GAME = (0x11000, 0x1CF05E)  # keep in sync with tools/progress.py
 TEXT = (0x11000, 0x2CC200)
 ROW = 0x10000
@@ -88,7 +90,7 @@ def load_data(d=None, nf=None):
         d = json.load(open(os.path.join(ROOT, "build", "progress.json")))
     sizes = {}
     fnames = {}
-    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))):
+    for r in csv.DictReader(open(repo_paths.build_map("functions.csv"))):
         va = int(r["va"], 16)
         sizes[va] = int(r["size"])
         fnames[va] = r["name"]

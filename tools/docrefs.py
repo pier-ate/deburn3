@@ -40,6 +40,7 @@ from collections import defaultdict
 import capstone
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -89,7 +90,7 @@ def ignored(rules, doc, va, line):
 
 class Image:
     def __init__(self):
-        self.x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        self.x = Xbe(repo_paths.orig("default.xbe"))
         self.secs = self.x.sections
         self.lo = min(s["va"] for s in self.secs)
         self.hi = self.x.base + self.x.hdr["size_image"]
@@ -98,7 +99,7 @@ class Image:
         self.names = defaultdict(list)  # va -> [name] from symbols.csv
         self.starts = set()
         self.fsize = {}
-        fc = os.path.join(ROOT, "build", "map", "functions.csv")
+        fc = repo_paths.build_map("functions.csv")
         if os.path.exists(fc):
             for r in csv.DictReader(open(fc)):
                 va = int(r["va"], 16)

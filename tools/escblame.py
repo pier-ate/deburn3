@@ -45,6 +45,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 EXTENT_CAP = 0x400
 
@@ -106,7 +107,7 @@ class Game:
         import harness
         from xbe import Xbe
         self.h = harness
-        self.x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        self.x = Xbe(repo_paths.orig("default.xbe"))
         self.starts = harness.original_function_starts()
 
     def body(self, va):
@@ -391,7 +392,7 @@ def cmd_show(a):
     syms = harness.map_symbols(mapf)
     cand = ltcgfull._pick(syms, ltcgfull.map_objects(mapf), name, src)
     sva = syms[cand[0]]
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     starts = harness.original_function_starts()
     new_starts = sorted(set(syms.values()))
     o_end = next((f for f in starts if f > va), None)

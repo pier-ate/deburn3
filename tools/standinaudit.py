@@ -71,7 +71,9 @@ How it decides:
 import argparse, bisect, csv, glob, json, os, re, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-XBE = os.path.join(ROOT, 'orig', 'default.xbe')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
+XBE = repo_paths.orig('default.xbe')
 CACHE = os.path.join(ROOT, 'build', 'standinaudit_cache.json')
 DATA_LO, DATA_HI = 0x36B7C0, 0x76B940
 INIT_HI = 0x3B2360 + 0x6844C        # end of the initialised part of .data; above it is .bss
@@ -110,7 +112,7 @@ def read(d, secs, va, n):
 
 
 def rcsv(name):
-    with open(os.path.join(ROOT, 'build', 'map', name), newline='') as f:
+    with open(repo_paths.build_map(name), newline='') as f:
         return list(csv.DictReader(f))
 
 

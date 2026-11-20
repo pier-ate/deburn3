@@ -37,6 +37,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import capstone  # noqa: E402
 import harness  # noqa: E402
 import ltcgfull  # noqa: E402
@@ -61,10 +62,10 @@ def main():
     link = os.path.join(ROOT, a.link) if not os.path.isabs(a.link) else a.link
     mapf = os.path.join(link, "default.map")
     S = Symbols(mapf, os.path.join(link, "default.exe"), os.path.join(link, "default.xbe"))
-    ours_x, orig_x = Xbe(os.path.join(link, "default.xbe")), Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    ours_x, orig_x = Xbe(os.path.join(link, "default.xbe")), Xbe(repo_paths.orig("default.xbe"))
     rsyms = harness.map_symbols(mapf)
     objof = ltcgfull.map_objects(mapf)
-    sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
+    sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(repo_paths.build_map("functions.csv")))}
     fstarts = sorted(sizes)
 
     # our VA -> original VA

@@ -30,6 +30,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import datadefs  # noqa: E402
 from xbe import Xbe  # noqa: E402
 from xbedata import read  # noqa: E402
@@ -90,7 +91,7 @@ def main() -> int:
     for n, a in amap.items():
         if not n.startswith("D_") and n in decls:
             by_addr[a].append(n)
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     report = {}
     for tu in tus:
         src = os.path.join(ROOT, "src", tu + ".cpp")

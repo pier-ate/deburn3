@@ -55,6 +55,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_LO, DATA_HI = 0x36B7C0, 0x780000
@@ -111,7 +112,7 @@ class Code:
         else:
             from xbe import Xbe
             import harness
-            x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+            x = Xbe(repo_paths.orig("default.xbe"))
             t = x.section(".text")
             self.base, self.blob = t["va"], x.read_va(t["va"], t["vsize"])
             self.starts = sorted(s for s in harness.original_function_starts()
@@ -223,7 +224,7 @@ def scan_original(rescan=False):
     (data va (the address the instruction is based on), k (offset from it), size, insn va, text, kind, indexed)
     kind: 'abs' (absolute [imm32 (+ index)]), 'base' ([reg + k], reg = imm32), 'copy' (movs/stos through esi/edi),
     'arg' (address passed to a call; k, size from the callee's reads), cached in build/map/size_refs.json."""
-    xp = os.path.join(ROOT, "orig", "default.xbe")
+    xp = repo_paths.orig("default.xbe")
     key = f"v2:{os.path.getsize(xp)}:{int(os.path.getmtime(xp))}"
     if not rescan and os.path.exists(CACHE_REFS):
         c = json.load(open(CACHE_REFS))
@@ -458,7 +459,7 @@ def audit(link, out=None, probe=True, rescan=False, list_n=60, quiet=False):
     snap_p = mvplink.xcu_snapshot_path() if hasattr(mvplink, "xcu_snapshot_path") else None
     snap = open(snap_p, "rb").read() if snap_p and os.path.exists(snap_p) else b""
     from xbe import Xbe
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     da = next(s for s in x.sections if s["name"] == ".data")
     bss0 = da["va"] + da["rsize"]
     xsites = set()

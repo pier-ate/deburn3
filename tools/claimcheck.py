@@ -25,6 +25,7 @@ import sys
 import capstone
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xbedata  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -33,11 +34,11 @@ ROOT = xbedata.ROOT
 
 class Ctx:
     def __init__(self, wide):
-        self.x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        self.x = Xbe(repo_paths.orig("default.xbe"))
         self.md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         self.md.detail = True
         self.size = {}
-        for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))):
+        for r in csv.DictReader(open(repo_paths.build_map("functions.csv"))):
             self.size[int(r["va"], 16)] = int(r["size"])
         starts = set(self.size)
         vc = os.path.join(ROOT, "config", "function_starts_vtable_agent.csv")

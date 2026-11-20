@@ -38,6 +38,7 @@ import time
 import zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 import shots as shots_mod  # noqa: E402
 
@@ -211,7 +212,7 @@ def orig_ret_pop(va):
     try:
         import capstone
         if _ORIG is None:
-            _ORIG = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+            _ORIG = Xbe(repo_paths.orig("default.xbe"))
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         for ins in md.disasm(_ORIG.read_va(va, 0x2000), va):
             if ins.mnemonic == "ret":

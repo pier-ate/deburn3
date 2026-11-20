@@ -21,6 +21,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -115,7 +116,7 @@ def main():
     rec_base = 24 + 8 * nmain
     targets = set(main_keys) | tag_keys
 
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     strs = strings(x)
     strs |= {s for s in call_site_triples() if 1 <= len(s) <= 80}
     # the game hashes the cfg literal as written ("%s" templates are hashed unexpanded), so tag keys

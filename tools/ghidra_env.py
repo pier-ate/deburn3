@@ -16,12 +16,14 @@ import os
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 os.environ.setdefault("GHIDRA_INSTALL_DIR", r"C:\Tools\ghidra\ghidra_12.0.3_PUBLIC")
 os.environ.setdefault("JAVA_HOME", r"C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot")
 os.environ["PATH"] = os.path.join(os.environ["JAVA_HOME"], "bin") + os.pathsep + os.environ.get("PATH", "")
 PROJECT_DIR = os.path.join(ROOT, "build", "ghidra")
 PROJECT_NAME = "b3"
-XBE = os.path.join(ROOT, "orig", "default.xbe")
+XBE = repo_paths.orig("default.xbe")
 
 
 @contextlib.contextmanager

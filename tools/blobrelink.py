@@ -19,6 +19,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 from coff import Coff  # noqa: E402
 from xbe import Xbe, diff  # noqa: E402
@@ -72,7 +73,7 @@ def kernel_ordinal_names():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     objs = []
 
     # Kernel imports, referenced in the original IAT order from a discardable section.

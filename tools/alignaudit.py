@@ -29,6 +29,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import harness  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -96,7 +97,7 @@ def audit(tu, want=None, show_all=False, build=False):
     tbase, tva, text = harness.pe_text(dll)
     syms = harness.map_symbols(mapf)
     new_starts = sorted(set(syms.values()))
-    orig = audit.orig = getattr(audit, "orig", None) or Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = audit.orig = getattr(audit, "orig", None) or Xbe(repo_paths.orig("default.xbe"))
     ostarts = audit.ostarts = getattr(audit, "ostarts", None) or harness.original_function_starts()
     rows = []
     for va_s, name in harness.find_targets([os.path.join(ROOT, tu)]):

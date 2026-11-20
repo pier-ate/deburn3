@@ -38,7 +38,7 @@ def off(va):
     return None
 
 
-fns = sorted((int(r["va"], 16), int(r["size"])) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))))
+fns = sorted((int(r["va"], 16), int(r["size"])) for r in csv.DictReader(open(repo_paths.build_map("functions.csv"))))
 starts = [s for s, _ in fns]
 
 # direct call/jmp targets in .text

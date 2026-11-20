@@ -24,6 +24,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 from blobrelink import (CNT_INIT, GENERATED, INSERTED, MEM_DISCARDABLE, MEM_READ, MEM_WRITE,  # noqa: E402
                         chars_for, kernel_ordinal_names)
@@ -56,13 +57,13 @@ def main():
     ap.add_argument("--regions", default=os.path.join(ROOT, "config", "regions.csv"))
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     regions = load_regions(x, a.regions)
     first_va = min(s["va"] for s in x.sections)
 
-    funcs = {int(r["va"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
+    funcs = {int(r["va"], 16) for r in csv.DictReader(open(repo_paths.build_map("functions.csv")))}
     relocs = [(int(r["site_va"], 16), r["type"], int(r["target_va"], 16))
-              for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv")))]
+              for r in csv.DictReader(open(repo_paths.build_map("relocs.csv")))]
 
     def region_of(va):
         for r in regions:

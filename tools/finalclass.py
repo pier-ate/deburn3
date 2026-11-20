@@ -23,6 +23,7 @@ The original call graph is cached in build/finalclass_cg.json (delete or --rebui
 import argparse, collections, csv, glob, json, os, re, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import capstone  # noqa: E402
 import harness  # noqa: E402
 import hotlist  # noqa: E402
@@ -37,7 +38,7 @@ def callgraph(rebuild):
     path = os.path.join(ROOT, "build", "finalclass_cg.json")
     if os.path.exists(path) and not rebuild:
         return {int(k): set(v) for k, v in json.load(open(path)).items()}
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     starts = [s for s in harness.original_function_starts() if G[0] <= s < G[1]]
     cg = {}
     for i, s in enumerate(starts):
@@ -161,7 +162,7 @@ def main():
             return "trap"
         return None
 
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     ours = Xbe(os.path.join(d, "default.xbe"))
     srcfile = {}
     try:

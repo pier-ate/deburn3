@@ -42,6 +42,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNALIGNED_OK = {"movups", "movupd", "movdqu", "lddqu"}
@@ -155,7 +156,7 @@ def orig_scan(rescan=False):
     build/map/sse_refs.json keyed by the XBE's size and mtime."""
     from xbe import Xbe
     import harness
-    xp = os.path.join(ROOT, "orig", "default.xbe")
+    xp = repo_paths.orig("default.xbe")
     key = f"v2:{os.path.getsize(xp)}:{int(os.path.getmtime(xp))}"
     cache = os.path.join(ROOT, "build", "map", "sse_refs.json")
     if not rescan and os.path.exists(cache):

@@ -56,6 +56,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
 import ltcgfull  # noqa: E402
@@ -152,7 +153,7 @@ class Blobs:
     def __init__(self, x, hits=None):
         self.x = x
         self.hits = hits or {}
-        self.funcs = {int(r["va"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
+        self.funcs = {int(r["va"], 16) for r in csv.DictReader(open(repo_paths.build_map("functions.csv")))}
         n = 0
         while struct.unpack_from("<I", x.read_va(x.kthunk + 4 * n, 4))[0]:
             n += 1
@@ -168,7 +169,7 @@ class Blobs:
         self.regions.append(dict(name="data", sec=".data", start=da["va"], end=da["va"] + da["vsize"],
                                  chars=Coff.DATA, align=32, raw_end=da["va"] + da["rsize"]))
         self.relocs = [(int(r["site_va"], 16), r["type"], int(r["target_va"], 16), r["kind"], r["confidence"])
-                       for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv")))]
+                       for r in csv.DictReader(open(repo_paths.build_map("relocs.csv")))]
         self.externals = {}     # symbol -> target va (referenced by blobs, defined elsewhere)
         self.stats = dict(dropped_init=0, kept_low=0, baked_header=0)
 
@@ -720,7 +721,7 @@ def libhits():
         for r in csv.DictReader(open(p)):
             if r["confidence"] == "high" and r["symbol"] in pub:
                 out.setdefault(int(r["va"], 16), r["symbol"])
-    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))):
+    for r in csv.DictReader(open(repo_paths.build_map("functions.csv"))):
         va, name = int(r["va"], 16), r["name"]
         if va < GAME[1] or not name or name.startswith(("FUN_", "LAB_", "thunk_")):
             continue
@@ -728,7 +729,7 @@ def libhits():
         if len(cand) == 1:
             out.setdefault(va, next(iter(cand)))
     cands = {}
-    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "libhits.csv"))):
+    for r in csv.DictReader(open(repo_paths.build_map("libhits.csv"))):
         lib = LIB_EQUIV.get(r["lib"], r["lib"])
         if lib in LIBS and r["symbol"] in pub:
             cands.setdefault(int(r["address"], 16), set()).add(r["symbol"])
@@ -1094,7 +1095,7 @@ def main():
         print(f"  compile error, skipped: {os.path.relpath(s, ROOT)}: {e}")
     print(f"compiled: {len(objs)} objects, {len(failed)} failures")
 
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     hits = libhits()
     blobs = Blobs(x, hits)
     blob_objs = blobs.build()

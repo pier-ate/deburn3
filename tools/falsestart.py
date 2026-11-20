@@ -11,6 +11,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import capstone  # noqa: E402
 import harness  # noqa: E402
 from xbe import Xbe  # noqa: E402
@@ -20,10 +21,10 @@ GAME = (0x11000, 0x1CF05E)
 
 
 def main():
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     starts = [s for s in harness.original_function_starts() if GAME[0] <= s < GAME[1]]
     text = x.read_va(0x11000, 0x2CC200 - 0x11000)
-    blob = open(os.path.join(ROOT, "orig", "default.xbe"), "rb").read()
+    blob = open(repo_paths.orig("default.xbe"), "rb").read()
     targets = {0x11000 + i + 5 + struct.unpack_from("<i", text, i + 1)[0]
                for i in range(len(text) - 5) if text[i] in (0xE8, 0xE9)}
     ptrs = {v for v in (struct.unpack_from("<I", blob, i)[0] for i in range(len(blob) - 3)) if GAME[0] <= v < GAME[1]}

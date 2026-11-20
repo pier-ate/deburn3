@@ -28,6 +28,7 @@ import capstone
 from capstone import x86
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -37,13 +38,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "map", "relocs.csv"))
     a = ap.parse_args()
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     lo, hi = x.base, x.base + x.hdr["size_image"]
     code_secs = [s for s in x.sections if s["name"] in (".text", "XMV", "DSOUND", "WMADEC", "XONLINE", "XNET",
                                                            "D3D", "XGRPH", "XPP")]
-    funcs = sorted(int(r["va"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))))
+    funcs = sorted(int(r["va"], 16) for r in csv.DictReader(open(repo_paths.build_map("functions.csv"))))
     fset = set(funcs)
-    referenced = {int(r["target_va"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "datarefs.csv")))}
+    referenced = {int(r["target_va"], 16) for r in csv.DictReader(open(repo_paths.build_map("datarefs.csv")))}
     sec_starts = {s["va"] for s in x.sections}
 
     def sec_end(va):

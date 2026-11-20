@@ -39,6 +39,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import mvplink  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -219,7 +220,7 @@ def main():
     ap.add_argument("--all-a", action="store_true", help="also list class a")
     a = ap.parse_args()
 
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     ox = Image(x)
     oy = Image.from_pe(os.path.join(a.link, "default.exe"))
     by_name, maprows = read_map(os.path.join(a.link, "default.map"))

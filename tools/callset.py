@@ -24,6 +24,7 @@ Reads build/progress.json, build/reports/scores.tsv, build/map/calls.csv, config
 import argparse, bisect, collections, csv, json, os, re, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import repo_paths  # noqa: E402
 import callsiteaudit as ca
 import standinaudit as sa
 
@@ -36,7 +37,7 @@ only_va = {int(v, 16) for v in a.va}
 
 # game call sets
 gcalls = collections.defaultdict(set)
-for r in csv.DictReader(open(os.path.join(ROOT, 'build', 'map', 'calls.csv'), newline='')):
+for r in csv.DictReader(open(repo_paths.build_map('calls.csv'), newline='')):
     gcalls[int(r['caller_va'], 16)].add(int(r['callee_va'], 16))
 
 # names -> VA, function starts

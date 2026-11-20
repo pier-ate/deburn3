@@ -42,6 +42,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
 import ltcgfull  # noqa: E402
@@ -396,7 +397,7 @@ def main():
     print(f"compiled: {len(objs)} objects, {len(failed)} failures", flush=True)
     src_objs = [o for _, o in objs]
 
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     hits = mvplink.libhits()
     fnames, dnames = mvplink.load_name_maps()
     gfuncs = game_functions()

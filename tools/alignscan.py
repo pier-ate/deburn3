@@ -30,6 +30,7 @@ import capstone
 from capstone import x86
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import harness  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -46,7 +47,7 @@ _ret_cache = {}
 def xbe():
     global _xbe
     if _xbe is None:
-        _xbe = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        _xbe = Xbe(repo_paths.orig("default.xbe"))
     return _xbe
 
 

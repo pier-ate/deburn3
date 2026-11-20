@@ -42,6 +42,7 @@ usage:
 import argparse, collections, csv, json, os, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import capstone
 from capstone import x86 as X
 import callsiteaudit as ca
@@ -207,7 +208,7 @@ def _scan_chunk(callers):
 
 def game_sites(cs, rebuild=False):
     """{caller_va: [(site, target, class, reason)]} for every caller in calls.csv (cached)."""
-    stamp = [os.path.getmtime(sa.XBE), os.path.getmtime(os.path.join(ROOT, 'build', 'map', 'calls.csv')),
+    stamp = [os.path.getmtime(sa.XBE), os.path.getmtime(repo_paths.build_map('calls.csv')),
              os.path.getmtime(os.path.abspath(__file__))]
     if not rebuild and os.path.exists(CACHE):
         try:
@@ -217,7 +218,7 @@ def game_sites(cs, rebuild=False):
         except (ValueError, KeyError):
             pass
     callers = set()
-    with open(os.path.join(ROOT, 'build', 'map', 'calls.csv'), newline='') as f:
+    with open(repo_paths.build_map('calls.csv'), newline='') as f:
         for r in csv.DictReader(f):
             callers.add(int(r['caller_va'], 16))
     callers = sorted(callers)

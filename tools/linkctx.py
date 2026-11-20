@@ -43,6 +43,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import capstone  # noqa: E402
 from capstone import x86 as X  # noqa: E402
 import harness  # noqa: E402
@@ -180,7 +181,7 @@ def main():
     else:
         want = [int(r["va"], 16) for r in rows if r["kind"] == "src" and r["state"] == "differs"
                 and (a.all_differs or r["harness"] == "MATCH")]
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     ours = Xbe(os.path.join(D, "default.retail.xbe"))
     sn = {s["name"]: s for s in ours.sections}
     _base, pesecs = finaldiff.pe_sections(os.path.join(D, "default.exe"))

@@ -15,6 +15,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import capstone  # noqa: E402
 import harness  # noqa: E402
 from xbe import Xbe  # noqa: E402
@@ -27,7 +28,7 @@ def callgraph():
     path = os.path.join(ROOT, "build", "callgraph.json")
     if os.path.exists(path):
         return {int(k): set(v) for k, v in json.load(open(path)).items()}
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     starts = [s for s in harness.original_function_starts() if GAME[0] <= s < GAME[1]]
     callees = {}
     for i, s in enumerate(starts):
@@ -71,7 +72,7 @@ def main():
     print(f"{len(lost)} functions match in their harness but not in the whole-program link; "
           f"{len(score)} undecompiled neighbours")
     sizes = {}
-    fcsv = os.path.join(ROOT, "build", "map", "functions.csv")
+    fcsv = repo_paths.build_map("functions.csv")
     if os.path.exists(fcsv):
         import csv
         sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(fcsv))}

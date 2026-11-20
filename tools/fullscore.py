@@ -21,6 +21,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import harness  # noqa: E402
 import ltcgfull  # noqa: E402
 from xbe import Xbe  # noqa: E402
@@ -44,7 +45,7 @@ def main():
     if os.path.exists(lp) and not a.lowprio:
         low = {line.strip().replace('\\', '/')[4:] if line.strip().replace('\\', '/').startswith('src/')
                else line.strip().replace('\\', '/') for line in open(lp) if line.strip()}
-    orig = Xbe(os.path.join(ROOT, 'orig', 'default.xbe'))
+    orig = Xbe(repo_paths.orig('default.xbe'))
     orig_starts = harness.original_function_starts()
     orig_img = (orig.base, orig.base + orig.hdr['size_image'])
     fbase, ftva, ftext = harness.pe_text(dll)

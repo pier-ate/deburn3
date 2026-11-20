@@ -57,6 +57,7 @@ import capstone
 from capstone import x86
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 import harness  # noqa: E402
 
 ROOT = harness.ROOT
@@ -643,7 +644,7 @@ def classify(o_raw, n_raw, oimg, nimg, *, read_o=None, read_n=None, conv_o=None,
 
 def _callers_index():
     path = os.path.join(EQ_DIR, "callers.json")
-    xbe_path = os.path.join(ROOT, "orig", "default.xbe")
+    xbe_path = repo_paths.orig("default.xbe")
     stamp = f"{os.path.getsize(xbe_path)}/{os.stat(xbe_path).st_mtime_ns}"
     try:
         d = json.load(open(path))
@@ -843,11 +844,11 @@ def _worker_init():
         return _W
     from xbe import Xbe
     import convprobe
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     _W.update(xbe=x, starts=harness.original_function_starts(), oimg=(x.base, x.base + x.hdr["size_image"]),
               cimg=convprobe.xbe_image())
     sizes = {}
-    p = os.path.join(ROOT, "build", "map", "functions.csv")
+    p = repo_paths.build_map("functions.csv")
     if os.path.exists(p):
         for r in csv.DictReader(open(p)):
             try:

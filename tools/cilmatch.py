@@ -47,11 +47,12 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-LIBDIR = os.path.join(ROOT, "sdk", "xdk5849", "XDK", "xbox", "lib")
+LIBDIR = repo_paths.sdk("xdk5849", "XDK", "xbox", "lib")
 
 
 # ---------------------------------------------------------------- archive / build
@@ -495,8 +496,8 @@ def main():
     m = sp.add_parser("match")
     m.add_argument("--out", action="append", required=True, help="one or more build dirs")
     m.add_argument("--section", action="append", required=True)
-    m.add_argument("--xbe", default=os.path.join(ROOT, "orig", "default.xbe"))
-    m.add_argument("--funcs", default=os.path.join(ROOT, "build", "map", "functions.csv"))
+    m.add_argument("--xbe", default=repo_paths.orig("default.xbe"))
+    m.add_argument("--funcs", default=repo_paths.build_map("functions.csv"))
     m.add_argument("--csv")
     m.add_argument("--overrides", help="CSV va,symbol,confidence,evidence of hand-checked rows")
     m.add_argument("-v", "--verbose", action="store_true")

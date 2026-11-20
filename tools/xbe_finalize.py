@@ -19,6 +19,7 @@ import struct
 import sys
 
 from xbe import Xbe
+import repo_paths
 
 TARGET_SHA1 = "2b25b18c759f72386917b711291cf2fb79da5d5c"
 
@@ -43,7 +44,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("built")
     ap.add_argument("out")
-    ap.add_argument("--reference", default="orig/default.xbe")
+    ap.add_argument("--reference", default=repo_paths.orig("default.xbe"))
     a = ap.parse_args()
     ref, new = Xbe(a.reference), Xbe(a.built)
     problems = check(ref, new)

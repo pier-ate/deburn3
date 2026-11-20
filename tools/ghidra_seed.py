@@ -18,6 +18,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 from ghidra_env import ROOT, addr, open_program  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -41,7 +42,7 @@ def pointer_targets(x):
 
 
 def main():
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     seeds = pointer_targets(x)
     seeds_csv = os.path.join(ROOT, "config", "seeds.csv")
     if os.path.exists(seeds_csv):
@@ -49,7 +50,7 @@ def main():
     print(f"{len(seeds)} candidate function starts from data pointers and seeds")
 
     names = {}
-    hits = os.path.join(ROOT, "build", "map", "libhits.csv")
+    hits = repo_paths.build_map("libhits.csv")
     if os.path.exists(hits):
         for r in csv.DictReader(open(hits)):
             if r["occurrences"] == "1":

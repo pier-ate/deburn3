@@ -39,6 +39,8 @@ import sys
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
 HEX = re.compile(r"0x([0-9A-Fa-f]{5,8})\b")
 REG32_OPERAND = re.compile(r"(?<![\w\[+*])(e[abcd]x|e[sd]i|ebp|esp|xmm\d)(?![\w\]+*])")   # a register operand outside [...]
 
@@ -389,7 +391,7 @@ class RepoIndex:
 # Generic: project tables (CSV)
 # ---------------------------------------------------------------------------------------------------------
 def read_csv(path):
-    p = os.path.join(ROOT, path)
+    p = repo_paths.build_map(path[len("build/map/"):]) if path.startswith("build/map/") else os.path.join(ROOT, path)
     if not os.path.exists(p):
         return []
     with open(p, encoding="utf-8", errors="replace", newline="") as f:
@@ -493,7 +495,7 @@ class XboxMsvcTarget:
         from xbe import Xbe  # noqa: E402
         import harness  # noqa: E402
         self.cp, self.tables = convprobe, tables
-        self.xbe = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        self.xbe = Xbe(repo_paths.orig("default.xbe"))
         self.img = convprobe.xbe_image()      # robust extents: false starts inside a function are skipped
         self.ltcg = harness.LTCG_REGIONS
         self.starts = set(self.img.starts)

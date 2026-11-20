@@ -28,6 +28,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
 import finallink  # noqa: E402
@@ -114,7 +115,7 @@ def main():
         print(s)
         lines.append(s)
 
-    orig_p = os.path.join(ROOT, "orig", "default.xbe")
+    orig_p = repo_paths.orig("default.xbe")
     ours_p = os.path.join(D, "default.retail.xbe")
     orig, ours = Xbe(orig_p), Xbe(ours_p)
     rep = {}
@@ -174,7 +175,7 @@ def main():
             harness.compare(o, ni, orig_img, new_img, True)
         return
     rsites_t, rtype = {}, {}
-    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv"))):
+    for r in csv.DictReader(open(repo_paths.build_map("relocs.csv"))):
         rsites_t[int(r["site_va"], 16)] = int(r["target_va"], 16)
         rtype[int(r["site_va"], 16)] = r["type"]
     rsites = sorted(rsites_t)

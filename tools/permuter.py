@@ -34,6 +34,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import harness  # noqa: E402
 from permuter_core import MUTATORS, Adapter, BuildFailed, Options, Search  # noqa: E402
 from permuter_core import semantics  # noqa: E402
@@ -286,7 +287,7 @@ def outdir_for(tu, va, out=None):
 def nonmatching_targets(max_size):
     """(size, va, tu) of every live `// FUNCTION: ... NONMATCHING` annotation in src/, smallest first."""
     sizes = {}
-    fcsv = os.path.join(ROOT, "build", "map", "functions.csv")
+    fcsv = repo_paths.build_map("functions.csv")
     if os.path.exists(fcsv):
         sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(fcsv))}
     out = []

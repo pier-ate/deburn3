@@ -11,8 +11,9 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from xbe import Xbe
 import capstone
 from xbedata import read
-x=Xbe('orig/default.xbe')
-sizes={int(r['va'],16):int(r['size']) for r in csv.DictReader(open('build/map/functions.csv'))}
+import repo_paths
+x=Xbe(repo_paths.orig('default.xbe'))
+sizes={int(r['va'],16):int(r['size']) for r in csv.DictReader(open(repo_paths.build_map('functions.csv')))}
 md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_32)
 def f32(v): return struct.unpack('<f',struct.pack('<f',v))[0]
 def short(v):
