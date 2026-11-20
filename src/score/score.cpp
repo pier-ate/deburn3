@@ -2954,6 +2954,13 @@ inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Lengt
 // call. Left: `K + left` re-loads K and adds [ebx] in the game (ours reuses left in xmm0; `!(left < 0)`, direct
 // P_ access, a box local all worse), traffic call loads box into ECX/m into EAX in the game (swapped in ours).
 // progress=EAX)
+// f18a (22, nothing moved; 30 forms): the load is unshared only when one of the two reads goes through an explicit
+// walking pointer (`float *left = &P_(0x440); .. left++`) and the other through the index: the game's
+// `movss xmm0,[K]; addss xmm0,[reg]` appears, but the walker stays a second induction register (EDI) beside EBX (57;
+// every access through the walker 127). Every other spelling of either read ((unsigned)i, (&P_(0x458))[i - 6], an
+// int-cast address, `i << 2`, pointer / reference / member / (p, i) helpers, a ternary) still shares the load and
+// scores 42, because ANY change of this condition also flips MvpInlineBoost's tail to load-then-add (the 22 form's
+// tail agreement is fragile; bar-pointer tail 31, `add + field` sums 22-27, none stable under the other change).
 // Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
 // one we were near and have left for 1 s is a crash escape: count +0x434, boost 120 (inlined Add), the award
 // (ScoreCrashEscapeAward 0x199AB0). +0x438[i] near last frame, +0x440[i] left time, +0x458[i] last escape,

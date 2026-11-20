@@ -30,6 +30,16 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00051230  (NONMATCHING esc427 259 -> 88: SetText stand-in with the game's convention (HUD_SETTEXT_OWN in hud_006.standins.cpp: conv DIFF(regs+ret) -> SAME, 225), the boost icon placed with the inline CHudSprite::Place (pivot (1, 0.5): frame 0x34 -> the game's 0x44, 145), white stored x..w as four statements (the chained `=` stores w first) and after pos.x with pos.y last (94), `recent` declared before `pad` (88); esc535 88 -> 24: SetText's pos/pivot as argument-list temporaries (TempVec2, 69), &g_textBank escaped in the driver (LoadTextBank's out, esc506) plus the text pointer read into a local after the second alloc (24; the LABEL call now agrees); left: in the BONUS call the game stores m_sprites[BONUS] and loads the text after the four constant pushes, ours right after the alloc; tried: text inline in the call (worse), a spr local, the kScreenRight - 30 width as a local (all 24); f5c: the game's store + two text loads sit after the width's `push ecx / movss [esp]` and the three constant pushes, i.e. where the LABEL call (which matches) has them; all 24 again: spr local with the width read before the store, a `CHudSprite **slot`, the width local after the text, the direct CFeSprite::SetText call; worse: `(m_sprites[BONUS] = Alloc())->SetText(.., g_textBank->strings[..])` (36-39; the store stays early), named pos/pivot locals (40))
+// f18a (24, nothing moved): what pins the store early is the width's `push ecx / movss [esp]` set-up: with a literal
+// width the store and the two text loads sink to the game's place (after `push 22.0`); kLabelHeight or a TU static in
+// place of kScreenRight change nothing (not an alias question). Lead, not proven: SetText's two register parameters
+// (pivot=ECX, text=EAX) are free to sit anywhere in the parameter list, and a test callee declared
+// (pos, colour, colour2, pivot, text, height, scale, flags, maxWidth) with the text read in the argument list puts
+// the BONUS store and text loads exactly where the game has them (30: left only one `push white` and the three
+// pos.x / pivot stores, emitted between the two text loads instead of last); pivot's position does not matter, text
+// before pivot swaps the registers. The LABEL call does not agree with that order when its text is read in the
+// argument list (124-138), and a text accessor helper is evaluated as a statement of its own (37). Also 24: a spr
+// local stored before the text, a strings local, a slot reference; 36-42: text in the argument list, a bank local.
 void CB3HUDLap::Update(float dt)
 {
     CHudSprite *root = m_root;

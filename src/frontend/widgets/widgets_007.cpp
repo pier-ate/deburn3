@@ -257,6 +257,11 @@ static __forceinline void GoalPickCue()
 // variables (ecx, eax) where ours indexes [eax+ecx]. Tried: .v colour copies (fixed the out-of-line
 // operator= calls), real FindGoalSlot leaf stand-in (fixed XMM5 zero and EBX band), layer/char locals,
 // nt = t; nt += dt, pointer-walk scan.
+// f18a (23, nothing moved; 15 forms, every one 23): outro angle as `angle = t; angle *= g; ..`, `t * g` then two `*=`,
+// `t * (g * 180)`, a by-value OutroAngle(float) helper (expression and in-place forms), v reused as the angle, a `d`
+// copy of t shared by both arms, g_fe_571B20 declared block-scope after t (symbol order is not it); FindGoalSlot's
+// arguments through key / from / plain locals in every combination, `sel` reused, a `next` result local. The game's
+// four FindGoalSlot sites load AL and EDI in different orders (0xE9F2F, 0xEBF1C: EDI first), so that row is scheduling.
 // Per-frame update (slot 0; `arg` is really the frame time, a float on the stack). Phases 0-4 only set
 // the backdrop alpha; phase 5 animates the goal list: the intro tween of the selected band, the
 // cue and goal-slot pick when it ends, and the outro pulse when no band is selected.

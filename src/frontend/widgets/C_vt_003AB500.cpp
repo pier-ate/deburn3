@@ -2491,6 +2491,12 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
 // left: the track pointer (`track`) sits in EBP, the game's EBX (it shares EBX with recB, which is dead there; ours
 // avoids it: car/EBP in both); tried: recB assigned 0 in each branch instead of one initialiser (246), `track` and
 // `car` declared at function scope (4, same code). f13d 194 -> 30: BEHAVIOUR FIX the 0x20 row's early exits (no net record, money == -1) return result without writing *found (ours stored false); result is address-exposed (CONV_EXPOSE: the game keeps it in [esp+0x14] on every path and reloads it at 0xE51BE instead of folding 0; 191 -> 44); the text-heap slice through a local before `result =` in rows 2 and 8 (row 4 matches with the direct form), `*p = minus; v = -v; p++`. Left: the track record pointer sits in EBX in the game (ours EBP, like `car`), and the shared `return 0` block sits after row 0x20's mode test (ours at the switch default); `if (flag != 0x10) { if (flag == 0x20) {..} return 0; }` scores 209, `if (flag != 0x20 || mode) return 0` and a fall-through default 80. MVP draft from the disassembly, mvp_loop52)
+// f18a (4, nothing moved; 23 more forms): all 4: a named track index, recB declared first / before result / after net,
+// track and car at function scope, an else arm for the car rows, a `tables` pointer, char* track, the first switch's
+// default first, case 0x10 before 0x20, CONV_EXPOSE(result) placed late; worse: recB uninitialised (94) or zeroed per
+// arm (37-169), a named table pointer (18), no CONV_STACK pins (26), result volatile (39), no CONV_EXPOSE / an
+// address-only pin (137). The dead `__asm lea` is the only form found that keeps result in its slot: whatever the
+// original used for that (a by-reference helper?) is probably also what frees EBX for `track`.
 // The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 a signed count (+0x68),
 // 4/8 distances (+0x64 longest drift?, +0x5C longest oncoming?), 0x10 the money total, 0x20 money of the race;
 // *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the

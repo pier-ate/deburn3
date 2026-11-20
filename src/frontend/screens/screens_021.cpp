@@ -530,6 +530,9 @@ static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short 
 // `cmp [ecx+eax],bl` with a zero register from the entry (127-139, the convention flips with it); index forms
 // (met[j], g_savedGoalMet[i * 5 + j], a bool[][5] view) do the same; met first with while / do-while: 6, `met++, j++`
 // 8, unsigned j 9, a down counter 18.
+// f18a (6, nothing moved): the scan as a forceinline helper keeps the walker first too (HasOpenGoal(const bool *) with
+// a for header 6, with met++ in the body 8; taking the group index 127; DimIfOpen(met, colour) 15); `met` named
+// before the m_movie store 8.
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.
