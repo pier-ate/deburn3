@@ -99,7 +99,18 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
     }
 }
 
-// FUNCTION: 0x0003AAD0 (NONMATCHING draft: written from the disassembly, never matched; p557 made it harness-visible;
+// The game calls CVec4::Normalise (0x11640) out of line here: only this wrapper sits under inline_depth(0).
+#pragma inline_depth(0)
+static __forceinline void NormaliseOutOfLine(CVec4 &v)
+{
+    v.Normalise();
+}
+#pragma inline_depth()
+
+extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
+extern unsigned      g_d3dVSConstShadow64[12];  // 0x00360438 (shadow of VS registers 0x64..0x66)
+
+// FUNCTION: 0x0003AAD0 (NONMATCHING w32d 686 -> 243 (insns 308 vs the game's 311; mnemonic skeleton diff 298 -> 35 of 619): the distance is `CVec4 here = *(CVec4 *)eye` (dword copy, per iteration) + Vec4Sub(here, M.row[3]) + LengthSq (the game's subps/mulps/shufps + the [ebp-0x14] store/reload); `CMatrix C; C = M` (4 movaps, not rep movsd); the 12 xyz copies from the product written out (a loop was a GPR dword loop); W is a CMatrix built row by row with .w stored after (0/0/0/1), not an XGMATRIX built by element; type 9: CVec4 light = dword copy of the environment light row, a/b/c assigned from M rows (movaps), Normalise out of line through a forwarding wrapper under inline_depth(0) (the game calls 0x11640 three times), k[2] = L*a + L*b + L*c as three mulps (the game computes it BEFORE k[0]/k[1]), k[0] = w column * 0.5, k[1] = k[0] * 0.5 as CVec4::operator*(float) (the temp-slot lea/movss/shufps), then the game's inline `if (!(D3D dirty flags & 0x10)) copy 12 dwords to 0x360438` before the SetVertexShaderConstantNotInlineFast call; `if (n <= 0) return; inst = m` (the `mov esi,ecx` after the jle). Harness: the SetVertexShaderConstant4 stand-in is now a call-free MMX leaf like the game's 0x34F8F0 (pinned, ecx=reg edx=data): 268 -> 243 (an opaque call made XMM values reload). Left (243): the frame (game 0x288, ours 0x278: the game puts C at -0xb0 above a/b/c, light and eye; ours puts a/b/c next to M: slot order follows IL reference counts), n/d2 slots swapped ([ebp-0x10]/[-0x14]), the game keeps M.row[0] in XMM7 and row 3 in XMM2 across the W build and the XGMatrixMultiply call (ours reloads), W's rows go through `lea reg; movaps [reg]` in the game (CVec4::operator= through a pointer) and direct in ours; older: (draft: written from the disassembly, never matched; p557 made it harness-visible;
 // esc459: m now arrives in ECX, ret 8 (convention as the game) by walking a copy `inst` (the game spills it to
 // [ebp-0xc]); score 686 unchanged. Next: the game copies the eye (gm+0x660 = 0x4D67D0) per iteration with integer
 // moves and does the distance as a CVec4 subtract from M.row[3] (movaps [ebp-0x30]); our scalar dx/dy/dz differ)
@@ -116,12 +127,16 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 {
     const char *gm = (const char *)&g_graphicsManager;
     const float *eye = (const float *)(gm + 0x660);
+    int n = count;
+    if (n <= 0)
+        return;
     const float *inst = m;              // esc459: a walking copy (the game spills it to [ebp-0xc]; m itself arrives in ECX)
-    for (int n = count; n > 0; n--, inst += 16) {
+    for (; n > 0; n--, inst += 16) {
         CMatrix M;
         memcpy(&M, inst, sizeof(M));
-        float dx = eye[0] - M.row[3].x, dy = eye[1] - M.row[3].y, dz = eye[2] - M.row[3].z;
-        float d2 = dx * dx + dy * dy + dz * dz;
+        CVec4 here = *(const CVec4 *)eye;
+        CVec4 d = Vec4Sub(here, M.row[3]);
+        float d2 = LengthSq(d);
         if (lv->rangeMode == 1) {
             if (d2 > lv->nearSq)
                 continue;
@@ -131,14 +146,22 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
             if (d2 > lv->farSq)
                 continue;
         }
-        CMatrix C = M;
+        CMatrix C;
+        C = M;
         if (lv->hasMatrix) {
             C = lv->matrix * C;
-            for (int r = 0; r < 4; r++) {
-                M.row[r].x = C.row[r].x;
-                M.row[r].y = C.row[r].y;
-                M.row[r].z = C.row[r].z;
-            }
+            M.row[0].x = C.row[0].x;
+            M.row[0].y = C.row[0].y;
+            M.row[0].z = C.row[0].z;
+            M.row[1].x = C.row[1].x;
+            M.row[1].y = C.row[1].y;
+            M.row[1].z = C.row[1].z;
+            M.row[2].x = C.row[2].x;
+            M.row[2].y = C.row[2].y;
+            M.row[2].z = C.row[2].z;
+            M.row[3].x = C.row[3].x;
+            M.row[3].y = C.row[3].y;
+            M.row[3].z = C.row[3].z;
         }
         if (!all) {
             CVec4 corners[8];
@@ -146,42 +169,45 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
             if (!FrustumTest((void *)(gm + 0x680), corners))
                 continue;
         }
-        XGMATRIX W, P;
-        for (int r = 0; r < 3; r++) {
-            W.m[r][0] = (&M.row[r].x)[0];
-            W.m[r][1] = (&M.row[r].x)[1];
-            W.m[r][2] = (&M.row[r].x)[2];
-            W.m[r][3] = 0.0f;
-        }
-        W.m[3][0] = M.row[3].x;
-        W.m[3][1] = M.row[3].y;
-        W.m[3][2] = M.row[3].z;
-        W.m[3][3] = 1.0f;
-        XGMatrixMultiply(&P, &W, (XGMATRIX *)(gm + 0x580));
+        CMatrix W;
+        XGMATRIX P;
+        W.row[0] = M.row[0];
+        W.row[1] = M.row[1];
+        W.row[2] = M.row[2];
+        W.row[3] = M.row[3];
+        W.row[0].w = 0.0f;
+        W.row[1].w = 0.0f;
+        W.row[2].w = 0.0f;
+        W.row[3].w = 1.0f;
+        XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)(gm + 0x580));
         XGMatrixTranspose(&P, &P);
         D3DDevice_SetVertexShaderConstant4(0x70, &P);
         if (*lv->type == 9) {
             int view = F<int>(&g_environment, 0x130);
             const float *L = (const float *)((char *)&g_environment + 0xB0 + view * 0x40);
-            CVec4 a = M.row[0], b = M.row[1], c = M.row[2];
-            a.Normalise();
-            b.Normalise();
-            c.Normalise();
+            CVec4 light = *(const CVec4 *)L;
+            CVec4 a, b, c;
+            a = M.row[0];
+            b = M.row[1];
+            c = M.row[2];
+            NormaliseOutOfLine(a);
+            NormaliseOutOfLine(b);
+            NormaliseOutOfLine(c);
             // the 3x3 [a; b; c] transposed in place (w lanes untouched)
             float t;
             t = a.y; a.y = b.x; b.x = t;
             t = a.z; a.z = c.x; c.x = t;
             t = b.z; b.z = c.y; c.y = t;
-            __declspec(align(16)) float k[12];
-            k[0] = M.row[0].w * 0.5f;
-            k[1] = M.row[1].w * 0.5f;
-            k[2] = M.row[2].w * 0.5f;
-            k[3] = 0.0f;
-            for (int i = 0; i < 4; i++)
-                k[4 + i] = k[i] * 0.5f;
-            const float *pa = &a.x, *pb = &b.x, *pc = &c.x;
-            for (int i = 0; i < 4; i++)
-                k[8 + i] = L[i] * pa[i] + L[i] * pb[i] + L[i] * pc[i];
+            CVec4 k[3];
+            k[2].v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(light.v, a.v), _mm_mul_ps(light.v, b.v)), _mm_mul_ps(light.v, c.v));
+            k[0].x = M.row[0].w;
+            k[0].y = M.row[1].w;
+            k[0].z = M.row[2].w;
+            k[0].w = 0.0f;
+            k[0] = k[0] * 0.5f;
+            k[1] = k[0] * 0.5f;
+            if (!(g_d3dDirtyFlags & 0x10))
+                memcpy(g_d3dVSConstShadow64, k, sizeof(k));
             D3DDevice_SetVertexShaderConstantNotInlineFast(0x64, k, 12);   // raw register (public 4..6)
         } else {
             float pc[4] = { M.row[0].w, M.row[1].w, M.row[2].w, 0.0f };
