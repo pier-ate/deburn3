@@ -33,6 +33,11 @@ TABLES = [
     ("g_carIds", 0x39FC90, 67, "u64", "src/camera/carids.inc"),
     ("g_vehicleIds", 0x39D870, 100, "u64", "src/assets/vehicleids.inc"),
     ("g_bonusEvents", 0x39E828, 3, "u64", "src/camera/bonusevents.inc"),     # g2: 0x1585A0 folds [0]
+    # g7: int tables that were `extern` only (read through an unresolved zero stand-in in ltcgfull:
+    # 0xBFCB0 / 0x71000 `[eax*4 + 0x10000000]`)
+    ("g_vehicleCategory", 0x39FEA8, 67, "i32", "src/camera/vehiclecategory.inc"),
+    ("g_carNameIds", 0x3A03F8, 67, "i32", "src/camera/carnameids.inc"),
+    ("g_carDescIds", 0x3A0508, 67, "i32", "src/camera/cardescids.inc"),
 ]
 KINDS = {"u64": ("<Q", 8, "0x%016Xui64"), "u32": ("<I", 4, "0x%08X"), "i32": ("<i", 4, "%d")}
 

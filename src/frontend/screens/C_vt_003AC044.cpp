@@ -329,6 +329,14 @@ static __forceinline void CallSetScreenHeader(int mode, CgsID id)
     FeSetScreenHeader(mode, id);
 }
 
+// g7: the backdrop colour copy. The game calls CVec4::operator= (0x116A0) out of line at 0x717b0's copy; written
+// in OpenCarShow's own body the operator's aligned temporary made OpenCarShow an aligned holder (esc570), which put
+// CB3CarViewComponent::Func_BFCB0 0xBFCB0's `this` (EBX in the game) on the stack in the whole-program link. The
+// call-free helper keeps the temporary out of the body (the moviegains.cpp CopyVec4 form, esc254).
+#pragma inline_depth(0)
+static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
+#pragma inline_depth()
+
 // FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING MVP draft, mvploop11; the template is CExtrasCredits::Show 0x80BD0)
 // f8a (431, unchanged): the Open block as 0x72600's lo/hi form (two reads of g_widgetMgr.m_w0000.m_layer, either
 // declaration order) is also 431 and gives `lea eax,[ecx+1]; add ecx,2`; the game has `lea esi,[ecx+2]; lea eax,[ecx+1]`
@@ -359,7 +367,7 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_feTexDict.m_layers[layer + 2].mode = 0x10;
     g_feTexDict.m_layers[layer + 1].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
-    *(CVec4 *)((char *)&g_widgetMgr.m_w0000 + 0x10) = ((const CVec4 *)&g_feFade)[0x11];   // 0x557990
+    CarShowCopyVec4(*(CVec4 *)((char *)&g_widgetMgr.m_w0000 + 0x10), ((const CVec4 *)&g_feFade)[0x11]);   // 0x557990
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
     g_widgetMgr.m_w0A7C.Refresh();

@@ -11,6 +11,18 @@ extern const CgsID g_carIds[NUM_CARS] = {
 #include "carids.inc"
 };
 
+// The per-car int tables next to it in .rdata (g7: defined here so the whole-program link reads the real
+// objects; they were `extern` only). Category 0-6 per car, and the text bank ids of its name and description.
+extern const int g_vehicleCategory[NUM_CARS] = {    // 0x0039FEA8
+#include "vehiclecategory.inc"
+};
+extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8
+#include "carnameids.inc"
+};
+extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508
+#include "cardescids.inc"
+};
+
 // FUNCTION: 0x00158a60
 int FindCarIndex(CgsID id)
 {
