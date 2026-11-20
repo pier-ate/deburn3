@@ -835,7 +835,7 @@ static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
         list->used = block;
     }
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)((char *)spr + 0x38) = parent;
+    *(int *)spr->m_38 = parent;     // as CFeTexDict::Alloc (render2d_006.cpp)
     return spr;
 }
 
