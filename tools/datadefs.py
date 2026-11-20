@@ -64,11 +64,25 @@ SCALAR_FMT = {"bool": ("<B", 1), "char": ("<b", 1), "signed char": ("<b", 1), "u
 
 # ---------------------------------------------------------------- 1. unresolved symbols and declarations
 
+def _alternatename_sources():
+    """Decorated names that src/ aliases with `#pragma comment(linker, "/alternatename:SRC=DST")` (g19: two names for
+    one game object, e.g. g_goalDone = g_savedGoalMet). A stand-in definition of SRC would beat the alias, so none."""
+    out = set()
+    for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
+        txt = open(p, errors="replace").read()
+        if "/alternatename:" in txt:
+            out.update(re.findall(r"/alternatename:([^=\s\"]+)=", txt))
+    return out
+
+
 def unresolved_data(log=LOG):
     """{mangled: (qualified name, identifier, demangled)} for C++ data symbols (@@3 globals, @@2 static members)."""
     out = {}
+    aliased = _alternatename_sources()
     for m in re.finditer(r'unresolved external symbol "([^"]*)" \((\?[^)]*)\)', open(log, errors="replace").read()):
         dem, mg = m.group(1), m.group(2)
+        if mg in aliased:
+            continue
         mm = re.match(r"\?([A-Za-z_][A-Za-z0-9_]*)((?:@[A-Za-z_][A-Za-z0-9_]*)*)@@([23])", mg)
         if mm:
             scopes = [s for s in mm.group(2).split("@") if s][::-1]
