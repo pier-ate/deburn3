@@ -692,135 +692,197 @@ struct SOnlineCell3AC0F0
     void *data;
 };
 
-// FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ (NONMATCHING store order and register use: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run and keeps this in ESI with EBX/EDI saved after the first stores; ours schedules them in source order with a different frame (0x28 vs 0x38) and rolls the label/icon loop; tried: rolled vs unrolled row extents, title position written twice)
+// FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ (NONMATCHING 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsBlocked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
 // Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
 // two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
 // rows 1.. show the friend's icons when the buddy library knows the name).
-// Offsets are TODO(merge): the table's records are padding (m_18) in the header.
+#include <stddef.h>
+// The table's records, laid over the screen (COnlineScreen3AC0F0 keeps them as padding in m_18).
+struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
+{
+    SOnlineCell3AC0F0 m_col[4];
+    SOnlineCell3AC0F0 &operator[](int i) { return m_col[i]; }
+};
+struct SOnlineTextRec3AC0F0             // 0x50 bytes: the label's sprite record
+{
+    char        m_00[0x20];
+    CVec4       colour;                 // +0x20
+    CVec2       pivot;                  // +0x30
+    char        m_38[8];
+    float       height;                 // +0x40
+    CFont      *font;                   // +0x44
+    const UTF16 *text;                  // +0x48
+    int         m_4c;                   // +0x4C
+};
+struct SOnlineIconRec3AC0F0             // 0x40 bytes: an icon's sprite record
+{
+    CVec4       colour;                 // +0x00
+    CVec2       size;                   // +0x10
+    CVec2       pivot;                  // +0x18
+    CFeUVRect   uv;                     // +0x20
+    int         texture;                // +0x30
+    char        m_34[0xC];
+};
+struct SOnlineTable3AC0F0               // +0x10 .. +0xD4C of the screen (16-aligned for the CVec4 colours)
+{
+    char        m_10[8];
+    CVec2       m_extent;               // +0x18
+    int         m_rowCount;             // +0x20
+    int         m_colCount;             // +0x24
+    SOnlineAxis3AC0F0 *m_rowAxis;       // +0x28
+    SOnlineAxis3AC0F0 *m_colAxis;       // +0x2C
+    SOnlineCell3AC0F0 *m_cellTable;     // +0x30
+    UTF16      *m_textBuffer;           // +0x34 (the 0xD44 buffer)
+    SOnlineAxis3AC0F0 m_rows[11];       // +0x38
+    SOnlineAxis3AC0F0 m_cols[4];        // +0xBC
+    SOnlineCellRow3AC0F0 m_cells[11];   // +0xEC
+    SOnlineTextRec3AC0F0 m_labelA[10];  // +0x300 the persona names
+    SOnlineTextRec3AC0F0 m_title;       // +0x620
+    SOnlineTextRec3AC0F0 m_labelB[10];  // +0x670 the second column of text
+    SOnlineTextRec3AC0F0 m_caption;     // +0x990
+    SOnlineIconRec3AC0F0 m_icons[10];   // +0x9E0
+    SOnlineIconRec3AC0F0 m_arrow;       // +0xC60
+    char        m_ca0[0xCF4 - 0xCA0];
+    UTF16      *m_names[10];            // +0xCF4
+    UTF16      *m_extra[10];            // +0xD1C
+    UTF16      *m_d44;                  // +0xD44
+};
+typedef char CheckOffset_SOnlineTable3AC0F0_cells[offsetof(SOnlineTable3AC0F0, m_cells) == 0xEC - 0x10 ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_labelA[offsetof(SOnlineTable3AC0F0, m_labelA) == 0x300 - 0x10 ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_names[offsetof(SOnlineTable3AC0F0, m_names) == 0xCF4 - 0x10 ? 1 : -1];
+typedef char CheckOffset_SOnlineTable3AC0F0_d44[offsetof(SOnlineTable3AC0F0, m_d44) == 0xD44 - 0x10 ? 1 : -1];
 void COnlineScreen3AC0F0::Func_ACB90()
 {
-    RawAt<CVec2>(this, 0x18) = CVec2(-1.0f, -1.0f);
-    RawAt<int>(this, 0x20) = 11;
-    RawAt<int>(this, 0x24) = 4;
-    SOnlineAxis3AC0F0 *rows = &RawAt<SOnlineAxis3AC0F0>(this, 0x38);
-    SOnlineAxis3AC0F0 *cols = &RawAt<SOnlineAxis3AC0F0>(this, 0xBC);
-    SOnlineCell3AC0F0 *cells = &RawAt<SOnlineCell3AC0F0>(this, 0xEC);
-    RawAt<SOnlineAxis3AC0F0 *>(this, 0x28) = rows;
-    RawAt<SOnlineAxis3AC0F0 *>(this, 0x2C) = cols;
-    RawAt<SOnlineCell3AC0F0 *>(this, 0x30) = cells;
-    RawAt<int>(this, 0x34) = RawAt<int>(this, 0xD44);
-    rows[0].a = 0.0f;
-    rows[0].b = 24.0f;
-    rows[0].flag = false;
-    SetAxis(rows[1], 1.0f, 24.0f);
-    SetAxis(rows[2], 1.0f, 24.0f);
-    SetAxis(rows[3], 1.0f, 24.0f);
-    SetAxis(rows[4], 1.0f, 24.0f);
-    SetAxis(rows[5], 1.0f, 24.0f);
-    SetAxis(rows[6], 1.0f, 24.0f);
-    SetAxis(rows[7], 1.0f, 24.0f);
-    SetAxis(rows[8], 1.0f, 24.0f);
-    SetAxis(rows[9], 1.0f, 24.0f);
-    SetAxis(rows[10], 1.0f, 24.0f);
-    cols[0].a = 7.0f;
-    cols[0].b = 24.0f;
-    cols[0].flag = false;
-    cols[1].a = 10.0f;
-    cols[1].b = 21.0f;
-    cols[1].flag = false;
-    cols[2].a = 10.0f;
-    cols[2].b = 464.0f;
-    cols[2].flag = false;
-    cols[3].a = 0.0f;
-    cols[3].b = 0.0f;
-    cols[3].flag = false;
+    SOnlineTable3AC0F0 *t = &RawAt<SOnlineTable3AC0F0>(this, 0x10);
+    t->m_extent = CVec2(-1.0f, -1.0f);
+    t->m_rowCount = 11;
+    t->m_colCount = 4;
+    t->m_rowAxis = t->m_rows;
+    t->m_colAxis = t->m_cols;
+    t->m_cellTable = &t->m_cells[0][0];
+    t->m_textBuffer = t->m_d44;
+    t->m_rows[0].a = 0.0f;
+    t->m_rows[0].b = 24.0f;
+    t->m_rows[0].flag = false;
+    SetAxis(t->m_rows[1], 1.0f, 24.0f);
+    SetAxis(t->m_rows[2], 1.0f, 24.0f);
+    SetAxis(t->m_rows[3], 1.0f, 24.0f);
+    SetAxis(t->m_rows[4], 1.0f, 24.0f);
+    SetAxis(t->m_rows[5], 1.0f, 24.0f);
+    SetAxis(t->m_rows[6], 1.0f, 24.0f);
+    SetAxis(t->m_rows[7], 1.0f, 24.0f);
+    SetAxis(t->m_rows[8], 1.0f, 24.0f);
+    SetAxis(t->m_rows[9], 1.0f, 24.0f);
+    SetAxis(t->m_rows[10], 1.0f, 24.0f);
+    t->m_cols[0].a = 7.0f;
+    t->m_cols[0].b = 24.0f;
+    t->m_cols[0].flag = false;
+    t->m_cols[1].a = 10.0f;
+    t->m_cols[1].b = 21.0f;
+    t->m_cols[1].flag = false;
+    t->m_cols[2].a = 10.0f;
+    t->m_cols[2].b = 464.0f;
+    t->m_cols[2].flag = false;
+    t->m_cols[3].a = 0.0f;
+    t->m_cols[3].b = 0.0f;
+    t->m_cols[3].flag = false;
 
     // The title and the caption.
-    RawAt<CVec4>(this, 0x640) = g_feFade.colour;
-    RawAt<CVec2>(this, 0x650) = CVec2(0.0f, 0.0f);
-    RawAt<float>(this, 0x660) = 24.0f;
-    RawAt<CFont *>(this, 0x664) = g_fontSmall;
-    RawAt<int>(this, 0x66C) = 0;
-    RawAt<const unsigned short *>(this, 0x668) = g_textBank->strings[0x394];
-    RawAt<CVec2>(this, 0x650) = CVec2(0.0f, 0.0f);
-    RawAt<CVec4>(this, 0x9B0) = g_feFade.colour;
-    RawAt<float>(this, 0x9D0) = 24.0f;
-    RawAt<CVec2>(this, 0x9C0) = CVec2(0.0f, 0.0f);
-    RawAt<CFont *>(this, 0x9D4) = g_fontSmall;
-    RawAt<int>(this, 0x9DC) = 0;
-    RawAt<const unsigned short *>(this, 0x9D8) = g_textBank->strings[0x2FBC / 4];
-    RawAt<CVec2>(this, 0x9C0) = CVec2(1.0f, 0.0f);
+    t->m_title.colour = g_feFade.colour;
+    t->m_title.pivot = CVec2(0.0f, 0.0f);
+    t->m_title.height = 24.0f;
+    t->m_title.font = g_fontSmall;
+    t->m_title.m_4c = 0;
+    t->m_title.text = g_textBank->strings[0x394];
+    t->m_title.pivot = CVec2(0.0f, 0.0f);
+    t->m_caption.colour = g_feFade.colour;
+    t->m_caption.height = 24.0f;
+    t->m_caption.pivot = CVec2(0.0f, 0.0f);
+    t->m_caption.font = g_fontSmall;
+    t->m_caption.m_4c = 0;
+    t->m_caption.text = g_textBank->strings[0x2FBC / 4];
+    t->m_caption.pivot = CVec2(1.0f, 0.0f);
 
     // Ten rows: two labels and an icon each.
     for (int i = 0; i < 10; i++) {
-        RawAt<CVec4>(this, 0x320 + 0x50 * i) = g_feFade.colour;
-        RawAt<float>(this, 0x340 + 0x50 * i) = 24.0f;
-        RawAt<CFont *>(this, 0x344 + 0x50 * i) = g_fontSmall;
-        RawAt<int>(this, 0x348 + 0x50 * i) = RawAt<int>(this, 0xCF4 + 4 * i);
-        RawAt<int>(this, 0x34C + 0x50 * i) = 0;
-        RawAt<CVec2>(this, 0x330 + 0x50 * i) = CVec2(0.0f, 0.0f);
-        RawAt<CVec4>(this, 0x690 + 0x50 * i) = g_feFade.colour;
-        RawAt<float>(this, 0x6B0 + 0x50 * i) = 24.0f;
-        RawAt<CFont *>(this, 0x6B4 + 0x50 * i) = g_fontSmall;
-        RawAt<int>(this, 0x6B8 + 0x50 * i) = RawAt<int>(this, 0xD1C + 4 * i);
-        RawAt<CVec2>(this, 0x6A0 + 0x50 * i) = CVec2(1.0f, 0.0f);
-        RawAt<int>(this, 0x6BC + 0x50 * i) = 0;
-        RawAt<CVec2>(this, 0x9F0 + 0x40 * i) = CVec2(20.0f, 22.0f);
-        RawAt<CVec4>(this, 0x9E0 + 0x40 * i) = g_feFade.colour;
-        RawAt<int>(this, 0xA10 + 0x40 * i) = g_fe_464618;
-        RawAt<CFeUVRect>(this, 0xA00 + 0x40 * i) = g_feIconUVs[0];
-        RawAt<CVec2>(this, 0x9F8 + 0x40 * i) = CVec2(0.5f, 0.5f);
+        t->m_labelA[i].colour = g_feFade.colour;
+        t->m_labelA[i].height = 24.0f;
+        t->m_labelA[i].font = g_fontSmall;
+        t->m_labelA[i].text = t->m_names[i];
+        t->m_labelA[i].m_4c = 0;
+        t->m_labelA[i].pivot = CVec2(0.0f, 0.0f);
+        t->m_labelB[i].colour = g_feFade.colour;
+        t->m_labelB[i].height = 24.0f;
+        t->m_labelB[i].font = g_fontSmall;
+        t->m_labelB[i].text = t->m_extra[i];
+        t->m_labelB[i].pivot = CVec2(1.0f, 0.0f);
+        t->m_labelB[i].m_4c = 0;
+        t->m_icons[i].size = CVec2(20.0f, 22.0f);
+        t->m_icons[i].colour = g_feFade.colour;
+        t->m_icons[i].texture = g_fe_464618;
+        t->m_icons[i].uv.uv0 = g_feIconUVs[0].uv0;
+        t->m_icons[i].uv.uv1 = g_feIconUVs[0].uv1;
+        t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
     }
     // The arrow icon.
-    RawAt<CVec2>(this, 0xC70) = CVec2(21.0f, 14.0f);
-    RawAt<CVec4>(this, 0xC60) = g_feFade.colour;
-    RawAt<int>(this, 0xC90) = g_46469C;
-    RawAt<CFeUVRect>(this, 0xC80) = g_feIconUVs[4];
-    RawAt<CVec2>(this, 0xC78) = CVec2(0.5f, 0.5f);
+    t->m_arrow.size = CVec2(21.0f, 14.0f);
+    t->m_arrow.colour = g_feFade.colour;
+    t->m_arrow.texture = g_46469C;
+    t->m_arrow.uv = g_feIconUVs[4];
+    t->m_arrow.pivot = CVec2(0.5f, 0.5f);
 
     // The grid of cell callbacks.
     for (int row = 0; row < 11; row++) {
         for (int col = 0; col < 4; col++) {
-            SOnlineCell3AC0F0 &cell = cells[row * 4 + col];
             if (row == 0) {
                 if (col == 2) {
-                    cell.draw = (void (*)())DrawFeCellFitB;
-                    cell.drawText = (void (*)())FeDrawCellText;
-                    cell.data = &RawAt<char>(this, 0x620);
+                    t->m_cells[row][col].draw = (void (*)())DrawFeCellFitB;
+                    t->m_cells[row][col].drawText = (void (*)())FeDrawCellText;
+                    t->m_cells[row][col].data = &t->m_title;
                 } else if (col == 0) {
-                    cell.draw = 0;
-                    cell.drawText = 0;
+                    t->m_cells[row][col].draw = 0;
+                    t->m_cells[row][col].drawText = 0;
                 } else if (col == 1) {
-                    cell.draw = 0;
-                    cell.drawText = 0;
+                    t->m_cells[row][col].draw = 0;
+                    t->m_cells[row][col].drawText = 0;
                 } else if (col == 3) {
-                    cell.draw = 0;
-                    cell.drawText = 0;
-                    cell.data = &RawAt<char>(this, 0x990);
+                    t->m_cells[row][col].draw = 0;
+                    t->m_cells[row][col].drawText = 0;
+                    t->m_cells[row][col].data = &t->m_caption;
                 }
                 continue;
             }
             BuddyRosterT *entry = 0;
-            if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
-                entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
             if (col == 0) {
-                bool show = entry && BuddyRosterIsBlocked(entry) == 1;
-                cell.draw = show ? (void (*)())DrawFeIcon : 0;
-                cell.drawText = show ? (void (*)())FeDrawIconTextAt : 0;
-                cell.data = &RawAt<char>(this, 0x9A0 + 0x40 * row);
+                if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
+                    entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
+                if (entry && BuddyRosterIsBlocked(entry) == 1) {
+                    t->m_cells[row][col].draw = (void (*)())DrawFeIcon;
+                    t->m_cells[row][col].drawText = (void (*)())FeDrawIconTextAt;
+                } else {
+                    t->m_cells[row][col].drawText = 0;
+                    t->m_cells[row][col].draw = 0;
+                }
+                t->m_cells[row][col].data = &t->m_icons[row - 1];
             } else if (col == 1) {
-                bool show = entry && BuddyRosterHasMessage(entry) != 0;
-                cell.draw = show ? (void (*)())DrawFeIcon : 0;
-                cell.drawText = show ? (void (*)())FeDrawIconTextAt : 0;
-                cell.data = &RawAt<char>(this, 0xC60);
+                if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
+                    entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
+                if (entry && BuddyRosterHasMessage(entry) != 0) {
+                    t->m_cells[row][col].draw = (void (*)())DrawFeIcon;
+                    t->m_cells[row][col].drawText = (void (*)())FeDrawIconTextAt;
+                } else {
+                    t->m_cells[row][col].drawText = 0;
+                    t->m_cells[row][col].draw = 0;
+                }
+                t->m_cells[row][col].data = &t->m_arrow;
             } else if (col == 2) {
-                cell.draw = (void (*)())DrawFeCellFitB;
-                cell.drawText = (void (*)())FeDrawCellText;
-                cell.data = &RawAt<char>(this, 0x2B0 + 0x50 * row);
+                t->m_cells[row][col].drawText = (void (*)())FeDrawCellText;
+                t->m_cells[row][col].draw = (void (*)())DrawFeCellFitB;
+                t->m_cells[row][col].data = &t->m_labelA[row - 1];
             } else if (col == 3) {
-                cell.draw = 0;
-                cell.drawText = 0;
-                cell.data = &RawAt<char>(this, 0x620 + 0x50 * row);
+                t->m_cells[row][col].drawText = 0;
+                t->m_cells[row][col].draw = 0;
+                t->m_cells[row][col].data = &t->m_labelB[row - 1];
             }
         }
     }

@@ -54,7 +54,7 @@ __declspec(align(16)) char g_feCameraTarget[0x20];   // 0x00557990 (Func_A1AC0 c
 struct CFont;
 CFont *g_fontSmall;                     // 0x004D6188
 int g_fe_464618;                      // 0x00464618 (g_carSlots+0x600)
-void *volatile g_onlEscIcon[] = { &g_46469C, g_feIconUVs, &g_feFade };
+void *volatile g_onlEscIcon[] = { &g_46469C, g_feIconUVs, &g_feFade, &g_fontSmall };   // w34a: &g_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
 void CB3OnScreenKeyboardComponent::Func_CDDD0(bool show, int arg)

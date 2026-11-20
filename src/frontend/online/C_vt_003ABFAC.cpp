@@ -57,6 +57,20 @@ static __forceinline void SetImageHere(CFeSpriteDef *def, const CVec2 *pos, cons
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
+// CFeSpriteSetup::SetupBar (0xFB810) expanded in place (the same body as src/frontend/screens/C_vt_003ABEBC.cpp).
+static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor, const CVec2 *pivot,
+                                       float a, float b, const CVec4 *colour, float width)
+{
+    CVec2 size(width, g_barHeight);
+    bar->invSize = CVec2(1.0f / size.x, 1.0f / size.y);
+    *(float *)&bar->m_28 = a;
+    bar->m_2C = b;
+    bar->pos = *anchor - *pivot * size;
+    bar->size = size;
+    bar->colour = *colour;
+    bar->draw = DrawFeBar;
+}
+
 // CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
 static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 {
@@ -71,10 +85,46 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
     float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
-    bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+    SetupBarHere(bar, &anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }
 
-// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
+// CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/C_vt_003AB538.cpp).
+static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anchor, const CVec2 *pivot,
+                                             const CVec2 *size, int a, int b)
+{
+    p->invSize = CVec2(1.0f / size->x, 1.0f / size->y);
+    p->m_28 = a;
+    *(int *)&p->m_2C = b;
+    p->pos = *anchor - *pivot * *size;
+    p->size = *size;
+    p->colour = g_feWhite;
+    p->draw = DrawFePanelEx;
+}
+
+// frontend/textpanel.h's ShowTextPanel(3, box, .., text, 26.0f, true, s_size.x, 3, 0) with SetupPanelEx expanded
+// too (0x916C2..0x91994): the text box on the text-panel widget and the panel sprite behind it.
+static __forceinline void ShowPromptBox(const unsigned short *text)
+{
+    C_vt_003AB550 &w = g_widgetMgr.m_w4A30;
+    w.m_active = true;
+    w.m_0B = false;
+    int root = g_feTexDict.m_textureId;
+    g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 26.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    w.Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, w.m_layer + 1);
+    w.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(s_size.x, &s_boxPos, &s_boxPivot, &g_feFade, text,
+                                              &g_feTextBoxParams, 3, 0);
+    w.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, w.m_layer);
+    w.Raw<CFeSpriteSetup *>(0x34) = panel;
+    SetupPanelExInline(panel, &s_anchor, &g_fe_4A2ED0, &s_size, 3 | 0x18, 0);
+}
+
+// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING 942 (w34a, was 1133; skeleton 366 -> 314, insns 533 -> 579, game 613): SetupPanelEx (ShowPromptBox) and SetupBar (SetupBarHere) expanded in place as the game does (1133 -> 1042), the five-text heap loop as `int n = 0; do {..} while (n < 5)` (a for loop is fully unrolled, the game's stays rolled `mov esi,5 .. dec esi; jne`: 1042 -> 982), the six list items through their own `SItem *` locals (950), the row sprites through a `CFeSpriteDef **` base (the game indexes [edi*4+abs], not a walked pointer: 942); left: the heap-loop / list-pos stores order (game stores m_pos/m_count first), `lea eax,&m_pos` before `lea ecx,m_items`, the first arrow image's colour/y evaluation order, the shared panel tail of the two ShowPromptBox arms. Earlier: structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms; esc625: `g_feTextHeap += 0x20` on the global (esc624) gives the game's copy-then-add in both heap blocks, 1188 -> 1133)
 // Makes this the current screen: the five room names (from the lobby, or the account form's name when `a`),
 // the list widget over them and the text box on its panel (`b` picks the prompt text). this = EBX.
 bool COnlineScreen3ABFAC::Activate(bool a, bool b)
@@ -87,11 +137,13 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    for (int i = 0; i < 5; i++) {
+    int n = 0;
+    do {
         unsigned short *p = g_feTextHeap;
         g_feTextHeap += 0x20;
-        m_text[i] = p;
-    }
+        m_text[n] = p;
+        n++;
+    } while (n < 5);
     unsigned short *p = g_feTextHeap;
     g_feTextHeap += 0x20;
     m_name = p;
@@ -109,19 +161,25 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
 
     m_pos = 0;
     m_count = 6;
-    m_items[0].text = m_text[0];
-    m_items[0].enabled = false;
-    m_items[1].text = m_text[1];
-    m_items[1].enabled = false;
-    m_items[2].text = m_text[2];
-    m_items[2].enabled = false;
-    m_items[3].text = m_text[3];
-    m_items[3].enabled = false;
+    SItem *it0 = &m_items[0];
+    it0->text = m_text[0];
+    it0->enabled = false;
+    SItem *it1 = &m_items[1];
+    it1->text = m_text[1];
+    it1->enabled = false;
+    SItem *it2 = &m_items[2];
+    it2->text = m_text[2];
+    it2->enabled = false;
+    SItem *it3 = &m_items[3];
+    it3->text = m_text[3];
+    it3->enabled = false;
     float width = g_fe_56E3E8 - 30.0f - 64.0f;
-    m_items[4].text = m_text[4];
-    m_items[4].enabled = false;
-    m_items[5].text = g_textBank->strings[0x3FC];
-    m_items[5].enabled = false;
+    SItem *it4 = &m_items[4];
+    it4->text = m_text[4];
+    it4->enabled = false;
+    SItem *it5 = &m_items[5];
+    it5->text = g_textBank->strings[0x3FC];
+    it5->enabled = false;
 
     CFeListPos *list = (CFeListPos *)&m_pos;
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_w0C8C;
@@ -141,8 +199,9 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     w->Raw<int>(0x3C) = -1;
     w->Raw<float>(0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
     w->Raw<float>(0x54) = -1.0f;
+    CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
-        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(tex, layer + 1);
+        rowSprites[i] = g_feTexDict.Alloc(tex, layer + 1);
         w->Func_E3140(i);
     }
     w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
@@ -168,13 +227,10 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     w->Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);
 
-    if (b) {
-        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
-                                          (int)g_textBank->strings[0x415], 26.0f, true, s_size.x, 3, 0);
-    } else {
-        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
-                                          (int)g_textBank->strings[0x3FB], 26.0f, true, s_size.x, 3, 0);
-    }
+    if (b)
+        ShowPromptBox(g_textBank->strings[0x415]);
+    else
+        ShowPromptBox(g_textBank->strings[0x3FB]);
     m_state = 0;
     m_flag = a;
     g_widgetMgr.m_w0F40.Func_CD7F0();

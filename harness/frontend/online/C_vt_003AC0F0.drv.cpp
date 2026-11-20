@@ -36,7 +36,7 @@ int g_46469C;                           // 0x0046469C
 CFeUVRect g_feIconUVs[9];               // 0x005576B0
 CFont *g_fontSmall;                     // 0x004D6188
 char g_fe_57C2F0[0x100];                // 0x0057C2F0 the friends' names
-void *volatile g_onlEscapeIcon[] = { &g_fe_464618, g_feIconUVs, g_fe_57C2F0 };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
+void *volatile g_onlEscapeIcon[] = { &g_fe_464618, g_feIconUVs, g_fe_57C2F0, &g_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
 static volatile int g_onlSinkCell[4];
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750

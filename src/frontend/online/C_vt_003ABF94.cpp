@@ -143,7 +143,7 @@ static __forceinline void LeaveWithBackCue()
     PlayFeBackSound();
 }
 
-// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@ (NONMATCHING prologue (and esp,-8, frame 0x118), this=ECX, the reconnect block, roster block, jump table and every case body follow the disassembly; differs in block layout only: the game keeps the first copy of the back cue (phase-4 stores + Play) at the top, with its enabled path jumping to the copy in case 1, ours merges all three copies at the end (esc33: earlier-copy tail merge); so every later branch displacement differs; tried: one forceinline LeaveWithBackCue helper only)
+// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@ (NONMATCHING 226 (w34a: unchanged, re-measured; skeleton diff 46 = layout only: the game's top copy of the back cue ends in its own `Play(chanA)` + epilogue block (0x9247F..0x924A6) that the later copies jump BACK to, and the `push ebx; Play(chanB)` block follows the case-0/1 copy at 0x926DA; ours puts the first copy's tail forward in a merged block (`mov ebx,1; jmp`); 43 operand rows are all branch displacements). Earlier: prologue (and esp,-8, frame 0x118), this=ECX, the reconnect block, roster block, jump table and every case body follow the disassembly; differs in block layout only: the game keeps the first copy of the back cue (phase-4 stores + Play) at the top, with its enabled path jumping to the copy in case 1, ours merges all three copies at the end (esc33: earlier-copy tail merge); so every later branch displacement differs; tried: one forceinline LeaveWithBackCue helper only)
 // The screen's per-frame update: the lobby kick-out, the buddy-server reconnect and the roster
 // list size, then the per-state input polling (a jump table over m_state).
 void COnlineScreen3ABF94::Slot0()
