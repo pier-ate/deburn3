@@ -2412,7 +2412,10 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
                                 float dist, int one2)
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
-    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);
+    // g17: no pin on `dir`. A pin on a pointer parameter (CONV_STACK or CONV_STACK_ASM) makes every caller treat
+    // the pointee as escaped: Func_1270D0 0x1270D0 then gave its `d` a slot of its own (frame 0x4C for the
+    // game's 0x3C) in the whole-program link. The game's body only reads *dir; `pos` does escape there.
+    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dist); CONV_STACK(one2);
     SCarPartFx *fx = (SCarPartFx *)block;
     CPartDyn *dyn = (CPartDyn *)block;
     fx->damage = (SCarDamage *)damage;

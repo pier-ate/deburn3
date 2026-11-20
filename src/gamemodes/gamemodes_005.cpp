@@ -64,3 +64,19 @@ void CB3GameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
         }
     }
 }
+
+#ifdef B3_WHOLE_PROGRAM
+// Link-only (g17; the form of g9's LinkOnly_MusicStreamUpdate / g11's LinkOnly_FxMemberPins): this function is NOT
+// in the image; nothing references it and /OPT:REF drops it. RecordGoals 0x242E0 keeps its DECLARED convention
+// in the game (this=ECX, event and racer pushed, ret 8) and, with it, the `push ebp; mov ebp,[racer]` sunk to the
+// block that uses racer. No image function explains that: both callers (0x278B0, 0x29DF0) are direct calls that
+// push both arguments, 0x242E0 is in no vtable and a raw dword scan of the image finds no pointer to it (g4), and
+// f8b's 11 builds show that an unpinned RecordGoals loads racer in the entry block whatever the body looks like,
+// while a function whose address is taken (R1) gets the game's code with no source change. So the original
+// took its address somewhere the linker removed (a virtual slot of a class that is never constructed is the
+// likely form). Whole-program link only: the harness driver pins it with PIN_METHOD.
+void LinkOnly_RecordGoalsPin(void (CB3GameMode::**record)(const CRaceEvent *, CRacer *))
+{
+    *record = &CB3GameMode::RecordGoals;
+}
+#endif

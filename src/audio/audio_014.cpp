@@ -2245,10 +2245,14 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
 }
 
 // FUNCTION: 0x00147ea0
+// g17: the stack pin is CONV_STACK_ASM, not CONV_STACK: CONV_STACK takes &slot, so `slot` is a memory variable and
+// a load through it (r->m_110) may alias `params`, whose address escapes through the real Play -> StartVoice ->
+// RwSoundSetVec in the whole-program link; that kept the constructor's dead `m_voice = -1` store there (6 -> 0 in
+// the relink; the harness Play stand-in keeps no pointer, so it matched there either way).
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
 {
     struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
-    CONV_STACK(slot);
+    CONV_STACK_ASM(slot);
     Raw *r = (Raw *)slot;
     CSound *sound = r->soundA;
     CSoundParams params;
@@ -2265,10 +2269,11 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
 }
 
 // FUNCTION: 0x00147f90
+// g17: CONV_STACK_ASM for the same reason as AmbientSlotStartA above.
 void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
 {
     struct Raw { char pad00[0xC0]; CVoice *voiceA; CVoice *voiceB; char pad_c8[4]; CSound *soundA; CSound *soundB; char pad_d4[0x110 - 0xD4]; int m_110; char pad114[4]; int idA; int idB; };
-    CONV_STACK(slot);
+    CONV_STACK_ASM(slot);
     Raw *r = (Raw *)slot;
     CSound *sound = r->soundB;
     CSoundParams params;

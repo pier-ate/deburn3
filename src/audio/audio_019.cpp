@@ -154,17 +154,24 @@ void CEngineDsp::Func_152720()
     struct SCar { char pad[0x204]; SCarMatrix *matrix; };
     SCar *car = (SCar *)g_slotCars[*(int *)(self + 0x1A4)].car;
     CVec4 pos = car->matrix->trans;
-    CVec3f p0;
-    p0.x = pos.x;
-    p0.y = pos.y;
-    p0.z = pos.z;
-    RwDspSetPosition(*(int *)(self + 0x11C), &p0);
+    // g17: each 3-float copy lives in its own block. RwDspSetPosition is RenderWare code, so the copies escape,
+    // and the game still gives both one slot (frame 0x20): only a scope end allows that. At function scope the
+    // whole-program link kept two slots (frame 0x30, 21); the harness stand-in keeps no pointer and hid it.
+    {
+        CVec3f p;
+        p.x = pos.x;
+        p.y = pos.y;
+        p.z = pos.z;
+        RwDspSetPosition(*(int *)(self + 0x11C), &p);
+    }
     RwDspSetValue(*(int *)(self + 0x11C), *(int *)(self + 0xF0));
-    CVec3f p1;
-    p1.x = pos.x;
-    p1.y = pos.y;
-    p1.z = pos.z;
-    RwDspSetPosition(*(int *)(self + 0x190), &p1);
+    {
+        CVec3f p;
+        p.x = pos.x;
+        p.y = pos.y;
+        p.z = pos.z;
+        RwDspSetPosition(*(int *)(self + 0x190), &p);
+    }
     RwDspSetValue(*(int *)(self + 0x190), *(int *)(self + 0x164));
 }
 

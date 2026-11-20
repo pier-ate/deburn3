@@ -1255,10 +1255,11 @@ float g_vehicleSoundMasterScale = 0.88f;            // 0x003EC0C8 applied to the
 
 // CValueRegistry::RegisterFloat (0x1AEE20) with the tuning arguments of this module (no range, count 0,
 // flags 0) as the game's compiler inlined it into 0x137F50 for the first registrations.
-static __forceinline void RegisterFloatInline(const char *name, const char *group, float *var, const char *cfg)
+// g17: CValueRegistry::Register (0x1AEDB0) as the game inlined it into RegisterFloat: `tag` belongs to this body,
+// so its scope ends before RegisterFloat's Apply / IsFileEnabled / Notify calls.
+static __forceinline CValueEntry *RegisterEntryInline(CValueRegistry *r, const char *name, const char *group,
+                                                      const char *cfg)
 {
-    CValueDB *db = g_valueDB;
-    CValueRegistry *r = &db->m_registry;
     char tag[16];
     unsigned hash = ValueDBMakeKey(name, group, cfg);
     int slot = r->m_cursor;
@@ -1275,6 +1276,14 @@ static __forceinline void RegisterFloatInline(const char *name, const char *grou
     e->hash  = hash;
     e->flags = 0;
     r->m_count++;
+    return e;
+}
+
+static __forceinline void RegisterFloatInline(const char *name, const char *group, float *var, const char *cfg)
+{
+    CValueDB *db = g_valueDB;
+    CValueRegistry *r = &db->m_registry;
+    CValueEntry *e = RegisterEntryInline(r, name, group, cfg);
     e->type  = VALUE_FLOAT;
     e->var   = var;
     e->count = 0;
