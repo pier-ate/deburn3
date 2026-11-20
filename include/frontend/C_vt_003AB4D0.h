@@ -152,7 +152,7 @@ struct CFeFlashSprite
     void (*draw)(CFeFlashSprite *, void *);   // +0x3C
     void CopyFrom(const CFeFlashSprite *src);                     // 0xD76D0 (this EAX, src ECX)
     void Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-              float m30, int m20, unsigned char b34, unsigned char b35, unsigned char b36);  // 0xD7610 (ret 0x18)
+              float m30, int m20, unsigned char b34, unsigned char b35, signed char b36);  // 0xD7610 (ret 0x18; the callers push b36 as -1)
     void SetPhase(float unused, float t);                         // 0xD7730 (t XMM1)
 };
 float FeBlend(float t, int step);                                 // 0xDB480 (cdecl)

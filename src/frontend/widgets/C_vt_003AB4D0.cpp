@@ -103,7 +103,7 @@ void CFeFlashSprite::CopyFrom(const CFeFlashSprite *src)
 
 // FUNCTION: 0x000d7610
 void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *col,
-                          float f30, int i20, unsigned char b34, unsigned char b35, unsigned char b36)
+                          float f30, int i20, unsigned char b34, unsigned char b35, signed char b36)
 {
     p.m_34 = b34;
     p.m_35 = b35;
@@ -185,9 +185,10 @@ static __forceinline void FlashDigits(UTF16 *p, int n, int digits)
 void FeDrawFlash(CFeFlashSprite *spr, void *context)
 {
     const SFlashDrawCtx *ctx = (const SFlashDrawCtx *)context;
+    CVec2 centre;
     CVec2 half = spr->size * 0.5f;
     CVec4 colour = spr->colour;
-    CVec2 centre = spr->pos + half;
+    centre = spr->pos + half;
     g_2dCorners[4].x = 0.0f;
     g_2dCorners[4].y = 0.0f;
     g_2dCorners[5].x = 1.0f;
@@ -210,12 +211,14 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         else
             scale = ctx->m_08 * 2.1f + g_k3A69C0;
         float k = ctx->m_0c * scale;
-        float hx = half.x * k;
-        float hy = half.y * k;
-        g_2dCorners[0] = CVec2(0.0f - hx, 0.0f - hy);
-        g_2dCorners[3] = CVec2(hx, hy);
-        g_2dCorners[1] = CVec2(hx, 0.0f - hy);
-        g_2dCorners[2] = CVec2(0.0f - hx, hy);
+        CVec2 h;
+        h = CVec2(half.x * k, half.y * k);
+        g_2dCorners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
+        g_2dCorners[3] = h;
+        g_2dCorners[1].x = h.x;
+        g_2dCorners[1].y = 0.0f - h.y;
+        g_2dCorners[2].x = 0.0f - h.x;
+        g_2dCorners[2].y = h.y;
         colour.w = (1.0f - ctx->m_08) * colour.w;
         TransformPoints(g_2dCorners, g_2dCorners, rot, 4);
         Set2DTextureOutOfLine(g_feIconTextures[(signed char)ctx->m_15]);
@@ -229,12 +232,14 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         scale = t + 1.3f;
     }
     float k = ctx->m_0c * scale;
-    float hx = half.x * k;
-    float hy = half.y * k;
-    g_2dCorners[0] = CVec2(0.0f - hx, 0.0f - hy);
-    g_2dCorners[3] = CVec2(hx, hy);
-    g_2dCorners[1] = CVec2(hx, 0.0f - hy);
-    g_2dCorners[2] = CVec2(0.0f - hx, hy);
+    CVec2 h;
+    h = CVec2(half.x * k, half.y * k);
+    g_2dCorners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
+    g_2dCorners[3] = h;
+    g_2dCorners[1].x = h.x;
+    g_2dCorners[1].y = 0.0f - h.y;
+    g_2dCorners[2].x = 0.0f - h.x;
+    g_2dCorners[2].y = h.y;
     TransformPoints(g_2dCorners, g_2dCorners, rot, 4);
     Set2DTexture(g_feIconTextures[(signed char)ctx->m_14]);
     Draw2DTexturedStrip(&spr->colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
@@ -261,7 +266,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         }
         digits = 1;
     }
-    FlashDigits(dst, number, digits);
+    FlashDigits(dst, number, digits);   // w28b: the call written in each arm scored better but is a duplicated call (not kept)
     float lo = 0.0f;
     float hi = 1.0f;
     CVec4 textColour = spr->colour;
@@ -270,11 +275,10 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     CVec2 pivot(0.5f, 0.5f);
     CFeSpriteDef hs;
     hs.SetupFontText(g_font, &spr->pos, &pivot, &textColour, text, (PFN_FeSpriteDraw)g_hudFontTextDraw, 17.0f);
-    hs.textScale.x = 0.8f / hs.size.x;
-    hs.textScale.y = 0.8f / hs.size.y;
+    CVec2 ts(0.8f / hs.size.x, 0.8f / hs.size.y);
+    hs.textScale = *(CFeTextScale *)&ts;
     CVec2 mid = spr->pos + spr->size * 0.5f;
-    hs.size.x = hs.size.x * k;
-    hs.size.y = hs.size.y * k;
+    hs.size = hs.size * k;
     CVec2 hh = hs.size * 0.5f;
     hs.pos = mid - hh;
     hs.draw(&hs, &hs.invSize);
@@ -2304,18 +2308,27 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
     CFeSpriteDef *ref = *(CFeSpriteDef **)((char *)&g_widgetMgr.m_w0070 + 0x228);
     CVec2 q = ref->pos + ref->size * *p;
     float dir;
-    if (s->dir < 0)
-        dir = q.x > g_k396EB0 ? 1.0f : 0.0f;
-    else
-        dir = (float)s->dir;
     float x;
-    if (dir > 0.0f)
-        x = q.x - 5.0f;
-    else
-        x = q.x + 5.0f;
-    CVec2 anchor(x, q.y + 5.0f);
+    float gap = 5.0f;
+    if (s->dir < 0) {
+        if (q.x > g_k396EB0) {
+            dir = 1.0f;
+            x = q.x - gap;
+        } else {
+            dir = 0.0f;
+            x = q.x + gap;
+        }
+    } else {
+        dir = (float)s->dir;
+        if (dir > 0.0f)
+            x = q.x - gap;
+        else
+            x = q.x + gap;
+    }
+    CVec2 anchor(x, q.y + gap);
     float o = flag ? g_fe_571570 : g_fe_5717A8;
-    CVec2 base(0.0f, o - 2.0f);
+    CVec2 base;
+    base = CVec2(0.0f, o - 2.0f);
     CVec2 size = base * a + CVec2(50.0f, 2.0f);
     CVec2 pivot(dir, 0.0f);
     s->spr[1]->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
@@ -3049,6 +3062,13 @@ static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pi
                         &g_fe4080E8, &g_feCamera);
 }
 
+// w28b: `dst = src + dst` in place (the game loads src first and stores into dst's own slot, both in Func_DAED0).
+static __forceinline void AddInto(CVec2 &dst, const CVec2 &src)
+{
+    dst.x = src.x + dst.x;
+    dst.y = src.y + dst.y;
+}
+
 // FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
 // esc209: SetupScaled re-declared (out, anchor, colour, pivot, size, scale) and its stand-in given the real
 // body (this=ESI, size=ECX, scale=EDI, pivot=EBX): 493 -> 454.
@@ -3067,14 +3087,17 @@ void CB3SatNavComponent::Func_DAED0()
     if (m_isVehicle) {
         int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
         SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
-        CVec2 pt((float)((short *)pl)[0], (float)((short *)pl)[1]);
-        CVec2 anchor = GetLayoutBoxPos(region, pos) + pt;
-        if (!g_fe4A1D50)
-            g_fe4A1D50 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
-        CVec2 half(0.5f, 0.5f);
-        CVec2 zero(0.0f, 0.0f);
-        ((CFeFlashSprite *)g_fe4A1D50)->Init(&anchor, &half, &zero, (const CVec4 *)g_feCameraTarget, 0.0f, id,
-                                              0x40, 0x40, 0xFF);
+        {
+            CVec2 anchor;
+            anchor = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+            AddInto(anchor, GetLayoutBoxPos(region, pos));
+            if (!g_fe4A1D50)
+                g_fe4A1D50 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+            CVec2 zero(0.0f, 0.0f);
+            CVec2 half(0.5f, 0.5f);
+            ((CFeFlashSprite *)g_fe4A1D50)->Init(&anchor, &half, &zero, (const CVec4 *)g_feCameraTarget, 0.0f, id,
+                                                  0x40, 0x40, -1);
+        }
         g_fe4A1D64 = 0.0f;
         g_fe4A1D6C = false;
         g_frontEnd.Func_154A0();
@@ -3091,14 +3114,19 @@ void CB3SatNavComponent::Func_DAED0()
             else
                 WidgetStreamPoll();
         }
-        CVec2 box = GetLayoutBoxPos(m_region, m_pos);
-        CVec2 anchor2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) +
-                        box;
+        CVec2 anchor2;
+        anchor2 = GetLayoutBoxPos(m_region, m_pos);
+        CVec2 quot;
+        const CVec2 *unit = &g_fe4131C8[pl->m_04];
+        quot = CVec2(unit->x / Raw<float>(0x18), unit->y / Raw<float>(0x1C));
+        AddInto(anchor2, quot);
         // The game copies both pairs as CVec2s (integer moves): 0x571740 and 0x571750 are CVec2 fields.
         *(CVec2 *)&g_fe57173C_14 = anchor2;
         *(CVec2 *)&g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
         if (!g_fe4A1D58)
             g_fe4A1D58 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+        CVec2 zero(0.0f, 0.0f);
+        CVec2 half(0.5f, 0.5f);
         SatNavSetupScaled(&anchor2, &half, &zero);
         SUiItemList *list = &Raw<SUiItemList>(0x294);
         list->m_items = pl->items;
@@ -3108,13 +3136,13 @@ void CB3SatNavComponent::Func_DAED0()
         list->m_08 = 10.0f;
         if (!Raw<SUiPanel *>(0x22C))
             Raw<SUiPanel *>(0x22C) = (SUiPanel *)g_feTexDict.Alloc(Raw<int>(0x228), l5);
-        CVec2 origin = zero;
-        CVec2 scale = zero;
         CVec4 tint;
         tint.x = 1.0f;
         tint.y = 1.0f;
         tint.z = 1.0f;
         tint.w = 0.0f;
+        CVec2 scale(0.0f, 0.0f);
+        CVec2 origin(0.0f, 0.0f);
         Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
         return;
     }
@@ -3419,7 +3447,7 @@ void CB3SatNavComponent::Func_DB4E0()
                     CVec2 half(0.5f, 0.5f);
                     CVec2 zero(0.0f, 0.0f);
                     Raw<CFeFlashSprite *>(0x1F0)->Init(&zero, &half, &unit, (const CVec4 *)g_feCameraTarget, f30, id,
-                                                       0x37, 0x8F, 0xFF);
+                                                       0x37, 0x8F, -1);
                     Raw<CFeFlashSprite *>(0x1F0)->SetPhase(0.0f, 0.0f);
                     Raw<char>(0x290) = 1;
                 } else {
