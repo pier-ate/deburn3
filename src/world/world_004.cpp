@@ -40,23 +40,13 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0019aac0 (NONMATCHING)
-// f10c 99 -> 80: each corner written centre first, `pos + (up +- side) + lift`. Reading of the game: corner 2
-// still adds the pos value cached in XMM2 although the first `-up` (an __asm block, which ends every cached
-// load) comes before the add, and only corner 3 re-reads pointer and pos: the pos VALUE is taken before the
-// offset is worked out, yet the offset is the addps destination (`addps offset, pos`), which no form here
-// gives (centre first makes pos the destination and reloads it per corner). Tried: a helper taking the centre
-// as an `__m128` by value (VC substitutes the load at its use: identical to the old 99 form).
-// Differs: SSE register assignment and scheduling only (frame 0xfc, this=ECX, calls and stores agree):
-// the game keeps `lift` in XMM4 across the corners and multiplies the cross terms in the other order.
-// Tried: esc387 a local cross with the two mulps as separate statements (identical, 108), lift declared
-// right after the cross (135, though the cross mulps then come out in the game's order);
-// lift declared after the scaling (worse), pose pointer re-read for the last corner only,
-// NormaliseFast as a call (unresolved), inline_depth(0) over the whole body (kills the vector inlines).
-// esc506 108 -> 99: corner[2] re-reads the pose pointer as corner[3] does (the game's `mov ecx,[ecx]` comes
-// after the first `-up`, whose mask store through a pointer kills the cached pointer); left: the game keeps
-// pose->pos in XMM2 for corners 0-2 and lift in XMM4 (loaded inside the normalise block); a CVec4 pos copy
-// for corners 0-2 (128, with or without a lift copy).
+// FUNCTION: 0x0019aac0
+// g10 80 -> MATCH: the centre and the lift are `__m128` locals read once before the corners (the game holds
+// them in XMM2 / XMM4 across the `-up` asm blocks; a CVec4 copy or a by-value helper parameter is loaded at
+// its use instead), each corner is `(up +- side) + pos + lift` with the offset as the add's destination, and
+// the centre is read again through `this` once, between corners 2 and 3 (`mov ecx,[ecx]; movaps xmm2,[ecx]`).
+// this=ECX is the body's own choice (the harness needs no pin).
+// Earlier: f10c centre-first corners 99 -> 80; esc387 / esc506 cross and pose re-read forms.
 // Draws the light's glow: a camera-facing-ish quad of 10 x 5 units around the light (centre lifted
 // by 11 on Y), textured with `material` and tinted with `colour`, as a four-vertex triangle strip
 // through the debug-draw state. `this` is a slot whose first field points to the light's pose.
@@ -91,10 +81,13 @@ void CModelLight::SetColour(int material, const CVec4 *colour)
     side *= g_lightGlowSide;
 
     CVec4 corner[4];
-    corner[0] = Vec4Add(Vec4Add(pose->pos, Vec4Add(up, side)), lift);
-    corner[1] = Vec4Add(Vec4Add(pose->pos, Vec4Sub(up, side)), lift);
-    corner[2] = Vec4Add(Vec4Add((*(SLightPose **)this)->pos, Vec4Add(-up, side)), lift);
-    corner[3] = Vec4Add(Vec4Add((*(SLightPose **)this)->pos, Vec4Sub(-up, side)), lift);
+    __m128 liftv = lift.v;
+    __m128 posv = pose->pos.v;
+    corner[0].v = _mm_add_ps(_mm_add_ps(Vec4Add(up, side).v, posv), liftv);
+    corner[1].v = _mm_add_ps(_mm_add_ps(Vec4Sub(up, side).v, posv), liftv);
+    corner[2].v = _mm_add_ps(_mm_add_ps(Vec4Add(-up, side).v, posv), liftv);
+    posv = (*(SLightPose **)this)->pos.v;
+    corner[3].v = _mm_add_ps(_mm_add_ps(Vec4Sub(-up, side).v, posv), liftv);
 
     SLightVert verts[4];
     for (int i = 0; i < 4; i++) {

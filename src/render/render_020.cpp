@@ -1,8 +1,8 @@
 // render_020 (config/tu_split.csv tu 82, 0x44170-0x44BF0, .CRT$XCU segment 76).
 // Drawing the spark pools (render/sparkpool.h) as point sprites. The caller at 0x17F83A runs
 // 0x44470 (set-up), DrawSparks for each of 4 pools (stride 0xE150), then EndSparks.
-// Not yet attempted: 0x44170 (DrawSparkList, 0x2E9 bytes, pool in EBX): writes the points straight
-// into the push buffer (D3DDevice_BeginPush 0x351C20, NV2A methods 0x417FC / 0x59001818).
+// DrawSparkList 0x44170 (pool in EBX) writes the points straight into the push buffer
+// (D3DDevice_BeginPush 0x351C20, NV2A methods 0x417FC / 0x59001818).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/sparkpool.h"
 #include <d3dx8math.h>
@@ -14,23 +14,27 @@
 extern float g_worldTime;               // 0x0060EA20
 
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || defined(B3_WHOLE_PROGRAM)   // (g8: B3_WHOLE_PROGRAM = tools/ltcgfull.py only, never the harness: whole-program link 3449 -> 3450 (+0x5F4A0 flipper), 0 lost, DrawSparks 34 -> 32, DrawSparkList 255 = pool on the stack here, EBX in the game) (mvp_loop57: ran in the crash state without fault, r4/r5) disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
-        // 0x44860 (its stand-in keeps the pool in EBX); enable once BeginPush can be kept out of line. MVP links build it
-        // (mvp_loop54: the body re-read against 0x44170-0x44461, it follows the disassembly).
-// esc75: still harness-only-stand-in. Cause, exactly: in the small harness module LTCG inlines the lib's
-// D3DDevice_BeginPush into this body; the extra register pressure takes EBX, so `pool` arrives on the stack and
-// DrawSparks 0x44860 pushes it (`push esi; call`) where the game passes it in EBX (0x44860 MATCH -> differs). In the
-// final link (finallink_esc74, ours 0x3F570) BeginPush stays out of line as in the game and the body lines up; the
-// only entry difference there is `push ebx; mov ebx,[ebp+8]` (pool re-homed, R7a), so the fix belongs to the
-// final link, not to this body. Module-size dependent inlining: final-link.md esc59.
+// g10: DrawSparkList is built everywhere (the B3_MVP / B3_FINAL_DRAFTS / B3_WHOLE_PROGRAM guard is gone). The
+// harness keeps D3DDevice_BeginPush out of line as the game does with the driver's `/d2:"-inlT56 -inlfcsw20"`
+// plus an address-taken BeginPush (declared convention); esc75's "pool on the stack" was the body: the old draft
+// copied the point into the push buffer AFTER the four FloatToInt, so the copy needed a third scratch register
+// and took EBX (reloading pool from its parameter slot afterwards), which re-homed the parameter on the stack.
 // The pool as DrawSparkList sees it: 400 blocks (the placeholder CSparkPool::blocks is 100), then the
 // config and the two end colours of the colour ramp.
+struct CSparkConfigFull                     // CSparkConfig (render/sparkpool.h) plus the life time
+{
+    char  _pad0[0x0C];
+    float life;                             // +0x0C seconds a spark is drawn for
+    char  _pad10[0x48 - 0x10];
+    float gravity;                          // +0x48
+};
+
 struct CSparkPoolFull
 {
     char         _pad0[0x10];
     CSparkBlock  blocks[400];               // +0x0010 (400 * 0x90 ends at +0xE110: no pad; mvp_loop54 r2 faulted
                                             // reading config at +0xE1D0 with the old 0xC0-byte pad here)
-    char        *config;                    // +0xE110 (+0x0C life, +0x48 gravity)
+    CSparkConfigFull *config;               // +0xE110
     char         _padE114[0xE11C - 0xE114];
     float        fadeHeight;                // +0xE11C
     char         _padE120[0xE130 - 0xE120];
@@ -38,9 +42,16 @@ struct CSparkPoolFull
     CVec4        colourB;                   // +0xE140
 };
 
-// FUNCTION: 0x00044170 DrawSparkList (NONMATCHING the real d3d8ltcg.lib inlines D3DDevice_BeginPush (CIL) where the game calls 0x351C20 out of line with `push 0x1908`; every offset after the entry then differs (frame 0x84 vs 0x98), so the body is unverified; the chunk/block/spark loops, Lerp colour ramp and ARGB packing are written from the disassembly; tried: PIN_FUNC and an address-taken BeginPush, /d2 inline thresholds (-inlT30: out of line but with the lib wrapper convention esi=count+1), BeginPush/EndPush stand-ins (pusher.obj still pulled: duplicate COMDAT), FloatToInt for the colour bytes)
+// FUNCTION: 0x00044170 DrawSparkList
 // Writes every live spark as a point (x y z, packed ARGB) straight into the push buffer, in four
 // chunks of 100 blocks. pool in EBX.
+// g10 (255 -> MATCH), each step measured: the point copy before the colour conversions (pool = EBX, 180);
+// `!(a >= b)` tests (the game's `comiss t0,now; jae`; `a < b` gives `comiss now,t0; jbe`) and dt from a second
+// read of startTime[j]; the position built in place `np = vel; .. np *= dt;` (vel held in XMM5 from before the
+// gravity terms; `vel * dt` in one expression loads it late: 63 -> 40); gravity read once per acc component
+// (two re-reads of pool->config = the game's `mov ecx,eax` copy, esc672: 40 -> 25); blocks indexed
+// `&pool->blocks[chunk * 100 + b]` instead of one pointer walked across the chunks (the game re-spills the
+// block pointer at each chunk head: 25 -> 0); `(count * 4) << 18` keeps the redundant `and 0xFFFC0000`.
 void DrawSparkList(CSparkPool *poolIn)
 {
     CSparkPoolFull *pool = (CSparkPoolFull *)poolIn;
@@ -48,34 +59,43 @@ void DrawSparkList(CSparkPool *poolIn)
     DWORD *p = D3DDevice_BeginPush(0x1908);
     *p++ = 0x417FC;
     *p++ = 1;
-    CSparkBlock *blk = pool->blocks;
-    for (int chunk = 4; chunk != 0; chunk--) {
+    for (int chunk = 0; chunk < 4; chunk++) {
+        *p = 0x59001818;
         DWORD *hdr = p;
-        *p++ = 0x59001818;
+        p++;
         int count = 0;
-        for (int b = 100; b != 0; b--, blk++) {
+        for (int b = 0; b < 100; b++) {
+            CSparkBlock *blk = &pool->blocks[chunk * 100 + b];
             for (int j = 0; j < 4; j++) {
-                float t0 = blk->startTime[j];
-                float dt = now - t0;
-                if (t0 < now && now - *(float *)(pool->config + 0xC) < t0) {
-                    CSpark *sp = &blk->spark[j];
+                float dt = now - blk->startTime[j];
+                if (!(blk->startTime[j] >= now) && !(now - pool->config->life >= blk->startTime[j])) {
+                    // pos + vel * dt + acc on all four lanes: the W lane (landY, landVelY) is the same
+                    // fall after the first bounce, and the higher of the two heights is drawn.
+                    CVec4 np;
+                    np = *(CVec4 *)&blk->spark[j].vel;
                     float h = dt * dt * 0.5f;
-                    float gh = *(float *)(pool->config + 0x48) * h;
                     CVec4 acc;
-                    acc.x = h; acc.z = h; acc.y = gh; acc.w = gh;
-                    CVec4 np = Vec4Add(Vec4Add(((CVec4 *)&sp->vel)[0] * dt, ((CVec4 *)&sp->pos)[0]), acc);
-                    np.y = (np.y > np.w) ? np.y : np.w;
+                    acc.x = h;
+                    acc.y = pool->config->gravity * h;
+                    acc.z = h;
+                    acc.w = pool->config->gravity * h;
+                    np *= dt;
+                    np = Vec4Add(Vec4Add(np, *(CVec4 *)&blk->spark[j].pos), acc);
+                    float y = np.y;
+                    if (!(y > np.w))
+                        y = np.w;
+                    np.y = y;
+                    float t = dt / pool->config->life;
                     CVec4 pt;
                     pt = np;
-                    float t = dt / *(float *)(pool->config + 0xC);
                     CVec4 col = Lerp(pool->colourA, pool->colourB, t);
                     float fade = 1.0f - pt.z / pool->fadeHeight;
-                    int a = FloatToInt(col.w * fade);
+                    *(RwV3d *)p = *(RwV3d *)&pt;
+                    p += 3;
+                    int a = FloatToInt(fade * col.w);
                     int r = FloatToInt(col.x);
                     int g = FloatToInt(col.y);
                     int bl = FloatToInt(col.z);
-                    *(RwV3d *)p = *(RwV3d *)&pt;
-                    p += 3;
                     *p++ = (((((a << 8) | (r & 0xFF)) << 8) | (g & 0xFF)) << 8) | (bl & 0xFF);
                     count++;
                 }
@@ -84,13 +104,12 @@ void DrawSparkList(CSparkPool *poolIn)
         if (count == 0)
             p--;
         else
-            *hdr = ((count << 20) & 0xFFFC0000) + 0x40001818;
+            *hdr = (((count * 4) << 18) & 0xFFFC0000) + 0x40001818;
     }
     *p++ = 0x417FC;
     *p++ = 0;
     D3DDevice_EndPush(p);
 }
-#endif
 
 // FUNCTION: 0x00044470
 // The real d3d8ltcg SetTransform is inlined; its dirty-flag load stays after the rep movsd only

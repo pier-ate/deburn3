@@ -26,8 +26,7 @@ void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
 PIN_FUNC(RwXbDrawWithState);
 
-typedef void (CModelLight::*PFN_SetColour)(int, const CVec4 *);
-PIN_METHOD(CModelLight, SetColour, PFN_SetColour);      // 0x19AAC0 keeps this=ECX
+// g10: no PIN_METHOD: with the matched body (`mov eax,[ecx]` .. `mov ecx,[ecx]`) this=ECX is the body's own choice.
 
 extern "C" __declspec(dllexport) void HarnessEntry(CModelLight *light, int material, const CVec4 *colour)
 {

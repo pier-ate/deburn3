@@ -1,6 +1,6 @@
 // Harness driver for src/render/render_020.cpp (run with d3d.standins.cpp and rw.standins.cpp).
 // 0x17F840: DrawSparks(pool) for 4 pools (stride 0xE150), then EndSparks.
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20"
 extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "render/sparkpool.h"
 #include "common/pin.h"
@@ -14,21 +14,10 @@ PIN_FUNC(DrawSparks);
 struct CSparkSet { char pad[0x1890]; struct { CSparkPool pool; char pad[0xE150 - sizeof(CSparkPool)]; } pools[4]; };
 CSparkSet g_set;
 
-// Stand-in for 0x44170: keeps the pool live across calls (the real one uses ESI/EDI and calls
-// D3D's push-buffer helpers), so LTCG passes it in a callee-saved register. (The real body in
-// render_020.cpp is B3_MVP/B3_FINAL_DRAFTS only: see the note there.)
-void (*g_pushHook)(int);
-int g_sinkA, g_sinkB;
-void DrawSparkList(CSparkPool *pool)
-{
-    g_pushHook(0x1908);
-    for (int i = 0; i < 4; i++) {
-        g_sinkA += pool->blocks[i].spark[0].landVelY > 0.0f;
-        g_pushHook(pool->next + i);
-        g_sinkB = pool->blocks[i + 1].spark[1].landY > 0.0f;
-    }
-}
-
+// g10: DrawSparkList 0x44170 is the real body (render_020.cpp). The game calls D3DDevice_BeginPush 0x351C20
+// out of line (`push 0x1908; call`); the small harness module would inline the library's CIL body, so the
+// link uses the game's inline thresholds (/d2 above) and takes BeginPush's address (g_keepD3D: declared
+// convention, not esc75's custom `esi = count + 1`).
 void BeginSparks();
 
 // D3D__DirtyFlags is address-taken in the full program: escaped here, or LTCG hoists the inlined
@@ -46,4 +35,4 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 
 // Address-taken so the real lib keeps its standard (stack) conventions, as in the full program.
 #include <xtl.h>
-extern "C" __declspec(dllexport) void *g_keepD3D[] = { (void *)D3DDevice_SetPixelShader, (void *)D3DDevice_SetVertexShader };
+extern "C" __declspec(dllexport) void *g_keepD3D[] = { (void *)D3DDevice_SetPixelShader, (void *)D3DDevice_SetVertexShader, (void *)D3DDevice_BeginPush };
