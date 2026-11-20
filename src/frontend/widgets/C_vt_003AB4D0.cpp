@@ -2465,7 +2465,7 @@ static __forceinline CVec2 CallLayoutBoxEndAt(int layout, int index)
     return GetLayoutBoxEndAt(layout, index);
 }
 
-// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
+// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING w33a 884 -> 878 (channel read into a local before SfxPlayInline); callset: the game calls CSfxPlayer::Play 0x141010 TWICE (7 calls vs 8 here) - ours cross-jumps the two cue arms into one `mov eax,[channel]; call Play` because it loads EAX after the pushes, the game loads `mov eax,[0x4115dc]` BEFORE the pushes and keeps the busy-byte store between the last push and the call (so the arms share only a lone call); direct g_sfx.Play(g_sfx.m_channelB, ..) is identical (884); 456 game insns vs 405. Older: frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
 // Lays the picker out for animation time t (flag: the direction of the final grow): slides the
 // corner at +0x28 away (t before the first phase), or the box corner / end towards the layout box in
 // phases, places the two edge pairs and the list sprites, fades them and sets the box sprite (+0x214).
@@ -2519,7 +2519,8 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
             barsT = 0.0f;
             if (!g_sfx.m_countBusy) {
                 g_sfx.m_countBusy = 0x3C;
-                SfxPlayInline(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+                int channel = g_sfx.m_channelB;
+                SfxPlayInline(channel, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
             }
         }
     } else {
@@ -2534,7 +2535,8 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
         // m_busy (+0x69); only this function uses it (header merge item: name CSfxPlayer +0x6A)
         if (Raw<signed char>(0x8E4) == 5 && !g_sfx.pad6A[0]) {
             g_sfx.pad6A[0] = 0x1E;
-            SfxPlayInline(g_sfx.m_channelB, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
+            int channel = g_sfx.m_channelB;
+            SfxPlayInline(channel, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
         }
     }
     CFeSpriteDef *parent = Raw<CFeSpriteDef *>(0x228);
@@ -2888,7 +2890,65 @@ static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slo
 
 extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
 
-// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
+// Func_DA0B0's two entry arms as TU-local helpers (the game keeps each arm's CVec2 / CVec4 locals in their own stack
+// slots, so the two caption calls are not merged). Entries before `full` are the courses.
+static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef **slot, CFeSpriteDef **slot2, int i,
+                                           int id, int status, int tag, int l8, int l9)
+{
+    if (!*slot)
+        *slot = g_feTexDict.Alloc(w->SprParent(), l8);
+    CVec2 pt = LayoutPointOff(w->m_region, i);
+    float rev = (float)(signed char)g_pickReverse[LayoutBase(w->m_region) + i];
+    CVec4 white;
+    white.x = white.y = white.z = white.w = 1.0f;
+    CVec2 size(g_fe408128, g_fe40812C);
+    unsigned char b34 = 0x2F, b35 = 0x30;
+    switch (status) {
+    case 4:
+        size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+        b34 = 0x31;
+        break;
+    case 3:
+        b34 = 0x35;
+        b35 = 0x36;
+        break;
+    case 1:
+        size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+        break;
+    }
+    CVec2 pivot(0.5f, 0.5f);
+    FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, b35, (unsigned char)(tag + id));
+    if (status == 2 || status == 3)
+        EntryCaption(w, slot2, l9, pt, rev);
+}
+
+static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **slot, CFeSpriteDef **slot2, int i,
+                                          int id, int status, int l8, int l9)
+{
+    if (!*slot)
+        *slot = g_feTexDict.Alloc(w->SprParent(), l8);
+    CVec2 pt = LayoutPointOff(w->m_region, i);
+    float rev = (float)(signed char)g_pickReverse[LayoutBase(w->m_region) + i];
+    CVec4 white;
+    white.x = white.y = white.z = white.w = 1.0f;
+    CVec2 size(g_fe408128, g_fe40812C);
+    unsigned char b34 = 0x32;
+    switch (status) {
+    case 4:
+        size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+        b34 = 0x34;
+        break;
+    case 1:
+        size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+        break;
+    }
+    CVec2 pivot(0.5f, 0.5f);
+    FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, 0x33, 0xFF);
+    if (status == 2 || status == 3)
+        EntryCaption(w, slot2, l9, pt, rev);
+}
+
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w33a 862 -> 850: the layout point through this TU's LayoutPointOff (`shl eax,2` byte-offset form, as 0xDA910/0xE1AF0), the two arms as TU-local forceinline helpers EntryFlashCourse / EntryFlashOther (same code as inline arms). The game has TWO SetPromptText calls (one per arm, own pt/pivot slots: arm 1 pivot [esp+0xc4], arm 2 [esp+0xcc]) and puts the release code (both Frees) after arm 2's caption; ours cross-jumps the two captions into one call and lays the Frees after arm 1 (9 calls vs 10). Tried (no change in the merge): separate pivot objects per arm at function scope, per-arm helpers with their own locals, pivot passed by reference. Older: frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
 // Rebuilds the entries' flash sprites (+0x18C) and caption sprites (+0x1C0) for the current region:
 // each listed entry with a status gets a flash sprite at its layout point (the byte triple depends
 // on the status and on whether the entry is a course), statuses 2 and 3 also get the caption;
@@ -2913,56 +2973,11 @@ void CB3SatNavComponent::Func_DA0B0()
             if (id < full) {
                 if (status == 0)
                     goto release;
-                if (!*slot)
-                    *slot = g_feTexDict.Alloc(SprParent(), l8);
-                CVec2 pt = GetLayoutPoint(m_region, i);
-                float rev = (float)(signed char)g_pickReverse[LayoutBase(m_region) + i];
-                CVec4 white;
-                white.x = white.y = white.z = white.w = 1.0f;
-                CVec2 size(g_fe408128, g_fe40812C);
-                unsigned char b34 = 0x2F, b35 = 0x30;
-                switch (status) {
-                case 4:
-                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
-                    b34 = 0x31;
-                    break;
-                case 3:
-                    b34 = 0x35;
-                    b35 = 0x36;
-                    break;
-                case 1:
-                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
-                    break;
-                }
-                CVec2 pivot(0.5f, 0.5f);
-                FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, b35,
-                                (unsigned char)(tag + id));
-                if (status == 2 || status == 3)
-                    EntryCaption(this, slot2, l9, pt, rev);
+                EntryFlashCourse(this, slot, slot2, i, id, status, tag, l8, l9);
             } else {
                 if (status == 0)
                     goto release;
-                if (!*slot)
-                    *slot = g_feTexDict.Alloc(SprParent(), l8);
-                CVec2 pt = GetLayoutPoint(m_region, i);
-                float rev = (float)(signed char)g_pickReverse[LayoutBase(m_region) + i];
-                CVec4 white;
-                white.x = white.y = white.z = white.w = 1.0f;
-                CVec2 size(g_fe408128, g_fe40812C);
-                unsigned char b34 = 0x32;
-                switch (status) {
-                case 4:
-                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
-                    b34 = 0x34;
-                    break;
-                case 1:
-                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
-                    break;
-                }
-                CVec2 pivot(0.5f, 0.5f);
-                FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, 0x33, 0xFF);
-                if (status == 2 || status == 3)
-                    EntryCaption(this, slot2, l9, pt, rev);
+                EntryFlashOther(this, slot, slot2, i, id, status, l8, l9);
             }
             goto next;
         release:

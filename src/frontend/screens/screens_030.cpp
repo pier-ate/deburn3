@@ -165,23 +165,25 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);
 
+// The record copy as BoardShow does it (esc472): dword fields, float +0x40, vectors through CVec4 operator=.
 #define BOARD_COPY_TEMPLATE(rec)                                                                       \
     do {                                                                                               \
-        const CFeTextRecord &t_ = g_fe_56D850;                                                         \
-        (rec)->m_00.v = t_.m_00.v;                                                                     \
-        (rec)->m_10 = t_.m_10;                                                                         \
-        (rec)->m_14 = t_.m_14;                                                                         \
-        (rec)->m_18 = t_.m_18;                                                                         \
-        (rec)->m_1c = t_.m_1c;                                                                         \
-        (rec)->m_20.v = t_.m_20.v;                                                                     \
-        (rec)->m_30 = t_.m_30;                                                                         \
-        (rec)->m_34 = t_.m_34;                                                                         \
-        (rec)->m_38 = t_.m_38;                                                                         \
-        (rec)->m_3c = t_.m_3c;                                                                         \
-        (rec)->m_40 = t_.m_40;                                                                         \
-        (rec)->m_44 = t_.m_44;                                                                         \
-        (rec)->m_text = t_.m_text;                                                                     \
-        (rec)->m_4c = t_.m_4c;                                                                         \
+        SBoardRecordBits *dst_ = (SBoardRecordBits *)(rec);                                            \
+        const SBoardRecordBits *src_ = (const SBoardRecordBits *)&g_fe_56D850;                         \
+        dst_->m_10 = src_->m_10;                                                                       \
+        dst_->m_14 = src_->m_14;                                                                       \
+        dst_->m_18 = src_->m_18;                                                                       \
+        dst_->m_1c = src_->m_1c;                                                                       \
+        dst_->m_00 = src_->m_00;                                                                       \
+        dst_->m_20 = src_->m_20;                                                                       \
+        dst_->m_30 = src_->m_30;                                                                       \
+        dst_->m_34 = src_->m_34;                                                                       \
+        dst_->m_44 = src_->m_44;                                                                       \
+        dst_->m_48 = src_->m_48;                                                                       \
+        dst_->m_38 = src_->m_38;                                                                       \
+        dst_->m_3c = src_->m_3c;                                                                       \
+        dst_->m_40 = src_->m_40;                                                                       \
+        dst_->m_4c = src_->m_4c;                                                                       \
     } while (0)
 
 // Bounded copy of a UTF-16 string into a 0x23-character cell (Criterion's inline wcsncpy).
@@ -223,7 +225,7 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
     FormatTime(out, seconds);
 }
 
-// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
+// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING w33a 741 -> 645 (skeleton diff 280 -> 110, insns 394 -> 410 of 426): (1) the template copy through SBoardRecordBits in BoardShow's order (dword fields, float +0x40, CVec4 vectors; the game's copy is operator='s dword form, not CFeTextRecord's float fields): 741 -> 712; (2) the name loop's text copy written twice, `if (idx <= n) {copy} else if (used) {Utf8ToUnicode; cur++} else {copy}` (the game has two copies; the `||` form shares one): 712 -> 645. Left: the loop pointers' bias (game cur base = the name field in loop 1, f1 (+1) in loop 2, score (+0x2c) in loop 3; ours +3 in loop 2), the three CVec2 constant pairs hoisted before loop 1, regalloc. Older note: frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
 // Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
 // flag) and its n/idx spill slots are [esp+0x14]/[esp+0x10] (ours 0x18/0x1c); the name-cell loop falls into the
 // text copy where ours lays the Utf8ToUnicode arm first (tried `idx <= n || !used` if/else flip: no change);
@@ -250,11 +252,13 @@ void __stdcall BoardApply(SBoardFlag flag)
     SBoardEntry *cur = board;
     for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
         UTF16 *name = g_fe_467A28[idx - 1][1];
-        if (idx <= n || !cur->used) {
+        if (idx <= n) {
             BOARD_COPY_TEXT(name, g_textBank->strings[0x958 / 4]);
-        } else {
+        } else if (cur->used) {
             Utf8ToUnicode(cur->name, name, 0x23);
             cur++;
+        } else {
+            BOARD_COPY_TEXT(name, g_textBank->strings[0x958 / 4]);
         }
         CFeTextRecord *rec = &recs[idx][2];
         BOARD_COPY_TEMPLATE(rec);

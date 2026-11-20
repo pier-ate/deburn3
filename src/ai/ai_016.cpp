@@ -1137,7 +1137,31 @@ static __forceinline void CallSplineVectors(CAISplineBlock *b)
     b->CalculateSplineVectors();
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
+// UpdateTarget's walk from node `n` of `from` along `link` towards the driver's segment: true when it is reached, false at
+// the end of the track (or, with checkClear, at the first segment whose range is not clear ahead). Link 1 records the
+// last segment passed.
+static __forceinline bool WalkToDriverSeg(CRoadSeg *from, unsigned short n, int link, CRoadSeg *dseg, bool checkClear,
+                                          CRoadSeg **last)
+{
+    const CRoadNode &nd = from->m_track->m_nodes[n];
+    unsigned short next = nd.m_next[link];
+    unsigned char slot = nd.m_seg[link];
+    while (slot != 0xFF) {
+        if (checkClear && !g_roadSegs[slot].m_track->ClearAhead(next, 1))
+            break;
+        CRoadSeg *t = &g_roadSegs[slot];
+        if (t == dseg)
+            return true;
+        if (link == 1)
+            *last = t;
+        const CRoadNode &nx = t->m_track->m_nodes[next];
+        next = nx.m_next[link];
+        slot = nx.m_seg[link];
+    }
+    return false;
+}
+
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING w33a 832 -> 539 (skeleton diff 202 -> 129, insns 294 -> 358 of 363): (1) the driver walk is the game's FOUR expanded walks, `if (!dseg->m_track->ClearAhead(here, 1)) {walk link 0 || walk link 1 without the per-step ClearAhead} else {both with it}` through WalkToDriverSeg(.., checkClear, &last) (832 -> 671); (2) the driver re-read from m_driver after each call, `here` re-read after LanesAreSideBySide, the second ClearAhead(here, 1) re-called and the m_290 store through a re-read driver (671 -> 655); (3) the car distance as `CVec4 d = m_200 - m_driver->m_car->GetPosition()` (4-dword copy), `d.Length()` and `dir.Dot(d)` (the game's mulps + shufps sums, 655 -> 539). Tried: unchecked walk through the segment itself (`s->m_track->m_nodes[n]` re-read at the head, the game's pointer idiom) 551 (worse), the walk's `last` as a by-reference loop variable 542, blocks around carPos (same). Left: the game's frame is 0x34 (ours 0x54: carPos / dir / Length temp share slot 0x20 in the game), the unchecked walks' pointer idiom (`ecx = &seg->m_track; [ecx]`), dseg/seg/drv homes (game drv=EDI, dseg=ESI, [esp+0x14] spill). Older: harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
@@ -1147,7 +1171,6 @@ static __forceinline void CallSplineVectors(CAISplineBlock *b)
 void CAIPlanner::UpdateTarget()
 {
     char *self = (char *)this;
-    const char *drv = (const char *)m_driver;
     CRoadSeg *&seg = *(CRoadSeg **)(self + 0x1D4);
     unsigned short &node = *(unsigned short *)(self + 0x1D8);
     bool force = false;
@@ -1157,53 +1180,46 @@ void CAIPlanner::UpdateTarget()
     }
     if (!UpdateCurrentSegment(this))
         return;
-    CRoadSeg *dseg = *(CRoadSeg *const *)(drv + 0x18C4);
+    // The driver is re-read from the planner after each call, as the game does.
+    const char *drv = (const char *)m_driver;
+    CRoadSeg *dseg = DriverRoadSeg(drv);
     if (seg != dseg) {
-        unsigned short dnode = *(const unsigned short *)(drv + 0x18C8);
+        unsigned short dnode = DriverRoadNode(drv);
         bool done = false;                      // reached the driver's segment along a link: keep ours
         if (!dseg->LanesAreSideBySide(dnode, this, (unsigned short)(dnode + 8))) {
             seg = dseg;
-            node = dnode;
+            node = DriverRoadNode(drv);
             self[0x290] = drv[0x18CA];
         } else {
-            bool dclear = dseg->m_track->ClearAhead(dnode, 1);
+            unsigned short here = DriverRoadNode(drv);
             CRoadSeg *last = seg;               // ESI at 0x175C79: the last segment of the link-1 walk
-            for (int link = 0; link < 2 && !done; link++) {
-                unsigned short next;
-                CRoadSeg *t = MvpLinkSeg(seg, node, link, &next);
-                while (t) {
-                    if (dclear && !t->m_track->ClearAhead(next, 1))
-                        break;
-                    if (t == dseg) {
-                        done = true;
-                        break;
-                    }
-                    if (link == 1)
-                        last = t;
-                    t = MvpLinkSeg(t, next, link, &next);
-                }
-            }
+            // The game expands the walk four times: the two links, with and without the per-step ClearAhead test.
+            if (!dseg->m_track->ClearAhead(here, 1))
+                done = WalkToDriverSeg(seg, node, 0, dseg, false, &last) || WalkToDriverSeg(seg, node, 1, dseg, false, &last);
+            else
+                done = WalkToDriverSeg(seg, node, 0, dseg, true, &last) || WalkToDriverSeg(seg, node, 1, dseg, true, &last);
             if (!done) {
-                if (dclear) {
+                if (dseg->m_track->ClearAhead(here, 1)) {
                     seg = dseg;
-                    node = dnode;
-                    self[0x290] = drv[0x18CA];
+                    node = DriverRoadNode((const char *)m_driver);
+                    self[0x290] = ((const char *)m_driver)[0x18CA];
                 } else {
                     // The driver's node index read in the last segment's track (as the original does).
-                    const CRoadNode &nd = last->m_track->m_nodes[dnode];
+                    const char *d2 = (const char *)m_driver;
+                    const CRoadNode &nd = last->m_track->m_nodes[DriverRoadNode(d2)];
                     unsigned char slot = nd.m_seg[0];
                     unsigned short n0 = nd.m_next[0];
                     if (RoadRangeClear(slot, 1, n0)) {
                         seg = &g_roadSegs[slot];
                         node = n0;
-                        self[0x290] = drv[0x18CA];
+                        self[0x290] = d2[0x18CA];
                     } else {
                         slot = nd.m_seg[1];
                         unsigned short n1 = nd.m_next[1];
                         if (RoadRangeClear(slot, 1, n1)) {
                             seg = &g_roadSegs[slot];
                             node = n1;
-                            self[0x290] = drv[0x18CA];
+                            self[0x290] = d2[0x18CA];
                         }
                     }
                 }
@@ -1214,11 +1230,12 @@ void CAIPlanner::UpdateTarget()
             force = true;
         }
     }
-    const char *car = *(const char *const *)(drv + 0x2440);
-    const CVec4 *carPos = (const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
     CVec4 d;
-    d.v = _mm_sub_ps(m_200.v, carPos->v);
-    float len = Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+    {
+        CVec4 carPos = m_driver->m_car->GetPosition();
+        d.v = _mm_sub_ps(m_200.v, carPos.v);
+    }
+    float len = d.Length();
     if (g_aiTuning.m_distUpdateTargetPos > len)
         force = true;
     CRoadSeg *s = seg;
@@ -1227,7 +1244,7 @@ void CAIPlanner::UpdateTarget()
     s->Point(n, &dir);
     dir.y = 0.0f;
     dir.Normalise();
-    float dot = dir.x * d.x + dir.y * d.y + dir.z * d.z;
+    float dot = dir.Dot(d);
     float k = g_aiTuning.m_perpDistUpdateTargetPos;
     bool step = (k > dot && dot > -k) ? true : force;
     bool calc = false;
@@ -1256,9 +1273,10 @@ void CAIPlanner::UpdateTarget()
         CallNextTargetPosition(this);
         UpdateDriftFlag();
     }
-    car = *(const char *const *)((const char *)m_driver + 0x2440);
-    carPos = (const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
-    ((CVec4 *)(self + 0x280))->v = _mm_sub_ps(m_200.v, carPos->v);
+    {
+        CVec4 carPos = m_driver->m_car->GetPosition();
+        ((CVec4 *)(self + 0x280))->v = _mm_sub_ps(m_200.v, carPos.v);
+    }
     *(float *)(self + 0x1E0) = DistanceToCarSeg();
     UpdateBrakeDistance();
     CallSplineVectors((CAISplineBlock *)&m_path);
