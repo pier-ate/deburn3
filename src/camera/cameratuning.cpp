@@ -218,41 +218,7 @@ static const float kShotFovAhead = 60.0f;       // 0x003B17E8 (mode 1)
 static const float kShotRoadsideHeight = 2.5f;  // 0x003A2D50 (mode 0)
 #define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
-// RoadFind 0x001752A0, MVP only (no FUNCTION marker: the annotated draft is the #if 0 one in src/ai/ai_016.cpp, its home TU, where it
-// stays a stand-in for CRoadSeg::Step's harness); checked against the disassembly in mvp_loop52; MERGE ITEM: move it
-// to ai_016.cpp under B3_MVP and delete this copy)
-// From `node` of `seg`, follows link `link` road to road until the node reached is a stop (forwards: kind 4 or 5;
-// backwards: kind 5 with no further link); reports the segment id and node. No link: the start itself.
-void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode,
-                        bool fwd)
-{
-    // esc693: the game has seg=EAX, node=EDX and these four on the stack (ret 0x10); unpinned, the whole-program
-    // link passed link in ESI and node on the stack, which cost CRoadSeg::Step 0x175360.
-    CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode); CONV_STACK(fwd);
-    if (seg->m_track->m_nodes[node].m_seg[link] == 0xFF) {
-        *outSeg = seg->m_id;
-        *outNode = node;
-        return;
-    }
-    unsigned char id;
-    unsigned short next;
-    for (;;) {
-        CRoadNode *nodes = seg->m_track->m_nodes;
-        id = nodes[node].m_seg[link];
-        next = nodes[node].m_next[link];
-        seg = &g_roadSegs[id];
-        node = next;
-        CRoadNode *n2 = seg->m_track->m_nodes;
-        unsigned kind = n2[next].m_flags & 7;
-        if (fwd) {
-            if (kind == 5 || kind == 4)
-                break;
-        } else if (kind == 5 && n2[next].m_seg[link] == 0xFF)
-            break;
-    }
-    *outNode = next;
-    *outSeg = id;
-}
+// (f22a: RoadFind 0x1752A0 lives in its home TU, src/ai/ai_016.cpp; the MVP copy that sat here is gone)
 
 static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
 {
@@ -288,7 +254,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         m_08 = *(CRoadSeg **)(rc + 0x18C4);
         unsigned char sid = m_08->m_id;
         unsigned short n = m_18;
-        RoadFind(m_18, m_08, 0, &sid, &n, true);
+        RoadFind(m_08, m_18, 0, &sid, &n, true);
         CRoadSeg *road = &g_roadSegs[sid];
         RoadWalk(ahead, &m_0C, &road, &n, 0);
         CVec4 p;
@@ -332,11 +298,11 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
         unsigned char sidA = m_08->m_id;
         unsigned short nA = m_18;
-        RoadFind(m_18, m_08, 0, &sidA, &nA, true);
+        RoadFind(m_08, m_18, 0, &sidA, &nA, true);
         CRoadSeg *roadA = &g_roadSegs[sidA];
         unsigned char sidB = m_08->m_id;
         unsigned short nB = m_18;
-        RoadFind(m_18, m_08, 1, &sidB, &nB, true);
+        RoadFind(m_08, m_18, 1, &sidB, &nB, true);
         CRoadSeg *roadB = &g_roadSegs[sidB];
         if (roadA == m_08)
             m_1C = 0;

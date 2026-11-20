@@ -22,14 +22,14 @@ CRandom     g_scrapeRandom;
 CScrapeMgr::CScrapeMgr()
 {
     CScrapeType &t = g_scrapeTypes[0];
-    t.colour[0] = 0.78f;
-    t.colour[1] = 0.78f;
-    t.colour[2] = 0.78f;
-    t.colour[3] = 0.86f;
-    t.endColour[0] = 0.78f;
-    t.endColour[1] = 0.78f;
-    t.endColour[2] = 0.78f;
-    t.endColour[3] = 0.625f;
+    t.colour.x = 0.78f;
+    t.colour.y = 0.78f;
+    t.colour.z = 0.78f;
+    t.colour.w = 0.86f;
+    t.endColour.x = 0.78f;
+    t.endColour.y = 0.78f;
+    t.endColour.z = 0.78f;
+    t.endColour.w = 0.625f;
     strcpy(t.texName, "fxscrape");
     t.texture = NULL;
     t.blend = 1;
@@ -266,20 +266,50 @@ static __forceinline unsigned int PackScrapeColour(float a, float r, float g, fl
     return c;
 }
 
+// HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp with the reference parameters named in the asm (as
+// math_001's and game_010's LerpDirect): DrawScrapes reads `a` (type->colour, offset 0) from type's own parameter
+// slot ([ebp+0xc]) and spills only b's address (esc380 census: a=PARAM b=SLOT at 0x4567C).
+static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return Lerp(a, b, t);
+#endif
+}
+
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP and final links (esc65) (mvp_loop57: without it the skid/scrape trails are never drawn, a trap; no fault in r4/r5 after the CScrapeType alignment fix)
-// esc44_parked cause (not yet fixed): the constant 1 of the inlined RwXbSetRenderState dirty stores in the switch
-// shares one constant web with the loop's `j & 1`; ours keeps it in EDI (live into the loop), so count takes ECX.
-// The game keeps 1 in ECX for the switch only (`and eax,1` immediate in the loop), count in EDX. Probe: with the
-// loop's mask read from a volatile, the guard became `mov al,[g]; mov ecx,1; test cl,al` as in the game and
-// Render 0x44E70 MATCHED (sparks 9/11). `(unsigned)j % 2` folds back into the same web. Driver for the real body:
-// research/parked/p350_sparks.drv.cpp, with RwXbDrawWithState in a .nogl.cpp stand-in.
-// DISABLED-FUNCTION: 0x000453f0 (p534 re-check with the real body enabled in the harness: 164 differing lines in DrawScrapes (count in ECX, the constant 1 in EDI so the loop mask is `and eax,edi`, type/list homes rotated, vertex pointer kept in EDX not ECX), and 0x44E70 Render and 0x450E0 AddPoint differ too; not pursued further) (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
+// f22a: 300 -> 2 with the body enabled in the harness (guard off, the driver's stand-in off: sparks 9/11, Render
+// 0x44E70 MATCH with the real body, count=EDX as the game). Causes, in order: (1) the colour lerp is the inline-asm
+// Lerp in its direct form (LerpDirect above; esc380 census a=PARAM b=SLOT): its ESI/EDI use is what keeps the
+// constant 1 out of EDI (the esc44_parked "constant web" symptom), keeps `type` in its parameter slot (no
+// CONV_STACK needed) and gives the game's frame (0xb4): 300 -> 111; (2) CScrapeType's colours are CVec4 members
+// (a cast of float[4] spills a's address) and the width is LerpF: 99; no CONV_STACK(type): 53; (3) the offset is one
+// expression `p->side * halfWidth * vOffset`: 40; (4) `float u` computed first, then v stored before u: 28; (5) the
+// vertices are indexed, `&g_scrapeVerts[j * 2]` declared after p, not a walking pointer: 2.
+// Left (2 regalloc rows): the point's address is [offset + list] in the game (`subss xmm2,[eax+edx+0x2c]`,
+// `lea ebx,[eax+edx+0x10]`: base = the strength-reduced j * 0x20, index = drawList), ours [list + offset]; no
+// change with a list local, `points + j`, `&j[points]`, a reference, an age local; reading side.w without p: 15.
+// Still guarded: the batch rule is to drop the guard only on a harness MATCH (merge item in f22a.md). To build it in
+// the harness: define B3_FINAL_DRAFTS for this TU (the driver's stand-in is under #ifndef B3_FINAL_DRAFTS).
+// DISABLED-FUNCTION: 0x000453f0 (NONMATCHING f22a score 2 when enabled, see above; older notes: p534 re-check with the real body enabled in the harness: 164 differing lines in DrawScrapes (count in ECX, the constant 1 in EDI so the loop mask is `and eax,edi`, type/list homes rotated, vertex pointer kept in EDX not ECX), and 0x44E70 Render and 0x450E0 AddPoint differ too; not pursued further) (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
 // Draws one type's trails as triangle strips of left/right vertex pairs, one strip per trail: the colour and
 // width fade with the point's age, the sideways offset is lifted 2.54 cm. count in EDX, list and type pushed.
 void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
 {
-    CONV_STACK(list);
-    CONV_STACK(type);
     static CVec4 s_unused;          // guard 0x00754B20; never read
     float now = g_worldTime;
     g_2dBoundTexture = type->texture;
@@ -306,34 +336,30 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
         float vOffset = s_scrapeV[s->variant];
         if (n < 2)
             continue;
-        SScrapeVertex *vtx = g_scrapeVerts;
         for (int j = 0; j < n; j++) {
             CSkidPoint *p = &s->drawList->points[j];
+            SScrapeVertex *vtx = &g_scrapeVerts[j * 2];
             float t = (now - p->side.w) / type->fadeTime;
             if (t > 1.0f)
                 t = 1.0f;
-            CVec4 col;
-            col.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(((const CVec4 *)type->endColour)->v, ((const CVec4 *)type->colour)->v),
-                                          _mm_set1_ps(t)),
-                               ((const CVec4 *)type->colour)->v);
+            CVec4 col = LerpDirect(type->colour, type->endColour, t);
             CVec4 c255 = col * 255.0f;
-            float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
-            CVec4 offset = p->side * halfWidth;
-            offset = offset * vOffset;
+            float halfWidth = LerpF(type->width, type->endWidth, t) * 0.5f;
+            CVec4 offset = p->side * halfWidth * vOffset;
             offset.y = offset.y + 0.0254f;
             CVec4 left;
             left.v = _mm_sub_ps(p->pos.v, offset.v);
             *(RwV3d *)&vtx->x = *(const RwV3d *)&left;
-            vtx->u = (float)(j & 1);
+            float u = (float)(j & 1);
             vtx->v = 0.0f;
+            vtx->u = u;
             vtx->colour = PackScrapeColour(c255.w, c255.x, c255.y, c255.z);
             CVec4 right;
             right.v = _mm_add_ps(p->pos.v, offset.v);
             *(RwV3d *)&vtx[1].x = *(const RwV3d *)&right;
-            vtx[1].u = (float)(j & 1);
+            vtx[1].u = u;
             vtx[1].v = s_scrapeV[s->variant];
             vtx[1].colour = PackScrapeColour(c255.w, c255.x, c255.y, c255.z);
-            vtx += 2;
         }
         RwXbDrawWithState(6, n * 2, (int)g_scrapeVerts, sizeof(SScrapeVertex));
     }

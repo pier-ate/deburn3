@@ -132,7 +132,7 @@ CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
 CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
 {
     unsigned char id = m_id;
-    RoadFind(*node, this, link, &id, node, true);
+    RoadFind(this, *node, link, &id, node, true);
     return &g_roadSegs[id];
 }
 
@@ -330,41 +330,40 @@ void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsign
     }
 }
 
-// FUNCTION: 0x001752a0 (NONMATCHING not compiled in (draft below, logic only): the original takes seg=EAX, node=EDX (word) with four stack args; ours puts the word param on the stack and seg in EDX (free __stdcall), or this=ECX/node=EAX (member, int node); keeping the harness stand-in so CRoadSeg::Step 0x175360 keeps matching; tried: (seg,node) order, node as unsigned int, start local, CONV_STACK on the stack args, member WalkLink)
-#if 0
-// Steps from `node` of `seg` along `link` while the node reached has kind 4/5 flags clear: walks
-// segment to segment and reports where it stopped (seg=EAX, node=EDX in the original).
-void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd)
+// FUNCTION: 0x001752a0
+// From `node` of `seg`, follows link `link` road to road until the node reached is a stop (forwards: kind 4 or 5;
+// backwards: kind 5 with no further link); reports the segment id and node. No link: the start itself.
+// (f22a: seg=EAX, node=DX with the four others on the stack comes from the body, not from a pin: `node` is never
+// reassigned (the walk has its own cursor `next`, initialised from it and used for the first test) and the track's
+// node array is re-read at each use. With `node = next` in the loop the word param stayed on the stack and link
+// arrived in ESI (regs edx/esi, score 76-118); an `unsigned int n = node` cursor next to `next`: 96.)
+void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode,
+                        bool fwd)
 {
-    CRoadNode *nodes = seg->m_track->m_nodes;
-    if (nodes[node].m_seg[link] == 0xFF) {
+    unsigned short next = node;
+    if (seg->m_track->m_nodes[next].m_seg[link] == 0xFF) {
         *outSeg = seg->m_id;
         *outNode = node;
         return;
     }
     unsigned char id;
-    unsigned short next;
-    do {
-        nodes = seg->m_track->m_nodes;
-        id = nodes[node].m_seg[link];
-        next = nodes[node].m_next[link];
+    for (;;) {
+        id = seg->m_track->m_nodes[next].m_seg[link];
+        next = seg->m_track->m_nodes[next].m_next[link];
         seg = &g_roadSegs[id];
-        node = next;
-        CRoadNode *n2 = seg->m_track->m_nodes;
         if (fwd) {
-            unsigned kind = n2[next].m_flags & 7;
+            unsigned char kind = seg->m_track->m_nodes[next].m_flags & 7;
             if (kind == 5 || kind == 4)
                 break;
         } else {
-            if ((n2[next].m_flags & 7) == 5 && n2[next].m_seg[link] == 0xFF)
+            CRoadNode *p = &seg->m_track->m_nodes[next];
+            if ((p->m_flags & 7) == 5 && p->m_seg[link] == 0xFF)
                 break;
         }
-    } while (true);
+    }
     *outNode = next;
     *outSeg = id;
 }
-
-#endif
 
 // FUNCTION: 0x00174880
 // The unit right-hand vector of the lane at a node (point x up); this=ECX is the lane/segment.

@@ -34,16 +34,7 @@ volatile float g_fsink;
 CVec4 *volatile g_vsink;
 
 // 0x1752A0: this in EAX, node in EDX, four stack args, ret 0x10.
-void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode, bool fwd)
-{
-    CONV_STACK(link); CONV_STACK(outSeg); CONV_STACK(outNode); CONV_STACK(fwd);
-    g_x <<= g_sh;
-    g_sink = node;
-    g_sink = (int)seg;
-    *outSeg = seg->m_id;
-    *outNode = node;
-    g_fp();
-}
+// (f22a: the real body in src/ai/ai_016.cpp)
 
 // 0x174740 CRoadSeg::Point: the real body (src).
 

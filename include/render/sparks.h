@@ -28,8 +28,8 @@ enum
 // __declspec(align(16)) on the /GL variable definition alone was not kept by the LTCG link (mvp_loop57 r3).
 struct __declspec(align(16)) CScrapeType
 {
-    float     colour[4];                // +0x00 RGBA (0-1) when new
-    float     endColour[4];             // +0x10 RGBA when faded
+    CVec4     colour;                   // +0x00 RGBA (0-1; x = red .. w = alpha) when new
+    CVec4     endColour;                // +0x10 RGBA when faded
     char      texName[12];              // +0x20 "fxscrape"
     CTexture *texture;                  // +0x2C looked up every frame by Render
     int       blend;                    // +0x30 1 normal, 2 additive, 3 modulate (as skids)

@@ -1108,7 +1108,7 @@ void RestartDriver(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// FUNCTION: 0x00111750 (NONMATCHING esc537: an `obj = otherSlot->obj` local after the 114910 call (the game's EBP reuse) plus the m_6 store before the g_flowCars load: 108 (mgr goes back to the stack), reverted; esc500 93 -> 44: the aligned CarMgrCall 0x115130 now calls it through the inline BlastHitCar, so mgr is a register param again (ret 8); left: mgr and the loop count swap ESI/EDI against the game (register allocation only). Older: body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93)
+// FUNCTION: 0x00111750 (NONMATCHING f22a 44 -> 37: idx as `idx = n; if (..) idx -= 2; else idx -= 1;` with the m_6 store before the g_flowCars load (the game's `sub ecx,2` / `dec ecx` and store order). Left: mgr ESI / loop count EDI swapped (game regwebs: mgr w=5 gets ESI over the count w=9), and the game loads otherSlot->obj ONCE after the 114910 call into EBP (the slot's own register) before the `zero` branch and returns it, while ours re-reads it. Any single-load form (`obj` local, `otherSlot = otherSlot->obj` reuse, `other = ..` reuse, result variable with one return) puts obj in EAX and, with the plain slots[i] loop, moves mgr to the stack (97); with a `slots = table->slots` local mgr stays a register (49) but the lea is hoisted above the jle. No effect (37 each): parameter order (8 orders through a wrapper), a CEntityTable member (this=mgr; the game's call sites do set ESI last), no table/r copy locals, count local, do-while, row/col locals, direct [Category][Category]; worse: unsigned i 43, `!=` bound 43, slot pointer in the loop 73, `continue` form 67, count local at the top 99, found declared after the slot 114, positive if 80, inline find helper 201. Suspect: obj is a value the game's allocator sees as callee-saved (live across a call in the source, or the same variable as the slot in a form we have not found); mgr's ESI probably follows from it. esc537: an `obj = otherSlot->obj` local after the 114910 call (the game's EBP reuse) plus the m_6 store before the g_flowCars load: 108 (mgr goes back to the stack), reverted; esc500 93 -> 44: the aligned CarMgrCall 0x115130 now calls it through the inline BlastHitCar, so mgr is a register param again (ret 8); left: mgr and the loop count swap ESI/EDI against the game (register allocation only). Older: body shape and the 114910 call identical but LTCG passes mgr on the stack here (ret 0xc, mgr reloaded into EBP) while the game has mgr=ESI direct (ret 8); the loop count/row land in ESI instead of EDI; tried: CanCollide call (convention right, but not inlined), CanCollide marked inline, explicit g_collideTable[Category][Category], row/col locals, non-constant mgr in the driver; esc376: as a CEntityTable member (this=mgr, `this` declared last) the build is identical (93: racer still on the stack, table EDI); the game's tail order (g_slotPairs[idx].m_6 store before the g_flowCars[idx] load) 93 -> 100, plus an `obj = otherSlot->obj` local for the EBP reuse 112; all reverted; best score 93)
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
 {
     CEntityTable *table = (CEntityTable *) mgr;
@@ -1132,10 +1132,13 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
     }
     table->Func_114910(otherSlot, g_raceState.racerPool[0].progress.slot, r->m_218, 0, 1, 1);
     if ((char) zero) {
-        int n = *(int *)((char *) table + 0xE6C8C);
-        int idx = *(int *)(((char *) otherSlot->obj) + 0x2424) ? n - 2 : n - 1;
-        CPairFlowCar *c = (CPairFlowCar *) g_flowCars[idx];
+        int idx = *(int *)((char *) table + 0xE6C8C);
+        if (*(int *)(((char *) otherSlot->obj) + 0x2424))
+            idx -= 2;
+        else
+            idx -= 1;
         g_slotPairs[idx].m_6 = 0;
+        CPairFlowCar *c = (CPairFlowCar *) g_flowCars[idx];
         if (!c->m_2428) {
             c->m_116B = 1;
             g_slotPairs[idx].m_5 = 0;

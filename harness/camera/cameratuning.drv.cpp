@@ -348,13 +348,41 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
     out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     return true;
 }
+// 0x1752A0 (ai_016): seg=EAX, node=DX, four stack args, ret 0x10. f22a: the matched body of src/ai/ai_016.cpp
+// (the MVP copy in src/camera/cameratuning.cpp is gone).
+void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode,
+                        bool fwd)
+{
+    unsigned short next = node;
+    if (seg->m_track->m_nodes[next].m_seg[link] == 0xFF) {
+        *outSeg = seg->m_id;
+        *outNode = node;
+        return;
+    }
+    unsigned char id;
+    for (;;) {
+        id = seg->m_track->m_nodes[next].m_seg[link];
+        next = seg->m_track->m_nodes[next].m_next[link];
+        seg = &g_roadSegs[id];
+        if (fwd) {
+            unsigned char kind = seg->m_track->m_nodes[next].m_flags & 7;
+            if (kind == 5 || kind == 4)
+                break;
+        } else {
+            CRoadNode *p = &seg->m_track->m_nodes[next];
+            if ((p->m_flags & 7) == 5 && p->m_seg[link] == 0xFF)
+                break;
+        }
+    }
+    *outNode = next;
+    *outSeg = id;
+}
 // 0x175360 (ai_016): this=EAX, node=ECX, link on the stack; ret 4. esc362: the matched body of
-// src/ai/ai_016.cpp over the MVP RoadFind (src/camera/cameratuning.cpp); the sink form had node=ESI.
+// src/ai/ai_016.cpp.
 CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
 {
-    CONV_STACK(link);       // without it: this=EAX node=EDX link=ESI, caller-pop (0x15F5E0 1039 -> 1051)
     unsigned char id = m_id;
-    RoadFind(*node, this, link, &id, node, true);
+    RoadFind(this, *node, link, &id, node, true);
     return &g_roadSegs[id];
 }
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
