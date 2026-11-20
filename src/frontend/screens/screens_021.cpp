@@ -498,9 +498,9 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // an aligned holder, the call re-homes SetHelp 0xCA090's help (game EBX) to the stack.
 static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short *text, float width)
 {
-    help->text = text;
     help->list.pos = 0;
     help->list.count = 1;
+    help->text = text;
     g_widgetMgr.m_w0D08.SetHelp(help, width, &help->list, 0);
 }
 
@@ -523,6 +523,13 @@ static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short 
 // (`xor eax,eax; mov ecx,edx`): j declared first, or both in the for header, flip the convention (this arrives in
 // EBX, frame 0xF8: 126); the help text goes through EAX and is stored before the list push (a named text local and
 // the three stores inside ExtrasSetHelp: no change).
+// f15a 15 -> 6: ExtrasSetHelp stores the text LAST (list.pos, list.count, text): the text then stays in EAX and its
+// store is emitted before the list push, as the game's. Left (2 moved rows): `xor eax,eax` (j) before `mov ecx,edx`
+// (the met walker). Every form that initialises j before met (declaration order, for header, while / do-while, an
+// explicit group pointer, unsigned j, `!= 5`, met++ in the body) lets c2 merge the two inductions into
+// `cmp [ecx+eax],bl` with a zero register from the entry (127-139, the convention flips with it); index forms
+// (met[j], g_savedGoalMet[i * 5 + j], a bool[][5] view) do the same; met first with while / do-while: 6, `met++, j++`
+// 8, unsigned j 9, a down counter 18.
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.

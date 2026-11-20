@@ -118,6 +118,17 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
 // esc636: two disjoint-scope colours give the 0x28 frame but put the fade colour at +0x10 and Place's temps at +0x08
 // (game: temps +0x10, both colours +0x20): 29; flash colour at function scope / extra {} blocks / copies of a shared
 // colour: 29-61; a SetImage stand-in without its dead __asm does not free the shared colour's load (22)
+// f15a (4 kept, 60 forms): the game's frame is the ONE-colour layout (colour +0x20, Place's temporaries +0x10, 8 spare;
+// the shared-`colour` build has exactly it, score 8), so the game most likely has one variable and reads it between
+// Place's position reads and its stores. With the shared colour a TU-local Place twin that copies the colour to a
+// local after the position is computed (`CVec2 p = anchor - sz * pivot; __m128 col = c.v; pos = p; ..`) scores 6: the
+// load lands one row early (before `mov edx,[p.y]`), and no order moved it (col as CVec4 / declared first, p assigned,
+// a second p copy, int / __int64 halves, an inner helper: all 6; col read before the position: 47; colour stored
+// first: 16; CVec2 / CVec4 / __m128 cannot be by-value parameters, C2719). Two variables never pack as the game:
+// block scopes, constructor temporaries (a CVec4-derived CFadedColour(c, alpha)), SetFadeImage / a flash helper /
+// both, else-if: VC packs the scoped fade colour with Place's temporaries (+0x10 / +0x08) and gives the flash colour
+// its own slot (15); a by-value WithAlpha() temporary is copied through ints (74); declaration order of the two
+// colours: no change (4).
 bool CB3CarViewComponent::Func_BFCB0(bool flash, char m90)
 {
     m_b4 = 0.0f;

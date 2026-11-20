@@ -504,6 +504,11 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // FUNCTION: 0x000bbb90 ?Func_BBB90@CB3BuddyDisplayComponent@@QAEX_N@Z NONMATCHING
 // esc579: 9 kept: no row local, row hoisted out of the if (88), bool result, `!Cmp`, `&& this` all 9; permuter 363
 // variants 9.
+// f15a: 9 kept, 12 more forms: the compare's parameters swapped in the signature (saved evaluated first), a copy of
+// the walked pointer, `keepCursor == false`, __forceinline, off declared after c/d, `const UTF16 (&b)[16]`, a bool
+// result local, a names-table pointer local, a `const int &` view of m_scroll, `c = a[0]` / `c == 0` (all 9); the
+// offset computed at the call and passed in (WStrCmpAt(name, off)), also with one int reused for m_scroll and the
+// offset: 16.
 // f4d: 9 kept, 12 more forms of the inlined compare. ESI is the function's zero register, re-made by `xor esi,esi`
 // at the page loop's bottom, so inside the loop it is a free scratch: the game puts m_scroll and then the string
 // offset in it and the name's character in DX, ours m_scroll EAX, offset EDX, character SI. The same
