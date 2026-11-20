@@ -57,7 +57,6 @@ extern unsigned char g_73B934;  // 0x0073B934 racer 0's takedown flags (g_raceSt
 // starts the row play-out, then steps the tally rows until they are done.
 void C_vt_003AC0A4::Slot0()
 {
-    CONV_ALIGN_NEED();
     CRowQueue *rows = Q(this);
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (rows->phase == 1 && *(short *)((char *)player + 0x40) != 0 && rows->next < rows->count - 2) {
