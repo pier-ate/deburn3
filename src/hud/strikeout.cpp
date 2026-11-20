@@ -45,7 +45,7 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 // guard; an identity inline reproduces that (as gamemodes_007.cpp does).
 static inline float StaticInit(float v) { return v; }
 
-// FUNCTION: 0x00055150 (NONMATCHING esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
+// FUNCTION: 0x00055150 (NONMATCHING w26a 173 -> 147: `corners[1] = spr->size` and `int n = ctx->count` are the first statements (the game loads size.x/size.y and the count into EAX/ECX/EBX before the xorps; 173 -> 163 -> 147); left: the loop keeps x in XMM6 (movaps) and spills it after the comiss, the game stores x at once and uses no XMM6; the temporaries' slots (game 0x38/0x3c, ours 0x28/0x2c); esc428 269 -> 168: the pip loop is a do-while (the game has no zero-trip test: `jmp` into the body, `dec ebx; jne` at the bottom), uv/corners are hoisted and written element by element like StrikePipDrawFar's (uv[1] = 1 first, corners[1] = spr->size, zeros after; the loop overwrites corners), half.x is a scalar `spr->size.x * 0.5f` (the game keeps it in XMM1, separate from the CVec2 half), x from `(float)ctx->count` before n. Left: the CVec2 temporaries' copy chain for half/centre (ours 11 more insns) and the slot layout. Older: ~159 diff lines: the guard/static, texture bind and call set-up shapes are right, but the game keeps the loop count in EBX and 0.5/0.0 in XMM3/XMM4 across the draw call while ours allocates differently, and it stores corners[0]/uv zero late; tried: corners hoisted vs in-loop, CVec4 copy-init vs assign, uv store order)
 // Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
 // one a textured square that pops in (grows and wobbles) in turn as the timer passes its own phase.
 void StrikePipDrawNear(CHudSprite *spr, void *vctx)
@@ -53,20 +53,20 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     static float step = StaticInit(0.1875f);
     CStrikePipCtx *ctx = (CStrikePipCtx *)vctx;
     Set2DTexture(ctx->tex);
+    CVec2 corners[2];
+    corners[1] = spr->size;
+    int n = ctx->count;
     CVec2 uv[2];
     uv[1].x = 1.0f;
     uv[1].y = 1.0f;
     CVec2 half = spr->size * 0.5f;
     CVec2 centre = spr->pos + half;
-    CVec2 corners[2];
-    corners[1] = spr->size;
     corners[0].x = 0.0f;
     corners[0].y = 0.0f;
     uv[0].x = 0.0f;
     uv[0].y = 0.0f;
     float hx = spr->size.x * 0.5f;
     float x = (float)ctx->count * hx + centre.x;
-    int n = ctx->count;
     float f = ctx->time - (float)n * step;
     do {
         x -= hx;
@@ -182,7 +182,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
     g_sfx.PlayAward(kind, award, extra);
 }
 
-// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING w26a 354 -> 320: the position is two scalars px/py (the game keeps x, y in XMM2/XMM1 from each arm to the join, no `pos` stores in the arms) and `CVec2 pos(px / size.x, py / size.y)` is built at the join; `pos` as the CVec2 written by `pos = GetAlignPos(1); pos.x += 64` instead: 361; left: x/y in XMM1/XMM2 (game XMM2/XMM1: unaffected by declaration order), frame 0x30 vs 0x28, the game copies each GetAlignPos/PivotPos result via ints into pos's own slot [esp+0x28] and the kind-3 test is hoisted above the PivotPos arm's lea; older: frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
 // Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
 // and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
 // esc513 415 (note) / 413 -> 354: the `and esp,-8` frame is back once the driver stops calling Refresh and Update
@@ -204,7 +204,7 @@ void CB3HUDPrimaryMessage::Refresh()
     if (!row)
         return;
     bool flagB;
-    CVec2 pos;
+    float py, px;
     if (*((char *)m_owner + 0xE0) && !replay && (m_owner->players[m_player].state == 2 || m_owner->players[m_player].state == 3)) {
         unsigned char kind = row->kind;
         if (kind != 4 && kind != 3 && kind != 10 && kind != 11 && kind != 12)
@@ -213,13 +213,13 @@ void CB3HUDPrimaryMessage::Refresh()
         if (kind == 4 || kind == 3) {
             CVec2 a;
             a = m_owner->players[m_player].GetAlignPos(1);
-            pos.x = a.x + 64.0f;
-            pos.y = a.y - 4.0f;
+            px = a.x + 64.0f;
+            py = a.y - 4.0f;
         } else {
             CVec2 a;
             a = m_owner->players[m_player].GetAlignPos(1);
-            pos.x = a.x + 48.0f;
-            pos.y = a.y - 4.0f;
+            px = a.x + 48.0f;
+            py = a.y - 4.0f;
             flagA = true;
         }
     } else {
@@ -233,16 +233,20 @@ void CB3HUDPrimaryMessage::Refresh()
         flagB = true;
         if (m_owner->layoutMode == 2) {
             CVec2 pivot(0.5f, 0.23f);
-            pos = m_owner->players[m_player].PivotPos(pivot);
+            CVec2 at = m_owner->players[m_player].PivotPos(pivot);
+            px = at.x;
+            py = at.y;
         } else if (row->kind == 3) {
             CVec2 a;
             a = m_owner->players[m_player].GetAlignPos(1);
-            pos.x = a.x + 64.0f;
-            pos.y = a.y - 4.0f;
+            px = a.x + 64.0f;
+            py = a.y - 4.0f;
             flagB = false;
         } else {
             CVec2 pivot(0.5f, 0.15f);
-            pos = m_owner->players[m_player].PivotPos(pivot);
+            CVec2 at = m_owner->players[m_player].PivotPos(pivot);
+            px = at.x;
+            py = at.y;
         }
     }
     int arg = *(unsigned short *)&row->m_02;
@@ -282,8 +286,7 @@ void CB3HUDPrimaryMessage::Refresh()
     } else
         slot = 0;
     CHudSprite *root = m_root;
-    pos.x = pos.x / root->size.x;
-    pos.y = pos.y / root->size.y;
+    CVec2 pos(px / root->size.x, py / root->size.y);
     StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[arg], slot, extra, flagB, 0, flagA);
     AwardCue(row->kind, row->award, extra);
     CScoreCombo *cb = m_progress->Combo();

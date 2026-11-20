@@ -1617,7 +1617,7 @@ extern float g_bf4AC;  // 0x0054F4AC
 extern float g_bf4B8;  // 0x0054F4B8
 extern const float g_k3A795C;  // 0x003A795C
 extern CVec4 g_boostGlowTint;  // 0x003FCB00
-// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
+// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
 // One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out over g4AC widths
 // at both ends (transparent ends; 6 points when the strip is shorter than two fades, else 8), texture
 // g_boostGlowTex[(int)(v * 25) % 20]. cdecl.
@@ -1625,12 +1625,12 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
 {
     CVec2 uvs[8], pts[8];
     CVec4 cols[8];
-    CVec4 c = g_boostGlowTint * spr->colour;
     float fade = spr->size.x * g_bf4AC;
     float xEnd = (g_bf470 + y) * spr->size.x;
     float yT = spr->size.y * g_bf430;
     float yB = (g_bf4B8 + g_bf430) * spr->size.y;
     float uScale = (g_bf470 + g_bf458 + 1.0f) / spr->size.x;
+    CVec4 c = g_boostGlowTint * spr->colour;
     CVec4 clear(_mm_setzero_ps());
     float xs = (0.0f - g_bf458) * spr->size.x;
     float len = xEnd - xs;
