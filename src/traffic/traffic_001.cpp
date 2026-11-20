@@ -322,6 +322,14 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // XMM1; no change: operand order, At<float>(this, 0x54), a by-value RevApproach(rev, target, up, dn) helper) and
 // the limit (XMM4) / w (XMM0) reload order around `fstp [revCur]` after the rng.Float() arms (no change: `limit`
 // declared before `w`, `-1.0f * (w / limit)`; `gear--` before the stores: no change for (2)).
+// f18b (38 holds; 20 forms, specs build/agent_f18b/gb1..gb3.py, every one the SAME code): the clamp does not react
+// to its own source form. Tried: `hi` / `lo` locals, `m_result += up` / `-= dn`, `up += m_result` with `w > up`,
+// `up = 45; if (!boost) up = 15;`, a `rev` local or `float *rev = &m_result`, `dn` declared first, up/dn or limit
+// declared at the top of the function, a `float rate[2]` pair, a `target` copy of w, `w > ..` compare spellings;
+// and to stop a shared m_result load: the first compare through At<float>(this, 0x54) / a local / swapped
+// operands, `m_40 = m_38` as an int member copy, the generator through a `CRandom *` local. Reading: ours loads
+// m_result into a new register (XMM1) and adds `up`, so up and dn sit one register higher; the game adds the
+// memory operand into up's own register. Since no local form moves it, the cause is outside the clamp (not found).
 // w22d 548 -> 58: branch arms in the game's layout, the same inverted-if rule as
 // w12d: the rev-limit arm (`m_result >= limit - 0.001f`: the revCur/20.0f/pedal block) is the FIRST arm (548 -> 246,
 // the game's `comiss; jb` jumps to the revMax arm placed last); `if (boost) limit *= 1.1f; else if (m_70) limit *=
