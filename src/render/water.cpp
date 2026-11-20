@@ -297,7 +297,7 @@ bool __stdcall LoadWaterTextures(CTexture **out)
             D3DLOCKED_RECT locked;
             D3DTexture_LockRect(tex, level, &locked, NULL, 0);
             file->Read(locked.pBits, width * height * 2);
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc469: final link too (was B3_MVP only, so the final link lost the swizzle); not the harness: referencing the XG calls pulls xgraphicsltcg.lib's CIL objects into the harness link (unresolved _finite/_CIacos/SEH helpers, D3DDevice_SetScissors) (mvploop61; calls checked against 0x40963-0x409B8). HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // g8: NOT enabled for tools/ltcgfull.py (B3_WHOLE_PROGRAM): with these XG calls (XGSwizzleRect) the whole-program link ends in LNK1000 "Internal error during BuildImage" (Link.Exe, ExceptionAddress 0047BDCE), so 0x40820 stays without its swizzle there. esc469: final link too (was B3_MVP only, so the final link lost the swizzle); not the harness: referencing the XG calls pulls xgraphicsltcg.lib's CIL objects into the harness link (unresolved _finite/_CIacos/SEH helpers, D3DDevice_SetScissors) (mvploop61; calls checked against 0x40963-0x409B8). HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
             DWORD bytes = desc.Width * desc.Height * bpp;
             void *linear = malloc(bytes);

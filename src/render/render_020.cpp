@@ -14,7 +14,7 @@
 extern float g_worldTime;               // 0x0060EA20
 
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // (mvp_loop57: ran in the crash state without fault, r4/r5) disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || defined(B3_WHOLE_PROGRAM)   // (g8: B3_WHOLE_PROGRAM = tools/ltcgfull.py only, never the harness: whole-program link 3449 -> 3450 (+0x5F4A0 flipper), 0 lost, DrawSparks 34 -> 32, DrawSparkList 255 = pool on the stack here, EBX in the game) (mvp_loop57: ran in the crash state without fault, r4/r5) disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
         // 0x44860 (its stand-in keeps the pool in EBX); enable once BeginPush can be kept out of line. MVP links build it
         // (mvp_loop54: the body re-read against 0x44170-0x44461, it follows the disassembly).
 // esc75: still harness-only-stand-in. Cause, exactly: in the small harness module LTCG inlines the lib's

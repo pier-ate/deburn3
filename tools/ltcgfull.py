@@ -92,7 +92,14 @@ def _obj_path(src):
     return os.path.join(OUT, "obj", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__") + ".obj")
 
 
-EXTRA_DEFINES = []     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
+EXTRA_DEFINES = (["-DB3_WHOLE_PROGRAM"] if os.environ.get("B3_LTCGFULL_WHOLE") != "0" else []) + os.environ.get("B3_LTCGFULL_DEFINES", "").split()     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
+# (g8) B3_WHOLE_PROGRAM: defined only here (the harness never defines it) = bodies the harness cannot link next to the
+# real libraries but the whole-program link can: DrawSparkList 0x44170 (render_020.cpp: `#if defined(B3_MVP) ||
+# defined(B3_FINAL_DRAFTS) || defined(B3_WHOLE_PROGRAM)`). $B3_LTCGFULL_WHOLE=0 = the old link without it (baseline
+# 3449 before g8). Caution: a body that pulls XG/CIL objects (LoadWaterTextures' XGSwizzleRect, 0x40820) ends this
+# link in LNK1000 "Internal error during BuildImage", so it is NOT keyed on this macro. $B3_LTCGFULL_DEFINES = extra
+# compiler flags for experiments; write them with `-D`, not `/D` (Git Bash rewrites an env value starting with `/`
+# into a path: three g8 runs silently defined nothing).
 
 
 _NOGL_CONST = re.compile(r"^\s*extern\s+const\s+(?:float|double)\s+(g_k[0-9A-Fa-f]+)\s*=", re.M)
