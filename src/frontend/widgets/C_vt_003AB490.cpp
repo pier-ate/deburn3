@@ -192,7 +192,9 @@ extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the a
 extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blue arc)
 
 // FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
-// with `and esp, -16`)
+// with `and esp, -16`; w28a 447 -> 424: `g_feListColour * (g_fe_407250 * spr->colour)` (banner tint loaded first into
+// xmm0 as the game); left: the game stores the tint to [esp+0x3c] right after the product (ours spills it later at 0x40),
+// its s/off/half CVec2 temporaries sit at [esp+0x28..] (ours 0x10..), otherwise scheduling of the CVec2 GPR copies)
 // The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
 // panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
 // drawn as a 4-point strip and its mirrored 3-point continuation. All in the 2D scratch g_2dCorners
@@ -200,7 +202,7 @@ extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blu
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 {
     CVec2 off, half, s;
-    CVec4 tint = g_feListColour * (spr->colour * g_fe_407250);
+    CVec4 tint = g_feListColour * (g_fe_407250 * spr->colour);
     s = spr->size * *(const CVec2 *)ctx;
     half = s * CVec2(0.0f, 1.0f);
     off = s * CVec2(0.0f, 25.0f);

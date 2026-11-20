@@ -165,7 +165,13 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 }
 
 // FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
-// tu_split's render_006 0xF8F30-0xF9170 is its tail)
+// tu_split's render_006 0xF8F30-0xF9170 is its tail; w28a 689 -> 508: black = _mm_setzero_ps, the per-vertex colours
+// are the header Lerp (game: inline asm copy, pa/pb spilled), c0/c1 loaded per pass arm then multiplied in place by
+// the sprite colour, strip walk `q = corners + count + 2; do { q -= 6; .. } while (q > corners)`, origin = d * t + a
+// with the CVec2 operators, cols[0]/[2] = Lerp then cols[1]/[3].v copies; tried worse: {top, top, low, low} aggregate
+// init 605, chained cols[1] = cols[0] = Lerp 582, a/b/c0/c1 hoisted out of the pass loop 621, d = b - a 514; left: the
+// game keeps a/b in memory slots (scalar stores in arms 0/1), d through a CVec2 temp, the Lerp result as a separate
+// temp dword-copied into cols[0]/[2], a larger frame in ours)
 // Four black copies at small offsets (scaled by g_textShadowScale), then three gradient passes per glyph,
 // last glyph first: a vertical gradient (g_titleGradient), shifted along x by a - (b - a) * t; the third
 // pass is additive (Set2DMode(2)).
@@ -176,7 +182,7 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     float w = spr->size.x * tail->uScale;
     float h = spr->size.y;
     CVec4 black;
-    black.x = 0.0f; black.y = 0.0f; black.z = 0.0f; black.w = 0.0f;
+    black.v = _mm_setzero_ps();
     int count = BuildTextSpriteStrip(spr, tail, font);
     C2DTexture *tex = (C2DTexture *)font->texture;
     float k = g_textShadowScale;
@@ -200,43 +206,43 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     float invW = 0.990099f / span;
     for (int pass = 0; pass < 3; pass++) {
         CVec2 a, b;
+        CVec4 c0, c1;
         if (pass == 0) {
-            a = CVec2(-0.005f, 0.0f);
-            b = CVec2(-0.05f, 0.0f);
+            a.x = -0.005f; a.y = 0.0f;
+            b.x = -0.05f; b.y = 0.0f;
+            c0.v = g_titleGradient[0].v;
+            c1.v = g_titleGradient[1].v;
         } else if (pass == 1) {
-            a = CVec2(0.0f, 0.0f);
-            b = CVec2(0.0f, 0.0f);
+            a.x = 0.0f; a.y = 0.0f;
+            b.x = 0.0f; b.y = 0.0f;
+            c0.v = g_titleGradient[2].v;
+            c1.v = g_titleGradient[3].v;
         } else {
+            c0.v = g_titleGradient[4].v;
+            c1.v = g_titleGradient[5].v;
             Set2DMode(2);
             a = CVec2(g_textGlowShiftX, g_textGlowShiftY);
             b = a;
         }
-        const CVec4 &top = g_titleGradient[pass * 2];
-        const CVec4 &bot = g_titleGradient[pass * 2 + 1];
-        CVec4 c0, c1;
-        c0.x = top.x * spr->colour.x; c0.y = top.y * spr->colour.y;
-        c0.z = top.z * spr->colour.z; c0.w = top.w * spr->colour.w;
-        c1.x = bot.x * spr->colour.x; c1.y = bot.y * spr->colour.y;
-        c1.z = bot.z * spr->colour.z; c1.w = bot.w * spr->colour.w;
+        c0.v = _mm_mul_ps(c0.v, spr->colour.v);
+        c1.v = _mm_mul_ps(c1.v, spr->colour.v);
         a.x *= w; a.y *= h;
         b.x *= w; b.y *= h;
         CVec2 d(b.x - a.x, b.y - a.y);
-        for (CVec2 *q = g_2dCorners + count - 4; ; q -= 6) {
+        CVec2 *q = g_2dCorners + count + 2;
+        do {
+            q -= 6;
             float t = (q[0].x - x0) * invW;
-            CVec2 origin(d.x * t + a.x, d.y * t + a.y);
-            CVec4 cols[4];
+            CVec2 origin = d * t + a;
             float ty = (q[0].y - y0) * invH;
-            cols[0].x = (c1.x - c0.x) * ty + c0.x; cols[0].y = (c1.y - c0.y) * ty + c0.y;
-            cols[0].z = (c1.z - c0.z) * ty + c0.z; cols[0].w = (c1.w - c0.w) * ty + c0.w;
+            CVec4 cols[4];
+            cols[0] = Lerp(c0, c1, ty);
             ty = (q[2].y - y0) * invH;
-            cols[2].x = (c1.x - c0.x) * ty + c0.x; cols[2].y = (c1.y - c0.y) * ty + c0.y;
-            cols[2].z = (c1.z - c0.z) * ty + c0.z; cols[2].w = (c1.w - c0.w) * ty + c0.w;
-            cols[1] = cols[0];
-            cols[3] = cols[2];
+            cols[2] = Lerp(c0, c1, ty);
+            cols[1].v = cols[0].v;
+            cols[3].v = cols[2].v;
             Draw2DColouredVerts(&origin, q, 4, q + (g_2dUVs - g_2dCorners), cols);
-            if (q <= g_2dCorners)
-                break;
-        }
+        } while (q > g_2dCorners);
     }
     Set2DMode(0);
 }
