@@ -947,7 +947,7 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
     ((CHudSprite *)t->m_0c)->SetPromptText(g_font, text, &pos, &pivot, colour, style, 0, 0, 52.0f, 0, FLT_MAX);
 }
 
-// FUNCTION: 0x000b7a30 ?FeTallySetMode@@ (NONMATCHING esc255: now declared (t, text, ...) as ddc (R9: the game's call sites set text up before t); before that: the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
+// FUNCTION: 0x000b7a30 ?FeTallySetMode@@ (NONMATCHING w28c 453 -> 394: the prompt arms (0-4) end in `return` (each arm has its own epilogue in the game); left: the game's case 0 builds pivot/pos in swapped stack slots ([ebp-0xc] pivot, [ebp-0x14] pos) against cases 1-3 and cases 3/4 jump into case 0's push tail (0xB7AA4), ours merges cases 0 and 2 (identical in source) and the style-4 arm differently: 360 vs 347 insns; esc255: now declared (t, text, ...) as ddc (R9: the game's call sites set text up before t); before that: the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
 // Sets the tally's prompt state: `mode` selects the prompt style / the row-slide set-up (0-13).
 void __stdcall FeTallySetMode(CFeTallyObj *t, const wchar_t *text, int parent, const wchar_t *text2, int mode, int inv, int inv2)
 {
@@ -957,26 +957,26 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, const wchar_t *text, int parent, c
         t->FreeAll();
         t->FreeSprites();
         ShowPrompt(t, text, 1, &g_feColourOne);
-        break;
+        return;
     case 1:
         t->FreeSprites();
         ShowPrompt(t, text, 4, &g_feColourOne);
-        break;
+        return;
     case 2:
         t->FreeAll();
         t->FreeSprites();
         ShowPrompt(t, text, 1, &g_feColourOne);
-        break;
+        return;
     case 3:
         t->FreeAll();
         t->FreeSprites();
         ShowPrompt(t, text, 2, &g_feColourOne);
-        break;
+        return;
     case 4:
         t->FreeAll();
         t->FreeSprites();
         ShowPrompt(t, text, 3, &g_feColourOne);
-        break;
+        return;
     case 5:
         TallyShowCentre(t, parent, text);
         break;

@@ -746,7 +746,23 @@ static __forceinline void HelpDropY(CFeSpriteDef *s, float cy, float drop)
     s->pos = p;
 }
 
-// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
+// The help text step of Slot0 (w28c: the game has this block twice, after the phase-5 arm and after the
+// transition arm, and reads the frame time from the stack at each: an inlined helper called from both arms).
+static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
+{
+    const unsigned short *cur = (const unsigned short *)c->Raw<CFeListPos *>(0xc);
+    if ((int)c->Raw<signed char>(0x6d) != (int)*cur) {
+        signed char idx = (signed char)*cur;
+        c->Raw<signed char>(0x6d) = idx;
+        const unsigned short *const *texts = c->Raw<const unsigned short *const *>(0x10);
+        ((CFeHelpBox *)c->m_sprites[0])->Setup(texts[idx], false, false, c->Raw<float>(0x50));
+    } else {
+        CFeSpriteDef *b = c->m_sprites[0];
+        b->invSize.y = dt + b->invSize.y;
+    }
+}
+
+// FUNCTION: 0x000ca8f0 ?Slot0@CB3HelpBarComponent@@ (NONMATCHING w28c 415 -> 98: the pulse scale as a per-arm named float (`k = (half - (t - half)) * 0.5f` / `k = t * 0.5f`: the game multiplies by 0.5 inside both arms), pos = basePos + CVec2(g.x * -0.5f, g.y * -0.5f) (no product temp), the frame time read from the parameter at each use and the help-text step as one __forceinline helper (HelpScrollText) called from both arms (the game has the block twice and `b->invSize.y = dt + b->invSize.y` via add ecx,0x20), update branch order `!= -> Setup, else scroll`; left: the frame (0x2c vs 0x3c: HelpDropY's temp slot sits above the pulse temps in ours, the game's below), XMM/GP numbering of the pulse loop (pulsing/sprites/counter IV registers esi/edx/edi vs ours edi/esi/edx), dt hoisted into XMM6 at entry in ours; was: MVP draft from the disassembly and the Ghidra pseudo-C; esc474 791 -> 642: the pulse in CVec2 operator form (`g = size * (t * 0.5f)`, `size + g`, `pos + g * -0.5f`: the scalar `gx * -0.5f` was folded to a subtract, constset showed the game's -0.5 missing), `phase > 4` as the first arm (the game's fall-through), the transition arm's pos copied through a CVec2 local (HelpDropY) with the mode byte re-read per test; esc476 642 -> 415: the phase-5 loop over SHelpBarView member arrays (pulsing/sprites/baseSize/basePos/pulseStart: the game's walked esi/edx/eax and pulseStart at [edx+0x3c] follow), `t > 0.8f` expiry as the first arm, sprites[1+i] re-read per store, the 0x6c block's pos through CVec2 copies with the clamp arm first, the mode byte read at its test, the box's tail drop through HelpDropY; left: frame 0x3c vs 0x2c, dt loaded at entry (ours) and XMM/GP numbering;
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
@@ -754,7 +770,6 @@ static __forceinline void HelpDropY(CFeSpriteDef *s, float cy, float drop)
 // when the help list's current entry changed.
 void CB3HelpBarComponent::Slot0(int arg)
 {
-    float dt = *(float *)&arg;
     CFeSpriteDef *box = m_sprites[0];
     if (!box || g_feScreenPhase < 2)
         return;
@@ -772,11 +787,14 @@ void CB3HelpBarComponent::Slot0(int arg)
                 v->sprites[1 + i]->size = v->baseSize[i];
                 v->sprites[1 + i]->pos = v->basePos[i];
             } else {
+                float k;
                 if (half < t)
-                    t = half - (t - half);
-                CVec2 g = v->baseSize[i] * (t * 0.5f);
+                    k = (half - (t - half)) * 0.5f;
+                else
+                    k = t * 0.5f;
+                CVec2 g = v->baseSize[i] * k;
                 v->sprites[1 + i]->size = v->baseSize[i] + g;
-                v->sprites[1 + i]->pos = v->basePos[i] + g * -0.5f;
+                v->sprites[1 + i]->pos = v->basePos[i] + CVec2(g.x * -0.5f, g.y * -0.5f);
             }
         }
         if (Raw<bool>(0x6c)) {
@@ -788,7 +806,7 @@ void CB3HelpBarComponent::Slot0(int arg)
                 s->pos = p;
                 Raw<bool>(0x6c) = false;
             } else {
-                p.x = (Raw<float>(0x64) - Raw<float>(0x5c)) / (1.0f / dt) + p.x;
+                p.x = (Raw<float>(0x64) - Raw<float>(0x5c)) / (1.0f / *(float *)&arg) + p.x;
                 s->pos = p;
             }
             s = m_sprites[2];
@@ -798,13 +816,14 @@ void CB3HelpBarComponent::Slot0(int arg)
                 s->pos = q;
                 Raw<bool>(0x6c) = false;
             } else {
-                q.x = q.x - (Raw<float>(0x60) - Raw<float>(0x68)) / (1.0f / dt);
+                q.x = q.x - (Raw<float>(0x60) - Raw<float>(0x68)) / (1.0f / *(float *)&arg);
                 s->pos = q;
             }
         }
         if (Raw<unsigned char>(0x6e) != 0)
             return;
         HelpDropY(m_sprites[0], g_fe_570848 + 32.0f, 32.0f);
+        HelpScrollText(this, *(float *)&arg);
     } else {
         // esc474: the game lays the transition arm out last (phase > 4 is the fall-through) and copies
         // each sprite's pos through a CVec2 local (HelpDropY); the mode byte is re-read after the stores.
@@ -819,15 +838,6 @@ void CB3HelpBarComponent::Slot0(int arg)
         }
         if (Raw<unsigned char>(0x6e) != 0)
             return;
+        HelpScrollText(this, *(float *)&arg);
     }
-    const unsigned short *cur = (const unsigned short *)Raw<CFeListPos *>(0xc);
-    if ((int)Raw<signed char>(0x6d) == (int)*cur) {
-        CFeSpriteDef *b = m_sprites[0];
-        *(float *)((char *)b + 0x24) = dt + *(float *)((char *)b + 0x24);
-        return;
-    }
-    signed char idx = (signed char)*cur;
-    Raw<signed char>(0x6d) = idx;
-    const unsigned short *const *texts = Raw<const unsigned short *const *>(0x10);
-    ((CFeHelpBox *)m_sprites[0])->Setup(texts[idx], false, false, Raw<float>(0x50));
 }
