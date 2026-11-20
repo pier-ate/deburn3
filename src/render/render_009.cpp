@@ -355,6 +355,10 @@ struct SLightTypeA
 // `push ecx`). Tried after that: `const CQuatPos *place = &...->m_placement` (18: `add eax,0x20` before the
 // push), a `CViewCamera *view` local as well (12, same code), `CVec4 e = env;` first with `e = e * ty->a`
 // later (79).
+// f15b (12, same code, unless noted): the target line after the c40 stores or before the CVec4 declarations,
+// `target` declared at function scope, the env vector named in full in case 2 instead of through `env`: the
+// three loads are placed by the scheduler, not by statement position. `CVec4 e = env;` after the target line
+// with `e *= ty->a` later: 143.
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;

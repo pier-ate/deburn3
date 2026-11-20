@@ -2377,7 +2377,14 @@ static inline int NextChannelSerial() { return g_channelSerial++; }
 // fild temp / `a` in a local; ours has the temp / `a` in the arg slot and gainSet in a new lowest local (frame
 // 0x2c, game 0x28). No change (10): int bits / float size locals, a/b at function scope, nested volume test,
 // gainSet set through a `bool *` local or through inline helpers taking &gainSet; worse: flag-first or nested
-// `!gainSet` test (46), gainSet = false just before the m_30 test (52), if/else init (69), ternary scale (84).)
+// `!gainSet` test (46), gainSet = false just before the m_30 test (52), if/else init (69), ternary scale (84).
+// f15b (10 unless noted): the game's flag byte sits at offset 0 of a DWORD slot (place's home); our bool is a
+// 1-byte local at [esp+0xf], the top byte of a new slot. Diagnostics: a 4-byte `struct { bool set; char pad[3]; }`
+// flag gives 7 (groupVol moves to the game's 0xc, the flag then only swaps with a/bits: flag local 0x10, a/bits
+// in place's home), an inlined-helper `bool gainSet` parameter (body in a __forceinline Impl(ch, p, false), either
+// parameter order) gets a dword slot too but stays lowest; `int gainSet` 104; a `levels[2]` array for a/b 58; a
+// second read of `a` and the fsin asm written in the body with a/b as its named locals change no slot. So the
+// source's flag is some 4-byte-slot object and a/bits lose place's home to it; neither form kept (not plausible).)
 // (esc388 111 -> 44: (1) the game keeps both params on the stack (ret 8) though its two
 // callers are visible; our harness's single call gave `place` EBX. Two driver call sites with a stack
 // CSoundParams still gave EBX; the driver now takes &PlaceVoice (R1: declared stdcall kept) -> 75.
