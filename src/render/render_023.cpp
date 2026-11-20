@@ -68,17 +68,18 @@ static __forceinline CVec2 BlurSub(const CVec2 &a, const CVec2 &b)
 static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float l, float t,
                                             float r, float bt, const CVec2 &s)
 {
-    CVec2 a = BlurSub(c, (c - CVec2(l, t)) * s);
-    CVec2 b = BlurSub(c, (c - CVec2(r, t)) * s);
-    CVec2 d = BlurSub(c, (c - CVec2(r, bt)) * s);
-    CVec2 e = BlurSub(c, (c - CVec2(l, bt)) * s);
+    CVec2 a, b, d, e;
+    a = BlurSub(c, (c - CVec2(l, t)) * s);
+    b = BlurSub(c, (c - CVec2(r, t)) * s);
+    d = BlurSub(c, (c - CVec2(r, bt)) * s);
+    e = BlurSub(c, (c - CVec2(l, bt)) * s);
     v[0].t[i][0] = MaxF(a.x, l); v[0].t[i][1] = MaxF(a.y, t);
     v[1].t[i][0] = MinF(b.x, r); v[1].t[i][1] = MaxF(b.y, t);
     v[2].t[i][0] = MinF(d.x, r); v[2].t[i][1] = MinF(d.y, bt);
     v[3].t[i][0] = MaxF(e.x, l); v[3].t[i][1] = MinF(e.y, bt);
 }
 
-// FUNCTION: 0x000461c0 (NONMATCHING w5b 1556 -> 1329: the clamped corner values are stored one by one straight into the vertex (`v[k].t[i][0] = MaxF(a.x, l)`), not written back into the CVec2 temporaries and copied through integer registers; the game still has ~96 more copies in the early taps (left/s kept in xmm6/xmm7/xmm4 there); esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
+// FUNCTION: 0x000461c0 (NONMATCHING w32a 1329 -> 889, insn count now = the game's 893: the four corner CVec2 results are declared first and ASSIGNED (`CVec2 a, b, d, e; a = BlurSub(...)`), not initialised: the game copies each result through integer registers (the same rule as CMatrix products assigned to declared locals, 0x303D0); left: 532 stack-slot rows only (the game's CVec2 temporaries sit at [esp+0x30/0x34/0x48/0x4C], ours [esp+0x20/0x24/0x30/0x34]; s/left/top copies at 0x38..0x44 vs ours 0x78..0xB4), 84 moved; 0x474D0's SetBlurTap with the same assignment form: unchanged 398; w5b 1556 -> 1329: the clamped corner values are stored one by one straight into the vertex (`v[k].t[i][0] = MaxF(a.x, l)`), not written back into the CVec2 temporaries and copied through integer registers; the game still has ~96 more copies in the early taps (left/s kept in xmm6/xmm7/xmm4 there); esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
 // First speed-blur pass (EntityMgr_Prepare 0x1AE68E, params = the view's blur block in EAX): the
 // current render target (the back buffer after the view composite) -> the half-size target
 // gm+0x8A8 (no depth), SetScreenBlurStates, PS gm+0x474 (average of the four taps; lerps by

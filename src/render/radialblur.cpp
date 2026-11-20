@@ -1107,28 +1107,73 @@ static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsM
     DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, arg, matrices);
 }
 
-// FUNCTION: 0x000303d0 (NONMATCHING esc452: wheel W declared then assigned 1779 -> 1765; frame 0x3B4 vs 0x304, `arg` is a word local in the game; not compared line by line yet: the detached-part pool walk at 0x71E690 is not written and the fields are raw MvpF offsets)
+// The car manager's pool of detached parts (g_carMgr + 0xD3380, 64 x 0x4E0; in-use bits at g_carMgr + 0xE9C98 =
+// 0x734FA8), as CarMgrCall (vehicle/surfaces.cpp) walks it.
+struct SPartOwner { char pad000[0xCC4]; void *m_damage; };      // +0xCC4: the block the part came from
+struct SPartPoolEntry
+{
+    char          pad000[0x204];
+    CMatrix      *m_matrix;             // +0x204
+    char          pad208[0x2B0 - 0x208];
+    SPartOwner   *m_owner;              // +0x2B0
+    char          pad2B4[4];
+    short         m_part;               // +0x2B8 index into the block's attached-part list
+    unsigned char m_state;              // +0x2BA 2 = flying
+    char          tail[0x4E0 - 0x2BB];
+};
+struct SPartPoolMgr
+{
+    char             pad0000[0xD3380];
+    SPartPoolEntry   m_parts[64];       // +0xD3380
+    char             padE6B80[0xE9C98 - 0xE6B80];
+    unsigned __int64 m_used;            // +0xE9C98
+};
+struct CCarMgr;
+extern CCarMgr g_carMgr;                // 0x0064B310
+
+// RwXbSetRenderState (rw/rwcore.h) expanded where the game expands it: this body is too big for the compiler's
+// inline budget, which left the second and third sites as calls.
+static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
+{
+    if (!g_rwXbRenderStateDirty[state]) {
+        g_rwXbRenderStateDirty[state] = 1;
+        g_rwXbRenderStateList[g_rwXbRenderStateNumDirty] = state;
+        g_rwXbRenderStateNumDirty++;
+    }
+    g_rwXbRenderState[state] = value;
+}
+
+// The game reads every product's result from its return slot (never through EAX): a forwarder (esc179).
+static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
+{
+    return a * b;
+}
+
+// FUNCTION: 0x000303d0 (NONMATCHING w32a 1765 -> 1067 (docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
 // TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
 {
     char *state = (char *)stateArg;
-    char *pl = (char *)placement;
     char *blk = (char *)block;
+    char *pl = (char *)placement;
     char *model = MvpF<char *>(pl, 0x40);
     MvpF<void *>(state, 0x370) = &g_blurTabA;
     void *arg = (void *)(unsigned)(unsigned short)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
     MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
-    CMatrix M = *placement;   // game: 4 movaps; `M = *placement` / row copies score 1765 -> 1784 for now (esc452)
+    CMatrix M;
+    M = *placement;
     if (!MvpF<char>(pl, 0x5B) && !MvpF<char>(blk, 0x1022))
         return;
-    char **tbl = (char **)(model + 0x4C);
-    char *lo = tbl[lod];
-    while (!lo && lod < 4)
-        lo = tbl[++lod];
-    while (!lo && lod > 0)
-        lo = tbl[--lod];
-    if (!lo)
-        return;
+    char **slot = (char **)(model + 0x4C) + lod;                    // the nearest present LOD, then the nearest lower one
+    char *lo = *slot;
+    while (!lo && lod < 4) {
+        lo = *++slot;
+        lod++;
+    }
+    while (!lo && lod > 0) {
+        lo = *--slot;
+        lod--;
+    }                                                                // (the game does not test for "no LOD at all")
 
     float c = 1.0f, scale = 1.0f;
     if (MvpF<char>(blk, 0x101B))
@@ -1158,19 +1203,22 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     SetPartMode(MvpF<SBlurSet *>(lo, 0), MvpF<unsigned char>(blk, 0x1014));
     static const __declspec(align(16)) float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };   // 0x3FB780
     static const __declspec(align(16)) float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };   // 0x3FB770
-    CMatrix r1;
-    r1 = BuildDirectionMatrix((const CVec4 *)kAxisZ, MvpF<float>(pl, 0x44), MvpF<float>(pl, 0x48));
-    CMatrix T = r1 * M;
-    CMatrix r2;
-    r2 = BuildDirectionMatrix((const CVec4 *)kAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
-    T = r2 * T;
+    CMatrix rot;
+    rot = BuildDirectionMatrix((const CVec4 *)kAxisZ, MvpF<float>(pl, 0x44), MvpF<float>(pl, 0x48));
+    CMatrix T;
+    T = MatMul(rot, M);
+    rot = BuildDirectionMatrix((const CVec4 *)kAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
+    T = MatMul(rot, T);
     M = T;
     signed char vis = MvpF<signed char>(pl, 0x5B);
     if (vis) {
 #ifdef B3_MVP_CAR_CULL_WORKAROUND
         RwXbSetRenderState(0x93, 0);
 #else
-        RwXbSetRenderState(0x93, MvpF<char>(state, 0x375) ? 0x901 : 0x900);
+        if (MvpF<char>(state, 0x375))
+            SetRenderStateInline(0x93, 0x901);
+        else
+            SetRenderStateInline(0x93, 0x900);
 #endif
         if (MvpF<char>(blk, 0x101B))
             SkinnedDraw(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0), 1.0f,
@@ -1178,23 +1226,24 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
         else
             Mvp_DrawParts(&M, (SBlurSet *)(lo + 0x60), state, vis, 0x3FF, arg);
     }
-    RwXbSetRenderState(0x93, 0);
+    SetRenderStateInline(0x93, 0);
     if (MvpF<char>(blk, 0x101B)) {
         const CVec4 cam = MvpF<CVec4>(MvpF<char *>(g_currentView, 0x68), 0x30);
         int n = MvpF<signed char>(model, 0xC);
-        CMatrix parts[8];
+        CMatrix parts[6];
         float dist[8];
         signed char order[8];
         for (int i = 0; i < n; i++) {
             const CMatrix *src = (const CMatrix *)(blk + 0x180 + i * 0x40);
-            if (MvpF<signed char>(blk, 0x4B2 + i) < 3)
-                parts[i] = *src * M;
-            else
+            if (MvpF<signed char>(blk, 0x4B2 + i) >= 3)
                 parts[i] = *src;
+            else
+                parts[i] = MatMul(*src, M);
         }
         for (int i = 0; i < n; i++) {
-            float dx = parts[i].row[3].x - cam.x, dy = parts[i].row[3].y - cam.y, dz = parts[i].row[3].z - cam.z;
-            dist[i] = dx * dx + dy * dy + dz * dz;
+            CVec4 d;
+            d.v = _mm_sub_ps(parts[i].row[3].v, cam.v);
+            dist[i] = LengthSq(d);
             order[i] = (signed char)i;
         }
         for (int i = 0; i < n; i++)                                  // farthest first
@@ -1205,14 +1254,17 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
                 }
         for (int k = 0; k < n; k++) {
             int idx = order[k];
-            signed char s = MvpF<signed char>(blk, 0x4B2 + idx);
             int pass;
-            if (s == 3)
+            switch (MvpF<signed char>(blk, 0x4B2 + idx)) {
+            case 3:
                 pass = 1;
-            else if (s == 4)
+                break;
+            case 4:
                 continue;
-            else
+            default:
                 pass = MvpF<signed char>(pl, 0x5B);
+                break;
+            }
             SBlurSet *set = MvpF<SBlurSet *>(lo, 4 + idx * 4);
             SetPartMode(set, MvpF<unsigned char>(blk, 0x1014));
             if (!pass)
@@ -1243,7 +1295,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
         if (MvpF<char>(blk, 0x4AC + i) == 3)
             pass = 1;
         else
-            W = W * M;
+            W = MatMul(W, M);
         float spin = fabsf(MvpF<float>(blk, 0x4E8 + i * 4));
         int sel = 0;
         if (spin > 50.0f && MvpF<void *>(lo, 0x24))
@@ -1255,17 +1307,31 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     }
     if (!MvpF<void *>(model, 0x16C0))
         return;
-    if (MvpF<char>(blk, 0x1023) == 1 || MvpF<char>(blk, 0x1022))
-        return;                                                     // detached-part pool: not drafted
-    int vis2 = MvpF<signed char>(pl, 0x5B);
-    char *att = MvpF<char *>(blk, 0x1024);
-    if (!vis2)
-        return;
-    for (int i = 0; i < MvpF<signed char>(att, 0); i++) {
-        char *e = MvpF<char *>(att, 8) + i * 0x50;
-        CMatrix W = *(const CMatrix *)(e + 0x10) * M;
-        Mvp_DrawParts(&W, MvpF<SBlurSet *>(lo, 0x28 + MvpF<signed char>(e, 0xC) * 4), state, vis2, 0x3FF, arg);
-        att = MvpF<char *>(blk, 0x1024);
+    if (MvpF<char>(blk, 0x1023) != 1 && !MvpF<char>(blk, 0x1022)) {
+        int vis2 = MvpF<signed char>(pl, 0x5B);
+        char *att = MvpF<char *>(blk, 0x1024);
+        if (!vis2)
+            return;
+        for (int i = 0; i < MvpF<signed char>(att, 0); i++) {
+            char *e = MvpF<char *>(att, 8) + i * 0x50;
+            CMatrix W;
+            W = MatMul(*(const CMatrix *)(e + 0x10), M);
+            Mvp_DrawParts(&W, MvpF<SBlurSet *>(lo, 0x28 + MvpF<signed char>(e, 0xC) * 4), state, vis2, 0x3FF, arg);
+            att = MvpF<char *>(blk, 0x1024);
+        }
+    } else {
+        // The car's detached parts live in the car manager's part pool: draw the ones this block owns.
+        SPartPoolMgr *pool = (SPartPoolMgr *)&g_carMgr;
+        for (int i = 0; i < 64; i++) {
+            SPartPoolEntry *p = &pool->m_parts[i];
+            if (((1ULL << i) & pool->m_used) != 0 && p && p->m_owner->m_damage == block && p->m_state == 2) {
+                CMatrix W;
+                W = *p->m_matrix;
+                char *att = MvpF<char *>(blk, 0x1024);
+                Mvp_DrawParts(&W, MvpF<SBlurSet *>(lo, 0x28 + MvpF<signed char>(MvpF<char *>(att, 8) + p->m_part * 0x50, 0xC) * 4),
+                              state, 2, 0x3FF, arg);
+            }
+        }
     }
 }
 
