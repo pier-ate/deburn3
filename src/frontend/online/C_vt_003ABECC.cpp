@@ -1142,7 +1142,7 @@ void COnlineScreen3ABECC::Func_9BBA0()
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
+// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING w34b: the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
 // Selects the screen's entries for one track id: in modes 0/1 the region slot (m_6e8) that matches the track's
 // region, then rebuilds the list of listed, open tracks of that region (pairs at +0x120, text ids at +0x1c0,
 // count at +0x210) and re-selects the entry holding `id`; in the other modes it only finds `id` in the pair table
@@ -1177,10 +1177,8 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     }
     int region = *(int *)(p + 0xfc + screen->m_6e8 * 4);
     *(int *)(p + 0x210) = 1;
-    CgsID tid;
-    int i;
-    for (i = 0; i < g_game.trackList.count; i++) {
-        tid = g_game.trackList.ids[i];
+    for (int i = 0; i < g_game.trackList.count; i++) {
+        CgsID tid = g_game.trackList.ids[i];
         int f = -1;
         for (int j = 0; j < g_game.trackList.count; j++) {
             if (g_game.trackList.ids[j] == tid) {
