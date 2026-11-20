@@ -19,6 +19,10 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
 // FUNCTION: 0x000fac70
 // esc160: the entry push ebx needs an aligned entry: FeViewPassA/B are NEED (ALIGN_NEED in their stand-ins) and
 // the address is taken in aligned code (ALIGN_TAKE in the driver), as CB3SatNavComponent does in the game.
+// g12 / g16 (whole-program link, 20): only the EBX save differs (game: at entry, so all seven calls sit on a
+// 16-byte boundary; ours: around the two pass calls, which are equally aligned there). g16 relink: the take
+// written directly in Func_DDCF0 again with the two pass calls in a forceinline helper here (g11's form) also
+// keeps rec in EBX with 0 lost, and also has no entry push; neither form gives both.
 void FeEndView(int unused, const CFeBounds *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;

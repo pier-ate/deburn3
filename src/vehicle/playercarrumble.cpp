@@ -4541,3 +4541,17 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
             Func_126520(car, p, dt);
     }
 }
+
+#ifdef B3_WHOLE_PROGRAM
+// g16 (g9 / g11 link-only form): CVehicle::Func_11AEF0 0x11AEF0 has a plain thiscall entry in the game (this = ECX,
+// `mov edi,ecx`, both callers 0x11C0B7 / 0x11C571 `mov ecx,edi`). Nothing in the image explains ECX: no dword
+// equals the address (g12's scan: not address-taken, no vtable), and LTCG's own choice for this body is not ECX
+// (unpinned harness: this = EAX, w4c; whole-program link: this on the stack, loaded into EBX). So it is the
+// declared convention kept (R1) by something the linker removed. With this pin and the one for Func_126520 in
+// traffic/C_vt_003B1188.cpp, CPlayerCar::Func_11C490 0x11C490 MATCHes in the whole-program link (28 -> 0;
+// 0x11BE50 111 -> 60). Whole-program link only: the harness driver pins the method itself (PIN_METHOD).
+void LinkOnly_Pin11AEF0(int (CVehicle::**f)())
+{
+    *f = &CVehicle::Func_11AEF0;
+}
+#endif

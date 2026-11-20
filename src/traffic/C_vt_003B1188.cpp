@@ -1337,3 +1337,17 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
             PartBangSound(&pm->row[3], kPartBangVolume);
     }
 }
+
+#ifdef B3_WHOLE_PROGRAM
+// g16 (g9 / g11 link-only form): Func_126520 0x126520 keeps its declared __stdcall in the game (car, part and dt
+// all pushed, ret 0xC, at its three call sites 0x11C21E / 0x11C6DE / 0x123763). Nothing in the image explains
+// that: no dword equals the address (g12), and `part` is used like a register parameter (first uses `lea
+// ecx,[eax+eax*2]`, a register index; no R2 reason), which LTCG passes in EAX for this body in the whole-program
+// link (in the unpinned harness it took car in EAX, esc465). So the declared convention is kept (R1) by something
+// the linker removed. With this pin and the one for CVehicle::Func_11AEF0 in vehicle/playercarrumble.cpp,
+// CPlayerCar::Func_11C490 0x11C490 MATCHes in the whole-program link. The harness driver has its own PIN_FUNC.
+void LinkOnly_Pin126520(void (__stdcall **f)(CVehicle *, int, float))
+{
+    *f = &Func_126520;
+}
+#endif

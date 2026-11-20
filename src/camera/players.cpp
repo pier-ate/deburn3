@@ -58,6 +58,10 @@ void C_vt_003A9514::Setup(CCamOut *out)
 // is copied through the returned pointer. esc515: harness/camera/players.app001.cpp keeps ToMatrix memory-opaque (the
 // game's 0x13E50 calls the COMDAT 0x13D10), so m_68 is re-read after the call. esc517: GetQuatOf (q, m) under
 // inline_depth(0) is the COMDAT 0x11B10 call with the game's set-up order (matrix EAX before quat ECX).
+// g4 / g16 (whole-program link, 45): there LTCG proves that 0x13E50 writes nothing but its return slot and keeps
+// `slot` in EBX instead of re-reading m_68. Not a lever: COMDAT, noinline, address-taken, unknown-pointer callers
+// (g4), an explicit out-pointer API `CMatrix *Into(const CQuatPos *, CMatrix *out)` (g16). Ours does re-read m_68
+// after the two operator* 0x116E0 calls (an `__asm` body), so the game treats 0x13E50 like unknown code.
 // FUNCTION: 0x0015bef0
 void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
 {

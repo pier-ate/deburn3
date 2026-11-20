@@ -606,6 +606,12 @@ void Draw2DPool(CFeHeapLayer *rec)
 // plus a link-only pin (corona.cpp LinkOnly_FxMemberPins) rather than a body that "keeps totalSize alive". Against
 // it: the callers load ECX before EDX (esc287), which the (nodeCount, totalSize) order explains. Not tested:
 // it needs include/cg1/twod.h and the three callers.
+// g16: tested in a whole-program relink (scratch copies of this TU and the three callers, `__fastcall
+// (totalSize, nodeCount, ..)` + a link-only address-taking pin) and REFUTED: the pin keeps ECX / EDX and the
+// callers load both (0x63050 46 -> 10, 0x15A60 23 -> 13), but a declared __fastcall call loads EDX before ECX
+// (`mov edx,0x64; mov ecx,0x3000`) and the game loads ECX first at all three sites. So the convention is LTCG's
+// own, as the (nodeCount, totalSize) __stdcall declaration gives once totalSize is live in the body; the root
+// is still the body (the `sub ecx,eax` value stored into the dead `view` slot).
 // Sets up a sprite view: `numPools` 16-byte pool records at `mem`, then the node pool behind
 // them (nodeCount 0x50-byte nodes, 16-byte aligned), then the root node.
 void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,

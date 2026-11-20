@@ -272,7 +272,10 @@ CVec4 AbsVec(const CVec4 &a)
 // FUNCTION: 0x000ff0e0
 // Dot product of two unit vectors, clamped to [-1, 1] (a = EAX, b = ECX, result in XMM0).
 // match_m36: declared (b, a) so the EAX operand is set up first at the call sites (ClampedDotR in trackaudio.h).
-float ClampedDotR(const CVec4 &b, const CVec4 &a)
+// g16: `extern inline` (COMDAT, esc514): SignedAngleAbout 0x10C3B0 spills its two normalised vectors to the stack
+// across this call and reloads them (0x10C42F / 0x10C489), where a plain function let the whole-program link keep
+// them in XMM3 / XMM4 (47 -> MATCH there; AngleBetween 0xFF160 and the other three callers unchanged).
+extern inline __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 {
     return ClampF(b.Dot(a), -1.0f, 1.0f);
 }
