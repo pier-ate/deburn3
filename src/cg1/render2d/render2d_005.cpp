@@ -178,7 +178,6 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
     CONV_STACK(pos);
     CONV_STACK(colour);
     CONV_STACK(texture);
-    CONV_STACK(uv0);
     CONV_STACK(flags);
     int *raw = (int *)this;
     raw[0xC] = (int)texture;

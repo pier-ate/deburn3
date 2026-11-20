@@ -237,7 +237,7 @@ void CAmbientLoop::Update()
 void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 {
     struct Raw { char *owner; char pad04[0x44]; CSound *sound; CVoice *voiceA; CVoice *voiceB; int idA; int idB; };
-    CONV_STACK(loop);
+    CONV_STACK_ASM(loop);               // t3: not CONV_STACK (address-taken in the link: params' dead ctor stores 0x142990)
     Raw *r = (Raw *)loop;
     CSoundParams params;
     CONV_EXPOSE(params);
@@ -352,7 +352,7 @@ void CAmbientLoop::UpdateVoices()
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
 {
     struct Raw { char *owner; char pad04[8]; CSound *smallA; CSound *smallB; CSound *large; CVoice *voice; int id; char pad20[4]; float m_24; int m_28; int m_2c; };
-    CONV_STACK(loop);
+    CONV_STACK_ASM(loop);               // t3: not CONV_STACK (address-taken in the link, 0x142CD0)
     CONV_ALIGN_NEED();
     Raw *r = (Raw *)loop;
     CSoundParams params;

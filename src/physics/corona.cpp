@@ -1932,8 +1932,6 @@ void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const
 // for each of three spark kinds; the trail fades out between 2.5 s and 5 s.
 void __stdcall FxCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec2 *uv)
 {
-    CONV_STACK(fx);
-    CONV_STACK(uv);
     float t = *(float *)((char *)fx + 0x64578) - car->dmg->m_100c;
     if (t >= 5.0f)
         return;
@@ -2130,7 +2128,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b)
 {
-    CONV_STACK(fxArg); CONV_STACK(newPos); CONV_STACK(oldPos); CONV_STACK(vel); CONV_STACK(length);
+    CONV_STACK(fxArg); CONV_STACK(length);   // t3: newPos/oldPos/vel pins dropped (pointer pins escape the caller's locals in the link)
     CONV_STACK(fade); CONV_STACK(uv); CONV_STACK(width); CONV_STACK(flag); CONV_STACK(a); CONV_STACK(b);
     const SFxSparkKind *def = &((const SFxSparkKind *)g_fxSteamKinds)[kind];
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
