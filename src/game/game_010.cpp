@@ -675,6 +675,11 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
 // quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
 // cos of each lane: radialblur.h's CosV (0x45910) expanded, maths.h's asm Cos per lane (the game's
 // `movss [arg],xmm; fld [arg]; fcos; fstp [r]` per lane; the result is copied back over the argument)
+static __forceinline float PromptEase(float t)
+{
+    return t * 2.0f - t * t;
+}
+
 static __forceinline CVec4 PromptCos4(const CVec4 &a)
 {
     CVec4 r;
@@ -694,7 +699,7 @@ static __forceinline void PromptFixStripJoins(int count)
     }
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING w29b 805 -> 740: `t * 2 - t * t` is a forceinline helper per use (PromptEase(view->m_0c) in ang.x and ang.w: each call loads t itself; written twice inline VC CSE'd the second one, the game does not: 718 insns vs 711), the bulge multiplier a named float (`float bulge = f * f * 1.5f + 1.0f; CVec2 s = wh * bulge;`: 757 -> 740); left: the game keeps 2.0/1.5/1.0 in xmm6/xmm5/xmm7 over the deform loop (ours re-loads them), the frame (0x174 vs 0x134), the first size.y read is [esi+4] (esi = &spr->size) where ours reads [ebx+0xc]; tried w29b: PromptFixStripJoins with an explicit walking pointer (`v -= 6`, for or do-while: 837/872; the game's IV is &g_2dCorners[k-3] and ours biases it by +8), the ghost g as CVec2(grow * size.x, size.y * grow) (840); esc497 892 -> 801: ex and shear one statement per product in the existing order (scale / size.y * size.x * ey * -0.4; PromptDrawA's ey-first order scored 905), o1..o5 each in its own block (esc474 slot sharing); esc470 1779 -> 892: CVec2 operator form (far2, offsets, d = *p - c, the bulge `CVec2 s = wh * g; *p = CVec2(s.x*nx + c.x, ..)`, uv = *p * inv, ghost `*p = *p * k + g` with g = size * grow * 0.5f * (1 - k)), maths.h MinF/MaxF for the minss/maxss-through-slots clamps, the four cosines as a CVec4 of angles through radialblur.h's CosV expanded with maths.h asm Cos (the game's `movss [arg]; fld; fcos; fstp` per lane; cosf() put half the angle maths on x87), t re-read from view per use, walking-pointer loops (inner `do { } while (--j)` of 4, `p += 2` per quad), style re-read per test with the `!= 0` arm first (the game places the style-0 strip after); left: stack slots (frame 0x174 vs 0x134), the deform loop's three entries (game re-materialises xmm5/xmm7 at both back-edge targets))
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -764,15 +769,16 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                 float r2 = ny * ny + nx * nx;
                 if (r2 < 2.5600002f) {
                     float f = 1.0f - r2 * 0.390625f;
-                    CVec2 s = wh * (f * f * 1.5f + 1.0f);
+                    float bulge = f * f * 1.5f + 1.0f;
+                    CVec2 s = wh * bulge;
                     *p = CVec2(s.x * nx + c.x, s.y * ny + c.y);
                 }
                 CVec2 uv = *p * inv;
                 CVec4 ang;
-                ang.x = (view->m_0c * 2.0f - view->m_0c * view->m_0c) * 23.0f + uv.x * 1.5f;
+                ang.x = PromptEase(view->m_0c) * 23.0f + uv.x * 1.5f;
                 ang.y = view->m_0c * 9.0f + uv.y * 4.0f;
                 ang.z = view->m_0c * 7.0f + uv.x * 2.5f;
-                ang.w = (view->m_0c * 2.0f - view->m_0c * view->m_0c) * 19.0f + uv.y;
+                ang.w = PromptEase(view->m_0c) * 19.0f + uv.y;
                 ang = PromptCos4(ang);
                 p->x = p->x + a.x * (ang.y * 0.5f + ang.x * 0.5f);
                 p->y = a.y * (ang.w * 0.5f + ang.z * 0.5f) + p->y;
