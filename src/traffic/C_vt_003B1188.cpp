@@ -962,8 +962,8 @@ static const float kPartKnockOffLoad = 1000.0f;     // 0x003B16CC
 bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
                          CVec4 *a, CVec4 *b, CVec4 *push)
 {
-    CONV_STACK(boxp); CONV_STACK(m); CONV_STACK(invp); CONV_STACK(listp); CONV_STACK(point);
-    CONV_STACK(normal); CONV_STACK(surf); CONV_STACK(a); CONV_STACK(b); CONV_STACK(push);
+    // t4: no CONV_STACK pins on the ten pointer parameters (g17 rule 2: a pin escapes the pointee in the callers);
+    // whole-program 571 -> 557 here and 0x126D40 455 -> 447
     const CAabb *box = (const CAabb *)boxp;
     const CMatrix &inv = *(const CMatrix *)invp;
     const CRumbleHead *list = (const CRumbleHead *)listp;

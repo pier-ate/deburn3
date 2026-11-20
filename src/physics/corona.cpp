@@ -2129,6 +2129,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
                                     float width, char *flag, bool a, bool b)
 {
     CONV_STACK(fxArg); CONV_STACK(length);   // t3: newPos/oldPos/vel pins dropped (pointer pins escape the caller's locals in the link)
+    // t4: any one of the three restored keeps the link identical (3 relinks, + all three) but loses 0x186D50 in the harness
     CONV_STACK(fade); CONV_STACK(uv); CONV_STACK(width); CONV_STACK(flag); CONV_STACK(a); CONV_STACK(b);
     const SFxSparkKind *def = &((const SFxSparkKind *)g_fxSteamKinds)[kind];
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;

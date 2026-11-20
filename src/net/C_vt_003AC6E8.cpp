@@ -2483,7 +2483,7 @@ static __forceinline CVec4 ClampVec(const CVec4 *v, const CVec4 *lo, const CVec4
 // FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms)
 void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
 {
-    CONV_STACK(msg);
+    CONV_STACK_ASM(msg);    // t4: not CONV_STACK (g17 rule 1: &msg aliases the escaped locals); whole-program 191 -> 169
     ExtractRotationBytes(this, &msg->a, &msg->b, &msg->c);
     CVec4 c1, c2;
     CVec4 lo, hi;
@@ -2526,7 +2526,7 @@ struct SPoseTailPack
 // FUNCTION: 0x00103950 ?PackFull@CPoseMatrixFull@@ (NONMATCHING only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms; esc411: frame is 0x64 now, instruction count equal (417), 53 of the 100 rows are stack slots: the game puts every asm helper temp (Vec4Max, Vec4Min, both ClampVec) in ONE slot 0x50, ours gives Vec4Max's its own (0x50) and the rest 0x60, so f/b/c1/c2 shift; `{ }` blocks round the Vec4Max/Vec4Min statements (esc50_slots) = same 174; best score 174)
 void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const SPoseTailPack *tail, unsigned short extra)
 {
-    CONV_STACK(msg);
+    CONV_STACK_ASM(msg);    // t4: as Pack 0x103150; whole-program 174 -> 152
     ExtractRotationBytes(this, &msg->rotA, &msg->rotB, &msg->rotC);
     CVec4 c1, c2;
     CVec4 lo, hi;
