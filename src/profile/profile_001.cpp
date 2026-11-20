@@ -24,6 +24,11 @@ extern int  g_numCarsUnlocked;          // 0x0044D154
 // under one name the first set of stores is dead and removed, 0 -> 45. In the game the second access path is
 // probably the tail of the g_carUnlocked block, 0x44CFC8 + 67.)
 extern bool g_goalDone[20];             // 0x0044D00B (racestats.h's g_savedGoalMet)
+#ifdef B3_WHOLE_PROGRAM
+// g19: one object in the whole-program link (the harness driver does the same the other way round): the
+// compiler still sees two names (no dead-store removal in 0x1BFD0), the linker one address.
+#pragma comment(linker, "/alternatename:?g_goalDone@@3PA_NA=?g_savedGoalMet@@3PA_NA")
+#endif
 extern int  g_numGoalsDone;             // 0x0044D158
 
 // Track and car lookups elsewhere.
