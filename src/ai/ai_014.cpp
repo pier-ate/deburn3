@@ -1360,7 +1360,12 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
 // before b1 with t through r, t through a `const float *` formed before b1, `float t; b1; t = ..`, b1 first,
 // `b1 == a1`; worse: t declared between b0 and b1 (48: racer is dead before b1 and b1 still takes DX), t before
 // both (51), b1 as unsigned / int / short (60 / 60 / 55), `pts[1].m_b` at each use (68), `b0 == a0` (44);
-// per-arm `->m_track` reads into a track local also give 43 (same code). Earlier: f19a 146 -> 66, see the f19a note below; f13b 211 -> 146: the game's block order is test 1, test 2, the plain
+// per-arm `->m_track` reads into a track local also give 43 (same code). f21a (27 more forms, 43): b1 takes DX
+// in ours whatever the order (with t read between b0 and b1 the racer load moves above b0 and b1 still takes DX:
+// 48), so the cause is that b1's web joins the later `movzx edx` index while the game's does not; no change:
+// a `same0` bool before the reads, t through a char pointer, `b0 == a0` second, a second points variable,
+// `pts++`; worse: t assigned in an else chain / from 1.0f (60 / 61), `pts[1].m_b` in the test with b1 read
+// after (51), b1 read in both arms (48), ternary (60). Earlier: f19a 146 -> 66, see the f19a note below; f13b 211 -> 146: the game's block order is test 1, test 2, the plain
 // StepSeg(&n) arm, then the g_roadSegs arm, and it reloads lane->m_track->m_nodes for the second test: the far
 // side's segment read into an `other` byte (0xFF by default) inside the first test, ONE if/else on it after, and
 // the node taken through a re-read of m_racer->m_lane (stops the CSE of the node base); the `&&`-with-comma form
