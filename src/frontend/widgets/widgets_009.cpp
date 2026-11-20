@@ -19,7 +19,7 @@ extern int g_feArrowsEnabled;           // 0x004A1D70
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
 struct CHudSprite;
-void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
+void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);        // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x000ed680
@@ -93,7 +93,7 @@ void CB3TableComponent::Func_ED6C0()
                     CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20): 73 -> 58
                     invSize->y = (k * 19.0f) * (one / sz.x) * h;
                     invSize->x = (one / sz.x) * (k * 38.0f) * h;
-                    ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)HudDrawBar);
+                    ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)DrawSplitBar);
                     i++;
                 } while (i < ((int *)m_20)[2]);
             }

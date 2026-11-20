@@ -153,7 +153,7 @@ extern float g_hudGridLeft;             // 0x0054F394
 extern float g_fe_571A14;               // 0x00571A14 (the default centre x of a row)
 extern float g_fe_5719C8;               // 0x005719C8
 struct CHudSprite;
-void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
+void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);     // 0xD3CB0
 
 // The same with the 1.0f (pool 0x3B168C) passed in: SetRowType loads it once into a register at entry and
@@ -307,7 +307,7 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = g_feWhite;
-    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     if (a >= 6) {
         CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, m_layer);
         item->m_04 = second;
@@ -1257,7 +1257,7 @@ void __stdcall Func_E5570(CB3PostEventComponent *w, int row, int slot, int racer
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
-    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, w->m_layer);
     item->m_04 = second;
     FeCopySprite(item->m_00, second);
@@ -2215,7 +2215,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
-    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     FeRowPromptText(this, n, 0.0f, 0, 0x9cd);
     {
         UTF16 *text = g_feTextHeap;
@@ -2289,7 +2289,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     spr->pos = anchor - pivot * sz;
     spr->size = sz;
     spr->colour = g_feWhite;
-    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
     const UTF16 *text;
     if (count == 1) {
         text = g_textBank->strings[textA];
@@ -2320,7 +2320,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     spr->pos = anchor2 - pivot2 * sz2;
     spr->size = sz2;
     spr->colour = spr->colour;
-    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
 }
 
 // The tally counts (bytes, g_frontEndRequest+0x35C..0x363 = 0x463FD4..) and the counts already shown

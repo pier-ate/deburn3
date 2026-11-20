@@ -220,7 +220,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
 #endif
 
 
-void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
+void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 void HudDrawText(CHudSprite *spr, void *ctx) { spr->v = 1.0f; }
 void HudDrawTextClipped(CHudSprite *spr, void *ctx) { spr->v = 2.0f; }
 void HudDrawNothing(CHudSprite *spr, void *ctx) {}

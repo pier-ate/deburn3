@@ -39,7 +39,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
     uv[1] = 0.0f;
     // esc199: the game divides 38 (0x399654) and then multiplies by the folded 27/174 (0x3B2094 = 0.155172408)
     uv[0] = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 174.0f);
-    bar->Place(right, pivot, size, g_hudManager.barColour, HudDrawBar);
+    bar->Place(right, pivot, size, g_hudManager.barColour, DrawSplitBar);
     Refresh();
     return true;
 }

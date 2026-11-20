@@ -234,7 +234,7 @@ __declspec(noinline) void EcaCaller()
 // 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
 float g_hudGridRight, g_hudGridLeft;    // 0x54F374, 0x54F394
 struct CHudSprite;
-void HudDrawBar(CHudSprite *spr, void *ctx) { g_ssSink[18] = (int)spr; }    // 0x48430 (address only)
+void DrawSplitBar(CHudSprite *spr, void *ctx) { g_ssSink[18] = (int)spr; }    // 0x48430 (address only)
 static CFeSpriteDef *g_eceSprites[8];
 static const void *volatile g_eceList = g_table;
 __declspec(noinline) void EceCaller(int a, int b)

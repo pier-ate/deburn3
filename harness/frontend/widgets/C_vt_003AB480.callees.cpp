@@ -23,6 +23,6 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
     for (int i = 0; i < g_c480Sink; i++)
         g_c480Clob();
 }
-void HudDrawBar(CHudSprite *spr, void *ctx) { g_c480Sink = (int)spr; }
+void DrawSplitBar(CHudSprite *spr, void *ctx) { g_c480Sink = (int)spr; }
 #include "common/pin.h"
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_c480Sink = (int)spr; }

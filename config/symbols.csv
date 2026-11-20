@@ -1238,6 +1238,7 @@ address,name,kind,convention,confidence,source,notes
 0x00038C60,CLightVolume::SetBox,func,this=eax box=ecx,matched,src/render/render_009.cpp,
 0x000393C0,CLightVolume::SetType,func,this=eax type=esi,likely,disasm,
 0x0003A740,CLightVolume::Setup,func,this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14,guess,src/render/render_009.cpp,NONMATCHING
+0x00048430,DrawSplitBar,func,cdecl spr ctx,likely,src/render/render_026.cpp,"HUD split-bar draw callback (CHudSprite *spr = the element, void *ctx = const float fill[2]); one name tree-wide since g5 (was HudDrawBar)"
 0x00048680,SinCosVec,func,ret=eax angle=stack,matched,src/render/C_vt_003AB368.cpp,
 0x000486E0,SinCosVec2,func,"ret=eax a,b=stack",matched,src/render/C_vt_003AB368.cpp,
 0x000487A0,CHudView::MoveSprite,func,this=stack spr=eax to=ecx from=edx ret 4,guess,src/render/C_vt_003AB368.cpp,NONMATCHING

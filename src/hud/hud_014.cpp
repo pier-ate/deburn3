@@ -42,7 +42,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
     bar->pos = CVec2(0.0f, 0.0f) - size * CVec2(1.0f, 1.0f);
     bar->size = size;
     bar->colour = g_hudManager.barColour;
-    bar->draw = HudDrawBar;
+    bar->draw = DrawSplitBar;
 
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);

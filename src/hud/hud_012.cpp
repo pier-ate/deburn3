@@ -600,7 +600,7 @@ void CB3HUDScore::Refresh(float dt)
         float texV = inv * 19.0f;
         bar->u = texU * aspect;
         bar->v = texV * aspect;
-        bar->Place(anchor, CVec2(0.5f, 0.5f), size, g_hudManager.barColour, HudDrawBar);
+        bar->Place(anchor, CVec2(0.5f, 0.5f), size, g_hudManager.barColour, DrawSplitBar);
     }
     {
         CVec4 c = g_hudManager.white;

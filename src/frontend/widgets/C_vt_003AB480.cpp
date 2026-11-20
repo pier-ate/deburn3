@@ -127,7 +127,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         bar->size = barSize;
     }
     bar->colour = *(CVec4 *)g_feCameraTarget;
-    bar->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    bar->draw = (PFN_FeSpriteDraw)DrawSplitBar;
 
     // the arrow icon
     CFeSpriteDef *icon = (CFeSpriteDef *)item->m_0C;

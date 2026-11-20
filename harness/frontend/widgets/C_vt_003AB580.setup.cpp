@@ -20,7 +20,7 @@ CTextBank       *g_textBank;
 // esc567 (tools/escprune.py): &g_textBank no longer escaped: 0xCD350 74 -> 68.
 void *volatile g_stEscape[] = { &g_feTexDict.m_textureId, g_feCameraTarget, &g_feTextHeap };
 
-void HudDrawBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
+void DrawSplitBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

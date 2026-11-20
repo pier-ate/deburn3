@@ -19,7 +19,10 @@ struct CHudElement
 
 extern C2DTexture *g_hudBarTexture;     // 0x0046093C
 
-void DrawSplitBar(CHudElement *e, const float *fill);
+struct CHudSprite;      // include/hud/hudwidget.h: every user installs DrawSplitBar as a CHudSprite callback
+// (spr is a CHudElement, ctx the const float *fill[2] pair). One declaration for the whole tree: the
+// mangled name has to agree with hudwidget.h's (0x48430).
+void DrawSplitBar(CHudSprite *spr, void *ctx);
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);
 
 #endif

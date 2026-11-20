@@ -17,8 +17,10 @@ static const float kMidRight   = kRightStart;  // 0x0054F37C
 // FUNCTION: 0x00048430
 // Draws a bar as up to three textured rectangles: a left part filled to fill[0], the middle,
 // and a right part from 1 - fill[1]. Corners and UVs are pairs (top-left, bottom-right).
-void DrawSplitBar(CHudElement *e, const float *fill)
+void DrawSplitBar(CHudSprite *spr, void *ctx)
 {
+    CHudElement *e = (CHudElement *)spr;
+    const float *fill = (const float *)ctx;
     CVec2 uvs[6];
     CVec2 corners[6];
     int n = 2;

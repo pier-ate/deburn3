@@ -49,7 +49,7 @@ int g_fe_4D4960[2];
 SProfileRecord *g_profile;
 float g_hudGridRight, g_hudGridLeft, g_fe_571A14, g_fe_5719C8;
 struct CHudSprite;
-void HudDrawBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
+void DrawSplitBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 #include "frontend/fesprite.h"
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);
 extern void *volatile g_rowSink[4];

@@ -110,7 +110,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     *(int *)((char *)spr + 0x38) = parent;
     return spr;
 }
-void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
+void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 int g_h13SetTextSink;
 void (*volatile g_h13SetTextFp)();
 // 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.

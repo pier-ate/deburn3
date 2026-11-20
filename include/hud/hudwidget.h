@@ -238,7 +238,7 @@ public:
     char         m_player;      // 0x1C
 };
 
-void HudDrawBar(CHudSprite *spr, void *ctx);                    // 0x00048430
+void DrawSplitBar(CHudSprite *spr, void *ctx);                    // 0x00048430
 void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (hud_003)
 
 // Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same

@@ -91,7 +91,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink9[5] = (i
 #include "../../../src/net/net_004.cpp"
 // 0x48430: the bar draw callback (only its address is used).
 struct CHudSprite;
-void HudDrawBar(CHudSprite *spr, void *ctx) { g_sink9[6] = (int)spr; }
+void DrawSplitBar(CHudSprite *spr, void *ctx) { g_sink9[6] = (int)spr; }
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridRight, g_hudGridLeft
 void *volatile g_w9Escape[] = { &g_w4A8 };

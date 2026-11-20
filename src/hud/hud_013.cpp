@@ -93,7 +93,7 @@ void CB3HUDScoreList::Init()
         s->pos = CVec2(-30.0f, y) - size * CVec2(0.0f, 0.0f);
         s->size = size;
         s->colour = g_hudManager.barColour;
-        s->draw = HudDrawBar;
+        s->draw = DrawSplitBar;
         j++;
     }
     CHudSprite *s = InitAllocSprite(view, m_poolBase, m_root);
@@ -105,7 +105,7 @@ void CB3HUDScoreList::Init()
     s->pos = CVec2(-30.0f, 0.0f) - size * CVec2(0.0f, 0.0f);
     s->size = size;
     s->colour = g_hudManager.barColour;
-    s->draw = HudDrawBar;
+    s->draw = DrawSplitBar;
     CVec4 colA, colB;
     int id;
     if (g_raceState.racerPool[0].progress.finished) {

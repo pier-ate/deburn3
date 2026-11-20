@@ -1225,7 +1225,7 @@ bool CB3TableComponent::Func_ECA20(const void *a, const void *b, const void *c, 
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
 struct CHudSprite;
-void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
+void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 
 extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last Func_ECB60: arrows wanted)
 extern CVec2 g_fe_4A34C0, g_fe_4A34C8;  // 0x004A34C0 (pivot 0,0), 0x004A34C8 (uv0 0,0)
@@ -1300,7 +1300,7 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
             s->pos = head - pv * sz;
             s->size = sz;
             s->colour = white;
-            s->draw = (PFN_FeSpriteDraw)HudDrawBar;
+            s->draw = (PFN_FeSpriteDraw)DrawSplitBar;
             i++;
         } while (i < *(int *)((char *)m_20 + 8));
     }
@@ -1390,7 +1390,7 @@ bool CB3TableComponent::Func_ECE60(const void *list, const CVec2 *anchor, const 
             white.z = 1.0f;
             white.w = 1.0f;
             s->colour = white;
-            s->draw = (PFN_FeSpriteDraw)HudDrawBar;
+            s->draw = (PFN_FeSpriteDraw)DrawSplitBar;
         }
     }
     return true;

@@ -58,7 +58,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
     uv[0] = texScale / size.x * size.y;
     CVec2 origin(30.0f, 14.0f);
     CVec2 piv(1.0f, 0.5f);
-    bar->Place(origin, piv, size, g_hudManager.barColour, HudDrawBar);
+    bar->Place(origin, piv, size, g_hudManager.barColour, DrawSplitBar);
     return true;
 }
 

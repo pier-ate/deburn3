@@ -68,7 +68,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     bar->pos = barTop -CVec2(v->width, v->height) * CVec2(0.0f, 0.0f);
     bar->size = *(const CVec2 *)&v->extent;
     bar->colour = *(const CVec4 *)g_feCameraTarget;
-    bar->draw = HudDrawBar;
+    bar->draw = DrawSplitBar;
 
     {   // esc535: the title read first, pos/pivot as argument-list temporaries (80 -> 74)
     const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];

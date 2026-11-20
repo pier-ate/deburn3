@@ -37,7 +37,7 @@ public:
     CHudSprite    *m_label;         // 0x20 text beside the icon
     CHudSprite    *m_counter;       // 0x24 the count (text) or the B button (image)
     CHudSprite    *m_icon;          // 0x28 "HUD_crash_breaker"
-    CHudSprite    *m_bar;           // 0x2C backing bar (HudDrawBar)
+    CHudSprite    *m_bar;           // 0x2C backing bar (DrawSplitBar)
     CRaceProgress *m_progress;      // 0x30
     CTexture      *m_buttonTex;     // 0x34 "B_Button"
     CTexture      *m_iconTex;       // 0x38 "HUD_crash_breaker"

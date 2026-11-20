@@ -49,7 +49,7 @@ CVec2       g_out;
 
 extern "C" __declspec(dllexport) void HarnessEntry(const float *fill, float t)
 {
-    g_bar.m_draw = DrawSplitBar;    // installed as a callback (0x4F206)
+    g_bar.m_draw = (HudDrawFn)DrawSplitBar;    // installed as a callback (0x4F206)
     g_bar.m_draw(&g_bar, fill);
 
     // 0xDB7C4/0xDB831/0xDBB81/0xDBC01: ECX/EDX are global points, t is computed in XMM, the

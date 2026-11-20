@@ -218,7 +218,7 @@ extern "C" __declspec(naked) void _ftol2()
 #undef _ftol2
 #endif
 
-void HudDrawBar(CHudSprite *spr, void *ctx)
+void DrawSplitBar(CHudSprite *spr, void *ctx)
 {
     spr->u = *(float *)ctx;
 }
