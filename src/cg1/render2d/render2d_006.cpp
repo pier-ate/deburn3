@@ -599,6 +599,13 @@ void Draw2DPool(CFeHeapLayer *rec)
 // (InitPoolView2D cr2=0x2620, 2026-10-13 smoke). It computes the node-pool byte count early in EDI, mine keeps
 // nodeCount live and recomputes after Init; tried: expression order x4, early/late locals, pinned vs free
 // __fastcall, per-iteration pools reload
+// g11 (read only, no build): the game's entry is exactly a DECLARED __fastcall (ECX = 1st, EDX = 2nd, four on the
+// stack, ret 0x10). g11 measured in corona.cpp that a customised function's scratch register parameters start
+// at EAX whatever their declaration position, so ECX/EDX with EAX free reads as R1 (declared convention kept: the
+// original took the function's address somewhere the linker removed), i.e. `__fastcall (totalSize, nodeCount, ..)`
+// plus a link-only pin (corona.cpp LinkOnly_FxMemberPins) rather than a body that "keeps totalSize alive". Against
+// it: the callers load ECX before EDX (esc287), which the (nodeCount, totalSize) order explains. Not tested:
+// it needs include/cg1/twod.h and the three callers.
 // Sets up a sprite view: `numPools` 16-byte pool records at `mem`, then the node pool behind
 // them (nodeCount 0x50-byte nodes, 16-byte aligned), then the root node.
 void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,

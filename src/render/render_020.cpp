@@ -148,10 +148,21 @@ void BeginSparks()
     D3DDevice_SetPixelShader(0);
 }
 
+// g11: the game's DrawSparks is in stack-alignment mode (its caller CoronaFxDraw 0x17F7E0 holds CVec4s, so its
+// EBX parameter is re-homed: `push ebx; mov ebx,[esp+8]`, R7a/esc15) but DrawSparkList below it takes the pool
+// directly in EBX: alignment mode follows the call graph AS WRITTEN, so the list call sits in an inline helper
+// in the original (esc568's wrapper, here as the game's own structure). With the direct call the whole-program
+// link re-homed DrawSparkList's pool (`push ebx; mov ebx,[ebp+8]`) and DrawSparks kept it in ESI and pushed it.
+// (Named so that no tool matching the map by substring confuses it with DrawSparkList itself.)
+static __forceinline void SparkListDrawInline(CSparkPool *pool)
+{
+    DrawSparkList(pool);
+}
+
 // FUNCTION: 0x00044860
+// pool on the stack, loaded into EBX (the re-homed form; no CONV_STACK needed since g11).
 void DrawSparks(CSparkPool *pool)
 {
-    CONV_STACK_ASM(pool);   // esc692: plain cdecl in the game (pool pushed); ESI in the whole-program link
     switch (pool->blendMode) {
     case 0:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -169,7 +180,7 @@ void DrawSparks(CSparkPool *pool)
     RwXbSetRenderState(D3DRS_POINTSIZE, pool->pointSize);
     RwXbSetRenderState(D3DRS_POINTSCALE_B, scaleB);
     RwXbFlushRenderStates();
-    DrawSparkList(pool);
+    SparkListDrawInline(pool);
 }
 
 // FUNCTION: 0x00044a20

@@ -625,6 +625,65 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SFxCrashCar *car, int whe
         SpawnSparksAlongLine(kindIdx, fxArg, &newPos, &oldPos, &vel, len, fade, uv, 1.0f, &w->flags[3], 0, flag);
 }
 
+// g11: TransformPoint / TransformDirection (core/matrix.h) expanded whatever the inline threshold. The game
+// expands both in FxSub180EE0 0x180EE0 and DoVehicleFire 0x181780, but at the game's own -inlT56 the
+// whole-program link calls the header inlines out of line there (106 / 65 instructions against the game's
+// 140 / 93; the harness driver hides it with -inlT60, esc417). With these copies the whole-program bodies
+// are the harness ones (0x181780: 196 -> 60 there). Same bodies as the header's; merge item: a shared
+// forceinline form in core/matrix.h.
+static __forceinline CVec4 FxTransformPointExpand(const CMatrix &m, const CVec4 &p)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm {
+        mov     esi, m
+        mov     edi, p
+        movss   xmm0, [edi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, [esi]
+        addps   xmm0, [esi + 0x30]
+        movss   xmm1, [edi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x10]
+        addps   xmm0, xmm1
+        movss   xmm1, [edi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x20]
+        addps   xmm0, xmm1
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return TransformPoint(m, p);
+#endif
+}
+
+static __forceinline CVec4 FxTransformDirectionExpand(const CMatrix &m, const CVec4 &p)
+{
+#if defined(_M_IX86)
+    CVec4 r;
+    __asm {
+        mov     esi, m
+        mov     edi, p
+        movss   xmm0, [edi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, [esi]
+        movss   xmm1, [edi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x10]
+        addps   xmm0, xmm1
+        movss   xmm1, [edi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, [esi + 0x20]
+        addps   xmm0, xmm1
+        movaps  r, xmm0
+    }
+    return r;
+#else
+    return TransformDirection(m, p);
+#endif
+}
+
 // FUNCTION: 0x00180EE0 (NONMATCHING convention (racer=EAX, ret 8), the FP arithmetic order, constants, two inlined TransformPoint/TransformDirection, FxSpawnSteam call set-up and loop match; differs: the game reuses EAX for the block pointer (mov eax,[eax+0x50] after the matrix copy, byte count in AL, fx in ECX) where we take the block into ESI/CL and fx into EAX, and its scalar spill slots are intensity=[esp+0x24], k=[esp+0x2c] (ours the other way round; declaration order and inlining k into the call do not change it); tried: early return vs wrapping if, do-while with byte count, dt/k/intensity declaration orders, k inlined in the call; esc417: the driver's -inlT56 out-lined TransformPoint here (game expands it): T60 189 -> 81, count read after k 77; left: k/scale/n and p/q/pos slot permutation and loop-head padding; p/q/pos declaration orders, `vel *= scale` all 77; f10b: the register roles follow one choice: the game reads m_10bc into ECX and the block into EAX over the dying racer pointer (so its block load cannot move above the matrix copy), ours gives EAX to fx; count read before d 81 (block in ESI), the frame time read at its use in k 77, without the CONV_STACK_ASM pins 77)
 // A steam puff at every point of the racer's smoke list while it is not yet worn out (m_64 < 9) and the
 // damage counter is below 9999; the puffs grow with the damage, the intensity peaks mid-way.
@@ -650,10 +709,10 @@ void __stdcall FxSub180EE0(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoint
         do {
             CVec4 p;
             p = pt->pos;
-            CVec4 pos = TransformPoint(m, p);
+            CVec4 pos = FxTransformPointExpand(m, p);
             CVec4 q;
             q = pt->dir;
-            CVec4 vel = TransformDirection(m, q) * scale;
+            CVec4 vel = FxTransformDirectionExpand(m, q) * scale;
             FxSpawnSteam(10, fx, &pos, &vel, &vel, k, pts, intensity, (const float *)((const char *)&g_fx7547D8 + 1), 0, 0);
             pt++;
             n--;
@@ -784,6 +843,14 @@ void SFxCrashCarEx::DoVehicleSteam(CB3EffectsManager *fx, float intensity, const
 }
 
 // FUNCTION: 0x00181780 ?DoVehicleFire@SFxCrashCarEx@@ (NONMATCHING score 191 (was 201): heat check uses g_k3B03EC (1.8f, now defined in harness/physics/corona.rdata.nogl.cpp), heat kept in a local, guarded do-while loop; remaining: regalloc (game keeps heat in XMM0 and the matrix copy in XMM1, we load row3.y into XMM0), pts pointer in ECX/ESI vs EBX, mask/bit spill slots; tried: heat inline vs local, y before/after mask, pts-first, for vs do-while vs guarded do-while, int vs unsigned char counter; suspect: the game's statement order around the pts/count loads and the bit/mask spill; esc417: driver T60 expands TransformPoint like the game (191 -> 76), `int bit` 54 (game keeps bit in BL and spills pts/mask; int mask 80, bit first 76, indexed pts 77))
+// g11 (root of FxUpdatePoints 0x181900 in the whole-program link, with 0x184BE0): TransformPoint through the
+// forceinline copy above (whole-program 196 -> 60, the harness body; harness 54 unchanged). Still open there:
+// `this` arrives in EAX, the game has ECX (plain thiscall shape: ECX + stack, like 0x184BE0 / 0x1871E0 / 0x181610 /
+// 0x186E70; the two last get ECX in our link because their first statement loads `[this+..]` into EAX). The
+// game keeps dmg in EDX and never touches ESI/EDI outside the expanded asm; ours takes ESI for dmg (pushes at
+// the top). Harness forms measured (all keep pt in EBX and spill bit; the game has bit in BL, pt/mask/n spilled):
+// `unsigned char bit` 76 (pt++ before or after the shift), for-loop with a count-down n 72, `for (i < count)` 78,
+// indexed `pts[i].pos` with uchar bit 78 / int count 74 / int bit 64 / `f->pts[i]` 81, shift in the for header 78.
 // A flame at every point of the car's fire list (bits 4..) whose damage bit is set, until it has burnt out.
 void SFxCrashCarEx::DoVehicleFire(CB3EffectsManager *fx, float intensity)
 {
@@ -805,7 +872,7 @@ void SFxCrashCarEx::DoVehicleFire(CB3EffectsManager *fx, float intensity)
             if (mask & bit) {
                 CVec4 p;
                 p = pt->pos;
-                CVec4 pos = TransformPoint(m, p);
+                CVec4 pos = FxTransformPointExpand(m, p);
                 pos.y = y;
                 g_fxFireSys.Spawn(&pos, intensity, *(float *)((char *)fx + 0x6457C));
             }
@@ -3597,3 +3664,24 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
         }
     }
 }
+
+#ifdef B3_WHOLE_PROGRAM
+// Link-only (g11, docs/research/batches/g11.md; the form of g9's LinkOnly_MusicStreamUpdate): this function is
+// NOT in the image; nothing references it and /OPT:REF drops it. DoVehicleFire 0x181780, DoVehicleSub184BE0
+// 0x184BE0 and Func_1871E0 0x1871E0 keep their DECLARED convention in the game (this=ECX, the rest on the stack,
+// callee-pop: plain thiscall) although each has one direct caller in this file and no pointer to any of them is in
+// the image. LTCG gives the single scratch register parameter of a customised function EAX whatever its
+// position (measured: as members, as `extern inline` COMDATs, and as free __stdcall functions with the object
+// declared first or second, `this`/the object arrives in EAX each time), so ECX means R1: the original took
+// their addresses somewhere the linker removed. Their callers FxUpdatePoints 0x181900 and Func_17F730 0x17F730
+// differ in the whole-program link only by `mov ecx,esi` / `mov ecx,edi` (ours `mov eax,..`) without this.
+// Whole-program link only: the harness driver pins the three with member pointers of its own.
+void LinkOnly_FxMemberPins(void (SFxCrashCarEx::**fire)(CB3EffectsManager *, float),
+                           void (SFxCrashCarEx::**sub)(CB3EffectsManager *, SFxPoints),
+                           void (CB3EffectsManager::**exhaust)(SFxCar *))
+{
+    *fire = &SFxCrashCarEx::DoVehicleFire;
+    *sub = &SFxCrashCarEx::DoVehicleSub184BE0;
+    *exhaust = &CB3EffectsManager::Func_1871E0;
+}
+#endif
