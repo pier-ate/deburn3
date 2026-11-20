@@ -379,7 +379,7 @@ static __forceinline int TrackIdRegion8(CgsID id)
 // +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,
 // +0x6B4 cursor) and the open tracks of the chosen region (+0xF0 ids, +0x190 texts, +0x1E0 count, +0x6B8
 // cursor); then the menu for the mode (two or three rows), the title (text 0x181) and the help bar.
-void C_vt_003ABF1C::Start(int mode)
+bool C_vt_003ABF1C::Start(int mode)
 {
     char *p = (char *)this;
     *(int *)(p + 0x20) = mode;
@@ -494,6 +494,7 @@ void C_vt_003ABF1C::Start(int mode)
     g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     *(int *)(p + 0x6C4) = 0;
+    return true;
 }
 
 #ifdef B3_MVP   // the harness driver has its own Slot1 stand-in

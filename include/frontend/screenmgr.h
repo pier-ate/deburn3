@@ -638,7 +638,7 @@ class C_vt_003ABF1C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Start(int mode);               // 0x8C920 (this ESI, mode EAX)
+    bool Start(int mode);               // 0x8C920 (this ESI, mode EAX; returns true: `mov al,1` at 0x8CDA2)
     void Func_8CDF0();                  // 0x8CDF0 (this=EDI; p13_fe, not decompiled)
     void Func_8D020();                  // 0x8D020 (this on the stack, ret 4; p13_fe, not decompiled)
     void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4; p13_fe)

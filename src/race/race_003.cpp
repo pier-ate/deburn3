@@ -858,7 +858,7 @@ typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_bd0) == 
 // address the game takes). Unescaped, LTCG sinks its store in 0x1674B0 down to the first virtual call (f14).
 __declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 };
 
-// FUNCTION: 0x001674b0 (NONMATCHING w27c 491 -> 39: rewritten from the p556 offset-table draft. The levers: the
+// FUNCTION: 0x001674b0 (MATCH after f14's 39 -> 4 plus the bool return (`mov al,1`, coordinator merge). History: w27c 491 -> 39: rewritten from the p556 offset-table draft. The levers: the
 // sub-states as MEMBERS of a flow struct (CPlayerFlowMembers), each set up by its own inline member (Setup / Attach)
 // with the racer re-read from m_racer per call; the three pointer locals the game keeps in EDI/EBP/EBX/EAX for the
 // state table; the table stores in the game's order; CurrentStateId() for the two id tests.
@@ -878,7 +878,7 @@ __declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 }
 // Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
-void EntityMgr_ResetPlayerFlow(void *flowp)
+bool EntityMgr_ResetPlayerFlow(void *flowp)
 {
     CPlayerFlowMembers *flow = (CPlayerFlowMembers *)flowp;
     flow->m_c2c = 0.0f;
@@ -953,4 +953,5 @@ void EntityMgr_ResetPlayerFlow(void *flowp)
         flow->Notify(0x17, 0);
     if (CurrentStateId(flow) == 0xBA38E63A96099FBFui64 && g_47A100 == 2)
         flow->m_camera.Start();
+    return true;
 }

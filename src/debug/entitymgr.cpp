@@ -1774,7 +1774,7 @@ bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (b
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
 bool __stdcall FxInit17EE00(CB3EffectsManager *fx);                     // 0x0017EE00
 bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)
-void EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; not decompiled)
+bool EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; race_003.cpp; returns true)
 void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
 extern CAudioGame g_audioGame40E120;                            // 0x0040E120
 extern bool  g_feFlag_55927C;                                   // 0x0055927C

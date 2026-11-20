@@ -267,7 +267,7 @@ void CFlowPartState::Init(CPlayerFlow *flow)
     g_sink = (int)flow;
     g_fp();
 }
-void EntityMgr_ResetPlayerFlow(void *flow);      // 0x1674B0 (flow=ESI): EntityMgr 0x1AA640 per flow
+bool EntityMgr_ResetPlayerFlow(void *flow);      // 0x1674B0 (flow=ESI): EntityMgr 0x1AA640 per flow
 extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
 {
     EntityMgr_ResetPlayerFlow(flow);

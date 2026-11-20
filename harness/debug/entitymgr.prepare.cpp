@@ -151,7 +151,7 @@ bool __stdcall FxInit17EE00(CB3EffectsManager *fx) { CONV_STACK(fx); g_pv6 = (in
 PIN_FUNC(FxInit17EE00);
 
 // 0x1674B0: flow=ESI.
-__declspec(noinline) void EntityMgr_ResetPlayerFlow(void *flow) { g_pvFp(); g_pv7 = (int)flow; g_pvFp(); g_pv8 = (int)flow; }
+__declspec(noinline) bool EntityMgr_ResetPlayerFlow(void *flow) { g_pvFp(); g_pv7 = (int)flow; g_pvFp(); g_pv8 = (int)flow; return true; }
 
 // 0x1AB1A0 EntityMgr_ComputeBounds is real source now (p554).
 
