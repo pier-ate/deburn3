@@ -3847,6 +3847,16 @@ static __forceinline CFeSpriteDef *AllocInline(int layer, int parent)
 extern const int kPickerBackTex[6];     // 0x39F830 (.rdata: {0x45, 0x46}, {0x51, 0x52}, {0x5D, 0x5E} per region)
 extern const int kPickerFrontTex[6];    // 0x39F848 (.rdata: {0x42, 0x43}, {0x4E, 0x4F}, {0x5A, 0x5B} per region)
 
+// Makes a sprite the 3D view's closing quad: its draw callback ends the front-end view (FeEndView 0xFAC70).
+// g12: a helper of its own. Taking FeEndView's address in Func_DDCF0's own body, next to that body's CVec2 /
+// CVec4 objects, is an aligned call edge (R7c) from a forced-alignment caller: in the whole-program link it
+// put the EBX records of FeViewPassA 0x41480 / FeViewPassB 0x41EC0 on the stack (R7a) and cost FeEndView and
+// FeViewDrawPasses 0x42AD0 their matches. The game's passes take the record in EBX.
+static __forceinline void FeSetEndViewDraw(CFeSpriteDef *quad)
+{
+    quad->draw = (PFN_FeSpriteDraw)FeEndView;
+}
+
 // Fills one backdrop image sprite: texture, the uv rectangle of the first icon, w x h at the origin, the
 // front-end colour.
 static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, float h)
@@ -3915,7 +3925,7 @@ void CB3SatNavComponent::Func_DDCF0()
     CVec2 *sz = &quad->size;            // esc628 (esc612's size pointer): 92 -> 84
     *sz = size;
     quad->colour = *(CVec4 *)g_feCameraTarget;
-    quad->draw = (PFN_FeSpriteDraw)FeEndView;
+    FeSetEndViewDraw(quad);
     Raw<float>(0x704) = 0.0f;
     g_fe4A1D64 = 0.0f;
     Raw<float>(0x9B0) = 0.0f;

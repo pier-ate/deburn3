@@ -1767,6 +1767,8 @@ static __forceinline void DrawModelCarEffects(SFxCar *car)
 // Harness MATCH; in ltcgfull it matched with the pre-w32a draft of DrawModelAtLod 0x303D0 and lost it to the
 // w32a rewrite (lod in ECX, the 0x19ab/0x18fe byte loads in EAX: EAX/ECX swapped, 10 rows; 2026-11-21 test link
 // with only the old radialblur.cpp: MATCH again). The callee's body decides the caller's EAX/ECX choice here.
+// g12: fixed in the callee (its LOD walk works the slot out again between the two loops, lod = EAX): MATCH in the
+// whole-program relink of build/ltcgfull_g10.
 void DrawModel(CModelDrawView *m)
 {
     if (!m->m_18f8)

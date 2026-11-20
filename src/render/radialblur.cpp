@@ -1094,17 +1094,17 @@ extern float g_worldTime;                    // 0x0060EA20
 struct CModelBlurState;
 template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
 
-static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, void *arg)
+static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, unsigned short arg)
 {
-    DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
+    DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, (void *)(unsigned)arg);   // ((p != 1) - 1) & 2
 }
 
 // esc44: DrawModelAtLod is an aligned (`and esp,-16`) caller; calling DrawBlurPartsSkinned 0x31E70 directly from it moved
 // the callee's matrix (EAX) to the stack and cost its match. The wrapper holds no aligned object.
 static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
-                                      float unused2, unsigned short mask, void *arg, const CMatrix *matrices)
+                                      float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices)
 {
-    DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, arg, matrices);
+    DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, (void *)(unsigned)arg, matrices);
 }
 
 // The car manager's pool of detached parts (g_carMgr + 0xD3380, 64 x 0x4E0; in-use bits at g_carMgr + 0xE9C98 =
@@ -1149,7 +1149,7 @@ static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
     return a * b;
 }
 
-// FUNCTION: 0x000303d0 (NONMATCHING; ltcgfull: this rewrite costs the caller DrawModel 0x18DE00 its MATCH (EAX/ECX swap), see its note; w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
+// FUNCTION: 0x000303d0 (NONMATCHING g12 1067 -> 1053, lod = EAX as in the game (was ECX; DrawModel 0x18DE00 matches in the whole-program relink again): the LOD walk works the slot out again from lod between the up and the down loop (`slot = &lods[lod]`, the game's second `lea ecx,[esi+eax*4+0x4c]`); with one pointer walked through both loops the slot took EAX and lod ECX. `arg` is a 16-bit local (the game's `movzx bx,bl; mov word [esp+0x24],bx`); the game pushes that slot as a dword, so the draw functions' `arg` is an unsigned short (DrawPart 0x31AB0 masks it as one): retyping DrawPart / DrawBlurParts / DrawBlurPartsSkinned is open, ours widens with movzx in the wrappers. Tried: fully indexed walk `lods[++lod]` (EAX too, but no slot pointer: 1079), the down loop inside `if (!lo)` with a break (1080), a union word view of a pointer (scalarised to a dword: no change); w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
 // TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
 {
@@ -1158,18 +1158,20 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     char *pl = (char *)placement;
     char *model = MvpF<char *>(pl, 0x40);
     MvpF<void *>(state, 0x370) = &g_blurTabA;
-    void *arg = (void *)(unsigned)(unsigned short)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
+    unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
     MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
     CMatrix M;
     M = *placement;
     if (!MvpF<char>(pl, 0x5B) && !MvpF<char>(blk, 0x1022))
         return;
-    char **slot = (char **)(model + 0x4C) + lod;                    // the nearest present LOD, then the nearest lower one
+    char **lods = (char **)(model + 0x4C);                          // the nearest present LOD, then the nearest lower one
+    char **slot = &lods[lod];
     char *lo = *slot;
     while (!lo && lod < 4) {
         lo = *++slot;
         lod++;
     }
+    slot = &lods[lod];                                               // (the game works the slot out again from lod)
     while (!lo && lod > 0) {
         lo = *--slot;
         lod--;
