@@ -2051,7 +2051,7 @@ void CB3SatNavComponent::Func_E1AF0(float t)
 
 extern float g_fe408128, g_fe40812C;    // 0x00408128, 0x0040812C (40.0 each: the entry sprites' size numerators)
 
-// FUNCTION: 0x000da910 ?Func_DA910@CB3SatNavComponent@@QAEXM@Z (NONMATCHING frame, convention (this=ESI, t on the stack, ret 4), both count/limit switches, status switch with its jump table and the sprite stores have the game's shape; differs only in XMM allocation: the game hoists 0 (XMM5), 1.0 (XMM3) and t (XMM2) at entry and keeps 0.5/-0.5 in XMM1/XMM4 and col in XMM6, ours puts 0=XMM6, t=XMM5, 1.0=XMM4 and loads t from memory for the alpha test; tried: col copy as assignment vs copy-init, alpha as else-if vs 0-store then compare, p-pointer for the +0x24/+0x28 stores)
+// FUNCTION: 0x000da910 ?Func_DA910@CB3SatNavComponent@@QAEXM@Z (NONMATCHING w27a 199 -> 13: (1) `float k = t * 0.5f; s = k + 0.5f;` like the m_last arm (one expression `t * 0.5f + 0.5f` is refactored to `(t + 1) * 0.5`): 186; (2) `CVec2 sz; sz = CVec2(..)`: the game builds the size in a temporary and COPIES it to the named local before the layout switch, then reads the copy from memory for `sz * 0.5f` (copy-initialisation is elided, which kept both halves in XMM1/XMM2 and renumbered every XMM register): 54; (3) `pt -= half; pos = pt;` (the game subtracts in pt's own slot): 13. Left: one instruction, GetLayoutPoint's table index: game `shl ecx,2; movsx ebx,[ecx+0x39F860]; movsx ecx,[ecx+0x39F862]`, ours `[ecx*4+..]` twice (header inline camera/screenlayout.h, not changed: 0xE1AF0 matches with it). Earlier note: frame, convention (this=ESI, t on the stack, ret 4), both count/limit switches, status switch with its jump table and the sprite stores have the game's shape; differs only in XMM allocation: the game hoists 0 (XMM5), 1.0 (XMM3) and t (XMM2) at entry and keeps 0.5/-0.5 in XMM1/XMM4 and col in XMM6, ours puts 0=XMM6, t=XMM5, 1.0=XMM4 and loads t from memory for the alpha test; tried: col copy as assignment vs copy-init, alpha as else-if vs 0-store then compare, p-pointer for the +0x24/+0x28 stores)
 // Updates the region's entry sprites for blend t: releases the flash block of the last selection,
 // then for each entry with a sprite picks its scale / colour index from its status (the selected
 // entry grows with t, the previous one shrinks) and places it on its layout point, size 40 / box.
@@ -2095,7 +2095,8 @@ void CB3SatNavComponent::Func_DA910(float t)
         case 4:
             if (i == m_pos) {
                 *(unsigned char *)&spr->p.m_34 = unlocked ? 0x32 : 0x2F;
-                s = t * 0.5f + 0.5f;
+                float k = t * 0.5f;
+                s = k + 0.5f;
             } else if (i == m_last) {
                 *(unsigned char *)&spr->p.m_34 = unlocked ? 0x34 : 0x31;
                 float k = t * -0.5f;
@@ -2107,7 +2108,8 @@ void CB3SatNavComponent::Func_DA910(float t)
             break;
         case 1:
             if (i == m_pos) {
-                s = t * 0.5f + 0.5f;
+                float k = t * 0.5f;
+                s = k + 0.5f;
             } else if (i == m_last) {
                 float k = t * -0.5f;
                 s = k + 1.0f;
@@ -2120,11 +2122,12 @@ void CB3SatNavComponent::Func_DA910(float t)
             s = 1.0f;
             break;
         }
-        CVec2 sz(g_fe408128 / Raw<float>(0x10), g_fe40812C / Raw<float>(0x14));
+        CVec2 sz;
+        sz = CVec2(g_fe408128 / Raw<float>(0x10), g_fe40812C / Raw<float>(0x14));
         CVec2 pt = GetLayoutPoint(m_region, i);
         CVec2 half = sz * 0.5f;
-        CVec2 pos = pt - half;
-        Spr(i)->pos = pos;
+        pt -= half;
+        Spr(i)->pos = pt;
         Spr(i)->size = sz;
         CFeFlashParams *fp = &Spr(i)->p;
         fp->m_24 = 0.0f;

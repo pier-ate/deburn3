@@ -93,7 +93,7 @@ bool g_fe_5A3759;
 char g_fe_467738[16];
 float g_fe_56D890, g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;
 UTF16 g_fe_467AB4[40];
-struct SResultStyle { CVec4 colour; float m_10, m_14, m_18, m_1c, m_20, m_24; const UTF16 *text; float m_2c, m_30; };
+struct SResultStyle { CVec4 colour; CVec2 m_10; CVec2 m_18; float m_20; int m_24; const UTF16 *text; CVec2 m_2c; };
 SResultStyle g_fe_56D660, g_fe_56D730;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SFeStep g_fe_467760[9][5];             // esc491: the shared type (frontend/online/screens_C_vt_003ABF04.h)

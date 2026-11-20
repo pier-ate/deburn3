@@ -94,9 +94,12 @@ extern float g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;    // 0x0056AA2
 struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written): the ABF04 SFeStyle
 {
     CVec4 colour;                       // +0x00
-    float m_10, m_14, m_18, m_1c, m_20, m_24;
+    CVec2 m_10;                         // +0x10 pivot (set to (1, 0.5) for the name cell)
+    CVec2 m_18;                         // +0x18
+    float m_20;                         // +0x20
+    int m_24;                           // +0x24 (copied as a dword)
     const UTF16 *text;                  // +0x28
-    float m_2c, m_30;
+    CVec2 m_2c;                         // +0x2C
 };
 extern SResultStyle g_fe_56D660, g_fe_56D730;
 extern int g_numLocalRacers;            // 0x0073A1C0
@@ -118,9 +121,9 @@ static __forceinline int SessionInt(void *obj, int offset)
 
 // esc682 (esc568 wrappers; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): LayoutResultCells
 // called FormatInt 0x589E0 and FormatWithText 0x2C080 directly.
-static __forceinline void ResultScoreText(const int *score, UTF16 *dst, const UTF16 *fmt)
+static __forceinline void ResultScoreText(int score, UTF16 *dst, const UTF16 *fmt)
 {
-    FormatInt(score, dst, fmt);
+    FormatInt(&score, dst, fmt);
 }
 
 static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
@@ -128,7 +131,20 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING esc473 361 -> 178: the score is re-read only on the `score < session`
+// FUNCTION: 0x000759f0 (NONMATCHING w27a 178 -> 134: SResultStyle's +0x10/+0x18/+0x2C pairs are CVec2 and +0x24
+// an int (the game copies them as dwords, +0x20 as a float, and builds +0x10 through a CVec2 temporary; the
+// frame is the game's 0x24 now), the name arm stores text before the pivot and the callbacks a, c, b; g_session
+// read into a local before the score (game: EDI, loaded at 0x75A75); BEHAVIOUR FIX: Func_ECB60 gets
+// (&box, &size, &zero), not (&zero, &size, &box) (game c = &[0x20] = the box metrics, d = &[0x18] = zero); the
+// score goes to FormatInt through a by-value wrapper parameter (its copy shares the CVec2 temporaries' slot).
+// Left: ours keeps the score in EBX and loads `screen` late; the game homes `screen` in EBX at entry and keeps
+// the score only in its slot (`mov [esp+0x18],eax; call; mov ecx,[esp+0x18]; cmp ecx,eax`), the slot shared
+// with the name, the CVec2 temporaries and `zero`. Diagnostic (not kept, unfaithful: the game's FormatInt only
+// reads *value): with a FormatInt stand-in that keeps its pointer and `ResultScoreText(&score)` the score is
+// memory-resident, EBX/ESI/EDI are the game's and the score is 77 (left: score slot +0xC for +0x18,
+// `cmp [slot],eax`). Tried: a one-member struct for the score (no change), the format call written in both
+// arms (385), no __stdcall (plain cdecl, caller-pop: Slot2 31 -> 43), a `best` local (no change).
+// esc473 361 -> 178: the score is re-read only on the `score < session`
 // path and an unused board slot jumps straight to the format with the first read (game 0x75CC1 `je 0x75B58`),
 // written as `if (<) re-read; else if (used) goto withName;` with the name arm last behind `if (0)`, which
 // also gives the game's arm order; the m_30/m_34 pair as a CVec2 temporary (esc451). Tried: a showScore bool
@@ -162,13 +178,16 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     g_fe_56D890 = 22.0f;
     // esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board
     // slot unused the game goes straight to the format (0x75CC1 `je 0x75B58`) with the first read.
-    int score = SessionInt(mode, 0xF8);
-    if (score < SessionInt(g_session, 0x18))
-        score = SessionInt(mode, 0xF8);
-    else if (g_onlineBoard[0].m_used)
-        goto withName;
+    void *session = g_session;
     {
-        ResultScoreText(&score, g_fe_467AB4, g_textBank->strings[0x255]);
+        int score = SessionInt(mode, 0xF8);
+        if (score < SessionInt(session, 0x18))
+            score = SessionInt(mode, 0xF8);
+        else if (g_onlineBoard[0].m_used)
+            goto withName;
+        ResultScoreText(score, g_fe_467AB4, g_textBank->strings[0x255]);
+    }
+    {
         g_fe_56D850.m_text = (const char *)g_fe_467AB4;
         g_fe_56C850[0][2] = g_fe_56D850;
         g_fe_56C850[0][2].m_20 = g_feColourSelected;
@@ -185,17 +204,14 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
         ResultNameText(name, g_fe_467AB4, g_textBank->strings[0x2F0]);
         g_fe_56D730.colour = g_fe_56D660.colour;
         g_fe_56D730.m_18 = g_fe_56D660.m_18;
-        g_fe_56D730.m_1c = g_fe_56D660.m_1c;
         g_fe_56D730.m_20 = g_fe_56D660.m_20;
         g_fe_56D730.m_24 = g_fe_56D660.m_24;
         g_fe_56D730.m_2c = g_fe_56D660.m_2c;
-        g_fe_56D730.m_30 = g_fe_56D660.m_30;
-        g_fe_56D730.m_10 = 1.0f;
-        g_fe_56D730.m_14 = 0.5f;
         g_fe_56D730.text = g_fe_467AB4;
+        g_fe_56D730.m_10 = CVec2(1.0f, 0.5f);
         g_fe_467760[0][2].a = (int)DrawPromptText;
-        g_fe_467760[0][2].b = (int)FeTextBoxSize;
         g_fe_467760[0][2].c = (int)&g_fe_56D730;
+        g_fe_467760[0][2].b = (int)FeTextBoxSize;
     }
     *(CVec2 *)((char *)screen + 0x08) = CVec2(g_fe_56AA20, g_fe_56AA44);
     *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
@@ -203,7 +219,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     CVec2 box(g_fe_56AA20, g_fe_56AA44);
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(g_fe_56AA74, g_fe_56AA6C);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &zero, &size, &box, false, g_fe_56D810, g_fe_467738);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &box, &size, &zero, false, g_fe_56D810, g_fe_467738);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
