@@ -38,7 +38,21 @@ bool CB3Game::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
 // 0x194380 / 0x194430 (this=ECX, ret XMM0): leaves.
 // esc356 tried: this=ECX via a shift count (SAME) as a sink write (0x57040 1948 -> 1963) or an index read
 // (1951); the real bodies need RaceLength/LapProgress. Kept the EAX leaves.
-float CRaceProgress::LapDistance() { return distanceOffset; }
+// w32b: the real body's shape (this=ECX, calls nothing, clobbers EAX/EDX/XMM0-3; hud_standins.h's copy).
+float CRaceProgress::LapDistance()
+{
+    int n = g_raceState.numSplits;
+    if (n == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (split)
+        start = sp[split - 1].distance;
+    float len = sp[split].distance - start;
+    if (g_raceState.pointToPoint)
+        return splitFrac * len + start;
+    return (float)lap * sp[n - 1].distance + splitFrac * len + start;
+}
 float CRaceProgress::LapFraction() { return lapStart; }
 
 // 0x141010 (channel=EAX, ret 0x18); 0x141150 / 0x140D30 (this=ESI, level=EAX).
