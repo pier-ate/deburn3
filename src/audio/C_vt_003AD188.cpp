@@ -676,7 +676,7 @@ const char *GetGameBankName()
 }
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
-// TODO: a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h).
+// Really a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h) that is not declared there yet.
 extern float g_engineDuckTime;
 
 // FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads g_currentListener into ECX, the game EDX (the one !i/!r pair left); tried inverted if, a local, an inline SetLevel (per arm: 29), per-arm m_68+flags statements (2), a float level local per arm (2), ternaries, a real-shaped 0x17310 stand-in, replay-first order (11), flags before level (19), per-arm local pointers (2), bool replay local (2), raw-pointer store in one arm (2); suspect: CurrentListener access shape (g_soundMgr+0x530 cast vs a real member); best score 2; esc560: still 2: the stand-in 0x17310 in game/gameobj.cpp's MATCHing form, `!= 0`/bool/u64-local net test, direct/`== 0`/int replay tests, always-true `&zero`/`&replay` guards and conditions (the 0x1298B0 lever), xmmclobber --gp (no clobber difference), 900 s permuter (300 variants); the game's temporaries rotate ECX/EDX (zero stores at the top) and the replay arm falls through into the join, which takes ECX; f3d: still 2 with 20 more forms: `zero.x` / `(float)0` / a shared level local as the replay value, m_flags70 as a bit-field (one arm, both arms, m_flags6c too), `f = f | 0x20` with two CurrentListener() reads, pointer+flags locals, level setters as free inlines in both argument orders and as a member (one arm, both arms); duplicated tails (flags + m_18 + return per arm) do not merge (29), a switch on the bool 11, `= m_04` 10, the m_18 store between the flag load and store 13)

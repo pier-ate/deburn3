@@ -130,8 +130,11 @@ struct CCrashObj
     // 0x0011A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4): not decompiled.
     bool Init(const CMatrix *model, const float *vec, unsigned *cue);   // returns true (p255_veh)
 };
-extern int g_crashCueCount;             // 0x00737680
-extern unsigned g_crashCues[];          // 0x00737690
+// The cue table is ONE object (w30a; f13a: the game reloads the count after a `cues[count]` store): the count at
+// +0x00, the handles from +0x10. It lies inside the 0x737674 g_crashPropTable (debug/entitymgr.h: +0xC looseCount,
+// +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are surfaces.cpp's g_cueRows / g_cueCounts / g_cueRecs).
+struct SCueTable { int count; char pad04[12]; unsigned cues[16]; };
+extern SCueTable g_crashCueTable;       // 0x00737680 (was g_crashCueCount 0x737680 + g_crashCues 0x737690)
 
 // The slot as 0x114730 fills it in: the kind (6), the pool index, the model/vector of the effect and its object.
 struct CCrashSlot6

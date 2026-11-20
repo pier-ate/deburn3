@@ -934,13 +934,10 @@ static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, flo
 // esc466: the game's `fstp [slot]; cvttss2si eax,[slot]` is an inline-asm truncation on a memory float
 // (audio/dspfilter.h TruncSS, esc83), not a cast (a cast calls _ftol2 on the x87 value).
 #if defined(_M_IX86)
-#pragma warning(push)
-#pragma warning(disable : 4035)
 static inline int BloomTrunc(float f)
 {
     __asm cvttss2si eax, f
 }
-#pragma warning(pop)
 #else
 static inline int BloomTrunc(float f) { return (int)f; }
 #endif

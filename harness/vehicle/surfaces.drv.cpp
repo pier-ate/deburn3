@@ -112,8 +112,7 @@ void ScoreTakedownEvent(CRaceProgress *p)
     }
 }
 // 0x11A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4; aligned frame): not decompiled.
-int g_crashCueCount;                        // 0x00737680
-unsigned g_crashCues[16];                   // 0x00737690
+SCueTable g_crashCueTable;                  // 0x00737680 (count) + 0x00737690 (handles): one object
 static CVec4 *volatile g_v4Sink;
 // CCrashObj::Init 0x11A020: the real body (with its callees) in surfaces.crashobj.cpp.
 void CCrashObj::v0() {}

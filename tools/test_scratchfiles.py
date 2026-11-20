@@ -86,6 +86,17 @@ class Variants(unittest.TestCase):
             self.assertFalse(os.path.exists(out))
             self.assertEqual(variants._CLEAN, [])
 
+    def test_copies_sibling_includes(self):
+        with tempfile.TemporaryDirectory() as t:
+            s, d = os.path.join(t, "src"), os.path.join(t, "dst")
+            os.makedirs(s)
+            os.makedirs(d)
+            for n in ("vehicleids.inc", "local.h", "other.cpp", "notes.txt"):
+                open(os.path.join(s, n), "w").write("x\n")
+            got = sorted(variants.copy_sibling_includes(s, d))
+            self.assertEqual(got, ["local.h", "vehicleids.inc"])
+            self.assertEqual(sorted(os.listdir(d)), ["local.h", "vehicleids.inc"])
+
     def test_never_writes_src(self):
         src = open(os.path.join(HERE, "variants.py"), encoding="utf-8").read()
         self.assertNotIn('"src", tu)), f"_variant_', src)

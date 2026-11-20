@@ -21,7 +21,7 @@
 #include "render/lightvolume.h"
 #include "render/graphicsmgr.h"
 #include "world/worldstream.h"
-#include "vehicle/surfaces.h"                       // g_crashCueCount (0x737680, inside the 0x737674 table)
+#include "vehicle/surfaces.h"                       // g_crashCueTable (0x737680, inside the 0x737674 table)
 #include "core/matrix.h"
 #include "world/environment.h"                      // g_environment
 #include <xgmath.h>

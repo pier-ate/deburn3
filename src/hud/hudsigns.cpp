@@ -21,14 +21,13 @@ struct SHudSignStyle
 };
 static SHudSignStyle s_signStyle[3];            // 0x0054F510
 extern int g_signA[20];                         // 0x00460770
-extern int g_signTex[30];                       // 0x004607C8 (the sign textures, 0x4DD00: 30 slots up to 0x46083C; g_signTail below is its [25..29] plus health/flare)
-extern int g_signTail[7];                       // 0x0046082C
-extern int g_signMem[41];                       // 0x00460848
+extern int g_signTex[30];                       // 0x004607C8..0x00460840 (the sign textures, 0x4DD00: 30 slots; the last, [29], is at 0x46083C; g_signHealth / g_signFlare follow it at their own addresses)
+extern int g_signMem[41];                     // 0x00460848
 extern int g_strikePipLayers[17];               // 0x004608F0 (hud_008, strikeout: the HUD icon textures)
 // Also zeroed by HudResetSigns (esc309: the game stores 0 to all of them; declared again below).
 extern CTexture *g_signCore;                    // 0x004607C4
-extern CTexture *g_signHealth;                  // 0x00460840 (= g_signTail[5])
-extern CTexture *g_signFlare;                   // 0x00460844 (= g_signTail[6])
+extern CTexture *g_signHealth;                  // 0x00460840 (right after g_signTex[29])
+extern CTexture *g_signFlare;                   // 0x00460844
 extern CTexture *g_signHud;                     // 0x00460934
 extern CTexture *g_signBits;                    // 0x00460938
 

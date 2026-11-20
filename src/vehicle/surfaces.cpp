@@ -653,8 +653,6 @@ struct SRetSlot
     CVec4   lanes0;                     // +0x10
     CVec4   lanes1;                     // +0x20
 };
-// The cue table 0x737680 as one object: the count, then the handles from +0x10 (surfaces.h declares them separately).
-struct SCueTable { int count; char pad04[12]; unsigned cues[16]; };
 struct SCuePoolEntry { char pad00[0x220]; unsigned *m_220; char pad224[0x780 - 0x224]; };
 // The table as 0x111850 sees it.
 struct CRetireView
@@ -705,7 +703,7 @@ void RetireFinishedSlots(CRetireView *t)
                 t->objects[n] = t->objects[lastObj];
             } else if (s->type == 6) {
                 CCrashObj *o = (CCrashObj *)s->obj;
-                SCueTable *ct = (SCueTable *)&g_crashCueCount;
+                SCueTable *ct = &g_crashCueTable;
                 unsigned *cue = o->m_220;
                 int c = 0;
                 if (ct->count > 0) {
@@ -2079,7 +2077,7 @@ bool Func_114730(void *world, CEntitySlot *slot)
     unsigned *handle = (unsigned *)s->obj;
     int i = 0;
     unsigned __int64 bit = 1;
-    SCueTable *ct = (SCueTable *)&g_crashCueCount;
+    SCueTable *ct = &g_crashCueTable;
     do {
         if ((*(unsigned __int64 *)((char *)world + 0xE9CA0) & bit) == 0)
             break;

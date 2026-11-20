@@ -13,8 +13,9 @@ usage: python tools/variants.py <tu> <va> <variants-file>
 
 For each variant, the harness is run with the TU's driver and stand-ins (harness/<tu>.*.cpp). It prints MATCH
 or the number of differing lines for <va>. src/ isn't modified: each variant TU is written to
-build/variants/<tu>/run_<pid>/<n>/<name>.cpp (no src file uses a relative #include, and the harness puts
-include/ and harness/ on the path, so the copy compiles the same as the original), and the run directory plus
+build/variants/<tu>/run_<pid>/<n>/<name>.cpp (the harness puts include/ and harness/ on the path; the TU's
+sibling *.inc/*.h files are copied next to it, w30a, for relative includes like `#include "vehicleids.inc"`
+in src/assets/assets_010.cpp, so the copy compiles the same as the original), and the run directory plus
 its build/harness/ output are removed on exit (finally, atexit, SIGINT/SIGBREAK/SIGTERM). The .out files stay
 in build/variants/<tu>/. Until tools1104b the copies sat beside the TU as src/.../_variant_<pid>_<n>.cpp and a
 killed run left them behind; at startup any such file whose pid no longer runs is deleted
@@ -74,6 +75,19 @@ def install_cleanup():
                 pass
 
 
+def copy_sibling_includes(src_dir, dest_dir):
+    """Copy the TU's sibling include files (*.inc, *.h, *.hpp, *.inl next to the .cpp) into the scratch dir.
+
+    A TU can `#include "vehicleids.inc"` relative to its own directory (src/assets/assets_010.cpp, src/camera/
+    camera_005.cpp); the copy under build/variants/ would not find them (w30a, f9c). Returns the copied names."""
+    done = []
+    for ext in ("inc", "h", "hpp", "inl"):
+        for f in glob.glob(os.path.join(src_dir, "*." + ext)):
+            shutil.copy2(f, os.path.join(dest_dir, os.path.basename(f)))
+            done.append(os.path.basename(f))
+    return done
+
+
 def assemble(ann, ann_re, body):
     """The annotation plus one variant body, laid out so harness.py's FUNC_RE finds the right signature.
 
@@ -125,6 +139,7 @@ def main():
         name, body = blocks[k].strip(), blocks[k + 1].strip("\n")
         path = variant_path(tu, k // 2)
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        copy_sibling_includes(os.path.dirname(os.path.join(ROOT, "src", tu + ".cpp")), os.path.dirname(path))
         houts.append(harness_outdir(path))
         open(path, "w", encoding="utf-8").write(head + assemble(ann, ann_re, body) + "\n\n" + tail)
         try:
