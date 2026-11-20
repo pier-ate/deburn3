@@ -23,21 +23,12 @@ void BeginSkids() { g_fp(); g_sparkSink[0]++; }
 // 0x453F0: list and type pushed (cdecl), count in EDX.
 void __fastcall DrawSinkTake(int a, int count) { g_sparkSink[1] = a + count; g_fp(); }
 PIN_FUNC(DrawSinkTake);
-#ifndef B3_FINAL_DRAFTS
-void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
-{
-    CONV_STACK(list);
-    CONV_STACK(type);
-    DrawSinkTake(0, count);
-    g_sparkSink[2] = (int)list[0] + type->blend;
-}
-#else
-// The real DrawScrapes body (src/render/sparks.cpp): its data and the non-LTCG draw call.
+// The real DrawScrapes body is compiled from src/render/sparks.cpp (f22a, guard dropped 2026-11-21: ltcgfull
+// +0x44E70); its data and the non-LTCG draw call:
 struct SScrapeVertex { float x, y, z; unsigned int colour; float u, v; };
 SScrapeVertex g_scrapeVerts[64];            // 0x00754820
 CTexture *g_2dBoundTexture;                 // 0x0075DB70
 void *volatile g_scrapeEsc[] = { g_scrapeVerts, &g_2dBoundTexture };
-#endif
 
 struct CEffectsStub
 {

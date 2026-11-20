@@ -291,7 +291,9 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP and final links (esc65) (mvp_loop57: without it the skid/scrape trails are never drawn, a trap; no fault in r4/r5 after the CScrapeType alignment fix)
+// Built in every link since 2026-11-21 (was `#if B3_MVP || B3_FINAL_DRAFTS`, esc65; mvp_loop57: without it the
+// skid/scrape trails are never drawn): at score 2 the real body gives CScrapeMgr::Render 0x44E70 its whole-program
+// MATCH (test link 3,446 -> 3,449, 0 lost).
 // f22a: 300 -> 2 with the body enabled in the harness (guard off, the driver's stand-in off: sparks 9/11, Render
 // 0x44E70 MATCH with the real body, count=EDX as the game). Causes, in order: (1) the colour lerp is the inline-asm
 // Lerp in its direct form (LerpDirect above; esc380 census a=PARAM b=SLOT): its ESI/EDI use is what keeps the
@@ -303,9 +305,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 // Left (2 regalloc rows): the point's address is [offset + list] in the game (`subss xmm2,[eax+edx+0x2c]`,
 // `lea ebx,[eax+edx+0x10]`: base = the strength-reduced j * 0x20, index = drawList), ours [list + offset]; no
 // change with a list local, `points + j`, `&j[points]`, a reference, an age local; reading side.w without p: 15.
-// Still guarded: the batch rule is to drop the guard only on a harness MATCH (merge item in f22a.md). To build it in
-// the harness: define B3_FINAL_DRAFTS for this TU (the driver's stand-in is under #ifndef B3_FINAL_DRAFTS).
-// DISABLED-FUNCTION: 0x000453f0 (NONMATCHING f22a score 2 when enabled, see above; older notes: p534 re-check with the real body enabled in the harness: 164 differing lines in DrawScrapes (count in ECX, the constant 1 in EDI so the loop mask is `and eax,edi`, type/list homes rotated, vertex pointer kept in EDX not ECX), and 0x44E70 Render and 0x450E0 AddPoint differ too; not pursued further) (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
+// FUNCTION: 0x000453f0 (NONMATCHING f22a score 2 when enabled, see above; older notes: p534 re-check with the real body enabled in the harness: 164 differing lines in DrawScrapes (count in ECX, the constant 1 in EDI so the loop mask is `and eax,edi`, type/list homes rotated, vertex pointer kept in EDX not ECX), and 0x44E70 Render and 0x450E0 AddPoint differ too; not pursued further) (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
 // Draws one type's trails as triangle strips of left/right vertex pairs, one strip per trail: the colour and
 // width fade with the point's age, the sideways offset is lifted 2.54 cm. count in EDX, list and type pushed.
 void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
@@ -364,4 +364,3 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
         RwXbDrawWithState(6, n * 2, (int)g_scrapeVerts, sizeof(SScrapeVertex));
     }
 }
-#endif
