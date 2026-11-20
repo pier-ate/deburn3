@@ -125,7 +125,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     bar->pos = CVec2(-30.0f, -10.0f) - size * CVec2(0.0f, 0.6f);
     bar->size = size;
     bar->colour = g_hudManager.barColour;
-    bar->draw = HudDrawBar;
+    bar->draw = DrawSplitBar;
     return true;
 }
 
