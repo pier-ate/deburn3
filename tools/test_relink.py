@@ -1,0 +1,119 @@
+"""Unit tests for tools/relink.py's pure parts (t2) and ebxhunt.py's link-order handling. No link, no compile:
+python tools/test_relink.py"""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import relink  # noqa: E402
+
+RSP = ['"D:\\x\\obj\\ai__ai_001.obj"',
+       '"D:\\x\\obj\\debug__entitymgr.obj"',
+       '"D:\\x\\obj\\world__world_002.obj"',
+       '"D:\\x\\support.lib"',
+       '"d3d8ltcg.lib"',
+       '"D:\\x\\nativerefs.obj"',
+       "/EXPORT:foo,DATA"]
+
+
+class TestKeys(unittest.TestCase):
+    def test_obj_key_forms(self):
+        for spec in ("debug__entitymgr", "debug__entitymgr.obj", "D:/a/b/debug__entitymgr.obj", "debug/entitymgr",
+                     "src/debug/entitymgr.cpp", "src\\debug\\entitymgr.cpp", "Debug__EntityMgr.OBJ"):
+            self.assertEqual(relink.obj_key(spec), "debug__entitymgr", spec)
+
+    def test_absolute_src_path(self):
+        self.assertEqual(relink.obj_key("D:/r/src/ai/ai_001.cpp", "D:\\r"), "ai__ai_001")
+
+    def test_parse_edit(self):
+        self.assertEqual(relink.parse_edit("replace", "src/a/b.cpp=a__b"), ("replace", "src/a/b.cpp", "a__b"))
+        self.assertEqual(relink.parse_edit("add", "build/x.cpp@a__b"), ("add", "build/x.cpp", "a__b"))
+        for bad in ("nosep", "=x", "x="):
+            with self.assertRaises(ValueError):
+                relink.parse_edit("replace", bad)
+
+
+class TestEdits(unittest.TestCase):
+    def test_replace_keeps_place(self):
+        out = relink.apply_edits(RSP, [("replace", "N.obj", "debug/entitymgr")])
+        self.assertEqual(out[1], '"N.obj"')
+        self.assertEqual(out[:1] + out[2:], RSP[:1] + RSP[2:])
+
+    def test_add_after_in_given_order(self):
+        out = relink.apply_edits(RSP, [("add", "A.obj", "ai__ai_001"), ("add", "B.obj", "ai__ai_001.obj"),
+                                       ("add", "C.obj", "world__world_002")])
+        self.assertEqual(out[:4], [RSP[0], '"A.obj"', '"B.obj"', RSP[1]])
+        self.assertEqual(out[4:6], [RSP[2], '"C.obj"'])
+        self.assertEqual(len(out), len(RSP) + 3)
+
+    def test_add_after_replaced_object_uses_original_name(self):
+        out = relink.apply_edits(RSP, [("replace", "R.obj", "debug__entitymgr"), ("add", "A.obj", "debug__entitymgr")])
+        self.assertEqual(out[1:3], ['"R.obj"', '"A.obj"'])
+
+    def test_unknown_and_non_object_refs(self):
+        with self.assertRaises(LookupError):
+            relink.apply_edits(RSP, [("replace", "N.obj", "no__such")])
+        with self.assertRaises(LookupError):          # a library is not an object
+            relink.apply_edits(RSP, [("add", "N.obj", "support")])
+        with self.assertRaises(LookupError):
+            relink.apply_edits(RSP, [("replace", "N.obj", "ai__ai_001"), ("replace", "M.obj", "ai__ai_001")])
+
+    def test_duplicate_reference_is_ambiguous(self):
+        with self.assertRaises(LookupError):
+            relink.apply_edits(RSP + ['"E:\\y\\ai__ai_001.obj"'], [("add", "A.obj", "ai__ai_001")])
+
+
+class TestOrder(unittest.TestCase):
+    def test_rsp_object_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "link.rsp")
+            with open(p, "w") as f:
+                f.write("\n".join(RSP) + "\n")
+            self.assertEqual(relink.rsp_object_order(p),
+                             ["ai__ai_001.obj", "debug__entitymgr.obj", "world__world_002.obj", "nativerefs.obj"])
+            self.assertEqual(relink.rsp_object_order(os.path.join(d, "none.rsp")), [])
+
+    def test_order_objs_follows_link_order_then_sorted(self):
+        files = ["z.obj", "world__world_002.obj", "ai__ai_001.obj", "b.obj", "debug__entitymgr.obj"]
+        order = ["world__world_002.obj", "gone.obj", "ai__ai_001.obj", "ai__ai_001.obj", "debug__entitymgr.obj"]
+        self.assertEqual(relink.order_objs(files, order),
+                         ["world__world_002.obj", "ai__ai_001.obj", "debug__entitymgr.obj", "b.obj", "z.obj"])
+        self.assertEqual(relink.order_objs(files, []), sorted(files))
+
+    def test_rebase_line_onto_snapshot(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "obj"))
+            for rel in ("obj/ai__ai_001.obj", "support.lib"):
+                open(os.path.join(d, *rel.split("/")), "w").close()
+            self.assertEqual(relink.rebase_line(RSP[0], d), '"%s"' % os.path.join(d, "obj", "ai__ai_001.obj"))
+            self.assertEqual(relink.rebase_line(RSP[3], d), '"%s"' % os.path.join(d, "support.lib"))
+            self.assertEqual(relink.rebase_line(RSP[1], d), RSP[1])        # not in the snapshot: unchanged
+            self.assertEqual(relink.rebase_line(RSP[6], d), RSP[6])        # /EXPORT lines are kept
+
+
+class TestEbxhuntOrder(unittest.TestCase):
+    def test_relink_all_uses_recorded_order(self):
+        import ebxhunt
+        linked = []
+        with tempfile.TemporaryDirectory() as d:
+            for b in ("b.obj", "a.obj", "c.obj"):
+                open(os.path.join(d, b), "w").close()
+            order_file = os.path.join(d, "order.txt")
+            with open(order_file, "w") as f:
+                f.write("c.obj\nb.obj\n")
+            old = (ebxhunt.SNAP, ebxhunt.ORDER_FILE, ebxhunt.link)
+            ebxhunt.SNAP, ebxhunt.ORDER_FILE = d, order_file
+            ebxhunt.link = lambda name, objs: linked.append(list(objs))
+            try:
+                ebxhunt.relink_all()
+                ebxhunt.relink_all(sort_objs=True)
+                os.remove(order_file)
+                ebxhunt.relink_all()                  # no record, no --ltcgfull: name-sorted
+            finally:
+                ebxhunt.SNAP, ebxhunt.ORDER_FILE, ebxhunt.link = old
+        self.assertEqual(linked, [["c.obj", "b.obj", "a.obj"], ["a.obj", "b.obj", "c.obj"], ["a.obj", "b.obj", "c.obj"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -19,6 +19,13 @@ usage:
         (cc then compiles without -DB3_FINAL_DRAFTS, as ltcgfull does)
   python tools/ebxhunt.py cc src/a/b.cpp ...
         recompile edited TUs the finallink way into the snapshot and relink 'all'
+
+  Object order of 'all' (t2/g9): LTCG walks functions in reverse link order, so 'all' links the objects in
+  ltcgfull's own order (link.rsp's, recorded in build/ebxhunt/snap_order.txt by `snap --ltcgfull`; with --ltcgfull
+  and no record the current $B3_LTCGFULL_OUT/link.rsp). It used to sort them by name, which moved walk-order
+  results (CMusicStream::Stop 0x155C00); --sort-objs gives that old order back, and a finallink snapshot (no
+  link.rsp) is still name-sorted. Sublinks of a few objects (`sub`, `hunt`) keep the order they are given. For a
+  faithful experiment with replaced or added objects use tools/relink.py (relinks ltcgfull's link.rsp itself).
   python tools/ebxhunt.py conv [--dir D] [--differs] [--out FILE]
         every harness-MATCH function whose register parameters differ between the original and 'all'
         (`--differs`: only those whose final-link state is differs); lines `0x<va> orig=... ours=... lost=REG name`.
@@ -72,11 +79,13 @@ import capstone  # noqa: E402
 import convprobe as cp  # noqa: E402
 import finalclass  # noqa: E402
 import ltcgfull  # noqa: E402
+import relink  # noqa: E402
 import xdk  # noqa: E402
 
 ROOT = xdk.ROOT
 WORK = os.path.abspath(os.environ.get("B3_EBXHUNT_WORK") or os.path.join(ROOT, "build", "ebxhunt"))   # esc593
 SNAP = os.path.join(WORK, "snap")
+ORDER_FILE = os.path.join(WORK, "snap_order.txt")   # ltcgfull's object order at `snap --ltcgfull` time (t2)
 SUB = os.path.join(WORK, "sub")
 LF_OUT = os.path.abspath(os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull"))   # esc593
 SUPPORT = os.path.join(LF_OUT, "support.lib")
@@ -360,13 +369,38 @@ def snap(a):
             shutil.copy2(os.path.join(src, f), os.path.join(SNAP, f))
             n += 1
     print(f"{n} objects {src} -> {SNAP}")
-    relink_all()
+    # the snapshot's link order, kept next to it (ltcgfull may be re-run later and rewrite link.rsp)
+    order = relink.rsp_object_order(os.path.join(LF_OUT, "link.rsp")) if a.ltcgfull else []
+    if order:
+        with open(ORDER_FILE, "w") as f:
+            f.write("\n".join(order) + "\n")
+    elif os.path.exists(ORDER_FILE):
+        os.remove(ORDER_FILE)
+    relink_all(a.ltcgfull, a.sort_objs)
 
 
-def relink_all():
-    objs = sorted(f for f in os.listdir(SNAP) if f.endswith(".obj"))
+def relink_all(ltcgfull_order=False, sort_objs=False):
+    """Link every snapshot object as 'all', in ltcgfull's link order (t2/g9: LTCG walks functions in reverse link
+    order, so a name-sorted 'all' changes every walk-order result). The order comes from ORDER_FILE (written by
+    `snap --ltcgfull`), else, with --ltcgfull, from $B3_LTCGFULL_OUT/link.rsp; a finallink snapshot has no link.rsp
+    and stays name-sorted, like --sort-objs (the pre-t2 behaviour; objects the order does not name go last, sorted)."""
+    files = [f for f in os.listdir(SNAP) if f.endswith(".obj")]
+    order = []
+    if not sort_objs:
+        order = read_order()
+        if not order and ltcgfull_order:
+            order = relink.rsp_object_order(os.path.join(LF_OUT, "link.rsp"))
+    objs = relink.order_objs(files, order)
     link("all", objs)
-    print(f"sublink 'all' ({len(objs)} objects) -> {os.path.join(SUB, 'all')}")
+    print(f"sublink 'all' ({len(objs)} objects, {'ltcgfull link order' if order else 'sorted by name'}) -> "
+          f"{os.path.join(SUB, 'all')}")
+
+
+def read_order():
+    """The link order recorded by `snap --ltcgfull` ([] if there is none)."""
+    if not os.path.exists(ORDER_FILE):
+        return []
+    return [l.strip() for l in open(ORDER_FILE) if l.strip()]
 
 
 def cc(a):
@@ -383,7 +417,7 @@ def cc(a):
         print(s, "->", dst, ("ERROR " + err[-600:]) if err else "ok")
         bad += bool(err)
     if not bad:
-        relink_all()
+        relink_all(a.ltcgfull, a.sort_objs)
     return bad
 
 
@@ -501,6 +535,9 @@ def main():
                        help="work on tools/ltcgfull.py's objects (--dir build/ebxhunt/ltcgfull; esc570)")
         p.add_argument("--no-exports", action="store_true",
                        help="--ltcgfull: link without ltcgfull's /EXPORTs (the pre-esc577 sublinks)")
+        p.add_argument("--sort-objs", action="store_true",
+                       help="snap/cc: link 'all' with the objects sorted by name (the pre-t2 order) instead of "
+                            "ltcgfull's link order")
     a = ap.parse_args()
     if a.ltcgfull and hasattr(a, "dir"):
         a.dir = LTCGFULL_DIR

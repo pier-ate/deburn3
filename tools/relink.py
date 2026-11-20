@@ -1,0 +1,273 @@
+"""(t2, from g9) Faithful whole-program relink of a finished ltcgfull snapshot, with objects replaced or added.
+
+LTCG walks the program's functions in reverse link order, so a source experiment only means something on a link
+that keeps ltcgfull's own object order. A sublink of ebxhunt.py sorted objects by name (esc697/g9: that moved
+CMusicStream::Stop's cycle entry); this tool relinks the snapshot's own link.rsp line by line, changing only what
+you ask. About a minute per link (the compile of each replaced/added file comes first); needs a finished ltcgfull
+run: the objects, link.rsp, support.lib and the native objects it names stay in the snapshot, nothing there is
+written.
+
+usage:
+  python tools/relink.py NAME [--dir DIR] [--replace SRC=OBJ ..] [--add SRC@AFTER_OBJ ..] [--score] [--base JSON]
+                              [--timeout SEC] [--compile-timeout SEC]
+  python tools/relink.py --list [--dir DIR]          # the snapshot's object order (index, basename), no link
+
+  NAME       output directory build/relink/NAME/ (game.dll, game.map, link.rsp, link.log, obj/*.obj; with --score
+             also ltcgfull.json). Any name; an existing directory is overwritten.
+  --dir DIR  the finished ltcgfull output to relink (default $B3_LTCGFULL_OUT, else build/ltcgfull); a relative
+             path is taken from the repo root. A link.rsp written before a repo move (paths that no longer exist)
+             is rebased onto DIR/obj and DIR.
+  --replace SRC=OBJ   compile SRC (the real file or a scratch copy, ltcgfull's flags and defines, including
+             B3_WHOLE_PROGRAM) and link it in the PLACE of snapshot object OBJ
+  --add SRC@AFTER_OBJ compile SRC and link it right after snapshot object AFTER_OBJ (several adds after the same
+             object keep the order given)
+             OBJ / AFTER_OBJ: a basename with or without .obj (debug__entitymgr), a TU (debug/entitymgr) or a src
+             path (src/debug/entitymgr.cpp); the snapshot's original names, also when that object is replaced.
+  --score    compare every annotated function of the snapshot's TUs (plus the replaced / added ones) against the
+             game the way ltcgfull does -> build/relink/NAME/ltcgfull.json, then print the gained / lost
+             functions against the snapshot's ltcgfull.json (tools/fullgap.py --cmp; --base JSON compares against
+             another run instead). ~1 minute; without --score score single functions afterwards with
+             `python tools/dllcmp.py 0x<va> <name> build/relink/NAME` or
+             `python tools/tuscore.py <tu.cpp> build/relink/NAME`.
+  --timeout SEC          bound on the link (default 600; run longer jobs with run_in_background)
+  --compile-timeout SEC  bound on each compile (default 300)
+
+Link flags follow ltcgfull ($B3_LTCGFULL_ICF=1, $B3_LTCGFULL_LINKFLAGS), so a null relink reproduces the snapshot.
+Outputs go under build/ only; the snapshot is never touched. Inputs are read through tools/repo_paths.py (the XDK
+and the original XBE are found there by xdk.py / ltcgfull.py).
+
+Library use (tools/ebxhunt.py): rsp_object_order(), order_objs().
+"""
+import argparse
+import os
+import shlex
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
+
+ROOT = repo_paths.ROOT
+RELINK_DIR = os.path.join(ROOT, "build", "relink")
+
+
+# ---------------------------------------------------------------- pure parts (no link, tested by test_relink.py)
+def unquote(line):
+    return line.strip().strip('"')
+
+
+def is_obj_line(line):
+    return unquote(line).lower().endswith(".obj")
+
+
+def line_base(line):
+    """Object basename of a link.rsp line (either slash)."""
+    return unquote(line).replace("\\", "/").rsplit("/", 1)[-1]
+
+
+def obj_key(spec, src_root=None):
+    """Snapshot object basename (no .obj, lower case) of a user spec: `debug__entitymgr`, `x.obj`, a path ending
+    in .obj, a TU (`debug/entitymgr`) or a src path (`src/debug/entitymgr.cpp`, absolute ones relative to
+    src_root/src)."""
+    s = spec.replace("\\", "/")
+    if s.lower().endswith(".obj"):
+        return s.rsplit("/", 1)[-1][:-4].lower()
+    if s.lower().endswith(".cpp"):
+        s = s[:-4]
+    if src_root:
+        pre = src_root.replace("\\", "/").rstrip("/") + "/src/"
+        if s.lower().startswith(pre.lower()):
+            s = s[len(pre):]
+    if s.startswith("src/"):
+        s = s[4:]
+    return s.replace("/", "__").lower()
+
+
+def parse_edit(kind, spec):
+    """('replace', src, obj_spec) from `SRC=OBJ`, ('add', src, after_spec) from `SRC@AFTER_OBJ`."""
+    sep = "=" if kind == "replace" else "@"
+    src, s, ref = spec.rpartition(sep)
+    if not s or not src or not ref:
+        raise ValueError("--%s expects SRC%sOBJ, got %r" % (kind, sep, spec))
+    return kind, src, ref
+
+
+def apply_edits(lines, edits, src_root=None):
+    """link.rsp `lines` with edits applied: edits = [(kind, new_obj_path, ref_spec)] where kind is 'replace' (the
+    new object takes the place of the line named by ref) or 'add' (inserted after it). References always name the
+    ORIGINAL objects. Returns the new line list; raises LookupError for an unknown or ambiguous reference."""
+    bases = [obj_key(line_base(l)) if is_obj_line(l) else None for l in lines]
+    replace, adds = {}, {}
+    for kind, path, ref in edits:
+        k = obj_key(ref, src_root)
+        hits = [i for i, b in enumerate(bases) if b == k]
+        if not hits:
+            raise LookupError("no object %s in the snapshot's link.rsp" % ref)
+        if len(hits) > 1:
+            raise LookupError("object %s occurs %d times in link.rsp" % (ref, len(hits)))
+        (replace if kind == "replace" else adds).setdefault(hits[0], []).append('"%s"' % path)
+    for i, v in replace.items():
+        if len(v) > 1:
+            raise LookupError("two --replace for the object at line %d" % (i + 1))
+    out = []
+    for i, l in enumerate(lines):
+        out.append(replace[i][0] if i in replace else l)
+        out.extend(adds.get(i, ()))
+    return out
+
+
+def rsp_object_order(rsp_path):
+    """Object basenames (with .obj) in link.rsp order; [] if the file is missing."""
+    if not os.path.exists(rsp_path):
+        return []
+    return [line_base(l) for l in open(rsp_path) if l.strip() and is_obj_line(l)]
+
+
+def order_objs(files, order):
+    """`files` (object basenames) in link order: those named in `order` first, in that order, the rest sorted."""
+    have = set(files)
+    seen, out = set(), []
+    for b in order:
+        if b in have and b not in seen:
+            seen.add(b)
+            out.append(b)
+    return out + sorted(have - seen)
+
+
+def rebase_line(line, snap_dir):
+    """A link.rsp line whose file is gone (the repo moved since ltcgfull ran): the same basename under
+    snap_dir/obj (objects) or snap_dir (libraries, native objects, stand-ins), else unchanged. /EXPORT lines and
+    existing paths are kept."""
+    u = unquote(line)
+    if not u or u.startswith("/") or os.path.exists(u):
+        return line
+    b = line_base(line)
+    for d in (os.path.join(snap_dir, "obj"), snap_dir, os.path.join(snap_dir, "standins")):
+        if os.path.exists(os.path.join(d, b)):
+            return '"%s"' % os.path.join(d, b)
+    return line
+
+
+# ---------------------------------------------------------------- the link
+def snapshot_dir(arg=None):
+    d = arg or os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull")
+    return os.path.abspath(d if os.path.isabs(d) else os.path.join(ROOT, d))
+
+
+def compile_to(ltcgfull, src, dst, timeout):
+    """Compile src with ltcgfull's own command line into dst (ltcgfull.compile_one, bounded by timeout)."""
+    real_obj, real_run = ltcgfull._obj_path, ltcgfull.xdk.run
+
+    def bounded(tool, args, **kw):
+        kw.setdefault("timeout", timeout)
+        return real_run(tool, args, **kw)
+
+    ltcgfull._obj_path = lambda p: dst
+    ltcgfull.xdk.run = bounded
+    try:
+        _s, _o, err = ltcgfull.compile_one(os.path.abspath(src))
+    except subprocess.TimeoutExpired:
+        err = "compile timed out after %d s" % timeout
+    finally:
+        ltcgfull._obj_path, ltcgfull.xdk.run = real_obj, real_run
+    if err:
+        sys.exit("compile error %s:\n%s" % (src, err[-2000:]))
+
+
+def do_link(xdk, out, rsp, timeout):
+    dll, mapf = os.path.join(out, "game.dll"), os.path.join(out, "game.map")
+    for f in (dll, mapf):
+        if os.path.exists(f):
+            os.remove(f)
+    icf = ["/OPT:ICF"] if os.environ.get("B3_LTCGFULL_ICF") == "1" else []
+    xflags = shlex.split(os.environ.get("B3_LTCGFULL_LINKFLAGS", ""))
+    try:
+        r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", *icf, "/LTCG", *xflags,
+                             "/FORCE:UNRESOLVED", "/FORCE:MULTIPLE", "/MAP:" + mapf, "/OUT:" + dll, "@" + rsp],
+                    capture_output=True, text=True, timeout=timeout)
+        text = r.stdout + r.stderr
+    except subprocess.TimeoutExpired:
+        text = "link timed out after %d s" % timeout
+    with open(os.path.join(out, "link.log"), "w") as f:
+        f.write(text)
+    return os.path.exists(dll), text
+
+
+def score(ltcgfull, snap, out, extra_srcs, base_json):
+    """ltcgfull.compare_all on the relinked DLL -> out/ltcgfull.json; then the fullgap --cmp against base_json."""
+    import json
+    import types
+    base = json.load(open(os.path.join(snap, "ltcgfull.json")))
+    srcs = [os.path.join(ROOT, rel.replace("/", os.sep)) for rel in base["files"]]
+    for s in extra_srcs:
+        s = os.path.abspath(s)
+        if s not in srcs:
+            srcs.append(s)
+    ltcgfull.OUT = out          # compare_all reads game.dll / game.map and writes ltcgfull.json here
+    a = types.SimpleNamespace(show_diffs=False, order=base.get("order"), reuse=False)
+    ltcgfull.compare_all(a, [(s, None) for s in srcs if os.path.exists(s)], [])
+    import fullgap
+    print("--- vs", base_json)
+    fullgap.cmp(base_json, os.path.join(out, "ltcgfull.json"))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("name", nargs="?", help="output directory name under build/relink/")
+    ap.add_argument("--dir", help="finished ltcgfull output (default $B3_LTCGFULL_OUT, else build/ltcgfull)")
+    ap.add_argument("--replace", action="append", default=[], metavar="SRC=OBJ")
+    ap.add_argument("--add", action="append", default=[], metavar="SRC@AFTER_OBJ")
+    ap.add_argument("--score", action="store_true", help="score the relinked DLL and compare with the snapshot")
+    ap.add_argument("--base", help="ltcgfull.json to compare against with --score (default: the snapshot's)")
+    ap.add_argument("--list", action="store_true", help="print the snapshot's object order and exit")
+    ap.add_argument("--timeout", type=int, default=600, help="link timeout in seconds")
+    ap.add_argument("--compile-timeout", type=int, default=300, help="per-compile timeout in seconds")
+    a = ap.parse_args(argv)
+    snap = snapshot_dir(a.dir)
+    os.environ["B3_LTCGFULL_OUT"] = snap          # ltcgfull / xdk read it at import
+    rsp_in = os.path.join(snap, "link.rsp")
+    if not os.path.exists(rsp_in):
+        sys.exit("no %s: run tools/ltcgfull.py first (or pass --dir)" % rsp_in)
+    lines = [rebase_line(l, snap) for l in open(rsp_in).read().splitlines()]
+    if a.list:
+        for i, b in enumerate(rsp_object_order(rsp_in)):
+            print("%4d %s" % (i, b))
+        return 0
+    if not a.name:
+        ap.error("NAME is required")
+    if os.sep in a.name or "/" in a.name or a.name.startswith("."):
+        ap.error("NAME must be a plain directory name")
+    try:
+        parsed = [parse_edit("replace", s) for s in a.replace] + [parse_edit("add", s) for s in a.add]
+    except ValueError as e:
+        ap.error(str(e))
+    out = os.path.join(RELINK_DIR, a.name)
+    os.makedirs(os.path.join(out, "obj"), exist_ok=True)
+    import ltcgfull
+    import xdk
+    edits, srcs = [], []
+    for kind, src, ref in parsed:
+        tag = ("rep_" if kind == "replace" else "add_") + os.path.splitext(os.path.basename(src))[0] + "__" + \
+            obj_key(ref, ROOT)
+        dst = os.path.join(out, "obj", tag + ".obj")
+        compile_to(ltcgfull, src, dst, a.compile_timeout)
+        print("compiled", src, "->", dst, flush=True)
+        edits.append((kind, dst, ref))
+        srcs.append(src)
+    try:
+        lines = apply_edits(lines, edits, ROOT)
+    except LookupError as e:
+        sys.exit(str(e))
+    rsp = os.path.join(out, "link.rsp")
+    with open(rsp, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    ok, text = do_link(xdk, out, rsp, a.timeout)
+    print("relink", a.name, "ok" if ok else "FAILED " + text[-800:], "->", out)
+    if ok and a.score:
+        score(ltcgfull, snap, out, srcs, a.base or os.path.join(snap, "ltcgfull.json"))
+    print("done")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
