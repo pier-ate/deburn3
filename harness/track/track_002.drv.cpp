@@ -33,6 +33,9 @@ void BeginDebugDraw() { g_opaque(); }
 void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
 // esc431: 0x43EC0 takes both on the stack, caller-pop (ours was a=EAX, b=ECX).
+// w31b: the real body (D3DDevice_SetVertexShaderConstant4 from d3d8ltcg.lib + a RwXbDrawWithState stand-in) is
+// still called out of line here, where the game expands it inside its loop's copy of the link drawing (score
+// unchanged 1053), so the opaque stand-in stays.
 void DrawShadowConst5(int a, int b) { CONV_STACK(a); CONV_STACK(b); g_sink = a + b; g_opaque(); }
 
 void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &g_raceState };

@@ -43,12 +43,81 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
     v->colour = colour;
 }
 
+// One link of the road as a ribbon (plain ribbon, or fade-out ribbons at a segment's ends).
+static __forceinline void DrawRoadLink(CRoadSeg *seg, int node, CRGBA colour0, CRGBA colour1)
+{
+    const CVec4 *points = (const CVec4 *)g_pickupState[4];
+    SRoadDbgVertex v[6];
+    CVec4 dir, d, c, b, a, f, e;
+    const SRoadDbgLink *links = (const SRoadDbgLink *)seg->m_track->m_points;
+    const SRoadDbgNode *n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
+    a = points[links[node].m_a];
+    b = points[links[node].m_b];
+    c = a;
+    d = b;
+    a.y -= 5.0f;
+    b.y -= 5.0f;
+    c.y += 20.0f;
+    d.y += 20.0f;
+
+    CRGBA ends;
+    if ((n->m_flags & 7) != 5) {
+        f = a;
+        e = c;
+        ends = colour1;
+    } else {
+        bool hasPrev = n->m_seg[0] != 0xFF;
+        bool hasNext = n->m_seg[1] != 0xFF;
+        if (hasPrev) {
+            // Fade-out ribbon at the start of the link, pointing along it (at most 5 long).
+            dir = Vec4Sub(b, a);
+            dir.y = 0.0f;
+            float len = dir.NormaliseLength();
+            if (len > 5.0f)
+                len = 5.0f;
+            e = Vec4Add(c, dir * len);
+            f = Vec4Add(a, dir * len);
+            SetDbgVertex(&v[0], a, colour0);
+            SetDbgVertex(&v[1], f, colour0);
+            SetDbgVertex(&v[2], c, colour1);
+            SetDbgVertex(&v[3], c, colour1);
+            SetDbgVertex(&v[4], f, colour0);
+            SetDbgVertex(&v[5], e, colour0);
+            DrawShadowConst5((int)v, 6);
+        }
+        if (!hasNext)
+            return;
+        // The same at the far end, pointing back along the link.
+        dir = Vec4Sub(a, b);
+        dir.y = 0.0f;
+        float len = dir.NormaliseLength();
+        if (len > 5.0f)
+            len = 5.0f;
+        e = Vec4Add(d, dir * len);
+        f = Vec4Add(b, dir * len);
+        ends = colour0;
+    }
+    SetDbgVertex(&v[0], f, ends);
+    SetDbgVertex(&v[1], b, colour1);
+    SetDbgVertex(&v[2], e, ends);
+    SetDbgVertex(&v[3], e, ends);
+    SetDbgVertex(&v[4], b, colour1);
+    SetDbgVertex(&v[5], d, colour1);
+    DrawShadowConst5((int)v, 6);
+}
+
 // FUNCTION: 0x0002c640 (NONMATCHING)
-// Differs: frame 0x164 vs 0x154; the game's a/b/c/d live at 0x40-0x70 with e/f at 0x20/0x30 (sharing the two
-// green colour vectors' slots) and dir at 0x80, ours place the colours at 0x30/0x20 and spill more; the game
-// peels the first loop iteration and expands the later copies' DrawShadowConst5 (constant 4 + draw) in place.
+// w31b 1409 -> 1053: the game draws the picked link first (DrawShadowConst5 called out of line, as the Ghidra
+// listing shows) and then walks the rest with `while (nextSeg != 0xFF)`; both are one forceinline DrawRoadLink
+// (two expansions), and a link's plain ribbon and its far-end fade ribbon share ONE vertex tail (the plain
+// ribbon is the far-end one with f = a, e = c and both ends in colour1; a link with only a start ribbon skips
+// the tail). Still differs: frame 0x164 vs 0x154; the game's a/b/c/d live at 0x40-0x70 with e/f at 0x20/0x30
+// (sharing the two green colour vectors' slots) and dir at 0x80, ours place the colours at 0x30/0x20 and spill
+// more; the loop's copy expands DrawShadowConst5 (SetVertexShaderConstant4 0x34F8F0 + RwXbDrawWithState
+// 0x1D7D50, the latter shared by the arms) while the picked link's copy calls 0x43EC0: the real body as the
+// harness stand-in (d3d8ltcg.lib, driver edit reverted) did not inline in ours (inline-in-loop heuristic?).
 // Tried: block-scoped colours, colour/vector declaration order, forceinline vertex setter, assignment vs
-// copy-construct of a..d, function-scope dir/e/f; ~535 diff lines remain.
+// copy-construct of a..d, function-scope dir/e/f.
 // Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
 void DrawTrafficDebug2C640()
 {
@@ -85,73 +154,17 @@ void DrawTrafficDebug2C640()
         }
         node += index - ((const SRoadDbgNode *)seg->m_track->m_nodes)[node].m_base;
 
-        const CVec4 *points = (const CVec4 *)g_pickupState[4];
-        SRoadDbgVertex v[6];
-        CVec4 dir, d, c, b, a, f, e;
-        for (;;) {
-            const SRoadDbgLink *links = (const SRoadDbgLink *)seg->m_track->m_points;
-            const SRoadDbgNode *n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
-            a = points[links[node].m_a];
-            b = points[links[node].m_b];
-            c = a;
-            d = b;
-            a.y -= 5.0f;
-            b.y -= 5.0f;
-            c.y += 20.0f;
-            d.y += 20.0f;
-
-            if ((n->m_flags & 7) != 5) {
-                SetDbgVertex(&v[0], a, colour1);
-                SetDbgVertex(&v[1], b, colour1);
-                SetDbgVertex(&v[2], c, colour1);
-                SetDbgVertex(&v[3], c, colour1);
-                SetDbgVertex(&v[4], b, colour1);
-                SetDbgVertex(&v[5], d, colour1);
-                DrawShadowConst5((int)v, 6);
-            } else {
-                bool hasPrev = n->m_seg[0] != 0xFF;
-                bool hasNext = n->m_seg[1] != 0xFF;
-                if (hasPrev) {
-                    // Fade-out ribbon at the start of the link, pointing along it (at most 5 long).
-                    dir = Vec4Sub(b, a);
-                    dir.y = 0.0f;
-                    float len = dir.NormaliseLength();
-                    if (len > 5.0f)
-                        len = 5.0f;
-                    e = Vec4Add(c, dir * len);
-                    f = Vec4Add(a, dir * len);
-                    SetDbgVertex(&v[0], a, colour0);
-                    SetDbgVertex(&v[1], f, colour0);
-                    SetDbgVertex(&v[2], c, colour1);
-                    SetDbgVertex(&v[3], c, colour1);
-                    SetDbgVertex(&v[4], f, colour0);
-                    SetDbgVertex(&v[5], e, colour0);
-                    DrawShadowConst5((int)v, 6);
-                }
-                if (hasNext) {
-                    // The same at the far end, pointing back along the link.
-                    dir = Vec4Sub(a, b);
-                    dir.y = 0.0f;
-                    float len = dir.NormaliseLength();
-                    if (len > 5.0f)
-                        len = 5.0f;
-                    e = Vec4Add(d, dir * len);
-                    f = Vec4Add(b, dir * len);
-                    SetDbgVertex(&v[0], f, colour0);
-                    SetDbgVertex(&v[1], b, colour1);
-                    SetDbgVertex(&v[2], e, colour0);
-                    SetDbgVertex(&v[3], e, colour0);
-                    SetDbgVertex(&v[4], b, colour1);
-                    SetDbgVertex(&v[5], d, colour1);
-                    DrawShadowConst5((int)v, 6);
-                }
-            }
-
-            unsigned char nextSeg = n->m_seg[1];
-            node = n->m_next[1];
-            if (nextSeg == 0xFF)
-                break;
+        // The game draws the picked link, then walks the rest of the road from it.
+        DrawRoadLink(seg, node, colour0, colour1);
+        const SRoadDbgNode *n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
+        unsigned char nextSeg = n->m_seg[1];
+        node = n->m_next[1];
+        while (nextSeg != 0xFF) {
             seg = &g_roadSegs[nextSeg];
+            DrawRoadLink(seg, node, colour0, colour1);
+            n = (const SRoadDbgNode *)seg->m_track->m_nodes + node;
+            nextSeg = n->m_seg[1];
+            node = n->m_next[1];
         }
     }
 done:
