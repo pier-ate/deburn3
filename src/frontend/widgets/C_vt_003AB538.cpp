@@ -206,7 +206,7 @@ extern float g_fe_571124;              // 0x00571124 (0.4: item slide-in duratio
 extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
 extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
 
-// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z (NONMATCHING MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z (NONMATCHING w32f 1387 -> 440: int loop variables and n (unsigned forced an x87 conversion), ClampF + a CVec2 copy for the position, case source order 2, 5, 3/4 (1223 -> 777), a CVec4 copy for the colour, the game's compare and arm orders; left: register homes, slots, moved rows (docs/research/batches/w32f.md). MVP draft from the disassembly (mvploop8))
 // Per frame (dt on the stack). Phase 2: the items slide in from the left one after another, the bar
 // follows. Phases 3/4: (once) every label is laid out again with the selected one highlighted; the
 // items fade with the transition and the selected one pulses. Phase 5: a cursor move re-lays the old and
@@ -214,32 +214,57 @@ extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate
 void CB3MessageBoxComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    float slide = g_fe_571124;
-    float rate = g_fe_5710F0;
-    float t = g_fe_557A60;
     if (!Raw<char>(0x90))
         return;
-    unsigned n = Raw<unsigned short>(0x0E);
+    int n = Raw<unsigned short>(0x0E);
     if (!n)
         return;
+    float t;
     switch (g_feScreenPhase) {
     case 2: {
-        for (int i = 0; i < (int)n; i++) {
+        t = g_fe_557A60;
+        float slide = g_fe_571124;
+        float rate = g_fe_5710F0;
+        for (int i = 0; i < n; i++) {
             float start = (float)i * (0.6f / (float)n);
-            float v = t;
-            if (v <= start)
-                v = start;
-            if (slide + start <= v)
-                v = slide + start;
+            float v = ClampF(t, start, slide + start);
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
-            spr->pos.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
-            spr->pos.y = spr->pos.y;
+            CVec2 p = spr->pos;
+            p.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
+            spr->pos = p;
         }
         Func_D1930(t);
         return;
     }
+    case 5: {
+        unsigned cur = Raw<unsigned short>(0x0C);
+        if (cur != (unsigned)Raw<int>(0x50)) {
+            if (Raw<int>(0x50) < 0) {
+                for (int i = 0; i < n; i++) {
+                    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
+                    CVec2 p = spr->pos;
+                    p.x = 320.0f - spr->size.x * 0.5f;
+                    spr->pos = p;
+                }
+            } else {
+                Func_D1830(false, Raw<int>(0x50), 320.0f);
+            }
+            g_sfx.Func_141400();
+            Raw<int>(0x50) = Raw<unsigned short>(0x0C);
+            Func_D1830(true, Raw<int>(0x50), 320.0f);
+            Func_D1930(1.0f);
+        }
+        float &pt = Raw<float>(0x64);
+        if (0.0f > pt)
+            return;
+        pt += dt;
+        float v = 0.4f > pt ? pt * g_fe_57109C : -1.0f;
+        Raw<CFeSpriteDef *>(0x38 + Raw<int>(0x50) * 4)->m_2C = v;
+        return;
+    }
     case 3:
     case 4: {
+        t = g_fe_557A60;
         unsigned sel = g_feScreenPhase == 3 ? Raw<unsigned short>(0x0C) : 0xFFFFFFFFu;
         if (Raw<int>(0x50) > -1) {
             Raw<int>(0x50) = -1;
@@ -253,58 +278,29 @@ void CB3MessageBoxComponent::Slot0(int arg)
             }
         }
         float a, pulse;
-        if (t >= 0.5f) {
-            a = 1.0f;
-            pulse = -1.0f;
-        } else {
+        if (0.5f > t) {
             a = t * 2.0f;
             pulse = 1.0f - a;
+        } else {
+            a = 1.0f;
+            pulse = -1.0f;
         }
-        for (unsigned i = 0; (int)i < (int)n; i++) {
+        for (unsigned i = 0; (int)i < n; i++) {
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
             if (i == sel) {
-                spr->m_2C = pulse >= 0.0f ? pulse + 2.0f : -1.0f;
+                if (0.0f > pulse)
+                    spr->m_2C = -1.0f;
+                else
+                    spr->m_2C = pulse + 2.0f;
             } else {
-                float r = spr->colour.x, g = spr->colour.y, b = spr->colour.z;
-                if (Raw<bool>(0x6C) && Raw<bool>(0x14 + i * 8)) {
-                    r = g_feColourHighlight.x;
-                    g = g_feColourHighlight.y;
-                    b = g_feColourHighlight.z;
-                }
-                spr->colour.x = r;
-                spr->colour.y = g;
-                spr->colour.z = b;
-                spr->colour.w = a;
+                CVec4 c = spr->colour;
+                if (Raw<bool>(0x6C) && Raw<bool>(0x14 + i * 8))
+                    c = g_feColourHighlight;
+                c.w = a;
+                spr->colour = c;
             }
         }
         break;
-    }
-    case 5: {
-        unsigned cur = Raw<unsigned short>(0x0C);
-        if (cur != (unsigned)Raw<int>(0x50)) {
-            if (Raw<int>(0x50) < 0) {
-                for (int i = 0; i < (int)n; i++) {
-                    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
-                    spr->pos.x = 320.0f - spr->size.x * 0.5f;
-                    spr->pos.y = spr->pos.y;
-                }
-            } else {
-                Func_D1830(false, Raw<int>(0x50), 320.0f);
-            }
-            g_sfx.Func_141400();
-            Raw<int>(0x50) = Raw<unsigned short>(0x0C);
-            Func_D1830(true, Raw<int>(0x50), 320.0f);
-            Func_D1930(1.0f);
-        }
-        float &pt = Raw<float>(0x64);
-        if (pt >= 0.0f) {
-            pt += dt;
-            float v = pt * g_fe_57109C;
-            if (pt >= 0.4f)
-                v = -1.0f;
-            Raw<CFeSpriteDef *>(0x38 + Raw<int>(0x50) * 4)->m_2C = v;
-        }
-        return;
     }
     default:
         return;
@@ -810,12 +806,77 @@ static __forceinline void FormatTwoNumbersW(const unsigned *a, UTF16 *dst, const
 // esc600: IntToWStr written in an inline candidate. The aligned Func_D2020's two direct calls took IntToWStr's dst
 // out of EAX for the whole program (sublink string_001 + this TU; the game keeps EAX). Same rule as worldtime's
 // RaceMsgDigits (esc598); 0xD2020's harness score 1323 -> 1316.
-static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n)
+static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n, UTF16 sep)
 {
-    IntToWStr(p, n, 1, g_thousandSep);
+    IntToWStr(p, n, 1, sep);
 }
 
-// FUNCTION: 0x000d2020 (NONMATCHING esc489 2350 -> 1321, un-guarded, conv SAME (this=ECX, pos=EAX, caller-pop), 0xD1660 stays MATCH. Left: the game expands Func_ED090 here with CFeTexDict::Alloc and SetupPanelEx inside it (0xD274C..0xD29AC), ours calls ED090; the five cell records are a rolled pointer loop in the game (`dec esi; jne 0xD2630`), ours unrolls them; frame 0x44 vs ours 0x68. MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of CB3TableComponent::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
+// w32f: the game expands CB3TableComponent::Func_ED090 (flags 2) inside Func_D2020 (0xD274C..0xD29AC) and keeps the
+// out-of-line 0xED090 for its other callers: a TU-local forceinline copy of the body (the w32c rule).
+extern CVec4 g_feListColour;            // 0x00557980
+
+// 0x1C6850 CFeTexDict::Alloc and 0xFAD30 CFeSpriteSetup::SetupPanelEx are expanded inside Func_D2020 too (the
+// other callers keep the calls): TU-local copies of the bodies.
+static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
+{
+    CFeHeap *heap = g_feTexDict.m_layers[layer].blocks.heap;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)((char *)spr + 0x38) = parent;
+    return spr;
+}
+
+static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                                             int a, int b)
+{
+    p->invSize = CVec2(1.0f / size->x, 1.0f / size->y);
+    p->m_28 = a;
+    *(int *)&p->m_2C = b;
+    p->pos = *anchor - *pivot * *size;
+    p->size = *size;
+    p->colour = g_feWhite;
+    p->draw = DrawFePanelEx;
+}
+
+static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, const CVec2 *anchor, const CVec2 *pivot,
+                                           const CVec2 *size, const void *data, bool panelBox)
+{
+    t.m_active = true;
+    t.m_0B = false;
+    int root = g_feTexDict.m_textureId;
+    t.m_flags = 0;
+    if (panel)
+        t.m_flags = 1;
+    if (panelBox)
+        t.m_flags |= 2;
+    t.Raw<int>(0x1C) = 0;
+    CFeSpriteDef *text = AllocInline(root, t.m_layer + 1);
+    t.m_0c = text;
+    text->SetupAnchoredRect(data, anchor, &g_feListColour, pivot, size);
+    if (t.m_flags & 1) {
+        CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, t.m_layer);
+        t.m_10 = (int)back;
+        if (t.m_flags & 2)
+            SetupPanelExInline(back, anchor, pivot, &((CFeSpriteDef *)t.m_0c)->size, 0x1F, 0);
+        else
+            SetupPanelExInline(back, anchor, pivot, size, 0x1F, 0);
+    }
+}
+
+// FUNCTION: 0x000d2020 (NONMATCHING w32f 1305 -> 550: TU-local __forceinline copies of Func_ED090, CFeTexDict::Alloc and SetupPanelEx (all three, or 0xD0890 loses its MATCH), the message line expanded at its five sites, the time-format text id as a nested ternary argument, medal count with separator 0 (behaviour fix, docs/research/batches/w32f.md); left: register homes, slots, moved rows. Earlier: esc489 2350 -> 1321, un-guarded, conv SAME (this=ECX, pos=EAX, caller-pop), 0xD1660 stays MATCH. Left: the game expands Func_ED090 here with CFeTexDict::Alloc and SetupPanelEx inside it (0xD274C..0xD29AC), ours calls ED090; the five cell records are a rolled pointer loop in the game (`dec esi; jne 0xD2630`), ours unrolls them; frame 0x44 vs ours 0x68. MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of CB3TableComponent::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
 // The message / statistics box of the profile screens (this=ECX, pos=EAX; slot `pos`): for an empty,
 // unreadable or no-space slot just the message line (text ids 0x22C4, 0x220, 0x22C8); otherwise the
 // slot's profile statistics: name, date of save, playing time, events unlocked, gold medals, as
@@ -836,42 +897,40 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     // Plain (unaligned) pairs: the game's function holds no 8-aligned object (only the 16-byte colour
     // copy), and an aligned CVec2 here would put FormatThreeNumbers/FormatTwoNumbers into alignment
     // mode and re-home WStrFormat's EBX argument (R7a).
-    SPlainVec2 pivot = { 0.5f, 0.5f };
-    const unsigned short *msg;
+    // w32f: the game expands the message line at each of its five uses (own pushes per arm, the tails shared
+    // by cross-jumping).
+#define D2020_MESSAGE(fade, id)                                                                                    \
+    do {                                                                                                           \
+        SPlainVec2 pivot = { 0.5f, 0.5f };                                                                         \
+        SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };                                                                \
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
+                                                g_textBank->strings[(id) / 4], &Raw<char>(0x70), 3, 0);          \
+    } while (0)
     if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
         if (rec->empty) {
-            msg = g_textBank->strings[0x22C4 / 4];
-            goto message;
+            D2020_MESSAGE(&g_feFade, 0x22C4);
+            return;
         }
         if (g_saveGame.Validate(pos) == 2) {
-            msg = g_textBank->strings[0x220 / 4];
-            goto message;
+            D2020_MESSAGE(&g_feFade, 0x220);
+            return;
         }
     } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
         if (rec->empty) {
-            msg = g_saveDevice.m_freeClusters >= g_saveSpaceNeeded ? g_textBank->strings[0x22C4 / 4]
-                                                                   : g_textBank->strings[0x22C8 / 4];
-            goto message;
+            if (g_saveDevice.m_freeClusters < g_saveSpaceNeeded)
+                D2020_MESSAGE(&g_feFade, 0x22C8);
+            else
+                D2020_MESSAGE(&g_feFade, 0x22C4);
+            return;
         }
         if (g_saveGame.Validate(pos) == 2) {
-            msg = g_textBank->strings[0x220 / 4];
-            goto message;
+            D2020_MESSAGE(&g_feFade, 0x220);
+            return;
         }
     }
-    goto stats;
-message:
-    {
-        SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, &g_feFade, msg,
-                                                &Raw<char>(0x70), 3, 0);
-        return;
-    }
-stats:
 
     // Statistics: the (invisible) title line first, then the table.
-    SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };
-    Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, (const CFeFade *)&hidden,
-                                            g_textBank->strings[0x22C4 / 4], &Raw<char>(0x70), 3, 0);
+    D2020_MESSAGE((const CFeFade *)&hidden, 0x22C4);
     Raw<SStatLine *>(0x108) = &Raw<SStatLine>(0x118);
     Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
     Raw<void *>(0x110) = &Raw<char>(0x16C);
@@ -924,13 +983,11 @@ stats:
     unsigned seconds = (unsigned)rec->playTime;
     unsigned hours = seconds / 3600;
     unsigned minutes = (seconds % 3600) / 60;
-    const unsigned short *timeFmt;
-    if (hours == 1)
-        timeFmt = minutes == 1 ? g_textBank->strings[0x2848 / 4] : g_textBank->strings[0x284C / 4];
-    else
-        timeFmt = minutes == 1 ? g_textBank->strings[0x2850 / 4] : g_textBank->strings[0x2854 / 4];
     UTF16 *timeText = &Raw<UTF16>(0x564);
-    FormatTwoNumbersW(&hours, timeText, timeFmt, &minutes);
+    FormatTwoNumbersW(&hours, timeText,
+                      hours == 1 ? (minutes == 1 ? g_textBank->strings[0x2848 / 4] : g_textBank->strings[0x284C / 4])
+                                 : (minutes == 1 ? g_textBank->strings[0x2850 / 4] : g_textBank->strings[0x2854 / 4]),
+                      &minutes);
     Raw<const unsigned short *>(0x530) = timeText;
 
     // Events unlocked and gold medals come from the live tables of the applied profile.
@@ -942,7 +999,7 @@ stats:
         *out++ = g_minusSign;
         events = -events;
     }
-    MsgBoxDigits(out, events);
+    MsgBoxDigits(out, events, g_thousandSep);
     Raw<const unsigned short *>(0x534) = eventsText;
     int medals = g_44D1BC;
     UTF16 *medalsText = &Raw<UTF16>(0x5B4);
@@ -951,7 +1008,7 @@ stats:
         *out++ = g_minusSign;
         medals = -medals;
     }
-    MsgBoxDigits(out, medals);
+    MsgBoxDigits(out, medals, 0);          // the game passes 0 here (no thousands separator for the medal count)
     Raw<const unsigned short *>(0x538) = medalsText;
 
     // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
@@ -984,8 +1041,9 @@ stats:
     // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).
     SPlainVec2 size = { 400.0f, (float)(g_fe_5710B0 * 5) };
     SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
-    g_widgetMgr.m_w49D0.Func_ED090(false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
-                                   &Raw<char>(0xF8), true);
+    SPlainVec2 pivot = { 0.5f, 0.5f };
+    PanelBehindTable(g_widgetMgr.m_w49D0, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
+                     &Raw<char>(0xF8), true);
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 #undef D2020_CENTRE_Y
