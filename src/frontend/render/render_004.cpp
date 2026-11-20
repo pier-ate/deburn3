@@ -156,7 +156,16 @@ static inline const CFontGlyph *FeFindGlyph(const CFont *font, unsigned short c)
 // library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
 extern CVec2 g_feGlowOffsets[8];        // 0x00408FE0 (unit offsets of the glow passes)
 
-// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING esc453 843 -> 474: CVec2-operator form as its twin BuildFeTextRects
+// w33c: CFont::Find with the character as an int (the game's first lookup zero-extends it with movzx; esc546, render2d_005).
+static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
+{
+    const CFontGlyph *g = font->buckets[c & 0x7F];
+    while (g->code != (unsigned short)c && g != font->last)
+        g++;
+    return g;
+}
+
+// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING w33c 474 -> 473: the first lookup through FeFindGlyphInt (int char: the game's movzx + `cmp word [ebx+0x1c],cx`, esc546); the remaining gap is allocation and the induction-variable set: the game keeps font NOT live across the first lookup (the sentinel `mov esi,[esi+0x1c]` clobbers it and g_font is re-read into ECX after the shear divide), g in [ebp-8], tail in EDX and text in ECX; both sides have the same ten IVs (pts/uvs at count-1 .. count+3) but the game keeps count in [ebp-0xc] and the uvs-8 pointer in the dead arg slot [ebp+8] (ours the reverse) and adds each IV separately at the loop bottom (ours `mov eax,0x10; add ..,eax`); tried: CONV_EXPOSE(g) (543: g stored to [ebp-0x5c], no g_font reload); esc453 843 -> 474: 843 -> 474: CVec2-operator form as its twin BuildFeTextRects
 // (every corner/uv pair a named CVec2 the game copies out with integer moves; tl = off + CVec2(pos.x, pos.y)
 // 488 -> 474); left: scheduling of the copy-outs, IV registers, the first glyph lookup (xor/mov di vs movzx), the
 // game re-reads g_font after it and keeps g in [ebp-8]; was a p560 harness build of an MVP draft, mvploop8)
@@ -167,7 +176,7 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     // esc453: in BuildFeTextRects' CVec2-operator form (ts copy, scale = size * ts, pos copy updated in place,
     // off/tl/ext/br temporaries, the corner and uv pairs as named CVec2s), g_font read at each use
     const unsigned short *text = tail->text;
-    const CFontGlyph *g = FeFindGlyph(g_font, *text);
+    const CFontGlyph *g = FeFindGlyphInt(g_font, *text);
     float shear = tail->invX / tail->invY;
     float baseline = *(float *)((char *)g_font + 0x10) * spr->size.y + spr->pos.y;
     shear = shear * (spr->size.x / spr->size.y) * 0.3f;
@@ -185,7 +194,7 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
         kern = FeFindGlyph(g_font, ' ')->advance * w * -0.2f;
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            if ((unsigned int)count > 0x1F7)    // unsigned here (ja), signed in the join test (jle)
+            if ((unsigned int)count > 0x1F7)   // unsigned here (ja), signed in the join test (jle)
                 return count;
             CVec2 off = g->offset * CVec2(w, scale.y);
             CVec2 tl = off + CVec2(pos.x, pos.y);
