@@ -255,7 +255,7 @@ _ORIG = []
 def _orig():
     if not _ORIG:
         from xbe import Xbe
-        _ORIG.append(Xbe(os.path.join(ROOT, "orig", "default.xbe")))
+        _ORIG.append(Xbe(ltcgfull.repo_paths.orig("default.xbe")))
     return _ORIG[0]
 
 

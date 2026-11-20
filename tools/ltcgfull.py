@@ -69,6 +69,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import harness  # noqa: E402
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -390,7 +391,7 @@ def address_taken(vas, slots=True):
         f = line.split(",")
         if len(f) >= 3 and f[2].startswith("0x"):
             out.add(int(f[2], 16))
-    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    x = Xbe(repo_paths.orig("default.xbe"))
     for sec in x.sections:
         b = x.d[sec["raw"]:sec["raw"] + sec["rsize"]]
         code = sec["flags"] & 4   # executable
@@ -515,7 +516,7 @@ def compare_all(a, objs, failed):
 
     base, tva, text = harness.pe_text(dll)
     syms = harness.map_symbols(mapf)
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     orig_starts = harness.original_function_starts()
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])
