@@ -32,6 +32,7 @@ XBE = repo_paths.orig("default.xbe")
 TABLES = [
     ("g_carIds", 0x39FC90, 67, "u64", "src/camera/carids.inc"),
     ("g_vehicleIds", 0x39D870, 100, "u64", "src/assets/vehicleids.inc"),
+    ("g_bonusEvents", 0x39E828, 3, "u64", "src/camera/bonusevents.inc"),     # g2: 0x1585A0 folds [0]
 ]
 KINDS = {"u64": ("<Q", 8, "0x%016Xui64"), "u32": ("<I", 4, "0x%08X"), "i32": ("<i", 4, "%d")}
 

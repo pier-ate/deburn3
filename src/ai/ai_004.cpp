@@ -76,11 +76,11 @@ bool CAIBehaviour::TryAttack()
             m_40 = true;
             float duration;
             if (m_38 > 1.0f) {
-                m_state = 4;
                 duration = g_aiTuning.m_slamTimeSeconds;
+                m_state = 4;
             } else {
-                m_state = 3;
                 duration = g_aiTuning.m_steerOutTimeSeconds;
+                m_state = 3;
             }
             m_startTime = g_worldTime;
             if (duration != -1.0f)

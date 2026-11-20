@@ -56,8 +56,9 @@ extern unsigned int g_c518Clock;        // 0x004D4234 (a millisecond counter ins
 extern float g_fe_570418;               // 0x00570418
 extern float g_fe_570410;               // 0x00570410
 extern float g_fe_570414;               // 0x00570414
-extern float g_fe_406EC0;               // 0x00406EC0
-extern float g_fe_406EC4;               // 0x00406EC4
+// 0x00406EC0: the viewport origin (x, y). One object: 0xC3370 copies it whole and reads both fields; two
+// extern floats became two unrelated objects in the whole-program link (g2, esc694 rule).
+extern CVec2f g_fe_406EC0;
 
 // 0x3EB150: {id, style} per entry; 0x396384 / 0x3963B4: per-kind height and bank, indexed by style & 0xFF.
 struct SC518Entry { unsigned short id, style; };
@@ -144,7 +145,7 @@ bool C_vt_003AB518::Func_C3370(bool startInState3)
     node->colour.z = 1.0f;
     node->colour.w = 1.0f;
     rootRef->pos = *(CVec2 *)&g_fe_406EC0;      // 0x406EC0/4: the viewport origin, copied whole
-    CVec2 size(g_fe_570410 - g_fe_406EC0, g_fe_570414 - g_fe_406EC4);
+    CVec2 size(g_fe_570410 - g_fe_406EC0.x, g_fe_570414 - g_fe_406EC0.y);
     rootRef->size = size;
     g_feTexDict.m_layers[m_layer].m_0C = (int)rootRef;
     return true;

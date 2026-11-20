@@ -100,3 +100,7 @@ address,name,evidence
 0x004A1C70,g_bootKeepView,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004CFB14,g_raceViewFlag,esc693: not address-taken; blame G=[0x12790] L=[]
 0x004A1D2A,g_texturedFlag,g1: not address-taken; the game stores it after the matrix load of the next call; relink gains 0x131a80 0x131e30 (+4 -0 with the two g1 cppescape rows)
+0x003EC254,g_reverbRoomApplied,g2: not address-taken; the game loads this->m_04 above its store; relink r3 gains 0x13ea20 (+5 -0 with the other g2 rows)
+0x004A1DC8,g_activeAmbientSlots,g2: not address-taken; the game loads it above the slot member stores; relink r3 gains 0x147800
+0x0056FD58,g_fe_56FD58,g2: not address-taken; the game loads it once into XMM2 and reuses it in 0xb9d10 (ours re-read it); relink r5 gains 0xb9d10 (+6 -0 with the other g2 rows)
+0x0056B1D4,g_fe_56B1D4,g2: not address-taken; the game loads it between the two word stores of 0x7a030 (instructions agree after the row; the function still counts as differing: loop-bound scoring artefact 0x4D4968 / 0x570D40)

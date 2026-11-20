@@ -11,16 +11,15 @@
 
 float g_fe_570418;
 float g_fe_570410, g_fe_570414;
-// 0x406EC0/4 are one CVec2 in the game (0xC3370 copies it whole): keep them adjacent.
-float g_fe_406EC0 = 1.0f;                 // initialised: .data keeps the definition order
-float g_fe_406EC4 = 1.0f;
+// 0x406EC0/4 are one CVec2 in the game (0xC3370 copies it whole): one object (g2).
+CVec2f g_fe_406EC0 = { 1.0f, 1.0f };
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];
 unsigned int g_c518Clock;               // 0x4D4234
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570418
 void *volatile g_esc518[] = { &g_c518Clock, &g_feTexDict.m_textureId, g_c518Table, &g_fe_570410,
-                              &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
+                              &g_fe_570414, &g_fe_406EC0 };
 
 // 0xC36F0 is the real function in src/ now (p480).
 // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) is the real body in src (esc76; FeCentreNodes 0xC40C0

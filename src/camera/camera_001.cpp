@@ -5,6 +5,12 @@
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
+// 0x0039E828: the bonus events, 0-terminated. The game folds g_bonusEvents[0] to immediates in IsBonusEvent
+// (`mov esi,0x768040D4 / mov ecx,0x135D8070`), so the table needs its initialiser here (esc682, g2).
+extern const CgsID g_bonusEvents[] = {
+#include "bonusevents.inc"
+};
+
 // FUNCTION: 0x001585a0
 bool IsBonusEvent(CgsID id)
 {

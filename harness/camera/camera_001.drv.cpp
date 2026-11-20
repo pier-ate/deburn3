@@ -2,7 +2,7 @@
 #include "cg1/cgsid.h"
 #include "camera/tracktables.h"
 
-const CgsID      g_bonusEvents[] = { 0x135D8070768040D4ui64, 0x135D807352EC3A95ui64, 0 };
+// g_bonusEvents: the real table, defined in camera_001.cpp (g2).
 const CEventText g_eventTexts[4] = { { -1, 0xABF, 0xF7 }, { 0xC0C, 0xC01, 0xC25 } };
 const CgsID      g_specialEvents[NUM_SPECIAL_EVENTS] = { 1, 2 };
 const CgsID      g_trackVariants[NUM_TRACKS] = { 3, 4 };
