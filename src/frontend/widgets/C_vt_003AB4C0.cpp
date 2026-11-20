@@ -610,7 +610,7 @@ struct SFont
     }
 };
 
-// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
+// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
 // arrays indexed directly (g_2dCorners[n + k]) and CVec2 scale products. Left: the game copies font->texSize to a
 // stack slot through EBX/EDI and multiplies from the slot (a by-value operand: ours reads it from the font), frame
 // 0x68 vs ours 0xa0, and ours keeps some [n+4] accesses as `[n*8 + base]` instead of the game's per-index walked pointers)
@@ -630,7 +630,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
     float slant = scale->x * g_fe_5708C4 * 0.6f;
     CVec2 texSize = ((const SFont *)g_font)->texSize;
     CVec2 size = *scale * texSize * 28.0f;
-    int n = 0;
+    unsigned n = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if (n > 0x1F7)

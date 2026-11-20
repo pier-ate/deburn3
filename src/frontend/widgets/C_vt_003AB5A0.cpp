@@ -247,27 +247,39 @@ static __forceinline void RowMoveCue()
 }
 
 // FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z NONMATCHING
-// NONMATCHING: first draft written from the disassembly (1 compile, whole body differs): the game keeps this in
-// EDI and mode in CL (ours ESI/EBX), hoists the pooled constants (0.5, 1.0, 320, 0.9) into XMM5-7 once, builds the
-// clamp with maxss/minss (a ClampF-style helper; ours open-codes compares), copies the sprite colour through a
-// CVec4 stack temporary, and loads `kRowWindow`/`kRowWindowInv` from .data; the dt argument is a float read
-// through the declared `int arg`. kRowWindow/kRowWindowInv/kHoldInv values are inferred, not read from the XCU
-// snapshot. tried: nothing beyond the first draft.
+// NONMATCHING: w33b 1723 -> 515 (insns 668 -> 587, game 583; skeleton diff 899 -> 52). What moved it, in order:
+// (1) no `mode` local: the game re-reads [this+0x94] at every use (PROMPT_MODE) and picks the row sprite with a
+// BRANCH `mode == 8 ? icons[i] : labels[i]` (ROW_SPRITE; a sete/lea offset form was the old draft): 1723 -> 1351;
+// (2) the clamp is core/maths.h ClampF (the game's maxss/minss through [esp+0x18..0x24]); (3) `CVec2 p = s->pos;
+// p.x = ..; s->pos = p;` (the game copies y through EDX); (4) the cases in SOURCE order 2, 5, 3/4 (the game's
+// block order; ours had 3/4 before 5): 1320 -> 515; (5) the alpha store is written once per mode arm (the
+// game has two colour temporaries, [esp+0x30] / [esp+0x40]). Left: this in EDI / n spilled to [esp+0x14] (ours this
+// ESI, n kept in EBX), frame 0x44 vs 0x34 (the game does not overlap the two colour temporaries with the
+// case-2 ClampF slots), the `n = 3` arm of the prologue sits after the switch in the game (ours inline: `n = 3`
+// first / `else if` forms made it worse, 523), the held label's m_2C store is `add ecx,0x20; [ecx+0xc]` (a
+// pointer to the +0x20 sub-object, then +0xC) with the compare after the load, `u` goes through a stack slot in the
+// game ([esp+0x28]: store + reload between the multiply and `1 - u`, not ClampF), loop-pointer idiom. The
+// kRowWindow/kRowWindowInv/kHoldInv values are inferred, not read from the XCU snapshot.
 // Per-frame update of the button prompt: phase 2 slides the rows in with a stagger, phases 3 and 4 fade them
 // out, phase 5 moves the cursor (re-placing the old and new rows) and pulses the chosen row's label.
+// w33b: the game re-reads the mode byte [this+0x94] at every use (the float / dword stores in between may alias
+// it), so there is no `mode` local; the row sprite is a branch between the label array (+0x20) and the icon
+// array (+0x28).
+#define PROMPT_MODE Raw<char>(0x94)
+#define ROW_SPRITE(i) \
+    (PROMPT_MODE == 8 ? Raw<CFeSpriteDef *>(0x28 + (i) * 4) : Raw<CFeSpriteDef *>(0x20 + (i) * 4))
 void C_vt_003AB5A0::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    int mode = Raw<char>(0x94);
     int n;
-    if (g_promptButtons[mode].first == 0xF) {
-        if (mode != 8)
-            return;
-        n = 3;
-    } else {
+    if (g_promptButtons[PROMPT_MODE].first != 0xF) {
         n = Raw<unsigned short>(0x0E);
         if (n == 0)
             return;
+    } else {
+        if (PROMPT_MODE != 8)
+            return;
+        n = 3;
     }
     switch (g_feScreenPhase) {
     case 2: {
@@ -276,14 +288,49 @@ void C_vt_003AB5A0::Slot0(int arg)
         for (int i = 0; i < n; i++) {
             float lo = (float)i * step;
             float hi = kRowWindow + lo;
-            float c = t > lo ? t : lo;
-            c = c < hi ? c : hi;
+            float c = ClampF(t, lo, hi);
             float u = (c - lo) * kRowWindowInv;
             float w = 1.0f - u;
-            CFeSpriteDef *s = Raw<CFeSpriteDef *>((mode == 8 ? 0x28 : 0x20) + i * 4);
-            s->pos = CVec2(320.0f - w * 320.0f - s->size.x * 0.5f, s->pos.y);
+            CFeSpriteDef *s = ROW_SPRITE(i);
+            CVec2 p = s->pos;
+            p.x = 320.0f - w * 320.0f - s->size.x * 0.5f;
+            s->pos = p;
         }
         MoveBar(t);
+        return;
+    }
+    case 5: {
+        int sel = Raw<unsigned short>(0x0C);
+        if (sel != Raw<int>(0x48)) {
+            int cur = Raw<int>(0x48);
+            if (cur < 0) {
+                for (int i = 0; i < n; i++) {
+                    CFeSpriteDef *s = ROW_SPRITE(i);
+                    CVec2 p = s->pos;
+                    p.x = 320.0f - s->size.x * 0.5f;
+                    s->pos = p;
+                }
+            } else if (PROMPT_MODE == 8) {
+                PlaceIcon(cur, 320.0f);
+            } else {
+                PlaceLabel(cur, 320.0f, false);
+            }
+            RowMoveCue();
+            Raw<int>(0x48) = Raw<unsigned short>(0x0C);
+            if (PROMPT_MODE == 8)
+                PlaceIcon(Raw<int>(0x48), 320.0f);
+            else
+                PlaceLabel(Raw<int>(0x48), 320.0f, true);
+            MoveBar(1.0f);
+        }
+        if (Raw<float>(0x5C) < 0.0f)
+            return;
+        if (PROMPT_MODE == 8)
+            return;
+        float t = dt + Raw<float>(0x5C);
+        Raw<float>(0x5C) = t;
+        float v = 0.4f > t ? t * kHoldInv : -1.0f;
+        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = v;
         return;
     }
     case 3:
@@ -294,7 +341,7 @@ void C_vt_003AB5A0::Slot0(int arg)
             Raw<int>(0x48) = -1;
             RowSelectCue();
             for (int i = 0; i < n; i++) {
-                if (mode == 8) {
+                if (PROMPT_MODE == 8) {
                     PlaceIcon(i, 320.0f);
                 } else if (i == hold) {
                     PlaceLabel(i, 320.0f, true);
@@ -314,53 +361,26 @@ void C_vt_003AB5A0::Slot0(int arg)
         }
         for (int i = 0; i < n; i++) {
             if (i == hold) {
-                if (mode != 8) {
+                if (PROMPT_MODE != 8) {
                     CFeSpriteDef *l = Raw<CFeSpriteDef *>(0x20 + i * 4);
                     if (0.0f > holdv)
                         l->m_2C = -1.0f;
                     else
                         l->m_2C = holdv + 2.0f;
                 }
+            } else if (PROMPT_MODE == 8) {
+                CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x28 + i * 4);
+                CVec4 col = s->colour;
+                col.w = alpha;
+                s->colour = col;
             } else {
-                CFeSpriteDef *s = Raw<CFeSpriteDef *>((mode == 8 ? 0x28 : 0x20) + i * 4);
+                CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x20 + i * 4);
                 CVec4 col = s->colour;
                 col.w = alpha;
                 s->colour = col;
             }
         }
         MoveBar(t0);
-        return;
-    }
-    case 5: {
-        int sel = Raw<unsigned short>(0x0C);
-        if (sel != Raw<int>(0x48)) {
-            int cur = Raw<int>(0x48);
-            if (cur < 0) {
-                for (int i = 0; i < n; i++) {
-                    CFeSpriteDef *s = Raw<CFeSpriteDef *>((mode == 8 ? 0x28 : 0x20) + i * 4);
-                    s->pos = CVec2(320.0f - s->size.x * 0.5f, s->pos.y);
-                }
-            } else if (mode == 8) {
-                PlaceIcon(cur, 320.0f);
-            } else {
-                PlaceLabel(cur, 320.0f, false);
-            }
-            RowMoveCue();
-            Raw<int>(0x48) = Raw<unsigned short>(0x0C);
-            if (mode == 8)
-                PlaceIcon(Raw<int>(0x48), 320.0f);
-            else
-                PlaceLabel(Raw<int>(0x48), 320.0f, true);
-            MoveBar(1.0f);
-        }
-        if (Raw<float>(0x5C) < 0.0f)
-            return;
-        if (mode == 8)
-            return;
-        float t = dt + Raw<float>(0x5C);
-        Raw<float>(0x5C) = t;
-        float v = 0.4f > t ? t * kHoldInv : -1.0f;
-        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = v;
         return;
     }
     }

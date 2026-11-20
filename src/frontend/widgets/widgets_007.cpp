@@ -766,6 +766,19 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
     w->Raw<int>(0x58) = (n);                                            \
     for (int k = 0; k < w->Raw<int>(0x58); k++)                         \
         (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feTexDict.Alloc(root, w->m_layer);
+// The left bar of index 3 (third row C).
+#define FLU_LEFT_C()                                                                                \
+    {                                                                                               \
+        CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);                                            \
+        CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);                                            \
+        anchor.x = 1.9f;                                                                            \
+        anchor.y = c_->pos.y - b_->pos.y + 1.9f;                                                    \
+        pivot.x = 0.5f;                                                                             \
+        pivot.y = 0.0f;                                                                             \
+        size.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;                                               \
+        size.y = b_->pos.y;                                                                         \
+        FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));                                                      \
+    }
 // The side bar of the selected row `sel` (also the third row in mode 3).
 #define FLU_SIDE(spr, sel)                                                                          \
     {                                                                                               \
@@ -781,7 +794,17 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
     }
 
 // FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING)
-// NONMATCHING: logic follows the disassembly (frees the old bar sprites, then by mode 0/3/4 (index 0, 1-2, 3)
+// NONMATCHING: w33b 560 unchanged (skeleton diff 141 of 431; insns 446 vs 431). The game's control flow, from its
+// disassembly: case 1/2 (0xEC7C2) has NO alloc loop (a straight `m_58 = 1; Alloc; m_4c = it`, then the 0x4C side
+// bar, Alloc 0x54, then falls into the right bar); index 3 tests m_108 FIRST and has two copies of the 0x4C left bar
+// (one per arm: ALLOC(2) loop + bar + side bar / ALLOC(1) loop + bar + Alloc 0x54 + right bar variant); the side
+// bar (0x50, `mov eax,sel; jmp 0xEC733`) is one code copy shared by index 1/2 and index 3 (m_108 == 0), the right
+// bar (0x54, `ecx=[0x30]; ebx=sel; jmp 0xEC888`) one copy shared by index 0 and mode 1/2, and the Setup call
+// (0xEC8CD) shared again by the right bar variants: 7 Setup calls, 8 Alloc calls. Tried: index 3 as `if (m_108 == 0)
+// {ALLOC2; left; side} else {ALLOC1; left; Alloc 0x54; right}` (the game's shape): 582, insns 481 (the side-bar
+// tails of index 1/2 and 3 are no longer cross-jumped: 3 `ret 8` instead of 2), a `sel` local before the side bar
+// changed nothing. Left: bar operand order (the game computes a.size.y + a.pos.y before b's), tail sharing, the
+// mode-1/2 arm without the alloc loop. Older: logic follows the disassembly (frees the old bar sprites, then by mode 0/3/4 (index 0, 1-2, 3)
 // or 1-2 allocates one or two new bar sprites and sets up the highlight bars from the panel A, the first
 // row B, the selected row and (index 3) the third row C). Rebuilds the thin highlight bars beside the list
 // panel after the selection moved to `index`. this/index: both on the stack, ret 8. See the report for the diff.
@@ -851,17 +874,7 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
             } else {
                 FLU_ALLOC(1);
             }
-            {
-                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
-                CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);
-                anchor.x = 1.9f;
-                anchor.y = c_->pos.y - b_->pos.y + 1.9f;
-                pivot.x = 0.5f;
-                pivot.y = 0.0f;
-                size.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;
-                size.y = b_->pos.y;
-                FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
-            }
+            FLU_LEFT_C();
             if (w->Raw<int>(0x108) == 0) {
                 FLU_SIDE(0x50, w->Raw<CFeSpriteDef *>(0x40));
             } else {
