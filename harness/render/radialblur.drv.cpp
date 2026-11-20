@@ -70,6 +70,7 @@ CVec4 g_dirIn[2];
 CMatrix g_view[2];
 SBlurSet *g_sets[4];
 SBlurFile *g_file;
+unsigned short g_passArg;   // the 16-bit pass byte the draw functions take (g15)
 
 void (*g_alignHook)(CVec4 *);
 // 0x3D9E0 (RenderWater) keeps an aligned local, which puts its callees in alignment mode.
@@ -130,7 +131,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     g_sinkP = (const void *)(int)InitBlurView((SBlurView *)s);
     WaterAligned(a);
     WaterAligned2(b);
-    DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_sets[2]);
+    DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_passArg);
     DirsAligned(a, b);
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
     g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
@@ -139,7 +140,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     ModelBlur();
     CreateEffectTargets(&g_graphicsManager);   // 0x2EFBC
     InitBlurEffects(&g_graphicsManager);       // 0x3CB60: gm pushed
-    DrawBlurPartsSkinned(&g_view[0], 8, &g_graphicsManager, b, s, 1.0f, 0x3ff, g_sets[2], g_view);   // 0x3079E etc.
+    DrawBlurPartsSkinned(&g_view[0], 8, &g_graphicsManager, b, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
 }
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"

@@ -21,7 +21,7 @@
 #include <xgmath.h>
 #include <xmmintrin.h>
 
-void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
+void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short arg);   // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
 extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
 extern char g_blurSlotTable[];                                                  // 0x004D6C90 (ResetBlurSlotTable's EAX at 0x2F2CF)
@@ -871,7 +871,7 @@ struct SBlurTuneTab
 // FUNCTION: 0x00031ab0 (NONMATCHING regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42; esc298: f stored x, y, z in source order (the game's store order; the stack-slot row goes, 21 = 16 regalloc + 5 operand, all the 1.0/d/result XMM rotation: game one=XMM2, d=XMM1, result XMM0); tried: one-expression f.w (44), `one` declared before d (21), literal 1.0f instead of `one` (21); f5c: 35 more forms, the XMM rotation is insensitive to names and scopes: all 21: f.x/f.y/f.z stored at the end of each arm (shared or block-local one/d, literals, z first), one float shared by x and the f.w chain (function scope, declared first or last, e.w through it too), `r = one; r /= d; r *= 0.25f`, `d = one; d -= a`, a/b read into locals, w as a variable, d before one, join order z,x,y / y,x,z, literal 1.0f at the join; f.z alone stored in each arm 19 (not the game's store place, not kept); worse: `0.25f * (one / d) * b` 29, d computed after r 58, `d = a` with `f.z = one - d` at the join 38, f.x/f.y right after `one` 49, members only (`f.z = 1 - a; f.w = 1 / f.z * ..`) 68. Note: the game's env copy uses f's slot ([esp+0x10]), which the block scope reproduces)
 // Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
 // (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
-void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
+void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short arg)
 {
     char *gm = (char *)gmObj;
     CTexture *tex = ((CTexture **)(gm + 0x334))[part->mode];
@@ -881,7 +881,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
     if (part->mask & 2) {
         RwXbSetRenderState(0x3B, part->f14);
         RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E8));
-    } else if (part->mask & (unsigned short)(unsigned)arg & 0xFC) {
+    } else if (part->mask & arg & 0xFC) {
         RwXbSetRenderState(0x3B, 0);
         RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
     } else {
@@ -952,7 +952,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
 // FUNCTION: 0x00031e10
 // Draws every part of the set whose pass mask intersects `mask`.
 void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
-                             float unused2, unsigned short mask, void *arg)
+                             float unused2, unsigned short mask, unsigned short arg)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
@@ -1043,7 +1043,7 @@ void SetBlurConstants(const CMatrix *view)
 // first three rows go to vertex constants 0xA7.. (D3DDevice_SetVertexShaderConstant inlined from d3d8ltcg), then
 // constants 0xA4..0xA6 get an identity 3x4. view in EAX, matrixCount in ECX; the rest on the stack (ret 0x1C).
 void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int matrixCount, CGraphicsManager *gm, int unused1, SBlurSet *set,
-                                    float unused2, unsigned short partMask, void *partArg, const CMatrix *matrices)
+                                    float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
@@ -1096,7 +1096,7 @@ template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)
 
 static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, unsigned short arg)
 {
-    DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, (void *)(unsigned)arg);   // ((p != 1) - 1) & 2
+    DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
 }
 
 // esc44: DrawModelAtLod is an aligned (`and esp,-16`) caller; calling DrawBlurPartsSkinned 0x31E70 directly from it moved
@@ -1104,7 +1104,7 @@ static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void
 static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
                                       float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices)
 {
-    DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, (void *)(unsigned)arg, matrices);
+    DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, arg, matrices);
 }
 
 // The car manager's pool of detached parts (g_carMgr + 0xD3380, 64 x 0x4E0; in-use bits at g_carMgr + 0xE9C98 =

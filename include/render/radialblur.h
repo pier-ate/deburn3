@@ -64,11 +64,11 @@ void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX
 void ResetBlurDeviceState();                                // 0x31800 (placeholder name)
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
 void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
-                             float unused2, unsigned short mask, void *arg);   // 0x31E10 (view EAX, set ESI)
+                             float unused2, unsigned short mask, unsigned short arg);   // 0x31E10 (view EAX, set ESI)
 
 // 0x31E70 (view EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
 void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
-                                    float unused2, unsigned short mask, void *arg, const CMatrix *matrices);
+                                    float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices);
 
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): blur geometry set-up. The
 // two structs are opaque here (vertex buffers at geo+0x48 and +0x54, matrix source at src+0x5C).
