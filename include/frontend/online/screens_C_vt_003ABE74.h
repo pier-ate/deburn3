@@ -113,8 +113,9 @@ public:
 
 extern SOnlineServiceId g_lobbyServiceId;      // 0x00463B70 the lobby service's 64-bit id
 extern const char     g_lobbyRequestData[];     // 0x003830E0
-void NetSessionCallback1();                     // 0x000FD710
-void NetSessionCallback2();                     // 0x000FD720
+struct CNetSession;
+bool Func_FD710(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
+bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
 
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).
 bool OnlineListGames(int count, COnlineScreen3ABE74 *screen);                              // 0xA99F0

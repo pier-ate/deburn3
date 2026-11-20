@@ -57,11 +57,11 @@ bool CBuddyClient::Create(const char *user, const char *password, const char *lo
     strncpy(m_locale, locale, sizeof(m_locale));
 
     m_ref = BuddyApiCreate("Burnout3", "1.0");
-    BuddyApiSetDebug(m_ref, 0, BuddyNullCallback);
+    BuddyApiSetDebug(m_ref, 0, NullFunction);
     BuddyApiSetStateCallback(m_ref, BuddyStateCallback, this);
     BuddyApiSetMsgCallback(m_ref, BuddyMsgCallback, this);
     BuddyApiSetEventCallback(m_ref, BuddyKickCallback, this);
-    BuddyApiSetRosterCallback(m_ref, BuddyNullCallback, this);
+    BuddyApiSetRosterCallback(m_ref, NullFunction, this);
     BuddyApiSetSort(m_ref, BuddyCompareEntries);
     return true;
 }

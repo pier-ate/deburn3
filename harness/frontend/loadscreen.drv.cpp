@@ -80,7 +80,7 @@ float g_fe_5592C8;                      // 0x005592C8
 CCarSlots g_carSlots;
 SCarId g_carId;
 CBreakerState g_breakerState;           // 0x00739C60
-void Func_4DD00() { g_ldClob(); }
+bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
 bool g_goalDoneCopy[20], g_profileGoalsCopy[20], g_44D5F4[20], g_44D0F0[10], g_44D5E0[10], g_44D0FA[10], g_44D5EA[10];

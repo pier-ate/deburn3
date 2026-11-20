@@ -246,7 +246,7 @@ void CStateMachine::SetState(CgsID id, int arg)
     g_fp();
     g_sink13 ^= arg;
 }
-void __stdcall SetupFrontEnd(CFrontEndRequest *req) { g_sink13 = (int)req; CONV_STACK(req); g_fp(); }
+void __stdcall Func_61FC0(const void *request) { g_sink13 = (int)request; CONV_STACK(request); g_fp(); }
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink13 = (int)this; g_fp(); }
 void FeExitScreenWhenIdle() { g_fp(); g_sink13 = 72; }
 void CFeFade::Reset() { g_sink13 = (int)this; g_fp(); }

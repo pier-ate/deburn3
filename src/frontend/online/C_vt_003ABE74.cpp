@@ -931,8 +931,8 @@ bool COnlineScreen3ABE74::SelectRow(int row)
     m_5c = &g_netSession;
     m_4c = 0;
     m_40 = g_lobbyRequestData;
-    m_50 = NetSessionCallback1;
-    m_58 = NetSessionCallback2;
+    m_50 = (void (*)())Func_FD710;
+    m_58 = (void (*)())NotifyLobbyEvent;
     return true;
 }
 

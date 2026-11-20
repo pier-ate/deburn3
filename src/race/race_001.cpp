@@ -201,7 +201,7 @@ struct CFlowKeyInfo
 bool CFlowPartState::Func_166C30(CKeyCtx *ctx)
 {
     unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C8;
-    return (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
+    return (7 & ((CFlowKeyInfo *)KeyLookup(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
 }
 
 // FUNCTION: 0x00166d60
@@ -1329,7 +1329,7 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
                       *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, 1, 1);
         CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
         unsigned short idx = d->m_18C8;
-        bool good = (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, d->m_18C4, &idx, (CKeyCtx *)(cs->data + 0x70)))
+        bool good = (7 & ((CFlowKeyInfo *)KeyLookup(idx, d->m_18C4, &idx, (CKeyCtx *)(cs->data + 0x70)))
                              ->m_table->m_rows[idx].m_03) != 5;
         ok[i] = good;
         if (good)

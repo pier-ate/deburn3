@@ -189,7 +189,7 @@ void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, g_lobbyP
     g_lobbyMsgs};
 
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { g_lib(a + b + status + (int)client); }
-void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}
+void NullFunction() {}                  // 0x20CD0 (LobbyIgnoreCallback)
 
 // The slots this TU doesn't define.
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }

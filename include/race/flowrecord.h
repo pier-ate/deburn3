@@ -140,10 +140,8 @@ struct CFlowPartState
     int Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, float f1, float f2, float f3, int keep, bool b);
 };
 
-// 0x175570 with the dummy first (ECX) argument typed as the idx pointer the game happens to have in ECX.
-// The address comment makes the MVP link alias it to KeyLookup (same registers; ECX is not read): without
-// it KeyLookupP was a trap returning 0 and Func_166C30 faulted at the first crash (mvploop78 r1).
-CKeyHandle * __fastcall KeyLookupP(unsigned short *dummy, unsigned id, unsigned short *idx, CKeyCtx *ctx);   // 0x00175570
+// (g3: the old KeyLookupP alias of 0x175570 is gone; race_001.cpp calls KeyLookup, camera/cameratuning.h, with the
+// real body linked into its harness by race_001.keylookup.cpp. ECX is not read by KeyLookup.)
 bool Func_162440(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
 void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist);   // 0x164480 (race_001.cpp)
 

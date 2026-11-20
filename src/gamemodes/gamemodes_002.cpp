@@ -10,7 +10,7 @@ struct CFrontEndRequest;
 
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner, vtable 0x3AC188)
-void __stdcall SetupFrontEnd(CFrontEndRequest *req);              // 0x00061FC0
+void __stdcall Func_61FC0(const void *request);                   // 0x00061FC0 (frontend/loadscreen.cpp)
 
 static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;
 
@@ -22,12 +22,12 @@ static float s_boostDrain[BOOSTDRAIN_COUNT] = {
 // FUNCTION: 0x00023bd0
 // Called from a mode's update (0x267FF) once its end timer has run out.
 // The game pushes &g_frontEndFlow (SetState keeps `this` and the id on the stack, ret 0xC) and
-// SetupFrontEnd pops its own argument (__stdcall).
+// Func_61FC0 pops its own argument (__stdcall).
 void ReturnToFrontEnd()
 {
     if (!g_noFrontEndReturn) {
         g_game.current->owner->Slot7();
-        SetupFrontEnd(&g_frontEndRequest);
+        Func_61FC0(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);
     }
 }

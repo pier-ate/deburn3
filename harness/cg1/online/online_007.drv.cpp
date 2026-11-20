@@ -60,7 +60,7 @@ PIN_FUNC(strncpy);
 PIN_FUNC(_snprintf);
 
 const char *const g_buddyLocales[4] = { "en", "en", "fr", "de" };
-void BuddyNullCallback() {}
+void NullFunction() {}                  // 0x20CD0
 int BuddyCompareEntries(BuddyApiRefT *, void *, const char *a, const char *b) { ASM_OPAQUE(); return (int)a - (int)b; }
 
 // online_008 0x1BE3A0: EA error code (EAX) -> game error; a leaf that only touches EAX.

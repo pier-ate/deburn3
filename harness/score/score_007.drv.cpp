@@ -15,8 +15,7 @@ CVec4 *volatile g_esc;
 
 void *volatile harness_escape_s7[] = { &g_raceState, &g_graphicsManager, &g_environment, &g_scoreView };
 
-// 0x43350: no arguments, clobbers.
-void ShadowBeginState() { g_fp(); }
+// 0x43350 SetupBlobShadow: the real body (src/render/shadow.cpp, score_007.shadow.cpp).
 // 0x43850 SetAlphaBlendStages and 0x43570 ShadowDrawSegments: the real bodies (src/render/shadow.cpp), linked by
 // score_007.shadow.cpp (esc673). The old ShadowDrawSegments stand-in stored its pointer arguments into a global,
 // which made the callers' segment/matrix locals escape (0x19A7C0 scored 27 here while matching in ltcgfull).

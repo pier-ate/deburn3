@@ -671,7 +671,7 @@ void CLobbyClient::StartGame()
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_gameName);
-    LobbyApiSend(m_lobby, 'gsta', g_lobbyRecord, LobbyIgnoreCallback, this);
+    LobbyApiSend(m_lobby, 'gsta', g_lobbyRecord, (LobbyCallbackT)NullFunction, this);
 }
 
 // FUNCTION: 0x001bb970

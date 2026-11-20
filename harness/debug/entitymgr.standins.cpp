@@ -21,7 +21,7 @@ int g_frameCount;
 // 0x38D10 / 0x39140
 static void *volatile g_e1, *volatile g_e2;
 void Render_Begin() { g_e1 = 0; g_fp(); }
-void Render_End() { g_e2 = 0; g_fp(); }
+void ResetBlurPassStates() { g_e2 = 0; g_fp(); }
 
 void CRaceClock::Update() { g_sink = m_lastFrame; g_fp(); }
 typedef void (CRaceClock::*PFN_Update)();

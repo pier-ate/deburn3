@@ -1175,7 +1175,7 @@ void CFrontEndRequest::Func_61E40()
 
 extern float g_fe_557870;               // 0x00557870 (float scale factor; placeholder name)
 extern float g_fe_5592C8;               // 0x005592C8 (float scale factor; placeholder name)
-void Func_4DD00();                      // 0x4DD00 (src/hud/hudsigns.cpp, not yet decompiled)
+bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the result is unused here)
 
 // FUNCTION: 0x00063590
 // Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the
@@ -1200,7 +1200,7 @@ bool CFeObject::Func_63590()
     CVec2 scale(sx, sy);
     *(CVec2 *)(root + 2) = scale;
     LoadHudSlotTextures((SCarSlotTextures *)&g_carSlots);
-    Func_4DD00();
+    HudLoadSignTextures();
     *(int *)(c + 0x1E4) = 6;
     *(int *)(c + 0x1F4) = 0x17;
     char *buf = c + 0x1F8;

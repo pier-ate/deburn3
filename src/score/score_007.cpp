@@ -37,7 +37,7 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
         CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
         view->negSun = -dir;
     }
-    ShadowBeginState();
+    SetupBlobShadow();
 
     {
         // esc586: m's scope ends before SetAlphaBlendStages (25 -> 17: the car pointer is loaded before the
@@ -101,7 +101,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
         sv->negSun = -dir;
     }
     int idx = RawAt<signed char>(&g_raceState, 0x4C + view * 0x27E0 + 0x19BC);
-    ShadowBeginState();
+    SetupBlobShadow();
     for (int i = 0; i < numRacers; i++) {
         char *r = (char *)g_raceState.racers[i];
         if (!r[0x18F8])

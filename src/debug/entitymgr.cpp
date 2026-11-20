@@ -53,7 +53,7 @@ enum
 // Leaves called from the functions below (stand-ins in the harness).
 void __stdcall EntityMgr_Prepare(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
-void Render_End();                                              // 0x39140 (tail-called)
+void ResetBlurPassStates();                                     // 0x39140 (src/render/render_009.cpp; tail-called)
 extern CMeshRenderer g_meshRenderer;                            // 0x007397B0 (g_flowRecords[2])
 extern int g_numLocalRacers;                                    // 0x0073A1C0
 // The object at g_session+0x1B8 (an interface; only slot 41 is used).
@@ -305,7 +305,7 @@ void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode)
             }
         }
     }
-    Render_End();
+    ResetBlurPassStates();
 }
 
 // FUNCTION: 0x001ad4a0
@@ -368,7 +368,7 @@ void EntityMgr_RenderStream(void *task)
         Render_Begin();
         CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(index, 0x28) + Field<signed char>(Field<void *>(task, 0x1C8), 0x7D) * 8);
         g_meshRenderer.RenderList(list);
-        Render_End();
+        ResetBlurPassStates();
     }
 }
 
@@ -1148,7 +1148,7 @@ void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
                                        (CMeshGroupList *)list2);
         }
     }
-    Render_End();
+    ResetBlurPassStates();
 }
 
 // ---- 0x1ADA40: the stream's environment-cube pass ----
@@ -1225,7 +1225,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 #undef CUBE_REC
         }
     }
-    Render_End();
+    ResetBlurPassStates();
 }
 
 // ---- 0x1ADD60: the stream's second pass (decals) ----
@@ -1306,7 +1306,7 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
             offs[k] = Field<signed char>(blk, 0x12A + k * 0xA9);
         g_crashPropTable.Draw(17, Field<short>(blk, 4), offs);
     }
-    Render_End();
+    ResetBlurPassStates();
 }
 
 // ---- 0x1AAF00 CB3World::RenderRaceCars ----
@@ -2182,7 +2182,7 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
 void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0 (traffic=EBX; not decompiled)
 void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0 (ret 8; not decompiled)
 void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x001839E0 (fx=EBX and on the stack, ret 4; not decompiled)
-void ContactTableUpdate_17AAC0();                               // 0x0017AAC0 (not decompiled)
+void FxContactsAddAll();                                        // 0x0017AAC0 (src/fx/fx_001.cpp)
 struct CRetireView;                                             // defined in vehicle/surfaces.cpp
 void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
 struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
@@ -2233,7 +2233,7 @@ void CB3World::Update()
     g_effectsManager.Func_17F360();
     ((CFlowRecord *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
     ((CFlowRecord *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
-    ContactTableUpdate_17AAC0();
+    FxContactsAddAll();
     RetireFinishedSlots((CRetireView *)(m + 0x3C910));
     EntityMgr_RetireLate(this);
 }

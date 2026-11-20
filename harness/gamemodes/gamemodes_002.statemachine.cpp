@@ -35,10 +35,10 @@ void CStateMachine::SetState(CgsID id, int arg)
 
 // 0x61FC0 (1178 bytes, stack argument, ret 4). Only the convention matters here.
 // Taking the parameter's address keeps it on the stack (ltcg-matching.md, case 08).
-CFrontEndRequest **g_feLast;
-void __stdcall SetupFrontEnd(CFrontEndRequest *req)
+const void **g_feLast;
+void __stdcall Func_61FC0(const void *request)
 {
-    g_feLast = &req;
+    g_feLast = &request;
 }
 
 // More call sites, as in the game (0x61FC0 has 8 callers, 0x146E0 has 117).
@@ -46,11 +46,11 @@ CFrontEndRequest g_feReq[3];
 extern CStateMachine g_frontEndFlow;
 extern "C" __declspec(dllexport) void HarnessExtraCallers(int i)
 {
-    SetupFrontEnd(&g_feReq[0]);
+    Func_61FC0(&g_feReq[0]);
     g_frontEndFlow.SetState(0x1234567812345678ui64, 0);
     if (i)
-        SetupFrontEnd(&g_feReq[1]);
+        Func_61FC0(&g_feReq[1]);
     g_frontEndFlow.SetState(0x1234567812345679ui64, i);
-    SetupFrontEnd(&g_feReq[2]);
+    Func_61FC0(&g_feReq[2]);
     g_frontEndFlow.SetState(0x123456781234567Aui64, 1);
 }

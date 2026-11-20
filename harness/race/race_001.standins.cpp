@@ -51,15 +51,7 @@ bool Func_162440(const CVec4 &p, int v)
 }
 PIN_FUNC(Func_162440);
 
-// 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
-CKeyHandle * __fastcall KeyLookupP(unsigned short *idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
-{
-    *idx = (unsigned short)id;
-    g_sink2 = (int)ctx;
-    g_fp();
-    return (CKeyHandle *)ctx;
-}
-PIN_FUNC(KeyLookupP);
+// 0x175570 KeyLookup: the real body, race_001.keylookup.cpp (g3; the pinned KeyLookupP / KeyLookup stand-ins are gone).
 
 // 0x164080: decompiled in race_001.cpp (mvploop78).
 
@@ -186,15 +178,6 @@ void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out
 #endif
 }
 
-// 0x175570 with its real signature (idxHint in ECX unused by the callee, id in EDX, ret 8).
-CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
-{
-    *idx = (unsigned short)id;
-    g_sink2 = (int)ctx;
-    g_fp();
-    return (CKeyHandle *)ctx;
-}
-PIN_FUNC(KeyLookup);
 
 // 0x166790: decompiled in race_001.cpp (mvploop78).
 

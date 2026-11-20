@@ -41,7 +41,7 @@ struct CCountdownCar
     bool m_210;                         // +0x210 the car is racing (timer valid)
 };
 
-void DrawHudFontText(CHudSprite *spr, void *ctx);       // 0x001C5500 (font text draw callback)
+// The countdown's font text draw callback is DrawFeCaptionTextB 0x001C5500 (frontend/feicons.h).
 extern char g_hudFontStyle[];           // 0x0054F530 (stored at sprite+0x2C by the countdown)
 
 #endif

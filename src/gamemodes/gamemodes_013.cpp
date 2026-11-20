@@ -47,7 +47,7 @@ static __forceinline void ClearOnlinePadShort()
 struct CFrontEndRequest;
 extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 extern CStateMachine    g_frontEndFlow;         // 0x00567170 (menu-flow owner)
-void __stdcall SetupFrontEnd(CFrontEndRequest *req);    // 0x00061FC0
+void __stdcall Func_61FC0(const void *request);         // 0x00061FC0 (frontend/loadscreen.cpp)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
@@ -1032,7 +1032,7 @@ void ReceiveSnapshot()
 void ReturnToFrontEndIfNeeded()
 {
     if (ModeIface(g_game.current->mode).Slot37())
-        SetupFrontEnd(&g_frontEndRequest);
+        Func_61FC0(&g_frontEndRequest);
     ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
 }
 
@@ -1105,7 +1105,7 @@ bool CModeCOnline::Func_2B2B0()
     if (m_5d) {
         if (g_73B8A8 == 0) {
             g_raceState.racerPool[0].Retire(2);
-            SetupFrontEnd(&g_frontEndRequest);
+            Func_61FC0(&g_frontEndRequest);
         }
         if (g_feObject.m_screen)
             g_feObject.Reset();

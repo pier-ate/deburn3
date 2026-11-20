@@ -87,7 +87,7 @@ int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *ho
 // Locale names by language (0x3A78F0).
 extern const char *const g_buddyLocales[];   // 0x003A78F0
 
-void BuddyNullCallback();                                       // 0x20CD0 (shared empty function)
+void NullFunction();                                            // 0x20CD0 (src/app/app_003.cpp: the shared empty function)
 // 0x1BE780 (online_008): the roster sort (a BuddySortT, installed by CBuddyClient::Create).
 int  BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b);
 int  BuddyTranslateError(int code);                             // 0x1BE3A0 (code=EAX; online_008)

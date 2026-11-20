@@ -57,7 +57,7 @@ C2DTexture *g_2dBoundTexture;
 // esc676: Flush2D = the real render2d_006.cpp body (r2d6 case file).
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 // esc676: Draw2DRects = the real render2d_006.cpp body (r2d6 case file).
-void DrawFeTextCB(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
+void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { g_feSink[3] = (int)spr; }   // 0x1C51A0
 
 
 // Callees of 0xD4700 (not decompiled yet): stand-ins shaped to the original conventions.

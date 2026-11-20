@@ -405,7 +405,7 @@ struct SLobbyEvent
     const char *m_record;               // +0x10 tagged reply record
 };
 
-void LobbyIgnoreCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x020CD0 (empty, ICF-folded)
+void NullFunction();                    // 0x020CD0 (src/app/app_003.cpp: the empty ICF-folded function, passed as the ignore callback)
 int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code -> client status
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
 void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (p156_cg1: reply of the follow-up gget)
