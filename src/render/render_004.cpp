@@ -43,7 +43,13 @@ extern float g_domeStepT;                       // 0x004D9174 (angle steps)
 extern float g_domeStepA;                       // 0x004D916C
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
-// FUNCTION: 0x00032020 (NONMATCHING the inlined vertex-buffer lock + push-buffer reserve and the vertex copy match (the index copy was 0x540 bytes, half the list, until mvp_loop28; now 0xA80 like the game's 0x2A0-dword rep movsd); the game strides six separate vertex pointers (+0x20/+0xE0) through the ring loop and has a 0xABC frame (ours indexes g_domeRings from one counter, 0xAA8 frame); esc441: conv now SAME (pass on the stack: two driver sites + CONV_STACK(pass), 419 -> 417); tried: `g_domeRings[ring].v[..]` at every use and a flat SDomeVert[ring * 8] index instead of the `r` pointer (no change: ours still one IV + end compare, the game six IVs + a 0x21 down-counter))
+// FUNCTION: 0x00032020 (NONMATCHING w27c: the ring's cosine and sine are the compiler intrinsics (cosf / sinf),
+// not maths.h's __asm Cos / Sin: the game stores ST0 twice, `fst [local]; fstp [vertex.x]`, which only the intrinsic
+// gives (ours had fstp to a temporary and an SSE copy). Those rows now agree; the score went 417 -> 422 because the
+// frame grew 4 bytes against a function whose slots all differ anyway. A running vertex index (`verts[n]`, n++ per
+// vertex, `j < 7`) compiles to the same code as the ring/vertex form: still one pointer, not the game's six
+// (y, v, u, diffuse, x, z, each +0x20 after the first vertex and +0xE0 after the inner loop, rings counted down
+// from 0x21, inner count 7 in a stack slot). Earlier notes: the inlined vertex-buffer lock + push-buffer reserve and the vertex copy match (the index copy was 0x540 bytes, half the list, until mvp_loop28; now 0xA80 like the game's 0x2A0-dword rep movsd); the game strides six separate vertex pointers (+0x20/+0xE0) through the ring loop and has a 0xABC frame (ours indexes g_domeRings from one counter, 0xAA8 frame); esc441: conv now SAME (pass on the stack: two driver sites + CONV_STACK(pass), 419 -> 417); tried: `g_domeRings[ring].v[..]` at every use and a flat SDomeVert[ring * 8] index instead of the `r` pointer (no change: ours still one IV + end compare, the game six IVs + a 0x21 down-counter))
 // Builds the 33 x 8 vertex dome for the effect (pass 0 and 1 differ in the mirror sign k, the v range and
 // the index/vertex offsets), uploads the vertices into the locked vertex buffer and the 1344 indices
 // into the index memory.
@@ -73,14 +79,14 @@ void BuildEffectDome(int pass)
     for (int ring = 0; ring < 33; ring++) {
         SDomeRing *r = &g_domeRings[ring];
         float t = 0.0f;
-        float c = Cos(angle);
+        float c = cosf(angle);
         r->v[0].y = k * -0.25f;
         r->v[0].v = (1.0f / k) * k * -0.25f * (vHi - vLo) + vLo;
         float u = angle * 0.15915494f;
         r->v[0].diffuse = 0xFF00;
         r->v[0].u = u;
         r->v[0].x = c;
-        float sn = Sin(angle);
+        float sn = sinf(angle);
         r->v[0].z = sn;
         for (int j = 1; j < 8; j++) {
             float a = t * 0.63661975f;

@@ -54,18 +54,31 @@ struct SPopFont
 // TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
 static float kPop_5ac = 0.6f;
 
-// FUNCTION: 0x0004e960 (NONMATCHING semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration; esc444: `size` computed BEFORE bottom/slant gives the game's convention (scale=EAX, offset=ECX; convverdict SAME, 441 vs 439: a param read early is registerised, spr read first took EAX); the driver's register text/spr were not the cause (stack buffer + global spr: identical). Writing c[1]/uv[1]/c[4]/uv[4] component-wise gives the game's 0x68 frame and drops the c[4]/uv[4] IVs (276 insns vs 279) but flips offset back to EDX (467-473); c[4]/uv[4] alone 453)
+// FUNCTION: 0x0004e960 (NONMATCHING w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
+// CVec2 updated in place, `size = font->texSize; size = size * *scale; size = size * 25.0f` (the game copies texSize
+// to [ebp-0x30] as two dwords, multiplies with scale->x loaded first, and assigns each product back to that slot);
+// (2) bottom and slant come before it (with (1) the convention stays scale=EAX/offset=ECX, unlike esc444's form);
+// (3) uv[2] = g->uv + g->uvSize, re-read from the glyph, not uv[3] + ..; (4) c[1]/uv[1]/c[4]/uv[4] component-wise
+// (the 0x68 frame, no c[4]/uv[4] induction pointers); (5) the loop's Find re-reads g_hudFont; (6) n unsigned (ja).
+// Left: the game keeps 0.0 in XMM7 for the uv.x test and uses XMM3 as its one temporary (ours compares with the
+// pool 0.0 and has a register spare); in the component-wise copies the game moves x as a dword through the
+// induction pointer and y as a float through XMM3 from [base+ofs], and re-reads c[n].y for each slant line, where
+// ours forwards c[2].y into c[1]'s and c[2]'s slant (one shared product); the first Find's registers (game: char
+// ECX, font EDI, spr EBX). Tried: `c[1] = c[3]; c[1].y = c[2].y` (struct copy then y: 418, the sums are forwarded
+// from their stack temporaries). Earlier notes: semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration; esc444: `size` computed BEFORE bottom/slant gives the game's convention (scale=EAX, offset=ECX; convverdict SAME, 441 vs 439: a param read early is registerised, spr read first took EAX); the driver's register text/spr were not the cause (stack buffer + global spr: identical). Writing c[1]/uv[1]/c[4]/uv[4] component-wise gives the game's 0x68 frame and drops the c[4]/uv[4] IVs (276 insns vs 279) but flips offset back to EDX (467-473); c[4]/uv[4] alone 453)
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
 {
     CVec2 off = *offset;
     const SPopFont *font = (const SPopFont *)g_hudFont;
     const SPopGlyph *g = font->Find(*text);
-    CVec2 size = *scale * font->texSize * 25.0f;
     float bottom = spr->size.y + spr->pos.y;
     float slant = scale->x * kPop_5ac * 0.6f;
+    CVec2 size = font->texSize;
+    size = size * *scale;
+    size = size * 25.0f;
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
-    int n = 0;
+    unsigned int n = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if (n > 0x1f7)
@@ -73,11 +86,15 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
             c[3] = g->offset * size + off;
             uv[3] = g->uv;
             c[2] = c[3] + g->uvSize * size;
-            uv[2] = uv[3] + g->uvSize;
-            c[1] = CVec2(c[3].x, c[2].y);
-            uv[1] = CVec2(uv[3].x, uv[2].y);
-            c[4] = CVec2(c[2].x, c[3].y);
-            uv[4] = CVec2(uv[2].x, uv[3].y);
+            uv[2] = g->uv + g->uvSize;
+            c[1].x = c[3].x;
+            c[1].y = c[2].y;
+            uv[1].x = uv[3].x;
+            uv[1].y = uv[2].y;
+            c[4].x = c[2].x;
+            c[4].y = c[3].y;
+            uv[4].x = uv[2].x;
+            uv[4].y = uv[3].y;
             c[1].x = (bottom - c[1].y) * slant + c[1].x;
             c[2].x = (bottom - c[2].y) * slant + c[2].x;
             c[0] = c[1];
@@ -97,7 +114,7 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
         uv++;
         n++;
         off.x = g->advance * size.x + off.x;
-        g = font->Find(*text);
+        g = ((const SPopFont *)g_hudFont)->Find(*text);
     }
 }
 

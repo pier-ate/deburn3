@@ -651,122 +651,298 @@ void CPlayerFlow::Tick(float dt)
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
 
 // Slot views for the virtual calls below (no bodies anywhere, so LTCG keeps the calls virtual: round 19 rule).
-struct CMvpFlowReset   { virtual void Reset(); };                                  // slot 0 (+0x00)
-struct CMvpFlowContext { virtual void Start(); virtual void v1(); virtual void Begin(); };   // +0x250: slots 0, 2
+struct CMvpFlowContext                  // +0x250: slots 0, 2
+{
+    virtual void Start();
+    virtual void v1();
+    virtual void Begin();
+    char         m_pad04[0x10 - 4];
+    float        m_fov;                 // +0x10 (flow +0x260) 90 at the start and while m_c45 is set (Tick)
+    char         m_pad14[0x40 - 0x14];
+    CViewCamera *m_camera;              // +0x40 the view camera that follows this context
 
-extern char  g_racerSlots73A1A8[];      // 0x0073A1A8 racer pointers (id at racer +0x1970/+0x1974)
-extern char  g_racePlayerRacer73BB8C[]; // 0x0073BB8C per player (stride 0x27E0): the racer index (signed byte)
+    void Attach(CViewCamera *camera)
+    {
+        camera->m_target = (CViewTarget *)this;
+        m_camera = camera;
+    }
+};
+
 extern char  g_raceRec737710[];         // 0x00737710 per player records (stride 0x1050)
 extern bool  g_flow47A104;              // 0x0047A104
 
 static inline unsigned __int64 MvpRacerId(int racer)
 {
-    char *r = ((char **)g_racerSlots73A1A8)[racer];
-    return *(unsigned __int64 *)(r + 0x1970);
+    return *(unsigned __int64 *)&g_raceState.racers[racer]->progress.snapA;    // +0x1970 (a CgsID)
 }
 
-// Fills a camera-shot request (+0x10 id, +0x20 racer) and returns its replay slot.
-static inline CReplaySlot *MvpShotSlot(char *req, int racer, int idOfs)
+// Sub-states of the flow that follow one racer (placeholder views; the classes live in the camera TUs).
+// The chase shots at CPlayerFlow+0x370 and +0x398 (0x28 bytes each).
+struct CFlowChaseShot : CFlowState
 {
-    unsigned __int64 id = MvpRacerId(racer);
-    *(unsigned __int64 *)(req + idOfs) = id;
-    return AcquireSlot(id);
+    char            *m_08;              // +0x08 the racer's replay slot, +0x60
+    unsigned __int64 m_id;              // +0x10
+    char             m_pad18[8];
+    int              m_racer;           // +0x20
+    bool             m_24;
+    bool             m_25;              // +0x25
+    bool             m_26;              // +0x26 the second shot of the pair
+
+    void Setup(int racer, bool second)
+    {
+        m_04 = false;
+        m_racer = racer;
+        m_id = MvpRacerId(racer);
+        CReplaySlot *slot = AcquireSlot(m_id);
+        m_25 = false;
+        m_26 = second;
+        m_08 = (char *)slot + 0x60;
+    }
+};
+
+// The replay shots at +0x3C0, +0x4C0, +0x400, +0x440 and +0x480: kinds 0 and 1 read the racer's replay slot.
+struct CFlowReplayShot : CFlowState
+{
+    char             m_pad08[4];
+    char            *m_0c;              // +0x0C
+    char             m_pad10[0x10];
+    unsigned __int64 m_id;              // +0x20
+    int              m_racer;           // +0x28
+    int              m_kind;            // +0x2C
+
+    void Setup(int racer, int kind)
+    {
+        m_racer = racer;
+        m_id = MvpRacerId(racer);
+        m_kind = kind;
+        switch (kind) {
+        case 0:
+            m_0c = (char *)AcquireSlot(m_id) + 0x30;
+            break;
+        case 1:
+            m_0c = (char *)AcquireSlot(m_id);
+            break;
+        default:
+            m_0c = 0;
+            break;
+        }
+    }
+};
+
+// The timer state at +0x920 (CFlowTimer's layout: owner at +0x160, a velocity at +0x150).
+struct CFlowTimerState : CFlowState
+{
+    char         m_pad08[0x150 - 8];
+    float        m_vel[3];              // +0x150
+    char         m_pad15c[4];
+    CPlayerFlow *m_owner;               // +0x160
+
+    void Attach(CPlayerFlow *owner)
+    {
+        m_04 = false;
+        m_owner = owner;
+        m_vel[0] = 0.0f;
+        m_vel[1] = 0.0f;
+        m_vel[2] = 0.0f;
+    }
+};
+
+// The state at +0x500.
+struct CFlowOwnedState : CFlowState
+{
+    CPlayerFlow *m_owner;               // +0x08
+
+    void Attach(CPlayerFlow *owner)
+    {
+        m_04 = false;
+        m_owner = owner;
+    }
+};
+
+// The state at +0xB60: the player's index.
+struct CFlowIndexState : CFlowState
+{
+    char  m_pad08[0x14 - 8];
+    int   m_index;                      // +0x14 (flow +0xB74)
+};
+
+// The state at +0xBD0: the player's race record (0x737710, stride 0x1050) and the camera data block's table at
+// +0x2F70. CPlayerFlow::m_c18 / m_c19 are its +0x48 / +0x49.
+struct CFlowKeyState : CFlowState
+{
+    char *m_table;                      // +0x08 (flow +0xBD8)
+    char  m_pad0c[0x30 - 0x0C];
+    char *m_record;                     // +0x30 (flow +0xC00)
+    char  m_pad34[0x48 - 0x34];
+    bool  m_48;                         // +0x48 (flow +0xC18)
+    bool  m_49;                         // +0x49 (flow +0xC19)
+
+    void Attach(int index, char *table)
+    {
+        m_record = g_raceRec737710 + index * 0x1050;
+        m_04 = false;
+        m_49 = false;
+        m_table = table;
+    }
+};
+
+// CPlayerFlow with its sub-states as members (merge item w27c: fold into include/race/playerflow.h). The members
+// matter for matching: with the sub-states reached as `(char *)flow + offset` casts, LTCG cannot tell a sub-state's
+// vtable load from a store to another member and orders them differently from the game.
+struct CPlayerFlowMembers : CStateMachine
+{
+    char             m_pad18[0x50 - 0x18];
+    CFlowCamera      m_camera;          // +0x50
+    char             m_pad60[0x70 - 0x60];
+    C_vt_003A9514    m_playerCam;       // +0x70  state 0
+    char             m_pad70[0x250 - 0x70 - sizeof(C_vt_003A9514)];
+    CMvpFlowContext  m_context;         // +0x250
+    char             m_pad294[0x2A0 - 0x294];
+    CFlowState      *m_states[kPlayerFlowNumStates];   // +0x2A0
+    CFlowState       m_2f0;             // +0x2F0 state 1
+    char             m_pad2F8[0x370 - 0x2F8];
+    CFlowChaseShot   m_chaseA;          // +0x370 state 2
+    CFlowChaseShot   m_chaseB;          // +0x398 state 3
+    CFlowReplayShot  m_replay0;         // +0x3C0 state 5
+    char             m_pad3F0[0x10];
+    CFlowReplayShot  m_replay5;         // +0x400 state 17
+    char             m_pad430[0x10];
+    CFlowReplayShot  m_replay6;         // +0x440 state 18
+    char             m_pad470[0x10];
+    CFlowReplayShot  m_replay7;         // +0x480 state 19
+    char             m_pad4B0[0x10];
+    CFlowReplayShot  m_replay1;         // +0x4C0 state 4
+    char             m_pad4F0[0x10];
+    CFlowOwnedState  m_500;             // +0x500 state 15
+    char             m_pad50C[0x520 - 0x50C];
+    CFlowState       m_520;             // +0x520 state 16
+    char             m_pad528[0x540 - 0x528];
+    CFlowState       m_540;             // +0x540 state 6
+    char             m_pad548[0x730 - 0x548];
+    CFlowState       m_730;             // +0x730 state 7
+    char             m_pad738[0x920 - 0x738];
+    CFlowTimerState  m_timer;           // +0x920 state 10
+    char             m_padA84[0xAB0 - 0xA84];
+    CFlowState       m_ab0;             // +0xAB0 state 11
+    char             m_padAB8[0xABC - 0xAB8];
+    CFlowState       m_abc;             // +0xABC state 12
+    char             m_padAC4[0xAD0 - 0xAC4];
+    C_vt_003A9514    m_playerCam2;      // +0xAD0 state 14
+    char             m_padAD0[0xB60 - 0xAD0 - sizeof(C_vt_003A9514)];
+    CFlowIndexState  m_b60;             // +0xB60 state 8
+    char             m_padB78[0xB90 - 0xB78];
+    CFlowState       m_b90;             // +0xB90 state 9
+    char             m_padB98[0xBD0 - 0xB98];
+    CFlowKeyState    m_bd0;             // +0xBD0 state 13
+    char             m_padC1C[0xC20 - 0xC1C];
+    unsigned __int64 m_flags;           // +0xC20
+    float            m_c28;             // +0xC28
+    float            m_c2c;             // +0xC2C
+    int              m_index;           // +0xC30
+    int              m_racer;           // +0xC34
+    int              m_c38;             // +0xC38 cursor into the record table's keys
+    char             m_padC3C[4];
+    int              m_c40;             // +0xC40
+    bool             m_c44;             // +0xC44
+    char             m_padC45;
+    bool             m_c46;             // +0xC46
+    bool             m_c47;             // +0xC47
+    char             m_padC48[0xC50 - 0xC48];
+};
+typedef char CheckSize_CPlayerFlowMembers[sizeof(CPlayerFlowMembers) == 0xC50 ? 1 : -1];
+typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_bd0) == 0xBD0
+                                         && offsetof(CPlayerFlowMembers, m_timer) == 0x920
+                                         && offsetof(CPlayerFlowMembers, m_states) == 0x2A0 ? 1 : -1];
+
+// Slot 0 of a sub-state through a pointer (a call on the member itself would be bound statically).
+static inline void MvpResetState(CFlowState *state)
+{
+    state->v0();
 }
 
-// FUNCTION: 0x001674b0 (NONMATCHING harness-visible draft from the disassembly (p556); flow=ESI, returns 1 in AL; not tuned)
+// FUNCTION: 0x001674b0 (NONMATCHING w27c 491 -> 39: rewritten from the p556 offset-table draft. The levers: the
+// sub-states as MEMBERS of a flow struct (CPlayerFlowMembers), each set up by its own inline member (Setup / Attach)
+// with the racer re-read from m_racer per call; the three pointer locals the game keeps in EDI/EBP/EBX/EAX for the
+// state table; the table stores in the game's order; CurrentStateId() for the two id tests. Left (3 groups, all one
+// thing): the game sinks the LAST store before a virtual call below the vtable load (m_racer before m_ab0's reset,
+// m_states[8] before ctx->Start(), m_fov before ctx->Begin()); ours keeps those in place and instead sinks the
+// g_flow47A105 store to the first call (tried: both flags in either source order, both as /GL driver globals, both
+// in the non-LTCG data file, an inline helper: one of the two always sinks). And the game returns true (mov al,1):
+// a bool member of CPlayerFlow whose only caller (0x1AA640, debug/entitymgr.cpp) declares it void (merge item).)
 // Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
 void EntityMgr_ResetPlayerFlow(void *flowp)
 {
-    char *f = (char *)flowp;
-    CPlayerFlow *flow = (CPlayerFlow *)flowp;
-    *(float *)(f + 0xC2C) = 0.0f;
-    *(float *)(f + 0xC28) = 0.0f;
-    *(int *)(f + 0xC38) = 0;
+    CPlayerFlowMembers *flow = (CPlayerFlowMembers *)flowp;
+    flow->m_c2c = 0.0f;
+    flow->m_c28 = 0.0f;
+    flow->m_c38 = 0;
     g_flow47A104 = false;
     g_flow47A105 = false;
-    *(int *)(f + 0xC34) = (int)(signed char)g_racePlayerRacer73BB8C[*(int *)(f + 0xC30) * 0x27E0];
-    static const int resets[] = { 0xAB0, 0xABC, 0x2F0, 0x540, 0x730, 0xB90, 0x520 };
-    for (int i = 0; i < 7; i++)
-        ((CMvpFlowReset *)(f + resets[i]))->Reset();
-    f[0x924] = 0;
-    *(char **)(f + 0xA80) = f;
-    *(float *)(f + 0xA70) = 0.0f;
-    *(float *)(f + 0xA74) = 0.0f;
-    *(float *)(f + 0xA78) = 0.0f;
-    f[0x504] = 0;
-    *(char **)(f + 0x508) = f;
-    int index = *(int *)(f + 0xC30);
-    *(int *)(f + 0xB74) = index;
-    *(char **)(f + 0xC00) = g_raceRec737710 + index * 0x1050;
-    f[0xBD4] = 0;
-    f[0xC19] = 0;
-    *(char **)(f + 0xBD8) = g_flow47A134 + 0x2F70;
-    int racer = *(int *)(f + 0xC34);
+    flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
+    MvpResetState(&flow->m_ab0);
+    MvpResetState(&flow->m_abc);
+    MvpResetState(&flow->m_2f0);
+    MvpResetState(&flow->m_540);
+    MvpResetState(&flow->m_730);
+    MvpResetState(&flow->m_b90);
+    MvpResetState(&flow->m_520);
+    flow->m_timer.Attach((CPlayerFlow *)flow);
+    flow->m_500.Attach((CPlayerFlow *)flow);
+    flow->m_b60.m_index = flow->m_index;
+    flow->m_bd0.Attach(flow->m_index, g_flow47A134 + 0x2F70);
 
-    char *a = f + 0x370;                // shot request A (+0x10 id, +0x20 racer, slot +0x60)
-    a[4] = 0;
-    *(int *)(a + 0x20) = racer;
-    char *sa = (char *)MvpShotSlot(a, racer, 0x10);
-    a[0x25] = 0;
-    a[0x26] = 0;
-    *(char **)(a + 8) = sa + 0x60;
+    CFlowChaseShot *chaseA = &flow->m_chaseA;
+    chaseA->Setup(flow->m_racer, false);
+    CFlowChaseShot *chaseB = &flow->m_chaseB;
+    chaseB->Setup(flow->m_racer, true);
+    CFlowReplayShot *replay0 = &flow->m_replay0;
+    replay0->Setup(flow->m_racer, 0);
+    flow->m_replay1.Setup(flow->m_racer, 1);
 
-    char *b = f + 0x398;                // shot request B (same layout, +0x26 = 1)
-    *(int *)(b + 0x20) = racer;
-    b[4] = 0;
-    char *sb = (char *)MvpShotSlot(b, racer, 0x10);
-    b[0x25] = 0;
-    b[0x26] = 1;
-    *(char **)(b + 8) = sb + 0x60;
+    flow->m_playerCam.Init(flow->m_index, 0);
+    flow->m_playerCam2.Init(flow->m_index, 1);
 
-    char *c = f + 0x3C0;                // shot request C (+0x20 id, +0x28 racer, +0x2C 0, slot +0x30)
-    *(int *)(c + 0x28) = racer;
-    char *sc = (char *)MvpShotSlot(c, racer, 0x20);
-    *(int *)(c + 0x2C) = 0;
-    *(char **)(c + 0xC) = sc + 0x30;
+    flow->m_replay5.Setup(flow->m_racer, 5);
+    flow->m_replay6.Setup(flow->m_racer, 6);
+    CFlowReplayShot *replay7 = &flow->m_replay7;
+    replay7->Setup(flow->m_racer, 7);
 
-    *(int *)(f + 0x4E8) = racer;        // shot request D at +0x4C0 (+0x20 id, +0x28 racer, +0x2C 1, slot +0xC)
-    char *sd = (char *)MvpShotSlot(f + 0x4C0, racer, 0x20);
-    *(int *)(f + 0x4EC) = 1;
-    *(char **)(f + 0x4CC) = sd;
+    // The sub-state table (in the game's store order).
+    flow->m_states[1] = &flow->m_2f0;
+    flow->m_states[15] = &flow->m_500;
+    flow->m_states[16] = &flow->m_520;
+    flow->m_states[5] = replay0;
+    flow->m_states[4] = &flow->m_replay1;
+    flow->m_states[3] = chaseB;
+    flow->m_states[2] = chaseA;
+    flow->m_states[0] = (CFlowState *)&flow->m_playerCam;
+    flow->m_states[14] = (CFlowState *)&flow->m_playerCam2;
+    flow->m_states[6] = &flow->m_540;
+    flow->m_states[7] = &flow->m_730;
+    flow->m_states[10] = &flow->m_timer;
+    flow->m_states[11] = &flow->m_ab0;
+    flow->m_states[12] = &flow->m_abc;
+    flow->m_states[9] = &flow->m_b90;
+    flow->m_states[13] = &flow->m_bd0;
+    flow->m_states[17] = &flow->m_replay5;
+    flow->m_states[18] = &flow->m_replay6;
+    flow->m_states[19] = replay7;
+    flow->m_states[8] = &flow->m_b60;
 
-    ((C_vt_003A9514 *)(f + 0x70))->Init(*(int *)(f + 0xC30), 0);
-    ((C_vt_003A9514 *)(f + 0xAD0))->Init(*(int *)(f + 0xC30), 1);
-
-    static const int shotOfs[3] = { 0x400, 0x440, 0x480 };     // requests E/F/G: types 5, 6, 7
-    for (int i = 0; i < 3; i++) {
-        char *e = f + shotOfs[i];
-        *(int *)(e + 0x28) = *(int *)(f + 0xC34);
-        *(unsigned __int64 *)(e + 0x20) = MvpRacerId(*(int *)(f + 0xC34));
-        *(int *)(e + 0x2C) = 5 + i;
-        *(int *)(e + 0xC) = 0;
-    }
-
-    // m_states[0..19] (+0x2A0): the flow's sub-states
-    static const int states[20] = { 0x070, 0x2F0, 0x370, 0x398, 0x4C0, 0x3C0, 0x540, 0x730, 0xB60, 0xB90,
-                                    0x920, 0xAB0, 0xABC, 0xBD0, 0xAD0, 0x500, 0x520, 0x400, 0x440, 0x480 };
-    for (int i = 0; i < 20; i++)
-        *(char **)(f + 0x2A0 + i * 4) = f + states[i];
-
-    CMvpFlowContext *ctx = (CMvpFlowContext *)(f + 0x250);
+    CMvpFlowContext *ctx = &flow->m_context;
     ctx->Start();
-    if (*(int *)(f + 0xC30) == 0) {      // the context becomes the view camera's target (0x4D6268 / 0x4D6308)
-        g_viewCamera.m_target = (CViewTarget *)ctx;
-        *(CViewCamera **)(f + 0x250 + 0x40) = &g_viewCamera;
-    } else {
-        g_viewCamera2.m_target = (CViewTarget *)ctx;
-        *(CViewCamera **)(f + 0x250 + 0x40) = &g_viewCamera2;
-    }
-    *(float *)(f + 0x260) = 90.0f;      // 0x3B1850
+    if (flow->m_index == 0)             // the context becomes the view camera's target (0x4D6268 / 0x4D6308)
+        ctx->Attach(&g_viewCamera);
+    else
+        ctx->Attach(&g_viewCamera2);
+    flow->m_context.m_fov = 90.0f;      // 0x3B1850
     ctx->Begin();
-    f[0xC46] = 1;
-    f[0xC44] = 1;
-    CState *cur = (CState *)flow->m_current;
-    if (cur && cur->m_id == 0xBA38E6DC828A38A1ui64)
+    flow->m_c46 = true;
+    flow->m_c44 = true;
+    if (CurrentStateId(flow) == 0xBA38E6DC828A38A1ui64)
         flow->Notify(0x17, 0);
-    cur = (CState *)flow->m_current;
-    if (cur && cur->m_id == 0xBA38E63A96099FBFui64 && g_47A100 == 2)
+    if (CurrentStateId(flow) == 0xBA38E63A96099FBFui64 && g_47A100 == 2)
         flow->m_camera.Start();
 }
