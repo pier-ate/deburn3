@@ -515,7 +515,12 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
     g->sprite->size = size;
 }
 
-// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z (NONMATCHING score 38; f12b 108 -> 38: the bar's u (inv * 38)
+// FUNCTION: 0x000585b0 ?Refresh@CB3HUDScore@@QAEXM@Z
+// f16b 38 -> MATCH: the counter's first block uses three named locals. `int shown = m_108;` read BEFORE the m_10c
+// statement (the game loads m_total into EDX and m_108 into ECX before the subtract: 38 -> 19), `int target =
+// m_10c;` read after the m_108 store and before Min (the game reloads it after the store: 4) and `int step =
+// (m_10c - shown) / 20;` as its own statement (the quotient's sign fix lands in EAX, not ECX: MATCH).
+// Notes from the rounds before (f12b 108 -> 38: the bar's u (inv * 38)
 // and v (inv * 19) are named products that are then scaled by the size ratio, u first (the game keeps 27/190 in
 // XMM2 and multiplies last; `inv * 19.0f * aspect` let VC fold inv * aspect first); the bar's anchor is a named
 // CVec2 declared before inv; the text buffer is named as m_padE8 at both uses, no `text` local (the game copies
@@ -529,9 +534,12 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
 // esc429 252 -> 185: hud_012.standins.cpp's SetText now has the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20; was this=EBX, ret 0x1c: conv DIFF -> SAME), no other change; the frame grew to 0x4c (both SetText calls' pivot/pos get own slots, the game's share [esp+0x28..0x44]); function-scope pivot/pos assigned per call scored 285 (reverted). Older note: frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
 void CB3HUDScore::Refresh(float dt)
 {
+    int shown = m_108;
     m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;
-    m_108 += Max((m_10c - m_108) / 20, 1);
-    m_108 = Min(m_108, m_10c);
+    int step = (m_10c - shown) / 20;
+    m_108 += Max(step, 1);
+    int target = m_10c;
+    m_108 = Min(m_108, target);
     float p = m_pos - dt;
     m_pos = p;
     if (p < 0.0f) {

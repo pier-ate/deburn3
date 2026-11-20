@@ -2125,7 +2125,10 @@ extern float g_ambSqueakBaseVolume, g_ambRailsVolume;          // 0x003EC2A8 / 2
 static const CgsID kSqueakSoundA = 0xBEADEA07CF400000ULL;   // 0x0039C770
 static const CgsID kSqueakSoundB = 0xB8C9123D315C0000ULL;   // 0x0039C778
 
-// FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING score 30; esc675: 53 -> 30, the 0x1c frame was the harness (an ALIGN_NEED in the FindBankSound stand-in; frame 0x18 now); esc214 127 -> 57 (FindSound id in EBX again, see 0x146530/0x146FA0/UpdateVoice) and the id as a plain CgsID local; left: 0x1c frame (game 0x18: 4 unreferenced bytes at the top; a dword-pair id gives the same), zero in EBX (game EDI, imm byte stores, flags temp EBX), the m_e8 store before the second FindSound; earlier notes: body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order, swapped m_12a/m_12b stores, zero-store move (hk4_04: 57), per-call CgsID temps (hk4_04: 57 -> 53, kept; name[12] 73, m_127 reorder 58, inline rate 58); suspect: game zero in EDI doubles as the FindSound flags push, ours in EBX; frame 0x18 vs 0x1c; best score 53; esc211: case 7 stores +0x129 (was m_128), 127; the frame/EDI differences are FindSound 0x1C9E50 taking id on the stack in our build (game EBX), caused by 0x146530's and 0x146FA0's bodies: with their calls bypassed this scores 57, ltcg-matching.md "esc211")
+// FUNCTION: 0x00147800 AssignAmbientSlot
+// f16b 30 -> MATCH: `r->m_114 = 0;` is written BEFORE `r->m_12c = (char)racer;`. The zero's web then starts while
+// racer still sits in EBX, so the zero register is EDI (no byte form: the byte zero stores become immediates) and
+// the flags temp gets EBX; VC still emits the m_12c store first. Notes from the rounds before (esc675: 53 -> 30, the 0x1c frame was the harness (an ALIGN_NEED in the FindBankSound stand-in; frame 0x18 now); esc214 127 -> 57 (FindSound id in EBX again, see 0x146530/0x146FA0/UpdateVoice) and the id as a plain CgsID local; left: 0x1c frame (game 0x18: 4 unreferenced bytes at the top; a dword-pair id gives the same), zero in EBX (game EDI, imm byte stores, flags temp EBX), the m_e8 store before the second FindSound; earlier notes: body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order, swapped m_12a/m_12b stores, zero-store move (hk4_04: 57), per-call CgsID temps (hk4_04: 57 -> 53, kept; name[12] 73, m_127 reorder 58, inline rate 58); suspect: game zero in EDI doubles as the FindSound flags push, ours in EBX; frame 0x18 vs 0x1c; best score 53; esc211: case 7 stores +0x129 (was m_128), 127; the frame/EDI differences are FindSound 0x1C9E50 taking id on the stack in our build (game EBX), caused by 0x146530's and 0x146FA0's bodies: with their calls bypassed this scores 57, ltcg-matching.md "esc211")
 // Hands a traffic car to a free ambient slot: driver=EAX, carId=ECX, racer=EDX, slot=ESI. Randomises the
 // slot's flags and rate and, by the car's type (+0x173 of the driver), picks its tuning and bank sounds.
 void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbientSlot *slot)
@@ -2146,8 +2149,8 @@ void AssignAmbientSlot(CB3TrafficVehicle *driver, int carId, int racer, CAmbient
     r->m_120 = *((signed char *)driver + 0x173);
     ((CAmbientVoice *)&slot->m_voice)->Reset(r->m_120, racer);
     sprintf(name, "cartar0%i", rand() % 5 + 1);
-    r->m_12c = (char)racer;
     r->m_114 = 0;
+    r->m_12c = (char)racer;
     unsigned rate = g_random40FBB8.Int() % 10;
     r->m_127 = false;
     r->m_128 = (unsigned char)rate;

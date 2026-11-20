@@ -96,7 +96,9 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
 // after corners[0]), the shrunk corners as `spr->size * q` / `spr->size * p` through CVec2::operator* (45), and the
 // trail block in the order u, col, w, origin.y (29). Left: `col.w * k` (the game loads col.w into XMM4, then
 // `mulss xmm4,k`; ours `mulss k,[col.w]`; `*=`, `k * col.w` and the store before m change nothing / 80) and the
-// reload order after the trail's second draw (game u, w, t, zero; ours zero, t, u, w). esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
+// reload order after the trail's second draw (game u, w, t, zero; ours zero, t, u, w). f16b (29, no change): an
+// `alpha = col.w` local read at the top of the `t < 1` block (same code); read after q with `alpha *= k`: 56.
+// esc384 103 -> 85: one expression `sideA * 2.0f * u * size.x` is reassociated by
 // our compiler (size.x * sideA * u * 2); three statements keep the game's left-to-right chain; tried for the rest:
 // m = k*k*2 in 2/3 statements or via kk (85/112), col.w after the corners (86), k in two statements (85);
 // 2 statements for x 126/130, 4 statements 112, `2.0f * sideA` 103, `(u * size.x)` 111. Older: all instructions and constants match in order; remaining diff is scheduling: the game evaluates `lea eax,corners` before `lea ecx,colour` (ours the reverse, as in 0x55150), loads sideA before the *2.0 chain (ours size.x first: reassociated), and stores t after the uv zeros; tried: float loop counter, component uv/corner stores, (1.5/k)*time, ka/kb locals, u/w/col declaration orders)

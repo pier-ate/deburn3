@@ -1405,7 +1405,7 @@ static __forceinline float UnitSignOf(float x)
     return s.f;
 }
 
-// FUNCTION: 0x001a0b70 (NONMATCHING near-miss, structure/branches/callees/x87 helpers right: orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms; esc310: datacheck says the game reads 0.44704/0.12/0.15 from const objects outside the float pool (0x3A5958, 0x3A5A44, 0x384A80), but opaque nogl externs score 55-64 against the literals' 29, so keep the literals; f5b (29, no change): what is left today is (1) the neighbour loop's hoisted loads, game t = m_38 in ECX then idx = m_47 in EAX, ours EAX / ECX (`idx` declared before `t` gives the registers but loads idx first: 48 together with (2)'s one-expression form), (2) the last product: the game loads Abs(d2) into XMM2 right after the fstp, builds the sign, then `subss xmm2,m2; mulss sign,xmm2`; ours loads it after the sign's first store and multiplies by the sign from memory. `UnitSignOf(d2) * a2 * 0.15f` = same code (29), `UnitSignOf(d2) * (Abs(d2) - m2) * 0.15f` evaluates the sign first (48), an `ad` local 29, a named `sign` local 58)
+// FUNCTION: 0x001a0b70 (NONMATCHING 23; f16b 29 -> 23: the neighbour loop reads `((CLaneLimits *) car->m_38)->behind[car->m_47]` / `->ahead[..]` in each arm with no `t` / `idx` locals: VC hoists the two common loads itself, m_38 into ECX and m_47 into EAX as the game ((1) below is done; a `t` local alone or an `idx` local alone: 29). Left: only (2), the last product. f16b tried for it without change (same code): `float ad = Abs(d2); result = UnitSignOf(d2) * (ad - m2) * 0.15f`, `(ad - m2) * UnitSignOf(d2) * 0.15f`, the product then `result *= 0.15f` as two statements, `ad -= m2`, function-scope `over` and `m` shared with the first block; a named `sign` local 52-58. The first block's product matches because `over` is already in XMM2 for its compare. Older notes: near-miss, structure/branches/callees/x87 helpers right:orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms; esc310: datacheck says the game reads 0.44704/0.12/0.15 from const objects outside the float pool (0x3A5958, 0x3A5A44, 0x384A80), but opaque nogl externs score 55-64 against the literals' 29, so keep the literals; f5b (29, no change): what is left today is (1) the neighbour loop's hoisted loads, game t = m_38 in ECX then idx = m_47 in EAX, ours EAX / ECX (`idx` declared before `t` gives the registers but loads idx first: 48 together with (2)'s one-expression form), (2) the last product: the game loads Abs(d2) into XMM2 right after the fstp, builds the sign, then `subss xmm2,m2; mulss sign,xmm2`; ours loads it after the sign's first store and multiplies by the sign from memory. `UnitSignOf(d2) * a2 * 0.15f` = same code (29), `UnitSignOf(d2) * (Abs(d2) - m2) * 0.15f` evaluates the sign first (48), an `ad` local 29, a named `sign` local 58)
 // Steering offset toward the closest slower car on this car's lane (and, unless one was found on the lane itself,
 // on its two neighbouring lanes), averaged over the cars found and clamped to +-12% of the car's m_00.
 float TrafficCarLaneOffset(CTrafficCar *car)
@@ -1459,17 +1459,15 @@ float TrafficCarLaneOffset(CTrafficCar *car)
         {
             int k = 0;
             while (k < 2) {
-                CLaneLimits *t = (CLaneLimits *) car->m_38;
-                unsigned idx = car->m_47;
                 float lim2;
                 int other;
                 unsigned char lane;
                 if (k == 0) {
-                    lim2 = t->behind[idx];
+                    lim2 = ((CLaneLimits *) car->m_38)->behind[car->m_47];
                     other = car->m_3C;
                     lane = car->m_42;
                 } else {
-                    lim2 = t->ahead[idx];
+                    lim2 = ((CLaneLimits *) car->m_38)->ahead[car->m_47];
                     other = car->m_3E;
                     lane = car->m_43;
                 }
