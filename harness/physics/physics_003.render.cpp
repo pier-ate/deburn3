@@ -18,24 +18,8 @@ CTexture *CTexDict::Find(const char *name) { g_p3Sink = (void *)name; g_p3Fp(); 
 
 // 0x43BF0 BindShadowTexture (texture in EAX): the real one, from shadow.cpp above.
 
-// 0x43DF0 / 0x43EF0: matrix in EAX, vertices and count on the stack (caller-pop).
-void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n)
-{
-    CONV_STACK(v); CONV_STACK(n);
-    g_p3Sink = (void *)m;
-    g_p3Fp();
-    g_p3Sink = v;
-    g_p3Sink = (void *)n;
-}
-
-void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n)
-{
-    CONV_STACK(v); CONV_STACK(n);
-    g_p3Sink = (void *)m;
-    g_p3Fp();
-    g_p3Sink = v;
-    g_p3Sink = (void *)(n + 1);
-}
+// 0x43DF0 DrawDebugTriStrip / 0x43EF0 DrawDebugLines (matrix in EAX, vertices and count on the
+// stack, caller-pop): the real ones, from shadow.cpp above (g1: they had other names there).
 
 // 0x128D40 (physics_002): this=ECX, part=EAX, out on the stack, ret 4.
 static volatile int g_p3Int;

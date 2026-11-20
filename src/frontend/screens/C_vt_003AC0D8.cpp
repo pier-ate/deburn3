@@ -2,8 +2,8 @@
 // .CRT$XCU segment 183: headers H1 H2 H3 H5 H4 H6). 0x74750 and 0x74940 are its helpers, Slot0
 // (0x74C60, 2412 bytes) is the main update. 0x755D0 is Slot1, the 5-byte tail of the TU.
 // 0x74940's inlined SetMode(1) jumps from the default/m_state==1 paths straight past the `m_mode == 4`
-// test: the compiler forwarded the just-stored m_mode, which it can't with the header's volatile field.
-#define MUSIC_MODE_VOLATILE
+// test: the compiler forwarded the just-stored m_mode, which it can't with the header's volatile field
+// (CMusicPlayer::SetModeForwarded).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -95,7 +95,7 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
 }
 
 // FUNCTION: 0x00074940
-// Matches with plain m_mode (MUSIC_MODE_VOLATILE above), the harness's Func_1E3D0 taking record in EBX
+// Matches with a plain m_mode (SetModeForwarded), the harness's Func_1E3D0 taking record in EBX
 // (that freed EBX for the zero) and the item written through a reference (it biases the loop pointer
 // to +0x1D as the game does).
 // Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
@@ -107,7 +107,7 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
     SProfileRecord *profile = g_profile;
     SetCurrentScreen(this);
     g_sfx.Play(g_sfx.m_channelB, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);
-    g_musicPlayer.SetMode(1);
+    g_musicPlayer.SetModeForwarded(1);
     m_08 = a;
     m_10 = false;
     m_11 = false;

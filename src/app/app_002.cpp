@@ -17,7 +17,7 @@
 #include <stdio.h>
 
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle_006)
-void DrawDebugDisplay116CB0(CDebugDisplay *d);                  // 0x00116CB0 (vehicle_006; d in EAX)
+void DrawStreamDebug(CDebugDisplay *d);                         // 0x00116CB0 (vehicle_006; d in EAX)
 void DrawTrafficDebug2C640();                                   // 0x0002C640 (track_002)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl)
 extern char g_debugVerts4A4390[];                               // 0x004A4390 (debug vertex buffer)
@@ -91,7 +91,7 @@ void CAppState::DrawDebug()
     if (d->show08)
         DrawEntityBoxes();
     if (d->show06)
-        DrawDebugDisplay116CB0(d);
+        DrawStreamDebug(d);
     if (d->showCollisionTris)
         d->DrawCollisionTris();
     if (d->showHulls)

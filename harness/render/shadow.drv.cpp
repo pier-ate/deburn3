@@ -28,8 +28,9 @@ static CMoveSegment g_seg2, g_seg1;
 static CMatrix g_segM;
 void DrawShadowConst5(int a, int b);
 void BindShadowTexture(void *texture);
-void DrawShadowMatrix6(const float *matrix, int a, int b);
-void DrawShadowMatrix2(const float *matrix, int a, int b);
+struct CDebugVertex;
+void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);
+void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);
 static void (*volatile g_fp)();
 static volatile int g_sink;
 void *volatile g_shadowEscape[] = { &g_graphicsManager, g_shadowQuad, g_shadowVerts, &g_debugVertexShader };
@@ -57,6 +58,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     DrawShadowConst5(a, b);    // 0x2C9E2
     BindShadowTexture((void *)a);
     BindShadowTexture(0);
-    DrawShadowMatrix6(g_shadowMatrix, a, b);
-    DrawShadowMatrix2(g_shadowConst ? g_shadowMatrix : g_shadowMatrix + 1, b, a);
+    DrawDebugTriStrip((const CMatrix *)g_shadowMatrix, (CDebugVertex *)a, b);
+    DrawDebugLines((const CMatrix *)(g_shadowConst ? g_shadowMatrix : g_shadowMatrix + 1), (CDebugVertex *)b, a);
 }

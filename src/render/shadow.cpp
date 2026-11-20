@@ -13,8 +13,9 @@
 #include "hud/hudwidget.h"
 #include "track/texdict.h"
 #include "score/scoreshadow.h"
+#include "physics/physicsdebug.h"       // DrawDebugTriStrip, DrawDebugLines, CDebugVertex
 
-extern unsigned char g_shadowFlag;      // 0x004A1D29 (placeholder name)
+extern unsigned char g_shadowFlag;     // 0x004A1D29 (placeholder name)
 extern unsigned char g_texturedFlag;    // 0x004A1D2A (set while a texture is bound by BindTexture)
 extern int           g_blendMode;       // 0x004A1D30
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)
@@ -177,9 +178,12 @@ void BindShadowTexture(void *texture)
 
 
 // FUNCTION: 0x00043df0
-// Shadow matrix * the projection, transposed into shader constant 0x70, then the draw (mode 6).
-// matrix=EAX, a and b on the stack.
-void DrawShadowMatrix6(const float *matrix, int a, int b)
+// The object matrix (rotation and translation only) * the view-projection, transposed into shader
+// constant 0x70, then n debug vertices as a triangle strip (mode 6). m=EAX, v and n on the stack.
+// g1: one name per game function: these two were DrawShadowMatrix6 / DrawShadowMatrix2 here and
+// DrawDebugTriStrip / DrawDebugLines in physics/physicsdebug.h, so the whole-program link left the
+// physics debug callers (0x131A80, 0x131E30) with unresolved cdecl calls.
+void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
 {
     __declspec(align(16)) float m[16];
     *(Mat16 *)m = *(const Mat16 *)matrix;
@@ -190,11 +194,12 @@ void DrawShadowMatrix6(const float *matrix, int a, int b)
     XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
-    RwXbDrawWithState(6, b, a, 0x20);
+    RwXbDrawWithState(6, n, (int)v, 0x20);
 }
 
 // FUNCTION: 0x00043ef0
-void DrawShadowMatrix2(const float *matrix, int a, int b)
+// The same for a line list (mode 2).
+void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
 {
     __declspec(align(16)) float m[16];
     *(Mat16 *)m = *(const Mat16 *)matrix;
@@ -205,5 +210,5 @@ void DrawShadowMatrix2(const float *matrix, int a, int b)
     XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_shadowMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);      // xgraphicsltcg.lib, inlined by LTCG
     D3DDevice_SetVertexShaderConstant4(0x70, m);
-    RwXbDrawWithState(2, b, a, 0x20);
+    RwXbDrawWithState(2, n, (int)v, 0x20);
 }

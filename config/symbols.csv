@@ -1440,8 +1440,8 @@ address,name,kind,convention,confidence,source,notes
 0x00043EC0,DrawShadowConst5,func,a/b on stack,likely,src/render/shadow.cpp,matched
 0x00043D40,SetBlendMode,func,mode=eax,likely,src/render/shadow.cpp,matched
 0x00043850,SetAlphaBlendStages,func,,likely,src/render/shadow.cpp,matched
-0x00043DF0,DrawShadowMatrix6,func,matrix=eax a/b stack,guess,src/render/shadow.cpp,NONMATCHING
-0x00043EF0,DrawShadowMatrix2,func,matrix=eax a/b stack,guess,src/render/shadow.cpp,NONMATCHING
+0x00043DF0,DrawDebugTriStrip,func,matrix=eax a/b stack (g1: was DrawShadowMatrix6; physics/physicsdebug.h name),guess,src/render/shadow.cpp,NONMATCHING
+0x00043EF0,DrawDebugLines,func,matrix=eax a/b stack (g1: was DrawShadowMatrix2; physics/physicsdebug.h name),guess,src/render/shadow.cpp,NONMATCHING
 0x00043BF0,BindShadowTexture,func,texture=eax,likely,src/render/shadow.cpp,matched
 0x00096A90,COnlineScreen3ABF84::Slot0,func,this=esi,guess,src/frontend/online/C_vt_003AC084.cpp,NONMATCHING; belongs with C_vt_003ABF84
 0x004D6524,g_feViewRecord,data,,guess,src/net/net_002.cpp,CFeViewRecord*

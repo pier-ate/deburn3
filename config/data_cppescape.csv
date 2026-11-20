@@ -39,3 +39,5 @@ address,name,evidence
 0x00735540,g_735540,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x0073554B,g_73554B,esc641: escaping it gains 0x5e8c0 (relink cg1)
 0x00752D32,g_752D32,esc641: escaping it gains 0x5e8c0 (relink cg1)
+0x00464660,g_fe464660,g1: escaping it gains 0xba100 (relink g1b; CTexture * inside g_carSlots 0x464018)
+0x00464600,g_feSettingsTexture,g1: escaping it gains 0xd2c40 (relink g1b; CTexture * inside g_carSlots 0x464018)

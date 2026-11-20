@@ -1,5 +1,5 @@
 // Front-end screens (config/tu_split.csv tu 244, 0x8D740-0x8DC60: headers H1 H2 H3 H5 H4 H6).
-#define MUSIC_MODE_VOLATILE             // Func_8D790's SetMode(0) skips the m_mode == 4 test (esc421)
+// Func_8D790's SetMode(0) skips the m_mode == 4 test (esc421): CMusicPlayer::SetModeForwarded (g1).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "cg1/xnetlink.h"
@@ -47,7 +47,7 @@ static __forceinline bool SplashRealignW(C_vt_003AB510 *w)
 // (esc421 199 -> MATCH: `char` loop counters keep both player loops as runtime loops (CInput::GetPads'
 // form; an int counter unrolls and folds the array away); SetupFull through the esc44 wrapper (R11);
 // behaviour fix: the (0, y) vector is the ANCHOR (EDX) and (0, 0) the PIVOT (ECX), the draft had them
-// swapped; MUSIC_MODE_VOLATILE empty for the inlined SetMode(0).)
+// swapped; the inlined SetMode(0) forwards the stored mode: SetModeForwarded.)
 // Starts the splash screen: makes it the current screen (phase 0), stamps the online players with the
 // clock, sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
@@ -89,7 +89,7 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.Func_C9F50();
     g_widgetMgr.m_w0A7C.Refresh();
-    g_musicPlayer.SetMode(0);
+    g_musicPlayer.SetModeForwarded(0);
     *(int *)((char *)screen + 0x14) = 0;
     *(float *)((char *)screen + 0x18) = g_audioTime;
     return true;

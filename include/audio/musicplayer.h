@@ -6,12 +6,8 @@
 #define AUDIO_MUSICPLAYER_H
 #include "core/conv.h"                  // MATCH_VOLATILE
 
-// m_mode is MATCH_VOLATILE by default; a TU whose inlined SetMode forwards the just-stored mode (the
-// game skips the `m_mode == 4` test on the paths with no call after `m_mode = mode`, 0x74940) defines
-// MUSIC_MODE_VOLATILE empty before including this header.
-#ifndef MUSIC_MODE_VOLATILE
-#define MUSIC_MODE_VOLATILE MATCH_VOLATILE
-#endif
+// m_mode is MATCH_VOLATILE in every TU (one class layout for the whole program); a caller whose inlined
+// SetMode forwards the just-stored mode uses SetModeForwarded.
 
 extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
 extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
@@ -41,8 +37,18 @@ public:
     // nothing but keeps the 5-entry jump table, and the stop body exists once, so the mode constant is
     // counted once and stays an immediate. Five per-case StopTrack copies (the earlier header) put
     // the constant in a callee-saved register; shared labels alone lower to a range check.
-    __forceinline void SetMode(int mode)
+    __forceinline void SetMode(int mode) { SetModeAs<MATCH_VOLATILE int>(mode); }
+
+    // The copy whose just-stored mode the compiler forwards: the game skips the `m_mode == 4` test on
+    // the paths with no call after `m_mode = mode` (0x74940, 0x8D790). g1: it was the same SetMode
+    // with the field's volatile dropped per TU (MUSIC_MODE_VOLATILE defined empty), which gives the
+    // class two layouts: the whole-program link keeps one and both callers lost the forwarding.
+    __forceinline void SetModeForwarded(int mode) { SetModeAs<int>(mode); }
+
+    // TMode = how the body reads and writes m_mode (MATCH_VOLATILE int, or int).
+    template <typename TMode> __forceinline void SetModeAs(int mode)
     {
+        TMode &m_mode = (TMode &)this->m_mode;
         int old = m_mode;
         bool restarted = false;
         bool stopB = true;
@@ -143,7 +149,7 @@ public:
     bool           m_566;               // +0x566
     char           m_567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
-    MUSIC_MODE_VOLATILE int m_mode;     // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
+    MATCH_VOLATILE int m_mode;          // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
 };
 
 extern CMusicPlayer g_musicPlayer;      // 0x004115E8
