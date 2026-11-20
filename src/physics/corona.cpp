@@ -119,7 +119,7 @@ void EndShapeParticleDraw();                    // 0x3C790
 // Draws the mesh particles, the skid marks and (unless the HUD is hidden for the view) the scrapes.
 void CB3EffectsManager::Render(int view)
 {
-    // g_graphicsManager+0x64: byte flag, set while the 3D scene is being drawn (TODO: name it).
+    // g_graphicsManager+0x64: byte flag, set while the 3D scene is being drawn (its field name is not known yet).
     if (*((bool *)&g_graphicsManager + 0x64)) {
         BeginShapeParticleDraw();
         for (int i = 0; i < 4; i++)
