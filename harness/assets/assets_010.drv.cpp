@@ -5,7 +5,7 @@ struct SProfileRecord;
 char IsInRegion(int entry, int region);
 bool IsOnCourse(int region, int entry, int course);
 int  GetCourse(int region, int entry);
-int  GetCourseStatus(SProfileRecord *profile, int region, int course);
+int  GetCourseStatus(int region, int course, SProfileRecord *profile);
 
 volatile int g_sink;
 struct CMenu { char pad[0x254]; int region; char pad2[0x57c - 0x258]; int courses[0x100]; };
@@ -23,7 +23,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int entry, int region, CMenu 
     // 0xd88da: mov eax,[ebx+0x254]; mov ecx,esi; call
     g_sink = GetCourse(m->region, entry);
     // 0xd84ab: push ecx; push eax; call (ebx = profile)
-    g_sink = GetCourseStatus(profile, m->region, m->courses[entry]);
+    g_sink = GetCourseStatus(m->region, m->courses[entry], profile);
     g_sink = (int)profile;
 }
 #pragma inline_depth()

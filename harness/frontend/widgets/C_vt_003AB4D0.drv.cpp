@@ -57,7 +57,7 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 }
 
 // 0x157B40: profile=EBX, region and course on the stack (caller pops).
-int GetCourseStatus(SProfileRecord *profile, int region, int course)
+int GetCourseStatus(int region, int course, SProfileRecord *profile)
 {
     CONV_STACK(region);
     CONV_STACK(course);

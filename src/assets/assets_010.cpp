@@ -108,22 +108,23 @@ int GetCourse(int region, int entry)
 
 struct SProfileRecord;
 
-// IsInRegion's inline twin in GetCourseStatus (an `if` per case: no shared sete tail).
+// IsInRegion's inline twin in GetCourseStatus (an `if` per case: no shared sete tail; cases in AS, EU, US
+// order, g9).
 static __forceinline bool IsInRegionB(int entry, int region)
 {
     char name[16];
     CgsIDToString(g_vehicleIds[entry], name);
     switch (region) {
-    case REGION_US:
-        if (name[6] == 'U')
+    case REGION_AS:
+        if (name[6] == 'A')
             return true;
         break;
     case REGION_EU:
         if (name[6] == 'E')
             return true;
         break;
-    case REGION_AS:
-        if (name[6] == 'A')
+    case REGION_US:
+        if (name[6] == 'U')
             return true;
         break;
     }
@@ -131,22 +132,27 @@ static __forceinline bool IsInRegionB(int entry, int region)
 }
 
 // Placeholder: the profile's per-entry completion counts (signed bytes at +0x3CF).
-static inline bool HasCompleted(SProfileRecord *profile, int entry)
+// The int-returning form with its own guard, as assets_011's EventResult (esc376).
+static __forceinline int CompletedCount(SProfileRecord *profile, int entry)
 {
     if (entry == -1)
-        return true;
-    if (((signed char *)profile)[0x3CF + entry] > 0)
-        return true;
-    return false;
+        return 3;
+    return ((signed char *)profile)[0x3CF + entry];
 }
 
 int  Func_1E050();                                              // 0x0001E050 (profile_001)
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile_001)
 
-// FUNCTION: 0x00157b40 GetCourseStatus (NONMATCHING allocation: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); esc265: every test as its own nested if (ddc's shape), no CONV_STACK, Func_1E2B0's result in a local: 77 -> 40 (ddc's 36 tests `status != 2` before the Func_1E2B0 result: not the game's logic, which sets 2 whenever 0x1E2B0 is true (0x157BE7), not ported); an int local for the +0x3CF byte (for the game's movsx) also 40, reverted; suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 40. esc331: the IsInRegionB twin (each case an `if ... return true; break;`) branches like the game: 40 -> 37 (the shared IsInRegion body in that form breaks the out-of-line 0x157940: 39). Left: register-param choice only: LTCG gives region EBX (ours) where the game gives profile EBX and reloads region from [esp+0x2c] each iteration; declaration order (region, course, profile) with the driver updated 37 (no effect = body cause, esc224), CONV_STACK region+course 62 (region still cached in EBX), int local for the +0x3CF byte 37. Class: param-register tie. f9c (37 holds, no source form tried): the conv line reports SAME (regs[ebx]) but EBX is profile in the game and region in ours; the game's `movsx eax, byte [esi+ebx+0x3cf]; test eax,eax; jg` (ours `mov cl; test cl,cl`) says the completed byte is used as an int. tools/variants.py cannot build this TU (the scratch copy does not find the relative `vehicleids.inc` include))
+// FUNCTION: 0x00157b40 GetCourseStatus
+// g9: MATCH (37 -> 0) with three changes that only work together: the int-returning CompletedCount with its own
+// guard (esc376, as assets_011's EventResult: the game's `movsx eax,..; test eax,eax; jg`), the sibling
+// GetRegionCourseStatus's parameter order (region, course, profile) (alone it changed nothing, with the accessor
+// profile takes EBX and region is reloaded from its slot every iteration), and IsInRegionB's cases written
+// AS, EU, US (the game's `cmp 'A'; je; jmp`: in US, EU, AS order the AS test jumps into the US case's jne).
+// Earlier note (formerly not matching: the original keeps profile in EBX (caller sets ebx; not a declared register param) and region/course on the stack ([+4],[+8]); ours homes region in EBX and the inlined IsInRegion bool tail-merges into sete/test where the game branches on the switch. tried: CONV_STACK on region / course / both (both and region-only 100, course-only 77 = kept), a named region copy and a profile copy (77 each), nested IsInRegion guard (77); esc265: every test as its own nested if (ddc's shape), no CONV_STACK, Func_1E2B0's result in a local: 77 -> 40 (ddc's 36 tests `status != 2` before the Func_1E2B0 result: not the game's logic, which sets 2 whenever 0x1E2B0 is true (0x157BE7), not ported); an int local for the +0x3CF byte (for the game's movsx) also 40, reverted; suspect: the switch in IsInRegion is branch-tested in the game but tail-merged here; best score 40. esc331: the IsInRegionB twin (each case an `if ... return true; break;`) branches like the game: 40 -> 37 (the shared IsInRegion body in that form breaks the out-of-line 0x157940: 39). Left: register-param choice only: LTCG gives region EBX (ours) where the game gives profile EBX and reloads region from [esp+0x2c] each iteration; declaration order (region, course, profile) with the driver updated 37 (no effect = body cause, esc224), CONV_STACK region+course 62 (region still cached in EBX), int local for the +0x3CF byte 37. Class: param-register tie. f9c (37 holds, no source form tried): the conv line reports SAME (regs[ebx]) but EBX is profile in the game and region in ours; the game's `movsx eax, byte [esi+ebx+0x3cf]; test eax,eax; jg` (ours `mov cl; test cl,cl`) says the completed byte is used as an int. tools/variants.py cannot build this TU (the scratch copy does not find the relative `vehicleids.inc` include))
 // Status of a course over the entries that run on it: 0 none, 1 some open, 2 one complete,
 // 4 all done (placeholder reading).
-int GetCourseStatus(SProfileRecord *profile, int region, int course)
+int GetCourseStatus(int region, int course, SProfileRecord *profile)
 {
     int status = 0;
     int x = Func_1E050();
@@ -154,7 +160,7 @@ int GetCourseStatus(SProfileRecord *profile, int region, int course)
         if (IsInRegionB(i, region)) {
             if (IsOnCourse(region, i, course)) {
                 if (!IsLocked(i)) {
-                    if (!HasCompleted(profile, i)) {
+                    if (!(CompletedCount(profile, i) > 0)) {
                         bool open = Func_1E2B0(profile, i, x);
                         if (open) {
                             status = 2;

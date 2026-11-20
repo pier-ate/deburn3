@@ -2539,3 +2539,20 @@ void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
     g_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
+
+#ifdef B3_WHOLE_PROGRAM
+#include "audio/musicstream.h"
+
+// Link-only (g9, docs/research/batches/g9.md): this function is NOT in the image; nothing references it and
+// /OPT:REF drops it. It stands for an unreferenced function of the original that we cannot recover. LTCG walks
+// every function in reverse link order, unreferenced ones included, and the member of a call cycle the walk
+// enters first keeps its declared convention. CMusicStream::Stop 0x155C00 <-> Update 0x155900 is the game's only
+// call cycle; the game pins Update (this=ECX) and customises Stop (this=ESI), so its walk entered through
+// Update. Every function of the image from CB3World::Release 0x1AA990 (the last one in link order that reaches
+// the cycle) down enters through Stop, so the first walker was a function later in link order than
+// CB3World::Release that is not in the image. Whole-program link only: the harness contexts do not need it.
+void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
+{
+    stream->Update();
+}
+#endif
