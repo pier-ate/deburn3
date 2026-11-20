@@ -77,7 +77,12 @@ static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned sh
     return map->CalcRiskOfPosition(lane, seg, pos, a, b, c);
 }
 
-// FUNCTION: 0x0016aac0 (NONMATCHING esc502 439 -> 385: the driver's CalcRiskOfPosition 0x16FB50 is now the real body (src/ai/ai_014.cpp) and the three calls go through the inline RiskAt (esc500), so lane is EBX and ret 0x10 as in the game; left: seg arrives in EAX (game EDI) and this ESI is set up differently, frame 0x34 vs 0x24; tried: XmmBusy3 in the AILaneLength stand-in (no change). Earlier: the hand-made stand-in took this/lane/seg on the stack; tried: CONV_STACK_THIS on UpdateSteering only, one 8-attempt-free pass)
+// FUNCTION: 0x0016aac0 (NONMATCHING w27b 385 -> 274: the early-return test is ONE block (`corner ? c > cornerThr : c > thr`) as the game
+// shares it (`je +0x186` / `ja +0x18f`); the same ternary conditions in the six side/corner tests, or one test after
+// the side switch (x and y both subtracted first), were worse (312 / 352). Left: CalcRiskOfPosition's seg arrives in
+// EAX (game EDI): the driver's copy of the real body is `and esp`-aligned with seg in EAX because only this caller
+// cluster exists in the harness (XmmBusy3/1 in AILaneLength/AILanePoint as in ai_014.drv: no change).
+// esc502 439 -> 385:the driver's CalcRiskOfPosition 0x16FB50 is now the real body (src/ai/ai_014.cpp) and the three calls go through the inline RiskAt (esc500), so lane is EBX and ret 0x10 as in the game; left: seg arrives in EAX (game EDI) and this ESI is set up differently, frame 0x34 vs 0x24; tried: XmmBusy3 in the AILaneLength stand-in (no change). Earlier: the hand-made stand-in took this/lane/seg on the stack; tried: CONV_STACK_THIS on UpdateSteering only, one 8-attempt-free pass)
 // Updates the target, the avoidance map and the heading, then decides between steering at the target and
 // cruising: the risk at the car's road position (or, for a racer with +0x1B61 set, along its path direction;
 // else at the planner's own point +0x200) is compared with the tuned thresholds, less what the planner already
@@ -111,15 +116,7 @@ void CAIPlanner::UpdateSteering(bool keep)
         CVec4 here = racer->m_car->m_matrix->row[3];
         RiskAt(map, racer->m_lane, racer->m_seg, &here, &a, &b, &c);
     }
-    if (corner) {
-        if (c > g_aiTuning.m_currentCornerRiskThreshold) {
-            m_steering = false;
-            m_788 = false;
-            m_steerDir = m_cruiseDir;
-            m_steerDist = m_cruiseDist;
-            return;
-        }
-    } else if (c > g_aiTuning.m_currentRiskThreshold) {
+    if (corner ? c > g_aiTuning.m_currentCornerRiskThreshold : c > g_aiTuning.m_currentRiskThreshold) {
         m_steering = false;
         m_788 = false;
         m_steerDir = m_cruiseDir;

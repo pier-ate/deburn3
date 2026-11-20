@@ -335,6 +335,9 @@ void __stdcall BoardApply(SBoardFlag flag)
 }
 
 // FUNCTION: 0x0008c670 (NONMATCHING)
+// w27b (193, unchanged): the game computes `(float)i * size.x` (xmm0) right after the first step multiply and keeps
+// it live while step/base go through xmm1; ours sinks it below the base temps and works in xmm0 throughout. Tried:
+// `float shift` as the first statement and after `step`, step/base through Vec2(..) builders (196 each, reverted).
 // esc555 275 -> 193: `out` first takes spr's pos/size/colour and the placement then works on out's own fields
 // (the game copies [spr] -> [out] with int moves and re-reads out.pos for the multiply), at = CVec2(..) assigned
 // from a constructed temporary, step = *scale * pivot; left: frame 0x114 vs 0x104 (slots only below the call) and

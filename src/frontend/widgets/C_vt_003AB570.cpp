@@ -122,7 +122,20 @@ static __forceinline void BuildMilestoneTextsW(C_vt_003AB570 *w)
     w->BuildMilestoneTexts();
 }
 
-// FUNCTION: 0x000d6320 (NONMATCHING esc522 291 -> 147: real SetPromptText/GetFeIcon bodies in the harness (conv SAME; the symmetric GetFeIcon sink swapped id/kind), pos/size scaled memberwise (`pos.x = ..`, `size.x *= 1.3f`: no CVec2 copy-out), the anchor computed in place (`pos -= ext * 0.5f`, the game passes &pos), mode 2's goto into the halving, pivot after the colour; BEHAVIOUR FIX: mode 2's (20, 70) margin only moves the anchor, SetupIcon gets size * 0.8 (0xD654C stores the product, the adds stay in XMM0/1). Left: frame 0x48 vs 0x38 (the game shares the text block's slots with colour/pivot), the SetupIcon pushes before the `c` test (ours duplicates them per colour arm). Tried: ext *= in place (282), colour before the mode chain (217), text locals reversed (151), a switch with fall-through (186), the second `if (mode == 2)` add (192))
+// Dark grey for the `c` icon, white otherwise.
+static __forceinline CVec4 *MilestoneShade(CVec4 *colour, int c)
+{
+    if (c) {
+        colour->x = colour->y = colour->z = 0.15f;
+        colour->w = 0.92f;
+    } else {
+        colour->x = colour->y = colour->z = colour->w = 1.0f;
+    }
+    return colour;
+}
+
+// FUNCTION: 0x000d6320 (NONMATCHING w27b 147 -> 131: one `colour` local for the prompt text and the icon (the game shares the slot, 142; frame still 0x48 vs 0x38), and the icon colour chosen by an inline helper evaluated inside the SetupIcon argument list (MilestoneShade, 131); a `c ? 0.15f : 1.0f` ternary pair was 171, text colour shared with the pivot 221. Left: the game pushes SetupIcon's stack arguments before the `c` test, ours after the arms.
+// esc522 291 -> 147:real SetPromptText/GetFeIcon bodies in the harness (conv SAME; the symmetric GetFeIcon sink swapped id/kind), pos/size scaled memberwise (`pos.x = ..`, `size.x *= 1.3f`: no CVec2 copy-out), the anchor computed in place (`pos -= ext * 0.5f`, the game passes &pos), mode 2's goto into the halving, pivot after the colour; BEHAVIOUR FIX: mode 2's (20, 70) margin only moves the anchor, SetupIcon gets size * 0.8 (0xD654C stores the product, the adds stay in XMM0/1). Left: frame 0x48 vs 0x38 (the game shares the text block's slots with colour/pivot), the SetupIcon pushes before the `c` test (ours duplicates them per colour arm). Tried: ext *= in place (282), colour before the mode chain (217), text locals reversed (151), a switch with fall-through (186), the second `if (mode == 2)` add (192))
 // Builds the milestone icon (kind `mode`, id `index`) next to its anchor: allocates the sprite,
 // optionally puts the prompt text on it (when the 0x0C sprite exists) and scales/offsets the icon
 // by kind (1: x1.3, 2: x0.8, anchored as if 20 x 70 bigger).
@@ -143,13 +156,13 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     int *icon = (int *)GetFeIcon(index, mode);
     CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
     m_10 = g_feTexDict.Alloc(tex, m_layer);
+    CVec4 colour;
     if (m_0c) {
         CVec2 textPos(g_fe_5714a0, g_fe_5714c0);
         CVec2 textPivot(0.5f, 0.5f);
-        CVec4 textColour;
-        textColour.x = textColour.y = textColour.z = 0.9f;
-        textColour.w = 1.0f;
-        ((CHudSprite *)m_0c)->SetPromptText(g_font, 0, &textPos, &textPivot, &textColour, 1, 0, 0,
+        colour.x = colour.y = colour.z = 0.9f;
+        colour.w = 1.0f;
+        ((CHudSprite *)m_0c)->SetPromptText(g_font, 0, &textPos, &textPivot, &colour, 1, 0, 0,
                                             38.0f, 0, FLT_MAX);
     }
     // The game lays mode 1 out falling into the `ext = size` copy shared with the default and jumps
@@ -168,14 +181,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     ext = size;
 half:
     pos -= ext * 0.5f;
-    CVec4 colour;
-    if (c) {
-        colour.x = colour.y = colour.z = 0.15f;
-        colour.w = 0.92f;
-    } else {
-        colour.x = colour.y = colour.z = colour.w = 1.0f;
-    }
     CVec2 pivot(0.0f, 0.0f);
-    m_10->SetupIcon(&pos, &pivot, &size, index, mode, &colour, false);
+    m_10->SetupIcon(&pos, &pivot, &size, index, mode, MilestoneShade(&colour, c), false);
     return true;
 }

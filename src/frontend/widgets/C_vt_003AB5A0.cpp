@@ -140,7 +140,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
                                             &Raw<char>(0x68), 0x67, 0);
 }
 
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING esc618 181 -> 126: +0x68
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
 // through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
 // the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
 // left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
@@ -184,17 +184,10 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
                  button2, style);
     CFeSpriteDef *a = Raw<CFeSpriteDef *>(0x80);
     CFeSpriteDef *b = Raw<CFeSpriteDef *>(0x84);
-    bool overlap;
-    if (a->pos.y > b->pos.y) {
-        overlap = true;
-    } else {
-        CFeSpriteDef *first = Raw<CFeSpriteDef *>(0x20);   // esc618: read after the first test (the game's order)
-        if (first)
-            overlap = b->size.y + b->pos.y > first->pos.y;
-        else
-            overlap = b->size.y + b->pos.y > a->size.y + a->pos.y;
-    }
-    if (overlap) {
+    // w27: the game's chain falls from the `first` test into a second `first == 0` test (cmp edx,ebx at 0xCBF49).
+    if (a->pos.y > b->pos.y ||
+        (Raw<CFeSpriteDef *>(0x20) && b->size.y + b->pos.y > Raw<CFeSpriteDef *>(0x20)->pos.y) ||
+        (!Raw<CFeSpriteDef *>(0x20) && b->size.y + b->pos.y > a->size.y + a->pos.y)) {
         Raw<bool>(0x95) = true;
         LayoutPrompt(&g_promptLayoutB[0], &g_promptLayoutB[2], &g_promptLayoutB[4], text, button1,
                      button2, style);

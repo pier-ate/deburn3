@@ -82,7 +82,7 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     invSize = CVec2(one, one) / this->size;
 }
 
-// FUNCTION: 0x000f9410  (NONMATCHING esc545 161 -> 119: TransformPoints 0x48090 is an `extern inline` COMDAT
+// FUNCTION: 0x000f9410  (NONMATCHING w27b 119 unchanged: the game's frame is m = [ebp-0x48..-0x30], quad = [-0x30..-0x10], and the three CMatrix2D ctor CVec2 temporaries ([-0x28]..[-0x14]) and the quad[1]/[3] temporaries share the quad's slots and `half`'s ([-0x10]/[-0xc]) (frame 0x4c, ours 0x5c: m below quad, temporaries not shared); moving `quad` above `m` in source changed nothing (slot order follows reference counts, w6a). Twin 0xC7CF0 has the same temp-slot layout. esc545 161 -> 119:TransformPoints 0x48090 is an `extern inline` COMDAT
 // (render_024.cpp), so the zero is re-xored after the call as at 0xF9612 instead of living in XMM4. Earlier: with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
 // Draw callback: a (possibly rotated) textured quad centred in the sprite rectangle.
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)

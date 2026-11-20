@@ -1436,6 +1436,11 @@ static inline unsigned CarUnlockKind(int car)
 }
 
 // FUNCTION: 0x0001cbc0 IsCarEarned (NONMATCHING, see below)
+// w27b (283, unchanged): the game's simple kinds are `if (cond) return true; break;` over a `bool earned = false`
+// held in AL (`xor al,al` at 0x1CC11, fail paths jump to the exit with AL still 0: `jb 0x1ce17`), ours `return cond`
+// as setcc. Writing kind 1/2 that way scores 288/285, and kinds 4/5/6/9/10 as well LOSE UpdateUnlockedCars and
+// ApplyProfile in this harness (the same direct-EDI `record` effect as match_m7): a pinned convention for
+// IsCarEarned in the driver is the untried lever.
 // NONMATCHING: the game keeps a bool result in AL (`xor al,al` before the kind switch), the argument
 // in ECX and the constant 3 in BL (ebx pushed at the switch); ours keeps the argument in EAX and
 // returns per case. Every `earned`-variable form tried (match_m7: 10 variants) moved `record` to a
