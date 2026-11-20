@@ -38,6 +38,10 @@ so they escape as in the game. B3_LTCGFULL_NATIVE_DATA=0 leaves the globals out 
 esc694/esc695: main (0x156400) is /EXPORTed by default, standing in for the native CRT's call to it: with no
 reference LTCG never makes it the stack-alignment provider it is in the game (NATIVE_CALLED in export_names).
 B3_LTCGFULL_NATIVE_CALLED=0 turns that off (the pre-esc695 default; a different baseline).
+t5: config/data_native.csv (name,address,note) lists globals defined in a NATIVE (non-/GL) object instead of a /GL
+data stand-in (data_standins: datadefs.standin writes native_*.cpp, compiled without /GL, linked last; never exported).
+LTCG then cannot see the definition, as in the game for a global only loaded by compiled code and written by native /
+undecompiled code: g_vehicleDb 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
 
 Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else addr):
     addr  (default since esc697) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
@@ -130,11 +134,17 @@ def opaque_consts(src):
     return sorted(names)
 
 
-def compile_one(src):
+def compile_native(src):
+    """(t5) compile_one without /GL: a NATIVE object (config/data_native.csv definitions)."""
+    return compile_one(src, gl=False)
+
+
+def compile_one(src, gl=True):
     obj = _obj_path(src)
     os.makedirs(os.path.dirname(obj), exist_ok=True)
     renames = [f"/D{k}={k}{OPAQUE_SUFFIX}" for k in opaque_consts(src)]
-    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(FLAGS), "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames,
+    flags = shlex.split(FLAGS) if gl else [f for f in shlex.split(FLAGS) if f != "/GL"]
+    r = xdk.run("cl", ["/nologo", "/c", *flags, "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES, *renames,
                        f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 
@@ -321,7 +331,20 @@ def data_standins(jobs, cpp=True):
             (bad if err else out).append(src if err else (None, obj))
     print(f"  data stand-ins: {n} definitions ({e} escaping) in {len(out)} TUs; {len(bad)} headers don't compile alone:"
           f" {', '.join(os.path.basename(b) for b in bad)}")
-    return out
+    # (t5) config/data_native.csv: the listed globals are defined in NATIVE (non-/GL) objects, not in a /GL stand-in
+    # (datadefs.standin wrote native_*.cpp instead of their stand-ins): LTCG cannot see the definition, as in the game
+    # where nothing in the compiled code stores the pointer (g_vehicleDb 0x4D1FE8: 0x1E5C0).
+    nat = sorted(glob.glob(os.path.join(d, "native_*.cpp")))
+    nout = []
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        for src, obj, err in ex.map(compile_native, nat):
+            if err:
+                print(f"  native data definition failed, skipped: {os.path.basename(src)}: {err.strip()[-600:]}")
+            else:
+                nout.append((None, obj))
+    if nat:
+        print(f"  native data definitions (config/data_native.csv, no /GL): {len(nout)} of {len(nat)} TUs")
+    return out + nout
 
 
 def _retry_standin(src, err):

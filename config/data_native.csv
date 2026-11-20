@@ -1,0 +1,2 @@
+name,address,note
+g_vehicleDb,0x004D1FE8,"g19 relink g19_o: 0x1E5C0 8 -> 0 with the pointer not visible to LTCG (24 loads in the image, no store); a /GL stand-in definition or an address taken in CIL code does not reproduce it"
