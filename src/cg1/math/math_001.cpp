@@ -51,7 +51,7 @@ struct CCollMesh
 };
 typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but (before esc134 matched SlabClip 0x1B0330: 319 -> 304, re-check) the SlabClip callee had tMax/tMin in EAX/ECX (game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first); esc436 (304, SlabClip conv SAME now): the game stores seg->to.c, box.a.c and box.b.c to three stack slots with int moves before each SlabClip call and loads XMM0 (p1) from the copy (from.c straight into XMM3), slots shuffled between axis 1 and axes 2/3; block-scoped float locals to/lo/hi per axis give the game's frame 0x358 but score 310 (lo/hi copied, `to` still loaded straight from seg); an inline ClipAxis(float *, float *, float to, const float &from / float from, float lo, float hi) wrapper 311/313; `float f = from[ax]` in the walk 312 (the game loads from[ax] once into XMM3 and indexes with a pre-shifted `shl ecx,2`); w49k (302, unchanged): a `__forceinline` by-value wrapper `ClipAxisX(tMin, tMax, to, from, lo, hi)` (any parameter order; `const float &` params; a LdF(const float &) float-returning helper on to/lo/hi) reproduces the game's lo/hi copies (`mov [slot],reg` + push from the register), the frame 0x358 and 218 insns (game 222), but `to` still loads straight from seg (`movss xmm0,[ebx+0x10]`): the game loads it as an int, stores it to a slot and reloads XMM0 from the slot like lo/hi, while `from` goes straight to XMM3; the three slots (P+0x10/0x18/0x1c) are shared between the axes; every variant scored 322-324 (worse), reverted; CShotTree::Cast 0x1AFC90 has the same three-call shape))
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING w51i 302 -> 261: the leaf index is read ONCE into an `unsigned short leaf` before the m_quant branch (the game: `mov ax, word [eax+4]` before the `je`, `movzx eax, ax` in each arm); with it the by-value ClipAxisX wrapper reaches the game's frame 0x358 and the back half's slots (+0xd9..) but scores 282 (`to` still straight from seg), so the direct SlabClip calls stay; `float f = from[ax]` 265 (the game's `shl ecx,2` pre-shifted index for dir/from/invDir is still missing: `unsigned ax` the same); older notes: the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but (before esc134 matched SlabClip 0x1B0330: 319 -> 304, re-check) the SlabClip callee had tMax/tMin in EAX/ECX (game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first); esc436 (304, SlabClip conv SAME now): the game stores seg->to.c, box.a.c and box.b.c to three stack slots with int moves before each SlabClip call and loads XMM0 (p1) from the copy (from.c straight into XMM3), slots shuffled between axis 1 and axes 2/3; block-scoped float locals to/lo/hi per axis give the game's frame 0x358 but score 310 (lo/hi copied, `to` still loaded straight from seg); an inline ClipAxis(float *, float *, float to, const float &from / float from, float lo, float hi) wrapper 311/313; `float f = from[ax]` in the walk 312 (the game loads from[ax] once into XMM3 and indexes with a pre-shifted `shl ecx,2`); w49k (302, unchanged): a `__forceinline` by-value wrapper `ClipAxisX(tMin, tMax, to, from, lo, hi)` (any parameter order; `const float &` params; a LdF(const float &) float-returning helper on to/lo/hi) reproduces the game's lo/hi copies (`mov [slot],reg` + push from the register), the frame 0x358 and 218 insns (game 222), but `to` still loads straight from seg (`movss xmm0,[ebx+0x10]`): the game loads it as an int, stores it to a slot and reloads XMM0 from the slot like lo/hi, while `from` goes straight to XMM3; the three slots (P+0x10/0x18/0x1c) are shared between the axes; every variant scored 322-324 (worse), reverted; CShotTree::Cast 0x1AFC90 has the same three-call shape))
 // Casts the segment against the kd-tree, visiting the cells it crosses in order, and keeps the nearest hit
 // in out (out->t starts at 1). Returns whether any leaf mesh was hit.
 int CCollMesh::Query(const void *a, void *b)
@@ -139,17 +139,18 @@ int CCollMesh::Query(const void *a, void *b)
                 }
             } while (e->child->kind == 0xFF);
         }
+        unsigned short leaf = e->child->index;
         int r;
         if (m_quant)
-            r = CastSegmentMeshNearest((const SQuantMesh *)(m_leaves + (e->child->index << 4)), seg, out);
+            r = CastSegmentMeshNearest((const SQuantMesh *)(m_leaves + (leaf << 4)), seg, out);
         else
-            r = CastSegmentFloatMeshNearest((const SFloatMesh *)(m_leaves + (e->child->index << 4)), seg, out);
+            r = CastSegmentFloatMeshNearest((const SFloatMesh *)(m_leaves + (leaf << 4)), seg, out);
         result |= r;
     } while (e > stack);
     return result;
 }
 
-// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING)
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING w51i 274 -> 220: `unsigned short leaf = e->child->index` read once before the m_quant branch, as in Query)
 // Walk logic copied from CCollMesh::Query (same kd-tree shape). First build only: frame 0x348 vs 0x358, the
 // three SlabClip calls pass their args differently (game: stack copies + SlabClip's EAX/ECX/EDX convention,
 // which the NONMATCHING SlabClip 0x1B0330 callee blocks), XMM constants hoisted differently (game xmm4 = eps
@@ -245,10 +246,11 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
                 }
             } while (e->child->kind == 0xFF);
         }
+        unsigned short leaf = e->child->index;
         if (tree->m_quant)
-            CastSegmentMesh(seg, (const SQuantMesh *)(tree->m_leaves + (e->child->index << 4)), cb, range);
+            CastSegmentMesh(seg, (const SQuantMesh *)(tree->m_leaves + (leaf << 4)), cb, range);
         else
-            CastSegmentFloatMesh((const SFloatMesh *)(tree->m_leaves + (e->child->index << 4)), seg, cb, range);
+            CastSegmentFloatMesh((const SFloatMesh *)(tree->m_leaves + (leaf << 4)), seg, cb, range);
     } while (e > stack);
 }
 

@@ -1441,6 +1441,11 @@ static inline unsigned CarUnlockKind(int car)
 }
 
 // FUNCTION: 0x0001cbc0 IsCarEarned (NONMATCHING, see below)
+// w51i (283, unchanged): escadd.py --each over g_carClass/g_carRank/g_eventUnlocked/g_44D1BC/g_44D168/g_fe_44D*/g_numGoalsDone moved
+// nothing. The game's only caller (UpdateUnlockedCars 0x1CE70) holds record in EDI and still calls with `mov ecx,edi`: the callee's
+// ECX record is the game's own choice, not the caller's register. The game pushes EBX only in the jump-table dispatch block (the
+// default / kind-0 exits pop only EDI/ESI) and its kind 0xC/0xD/0xE blocks sit in table order with `jge 0x1CE79` to the shared
+// `pop ebx; pop edi; mov al,1; pop esi; ret`.
 // w49k (283, unchanged): the game's layout read from the listing: `xor al,al` (earned = false) before the kind switch, the
 // range-checked kind read twice (arg, then the switch), `push ebx` only at the switch (BL = 3 for the loops; the default and
 // kind-0 exits pop without it), every `if (cond) return true;` kind is `jcc 0x1CE17` (to the shared exit with AL = 0) then its
@@ -1662,6 +1667,11 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 }
 
 // FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
+// w51i (308 -> 301, harness only): g_44D15C / g_44D160 are escaped in harness/profile/profile_001.drv.cpp (harness_escape_w51i):
+// the game stores them BEFORE `cmp [ecx+8],eax` (an escaped global may alias the vehicle db, so the compare is not hoisted above
+// the stores); ours loaded numGroups first. Still left: `mov esi,[ecx+8]; xor edx,edx` (the game compares the memory operand
+// against the zero register EAX and stores that EAX to the g slot). Function-scope g / c / i shared by both loops (the game's
+// g, c, i slots are shared: 0x28 / 0x24 / 0x18 in both loops) scored 312 (worse), escaping g_eventUnlocked changed nothing.
 // w49k (308, unchanged; analysed): skeleton diff is 16 mnemonic rows, i.e. structure agrees. Remaining: (1) the game stores
 // g_44D15C/g_44D160 first and compares `cmp [ecx+8],eax` (the zero register, numGroups not hoisted), ours loads numGroups
 // into ESI before the stores and keeps g in EDX with a spill; (2) loop-head padding (`jmp` over `lea esp,[esp]; mov edi,edi`

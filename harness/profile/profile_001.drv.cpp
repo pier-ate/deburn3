@@ -198,6 +198,8 @@ PIN_FUNC(FindVehicleClass);
 CRaceState g_raceState;
 int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount;
 int g_44D15C, g_44D160;
+// w51i: probe (0x1C340: the game stores g_44D15C/g_44D160 before it compares numGroups, it does not hoist the load)
+void *volatile harness_escape_w51i[] = { &g_44D15C, &g_44D160 };
 bool g_goalExtraCopy[10];
 char IsInRegion(int entry, int region)
 {
