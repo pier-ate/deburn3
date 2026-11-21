@@ -347,6 +347,10 @@ void __stdcall BoardApply(SBoardFlag flag)
 }
 
 // FUNCTION: 0x0008c670 (NONMATCHING)
+// w49ak (73, unchanged): `pivot * *scale` and `*scale * pivot` compile to the same code (VC loads the second operand first here; the
+// game's xmm1 / edx order comes from its xmm0 being busy with (float)i * size.x, hoisted between the two step multiplies); the shift as a
+// named local before step / after base (88, the scheduler leaves cvtsi2ss after the base temps in both), `size.x * (float)i` and
+// `(float)i * size.x + base.x` (73): no change.
 // w49ag 193 -> 73 (frame 0x104 and every slot but the step/base temporaries match): (1) the second sprite record is
 // a 0x20-byte {pos, size, colour} (SBoardQuad, cast for the callback), not a whole CFeSprite (frame 0x124); (2) `at`
 // lives in an inner block around the SetImage call, with spr declared before the block (the game's `at` slot sits

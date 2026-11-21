@@ -367,6 +367,13 @@ struct CCarShowState
 // ours hi first, `push 0` first); the Func_BD5E0 argument registers; and `mov al,1` between the last cmp and je: the game returns
 // true in AL, no caller reads it (0x66B62, 0x6E046 pop and ret), but flow_019.drv.cpp (not ours to edit) defines a void stand-in
 // with this signature, so include/frontend/flowscreens.h cannot change to bool without breaking that harness.
+// w49ak 90 -> 80: the layer indices as two locals read from m_layer (`lo = m_layer + 1`, `hi = m_layer + 2`, declared before the fader
+// stores, as C_vt_003ABE6C / flow_003 write them): movsx goes to ECX as in the game. Left: the game keeps hi in ESI (`lea esi,[ecx+2];
+// lea eax,[ecx+1]`, the table load into ECX BEFORE the m_64 store, `shl esi,4` just before its store); ours `lea eax,[ecx+1]; add ecx,2`,
+// table in EDX after the m_64 store, `shl ecx,4` early (declaration order of lo/hi and `layer+2` first: same code). Tried, no gain:
+// `CgsID id = s->m_owner` for the CarShowIndexInClass call (the game loads the lo word into ECX before the class stores, hi after, `push 0`
+// after both; ours hi first, `push 0` first: unchanged). The Func_BD5E0 loads: the game reads m_class AFTER the `mov [ebx+0x24],idx`
+// store, ours hoists it above the idx pushes.
 // FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING w49z 90; w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
 // body was re-tuned: CarShowFillList gets isTeam / flag plain (the `!= 0` made setne/test pairs the game does not have: 371 -> 318);
 // the screen's fields through a file-local CCarShowState overlay instead of `int &` references into one raw pointer (the
@@ -401,9 +408,10 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_widgetMgr.m_w0000.m_fade = -1.0f;
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
-    int layer = g_widgetMgr.m_w0000.m_layer;
-    g_feTexDict.m_layers[layer + 2].mode = 0x10;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
     CarShowCopyVec4(*(CVec4 *)((char *)&g_widgetMgr.m_w0000 + 0x10), ((const CVec4 *)&g_feFade)[0x11]);   // 0x557990
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
