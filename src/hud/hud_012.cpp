@@ -648,9 +648,11 @@ struct SBarBoxParams
     float  size, scale;                 // +0x08 30, -5
     CFont *font;                        // +0x10 g_font
     short  a, b;                        // +0x14 0, -1
+    // w49n: built field by field at run time (the game writes the floats from its pool, then g_font and the shorts)
+    __forceinline SBarBoxParams() : x(1.5f), y(1.5f), size(30.0f), scale(-5.0f), font(g_font), a(0), b(-1) {}
 };
 
-// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING esc550: the function-wide inline_depth(0) removed (LerpCall is noinline already, no wrapper needed) and `colour2 = g_hudManager.colourHi`: identical code, 274; structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0; esc437 339 -> 293: inline_depth(0) had kept the SBarBoxParams ctor and CVec4::operator= as calls: aggregate-initialised static s_box, one sprite pointer for the 8 stores, `colour2.v = ...v`; esc439 293 -> 274: the SetText DIFF(regs+ret) was the __forceinline CHudSprite::SetText view kept out of line by inline_depth(0) (a this=ECX ret 0x24 wrapper), now ((CFeSprite *)..)->SetText; tried: case 1 `colour.v = LerpCall(..).v` (the game copies the result from [eax] into its own slot: frame 0x48 = the game's, but 278), also with colour2 declared first (278); left: conv DIFF(regs) e=ESI vs EBX; f13c (read only, 245 today, conv lines all SAME): leads from the diff: (a) the game is 15 instructions longer: in the text-box case it WRITES the box parameters at 0x754C48..0x754C60 at run time (`movss [0x754c48],xmm0; [0x754c4c]; 0.x -> [0x754c50]; [0x754c54]; mov [0x754c60],ecx`), so s_box is not an aggregate-initialised static there but a global filled by assignments; (b) it keeps a zero in XMM7 from 0x58029 across FormatTitleText 0x5A920 / SetPromptText 0x5AA60 / SetupTextBox 0x1C2790 and re-zeroes it only after SetText 0xF68E0, so those stand-ins must leave XMM6/XMM7 alone (tools/xmmclobber.py: SetupTextBox stand-in MORE = clobbers ALL, the game's writes XMM0-5 only); (c) case 1 copies LerpCall's result from [eax] into its own slot before colour2)
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCB3HUDScore@@HM_N@Z (NONMATCHING w49n 245 -> 168: SBarBoxParams has a (__forceinline) constructor so the box is built at run time under the guard bit like the game (was an aggregate with the floats in static data), the SetupTextBox stand-in clobbers XMM0-5 only (xmm7 zero survives, as the game), the buf length loop walks a pointer (`while (*c) { c++; n++; }`, the game's second strlen; the first stays indexed), pos/pivot are written inside each case-24 arm, case 1 copies LerpCall's result through a temp (`colour = LerpCall(..)`, frame 0x48); left: the s_box ctor's schedule (guard or/store, font load order), case 1's colour copies come after the pushes in ours, the else arm's pos/pivot stores sit after all pushes in ours, EAX/EDX vs ECX/EDX homes; older note, esc550: the function-wide inline_depth(0) removed (LerpCall is noinline already, no wrapper needed) and `colour2 = g_hudManager.colourHi`: identical code, 274; structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0; esc437 339 -> 293: inline_depth(0) had kept the SBarBoxParams ctor and CVec4::operator= as calls: aggregate-initialised static s_box, one sprite pointer for the 8 stores, `colour2.v = ...v`; esc439 293 -> 274: the SetText DIFF(regs+ret) was the __forceinline CHudSprite::SetText view kept out of line by inline_depth(0) (a this=ECX ret 0x24 wrapper), now ((CFeSprite *)..)->SetText; tried: case 1 `colour.v = LerpCall(..).v` (the game copies the result from [eax] into its own slot: frame 0x48 = the game's, but 278), also with colour2 declared first (278); left: conv DIFF(regs) e=ESI vs EBX; f13c (read only, 245 today, conv lines all SAME): leads from the diff: (a) the game is 15 instructions longer: in the text-box case it WRITES the box parameters at 0x754C48..0x754C60 at run time (`movss [0x754c48],xmm0; [0x754c4c]; 0.x -> [0x754c50]; [0x754c54]; mov [0x754c60],ecx`), so s_box is not an aggregate-initialised static there but a global filled by assignments; (b) it keeps a zero in XMM7 from 0x58029 across FormatTitleText 0x5A920 / SetPromptText 0x5AA60 / SetupTextBox 0x1C2790 and re-zeroes it only after SetText 0xF68E0, so those stand-ins must leave XMM6/XMM7 alone (tools/xmmclobber.py: SetupTextBox stand-in MORE = clobbers ALL, the game's writes XMM0-5 only); (c) case 1 copies LerpCall's result from [eax] into its own slot before colour2)
 // Sets up or refreshes one text bar: formats the string into the entry, allocates its text sprite
 // from the owner's player view, lays the text out by `type` and then (once the sprite exists)
 // places the gauge, restarting the slide time when `fresh` and otherwise running it down; when it
@@ -678,8 +680,8 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
         }
         switch (type) {
         case 1: {
-            CVec4 colour = LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-            CVec4 colour2;
+            CVec4 colour, colour2;
+            colour = LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);   // w49n: temp + copy, as the game (frame 0x48)
             colour2 = g_hudManager.colourHi;
             CVec2 pos, pivot;
             pivot.x = 0.5f;
@@ -724,21 +726,28 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
                 lenText++;
             const UTF16 *c = buf;
             int lenBuf = 0;
-            while (c[lenBuf])
+            while (*c) {
+                c++;
                 lenBuf++;
-            CVec2 pos, pivot;
-            pos.x = 0.0f;
-            pos.y = 0.0f;
-            pivot.x = 0.5f;
-            pivot.y = 0.0f;
+            }
             if (lenText > lenBuf) {
-                // esc437: an aggregate initialiser (dynamic because of g_font) is expanded in place under
-                // inline_depth(0); the old ctor stayed an out-of-line call
-                static SBarBoxParams s_box = { 1.5f, 1.5f, 30.0f, -5.0f, g_font, 0, -1 };
+                // w49n: the box parameters are a function-local static with a constructor, built on first use
+                // (the guard bit at 0x754C60); the game writes pos/pivot after it, per arm
+                static SBarBoxParams s_box;
+                CVec2 pos, pivot;
+                pivot.x = 0.5f;
+                pivot.y = 0.0f;
+                pos.x = 0.0f;
+                pos.y = 0.0f;
                 CFeSpriteDef *spr = (CFeSpriteDef *)e->m_00;
                 spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudManager.colourHi, text,
                                                      &s_box, 3, 2);
             } else {
+                CVec2 pos, pivot;
+                pivot.x = 0.5f;
+                pivot.y = 0.0f;
+                pos.x = 0.0f;
+                pos.y = 0.0f;
                 ((CFeSprite *)e->m_00)->SetText(&pos, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
                                              &pivot, buf);
             }

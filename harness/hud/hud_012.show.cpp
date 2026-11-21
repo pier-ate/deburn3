@@ -14,6 +14,15 @@ CFont *g_font;                          // 0x4D6180
 // g_hudManager (its colourHi, 0x54FA20): defined in hud_012.drv.cpp
 UTF16 g_barTitleBuf[0x50];              // 0x463A50
 
+// A callee that writes XMM0-5 and the three caller-saved GPRs, nothing else (SetupTextBox's clobber set in the game).
+static __declspec(noinline) void ShowClobXmm05()
+{
+    XmmBusy6();
+    __asm xor eax, eax
+    __asm xor ecx, ecx
+    __asm xor edx, edx
+}
+
 // 0x5A920 FormatTitleText: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -60,7 +69,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     ALIGN_NEED();
     char *p = (char *)this;
     g_showSink[4] = p[8];   // esc609: `this` read on both sides of the call (ESI, as the game)
-    g_showClob();
+    ShowClobXmm05();        // w49n: the game's body writes XMM0-5 + EAX/ECX/EDX only (xmmclobber.py), XMM6/XMM7 survive
     g_showSink[5] = p[10];
     g_showSink[6] = (int)text + (int)params + (int)fade + a + b + (int)pos + (int)pivot;
     g_showSink[7] = p[9];   // esc609: `this` live to the end so ESI is never reused (written): this=ESI direct
