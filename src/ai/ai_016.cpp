@@ -1142,6 +1142,8 @@ static __forceinline void CallSplineVectors(CAISplineBlock *b)
 static __forceinline bool WalkToDriverSeg(CRoadSeg *from, unsigned short n, int link, CRoadSeg *dseg, bool checkClear,
                                           CRoadSeg **last)
 {
+    if (link == 1)
+        *last = from;
     const CRoadNode &nd = from->m_track->m_nodes[n];
     unsigned short next = nd.m_next[link];
     unsigned char slot = nd.m_seg[link];
@@ -1160,7 +1162,7 @@ static __forceinline bool WalkToDriverSeg(CRoadSeg *from, unsigned short n, int 
     return false;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING w49e (no change, 539): the frame 0x54 vs 0x34 is spill slots, not vector slots: ours spills drv (EAX -> [esp+0x20]), dseg ([esp+0x1c]) and the dnode word ([esp+0x2c]) around LanesAreSideBySide because `seg` (loaded into ESI before the call) and `last = seg` stay live across it (ours CSEs the [this+0x1D4] load over the call, the game reloads it at every walk start and keeps only dseg in [esp+0x14] and `here` in [esp+0x1c]); one function-scope `CVec4 v` for carPos / dir (the game's shared slot) left the frame at 0x54 and scored 546 (reverted); rocallee.py: callee pairs SAME-RO/SAME-W, not the esc370 lever; older: w33a 832 -> 539 (skeleton diff 202 -> 129, insns 294 -> 358 of 363): (1) the driver walk is the game's FOUR expanded walks, `if (!dseg->m_track->ClearAhead(here, 1)) {walk link 0 || walk link 1 without the per-step ClearAhead} else {both with it}` through WalkToDriverSeg(.., checkClear, &last) (832 -> 671); (2) the driver re-read from m_driver after each call, `here` re-read after LanesAreSideBySide, the second ClearAhead(here, 1) re-called and the m_290 store through a re-read driver (671 -> 655); (3) the car distance as `CVec4 d = m_200 - m_driver->m_car->GetPosition()` (4-dword copy), `d.Length()` and `dir.Dot(d)` (the game's mulps + shufps sums, 655 -> 539). Tried: unchecked walk through the segment itself (`s->m_track->m_nodes[n]` re-read at the head, the game's pointer idiom) 551 (worse), the walk's `last` as a by-reference loop variable 542, blocks around carPos (same). Left: the game's frame is 0x34 (ours 0x54: carPos / dir / Length temp share slot 0x20 in the game), the unchecked walks' pointer idiom (`ecx = &seg->m_track; [ecx]`), dseg/seg/drv homes (game drv=EDI, dseg=ESI, [esp+0x14] spill). Older: harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING w49j 539 -> 503: `last` is no longer initialised from seg at the top: WalkToDriverSeg sets `*last = from` at the head of the link-1 walk (the game's `mov esi,[ebx+0x1d4]` at the walk start; seg no longer stays live across LanesAreSideBySide): 519; `int here = DriverRoadNode(drv)` (dword, zero-extended once: the game's `mov [esp+0x1c],ecx`): 503; `int dnode` 521 (worse, kept ushort); left: seg is still cached in ESI/ECX across the call (frame 0x54 vs 0x34), the game compares `mov eax,[ebx+0x1d4]; cmp eax,esi` and keeps dseg ESI / drv EDI; older w49e (no change, 539): the frame 0x54 vs 0x34 is spill slots, not vector slots: ours spills drv (EAX -> [esp+0x20]), dseg ([esp+0x1c]) and the dnode word ([esp+0x2c]) around LanesAreSideBySide because `seg` (loaded into ESI before the call) and `last = seg` stay live across it (ours CSEs the [this+0x1D4] load over the call, the game reloads it at every walk start and keeps only dseg in [esp+0x14] and `here` in [esp+0x1c]); one function-scope `CVec4 v` for carPos / dir (the game's shared slot) left the frame at 0x54 and scored 546 (reverted); rocallee.py: callee pairs SAME-RO/SAME-W, not the esc370 lever; older: w33a 832 -> 539 (skeleton diff 202 -> 129, insns 294 -> 358 of 363): (1) the driver walk is the game's FOUR expanded walks, `if (!dseg->m_track->ClearAhead(here, 1)) {walk link 0 || walk link 1 without the per-step ClearAhead} else {both with it}` through WalkToDriverSeg(.., checkClear, &last) (832 -> 671); (2) the driver re-read from m_driver after each call, `here` re-read after LanesAreSideBySide, the second ClearAhead(here, 1) re-called and the m_290 store through a re-read driver (671 -> 655); (3) the car distance as `CVec4 d = m_200 - m_driver->m_car->GetPosition()` (4-dword copy), `d.Length()` and `dir.Dot(d)` (the game's mulps + shufps sums, 655 -> 539). Tried: unchecked walk through the segment itself (`s->m_track->m_nodes[n]` re-read at the head, the game's pointer idiom) 551 (worse), the walk's `last` as a by-reference loop variable 542, blocks around carPos (same). Left: the game's frame is 0x34 (ours 0x54: carPos / dir / Length temp share slot 0x20 in the game), the unchecked walks' pointer idiom (`ecx = &seg->m_track; [ecx]`), dseg/seg/drv homes (game drv=EDI, dseg=ESI, [esp+0x14] spill). Older: harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper; esc460 836 -> 832: UpdateCurrentSegment is __stdcall (no add esp after the call). Left: the game homes this in EBX and seg in ESI/EDI at entry, ours this=ESI with an extra [esp+0x18] copy of m_owner; the game re-reads [edi+0x18c8] (no node16 local) and its ClearAhead-miss arm walks the node table inline (0x175BBA..0x175C1E) where ours goes straight to the call)
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
@@ -1184,14 +1186,14 @@ void CAIPlanner::UpdateTarget()
     CRoadSeg *dseg = DriverRoadSeg(drv);
     if (seg != dseg) {
         unsigned short dnode = DriverRoadNode(drv);
-        bool done = false;                      // reached the driver's segment along a link: keep ours
+        bool done = false;                    // reached the driver's segment along a link: keep ours
         if (!dseg->LanesAreSideBySide(dnode, this, (unsigned short)(dnode + 8))) {
             seg = dseg;
             node = DriverRoadNode(drv);
             self[0x290] = drv[0x18CA];
         } else {
-            unsigned short here = DriverRoadNode(drv);
-            CRoadSeg *last = seg;               // ESI at 0x175C79: the last segment of the link-1 walk
+            int here = DriverRoadNode(drv);
+            CRoadSeg *last;                     // ESI at 0x175C79: the last segment of the link-1 walk (set by it)
             // The game expands the walk four times: the two links, with and without the per-step ClearAhead test.
             if (!dseg->m_track->ClearAhead(here, 1))
                 done = WalkToDriverSeg(seg, node, 0, dseg, false, &last) || WalkToDriverSeg(seg, node, 1, dseg, false, &last);
@@ -1409,7 +1411,7 @@ static __forceinline void LaneEdgeSetup(CAIPlanner *p)
     *(int *)(base + 0x274) = side;
 }
 
-// FUNCTION: 0x00176af0 (NONMATCHING w49e (no change, 486): the AILaneStep node argument `g_pickupState[6] > 0 ? (ushort)m_216 : (ushort)m_2a6` is evaluated AFTER the nine pointer pushes in the game (the compare is hoisted above them by the scheduler, the arms sit between `lea`/`push` pairs, each arm `xor eax,eax; mov ax,[..]`), ours evaluates it first and loads `mov ax,[..]` without the xor (the header's `unsigned short node` parameter lets VC drop the zero-extension: an int parameter in include/ai/aiplanner.h is the likely lever, not editable here); the loop-arm test as `if (diff < 0) { if (-half > diff) .. } else if (half > diff)` compiles to the identical 486 (VC canonicalises it; the game's `jl neg-arm; cmp; jge; jmp` layout with the neg block placed after the body is not reached by source order); older: w32c 770 -> 486 (skeleton diff 252 -> 105): the StepLanes arm FIRST (`if (m_1fc != 0 && m_1fc != 1)`, the lane-step state machine is its else) with both walks as `do { check; if (&4) goto ..; advance } while (!StepLanes())` (a `for (;;)` was loop-rotated: the check block duplicated), the order check as direct tests (no `bool check`: it made a setge), the two IsBefore arms each with their own ApplyLaneChoice/UpdateRoadDistance/return, `switch (state)` {1: break; 2: ..; default: return} (the game's dec/je/dec/jne); left: the ternary lane-node argument of AILaneStep is evaluated before the argument pushes (the game pushes the later args first and branches in the middle), zero-extend `xor eax,eax; mov ax,[..]` loads, regalloc. Earlier: first draft: structure follows the original (two link-walking loops, edge set-up for both sides, then the lane step and the order checks); not diffed in detail; AILaneStep's 16-bit out values are modelled as separate variables where the original reads them as dwords; tried: nothing beyond the first compile; esc284: `state = 2` before the m_210 word copy at apply_node218 (esc281 rule 1), 776 -> 770)
+// FUNCTION: 0x00176af0 (NONMATCHING w49j 486 -> 373: (1) the three `-1` byte stores and three `-1` word stores of the slot reset alternate per index (m_260[0], m_264[0], m_260[1], ..): 473 -> 431 -> 404 (both copies); (2) startNode (`int startNode = (unsigned short)m_node`) and `int ahead = (unsigned short)n` are dword locals zero-extended once (the game spills `movzx eax,..; mov [esp+..],eax` and has `movzx esi,ax` at the join): 486 -> 473, 404 -> 400; (3) `unsigned short first = m_214` read once before IsBefore and stored to chosen (the game reuses SI): 400 -> 373; the header `unsigned short node` of AILaneStep is RIGHT (an int parameter gives 476 but 0x1771D0 MATCH -> 50: the caller then needs movzx instead of `xor ecx,ecx; mov cx,[..]`, and AILaneStep 105 -> 133; the callee reads it with `movzx edx, word ptr [ebp+0x10]`); tried w49j, no change: the node ternary as an `unsigned short` / `int` local before the call, a static __forceinline helper returning the ternary / if-return (ushort or `(unsigned short)` int: movzx instead of mov ax, same count), plain `m_216 : m_2a6`; `side` as a variable passed to the second CalculateNearEdgePosition 404 -> 409; left: the node ternary still evaluated BEFORE the nine pointer pushes (the game: after them, each arm `xor eax,eax; mov ax,..`), m_count loaded before the m_loops test (the game loads it per arm), the game's neg-arm layout; older w49e (no change, 486): the AILaneStep node argument `g_pickupState[6] > 0 ? (ushort)m_216 : (ushort)m_2a6` is evaluated AFTER the nine pointer pushes in the game (the compare is hoisted above them by the scheduler, the arms sit between `lea`/`push` pairs, each arm `xor eax,eax; mov ax,[..]`), ours evaluates it first and loads `mov ax,[..]` without the xor (the header's `unsigned short node` parameter lets VC drop the zero-extension: an int parameter in include/ai/aiplanner.h is the likely lever, not editable here); the loop-arm test as `if (diff < 0) { if (-half > diff) .. } else if (half > diff)` compiles to the identical 486 (VC canonicalises it; the game's `jl neg-arm; cmp; jge; jmp` layout with the neg block placed after the body is not reached by source order); older: w32c 770 -> 486 (skeleton diff 252 -> 105): the StepLanes arm FIRST (`if (m_1fc != 0 && m_1fc != 1)`, the lane-step state machine is its else) with both walks as `do { check; if (&4) goto ..; advance } while (!StepLanes())` (a `for (;;)` was loop-rotated: the check block duplicated), the order check as direct tests (no `bool check`: it made a setge), the two IsBefore arms each with their own ApplyLaneChoice/UpdateRoadDistance/return, `switch (state)` {1: break; 2: ..; default: return} (the game's dec/je/dec/jne); left: the ternary lane-node argument of AILaneStep is evaluated before the argument pushes (the game pushes the later args first and branches in the middle), zero-extend `xor eax,eax; mov ax,[..]` loads, regalloc. Earlier: first draft: structure follows the original (two link-walking loops, edge set-up for both sides, then the lane step and the order checks); not diffed in detail; AILaneStep's 16-bit out values are modelled as separate variables where the original reads them as dwords; tried: nothing beyond the first compile; esc284: `state = 2` before the m_210 word copy at apply_node218 (esc281 rule 1), 776 -> 770)
 // Moves the planner's target on to the next lane step and chooses between the node slots.
 void CAIPlanner::CalculateNextTargetPosition()
 {
@@ -1425,7 +1427,7 @@ void CAIPlanner::CalculateNextTargetPosition()
         // one has a lane step (link 0 first, then link 1).
         if (!StepLanes()) {
             CRoadSeg *startSeg = seg;
-            unsigned short startNode = (unsigned short)m_node;
+            int startNode = (unsigned short)m_node;
             do {
                 const SRoadNodeLinks *nl = (const SRoadNodeLinks *)seg->m_track->m_nodes + (unsigned short)m_node;
                 unsigned char next = nl->m_seg;
@@ -1468,8 +1470,12 @@ void CAIPlanner::CalculateNextTargetPosition()
             *(char *)(base + 0x213) = 0;
         }
     stepped:
-        m_260[0] = m_260[1] = m_260[2] = -1;
-        m_264[0] = m_264[1] = m_264[2] = -1;
+        m_260[0] = -1;
+        m_264[0] = -1;
+        m_260[1] = -1;
+        m_264[1] = -1;
+        m_260[2] = -1;
+        m_264[2] = -1;
         if (m_1f4 != 0)
             LaneEdgeSetup(this);
         {
@@ -1485,7 +1491,8 @@ void CAIPlanner::CalculateNextTargetPosition()
             } else if (diff >= 0) {
                 goto apply_node218;
             }
-            if (seg->IsBefore(node, (unsigned short)m_214)) {
+            unsigned short first = (unsigned short)m_214;
+            if (seg->IsBefore(node, first)) {
                 chosen = m_216;
                 state = 1;
                 ApplyLaneChoice();
@@ -1493,7 +1500,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                 return;
             }
             state = 0;
-            chosen = m_214;
+            chosen = first;
             chosenFlag = 0;
             ApplyLaneChoice();
             UpdateRoadDistance();
@@ -1514,7 +1521,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                     n = (n + t->m_count) % t->m_count;
                 else
                     n = Clamp(n, 0, t->m_count - 1);
-                unsigned short ahead = (unsigned short)n;
+                int ahead = (unsigned short)n;
                 unsigned short a, b, c;
                 float d, e, f;
                 int g, h;
@@ -1545,8 +1552,12 @@ void CAIPlanner::CalculateNextTargetPosition()
                     *(float *)(base + 0x298) = d;
                     *(float *)(base + 0x29C) = e;
                     *(float *)(base + 0x2A0) = f;
-                    m_260[0] = m_260[1] = m_260[2] = -1;
-                    m_264[0] = m_264[1] = m_264[2] = -1;
+                    m_260[0] = -1;
+                    m_264[0] = -1;
+                    m_260[1] = -1;
+                    m_264[1] = -1;
+                    m_260[2] = -1;
+                    m_264[2] = -1;
                     LaneEdgeSetup(this);
                     ApplyLaneChoice();
                     UpdateRoadDistance();
@@ -1565,6 +1576,8 @@ distance:
     *(float *)(base + 0x1DC) = seg->Distance(chosen, &m_200, 0.0f);
 }
 
+// w49j: StepLanes MATCHes only with AILaneStep's `unsigned short node` (the pushed node is `xor ecx,ecx; mov cx,[this+0x1D8]`;
+// an int parameter makes it `movzx ecx,word ptr`: 0 -> 50), so the header type is the game's.
 // FUNCTION: 0x001771d0
 // Steps the planner's lane state: from its lane-following node (+0x210) or, when that is unset,
 // from the planner's node (+0x1D8). The two calls differ only in that argument.
