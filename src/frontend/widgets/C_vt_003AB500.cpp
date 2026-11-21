@@ -3028,7 +3028,16 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
 }
 
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
-// the stack, ret 4, `and esp,-16` frame; f26a: 387 -> 118 (714 insns, game 715): loop 1 reads m_1c8[i] at each use (no `type`
+// the stack, ret 4, `and esp,-16` frame; f27a: 118 -> 53: loop 2 walks the rows by a position-slot pointer declared first in
+// the body with prev stepped back from it (the game's walker at +0x14 and `add edx,-8`; any form that names the row itself,
+// `&m_items[i]` or an item local, anchors the walker on the row: 94), loop 3 with an item local first in the body (the two
+// walkers' slots and lea order), `fade = g_feRowFadeA; fade[1] = -1.0f;` there, `colour.w = outB` above the next-car row
+// look-up, the end flag written to the field and tested from it (the game's `test al,al`). Left 53: loop 3's fade arm (the game
+// `jbe; jbe; store f2; jmp; store -1`, ours stores f2 before the second test; tried f27a: through fade in either or both arms,
+// negated forms, a ternary local, a bool for `f2 > 0`, the product recomputed, f for f2: 53..66) and three reload-order ties
+// after calls (a stack reload against the 0.0 / constant loads at +0x30B, +0x8xx; tried: s1 sharing h, a pulse local for
+// `h *= k`, the cursor add first, `a > 0 && b == 0`: no change / 76).
+// f26a: 387 -> 118 (714 insns, game 715): loop 1 reads m_1c8[i] at each use (no `type`
 // local: VC then walks a pointer and rebuilds i like the game), one function-level `float f` for every clamp * k product (the
 // game's single slot [esp+0x18]; four locals took four spill slots and shifted the rest), the first product reads g_fe_5719CC
 // itself, the next-car row looked up after Func_E7C40 off the field with `fade` declared above the call, the node alpha through
@@ -3100,6 +3109,9 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     }
 
     for (int i = 0; i < m_138; i++) {
+        // The game walks the rows by their position slot (+0x14 + i * 0x24) and steps back to the row for
+        // `prev` (`add edx,-8` at +0x58A); an item pointer here anchors the walker on the row itself (f27a)
+        int *slot = &m_items[i].m_08;
         bool body = !(m_1c8[i] == 5 || m_1c8[i] == 10 || m_1c8[i] == 11);
         if (body || prev) {
             float a = FeClamp04(clock - cursor);
@@ -3110,7 +3122,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             if (body) {
                 if (b == 0.0f && a > 0.0f)
                     PostEventSwooshCue();
-                Pair *pos = *(Pair **)&m_items[i].m_08;
+                Pair *pos = *(Pair **)slot;
                 p = *pos;
                 p.x = (0.0f - g_fe_57198C) * f + g_fe_57198C;
                 *pos = p;
@@ -3162,7 +3174,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                 FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
                 cursor += 0.4f;
             }
-            prev = (char *)&m_items[i];
+            prev = (char *)slot - offsetof(CFeRowItem, m_08);
             prevType = m_1c8[i];
         } else {
             prev = 0;
@@ -3178,14 +3190,15 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         if (m_1c8[i] != 10)
             continue;
         float *fade = 0;
+        CFeRowItem *item = &m_items[i];
         float a = FeClamp04(clock - cursor);
         f = a * k;
         cursor += 0.4f;
         Func_E7A70(f, i);
         FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
         if (f > 0.0f) {
-            g_feRowFadeA[1] = -1.0f;
             fade = g_feRowFadeA;
+            fade[1] = -1.0f;
             float a2 = FeClamp04(clock - cursor);
             float b2 = FeClamp04(clock - cursor - dt);
             float f2 = a2 * k;
@@ -3201,7 +3214,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                     SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
             }
         }
-        *(float **)(*(char **)((char *)&m_items[i] + 0x14) + 0x2C) = fade;
+        *(float **)(*(char **)((char *)item + 0x14) + 0x2C) = fade;
     }
 
     if (Raw<signed char>(0x1fe) > 0) {
@@ -3211,8 +3224,8 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         cursor -= g_k3A69B4;
         Func_E7C40(&cursor, &outA, &outB);
         // the row is looked up after the call, off the field again (the game re-reads +0x1FE here; f26a)
-        char *item = (char *)&m_items[Raw<signed char>(0x1fe)];
         colour.w = outB;
+        char *item = (char *)&m_items[Raw<signed char>(0x1fe)];
         *(float *)(*(char **)(item + 0x1C) + 0x2C) = outA;
         *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = colour;
         float g = FeClamp04(clock - cursor) * k;
@@ -3265,8 +3278,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         tint.w = scale;
         node->colour = tint;
     }
-    int done = cursor < clock;
-    Raw<char>(0x204) = (char)done;
-    if (done)
+    Raw<bool>(0x204) = cursor < clock;
+    if (Raw<bool>(0x204))
         clock = 0.0f;
 }

@@ -1148,14 +1148,16 @@ struct CMountCarFull
     const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
-// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING f25a 54 -> 45: the position is re-read through
+// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z
+// (MATCH since f27a, 45 -> 0: the dot is taken on copy-constructed copies of the two normalised vectors, `CVec4 carFwd = e1;
+// CVec4 camFwd = e2;`. Without them VC forwards e1's Normalise multiply into the dot's product and schedules it after e2's
+// length (1/|e1| kept in xmm4, the 0.0 register in xmm6 for xmm5); with the copies e1 is scaled right after its divss and the
+// dot multiplies e1's register in place (game 0x15EB4x `mulps xmm3,xmm2 .. mulps xmm3,xmm4; movaps xmm0,xmm3`). Only e1 copied
+// 8 (the multiply lands below `e2.y = 0`); a copy by `n = e1` (operator=) 45; the copy between the two Normalise calls 52.
+// History: f25a 54 -> 45: the position is re-read through
 // the pose pointer after CQuat::ToMatrix (`pose->rot.ToMatrix(); m.row[3] = pose->pos`, game 0x15EE7E [esi+0x10]); `out->pos` twice
 // was one value kept in a stack copy across the call. The PAL pow tail matches since f24a (66 -> 54, `cp = pow(cp, 1.2f)`; `powf`
-// scores the same here). Left 45, one cluster at 0x15EB4x: the game scales e1 right after its divss (`movaps xmm0,xmm1; divss
-// xmm0,xmm2; shufps; mulps xmm3,xmm2`) and multiplies e1's register by e2 for the dot (`mulps xmm3,xmm4; movaps xmm0,xmm3`); ours
-// keeps 1/|e1| in xmm4 until e2's length is done and copies e1 before the dot, which shifts the 0.0 register (xmm6 for xmm5).
-// Tried at 45: Normalise right after each vector 207, e2.y = 0 after e1.Normalise / last in e2's set-up 45, e1/e2 copied whole
-// from row 2 with y cleared 253 / 217 / 236, the dot in a named local 45, d through out->Pose().pos or a copy 54.
+// scores the same here).
 // w16b 228 -> 66: `blend = 1 - blend` in place right
 // after the damping loop (slots [esp+0x24]/[0x28] as the game), `pull` broadcast through its address (_mm_load1_ps(&pull): the
 // extra address-taken scalar ranks `c` below the pitch blend), and `ang *= yawBlend` before the m_24 test with Rotation(g_camUp, ang)
@@ -1229,11 +1231,13 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     e2.z = b.row[2].z;
     e1.Normalise();
     e2.Normalise();
-    float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
+    CVec4 carFwd = e1;                  // f27a: the dot is taken on copies (the game scales e1 right after its divss)
+    CVec4 camFwd = e2;
+    float c = ClampF(carFwd.Dot(camFwd), -1.0f, 1.0f);
     float ang = (g_k39A25C - ATan2(c, Sqrt(1.0f - c * c))) * g_k395D78;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
-    ang *= yawBlend;                 // the step turns by the damped angle (the draft rotated by the full ang)
+    ang *= yawBlend;                // the step turns by the damped angle (the draft rotated by the full ang)
     if (m_24)
         m_18 += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
