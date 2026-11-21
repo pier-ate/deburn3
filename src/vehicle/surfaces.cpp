@@ -1745,7 +1745,7 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
 
-// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
+// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING w49l 285 (no change; conventions agree, 570 insns each; frame 0x2c4 vs the game's 0x2b4: the one 16-byte slot is NOT `depth`: `float &depth = imp.x` removes depth's own slot and the frame stays 0x2c4, 285; boxA/boxB/pt/dir declaration order has no effect, 285; the extra slot is among the CVec4 temporaries the game packs lower: its vectors at 0x14/0x24/0x44/0x64/0x74/0x84/0x94/0xa4, ours also 0xb4, and the box copies sit boxA low / boxB high in the game, boxB low in ours); w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
 // remaining rows are slot offsets. The tail reads pair->a directly (a `sa` local makes VC cache the type byte in a spill);
 // the stores before each tow update are _mm_store_ps (the game reloads the tow pointer after them; only those two:
 // more of them swap carA/carB between ESI/EBX).)
@@ -3021,7 +3021,7 @@ struct CBankObject
 
 #define BK(T, off) (*(T *)(bank + (off)))
 
-// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING w4b 315 -> 240: the sweep entry is copied (`SSweep entry = sweep[e]`), the overlap test is two nested ifs with the last x test written `a.0x84 < b.0x94` (the operand direction of the comparison changes the code, as in CarMgrCall); permuter 240 also hoisted `char t`/`racer` to function scope (not kept, no gain after the nesting); NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
+// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING w49l 240 -> 182: (1) the sweep base is a view macro `((SSweep *)(bank + 0xE5F0))`, no cached local (a local keeps the base in ESI across the first loop and qsort: 303; the game re-forms the lea); (2) `SSweep entry = sweep[e]` dropped, the type test reads sweep[e].isMin (the copy was 5 extra insns and 2 slots: 249 -> 203); (3) the PreStep loop walks `s++` (an index loop makes VC pick the highest-offset field as the induction pointer, [esi - 0xC]; a walked struct pointer gives the game's [esi + 0xC] with esi = &slot[0]: 203 -> 182); left: the first sweep loop's induction pointer is &sweep[i].isMin (+6) in ours, the element base in the game (a walked `w++` gets the base but then CSEs `lea esi,[ebp+0xE5F0]` with the qsort argument above the loop test: 260), e / numActive / last / k / cur slots (game e 0x14, k 0x18, numActive 0x1c, last 0x20, cur 0x24; frame 0x224 vs 0x21c), the game keeps ia in EBX and ib in a slot where ours keeps a in EBX and reloads active[k]; tried: `ib, ia` declaration order (225), `last` at function scope (190); earlier w4b 315 -> 240: the sweep entry is copied (`SSweep entry = sweep[e]`), the overlap test is two nested ifs with the last x test written `a.0x84 < b.0x94` (the operand direction of the comparison changes the code, as in CarMgrCall); permuter 240 also hoisted `char t`/`racer` to function scope (not kept, no gain after the nesting); NONMATCHING score 315; esc438: the aligned-frame remark is stale, ours is frameless too (sub esp,0x21c vs the game's 0x224: one 8-byte slot short); the game re-forms `lea eax,[ebp+0xe5f0]` for each sweep loop and for qsort (ours keeps the sweep base in ESI), keeps `cur` in [esp+0x24] and loads *cur / active[k] as shorts before the movsx; tried: PIN_FUNC in driver, count reloads in the first loops, `short sa = *cur, sb = active[k]` locals (315))
 // Promoted from the MVP draft (behaviour unchanged). Suspect: the ALIGN_NEED stand-in of SpawnDebrisPiece makes this an aligned provider.
 void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 {
@@ -3033,11 +3033,11 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
         if (s->type != 5)
             InitCrashSlot(s);
     }
-    struct SSweep { float x; short slot; char isMin; char pad; };
-    SSweep *sweep = (SSweep *)(bank + 0xE5F0);
+    struct SSweep { int xbits; short slot; char isMin; char pad; };       // xbits = the float's bits (the sort key)
+#define sweep ((SSweep *)(bank + 0xE5F0))      // w49l: a view of the bank, not a cached local (the game forms the base per use)
     for (int i = 0; i < BK(int, 0x1CB74); i++) {
         CEntitySlot *s = &((CEntitySlot *)(bank + 0x70))[sweep[i].slot];
-        *(int *)&sweep[i].x = sweep[i].isMin ? *(int *)&s->x0 : *(int *)&s->x1;
+        sweep[i].xbits = sweep[i].isMin ? *(int *)&s->x0 : *(int *)&s->x1;
     }
     qsort(sweep, BK(int, 0x1CB74), 8, (int (__cdecl *)(const void *, const void *))CompareFloatsDescending);
     BK(int, 0xE9C90) = 0;
@@ -3045,8 +3045,7 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
     int last = -1;
     for (int e = 0; e < BK(int, 0x1CB74); e++) {
         short *cur = &sweep[e].slot;
-        SSweep entry = sweep[e];
-        if (entry.isMin) {
+        if (sweep[e].isMin) {
             for (int k = 0; k < numActive; k++) {
                 int ia = *cur, ib = active[k];
                 char *a = bank + ia * 0x30, *b = bank + ib * 0x30;
@@ -3074,8 +3073,9 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
             last--;
         }
     }
-    for (int i = 0; i < BK(int, 0x1CB70); i++) {
-        CEntitySlot *s = &((CEntitySlot *)(bank + 0x70))[i];
+#undef sweep
+    s = (CEntitySlot *)(bank + 0x70);
+    for (int i = 0; i < BK(int, 0x1CB70); i++, s++) {
         char t = s->type;
         if (t == 2 || t == 0 || t == 1 || t == 4 || t == 6 || t == 7) {
             char *obj = (char *)s->obj;
