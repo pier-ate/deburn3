@@ -19,8 +19,7 @@ D3DSurface g_blurSurfaces[4];
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    g_graphicsManager.OpenRenderWare();
-    CreateBlurTargets(&g_graphicsManager);
+    g_graphicsManager.Construct();          // 0x3C8A0: this=EAX; its one call site in the game is 0x15C4C
     CreateTiledSurface(2, &g_blurSurfaces[0], 640, 480, D3DFMT_LIN_A8R8G8B8);
     CreateSurface(&g_blurSurfaces[1], 320, 240, D3DFMT_LIN_R5G6B5);
     CreateSurface(&g_blurSurfaces[2], 160, 120, D3DFMT_LIN_R5G6B5);

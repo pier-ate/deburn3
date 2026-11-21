@@ -219,23 +219,56 @@ extern const D3DPIXELSHADERDEF g_ps3E8288, g_ps3E8378, g_ps3E8468, g_ps3E8648, g
                    g_ps3E9B08, g_ps3E9DB8, g_ps3E9C80, g_ps3E9EA8, g_ps3EA068, g_ps3EA158, g_ps3EA248,
                    g_ps3EA868, g_ps3EA958, g_ps3EAA48, g_ps3EAB90;
 
+// CLock::TryAcquire (0x18BB0) as the game inlines it here (and at 0x13526D in soundmgr).
+static __forceinline int TryAcquireInline(CLock &lock, int id)
+{
+    if (lock.owner >= 0 && lock.owner != id)
+        return 0;
+    if (lock.busy != 0)
+        return 0;
+    lock.busy = -1;
+    return lock.value;
+}
+
+// CPackedTable::Fixup (0x1BEEF0) expanded in place: the game does this for the second and third image and calls
+// Fixup for the first.
+static __forceinline void FixupInline(CPackedTable *t)
+{
+    t->m_entries = (SPackedEntry *)((char *)t->m_entries + (int)t);
+    for (int i = 0; i < t->m_count; i++)
+        t->m_entries[i].m_data += (int)t;
+}
+
 // Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
-static inline void CopyResourceImage(const SResourceImage &img, char *dst)
+// The game calls Fixup out of line for the first image and expands it for the other two (the compiler's per-site
+// choice); w35's per-site flag that reproduced it (497) is not kept as implausible source: Fixup expanded at every
+// site scores 759, called at every site 863.
+static __forceinline void CopyResourceImage(const SResourceImage &img, char *&dst)
 {
     CPackedTable *src = img.table;
     CPackedTable *copy = (CPackedTable *)dst;
     memcpy(copy, src, img.size);
-    src->Fixup();
-    copy->Fixup();
+    FixupInline(src);
+    FixupInline(copy);
     for (int i = 0; i < src->m_count; i++)
         D3DResource_Register((D3DResource *)src->m_entries[i].m_data, copy->m_entries[i].m_data);
+    dst += img.size;
 }
 
 #define GM_FIELD(off) (reinterpret_cast<DWORD *>(reinterpret_cast<char *>(this) + (off)))
 #define GM_VS(decl, fn, off) D3DDevice_CreateVertexShader(decl, fn, GM_FIELD(off), 0)
 #define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
 
-// FUNCTION: 0x0003c8a0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x0003c8a0 (NONMATCHING w35: harness 1203 -> 759 (497 with a per-site call-or-expand flag for Fixup, not kept; see CopyResourceImage). Left: `this` is on the stack in
+//   ours (`push ebx; push ebp; mov ebp,[esp+0xc]; ... ret 4`), EAX in the game (`push ecx; push ebx..; mov ebx,eax`), which
+//   renames every register and makes the last call a call instead of the game's `jmp Reset2DRenderState`. Same in the
+//   whole-program link (relink of ltcgfull_g22: 480). The `this` home flips with the BODY: the shader block alone (50 creates)
+//   or the image block + a third site gives the stack form, the body without the shader block and with <= 2 images keeps EAX.
+//   Tried without effect on it: no first store, no lock, `block` by value / by reference, Fixup call vs inline at every site,
+//   third image unconditional, a dummy volatile local, ALIGN_NEED InitBlurEffects stand-in + ALIGN_PROVIDER caller (harness/
+//   render/graphicsmgr.align.cpp). Also left: the `movzx eax,al; and eax,1; cmp eax,1; sete al` widescreen flag (ours `and al,1;
+//   dec al; neg al; sbb al,al; inc al`; a BYTE cast / local does not change it), CRenderTarget::CreateFromRasters 0x1C8CF0 and
+//   InitCubeProbe 0x40B90 are opaque cdecl in the harness (game: EBX/ESI/EDI register conventions).)
 // Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
 void CGraphicsManager::Construct()
@@ -247,11 +280,9 @@ void CGraphicsManager::Construct()
     OpenRenderWare();
     CreateBlurTargets(this);
 
-    char *block = (char *)g_resourceLock.TryAcquire(g_localOwnerId);
+    char *block = (char *)TryAcquireInline(g_resourceLock, g_localOwnerId);
     CopyResourceImage(g_resourceImages[0], block);
-    block += g_resourceImages[0].size;
     CopyResourceImage(g_resourceImages[2], block);
-    block += g_resourceImages[2].size;
     if (g_resourceImages[1].table)
         CopyResourceImage(g_resourceImages[1], block);
 
@@ -324,7 +355,7 @@ void CGraphicsManager::Construct()
     target->m_90 = 1.0f;
 
     for (int i = 0; i < 256; i++) {
-        BYTE v = (BYTE)(int)(pow((double)i * (1.0f / 255.0f), 0.95) * 255.0f);
+        BYTE v = (BYTE)(int)((float)pow((double)(i * (1.0f / 255.0f)), 0.95) * 255.0f);
         g_gammaRamp.red[i] = v;
         g_gammaRamp.green[i] = v;
         g_gammaRamp.blue[i] = v;
