@@ -3069,41 +3069,43 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
 void __stdcall Func_12B390(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
-    char *m = (char *)fx->model;
-    if (!m || !*(int *)(m + 0xAC0))
+    if (!fx->model || !*(int *)((char *)fx->model + 0xAC0))
         return;
-    CVec4 vX = g_vecX, vY = g_vecY, vZ = g_vecZ, vO = g_vecOrigin;
-    SCarDamage *d = fx->damage;
+    CVec4 vX, vY, vZ, vO;                       // w36c: the game loads the four basis constants with movaps (not dword copies)
+    vX.v = g_vecX.v;
+    vY.v = g_vecY.v;
+    vZ.v = g_vecZ.v;
+    vO.v = g_vecOrigin.v;
     int n = ((SCarPartModel *)fx->def->model)->numParts;
     for (int i = 0; i < n; i++) {
-        if (d->partState[i] == 3)
+        if (fx->damage->partState[i] == 3)
             continue;
         CMatrix A, B;
         A.row[0].v = A.row[1].v = A.row[2].v = A.row[3].v = _mm_setzero_ps();
         bool mirror = false;
-        int type = *(int *)(m + 0xAC4 + i * 4);
-        if ((type == 2 || type == 3 || type == 6) && *(float *)(m + 0xD30 + i * 0x40) > 0.1f) {
+        int type = *(int *)((char *)fx->model + 0xAC4 + i * 4);
+        if ((type == 2 || type == 3 || type == 6) && *(float *)((char *)fx->model + 0xD30 + i * 0x40) > 0.1f) {
             B.row[0].v = B.row[1].v = B.row[2].v = B.row[3].v = _mm_setzero_ps();
             mirror = true;
         }
         float sum = 0.0f;
         for (int j = 0; j < 2; j++) {
-            float w = *(float *)(m + 0xB14 + i * 8 + j * 4);
+            float w = *(float *)((char *)fx->model + 0xB14 + i * 8 + j * 4);
             if (w == 0.0f)
                 break;
-            int idx = *(unsigned char *)(m + 0xAE2 + i * 2 + j);
+            int idx = *(unsigned char *)((char *)fx->model + 0xAE2 + i * 2 + j);
             sum = w + sum;
-            const CMatrix &R = d->partResult[idx];
+            const CMatrix &R = fx->damage->partResult[idx];
             A.row[0] = Vec4Add(A.row[0], R.row[0] * w);
             A.row[1] = Vec4Add(A.row[1], R.row[1] * w);
             A.row[2] = Vec4Add(A.row[2], R.row[2] * w);
             A.row[3] = Vec4Add(A.row[3], R.row[3] * w);
             if (mirror) {
-                const CMatrix &R2 = d->partResult[g_partPairTable[idx]];
+                const CMatrix &R2 = fx->damage->partResult[g_partPairTable[idx]];
                 B.row[0] = Vec4Add(B.row[0], R2.row[0] * w);
                 B.row[1] = Vec4Add(B.row[1], R2.row[1] * w);
                 B.row[2] = Vec4Add(B.row[2], R2.row[2] * w);
@@ -3121,54 +3123,56 @@ void __stdcall Func_12B390(void *record)
             B.row[2] = Vec4Add(B.row[2], vZ * rest);
             B.row[3] = Vec4Add(B.row[3], vO * rest);
         }
-        CVec4 pos = *(CVec4 *)(m + 0xD30 + i * 0x40);
-        d->partBase[i].row[3] = TransformPoint(A, pos);
+        CVec4 pos;
+        pos.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
+        fx->damage->partBase[i].row[3] = TransformPoint(A, pos);
         if (!mirror)
             continue;
-        CVec4 mp = *(CVec4 *)(m + 0xD30 + i * 0x40);
+        CVec4 mp;
+        mp.v = ((CVec4 *)((char *)fx->model + 0xD30 + i * 0x40))->v;
         mp.x = 0.0f - mp.x;
         CVec4 q = TransformPoint(B, mp);
-        CVec4 dir = Vec4Sub(d->partBase[i].row[3], q);
+        CVec4 dir = Vec4Sub(fx->damage->partBase[i].row[3], q);
         if (2.3283064e-10f > LengthSq(dir)) {
             dir.x = 1.0f;
             dir.y = 0.0f;
             dir.z = 0.0f;
         }
         dir.Normalise();
-        unsigned char kind = *(unsigned char *)(m + 0xADC + i);
+        unsigned char kind = *(unsigned char *)((char *)fx->model + 0xADC + i);
         if (type == 6) {
             if (kind != 0)
                 continue;
-            CMatrix r = MakeBasisCall(dir, d->partBase[i].row[1]);
-            r.row[3] = d->partBase[i].row[3];
+            CMatrix r = MakeBasisCall(dir, fx->damage->partBase[i].row[1]);
+            r.row[3] = fx->damage->partBase[i].row[3];
             CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
-            d->partBase[i] = rc;
+            fx->damage->partBase[i] = rc;
         } else {
             if (kind != 2)
                 continue;
-            CVec4 c = Vec4Cross(dir, d->partBase[i].row[1]);
+            CVec4 c = Vec4Cross(dir, fx->damage->partBase[i].row[1]);
             c.Normalise();
-            CMatrix r = LookBasisCall(c, d->partBase[i].row[1]);
-            r.row[3] = d->partBase[i].row[3];
+            CMatrix r = LookBasisCall(c, fx->damage->partBase[i].row[1]);
+            r.row[3] = fx->damage->partBase[i].row[3];
             CMatrix rc = r;
-            d->partBase[i] = rc;
+            fx->damage->partBase[i] = rc;
         }
     }
     if (fx->m_047)
         return;
     for (int k = 0; k < 6; k++) {
-        if (d->wheelState[k] == 3)
+        if (fx->damage->wheelState[k] == 3)
             continue;
         CMatrix A;
         A.row[0].v = A.row[1].v = A.row[2].v = A.row[3].v = _mm_setzero_ps();
         float sum = 0.0f;
         for (int j = 0; j < 2; j++) {
-            float w = *(float *)(m + 0xB44 + k * 8 + j * 4);
+            float w = *(float *)((char *)fx->model + 0xB44 + k * 8 + j * 4);
             if (w == 0.0f)
                 break;
-            int idx = *(unsigned char *)(m + 0xAEE + k * 2 + j);
+            int idx = *(unsigned char *)((char *)fx->model + 0xAEE + k * 2 + j);
             sum = w + sum;
-            const CMatrix &R = d->partResult[idx];
+            const CMatrix &R = fx->damage->partResult[idx];
             A.row[0] = Vec4Add(A.row[0], R.row[0] * w);
             A.row[1] = Vec4Add(A.row[1], R.row[1] * w);
             A.row[2] = Vec4Add(A.row[2], R.row[2] * w);
@@ -3179,11 +3183,12 @@ void __stdcall Func_12B390(void *record)
         A.row[1] = Vec4Add(A.row[1], vY * rest);
         A.row[2] = Vec4Add(A.row[2], vZ * rest);
         A.row[3] = Vec4Add(A.row[3], vO * rest);
-        CVec4 p = *(CVec4 *)(m + 0xBB0 + k * 0x40);
-        float oldY = d->body[k].row[3].y;
-        d->body[k].row[3] = TransformPoint(A, p);
-        float delta = d->body[k].row[3].y - p.y;
-        d->body[k].row[3].y = oldY;
+        CVec4 p;
+        p.v = ((CVec4 *)((char *)fx->model + 0xBB0 + k * 0x40))->v;
+        float oldY = fx->damage->body[k].row[3].y;
+        fx->damage->body[k].row[3] = TransformPoint(A, p);
+        float delta = fx->damage->body[k].row[3].y - p.y;
+        fx->damage->body[k].row[3].y = oldY;
         char *car = (char *)fx->m_01c;
         if (car) {
             float base = k < 2 ? *(float *)(car + 0xCA0) : *(float *)(car + 0xCB0);
@@ -3194,10 +3199,11 @@ void __stdcall Func_12B390(void *record)
 
 // ---- the hinge solve (0x12D640) ---------------------------------------------------------------------------------
 // Finds the part of a type (the part model's partType[], +0xAC4), or -1.
-static inline int FindPartType(SCarPartModel *m, int type)
+static inline int FindPartType(SCarPartFx *fx, int type)
 {
-    for (int i = 0; i < m->numParts; i++) {
-        if (*(int *)((char *)m + 0xAC4 + i * 4) == type)
+    // w36c: the game re-reads fx->model (and fx->damage at the uses) instead of keeping them in locals
+    for (int i = 0; i < fx->model->numParts; i++) {
+        if (*(int *)((char *)fx->model + 0xAC4 + i * 4) == type)
             return i;
     }
     return -1;
@@ -3229,38 +3235,38 @@ static __forceinline void HingeApply(SCarPartFx *fx, int part, int link, const C
 // hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
 // the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
 // that rotation.
-// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING w32c 1393 -> 1303 (skeleton 449 -> 429): the game copies ma/mc (PartMatrix pairA / c) and reads posC0 right after the switch (its calls 1-4), then again after the move; a third (dead) half rotation in the first group, a dead posC2 read after posA1; the call list is still 51 of 53 (our PartMatrix stand-in is pure, so the unused `posC0/posC2 = PartMatrix(c).row[3]` calls the game keeps are dropped; the third Rotation of the first group is the other), 730 of 787 insns; left: ~300 moved rows (matrix copy order), 123 slot rows. Earlier: first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX)
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING w36c 1303 -> 1021 (skeleton 429 -> 303): c / s / t / wide / posA0 uninitialised like the game (the default arm jumps past the pose reads), fx->pairA / fx->damage / fx->model re-read at every use (FindPartType takes fx), ONE rotFull / rotHalf / rotHalfC / axis / angle / half set of variables assigned in both swings (the first rotHalfC is dead but its copy stays), `if (angle2 > angle3) {..} else {..}`, the wheel first/count as an if/else, `int types[2] = {0, 1}` for the last loop; the two unused PartMatrix(c) calls are STILL dropped: an opaque Length in PartMatrix brings them back (1214 -> 1063 at that stage, calls 51 -> 53) but loses PartMatrix's own MATCH and the whole-program link (ltcgfull_g23) drops them too, so the game's PartMatrix is not seen as side-effect-free by its callers for a reason not found; tried if (wide) Find(4) else Find(5): worse (1116); w32c 1393 -> 1303 (skeleton 449 -> 429): the game copies ma/mc (PartMatrix pairA / c) and reads posC0 right after the switch (its calls 1-4), then again after the move; a third (dead) half rotation in the first group, a dead posC2 read after posA1; the call list is still 51 of 53 (our PartMatrix stand-in is pure, so the unused `posC0/posC2 = PartMatrix(c).row[3]` calls the game keeps are dropped; the third Rotation of the first group is the other), 730 of 787 insns; left: ~300 moved rows (matrix copy order), 123 slot rows. Earlier: first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX)
 void Func_12D640(SCarPartFx *fx)
 {
     CPartFx *pf = (CPartFx *)fx;
     CPartFxEnd *pe = (CPartFxEnd *)fx;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
-    SCarDamage *dmg = fx->damage;
-    int pairA = fx->pairA;
-    int c = 0, s = 0, t = 0;
-    bool wide = false, bypass = false;
-    switch (pairA) {
+    // w36c: c / s / t / wide / posA0 are set only by the switch arms (the game does not initialise them; the default arm
+    // jumps straight past the pose reads), pairA and damage are re-read at every use
+    int c, s, t;
+    bool wide;
+    bool bypass = false;
+    switch (fx->pairA) {
     case 0: wide = true; c = 1; s = 3; t = 7; break;
     case 1: wide = true; c = 0; s = 3; t = 7; break;
-    case 4: c = 5; s = 0; t = 6; break;
-    case 5: c = 4; s = 0; t = 6; break;
+    case 4: wide = false; c = 5; s = 0; t = 6; break;
+    case 5: wide = false; c = 4; s = 0; t = 6; break;
     default: bypass = true; break;
     }
     CVec4 posA0;
-    posA0.v = _mm_setzero_ps();
     CMatrix ma, mc;
     if (!bypass) {
         // w32c: the game reads these first (its calls 1-4: the matrices are copied again, after the move, below)
-        posA0 = pf->PartMatrix(pairA).row[3];
-        CVec4 posC0;
-        posC0.v = pf->PartMatrix(c).row[3].v;
-        ma = pf->PartMatrix(pairA);
+        CMatrix startA = pf->PartMatrix(fx->pairA);
+        posA0 = startA.row[3];
+        CMatrix startC = pf->PartMatrix(c);
+        ma = pf->PartMatrix(fx->pairA);
         mc = pf->PartMatrix(c);
     }
     CDebugBox box0, box1;
-    dbg->GetBox(pairA, &box0);
+    dbg->GetBox(fx->pairA, &box0);
     const CVec4 *dir = (const CVec4 *)fx->m_150;
-    pf->MovePartClamped(pairA, dir, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
+    pf->MovePartClamped(fx->pairA, dir, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
     fx->m_150[1] = PartFxRand(fx) * fx->m_150[1] * 0.3f;
     int pairB = fx->pairB;
     dbg->GetBox(pairB, &box1);
@@ -3273,11 +3279,11 @@ void Func_12D640(SCarPartFx *fx)
     }
     // esc182: every PartMatrix/EdgeAnchor result here is read through EAX in the game (assigned, not initialised)
     CVec4 anchorA;
-    anchorA.v = pe->EdgeAnchor(pairA).v;
+    anchorA.v = pe->EdgeAnchor(fx->pairA).v;
     CVec4 anchorB;
     anchorB.v = pe->EdgeAnchor(c).v;                   // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
     CVec4 posA1;
-    posA1.v = pf->PartMatrix(pairA).row[3].v;
+    posA1.v = pf->PartMatrix(fx->pairA).row[3].v;
     CVec4 posC2;
     posC2.v = pf->PartMatrix(c).row[3].v;
     CVec4 d1 = Vec4Sub(posA0, anchorA);
@@ -3291,22 +3297,22 @@ void Func_12D640(SCarPartFx *fx)
     axis = *AxisAngleBetween(&scratch, &d1, &angle, &d2);
     // The pose of the pair and its link before the swing.
     CVec4 posA2;
-    posA2.v = pf->PartMatrix(pairA).row[3].v;
+    posA2.v = pf->PartMatrix(fx->pairA).row[3].v;
     CVec4 posC1;
     posC1.v = pf->PartMatrix(c).row[3].v;
-    ma = pf->PartMatrix(pairA);
+    ma = pf->PartMatrix(fx->pairA);
     mc = pf->PartMatrix(c);
     CMatrix rotFull;
     rotFull = CMatrix::Rotation(axis, angle);
     float half = angle * 0.5f;
     CMatrix rotHalf;
     rotHalf = CMatrix::Rotation(axis, half);
-    CMatrix rotHalfC0;                                  // (the game builds the same half rotation a third time here)
-    rotHalfC0 = CMatrix::Rotation(axis, half);
-    HingeApply(fx, pairA, c, ma, mc, anchorA, rotFull, rotHalf);
+    CMatrix rotHalfC;                                   // w36c: one variable for both swings (the first value is dead but kept)
+    rotHalfC = CMatrix::Rotation(axis, half);
+    HingeApply(fx, fx->pairA, c, ma, mc, anchorA, rotFull, rotHalf);
     // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
     CVec4 posA3;
-    posA3.v = pf->PartMatrix(pairA).row[3].v;
+    posA3.v = pf->PartMatrix(fx->pairA).row[3].v;
     CVec4 posC3;
     posC3.v = pf->PartMatrix(c).row[3].v;
     CVec4 e1 = Vec4Sub(posA2, anchorA);
@@ -3325,44 +3331,48 @@ void Func_12D640(SCarPartFx *fx)
         f2.y *= 0.75f;
     }
     axis3 = *AxisAngleBetween(&scratch, &f1, &angle3, &f2);
-    CVec4 axisB = axis2;
-    angle = angle2;
     if (angle2 > angle3) {
-        axisB = axis3;
+        axis = axis3;
         angle = angle3;
+    } else {
+        axis = axis2;
+        angle = angle2;
     }
-    CMatrix rotFullB;
-    rotFullB = CMatrix::Rotation(axisB, angle);
-    float halfB = angle * 0.5f;
-    CMatrix rotHalfB;
-    rotHalfB = CMatrix::Rotation(axisB, halfB);
-    CMatrix rotHalfC;
-    rotHalfC = CMatrix::Rotation(axisB, halfB);
-    HingeApply(fx, pairA, c, ma, mc, anchorA, rotFullB, rotHalfB);
+    rotFull = CMatrix::Rotation(axis, angle);
+    half = angle * 0.5f;
+    rotHalf = CMatrix::Rotation(axis, half);
+    rotHalfC = CMatrix::Rotation(axis, half);
+    HingeApply(fx, fx->pairA, c, ma, mc, anchorA, rotFull, rotHalf);
     // The hinge input rows follow with half the swing.
-    dmg->partInput[s] = RotateAbout(&dmg->partInput[s], &dmg->partInput[s].row[3], &rotHalfB);
-    dmg->partInput[t] = RotateAbout(&dmg->partInput[t], &dmg->partInput[t].row[3], &rotHalfB);
-    SCarPartModel *m = fx->model;
+    fx->damage->partInput[s] = RotateAbout(&fx->damage->partInput[s], &fx->damage->partInput[s].row[3], &rotHalf);
+    fx->damage->partInput[t] = RotateAbout(&fx->damage->partInput[t], &fx->damage->partInput[t].row[3], &rotHalf);
     // The linked part of the type (4 wide / 5 narrow) swings with it.
-    int i = FindPartType(m, wide ? 4 : 5);
-    if (i >= 0 && dmg->partState[i] != 3 && dmg->partState[i] != 4) {
-        dmg->partBase[i] = RotateAbout(&dmg->partBase[i], &dmg->partBase[i].row[3], &rotHalfB);
-        dmg->partBase[i].row[3] = TransformDirection(rotHalfB, dmg->partBase[i].row[3]);
+    int i = FindPartType(fx, wide ? 4 : 5);
+    if (i >= 0 && fx->damage->partState[i] != 3 && fx->damage->partState[i] != 4) {
+        fx->damage->partBase[i] = RotateAbout(&fx->damage->partBase[i], &fx->damage->partBase[i].row[3], &rotHalf);
+        fx->damage->partBase[i].row[3] = TransformDirection(rotHalf, fx->damage->partBase[i].row[3]);
     }
     // The wheels on the swinging end: the front pair for the wide hinge, the rest for the narrow one.
-    int first = wide ? 0 : 2;
-    int count = 2;
-    if (!wide && fx->m_01c)
-        count = *(signed char *)((char *)fx->m_01c + 0x1169) - 2;
+    int first, count;
+    if (wide) {
+        first = 0;
+        count = 2;
+    } else {
+        first = 2;
+        count = 2;
+        if (fx->m_01c)
+            count = *(signed char *)((char *)fx->m_01c + 0x1169) - 2;
+    }
     for (int k = 0; k < count; k++) {
-        if (dmg->wheelState[first + k] == 0)
-            dmg->body[first + k] = RotateAbout(&dmg->body[first + k], &dmg->body[first + k].row[3], &rotFullB);
+        if (fx->damage->wheelState[first + k] == 0)
+            fx->damage->body[first + k] = RotateAbout(&fx->damage->body[first + k], &fx->damage->body[first + k].row[3], &rotFull);
     }
     if (wide) {
-        for (int ty = 0; ty < 2; ty++) {
-            int j = FindPartType(m, ty);
-            if (j >= 0 && dmg->partState[j] != 3 && dmg->partState[j] != 4)
-                dmg->partBase[j] = RotateAbout(&dmg->partBase[j], &dmg->partBase[j].row[3], &rotHalfC);
+        int types[2] = {0, 1};
+        for (int k = 0; k < 2; k++) {
+            int j = FindPartType(fx, types[k]);
+            if (j >= 0 && fx->damage->partState[j] != 3 && fx->damage->partState[j] != 4)
+                fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &fx->damage->partBase[j].row[3], &rotHalfC);
         }
     }
 }
