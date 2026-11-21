@@ -120,6 +120,13 @@ static __forceinline const UTF16 *BarText(int index) { return g_textBank->string
 // inline_depth(0) around those three statements only; a function-wide depth(0) also left RingAt, BarText,
 // PField, RaceLength and LapProgress as calls the game does not make.
 // FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING)
+// w46a (1029, no change; skeleton diff 127 of 958, so what is left is registers and slots): the game keeps ONE zero in
+// EBX for dword AND byte stores (`xor ebx,ebx`; `mov [esp+0x38],bl` before the early return, ten flag byte stores `bl`),
+// ours keeps it in ESI and writes every byte flag as `mov byte ptr [..], 0` (an ESI zero has no byte form: the web was
+// not constrained to a byte register). Tried: `countdown = false` at its declaration (the game stores [esp+0x2b] at entry;
+// 1066), the flags as `char` (1033), neither moved the zero to EBX. The game's first RingAt re-multiplies
+// `(e0+1)*lap` after `idx` while keeping 0x2DC in ECX: EBX holds the zero, so idx is rematerialised (a consequence of
+// the zero's home, not of the source).
 // First transcription from the disassembly + Ghidra pseudo-C, one harness run (957 differing lines, frame 0x114
 // vs the game's 0x11c; the game keeps `widget` on the stack, ours loads it into EBP). Guesses to check: the
 // value passed to FormatInt for the ordinal message (0x575d5), the type-4 branch order, the
