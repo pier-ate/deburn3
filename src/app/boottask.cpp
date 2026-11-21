@@ -586,7 +586,7 @@ static __forceinline void BtBeginFrame()
     g_world.BeginFrame();
 }
 
-// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions; esc525 405 -> 281: g_currentView/2 stored before RwCameraBeginUpdate(g_currentView->m_camera) (0x1355D), distinct Begin/End stand-ins (ICF had folded them), the driver's -inlT56 budget keeps the `vector constructor iterator` call (0x135FA) over a 120-vertex array with an empty ctor, SetDebugUntextured __forceinline, each arrow loop splats its own 0.2/0.3 constants (0x137D3). Left: frame 0x1044 vs 0x1054, sign-mask/arrow-pointer schedule, slot numbering)
+// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING w49m 281 -> 263, frame 0x1054 = the game's now: the arrow tail of loop 1 is a by-value copy `CVec4 p; p.v = ...` (one movaps; the CVec4 struct copy came out as dword moves, 325), the head arrow of each loop uses the FIRST declared splat pair (k02a/k03a) and the tail head the second (the game stores the four splats in use order; the other way round 264); left: the game keeps the loop-2 arrow pointer as its own walked variable (outer `[esp+0x28] += 0x180`, inner edi) where ours runs one pointer (`&arrows[8+i*2]` per outer iteration and `arrows[8+i*2+k]` fold back to one induction variable, 265/263), a `CVec4 tail` copy of m.row[3] in loop 2 (the game stores m.row[3] AND a tail copy) gives 328 insns but scores 271, scalar slots 4 higher than the game's (an unused 0x10 hole in ours), xmm splat homes xmm4-7 vs xmm3-6; NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions; esc525 405 -> 281: g_currentView/2 stored before RwCameraBeginUpdate(g_currentView->m_camera) (0x1355D), distinct Begin/End stand-ins (ICF had folded them), the driver's -inlT56 budget keeps the `vector constructor iterator` call (0x135FA) over a 120-vertex array with an empty ctor, SetDebugUntextured __forceinline, each arrow loop splats its own 0.2/0.3 constants (0x137D3). Left: frame 0x1044 vs 0x1054, sign-mask/arrow-pointer schedule, slot numbering)
 // Clears the screen, starts the first racer's camera and, when the task's draw flag (+0x24D) is set, draws the
 // racer's debug overlay: through CPhysicsBody::DrawOverlay in mode 2, else 20 arrows (8 suspension axes + 12
 // wheel axes) drawn as one line list.
@@ -629,15 +629,16 @@ void CBootTask::Render()
             CVec4 k03b = BtSplat(0.3f);
             for (int i = 0; i < 8; i++) {
                 float s = BtFloatAt(model, 0xa70 + i * 4);
-                CVec4 &p = BtVecAt(owner, 0x730 + i * 0x40);
+                CVec4 p;
+                p.v = BtVecAt(owner, 0x730 + i * 0x40).v;
                 CVec4 &q = BtVecAt(owner, 0x720 + i * 0x40);
                 CVec4 &r = BtVecAt(owner, 0x700 + i * 0x40);
                 CVec4 d = Vec4Add(p, q * s);
                 CVec4 h1;
-                h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.v, q.v), k02b.v), k03b.v));
+                h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.v, q.v), k02a.v), k03a.v));
                 CVec4 nr = -r;
                 CVec4 h2;
-                h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, q.v), k02a.v), k03a.v));
+                h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, q.v), k02b.v), k03b.v));
                 arrows[i].Set(red, p, d, h1, h2);
             }
             }
@@ -655,11 +656,11 @@ void CBootTask::Render()
                     float s = BtFloatAt(model, 0xa90 + j * 4);
                     CVec4 d = Vec4Add(r.row[3], r.row[2] * s);
                     CVec4 h1;
-                    h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.row[0].v, r.row[2].v), k02b.v), k03b.v));
+                    h1.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(r.row[0].v, r.row[2].v), k02a.v), k03a.v));
                     CVec4 nr = -m.row[0];
                     CVec4 h2;
-                    h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, m.row[2].v), k02a.v), k03a.v));
-                    arrows[8 + j].Set(yellow, m.row[3], d, h1, h2);
+                    h2.v = _mm_add_ps(d.v, _mm_mul_ps(_mm_mul_ps(_mm_sub_ps(nr.v, m.row[2].v), k02b.v), k03b.v));
+                    arrows[8 + i * 2 + k].Set(yellow, m.row[3], d, h1, h2);
                 }
             }
             }
