@@ -392,6 +392,11 @@ picked:
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
 
 // FUNCTION: 0x0005f0a0 (NONMATCHING structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)
+// w50g (122 kept): regwebs.py shows the cause of the EDI/EBP swap: the game's stage web is EDI and STARTS AFTER the
+// memset (`mov edi,[esp+0x2c]` follows the rep stosd, which owns EDI), ours starts at the prologue (`mov ebp,[esp+0x24]`
+// between push ebp and push esi), so EDI conflicts with the stosd and stage takes EBP and i EDI; the game's 8th "use"
+// is `mov edi,edi` padding. Tried: no CONV_STACK(stage) (same code), `int stage = stageArg;` declared after the
+// memset (VC sees through it, same code). Lead: something that makes the param load start after the memset in the IL.
 // f12b (122, nothing kept): by the w16a count the game's stage has 8 uses (EDI, loaded after the memset that
 // clobbers EDI) and i 7 (EBP, with a memory home [esp+0x20] reloaded after the j loop); ours 7 and 8. The game
 // compares the j car's lo/hi (EDX) with [request + slot*8 + 0x80/0x84] in memory; ours hoists the slot's lo

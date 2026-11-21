@@ -9,6 +9,7 @@
 #include "core/rdataconst.h"
 #include "audio/ambientaudio.h"
 #include "core/conv.h"
+#include "core/maths.h"
 #include "core/valuedb.h"
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"            // g_worldTime
@@ -188,7 +189,7 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 int g_reverbRoom = -5000;               // 0x003EC250 (.data): the room level the reverb is easing towards
 int g_reverbRoomApplied = -10001;       // 0x003EC254 (.data): the room level last sent to the DSP
 
-// FUNCTION: 0x0013ef40 (NONMATCHING w26a read only (181): the game's diff/ad (`mov [esp+0x10],eax; mov eax,[esp+0x10]`, `cmp [esp+0x14],0x12c`), the in-session byte and lRoom behave as address-taken locals (store, reload), which only MATCH_VOLATILE reproduces; esc567 189 -> 181: the update stand-in file no longer escapes &g_audio4A1EF0 (tools/escprune.py); structure,calls and constants match in order; differs: the game keeps the in-session flag in a stack byte and zero in EBX/EBP-free registers (ours EBP holds lRoom, +push ebp), runs a dead `or bl,[racer+0x123A]` loop over the session players that we cannot reproduce, and spills the reverb easing (diff/abs/step) through the lRoom stack slot with the 300 step as a compare/branch (ours setle/and); tried: one natural shape only (batch budget; the permuter can take it); esc554 223 -> 147: the dead loop is the first `any |= m_11ee` scan of UpdateStreamGroupMask, kept only when its result feeds an if/else whose arms are identical (tail-merged after DCE; a plain dead loop is deleted), `any` declared just before `if (players > 0)` (merges the loop guard into it; at the top 164, in the block 152), gain as `vol * scale` with the 1/255 product named (esc534), the +-300 step as if/else, without volatile ~208 (MATCH_VOLATILE on inSession/diff/ad gave 147 but was taken out: volatile only as the documented only-matching form); left: the any/zero register (game ORs into the EBX zero register), the -1000 init in EBP, frame 0x3c vs 0x38)
+// FUNCTION: 0x0013ef40 (NONMATCHING w50g 181 -> 43 (150 insns game, 152 ours), no volatile: the game's diff/ad round trips (`mov [esp+0x10],eax; mov eax,[esp+0x10]`, `cmp [esp+0x14],0x12c`) are core/maths.h AbsInt (the inline-asm cdq/xor/sub helper, args and result in stack slots: 181 -> 163); inSession and reverb.lRoom are address-exposed with the repo's dead-asm macro: CONV_EXPOSE(reverb.lRoom) 163 -> 100 (lRoom lives only in [esp+0x18], no EBP copy, push ebp gone), CONV_EXPOSE(inSession) 100 -> 43 (frame 0x3c, the byte in memory; CONV_EXPOSE_BYTE alone leaves it in BL and the frame 4 short; both together = same 43). Left: the game's byte is at [esp+0x13] (top byte of its dword slot; ours [esp+0x10], 3 rows: declaring inSession first 50, char type same); `any` lives in EBX (the zero register itself: `or bl,[eax]`, `cmp ecx,ebx`) where ours makes `xor al,al`; in the reverb loop the game hoists -5000 into EBX and tests the flag with the immediate 2, ours hoists 2 into BL and stores -5000 as an immediate. Older: w26a read only (181):the game's diff/ad (`mov [esp+0x10],eax; mov eax,[esp+0x10]`, `cmp [esp+0x14],0x12c`), the in-session byte and lRoom behave as address-taken locals (store, reload), which only MATCH_VOLATILE reproduces; esc567 189 -> 181: the update stand-in file no longer escapes &g_audio4A1EF0 (tools/escprune.py); structure,calls and constants match in order; differs: the game keeps the in-session flag in a stack byte and zero in EBX/EBP-free registers (ours EBP holds lRoom, +push ebp), runs a dead `or bl,[racer+0x123A]` loop over the session players that we cannot reproduce, and spills the reverb easing (diff/abs/step) through the lRoom stack slot with the 300 step as a compare/branch (ours setle/and); tried: one natural shape only (batch budget; the permuter can take it); esc554 223 -> 147: the dead loop is the first `any |= m_11ee` scan of UpdateStreamGroupMask, kept only when its result feeds an if/else whose arms are identical (tail-merged after DCE; a plain dead loop is deleted), `any` declared just before `if (players > 0)` (merges the loop guard into it; at the top 164, in the block 152), gain as `vol * scale` with the 1/255 product named (esc534), the +-300 step as if/else, without volatile ~208 (MATCH_VOLATILE on inSession/diff/ad gave 147 but was taken out: volatile only as the documented only-matching form); left: the any/zero register (game ORs into the EBX zero register), the -1000 init in EBP, frame 0x3c vs 0x38)
 
 // Per-frame update of the game audio (this=EAX; 0x40E120): sfx cues, the stream-group mask, the sfx volume
 // fade-in, racer sounds, the track audio and, with players in a network session, the reverb room level.
@@ -197,10 +198,11 @@ void CVehicleAudioMgr::Func_13EF40()
     CAudioGame *audio = (CAudioGame *)this;
     SI3DL2Listener reverb = {-1000, -1000, 0.0f, 10.05f, 0.23f, -602, 0.02f, 198, 0.03f, 100.0f, 100.0f, 5000.0f};
     CSnapSession *session = g_session;
-    // esc554: the game keeps inSession, diff and ad in stack slots with EBP free. MATCH_VOLATILE on all three
-    // scored 147 (vs 208 plain), but volatile is only allowed as the documented only-matching form, and this
-    // function does not match yet, so they stay plain locals.
+    // w50g: the game keeps inSession and reverb.lRoom in stack slots (EBP free); they are address-exposed with
+    // the dead-asm CONV_EXPOSE (no volatile), and diff/ad go through AbsInt's stack slots.
     bool inSession = false;
+    CONV_EXPOSE(inSession);
+    CONV_EXPOSE(reverb.lRoom);
     audio->m_sfx.Func_1401F0();
     if (g_4D538C && session) {
         inSession = true;
@@ -254,7 +256,7 @@ void CVehicleAudioMgr::Func_13EF40()
         *((char *)audio + 0x3B00) = 0;
     }
     int diff = reverb.lRoom - g_reverbRoom;
-    int ad = abs(diff);
+    int ad = AbsInt(diff);
     if (ad >= 300) {
         if (reverb.lRoom > g_reverbRoom)
             g_reverbRoom += 300;
@@ -801,7 +803,7 @@ void C_vt_003AD188::Update()
 
 // TODO(header): the gains are CSfxPlayer's padding at +0x20..+0x5C.
 #define SFX_F(off) ((float *)((char *)this + (off)))
-// FUNCTION: 0x0013fe10 (NONMATCHING w33c (261 unchanged; the game's vol[i] slots are spills of CSE'd `lea edx,[this+K]` values that the store also goes through (`lea edx,[eax+0x2c]; mov [esp+4],edx; movss [edx],xmm0`), only [this+0x28] is stored directly; ours always folds the stores into [eax+K] and hoists them next to each other; tried: the array filled by a loop (377), `*SFX_F(0x28)=..; vol[0]=..; *(vol[i] = SFX_F(..)) = v` chained (378, insns 248 = the game's), a __forceinline `Set(float *g, float v){ *g = v; return g; }` per element (378, identical to the chain); the stores stay folded whatever form); field stores/pointer set-up: the game computes each gain address into EDX, spills it to a stack array ([esp+0..0x1c]) and stores through it, ours stores direct and keeps the addresses in ESI/EDI/EBP; calls, constants and g_valueDB reloads match; tried: plain SFX_F stores, named float* locals, float *vol[8] array, g_valueDB->m_registry per call vs reference; esc428: `vol[i] = ..; *vol[i] = v;` interleaved per element 261 -> 376, reverted)
+// FUNCTION: 0x0013fe10 (NONMATCHING w50g (261 kept, ~10 forms re-measured): the frame/spill shape is a REAL stack array of the eight gain pointers (frame 0x20 = the game's; `float *MATCH_VOLATILE vol[8]` with plain pointer stores 261 -> 148: the vol[] stay in [esp+0..0x1c], 249 insns), but the game's stores then go THROUGH the lea'd register (`lea edx,[eax+0x2c]; mov [esp+4],edx; movss [edx],xmm0`, 0x28 direct) and ours fold into [eax+K] and hoist; with volatile + the chain `*(vol[i] = p) = v` they are reloaded (`mov edx,[esp+0x14]`, 180, 255 insns), non-volatile chain/scalar pointers/pointer increments/CONV_STACK(vol)/named shunt,slam,pos first: 346-378 (the allocator gives ESI/EDI/EBP to vol[0,1,3] where the game gives them to 0x58/0x5c/0x24). Not applied: volatile is not the only matching form here. Older: w33c (261 unchanged;the game's vol[i] slots are spills of CSE'd `lea edx,[this+K]` values that the store also goes through (`lea edx,[eax+0x2c]; mov [esp+4],edx; movss [edx],xmm0`), only [this+0x28] is stored directly; ours always folds the stores into [eax+K] and hoists them next to each other; tried: the array filled by a loop (377), `*SFX_F(0x28)=..; vol[0]=..; *(vol[i] = SFX_F(..)) = v` chained (378, insns 248 = the game's), a __forceinline `Set(float *g, float v){ *g = v; return g; }` per element (378, identical to the chain); the stores stay folded whatever form); field stores/pointer set-up: the game computes each gain address into EDX, spills it to a stack array ([esp+0..0x1c]) and stores through it, ours stores direct and keeps the addresses in ESI/EDI/EBP; calls, constants and g_valueDB reloads match; tried: plain SFX_F stores, named float* locals, float *vol[8] array, g_valueDB->m_registry per call vs reference; esc428: `vol[i] = ..; *vol[i] = v;` interleaved per element 261 -> 376, reverted)
 // Sets the message cue gains and registers them in the value database (Sound/HUD.cfg).
 void CSfxPlayer::Init()
 {
