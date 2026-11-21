@@ -3364,7 +3364,7 @@ static __forceinline CVec4 FxTransformDirectionCall(const CMatrix &m, const CVec
 
 // esc496: built everywhere now (was `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)`, esc64/p565); TU build: 877
 // (drafts build 1006 before), HitSound 0x186BB0 MATCH, 0x1868A0 unchanged (195), conv SAME (this=EAX -> EDI).
-// FUNCTION: 0x00187e40 (NONMATCHING w43d 877 -> 876 (moved rows 351 -> 139, insns 395 -> 441 of 413): the six plane dots as straight-line statements (index 1 before 0, as the game: [ebx+0x644E0] first) and the fabs values likewise instead of a rolled loop, `rate` read before the speed ramp; the game's compare loop (face/best) stays ROLLED (face in [esp+0x5c]) where ours is fully unrolled (face in EBX); the cause is the register home: the game has fx in EBX for the whole body (every plane operand is [ebx+0x644D0+16k], `mov eax,[ebp+0xC]` loads tbl late into a scratch), ours loads tbl into EBX at entry (`mov ebx,[ebp+0xC]`) and re-homes fx in ESI after the call, so a register is free for face and VC unrolls; tried w43d: `rate` local first, six dots: the fx/tbl homes did not move; next: make fx the more-used parameter (all six plane operands and the planes[face] negate through `f` directly, not a `planes` pointer local); p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
+// FUNCTION: 0x00187e40 (NONMATCHING w48c 876 -> 219 (413 of the game's 413 insns; fx in EBX, face loop rolled, jump table, as the game): the cause of the whole "fx in EBX / loop unrolled" problem below was `fabsf`: the game uses core/maths.h Abs() (x87 `movss [esp+0x18]; fld; fabs; fstp; movss`) for the six E[] values and the compare loop's |D - E|; the intrinsic fabsf kept them in registers, so ours had 12 more EBX uses and an unrollable loop (876 -> 441 with Abs alone; the six `D` dots stay straight-line); then the surface byte through SFxCarSurfaceByte (xor/mov al + and 0xff, as 0x186030), surf declared before A/U/Pm (the game's prologue order, 369), S1/S2 left uninitialised (the game writes only their x/y/z in the switch arms, 315), CVec4::Dot for dir . U instead of scalar FxDot3 (222), the transformed ends written back into S1 / S2 in place (the game stores them to the same stack slots; 219), `bool flag` pushed as the byte (no setne), `int ct` with `ct > 0` (movsx/test/jle), `rate` read before the `tbl[0] >= speed` test; left (219): frame 0x144 vs 0x134 and the slot order of the vel / return temp / Pm (game vel 0x120 < temp 0x124 < Pm 0x134, ours Pm 0x124 < vel 0x130 < temp 0x134), amt/hh/speed slots (the game keeps amt in speed's 0x9c slot: renaming speed to amt moved hh into it and made the mulss operand order worse, 225), the face switch (game: six jump-table targets with shared tails `movss xmm1,[B1.x]; jmp` into common x/y then z stores; `case 0: case 1:` pairs with a ternary give a compare chain, six separate full arms give the table but no shared tails: 321 vs 315), the t1/t2 sub order (the game forms both Pm - S before either mulps); older: w43d 877 -> 876 (moved rows 351 -> 139, insns 395 -> 441 of 413): the six plane dots as straight-line statements (index 1 before 0, as the game: [ebx+0x644E0] first) and the fabs values likewise instead of a rolled loop, `rate` read before the speed ramp; the game's compare loop (face/best) stays ROLLED (face in [esp+0x5c]) where ours is fully unrolled (face in EBX); the cause is the register home: the game has fx in EBX for the whole body (every plane operand is [ebx+0x644D0+16k], `mov eax,[ebp+0xC]` loads tbl late into a scratch), ours loads tbl into EBX at entry (`mov ebx,[ebp+0xC]`) and re-homes fx in ESI after the call, so a register is free for face and VC unrolls; tried w43d: `rate` local first, six dots: the fx/tbl homes did not move; next: make fx the more-used parameter (all six plane operands and the planes[face] negate through `f` directly, not a `planes` pointer local); p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
 // p574 (lab build/agent_p574/c, stand-in removed): ours takes fx in EAX (copied to ESI) and `this` ([ebp+8]) on the stack;
 // the CVec4 loads of car+0x160/0x170 are dword copies, not movaps, so the whole body allocates differently (game: this EAX
 // copied to EDI, fx EBX, surf ESI). Tried: no named `f` local (macro for fxArg), no named `car` local (macro for this):
@@ -3386,25 +3386,25 @@ static __forceinline CVec4 FxTransformDirectionCall(const CMatrix &m, const CVec
 void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
 {
     char *car = (char *)this;
-    char *f = (char *)fxArg;
     CVec4 A, U, Pm;                     // esc471: movaps copies (`.v =`), as the game
+    const SFxSurface *surf = FxSurface(((SFxCarSurfaceByte *)car)->kind);   // w48c: xor/mov al + and 0xff (esc557)
     A.v = ((const CVec4 *)(car + 0x160))->v;
     U.v = ((const CVec4 *)(car + 0x170))->v;
 #define FX_CARMAT (*(const CMatrix **)(car + 0x204))   // esc479: re-read per use, as the game (0x188416, 0x188431)
     Pm.v = FX_CARMAT->row[3].v;
-    const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
     CVec4 vel;
     vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
     float speed = vel.Length();         // esc479: mulps/shufps 0x39 at 0x187EBC (CVec4::Length), not scalar
-    char flag = car[0x210];
+    bool flag = *(const bool *)(car + 0x210);   // w48c: the game pushes the byte as is (no setne)
     if (!*((const char *)surf + 0xD))
         return;
     // esc479: tbl is first read here, after the surface test (game `mov eax, [ebp+0xC]` at 0x187F11): declared at the
     // top it took the EAX param (and EDI) from `this`, which then went to the stack and cost HitSound 0x186BB0.
+    char *f = (char *)fxArg;
+    float rate = *(float *)(f + 0x6457C);   // w43d: the game loads it before the speed ramp (fx is EBX throughout); w48c: before the tbl test
     const float *tbl = (const float *)tblArg;
     if (tbl[0] >= speed)
         return;
-    float rate = *(float *)(f + 0x6457C);   // w43d: the game loads it before the speed ramp (fx is EBX throughout)
     float amt;
     if (speed >= tbl[1])
         amt = tbl[3];
@@ -3413,9 +3413,9 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     amt *= rate;
     if (0.0f >= amt)
         return;
-    signed char ct = car[0x215];
+    int ct = (signed char)car[0x215];
     float hh;
-    if (ct >= 1 && ct <= 3)
+    if (ct > 0 && ct <= 3)
         hh = A.y - *(float *)(*(char **)(car + 0xCC0) + 0x34) + *(float *)(*(char **)(car + 0xCC4) + 0x49C);
     else
         hh = 0.0f;
@@ -3426,25 +3426,25 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     int face = 0;
     const CMatrix &inv = *(const CMatrix *)(car + 0x70);
     CVec4 L = FxTransformPointCall(inv, A);
-    const CVec4 *planes = (const CVec4 *)(f + 0x644D0);
+#define FX_PLANE(k) (*(const CVec4 *)(f + 0x644D0 + 16 * (k)))   // w48c: through fx at each use (a `planes` local took the uses)
     float D[6], E[6];
     // w43d: six straight-line dots (each plane a direct [fx + 0x644D0 + 16k] operand, index 1 before 0 as the game's
     // order); the loop was rolled and made `tbl` the EBX parameter, fx went to the stack
-    D[1] = L.Dot(planes[1]);            // esc479: CVec4::Dot (mulps/shufps 0x39 x6 from 0x188009)
-    D[0] = L.Dot(planes[0]);
-    D[2] = L.Dot(planes[2]);
-    D[3] = L.Dot(planes[3]);
-    D[4] = L.Dot(planes[4]);
-    D[5] = L.Dot(planes[5]);
-    E[1] = fabsf(B0.x);
-    E[0] = fabsf(B1.x);
-    E[2] = fabsf(B0.y);
-    E[3] = fabsf(B1.y);
-    E[4] = fabsf(B0.z);
-    E[5] = fabsf(B1.z);
+    D[1] = L.Dot(FX_PLANE(1));          // esc479: CVec4::Dot (mulps/shufps 0x39 x6 from 0x188009)
+    D[0] = L.Dot(FX_PLANE(0));
+    D[2] = L.Dot(FX_PLANE(2));
+    D[3] = L.Dot(FX_PLANE(3));
+    D[4] = L.Dot(FX_PLANE(4));
+    D[5] = L.Dot(FX_PLANE(5));
+    E[1] = Abs(B0.x);                   // w48c: the game's x87 helper (movss [esp+0x18]; fld; fabs; fstp), not the intrinsic
+    E[0] = Abs(B1.x);
+    E[2] = Abs(B0.y);
+    E[3] = Abs(B1.y);
+    E[4] = Abs(B0.z);
+    E[5] = Abs(B1.z);
     for (int i = 0; i < 6; i++) {
         if (D[i] > 0.0f) {
-            float dd = fabsf(D[i] - E[i]);
+            float dd = Abs(D[i] - E[i]);
             if (best > dd) {
                 face = i;
                 best = dd;
@@ -3452,10 +3452,14 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
         }
     }
     CVec4 Ul = FxTransformDirectionCall(inv, U);
-    CVec4 np = -planes[face];
+    CVec4 np = -FX_PLANE(face);
+#undef FX_PLANE
     float dn = Ul.Dot(np);              // esc479: mulps/shufps 0x39 after the xorps negate (0x1882F1)
-    CVec4 S1 = L, S2 = L;
+    CVec4 S1, S2;                       // w48c: the game writes only x/y/z of each, in the arms (no copy of L first)
     switch (face) {
+    // w48c: the game dispatches through a six-entry jump table whose arms share tails (`movss xmm1,[B1.x]; jmp` into
+    // the common x/y stores, then the common z stores); these pairs give a compare chain (315), six separate arms give
+    // the table but no shared tails (321)
     case 0:
     case 1:
         S1.x = S2.x = face == 0 ? B1.x : B0.x;
@@ -3478,28 +3482,30 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
         S1.z = S2.z = face == 4 ? B0.z : B1.z;
         break;
     }
-    CVec4 W1 = FxTransformPointCall(*FX_CARMAT, S1);
-    CVec4 W2 = FxTransformPointCall(*FX_CARMAT, S2);
+    // w48c: the game transforms the two edge ends in place (the returned point is copied back into S1 / S2's own
+    // slots at 0x20 / 0x30, and the pulled-in ends are stored there again before the dot test)
+    S1 = FxTransformPointCall(*FX_CARMAT, S1);
+    S2 = FxTransformPointCall(*FX_CARMAT, S2);
 #undef FX_CARMAT
     CVec4 t1, t2, dir;
-    t1.v = _mm_sub_ps(Pm.v, W1.v);
-    t2.v = _mm_sub_ps(Pm.v, W2.v);
-    W1.v = _mm_add_ps(W1.v, (t1 * 0.2f).v);
-    W2.v = _mm_add_ps(W2.v, (t2 * 0.2f).v);
+    t1.v = _mm_sub_ps(Pm.v, S1.v);
+    t2.v = _mm_sub_ps(Pm.v, S2.v);
+    S1.v = _mm_add_ps(S1.v, (t1 * 0.2f).v);
+    S2.v = _mm_add_ps(S2.v, (t2 * 0.2f).v);
     float k = dn * dn;
     k = k * k;
-    dir.v = _mm_sub_ps(W2.v, W1.v);
+    dir.v = _mm_sub_ps(S2.v, S1.v);
     dir = dir * k;
     CVec4 start;
-    if (FxDot3(dir, U) > 0.0f) {
-        start = W1;
+    if (dir.Dot(U) > 0.0f) {            // w48c: CVec4::Dot (mulps + shufps 0x39 at 0x1884DE), not the scalar FxDot3
+        start = S1;
     } else {
-        start = W2;
+        start = S2;
         dir = -dir;
     }
     if (car[0x215] == 1)
         start = FxPlacePos((SFxPlaceCar *)car, &start);
-    FxBurst182CB0(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag != 0);
+    FxBurst182CB0(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag);
 }
 
 // (0x1871E0 below is harness-visible, p566)
