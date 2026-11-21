@@ -129,7 +129,7 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
     dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);
 }
 
-// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING w18b 797 -> 534: the 0.2/0.3 splat locals were not source: the game hoists `(r - q) * 0.2f * 0.3f` (CVec4::operator*(float) twice) per loop (loop-invariant splats in stack slots, one pair per arrow loop, slots shared with other locals), so write the expression plainly (797 -> 686, prologue now identical); the arrow tail is a by-value copy `CVec4 p; p.v = ..` (one movaps, not a union copy) while q and r stay reached through the owner (686 -> 648); the tick's `L` likewise `.v` (648 -> 534). Left: slot layout (frame 0x254 vs 0x264: the game keeps a and b in ONE slot, 0x20, and does a partial x/y/w copy of each into 0x50 that ours drops as dead, together with the .y adjust), the second loop's tail argument (game: copy of r.row[3] at 0x110; copying it here cost 5), register homes of owner/model pointers (game EAX/ECX, ours EDI); esc517 911 -> 888: the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc466: the conv verdict had drifted to dbg in EAX (ret 4); CONV_STACK on both params restores the game's this=ECX + 2 pushed (913 -> 911); PartAnchor's stand-in still takes the return slot in ESI (game: stacked), the real body gives EBX (976); structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
+// FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@ (NONMATCHING w49b 534 -> 501: the two anchors are ONE vector `v` (the game's single slot 0x20: its second DrawRect and the first read the SECOND anchor's z; the old separate a/b drew the first rect at a.z, a behaviour difference) with CONV_EXPOSE(v) after the first anchor (the game keeps that anchor's y adjust and x/y/w copies into slot 0x50 as dead stores; an explicit dead `CVec4 p = v;` copy after each anchor gives 450 but is a dead assignment, not applied); the 0x128C30 PartAnchor stand-in still takes the return slot in ESI whatever the body (a `CVec4 r = g_paVec` before the opaque call: same 534); older note (w18b 797 -> 534: the 0.2/0.3 splat locals were not source: the game hoists `(r - q) * 0.2f * 0.3f` (CVec4::operator*(float) twice) per loop (loop-invariant splats in stack slots, one pair per arrow loop, slots shared with other locals), so write the expression plainly (797 -> 686, prologue now identical); the arrow tail is a by-value copy `CVec4 p; p.v = ..` (one movaps, not a union copy) while q and r stay reached through the owner (686 -> 648); the tick's `L` likewise `.v` (648 -> 534). Left: slot layout (frame 0x254 vs 0x264: the game keeps a and b in ONE slot, 0x20, and does a partial x/y/w copy of each into 0x50 that ours drops as dead, together with the .y adjust), the second loop's tail argument (game: copy of r.row[3] at 0x110; copying it here cost 5), register homes of owner/model pointers (game EAX/ECX, ours EDI); esc517 911 -> 888: the harness's ToMatrix is harness/common/quatpos_opaque.h (memory-opaque, as the game's 0x13E50); esc466: the conv verdict had drifted to dbg in EAX (ret 4); CONV_STACK on both params restores the game's this=ECX + 2 pushed (913 -> 911); PartAnchor's stand-in still takes the return slot in ESI (game: stacked), the real body gives EBX (976); structure, stack params, PartAnchor call and loop shapes match; the game's inline budget calls CVec4::operator-(0x11570) in the loop-1 arrows and CVec4::Normalise(0x11640) in the two tick blocks out of line (CMatrix::operator* 0x116E0 matches) while inlining it in the loop-2 arrows, which flagless harnesses expand everywhere (the /d2 -inlT56 flag also breaks DrawRect/DrawBoxes' SetDebugUntextured inlining); tried: for-n loop vs forceinline helper (unrolled correctly with helper), HARNESS-LINK -inlT56/-inlT62, inline_depth(0) (everything out of line))
 void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 {
     CONV_STACK(dbg); CONV_STACK(matrix);    // esc466: the game's only caller (0x134D0) pushes both
@@ -180,14 +180,18 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         void *o = dbg->m_owner;
         void *m = dbg->m_model;
         float s3 = FloatAt(m, 0xa7c);
-        CVec4 a = Vec4Add(VecAt(o, 0x7f0), VecAt(o, 0x7e0) * s3);
-        a.y += (FloatAt(m, 0x264) - FloatAt(m, 0x164)) * 0.4f;
+        // w49b: the game computes the two anchors into ONE vector (slot 0x20) and both DrawRects read its z, i.e.
+        // the second anchor's (the first anchor's z is overwritten before it is drawn); the first one's y adjust
+        // and the x/y/w copies the game keeps are dead stores that CONV_EXPOSE(v) keeps (534 -> 501).
+        CVec4 v = Vec4Add(VecAt(o, 0x7f0), VecAt(o, 0x7e0) * s3);
+        v.y += (FloatAt(m, 0x264) - FloatAt(m, 0x164)) * 0.4f;
+        CONV_EXPOSE(v);
         float s0 = FloatAt(m, 0xa70);
-        CVec4 b = Vec4Add(VecAt(o, 0x730), VecAt(o, 0x720) * s0);
-        b.y += (FloatAt(m, 0x224) - FloatAt(m, 0xa4)) * 0.5f;
-        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), a.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), a.z, &green);
+        v = Vec4Add(VecAt(o, 0x730), VecAt(o, 0x720) * s0);
+        v.y += (FloatAt(m, 0x224) - FloatAt(m, 0xa4)) * 0.5f;
+        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), v.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), v.z, &green);
         m = dbg->m_model;
-        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), b.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), b.z, &green);
+        dbg->DrawRect(FloatAt(m, 0xe90), FloatAt(m, 0xe94), v.z, FloatAt(m, 0xe80), FloatAt(m, 0xe84), v.z, &green);
     }
 
     DrawSuspensionTick(dbg, 0xe0, 0x1a0, &red2);
