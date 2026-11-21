@@ -2447,7 +2447,18 @@ static __forceinline CVec2 CallLayoutBoxEndAt(int layout, int index)
     return GetLayoutBoxEndAt(layout, index);
 }
 
-// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING w33a 884 -> 878 (channel read into a local before SfxPlayInline); callset: the game calls CSfxPlayer::Play 0x141010 TWICE (7 calls vs 8 here) - ours cross-jumps the two cue arms into one `mov eax,[channel]; call Play` because it loads EAX after the pushes, the game loads `mov eax,[0x4115dc]` BEFORE the pushes and keeps the busy-byte store between the last push and the call (so the arms share only a lone call); direct g_sfx.Play(g_sfx.m_channelB, ..) is identical (884); 456 game insns vs 405. Older: frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
+// The picker's box sprite (+0x214): spans boxPos..boxEnd in the given colour (w47a: the game expands this
+// twice, once per colour arm of Func_E12D0, each with its own epilogue).
+static __forceinline void SetBoxSprite(CFeSpriteDef *box, const CVec2 &boxPos, const CVec2 &boxEnd, const CVec4 &colour)
+{
+    CVec2 d = boxEnd - boxPos;
+    box->pos = boxPos - d * 0.0f;
+    box->size = d;
+    box->colour = colour;
+    box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
+}
+
+// FUNCTION: 0x000e12d0 ?Func_E12D0@CB3SatNavComponent@@QAEXM_N@Z (NONMATCHING w47a 878 -> 368 (insns 454 game 456; skeleton diff 105 -> 70): (a) every phase test is written `t <= K` (the game's `comiss K,t; jb` falls into the false arm: the true arm of `K < t` is placed after it): the phase tree is a flat chain slide-out (t <= 5715FC) / slide-in (<= 57176C) / bars (<= 5717C4) / grow (<= 571798) / last, 878 -> 658, which also removed the Play merge (two calls now); (b) the 0x1E cue's id is 0xE137F7FCF1000000 (the game pushes E137F7FC first: the dwords were reversed in the old constant, a behaviour bug); (c) `CVec2 target;` is uninitialised and the slide-out arm assigns `target = start` (the game copies start into the target slot there; initialised from the globals the target aliased start: 656 -> 602); (d) `cur = boxEnd; down = 0; off = 0` written in each of the last three arms (the game duplicates them per arm, shares target / alpha / barsT at the join), 602 -> 606 but 414 -> 421 insns; (e) the box sprite (+0x214) is a TU-local forceinline SetBoxSprite(box, boxPos, boxEnd, colour) called once per colour arm (`if (bars) .. g_fe408150 else .. none`): the game has the box set-up twice, each with its own epilogue: 606 -> 368, frame 0x74 = game. Left: the slide-in arm's from.x / from.y loads (the game loads from.x first, then boxEnd, then k, then from.y; declaring `from` before `k` made it 374), xmm numbering (the game uses xmm6 for the third operand), the first arm's zero register (xorps xmm2 early). Older: w33a 884 -> 878 (channel read into a local before SfxPlayInline); callset: the game calls CSfxPlayer::Play 0x141010 TWICE (7 calls vs 8 here) - ours cross-jumps the two cue arms into one `mov eax,[channel]; call Play` because it loads EAX after the pushes, the game loads `mov eax,[0x4115dc]` BEFORE the pushes and keeps the busy-byte store between the last push and the call (so the arms share only a lone call); direct g_sfx.Play(g_sfx.m_channelB, ..) is identical (884); 456 game insns vs 405. Older: frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
 // Lays the picker out for animation time t (flag: the direction of the final grow): slides the
 // corner at +0x28 away (t before the first phase), or the box corner / end towards the layout box in
 // phases, places the two edge pairs and the list sprites, fades them and sets the box sprite (+0x214).
@@ -2455,41 +2466,28 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
 {
     CVec2 start(g_fe_571598, g_fe_5716F4);
     CVec2 cur;
-    CVec2 target(g_fe_571598, g_fe_5716F4);
+    CVec2 target;
     CVec2 boxPos = GetLayoutBoxPos(m_region, m_pos);
     CVec2 boxEnd = CallLayoutBoxEndAt(m_region, m_pos);
     float k, grow, off, alpha, down, barsT;
     bool bars = false;
     Flag8E8() = true;
-    if (g_fe_5715FC < t) {
-        if (g_fe_57176C < t) {
-            if (g_fe_5717C4 < t) {
-                if (g_fe_571798 < t) {
-                    k = (t - g_fe_571798) * g_fe_5717B8;
-                    barsT = k;
-                    grow = 1.0f;
-                    alpha = 0.0f;
-                } else {
-                    k = (t - g_fe_5717C4) * g_fe_571748;
-                    if (flag)
-                        grow = Sin(k * 90.0f * g_k3A1248);
-                    else
-                        grow = 1.0f - Sin((k * 90.0f + 90.0f) * g_k3A1248);
-                    alpha = 1.0f - k;
-                    barsT = 0.0f;
-                }
-            } else {
-                k = (t - g_fe_57176C) * g_fe_571794;
-                grow = 0.0f;
-                alpha = 1.0f;
-                barsT = 0.0f;
-                bars = true;
-            }
-            cur = boxEnd;
-            down = 0.0f;
-            off = 0.0f;
-            target = boxPos;
-        } else {
+    if (t <= g_fe_5715FC) {
+        cur = Raw<CVec2>(0x28);
+        target = start;
+        k = g_fe_571630 * t;
+        down = 1.0f - k;
+        alpha = down;
+        grow = 0.0f;
+        off = 0.5f;
+        barsT = 0.0f;
+        if (Raw<signed char>(0x8E4) == 5 && !g_sfx.pad6A[0]) {
+            g_sfx.pad6A[0] = 0x1E;
+            int channel = g_sfx.m_channelB;
+            SfxPlayInline(channel, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
+        }
+    } else {
+        if (t <= g_fe_57176C) {
             k = (t - g_fe_5715FC) * g_fe_571620;
             CVec2 from(g_fe_57164C, g_fe_57177C);
             cur = (boxEnd - from) * k + from;
@@ -2504,21 +2502,37 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
                 int channel = g_sfx.m_channelB;
                 SfxPlayInline(channel, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
             }
-        }
-    } else {
-        cur = Raw<CVec2>(0x28);
-        k = g_fe_571630 * t;
-        down = 1.0f - k;
-        alpha = down;
-        grow = 0.0f;
-        off = 0.5f;
-        barsT = 0.0f;
-        // esc391: the game's busy byte here is g_sfx+0x6A (mov al,[0x4115CA] / mov byte [0x4115CA],0x1E), not
-        // m_busy (+0x69); only this function uses it (header merge item: name CSfxPlayer +0x6A)
-        if (Raw<signed char>(0x8E4) == 5 && !g_sfx.pad6A[0]) {
-            g_sfx.pad6A[0] = 0x1E;
-            int channel = g_sfx.m_channelB;
-            SfxPlayInline(channel, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
+        } else {
+            if (t <= g_fe_5717C4) {
+                k = (t - g_fe_57176C) * g_fe_571794;
+                grow = 0.0f;
+                alpha = 1.0f;
+                barsT = 0.0f;
+                bars = true;
+                cur = boxEnd;
+                down = 0.0f;
+                off = 0.0f;
+            } else if (t <= g_fe_571798) {
+                k = (t - g_fe_5717C4) * g_fe_571748;
+                if (flag)
+                    grow = Sin(k * 90.0f * g_k3A1248);
+                else
+                    grow = 1.0f - Sin((k * 90.0f + 90.0f) * g_k3A1248);
+                alpha = 1.0f - k;
+                barsT = 0.0f;
+                cur = boxEnd;
+                down = 0.0f;
+                off = 0.0f;
+            } else {
+                k = (t - g_fe_571798) * g_fe_5717B8;
+                barsT = k;
+                grow = 1.0f;
+                alpha = 0.0f;
+                cur = boxEnd;
+                down = 0.0f;
+                off = 0.0f;
+            }
+            target = boxPos;
         }
     }
     CFeSpriteDef *parent = Raw<CFeSpriteDef *>(0x228);
@@ -2537,17 +2551,13 @@ void CB3SatNavComponent::Func_E12D0(float t, bool flag)
     }
     CallUpdateBars(this, barsT);
     CFeSpriteDef *box = Raw<CFeSpriteDef *>(0x214);
-    CVec2 d = boxEnd - boxPos;
-    box->pos = boxPos - d * 0.0f;
-    box->size = d;
-    if (bars)
-        box->colour = g_fe408150;
-    else {
+    if (bars) {
+        SetBoxSprite(box, boxPos, boxEnd, g_fe408150);
+    } else {
         CVec4 none;
         none.x = none.y = none.z = none.w = 0.0f;
-        box->colour = none;
+        SetBoxSprite(box, boxPos, boxEnd, none);
     }
-    box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }
 
 // esc236 R11 forwarders (esc195 form): E0250 is W (its CVec2 locals) and E1F10 holds a CVec2 too; a direct call
@@ -2900,7 +2910,8 @@ static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef *
     }
     CVec2 pivot(0.5f, 0.5f);
     FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, b35, (unsigned char)(tag + id));
-    if (status == 2 || status == 3)
+    int now = w->Status(i);
+    if (now == 2 || now == 3)
         EntryCaption(w, slot2, l9, pt, rev);
 }
 
@@ -2926,11 +2937,25 @@ static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **
     }
     CVec2 pivot(0.5f, 0.5f);
     FlashSpriteInit((CFeFlashSprite *)*slot, &pt, &pivot, &size, &white, 0.0f, id, b34, 0x33, 0xFF);
-    if (status == 2 || status == 3)
+    int now = w->Status(i);
+    if (now == 2 || now == 3)
         EntryCaption(w, slot2, l9, pt, rev);
 }
 
-// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w33a 862 -> 850: the layout point through this TU's LayoutPointOff (`shl eax,2` byte-offset form, as 0xDA910/0xE1AF0), the two arms as TU-local forceinline helpers EntryFlashCourse / EntryFlashOther (same code as inline arms). The game has TWO SetPromptText calls (one per arm, own pt/pivot slots: arm 1 pivot [esp+0xc4], arm 2 [esp+0xcc]) and puts the release code (both Frees) after arm 2's caption; ours cross-jumps the two captions into one call and lays the Frees after arm 1 (9 calls vs 10). Tried (no change in the merge): separate pivot objects per arm at function scope, per-arm helpers with their own locals, pivot passed by reference. Older: frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
+// An entry without a status gives back both its sprites (flash and caption).
+static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **slot2, int l8, int l9)
+{
+    if (*slot) {
+        g_feTexDict.Free(l8, *slot);
+        *slot = 0;
+    }
+    if (*slot2) {
+        g_feTexDict.Free(l9, *slot2);
+        *slot2 = 0;
+    }
+}
+
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w47a 850 -> 735 (insns 539 game 535, frame 0xc4 = game): the release code is a TU-local forceinline ReleaseEntrySlots in the else of `if (status)` in BOTH arms (no `goto release` / `next:`): VC cross-jumps the two copies to one block placed after arm 2 as in the game (je da7cd from both arms), and `if (status == 0) release else arm` lays the release inline (jne over it) = wrong layout, so the condition is `if (status) arm else release`; the status is read once into a local for the loop and handed to the arm helpers for their switch, the post-Init caption test re-reads `w->Status(i)` into a local (`int now`) (reading it through the accessor at the switch too merged the two SetPromptText calls again, 767; the caller's status local used for the late test: 749); left: this lives in EDI here and the game's EBX (the game clobbers EBX with the region index at +0x110 and reloads `mov ebx,[ebp+8]` at +0x35b / +0x755), id is EBX here and a stack slot (esp+0x2c) in the game, `i` stack slot [esp+0x28] vs [esp+0x10], the count store sits before the second switch in the game; tried: status/id declaration order (no change). Older: w33a 862 -> 850: the layout point through this TU's LayoutPointOff (`shl eax,2` byte-offset form, as 0xDA910/0xE1AF0), the two arms as TU-local forceinline helpers EntryFlashCourse / EntryFlashOther (same code as inline arms). The game has TWO SetPromptText calls (one per arm, own pt/pivot slots: arm 1 pivot [esp+0xc4], arm 2 [esp+0xcc]) and puts the release code (both Frees) after arm 2's caption; ours cross-jumps the two captions into one call and lays the Frees after arm 1 (9 calls vs 10). Tried (no change in the merge): separate pivot objects per arm at function scope, per-arm helpers with their own locals, pivot passed by reference. Older: frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
 // Rebuilds the entries' flash sprites (+0x18C) and caption sprites (+0x1C0) for the current region:
 // each listed entry with a status gets a flash sprite at its layout point (the byte triple depends
 // on the status and on whether the entry is a course), statuses 2 and 3 also get the caption;
@@ -2953,25 +2978,16 @@ void CB3SatNavComponent::Func_DA0B0()
             int id = m_ids[m_region][i];
             int status = Status(i);
             if (id < full) {
-                if (status == 0)
-                    goto release;
-                EntryFlashCourse(this, slot, slot2, i, id, status, tag, l8, l9);
+                if (status)
+                    EntryFlashCourse(this, slot, slot2, i, id, status, tag, l8, l9);
+                else
+                    ReleaseEntrySlots(slot, slot2, l8, l9);
             } else {
-                if (status == 0)
-                    goto release;
-                EntryFlashOther(this, slot, slot2, i, id, status, l8, l9);
+                if (status)
+                    EntryFlashOther(this, slot, slot2, i, id, status, l8, l9);
+                else
+                    ReleaseEntrySlots(slot, slot2, l8, l9);
             }
-            goto next;
-        release:
-            if (*slot) {
-                g_feTexDict.Free(l8, *slot);
-                *slot = 0;
-            }
-            if (*slot2) {
-                g_feTexDict.Free(l9, *slot2);
-                *slot2 = 0;
-            }
-        next:
             i++;
         } while (i < Raw<int>(0x8E0));
     }
