@@ -4553,7 +4553,11 @@ static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
     return CarMgrFind((CCarMgr *)&g_carMgr, car, wheel, 0);
 }
 
-// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING f32a 5 -> 5: 37 more forms of the `[eax+ebx]` rows, none moves them (pointer name / type, struct and 2-D array views, element pointers, sum order, inline offset helper, in-loop `int off` even when read after the loop); a SOURCE induction variable gives the game's order at all three kinds of site (`[eax+ebx]`, `[eax+ebx+0x30]`, `[ebx+ecx]`) but its `mov ebx,0xf90` stays before the zero-trip test wherever it is declared (9); 0x12C860's wear loop has the same rows; docs/research/batches/f32a.md. f31a 16 -> 5 (insns 446 of 446):the drag force is a named CVec4 assigned with operator= (`dragForce = dir * drag; force += dragForce`): spd gets the game's xmm1 and the vector xmm2 (an unnamed temporary or a `CVec4 x = ..` initialiser gives the reverse), and the `[edx+esi+0x4ac]` row follows (that row flips with the number of locals declared before it); left, 5 rows of one kind: the float reads at pointer + strength-reduced offset are `[eax+ebx]` in the game (pointer first) and `[ebx+eax]` in ours at the three multi-use sites (the single-use site `[ebx+ecx]` matches); 25 source forms did not move them, only a second source induction variable does (`mov ebx,0xf90` then sits before the zero-trip test: not the game's); see docs/research/batches/f31a.md. Earlier (f30a/w44) 87 -> 16: the +0x1354 increment as `x = x + 1` on a signed char and `steps = 2; dt *= 0.5f` order. w43b 839 -> 87 (skeleton diff 248 -> 16): `f += d * k` and the 0.95f / 0.9f damps as CVec4 operators (the game's aligned frame, mulps), CVec4::Dot members + maths.h Abs + LengthSq in the settle tests, the matrix pointer re-read per use, all four counted loops as BARE `for` (the bound is a field of this: one entry test, the bound re-read at the bottom; `if (n > 0) do {} while` hoisted it: 179 -> 87), no `integrate` flag (`if (!+0x20E) Func_123FD0(dt)` after the big if: VC threads the 20E stores), `if (half) {dt *= 0.5f; steps = 2;} else steps = 1;`, g_crashSettleFrames a real global, `!(0.05f >= x)` for the game's `comiss c,x; jae`; left: spd in xmm1 (game) vs xmm2 (ours) at the head (~25 rows of register numbers), `[eax+ebx]` vs `[ebx+eax]` address order in the damage-load loops (3 sites, tried dmg+constant expressions: no change), `+0x1354++` is load/inc cl/store in the game (ours `inc byte [m]`; char/signed char same), steps merged through EAX in the game; earlier: MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
+// 0x123000 history (r1 5 -> MATCH: the part loop and the wheel loop are `i = 0; if (count > 0) { int off = K; do { ..
+// i++; off += 4; } while (i < count); }`: a SOURCE byte offset declared inside the zero-trip guard gives `[eax+ebx]`
+// (pointer, offset), `[ebx+ecx]` at the single-use load, and `mov ebx,K` after the `jle`; `off += 4` before `i++` or
+// `++i` in the condition: 12; a guarded `for` with off in its init: 94; docs/research/batches/r1.md. Earlier: f32a 5 -> 5: 37 more forms of the `[eax+ebx]` rows, none moves them (pointer name / type, struct and 2-D array views, element pointers, sum order, inline offset helper, in-loop `int off` even when read after the loop); a SOURCE induction variable gives the game's order at all three kinds of site (`[eax+ebx]`, `[eax+ebx+0x30]`, `[ebx+ecx]`) but its `mov ebx,0xf90` stays before the zero-trip test wherever it is declared (9); 0x12C860's wear loop has the same rows; docs/research/batches/f32a.md. f31a 16 -> 5 (insns 446 of 446):the drag force is a named CVec4 assigned with operator= (`dragForce = dir * drag; force += dragForce`): spd gets the game's xmm1 and the vector xmm2 (an unnamed temporary or a `CVec4 x = ..` initialiser gives the reverse), and the `[edx+esi+0x4ac]` row follows (that row flips with the number of locals declared before it); left, 5 rows of one kind: the float reads at pointer + strength-reduced offset are `[eax+ebx]` in the game (pointer first) and `[ebx+eax]` in ours at the three multi-use sites (the single-use site `[ebx+ecx]` matches); 25 source forms did not move them, only a second source induction variable does (`mov ebx,0xf90` then sits before the zero-trip test: not the game's); see docs/research/batches/f31a.md. Earlier (f30a/w44) 87 -> 16: the +0x1354 increment as `x = x + 1` on a signed char and `steps = 2; dt *= 0.5f` order. w43b 839 -> 87 (skeleton diff 248 -> 16): `f += d * k` and the 0.95f / 0.9f damps as CVec4 operators (the game's aligned frame, mulps), CVec4::Dot members + maths.h Abs + LengthSq in the settle tests, the matrix pointer re-read per use, all four counted loops as BARE `for` (the bound is a field of this: one entry test, the bound re-read at the bottom; `if (n > 0) do {} while` hoisted it: 179 -> 87), no `integrate` flag (`if (!+0x20E) Func_123FD0(dt)` after the big if: VC threads the 20E stores), `if (half) {dt *= 0.5f; steps = 2;} else steps = 1;`, g_crashSettleFrames a real global, `!(0.05f >= x)` for the game's `comiss c,x; jae`; left: spd in xmm1 (game) vs xmm2 (ours) at the head (~25 rows of register numbers), `[eax+ebx]` vs `[ebx+eax]` address order in the damage-load loops (3 sites, tried dmg+constant expressions: no change), `+0x1354++` is load/inc cl/store in the game (ours `inc byte [m]`; char/signed char same), steps merged through EAX in the game; earlier: MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
+// FUNCTION: 0x00123000 Mvp_CrashParts_123000
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
@@ -4588,33 +4592,47 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     CVec4 dragForce;
     dragForce = CarAt<CVec4>(c, 0xC0) * drag;
     CarAt<CVec4>(c, 0xF0) += dragForce;
-    for (i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
-        char *dmg = CarAt<char *>(c, 0xCC4);
-        if (CarAt<float>(dmg, 0xF90 + i * 4) > CarAt<float>(dmg, 0xFC0 + i * 4)) {
-            char s = dmg[0x4B2 + i];
-            if (s == 0 || s == 1)
-                dmg[0x4B2 + i] = 2;
-        }
-        if (CarAt<float>(CarAt<char *>(c, 0xCC4), 0xF90 + i * 4) > g_crashPartBreak)
-            DetachPart((CCarEntity *)c, i);
+    // r1: both damage loops walk the wear floats with a byte offset of their own (`off`), set up inside the
+    // zero-trip guard and stepped with i: the game's `mov ebx,0xf90` after the `jle` and its `[eax+ebx]` reads
+    // (pointer first). A compiler-made strength-reduction temp for `0xF90 + i * 4` comes out `[ebx+eax]`.
+    i = 0;
+    if (CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC) > 0) {
+        int off = 0xF90;    // part wear; the part's limit is 0x30 above it
+        do {
+            char *dmg = CarAt<char *>(c, 0xCC4);
+            if (CarAt<float>(dmg, off) > CarAt<float>(dmg, off + 0x30)) {
+                char s = dmg[0x4B2 + i];
+                if (s == 0 || s == 1)
+                    dmg[0x4B2 + i] = 2;
+            }
+            if (CarAt<float>(CarAt<char *>(c, 0xCC4), off) > g_crashPartBreak)
+                DetachPart((CCarEntity *)c, i);
+            i++;
+            off += 4;
+        } while (i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC));
     }
-    for (i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
-        int off = 0xF78 + i * 4;
-        char *dmg = CarAt<char *>(c, 0xCC4);
-        if (CarAt<float>(dmg, off) > 0.3f) {
-            char s = dmg[0x4AC + i];
-            if (s == 0 || s == 1)
-                dmg[0x4AC + i] = 2;
-        }
-        dmg = CarAt<char *>(c, 0xCC4);
-        if (CarAt<float>(dmg, off) > 0.5f && dmg[0x4AC + i] == 2 && !(0.05f >= CarAt<float>(dmg, off - 0xAA8))) {
-            dmg[0x4AC + i] = 3;
-            CCarView *found = CrashFindWheel((CCarView *)c, i);
-            if (!found)
-                CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) = 2;
-            else
-                found->Func_106F20();
-        }
+    i = 0;
+    if (CarAt<signed char>(c, 0x1169) > 0) {
+        int off = 0xF78;    // wheel wear
+        do {
+            char *dmg = CarAt<char *>(c, 0xCC4);
+            if (CarAt<float>(dmg, off) > 0.3f) {
+                char s = dmg[0x4AC + i];
+                if (s == 0 || s == 1)
+                    dmg[0x4AC + i] = 2;
+            }
+            dmg = CarAt<char *>(c, 0xCC4);
+            if (CarAt<float>(dmg, off) > 0.5f && dmg[0x4AC + i] == 2 && !(0.05f >= CarAt<float>(dmg, off - 0xAA8))) {
+                dmg[0x4AC + i] = 3;
+                CCarView *found = CrashFindWheel((CCarView *)c, i);
+                if (!found)
+                    CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) = 2;
+                else
+                    found->Func_106F20();
+            }
+            i++;
+            off += 4;
+        } while (i < CarAt<signed char>(c, 0x1169));
     }
     if (CarAt<char>(c, 0x116B)) {
         char *dmg = CarAt<char *>(c, 0xCC4);
