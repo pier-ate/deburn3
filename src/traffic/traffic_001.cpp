@@ -330,6 +330,15 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // operands, `m_40 = m_38` as an int member copy, the generator through a `CRandom *` local. Reading: ours loads
 // m_result into a new register (XMM1) and adds `up`, so up and dn sit one register higher; the game adds the
 // memory operand into up's own register. Since no local form moves it, the cause is outside the clamp (not found).
+// f29a (38 holds; specs build/agent_f29a/gb1.py, gb2.py; docs/research/batches/f29a.md): (1) the limit / w reload
+// order around `fstp [revCur]` is a HARNESS artifact: the w41 whole-program link has the game's order there and
+// scores 36 with the clamp rows only (tools/dllcmp.py 0x121560 Step@CGearbox build/ltcgfull_w41 --game --mask);
+// object order in the harness link (driver or stand-ins first) does not flip it, the stand-in for 0x48760 is
+// already the real body. Do not tune the source for those two rows. (2) the clamp, same code (38): `up +=
+// m_result; if (up < w) ..` (checked row by row: VC still loads m_result into a new XMM1 and adds up), the w22d
+// form, `w *= ..` / `w = w * (..)` in the breaker arm, `pedal = w / limit; pedal *= -1.0f`, `-1.0f * w / limit`,
+// `limit` or `up, dn` declared before w. Worse: `-(w / limit)` 140, a second variable `target = w` for the rev
+// target (copied before or after the limit chain: 155 / 114, w loses the wheel parameter's slot).
 // w22d 548 -> 58: branch arms in the game's layout, the same inverted-if rule as
 // w12d: the rev-limit arm (`m_result >= limit - 0.001f`: the revCur/20.0f/pedal block) is the FIRST arm (548 -> 246,
 // the game's `comiss; jb` jumps to the revMax arm placed last); `if (boost) limit *= 1.1f; else if (m_70) limit *=

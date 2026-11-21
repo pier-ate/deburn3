@@ -3260,7 +3260,7 @@ void Func_12D640(SCarPartFx *fx)
         CMatrix startA = pf->PartMatrix(fx->pairA);
         posA0 = startA.row[3];
         CMatrix startC = pf->PartMatrix(c);
-        ma = pf->PartMatrix(fx->pairA);
+        ma =pf->PartMatrix(fx->pairA);
         mc = pf->PartMatrix(c);
     }
     CDebugBox box0, box1;
