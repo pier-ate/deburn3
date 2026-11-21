@@ -1285,7 +1285,9 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
     return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }
 
-// FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers; esc437 327 -> 195: `pos.v = e->node.m_sphere.v` (one movaps, 269), `CFlowSnapshot *cs = &cand[i]` for both uses and ok[] declared before cand (the game's IV is &cand[i], ours walked +0x70: 195); tried esc437: CFlowShotCtl padded to 0x50 (228), set-up locals closed in a { } block (211); left: stack slots only: our scalar area is 0x10 bigger and ok[] sits at 0x80 before look where the game has it at 0xc0 after look)
+// FUNCTION: 0x00166790 (NONMATCHING w48e 193 -> 106: `Abs(180.0f - angle)` for the spin test, the game's x87 fld/fabs/fstp through [esp+0x1c], not
+// fabsf; left: the n == 8 / n < 8 j step (the game puts the sawBad = true block between the j-- and the j++ blocks, ours after; the
+// `else if` form with j-- inside the n == 8 arm: 183, worse) and the slots of j/n; earlier: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers; esc437 327 -> 195: `pos.v = e->node.m_sphere.v` (one movaps, 269), `CFlowSnapshot *cs = &cand[i]` for both uses and ok[] declared before cand (the game's IV is &cand[i], ours walked +0x70: 195); tried esc437: CFlowShotCtl padded to 0x50 (228), set-up locals closed in a { } block (211); left: stack slots only: our scalar area is 0x10 bigger and ok[] sits at 0x80 before look where the game has it at 0xc0 after look)
 // Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
 // degrees apart starting one step past the current shot's angle +0xB0), marks the ones whose key point is
 // not a type-5 key, scores those (Func_166DA0; doubled near 180 degrees while the record's +0x1048 is
@@ -1347,7 +1349,7 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     for (int n = 0; n < 16; n++) {
         if (ok[j]) {
             float s = Func_166DA0(true, &cand[j], b);
-            if (FLOWREC_BYTE(m_record, 0x1048) && fabsf(180.0f - *(float *)(cand[j].data + 0xB0)) <= g_k3A795C)
+            if (FLOWREC_BYTE(m_record, 0x1048) && Abs(180.0f - *(float *)(cand[j].data + 0xB0)) <= g_k3A795C)
                 s *= 2.0f;
             if (s > best) {
                 bestIdx = j;

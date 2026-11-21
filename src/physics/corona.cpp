@@ -3364,7 +3364,13 @@ static __forceinline CVec4 FxTransformDirectionCall(const CMatrix &m, const CVec
 
 // esc496: built everywhere now (was `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)`, esc64/p565); TU build: 877
 // (drafts build 1006 before), HitSound 0x186BB0 MATCH, 0x1868A0 unchanged (195), conv SAME (this=EAX -> EDI).
-// FUNCTION: 0x00187e40 (NONMATCHING w48c 876 -> 219 (413 of the game's 413 insns; fx in EBX, face loop rolled, jump table, as the game): the cause of the whole "fx in EBX / loop unrolled" problem below was `fabsf`: the game uses core/maths.h Abs() (x87 `movss [esp+0x18]; fld; fabs; fstp; movss`) for the six E[] values and the compare loop's |D - E|; the intrinsic fabsf kept them in registers, so ours had 12 more EBX uses and an unrollable loop (876 -> 441 with Abs alone; the six `D` dots stay straight-line); then the surface byte through SFxCarSurfaceByte (xor/mov al + and 0xff, as 0x186030), surf declared before A/U/Pm (the game's prologue order, 369), S1/S2 left uninitialised (the game writes only their x/y/z in the switch arms, 315), CVec4::Dot for dir . U instead of scalar FxDot3 (222), the transformed ends written back into S1 / S2 in place (the game stores them to the same stack slots; 219), `bool flag` pushed as the byte (no setne), `int ct` with `ct > 0` (movsx/test/jle), `rate` read before the `tbl[0] >= speed` test; left (219): frame 0x144 vs 0x134 and the slot order of the vel / return temp / Pm (game vel 0x120 < temp 0x124 < Pm 0x134, ours Pm 0x124 < vel 0x130 < temp 0x134), amt/hh/speed slots (the game keeps amt in speed's 0x9c slot: renaming speed to amt moved hh into it and made the mulss operand order worse, 225), the face switch (game: six jump-table targets with shared tails `movss xmm1,[B1.x]; jmp` into common x/y then z stores; `case 0: case 1:` pairs with a ternary give a compare chain, six separate full arms give the table but no shared tails: 321 vs 315), the t1/t2 sub order (the game forms both Pm - S before either mulps); older: w43d 877 -> 876 (moved rows 351 -> 139, insns 395 -> 441 of 413): the six plane dots as straight-line statements (index 1 before 0, as the game: [ebx+0x644E0] first) and the fabs values likewise instead of a rolled loop, `rate` read before the speed ramp; the game's compare loop (face/best) stays ROLLED (face in [esp+0x5c]) where ours is fully unrolled (face in EBX); the cause is the register home: the game has fx in EBX for the whole body (every plane operand is [ebx+0x644D0+16k], `mov eax,[ebp+0xC]` loads tbl late into a scratch), ours loads tbl into EBX at entry (`mov ebx,[ebp+0xC]`) and re-homes fx in ESI after the call, so a register is free for face and VC unrolls; tried w43d: `rate` local first, six dots: the fx/tbl homes did not move; next: make fx the more-used parameter (all six plane operands and the planes[face] negate through `f` directly, not a `planes` pointer local); p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
+// FUNCTION: 0x00187e40 (NONMATCHING w48e 219 -> 167 (413 of 413 insns): the face switch is six separate arms, each a full S1 then S2 store group
+// (S1.x,S1.y,S1.z,S2.x,S2.y,S2.z) with the varying value in a one-use float local (`float x = B1.x;` / y / z): this gives the game's six-target
+// jump table AND its shared tails (the x/y stores shared by faces 0/1 and 2/3, the z stores shared by 0..3), the shape w48c could not find
+// (the first draft's direct `S1.x = S2.x = B1.x` arms had no shared tails; ternary pairs gave a compare chain). Left (167): the B0/B1
+// slots (game B0 0xb0 < B1 0xc0, ours B1 < B0: the six E loads and the arm loads are the 48 stack-slot rows; slot order = reference count,
+// ties by last use: writing case 5's S2 group before S1 swaps them (34 slot rows) but loses the shared tail, 180), the t1/t2 sub order
+// (`t1.v = (t1*0.2f).v; t2..` before the adds: 178, worse), frame 0x144 vs 0x134, vel/temp/Pm slot order. Older: w48c 876 -> 219 (413 of the game's 413 insns; fx in EBX, face loop rolled, jump table, as the game): the cause of the whole "fx in EBX / loop unrolled" problem below was `fabsf`: the game uses core/maths.h Abs() (x87 `movss [esp+0x18]; fld; fabs; fstp; movss`) for the six E[] values and the compare loop's |D - E|; the intrinsic fabsf kept them in registers, so ours had 12 more EBX uses and an unrollable loop (876 -> 441 with Abs alone; the six `D` dots stay straight-line); then the surface byte through SFxCarSurfaceByte (xor/mov al + and 0xff, as 0x186030), surf declared before A/U/Pm (the game's prologue order, 369), S1/S2 left uninitialised (the game writes only their x/y/z in the switch arms, 315), CVec4::Dot for dir . U instead of scalar FxDot3 (222), the transformed ends written back into S1 / S2 in place (the game stores them to the same stack slots; 219), `bool flag` pushed as the byte (no setne), `int ct` with `ct > 0` (movsx/test/jle), `rate` read before the `tbl[0] >= speed` test; left (219): frame 0x144 vs 0x134 and the slot order of the vel / return temp / Pm (game vel 0x120 < temp 0x124 < Pm 0x134, ours Pm 0x124 < vel 0x130 < temp 0x134), amt/hh/speed slots (the game keeps amt in speed's 0x9c slot: renaming speed to amt moved hh into it and made the mulss operand order worse, 225), the face switch (game: six jump-table targets with shared tails `movss xmm1,[B1.x]; jmp` into common x/y then z stores; `case 0: case 1:` pairs with a ternary give a compare chain, six separate full arms give the table but no shared tails: 321 vs 315), the t1/t2 sub order (the game forms both Pm - S before either mulps); older: w43d 877 -> 876 (moved rows 351 -> 139, insns 395 -> 441 of 413): the six plane dots as straight-line statements (index 1 before 0, as the game: [ebx+0x644E0] first) and the fabs values likewise instead of a rolled loop, `rate` read before the speed ramp; the game's compare loop (face/best) stays ROLLED (face in [esp+0x5c]) where ours is fully unrolled (face in EBX); the cause is the register home: the game has fx in EBX for the whole body (every plane operand is [ebx+0x644D0+16k], `mov eax,[ebp+0xC]` loads tbl late into a scratch), ours loads tbl into EBX at entry (`mov ebx,[ebp+0xC]`) and re-homes fx in ESI after the call, so a register is free for face and VC unrolls; tried w43d: `rate` local first, six dots: the fx/tbl homes did not move; next: make fx the more-used parameter (all six plane operands and the planes[face] negate through `f` directly, not a `planes` pointer local); p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
 // p574 (lab build/agent_p574/c, stand-in removed): ours takes fx in EAX (copied to ESI) and `this` ([ebp+8]) on the stack;
 // the CVec4 loads of car+0x160/0x170 are dword copies, not movaps, so the whole body allocates differently (game: this EAX
 // copied to EDI, fx EBX, surf ESI). Tried: no named `f` local (macro for fxArg), no named `car` local (macro for this):
@@ -3460,27 +3466,42 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     // w48c: the game dispatches through a six-entry jump table whose arms share tails (`movss xmm1,[B1.x]; jmp` into
     // the common x/y stores, then the common z stores); these pairs give a compare chain (315), six separate arms give
     // the table but no shared tails (321)
-    case 0:
-    case 1:
-        S1.x = S2.x = face == 0 ? B1.x : B0.x;
-        S1.y = S2.y = L.y;
-        S1.z = B1.z;
-        S2.z = B0.z;
+    case 0: {
+        float x = B1.x;
+        S1.x = x; S1.y = L.y; S1.z = B1.z;
+        S2.x = x; S2.y = L.y; S2.z = B0.z;
         break;
-    case 2:
-    case 3:
-        S1.x = S2.x = L.x;
-        S1.y = S2.y = face == 2 ? B0.y : B1.y;
-        S1.z = B1.z;
-        S2.z = B0.z;
+    }
+    case 1: {
+        float x = B0.x;
+        S1.x = x; S1.y = L.y; S1.z = B1.z;
+        S2.x = x; S2.y = L.y; S2.z = B0.z;
         break;
-    case 4:
-    case 5:
-        S1.x = B1.x;
-        S2.x = B0.x;
-        S1.y = S2.y = L.y;
-        S1.z = S2.z = face == 4 ? B0.z : B1.z;
+    }
+    case 2: {
+        float y = B0.y;
+        S1.x = L.x; S1.y = y; S1.z = B1.z;
+        S2.x = L.x; S2.y = y; S2.z = B0.z;
         break;
+    }
+    case 3: {
+        float y = B1.y;
+        S1.x = L.x; S1.y = y; S1.z = B1.z;
+        S2.x = L.x; S2.y = y; S2.z = B0.z;
+        break;
+    }
+    case 4: {
+        float z = B0.z;
+        S1.x = B1.x; S1.y = L.y; S1.z = z;
+        S2.x = B0.x; S2.y = L.y; S2.z = z;
+        break;
+    }
+    case 5: {
+        float z = B1.z;
+        S1.x = B1.x; S1.y = L.y; S1.z = z;
+        S2.x = B0.x; S2.y = L.y; S2.z = z;
+        break;
+    }
     }
     // w48c: the game transforms the two edge ends in place (the returned point is copied back into S1 / S2's own
     // slots at 0x20 / 0x30, and the pulled-in ends are stored there again before the dot test)

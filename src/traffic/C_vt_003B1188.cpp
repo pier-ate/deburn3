@@ -1049,7 +1049,13 @@ static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
 static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
 static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 
-// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING esc448 523 -> 455; draft from the disassembly;
+// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING w48e 447 -> 52 (199 of the game's 199 insns, only stack slots and jump offsets
+// left: frame 0x128 vs 0x118): the game's four hinge-angle |.| are the x87 core/maths.h Abs() (`movss [esp+8]; fld; fabs; fstp`), not
+// fabsf (Abs alone 447 -> 479); the contact path is the fall-through (`if (hit) {..} else {hinge opening}`, the game's no-contact block
+// sits last); the part model pointer is re-read at each use, no `model` local (the game reloads [esi+0xCC0] in both arms); `sum` is one
+// addps; `kind` is an int widened from the byte (movzx eax / test eax); `axis` is left uninitialised (x/y/z written in the arms, the
+// game copies nothing from v: 130 -> 69); `ang` through a reference (the game stores at the join: 69 -> 52);
+// older: esc448 523 -> 455; draft from the disassembly;
 // this=ESI, part on the stack, ret 4)
 // esc448: Mw/Minv assigned from M with CMatrix::operator= (the game's 4 movaps loads, 8 stores): the copy-constructed
 // form was a `rep movsd`, whose ESI/EDI pushed `this` to EBX (conv now SAME). Left: the frame is 0x40 bigger
@@ -1071,21 +1077,11 @@ void CVehicle::Func_126D40(int part)
     Mw = M;
     Minv = M;
     NormaliseLook(&Minv);
-    char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
     CVec4 pushv, point, normal;
     short surf;
-    bool hit = BoxContactTriangles(model + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
+    bool hit = BoxContactTriangles(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
                                    &normal, &surf, 0, 0, &pushv);
-    if (!hit) {
-        float limit = CarField<float>(model, 0xAFC + part * 4);
-        float &ang = CarField<float>(body, 0xB0);
-        if (fabsf(limit) > fabsf(ang)) {
-            ang = limit * kBrokenPartSwing + ang;
-            if (fabsf(ang) > fabsf(limit))
-                ang = limit;
-        }
-        return;
-    }
+    if (hit) {
     CVec4 v;
     v.v = ((CPlayerCar *)c)->VelocityAt(&point).v;
     CVec4 imp;
@@ -1099,8 +1095,8 @@ void CVehicle::Func_126D40(int part)
     limp.v = TransformDirection(carInv, imp).v;
     if (j > 0.0f)
         ((CBodyView *)body)->AddTorqueAt(lp, limp);
-    CVec4 axis = v;
-    char kind = model[0xADC + part];
+    CVec4 axis;                         // x, y, z are written below (w is never read as a value)
+    int kind = CarField<unsigned char *>(CarField<char *>(c, 0xCC0), 0x40)[0xADC + part];
     if (kind == 0) {
         axis.x = 0.0f; axis.z = 1.0f; lpush.x = 0.0f;
     } else if (kind == 1) {
@@ -1110,7 +1106,7 @@ void CVehicle::Func_126D40(int part)
     }
     axis.y = 0.0f;
     CVec4 sum;
-    sum.x = axis.x + lpush.x; sum.y = axis.y + lpush.y; sum.z = axis.z + lpush.z; sum.w = axis.w + lpush.w;
+    sum.v = _mm_add_ps(axis.v, lpush.v);
     float turn = AngleBetween(&axis, &sum);
     float &ang = CarField<float>(body, 0xB0);
     if (0.0f > ang) {
@@ -1124,6 +1120,15 @@ void CVehicle::Func_126D40(int part)
     }
     if (j > kBrokenPartKnockOff)
         CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kBrokenPartKnockOffLoad;
+    } else {
+        float limit = CarField<float>(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40), 0xAFC + part * 4);
+        float &ang = CarField<float>(body, 0xB0);
+        if (Abs(ang) < Abs(limit)) {
+            ang = limit * kBrokenPartSwing + ang;
+            if (Abs(ang) > Abs(limit))
+                ang = limit;
+        }
+    }
 }
 
 // p566: harness-visible (Func_126520 below uses these)
