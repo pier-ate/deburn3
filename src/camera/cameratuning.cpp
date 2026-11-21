@@ -1148,6 +1148,9 @@ struct CMountCarFull
     const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
+// g23: in the whole-program link 0x15E550 needs g_camMountSpeedMax (0x3F721C, one reference in the image) NOT escaped
+// (config/data_noescape.csv; relink g23_a +1 -0): the game loads it above the pose position store after GetQuat.
+
 // FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z
 // (MATCH since f27a, 45 -> 0: the dot is taken on copy-constructed copies of the two normalised vectors, `CVec4 carFwd = e1;
 // CVec4 camFwd = e2;`. Without them VC forwards e1's Normalise multiply into the dot's product and schedules it after e2's
