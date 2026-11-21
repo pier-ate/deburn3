@@ -54,7 +54,7 @@ struct SPopFont
 // TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
 static float kPop_5ac = 0.6f;
 
-// FUNCTION: 0x0004e960 (NONMATCHING w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
+// FUNCTION: 0x0004e960 (NONMATCHING w49i 331 unchanged: read first, conv SAME; `0.0f <= g->uv.x` is the same code (the game keeps 0.0 in XMM7 hoisted out of the loop and compares `comiss xmm3,xmm7`, ours `comiss xmm0,[pool 0.0]`); the c[1]/uv[1]/c[4]/uv[4] y copies are movss through XMM3 in the game (value reloaded from the c[2].y / uv[2].y memory, not forwarded), dword copies in ours; w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
 // CVec2 updated in place, `size = font->texSize; size = size * *scale; size = size * 25.0f` (the game copies texSize
 // to [ebp-0x30] as two dwords, multiplies with scale->x loaded first, and assigns each product back to that slot);
 // (2) bottom and slant come before it (with (1) the convention stays scale=EAX/offset=ECX, unlike esc444's form);

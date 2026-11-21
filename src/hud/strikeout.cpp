@@ -184,7 +184,7 @@ static __forceinline void AwardCue(int kind, int award, int extra)
     g_sfx.PlayAward(kind, award, extra);
 }
 
-// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING w26a 354 -> 320: the position is two scalars px/py (the game keeps x, y in XMM2/XMM1 from each arm to the join, no `pos` stores in the arms) and `CVec2 pos(px / size.x, py / size.y)` is built at the join; `pos` as the CVec2 written by `pos = GetAlignPos(1); pos.x += 64` instead: 361; left: x/y in XMM1/XMM2 (game XMM2/XMM1: unaffected by declaration order), frame 0x30 vs 0x28, the game copies each GetAlignPos/PivotPos result via ints into pos's own slot [esp+0x28] and the kind-3 test is hoisted above the PivotPos arm's lea; older: frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
+// FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ (NONMATCHING w49i 320 -> 270 + BEHAVIOUR FIX: the game's layoutMode test is `== 2 ? (kind == 3 ? GetAlignPos +64 : PivotPos(0.5, 0.15)) : PivotPos(0.5, 0.23)` (`cmp [eax+0x170],2; jne` to the 0.23 arm, the kind-3 test falls through), the draft had the arms swapped (`== 2` -> 0.23, else kind-3 / 0.15): wrong pivot constants in one of the two layouts; nested `if (kind == 3)` inside `layoutMode == 2` also gives the game's block order for that half; left: the kind 4/3 GetAlignPos arm (A) sits right after the kind-else arm (B) in ours but after the outer else arm in the game (order B, outer else, A; a switch with the default first gave the same order plus a range test `cmp 3; jb; cmp 4; ja`: 322 with the old C arms, 278 with the fixed ones; the if/else is 270), frame 0x30 vs 0x28, px/py XMM1/XMM2 swapped (game px=XMM2, py=XMM1 at the join: `divss xmm2,[eax+8]; divss xmm1,[eax+0xc]`), the StrikeIconStart pos stored after the pushes in the game; w26a 354 -> 320: the position is two scalars px/py (the game keeps x, y in XMM2/XMM1 from each arm to the join, no `pos` stores in the arms) and `CVec2 pos(px / size.x, py / size.y)` is built at the join; `pos` as the CVec2 written by `pos = GetAlignPos(1); pos.x += 64` instead: 361; left: x/y in XMM1/XMM2 (game XMM2/XMM1: unaffected by declaration order), frame 0x30 vs 0x28, the game copies each GetAlignPos/PivotPos result via ints into pos's own slot [esp+0x28] and the kind-3 test is hoisted above the PivotPos arm's lea; older: frame and register homes differ: the game has `and esp,-8` (aligned, GetAlignPos 0x53BE0 is 8-aligned) and the award row in EBX/[esp+0x10] while ours has no `and esp`; return reads now copy through `a = GetAlignPos(1)` into a scoped CVec2 (armscoped, 420 -> 415: the copy-from-temp form moved the read off the slot); tried: hp named local (this=EBX), m_owner->players expressions, const-ref bind to the temp (420, no change), outer-scope CVec2 a (415), ALIGN_NEED in the GetAlignPos/PivotPos stand-ins (no change, reverted); suspect: the CVec2 pivot/pos alignment frame, needs an aligned provider; best score 415)
 // Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
 // and places it (above the player's anchor, or at the pivot in split screen), then clears the posted award.
 // esc513 415 (note) / 413 -> 354: the `and esp,-8` frame is back once the driver stops calling Refresh and Update
@@ -234,18 +234,20 @@ void CB3HUDPrimaryMessage::Refresh()
         }
         flagB = true;
         if (m_owner->layoutMode == 2) {
-            CVec2 pivot(0.5f, 0.23f);
-            CVec2 at = m_owner->players[m_player].PivotPos(pivot);
-            px = at.x;
-            py = at.y;
-        } else if (row->kind == 3) {
-            CVec2 a;
-            a = m_owner->players[m_player].GetAlignPos(1);
-            px = a.x + 64.0f;
-            py = a.y - 4.0f;
-            flagB = false;
+            if (row->kind == 3) {
+                CVec2 a;
+                a = m_owner->players[m_player].GetAlignPos(1);
+                px = a.x + 64.0f;
+                py = a.y - 4.0f;
+                flagB = false;
+            } else {
+                CVec2 pivot(0.5f, 0.15f);
+                CVec2 at = m_owner->players[m_player].PivotPos(pivot);
+                px = at.x;
+                py = at.y;
+            }
         } else {
-            CVec2 pivot(0.5f, 0.15f);
+            CVec2 pivot(0.5f, 0.23f);
             CVec2 at = m_owner->players[m_player].PivotPos(pivot);
             px = at.x;
             py = at.y;
