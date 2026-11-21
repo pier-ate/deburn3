@@ -20,6 +20,15 @@ void CPackedTable::Fixup()
 // code shows (InitPoolView2D 0x1C17F0 42 -> 9, InitSpriteView 0x1C6660 MATCH without a volatile). In the
 // whole-program link this function lost EBX to two aligned holders above InitSpriteView (loadscreen 0x63050's
 // deleted __m128 temporary, hud_008 Construct's CVec4 locals): fixed there, 58 -> 17 = this harness score.
+// g22 (31 variants, build/agent_g22/v1..v5.txt): still 17 with an if/else instead of the early return, a
+// guarded `do .. while (--i)` countdown, `prev + stride` written twice, an unsigned or `while (j--)` copy
+// counter, split declarations, an m_align local. Everything else is worse and most forms change the entry
+// convention (size moves to EDX or count to EBX): stride declared before node or before the count test (77 /
+// 107), an unsigned stride (88), `size` reassigned as the stride (51 / 97), `memory` reassigned as the node
+// (77), src declared before dst (114), m_count or m_stride stored before the copy loop (69 / 111), a ternary
+// for m_align (79), an up-counting or indexed copy loop (20 / 83). Not tried: `unsigned count` in the
+// signature (needs the header and three driver stand-ins). No whole-program loser has this function as its
+// root (convroots on build/ltcgfull_g22): a MATCH here adds this function only.
 void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     if (align == 0)

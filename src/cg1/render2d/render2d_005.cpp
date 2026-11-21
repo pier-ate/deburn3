@@ -631,6 +631,14 @@ struct SPoolView2D : CPool
 // g20: bytesLeft (the caller's remaining buffer size) is never read; InitSpriteView 0x1C6660 needs the argument
 // to MATCH (see its note), and LTCG drops it from the convention here. g21: CPool::Init's memoryBytes is the
 // same kind of parameter (a size only a debug check would read).
+// g22 (26 variants, build/agent_g22/v6..v10.txt), the b.pos rows: VC folds `base + 0x20` into every store
+// whenever the m_root load has more than one use (all eight stores at [eax+0x20..0x3C], score 10), and keeps
+// `add eax,0x20` only for a single-use load (score 9, all eight through the sum). The game has both at once
+// (two folded pos stores, then the add). Score 10: pos through a root local / root-level helper / (pos, rect)
+// argument pair / the rect passed twice, `r[1].pos` then `r++`, an int-typed or (int)-cast base + 0x20, a
+// rects[2] array indexed by a constant-propagated parameter, two loads with no store between. Score 9: pos
+// through a CVec2 pointer, a ZeroV2(CVec2 * / &) helper, float-array stores, a two-pass loop over rects[]
+// (VC unrolls it into the same code). `pos = CVec2(0, 0)`: 110. Not a root of any other whole-program loser.
 int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
 {
     SPoolView2D *v = (SPoolView2D *)view;
