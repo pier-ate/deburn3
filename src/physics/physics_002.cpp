@@ -1019,7 +1019,7 @@ float CPartFx::Func_129FF0(float scale, unsigned char squash, float *zOut, float
 #ifndef PF_ROWS
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
 #endif
-// FUNCTION: 0x0012a210 (NONMATCHING esc440 (385, no change): the game's three Func_129640 result temps sit at esp+0x50 / 0xa0 / 0xe0 (the first one shared with the later operator* results); tried: named `CMatrix m1/m2/m3 = Func_129640(..)` per call and `const CMatrix &mN = ..` (both 465, frame still 0xa4: the copies fold away); esc200: PF_ROWS source-before-destination (as 0x129D00) 461 -> 385. Earlier: convention (this=EAX, three stack dwords, ret 0xc), the maths, call order and constants follow the game, but only one compare run was spent (batch budget): frame 0xa4 vs 0x114 (the game keeps three separate CMatrix result slots for the three 0x129640 calls and the two operator* results share one; ours reuses one slot), the part-search loop keeps i in a stack slot where the game walks `int *p` with i<=n checked inside the loop and an `if (-1 < i)` test after, the swing store and the length/Length spills differ; tried: nothing beyond the first transcription; not tried: pointer-walk search loop, named CMatrix locals per call, inline_depth(0))
+// FUNCTION: 0x0012a210 (NONMATCHING w51e 337 -> 287: the type-0 branch written as `if (len <= 0.0f) { else-arm } else { angle > 180 fix }` (the game lays the len <= 0 arm out first, falling through; 337 -> 304) and the second half's pose radii read/written through `((float *)((char *)m_pose + 0xF30))[i * 2 (+ 1)]` per use instead of a named `radii` pointer (the game re-reads m_pose and stores `[eax+ebx*8+0xf30]` directly; 304 -> 287). Left: the game loads the swing slot AFTER q (`mulss; movss [esp+0xc],q; addss xmm0,[swing]`: ours hoists the swing load above the multiply; `*swing += q` and the hoisted `one` constant did not change it), the second half's angA/angB products are computed eagerly in the game (stored at +0x34a/+0x378, K=57.29578 kept in xmm6, 1.0 in xmm7 and 0 in xmm3 across the call) and sunk to their use in ours (a named `rem2 = len - a2` as in the first half: no change), pose addressing `[eax+edi+..]` vs ours `[edi+eax+..]` (SIB order), stack slots 0xc/0x14/0x1c/0x20 rotated; esc440 (385, no change): the game's three Func_129640 result temps sit at esp+0x50 / 0xa0 / 0xe0 (the first one shared with the later operator* results); tried: named `CMatrix m1/m2/m3 = Func_129640(..)` per call and `const CMatrix &mN = ..` (both 465, frame still 0xa4: the copies fold away); esc200: PF_ROWS source-before-destination (as 0x129D00) 461 -> 385. Earlier: convention (this=EAX, three stack dwords, ret 0xc), the maths, call order and constants follow the game, but only one compare run was spent (batch budget): frame 0xa4 vs 0x114 (the game keeps three separate CMatrix result slots for the three 0x129640 calls and the two operator* results share one; ours reuses one slot), the part-search loop keeps i in a stack slot where the game walks `int *p` with i<=n checked inside the loop and an `if (-1 < i)` test after, the swing store and the length/Length spills differ; tried: nothing beyond the first transcription; not tried: pointer-walk search loop, named CMatrix locals per call, inline_depth(0))
 // Two-bone solve for the type-4 part: the swing is accumulated into the pose, the part's two segment
 // matrices are re-derived from the triangle formed by the pair's rest length and the pose's lengths
 // (law of cosines; the pair angle and gap from 0x129FF0), the angle clamped to +-25 degrees, and the
@@ -1066,20 +1066,19 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         float z;
         float angle;
         float len = Func_129FF0(modelLen, (unsigned char)flag, &z, &angle);
-        if (len > 0.0f) {
-            if (angle > 180.0f)
-                angle -= 360.0f;
-        } else {
+        if (len <= 0.0f) {
             len = (1.0f - q) * poseLen;
             float lo = modelLen * 0.8f;
             if (len < lo)
                 len = lo;
             angle = 0.0f;
+        } else {
+            if (angle > 180.0f)
+                angle -= 360.0f;
         }
         float clamped = ClampF(angle, -25.0f, 25.0f);
-        radii = (float *)((char *)m_pose + 0xF30) + i * 2;
-        r0 = radii[0];
-        r1 = radii[1];
+        r0 = ((float *)((char *)m_pose + 0xF30))[i * 2];
+        r1 = ((float *)((char *)m_pose + 0xF30))[i * 2 + 1];
         if (len <= 0.0f)
             return;
         float a2 = ((r0 * r0 - r1 * r1) / len + len) * 0.5f;
@@ -1089,8 +1088,8 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         float root2 = Sqrt(t2);
         float angA = ATan2(root2, a2) * 57.29578f;
         float angB = ATan2(root2, len - a2) * 57.29578f;
-        radii[0] = r0;
-        radii[1] = r1;
+        ((float *)((char *)m_pose + 0xF30))[i * 2] = r0;
+        ((float *)((char *)m_pose + 0xF30))[i * 2 + 1] = r1;
         float c = ((modelLen * modelLen + len * len) - z * z) / (modelLen * len * 2.0f);
         c = ClampF(c, -1.0f, 1.0f);
         float acosDeg = ACosDeg(c);

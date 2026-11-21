@@ -3816,7 +3816,7 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING score 293 (w51e, was 333): the yaw rate read as `d->m_racer->m_car->m_angVel` instead of the named `car` (car no longer lives across the Normalise call: 329) and the non-slide heading as `CVec4 vel = racer->m_car->m_vel` (the game's dword copy into [esp+0x20]) then `Vec4Add(vel * (1.0f - t), racer->m_at * t)` with CVec4::operator*(float) (the game stores t to [esp+0x1c], 1-t to [esp+0x18] and reads them through lea + movss + shufps; 329 -> 293). Tried, no gain: `float u = 1.0f - t` first (folds), `switch (m_1f8) { case 1: break; default: h += fwd }` gives the game's `mov eax,[esi+0x1f8]; dec eax; je` but the rest of the block moves (296). Left: the game re-reads racer->m_car at +0x69 (`mov eax,[eax+0x2440]`) where ours CSEs it, the four gain arms (game keeps arms 2 and 3 separate: scratch regs edx/eax/ecx/edx; ours merges the two GainA arms), the car/racer homes (game ECX/EAX, then EDI/EBX reloaded after the Normalise call). Earlier: score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
 // Promoted from the MVP draft (behaviour unchanged; the ai_016 driver's stand-in is deleted, Update 0x171A10 and the
 // TU's 43 matches are unchanged). The op stream now agrees (Dot/LengthSq/ClampF/Sqrt/ATan2 are the maths.h inlines:
 // maxss/minss, sqrtss, fpatan, Normalise out of line). Differs: the game tests racer->m_car in ECX and pushes
@@ -3850,7 +3850,7 @@ void CB3AIDriver::CalculateSteerAngle()
         if (AISteerDot(up, d->m_7b0) < 0.0f)
             angle = 0.0f - angle;
         angle = angle / d->m_9c8;
-        CVec4 av = car->m_angVel;
+        CVec4 av = d->m_racer->m_car->m_angVel;
         float yaw = av.y;
         // The signs as +-1.0 by bit masking through one shared slot (ai_003's form, esc345/esc454).
         MATCH_VOLATILE union { float f; unsigned int u; } s;
@@ -3886,8 +3886,8 @@ void CB3AIDriver::CalculateSteerAngle()
         return;
     }
     float t = g_aiTuning.m_carAtAffectsSteering;
-    CVec4 h;
-    h.v = _mm_add_ps(_mm_mul_ps(racer->m_car->m_vel.v, _mm_set1_ps(1.0f - t)), _mm_mul_ps(racer->m_at.v, _mm_set1_ps(t)));
+    CVec4 vel = racer->m_car->m_vel;            // dword copy, then operator*(float) on it and on the at row
+    CVec4 h = Vec4Add(vel * (1.0f - t), racer->m_at * t);
     h.Normalise();
     float dot = AISteerDot(d->m_7b0, h);
     d->m_9c0 = dot;
