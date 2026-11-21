@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-18; 148 sections, 434 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-21; 149 sections, 437 KB
 
 | # | Section | File |
 |---|---|---|
@@ -574,6 +574,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 556 | w13a: a variable index inside one expression moves the frame (2026-11-18) | this file |
 | 557 | w16a: register allocation order (2026-11-18) | this file |
 | 558 | w17: limits of the register-allocation rules | this file |
+| 559 | r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5326,4 +5327,32 @@ parameter through is no evidence for the callee's convention (0x1CC130). In an i
 `const CVec4 &a = pts[i]` costs a dead `add reg,base` per reference: index a `pts` local with `unsigned` index
 locals (0x1632E0 111 -> 107). 0x13FE10: the game keeps a `float *vol[8]` stack array that ours promotes to
 registers.
+
+## r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21)
+
+Question (f31a / f32a): the game reads a float array as `[eax+ebx]` (pointer, stepped offset) where every draft gives
+`[ebx+eax]`. Toys: build/agent_r1/lab1..lab12.cpp (docs/research/batches/r1.md has the table).
+
+1. A compiler-made strength-reduction temp T for `K + i*4` is the BASE against any pointer held in a register
+   (`[T+X]`): named local, CSE'd member re-read, loop-carried variable, inline accessor, any spelling of the sum, any
+   loop form, any index type that still strength-reduces (`int`, `unsigned`; `short` / `signed char` do not), /O1,
+   /Ox, /Oa, with or without /GL. Only a loop-invariant register (`this`) precedes it. A single-use load folded into
+   the address is always the index (`[T+load]`).
+2. A SOURCE offset variable is the INDEX against a register pointer (`[X+off]`) and the base against a single-use
+   load (`[off+load]`), however the sum is written. Its initialisation sits where the source puts it: before the
+   zero-trip test in a `for` init, after it when the variable is set up inside the guard of a do-while:
+       i = 0;
+       if (count > 0) { int off = K; do { ..; i++; off += 4; } while (i < count); }
+   with `count` the same member chain in both places (entry `test cl,cl; jle`, bottom `movsx; cmp; jl`). Game
+   signature: `mov reg,K` right after the `jle`, `[ptr+reg]` at the multi-use sites, `[reg+ptr]` where the pointer
+   is loaded for one access, `inc i; add reg,4` at the bottom. Mvp_CrashParts_123000 0x123000 5 -> MATCH (both
+   damage loops; `off += 4` before `i++` or `++i` in the condition: 12; the guard around a `for`: 94).
+3. The same rows with a compiler-made offset exist too (CPartDyn::Func_12C860 0x12C860: one offset register shared
+   by four arrays; a source `off` there scores 145-197). In a toy a compiler-made offset turns pointer-first only
+   when the function has already strength-reduced loops with the same body: mixed after one such loop, the game's
+   whole pattern after two; small earlier loops, straight-line copies, later loops and inline accessors change
+   nothing. The base/index order of two register operands is state the optimiser carries through the function, not
+   a property of the address expression: stop varying the expression after a handful of forms.
+4. Toy hygiene: without an aligned frame the offset lands in EBP and VC emits `[eax+ebp]` whatever the internal
+   order (EBP as base costs a displacement byte). Give a base/index toy an aligned local passed to a call.
 
