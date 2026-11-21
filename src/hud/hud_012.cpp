@@ -119,6 +119,12 @@ static __forceinline const UTF16 *BarText(int index) { return g_textBank->string
 // esc447: only CScoreCombo::Post (x2) and Max are called out of line here (plus LapDistance, never inline):
 // inline_depth(0) around those three statements only; a function-wide depth(0) also left RingAt, BarText,
 // PField, RaceLength and LapProgress as calls the game does not make.
+// w48h (1029, no change): the zero's home is a ranking effect, not the flags' type. All ten flags as `int` also leave the zero in
+// ESI (1136, dword stores of ESI); a chain `a = b = .. = false` (1029) folds to the same immediates. w16a's toy T05/T07
+// (byte zero stores across calls) give `xor ebx,ebx` + `mov [..], bl`, so the game's zero web is byte-restricted at allocation
+// time (EBX, though ESI/EDI are free over +1D..+D1) and ours is not: the byte stores here sit in one call-free block and are
+// immediates before the allocator sees them. LapDistance / LapFraction still show UNRES-style DIFF(regs) (ours EDX / EAX, game
+// ECX: see t10 / esc356 below, both measured no score change).
 // FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING)
 // w46a (1029, no change; skeleton diff 127 of 958, so what is left is registers and slots): the game keeps ONE zero in
 // EBX for dword AND byte stores (`xor ebx,ebx`; `mov [esp+0x38],bl` before the early return, ten flag byte stores `bl`),

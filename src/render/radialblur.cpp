@@ -1149,16 +1149,26 @@ static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
     return a * b;
 }
 
-// FUNCTION: 0x000303d0 (NONMATCHING w42a 1053 -> 1016 (whole-program relink 1059 -> 1022, DrawModel 0x18DE00 still MATCH): the LOD walk's down loop sits inside `if (!lo) { slot = &lods[lod]; while (!lo && lod > 0) .. }` (the game's `jmp` over the second loop's test and the `lea` after it: -18); the wheel / panel loop bounds are re-read from the model (`i < MvpF<signed char>(model, 0xD)`: the game reloads the byte after each call, `movsx edx,[ecx+0xd]`) and the wheel spin is tested with core/maths.h Abs(*spin) twice through a pointer (fld/fabs/fstp twice: -11 with the re-read bound); state / blk / pl are macros over the three parameters, so VC re-reads the stack parameters as the game does (-8; a local copy of each keeps a register). Tried, no gain: one function-scope `int i` for all loops (1019: the counters stay in EBX in the wheel / pool loops, the game keeps them at [esp+0x10] and gives EBX to lo there), `pool->m_used & (1ULL << i)` (same: the game's `and eax,[mem]` form needs the registers to be busy), dist / order declaration order. Left: register homes (game pl EDI, model ESI, lo EBX in the tail with the loop counters in memory, state ECX); g12:lod = EAX as in the game (was ECX; DrawModel 0x18DE00 matches in the whole-program relink again): the LOD walk works the slot out again from lod between the up and the down loop (`slot = &lods[lod]`, the game's second `lea ecx,[esi+eax*4+0x4c]`); with one pointer walked through both loops the slot took EAX and lod ECX. `arg` is a 16-bit local (the game's `movzx bx,bl; mov word [esp+0x24],bx`); the game pushes that slot as a dword, so the draw functions' `arg` is an unsigned short (DrawPart 0x31AB0 masks it as one): retyping DrawPart / DrawBlurParts / DrawBlurPartsSkinned is open, ours widens with movzx in the wrappers. Tried: fully indexed walk `lods[++lod]` (EAX too, but no slot pointer: 1079), the down loop inside `if (!lo)` with a break (1080), a union word view of a pointer (scalarised to a dword: no change); w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
+// w48h 1016 -> 917 (0 lost in the TU): (1) the placement's pass byte (+0x5B) is NOT held in a `vis` local: the game re-reads
+// `mov al,[edi+0x5b]` at each of its uses (the test, then again for `(pass == 1) ? 2 : 0` / the Mvp_DrawParts pass argument),
+// because the char read cannot be kept across the dword stores of the inlined render-state writes and the calls; the local
+// copy (CSE'd in AL) cost 82 points (1016 -> 934); (2) `idx = pl[0x59]` is read before `if (pal)`, as the game's
+// `movsx ecx,[edi+0x59]` sits above the je (-15); (3) statement order tab store, arg, model (-2). Tried, no change (934):
+// wheel sets through a `SBlurSet **` view (`wheelSets[2]` tests): the game's `mov ecx,[ebx+0x24]; test ecx,ecx` instead of
+// our `cmp [edx+0x24], eax` is not the source form. Left (917): lo / pl / blk live in EDI / ESI / EBX (the game: EBX / EDI /
+// ESI) and the loop counters sit in registers where the game keeps them at [esp+0x10] (the pool walk then loads m_used into
+// registers, the game `and eax,[0x734fa8]`); the game's join after the body draw has a dead `mov al,[state+0x375]; test al,al`
+// (a state[0x375] test whose both arms are the same cull-mode write); frame 0x2F4 vs 0x304.
+// FUNCTION: 0x000303d0 (NONMATCHING w48h 1016 -> 917; w42a 1053 -> 1016 (whole-program relink 1059 -> 1022, DrawModel 0x18DE00 still MATCH): the LOD walk's down loop sits inside `if (!lo) { slot = &lods[lod]; while (!lo && lod > 0) .. }` (the game's `jmp` over the second loop's test and the `lea` after it: -18); the wheel / panel loop bounds are re-read from the model (`i < MvpF<signed char>(model, 0xD)`: the game reloads the byte after each call, `movsx edx,[ecx+0xd]`) and the wheel spin is tested with core/maths.h Abs(*spin) twice through a pointer (fld/fabs/fstp twice: -11 with the re-read bound); state / blk / pl are macros over the three parameters, so VC re-reads the stack parameters as the game does (-8; a local copy of each keeps a register). Tried, no gain: one function-scope `int i` for all loops (1019: the counters stay in EBX in the wheel / pool loops, the game keeps them at [esp+0x10] and gives EBX to lo there), `pool->m_used & (1ULL << i)` (same: the game's `and eax,[mem]` form needs the registers to be busy), dist / order declaration order. Left: register homes (game pl EDI, model ESI, lo EBX in the tail with the loop counters in memory, state ECX); g12:lod = EAX as in the game (was ECX; DrawModel 0x18DE00 matches in the whole-program relink again): the LOD walk works the slot out again from lod between the up and the down loop (`slot = &lods[lod]`, the game's second `lea ecx,[esi+eax*4+0x4c]`); with one pointer walked through both loops the slot took EAX and lod ECX. `arg` is a 16-bit local (the game's `movzx bx,bl; mov word [esp+0x24],bx`); the game pushes that slot as a dword, so the draw functions' `arg` is an unsigned short (DrawPart 0x31AB0 masks it as one): retyping DrawPart / DrawBlurParts / DrawBlurPartsSkinned is open, ours widens with movzx in the wrappers. Tried: fully indexed walk `lods[++lod]` (EAX too, but no slot pointer: 1079), the down loop inside `if (!lo)` with a break (1080), a union word view of a pointer (scalarised to a dword: no change); w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
 // TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
 {
 #define state ((char *)stateArg)
 #define blk ((char *)block)
 #define pl ((char *)placement)
-    char *model = MvpF<char *>(pl, 0x40);
     MvpF<void *>(state, 0x370) = &g_blurTabA;
     unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
+    char *model = MvpF<char *>(pl, 0x40);
     MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
     CMatrix M;
     M = *placement;
@@ -1194,10 +1204,10 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     }
     SetBlurGeometry((SBlurGeometry *)lo, (const SBlurGeometrySrc *)pl, c, scale);
     char *pal = MvpF<char *>(model, 0x60);
+    int idx = MvpF<signed char>(pl, 0x59);
     if (pal) {
         MvpF<char *>(state, 0x334) = pal;
-        int idx = MvpF<signed char>(pl, 0x59);
-        if (idx < MvpF<unsigned char>(pal, 0x69))
+        if (idx <MvpF<unsigned char>(pal, 0x69))
             D3DDevice_SetPalette(0, MvpF<D3DPalette *>(pal, 0x14 + idx * 4));
         else
             D3DDevice_SetPalette(0, MvpF<D3DPalette *>(pal, 0x14));
@@ -1214,8 +1224,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     rot = BuildDirectionMatrix((const CVec4 *)kAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
     T = MatMul(rot, T);
     M = T;
-    signed char vis = MvpF<signed char>(pl, 0x5B);
-    if (vis) {
+    if (MvpF<signed char>(pl, 0x5B)) {
 #ifdef B3_MVP_CAR_CULL_WORKAROUND
         RwXbSetRenderState(0x93, 0);
 #else
@@ -1225,10 +1234,10 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
             SetRenderStateInline(0x93, 0x900);
 #endif
         if (MvpF<char>(blk, 0x101B))
-            SkinnedDraw(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0), 1.0f,
-                                 0xFF, arg, (const CMatrix *)(blk + 0x500));
+            SkinnedDraw(&M, 8, (CGraphicsManager *)state, (MvpF<signed char>(pl, 0x5B) == 1) ? 2 : 0,
+                        MvpF<SBlurSet *>(lo, 0), 1.0f, 0xFF, arg, (const CMatrix *)(blk + 0x500));
         else
-            Mvp_DrawParts(&M, (SBlurSet *)(lo + 0x60), state, vis, 0x3FF, arg);
+            Mvp_DrawParts(&M, (SBlurSet *)(lo + 0x60), state, MvpF<signed char>(pl, 0x5B), 0x3FF, arg);
     }
     SetRenderStateInline(0x93, 0);
     if (MvpF<char>(blk, 0x101B)) {
@@ -1278,14 +1287,13 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
             else
                 Mvp_DrawParts(&parts[idx], set, state, pass, 0x3FF, arg);
         }
-        vis = MvpF<signed char>(pl, 0x5B);
-        if (vis) {
+        if (MvpF<signed char>(pl, 0x5B)) {
             M = T;
             if (MvpF<char>(blk, 0x101B))
-                SkinnedDraw(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0),
-                                     1.0f, 0x300, arg, (const CMatrix *)(blk + 0x500));
+                SkinnedDraw(&M, 8, (CGraphicsManager *)state, (MvpF<signed char>(pl, 0x5B) == 1) ? 2 : 0,
+                            MvpF<SBlurSet *>(lo, 0), 1.0f, 0x300, arg, (const CMatrix *)(blk + 0x500));
             else
-                Mvp_DrawParts(&M, MvpF<SBlurSet *>(lo, 0), state, vis, 0x300, arg);
+                Mvp_DrawParts(&M, MvpF<SBlurSet *>(lo, 0), state, MvpF<signed char>(pl, 0x5B), 0x300, arg);
         }
     }
     // Wheels: the plain placement, each wheel's blur set chosen by its spin.
