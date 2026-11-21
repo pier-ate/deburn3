@@ -26,17 +26,28 @@ bool CB3Game::Is390()
 }
 // 0x167DF0, 0x73C60, 0x167EC0, 0x23BD0: no arguments.
 int NoFlowActive() { g_fp318(); return g_sink318; }
+// w49h: distinct bodies (identical ones fold into one address: 0x73C60 / 0x167EC0 / 0x23BD0 mapped inconsistently).
+static volatile int g_sinkB318, g_sinkC318;
 void FeExitScreen() { g_fp318(); }
-void NotifyLeader() { g_fp318(); }
-void ReturnToFrontEnd() { g_fp318(); }
+void NotifyLeader() { g_sinkB318 = 1; g_fp318(); }
+void ReturnToFrontEnd() { g_sinkC318 = 2; g_fp318(); }
 // 0x17E0C0: state=EDI.
 // esc359: the real body over a BreakerId(EAX, ECX) stand-in gives EDI (audit SAME) but 0x26050 399 -> 403: not kept.
-void BreakerRefresh(CBreakerState *state)
+// w49h: the real body (src/fx/C_vt_003B122C.cpp) over a BreakerId stand-in (state=EAX, car=ECX).
+int BreakerId(CBreakerState *state, int car)
 {
-    g_fp318();
     g_sink318 = (int)state;
     g_fp318();
-    g_sink318 += (int)state;
+    g_sink318 += car;
+    return g_sink318;
+}
+void BreakerRefresh(CBreakerState *state)
+{
+    for (int i = 0; i < 0x42; i++) {
+        if (state->m_cars[i])
+            state->m_ids[i] = BreakerId(state, state->m_cars[i]);
+    }
+    state->m_4a8 = false;
 }
 // 0x72A30: one stack argument, ret 4, realigns.
 bool __stdcall Func_72A30(void *screen)
@@ -52,10 +63,14 @@ bool CB3HUDManager::Setup()
 {
     // esc359: the game's opening shape (loops through this) still gives ESI: our 0x26050 keeps its own `this`
     // in EBX (game EBP), so EBX is taken at the call; a caller cause, stand-in left as it was.
+    // w49h: the 0x52AB0 shape of entitymgr.prepare.cpp (esc77: the loop's two locals live across the call take
+    // ESI/EDI, so `this` is EBX; audit: game regs[ebx]).
     ALIGN_NEED();
     g_fp318();
     g_sink318 = (int)this;
-    g_fp318();
+    static int arr[8];
+    int *p = arr;
+    for (int n = g_sink318; n; n--, p++) { g_fp318(); *p = n; }
     g_sink318 += (int)this;
     return g_sink318 != 0;
 }

@@ -3824,7 +3824,7 @@ static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool flag,
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
-// FUNCTION: 0x001a20f0 (NONMATCHING traffic arrives in EDI where the game has EBX (ESI/EDI/EBX roles rotated, about 90 of 465 lines differ in p485_mix, the rest of the ops agree); harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
+// FUNCTION: 0x001a20f0 (NONMATCHING w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
 // Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
 // and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
 void TrafficUpdate_1A20F0(void *traffic)
@@ -3879,9 +3879,9 @@ void TrafficUpdate_1A20F0(void *traffic)
             TW_AT(char, 0x363BD) = 1;
     }
     // The racers as the traffic sees them.
-    int count = *(int *)(em + 0x12B79C);
+    int count = g_raceState.numRacers;
     for (int i = 0; i < count; i++) {
-        char *car = *(char **)(em + 0x12B7A8 + i * 4);
+        char *car = (char *)g_raceState.racers[i];
         char *slot = *(char **)((char *)g_entitySlots + 0xC + i * 0x30);
         char *r = (char *)&view[i];
         __m128 pos = ((CVec4 *)(slot + 0xB0))->v;
@@ -3932,8 +3932,9 @@ void TrafficUpdate_1A20F0(void *traffic)
         } while (--j);
         w++;
     }
+    int hudCars = g_hudCarCount;
     for (int i = 0; i < n; i++)
-        ((CTrafficCar *)list[i])->UpdateSpeed(g_hudCarCount, TW_AT(bool, 0x363B7), TW_AT(bool, 0x363B8));
+        ((CTrafficCar *)list[i])->UpdateSpeed(hudCars, TW_AT(bool, 0x363B7), TW_AT(bool, 0x363B8));
     for (int i = 0; i < n; i++)
         ((CTrafficCar *)list[i])->Advance(TW_AT(bool, 0x363B8));
     for (int i = 0; i < n; i++)

@@ -1142,10 +1142,17 @@ void C_vt_003A9170::V04() { m_51 = false; m_40 = 0; m_05 = false; }
 // SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
 static __forceinline void SetMusicMode6()
 {
-    g_musicPlayer.SetMode(6);
+    g_musicPlayer.SetModeForwarded(6);
 }
 
-// FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ (NONMATCHING structure and callees agree, prologue matches with CONV_ALIGN_NEED; registers differ: game this=EBP, const 6=EDI, esi free for IsReady, immediates for 1; ours this=ESI (spilled around IsReady), 6=EBP, a register for 1; also case 2/3 block layout; tried: plain build, CONV_ALIGN_NEED)
+// FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ
+// w49h 399 -> MATCH: (1) the harness stand-ins of CB3HUDManager::Setup (this=EBX, the esc77 loop recipe) and
+// BreakerRefresh (real body over a BreakerId stand-in) now have the game's conventions: `this` stays in EBP;
+// (2) the racer-timer loop is `i = 0; if (i < numRacers) do {} while (++i < numRacers)` (the for form unrolls x4);
+// (3) the music mode 6 is the forwarded SetMode (the game skips the m_mode == 4 test on the default path);
+// (4) `hidden` is declared before the m_52 block (the zero register is shared), m_40 = 4 before Func_72A30.
+// The game tests AL after NoFlowActive, hence the (char) cast: its body sets all of EAX (`mov eax,1`), and
+// race_003.cpp's definition loses its MATCH as `bool` (0 -> 6, checked 2026-11-22), so it stays int.
 // Slot 2 of the single-race modes. State 1: with the intro flag (m_50) the music switches to mode 6
 // and, once the front end has released the flows, the race starts (state 2); without it the front
 // end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
@@ -1167,6 +1174,7 @@ void C_vt_003A9170::V02()
     CONV_ALIGN_NEED();
     static_cast<CModeSlots *>(static_cast<CB3GameMode *>(this))->Func_27700();
     int numRacers = g_raceState.numRacers;
+    int i;
     switch (m_40) {
     case 1:
         if (m_50) {
@@ -1195,7 +1203,7 @@ void C_vt_003A9170::V02()
                 m_53 = true;
                 m_54 = false;
             }
-            if (NoFlowActive()) {
+            if ((char)NoFlowActive()) {
                 if (g_musicPlayer.m_state == 13) {
                     if (!m_54) {
                         FeExitScreen();
@@ -1212,10 +1220,13 @@ void C_vt_003A9170::V02()
         break;
     case 3:
         SetMusicMode6();
-        for (int i = 0; i < numRacers; i++) {
-            CRacer *r = g_raceState.racers[i];
-            if (RawField<float>(r, 0x1350) < 0.0f)
-                RawField<float>(r, 0x1350) = 3.0f;
+        i = 0;
+        if (i < numRacers) {
+            do {
+                CRacer *r = g_raceState.racers[i];
+                if (RawField<float>(r, 0x1350) < 0.0f)
+                    RawField<float>(r, 0x1350) = 3.0f;
+            } while (++i < numRacers);
         }
         if (m_52) {
             float t = g_worldTime - m_44;
@@ -1254,13 +1265,13 @@ void C_vt_003A9170::V02()
                 }
             }
             if (finish) {
+                bool hidden = false;
                 if (m_52) {
                     g_60EA24 = 1;
                     g_audio3EBFD0 = 1.0f;
                     m_44 = -1.0f;
                     m_52 = false;
                 }
-                bool hidden = false;
                 if (!g_noFrontEndReturn && g_raceState.numLocal > 0) {
                     for (int i = 0; i < g_raceState.numLocal; i++) {
                         if ((&g_hudHidden)[i * 0x27E0])
@@ -1278,8 +1289,8 @@ void C_vt_003A9170::V02()
                     } else {
                         g_hudManager.m_174 = 0;
                         g_hudManager.Setup();
-                        Func_72A30(g_55A120);
                         m_40 = 4;
+                        Func_72A30(g_55A120);
                         NotifyLeader();
                         BreakerRefresh(&g_breakerState);
                         g_60EA24 = 1;
