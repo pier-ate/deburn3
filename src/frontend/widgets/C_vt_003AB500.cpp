@@ -3028,7 +3028,16 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
 }
 
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
-// the stack, ret 4, `and esp,-16` frame; f27a: 118 -> 53: loop 2 walks the rows by a position-slot pointer declared first in
+// the stack, ret 4, `and esp,-16` frame; f28a found 53 -> 18 (715 insns as the game) with a redundant second `fade =
+// g_feRowFadeA` inside loop 3's in-range arm (as loop 2's arm); not kept (a redundant assignment that only places a
+// store: implausible source), so 53 stands. With it VC keeps `jbe; jbe; store f2; jmp; store -1`; without it the f2 store is hoisted above the second test in every
+// form of the test: 3-way chain, nested ifs, helpers, `*fade`: all 53; the assignment in the else arm 50, in both 61).
+// Left 18: three restore-order ties after calls (the game restores the stack value fb / h / s1 into XMM0 just before the
+// `xorps xmm1,xmm1` zero and after the 0.4 constant; ours restores fb first at +0x30B and the zero before h / s1 at +0x8xx).
+// No change (18): fb / h declared at function level, s1 reusing h, the busy test nested, renaming fb / h / s1 / cursor
+// (the order does not follow identifiers); worse: fb before f (28), `cursor += 0.4f` first (56), the busy store before
+// the cue (23), `!(h > 0.03f)` (45), `s2 == 0 && s1 > 0` (39). tools/xmmclobber.py: no callee pair differs.
+// f27a: 118 -> 53: loop 2 walks the rows by a position-slot pointer declared first in
 // the body with prev stepped back from it (the game's walker at +0x14 and `add edx,-8`; any form that names the row itself,
 // `&m_items[i]` or an item local, anchors the walker on the row: 94), loop 3 with an item local first in the body (the two
 // walkers' slots and lea order), `fade = g_feRowFadeA; fade[1] = -1.0f;` there, `colour.w = outB` above the next-car row
@@ -3203,10 +3212,11 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             float b2 = FeClamp04(clock - cursor - dt);
             float f2 = a2 * k;
             cursor += 0.4f;
-            if (f2 > 0.0f && f2 < 1.0f)
+            if (f2 > 0.0f && f2 < 1.0f) {
                 g_feRowFadeA[0] = f2;
-            else
+            } else {
                 g_feRowFadeA[0] = -1.0f;
+            }
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_134 == 6)
                     SfxPlayInline(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);

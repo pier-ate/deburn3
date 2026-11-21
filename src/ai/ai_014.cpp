@@ -1356,7 +1356,12 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
     }
 }
 
-// FUNCTION: 0x00170260 (NONMATCHING f20a 66 -> 43: no separate index local: the far arm writes its stepped
+// FUNCTION: 0x00170260 (f28a 43 -> MATCH: (1) the point table g_pickupState[4] read at each of the four uses
+// instead of through a `T` local reassigned between the Lerps (43 -> 15: with the local, b1 joined the later
+// `movzx edx` index and took DX; without it b1 takes the dying pts register AX and the m_racer load moves
+// above the b1 read, the row f20a / f21a chased through 75 forms of the reads); (2) the racer's car in a
+// `car` local before the position copy (15 -> MATCH: car in EAX, matrix row in EDX; `r = m_racer` 3, a matrix
+// local 15, a row pointer 21, the direct assignment 45). History: f20a 66 -> 43: no separate index local: the far arm writes its stepped
 // node back into n (`n = a;`) and the points are indexed by n; the first pass is now the game's (track in EAX,
 // points in EDX, `lea`, a0 then a1 through the pointer). Left: one EAX/EDX flip in the second pass: the game
 // loads m_racer into EDX BEFORE the b1 read and reads t through it after, so b1 has to take AX (the dying pts
@@ -1442,16 +1447,16 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
         t = 1.0f;
     else if (a1 == b1)
         t = 0.0f;
-    const CVec4 *T = (const CVec4 *)g_pickupState[4];
-    m_00 = Lerp(T[a0], T[a1], t);
-    T = (const CVec4 *)g_pickupState[4];
-    m_10 = Lerp(T[b0], T[b1], t);
+    // f28a: the point table read at each use (no table local)
+    m_00 = Lerp(((const CVec4 *)g_pickupState[4])[a0], ((const CVec4 *)g_pickupState[4])[a1], t);
+    m_10 = Lerp(((const CVec4 *)g_pickupState[4])[b0], ((const CVec4 *)g_pickupState[4])[b1], t);
     m_30 = Vec4Sub(m_00, m_10);
     m_30.y = 0.0f;
     if (kVec4ZeroLenSq > LengthSq(m_30))
         m_30 = -Vec4Cross(g_vecUp, *(CVec4 *)((char *)m_racer + 0x18E0));
     m_444 = m_30.NormaliseLength();
-    CVec4 q = ((CAIFlowCar *)m_racer->m_car)->m_matrix->row[3];
+    CAIFlowCar *car = (CAIFlowCar *)m_racer->m_car;
+    CVec4 q = car->m_matrix->row[3];
     m_20 = q;
     m_44c = Vec4Sub(m_20, m_10).Dot(m_30);
     m_448 = 0.0f - Vec4Sub(m_20, m_00).Dot(m_30);
