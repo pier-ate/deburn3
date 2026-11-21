@@ -121,7 +121,7 @@ extern CVec2 g_feFlagUv1[2];            // 0x00572410
 extern CVec2 g_feFlagUv2[2];            // 0x005723C0
 extern CVec2 g_feFlagUv3[2];            // 0x005723F8
 
-// FUNCTION: 0x000f2570 DrawFeFlagBox (NONMATCHING w51b 493 -> 6: the five statics are each initialised where they are
+// FUNCTION: 0x000f2570 DrawFeFlagBox (NONMATCHING w51g 6 unchanged: the third static's x row (`movss xmm0,[0x572438]; mulss xmm0,[esi+8]`, game: K2.x loaded first) is not reachable by source order: a file-local forceinline `r.x = K2.x * size.x; r.y = size.y * K2.y` helper (game's mixed operand order) keeps the size.x-first load and flips later products: 30; w51b 493 -> 6: the five statics are each initialised where they are
 // declared (own guard bit 1..0x10 of 0x754BE0; the old `static bool s_init` flag gave one guard and a 200-insn shape), from
 // CVec2 products (`size * K` expression temporaries: the game's [esp+8]/[esp+0xc] copy before the static stores); the
 // fifth static (0, 0) is written and never read; c is an 8-element array whose c[2..7] the game fills with
