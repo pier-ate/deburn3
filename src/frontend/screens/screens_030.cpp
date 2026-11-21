@@ -128,7 +128,15 @@ struct SBoardIconCtx : SOnlineIconCtx           // 0x44 bytes: an icon plus the 
     int  count;                                 // +0x40 (SOnlineIconCtx is padded to 0x40)
 };
 typedef char CheckSize_SBoardIconCtx[offsetof(SBoardIconCtx, count) == 0x40 ? 1 : -1];
-struct SBoardTint                               // the placement it is drawn into
+// The 0x20-byte head (pos, size, colour) of the sprite record the draw callback reads: the game's second local
+// is no bigger than this; a whole CFeSprite makes the frame 0x20 too large (0x114 vs the game's 0x104: w49ag).
+struct SBoardQuad
+{
+    CVec2 pos;
+    CVec2 size;
+    CVec4 colour;
+};
+struct SBoardTint                              // the placement it is drawn into
 {
     char  pad[0x20];
     CVec2 pos;                                  // +0x20
@@ -339,6 +347,13 @@ void __stdcall BoardApply(SBoardFlag flag)
 }
 
 // FUNCTION: 0x0008c670 (NONMATCHING)
+// w49ag 193 -> 73 (frame 0x104 and every slot but the step/base temporaries match): (1) the second sprite record is
+// a 0x20-byte {pos, size, colour} (SBoardQuad, cast for the callback), not a whole CFeSprite (frame 0x124); (2) `at`
+// lives in an inner block around the SetImage call, with spr declared before the block (the game's `at` slot sits
+// above `one`, ours was the lowest slot: block scope moves an address-taken local, f34a); left: the game computes
+// `(float)i * size.x` between the two step multiplies and keeps it live (ours after the base temps; `float shift`
+// before/after step = 88), step.x = scale.x * pivot.x loads scale first (ours pivot first; operand order, scalar
+// CVec2(a*b, c*d) builder 167).
 // w27b (193, unchanged): the game computes `(float)i * size.x` (xmm0) right after the first step multiply and keeps
 // it live while step/base go through xmm1; ours sinks it below the base temps and works in xmm0 throughout. Tried:
 // `float shift` as the first statement and after `step`, step/base through Vec2(..) builders (196 each, reverted).
@@ -361,13 +376,15 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
     one.z = 1.0f;
     one.w = 1.0f;
     for (int i = 0; i < ctx->count; i++) {
+        SBoardQuad out;
         CVec2 step = *scale * ctx->pivot;
         CVec2 base = *origin + step;
-        CVec2 at;
-        at = CVec2(base.x + (float)i * ctx->size.x, base.y);
         CFeSprite spr;
-        spr.SetImage(&at, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
-        CFeSprite out;
+        {
+            CVec2 at;
+            at = CVec2(base.x + (float)i * ctx->size.x, base.y);
+            spr.SetImage(&at, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
+        }
         out.pos = spr.pos;
         out.size = spr.size;
         out.colour = spr.colour;
@@ -375,6 +392,6 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
         out.size = tint->size * out.size;
         CVec4 lit = out.colour * tint->colour;
         out.colour = Vec4Min(lit, one);
-        spr.draw(&out, (char *)&spr + 0x20);
+        spr.draw((CFeSprite *)&out, (char *)&spr + 0x20);
     }
 }

@@ -433,7 +433,7 @@ struct SStreamIndexView
 };
 extern CLock g_lockOwner2;              // 0x003FA4D4 (its +8 word is the block size)
 extern CLock g_lockOther;               // 0x003FA014
-// FUNCTION: 0x0018cbc0 (NONMATCHING 182 (esc653, was 676): the game's shape: `and esp,-16` from the CVec4 row copies (CVec4::operator= temporaries), Init/Alloc arena helpers (used=1 set once in Init; Alloc's early `result = 0; return 0` gives the game's jbe/xor where result stays live and sbb/not/and where it is dead), Release twice on the first three failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail), run entries written through the full lists[j][i][k] chain; harness escapes g_streamIndex/g_localOwnerId (p289). Left: the lock path keeps self->base in EAX across the join (game re-reads it: `cmp [esi],0`), owner/size load order, end in EDI vs EBX and loop-counter homes; tried: Init with the size computed first, StreamLock/StreamLockSize inline helpers, a destructor calling Release (never inlined in the harness, 530))
+// FUNCTION: 0x0018cbc0 (NONMATCHING 181 (w49ag: Alloc as a single `result = p` store after `if (cur > end) p = 0` = 411, the early `result = 0; return 0` form stays; the lock size in a local before Init 182 -> 181; the size computed BEFORE the g_streamIndex load (the game loads g_localOwnerId and lockOwner2.pad first, then the index) = 240; the game's join re-reads `[esi]` (`cmp [esi],0` direct, `mov eax,[esi]` after the cmovne) where ours keeps base in EAX: no source form found) (esc653, was 676): the game's shape: `and esp,-16` from the CVec4 row copies (CVec4::operator= temporaries), Init/Alloc arena helpers (used=1 set once in Init; Alloc's early `result = 0; return 0` gives the game's jbe/xor where result stays live and sbb/not/and where it is dead), Release twice on the first three failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail), run entries written through the full lists[j][i][k] chain; harness escapes g_streamIndex/g_localOwnerId (p289). Left: the lock path keeps self->base in EAX across the join (game re-reads it: `cmp [esi],0`), owner/size load order, end in EDI vs EBX and loop-counter homes; tried: Init with the size computed first, StreamLock/StreamLockSize inline helpers, a destructor calling Release (never inlined in the harness, 530))
 bool Func_18CBC0(SStreamCopy *self)
 {
     SStreamArena a;
@@ -452,7 +452,8 @@ bool Func_18CBC0(SStreamCopy *self)
     }
     SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
     unsigned char nbytes = idx->m_36;
-    a.Init(self->base, g_localOwnerId == 2 ? g_lockOwner2.pad : g_lockOther.pad);
+    unsigned lockSize = g_localOwnerId == 2 ? g_lockOwner2.pad : g_lockOther.pad;
+    a.Init(self->base, lockSize);
     unsigned short count = idx->m_40;
     self->matrices = (CMatrix *)a.Alloc(count * 0x40, 0x10);
     if (!self->matrices) { a.Release(); a.Release(); return true; }

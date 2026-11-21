@@ -35,7 +35,34 @@ float g_promptLayoutB[6] = { 64.0f, 80.0f, 513.0f, 321.0f, 320.0f, 240.0f };    
 
 extern float g_promptBoxTextH;          // 0x00570C64 (.data: height of the prompt text box)
 
-// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z (NONMATCHING w32e 197 unchanged; the reload of the mode byte [edi+0x94] after every row store is the biggest row group: the stores to +0x10/+0x14/+0x15/+0x18/+0x1C/+0x1D through a row-struct pointer local (`SPromptRow *prow = (SPromptRow *)&Raw<char>(0x10)`) make VC reload the byte like the game (197 -> 188) but also add `lea eax,[edi+0x10]` (247 insns vs 244) and a cached `cl`: not kept (cast row struct, the game has no lea); bool instead of char stores, stores through `char *self = (char *)this`: no change (VC proves the offsets disjoint); the game also holds 0xF in EDX (`mov edx,0xf` then `cmp ecx,edx`, `cmp [idx*8+tbl],edx`) and re-reads boxB [ebp+0xc]; f13d: BEHAVIOUR FIX boxA is the panel ANCHOR and boxB its SIZE (the game passes [ebp+8] in ESI = SetupPanelEx's first parameter, [ebp+0xc] in ECX = its third; g_promptLayoutA = {64,112},{513,241}); ours had them swapped. Also: `char mode` local for the rows test, rows / m_0C as if/else, textScale through a CVec2 temporary. Older: prologue (and esp,-16 via the CVec4 {pivot,anchor} locals), stack convention and body structure match; we cache boxB/mode in ESI/EAX where the game reloads [ebp+0xc] and re-reads byte [edi+0x94] after each byte store, differ in local slot order (tex at esp+0x10, rows esp+8) and constant loads; tried: no CONV_STACK, CONV_STACK on all 7, CVec2 locals, CVec4 pair locals)
+// File-local view of the bar's members behind CFeWidget (the header keeps them as m_data[0x8c]):
+// the row structs {text, two flag bytes} at +0x10, the label and icon sprite arrays, the layout state.
+struct SPromptRow { const unsigned short *text; char a, b; short pad; };
+struct SPromptBarView
+{
+    char            base[0x0C];
+    short           cursor;             // 0x0C
+    unsigned short  rowCount;           // 0x0E
+    SPromptRow      rows[2];            // 0x10
+    CFeSpriteDef   *labels[2];          // 0x20
+    CFeSpriteDef   *icons[3];           // 0x28
+    char            pad34[0x10];
+    CFeSpriteDef   *bar;                // 0x44
+    int             m_48;
+    char            pad4C[4];
+    float           top;                // 0x50
+    char            pad54[8];
+    float           m_5C;
+    bool            flag60;
+    char            pad61[7];
+    char            textBuf[0x18];      // 0x68
+    CFeSpriteSetup *setup;              // 0x80
+    CFeSpriteDef   *textBox;            // 0x84
+    char            pad88[0x0C];
+    char            mode;               // 0x94
+};
+
+// FUNCTION: 0x000cc080 ?LayoutPrompt@C_vt_003AB5A0@@QAEXPBM00PBG11H@Z (NONMATCHING w49ag 197 -> 173: a file-local overlay SPromptBarView (named fields, rows[2] of {text, a, b}) and a `SPromptRow *row = v->rows` used for the early row stores and walked (`row++`) in the label loop: the byte [edi+0x94] is then reloaded after the row stores like the game, the loop (walker in [esp+0x10], labels pointer in EBX) and the 244-insn count match; left: VC hoists `lea ecx,[edi+0x10]; mov [esp+0x10],ecx` to the first row store (the game does it at the loop pre-header and stores [edi+0x10] directly), so the row stores go through ECX, and the later reloads (after the 0xC/0xE/0x48/0x5C/0x50 stores) are not reproduced; variants: row[i] indexing with no walker 225 (reload and direct stores like the game, but the loop indexes [edi+ebx*8+0x10]); walker declared only before the loop and the early stores through v->rows[] 263 (no reload); a copy `text = row` as the loop walker 191. Before that: w32e 197 unchanged; the reload of the mode byte [edi+0x94] after every row store is the biggest row group: the stores to +0x10/+0x14/+0x15/+0x18/+0x1C/+0x1D through a row-struct pointer local (`SPromptRow *prow = (SPromptRow *)&Raw<char>(0x10)`) make VC reload the byte like the game (197 -> 188) but also add `lea eax,[edi+0x10]` (247 insns vs 244) and a cached `cl`: not kept (cast row struct, the game has no lea); bool instead of char stores, stores through `char *self = (char *)this`: no change (VC proves the offsets disjoint); the game also holds 0xF in EDX (`mov edx,0xf` then `cmp ecx,edx`, `cmp [idx*8+tbl],edx`) and re-reads boxB [ebp+0xc]; f13d: BEHAVIOUR FIX boxA is the panel ANCHOR and boxB its SIZE (the game passes [ebp+8] in ESI = SetupPanelEx's first parameter, [ebp+0xc] in ECX = its third; g_promptLayoutA = {64,112},{513,241}); ours had them swapped. Also: `char mode` local for the rows test, rows / m_0C as if/else, textScale through a CVec2 temporary. Older: prologue (and esp,-16 via the CVec4 {pivot,anchor} locals), stack convention and body structure match; we cache boxB/mode in ESI/EAX where the game reloads [ebp+0xc] and re-reads byte [edi+0x94] after each byte store, differ in local slot order (tex at esp+0x10, rows esp+8) and constant loads; tried: no CONV_STACK, CONV_STACK on all 7, CVec2 locals, CVec4 pair locals)
 // Lays the prompt rows out inside the three boxes (boxA = panel size, boxB = panel anchor, boxC =
 // text-box anchor; each a {x, y} pair): the panel, the row labels (or, in mode 8, the icon rows)
 // and the title text box. this=EDI, seven stack arguments (ret 0x1C).
@@ -50,62 +77,64 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     CONV_STACK(button1);
     CONV_STACK(button2);
     CONV_STACK(style);
+    SPromptBarView *v = (SPromptBarView *)this;
     int tex = g_feTexDict.m_textureId;
     int panelId = 0x1B;
-    if (Raw<char>(0x94) != 1 && !Raw<bool>(0x60))
+    if (v->mode != 1 && !v->flag60)
         panelId = 0x11B;
     CVec2 zero(0.0f, 0.0f);
-    Raw<CFeSpriteSetup *>(0x80)->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelId, 0);
-    if (g_promptButtons[Raw<char>(0x94)].first != 0xF) {
-        Raw<const unsigned short *>(0x10) = button1;
-        Raw<char>(0x14) = 0;
-        Raw<char>(0x15) = 0;
+    v->setup->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelId, 0);
+    SPromptRow *row = v->rows;
+    if (g_promptButtons[v->mode].first != 0xF) {
+        row[0].text = button1;
+        row[0].a = 0;
+        row[0].b = 0;
     }
-    if (g_promptButtons[Raw<char>(0x94)].second != 0xF) {
-        Raw<const unsigned short *>(0x18) = button2;
-        Raw<char>(0x1C) = 0;
-        Raw<char>(0x1D) = 0;
-        Raw<short>(0xE) = 2;
-        if (style == g_promptButtons[Raw<char>(0x94)].second)
-            Raw<short>(0xC) = 1;
+    if (g_promptButtons[v->mode].second != 0xF) {
+        row[1].text = button2;
+        row[1].a = 0;
+        row[1].b = 0;
+        v->rowCount = 2;
+        if (style == g_promptButtons[v->mode].second)
+            v->cursor = 1;
         else
-            Raw<short>(0xC) = 0;
+            v->cursor = 0;
     } else {
-        Raw<short>(0xE) = 1;
-        Raw<short>(0xC) = 0;
+        v->rowCount = 1;
+        v->cursor = 0;
     }
-    Raw<int>(0x48) = -1;
-    Raw<float>(0x5C) = -1.0f;
-    Raw<float>(0x50) = boxA[1] + boxB[1];
-    char mode = Raw<char>(0x94);
+    v->m_48 = -1;
+    v->m_5C = -1.0f;
+    v->top = boxA[1] + boxB[1];
+    char mode = v->mode;
     int rows;
     if (g_promptButtons[mode].first != 0xF)
-        rows = Raw<unsigned short>(0xE);
+        rows = v->rowCount;
     else
         rows = 0;
     float extra;
     if (mode == 8) {
         rows = 3;
         if (style >= 6 && style <= 9)
-            Raw<short>(0xC) = (short)(style - 6);
+            v->cursor = (short)(style - 6);
         else
-            Raw<short>(0xC) = 0;
-        Raw<short>(0xE) = (short)rows;
+            v->cursor = 0;
+        v->rowCount = (short)rows;
         extra = g_promptIconSize.h;
-        Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - (g_promptIconSize.h + 10.0f) * 2.0f;
+        v->top = v->top - 32.0f - (g_promptIconSize.h + 10.0f) * 2.0f;
         for (int i = 0; i < 3; i++) {
-            if (!Raw<CFeSpriteDef *>(0x28 + i * 4))
-                Raw<CFeSpriteDef *>(0x28 + i * 4) = g_feTexDict.Alloc(tex, m_layer + 1);
+            if (!v->icons[i])
+                v->icons[i] = g_feTexDict.Alloc(tex, m_layer + 1);
             PlaceIcon(i, 320.0f);
         }
     } else {
         extra = g_k3A7964;
-        Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - ((float)rows - 1.0f) * 32.0f;
-        for (int i = 0; i < rows; i++) {
-            if (!Raw<CFeSpriteDef *>(0x20 + i * 4))
-                Raw<CFeSpriteDef *>(0x20 + i * 4) = g_feTexDict.Alloc(tex, m_layer + 1);
+        v->top = v->top - 32.0f - ((float)rows - 1.0f) * 32.0f;
+        for (int i = 0; i < rows; i++, row++) {
+            if (!v->labels[i])
+                v->labels[i] = g_feTexDict.Alloc(tex, m_layer + 1);
             float rowY;
-            if (Raw<char>(0x94) == 8)
+            if (v->mode == 8)
                 rowY = (float)i * 40.0f;
             else
                 rowY = (g_promptIconSize.h + 2.0f) * (float)i;
@@ -113,31 +142,31 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             pts.x = 0.5f;
             pts.y = 0.5f;
             pts.z = 320.0f;
-            pts.w = rowY + Raw<float>(0x50);
+            pts.w = rowY + v->top;
             CVec2 *pivot = (CVec2 *)&pts.x;
             CVec2 *rowPos = (CVec2 *)&pts.z;
-            CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x20 + i * 4);
+            CFeSpriteDef *spr = v->labels[i];
             spr->SetupFontText(g_font, rowPos, pivot, &g_feFade.colour,
-                               Raw<const unsigned short *>(0x10 + i * 8), DrawFeMenuText, g_k3A7964);
+                               row->text, DrawFeMenuText, g_k3A7964);
             CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
             spr->m_2C = -1.0f;
         }
     }
-    if (Raw<char>(0x94) == 0 || Raw<char>(0x94) == 1)
+    if (v->mode == 0 || v->mode == 1)
         extra = 0.0f;
-    Raw<int>(0x44) = 0;
+    v->bar = 0;
     if (rows > 0) {
-        Raw<CFeSpriteDef *>(0x44) = g_feTexDict.Alloc(tex, m_layer + 1);
+        v->bar = g_feTexDict.Alloc(tex, m_layer + 1);
         MoveBar(0.0f);
     }
     CVec4 title;                        // {pos, pivot}: one 16-byte local in the game
     title.x = boxC[0];
-    title.y = (Raw<float>(0x50) - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
+    title.y = (v->top - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
     title.z = 0.5f;
     title.w = 0.5f;
-    Raw<CFeSpriteDef *>(0x84)->SetupTextBox(g_promptBoxTextH, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,
-                                            &Raw<char>(0x68), 0x67, 0);
+    v->textBox->SetupTextBox(g_promptBoxTextH, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,
+                             v->textBuf, 0x67, 0);
 }
 
 // FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68

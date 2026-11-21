@@ -438,7 +438,7 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
     }
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING w49ag 199 -> 120: the uvs walker is a LOCAL copy (`const CVec2 *uv = uvs; ... uv += 6`), not the parameter modified in place: the game keeps it in a stack slot [esp+0x1c] (`mov eax,[ebp+0x1c]; mov [esp+0x1c],eax` before the loop), ours incremented the parameter home [ebp+0x1c]; that moves the frame from 0x94 to the game's 0xA4 and the loop's slots/stores back. Left: the game loads `count` (EDX) before `base` (EBX) and ours the reverse; `span->x * dir->y` operand order (ours loads dir->y first); the game's axis.y = dx * inv is computed and stored before axis.x from xmm2 while ours schedules both from xmm3/xmm0 (separate `axis.y = ..; axis.x = ..` statements: 124, insns 149 = game); fade is loaded late (xmm2 at +55) in the game; the quad-colour slots [esp+0x20]/[esp+0x30] are swapped. esc420 196 -> 194: dir->x in a local `dx` (the game loads it first and keeps it in XMM2 for axis.y; ours re-read [eax]); still left: the game loads span->x before dir->y (`span->x * dir->y` vs `dir->y * span->x`: same), stores axis.y before axis.x, frame 0xA4 vs 0x94.right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
 // Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
 // between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
 // where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on
@@ -454,6 +454,7 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
     CVec4 colourTo = LerpDirect(*to, g_colourWhite, fade) * *base;
     if (count >= 4) {
         const CVec2 *quad = corners;
+        const CVec2 *uv = uvs;
         // one pass per glyph quad: the strip has 6 vertices per quad less the last join's 2 (count = 6q - 2;
         // 0x5DE35 `mul 0xAAAAAAAB; shr edx,2` is /6). The draft's /3 drew q more quads from stale
         // g_2dCorners past the strip: the yellow scribble under the CRASHED! bar (mvploop80).
@@ -463,9 +464,9 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
             CVec2 mid = sum * 0.5f;
             float s = ClampF(mid.y * axis.y + mid.x * axis.x, 0.0f, 1.0f);
             CVec4 colour = LerpDirect(colourFrom, colourTo, s);
-            Draw2DTexturedStrip(&colour, origin, quad, 4, uvs);
+            Draw2DTexturedStrip(&colour, origin, quad, 4, uv);
             quad += 6;
-            uvs += 6;
+            uv += 6;
         } while (--n != 0);
     }
 }
