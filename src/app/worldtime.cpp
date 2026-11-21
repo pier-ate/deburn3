@@ -482,7 +482,7 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
     IntToWStr(p, n, 0, 0);
 }
 
-// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING esc523: 361 -> 180: the colour is a register value built per arm
+// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING w49ai: the 0x20 frame difference is slot sharing: in the game the (1,1,1,1) temp is stored at [esp+0x10] (the arms' colour slot, rows +24B..+25D) and the 255 splat source at [esp+0x20] (shared with the scale builder), ours puts them at [esp+0x60..0x6C] / [0x38]; an explicit `{ CVec4 one; ..; unit.v = div }` block around the unit computation does not make them share (168; unit before scale 170), so sequential-block sharing is not triggered for the forceinline helpers' locals; esc523: 361 -> 180: the colour is a register value built per arm
 // (RaceMsgColour), scaled by (1,1,1,1)/255 into a separate `tint` object, g_worldTime read after the second CanRestart,
 // arm 3's `!(d < 1 && d >= 0)`, the screen scale a named-result CVec2 made before SetPromptText; left: frame 0xD8 vs 0xB8
 // (slot sharing of the temporaries), XMM numbering (colour XMM1 vs XMM3); esc435: colour divided by a 255 splat (divps) as the game: 398 -> 361; older: ~185 diff lines: same

@@ -49,6 +49,27 @@ static __forceinline void FreeSpriteLayer(void *mem, int layer)
     list->heap->freeList = block;
 }
 
+// w49ai: the free with the layer given as a byte offset into the layer table. Release computes the offset
+// (layer * 16) once per iteration and hands it to both frees: VC then shares the shift as the game does and folds
+// the +4 into each free's lea (a layer index here made it share layer*16+4 instead: 179 -> 123).
+static __forceinline void FreeSpriteAtOffset(void *mem, int off)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = (CFeBlockList *)((char *)g_feTexDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
 // The same free with the layer's list formed before the block (Release's order).
 static __forceinline void FreeSpriteInLayer(int layer, void *mem)
 {
@@ -679,7 +700,7 @@ bool CB3PromptsComponent::Func_D4700(unsigned __int64 promptFlags, int extra)
     return true;
 }
 
-// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load; esc413 (all 179 or worse): list as
+// FUNCTION: 0x000d5ad0 ?Release@CB3PromptsComponent@@UAEXXZ (NONMATCHING w49ai 179 -> 123: the layer is turned into a byte offset (`off = layer * sizeof(CFeHeapLayer)`, once per iteration inside the `if (a[i])`) and handed to FreeSpriteAtOffset, which adds it to g_feTexDict.m_layers + offsetof(blocks): the shift is shared by both frees and the +4 folds into each lea, size 0x2C2 = the game's, 249 insns both; left: a pure EBP/EDI swap (game layer=EDI, i=EBP; ours layer=EBP, i=EDI), the lea operand order ([off+base+4] vs [base+off+4]) and the entry pushes (all four at once in the game); tried w49ai: for-loop form (179), declaration order of i/layer (same), `unsigned __int64 i = 0` (132), `off + (char *)m_layers` operand order (same); older: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load; esc413 (all 179 or worse): list as
 // &m_layers[layer].blocks or &((CFeHeapLayer *)(base + layer*16))->blocks in FreeSpriteLayer (179: ours still CSEs
 // layer*16+4 where the game CSEs layer<<4 in EDX and folds +4 per free with `lea esi,[edx+esi+4]`), FreeSpriteInLayer
 // (list before block) 215, m_layer read at each call 305; also left: the game pushes all four callee-saved regs at
@@ -693,23 +714,23 @@ void CB3PromptsComponent::Release()
     m_active = false;
     CFeSpritePtr *a = &Raw < CFeSpritePtr > (0x1C);
     CFeSpritePtr *b = &Raw < CFeSpritePtr > (0x74);
-    i = 0;
-    while (i < 11) {
+    for (i = 0; i < 11; i++) {
         if (a[i]) {
-            FreeSpriteLayer(a[i], layer);
+            int off = layer * sizeof(CFeHeapLayer);
+            FreeSpriteAtOffset(a[i], off);
             a[i] = 0;
-            FreeSpriteLayer(a[i + 11], layer);
+            FreeSpriteAtOffset(a[i + 11], off);
             a[i + 11] = 0;
         }
-        i++;
     }
     i = 0;
     if (i < 5) {
         do {
             if (b[i]) {
-                FreeSpriteLayer(b[i], layer);
+                int off = layer * sizeof(CFeHeapLayer);
+                FreeSpriteAtOffset(b[i], off);
                 b[i] = 0;
-                FreeSpriteLayer(b[i + 5], layer);
+                FreeSpriteAtOffset(b[i + 5], off);
                 b[i + 5] = 0;
             }
             i++;
@@ -717,13 +738,14 @@ void CB3PromptsComponent::Release()
     }
     a = &Raw < CFeSpritePtr > (0x9C);
     if (a[0]) {
-        FreeSpriteLayer(a[0], layer);
+        int off = layer * sizeof(CFeHeapLayer);
+        FreeSpriteAtOffset(a[0], off);
         a[0] = 0;
-        FreeSpriteLayer(a[1], layer);
+        FreeSpriteAtOffset(a[1], off);
         a[1] = 0;
     }
     if (a[2]) {
-        FreeSpriteLayer(a[2], layer);
+        FreeSpriteAtOffset(a[2], layer * sizeof(CFeHeapLayer));
         a[2] = 0;
     }
 }
