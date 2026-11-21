@@ -1049,8 +1049,11 @@ static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
 static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
 static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 
-// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING f34a 52 -> 2 (199 of 199 insns, frame 0x118 as the game; left: the
-// car-space impulse sits in the transform temporaries' slot 0x50, the game stores it back into imp's slot 0x40): the game has five
+// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (f35a 2 -> MATCH: the impulse is transformed in place like point and
+// pushv, and each kind arm writes axis.y itself (x, y, z per arm). VC merges the three identical y stores into the one store
+// after the join, but the frame order counts them: axis gets two more IL references and its slot (shared with v) ranks
+// before imp's four. With one `axis.y = 0.0f` after the arms the in-place form put imp before v/axis (16).
+// f34a 52 -> 2 notes: the game has five
 // CVec4 slots, pushv 0x10, point 0x20, v/axis 0x30, imp 0x40, normal/call temporaries/sum 0x50: the contact point and the push-out
 // are transformed IN PLACE (`point = TransformPoint(carInv, point)`: separate lp/lpush locals shared the return temporaries' slots
 // and cost a sixth slot, 52 -> 11), and v and imp are declared at function scope with the other out-vectors (block-scope imp in
@@ -1096,21 +1099,20 @@ void CVehicle::Func_126D40(int part)
     // the contact point and the push-out go to car space in place (the game's slots)
     point = TransformPoint(carInv, point);
     pushv = TransformDirection(carInv, pushv);
-    CVec4 limp;
-    limp = TransformDirection(carInv, imp);
+    imp = TransformDirection(carInv, imp);
     if (j > 0.0f)
-        ((CBodyView *)body)->AddTorqueAt(point, limp);
+        ((CBodyView *)body)->AddTorqueAt(point, imp);
     CVec4 axis;                         // x, y, z are written below (w is never read as a value)
 
+    // each arm writes the whole axis; VC merges the three y stores into one after the join (f35a)
     int kind = CarField<unsigned char *>(CarField<char *>(c, 0xCC0), 0x40)[0xADC + part];
     if (kind == 0) {
-        axis.x = 0.0f; axis.z = 1.0f; pushv.x = 0.0f;
+        axis.x = 0.0f; axis.y = 0.0f; axis.z = 1.0f; pushv.x = 0.0f;
     } else if (kind == 1) {
-        axis.x = 0.0f; axis.z = -1.0f; pushv.y = 0.0f;
+        axis.x = 0.0f; axis.y = 0.0f; axis.z = -1.0f; pushv.y = 0.0f;
     } else {
-        axis.x = 1.0f; axis.z = 0.0f; pushv.z = 0.0f;
+        axis.x = 1.0f; axis.y = 0.0f; axis.z = 0.0f; pushv.z = 0.0f;
     }
-    axis.y = 0.0f;
     CVec4 sum = Vec4Add(axis, pushv);
     float turn = AngleBetween(&axis, &sum);
     float &ang = CarField<float>(body, 0xB0);

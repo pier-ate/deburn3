@@ -1285,7 +1285,12 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
     return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }
 
-// FUNCTION: 0x00166790 (NONMATCHING f34a 106 -> 10 (318 of 318 insns): the j step is `if (n >= 8) j--; else j++;` (the game's `jl` goes to the
+// FUNCTION: 0x00166790 (f35a 10 -> MATCH: ONE function-scope `int i` counts both loops. The game's scalar slots pair the first
+// loop's dead locals with the second loop's: step 0x1c / Abs()'s temporary, idx 0x20 / bestIdx, i 0x24 / the visit counter; with a
+// second `int n` VC handed the freed slots out as bestIdx 0x1c, n 0x20, temporary 0x24. The same variable keeps its slot, and the
+// other two then fall into the game's places. Not levers (all 10): a named local for the Abs argument (new, `step` or `angle`
+// reused), declaration order of best/second/bestIdx/j/sawBad (17 / 22: only the init stores move), n declared outside the for.
+// f34a 106 -> 10 (n = today's i): the j step is `if (n >= 8) j--; else j++;` (the game's `jl` goes to the
 // j++ block, j-- is the fall-through; `if (n < 8) j++; else j--;` moved the sawBad = true and j++ blocks behind the first return:
 // 106 -> 39) and the random pick is the generator's three statements (`a = (a << 16) + (a >> 16); a += b; b += a;`, the game's
 // `mov [edi],eax; add eax,ecx; mov ecx,[edi]` re-read of a; the one-expression `int r` form: 39 -> 10). Left: three scalar slots, the
@@ -1329,7 +1334,8 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     bool allOk = true;
     bool ok[16];
     CFlowSnapshot cand[16];
-    for (int i = 0; i < 16; i++) {
+    int i;                              // one counter for both loops (f35a: the game's slot 0x24 holds both)
+    for (i = 0; i < 16; i++) {
         CFlowSnapshot *cs = &cand[i];
         CVec4 pos;
         pos.v = e->node.m_sphere.v;     // esc437: one movaps copy, as the game
@@ -1352,7 +1358,7 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     int secondIdx = 0;
     int j = 0;
     bool sawBad = false;
-    for (int n = 0; n < 16; n++) {
+    for (i = 0; i < 16; i++) {
         if (ok[j]) {
             float s = Func_166DA0(true, &cand[j], b);
             if (FLOWREC_BYTE(m_record, 0x1048) && Abs(180.0f - *(float *)(cand[j].data + 0xB0)) <= g_k3A795C)
@@ -1368,11 +1374,11 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
         } else {
             sawBad = true;
         }
-        if (n == 8) {
+        if (i == 8) {
             j = 16;
             sawBad = false;
         }
-        if (n >= 8)
+        if (i >= 8)
             j--;
         else
             j++;

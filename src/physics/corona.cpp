@@ -3364,6 +3364,13 @@ static __forceinline CVec4 FxTransformDirectionCall(const CMatrix &m, const CVec
 
 // esc496: built everywhere now (was `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)`, esc64/p565); TU build: 877
 // (drafts build 1006 before), HitSound 0x186BB0 MATCH, 0x1868A0 unchanged (195), conv SAME (this=EAX -> EDI).
+// f35a (160, no change; 10 variants): source order of the case 4 / case 5 arms swapped 158 (not kept: no slot moves, two rows of
+// arm layout), x reads before the z read in arms 4/5 (160), `speed` reused as the amount (`speed = tbl[3]` .. `speed *= rate`,
+// or `float amt = speed * rate`: 161, the amount still goes to 0xf8 and the mulss operands cross), hh declared before amt (160).
+// Open, in the order worth trying: (1) the L call's result is read by its slot because FxTransformPointCall is a depth-0
+// __forceinline wrapper; the game reads through EAX, as a real out-of-line TransformPoint copy gives (compare 0x126D40, which
+// calls core/matrix.h TransformPoint directly and matches); (2) the game's amount is stored into 0x9c, the slot of
+// CVec4::Length's address-taken `r` (speed), and hh gets a new slot 0xdc; ours gives 0x9c to hh.
 // FUNCTION: 0x00187e40 (NONMATCHING f34a 167 -> 160: `CVec4 L; L = FxTransformPointCall(inv, A);` (assigned: the game's return slot for
 // the call is a temporary at 0xe0 that the D[] array then reuses, it reads the result through EAX and stores L at 0xa0 after five of the
 // six dots; ours still reads the wrapper's result by its slot, `movaps xmm0,[esp+0xa8]`, because the __forceinline call wrapper's
