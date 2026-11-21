@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-21; 149 sections, 437 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-21; 150 sections, 439 KB
 
 | # | Section | File |
 |---|---|---|
@@ -575,6 +575,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 557 | w16a: register allocation order (2026-11-18) | this file |
 | 558 | w17: limits of the register-allocation rules | this file |
 | 559 | r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21) | this file |
+| 560 | w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5355,4 +5356,28 @@ Question (f31a / f32a): the game reads a float array as `[eax+ebx]` (pointer, st
    a property of the address expression: stop varying the expression after a handful of forms.
 4. Toy hygiene: without an aligned frame the offset lands in EBP and VC emits `[eax+ebp]` whatever the internal
    order (EBP as base costs a displacement byte). Give a base/index toy an aligned local passed to a call.
+
+## w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21)
+
+SFxCarRows::Func18A170 (0x18A170, world_001) 747 -> 653, instruction count 492 -> 496 (= the game's), harness
+world/world_001 (0 lost). The streak loop was `CVec4 dir = SphereDir(yaw, pitch, ySquash); dir *= rad;
+CVec4 out = dir * velScale; CVec4 p = TransformPoint(box, dir);`. The game has ONE 16-byte local there:
+- the three scalar stores of the direction (`movss [esp+0x10],xmm3` ..), `movaps xmm0,[esp+0x10]; mulps` (the `*= rad`),
+  `movaps [esp+0x10],xmm0` (stored back in place), `out` read from the register, and after TransformPoint the
+  result's dword copy lands in the SAME [esp+0x10] (`mov edx,[esp+0x30]; mov [esp+0x10],edx`), the position stored
+  to the segment from [esp+0x10..0x18]: `p = TransformPoint(box, p)`.
+- With a by-value returning helper (`SphereDir` -> `SphereDirOf`) ours kept the direction at [esp+0x180], the scaled
+  product at [esp+0x70] (the by-value return temp of `operator*=`, which VC7.1 keeps as the variable) and the position
+  in a third slot: two extra slots, the by-value argument-copy slot moved to the hot area, 16 bytes of frame.
+Lever: `static __forceinline void SphereDirInto(CVec4 &d, float yaw, float pitch, const float &ySquash)` (the trig
+struct still passed by value to the inner helper: the game's integer argument-copy rows stay), `p *= rad` (member
+`operator*=`, not `dir.v = ...`: the `_mm_set1_ps` form changes the splat set-up), `p = TransformPoint(box, p)`.
+747 -> 705 (streak loop) -> 653 (the sparks loop `sv`, same form). Check before using elsewhere: the game's
+`movaps [esp+K],xmm0` after a `mulps` goes back to the slot the previous scalar stores wrote.
+Not the same thing as the 0x5CA10 LerpAB temps (the game really has seven result slots there).
+Also: `seg->inner = 0.0f` before `seg->outer = q2.x` (the game stores +0x24 then +0x20: 747 -> 742). VC sinks the
+`seg->time = time` store (a value already in a register) to just before the last constant store whatever its
+source position (before/after the pos stores: same 742); the game does not.
+Negative: skew vector reusing `wgt`'s slot (685, reverted); 0x12AC0 body = matrix + 0x80 / matrix = body - 0x80
+(362 / 334): the allocator ranks the in-place-derived `body` above `matrix` however they are derived.
 

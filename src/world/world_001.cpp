@@ -172,26 +172,28 @@ struct SFxTrig { float x, y, z, w; };
 // w45b: ySquash by const reference (the game reads rec->ySquash where the product needs it, after the sin / cos
 // of the angles, not into a register at the call: 762 -> 747), and the products as `t.x * t.w`, `t.y * t.w`
 // (the game's `movaps xmm3,xmm1; mulss xmm3,[t.x]` shape, d.x).
-static __forceinline CVec4 SphereDirOf(SFxTrig t, const float &ySquash)
+// w48i: the direction is written into the caller's vector, which is then scaled in place and (streak loop) turned
+// into the world position in the same vector: the game has one 16-byte local there (0x18A170 747 -> 705 -> 653);
+// a function returning the CVec4 by value kept a second slot and a copy.
+static __forceinline void SphereDirOfInto(CVec4 &d, SFxTrig t, const float &ySquash)
 {
-    CVec4 d;
     d.x = t.x * t.w;
     d.y = t.z * ySquash;
     d.z = t.y * t.w;
-    return d;
 }
 
-static __forceinline CVec4 SphereDir(float yaw, float pitch, const float &ySquash)
+static __forceinline void SphereDirInto(CVec4 &d, float yaw, float pitch, const float &ySquash)
 {
     SFxTrig t;
     t.x = Sin(yaw);
     t.y = Cos(yaw);
     t.z = Sin(pitch);
     t.w = Cos(pitch);
-    return SphereDirOf(t, ySquash);
+    SphereDirOfInto(d, t, ySquash);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING w45b 762 -> 747 (insns 492, game 496, frame 0x204 vs 0x214): SphereDir / SphereDirOf take ySquash as `const float &` (the game loads rec->ySquash at the product, after the sin / cos; by value it sat in xmm1 across them) and the products are `t.x * t.w`, `t.y * t.w` (762 -> 753 -> 747; the `t.w * t.x` form puts t.x in a register); the guarded statics already match (0x754B74 bits, 0x754B70/6C loads agree); left: the `world` sum (pos + cx + cy + cz) is scheduled after the ax scale in ours, the game stores it (0x134) before; the game's dir `d` shares the low slot 0x10 with the trig arg copy (ours its own 0x180); frame 16 bytes short; hi1/lo1/range constants built in other slots; tried: swapped d.y operands (same score); earlier esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
+
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING w48i 747 -> 653 (insns 496 = the game's, frame 0x1F4 vs 0x214): the direction is ONE vector written through a reference (SphereDirInto(p, ..), the by-value SphereDir returned a second slot and a copy), scaled in place (`p *= rad`, `out = p * velScale`) and turned into the world position in the same vector (`p = TransformPoint(box, p)`: the game's dword copy lands in the slot the three scalar stores wrote, [esp+0x10]); the sparks loop likewise (`sv`); 747 -> 705 -> 653; `seg->inner = 0` stored before `seg->outer = q2.x` as the game does (747 -> 742); tried: the skew vector reusing wgt's slot as the game seems to (0x24 in both uses) 685 (reverted); `seg->time` moved before the pos stores: no change, VC sinks the time store (xmm2) to just before `v`, the game stores it right after pos[2]; left: frame 0x1F4 vs 0x214 (two 16-byte locals fewer than the game), the wgt/half/centre slots (game wgt 0x24, half 0x84, centre 0xB4), the t-copy slot (game 0x50, ours 0x20), prologue scheduling (the game loads b after the first product; 1.0 is loaded early into xmm4), `l <= 0.0f` in the spark slot scan is `comiss xmm1,[0.0]` in the game and a hoisted xorps register in ours; earlier w45b 762 -> 747 (insns 492, game 496, frame 0x204 vs 0x214): SphereDir / SphereDirOf take ySquash as `const float &` (the game loads rec->ySquash at the product, after the sin / cos; by value it sat in xmm1 across them) and the products are `t.x * t.w`, `t.y * t.w` (762 -> 753 -> 747; the `t.w * t.x` form puts t.x in a register); the guarded statics already match (0x754B74 bits, 0x754B70/6C loads agree); left: the `world` sum (pos + cx + cy + cz) is scheduled after the ax scale in ours, the game stores it (0x134) before; the game's dir `d` shares the low slot 0x10 with the trig arg copy (ours its own 0x180); frame 16 bytes short; hi1/lo1/range constants built in other slots; tried: swapped d.y operands (same score); earlier esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
 // NONMATCHING: logic follows the disassembly (frame 0x1c4 vs the game's 0x214, ~490 diff lines, convention and call
 // targets agree). The game builds each CVec4 scalar-splat/axis through different stack slots and keeps ~5 more
 // 16-byte locals (the ranges' hi/lo and base/scale kept as separate objects, X/Z axes copied out of the matrix);
@@ -277,10 +279,11 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             time += g_fxEpoch;
             time += rec->timeBase;
             float rad = dh * w + rec->radLo;
-            CVec4 dir = SphereDir(q1.x, q1.y, rec->ySquash);
-            dir *= rad;
-            CVec4 out = dir * rec->velScale;
-            CVec4 p = TransformPoint(box, dir);
+            CVec4 p;                    // w48i: the direction, then the world position, in one vector
+            SphereDirInto(p, q1.x, q1.y, rec->ySquash);
+            p *= rad;
+            CVec4 out = p * rec->velScale;
+            p = TransformPoint(box, p);
             CVec4 vel;
             vel.v = _mm_add_ps(_mm_add_ps(_mm_add_ps((ax * out.x).v, (up * out.y).v),
                                           (az * out.z).v),
@@ -299,8 +302,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             seg->colour[1] = vel.y;
             seg->colour[2] = vel.z;
             seg->alpha = q2.z;
-            seg->outer = q2.x;
             seg->inner = 0.0f;
+            seg->outer = q2.x;
             seg->u = q2.y;
             seg->v = 1.0f;
             list->lastTime = time;
@@ -325,8 +328,9 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
         do {
             CVec4 rv;
             rv = RandPointInRange(rng, &range3);
-            CVec4 d = SphereDir(rv.x, rv.y, 1.0f);
-            CVec4 sv = d * rv.z;
+            CVec4 sv;
+            SphereDirInto(sv, rv.x, rv.y, 1.0f);
+            sv *= rv.z;
             SFxFireSlot *slots = (SFxFireSlot *)sys;
             SFxFireSlot *pick = 0;
             float best = 3.40282347e+38f;   // FLT_MAX (0x7F7FFFFF at 0x3B172C; esc208: was 3.40282e+38f)
