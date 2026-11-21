@@ -752,7 +752,7 @@ static __forceinline void FxSpawnGlassCall(int kind, unsigned char *tbl, CB3Effe
     FxSpawnGlass(kind, tbl, fx, pos, axis, vel, k, lighting, intensity, zero, one);
 }
 
-// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCB3EffectsManager@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING w23b 261 -> 226: FxGlassSpray183140's convention is SAME now (its loop is a `for (; n > 0; n--)`) and the glass loop is `for (; count; count--)` instead of do/while(count): car/def are EAX/ECX as in the game (regalloc 57 -> 22); left: the frame is 0x104 vs 0x114 and the small slots sit elsewhere (the game keeps `count` in a stack byte [esp+0xf] around the loop, ours holds it in a register now: the do/while form had that spill but the old register homes), the loop locals' slot order; a for-loop for the second loop 229, do/while(--count) 261, light before m no change; older: score 261; esc501: FxSpawnGlass called through FxSpawnGlassCall (its conv now SAME), 285 -> 261; FxGlassSpray183140 still DIFF (ours kind=ECX tbl=EDX, game tbl=EAX->ESI kind=ECX: same count, so not R11); older: convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy; esc436 298 -> 285: the frame is now 0x114 (= game) and `1.0f / total` is named (in one expression 1/t*100 folds to 100/t: the game's divss + mulss 100); left: car in ECX/def in EAX (game EAX/ECX), small slots packed 0xC higher than the game's (count/second byte at +0x3 in the game), FxSpawnGlass/FxGlassSpray183140 conventions DIFF (callee bodies, esc430); tried: the glass part in its own `{ }` block (285, no change))
+// FUNCTION: 0x00181130 ?FxDoVehicleGlass@@YGXPAUCB3EffectsManager@@PAUSFxCrashCarEx@@PBUSFxPoints@@@Z (NONMATCHING w23b 261 -> 226 (w49ab re-measured 226; a named `CVec4 lit = light * 1.75f` passed twice gives the game's 292 insns but frame 0xf4 and 243, declared at the top 293, one named + one expression 227: the game's frame 0x114 needs two more CVec4 slots than any of these): FxGlassSpray183140's convention is SAME now (its loop is a `for (; n > 0; n--)`) and the glass loop is `for (; count; count--)` instead of do/while(count): car/def are EAX/ECX as in the game (regalloc 57 -> 22); left: the frame is 0x104 vs 0x114 and the small slots sit elsewhere (the game keeps `count` in a stack byte [esp+0xf] around the loop, ours holds it in a register now: the do/while form had that spill but the old register homes), the loop locals' slot order; a for-loop for the second loop 229, do/while(--count) 261, light before m no change; older: score 261; esc501: FxSpawnGlass called through FxSpawnGlassCall (its conv now SAME), 285 -> 261; FxGlassSpray183140 still DIFF (ours kind=ECX tbl=EDX, game tbl=EAX->ESI kind=ECX: same count, so not R11); older: convention (3 stack args, ret 0xC), flow, constants, min via MinF, TransformPoint/Direction and both call set-ups match in shape; differs: frame 0x124 vs 0x114 and local layout (game: hoisted light*1.75 temporaries at the top above light, matrix, lighting pair; ours leaves a 0x20 hole between them), car loaded into ECX/def into EAX where the game has car=EAX/def=ECX, 1.75 in XMM3 vs XMM1; tried: MinF, named scaled locals (frame 0x104 but scaled at the bottom), temporaries via const CVec4& params, car->m_b0*1.75 instead of the light copy; esc436 298 -> 285: the frame is now 0x114 (= game) and `1.0f / total` is named (in one expression 1/t*100 folds to 100/t: the game's divss + mulss 100); left: car in ECX/def in EAX (game EAX/ECX), small slots packed 0xC higher than the game's (count/second byte at +0x3 in the game), FxSpawnGlass/FxGlassSpray183140 conventions DIFF (callee bodies, esc430); tried: the glass part in its own `{ }` block (285, no change))
 // Glass shards (and a second spray of fragments) from the car's glass points, then shards from the
 // two per-side point lists.
 void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *carp, const SFxPoints *pts)
@@ -2410,7 +2410,7 @@ static __forceinline void FxAddSpark(CSparkPool *pool, const RwV3d &pos, const R
 }
 extern float g_fxSparkAcc;              // 0x0041A530 (.data: fractional spark count carried between calls)
 
-// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
+// FUNCTION: 0x00182cb0 FxBurst182CB0 (NONMATCHING w49ab 228 -> 193 (insns 277 -> 269 = game, frame 0x144 = game): (1) `CVec4 nq = -quarter; rangeB.base.v = nq.v; rangeB.scale.v = sub(quarter, nq)`: the asm operator- copies r out through four integer moves into whatever it is assigned to (`rangeB.base = -quarter`, `.v = (-quarter).v`, `nq` read back through rangeB.base: 8 extra instructions, rangeB.base at 0x90 as dwords); a named nq read for both the base and the scale gives the game's `movaps [esp+0x20],xmm0 / movaps xmm0,[esp+0x20]` (228 -> 200); (2) a/b/c/d/quarter/lo/hi/nq in one inner block with the three ranges declared before it (200 -> 193, frame 0x154 -> 0x144: q/dq reuse the constants' slots as in the game). Left: quarter sits at 0x20 and d/nq at 0x30 (game d/r 0x20, quarter 0x30), step/p/inv slots 0x80/0x40/0x3c (game 0x30/0x50/0x4c), k in XMM1 (game XMM0); no change: declaration order of d/quarter, nq in its own block, `k` as a ternary; worse: d in its own block with hi2 assigned (248). Older: esc440 357 -> 297: the rate add per arm (`if (big) total = rate*7 + acc; else total = acc + rate;`: the game loads rate inside each arm, acc first in the plain one) and `p.v = pos->v` (movaps copy), 357 -> 322; `vec = Vec4Add(q, dq * r); CONV_EXPOSE(vec);` (the game builds vec BEFORE the first RandPointInRange call and adds it from its slot), 306, the same for vec2, 297; tried: the a..d constants and the lo/hi products in their own block (373); left: the range set-up slots (game a 0x70, b 0x60, c 0x50, d 0x20, -quarter's temp in d's slot) and frame 0x144 vs 0x134; esc179: RandPointInRange called directly inside the expressions, 371->356;convention (dir=EAX, fx on the stack via CONV_STACK, ret 0x18) and flow/constants/callee set-up are as the game, but the setup of the three random ranges differs: the game interleaves the four constant-vector products (k in xmm0, constants -3/13/0.5/0.25 held in xmm1/2/6/3) and spills to [esp+0xa0..0xf0] while ours keeps k in xmm1 and orders the movaps/mulps differently (frame 0x134 vs 0x144), which shifts the loop's stack slots; tried: ranges built directly, four named products then ranges, quarter vector before/after, CONV_STACK on fx)
 // Emits int(rate + carry) trail points (and, on every other random draw, a spark) spread along the segment
 // pos .. pos + vel, with random offsets scaled by the length of dir; run twice (the second time at
 // seven times the rate) when `big` is set.
@@ -2424,27 +2424,30 @@ void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec
         k = 1.0f;
     else
         k = Sqrt(lenSq) * 0.02f;
-    CVec4 a;
-    a.x = -3.0f; a.y = 0.5f; a.z = -3.0f;
-    CVec4 b;
-    b.x = 3.0f; b.y = 13.0f; b.z = 3.0f;
-    CVec4 c;
-    c.x = -8.0f; c.y = 0.25f; c.z = -8.0f;
-    CVec4 d;
-    d.x = 8.0f; d.y = 8.25f; d.z = 8.0f;
-    CVec4 quarter;
-    quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
-    CVec4 lo1 = a * k;
-    CVec4 hi1 = b * k;
-    CVec4 lo2 = c * k;
-    CVec4 hi2 = d * k;
     SFxRandRange rangeA, rangeB, rangeC;
-    rangeA.base = lo1;
-    rangeA.scale.v = _mm_sub_ps(hi1.v, lo1.v);
-    rangeB.base = -quarter;
-    rangeB.scale.v = _mm_sub_ps(quarter.v, rangeB.base.v);
-    rangeC.base = lo2;
-    rangeC.scale.v = _mm_sub_ps(hi2.v, lo2.v);
+    {
+        CVec4 a;
+        a.x = -3.0f; a.y = 0.5f; a.z = -3.0f;
+        CVec4 b;
+        b.x = 3.0f; b.y = 13.0f; b.z = 3.0f;
+        CVec4 c;
+        c.x = -8.0f; c.y = 0.25f; c.z = -8.0f;
+        CVec4 d;
+        d.x = 8.0f; d.y = 8.25f; d.z = 8.0f;
+        CVec4 quarter;
+        quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
+        CVec4 lo1 = a * k;
+        CVec4 hi1 = b * k;
+        CVec4 lo2 = c * k;
+        CVec4 hi2 = d * k;
+        rangeA.base = lo1;
+        rangeA.scale.v = _mm_sub_ps(hi1.v, lo1.v);
+        CVec4 nq = -quarter;
+        rangeB.base.v = nq.v;
+        rangeB.scale.v = _mm_sub_ps(quarter.v, nq.v);
+        rangeC.base = lo2;
+        rangeC.scale.v = _mm_sub_ps(hi2.v, lo2.v);
+    }
     CVec4 q = *dir * 0.25f;
     CVec4 dq;
     dq.v = _mm_sub_ps((*dir * 0.5f).v, q.v);
@@ -3006,7 +3009,7 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 // esc557: 225 -> 213: g_fxEpoch read into a local first (the game loads 0x60DF78 at +0x48 and keeps it in XMM2
 // until loD.w; read where used it comes after t.lifeSpan); loD before hiD 233. Left: stack packing (game hiB at
 // 0x50 and loD at 0x30, ours both at 0x20; frame).
-// FUNCTION: 0x0018ab50?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING score 213; esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; esc443 439 -> 310: own hi/lo pair per range with w left unset (the game never writes it) 347, q.Normalise() (the game's inline 0x11640 body) for Sqrt/1/len, rangeC.scale * r through CVec4::operator*(float), pos = d updated in place 340, CONV_EXPOSE(d) 339, v as nested Vec4Add (args evaluated right to left: vel*w.y first, as the game) 334, the list choice (t.second) inside the loop 310; left: ours keeps rangeC (base/scale) and segWidth in XMM5-7 across the Rand calls, the game reloads them from slots 0x40/0x120 (frame 0x124 vs 0xf4), which also reorders the range setup; tried: CONV_EXPOSE(loC)+(scaleC) as plain vectors 325, CONV_EXPOSE(rangeC) 336, lo/scale through a by-reference inline helper 310 (no change))
+// FUNCTION: 0x0018ab50?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING score 213 (w49ab: hiB/loB and hiD/loD each in an inner block = 213 unchanged: function-scope hi/lo pairs already share three slots (0x10/0x20/0x40) where the game uses four (hi 0x10/0x10/0x50/0x30, lo 0x40/0x40/0x10/0x10)); esc179: Rand*InRange called directly, w/q assigned (game reads EAX), u initialised (game reads the slot at 0x18AE1D), 465->450; esc443 439 -> 310: own hi/lo pair per range with w left unset (the game never writes it) 347, q.Normalise() (the game's inline 0x11640 body) for Sqrt/1/len, rangeC.scale * r through CVec4::operator*(float), pos = d updated in place 340, CONV_EXPOSE(d) 339, v as nested Vec4Add (args evaluated right to left: vel*w.y first, as the game) 334, the list choice (t.second) inside the loop 310; left: ours keeps rangeC (base/scale) and segWidth in XMM5-7 across the Rand calls, the game reloads them from slots 0x40/0x120 (frame 0x124 vs 0xf4), which also reorders the range setup; tried: CONV_EXPOSE(loC)+(scaleC) as plain vectors 325, CONV_EXPOSE(rangeC) 336, lo/scale through a by-reference inline helper 310 (no change))
 // this=EAX (g_fxFireSys; the generator is at +0xF0), p/up/vel on the stack, ret 0xC. Lays g_fxFlameTune.count
 // segments into a streak: the start is p plus a random outward direction (a random point on a +-0.5 box,
 // normalised, scaled per axis), the colour field carries the velocity (outward * -1.5 + up * w.x + vel * w.y +
