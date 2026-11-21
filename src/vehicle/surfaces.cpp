@@ -1493,10 +1493,12 @@ extern unsigned int g_carCarSwipeGuard; // 0x00754B8C
 static __forceinline float CarLengthParam(char *car, const CVec4 &p)
 {
     const CMatrix *m = TrafAt<CMatrix *>(car, 0x204);
-    CVec4 start(_mm_add_ps(m->row[3].v, _mm_mul_ps(m->row[2].v, _mm_set1_ps(TrafAt<float>(car, 0x1E8)))));
-    CVec4 dir(_mm_mul_ps(m->row[2].v, _mm_set1_ps(TrafAt<float>(car, 0x1D8) - TrafAt<float>(car, 0x1E8))));
+    // w48a: the game's float splat goes through a stack slot (lea + movss + shufps): CVec4::operator*(float)
+    CVec4 start(_mm_add_ps(m->row[3].v, (m->row[2] * TrafAt<float>(car, 0x1E8)).v));
+    CVec4 dir = m->row[2] * (TrafAt<float>(car, 0x1D8) - TrafAt<float>(car, 0x1E8));
     CVec4 d(_mm_sub_ps(p.v, start.v));
-    float t = d.Dot(dir) / dir.Dot(dir);
+    float len2 = dir.Dot(dir);              // w48a: the game computes the denominator first
+    float t = d.Dot(dir) / len2;
     return ClampF(t, 0.0f, 1.0f);
 }
 
@@ -1518,9 +1520,9 @@ static __forceinline bool CarContactTell(CTrafficHitRules *rules, CSlotContact *
 static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair, char *carA, char *carB, bool aOnB, float mph,
                                     float side, float spdA, float spdB)
 {
-    if (mph <= g_carCarRearMphBase)
+    if (!(mph > g_carCarRearMphBase))       // w48a: comiss mph, base; jbe (`<=` is comiss base, mph; jae)
         return;
-    if (aOnB ? spdA <= spdB : spdB <= spdA)
+    if (aOnB ? !(spdA > spdB) : !(spdB > spdA))
         return;
     char *x = aOnB ? carA : carB;
     char *y = aOnB ? carB : carA;
@@ -1547,7 +1549,7 @@ static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair,
         TrafAt<bool>(x, 0x153C) = v != true;
 }
 
-// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (NONMATCHING w36c 1558 -> 825 (skeleton 489 -> 193, insns 704 -> 752 of 769, calls 22 -> 25 = the game's): the tail is three arms (A on B / the swipe / B on A) with the rear shunt a forceinline RearShunt expanded twice (the merged aOnB/bOnA form had one copy: 1558 -> 1157); the crash arm comes first (`if (mph > crash) {..} else CarContact(1..)`: 1109); CarLengthParam ends in ClampF(t, 0, 1) (maxss/minss, 980), the impulse caps are MinF, rev.depth MaxF; `h = y * 2.0f; h * 0.5f + lift` keeps the game's two mulss (one expression folds them away); the side pushes and the d * (1 - r) / d * (0 - r) terms go through CVec4::operator*(float) chains (the game's spill + lea + shufps): 923 -> 825; left: 159 stack-slot rows (frame), regalloc, 17 more insns than the game; esc448 1566; MVP draft from the disassembly (mvploop66); esc448: CarLengthParam and CarContactTell __forceinline (the game expands both): 1815 -> 1566)
+// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (NONMATCHING w48a 825 -> 747 (skeleton 193 -> 133, insns 752 -> 748 of 769): CarLengthParam splats its floats through CVec4::operator*(float) (the game's lea + movss + shufps; `_mm_set1_ps` was the direct shufps: 825 -> 800) and computes the denominator first (`len2 = dir.Dot(dir); t = d.Dot(dir) / len2`: 796); fA / fB are `CVec4 f(row.v)` (movaps copies, the CVec4 copy is four dword moves: 779); RearShunt's tests are `!(mph > base)` / `!(spdA > spdB)` (the game's comiss a,b; jbe, `<=` gives comiss b,a; jae: 757); harness: the ApplyImpulseCapped stand-in keeps impulse across two calls (ret 4 like the game; impulse still ECX where the game has EDI, 747), the Func_141700 stand-in is conv SAME (PIN_FUNC'd direct sink, neutral); tried, worse: `int kind; if (light) kind = 3; else kind = 5;` (820, 773 insns; the game pushes 3 / 5 in two branches then one call, ours `sete; lea eax,[eax+eax+3]`, a duplicated-call source would tail-merge to it but is not plausible); left: (1) the game computes both cars' start / dir first (A, B), then both dot pairs (dir.dir then d.dir), then both divides + clamps, ours does A completely then B; (2) the swipe tail: the game's `al = tA > tB` is a bool (`test al,al; sete cl; test al,al; je`) with a third path that returns when neither al nor cl holds; (3) frame 0x2a4 vs 0x2c4: ours keeps more 16-byte temps below `work` (the game's dA/dB slots 0x50/0x60 are reused by fA/fB, ours separate); w36c 1558 -> 825 (skeleton 489 -> 193, insns 704 -> 752 of 769, calls 22 -> 25 = the game's): the tail is three arms (A on B / the swipe / B on A) with the rear shunt a forceinline RearShunt expanded twice (the merged aOnB/bOnA form had one copy: 1558 -> 1157); the crash arm comes first (`if (mph > crash) {..} else CarContact(1..)`: 1109); CarLengthParam ends in ClampF(t, 0, 1) (maxss/minss, 980), the impulse caps are MinF, rev.depth MaxF; `h = y * 2.0f; h * 0.5f + lift` keeps the game's two mulss (one expression folds them away); the side pushes and the d * (1 - r) / d * (0 - r) terms go through CVec4::operator*(float) chains (the game's spill + lea + shufps): 923 -> 825; left: 159 stack-slot rows (frame), regalloc, 17 more insns than the game; esc448 1566; MVP draft from the disassembly (mvploop66); esc448: CarLengthParam and CarContactTell __forceinline (the game expands both): 1815 -> 1566)
 // Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
 // the ground plane by mass; the two-body impulse (0x10F8D0) and a side push scaled by each car's spin (+0x1408)
 // are applied. Above 150 mph closing speed the collide table may start a crash of either car (0x10DCA0; the
@@ -1655,9 +1657,9 @@ void __stdcall Func_1121F0(CSlotContact *pair)
         RearShunt(rules, pair, carA, carB, false, mph, side, spdA, spdB);
         return;
     }
-    CVec4 fA = mxA->row[2];
+    CVec4 fA(mxA->row[2].v);                // w48a: movaps copies (a CVec4 copy is four dword moves)
     fA.y = 0.0f;
-    CVec4 fB = mxB->row[2];
+    CVec4 fB(mxB->row[2].v);
     fB.y = 0.0f;
     float ang = AngleBetween(&fA, &fB);
     bool big = mph > g_carCarSwipeMph;

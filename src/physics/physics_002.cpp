@@ -3051,7 +3051,7 @@ void __stdcall Func_12EBA0(SCarPartFx *fx)
 // Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
 // weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
 // wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
-// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING w48a 862 -> 842: the part loop is counted against the field (`i < fx->def->model->numParts`, re-read at the bottom with movsx; the entry test `mov al,[..+0xc]; test al,al; jle` is the rotated guard) and the type is re-read at `== 6` and the kind tests (no `type`/`kind` locals there); tried, not kept: `wt = (float*)(model+0xB14+i*8)` / `bone = model+0xAE2+i*2` locals before the j loop (the game's reload of fx->model after the mirror block, `lea edi,[eax+edi*8+0xb14]; add eax,ecx` then appears and the skeleton falls 289 -> 256, but fx moves to EDX, two pointers spill and the score rises 853 -> 876; `*wt++` 875; bone alone 880); left: the game keeps only A.row[0..1] in XMM6/7 (rows 2,3 and all of B read-modify-write through memory, R rows loaded up front) where ours keeps four A rows + B.row[3] in registers; frame 0x294 vs ours 0x2a4. w36c 1296 -> 862 (skeleton 375 -> 294, insns 660 -> 599 of 597): no `m` / `d` locals, the game re-reads fx->model and fx->damage at every use (1164 -> 862); the four basis constants and the pos / mp / p rows are loaded with `.v =` (movaps) instead of CVec4 copies (dword moves: 1296 -> 1164); left: regalloc / slot order of the blend rows, the MakeBasis / LookBasis arms' temp slots; esc452: basis result copy-constructed then assigned (game rep movsd + 4 movaps) 1309 -> 1296. esc232: MakeBasisCall/LookBasisCall (slot in EBX) 1348 -> 1311. Older: first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
 void __stdcall Func_12B390(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
@@ -3062,8 +3062,7 @@ void __stdcall Func_12B390(void *record)
     vY.v = g_vecY.v;
     vZ.v = g_vecZ.v;
     vO.v = g_vecOrigin.v;
-    int n = ((SCarPartModel *)fx->def->model)->numParts;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < ((SCarPartModel *)fx->def->model)->numParts; i++) {   // w48a: the game re-reads def->model->numParts at the bottom
         if (fx->damage->partState[i] == 3)
             continue;
         CMatrix A, B;
@@ -3121,16 +3120,15 @@ void __stdcall Func_12B390(void *record)
             dir.z = 0.0f;
         }
         dir.Normalise();
-        unsigned char kind = *(unsigned char *)((char *)fx->model + 0xADC + i);
-        if (type == 6) {
-            if (kind != 0)
+        if (*(int *)((char *)fx->model + 0xAC4 + i * 4) == 6) {          // w48a: the game re-reads the type here
+            if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 0)
                 continue;
             CMatrix r = MakeBasisCall(dir, fx->damage->partBase[i].row[1]);
             r.row[3] = fx->damage->partBase[i].row[3];
             CMatrix rc = r;            // game: rep movsd copy-construct, then 4 movaps (esc452)
             fx->damage->partBase[i] = rc;
         } else {
-            if (kind != 2)
+            if (*(unsigned char *)((char *)fx->model + 0xADC + i) != 2)
                 continue;
             CVec4 c = Vec4Cross(dir, fx->damage->partBase[i].row[1]);
             c.Normalise();

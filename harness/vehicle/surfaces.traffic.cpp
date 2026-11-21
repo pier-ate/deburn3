@@ -20,9 +20,14 @@ void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
     CONV_STACK(point);
     // esc356 tried: a local across two calls (esc77) gives the game's impulse=EDI, ret 4 (SAME), but
     // 0x1121F0 1632 -> 1686, 0x112E70 400 -> 411. Kept the old body (impulse on the stack).
+    // w48a: impulse kept across two calls (esc356's form): ret 4 like the game (before: impulse on the stack, ret 8;
+    // 0x1121F0 757 -> 747); impulse still arrives in ECX (the game's EDI needs a second callee-saved long-lived
+    // value after it: a local `mark` read before the call did not move it)
     g_tS[0] = (int)this;
     g_tFp();
-    g_tS[1] = (int)&impulse + (int)&point;
+    g_tS[1] = (int)&impulse;
+    g_tFp();
+    g_tS[5] = (int)&impulse + (int)&point;
 }
 
 // 0x10DCA0: zeroB=EDI, zeroA=ESI, three stack arguments, ret 0xC.
