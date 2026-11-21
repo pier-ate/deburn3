@@ -357,7 +357,39 @@ void C_vt_003AB520::Slot0(int arg)
     Raw<CGt2dFrame *>(0xD0)->colour.v = col.v;
 }
 
-// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
+// CGt2dFrame::AddChild (0x1C1530) expanded in place (0xEBE20 inlines both of its calls; the same helper as
+// C_vt_003AB480.cpp's FeAddChildInline: parent stored first).
+static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
+{
+    CFeBlockList *list = &parent->kids;
+    CFeBlock *block = list->heap->freeList;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = list->used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        list->used = block;
+    }
+    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING t7 547 -> 516: the root's pos/size written as four scalar floats (CVec2 assignments bounced them through the stack: -28) and `colour.w = 0.0f` before the copy into the root (the game stores xmm1 over the copy's w at 0xE9E69; behaviour fix: the root's alpha starts at 0); the FeAddChildInline helper (moved above Setup) gives the same code as the open-coded pop (516 both). NOT the w38 double-store pattern: the game has ONE 8-float group here. Left: the game keeps `list = &parent->kids` in EDX (`lea edx,[eax+0x40]`, then [edx+4] for list->used) and parent in ESI, ours folds [eax+0x44] and keeps this in EDI/frame 0x64 vs 0x54; earlier text: first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
 // Builds the selectable list for `mode`: the root node, the bar and label sprites per row (0 and 3/4:
 // four rows, 1/2: one row; mode 4 also a second root with the goal slot) and the row labels.
 void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int f)
@@ -369,29 +401,9 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     CVec4 colour = *(const CVec4 *)g_feCameraTarget;
     Raw<float>(0x100) = -1.0f;
     CGt2dFrame *parent = (CGt2dFrame *)g_feTexDict.m_textureId;
-    CFeBlock *block = parent->kids.heap->freeList;
-    if (block) {
-        parent->kids.heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *used = parent->kids.used;
-        if (!used)
-            block->next = 0;
-        else {
-            block->next = used;
-            used->prev = block;
-        }
-        parent->kids.used = block;
-    }
-    CGt2dFrame *root = (CGt2dFrame *)(block + 1);
-    root->parent = parent;
-    root->pos = CVec2(0.0f, 0.0f);
-    root->size = CVec2(1.0f, 1.0f);
-    root->colour.x = 1.0f;
-    root->colour.y = 1.0f;
-    root->colour.z = 1.0f;
-    root->colour.w = 1.0f;
+    CGt2dFrame *root = FeAddChildInline(parent);
     Raw<CGt2dFrame *>(0xD0) = root;
+    colour.w = 0.0f;            // t7: the game stores a 0 over the copy's w (0xE9E69) before copying it into the root
     root->colour = colour;
     CGt2dFrame *second = root;
     if (useHeap) {
@@ -467,38 +479,6 @@ extern float g_fe_4084C8, g_fe_4084CC;  // 0x004084C8 / 0x004084CC (18.0f each, 
 extern CFont *g_fontSmall;              // 0x004D6188
 
 template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
-
-// CGt2dFrame::AddChild (0x1C1530) expanded in place (0xEBE20 inlines both of its calls; the same helper as
-// C_vt_003AB480.cpp's FeAddChildInline: parent stored first).
-static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
-{
-    CFeBlockList *list = &parent->kids;
-    CFeBlock *block = list->heap->freeList;
-    if (block) {
-        list->heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        CFeBlock *u = list->used;
-        if (!u)
-            block->next = u;
-        else {
-            block->next = u;
-            u->prev = block;
-        }
-        list->used = block;
-    }
-    CGt2dFrame *n = (CGt2dFrame *)(block + 1);
-    n->parent = parent;
-    n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
-    n->size.x = 1.0f;
-    n->size.y = 1.0f;
-    n->colour.x = 1.0f;
-    n->colour.y = 1.0f;
-    n->colour.z = 1.0f;
-    n->colour.w = 1.0f;
-    return n;
-}
 
 extern float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;   // 0x571AA8, 0x571B94, 0x571B64, 0x571AD0
 extern float g_fe_4084C0, g_fe_4084C4;  // 0x004084C0 / 0x004084C4 (64.0f, 32.0f, .data)
