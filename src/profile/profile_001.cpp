@@ -1441,6 +1441,12 @@ static inline unsigned CarUnlockKind(int car)
 }
 
 // FUNCTION: 0x0001cbc0 IsCarEarned (NONMATCHING, see below)
+// w49k (283, unchanged): the game's layout read from the listing: `xor al,al` (earned = false) before the kind switch, the
+// range-checked kind read twice (arg, then the switch), `push ebx` only at the switch (BL = 3 for the loops; the default and
+// kind-0 exits pop without it), every `if (cond) return true;` kind is `jcc 0x1CE17` (to the shared exit with AL = 0) then its
+// own `pop; mov al,1; pop; ret`, the loop kinds fail to a shared `xor al,al`. Kinds 1/2 + 0xB-0xD in that `earned`/break form
+// only (record stays ECX -> EDI copy, nothing lost) 309; with 4/5/6/9/10 too 309 and UpdateUnlockedCars 0x1CE70 +
+// ApplyProfile 0x1BE60 are lost (record becomes a direct EDI param: no `mov edi,ecx` at entry, the callee loads EDI).
 // w27b (283, unchanged): the game's simple kinds are `if (cond) return true; break;` over a `bool earned = false`
 // held in AL (`xor al,al` at 0x1CC11, fail paths jump to the exit with AL still 0: `jb 0x1ce17`), ours `return cond`
 // as setcc. Writing kind 1/2 that way scores 288/285, and kinds 4/5/6/9/10 as well LOSE UpdateUnlockedCars and
@@ -1656,6 +1662,11 @@ static __forceinline bool UnlockByKeys(const SSelectView *r, const SUnlockEntry 
 }
 
 // FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
+// w49k (308, unchanged; analysed): skeleton diff is 16 mnemonic rows, i.e. structure agrees. Remaining: (1) the game stores
+// g_44D15C/g_44D160 first and compares `cmp [ecx+8],eax` (the zero register, numGroups not hoisted), ours loads numGroups
+// into ESI before the stores and keeps g in EDX with a spill; (2) loop-head padding (`jmp` over `lea esp,[esp]; mov edi,edi`
+// in ours, none in the game at +0x41: follows the code size in front of the loop); (3) the flags & 0x10 value is kept in EBP
+// by ours, in a slot by the game; (4) slots: game g 0x28 / c 0x24 / offset 0x38, ours 0x34 / 0x30 / 0x20.
 // Which events (g_eventUnlocked) and vehicles (g_unlocked) a record has unlocked, from the
 // unlock rules of the vehicle database's entries.
 void __stdcall Profile_1C340(SProfileRecord *record)
