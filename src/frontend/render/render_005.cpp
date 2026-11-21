@@ -164,7 +164,7 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     }
 }
 
-// FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
+// FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING w49u 508 -> 504: a/b set per arm with CVec2::Set, d = b - a, the colour products after d (the game multiplies c0/c1 after the a/b scaling and d); the game keeps a and b in memory slots through the arms (scalar stores to [esp+0x18/0x1c/0x10/0x14], b written back after b.x *= w), ours keeps b in XMM and has 299 insns vs 308. MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
 // tu_split's render_006 0xF8F30-0xF9170 is its tail; w28a 689 -> 508: black = _mm_setzero_ps, the per-vertex colours
 // are the header Lerp (game: inline asm copy, pa/pb spilled), c0/c1 loaded per pass arm then multiplied in place by
 // the sprite colour, strip walk `q = corners + count + 2; do { q -= 6; .. } while (q > corners)`, origin = d * t + a
@@ -208,13 +208,13 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
         CVec2 a, b;
         CVec4 c0, c1;
         if (pass == 0) {
-            a.x = -0.005f; a.y = 0.0f;
-            b.x = -0.05f; b.y = 0.0f;
+            a.Set(-0.005f, 0.0f);
+            b.Set(-0.05f, 0.0f);
             c0.v = g_titleGradient[0].v;
             c1.v = g_titleGradient[1].v;
         } else if (pass == 1) {
-            a.x = 0.0f; a.y = 0.0f;
-            b.x = 0.0f; b.y = 0.0f;
+            a.Set(0.0f, 0.0f);
+            b.Set(0.0f, 0.0f);
             c0.v = g_titleGradient[2].v;
             c1.v = g_titleGradient[3].v;
         } else {
@@ -224,11 +224,11 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
             a = CVec2(g_textGlowShiftX, g_textGlowShiftY);
             b = a;
         }
-        c0.v = _mm_mul_ps(c0.v, spr->colour.v);
-        c1.v = _mm_mul_ps(c1.v, spr->colour.v);
         a.x *= w; a.y *= h;
         b.x *= w; b.y *= h;
-        CVec2 d(b.x - a.x, b.y - a.y);
+        CVec2 d = b - a;
+        c0.v = _mm_mul_ps(c0.v, spr->colour.v);
+        c1.v = _mm_mul_ps(c1.v, spr->colour.v);
         CVec2 *q = g_2dCorners + count + 2;
         do {
             q -= 6;

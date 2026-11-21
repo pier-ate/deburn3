@@ -44,7 +44,7 @@ struct SFeBoxTail
     float    shadow;                    // +0x2C drop-shadow offset, in units of the size
 };
 
-// FUNCTION: 0x000f9ce0 DrawFeTextSprite (NONMATCHING esc455 1186 -> 538: CVec4/CVec2 operator form (the game's mulps
+// FUNCTION: 0x000f9ce0 DrawFeTextSprite (NONMATCHING w49u 530 -> 478: the shaded fill's four products written out (g_feBoxColours[0..3] = k * g_feBoxShades[0..3]) instead of a 4-trip loop: the game unrolls it and tail-merges the last store with the flat arm's (`movaps [0x49FB00], xmm0` after the join); tried no change: `lo = A; lo *= colour` for the 0x20 arm's four products (VC still CSEs them; the game keeps four mulps with three loads of g_fePanelColourA). esc455 1186 -> 538: CVec4/CVec2 operator form (the game's mulps
 // colour products, inline Lerp asm, `(hi + lo) * 0.5f` through operator*(float), CVec2 operator copy-outs, nb = the
 // bevel with y * -1, r[3] = size + pos then the other corners from it, the 0x20 arm's four separate products); left:
 // mostly stack-slot layout (the game shares one temp slot for zero/the operator results) and scheduling; tried:
@@ -79,8 +79,10 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
                 g_feBoxColours[i] = k;
         } else {
             CVec4 k = g_feFadeColour1 * spr->colour;
-            for (int i = 0; i < 4; i++)
-                g_feBoxColours[i] = k * g_feBoxShades[i];
+            g_feBoxColours[0] = k * g_feBoxShades[0];
+            g_feBoxColours[1] = k * g_feBoxShades[1];
+            g_feBoxColours[2] = k * g_feBoxShades[2];
+            g_feBoxColours[3] = k * g_feBoxShades[3];
         }
         DrawFeColouredQuad(&zero, r, 4, g_feBoxColours);
     }

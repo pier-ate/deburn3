@@ -610,7 +610,7 @@ struct SFont
     }
 };
 
-// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
+// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING w49u 602 -> 543: the strip is written through two walked pointers `c = &g_2dCorners[n]`, `u = &g_2dUVs[n]` (c[k] / u[k], advanced with n) instead of g_2dCorners[n + k]; insns 337 vs the game's 295 (was 314), frame 0x98 vs 0x68, still more IVs than the game's 10; corners walked + UVs indexed 557 (worse). w33b 604 -> 602: `unsigned n` (the game's `ja` on the 0x1F7 limit). Left (structure, skeleton diff 141 of 295): the game has 10 walked IVs (corners k=-1..3, UVs k=-1..3) and reaches k=4 as `[C0+0x20]` / `[U0+0x20]` and the slant reads as `[C0+0xC/0x14/0x1C/0x24]`, with n itself in a stack slot ([ebp-4]); ours makes 12 IVs (k=4 too) and reads six values as `[n*8+abs]` because n sits in EAX. Moving the size/baseline/slant statements (texSize first): 624, worse. Older: NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); esc478 715 -> 604:
 // arrays indexed directly (g_2dCorners[n + k]) and CVec2 scale products. Left: the game copies font->texSize to a
 // stack slot through EBX/EDI and multiplies from the slot (a by-value operand: ours reads it from the font), frame
 // 0x68 vs ours 0xa0, and ours keeps some [n+4] accesses as `[n*8 + base]` instead of the game's per-index walked pointers)
@@ -631,25 +631,29 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
     CVec2 texSize = ((const SFont *)g_font)->texSize;
     CVec2 size = *scale * texSize * 28.0f;
     unsigned n = 0;
+    CVec2 *c = g_2dCorners;             // &g_2dCorners[n] / &g_2dUVs[n], walked with n
+    CVec2 *u = g_2dUVs;
     for (;;) {
         if (g->uv.x >= 0.0f) {
             if (n > 0x1F7)
                 goto word_end;
-            g_2dCorners[n + 3] = *pos + g->offset * size;
-            g_2dUVs[n + 3] = g->uv;
-            g_2dCorners[n + 2] = g_2dCorners[n + 3] + g->uvSize * size;
-            g_2dUVs[n + 2] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
-            g_2dCorners[n + 1] = CVec2(g_2dCorners[n + 3].x, g_2dCorners[n + 2].y);
-            g_2dUVs[n + 1] = CVec2(g_2dUVs[n + 3].x, g_2dUVs[n + 2].y);
-            g_2dCorners[n + 4] = CVec2(g_2dCorners[n + 2].x, g_2dCorners[n + 3].y);
-            g_2dUVs[n + 4] = CVec2(g_2dUVs[n + 2].x, g_2dUVs[n + 3].y);
-            g_2dCorners[n + 1].x = (baseline - g_2dCorners[n + 1].y) * slant + g_2dCorners[n + 1].x;
-            g_2dCorners[n + 2].x = (baseline - g_2dCorners[n + 2].y) * slant + g_2dCorners[n + 2].x;
-            g_2dCorners[n] = g_2dCorners[n + 1];
-            g_2dCorners[n + 3].x = (baseline - g_2dCorners[n + 3].y) * slant + g_2dCorners[n + 3].x;
-            g_2dCorners[n + 4].x = (baseline - g_2dCorners[n + 4].y) * slant + g_2dCorners[n + 4].x;
-            g_2dUVs[n] = g_2dUVs[n + 1];
+            c[3] = *pos + g->offset * size;
+            u[3] = g->uv;
+            c[2] = c[3] + g->uvSize * size;
+            u[2] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
+            c[1] = CVec2(c[3].x, c[2].y);
+            u[1] = CVec2(u[3].x, u[2].y);
+            c[4] = CVec2(c[2].x, c[3].y);
+            u[4] = CVec2(u[2].x, u[3].y);
+            c[1].x = (baseline - c[1].y) * slant + c[1].x;
+            c[2].x = (baseline - c[2].y) * slant + c[2].x;
+            c[0] = c[1];
+            c[3].x = (baseline - c[3].y) * slant + c[3].x;
+            c[4].x = (baseline - c[4].y) * slant + c[4].x;
+            u[0] = u[1];
             n += 5;
+            c += 5;
+            u += 5;
         }
         pos->x = g->advance * size.x + pos->x;
         t++;
@@ -657,9 +661,11 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
             break;
         if (g->uv.x < 0.0f)
             goto word_end;
-        g_2dCorners[n] = g_2dCorners[n - 1];
-        g_2dUVs[n] = g_2dUVs[n - 1];
+        c[0] = c[-1];
+        u[0] = u[-1];
         n++;
+        c++;
+        u++;
         g = ((const SFont *)g_font)->Find(*t);
     }
     *text = ctx->text;
