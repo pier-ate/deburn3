@@ -33,7 +33,8 @@ static volatile int g_sbU8Sink;
 static UTF16 *volatile g_sbU8Dst;
 static void __fastcall SbUtf8Sink(int a, const char *src) { g_sbU8Sink += *src + a; }
 PIN_FUNC(SbUtf8Sink);
-// esc416: cg1/string/utf8_real.h here changed no score (0x73CE0 1476): kept.
+// esc416: cg1/string/utf8_real.h here changed no score (0x73CE0 1476): kept. w49u: still none at 571
+// (the real leaf, and PIN_FUNC(sprintf) as in screens_019's driver: the caller still merges the pops).
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);

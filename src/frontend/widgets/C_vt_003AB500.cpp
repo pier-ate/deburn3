@@ -2281,10 +2281,10 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     // esc347 behaviour fix: esc242's body had pivot (1, 15) with an opaque sz.y = 30 (pos.y -450); the game's
     // 15.0f at 0xE645C is pivot.y 0.5 * 30 folded, so both are literals again (score unchanged, 221)
     CVec2 sz(g_fe_5719C8, 30.0f);
+    float inv = one / sz.x;             // w49al: before k (169 -> 160)
     float k = one / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float ky = k * 19.0f;
     float kx = k * 38.0f;
-    float inv = one / sz.x;
     CVec2 *invSize = &spr->invSize;     // esc610 slot form (0xE3F20; after the anchor: 175, esc613)
     invSize->x = kx * inv * sz.y;
     invSize->y = ky * inv * sz.y;

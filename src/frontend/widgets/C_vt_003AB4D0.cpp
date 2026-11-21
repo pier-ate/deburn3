@@ -678,6 +678,27 @@ static __forceinline void FreeLayerBlock(void *mem, int layer)
     list->heap->freeList = block;
 }
 
+// w49am: the same free with the layer given as a byte offset into the layer table (see FreeSpriteAtOffset in
+// C_vt_003AB5D0.cpp): a caller that computes `layer * sizeof(CFeHeapLayer)` once shares the shift and the +4
+// (offsetof blocks) folds into each lea, as the game's loops do.
+static __forceinline void FreeLayerBlockAtOffset(void *mem, int off)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = (CFeBlockList *)((char *)g_feTexDict.m_layers + off + offsetof(CFeHeapLayer, blocks));
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern bool  g_fe4A1D54;                // 0x004A1D54 (declared again below)
 static float kEntryIconX = 21.0f;       // 0x571614 (= kBarPad)
@@ -987,10 +1008,11 @@ void CB3SatNavComponent::Release()
         Raw<void *>(0x228) = 0;
     }
     void **q = (void **)((char *)this + 0x34);
+    int off7 = l7 * sizeof(CFeHeapLayer);
     for (int n = 2; n; n--, q += 2) {
-        FreeLayerBlock(q[-1], l7);
+        FreeLayerBlockAtOffset(q[-1], off7);
         q[-1] = 0;
-        FreeLayerBlock(q[0], l7);
+        FreeLayerBlockAtOffset(q[0], off7);
         q[0] = 0;
     }
     p = (void **)((char *)this + 0x18C);
@@ -1140,6 +1162,15 @@ static __forceinline CFeBlock *PickTakeBlock(CFeBlockList *list)
 static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
 {
     CFeBlock *block = PickTakeBlock(&g_feTexDict.m_layers[layer].blocks);
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+// w49am: PickAlloc with the layer as a byte offset into the layer table (`layer * sizeof(CFeHeapLayer)` formed by
+// the caller once per iteration: the shift is shared, the +4 of offsetof(blocks) folds into each lea).
+static __forceinline CFeSpriteDef *PickAllocAtOffset(int parent, int off)
+{
+    CFeBlock *block = PickTakeBlock((CFeBlockList *)((char *)g_feTexDict.m_layers + off + offsetof(CFeHeapLayer, blocks)));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -1625,9 +1656,10 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     {
         CFeSpriteDef *(*tile)[3] = (CFeSpriteDef *(*)[3]) & Raw<CFeSpriteDef *>(0x164);
         for (int i = 0; i < 2; i++) {
-            tile[i][0] = PickAlloc(Raw<int>(0x228), l4);
-            tile[i][1] = PickAlloc(Raw<int>(0x228), l4);
-            tile[i][2] = PickAlloc(Raw<int>(0x228), l4);
+            int off = l4 * sizeof(CFeHeapLayer);
+            tile[i][0] = PickAllocAtOffset(Raw<int>(0x228), off);
+            tile[i][1] = PickAllocAtOffset(Raw<int>(0x228), off);
+            tile[i][2] = PickAllocAtOffset(Raw<int>(0x228), off);
         }
     }
     Raw<CFeSpriteDef *>(0x17C) = PickAlloc((int)root, l14);
