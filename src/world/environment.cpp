@@ -382,6 +382,13 @@ extern float g_envSkyBandVHi;                                       // 0x0060E1C
 // sky texture: a time-of-day column, 13 bands whose v follows the sun's radial value (EnvDirToAngle of the
 // current entry's sun direction) and a second column; then restores the saved render target.
 // FUNCTION: 0x001891f0 ?PrepareView@CEnvironment@@QAEXXZ (NONMATCHING)
+// w49ae 197 -> 184: the band loop is a counted loop over a band-pair index i (`while (i < 12)`, i++ between the
+// two halves; second half corners[2 * i - 1]) with the float counter k kept separately (`k += 2; y = (float)k`):
+// VC then strength-reduces i into the game's second induction variable (eax = 16 * i step, edi/ecx = k for the
+// cvtsi2ss), the `while (k < 24)` form indexed everything by k. Left in the loop: the game's IV starts at -4 with
+// two base registers (corners - 4, uvs - 4 for the second half: `lea ecx,[esp+0x50]; sub ecx,4`), ours at -8 with
+// constant displacements; `corners[k - 1]` for the second half 193, for (i = 0; ..; i++) with 2 * i + 1 207, swapping
+// the corners/uvs declarations moves nothing (still corners 0x120, uvs 0x50: game reversed).
 // Differs: the band loop (the game strength-reduces it over two base pointers with EDI = k and keeps u1/64.0 in
 // registers; ours indexes by EAX/ECX with different XMM homes), frame 0x1ec vs 0x1e8, and the esi/edi pushes.
 // The prologue, sun-direction copy, texture/palette block, the three Draw2DRects set-ups and the tail match in shape.
@@ -446,21 +453,23 @@ void CEnvironment::PrepareView()
     // carries (float)k from one band to the next in XMM1.
     int k = 0;
     float y = 0.0f;
-    while (k < 24) {
-        corners[k].x = 0.0f;
-        corners[k].y = y;
-        uvs[k].x = u0;
-        uvs[k].y = v * 0.03125f;
+    int i = 0;
+    while (i < 12) {
+        corners[2 * i].x = 0.0f;
+        corners[2 * i].y = y;
+        uvs[2 * i].x = u0;
+        uvs[2 * i].y = v * 0.03125f;
+        i++;
         k += 2;
         y = (float)k;
         float r = Sqrt(y * 0.041666668f);
         v = (0.5f - (1.0f - r - radial)) * 24.0f;
         if (v > 24.0f)
             v = 24.0f;
-        corners[k - 1].x = 64.0f;
-        corners[k - 1].y = y;
-        uvs[k - 1].x = u1;
-        uvs[k - 1].y = v * 0.03125f;
+        corners[2 * i - 1].x = 64.0f;
+        corners[2 * i - 1].y = y;
+        uvs[2 * i - 1].x = u1;
+        uvs[2 * i - 1].y = v * 0.03125f;
     }
     corners[k].x = 0.0f; corners[k].y = 24.0f; corners[k + 1].x = 64.0f; corners[k + 1].y = 32.0f;
     uvs[k].x = u0; uvs[k].y = g_envSkyBandVLo;
