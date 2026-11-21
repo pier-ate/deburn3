@@ -166,25 +166,22 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
                             const SBoardIconCtx *ctx);
 
 // The record copy as BoardShow does it (esc472): dword fields, float +0x40, vectors through CVec4 operator=.
-#define BOARD_COPY_TEMPLATE(rec)                                                                       \
-    do {                                                                                               \
-        SBoardRecordBits *dst_ = (SBoardRecordBits *)(rec);                                            \
-        const SBoardRecordBits *src_ = (const SBoardRecordBits *)&g_fe_56D850;                         \
-        dst_->m_10 = src_->m_10;                                                                       \
-        dst_->m_14 = src_->m_14;                                                                       \
-        dst_->m_18 = src_->m_18;                                                                       \
-        dst_->m_1c = src_->m_1c;                                                                       \
-        dst_->m_00 = src_->m_00;                                                                       \
-        dst_->m_20 = src_->m_20;                                                                       \
-        dst_->m_30 = src_->m_30;                                                                       \
-        dst_->m_34 = src_->m_34;                                                                       \
-        dst_->m_44 = src_->m_44;                                                                       \
-        dst_->m_48 = src_->m_48;                                                                       \
-        dst_->m_38 = src_->m_38;                                                                       \
-        dst_->m_3c = src_->m_3c;                                                                       \
-        dst_->m_40 = src_->m_40;                                                                       \
-        dst_->m_4c = src_->m_4c;                                                                       \
-    } while (0)
+#define BOARD_COPY_TEMPLATE(rec) CopyBoardTemplate(rec)
+static __forceinline void CopyBoardTemplate(CFeTextRecord *d)
+{
+    const CFeTextRecord *o = &g_fe_56D850;
+    d->m_00 = o->m_00;
+    *(CVec2 *)&d->m_10 = *(const CVec2 *)&o->m_10;
+    *(CVec2 *)&d->m_18 = *(const CVec2 *)&o->m_18;
+    d->m_20 = o->m_20;
+    *(CVec2 *)&d->m_30 = *(const CVec2 *)&o->m_30;
+    d->m_38 = o->m_38;
+    d->m_3c = o->m_3c;
+    *(float *)&d->m_40 = *(const float *)&o->m_40;
+    d->m_44 = o->m_44;
+    d->m_text = o->m_text;
+    d->m_4c = o->m_4c;
+}
 
 // Bounded copy of a UTF-16 string into a 0x23-character cell (Criterion's inline wcsncpy).
 #define BOARD_COPY_TEXT(dst, src)                                                                      \
@@ -225,7 +222,7 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
     FormatTime(out, seconds);
 }
 
-// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING w33a 741 -> 645 (skeleton diff 280 -> 110, insns 394 -> 410 of 426): (1) the template copy through SBoardRecordBits in BoardShow's order (dword fields, float +0x40, CVec4 vectors; the game's copy is operator='s dword form, not CFeTextRecord's float fields): 741 -> 712; (2) the name loop's text copy written twice, `if (idx <= n) {copy} else if (used) {Utf8ToUnicode; cur++} else {copy}` (the game has two copies; the `||` form shares one): 712 -> 645. Left: the loop pointers' bias (game cur base = the name field in loop 1, f1 (+1) in loop 2, score (+0x2c) in loop 3; ours +3 in loop 2), the three CVec2 constant pairs hoisted before loop 1, regalloc. Older note: frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
+// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING w49q 645 -> 615: `const __m128 sel = g_feColourSelected.v` before the name loop (the game keeps the colour in XMM0 across loop 1; a per-row global read is never hoisted) + the harness Utf8ToUnicode as a plain real leaf (the old opaque/COMDAT stand-in made XMM0 dead across the call: sel spilled, 654). Tried, no gain: bool flag types, pointer-walk/nested-if forms of the n-- loop (the game bases its row pointer on the 2nd flag byte and loads `used` into BL, ours bases on `used`), exact xmmclobber write sets for IntToWStr/FormatTime/Min (622: loops 2/3 then hoist their CVec2 constants into XMM2-5, the game's do not), CVec2 pair copies through locals (757), operator= out of line (790). Left: slot order (game idx 0x10 < n 0x14 < cur 0x18, ours reversed), loop pointer bases (+0x34 / +1 / +0x2c), the template copy schedule (game pairs `ld,ld,st,st` through ECX/EDX). Older: w33a 741 -> 645 (skeleton diff 280 -> 110, insns 394 -> 410 of 426): (1) the template copy through SBoardRecordBits in BoardShow's order (dword fields, float +0x40, CVec4 vectors; the game's copy is operator='s dword form, not CFeTextRecord's float fields): 741 -> 712; (2) the name loop's text copy written twice, `if (idx <= n) {copy} else if (used) {Utf8ToUnicode; cur++} else {copy}` (the game has two copies; the `||` form shares one): 712 -> 645. Left: the loop pointers' bias (game cur base = the name field in loop 1, f1 (+1) in loop 2, score (+0x2c) in loop 3; ours +3 in loop 2), the three CVec2 constant pairs hoisted before loop 1, regalloc. Older note: frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
 // Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
 // flag) and its n/idx spill slots are [esp+0x14]/[esp+0x10] (ours 0x18/0x1c); the name-cell loop falls into the
 // text copy where ours lays the Utf8ToUnicode arm first (tried `idx <= n || !used` if/else flip: no change);
@@ -250,6 +247,9 @@ void __stdcall BoardApply(SBoardFlag flag)
     }
     CFeTextRecord (*recs)[5] = (CFeTextRecord (*)[5])g_fe_56C850;
     SBoardEntry *cur = board;
+    // w49q: the game keeps the selected colour in XMM0 across the name loop (a local; a global read per row is
+    // not hoisted), which needs Utf8ToUnicode to be a plain leaf in the harness (it keeps XMM0).
+    const __m128 sel = g_feColourSelected.v;
     for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
         UTF16 *name = g_fe_467A28[idx - 1][1];
         if (idx <= n) {
@@ -265,7 +265,7 @@ void __stdcall BoardApply(SBoardFlag flag)
         rec->m_text = (const char *)name;
         SFeStep *step = &g_fe_467760[idx][2];
         step->c = (int)rec;
-        rec->m_20.v = g_feColourSelected.v;
+        rec->m_20.v = sel;
         *(CVec2 *)&rec->m_30 = CVec2(0.0f, 0.5f);
         step->a = (int)DrawFeCellFitA;
     }

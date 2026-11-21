@@ -41,19 +41,40 @@ CTexture *g_fe_4608F4;
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4608F4
 void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSelected };
-// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
-static void __fastcall P30Utf8Sink(int a, const char *src) { g_ssSink[13] += *src + a; }
-PIN_FUNC(P30Utf8Sink);
-// esc416: cg1/string/utf8_real.h here changed no score in the TU: kept.
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
+// w49q: the real 0x1B2C60 body, plain (not COMDAT): LTCG then knows it writes only EAX/ECX/EDX and memory through dst,
+// as the game's callers do (0x8BFF0 keeps the template colour in XMM0 across it).
+static const UTF8 kTrail30[256] = {
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2, 3,3,3,3,3,3,3,3,4,4,4,4,5,5,5,5
+};
+static const unsigned long kOffs30[6] = { 0x00000000UL, 0x00003080UL, 0x000E2080UL, 0x03C82080UL, 0xFA082080UL, 0x82082080UL };
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
-    g_ssSink[14] = (int)dst;
-    P30Utf8Sink(1, src);
-    g_ssClob();
-    g_ssSink[13] += size;
+    while (*src != 0 && size > 1) {
+        unsigned long ch = 0;
+        int extra = kTrail30[(UTF8)*src];
+        switch (extra) {
+        case 3: ch += (UTF8)*src++; ch <<= 6;
+        case 2: ch += (UTF8)*src++; ch <<= 6;
+        case 1: ch += (UTF8)*src++; ch <<= 6;
+        case 0: ch += (UTF8)*src++;
+        }
+        *dst++ = (UTF16)(ch - kOffs30[extra]);
+        size--;
+    }
+    *dst = 0;
 }
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+// w49q: IntToWStr / FormatTime / Min keep the opaque clobber stand-ins: with exact callee write sets (leafclob.h)
+// the second and third loops hoist their CVec2 constants into XMM2-5, which the game's loops do not (622 vs 615).
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);
