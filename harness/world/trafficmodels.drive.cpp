@@ -11,7 +11,9 @@ static void (*volatile g_fp)();
 static volatile int g_dsink, g_dsink2, g_dsink3, g_dsink4, g_dsink5, g_dsink6, g_dsink7;
 // w49v: racer arrives on the stack here (ret 0xC) although the body is gamemodes_007.drv.cpp's (SAME there): the cause
 // is UpdateSpeed's own aligned CVec4 (esc57: an aligned object strips EBX from every callee); plain sinks and an
-// unaligned second caller change nothing. Fix = an esc568 forceinline wrapper at its two 0x111750 call sites (src).
+// unaligned second caller change nothing. w49y: an esc568 forceinline wrapper at BOTH 0x111750 call sites in src does
+// give racer=EBX / ret 8 here (one site alone: no), but UpdateSpeed 0x19F560 goes 505 -> 599 (531 with a noinline
+// LengthOf on the racer loop), so src keeps the direct calls (note on the FUNCTION line).
 
 CB3TrafficVehicle g_trafficDrivers[8];
 CFlowCar      *g_flowCars[8];
