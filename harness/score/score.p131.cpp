@@ -51,13 +51,5 @@ void CSlotCar::Func_125100(int a, float b, void *c)
 // 0xFF160: a=EAX, b=ECX, result in XMM0.
 // AngleBetween: the real header inline (core/anglebetween.h, an out-of-line COMDAT; esc229); its callee:
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
-// 0x141700: this and other on the stack, car=EDX, ret 8.
-static void __fastcall FSink131(int a, int b) { g_s131 = a; g_s131b = b; }
-static void (__fastcall *volatile g_fsink131)(int, int) = FSink131;
-void CSfxPlayer::Func_141700(CCarEntity *other, CCarEntity *car)
-{
-    CONV_STACK_THIS(); CONV_STACK(other);
-    g_fsink131(0, (int)car);
-    g_fp131();
-    g_s131 = (int)other;
-}
+// 0x141700 CSfxPlayer::Func_141700 (this and other on the stack, car=EDX, ret 8): the real body, linked from
+// src/audio/C_vt_003AD188.cpp through score.sfx.cpp (w49aj; the old stand-in is gone).

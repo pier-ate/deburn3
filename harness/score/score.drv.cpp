@@ -43,29 +43,10 @@ int CLock::TryAcquire(int id)
 }
 
 // 0x1989A0 SlamImpl: the real body is built everywhere since esc479 (its stand-in is gone).
-// Callees and data of SlamImpl. CSfxPlayer::Func_140480/140610: pos=EAX, car=EDX, this and other on the stack, ret 8.
+// Callees and data of SlamImpl. CSfxPlayer::Func_140480/140610 (pos=EAX, car=EDX, this and other on the stack, ret 8) are
+// the REAL bodies of src/audio/C_vt_003AD188.cpp, linked through score.sfx.cpp (w49aj): seven stand-in bodies
+// (esc479/w25a/w49af) never gave pos=EAX car=EDX; the real ones do (conv SAME, sizes 0x186 / 0x194 as the game's).
 #include "audio/sfxplayer.h"
-// esc479: both params feed a shift (count in ECX) so pos takes EAX and car EDX, as the game's (conv SAME; the old
-// `&pos + car` form gave pos=ECX car=EAX, a plain `g_sink = car` store left car on the stack).
-volatile int g_sfxShift[2];
-// w25a: in the 2026-11-18 build these take pos=EDX car=EAX (shl edx first), the reverse of the game's; no statement
-// order, use count or use after the call changed it (tried: car first, pos read x3, pos read after g_fp()).
-void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
-{
-    CONV_STACK_THIS(); CONV_STACK(other);
-    g_sfxShift[0] = (int)&pos << g_sfxShift[1];
-    g_sfxShift[0] = (int)car << g_sfxShift[1];
-    g_fp();
-    g_sinkS = (int)other + (int)this;
-}
-void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
-{
-    CONV_STACK_THIS(); CONV_STACK(other);
-    g_sfxShift[0] = (int)&pos << g_sfxShift[1];
-    g_sfxShift[0] = (int)car << g_sfxShift[1] + 1;
-    g_fp();
-    g_sinkS = (int)other + (int)this + 1;
-}
 extern "C" char g_playerFlowsStorage[0xC50 * 2];        // 0x004CFB20 (CPlayerFlow has virtuals: storage, not objects)
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")

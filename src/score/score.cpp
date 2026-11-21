@@ -3514,10 +3514,10 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     if (RawAt<char>(SlotRacer(mine), 0x18FB) || RawAt<float>(pM, 0x340) + 3.0f > RawAt<float>(pM, 0xC)
         || 70.0f > RawAt<float>(mine, 0xBC) * g_k38994C)
         weak = true;
-    SMeetArg meet = { arg };
     // w25a behaviour fix: the game passes EAX=mine, ECX=other (0x198B1E..0x198B23), and Func_197F90 takes its
     // first declared parameter in ECX (b) and the second in EAX (a): so the call is (other, mine). esc479's
     // (mine, other) put the registers the wrong way round (the callee then measures the cars the other way).
+    SMeetArg meet = { arg };
     int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, meet);
     char *rMine = SlotRacer(mine);
     char *combo = rO + 0x11F4;
@@ -3554,7 +3554,8 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     RawAt<float>(pM, 0x4C8) = RawAt<float>(pM, 0xC);
     RawAt<bool>(pM, 0x4CC) = flag;
     if (!RawAt<char>(pM, 0x11C) && !RawAt<char>(pM, 0x11D)) {
-        float v = RawAt<float>(pM, 0x104) - g_boostBarSizes[0] / (float)(RawAt<int>(pM, 0xFC) + 1) * RawAt<float>(pM, 0x114);
+        float unit = g_boostBarSizes[0] / (float)(RawAt<int>(pM, 0xFC) + 1);
+        float v = RawAt<float>(pM, 0x104) - unit * RawAt<float>(pM, 0x114);
         RawAt<float>(pM, 0x104) = v;
         if (0.0f >= v) {
             RawAt<float>(pM, 0x104) = 0.0f;
