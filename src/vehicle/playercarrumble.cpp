@@ -2579,7 +2579,9 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
     return *idx >= 0;
 }
 
-// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@ (NONMATCHING w22c 588 -> 219: no `n` local (the game re-reads m_numWheels in every loop test and
+struct CRow3 { float x, y, z; };          // the xyz view of a CVec4 row (a triangle normal copied as a 12-byte struct)
+
+// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@ (NONMATCHING w49ac 219 -> 218: the hit's normal copy `*(CRow3 *)(p + 0x490) = *(const CRow3 *)&tri[3]` (a 12-byte struct copy: the game's `mov esi,[edx]; mov [eax],esi` x3 through two pointers, not three float stores); the game also RE-READS the list in the hit arm (`mov edx,[ecx+0x200]; mov eax,[edx+4]; lea edx,[eax+i*0x40+0x30]`): writing that (`CarAt<CContactList *>(this, 0x200)->tris[i].row[3]`) makes the arm identical bar ECX/EAX but scores 226 (380 insns vs 394), so it is not kept; tried w49ac, no gain: CastWheelRay `ok` as int (91 vs 92: dword slot, i*0x40 slot moves) or as if(driven) ok = ... (145), top.y = B + A (same), the loop test through a fresh [this+0x200] read without the tail `cl =` (244). Root of the `ok` spill in CastWheelRay (0x123790): the game keeps `ok` in CL because its Dot block takes EDX/EAX scratch (rule 6 scratch rotation), ours takes ECX; `this` ends in EDI because ours CSEs the [+0x200] list read across the Dot (one this-use fewer than id: w16a rule 1), the game re-reads it after the Dot (EAX was clobbered by `mov eax,[eax+4]`); the three frame spill slots [ebp-4/-8/-0xc] are ranked wm > n > ps in the game, ps > wm > n in ours; earlier w22c 588 -> 219: no `n` local (the game re-reads m_numWheels in every loop test and
 // bound), up0 copied first, MaxF/MinF (the inline-asm header helpers) for hi/lo, no `ps` local (the part-state pointer is re-read
 // per use), rad/rest read straight from memory in the two Y expressions (no register locals), the state-2 droop as a CVec4
 // temp (zero + .y) added with Vec4Add, topY/botY [6] (slot order of the game's frame), the ray direction length as
@@ -2667,9 +2669,7 @@ void CVehicle::Func_1239C0()
             best = t;
             char *p = CarAt<char *>(this, 0xCC4);
             CarAt<float>(p, 0x49C) = t * 30.0f;
-            CarAt<float>(p, 0x490) = tri[3].x;
-            CarAt<float>(p, 0x494) = tri[3].y;
-            CarAt<float>(p, 0x498) = tri[3].z;
+            CarAt<CRow3>(p, 0x490) = *(const CRow3 *)&tri[3];   // three dwords through pointers (w49ac: the game re-reads the list here, but that scores 226)
             CarAt<unsigned short>(this, 0x1160) = (unsigned short)CarAt<CContactList *>(this, 0x200)->ids[i];
         }
         cl = CarAt<CContactList *>(this, 0x200);
