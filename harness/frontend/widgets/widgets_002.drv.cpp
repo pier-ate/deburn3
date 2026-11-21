@@ -93,6 +93,9 @@ int g_rectsColourShift;
 // from the stack); the g_sk/g_clob() form took this in EAX, caller-pop.
 CTexture *CTexDict::Find(const char *name)
 {
+    // t10: the real body (src/track/track_006.cpp: `if (_stricmp(t->name, name) == 0) return t;` with the extern "C"
+    // _stricmp left unresolved = opaque cdecl call) gives this=ESI, the game's code exactly (conv SAME), but
+    // 0xB6F90 761 -> 819: not kept (DrawTallySprite's source was tuned against this=EDI).
     CONV_STACK(name);
     for (int i = 0; i < count; i++) {
         CTexture *t = entries[i].tex;

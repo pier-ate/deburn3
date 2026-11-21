@@ -219,4 +219,6 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
     g_angSink = t;
     g_s3 = (int)this;
     g_clob(4);
+    // t10: pos used twice after the call (or once + a loop + twice: the EBX recipe) homes it in ESI, not EBX,
+    // and 0x126520 518 -> 532: not kept.
 }

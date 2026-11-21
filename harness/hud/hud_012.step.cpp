@@ -53,6 +53,7 @@ float CRaceProgress::LapDistance()
         return splitFrac * len + start;
     return (float)lap * sp[n - 1].distance + splitFrac * len + start;
 }
+// t10: `return lapStart + (float)(1 << (int)this)` gives this=ECX (conv SAME) but 0x57040 1029 stays 1029: not kept.
 float CRaceProgress::LapFraction() { return lapStart; }
 
 // 0x141010 (channel=EAX, ret 0x18); 0x141150 / 0x140D30 (this=ESI, level=EAX).

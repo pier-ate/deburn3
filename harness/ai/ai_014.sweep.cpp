@@ -11,6 +11,7 @@ extern CRoadSeg g_roadSegs[];
 extern CVec4 g_vecUp;
 static void (*volatile g_fpSweep)();
 static volatile int g_sinkSweep;
+static volatile int g_sinkSweep2;
 CVec4 *volatile g_vsinkSweep;
 
 bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
@@ -52,8 +53,8 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     // float in XMM4 across it, which the opaque g_fpSweep() call forbade
     // esc366: ECX/EDX clobbered before node is read: 0x16D420 1741 -> 1734, but node still arrives in ECX (the game
     // EAX): AIAddSweptBox decides it (our caller puts &out in EAX); a node-first compare alone changed nothing
+    g_sinkSweep2 = (int)node / g_sinkSweep;   // t10: idiv wants the dividend in EAX: node arrives in EAX
     CLOB_ECX(); CLOB_EDX();
-    if (node == g_sinkSweep) g_sinkSweep = 0;
     CVec4 keep;
     g_vsinkSweep = &keep;
     CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2();

@@ -43,6 +43,8 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     CONV_STACK(data);
     CONV_STACK(anchor);
     CONV_STACK(colour);
+    // t10: `g_d20Sink[0] = *(const int *)size << (int)pivot;` gives the game's pivot=ECX, size=EAX (conv SAME) but
+    // 0xD2020 550 -> 611 (other orders 618 / 622): not kept.
     g_d20Sink[0] = *(const int *)size;
     g_d20Sink[1] = *(const int *)pivot;
     g_d20Clob();
