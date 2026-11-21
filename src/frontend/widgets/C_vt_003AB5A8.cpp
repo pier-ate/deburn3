@@ -950,6 +950,14 @@ static __forceinline SFeKeyCell &KeyCell(CB3OnScreenKeyboardComponent *w, int i)
 {
     return ((SFeKeyCell *)((char *)w + 0x5D0))[i];
 }
+static __forceinline SFeKbMetric &RowMetric(CB3OnScreenKeyboardComponent *w, int i)
+{
+    return ((SFeKbMetric *)((char *)w + 0x50))[i];
+}
+static __forceinline SFeKbMetric &ColMetric(CB3OnScreenKeyboardComponent *w, int i)
+{
+    return ((SFeKbMetric *)((char *)w + 0x8C))[i];
+}
 static __forceinline SFeKbCell &KbCell(CB3OnScreenKeyboardComponent *w, int i)
 {
     return ((SFeKbCell *)((char *)w + 0x140))[i];
@@ -1082,35 +1090,35 @@ void CB3OnScreenKeyboardComponent::Func_CF0D0(bool highlight, int row, int colum
         KeyCell(this, row * 15 + column).text.m_20.w = 0.25f;
 }
 
-// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING esc604 1645 -> 1083, convention now the game's (this=EDI, caller-pop; Func_CDAD0 matches): decompiled from the game's shape: the enabled flag stored per arm with r*15+c written out in each (the game folds the known row/column into every address, e.g. [c*0x90+0x1FA1] for row 3), `int i` defined only AFTER the enabled chain (defined at the top it takes a callee-saved register and pushes `this` to EBX, which an aligned caller cannot pass: stack), the column-1 size stores indexed by KeyCell(this, 1) / r*15+1 (the game's folded [edi+0x6A0] / [r*0x870+0x6C8]), CVec2 temporaries for every pair store (each its own slot, hoisted invariants at [esp+0x18..0x2c]), `c > 9 && c < 12` range forms (cmp 9/jle, cmp 0xC/jge). Left: the game keeps i in EBX for the tail (a value every chain arm computes: `mov ebx,edx` in the icon arms) and homes r/c/r*15 in stack slots; ours keeps r*15 in a register and recomputes; block layout (tail after the right-arrow arm) and the per-row icon blocks' register use. Older: MVP draft (mvploop9); esc603:this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING w40b 927 -> 839 (551 game / 512 ours insns): rows 2..4 of the metric table written out (VC unrolls only a 2-trip loop; the game has no loop), the metrics through RowMetric/ColMetric(this, i) (the game addresses [edi+0x58..0xA0]; a `rowv`/`colv` pointer local made [eax+k] bases), the column offset as if/else with a store per arm, g_feTextures/g_hudTextures escaped in the driver (the game loads them into ESI after the icon stores; ours hoisted the load), the enabled=true arms of column 0 through a named `first = r * 15` (the game keeps the row base and folds only c: [ecx+edi+0x651]); tried and reverted: `i` assigned per draw arm (VC then jump-threads the enabled arms into the draw chain as the game does, jmp +0x3b3/+0x489/+0x56b/+0x641, but lays the shared tail right behind the default block: 919 -> 1121), `(r==4&&c==12)||(r==4&&c==14)` (same code). Left: the game threads the enabled chain into the draw chain (each enabled arm jumps to the first draw test it cannot decide; ours joins at one point) and has the default draw block at +0x19b and the right-arrow arm + tail at the end; the game's column loop is not strength-reduced (c*3+0x24 float index for the extent store); i/r*15/c homes (game i in EBX, r*15 in a slot, ours EBX = r*15). Older: esc604 1645 -> 1083, convention now the game's (this=EDI, caller-pop; Func_CDAD0 matches): decompiled from the game's shape: the enabled flag stored per arm with r*15+c written out in each (the game folds the known row/column into every address, e.g. [c*0x90+0x1FA1] for row 3), `int i` defined only AFTER the enabled chain (defined at the top it takes a callee-saved register and pushes `this` to EBX, which an aligned caller cannot pass: stack), the column-1 size stores indexed by KeyCell(this, 1) / r*15+1 (the game's folded [edi+0x6A0] / [r*0x870+0x6C8]), CVec2 temporaries for every pair store (each its own slot, hoisted invariants at [esp+0x18..0x2c]), `c > 9 && c < 12` range forms (cmp 9/jle, cmp 0xC/jge). Left: the game keeps i in EBX for the tail (a value every chain arm computes: `mov ebx,edx` in the icon arms) and homes r/c/r*15 in stack slots; ours keeps r*15 in a register and recomputes; block layout (tail after the right-arrow arm) and the per-row icon blocks' register use. Older: MVP draft (mvploop9); esc603:this draft takes `this` on the stack with ret 4 (game EDI, never written, caller-pop), and that is all that keeps Func_CDAD0 0xCDAD0 at 6: a knob copy with the body cut after the metric stores plus one Find call gave CE2B0 this=EDI and CDAD0 MATCH (build/agent_esc603/ab5a8_a.cpp). Ours loses `this` because the per-cell code keeps a cell pointer `k` and a merged icon tail live across the four Find calls (Find wants ESI); the game recomputes `this + i*0x90` per store and has one constant-offset block per icon row (switch on r, `[edi+0x500]`-style stores, separate "TButton"/"Buttons" literals). A per-row forceinline icon helper + `k`/`cells` as macros gave 1645 -> 1517 but still this on the stack)
 // Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the
 // four button-icon cells of column 0 (L / R / black / white), the arrow cells (4,12)/(4,14) and
 // every key cell's defaults; row 0 is the text field (cell (0,1), 516 wide, with the cursor).
 void CB3OnScreenKeyboardComponent::Func_CE2B0()
 {
     SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
-    SFeKbMetric *rowv = &Raw<SFeKbMetric>(0x50);
-    SFeKbMetric *colv = &Raw<SFeKbMetric>(0x8C);
     g.cells = &Raw<SFeKbCell>(0x140);
     g.maxSize = CVec2(-1.0f, -1.0f);
-    g.rowv = rowv;
+    g.rowv = &RowMetric(this, 0);
     g.rows = 5;
     g.cols = 15;
-    g.colv = colv;
+    g.colv = &ColMetric(this, 0);
     g.arg = 0;
-    rowv[0].offset = 0.0f; rowv[0].extent = 29.0f; rowv[0].flexible = false;
-    rowv[1].offset = 9.0f; rowv[1].extent = 29.0f; rowv[1].flexible = false;
-    for (int r = 2; r < 5; r++) {
-        rowv[r].offset = 4.0f;
-        rowv[r].extent = 29.0f;
-        rowv[r].flexible = false;
-    }
-    colv[0].offset = 0.0f; colv[0].extent = 29.0f; colv[0].flexible = false;
-    colv[1].offset = 2.0f; colv[1].extent = 76.0f; colv[1].flexible = false;
+    // the metrics are addressed straight off `this` (a local base pointer made [eax + k] stores)
+    RowMetric(this, 0).offset = 0.0f; RowMetric(this, 0).extent = 29.0f; RowMetric(this, 0).flexible = false;
+    RowMetric(this, 1).offset = 9.0f; RowMetric(this, 1).extent = 29.0f; RowMetric(this, 1).flexible = false;
+    RowMetric(this, 2).offset = 4.0f; RowMetric(this, 2).extent = 29.0f; RowMetric(this, 2).flexible = false;
+    RowMetric(this, 3).offset = 4.0f; RowMetric(this, 3).extent = 29.0f; RowMetric(this, 3).flexible = false;
+    RowMetric(this, 4).offset = 4.0f; RowMetric(this, 4).extent = 29.0f; RowMetric(this, 4).flexible = false;
+    ColMetric(this, 0).offset = 0.0f; ColMetric(this, 0).extent = 29.0f; ColMetric(this, 0).flexible = false;
+    ColMetric(this, 1).offset = 2.0f; ColMetric(this, 1).extent = 76.0f; ColMetric(this, 1).flexible = false;
     for (int c = 2; c < 15; c++) {
-        colv[c].offset = (c == 1 || c == 12) ? 9.0f : 4.0f;
-        colv[c].extent = 29.0f;
-        colv[c].flexible = false;
+        if (c == 1 || c == 12)
+            ColMetric(this, c).offset = 9.0f;
+        else
+            ColMetric(this, c).offset = 4.0f;
+        ColMetric(this, c).extent = 29.0f;
+        ColMetric(this, c).flexible = false;
     }
     for (int r = 0; r < 5; r++) {
         for (int c = 0; c < 15; c++) {
@@ -1118,6 +1126,7 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             // (4,9..11) (the wide keys' spare cells) and (2,11). The game stores per arm (the
             // row folded into each address), so each arm indexes the cell itself; the last test
             // (true for every cell of the grid) is what the game's c > 0 / per-row c == 0 tree reads.
+            int first = r * 15;     // the row's first cell
             if (r == 0 && c != 1)
                 KeyCell(this, r * 15 + c).enabled = false;
             else if (r == 3 && c > 9 && c < 12)
@@ -1131,13 +1140,13 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             else if (c > 0)
                 KeyCell(this, r * 15 + c).enabled = true;
             else if (r == 1 && c == 0)
-                KeyCell(this, r * 15 + c).enabled = true;
+                KeyCell(this, first).enabled = true;
             else if (r == 2 && c == 0)
-                KeyCell(this, r * 15 + c).enabled = true;
+                KeyCell(this, first).enabled = true;
             else if (r == 3 && c == 0)
-                KeyCell(this, r * 15 + c).enabled = true;
+                KeyCell(this, first).enabled = true;
             else if (r == 4 && c == 0)
-                KeyCell(this, r * 15 + c).enabled = true;
+                KeyCell(this, first).enabled = true;
             else
                 KeyCell(this, r * 15 + c).enabled = false;
             int i = r * 15 + c;

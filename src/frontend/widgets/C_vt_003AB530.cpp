@@ -431,7 +431,7 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back)
 #undef TGD
 #undef TGPOS
 
-// FUNCTION: 0x000c6720 (NONMATCHING w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
+// FUNCTION: 0x000c6720 (NONMATCHING w40b 1341 -> 1230 (insns 1267 -> 1227, game 1240; skeleton 241 -> 215): states 0 and 5/6 end in ONE shared nine-colour store (`stripAlpha = ..; break;` out of the switch, then white/tint/SetStripColours9 once: the game's `jmp 0xc79c6` from state 0 into the tail state 5/6 falls into; 1341 -> 1251), and state 0's alpha is written straight into stripAlpha instead of a local `s` copied (the cos arithmetic then stays x87 as the game's: 1251 -> 1230). Tried, worse: white/tint as switch-level CVec4 locals filled per state (1300); case 2's `if (m_60 <= 0.6f) {B} else {A}` to put the game's far arm (+0x4b2, after the colour code) last (1266). Left: case 2's else arm is out of line in the game; the AL 0xff idiom; slots/registers. Older: w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
 // Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
 // position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
 // (4) the Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
@@ -460,6 +460,7 @@ void CB3GlobeComponent::Slot0(int arg)
 #define COPY_POS() { SGlobeData *d_ = GD; d_->pos = *(SGlobeVec3 *)&POS; }
 #define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->b37 = (a); d_->b36 = (b); }
 #define SPRITE_FLAGS() { GS->b34 = 0xff; GS->b35 = 0xff; SET_B3637(0xff, 0); }
+    float stripAlpha;                   // the strip fade of states 0 and 5/6, stored by their shared tail
     switch (m_54) {
     case 8:
         m_60 = 0.0f;
@@ -492,20 +493,14 @@ void CB3GlobeComponent::Slot0(int arg)
             return;
         }
         float rad = (m_60 * 0.6666667f * 180.0f + 180.0f) * g_k3A1248;
-        float s = (Cos(rad) + 1.0f) * 0.5f;
+        stripAlpha = (Cos(rad) + 1.0f) * 0.5f;
         COPY_POS();
         GS->Sp()->SetAngles(pitch, yaw);
         GS->b34 = 0xff;
-        GS->b35 = (unsigned char)(s * 255.0f);
+        GS->b35 = (unsigned char)(stripAlpha * 255.0f);
         SET_B3637(0xff, 0);
         GS->Sp()->SetScale(1.0f, 0.0f);
-        CVec4 white;
-        white.x = white.y = white.z = 1.0f;
-        white.w = s;
-        CVec4 tint = g_feFade.colour;
-        tint.w = s;
-        SetStripColours9(m_blk, white, tint);
-        return;
+        break;
     }
     case 1: {
         CVec4 tint = g_feFade.colour;
@@ -608,13 +603,8 @@ void CB3GlobeComponent::Slot0(int arg)
         COPY_POS();
         GS->b34 = (unsigned char)(bb * 255.0f);
         GS->Sp()->SetScale((cs + 1.0f) * 0.5f, 0.0f);
-        CVec4 white;
-        white.x = white.y = white.z = 1.0f;
-        white.w = 1.0f - m_60 * 3.3333333f;
-        CVec4 tint = g_feFade.colour;
-        tint.w = white.w;
-        SetStripColours9(m_blk, white, tint);
-        return;
+        stripAlpha = 1.0f - m_60 * 3.3333333f;
+        break;
     }
     case 7:
         POS = kGlobeCamB;
@@ -634,6 +624,13 @@ void CB3GlobeComponent::Slot0(int arg)
         m_60 = 0.0f;
         return;
     }
+    // states 0 and 5/6: the strip fades with the same nine-block colour store
+    CVec4 white;
+    white.x = white.y = white.z = 1.0f;
+    white.w = stripAlpha;
+    CVec4 tint = g_feFade.colour;
+    tint.w = stripAlpha;
+    SetStripColours9(m_blk, white, tint);
 #undef GS
 #undef POS
 #undef COPY_POS
