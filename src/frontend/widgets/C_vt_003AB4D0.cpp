@@ -1140,6 +1140,14 @@ static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
     return spr;
 }
 
+// The profile's per-entry status byte (signed); "no entry" (-1) reads as locked (above every threshold).
+static __forceinline int PickStatus(const signed char *profile, int base, int id)
+{
+    if (id == -1)
+        return 99;
+    return profile[base + id];
+}
+
 // 0x1C1530 CGt2dFrame::AddChild inlined (parent, position, size, colour).
 static __forceinline CGt2dFrame *PickAddChild(CGt2dFrame *parent)
 {
@@ -1237,22 +1245,16 @@ void CB3SatNavComponent::Func_DC3E0()
         Entry *en = m_entries;
         for (i = 0; i < n; i++, en++) {
             int id = en->index;
-            if (id != -1) {
-                int status = profile[0x386 + id];
-                if (status <= 0 && !IsEventLocked(id) && *(void **)((char *)en - 0xC))   // TODO(merge): en - 0xC = the entry's first sprite
-                    sel = i;
-            }
+            if (PickStatus(profile, 0x386, id) <= 0 && !IsEventLocked(id) && *(void **)((char *)en - 0xC))   // TODO(merge): en - 0xC = the entry's first sprite
+                sel = i;
         }
         if (sel == -1) {
             sel = 0;
             en = m_entries;
             for (i = 0; i < n; i++, en++) {
                 int id = en->index;
-                if (id != -1) {
-                    int status = profile[0x386 + id];
-                    if (status < 3 && !IsEventLocked(id) && *(void **)((char *)en - 0xC))
-                        sel = i;
-                }
+                if (PickStatus(profile, 0x386, id) < 3 && !IsEventLocked(id) && *(void **)((char *)en - 0xC))
+                    sel = i;
             }
         }
     } else {
@@ -1294,26 +1296,30 @@ void CB3SatNavComponent::Func_DC3E0()
                 ArrowUp() = (CFeSprite *)PickAlloc(Active(), l13);
             if (!ArrowDown())
                 ArrowDown() = (CFeSprite *)PickAlloc(Active(), l13);
-            CVec4 colUp = Scroll() > 0 ? g_feColourOn : g_feColourOff;
-            CVec4 colDown = Scroll() < ScrollMax() ? g_feColourOn : g_feColourOff;
+            CVec4 colUp = g_feColourOn;
+            if (Scroll() <= 0)
+                colUp = g_feColourOff;
+            CVec4 colDown = g_feColourOff;
+            if (Scroll() < ScrollMax())
+                colDown = g_feColourOn;
             SPickImage *up = (SPickImage *)ArrowUp();
             up->m_34 = 0;
             up->tex = arrowTex;
             up->uv0 = kArrowUpUv0;
             up->uv1 = kArrowUpUv1;
-            {
-                CVec2 anchor = kArrowUpPos;
-                ((CFeSprite *)up)->Place(anchor, kArrowPivot, kArrowSize, colUp, (PFN_FeSpriteFn)Draw2DImage);
-            }
+            up->pos = kArrowUpPos - kArrowSize * kArrowPivot;
+            up->size = kArrowSize;
+            up->colour = colUp;
+            up->draw = (PFN_FeSpriteFn)Draw2DImage;
             SPickImage *down = (SPickImage *)ArrowDown();
             down->tex = arrowTex;
             down->m_34 = 0;
             down->uv0 = kArrowDownUv0;
             down->uv1 = kArrowDownUv1;
-            {
-                CVec2 anchor = kArrowDownPos;
-                ((CFeSprite *)down)->Place(anchor, kArrowPivot, kArrowSize, colDown, (PFN_FeSpriteFn)Draw2DImage);
-            }
+            down->pos = kArrowDownPos - kArrowSize * kArrowPivot;
+            down->size = kArrowSize;
+            down->colour = colDown;
+            down->draw = (PFN_FeSpriteFn)Draw2DImage;
         }
     }
     sel = Min_114E0(sel, 5);
@@ -1357,10 +1363,8 @@ void CB3SatNavComponent::Func_DC3E0()
         SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x238);
         img->tex = g_feTexture464658;
         img->m_34 = 0;
-        img->uv0.x = kPickUvLeft;
-        img->uv0.y = 0.0f;
-        img->uv1.x = kPickUvRight;
-        img->uv1.y = kPickUvBottom;
+        img->uv0 = CVec2(kPickUvLeft, 0.0f);
+        img->uv1 = CVec2(kPickUvRight, kPickUvBottom);
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 sz(kBarBase, kPickPanelH);
@@ -1369,10 +1373,8 @@ void CB3SatNavComponent::Func_DC3E0()
     {
         SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x23C);
         img->tex = g_fe464660;
-        img->uv0.x = kPickUvInset;
-        img->uv0.y = kPickUvInset;
-        img->uv1.x = kPickUvEndX - kPickUvInset;
-        img->uv1.y = kPickUvEndY - kPickUvInset;
+        img->uv0 = CVec2(kPickUvInset, kPickUvInset);
+        img->uv1 = CVec2(kPickUvEndX - kPickUvInset, kPickUvEndY - kPickUvInset);
         img->m_34 = 0;
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
@@ -1389,8 +1391,7 @@ void CB3SatNavComponent::Func_DC3E0()
     {
         CFeSpriteDef *box = Raw<CFeSpriteDef *>(0x240);
         float w = kBarBase - 10.0f;
-        box->invSize.x = 1.0f / w;
-        box->invSize.y = 0.033333335f;
+        box->invSize = CVec2(1.0f / w, 0.033333335f);
         box->m_28 = 0x48;
         box->m_2C = 0.0f;
         CVec2 anchor(kBarBase, 75.0f);
@@ -1636,15 +1637,13 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         black.w = 0.0f;
         ((CFeSprite *)Raw<CFeSpriteDef *>(0x214))->Place(anchor, pivot, sz, black, Draw2DSprite);
     }
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0, n = 0; i < 2; i++, n += 3) {
         for (int k = 0; k < 3; k++) {
-            SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x164 + (i * 3 + k) * 4);
-            img->tex = (CTexture *)g_feIconTextures[g_pickBgIcons[m_region * 6 + i * 3 + k]];
+            SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x164 + (n + k) * 4);
+            img->tex = (CTexture *)g_feIconTextures[g_pickBgIcons[m_region * 6 + n + k]];
             img->m_34 = 0;
-            img->uv0.x = g_feIconUVs[0].uv0.x;     // esc309: the game reads 0x5576B0..0x5576BC (rect 0),
-            img->uv0.y = g_feIconUVs[0].uv0.y;     // not the first float of rects 0..3
-            img->uv1.x = g_feIconUVs[0].uv1.x;
-            img->uv1.y = g_feIconUVs[0].uv1.y;
+            img->uv0 = g_feIconUVs[0].uv0;         // esc309: the game reads 0x5576B0..0x5576BC (rect 0),
+            img->uv1 = g_feIconUVs[0].uv1;         // not the first float of rects 0..3
             CVec2 anchor((float)k * 512.0f, (float)i * 512.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 sz(512.0f, 512.0f);

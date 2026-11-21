@@ -103,14 +103,14 @@ void DrawScreenBlur(const float *p)
     c.y *= (float)Mvp_GmInt(0x4FC);
     SScreenBlurVertex v[4];
     SetClampedBlurTap(v, 0, c, left, top, right, bottom, s);
-    s.x = (float)pow((double)s.x, -1.25);
-    s.y = (float)pow((double)s.y, -1.25);
+    s.x = pow(s.x, -1.25f);
+    s.y = pow(s.y, -1.25f);
     SetClampedBlurTap(v, 1, c, left, top, right, bottom, s);
-    s.x = (float)pow((double)s.x, -1.25);
-    s.y = (float)pow((double)s.y, -1.25);
+    s.x = pow(s.x, -1.25f);
+    s.y = pow(s.y, -1.25f);
     SetClampedBlurTap(v, 2, c, left, top, right, bottom, s);
-    s.x = (float)pow((double)s.x, -1.25);
-    s.y = (float)pow((double)s.y, -1.25);
+    s.x = pow(s.x, -1.25f);
+    s.y = pow(s.y, -1.25f);
     SetClampedBlurTap(v, 3, c, left, top, right, bottom, s);
     Mvp_BlurVertex(&v[0], 0.0f, 0.0f, diffuse);
     Mvp_BlurVertex(&v[1], (float)hw, 0.0f, diffuse);
@@ -133,13 +133,14 @@ void DrawScreenBlur(const float *p)
     D3DResource_Release(src);
 }
 
+static inline float TapPow(float x, long double y) { return (float)pow((long double)x, y); }
 // One tap of the second pass: s = pow(s, k) per axis, then each corner of the texel rectangle is
 // pulled towards the centre c by s (c - (c - corner) * s), all through CVec2 temporaries.
 static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float hw, float hh,
-                                     CVec2 &s, double k)
+                                     CVec2 &s, long double k)
 {
-    s.x = (float)pow((double)s.x, k);
-    s.y = (float)pow((double)s.y, k);
+    s.x = TapPow(s.x, k);
+    s.y = TapPow(s.y, k);
     CVec2 a = BlurSub(c, (c - CVec2(0.0f, 0.0f)) * s);
     CVec2 b = BlurSub(c, (c - CVec2(hw, 0.0f)) * s);
     CVec2 d = BlurSub(c, (c - CVec2(hw, hh)) * s);
@@ -157,7 +158,7 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
 void DrawScreenBlur2(const float *p)
 {
     char *gm = (char *)&g_graphicsManager;
-    double k = pow((double)-1.1f, 3.0);
+    long double k = pow((long double)-1.1f, (long double)3.0);
     float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
     CVec2 s(p[6], p[7]);

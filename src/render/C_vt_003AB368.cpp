@@ -666,6 +666,20 @@ static __forceinline void FlushBatchInline()
     g_2dBatchCount = 0;
 }
 
+// Set2DTexture with the batch flush expanded (w37b: DrawBoostGlow's pip texture; the first call of the function and
+// BoostFlameSide0/1/3 keep the call to Flush2D).
+static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
+{
+    if (tex != g_2dTexture) {
+        if (g_2dBatchCount > 0)
+            FlushBatchInline();
+        if (tex->palette)
+            D3DDevice_SetPalette(0, tex->palette);
+        g_2dBoundTexture = tex;
+        g_2dTexture = tex;
+    }
+}
+
 extern float g_bf3DC;  // 0x0054F3DC
 extern float g_bf3E0;  // 0x0054F3E0
 extern float g_bf40C;  // 0x0054F40C
@@ -1035,6 +1049,15 @@ extern float g_bfEdge41C;               // 0x0054F41C y scatter, high end
 extern float g_bfEdge494;               // 0x0054F494 y scatter, low end
 extern float g_bfEdge4B0;               // 0x0054F4B0 x scatter, high end
 
+// SinCosVec (0x48680) expanded in DrawBoostGlow's star (w37b): the game copies the whole CVec4 result (z, w unset).
+static __forceinline CVec4 SinCosVecInl(float a)
+{
+    CVec4 r;
+    r.x = Sin(a);
+    r.y = Cos(a);
+    return r;
+}
+
 // SinCosVec2 (0x486E0) expanded: 0x48C00 inlines its own copy rather than calling it.
 static __forceinline CVec4 SinCosVec2Inl(float a, float b)
 {
@@ -1346,7 +1369,7 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
     const float *style = g_bfSignStyle;
-    CVec2 scale = spr->size * CVec2(g_bf3F8, g_bf3FC);
+    CVec2 scale = CVec2(g_bf3F8, g_bf3FC) * spr->size;
     CVec2 off = *(const CVec2 *)&style[4] * scale;
     CVec2 sprd = *(const CVec2 *)&style[6] * scale;
     CVec4 shadow = *(const CVec4 *)style;
@@ -1405,41 +1428,36 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         float x = (*lastX1 - spr->pos.x) + (g_bf454 * 0.5f + 12.0f) * scale.x;
         float hy0 = g_bf3BC * 0.5f * scale.y;
         float step = (g_bf454 - 6.0f) * scale.x;
-        float hx = g_bf454 * 0.5f * scale.x;
-        float hy = hy0;
-        CVec4 col = spr->colour;
-        Set2DTexture(g_boostPipTex);
+        CVec2 h(g_bf454 * 0.5f * scale.x, hy0);
+        CVec4 col;
+        col.v = spr->colour.v;
+        Set2DTextureFlushed(g_boostPipTex);
         char lv = msg->level;
         if (lv > 0) {
             CVec2 *cp = &g_2dCorners[4];
             CVec2 *up = &g_2dUVs[4];
-            float px = hx, py = hy;
+            CVec2 p = h;
             do {
                 lv--;
                 if (lv == 0) {
-                    px = px * msg->m_1C;
-                    py = py * msg->m_1C;
+                    p.x = p.x * msg->m_1C;
+                    p.y = p.y * msg->m_1C;
                 }
                 up->x = 0.0078125f;
                 up->y = 0.015625f;
-                cp->x = x - px;
-                cp->y = hy0 - py;
-                cp++;
+                *cp++ = CVec2(x, hy0) - p;
                 up++;
                 up->x = g_k388458;
                 up->y = g_k38845C;
-                cp->x = px + x;
-                cp->y = py + hy0;
-                cp++;
+                *cp++ = p + CVec2(x, hy0);
                 up++;
                 x = x + step;
             } while (lv != 0);
         }
         if (msg->m_24 > 0.0f) {
-            float s = Sin(msg->m_20);
-            float co = Cos(msg->m_20);
-            CVec2 c0(s * hx, co * hy);
-            CVec2 c1(co * hx, (0.0f - s) * hy);
+            CVec4 sc = SinCosVecInl(msg->m_20);
+            CVec2 c0(sc.x * h.x, sc.y * h.y);
+            CVec2 c1(sc.y * h.x, (0.0f - sc.x) * h.y);
             g_2dCorners[0] = c0;
             g_2dCorners[1] = c1;
             g_2dCorners[2] = zero - c1;

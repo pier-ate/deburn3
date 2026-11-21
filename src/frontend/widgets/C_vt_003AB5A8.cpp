@@ -955,29 +955,31 @@ static __forceinline SFeKbCell &KbCell(CB3OnScreenKeyboardComponent *w, int i)
     return ((SFeKbCell *)((char *)w + 0x140))[i];
 }
 // Func_CE2B0's column-0 button icon: drawn by DrawFeIcon from the glyph's texture and UVs.
-static __forceinline void FeKbInitIcon(SFeKbCell &cell, CFeIconData &icon, const CVec2 &size, CTexDict *dict,
-                                       const char *name, const SFeGlyphUv &uv)
-{
-    cell.draw = (void *)DrawFeIcon;
-    cell.data = &icon;
-    icon.size = size;
-    icon.colour = g_feKbIconColour;
-    icon.texture = dict->Find(name);
-    icon.uv0 = uv.min;
-    icon.uv1 = uv.max;
-    icon.pivot = CVec2(0.5f, 0.5f);
-}
+// A macro: the game addresses every icon member straight off `this` (a reference parameter made the
+// members [lea + 0x10] of a derived base).
+#define FeKbInitIcon(cell_, off_, size_, dict_, name_, uv_)            \
+    do {                                                               \
+        (cell_).draw = (void *)DrawFeIcon;                             \
+        (cell_).data = &Raw<CFeIconData>(off_);                        \
+        Raw<CFeIconData>(off_).size = (size_);                         \
+        Raw<CFeIconData>(off_).colour = g_feKbIconColour;              \
+        Raw<CFeIconData>(off_).texture = (dict_)->Find(name_);         \
+        Raw<CFeIconData>(off_).uv0 = (uv_).min;                        \
+        Raw<CFeIconData>(off_).uv1 = (uv_).max;                        \
+        Raw<CFeIconData>(off_).pivot = CVec2(0.5f, 0.5f);              \
+    } while (0)
 // Func_CE2B0's arrow cells (4,12) / (4,14): a text-style cell with a left or right arrow.
-static __forceinline void FeKbInitArrow(CFeArrowCell &a, bool right)
-{
-    a.colour = g_fe_4A33A0;
-    a.size = CVec2(29.0f, 29.0f);
-    a.m_38 = 0;
-    a.visible = true;
-    a.pointsRight = right;
-    a.tint = g_feFade.colour;
-    a.arrowScale = CVec2(0.5f, 0.5f);
-}
+// A macro for the same reason as FeKbInitIcon.
+#define FeKbInitArrow(off_, right_)                                    \
+    do {                                                               \
+        Raw<CFeArrowCell>(off_).colour = g_fe_4A33A0;                  \
+        Raw<CFeArrowCell>(off_).size = CVec2(29.0f, 29.0f);            \
+        Raw<CFeArrowCell>(off_).m_38 = 0;                              \
+        Raw<CFeArrowCell>(off_).visible = true;                        \
+        Raw<CFeArrowCell>(off_).pointsRight = (right_);                \
+        Raw<CFeArrowCell>(off_).tint = g_feFade.colour;                \
+        Raw<CFeArrowCell>(off_).arrowScale = CVec2(0.5f, 0.5f);        \
+    } while (0)
 
 // FUNCTION: 0x000cfc70
 // Measure callback of a key cell: its box size (width 0 for the fixed-size cells).
@@ -1126,7 +1128,15 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
                 KeyCell(this, r * 15 + c).enabled = false;
             else if (r == 2 && c == 11)
                 KeyCell(this, r * 15 + c).enabled = false;
-            else if (c > 0 || (r == 1 && c == 0) || (r == 2 && c == 0) || (r == 3 && c == 0) || (r == 4 && c == 0))
+            else if (c > 0)
+                KeyCell(this, r * 15 + c).enabled = true;
+            else if (r == 1 && c == 0)
+                KeyCell(this, r * 15 + c).enabled = true;
+            else if (r == 2 && c == 0)
+                KeyCell(this, r * 15 + c).enabled = true;
+            else if (r == 3 && c == 0)
+                KeyCell(this, r * 15 + c).enabled = true;
+            else if (r == 4 && c == 0)
                 KeyCell(this, r * 15 + c).enabled = true;
             else
                 KeyCell(this, r * 15 + c).enabled = false;
@@ -1135,24 +1145,24 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
                 KbCell(this, i).draw = (void *)FeDrawArrowCell;
                 if (c == 12) {
                     KbCell(this, i).data = &Raw<CFeArrowCell>(0x3000);
-                    FeKbInitArrow(Raw<CFeArrowCell>(0x3000), true);
+                    FeKbInitArrow(0x3000, true);
                 } else {
                     KbCell(this, i).data = &Raw<CFeArrowCell>(0x3040);
-                    FeKbInitArrow(Raw<CFeArrowCell>(0x3040), false);
+                    FeKbInitArrow(0x3040, false);
                 }
             // column 0: the button icons; L/R ("TButton") come from the front-end dictionary,
             // black/white ("Buttons") from the HUD's
             } else if (r == 1 && c == 0) {
-                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x4D0), g_feKbIconSize[0], g_feTextures,
+                FeKbInitIcon(KbCell(this, i), 0x4D0, g_feKbIconSize[0], g_feTextures,
                              "TButton", g_feGlyphUv[0]);
             } else if (r == 2 && c == 0) {
-                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x510), g_feKbIconSize[1], g_feTextures,
+                FeKbInitIcon(KbCell(this, i), 0x510, g_feKbIconSize[1], g_feTextures,
                              "TButton", g_feGlyphUv[1]);
             } else if (r == 3 && c == 0) {
-                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x550), g_feKbIconSize[2], g_hudTextures,
+                FeKbInitIcon(KbCell(this, i), 0x550, g_feKbIconSize[2], g_hudTextures,
                              "Buttons", g_feGlyphUv[2]);
             } else if (r == 4 && c == 0) {
-                FeKbInitIcon(KbCell(this, i), Raw<CFeIconData>(0x590), g_feKbIconSize[3], g_hudTextures,
+                FeKbInitIcon(KbCell(this, i), 0x590, g_feKbIconSize[3], g_hudTextures,
                              "Buttons", g_feGlyphUv[3]);
             } else {
                 KbCell(this, i).draw = (void *)FeKeyCellDraw;
@@ -1197,12 +1207,11 @@ void CB3OnScreenKeyboardComponent::Func_CE2B0()
             }
         }
     }
-    const unsigned short **s = g_textBank->strings;
-    KeyCell(this, 16).text.m_text = (const char *)s[0x9D0 / 4];    // Shift
-    KeyCell(this, 31).text.m_text = (const char *)s[0x9D4 / 4];    // Caps Lock
-    KeyCell(this, 46).text.m_text = (const char *)s[0x9E0 / 4];    // Symbols
-    KeyCell(this, 61).text.m_text = (const char *)s[0x9DC / 4];    // Accents
-    KeyCell(this, 54).text.m_text = (const char *)s[0x9F0 / 4];    // Backspace
-    KeyCell(this, 62).text.m_text = (const char *)s[0x9EC / 4];    // Space
-    KeyCell(this, 68).text.m_text = (const char *)s[0x9F4 / 4];    // Done
+    KeyCell(this, 16).text.m_text = (const char *)g_textBank->strings[0x9D0 / 4];    // Shift
+    KeyCell(this, 31).text.m_text = (const char *)g_textBank->strings[0x9D4 / 4];    // Caps Lock
+    KeyCell(this, 46).text.m_text = (const char *)g_textBank->strings[0x9E0 / 4];    // Symbols
+    KeyCell(this, 61).text.m_text = (const char *)g_textBank->strings[0x9DC / 4];    // Accents
+    KeyCell(this, 54).text.m_text = (const char *)g_textBank->strings[0x9F0 / 4];    // Backspace
+    KeyCell(this, 62).text.m_text = (const char *)g_textBank->strings[0x9EC / 4];    // Space
+    KeyCell(this, 68).text.m_text = (const char *)g_textBank->strings[0x9F4 / 4];    // Done
 }

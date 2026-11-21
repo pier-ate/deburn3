@@ -1176,8 +1176,10 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     float cy = 1.0f - m_mount->row[2].y;
     float pitchBlend = 1.0f, yawBlend = 1.0f;
     if (g_pal50Hz) {
-        cp = (float)pow((double)cp, 1.2000000476837158);   // (double)1.2f: game 0x3B1DB8 (esc308)
-        cy = (float)pow((double)cy, 1.2000000476837158);
+        // math.h's float overload (inline powf): the exponent is (double)1.2f (game 0x3B1DB8, esc308) and
+        // the x87 result is stored late, after the reloads (f24a)
+        cp = pow(cp, 1.2f);
+        cy = pow(cy, 1.2f);
     }
     for (int i = 0; i < n; i++) {
         pitchBlend = pitchBlend * cp;

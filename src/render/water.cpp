@@ -628,6 +628,16 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DResource_Release(src);
 }
 
+static __forceinline float BlurShiftX(int w2, float cx, float tapX)
+{
+    return 0.0f - ((float)w2 * 0.5f - (float)w2 * cx) * tapX * 0.05f;
+}
+
+static __forceinline float BlurAspectTap(int h2, int w2, float tapX)
+{
+    return (float)h2 / (float)w2 * tapX * 6.0f;
+}
+
 // FUNCTION: 0x00041ec0 (NONMATCHING; w12d 858 -> 825 (494 of the game's 503 instructions): dx and q1 convert the half sizes per use from re-reads of the graphics manager ints, not from named ints / named floats (845, then 825 with the re-read; the int value is CSE'd across _ftol2 but the float conversion is not in the game, ours still reloads hw from its spill slot where the game does `cvtsi2ss xmm4,edi` from EDI = w2 kept across the call); tried without gain: named w2/h2 ints, hh per use (879/883), hw+hh+hm per use (914), hw/hh/hm in a local struct (837), x1/y1 moved after the lx/rx set (829-837), vertex positions after the taps (827-838); w4a: 877 -> 858 and 440 -> 500 of the game's 503 instructions: the game computes the vertex geometry (x0/y0/x1/y1, u0/u1/vB, lx*/rx*) separately inside each of the one-quad and two-quad branches (the two-quad path redoes the safe-area loads, 1/mu, 1/mv, K), only dx, q*, h* and hw/hh/hm are common before the test; the rest is the SSE schedule/spill order; esc466: g_screenWidth/g_safeArea* were undefined in the harness (unresaudit), now defined in harness/render/water.safearea.cpp: no score change, 877; the game computes dx (`0 - (w*0.5 - w*cx) * tapX * 0.05`) and q1..q3/h1..h3 before the oneQuad test and stores (float)w2 at [esp+0x5c] it never seems to read back in the one-quad path)
 // Structure agrees (frame 0x2d8 vs the game's 0x2ec, three separate vertex blocks, locals c0/c1 for the pixel-shader
 // constants, hw converted from the int at each use), but the SSE schedule of the tap set-up differs throughout
@@ -651,8 +661,8 @@ void FeViewPassB(CFeViewRecord *recp)
     float ymid = vpH * 0.5f + vpY;
     float mu = rec->sizeW * 2.5f, mv = rec->sizeH * 2.5f;
     DWORD diffuse = (DWORD)(int)(rec->strength * 255.0f) << 24;
-    float dx = 0.0f - ((float)(BlurGmInt(0x4F8) / 2) * 0.5f - (float)(BlurGmInt(0x4F8) / 2) * rec->centreX) * rec->tapX * 0.05f;
-    float q1 = (float)(BlurGmInt(0x4FC) / 2) / (float)(BlurGmInt(0x4F8) / 2) * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
+    float dx = BlurShiftX(BlurGmInt(0x4F8) / 2, rec->centreX, rec->tapX);
+    float q1 = BlurAspectTap(BlurGmInt(0x4FC) / 2, BlurGmInt(0x4F8) / 2, rec->tapX), q2 = q1 * 2.0f, q3 = q1 * 3.0f;
     float h1 = rec->tapX * 6.0f, h2f = h1 * 2.0f, h3 = h1 * 3.0f;
     SScreenBlurVertex one[4], q[2][4];      // the game keeps the one-quad block apart from the two-quad blocks
     if (rec->oneQuad) {
