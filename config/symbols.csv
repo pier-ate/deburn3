@@ -5952,3 +5952,5 @@ address,name,kind,convention,confidence,source,notes
 0x00731FC4,g_fxContacts,data,,medium,esc564,"+4 view of g_fxContactTable 0x731FC0 (fx/fxtypes.h macro; FxContactsAddAll 0x17AAC0 walks from here)"
 0x00384148,g_k384148,data,,high,f4b,const float 0.03f (pad repeat press threshold; read by 0x19900 and 0x19A10)
 0x00384150,g_k384150,data,,high,f4b,const float 0.67f (pad repeat first delay; read by 0x19900 and 0x19A10)
+0x003B1A20,g_k3B1A20,data,float,high,w49o,"0.707f LTCG pool float read opaque (g_k3B1A20[0]) by Func_125490 0x125490"
+0x003B16C0,g_k3B16C0,data,float,high,w49o,"-1.0f LTCG pool float read opaque by MatrixInverse 0x32930 and PackQuat 0x117240"

@@ -16,8 +16,9 @@ extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget
 struct CFlareUV { float u, v; };
 
 extern const float g_k395BE0;  // 0x00395BE0
+#include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
 
-// FUNCTION: 0x00032930 (NONMATCHING esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
+// FUNCTION: 0x00032930 (NONMATCHING w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
 // In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)); `this` in EAX.
 void MatrixInverse(CMatrix *m)
 {
@@ -25,9 +26,10 @@ void MatrixInverse(CMatrix *m)
     CVec4 b = m->row[1];
     CVec4 c = m->row[2];
     CVec4 sp, sn;
-    sp.x = 1.0f; sp.y = -1.0f; sp.z = 1.0f;
-    sn.x = -1.0f; sn.y = 1.0f; sn.z = -1.0f;
-    float inv = 1.0f;
+    float one = g_k3B168C[0], neg = g_k3B16C0;
+    sp.x = one; sp.y = neg; sp.z = one;
+    sn.x = neg; sn.y = one; sn.z = neg;
+    float inv = one;
 
     m->row[0].x = c.z * b.y - c.y * b.z;
     m->row[0].y = a.y * c.z - a.z * c.y;

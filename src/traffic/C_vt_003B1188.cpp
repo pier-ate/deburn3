@@ -77,16 +77,22 @@ struct SEnvPlanes
     bool      m_1351;
 };
 
-// FUNCTION: 0x00125490 (NONMATCHING prologue, stack args and cross products match; the game keeps every scalar splat in its own stack slot (frame 0x8c vs 0x2c) and loads 0.707 into XMM6 once and multiplies vector*qz*k with k splatted first, ours reloads the constant per use and orders the products differently; tried: const k vs local k, P as local copy vs direct *p, CONV_STACK on p/n; esc428 read only: the game CSEs the splat of k (stores it once to [esp+0x20] and multiplies by that slot in D and G: `mulps xmm5,[esp+0x20]`) and gives each other scalar splat its own slot, so k is probably a CVec4/`__m128` splat local (`_mm_set1_ps`-like) built once, with D/G as (s*qx)*kv and (n*qz)*kv; shared sk/nk locals for D and G scored 285 (the game does not CSE them), reverted)
+extern const float g_k3B1A20[];         // 0x003B1A20  0.707f (LTCG pool, read opaque: the game loads it into a register once)
+
+// One collision plane of 0x125790: n = unit((p - q) x (p - r)).
+#define ENV_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
+
+#define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
+
+// FUNCTION: 0x00125490 (NONMATCHING w49o 245 -> 229: 0.707f read as `g_k3B1A20[0]` (incomplete array, defined in harness/traffic/C_vt_003B1188.consts.nogl.cpp, esc240): a literal is rematerialised at each of the four uses, the game loads it into one XMM register once. Left: the game gives each scalar copy (q->y, q->x, q->z, k) its OWN stack slot [esp+0x10..0x1c] (ours reuses one [esp+0xc]), which lets its scheduler hoist the copies above the vector work, and frame 0x8c vs 0x2c; all of these gave the same code: named u / nz temporaries, split decl + assign for A..H, floats qx/qy/qz, by-value or forced-inline Scale helper with `&s`; (nested operator*= and the named sx/nz temporaries: worse, 307) older note: prologue, stack args and cross products match; the game keeps every scalar splat in its own stack slot (frame 0x8c vs 0x2c) and loads 0.707 into XMM6 once and multiplies vector*qz*k with k splatted first, ours reloads the constant per use and orders the products differently; tried: const k vs local k, P as local copy vs direct *p, CONV_STACK on p/n; esc428 read only: the game CSEs the splat of k (stores it once to [esp+0x20] and multiplies by that slot in D and G: `mulps xmm5,[esp+0x20]`) and gives each other scalar splat its own slot, so k is probably a CVec4/`__m128` splat local (`_mm_set1_ps`-like) built once, with D/G as (s*qx)*kv and (n*qz)*kv; shared sk/nk locals for D and G scored 285 (the game does not CSE them), reverted)
 void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
     SEnvPlanes *box = (SEnvPlanes *)this;
     CVec4 s = Vec4Cross(g_vecUp, *n);
-    CVec4 u = Vec4Cross(*n, s);
-    float k = 0.707f;
-    CVec4 A = Vec4Add(*p, u * q->y);
+    CVec4 A = Vec4Add(*p, Vec4Cross(*n, s) * q->y);
     CVec4 B = Vec4Sub(*p, s * q->x);
+    float k = g_k3B1A20[0];
     CVec4 D = Vec4Add(Vec4Sub(*p, (s * q->x) * k), (*n * q->z) * k);
     CVec4 E = Vec4Add(*p, *n * q->z);
     CVec4 G = Vec4Add(Vec4Add(*p, (s * q->x) * k), (*n * q->z) * k);
@@ -102,11 +108,6 @@ void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
     }
     box->m_1350 = true;
 }
-
-// One collision plane of 0x125790: n = unit((p - q) x (p - r)).
-#define ENV_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
-
-#define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00125790
@@ -820,6 +821,12 @@ extern float g_frameTime;                              // 0x0060EA1C
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
 // FUNCTION: 0x00125e20 (NONMATCHING)
+// w49o 336 -> 280 (instruction count 358 = the game's): the two ApplyImpulse calls share their argument locals as the game does
+// (slots 0x148/0x158 are `imp` and `at` for both calls, `up` is reused: `CVec4 imp = right * side; .. imp = fwd * lon;`
+// `at = Vec4Add(pivot, up)`); the vector slot table (slotrefs.py) now agrees with the game from 0x138 up. Left: the scalar
+// slots (ours len at the lowest slot, the game's coneNeg/ratio/k5; the game reloads len from a register, ours from
+// the slot) and scheduling. Tried: 999.0f as an opaque g_k3B1A24[0] (336 -> 347: the game's two loads are separate
+// instances, keep the literal), `roll = radius * spin` (same code).
 // esc193: 596 -> 334. The driver now links with the game's inliner thresholds, so TransformPoint 0x13CA0 is called
 // out of line (the blockscan cluster `movaps add lea push lea mov movaps call`); the wheel radius is read from the
 // wheel at each use (a local gave `1/r` reciprocal-multiply CSE and a slot), and the wheel pointers are indexed per
@@ -922,18 +929,18 @@ void Func_125E20(CVehicle *car)
         float mag = curve / denom * t2 * k5 + edge;
         float G = -1.0f / len * mag;
         float side = G * vR;
-        CVec4 L = right * side;
+        CVec4 imp = right * side;
         CCarEntity *e = (CCarEntity *)c;
         CVec4 up = CarField<CMatrix *>(c, 0x204)->row[1] * g_crashWheelLever;
         CVec4 at = Vec4Add(P, up);
-        e->ApplyImpulse(L, at);
+        e->ApplyImpulse(imp, at);
         float lon = G * slip;
-        CVec4 F2 = fwd * lon;
+        imp = fwd * lon;
         CMatrix *bm = CarField<CMatrix *>(c, 0x204);
         CVec4 pivot = bm->row[3];
-        CVec4 up2 = bm->row[1] * g_crashWheelLever;
-        CVec4 at2 = Vec4Add(pivot, up2);
-        e->ApplyImpulse(F2, at2);
+        up = bm->row[1] * g_crashWheelLever;
+        at = Vec4Add(pivot, up);
+        e->ApplyImpulse(imp, at);
     }
 }
 
