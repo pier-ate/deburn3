@@ -90,10 +90,18 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 extern "C" int __cdecl Min_114E0(int a, int b) { g_ssSink[19] = a; g_ssClob(); return b; }
 PIN_FUNC(Min_114E0);
 // 0x63FD0 FormatTime: seconds=XMM0, out on the stack.
+static volatile float g_ftF[2];
+static __declspec(noinline) void XmmBusyHi()   // w49v: clobbers XMM1..XMM7 only, so a float held over it stays in XMM0
+{
+    __asm xorps xmm1, xmm1 __asm xorps xmm2, xmm2 __asm xorps xmm3, xmm3 __asm xorps xmm4, xmm4
+    __asm xorps xmm5, xmm5 __asm xorps xmm6, xmm6 __asm xorps xmm7, xmm7
+}
 void FormatTime(UTF16 *out, float seconds)
 {
     CONV_STACK(out);
-    g_ssSink[18] = (int)seconds;   // esc352: on the stack (game XMM0); (int)(seconds * seconds) for XMM0 scored 0x8BFF0 741 -> 747
+    g_ftF[0] = seconds;            // esc352 had it on the stack (game XMM0); (int)(seconds * seconds) for XMM0 scored 0x8BFF0 741 -> 747
+    XmmBusyHi();
+    g_ftF[1] = seconds;
     g_ssClob();
     out[0] = 0;
 }

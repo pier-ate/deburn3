@@ -215,10 +215,15 @@ static const CVec4 *volatile g_cuePos;
 void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
 {
     // pos is EBX in the game; reading it after the call (callee-saved) sent it to the stack instead (591 vs 592)
-    g_cuePos = pos;
     g_angSink = t;
     g_s3 = (int)this;
+    int held = g_sh;                    // w49v: a held value ahead of pos (ESI/EDI taken -> pos homed in EBX)
+    g_s2 = g_sh;
     g_clob(4);
+    for (int r = 0; r < g_s2; r++)
+        g_s += g_clob(r + held) + held;
+    g_cuePos = pos;
+    g_s = held;
     // t10: pos used twice after the call (or once + a loop + twice: the EBX recipe) homes it in ESI, not EBX,
     // and 0x126520 518 -> 532: not kept.
 }
