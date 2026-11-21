@@ -3287,6 +3287,12 @@ address,name,kind,convention,confidence,source,notes
 0x00114730,Func_114730,function,custom(eax=world;esi=slot),low,p86_veh,callee of 0x113890; not decompiled
 0x00113960,Func_113960,function,stdcall ret8 aligned,low,p86_veh,callee of 0x113890; not decompiled
 0x00109190,Func_109190,function,custom(this=eax;xmm0;xmm1;stack ret4),medium,p86_veh,CVehicle 3-float tuning setter
+0x0041A4D4,g_rumble41A4D4,data,float,medium,w43b,"3.0: amount of the second +0x1015&8 rumble set (0x117870)"
+0x0041A4D8,g_rumble41A4D8,data,float,medium,w43b,"0.3: time of the second set"
+0x0041A4DC,g_rumble41A4DC,data,float,medium,w43b,"0.3: fade of the first set"
+0x0041A4E0,g_rumble41A4E0,data,float,medium,w43b,"1.0: amount of the first set"
+0x0041A4E4,g_rumble41A4E4,data,float,medium,w43b,"1.0: time (and small-jolt time) of the first set"
+0x0041A4E8,g_rumble41A4E8,data,int,medium,w43b,"jolt type (0=small,1=large) of the first +0x1015&8 set read by 0x117870; 1 in the image"
 0x0041A4EC,g_hevyTuning,data,float[3],medium,p86_veh,heavy-car tuning triple (c,b,a) read by 0x1203A0
 0x00171650,CB3AICar::Slot8,function,thiscall,high,p88_ai,virtual slot 8; ret 4 bool restart
 0x001744F0,AILaneRight2,function,custom(eax=i;esi=view;edi=out),medium,p88_ai,right vector of lane link; returns true if link ends distinct
@@ -3884,6 +3890,8 @@ address,name,kind,convention,confidence,source,notes
 0x00187AC0,FxGlowStreaksSided,func,fastcall,medium,p165_phys,"index=EDX ECX unused six stack ret 0x18"
 0x00188600,FxSub188600,func,custom,low,p165_phys,"tbl=EAX vel2=ECX arg=ESI five stack ret 0x14 (not decompiled)"
 0x0041A514,g_fxSparkKinds,data,,medium,p165_phys,"int[3] 0x14 0x15 0x16 spark kinds for 0x186D50"
+0x007547C4,g_rumble7547C4,data,float,medium,w43b,"0.0: fade of the second +0x1015&8 rumble set (0x117870)"
+0x007547C8,g_rumble7547C8,data,int,medium,w43b,"jolt type of the second set; 0 in the image"
 0x007547CC,g_fxSparkFlags,data,,medium,p165_phys,"char[3] flags for 0x186D50 sparks"
 0x00188750,CScreenFade::Update,function,custom(eax=this),medium,p167_world,per-frame screen fade pulse (modes 1,2); calls CGraphicsManager::DrawScreenQuad
 0x001A5680,CRoadNode::Init,function,custom(eax=this edx=links),medium,p167_world,zeroes schedule/cursor state then RefreshTimes(0,false)

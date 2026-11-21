@@ -151,6 +151,8 @@ extern "C" __declspec(dllexport) void HarnessEntry4b(CPlayerCar *car, int dtBits
 
 // 0x117870 slot 0 of C_vt_003B1160 (virtual-only in the game): this=ECX, dt bits pushed (ret 4); p565 promoted draft.
 void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg);
+// w43b: with the real rumble tail LTCG picked its own convention (car in EDI, arg in EAX): pinned to the game's (this=ECX, arg pushed).
+void *volatile harness_pin_updatecar = (void *)&Mvp_PlayerCarUpdate_117870;   // (not PIN_FUNC: the name would contain the TARGET substring)
 extern "C" __declspec(dllexport) void HarnessEntry4c(CPlayerCar *car, int dtBits)
 {
     Mvp_PlayerCarUpdate_117870(car, 0, dtBits);

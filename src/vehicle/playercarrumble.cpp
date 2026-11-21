@@ -2289,20 +2289,139 @@ struct CMvpCarSlots
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
-// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
-// Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update. Left out: the
-// car-contact gather 0x1AB820(car+0x1590, [in+0x27D0]) (0xC00 bytes, not drafted) and the pad-rumble tail (the
-// 0x4AED45.. rumble tables, by wheel bumps, speed and 0x3C8414/0x41A4E8 modes).
+// w43b: the rumble tail of 0x117870 (the tuning sets are the ValueDB variables of Input/rumble.cfg, input/rumbletuning.cpp;
+// 0x41A4D4..0x41A4E8 and 0x7547C4/0x7547C8 are two more jolt sets registered elsewhere).
+extern int   g_rumbleKerbKerbJoltType0Samll1Large;                      // 0x004A1CA0
+extern float g_rumbleKerbKerbJoltTimeS;                                 // 0x003C8440
+extern int   g_rumbleBoostBoostJoltType0Samll1Large;                    // 0x003C8414
+extern float g_rumbleBoostBoostJoltAmount00To10;                        // 0x003C8418
+extern float g_rumbleBoostBoostJoltTimeS;                               // 0x003C841C
+extern float g_rumbleBoostBoostFadeTimeS;                               // 0x003C8420
+extern float g_rumbleBoostStartBoostStartAcceleratorRumble00To10;       // 0x003C8424
+extern float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10;    // 0x003C8428
+// .data in the image (initial values as dumped from it); the harness driver escapes them (harness/vehicle/playercarrumble.rumble.cpp).
+int   g_rumble41A4E8 = 1;                                               // 0x0041A4E8 jolt type
+float g_rumble41A4E0 = 1.0f, g_rumble41A4E4 = 1.0f, g_rumble41A4DC = 0.3f;     // 0x0041A4E0 / E4 / DC: amount, time, fade
+int   g_rumble7547C8 = 0;                                               // 0x007547C8 jolt type
+float g_rumble41A4D4 = 3.0f, g_rumble41A4D8 = 0.3f, g_rumble7547C4 = 0.0f;     // 0x0041A4D4 / D8 / 0x007547C4: amount, time, fade
+struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001AB820 (this=ECX, player pushed, ret 4)
+
+// CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/game/game_004.cpp, game_005.cpp)
+// as the game expands them (header inlines).
+static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, unsigned mask)
+{
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+        return;
+    if (in->CanRumble(player, mask) && time > in->smallTime[player])
+        in->smallTime[player] = time;
+}
+static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount, float time, float fade,
+                                          unsigned mask = 1)
+{
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+        return;
+    float *level = &in->largeAmount[player];
+    if (in->CanRumble(player, mask) && amount > *level) {
+        in->largeTime[player] = time;
+        in->largeFade[player] = fade;
+        *level = amount;
+        if (*level > 0.999999f)
+            *level = 0.999999f;
+    }
+}
+static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
+{
+    switch (g_rumbleKerbKerbJoltType0Samll1Large) {
+    case 0:
+        RumbleJoltSmall(in, player, g_rumbleKerbKerbJoltTimeS, mask);
+        break;
+    case 1:
+        RumbleJoltLarge(in, player, g_rumbleKerbKerbJoltTimeS, g_rumbleKerbKerbJoltTimeS, 0.2f, mask);
+        break;
+    }
+}
+static __forceinline void RumbleHold(CInput *in, char player, float level)
+{
+    if (in->rumbleOff || g_noFrontEndReturn || g_557A70)
+        return;
+    if (in->CanRumble(player, 1) && level != in->largeHold[player])
+        in->largeHold[player] = level * 0.9f;
+}
+
+// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING w43b 1525 -> 444 (insns 374 of 392): was a reduced draft; now the wall gather (SDebugWallBuffer::GatherWalls 0x1AB820, pinned this=ECX), the kerb jolt in a BARE `for` over the wheels (bound re-read: 590), the kerb jolt twice by wheel parity (`if (i & 1) RumbleKerb(..,1) else RumbleKerb(..,3)`: the game has the large-jolt block twice, the arms differ only in a mask the compiler folds: 575 -> 444; a `mask = (i & 1) ? ..` ternary gives arithmetic, not arms), boost jolt (the game passes +0x3C841C as the amount and +0x3C8418 as the time) / boost-start hold, and the two jolt sets of the +0x1015 & 8 block; harness: the driver pins the function (this=ECX, arg pushed) and g_557A70 is no longer escaped in playercarrumble.fc60.cpp (the game keeps it in EDI from before the wheel loop: 652 -> 601, 0x11FC60 and the other MATCHes unchanged); left: the game loads the jolt time AFTER the three gates (ours hoists the load above them), xmm2/xmm3 swapped (game zero = xmm3, 0.999999 = xmm2), ours `mov ecx,1` CSE of the constant 1 shared by the `!= 1` compare and the +0x4AC1 store, the edi reload after +0x4AC1 = 1; the 0x41A4D4..E8 / 0x7547C4/C8 jolt variables are unnamed (not in config/subsystems/vdb_entries.csv); was: reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
+// Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update: the wall
+// gather 0x1AB820, the crash or driving step, slot 7, then the pad rumble: the kerb jolt (a wheel on a rumble strip
+// above 20 mph), the boost jolt / boost-start hold, and two more jolt sets while a flag of the damage block is set.
 void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
 {
-    char *in = CarAt<char *>(car, 0x1580);
-    if (CarAt<int>(in, 0x134C) == 3)
-        CarAt<int>(car, 0x3A50) = 0;
-    if (!CarAt<char>(CarAt<char *>(car, 0x1580), 0x27D8))
-        ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(arg);
+    char *c = (char *)car;
+    char *racer = CarAt<char *>(c, 0x1580);
+    int slot = CarAt<int>(racer, 0x27D0);
+    if (CarAt<int>(racer, 0x134C) != 3)
+        ((SDebugWallBuffer *)(c + 0x1590))->GatherWalls(slot);
     else
+        CarAt<int>(c, 0x3A50) = 0;
+    if (CarAt<char>(CarAt<char *>(c, 0x1580), 0x27D8))
         car->Func_104A90(arg);
+    else
+        ((CCarSlot9Base *)car)->CCarSlot9Base::Func_11BE50(arg);
     ((CMvpCarSlots *)car)->S7();
+    CInput *in = &g_game.input;
+    for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
+        const char *w = c + 0x8D2 + i * 0xC0;
+        if (w[1] && w[0] && 20.0f < CarAt<float>(c, 0xBC) * 2.2369363f) {
+            if (i & 1)
+                RumbleKerb(in, (char)slot, 1);
+            else
+                RumbleKerb(in, (char)slot, 3);
+            break;
+        }
+    }
+    RumbleHold(in, (char)slot, 0.0f);
+    if (CarAt<int>(CarAt<char *>(c, 0x13F4), 0x179C) != 1) {
+        if (CarAt<char>(c, 0x1446)) {
+            if (!CarAt<char>(c, 0x4AC1)) {
+                switch (g_rumbleBoostBoostJoltType0Samll1Large) {
+                case 0:
+                    JoltSmallInline(in, (char)slot, g_rumbleBoostBoostJoltAmount00To10);
+                    break;
+                case 1:
+                    RumbleJoltLarge(in, (char)slot, g_rumbleBoostBoostJoltTimeS, g_rumbleBoostBoostJoltAmount00To10,
+                                    g_rumbleBoostBoostFadeTimeS);
+                    break;
+                }
+                CarAt<char>(c, 0x4AC1) = 1;
+            }
+        } else {
+            CarAt<char>(c, 0x4AC1) = 0;
+            if (!CarAt<char>(c, 0x1529))
+                RumbleHold(in, (char)slot, 0.0f);
+            else if (!CarAt<char>(c, 0x152A))
+                RumbleHold(in, (char)slot, g_rumbleBoostStartBoostStartAcceleratorRumble00To10);
+            else if (CarAt<char>(c, 0x152B))
+                RumbleHold(in, (char)slot, 0.0f);
+            else
+                RumbleHold(in, (char)slot, g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10);
+        }
+    }
+    if (CarAt<unsigned char>(CarAt<char *>(c, 0xCC4), 0x1015) & 8) {
+        switch (g_rumble41A4E8) {
+        case 0:
+            JoltSmallInline(in, (char)slot, g_rumble41A4E4);
+            break;
+        case 1:
+            RumbleJoltLarge(in, (char)slot, g_rumble41A4E0, g_rumble41A4E4, g_rumble41A4DC);
+            break;
+        }
+        switch (g_rumble7547C8) {
+        case 0:
+            JoltSmallInline(in, (char)slot, g_rumble41A4D8);
+            break;
+        case 1:
+            RumbleJoltLarge(in, (char)slot, g_rumble41A4D4, g_rumble41A4D8, g_rumble7547C4);
+            break;
+        }
+    }
 }
 
 // Used by Func_1239C0 (harness-visible since p563).
@@ -4188,7 +4307,7 @@ extern bool g_fe_5A3759;                // 0x005A3759 (two-pass flag, see 0x1230
 // original (mvploop51 o2): 0.25 (settle spin^2) and 36 (part break load). 0x3EBF88 is 5 in both.
 static const float g_crashSettleSpin = 0.25f;           // 0x005A80B8
 static const float g_crashPartBreak = 36.0f;            // 0x005A80C8
-static const signed char g_crashSettleFrames = 5;       // 0x003EBF88
+signed char g_crashSettleFrames = 5;                    // 0x003EBF88 (.data: read at run time, w43b)
 // 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
 extern CVec4 g_contactScratch;                                      // 0x005A62D0
@@ -4434,7 +4553,7 @@ static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
     return CarMgrFind((CCarMgr *)&g_carMgr, car, wheel, 0);
 }
 
-// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
+// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING w43b 839 -> 87 (insns 444 of 446, skeleton diff 248 -> 16): `f += d * k` and the 0.95f / 0.9f damps as CVec4 operators (the game's aligned frame, mulps), CVec4::Dot members + maths.h Abs + LengthSq in the settle tests, the matrix pointer re-read per use, all four counted loops as BARE `for` (the bound is a field of this: one entry test, the bound re-read at the bottom; `if (n > 0) do {} while` hoisted it: 179 -> 87), no `integrate` flag (`if (!+0x20E) Func_123FD0(dt)` after the big if: VC threads the 20E stores), `if (half) {dt *= 0.5f; steps = 2;} else steps = 1;`, g_crashSettleFrames a real global, `!(0.05f >= x)` for the game's `comiss c,x; jae`; left: spd in xmm1 (game) vs xmm2 (ours) at the head (~25 rows of register numbers), `[eax+ebx]` vs `[ebx+eax]` address order in the damage-load loops (3 sites, tried dmg+constant expressions: no change), `+0x1354++` is load/inc cl/store in the game (ours `inc byte [m]`; char/signed char same), steps merged through EAX in the game; earlier: MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
@@ -4449,44 +4568,34 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
         if (mode && (mode == g_modeA || mode == g_modeB))
             half = true;
     }
-    int nWheels = CarAt<signed char>(c, 0x1169);
     CarAt<char>(c, 0x1168) = 1;
     bool allDown = true;
     bool allGone = true;
-    if (nWheels > 0) {
-        for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
-            if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) != 3) {
-                allGone = false;
-                if (CarAt<char>(c, 0x8D3 + i * 0xC0))
-                    CarAt<char>(c, 0x1168) = 0;
-                else
-                    allDown = false;
-            }
+    int i;
+    for (i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
+        if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) != 3) {
+            allGone = false;
+            if (CarAt<char>(c, 0x8D3 + i * 0xC0))
+                CarAt<char>(c, 0x1168) = 0;
+            else
+                allDown = false;
         }
-        if (allGone)
-            allDown = false;
-    } else {
+    }
+    if (allGone)
         allDown = false;
-    }
     float spd = CarAt<float>(c, 0xBC);
-    {
-        float k = spd * spd * -1.0f;
-        CVec4 &f = CarAt<CVec4>(c, 0xF0);
-        const CVec4 &d = CarAt<CVec4>(c, 0xC0);
-        f.x += d.x * k; f.y += d.y * k; f.z += d.z * k; f.w += d.w * k;
-    }
-    for (int i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
+    CarAt<CVec4>(c, 0xF0) += CarAt<CVec4>(c, 0xC0) * (spd * spd * -1.0f);
+    for (i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
         char *dmg = CarAt<char *>(c, 0xCC4);
-        int off = 0xF90 + i * 4;
-        if (CarAt<float>(dmg, off) > CarAt<float>(dmg, off + 0x30)) {
+        if (CarAt<float>(dmg, 0xF90 + i * 4) > CarAt<float>(dmg, 0xF90 + 0x30 + i * 4)) {
             char s = dmg[0x4B2 + i];
             if (s == 0 || s == 1)
                 dmg[0x4B2 + i] = 2;
         }
-        if (CarAt<float>(CarAt<char *>(c, 0xCC4), off) > g_crashPartBreak)
+        if (CarAt<float>(CarAt<char *>(c, 0xCC4), 0xF90 + i * 4) > g_crashPartBreak)
             DetachPart((CCarEntity *)c, i);
     }
-    for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
+    for (i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
         int off = 0xF78 + i * 4;
         char *dmg = CarAt<char *>(c, 0xCC4);
         if (CarAt<float>(dmg, off) > 0.3f) {
@@ -4495,7 +4604,7 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
                 dmg[0x4AC + i] = 2;
         }
         dmg = CarAt<char *>(c, 0xCC4);
-        if (CarAt<float>(dmg, off) > 0.5f && dmg[0x4AC + i] == 2 && CarAt<float>(dmg, off - 0xAA8) > 0.05f) {
+        if (CarAt<float>(dmg, off) > 0.5f && dmg[0x4AC + i] == 2 && !(0.05f >= CarAt<float>(dmg, off - 0xAA8))) {
             dmg[0x4AC + i] = 3;
             CCarView *found = CrashFindWheel((CCarView *)c, i);
             if (!found)
@@ -4511,75 +4620,72 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
         else
             CarAt<char>(c, 0x116B) = 0;
     }
-    int steps = 1;
+    int steps;
     if (half) {
         dt *= 0.5f;
         steps = 2;
+    } else {
+        steps = 1;
     }
     do {
         if (!CarAt<char>(c, 0x211) && allDown && 1.0f > spd) {
             CarAt<float>(c, 0xE4) *= 0.95f;
-            CarAt<float>(c, 0xB0) *= 0.95f;
-            CarAt<float>(c, 0xB4) *= 0.95f;
-            CarAt<float>(c, 0xB8) *= 0.95f;
+            CVec4 d = CarAt<CVec4>(c, 0xB0) * 0.95f;
+            CarAt<float>(c, 0xB0) = d.x;
+            CarAt<float>(c, 0xB4) = d.y;
+            CarAt<float>(c, 0xB8) = d.z;
             CarAt<float>(c, 0xBC) *= 0.95f;
         } else if (CarAt<char>(c, 0x1168)) {
             CarAt<float>(c, 0xE0) *= 0.99f;
             CarAt<float>(c, 0xE4) *= 0.99f;
             CarAt<float>(c, 0xE8) *= 0.97f;
         }
-        bool integrate;
         if (1.0f > spd && (((CCarView *)c)->Func_125CF0(true) || CarAt<char>(c, 0x20E))) {
-            CVec4 &w = CarAt<CVec4>(c, 0xE0);
-            w.x *= 0.9f; w.y *= 0.9f; w.z *= 0.9f; w.w *= 0.9f;
-            CarAt<float>(c, 0xB0) *= 0.95f;
-            CarAt<float>(c, 0xB4) *= 0.95f;
-            CarAt<float>(c, 0xB8) *= 0.95f;
+            CarAt<CVec4>(c, 0xE0) *= 0.9f;
+            CVec4 d = CarAt<CVec4>(c, 0xB0) * 0.95f;
+            CarAt<float>(c, 0xB0) = d.x;
+            CarAt<float>(c, 0xB4) = d.y;
+            CarAt<float>(c, 0xB8) = d.z;
             CarAt<float>(c, 0xBC) *= 0.95f;
-            CarAt<char>(c, 0x1354)++;
+            CarAt<signed char>(c, 0x1354)++;
             bool flat = true;
-            const CMatrix *m = CarAt<CMatrix *>(c, 0x204);
             if (CarAt<char>(c, 0x212)) {
                 const CVec4 &n = CarAt<CVec4>(c, 0x170);
-                if (!(fabsf(MvpDot3(n, m->row[1])) > 0.99f) && !(fabsf(MvpDot3(n, m->row[2])) > 0.99f)
-                    && !(fabsf(MvpDot3(n, m->row[0])) > 0.99f))
+                if (!(Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[1])) > 0.99f)
+                    && !(Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[2])) > 0.99f)
+                    && !(Abs(n.Dot(CarAt<CMatrix *>(c, 0x204)->row[0])) > 0.99f))
                     flat = false;
             } else {
-                for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
-                    const char *wh = c + 0x840 + i * 0xC0;
-                    if (wh[0x93] && 0.98f > MvpDot3(*(const CVec4 *)wh, CarAt<CMatrix *>(c, 0x204)->row[1])) {
+                for (int w = 0; w < CarAt<signed char>(c, 0x1169); w++) {
+                    const char *wh = c + 0x840 + w * 0xC0;
+                    if (wh[0x93] && 0.98f > CarAt<CMatrix *>(c, 0x204)->row[1].Dot(*(const CVec4 *)wh)) {
                         flat = false;
                         break;
                     }
                 }
             }
-            const CVec4 &av = CarAt<CVec4>(c, 0xD0);
-            if (0.5f > spd && g_crashSettleSpin > av.x * av.x + av.y * av.y + av.z * av.z
+            if (0.5f > spd && g_crashSettleSpin > LengthSq(CarAt<CVec4>(c, 0xD0))
                 && g_worldTime > CarAt<float>(CarAt<char *>(c, 0xCC4), 0xFFC) && (flat || allDown)
                 && CarAt<signed char>(c, 0x1354) > g_crashSettleFrames) {
-                for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++)
-                    CarAt<float>(c, 0x87C + i * 0xC0) = 0.0f;
+                for (int w = 0; w < CarAt<signed char>(c, 0x1169); w++)
+                    CarAt<float>(c, 0x87C + w * 0xC0) = 0.0f;
                 if (CarAt<char>(c, 0x215) != 1)
                     g_trackAudio.AddCarAlarm((CCarEntity *)c);
                 CarAt<char>(c, 0x20E) = 1;
-                integrate = false;
-            } else {
-                integrate = !CarAt<char>(c, 0x20E);
             }
         } else {
             CarAt<char>(c, 0x20E) = 0;
             CarAt<char>(c, 0x1354) = 0;
-            integrate = true;
         }
-        if (integrate)
+        if (!CarAt<char>(c, 0x20E))
             car->Func_123FD0(dt);
         ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt);
     } while (--steps);
     if (half)
         dt *= 2.0f;
-    for (int p = 0; p < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); p++) {
-        if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + p) == 2)
-            Func_126520(car, p, dt);
+    for (i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
+        if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + i) == 2)
+            Func_126520(car, i, dt);
     }
 }
 
