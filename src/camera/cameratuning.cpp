@@ -1144,7 +1144,15 @@ struct CMountCarFull
     const CMatrix *m_mat;               // +0x204 (the live record: its pos is row 3)
 };
 
-// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING w16b 228 -> 66: `blend = 1 - blend` in place right
+// FUNCTION: 0x0015e550 ?V04@C_vt_003A9C28@@UAEXPAUCCamOut@@M@Z (NONMATCHING f25a 54 -> 45: the position is re-read through
+// the pose pointer after CQuat::ToMatrix (`pose->rot.ToMatrix(); m.row[3] = pose->pos`, game 0x15EE7E [esi+0x10]); `out->pos` twice
+// was one value kept in a stack copy across the call. The PAL pow tail matches since f24a (66 -> 54, `cp = pow(cp, 1.2f)`; `powf`
+// scores the same here). Left 45, one cluster at 0x15EB4x: the game scales e1 right after its divss (`movaps xmm0,xmm1; divss
+// xmm0,xmm2; shufps; mulps xmm3,xmm2`) and multiplies e1's register by e2 for the dot (`mulps xmm3,xmm4; movaps xmm0,xmm3`); ours
+// keeps 1/|e1| in xmm4 until e2's length is done and copies e1 before the dot, which shifts the 0.0 register (xmm6 for xmm5).
+// Tried at 45: Normalise right after each vector 207, e2.y = 0 after e1.Normalise / last in e2's set-up 45, e1/e2 copied whole
+// from row 2 with y cleared 253 / 217 / 236, the dot in a named local 45, d through out->Pose().pos or a copy 54.
+// w16b 228 -> 66: `blend = 1 - blend` in place right
 // after the damping loop (slots [esp+0x24]/[0x28] as the game), `pull` broadcast through its address (_mm_load1_ps(&pull): the
 // extra address-taken scalar ranks `c` below the pitch blend), and `ang *= yawBlend` before the m_24 test with Rotation(g_camUp, ang)
 // getting the damped angle (behaviour fix); left 66: xmm allocation through the two inlined Normalise calls (ours scales e1 after
@@ -1244,8 +1252,9 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
         float dist = d.Length();
         (void)dist;
         CMatrix m;
-        m = ((CQuat *)&out->quat)->ToMatrix();
-        m.row[3] = out->pos;
+        CQuatPos *pose = &out->Pose();  // f25a: the position is re-read through the pose (0x15EE7E [esi+0x10])
+        m = pose->rot.ToMatrix();
+        m.row[3] = pose->pos;
         CMatrix m2 = m;
         CVec4 ahead;
         ahead.v = _mm_add_ps(m2.row[3].v, (m2.row[2] * 5.0f).v);   // esc459: operator* (5.0 stored to a slot, load1)

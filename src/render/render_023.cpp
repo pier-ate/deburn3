@@ -79,7 +79,7 @@ static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const C
     v[3].t[i][0] = MaxF(e.x, l); v[3].t[i][1] = MinF(e.y, bt);
 }
 
-// FUNCTION: 0x000461c0 (NONMATCHING w32a 1329 -> 889, insn count now = the game's 893: the four corner CVec2 results are declared first and ASSIGNED (`CVec2 a, b, d, e; a = BlurSub(...)`), not initialised: the game copies each result through integer registers (the same rule as CMatrix products assigned to declared locals, 0x303D0); left: 532 stack-slot rows only (the game's CVec2 temporaries sit at [esp+0x30/0x34/0x48/0x4C], ours [esp+0x20/0x24/0x30/0x34]; s/left/top copies at 0x38..0x44 vs ours 0x78..0xB4), 84 moved; 0x474D0's SetBlurTap with the same assignment form: unchanged 398; w5b 1556 -> 1329: the clamped corner values are stored one by one straight into the vertex (`v[k].t[i][0] = MaxF(a.x, l)`), not written back into the CVec2 temporaries and copied through integer registers; the game still has ~96 more copies in the early taps (left/s kept in xmm6/xmm7/xmm4 there); esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
+// FUNCTION: 0x000461c0 (NONMATCHING f25a 751 -> 737: `powf(s.x, -1.25f)`, math.h's inline powf called directly as in 0x474D0 (f24a 889 -> 751 with the float `pow` overload: the s.y `fstp` after the reloads); left: stack slots only, same 893 instructions. Slot tables (tools/slotrefs.py, build/agent_f25a/g461.slots / o461.slots): the game packs s ([esp+0x38/0x3C]) and c (0x40/0x44) among the CVec2 temporaries BELOW the three 16-aligned shader-constant arrays, sorted by reference count per CVec2 pair (181, 130, 52, 58, s 44, c 44, 38); ours sorts s (0x78/0x7C) and c (0xB0/0xB4) with the float scalars above the arrays and has five temporary pairs where the game has four plus one single. Tried, all 737: constant arrays assigned element by element, s declared before c, the four vertices written field by field; CVec2 cannot be passed by value (C2719, aligned type). w32a 1329 -> 889, insn count = the game's 893:the four corner CVec2 results are declared first and ASSIGNED (`CVec2 a, b, d, e; a = BlurSub(...)`), not initialised: the game copies each result through integer registers (the same rule as CMatrix products assigned to declared locals, 0x303D0); left: 532 stack-slot rows only (the game's CVec2 temporaries sit at [esp+0x30/0x34/0x48/0x4C], ours [esp+0x20/0x24/0x30/0x34]; s/left/top copies at 0x38..0x44 vs ours 0x78..0xB4), 84 moved; 0x474D0's SetBlurTap with the same assignment form: unchanged 398; w5b 1556 -> 1329: the clamped corner values are stored one by one straight into the vertex (`v[k].t[i][0] = MaxF(a.x, l)`), not written back into the CVec2 temporaries and copied through integer registers; the game still has ~96 more copies in the early taps (left/s kept in xmm6/xmm7/xmm4 there); esc495 1702 -> 1556: behaviour fix, the source surface is the back buffer (D3DDevice_GetBackBuffer2(0): device +0x1A14 with no null test, 0x47459), not GetRenderTarget2 (+0x1A04, null-tested); its AddRef keeps the count in EDI (`mov edi,[esi]; inc edi; mov [esi],edi`), so EDI is written and p now arrives in EAX copied to EDI (conv SAME, frame 0x184 = the game's); hw/hh computed first (the game's prologue order up to +0x53); c built as `c(p[4], p[5]); c.x *= w; c.y *= h` (1559 -> 1556); left: the first tap's operator scheduling (the game computes both components of `c - (l,t)` before `* s`, ours interleaves x/y) and the clamp/store order (621 moved); tried: `*(CVec2 *)&p[4] * CVec2(w, h)` and s as a CVec2 copy (1691); esc475 3015 -> ~1700: rewritten as 0x474D0's form (four unrolled CVec2 taps, BlurSub outer subtraction, 16-aligned stack constant arrays, safe rect as scalars in the game's order, hw/hh ints computed up front, c from re-read widths); left: p arrives in EDI directly here (game EAX copied to EDI, push esi/edi at entry), frame 0x178 vs 0x184, clamp/store scheduling (592 moved); tried: Mvp_BlurSafeRect array (1697, same))
 // First speed-blur pass (EntityMgr_Prepare 0x1AE68E, params = the view's blur block in EAX): the
 // current render target (the back buffer after the view composite) -> the half-size target
 // gm+0x8A8 (no depth), SetScreenBlurStates, PS gm+0x474 (average of the four taps; lerps by
@@ -103,14 +103,14 @@ void DrawScreenBlur(const float *p)
     c.y *= (float)Mvp_GmInt(0x4FC);
     SScreenBlurVertex v[4];
     SetClampedBlurTap(v, 0, c, left, top, right, bottom, s);
-    s.x = pow(s.x, -1.25f);
-    s.y = pow(s.y, -1.25f);
+    s.x = powf(s.x, -1.25f);
+    s.y = powf(s.y, -1.25f);
     SetClampedBlurTap(v, 1, c, left, top, right, bottom, s);
-    s.x = pow(s.x, -1.25f);
-    s.y = pow(s.y, -1.25f);
+    s.x = powf(s.x, -1.25f);
+    s.y = powf(s.y, -1.25f);
     SetClampedBlurTap(v, 2, c, left, top, right, bottom, s);
-    s.x = pow(s.x, -1.25f);
-    s.y = pow(s.y, -1.25f);
+    s.x = powf(s.x, -1.25f);
+    s.y = powf(s.y, -1.25f);
     SetClampedBlurTap(v, 3, c, left, top, right, bottom, s);
     Mvp_BlurVertex(&v[0], 0.0f, 0.0f, diffuse);
     Mvp_BlurVertex(&v[1], (float)hw, 0.0f, diffuse);
@@ -133,14 +133,13 @@ void DrawScreenBlur(const float *p)
     D3DResource_Release(src);
 }
 
-static inline float TapPow(float x, long double y) { return (float)pow((long double)x, y); }
-// One tap of the second pass: s = pow(s, k) per axis, then each corner of the texel rectangle is
+// One tap of the second pass: s = powf(s, k) per axis, then each corner of the texel rectangle is
 // pulled towards the centre c by s (c - (c - corner) * s), all through CVec2 temporaries.
 static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float hw, float hh,
-                                     CVec2 &s, long double k)
+                                     CVec2 &s, double k)
 {
-    s.x = TapPow(s.x, k);
-    s.y = TapPow(s.y, k);
+    s.x = powf(s.x, k);                 // math.h's inline powf (f25a); k stays a double (fld qword)
+    s.y = powf(s.y, k);
     CVec2 a = BlurSub(c, (c - CVec2(0.0f, 0.0f)) * s);
     CVec2 b = BlurSub(c, (c - CVec2(hw, 0.0f)) * s);
     CVec2 d = BlurSub(c, (c - CVec2(hw, hh)) * s);
@@ -151,18 +150,23 @@ static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c
     *(CVec2 *)v[3].t[i] = e;
 }
 
-// FUNCTION: 0x000474d0 (NONMATCHING 398; f23a: the late x87 store after _CIpow is not a source form found so far: our `fstp` stays directly behind the call in every variant (k / hw / hh / diffuse as arguments of a forceinline body in four orders 398-456, `const double` / assigned / `long double` k 398, pow through a static inline float or double wrapper 398, the tap as a macro with no reference parameters 398, sx/sy float locals 509; /G5, /G7, /Ox change nothing there); the same late store is the "pow tail" left in 0x15E550 (game 0x15E680: two unrelated movss loads, then `fstp [esp+0x18]`) and in 0x461C0, so one cause for three functions, docs/research/batches/f23a.md; w5b 524 -> 398: the safe rect is no longer built as an array first; v[0] and v[1] are written before `bottom` is formed (the game's order: ym stays on the x87 stack, `fadd st(1)` / `fsub st(1)`), c = (p[4], p[5]) then `c.x *= hw; c.y *= hh`; insn count 615 = the game's; left: the game spills the x87 call results late (k after _ftol2, s.y after the c/s loads of each tap), 116 moved rows; tried: diffuse first (456), s as one ctor (821), scalar t stores (1098), rect loads before tap 4 (462), docs/research/batches/w5b.md; esc475 2046 -> 524: four unrolled taps of CVec2 code; the OUTER `c - m` of each corner is built by a ctor-return subtraction (BlurSub: the result lands in its slot with no integer copy-out, the shared operator- copies out) and the corner results are CVec2 locals copied into the vertices after all four; shader constants are 16-aligned stack arrays (the `and esp,-16`); hw/hh are float scalars, not a CVec2; left: the safe-rect block (the game keeps the y margin fild on the x87 stack for both r1 and r3 and stores x0 at the end), some c/s load order in the prologue, 4 regalloc; tried: named-r operator- (1117), direct `*(CVec2*)v.t = ..` stores (1050), s before c (527 -> 524))
+// FUNCTION: 0x000474d0
+// What the match needed (f25a, docs/research/batches/f25a.md): math.h's inline `powf` called directly with a
+// double k (`double k = powf(-1.1f, 3.0f)`: k's `fstp qword` lands after _ftol2, each tap's s.y `fstp` after
+// the reloads; the float `pow` overload is one inline level more and differs), the four vertices written
+// field by field with the y expression in place (x is stored before y's unsigned-conversion branch), and c
+// declared before s with `c.x *= hw` after both. Corner results are CVec2 locals built by BlurSub (esc475).
 // Second speed-blur pass (EntityMgr_Prepare 0x1AE693, params = the view's blur block in EDI): the
 // half-size target gm+0x8A8 -> the back buffer, SRCALPHA / INVSRCALPHA, PS gm+0x478. Taps: pow(s, K)
 // four times with K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle.
 void DrawScreenBlur2(const float *p)
 {
     char *gm = (char *)&g_graphicsManager;
-    long double k = pow((long double)-1.1f, (long double)3.0);
+    double k = powf(-1.1f, 3.0f);
     float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
     DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    CVec2 s(p[6], p[7]);
     CVec2 c(p[4], p[5]);
+    CVec2 s(p[6], p[7]);
     c.x *= hw;
     c.y *= hh;
     SScreenBlurVertex v[4];
@@ -170,15 +174,29 @@ void DrawScreenBlur2(const float *p)
     SetBlurTap(v, 1, c, hw, hh, s, k);
     SetBlurTap(v, 2, c, hw, hh, s, k);
     SetBlurTap(v, 3, c, hw, hh, s, k);
+    // the safe rectangle, each corner written field by field: x is stored before the y expression's
+    // unsigned conversion branch (0x47E9x, 0x47F17), which named left/top/right/bottom locals sink (f25a)
     float ym = (float)Mvp_GmInt(0x9B8);
-    float left = (float)Mvp_GmInt(0x9B0);
-    float top = (float)(DWORD)Mvp_GmInt(0x604) + ym;
-    Mvp_BlurVertex(&v[0], left, top, diffuse);
-    float right = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
-    Mvp_BlurVertex(&v[1], right, top, diffuse);
-    float bottom = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
-    Mvp_BlurVertex(&v[2], right, bottom, diffuse);
-    Mvp_BlurVertex(&v[3], left, bottom, diffuse);
+    v[0].x = (float)Mvp_GmInt(0x9B0);
+    v[0].y = (float)(DWORD)Mvp_GmInt(0x604) + ym;
+    v[0].z = 0.0f;
+    v[0].rhw = 1.0f;
+    v[0].diffuse = diffuse;
+    v[1].x = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
+    v[1].y = (float)(DWORD)Mvp_GmInt(0x604) + ym;
+    v[1].z = 0.0f;
+    v[1].rhw = 1.0f;
+    v[1].diffuse = diffuse;
+    v[2].x = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
+    v[2].y = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    v[2].z = 0.0f;
+    v[2].rhw = 1.0f;
+    v[2].diffuse = diffuse;
+    v[3].x = (float)Mvp_GmInt(0x9B0);
+    v[3].y = (float)(DWORD)Mvp_GmInt(0x60C) - ym;
+    v[3].z = 0.0f;
+    v[3].rhw = 1.0f;
+    v[3].diffuse = diffuse;
     RwXbSetRenderState(0x3E, 0x302);            // RW cache slot 0x3E (SRCBLEND) = SRCALPHA
     RwXbSetRenderState(0x3F, 0x303);            // RW cache slot 0x3F (DESTBLEND) = INVSRCALPHA
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);

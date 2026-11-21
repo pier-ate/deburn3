@@ -355,7 +355,8 @@ void CGraphicsManager::Construct()
     target->m_90 = 1.0f;
 
     for (int i = 0; i < 256; i++) {
-        BYTE v = (BYTE)(int)((float)pow((double)(i * (1.0f / 255.0f)), 0.95) * 255.0f);
+        // math.h's inline powf: the exponent is (double)0.95f (.rdata 0x3B20F8 = 0.949999988), not 0.95 (f25a)
+        BYTE v = (BYTE)(int)(powf(i * (1.0f / 255.0f), 0.95f) * 255.0f);
         g_gammaRamp.red[i] = v;
         g_gammaRamp.green[i] = v;
         g_gammaRamp.blue[i] = v;
