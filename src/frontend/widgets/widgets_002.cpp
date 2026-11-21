@@ -157,7 +157,7 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
     }
 }
 
-// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING score 340, was 1525: esc255 port of ddc's body (with FeTallySetMode (t, text), the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left (ddc's notes): case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register), case 17 homes mode in EBX/text in [ebp+8] (game the reverse), register-allocation ties in cases 4, 9-11, 13)
+// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING score 279 (f26a, was 340: FeTallySetMode declared (t, parent, text, ..): the game evaluates the text before the layer at all 9 sites), was 1525 before esc255's port of ddc's body (the 0x3B1684 pivot load in ShowPrompt, the case 4 `add edi,0x20` anim pointer, faithful sfx bodies + an aligned provider chain in the harness): entry convention, frame, case layout and the shared 19/20 tail follow the game; left: case 6 strength-reduces racerPool[i] into a pointer IV (game keeps `imul` and EBX=0 as a zero register; f26a: for-loop, an inline accessor, explicit `i * 0x27e0`, a copied index are all neutral), case 17 homes mode in EBX/text in [ebp+8] (game the reverse: mode stays in extra's home [ebp+8], text in EBX and read from [ebp-0x10] on the unset path; f26a: writing `extra` in place 406, a function-level text shared with case 5 / 18 neutral, mode declared at the top 411, mode before text neutral, a default arm 289), the register copies `mov ecx,esi; mov eax,ebx` at the last FeTallySetMode site are swapped ((parent, .., t) 371 and (parent, t, text) 314 do not fix it), register-allocation ties in cases 4, 9-11, 13)
 // Starts a tally row of type `type` on the tally widget w: stamps the row clock (+0xD4 time, +0xD8 duration)
 // and then, per type, sets the prompt text and sprites of the tally (FeTallySetMode / Rebuild / RebuildPair)
 // and plays the cue. arg and extra are the two counts/modes the caller (0x72FE0) reads from its row queue.
@@ -172,7 +172,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
     *(float *)&w->m_a4[0xd8 - 0xa4] = s_rowDuration[type];  // +0xD8 duration
     switch (type) {
     case 0:
-        FeTallySetMode(TallyOf(w), g_textBank->strings[0x229c / 4], TallyLayer(w), 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x229c / 4], 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 3:
@@ -244,7 +244,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     }
     case 7:
-        FeTallySetMode(TallyOf(w), g_textBank->strings[0x22a0 / 4], TallyLayer(w), 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a0 / 4], 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 8: {
@@ -353,12 +353,12 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
         return;
     }
     case 14:
-        FeTallySetMode(TallyOf(w), g_textBank->strings[0x261c / 4], TallyLayer(w), 0, 0xc,
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x261c / 4], 0, 0xc,
                        *(int *)&w->m_a4[0xc0 - 0xa4], 0);
         g_sfx.PlaySteal();
         return;
     case 15:
-        FeTallySetMode(TallyOf(w), 0, TallyLayer(w), 0, 0xd, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), 0, 0, 0xd, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     case 16:
@@ -388,7 +388,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
             g_sfx.PlayMedal(2, false);
             break;
         }
-        FeTallySetMode(TallyOf(w), text, TallyLayer(w), 0, mode, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, mode, 0, 0);
         return;
     }
     case 18: {
@@ -410,16 +410,16 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
             FormatWithText(&name, fmt, s);
             text = s;
         }
-        FeTallySetMode(TallyOf(w), text, TallyLayer(w), 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, 0, 0, 0);
         g_sfx.Func_141F90(1.0f, 1.0f);
         return;
     }
     case 19:
-        FeTallySetMode(TallyOf(w), g_textBank->strings[0xb78 / 4], TallyLayer(w), 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xb78 / 4], 0, 0, 0, 0);
         points = g_73B938;
         break;
     case 20:
-        FeTallySetMode(TallyOf(w), g_textBank->strings[0xbbc / 4], TallyLayer(w), 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xbbc / 4], 0, 0, 0, 0);
         points = g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
         break;
     default:
@@ -429,7 +429,7 @@ void __stdcall TallyStartRow(int type, C_vt_003AB488 *w, int arg, int extra)
     unsigned short *s = g_feTextHeap;
     g_feTextHeap += 0x10;
     FormatMoney(s, points);
-    FeTallySetMode(TallyOf(w), s, TallyLayer(w), 0, 5, 0, 0);
+    FeTallySetMode(TallyOf(w), TallyLayer(w), s, 0, 5, 0, 0);
     g_sfx.Func_141F90(1.0f, 1.0f);
     g_sfx.PlayCashBonus();
 }
@@ -949,7 +949,7 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
 
 // FUNCTION: 0x000b7a30 ?FeTallySetMode@@ (NONMATCHING w28c 453 -> 394: the prompt arms (0-4) end in `return` (each arm has its own epilogue in the game); left: the game's case 0 builds pivot/pos in swapped stack slots ([ebp-0xc] pivot, [ebp-0x14] pos) against cases 1-3 and cases 3/4 jump into case 0's push tail (0xB7AA4), ours merges cases 0 and 2 (identical in source) and the style-4 arm differently: 360 vs 347 insns; esc255: now declared (t, text, ...) as ddc (R9: the game's call sites set text up before t); before that: the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
 // Sets the tally's prompt state: `mode` selects the prompt style / the row-slide set-up (0-13).
-void __stdcall FeTallySetMode(CFeTallyObj *t, const wchar_t *text, int parent, const wchar_t *text2, int mode, int inv, int inv2)
+void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2)
 {
     TallySetParent(t, parent);
     switch (mode) {

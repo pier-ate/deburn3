@@ -3028,7 +3028,15 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
 }
 
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
-// the stack, ret 4, `and esp,-16` frame; w11d: 1243 -> 405 (700 insns, game 715), frame 0x84 = game. Levers: Cos() asm helper
+// the stack, ret 4, `and esp,-16` frame; f26a: 387 -> 118 (714 insns, game 715): loop 1 reads m_1c8[i] at each use (no `type`
+// local: VC then walks a pointer and rebuilds i like the game), one function-level `float f` for every clamp * k product (the
+// game's single slot [esp+0x18]; four locals took four spill slots and shifted the rest), the first product reads g_fe_5719CC
+// itself, the next-car row looked up after Func_E7C40 off the field with `fade` declared above the call, the node alpha through
+// a declare-then-assign CVec4 copy of the re-read node, f before `cursor += 0.4f`, prev before prevType, loop 3's fade first,
+// the last `cursor += 0.25f` above the node writes. Left: loop 2's item walker sits on the m_08 field in the game (prev =
+// walker - 8) and on the item base here (`&m_items[i].m_08 - 8` compiles the same), loop 3's fade arm (`jbe; jbe; store;
+// jmp; store -1`, ours stores f2 before the second test; a ternary and a `lead` local are no better), `done` is a bool in AL
+// in the game (bool costs 3 here), three scheduling ties. w11d: 1243 -> 405 (700 insns, game 715), frame 0x84 = game. Levers: Cos() asm helper
 // (not (float)cos), PostEventCue1421D0 was infinitely recursive (behaviour fix), one shared `Pair p` for every item-position
 // copy (two Pair locals took a second slot: frame 0x94 and score 647 -> 422 with one), the arms in the game's physical order
 // (phase > 4 first, m_134 == 6 first, cursor >= clock first, `if (body) .. else prev = 0` with the skip around the work as
@@ -3074,16 +3082,19 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
     char *prev = 0;
     int prevType;
     clock += dt;
-    float f0 = FeClamp04(clock) * k;
-    float xB = (0.0f - g_fe_5719D4) * f0 + g_fe_5719D4;
-    float xA = (0.0f - g_fe_57198C) * f0 + g_fe_57198C;
+    // One reveal fraction for the whole function: the game keeps every `clamp * k` (here, per row in both row
+    // loops, the totals) in ONE frame slot [esp+0x18], so they are one variable (f26a: 227 -> 176)
+    // (the first product reads the global again: the game loads it once into XMM4 and copies it to k's XMM7)
+    float f;
+    f = FeClamp04(clock) * g_fe_5719CC;
+    float xB = (0.0f - g_fe_5719D4) * f + g_fe_5719D4;
+    float xA = (0.0f - g_fe_57198C) * f + g_fe_57198C;
     float cursor = 0.4f;
     for (int i = 0; i < m_138; i++) {
-        signed char type = m_1c8[i];
-        if (type == 5 || type == 10 || type == 11) {
+        if (m_1c8[i] == 5 || m_1c8[i] == 10 || m_1c8[i] == 11) {
             Pair *pos = *(Pair **)&m_items[i].m_08;
             p = *pos;
-            p.x = type == 5 ? xA : xB;
+            p.x = m_1c8[i] == 5 ? xA : xB;
             *pos = p;
         }
     }
@@ -3093,7 +3104,7 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         if (body || prev) {
             float a = FeClamp04(clock - cursor);
             float b = FeClamp04(clock - cursor - dt);
-            float f = a * k;
+            f = a * k;
             float fb = b * k;
             cursor += 0.4f;
             if (body) {
@@ -3151,26 +3162,28 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
                 FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
                 cursor += 0.4f;
             }
-            prevType = m_1c8[i];
             prev = (char *)&m_items[i];
+            prevType = m_1c8[i];
         } else {
             prev = 0;
         }
     }
 
     float e = FeClamp04(clock - cursor);
+    f = e * k;
     cursor += 0.4f;
-    CallSetItemsOfType(this, 9, 1.0f - e * k, 1);
-    CallSetItemsOfType(this, 10, e * k, 1);
+    CallSetItemsOfType(this, 9, 1.0f - f, 1);
+    CallSetItemsOfType(this, 10, f, 1);
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] != 10)
             continue;
-        float a = FeClamp04(clock - cursor);
-        cursor += 0.4f;
-        Func_E7A70(a * k, i);
-        FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
         float *fade = 0;
-        if (a * k > 0.0f) {
+        float a = FeClamp04(clock - cursor);
+        f = a * k;
+        cursor += 0.4f;
+        Func_E7A70(f, i);
+        FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
+        if (f > 0.0f) {
             g_feRowFadeA[1] = -1.0f;
             fade = g_feRowFadeA;
             float a2 = FeClamp04(clock - cursor);
@@ -3191,17 +3204,17 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
         *(float **)(*(char **)((char *)&m_items[i] + 0x14) + 0x2C) = fade;
     }
 
-    signed char next = Raw<signed char>(0x1fe);
-    if (next > 0) {
-        char *item = (char *)&m_items[next];
+    if (Raw<signed char>(0x1fe) > 0) {
         CVec4 colour = g_feWhite;
         float outA, outB;
+        float *fade = 0;
         cursor -= g_k3A69B4;
         Func_E7C40(&cursor, &outA, &outB);
+        // the row is looked up after the call, off the field again (the game re-reads +0x1FE here; f26a)
+        char *item = (char *)&m_items[Raw<signed char>(0x1fe)];
         colour.w = outB;
         *(float *)(*(char **)(item + 0x1C) + 0x2C) = outA;
         *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = colour;
-        float *fade = 0;
         float g = FeClamp04(clock - cursor) * k;
         cursor += 0.4f;
         if (g > 0.0f && g < 1.0f) {
@@ -3240,11 +3253,17 @@ void CB3PostEventComponent::Func_E8BC0(int arg)
             *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_fe_4A3490;
             *(CVec4 *)(*(char **)(item + 0x20) + 0x10) = g_feWhite;
         }
+        cursor += 0.25f;
         CGt2dFrame *node = *(CGt2dFrame **)(item + 0xC);
         Pair sz = { scale, scale };
         *(Pair *)&node->size = sz;
-        node->colour.w = scale;
-        cursor += 0.25f;
+        // the alpha goes in through a whole-colour copy of the node re-read from the item (the game's movaps
+        // round trip through the frame slot); declare-then-assign keeps the copy a movaps (f26a)
+        node = *(CGt2dFrame **)(item + 0xC);
+        CVec4 tint;
+        tint = node->colour;
+        tint.w = scale;
+        node->colour = tint;
     }
     int done = cursor < clock;
     Raw<char>(0x204) = (char)done;
