@@ -1149,13 +1149,13 @@ static __forceinline CMatrix MatMul(const CMatrix &a, const CMatrix &b)
     return a * b;
 }
 
-// FUNCTION: 0x000303d0 (NONMATCHING g12 1067 -> 1053, lod = EAX as in the game (was ECX; DrawModel 0x18DE00 matches in the whole-program relink again): the LOD walk works the slot out again from lod between the up and the down loop (`slot = &lods[lod]`, the game's second `lea ecx,[esi+eax*4+0x4c]`); with one pointer walked through both loops the slot took EAX and lod ECX. `arg` is a 16-bit local (the game's `movzx bx,bl; mov word [esp+0x24],bx`); the game pushes that slot as a dword, so the draw functions' `arg` is an unsigned short (DrawPart 0x31AB0 masks it as one): retyping DrawPart / DrawBlurParts / DrawBlurPartsSkinned is open, ours widens with movzx in the wrappers. Tried: fully indexed walk `lods[++lod]` (EAX too, but no slot pointer: 1079), the down loop inside `if (!lo)` with a break (1080), a union word view of a pointer (scalarised to a dword: no change); w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
+// FUNCTION: 0x000303d0 (NONMATCHING w42a 1053 -> 1016 (whole-program relink 1059 -> 1022, DrawModel 0x18DE00 still MATCH): the LOD walk's down loop sits inside `if (!lo) { slot = &lods[lod]; while (!lo && lod > 0) .. }` (the game's `jmp` over the second loop's test and the `lea` after it: -18); the wheel / panel loop bounds are re-read from the model (`i < MvpF<signed char>(model, 0xD)`: the game reloads the byte after each call, `movsx edx,[ecx+0xd]`) and the wheel spin is tested with core/maths.h Abs(*spin) twice through a pointer (fld/fabs/fstp twice: -11 with the re-read bound); state / blk / pl are macros over the three parameters, so VC re-reads the stack parameters as the game does (-8; a local copy of each keeps a register). Tried, no gain: one function-scope `int i` for all loops (1019: the counters stay in EBX in the wheel / pool loops, the game keeps them at [esp+0x10] and gives EBX to lo there), `pool->m_used & (1ULL << i)` (same: the game's `and eax,[mem]` form needs the registers to be busy), dist / order declaration order. Left: register homes (game pl EDI, model ESI, lo EBX in the tail with the loop counters in memory, state ECX); g12:lod = EAX as in the game (was ECX; DrawModel 0x18DE00 matches in the whole-program relink again): the LOD walk works the slot out again from lod between the up and the down loop (`slot = &lods[lod]`, the game's second `lea ecx,[esi+eax*4+0x4c]`); with one pointer walked through both loops the slot took EAX and lod ECX. `arg` is a 16-bit local (the game's `movzx bx,bl; mov word [esp+0x24],bx`); the game pushes that slot as a dword, so the draw functions' `arg` is an unsigned short (DrawPart 0x31AB0 masks it as one): retyping DrawPart / DrawBlurParts / DrawBlurPartsSkinned is open, ours widens with movzx in the wrappers. Tried: fully indexed walk `lods[++lod]` (EAX too, but no slot pointer: 1079), the down loop inside `if (!lo)` with a break (1080), a union word view of a pointer (scalarised to a dword: no change); w32a 1765 -> 1067(docs/research/batches/w32a.md): the detached-part pool walk written (g_carMgr part pool, as CarMgrCall), RenderState writes as an if/else of two inlined copies (SetRenderStateInline: the body is over the inline budget), `M = *placement` assigned (movaps), parts[6] and one shared `rot` matrix (frame 0x304 = the game's), panel distance as CVec4 subps + LengthSq, MatMul forwarder (result read from the return slot), product results ASSIGNED to declared locals (T, wheel/part W), panel loop `s >= 3` copy first, switch (3: pass 1, 4: skip), LOD search as a pointer walk with no null test; left: register roles (game pl=EDI model=ESI lo=EBX, state/block re-read from the parameters), `arg` is a word local in the game (high half stale), the wheel `sel` test uses the asm Abs twice in the game (Abs(*spin) gives the shape but 1180: the temporaries take other slots), dist[]/order[] slots 0x30/0x18 in the game (ours 0x50/0x30), the pool test reads `and eax,[0x734FA8]` memory operands in the game (ours loads m_used into registers); fields are raw MvpF offsets)
 // TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
 {
-    char *state = (char *)stateArg;
-    char *blk = (char *)block;
-    char *pl = (char *)placement;
+#define state ((char *)stateArg)
+#define blk ((char *)block)
+#define pl ((char *)placement)
     char *model = MvpF<char *>(pl, 0x40);
     MvpF<void *>(state, 0x370) = &g_blurTabA;
     unsigned short arg = (unsigned char)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
@@ -1171,11 +1171,13 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
         lo = *++slot;
         lod++;
     }
-    slot = &lods[lod];                                               // (the game works the slot out again from lod)
-    while (!lo && lod > 0) {
-        lo = *--slot;
-        lod--;
-    }                                                                // (the game does not test for "no LOD at all")
+    if (!lo) {
+        slot = &lods[lod];                                           // (the game works the slot out again from lod)
+        while (!lo && lod > 0) {
+            lo = *--slot;
+            lod--;
+        }                                                            // (the game does not test for "no LOD at all")
+    }
 
     float c = 1.0f, scale = 1.0f;
     if (MvpF<char>(blk, 0x101B))
@@ -1231,30 +1233,29 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     SetRenderStateInline(0x93, 0);
     if (MvpF<char>(blk, 0x101B)) {
         const CVec4 cam = MvpF<CVec4>(MvpF<char *>(g_currentView, 0x68), 0x30);
-        int n = MvpF<signed char>(model, 0xC);
         CMatrix parts[6];
         float dist[8];
         signed char order[8];
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < MvpF<signed char>(model, 0xC); i++) {
             const CMatrix *src = (const CMatrix *)(blk + 0x180 + i * 0x40);
             if (MvpF<signed char>(blk, 0x4B2 + i) >= 3)
                 parts[i] = *src;
             else
                 parts[i] = MatMul(*src, M);
         }
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < MvpF<signed char>(model, 0xC); i++) {
             CVec4 d;
             d.v = _mm_sub_ps(parts[i].row[3].v, cam.v);
             dist[i] = LengthSq(d);
             order[i] = (signed char)i;
         }
-        for (int i = 0; i < n; i++)                                  // farthest first
-            for (int j = i + 1; j < n; j++)
+        for (int i = 0; i < MvpF<signed char>(model, 0xC); i++)     // farthest first
+            for (int j = i + 1; j < MvpF<signed char>(model, 0xC); j++)
                 if (dist[j] > dist[i]) {
                     float f = dist[i]; dist[i] = dist[j]; dist[j] = f;
                     signed char o = order[i]; order[i] = order[j]; order[j] = o;
                 }
-        for (int k = 0; k < n; k++) {
+        for (int k = 0; k < MvpF<signed char>(model, 0xC); k++) {
             int idx = order[k];
             int pass;
             switch (MvpF<signed char>(blk, 0x4B2 + idx)) {
@@ -1289,8 +1290,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     }
     // Wheels: the plain placement, each wheel's blur set chosen by its spin.
     M = *placement;
-    int nw = MvpF<signed char>(model, 0xD);
-    for (int i = 0; i < nw; i++) {
+    for (int i = 0; i < MvpF<signed char>(model, 0xD); i++) {
         int pass = MvpF<signed char>(pl, 0x5B);
         CMatrix W;
         W = *(const CMatrix *)(blk + i * 0x40);
@@ -1298,11 +1298,11 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
             pass = 1;
         else
             W = MatMul(W, M);
-        float spin = fabsf(MvpF<float>(blk, 0x4E8 + i * 4));
+        const float *spin = &MvpF<float>(blk, 0x4E8 + i * 4);
         int sel = 0;
-        if (spin > 50.0f && MvpF<void *>(lo, 0x24))
+        if (Abs(*spin) > 50.0f && MvpF<void *>(lo, 0x24))
             sel = 2;
-        else if (spin > 25.0f && MvpF<void *>(lo, 0x20))
+        else if (Abs(*spin) > 25.0f && MvpF<void *>(lo, 0x20))
             sel = 1;
         if (pass)
             Mvp_DrawParts(&W, MvpF<SBlurSet *>(lo, 0x1C + sel * 4), state, pass, 0x3FF, arg);
@@ -1335,6 +1335,9 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
             }
         }
     }
+#undef state
+#undef blk
+#undef pl
 }
 
 // ---- 0x2F650 RenderLoadingFrame (stand-ins in harness/b3_render_radialblur.loading.cpp) ----
