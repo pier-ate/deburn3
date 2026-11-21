@@ -61,117 +61,113 @@ static inline void SetV(CVec2 *v, float x, float y)
     v->y = y;
 }
 
-// FUNCTION: 0x0002df00  (NONMATCHING: rectangle stores go through a copied pointer (`mov ecx,esi`) in the game; scheduling of the UV/corner stores)
+// FUNCTION: 0x0002df00  (NONMATCHING w49a 683 -> 609 (insns 451 of 487): `if (slide <= 0.0f) return;` (the game's `comiss 0,slide; jae` epilogue jump; the nested `if (slide > 0)` gave `comiss slide,0; jbe`) 683 -> 680; the end-cap arm is four SetV(corner++/uv++) calls like the bar arm (the game adds 8 to the pointer between the two corner stores) 680 -> 648; the disc arm writes `*corner++ = ..` (CVec2 copy through the slot, as the game) with SetV(uv++, ..) for the UVs 648 -> 625; the logo arm `*corner++ = ..` + `uv[i].Set(..)` 625 -> 609 (skeleton diff 257 -> 176). Left: the 36 missing instructions are the game's `mov ecx,esi; movss [ecx],..; movss [ecx+4],..` pointer copy at every SetV (one per call, 12 sites + the uv stores): tried `CVec2::Set` (identical code), a non-inline / __fastcall / `inline __fastcall` SetV (not inlined or no copy), -inlT56 in the driver (no change): the copy is not reproduced by any inline form tried; plus the xmm assignment (the game keeps 0 in xmm7, kTexV1 in xmm6, bar scale xmm5 then kTexV0 loaded after the compare; ours 0 in xmm5, kTexV0 early in xmm7)); rectangle stores go through a copied pointer (`mov ecx,esi`) in the game
 // The panel's draw callback. `slide` runs from 0 to kSlideMax: first a disc pops out (overshooting),
 // then the bar grows to the right with an end cap, the logo pops in, and the text fades in last.
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 {
     float slide = info->slide;
-    if (slide > 0.0f) {
-        float logoScale = 1.0f;
-        float discScale = 1.0f;
-        float textAlpha = 1.0f;
-        float barScale = 1.0f;
-        if (slide < kSlideMax) {
-            if (slide > kSlideText) {
-                textAlpha = (slide - kSlideText) * 4.0f;
+    if (slide <= 0.0f)
+        return;
+
+    float logoScale = 1.0f;
+    float discScale = 1.0f;
+    float textAlpha = 1.0f;
+    float barScale = 1.0f;
+    if (slide < kSlideMax) {
+        if (slide > kSlideText) {
+            textAlpha = (slide - kSlideText) * 4.0f;
+        } else {
+            textAlpha = 0.0f;
+            if (slide > kSlideIn) {
+                static float s_barOvershoot = kBarOvershoot;
+                static float s_barSquare = 1.0f - s_barOvershoot;
+                float t = (slide - kSlideIn) * 4.0f;
+                float sq = s_barSquare * t * t;
+                barScale = sq + s_barOvershoot * t;
             } else {
-                textAlpha = 0.0f;
-                if (slide > kSlideIn) {
-                    static float s_barOvershoot = kBarOvershoot;
-                    static float s_barSquare = 1.0f - s_barOvershoot;
-                    float t = (slide - kSlideIn) * 4.0f;
-                    float sq = s_barSquare * t * t;
-                    barScale = sq + s_barOvershoot * t;
-                } else {
-                    barScale = 0.0f;
-                    if (slide < 0.375f) {
-                        if (slide < 0.3f) {
-                            static float s_logoOvershoot = kLogoOvershoot;
-                            static float s_logoSquare = 1.0f - s_logoOvershoot;
-                            float t = slide * 3.3333333f;
-                            float sq = s_logoSquare * t * t;
-                            logoScale = sq + s_logoOvershoot * t;
-                        }
-                        discScale = slide * 2.6666667f;
+                barScale = 0.0f;
+                if (slide < 0.375f) {
+                    if (slide < 0.3f) {
+                        static float s_logoOvershoot = kLogoOvershoot;
+                        static float s_logoSquare = 1.0f - s_logoOvershoot;
+                        float t = slide * 3.3333333f;
+                        float sq = s_logoSquare * t * t;
+                        logoScale = sq + s_logoOvershoot * t;
                     }
+                    discScale = slide * 2.6666667f;
                 }
             }
         }
+    }
 
-        CVec2 centre = spr->size * CVec2(kBarLeft, 0.5f);
-        float barWidth = spr->size.x * kBarWidth * barScale;
-        CVec2 *corner = g_2dCorners;
-        CVec2 *uv = g_2dUVs;
-        float x = centre.x;
-        if (barWidth > 0.0f) {
-            float capWidth = spr->size.x * kCapWidth;
-            if (barWidth > capWidth) {
-                SetV(corner++, x, 0.0f);
-                SetV(uv++, 0.6796875f, kTexV0);
-                SetV(corner++, barWidth - capWidth + x, spr->size.y);
-                SetV(uv++, 0.78125f, kTexV1);
-                x = barWidth - capWidth + x;
-                barWidth = capWidth;
-            }
+    CVec2 centre = spr->size * CVec2(kBarLeft, 0.5f);
+    float barWidth = spr->size.x * kBarWidth * barScale;
+    CVec2 *corner = g_2dCorners;
+    CVec2 *uv = g_2dUVs;
+    float x = centre.x;
+    if (barWidth > 0.0f) {
+        float capWidth = spr->size.x * kCapWidth;
+        if (barWidth > capWidth) {
             SetV(corner++, x, 0.0f);
-            SetV(uv++, 0.78125f, kTexV0);
-            SetV(corner++, barWidth + x, spr->size.y);
-            SetV(uv++, 0.83203125f, kTexV1);
-            x = barWidth + x;
+            SetV(uv++, 0.6796875f, kTexV0);
+            SetV(corner++, barWidth - capWidth + x, spr->size.y);
+            SetV(uv++, 0.78125f, kTexV1);
+            x = barWidth - capWidth + x;
+            barWidth = capWidth;
         }
-        if (discScale > 0.5f) {
-            float end = MaxF(x, (discScale * discScale - 0.125f) * (kDiscRadius * 0.98f) * spr->size.x + centre.x);
-            corner[0] = CVec2(end, 0.0f);
-            uv[0] = CVec2(0.83203125f, kTexV0);
-            corner[1] = CVec2(spr->size.x * kEndWidth + end, spr->size.y);
-            uv[1] = CVec2(0.93359375f, kTexV1);
-            corner += 2;
-            uv += 2;
-        }
-        if (discScale > 0.0f) {
-            CVec2 r = CVec2(spr->size.x * kDiscRadius, spr->size.y * 0.5f) * discScale;
-            corner[0] = centre - r;
-            uv[0] = CVec2(0.4296875f, 0.015625f);
-            corner[1] = CVec2(centre.x, r.y + centre.y);
-            uv[1] = CVec2(0.671875f, 0.984375f);
-            corner[2] = CVec2(centre.x, centre.y - r.y);
-            uv[2] = CVec2(0.671875f, 0.984375f);
-            corner[3] = r + centre;
-            uv[3] = CVec2(0.4296875f, 0.015625f);
-            corner += 4;
-            uv += 4;
-        }
-        if (logoScale > 0.0f) {
-            CVec2 r = CVec2(kLogoSizeX * spr->size.x, spr->size.y * kLogoSize) * logoScale;
-            corner[0] = centre - r;
-            uv[0] = CVec2(0.0078125f, 0.109375f);
-            corner[1] = r + centre;
-            uv[1] = CVec2(0.3984375f, 0.890625f);
-            corner += 2;
-            uv += 2;
-        }
-        Set2DTexture(info->texture);
-        Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, g_2dCorners, (corner - g_2dCorners) / 2, g_2dUVs);
+        SetV(corner++, x, 0.0f);
+        SetV(uv++, 0.78125f, kTexV0);
+        SetV(corner++, barWidth + x, spr->size.y);
+        SetV(uv++, 0.83203125f, kTexV1);
+        x = barWidth + x;
+    }
+    if (discScale > 0.5f) {
+        float end = MaxF(x, (discScale * discScale - 0.125f) * (kDiscRadius * 0.98f) * spr->size.x + centre.x);
+        SetV(corner++, end, 0.0f);
+        SetV(uv++, 0.83203125f, kTexV0);
+        SetV(corner++, spr->size.x * kEndWidth + end, spr->size.y);
+        SetV(uv++, 0.93359375f, kTexV1);
+    }
+    if (discScale > 0.0f) {
+        CVec2 r = CVec2(spr->size.x * kDiscRadius, spr->size.y * 0.5f) * discScale;
+        *corner++ = centre - r;
+        SetV(uv++, 0.4296875f, 0.015625f);
+        *corner++ = CVec2(centre.x, r.y + centre.y);
+        SetV(uv++, 0.671875f, 0.984375f);
+        *corner++ = CVec2(centre.x, centre.y - r.y);
+        SetV(uv++, 0.671875f, 0.984375f);
+        *corner++ = r + centre;
+        SetV(uv++, 0.4296875f, 0.015625f);
+    }
+    if (logoScale > 0.0f) {
+        CVec2 r = CVec2(kLogoSizeX * spr->size.x, spr->size.y * kLogoSize) * logoScale;
+        *corner++ = centre - r;
+        uv[0].Set(0.0078125f, 0.109375f);
+        *corner++ = r + centre;
+        uv[1].Set(0.3984375f, 0.890625f);
+        uv += 2;
+    }
+    Set2DTexture(info->texture);
+    Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, g_2dCorners, (corner - g_2dCorners) / 2, g_2dUVs);
 
-        if (textAlpha > 0.0f) {
-            CFont *font = g_font;
-            CVec2 textSize = CVec2(spr->size.x * 0.23272729f, spr->size.y);
-            float maxWidth = spr->size.x * kTextWidth;
-            CVec4 colour;
-            colour.v = _mm_setzero_ps();
-            colour.w = spr->colour.w * textAlpha;
-            Set2DTexture(font->texture);
-            CVec2 pos = CVec2(spr->size.x * kTextLeft, spr->size.y * kLine1Y) + spr->pos;
-            CVec2 scale = textSize * kLine1Scale;
-            DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[0], maxWidth);
-            pos.y = (kLine2Y - kLine1Y) * spr->size.y + pos.y;
-            scale = textSize * kLine2Scale;
-            DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[1], maxWidth);
-            pos.y = (kLine3Y - kLine2Y) * spr->size.y + pos.y;
-            scale = textSize * kLine3Scale;
-            DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[2], maxWidth);
-        }
+    if (textAlpha > 0.0f) {
+        CFont *font = g_font;
+        CVec2 textSize = CVec2(spr->size.x * 0.23272729f, spr->size.y);
+        float maxWidth = spr->size.x * kTextWidth;
+        CVec4 colour;
+        colour.v = _mm_setzero_ps();
+        colour.w = spr->colour.w * textAlpha;
+        Set2DTexture(font->texture);
+        CVec2 pos = CVec2(spr->size.x * kTextLeft, spr->size.y * kLine1Y) + spr->pos;
+        CVec2 scale = textSize * kLine1Scale;
+        DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[0], maxWidth);
+        pos.y = (kLine2Y - kLine1Y) * spr->size.y + pos.y;
+        scale = textSize * kLine2Scale;
+        DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[1], maxWidth);
+        pos.y = (kLine3Y - kLine2Y) * spr->size.y + pos.y;
+        scale = textSize * kLine3Scale;
+        DrawFontText(&scale, font, (const C2DColour *)&colour, &pos, info->lines[2], maxWidth);
     }
 }
 

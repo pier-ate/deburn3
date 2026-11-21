@@ -521,10 +521,10 @@ extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: the names were swa
 extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 
-// FUNCTION: 0x00041480 (NONMATCHING g12: the whole-program link had rec on the stack (harness: EBX) because of an address-take edge, not this body: CB3SatNavComponent::Func_DDCF0 0xDDCF0 took FeEndView 0xFAC70's address in its own aligned body; with the take in a forceinline helper (C_vt_003AB4D0.cpp FeSetEndViewDraw) rec is EBX and FeViewDrawPasses 0x42AD0 matches there; w18c 785 -> 689: the game stores each distinct tap value to the two vertices that share it back to back (rx0 to v1+v2, lx0+o1 to v0+v3, y0+p1 to v0+v1, ...), in a fixed value order and with the vertex positions between the groups (one-quad arm: positions after the x-groups; two-quad arm: top-quad positions after its taps, bottom quad's after its taps), so the taps are BlurTapPair calls in the game's order (decoded from the store addresses: build/agent_w18c/decode.py); esc485 785: conv SAME (rec=EBX); left: SSE schedule/slots of the tap set-up, the prologue loads (the game loads 0.5 and the tap scale first))
+// FUNCTION: 0x00041480 (NONMATCHING w49a 689 -> 577 (insns 437 of 444): (1) the source surface is the BACK BUFFER, `D3DDevice_GetBackBuffer2(0)` (device +0x1A14, no null test, AddRef count kept in EDI), not GetRenderTarget2 (+0x1A04 with a test; 689 -> 600 was the next item, this one 600 -> 577); (2) the tail `D3DResource_Release(src)` is EXPANDED in the game (0x41E6D-0x41EB1: head of the 0x34C8A0 body, its recursive call 0x41E90 and the destroy call 0x34C750 stay calls) while RestoreBackBuffer 0x402C0 calls 0x34C8A0: the harness stand-in (harness/render/water.d3d.cpp) is now a plain `inline` body with PIN_FUNC (an `inline`/`__forceinline` body nobody calls in its own TU is never emitted -> the caller's call stayed unresolved) whose recursion and destroy go through separately pinned opaque callees (a recursive body is not inlined); the 23 missing instructions came back, 0 lost in the TU. Earlier: g12: the whole-program link had rec on the stack (harness: EBX) because of an address-take edge, not this body: CB3SatNavComponent::Func_DDCF0 0xDDCF0 took FeEndView 0xFAC70's address in its own aligned body; with the take in a forceinline helper (C_vt_003AB4D0.cpp FeSetEndViewDraw) rec is EBX and FeViewDrawPasses 0x42AD0 matches there; w18c 785 -> 689: the game stores each distinct tap value to the two vertices that share it back to back (rx0 to v1+v2, lx0+o1 to v0+v3, y0+p1 to v0+v1, ...), in a fixed value order and with the vertex positions between the groups (one-quad arm: positions after the x-groups; two-quad arm: top-quad positions after its taps, bottom quad's after its taps), so the taps are BlurTapPair calls in the game's order (decoded from the store addresses: build/agent_w18c/decode.py); esc485 785: conv SAME (rec=EBX); left: SSE schedule/slots of the tap set-up, the prologue loads (the game loads 0.5 and the tap scale first))
 // The per-frame speed blur, pass A: one quad (the +0x30 byte) or two (top/bottom halves), taps shifted inward. The
-// game inlines GetRenderTarget2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0,
-// Release 0x34C8A0).
+// game inlines GetBackBuffer2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0) and the head
+// of Release 0x34C8A0.
 void FeViewPassA(CFeViewRecord *recp)
 {
     CONV_ALIGN16_OBJ();                 // the game's frame is `and esp,-16` (deleted aligned object)
@@ -615,7 +615,7 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DDevice_SetPixelShaderConstant(0, c[0], 1);
     D3DDevice_SetPixelShaderConstant(1, c[1], 1);
     D3DDevice_SetPixelShaderConstant(2, c[2], 1);
-    D3DSurface *src = D3DDevice_GetRenderTarget2();
+    D3DSurface *src = D3DDevice_GetBackBuffer2(0);
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;

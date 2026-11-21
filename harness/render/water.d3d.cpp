@@ -52,9 +52,30 @@ __forceinline D3DSurface *WINAPI D3DDevice_GetBackBuffer2(INT index)
 }
 void *volatile g_pinBackBuffer = (void *)&D3DDevice_GetBackBuffer2;
 
-// 0x0034C8A0: not inlined here (it is recursive); opaque.
+// 0x0034C8A0 D3DResource_Release (recursive: its own recursion is the out-of-line D3DResourceReleaseOut).
+// w49a: FeViewPassA 0x41480 expands the head of the real body (the 23 instructions at 0x41E6D-0x41EB1, its
+// recursive call and the destroy call 0x34C750 stay calls); RestoreBackBuffer 0x402C0 calls 0x34C8A0.
+static void (*volatile g_destroyHook)();
+void D3DDestroyOut() { g_destroyHook(); }            // 0x0034C750 (no arguments, result unused)
+PIN_FUNC(D3DDestroyOut);
 static void (*volatile g_releaseHook)(D3DResource *);
-ULONG WINAPI D3DResource_Release(D3DResource *res) { g_releaseHook(res); return 0; }
+ULONG WINAPI D3DResourceReleaseOut(D3DResource *res) { g_releaseHook(res); return 0; }
+PIN_FUNC(D3DResourceReleaseOut);
+extern "C" inline ULONG WINAPI D3DResource_Release(D3DResource *res)
+{
+    DWORD c = res->Common;
+    if ((c & 0xFFFF) == 1) {
+        if ((c & 0x70000) == 0x50000 && ((D3DSurface *)res)->Parent != NULL)
+            D3DResourceReleaseOut((D3DResource *)((D3DSurface *)res)->Parent);
+        c = res->Common;
+        if ((c & 0x780000) == 0) {
+            D3DDestroyOut();
+            return 0;
+        }
+    }
+    res->Common = c - 1;
+    return (c - 1) & 0xFFFF;
+}
 PIN_FUNC(D3DResource_Release);
 
 static void (*volatile g_projHook)();
