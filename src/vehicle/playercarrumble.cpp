@@ -3604,7 +3604,17 @@ extern CVec4 g_gravity4;                                    // 0x0040A8A0 (0, -2
 // +0x13A4); the game expands the grip at every use.
 static __forceinline float MvpSlideTarget(char *c, const float &steer, float k)
 {
-    return (1.0f - CarAt<float>(c, 0x1440) * 0.75f) * CarAt<float>(c, 0x13A4) * steer * Abs(steer) * k;
+    float a = Abs(steer);
+    float t = (1.0f - CarAt<float>(c, 0x1440) * 0.75f) * CarAt<float>(c, 0x13A4);
+    t = t * steer;
+    t = t * a;
+    return t * k;
+}
+// (the state-2 left-steer arm multiplies the magnitude before the signed input)
+static __forceinline float MvpSlideTargetAbsFirst(char *c, const float &steer, float k)
+{
+    float a = Abs(steer);
+    return (1.0f - CarAt<float>(c, 0x1440) * 0.75f) * CarAt<float>(c, 0x13A4) * a * steer * k;
 }
 
 // One damping probe of Func_11D460: a point on the car's length axis (z; x/y 0), the damped direction (the up
@@ -3621,7 +3631,7 @@ static __forceinline void MvpInitProbe(MvpProbe &pr, float z, bool side)
     pr.k = side ? 10.0f : 1000.0f;
 }
 
-// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING w36a 2565 -> 1878 (insns 1264 -> 1249 of 1291, skeleton diff 536 -> 390), BEHAVIOUR FIX: the tail's nose-up test reads matrix row 2's y (+0x24) not row 1's, and its first gravity term is the vector F -= g_gravity4 * mass; kept: probe loop = TransformDirection(*m, d) (inline asm expansion) + the entry's address passed to TransformPoint (flipped copy only in the reverse arm) + `T += Vec4Cross(r, f)`; the probe table written by four forceinline MvpInitProbe calls (unrolled xyz-only stores; a for loop stays rolled), air drag as an (0,-drag,0) vector addps, maths.h Abs (x87 fabs through a slot) for rr and the slide target (`MvpSlideTarget`, expanded at all four sites, no hoisted slideK), steer re-read at every use (const reference), wheel loop: lp = mount row 3 as a `.v` copy then lp.y, radius read at its uses, T0 `.v` copy, latF = sdr * fLat inside the state arm and `fl = sdr*gd + latF*rest`, off zeroed BEFORE the `on` test in both arms, `own` byte tested in place, row 3 copied by value (`ent->GetPosition()`: pA and pl, 1996 -> 1878 with the pA arm); no gain: `TransformPoint` still EXPANDED in the probe loop (game: call 0x13CA0 at both loops, -inlT 30..200 and a two-call-site form do not change it; the game's two arms share one call instruction, two result slots), probe-loop `GetPosition` copy for pos, ent->GetPosition() in TyreBicycle's torque arm (1115 -> 1123); left: frame 0x304 vs 0x2f4, steer/mph/side scheduling at entry, stack-slot rows, the state-arm `pA` int copy, register homes; esc193: TransformPoint out of line at the game's inliner thresholds (driver -inlT57): 2738 -> 2576; older note: frame 0x344 vs 0x2f4 and every vector expression differs after the prologue: the game computes the whole body with CVec4 SIMD ops (mulps/addps, Dot expansion), keeps the car's +0xB0 velocity by reference and spills side/mph; the draft keeps scalar per-lane forms in the probe/wheel loops and has no out-of-line Dot (0x13C60 at 0x11E1E9, HEVYCAR block) / CMatrix operator* / Rotation shapes; score 2973 -> 2763; tried: SIMD MvpScale/MvpAddTo, Dot-expansion MvpDot3 macro, hoisted reverse flag, v by reference, xyz-only sumLat/upAxis)
+// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING w41a 1878 -> 1228 (insns 1284 of 1291, skeleton diff 390 -> 191; w41a kept: spd / steer / drive (+0x1520) as `const float &` re-read at every use, mph after the two entry dots, v as a `.v` copy, the dir arms written out twice (state 2 / state 1) with +0x13DC read in place, sq as if/else with `sq *= steer; sq *= steer`, the rolling drag as `if (drag off) rollF = 0 else rollF = v * k; F += rollF` (the game adds a zero vector; inverted condition `X > spd` gives its jbe), the probe table's z stores of entries 0/1 before zr, the probe loop's TransformPoint in two arms (`flipped.v = entry.p.v; flipped.z *= -1` / the entry address: the compiler tail-merges them into the game's ONE call, calls 14 = 14 in order) with `p = ..` and `pv = ..` copy forms in both loops, the powerslide yaw target as the game's decision tree (`-0.05f > steer` first, state 1 `steer > 0.05f` first, the compares as `a > b`) with MvpSlideTarget{,AbsFirst}: abs-before-steer only in the state-2 left arm, one statement per product elsewhere, `off` set in two arms (`if (i < 2) {if (c8d3 || c993) ..} else if (own) ..`, no bool `on`), `m2 = Sqrt(..); if (wv == 0) wv = 1e-6f; if (m2 == 0) m2 = 1e-7f`, `0.5f > s` clamp, the tail's `across = Vec4Cross(row1, dir)` before `back`; tried and reverted: a TU-local helper returning the probe point (RVO, 1673 -> 1711); left: frame 0x344 vs 0x2f4 (zero register xmm7 vs the game's xmm5, M at esp+0x130 vs 0x160), the game's dead `comiss sl, 0` before the yaw-limit tests, slot numbers of the dot temps, scheduling) (older: NONMATCHING w36a 2565 -> 1878 (insns 1264 -> 1249 of 1291, skeleton diff 536 -> 390), BEHAVIOUR FIX: the tail's nose-up test reads matrix row 2's y (+0x24) not row 1's, and its first gravity term is the vector F -= g_gravity4 * mass; kept: probe loop = TransformDirection(*m, d) (inline asm expansion) + the entry's address passed to TransformPoint (flipped copy only in the reverse arm) + `T += Vec4Cross(r, f)`; the probe table written by four forceinline MvpInitProbe calls (unrolled xyz-only stores; a for loop stays rolled), air drag as an (0,-drag,0) vector addps, maths.h Abs (x87 fabs through a slot) for rr and the slide target (`MvpSlideTarget`, expanded at all four sites, no hoisted slideK), steer re-read at every use (const reference), wheel loop: lp = mount row 3 as a `.v` copy then lp.y, radius read at its uses, T0 `.v` copy, latF = sdr * fLat inside the state arm and `fl = sdr*gd + latF*rest`, off zeroed BEFORE the `on` test in both arms, `own` byte tested in place, row 3 copied by value (`ent->GetPosition()`: pA and pl, 1996 -> 1878 with the pA arm); no gain: `TransformPoint` still EXPANDED in the probe loop (game: call 0x13CA0 at both loops, -inlT 30..200 and a two-call-site form do not change it; the game's two arms share one call instruction, two result slots), probe-loop `GetPosition` copy for pos, ent->GetPosition() in TyreBicycle's torque arm (1115 -> 1123); left: frame 0x304 vs 0x2f4, steer/mph/side scheduling at entry, stack-slot rows, the state-arm `pA` int copy, register homes; esc193: TransformPoint out of line at the game's inliner thresholds (driver -inlT57): 2738 -> 2576; older note: frame 0x344 vs 0x2f4 and every vector expression differs after the prologue: the game computes the whole body with CVec4 SIMD ops (mulps/addps, Dot expansion), keeps the car's +0xB0 velocity by reference and spills side/mph; the draft keeps scalar per-lane forms in the probe/wheel loops and has no out-of-line Dot (0x13C60 at 0x11E1E9, HEVYCAR block) / CMatrix operator* / Rotation shapes; score 2973 -> 2763; tried: SIMD MvpScale/MvpAddTo, Dot-expansion MvpDot3 macro, hoisted reverse flag, v by reference, xyz-only sumLat/upAxis))
 // Draft of 0x0011D460 (car and dt on the stack, ret 8; the body runs on past its `ret 8` at 0x11DB52 into the
 // chunk 0x11DB55..0x11ECEF). Air: rolling drag, then (all wheels off the ground) four damping probes and the
 // air-time bookkeeping; slow (below +0x13AC mph, or in reverse): the bicycle model 0x11C7C0; otherwise the
@@ -3642,10 +3652,13 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
     upAxis.z = 0.0f;
     bool leftOn = c[0x8D3] || c[0xA53];
     bool rightOn = c[0x993] || c[0xB13];
-    const CVec4 &v = CarAt<CVec4>(c, 0xB0);
-    float spd = CarAt<float>(c, 0xBC);
-    float mph = spd * 2.2374146f;
+    CVec4 v;
+    v.v = CarAt<CVec4>(c, 0xB0).v;
+    const float &spd = CarAt<float>(c, 0xBC);       // the game re-reads the speed and the steer input at every use
+    const float &steer = CarAt<float>(c, 0x1408);
+    const float &drive = CarAt<float>(c, 0x1520);   // the engine force: re-read at both wheel-spin updates
     int reverse = 0.0f > MvpDot3(M.row[2], v);
+    float mph = spd * 2.2374146f;
     float side = MvpDot3(CarAt<CVec4>(c, 0xC0), M.row[0]);
     char wasAir = c[0x1168];
     c[0x1445] = wasAir;
@@ -3653,60 +3666,72 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         if (!wasAir)
             CarAt<float>(c, 0x143C) = 0.0f;
         c[0x1168] = 1;
-        CarAt<float>(c, 0x143C) = dt + CarAt<float>(c, 0x143C);
+        float airT = dt;
+        airT += CarAt<float>(c, 0x143C);
+        CarAt<float>(c, 0x143C) = airT;
         CarAt<int>(c, 0x14A8) = 1;
     } else {
         if (wasAir == 1) {
             CarAt<int>(c, 0x14A8) = 0;
             if (CarAt<float>(c, 0x143C) > 0.1f) {
-                float lim = CarAt<float>(c, 0x13DC);
-                int dir = 0;
-                if (side > lim)
-                    dir = 2;
-                else if (side < 0.0f - lim)
-                    dir = 1;
-                if (dir) {
+                if (side > CarAt<float>(c, 0x13DC)) {
                     if (CarAt<int>(c, 0x1524) == 0) {
                         CarAt<float>(c, 0x142C) = 0.0f;
                         CarAt<float>(c, 0x1430) = CarAt<float>(c, 0x1390);
                     }
-                    CarAt<int>(c, 0x1524) = dir;
+                    CarAt<int>(c, 0x1524) = 2;
+                } else if (side < 0.0f - CarAt<float>(c, 0x13DC)) {
+                    if (CarAt<int>(c, 0x1524) == 0) {
+                        CarAt<float>(c, 0x142C) = 0.0f;
+                        CarAt<float>(c, 0x1430) = CarAt<float>(c, 0x1390);
+                    }
+                    CarAt<int>(c, 0x1524) = 1;
                 }
             }
         }
         c[0x1168] = 0;
     }
     // Rolling/steering drag (off while the boost or the launch pulls, below the top speed).
-    float sq = 0.0f;
-    if (CarAt<int>(c, 0x1524) == 0 && !c[0x153D])
-        sq = CarAt<float>(c, 0x13C0) * spd * CarAt<float>(c, 0x1408) * CarAt<float>(c, 0x1408);
-    if ((!c[0x1444] && !c[0x1446]) || CarAt<float>(c, 0x13D4) * 0.44704f <= spd
-        || (CarAt<int>(c, 0x14C8) != CarAt<int>(c, 0x14CC)
-            && CarAt<float>(c, 0x1470) <= CarAt<float>(c, 0x149C) * 9.549296f)) {
+    float sq;
+    if (CarAt<int>(c, 0x1524) == 0 && !c[0x153D]) {
+        sq = CarAt<float>(c, 0x13C0) * spd;
+        sq *= steer;
+        sq *= steer;
+    } else
+        sq = 0.0f;
+    CVec4 rollF;                                    // the game adds a zero vector when the drag is off
+    if ((c[0x1444] || c[0x1446]) && CarAt<float>(c, 0x13D4) * 0.44704f > spd
+        && (CarAt<int>(c, 0x14C8) == CarAt<int>(c, 0x14CC)
+            || CarAt<float>(c, 0x1470) > CarAt<float>(c, 0x149C) * 9.549296f)) {
+        rollF.v = _mm_setzero_ps();
+    } else {
         float k = (0.0f - CarAt<float>(c, 0x1360) * spd) - sq;
-        MvpAddTo(CarAt<CVec4>(c, 0xF0), MvpScale(v, k));
+        rollF = MvpScale(v, k);
     }
+    MvpAddTo(CarAt<CVec4>(c, 0xF0), rollF);
     if (c[0x1168]) {
         // Airborne: four probes (front/rear along the length, up and sideways) damp the point velocities.
         MvpProbe probes[4];
-        float zf = CarAt<float>(c, 0x1D8) * 0.5f, zr = CarAt<float>(c, 0x1E8) * 2.0f;
+        float zf = CarAt<float>(c, 0x1D8) * 0.5f;
         MvpInitProbe(probes[0], zf, false);
         MvpInitProbe(probes[1], zf, true);
+        float zr = CarAt<float>(c, 0x1E8) * 2.0f;
         MvpInitProbe(probes[2], zr, false);
         MvpInitProbe(probes[3], zr, true);
         for (int i = 0; i < 4; i++) {
-            const CVec4 *lp = &probes[i].p;
-            CVec4 flipped;
+            CVec4 p;
             if (reverse) {
-                flipped = *lp;
+                CVec4 flipped;
+                flipped.v = probes[i].p.v;
                 flipped.z = flipped.z * -1.0f;
-                lp = &flipped;
-            }
+                p = TransformPoint(*car->m_matrix, flipped);
+            } else
+                p = TransformPoint(*car->m_matrix, probes[i].p);
             const CMatrix *m = car->m_matrix;
-            CVec4 p = TransformPoint(*car->m_matrix, *lp);
             const CVec4 &d = probes[i].d;
             CVec4 dw = TransformDirection(*m, d);
-            CVec4 pv = ((const CPlayerCar *)car)->VelocityAt(&p);
+            CVec4 pv;
+            pv = ((const CPlayerCar *)car)->VelocityAt(&p);
             CVec4 f = MvpScale(dw, 0.0f - probes[i].k * MvpDot3(dw, pv));
             MvpAddTo(CarAt<CVec4>(c, 0xF0), f);
             const CVec4 pos = car->m_matrix->row[3];
@@ -3719,8 +3744,8 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         drag.x = 0.0f;
         drag.z = 0.0f;
         MvpAddTo(CarAt<CVec4>(c, 0xF0), drag);
-        CarAt<float>(c, 0x9F4) = CarAt<float>(c, 0x1520) * 0.5f + CarAt<float>(c, 0x9F4);
-        CarAt<float>(c, 0xAB4) = CarAt<float>(c, 0x1520) * 0.5f + CarAt<float>(c, 0xAB4);
+        CarAt<float>(c, 0x9F4) = drive * 0.5f + CarAt<float>(c, 0x9F4);
+        CarAt<float>(c, 0xAB4) = drive * 0.5f + CarAt<float>(c, 0xAB4);
         for (int i = 0; i < c[0x1169]; i++) {
             char *wr = c + 0x874 + i * 0xC0;
             CarAt<float>(wr, 8) = CarAt<float>(wr, 0) * 0.04f * dt + CarAt<float>(wr, 8);
@@ -3733,8 +3758,8 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         goto tail;
     }
     {
-        CarAt<float>(c, 0x9F4) = CarAt<float>(c, 0x1520) * 0.5f + CarAt<float>(c, 0x9F4);
-        CarAt<float>(c, 0xAB4) = CarAt<float>(c, 0x1520) * 0.5f + CarAt<float>(c, 0xAB4);
+        CarAt<float>(c, 0x9F4) = drive * 0.5f + CarAt<float>(c, 0x9F4);
+        CarAt<float>(c, 0xAB4) = drive * 0.5f + CarAt<float>(c, 0xAB4);
         const CVec4 pos = car->m_matrix->row[3];
         int st = CarAt<int>(c, 0x1524);
         CVec4 pA = MvpAdd(MvpScale(M.row[1], CarAt<float>(c, 0x1368)), pos);
@@ -3762,8 +3787,10 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
             CVec4 lp;
             lp.v = mount->row[3].v;
             lp.y = CarAt<float>(wr, 0x20);
-            CVec4 p = TransformPoint(*car->m_matrix, lp);
-            CVec4 pv = ((const CPlayerCar *)car)->VelocityAt(&p);
+            CVec4 p;
+            p = TransformPoint(*car->m_matrix, lp);
+            CVec4 pv;
+            pv = ((const CPlayerCar *)car)->VelocityAt(&p);
             CVec4 fwd, sdr;
             if (i < 2) {
                 fwd = steered.row[2];
@@ -3778,10 +3805,11 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
             if (i < 2)
                 CarAt<float>(wr, 8) = lon / CarAt<float>(wr, -4);
             float slon = lon - wv;
-            float mag = Sqrt(lat * lat + slon * slon);
+            float m2 = Sqrt(lat * lat + slon * slon);
             if (wv == 0.0f)
                 wv = 1e-06f;
-            float m2 = mag == 0.0f ? 1e-07f : mag;
+            if (m2 == 0.0f)
+                m2 = 1e-07f;
             float c1, a, kk;
             if (i < 2) {
                 c1 = 60.0f;
@@ -3790,7 +3818,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
             } else {
                 float s = CarAt<float>(c, 0xBC) * 0.025f;
                 c1 = 12.0f;
-                if (s < 0.5f)
+                if (0.5f > s)
                     s = 0.5f;
                 else if (s > 1.0f)
                     s = 1.0f;
@@ -3844,9 +3872,10 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
                 fl = MvpAdd(MvpScale(sdr, gd), MvpScale(latF, rest));
                 CVec4 off;
                 off.x = off.y = off.z = 0.0f;
-                bool on = i < 2 ? ((c[0x8D3] || c[0x993]) && leftOn && rightOn)
-                                : (c[0x8D3 + i * 0xC0] && leftOn && rightOn);
-                if (on)
+                if (i < 2) {
+                    if ((c[0x8D3] || c[0x993]) && leftOn && rightOn)
+                        off = MvpScale(M.row[1], CarAt<float>(c, 0x1374));
+                } else if (wr[0x5F] && leftOn && rightOn)
                     off = MvpScale(M.row[1], CarAt<float>(c, 0x1374));
                 CVec4 pt = MvpAdd(off, p);
                 MvpAddTo(CarAt<CVec4>(c, 0xF0), fl);
@@ -3857,8 +3886,10 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
                 fl = MvpScale(sdr, fLat);
                 CVec4 off;
                 off.x = off.y = off.z = 0.0f;
-                bool on = i < 2 ? (c[0x8D3] || c[0x993]) : c[0x8D3 + i * 0xC0] != 0;
-                if (on)
+                if (i < 2) {
+                    if (c[0x8D3] || c[0x993])
+                        off = MvpScale(M.row[1], CarAt<float>(c, 0x1370));
+                } else if (wr[0x5F])
                     off = MvpScale(M.row[1], CarAt<float>(c, 0x1370));
                 ent->ApplyImpulse(fl, MvpAdd(off, p));
             }
@@ -3897,27 +3928,26 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         CVec4 yawPart = MvpScale(M.row[1], yawT);
         float yawL = MvpDot3(CarAt<CVec4>(c, 0xE0), M.row[1]);
         float target = yawT;
-        const float &steer = CarAt<float>(c, 0x1408);      // the game re-reads the steer input at every use
         if (CarAt<int>(c, 0x1524) == 2) {
-            if (steer >= -0.05f) {
-                if (CarAt<float>(c, 0x13D0) <= sl)
-                    target = 1000.0f;
-                else if (steer <= 0.05f)
+            if (-0.05f > steer)
+                target = MvpSlideTargetAbsFirst(c, steer, -10000.0f);
+            else if (CarAt<float>(c, 0x13D0) > sl) {
+                if (steer > 0.05f)
+                    target = MvpSlideTarget(c, steer, -5000.0f);
+                else
                     target = CarAt<float>(c, 0x1414) * 1000.0f;
-                else
-                    target = MvpSlideTarget(c, steer, -5000.0f);
             } else
-                target = MvpSlideTarget(c, steer, -10000.0f);
+                target = 1000.0f;
         } else if (CarAt<int>(c, 0x1524) == 1) {
-            if (steer <= 0.05f) {
-                if (sl <= 0.0f - CarAt<float>(c, 0x13D0))
-                    target = -1000.0f;
-                else if (steer >= -0.05f)
-                    target = CarAt<float>(c, 0x1414) * -1000.0f;
-                else
-                    target = MvpSlideTarget(c, steer, -5000.0f);
-            } else
+            if (steer > 0.05f)
                 target = MvpSlideTarget(c, steer, -10000.0f);
+            else if (sl > 0.0f - CarAt<float>(c, 0x13D0)) {
+                if (-0.05f > steer)
+                    target = MvpSlideTarget(c, steer, -5000.0f);
+                else
+                    target = CarAt<float>(c, 0x1414) * -1000.0f;
+            } else
+                target = -1000.0f;
         }
         float lim;
         if (mph < 60.0f)
@@ -3936,11 +3966,12 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         T = MvpAdd(MvpAdd(T0, Vec4Sub(dT, yawPart)), MvpScale(M.row[1], target));
         // While sliding with throttle, cancel the lateral force's pull against the direction of travel.
         const CVec4 &dir = CarAt<CVec4>(c, 0xC0);
+        CVec4 across = Vec4Cross(M.row[1], dir);
         float back = MvpDot3(sumLat, dir);
         st = CarAt<int>(c, 0x1524);
         if (back < 0.0f && (st == 2 || st == 1) && CarAt<float>(c, 0x1400) > 0.1f) {
             MvpAddTo(CarAt<CVec4>(c, 0xF0), MvpScale(dir, 0.0f - back));
-            CVec4 x = MvpScale(Vec4Cross(M.row[1], dir), back);
+            CVec4 x = MvpScale(across, back);
             if (MvpDot3(dir, M.row[0]) < 0.0f)
                 x = MvpScale(x, -1.0f);
             MvpAddTo(CarAt<CVec4>(c, 0xF0), x);
