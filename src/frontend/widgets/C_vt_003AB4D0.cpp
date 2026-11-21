@@ -691,7 +691,41 @@ template <class T> static __forceinline T &PickerRaw(int offset)
     return *(T *)((char *)&g_widgetMgr.m_w0070 + offset);
 }
 
-// FUNCTION: 0x000d6d20 (NONMATCHING first transcription of the disassembly: frame 0x64 vs 0x74, entry index computed as (entry - base) >> 4 with a different sub order, spills and the event/vehicle search loops not compared further; tried: one compile; esc165: the event's region through EventTrackRegion (assets/trackregion.h) instead of the hand-scheduled name rewrite, 1468 -> 1328, best score 1328)
+// Whether any vehicle of the database has this event's id.
+static __forceinline bool VehicleInDb(CgsID id)
+{
+    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
+        CVehicleGroup *grp = &g_vehicleDb->groups[g];
+        for (int c = 0; c < grp->numClasses; c++) {
+            CVehicleClass *cls = &grp->classes[c];
+            for (int v = 0; v < cls->numVehicles; v++) {
+                if (cls->vehicles[v].info->id == id)
+                    return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Nothing left to show for this entry: frees its label, icon and badge sprites (merged into one copy
+// by the compiler at the three places that call it).
+static __forceinline void ReleaseEntry(int *e, int layerA, int layerB)
+{
+    if (e[0]) {
+        FreeLayerBlock((void *)e[0], layerA);
+        e[0] = 0;
+    }
+    if (e[1]) {
+        FreeLayerBlock((void *)e[1], layerA);
+        e[1] = 0;
+    }
+    if (e[2]) {
+        FreeLayerBlock((void *)e[2], layerB);
+        e[2] = 0;
+    }
+}
+
+// FUNCTION: 0x000d6d20 (NONMATCHING w43c 1316 -> 1182 (insns 650 game / 645 ours, mnemonic-skeleton diff 324 -> 281): (a) the entry index is unsigned arithmetic, `((unsigned)entry - (unsigned)w.EntryRaw(0)) >> 4` (the game's one `sub esi,0x550044; shr esi,4`, ours was two subs and a sar); (b) the event-in-database search is a `static __forceinline VehicleInDb(id)` with `return true` (no `exists` flag; the loops then match the game's walked pointers) that reads g_vehicleDb->numGroups in its loop bound (1316 -> 1161); (c) the event loop breaks on a match and the found chunk follows it (`if (n >= kNumEvents) goto done`), 1184 -> 1175; (d) the badge colour is `CVec4 colour = *(const CVec4 *)g_feCameraTarget; colour.w = 0.0f;` (declare+assign gave a movaps copy, the init form gives the game's four dword moves + the w store: skeleton 291 -> 281, insns 639 -> 645, score 1161 -> 1182 = register shifts); the free blocks are the TU-local forceinline ReleaseEntry at one `done:`. LEFT (layout, the dominant 250 rows): the game puts `done` (the three frees) RIGHT AFTER the event loop's exit (the loop's `jl` falls into it; entry `cmp ebx,0x49; jge done` and the vehicle arm / the 0x8E7 arm jump back to it), then the found chunk (GetEventType, special-event search, texts), then the vehicle arm, then the status icon block, with the 0x8E7 arm after it; ours has done at the end. Tried: ReleaseEntry called at each of the three places instead of `goto done` (no tail merge: 916 insns, 2037), NextEvent as a forceinline helper with return true/false (layout worse, skeleton 659), numGroups hoisted into a local before the loop (loaded before the entry compare, 1184), `bool locked` / EntryLocked() helper for the 0x3E/0x38 icon (identical code: ours emits neg/sbb/and/add, the game sete/test/je), found flag instead of break. Also left: the game hoists `numGroups` (loaded once after the entry jge, kept at [esp+0x34]) but reloads g_vehicleDb->groups per event; the id pair is stored to [esp+0x50] after the select; esc165: EventTrackRegion instead of the hand-scheduled name rewrite 1468 -> 1328)
 // Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
 // from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
 // icon, label and "locked" badge sprites; when nothing is left it frees the entry's sprites.
@@ -699,7 +733,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
 {
     CB3SatNavComponent &w = g_widgetMgr.m_w0070;
     int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
-    int idx = (int)((char *)entryPtr - w.EntryRaw(0)) >> 4;
+    int idx = (int)(((unsigned)entryPtr - (unsigned)w.EntryRaw(0)) >> 4);
     SProfileRecord *profile = g_profile;
     float y = (float)idx * kBarSpacing + g_k397EE0;
     CVec2 pivot(0.0f, 0.5f);
@@ -729,55 +763,38 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
         if (!isVehicle) {
             // Next event of the picker's region and course that has a vehicle in the database.
             int n = w.Field700();
-            bool found = false;
             for (; n < kNumEvents; n++) {
                 CgsID id = g_events[n];
                 if (id < kNumEventGroups)
                     id = g_eventGroups[id][0];
-                bool exists = false;
-                CVehicleDb *db = g_vehicleDb;
-                for (int g = 0; g < db->numGroups && !exists; g++) {
-                    CVehicleGroup *grp = &db->groups[g];
-                    for (int c = 0; c < grp->numClasses && !exists; c++) {
-                        CVehicleClass *cls = &grp->classes[c];
-                        for (int v = 0; v < cls->numVehicles; v++) {
-                            if (cls->vehicles[v].info->id == id) {
-                                exists = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (!exists)
+                if (!VehicleInDb(id))
                     continue;
                 // Region of the event's track: the first letter of its variant name (A, E or U).
                 CgsID eid = g_events[n];
                 if (eid < kNumEventGroups)
                     eid = g_eventGroups[eid][0];
-                if (w.m_region == EventTrackRegion(eid) &&IsEventOnCourse(n, w.m_region, w.m_id)) {
-                    int kind = GetEventType(n);
-                    CgsID key = g_events[n];
-                    if (key < kNumEventGroups)
-                        key = g_eventGroups[key][0];
-                    int special = 0;
-                    for (int s = 0; s < NUM_SPECIAL_EVENTS; s++) {
-                        if (g_specialEvents[s] == key) {
-                            special = 1;
-                            break;
-                        }
-                    }
-                    PickerRaw<int>(0x6CC + idx * 4) = special ? 0x9A9 : *(int *)((char *)g_eventTexts + n * 12 + 8);
-                    textId = PickerRaw<int>(0x6CC + idx * 4);
-                    e[3] = n;
-                    if (PickerRaw<char>(0x8E4) == 5)
-                        PickerRaw<int>(0x544 + kind * 4)++;
-                    w.Field700() = n + 1;
-                    found = true;
+                if (w.m_region == EventTrackRegion(eid) && IsEventOnCourse(n, w.m_region, w.m_id))
+                    break;
+            }
+            if (n >= kNumEvents)
+                goto done;
+            int kind = GetEventType(n);
+            CgsID key = g_events[n];
+            if (key < kNumEventGroups)
+                key = g_eventGroups[key][0];
+            int special = 0;
+            for (int s = 0; s < NUM_SPECIAL_EVENTS; s++) {
+                if (g_specialEvents[s] == key) {
+                    special = 1;
                     break;
                 }
             }
-            if (!found)
-                goto done;
+            PickerRaw<int>(0x6CC + idx * 4) = special ? 0x9A9 : *(int *)((char *)g_eventTexts + n * 12 + 8);
+            textId = PickerRaw<int>(0x6CC + idx * 4);
+            e[3] = n;
+            if (PickerRaw<char>(0x8E4) == 5)
+                PickerRaw<int>(0x544 + kind * 4)++;
+            w.Field700() = n + 1;
         } else {
             // Next vehicle that is in the picker's region and on its course.
             int v = w.ScrollFocus();
@@ -869,8 +886,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
         int *ev = (int *)FindEventVehicle(e[3]);
         if (!isVehicle && ev && icon != 0x3E &&
             ((ev[0x10 / 4] | ev[0x14 / 4]) != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
-            CVec4 colour;
-            colour = *(const CVec4 *)g_feCameraTarget;
+            CVec4 colour = *(const CVec4 *)g_feCameraTarget;
             colour.w = 0.0f;
             if (!e[2])
                 e[2] = (int)g_feTexDict.Alloc(w.Active(), layerB);
@@ -888,18 +904,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     }
 
 done:
-    if (e[0]) {
-        FreeLayerBlock((void *)e[0], layerA);
-        e[0] = 0;
-    }
-    if (e[1]) {
-        FreeLayerBlock((void *)e[1], layerA);
-        e[1] = 0;
-    }
-    if (e[2]) {
-        FreeLayerBlock((void *)e[2], layerB);
-        e[2] = 0;
-    }
+    ReleaseEntry(e, layerA, layerB);
 }
 
 // FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in Release.

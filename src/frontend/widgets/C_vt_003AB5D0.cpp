@@ -302,7 +302,7 @@ static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
     return j;
 }
 
-// FUNCTION: 0x000d4c80 (NONMATCHING decompiled from the asm, never compared line for line: the game unrolls the neighbour searches x4 and keeps xmm3/xmm4/xmm5/xmm6 as hoisted constants; the slot-0 special case leaves the search index stale in the game; tried: first compile only)
+// FUNCTION: 0x000d4c80 (NONMATCHING decompiled from the asm, never compared line for line: the game unrolls the neighbour searches x4 and keeps xmm3/xmm4/xmm5/xmm6 as hoisted constants; the slot-0 special case leaves the search index stale in the game; tried: first compile only; w43c, 966 unchanged, insns 372 game / 415 ours: (1) the game's neighbour searches test the button pointer TWICE (`test edi,edi; je next; comiss y; ja next; test edi,edi; jne found`, five sites, all four unrolled steps and the remainder loops): VisibleHintButton (tests the pointer again after the height check) compiles to the SAME code as HintVisible here (VC folds the second test: the loops use it now, 966, 415 insns either way), and `HintVisible(..) && Raw(0x48 + e*4)` folds too; the redundant test is what makes the game's loop bodies 9 instead of 6 instructions and is the main part of the 43-instruction gap; (2) the game has an EBP frame (`push ebp; mov ebp,esp; sub esp,0x58`, no `and`), ours is ESP-based; CONV_ALIGN_OBJ() did not give it (968); the game's CVec2 anchor/pivot are written through a stack bounce (`movss [ebp-0x28],xmm0; mov edx,[ebp-0x28]; mov [ebp-0x18],edx`) and the loop keeps three induction variables in stack slots ([ebp-0xc] = &kHintOrder[i], [ebp-8] = i-1, [ebp-0x10] = 10-i; `mov [ebp-0x10],10` is loaded into EAX, EDX and XMM0: e, j and limit start from one slot); (3) the game lays the right-aligned (size + pos) arm FIRST (`comiss 0.5,[scale]; jae left`), written `if (0.5f < scale && !(slot == 2 && flag)) {right} else {left}`: worse (991, skeleton 233 -> 285), reverted; (4) the right arm's second search computes `ref` and the limit inside the loop at the match (`goto` the limit expression), the left arm's second search computes the limit at the match too (`if (iVar4 == 0xb) limit = fVar2` after the loop): not tried)
 // Squeezes each visible hint's text sprite so it doesn't run into its neighbour: for every slot in
 // kHintOrder it finds the nearest visible neighbour (before it for right-aligned hints, after it for
 // left-aligned ones) and, when the text is wider than the room, scales it down about its anchor.
@@ -329,7 +329,7 @@ void CB3PromptsComponent::Func_D4C80()
             } else {
                 for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];
-                    if (HintVisible(this, e))
+                    if (VisibleHintButton(this, e))
                         break;
                 }
             }
@@ -342,7 +342,7 @@ void CB3PromptsComponent::Func_D4C80()
             } else {
                 for (j = i + 1; j < 11; j++) {
                     e = kHintOrder[j];
-                    if (HintVisible(this, e))
+                    if (VisibleHintButton(this, e))
                         break;
                 }
                 // no visible hint after this one: the slot at e has no sprites, so test before reading them
@@ -358,7 +358,7 @@ void CB3PromptsComponent::Func_D4C80()
             anchor.y = hint->size.y * 0.5f + anchor.y;
             for (j = i - 1; j >= 0; j--) {
                 e = kHintOrder[j];
-                if (HintVisible(this, e))
+                if (VisibleHintButton(this, e))
                     break;
             }
             CFeSpriteDef *ref;
@@ -369,7 +369,7 @@ void CB3PromptsComponent::Func_D4C80()
             } else {
                 for (j = i - 1; j >= 0; j--) {
                     e = kHintOrder[j];
-                    if (HintVisible(this, e))
+                    if (VisibleHintButton(this, e))
                         break;
                 }
                 ref = j < 0 ? 0 : (0.5f < g_hintScale[e]) ? Raw<CFeSpritePtr>(0x48 + e * 4)
