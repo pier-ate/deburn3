@@ -91,21 +91,9 @@ int g_rectsColourShift;
 // esc676: Set2DMode = the real render2d_006.cpp body (r2d6 case file).
 // esc363: the game shape (src/track/track_006.cpp: this kept across the per-entry calls, name re-read
 // from the stack); the g_sk/g_clob() form took this in EAX, caller-pop.
-CTexture *CTexDict::Find(const char *name)
-{
-    // t10: the real body (src/track/track_006.cpp: `if (_stricmp(t->name, name) == 0) return t;` with the extern "C"
-    // _stricmp left unresolved = opaque cdecl call) gives this=ESI, the game's code exactly (conv SAME), but
-    // 0xB6F90 761 -> 819: not kept (DrawTallySprite's source was tuned against this=EDI).
-    CONV_STACK(name);
-    for (int i = 0; i < count; i++) {
-        CTexture *t = entries[i].tex;
-        g_sk[11] = (int)t + (int)name;
-        g_clob();
-        if (g_sk[13] == 0)
-            return t;
-    }
-    return 0;
-}
+// w48k: the real body (src/track/track_006.cpp) with a non-LTCG _stricmp (widgets_002.stricmp.nogl.cpp, as
+// C_vt_003AB4C8's esc690): this=ESI as the game (the old stand-in had this=EDI: conv DIFF(regs)).
+#include "../../../src/track/track_006.cpp"
 // esc514: `extern inline` as in src (a COMDAT callee is clobber-all for its callers; replaces esc512's CLOB_XMM_ALL).
 extern inline UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {

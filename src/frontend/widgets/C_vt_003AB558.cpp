@@ -319,7 +319,7 @@ static __forceinline void SetPosX(CFeSpriteDef *s, float x)
     s->pos = p;
 }
 
-static inline void C558PlaceTitle(C558Data &d, int i)
+static __forceinline void C558PlaceTitle(C558Data &d, int i)
 {
     CFeSpriteDef *t = d.sprites[9 + i];
     if (t)
@@ -372,7 +372,12 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, floa
         if (i == keep)
             continue;
         CFeSpriteDef *s = d.sprites[i];
-        SetPosX(s, (d.centred && !fadeTitle) ? x - s->size.x * 0.5f : x);
+        CVec2 p = s->pos;
+        if (d.centred && !fadeTitle)
+            p.x = x - s->size.x * 0.5f;
+        else
+            p.x = x;
+        s->pos = p;
         C558PlaceTitle(d, i);
     }
     if (keep >= 0) {
@@ -387,7 +392,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, floa
     }
 }
 
-// FUNCTION: 0x000f1410 ?Slot0@CB3VSelectComponent@@ (NONMATCHING w43a 1133 -> 742 (instructions 521 -> 604 of 622): every sprite x write through a CVec2 temporary (SetPosX: `CVec2 p = s->pos; p.x = x; s->pos = p;`; the title as `t->pos = CVec2(x, t->pos.y)`: 935 -> 742), ClampF for the staggered clamp (maxss/minss), m_D1 / m_D0 / m_CC as named fields read at every use (no cached `flag`), the keep sprite's colour as `CVec4 c = s->colour; c.w = alpha; s->colour = c; t2->colour = c`, the glow colour as a CVec4 local copied from g_feCameraTarget in case 5, g_fe_557A60 read inside each case. Left: the title-place block of the phase-5 `sel < 0` loop (+0x666..+0x6b9), the glow `p = m_CC - dt` arm and a `lea` vs `add eax,0x10` pair on the keep colour; register homes (this in ESI in the game, EDI in ours). esc483 1598 -> 1155: switch arms in jump-table order (2, 5, 3/4 with its own MoveBar), the slide-out (m_D2) arm first, the 0.5 > t arm first in C558SlideOut; left: ours is ~100 instructions shorter (some expanded helper or duplicated loop the game has), 564 moved rows; compare block by block from 0xF169A (slide-in) next)
+// FUNCTION: 0x000f1410 ?Slot0@CB3VSelectComponent@@ (NONMATCHING w48k 742 -> 535 (insns 615 of 622): (1) harness: 0x141400 Func_141400 (this=EAX) stand-in in the driver (UNRES-REGS, 742 -> 741); (2) `float step = 0.9f / (float)n` named before the slide-in loop (the game divides before the `jle` guard; inside the loop VC hoists it after the guard); (3) C558PlaceTitle is `__forceinline` (it was a call in the phase-5 sel < 0 loop: `call 0x...; mov ecx,edi; mov edx,ebx`); (4) the x written into a CVec2 copy IN EACH ARM (`CVec2 p = s->pos; if (a) p.x = ..; else p.x = ..; s->pos = p;`) for the slide-in, the phase-5 sel < 0 loop and the slide-out loop: the game copies the pair into the slot first and stores each arm's value there (f33a's lever; SetPosX(s, cond ? a : b) computes x in a register and merges the store): 741 -> 558; (5) the glow arms in the game's order: `if (d.m_D0) { p = m_CC - dt; .. } else { p = m_CC + dt; .. }` (m_D0 arm first, the shared `a = p * rate` tail): 558 -> 535. Left (535): both loop families keep index addressing (`mov ecx, 0x2c; [esi+ecx-0x18]`) where the game walks a pointer based at sprites[9] (see 0xEFF90's base note), the three `d.centred` arms of SlideItems still go through SetPosX (not yet in-arm), register homes (xmm constants), the 0xF1DB0-style loop counter; older: w43a 1133 -> 742 (instructions 521 -> 604 of 622): every sprite x write through a CVec2 temporary (SetPosX: `CVec2 p = s->pos; p.x = x; s->pos = p;`; the title as `t->pos = CVec2(x, t->pos.y)`: 935 -> 742), ClampF for the staggered clamp (maxss/minss), m_D1 / m_D0 / m_CC as named fields read at every use (no cached `flag`), the keep sprite's colour as `CVec4 c = s->colour; c.w = alpha; s->colour = c; t2->colour = c`, the glow colour as a CVec4 local copied from g_feCameraTarget in case 5, g_fe_557A60 read inside each case. Left: the title-place block of the phase-5 `sel < 0` loop (+0x666..+0x6b9), the glow `p = m_CC - dt` arm and a `lea` vs `add eax,0x10` pair on the keep colour; register homes (this in ESI in the game, EDI in ours). esc483 1598 -> 1155: switch arms in jump-table order (2, 5, 3/4 with its own MoveBar), the slide-out (m_D2) arm first, the 0.5 > t arm first in C558SlideOut; left: ours is ~100 instructions shorter (some expanded helper or duplicated loop the game has), 564 moved rows; compare block by block from 0xF169A (slide-in) next)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): the slide in/out of the items (timer +0xC4, or
 // the screen transition in phases 2-4), and in phase 5 the root's glow, the selection change (sound, the old
 // and new items redrawn, the bar moved) and the flash of the selected item (+0xC8).
@@ -416,12 +421,18 @@ void CB3VSelectComponent::Slot0(int arg)
         {
             float t = d.m_C4 / dur;
             int n = d.list->count;
+            float step = 0.9f / (float)n;
             for (int i = 0; i < d.list->count; i++) {
-                float off = (float)i * (0.9f / (float)n);
+                float off = (float)i * step;
                 float v = ClampF(t, off, g_feMenuStagger + off);
                 CFeSpriteDef *s = d.sprites[i];
                 float x = (1.0f - (v - off) * g_feMenuStaggerInv) * 320.0f;
-                SetPosX(s, d.m_D1 ? x + d.width : d.width - x);
+                CVec2 p = s->pos;
+                if (d.m_D1)
+                    p.x = x + d.width;
+                else
+                    p.x = d.width - x;
+                s->pos = p;
                 C558PlaceTitle(d, i);
             }
             MoveBar(t);
@@ -439,16 +450,7 @@ void CB3VSelectComponent::Slot0(int arg)
     case 5: {
         CVec4 glow = *(const CVec4 *)g_feCameraTarget;      // the root's colour, alpha set below
         float a;
-        if (!d.m_D0) {
-            float p = d.m_CC + dt;
-            d.m_CC = p;
-            if (p >= 0.4f) {
-                a = 1.0f;
-                d.m_CC = 0.4f;
-            } else {
-                a = p * g_feMenuGlowRate;
-            }
-        } else {
+        if (d.m_D0) {
             float p = d.m_CC - dt;
             d.m_CC = p;
             if (p > 0.0f) {
@@ -456,6 +458,15 @@ void CB3VSelectComponent::Slot0(int arg)
             } else {
                 a = 0.0f;
                 d.m_CC = 0.0f;
+            }
+        } else {
+            float p = d.m_CC + dt;
+            d.m_CC = p;
+            if (p >= 0.4f) {
+                a = 1.0f;
+                d.m_CC = 0.4f;
+            } else {
+                a = p * g_feMenuGlowRate;
             }
         }
         glow.w = a;
@@ -465,7 +476,12 @@ void CB3VSelectComponent::Slot0(int arg)
             if (sel < 0) {
                 for (int i = 0; i < d.list->count; i++) {
                     CFeSpriteDef *s = d.sprites[i];
-                    SetPosX(s, d.centred ? d.width - s->size.x * 0.5f : d.width);
+                    CVec2 p = s->pos;
+                    if (d.centred)
+                        p.x = d.width - s->size.x * 0.5f;
+                    else
+                        p.x = d.width;
+                    s->pos = p;
                     C558PlaceTitle(d, i);
                 }
             } else {

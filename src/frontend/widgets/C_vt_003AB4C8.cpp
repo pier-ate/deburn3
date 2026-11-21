@@ -683,7 +683,7 @@ static __forceinline void OptionsMoveCue()
     g_sfx.Func_141400();
 }
 
-// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
+// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING w48k 653 -> 499 (insns 614 of 602): (1) harness: 0x141400 CSfxPlayer::Func_141400 (this=EAX) was an opaque cdecl call (UNRES-REGS), now a stand-in in the driver (653 -> 652 only, the conv line was the lead); (2) case 2 reads n, computes `step = 0.9f / n` and only then reads t, and x0 = (1 - t) * 320 is declared INSIDE the loop (VC hoists it to the preheader after the guard `cmp n, 0; jle`, as the game does: 652 -> 580); (3) case 5 uses Items()[sel] at every use (no `old`/`cur` pointer locals: the game loads the list pointer first and the items address inside each `if (v)`), `if (Raw<float>(0xE0) < 0.0f) return; e0 = dt + Raw<float>(0xE0)` (dt first), `if (!(0.4f > e0)) f = -1.0f` (580 -> 499). Tried, no change: `g_fe_572104[0] + x0` for the bar x; tried, worse (580): SetPosX as `s->pos = CVec2(x, s->pos.y)`. Left (499): the CVec2 temporaries do not share one slot (game: label / box / value / level writes all at [esp+0x38..0x3c], bar's at 0x40; ours five distinct pairs, frame 0x54 vs 0x44; the game shares the CVec4 `c` with the bar temp), the 3/4 loop's induction pointer is lists[1] (game lists[2]: the game's base is the SECOND distinct array accessed in the loop, both here and in 0xF1410 where it is sprites[9], ours the first), rate / 0.4 / -1 constant homes in the e0 block; older: w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
@@ -695,11 +695,11 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
     int &sel = Raw<int>(0xDC);
     switch (g_feScreenPhase) {
     case 2: {
-        float t = g_fe_557A60;
         int n = ListOf(this)->count;
         float step = 0.9f / (float)n;
-        float x0 = (1.0f - t) * 320.0f;
+        float t = g_fe_557A60;
         for (int i = 0; i < ListOf(this)->count; i++) {
+            float x0 = (1.0f - t) * 320.0f;
             float off = (float)i * step;
             float v = ClampF(t, off, g_fe_5720FC + off);
             CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
@@ -724,33 +724,30 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
                 }
             } else {
                 Func_EF450(sel, labelBits, false);
-                CItem4C8 *old = &Items()[sel];
                 CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
-                if (v && old->type != 7 && old->type != 8)
-                    SetShade(v, old->disabled, 0);
+                if (v && Items()[sel].type != 7 && Items()[sel].type != 8)
+                    SetShade(v, Items()[sel].disabled, 0);
                 CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
                 if (l)
-                    SetShade(l, old->disabled, 0);
+                    SetShade(l, Items()[sel].disabled, 0);
             }
             sel = ListOf(this)->pos;
-            CItem4C8 *cur = &Items()[sel];
             CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
-            if (v && cur->type != 7 && cur->type != 8)
-                SetShade(v, cur->disabled, 1);
+            if (v && Items()[sel].type != 7 && Items()[sel].type != 8)
+                SetShade(v, Items()[sel].disabled, 1);
             CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
             if (l)
-                SetShade(l, cur->disabled, 0x11);
+                SetShade(l, Items()[sel].disabled, 0x11);
             Func_EF450(sel, labelBits, true);
-            Func_EFC60(sel, g_fe_572104[cur->type]);
+            Func_EFC60(sel, g_fe_572104[Items()[sel].type]);
             MoveBar(1.0f);
         }
-        float e0 = Raw<float>(0xE0);
-        if (e0 < 0.0f)
+        if (Raw<float>(0xE0) < 0.0f)
             return;
-        e0 = dt + e0;
+        float e0 = dt + Raw<float>(0xE0);
         Raw<float>(0xE0) = e0;
         float f = e0 * g_fe_572090;
-        if (e0 >= 0.4f)
+        if (!(0.4f > e0))
             f = -1.0f;
         ((CFeSpriteDef *)m_lists[0][sel])->m_2C = f;
         CFeSpriteDef *la = (CFeSpriteDef *)m_A4;
