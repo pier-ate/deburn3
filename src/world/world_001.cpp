@@ -169,16 +169,19 @@ struct SFxCarBasis { CVec4 row[3]; CVec4 pos; };
 
 // t = (sin yaw, cos yaw, sin pitch, cos pitch) passed by value (the game copies it into the argument slot).
 struct SFxTrig { float x, y, z, w; };
-static __forceinline CVec4 SphereDirOf(SFxTrig t, float ySquash)
+// w45b: ySquash by const reference (the game reads rec->ySquash where the product needs it, after the sin / cos
+// of the angles, not into a register at the call: 762 -> 747), and the products as `t.x * t.w`, `t.y * t.w`
+// (the game's `movaps xmm3,xmm1; mulss xmm3,[t.x]` shape, d.x).
+static __forceinline CVec4 SphereDirOf(SFxTrig t, const float &ySquash)
 {
     CVec4 d;
-    d.x = t.w * t.x;
-    d.y = ySquash * t.z;
-    d.z = t.w * t.y;
+    d.x = t.x * t.w;
+    d.y = t.z * ySquash;
+    d.z = t.y * t.w;
     return d;
 }
 
-static __forceinline CVec4 SphereDir(float yaw, float pitch, float ySquash)
+static __forceinline CVec4 SphereDir(float yaw, float pitch, const float &ySquash)
 {
     SFxTrig t;
     t.x = Sin(yaw);
@@ -188,7 +191,7 @@ static __forceinline CVec4 SphereDir(float yaw, float pitch, float ySquash)
     return SphereDirOf(t, ySquash);
 }
 
-// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING w45b 762 -> 747 (insns 492, game 496, frame 0x204 vs 0x214): SphereDir / SphereDirOf take ySquash as `const float &` (the game loads rec->ySquash at the product, after the sin / cos; by value it sat in xmm1 across them) and the products are `t.x * t.w`, `t.y * t.w` (762 -> 753 -> 747; the `t.w * t.x` form puts t.x in a register); the guarded statics already match (0x754B74 bits, 0x754B70/6C loads agree); left: the `world` sum (pos + cx + cy + cz) is scheduled after the ax scale in ours, the game stores it (0x134) before; the game's dir `d` shares the low slot 0x10 with the trig arg copy (ours its own 0x180); frame 16 bytes short; hi1/lo1/range constants built in other slots; tried: swapped d.y operands (same score); earlier esc461: CONV_STACK(vecs), conv now SAME (ours took vecs in EAX), 875 -> 858; tried esc461: two scoped wgt temporaries (865), `static float s = PI / 10.0f` (folded, no guard emitted: the game's guarded statics need a non-constant initializer, untried: a const float variable); esc179: RandPointInRange called directly and assigned at all three sites, 917->875)
 // NONMATCHING: logic follows the disassembly (frame 0x1c4 vs the game's 0x214, ~490 diff lines, convention and call
 // targets agree). The game builds each CVec4 scalar-splat/axis through different stack slots and keeps ~5 more
 // 16-byte locals (the ranges' hi/lo and base/scale kept as separate objects, X/Z axes copied out of the matrix);
