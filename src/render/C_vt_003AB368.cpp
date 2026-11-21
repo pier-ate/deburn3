@@ -385,7 +385,7 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
 void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x);              // 0x488A0 (frame=ECX, spr=ESI, x=XMM2)
 void BoostFlameSide0(CHudSprite *spr, float y, float v);                                // 0x496E0
 void BoostFlameSide1(float y, float v, CHudSprite *spr);                                // 0x49AD0 (spr=EDI)
-void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y);                     // 0x49FD0 (y=XMM5)
+void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y);               // 0x49FD0 (y=XMM5)
 void BoostFlameSide3(CHudSprite *spr, float y, float v);                                // 0x4A470
 
 extern const float g_k388380;   // 0x00388380  0.130859375f (.rdata object, not the LTCG pool; defined in the .vctor.nogl.cpp)
@@ -688,7 +688,7 @@ extern float g_bf478;  // 0x0054F478
 extern float g_bf488;  // 0x0054F488
 extern float g_bf4C0;  // 0x0054F4C0
 extern float g_bf4CC;  // 0x0054F4CC
-// FUNCTION: 0x00049fd0 (NONMATCHING structure, loops, calls, flush and arithmetic match instruction for instruction; differs in register allocation: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
+// FUNCTION: 0x00049fd0 (NONMATCHING w51j 305 unchanged; CORRECTION to the older text below: the conv line shows the XMM param is v4, not y: ours takes v4 in XMM7 with v0 at [ebp+0xc] and y at [ebp+0x10] on the stack (first use `addss xmm0,[ebp+0x10]`); the game takes y in XMM5 with v4 [ebp+0xc] / v0 [ebp+0x10] on the stack and reuses v4's slot as the spill of `curve`. Probe: with v4 used twice instead of three times (l2c without v4, diagnostic only) y takes XMM7 and v4 goes to the stack, i.e. the one XMM param goes to the float param with the most references (3 v4 vs 2 y; a tie goes to y), so the game's IL has v4 referenced at most twice. No change with: `float stretch = v4` copy (folded), `curve = y * curve`, declaring y first (the stack offsets move: 304), a `const float &` helper for the v4 products (reference eliminated: 305). Fix the convention first: find the construct that makes v4 count <= 2 (the game loads it once into XMM0 and copies it to XMM2 for the 0.15 product), then re-tune the register homes. Older text:) (the older text, wrongly attributing the register to y: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
 // The flame's side strip, drawn as two triangle strips of five segment pairs from the flame's edge `y`
 // outwards, repeated with the textures of g_boostFlameTexTable until the strip's length is used up.
 // spr on the stack, v4/v0 on the stack, y in XMM5.

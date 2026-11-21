@@ -12,7 +12,14 @@ extern float g_fe_572104[];             // 0x00572104 per item type
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 5, MENU_BACK = 6 };
 
-// FUNCTION: 0x00083270  (NONMATCHING esc523 389 -> 321: the pad index is a named char local reused by the toggle's
+// FUNCTION: 0x00083270  (NONMATCHING w51j 290 -> 83: (1) `slot = !m_b3b[player] ? (char)-1 : padIndex;` (both ternary arms char: the
+// pad index now stays a byte in BL (`mov bl,[..]; movsx ecx,bl`) instead of `movsx edi,[..]`, which also stops the constant 1
+// being hoisted into EBX: 290 -> 224; `!c ? -1 : pad` is the game's arm order: 83); (2) PlayFeBackSound() inside each of the
+// three arms (select, Button12, back) instead of once after the chain: the game's arms each load the sound flag, VC merges
+// the identical tails itself and the arms then share the stores like the game (224 -> 91); statement order inside an arm
+// changes nothing (VC reorders the stores); left: the game hoists `movss xmm0,[g_fe_557838]` and `mov al,[g_sfx.m_backStarted]`
+// above the arm's stores (select: before `mov [esi+5c],1`), ours loads them after (and puts g_fe_557A68 = 1 first);
+// esc523 389 -> 321: the pad index is a named char local reused by the toggle's
 // `m_b3b[player] ? padIndex : -1` (char result, `or al,0xff; movsx`), the toggle and SetItem flag re-read padSwitch[slot]
 // (the game forwards DL: `sete dl` .. `test dl,dl; sete bl`); left: ours hoists the constant 1 into EBX (the game keeps
 // padIndex there) and has this in EDI (game ESI, pad in ECX). Earlier: draft. Register allocation differs throughout (the game keeps this in ESI and the pad in ECX, reloads player for the toggle); the 0xEF600 stand-in (scale in XMM5) is unverified)
@@ -24,7 +31,7 @@ void C_vt_003AC0D0::Slot0()
 
     if (m_mode == 1 && !g_fe_5A3759)
         player = (char)g_game.feLocalPlayer;
-    char padIndex = g_game.input.padOfPlayer[player];   // esc523: kept in BL for the toggle (0x8346F)
+    char padIndex = g_game.input.padOfPlayer[player];
     CPad *pad = &g_game.input.pads[padIndex];
 
     if (pad->menu.rep[MENU_UP].pressed && m_cursor != 0) {
@@ -38,7 +45,7 @@ void C_vt_003AC0D0::Slot0()
     if (pad->menu.rep[MENU_LEFT].pressed || pad->menu.rep[MENU_RIGHT].pressed) {
         int slot;
         if (m_mode == 1)
-            slot = (char)(g_game.input.m_b3b[player] ? padIndex : -1);
+            slot = !g_game.input.m_b3b[player] ? (char)-1 : padIndex;
         else
             slot = m_cursor;
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
@@ -51,12 +58,13 @@ void C_vt_003AC0D0::Slot0()
         return;
     }
     if (pad->menu.rep[MENU_SELECT].pressed) {
-        m_accepted = true;
         g_feScreenTimer = g_fe_557838;
+        m_accepted = true;
         g_fe_557A6C = g_game.input.m_b38;
         g_feScreenPhase = 4;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
+        PlayFeBackSound();
     } else if (pad->Button12(true)) {
         g_feScreenPhase = 4;
         g_feScreenTimer = g_fe_557838;
@@ -68,6 +76,7 @@ void C_vt_003AC0D0::Slot0()
             g_fe_557A68 = 6;
             g_feFlag_55927F = true;
         }
+        PlayFeBackSound();
     } else if (pad->menu.rep[MENU_BACK].pressed) {
         m_accepted = true;
         g_menuFlow.Notify(0x4A, 0);
@@ -75,10 +84,8 @@ void C_vt_003AC0D0::Slot0()
         g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 4;
         g_feFlag_55927F = false;
-    } else {
-        return;
+        PlayFeBackSound();
     }
-    PlayFeBackSound();
 }
 
 // FUNCTION: 0x000834f0
