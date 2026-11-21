@@ -215,7 +215,9 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     centre.v = _mm_add_ps(_mm_mul_ps(b.v, wgt.v), pa.v);
     CVec4 half;
     half.v = _mm_sub_ps(a.v, centre.v);
-    float ratio = half.x / half.z * 0.5f + 0.5f;
+    float ratio = half.x / half.z;
+    ratio *= 0.5f;
+    ratio += 0.5f;
     CVec4 skew;
     skew.x = 1.0f / ratio;
     skew.y = 1.0f;
@@ -268,7 +270,9 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
             float t = (float)i * inv;
             float w = t * 2.0f - t * t;
             float dh = rec->radHi - rec->radLo;
-            float time = rec->timeScale * w + g_fxEpoch + rec->timeBase;
+            float time = rec->timeScale * w;
+            time += g_fxEpoch;
+            time += rec->timeBase;
             float rad = dh * w + rec->radLo;
             CVec4 dir = SphereDir(q1.x, q1.y, rec->ySquash);
             dir *= rad;
@@ -304,8 +308,8 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     }
 
     // 1-4 free-flying sparks from the box centre
-    static float s_pitchLo = 0.314159274f;  // 0x754B70 (pi/10, from 0x3B1DAC; esc208: was 0.314159f)
-    static float s_pitchHi = 1.25663710f;   // 0x754B6C (2pi/5, from 0x3B1DA8; esc208: was 1.25664f)
+    static float s_pitchLo = g_k39BF24 / 10.0f;         // 0x754B70 (pi/10, from 0x3B1DAC; esc208: was 0.314159f)
+    static float s_pitchHi = g_k39BF24 * 2.0f / 5.0f;   // 0x754B6C (2pi/5, from 0x3B1DA8; esc208: was 1.25664f)
     int n = (rng->Int() & 3) + 1;
     CVec4 hi3;
     hi3.x = 6.28318548f; hi3.y = s_pitchHi; hi3.z = 30.0f;

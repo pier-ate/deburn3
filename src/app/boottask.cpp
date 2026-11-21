@@ -407,9 +407,9 @@ void CBootTask::Update()
     if (owner)
         ((SBootOwnerView *)owner)->Stop();
     char *racer = (char *)g_raceState.racers[0];
+    char *list = *(char **)(*(char **)(racer + 0x50) + 0x16c0);
     char *matrix = racer + 0x10;
     char *body = racer + 0x90;
-    char *list = *(char **)(*(char **)(racer + 0x50) + 0x16c0);
     if (list)
         *(char **)(body + 0x1024) = list + d->m_238 * 12;
     char *model = *(char **)(matrix + 0x40);
@@ -443,7 +443,7 @@ void CBootTask::Update()
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
                          d->m_240 * 30000.0f, 0);
         d->m_230 = true;
-        if (d->m_240 != 1.0f)
+        if (d->m_240 == 1.0f)
             d->m_240 = 0.333f;
     }
     if (OnlinePadAxis15Latch((char *)this)) {
@@ -455,7 +455,7 @@ void CBootTask::Update()
                          (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
                          d->m_240 * 10000.0f, 0);
         d->m_231 = true;
-        if (d->m_240 != 1.0f)
+        if (d->m_240 == 1.0f)
             d->m_240 = 0.333f;
     }
     if (*(char **)(model + 0x16c0)) {
@@ -475,18 +475,30 @@ void CBootTask::Update()
         }
     }
     UpdateFade((SBootFadeA *)matrix, (SBootFadeB *)body);
-    SBootPadBits *bits = (SBootPadBits *)g_raceState.racers[0];
-    bits->m_axis19 = OnlinePadAxis19Active();
-    bits = (SBootPadBits *)g_raceState.racers[0];
-    bits->m_axis16 = OnlinePadAxis16Active();
-    bits = (SBootPadBits *)g_raceState.racers[0];
-    bits->m_axis18 = OnlinePadAxis18Active();
-    bits = (SBootPadBits *)g_raceState.racers[0];
-    bits->m_axis21 = OnlinePadAxis21Active();
-    bits = (SBootPadBits *)g_raceState.racers[0];
-    bits->m_axis20 = OnlinePadAxis20Active();
-    bits = (SBootPadBits *)g_raceState.racers[0];
-    bits->m_axis17 = OnlinePadAxis17Active();
+    if (OnlinePadAxis19Active())
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 1;
+    else
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 0;
+    if (OnlinePadAxis16Active())
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis16 = 1;
+    else
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis16 = 0;
+    if (OnlinePadAxis18Active())
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis18 = 1;
+    else
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis18 = 0;
+    if (OnlinePadAxis21Active())
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis21 = 1;
+    else
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis21 = 0;
+    if (OnlinePadAxis20Active())
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis20 = 1;
+    else
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis20 = 0;
+    if (OnlinePadAxis17Active())
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 1;
+    else
+        ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
     {
         float *out = (float *)(body + 0x4e8);
         char *m = body;
@@ -494,8 +506,10 @@ void CBootTask::Update()
             float ang = (i & 1) ? d->m_228 : -d->m_228;
             CMatrix rot;
             rot = CMatrix::Rotation(BtVecAt(m, 0), ang);
-            CVec4 keep = BtVecAt(m, 0x30);
-            BtMatAt(m, 0) = BtMatAt(m, 0) * rot;
+            CVec4 keep;
+            keep.v = BtVecAt(m, 0x30).v;
+            CMatrix turned = BtMatAt(m, 0) * rot;
+            BtMatAt(m, 0) = turned;
             BtVecAt(m, 0x30) = keep;
             *out++ = d->m_228 * 6.0f;
             m += 0x40;
@@ -515,8 +529,10 @@ void CBootTask::Update()
         char *m = body + 0x180;
         for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
             int idx = *(unsigned char *)(model + 0xadc + j);
-            CVec4 axis = BtVecAt(this, (idx + 0x26) * 16);
-            CVec4 keep = BtVecAt(m, 0x30);
+            CVec4 axis;
+            axis.v = BtVecAt(this, (idx + 0x26) * 16).v;
+            CVec4 keep;
+            keep.v = BtVecAt(m, 0x30).v;
             CMatrix rot;
             rot = CMatrix::Rotation(axis, *ang - *fadeOut);
             BtMatAt(m, 0) *= rot;

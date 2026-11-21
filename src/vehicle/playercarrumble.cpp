@@ -4584,10 +4584,11 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     if (allGone)
         allDown = false;
     float spd = CarAt<float>(c, 0xBC);
-    CarAt<CVec4>(c, 0xF0) += CarAt<CVec4>(c, 0xC0) * (spd * spd * -1.0f);
+    float drag = spd * spd * -1.0f;
+    CarAt<CVec4>(c, 0xF0) += CarAt<CVec4>(c, 0xC0) * drag;
     for (i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
         char *dmg = CarAt<char *>(c, 0xCC4);
-        if (CarAt<float>(dmg, 0xF90 + i * 4) > CarAt<float>(dmg, 0xF90 + 0x30 + i * 4)) {
+        if (CarAt<float>(dmg, 0xF90 + i * 4) > CarAt<float>(dmg, 0xFC0 + i * 4)) {
             char s = dmg[0x4B2 + i];
             if (s == 0 || s == 1)
                 dmg[0x4B2 + i] = 2;
@@ -4622,14 +4623,14 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     }
     int steps;
     if (half) {
-        dt *= 0.5f;
         steps = 2;
+        dt *= 0.5f;
     } else {
         steps = 1;
     }
-    do {
+    for (; steps > 0; steps--) {
         if (!CarAt<char>(c, 0x211) && allDown && 1.0f > spd) {
-            CarAt<float>(c, 0xE4) *= 0.95f;
+            CarAt<float>(c, 0xE4) = CarAt<float>(c, 0xE4) * 0.95f;
             CVec4 d = CarAt<CVec4>(c, 0xB0) * 0.95f;
             CarAt<float>(c, 0xB0) = d.x;
             CarAt<float>(c, 0xB4) = d.y;
@@ -4643,11 +4644,12 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
         if (1.0f > spd && (((CCarView *)c)->Func_125CF0(true) || CarAt<char>(c, 0x20E))) {
             CarAt<CVec4>(c, 0xE0) *= 0.9f;
             CVec4 d = CarAt<CVec4>(c, 0xB0) * 0.95f;
-            CarAt<float>(c, 0xB0) = d.x;
-            CarAt<float>(c, 0xB4) = d.y;
-            CarAt<float>(c, 0xB8) = d.z;
-            CarAt<float>(c, 0xBC) *= 0.95f;
-            CarAt<signed char>(c, 0x1354)++;
+            CVec4 &vel = CarAt<CVec4>(c, 0xB0);
+            vel.x = d.x;
+            vel.y = d.y;
+            vel.z = d.z;
+            CarAt<float>(c, 0xBC) = CarAt<float>(c, 0xBC) * 0.95f;
+            CarAt<signed char>(c, 0x1354) =CarAt<signed char>(c, 0x1354) + 1;
             bool flat = true;
             if (CarAt<char>(c, 0x212)) {
                 const CVec4 &n = CarAt<CVec4>(c, 0x170);
@@ -4680,7 +4682,7 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
         if (!CarAt<char>(c, 0x20E))
             car->Func_123FD0(dt);
         ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt);
-    } while (--steps);
+    }
     if (half)
         dt *= 2.0f;
     for (i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {

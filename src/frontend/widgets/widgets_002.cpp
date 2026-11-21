@@ -732,7 +732,7 @@ static __forceinline void TallyDigits(UTF16 *p, int n)
     IntToWStr(p, n, 1, 0);
 }
 
-// FUNCTION: 0x000b6f90 (NONMATCHING)
+// FUNCTION: 0x000b6f90 (NONMATCHING w44b 946 -> 761 (insns 562 -> 577, game 593): every rectangle is built as `rc.lo = ctr - ring/glow/CVec2(sx, sy); rc.hi = ctr + ..` (CVec2 operators: the game's movss to a temp slot + dword copies; the scalar x/y form had none of them: 946 -> 850 -> 813 with the main rect, 892 when the uv rect stayed CVec2(0,0)/(1,1) temporaries: the game stores uv.lo/hi as four scalar movss, so uv is written field by field); `float sy; if (bits & 4 ..) { sy = sc.y * w } else sy = sc.y;` (the game loads sy after computing w: 813 -> 810); the strip loop writes `*cp++ = pos; *up++ = g->uv; *cp++ = b + pos; *up++ = uv1` (two pointer increments as BuildFeTextRects: 810 -> 770); `CVec2 ts = font->texSize; gl = ts * spr->size` (ts.x * size.x operand order: 770 -> 761); tried and reverted: a named `CVec2 anchor(ox, oy); off = anchor - CVec2(mid, h35)` (the game keeps the sum in memory slots [0x60]/[0x64], ours stays in registers: +8), g_font re-read at every use instead of a `font` local (+4, the load stays hoisted); left: bit 1 / bit 2 / bit 4 arm register homes (game 0.5 in XMM5, spr=EBX ctx=ESI; ours 0.5 in XMM7, ctx=EDI), frame 0xc4 vs 0xb4)
 // Faithful transcription of the 593 instructions (harness window now spans the whole function). Differs in
 // register allocation (game: ebx=spr, esi=ctx, constants 0.5/1.0 in xmm5/xmm2; ours xmm7/xmm2, spr in edi) and the
 // frame (game 0xc4, ours 0xd4: the game shares the rect/uv/text-colour slots more). g_fe_56FB90 and g_fe_56FC3C are
@@ -773,14 +773,16 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         q = q * q;
         sx = sc.x * Cos(q * q * g_fe_56FB90);
     }
-    float sy = sc.y;
+    float sy;
     if ((bits & 4) && t < 0.6f) {
         float d = 1.0f - t * 1.6666666f;
         float w = Cos(d * 9.424778f) * d * d * 0.8f + 1.0f;
         sx = sx * w;
-        sy = sy * w;
+        sy = sc.y * w;
         if (t < 0.2f)
             col1.w = t * 5.0f * col1.w;
+    } else {
+        sy = sc.y;
     }
     if ((bits & 8) && t < 0.5f) {
         float m = t * 4.0f - 1.0f;
@@ -817,31 +819,27 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 
     CTexture *tex = fx->texture;
     SDrawRect rc;
-    rc.lo.x = ctr.x - sx;
-    rc.lo.y = ctr.y - sy;
-    rc.hi.x = ctr.x + sx;
-    rc.hi.y = ctr.y + sy;
+    rc.lo = ctr - CVec2(sx, sy);
+    rc.hi = ctr + CVec2(sx, sy);
     SDrawRect uv;
-    uv.lo = CVec2(0.0f, 0.0f);
-    uv.hi = CVec2(1.0f, 1.0f);
+    uv.lo.x = 0.0f;
+    uv.lo.y = 0.0f;
+    uv.hi.x = 1.0f;
+    uv.hi.y = 1.0f;
     Set2DTexture(tex);
     if (col1.w > 0.0f)
         Draw2DRects((const C2DColour *)&col1, &spr->pos, &rc.lo, 1, &uv.lo);
     if (glowOn) {
-        rc.lo.x = ctr.x - glowSz.x;
-        rc.lo.y = ctr.y - glowSz.y;
-        rc.hi.x = ctr.x + glowSz.x;
-        rc.hi.y = ctr.y + glowSz.y;
+        rc.lo = ctr - glowSz;
+        rc.hi = ctr + glowSz;
         Set2DMode(1);
         Draw2DRects((const C2DColour *)&col3, &spr->pos, &rc.lo, 1, &uv.lo);
         Set2DMode(0);
     }
     if (ringOn) {
         CTexture *strike = g_hudTextures->Find("HUD_Strikeout");
-        rc.lo.x = ctr.x - ringSz.x;
-        rc.lo.y = ctr.y - ringSz.y;
-        rc.hi.x = ctr.x + ringSz.x;
-        rc.hi.y = ctr.y + ringSz.y;
+        rc.lo = ctr - ringSz;
+        rc.hi = ctr + ringSz;
         Set2DTexture(strike);
         Draw2DRects((const C2DColour *)&col2, &spr->pos, &rc.lo, 1, &uv.lo);
     }
@@ -853,7 +851,8 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     if (number != -1)
         TallyDigits(buf, number);
     const SFontView *font = (const SFontView *)g_font;
-    CVec2 gl = font->texSize * spr->size;
+    CVec2 ts = font->texSize;
+    CVec2 gl = ts * spr->size;
     gl = gl * 0.7f;
     CVec2 *cp = g_2dCorners;
     CVec2 *up = g_2dUVs;
@@ -866,14 +865,12 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         if (!(g->uv.x < 0.0f)) {
             CVec2 a = g->offset * gl;
             CVec2 pos(a.x + pen, a.y);
-            cp[0] = pos;
-            up[0] = g->uv;
+            *cp++ = pos;
+            *up++ = g->uv;
             CVec2 b = g->uvSize * gl;
-            cp[1] = b + pos;
+            *cp++ = b + pos;
             CVec2 uv1(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
-            up[1] = uv1;
-            cp += 2;
-            up += 2;
+            *up++ = uv1;
             n++;
         }
         p++;

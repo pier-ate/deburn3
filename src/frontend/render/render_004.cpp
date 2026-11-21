@@ -367,7 +367,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING esc455 1269 -> 1081: FeTextDrawA's operator-form gradient (k, c0 = c0 * k, two Lerp results per rectangle into a cols[] initialiser; 1119) and glow step (1081); left: the per-rectangle corner/uv quad build and slots; earlier: p567 harness build (was an MVP draft); from the disassembly (mvploop35); esc181: 1359 -> 1355 with FeTextDrawA's head form (g_font local, Vec2 scale, DrawRectsRef temporaries); left: the game keeps 0.0 in XMM7 across the head (re-zeroed after every call), the gradient tail (485 vs 563 insns))
+// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING w44b 1040 -> 814 (insns 571 -> 525, game 485): the gradient loops are do-while pointer walks, no pre-test (`r = g_2dCorners + 2 * count; do { CVec2 br = *--r, ubr = *--t; CVec2 tl = *--r, utl = *--t; ..} while (r > g_2dCorners)`: the game's `sub ebx,8` twice, `cmp ebx, g_2dCorners; ja`), and the quad / uv arrays are loop-local aggregate initialisers of the four CVec2 locals (`CVec2 pts[4] = { tl, CVec2(tl.x, br.y), CVec2(br.x, tl.y), br }`: 1040 -> 1017 -> 908 -> 814; assigning pre-declared arrays element by element was +30 insns); left: homes (game spr=EDI tail=ESI count=EBX, ours spr=ESI tail=EBX count=EDI), frame 0x114 vs 0x124, ~40 extra copy insns in the two loop bodies (ours loads both uv halves into registers up front); esc455 1269 -> 1081: FeTextDrawA's operator-form gradient (k, c0 = c0 * k, two Lerp results per rectangle into a cols[] initialiser; 1119) and glow step (1081); left: the per-rectangle corner/uv quad build and slots; earlier: p567 harness build (was an MVP draft); from the disassembly (mvploop35); esc181: 1359 -> 1355 with FeTextDrawA's head form (g_font local, Vec2 scale, DrawRectsRef temporaries); left: the game keeps 0.0 in XMM7 across the head (re-zeroed after every call), the gradient tail (485 vs 563 insns))
 // Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
 // passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,
 // glow +0x17), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of a slanted strip; the gradient
@@ -415,37 +415,36 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         c1.w = 255.0f;
         c0 = c0 * k;
         c1 = c1 * k;
-        CVec2 pts[4], uv[4];
         if (tail->flags & 4) {
             float first = g_2dCorners[0].x;
             float span = g_2dCorners[2 * count - 1].x - first;
             float x0 = first - span * 0.005f;
             float inv = 0.990099f / span;
-            for (int i = count - 1; i >= 0; i--) {
-                const CVec2 *r = &g_2dCorners[2 * i], *t = &g_2dUVs[2 * i];
-                pts[0] = CVec2(r[0].x, r[0].y); uv[0] = CVec2(t[0].x, t[0].y);
-                pts[1] = CVec2(r[0].x, r[1].y); uv[1] = CVec2(t[0].x, t[1].y);
-                pts[2] = CVec2(r[1].x, r[0].y); uv[2] = CVec2(t[1].x, t[0].y);
-                pts[3] = CVec2(r[1].x, r[1].y); uv[3] = CVec2(t[1].x, t[1].y);
-                CVec4 left = Lerp(c0, c1, (r[0].x - x0) * inv);
-                CVec4 right = Lerp(c0, c1, (r[1].x - x0) * inv);
+            const CVec2 *r = g_2dCorners + 2 * count, *t = g_2dUVs + 2 * count;
+            do {
+                CVec2 br = *--r, ubr = *--t;
+                CVec2 tl = *--r, utl = *--t;
+                CVec2 pts[4] = { tl, CVec2(tl.x, br.y), CVec2(br.x, tl.y), br };
+                CVec2 uv[4] = { utl, CVec2(utl.x, ubr.y), CVec2(ubr.x, utl.y), ubr };
+                CVec4 left = Lerp(c0, c1, (tl.x - x0) * inv);
+                CVec4 right = Lerp(c0, c1, (br.x - x0) * inv);
                 CVec4 cols[4] = { left, left, right, right };
                 Draw2DColouredVerts(&zero, pts, 4, uv, cols);
-            }
+            } while (r > g_2dCorners);
         } else {
             float y0 = spr->pos.y - spr->size.y * 0.005f;
             float inv = 0.990099f / spr->size.y;
-            for (int i = count - 1; i >= 0; i--) {
-                const CVec2 *r = &g_2dCorners[2 * i], *t = &g_2dUVs[2 * i];
-                pts[0] = CVec2(r[1].x, r[1].y); uv[0] = CVec2(t[1].x, t[1].y);
-                pts[1] = CVec2(r[0].x, r[1].y); uv[1] = CVec2(t[0].x, t[1].y);
-                pts[2] = CVec2(r[1].x, r[0].y); uv[2] = CVec2(t[1].x, t[0].y);
-                pts[3] = CVec2(r[0].x, r[0].y); uv[3] = CVec2(t[0].x, t[0].y);
-                CVec4 bottom = Lerp(c0, c1, (r[1].y - y0) * inv);
-                CVec4 top = Lerp(c0, c1, (r[0].y - y0) * inv);
+            const CVec2 *r = g_2dCorners + 2 * count, *t = g_2dUVs + 2 * count;
+            do {
+                CVec2 br = *--r, ubr = *--t;
+                CVec2 tl = *--r, utl = *--t;
+                CVec2 pts[4] = { br, CVec2(tl.x, br.y), CVec2(br.x, tl.y), tl };
+                CVec2 uv[4] = { ubr, CVec2(utl.x, ubr.y), CVec2(ubr.x, utl.y), utl };
+                CVec4 bottom = Lerp(c0, c1, (br.y - y0) * inv);
+                CVec4 top = Lerp(c0, c1, (tl.y - y0) * inv);
                 CVec4 cols[4] = { bottom, bottom, top, top };
                 Draw2DColouredVerts(&zero, pts, 4, uv, cols);
-            }
+            } while (r > g_2dCorners);
         }
     }
     if (tail->zero) {

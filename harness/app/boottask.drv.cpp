@@ -47,7 +47,8 @@ float g_frameTime;                      // 0x0060EA1C
 struct SBootFadeA { char pad[0x40]; struct SBootFadeSrc *src; };
 struct SBootFadeB { char pad[0xF60]; float out[8]; };
 // g_bootKeepView not escaped: the game hoists its load above the m_step store in Start 0x12790 (esc33)
-void *volatile harness_escape[] = { &g_bootTask, &g_localOwnerId, &g_raceViewReset, &g_raceViewFlag, &g_frameTime };
+void *volatile harness_escape[] = { &g_bootTask, &g_localOwnerId, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
+                                    &g_onlineActivePlayer };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
