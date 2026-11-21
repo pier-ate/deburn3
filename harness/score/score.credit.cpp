@@ -30,12 +30,14 @@ extern const STakedownCar g_takedownCars[8] = { { 1, -1, 2, 3, 0xB3, 0 } };
 // 0x19CEE0 (this=ECX, slot=ESI)
 int CWorldStream::SectionOfB(int slot)
 {
-    // esc356 tried: `g_sinkCredit <<= (int)this; g_fpCredit(); g_sinkCredit += slot; g_fpCredit(); return
-    // g_sinkCredit + slot;` gives the game's this=ECX, slot=ESI (SAME): 0x1994D0 912 -> 885 but 0x198E60 27 -> 70.
-    // With slot after one call only: slot on the stack, 912 -> 910. Kept the old body.
-    g_sinkCredit = (int)this + slot;
+    // esc356: `g_sinkCredit <<= (int)this; g_fpCredit(); g_sinkCredit += slot; g_fpCredit(); return
+    // g_sinkCredit + slot;` gives the game's this=ECX, slot=ESI (conv SAME). w49c re-measured it: 0x1994D0 436 -> 375
+    // and 0x198E60 unchanged (14), so it is the body now (the one-call form puts slot on the stack).
+    g_sinkCredit <<= (int)this;
     g_fpCredit();
-    return g_sinkCredit;
+    g_sinkCredit += slot;
+    g_fpCredit();
+    return g_sinkCredit + slot;
 }
 
 // 0x158640 (cdecl)
@@ -43,6 +45,7 @@ int FindTrackIndex(CgsID id)
 {
     CONV_STACK(id);
     g_sinkCredit = (int)id;
+    g_sinkCredit += (int)(id >> 32);        // the game's compare reads both dwords (esc w49c: conv probe said stack[+4] only)
     g_fpCredit();
     return g_sinkCredit;
 }

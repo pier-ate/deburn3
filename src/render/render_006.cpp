@@ -295,6 +295,12 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
 
 // FUNCTION: 0x00033740 (NONMATCHING w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
 
+// w49c: 447 -> 395: the ghost uv words are indexed `g_flareGhostUV[uvSet].w[..]` from an int `uvSet` read just before
+// the k loop. A `const SFlareUVSet &uv` reference made ours hold the set pointer in ESI (+ `add esi, base`), pushing the
+// gh pointer to EDI at +0x14; the game keeps gh in ESI at +4 and indexes the table by `eax + 0x3fb9e0`. Reading
+// gh->uvSet first in the body moved the base to +0x14 again (404). Left: the game's cvttss2si + `and` for the ghost
+// colours (ours `xor ebx,ebx; mov bl,cl` from `signed char`; `int` gives x87 544), the loop's colour/uv schedule,
+// the head's rect-corner order (cx, halfW, cy, halfH source order: 463), zEnable branch arm order.
 void FlushFlareC()
 {
     if (g_flareBehind)
@@ -377,11 +383,11 @@ void FlushFlareC()
             float py = (cy - my) * gh->pos + my;
             float sx = gh->size * halfW * 0.5f;
             float sy = gh->size * halfH * 0.5f;
-            const SFlareUVSet &uv = g_flareGhostUV[gh->uvSet];
             unsigned int c = (((cr & 0xff) | g_flareAlpha << 8) << 8 | (cg & 0xff)) << 8 | (cb & 0xff);
+            int uvSet = gh->uvSet;
             for (int k = 0; k < 4; k++) {
-                ((int *)&g_flareSunVerts[k].u)[0] = uv.w[2 * k];
-                ((int *)&g_flareSunVerts[k].u)[1] = uv.w[2 * k + 1];
+                ((int *)&g_flareSunVerts[k].u)[0] = g_flareGhostUV[uvSet].w[2 * k];
+                ((int *)&g_flareSunVerts[k].u)[1] = g_flareGhostUV[uvSet].w[2 * k + 1];
             }
             FlareCorners(g_flareSunVerts, px - sx, py - sy, px + sx, py + sy);
             g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = c;
