@@ -206,7 +206,7 @@ extern float g_fe_571124;              // 0x00571124 (0.4: item slide-in duratio
 extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
 extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
 
-// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z (NONMATCHING w32f 1387 -> 440: int loop variables and n (unsigned forced an x87 conversion), ClampF + a CVec2 copy for the position, case source order 2, 5, 3/4 (1223 -> 777), a CVec4 copy for the colour, the game's compare and arm orders; left: register homes, slots, moved rows (docs/research/batches/w32f.md). MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000d0d80 ?Slot0@CB3MessageBoxComponent@@UAEXH@Z (NONMATCHING w51c 440 -> 346: case 2 now matches the game's body instruction for instruction (only slots and the n register differ): `step = 0.6f / (float)n` declared BEFORE the loop and before the `t` load (the game divides ahead of the zero-trip guard: 440 -> 365), `slide` / `rate` inside the loop body (behind the guard, as the game), one function-scope `CVec2 p` for both case-2 and case-5 position loops (the game's one temp slot [esp+0x30]: 365 -> 346, stack-slot rows 28 -> 10); left: the game keeps n in EDX (caller-saved, reloaded from [esp+0x18] after every call: `cmp edx,4` / `add edx,-4` in the case-5 unrolled loop) where ours gives it ESI, which shifts the slot numbers of the rest; the game bumps the sprite pointer `add ecx,0x20` and writes the pulse value as [ecx+0xc] (ours [ecx+0x2c]; a file-local overlay struct at +0x20 folded back to +0x2C, no change), and holds the colour pointer as `add ecx,0x10` in a register where ours spills it to [esp+0x24]; tried and worse: n as unsigned short (437); w32f 1387 -> 440: int loop variables and n (unsigned forced an x87 conversion), ClampF + a CVec2 copy for the position, case source order 2, 5, 3/4 (1223 -> 777), a CVec4 copy for the colour, the game's compare and arm orders; left: register homes, slots, moved rows (docs/research/batches/w32f.md). MVP draft from the disassembly (mvploop8))
 // Per frame (dt on the stack). Phase 2: the items slide in from the left one after another, the bar
 // follows. Phases 3/4: (once) every label is laid out again with the selected one highlighted; the
 // items fade with the transition and the selected one pulses. Phase 5: a cursor move re-lays the old and
@@ -220,16 +220,18 @@ void CB3MessageBoxComponent::Slot0(int arg)
     if (!n)
         return;
     float t;
+    CVec2 p;
     switch (g_feScreenPhase) {
     case 2: {
+        float step = 0.6f / (float)n;
         t = g_fe_557A60;
-        float slide = g_fe_571124;
-        float rate = g_fe_5710F0;
         for (int i = 0; i < n; i++) {
-            float start = (float)i * (0.6f / (float)n);
+            float slide = g_fe_571124;
+            float rate = g_fe_5710F0;
+            float start = (float)i * step;
             float v = ClampF(t, start, slide + start);
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
-            CVec2 p = spr->pos;
+            p = spr->pos;
             p.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
             spr->pos = p;
         }
@@ -242,7 +244,7 @@ void CB3MessageBoxComponent::Slot0(int arg)
             if (Raw<int>(0x50) < 0) {
                 for (int i = 0; i < n; i++) {
                     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
-                    CVec2 p = spr->pos;
+                    p = spr->pos;
                     p.x = 320.0f - spr->size.x * 0.5f;
                     spr->pos = p;
                 }
@@ -386,7 +388,7 @@ void CB3MessageBoxComponent::Func_D1930(float t)
         ((kBarEdge - x) + kBarSlide * 0.5f) * 0.5f, x, (const CVec4 *)g_feCameraTarget, kBarEdge);
 }
 
-// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING esc588: returns int (the game's caller pushes EAX with no movzx); esc567 382 -> 380: the driver no longer escapes &g_saveSpaceNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
+// FUNCTION: 0x000d19f0 ?Func_D19F0@CB3MessageBoxComponent@@QAEHI@Z (NONMATCHING w51c 375 -> 374 (one function-scope `int i` for both slot loops, f35a): the cause is the web order, not statements: in the game EBX holds the constant 0 from the prologue (`xor ebx,ebx`; cur = 0 is `mov [esp+0x10],ebx`, `saves == 0` is `cmp eax,ebx`) and that register IS the first slot loop's `i` (`mov eax,ebx` = Validate(i), `lea ecx,[ebx+1]`, `inc ebx`), EDI holds the constant 1, ESI = this is the walked item pointer in both loops and `this` is reloaded from [esp+0x34] after them; ours keeps this in EBX through the loops, has no zero register and spills i to [esp+0x18]; the second loop's `ok` is BL in the game (i in [esp+0x1c]) and a stack byte in the first loop (ours: [esp+0x30] in both); esc588: returns int (the game's caller pushes EAX with no movzx); esc567 382 -> 380: the driver no longer escapes &g_saveSpaceNeeded (tools/escprune.py);structure and per-case stores match the game but register homes differ: the game keeps constants 0/1 in EBX/EDI and `this` in ESI (clobbered as the item pointer in the slot loops, reloaded from the stack slot after), ours keeps this in EBP, 1 in ESI, no zero register and spills the slot index; tried: int vs ushort count/cur, sel<=1 compare, CONV_STACK_THIS, goto-shared FormatInt tails)
 // Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
 // or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
 // widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.
@@ -470,8 +472,9 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
         cur = NewestSaveSlot();
         Raw<int>(0x68) = cur;
         const SProfileRecord *profiles[kNumSaveSlots];
+        int i;
         if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
-            for (int i = 0; i < kNumSaveSlots; i++) {
+            for (i = 0; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
                 bool ok;
@@ -494,7 +497,7 @@ int CB3MessageBoxComponent::Func_D19F0(unsigned sel)
                 Raw<SMenuItem>(0x10 + i * 8).m_05 = false;
             }
         } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
-            for (int i = 0; i < kNumSaveSlots; i++) {
+            for (i = 0; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
                 bool ok = false;

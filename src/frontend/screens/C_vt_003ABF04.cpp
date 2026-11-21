@@ -582,7 +582,7 @@ static __forceinline void FillBoardCell(CFeTextRecord *dst, SFeStep *step, int t
     step->b = (int)FeDrawCellTextA;
 }
 
-// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first); esc478 586 -> 477: the base is the offset of the SECOND dword
+// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING w51c 477 unchanged: the racer flag read straight in the `if` (no `char finished` local) is the same code; the game's BL load + `test bl,bl` takes EBX, which is why its counts are EDI/ECX; the base of the REMAINDER copies (m10 at [eax+0x188] = game) is rec+0x18 in the game but rec+0x14 in ours even with m18 copied second, and the scheduler loads m1c before m18 there; copy order m10, m14, m1c, m18: 575; structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first); esc478 586 -> 477: the base is the offset of the SECOND dword
 // copied (m10,m14 -> rec+0x14; m14,m10 -> +0x10; m18,m10 -> +0x10; m10,m18 -> +0x18 = game), so m18 is copied second;
 // m10..m1c before v00 moves the movaps (607). Left: the m14/m18 store order, the remainder loop (game: a count-down `dec edi`
 // walking &g_fe_3926E0[i]), BL racer flag, nA+1 kept in EBX)
@@ -593,8 +593,7 @@ void BoardRowText()
     int nA = 0;
     int nB = 0;
     for (int n = 0; n < g_raceState.numRacers; n++) {
-        char finished = g_raceState.racers[n]->progress.finished;
-        if (finished)
+        if (g_raceState.racers[n]->progress.finished)
             nB++;
         else
             nA++;

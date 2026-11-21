@@ -196,7 +196,7 @@ extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sp
 extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
 extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blue arc)
 
-// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING w51c 424 unchanged (tried: `spr->colour * g_fe_407250` 447 (the game loads the 0x407250 tint into xmm0 FIRST and multiplies INTO the colour register xmm1: `mulps xmm1,xmm0`, then xmm0 = list colour, `mulps xmm0,xmm1`, stored at once to [esp+0x3c]), a local copy of the tint 627, declaration order of s/half/off (no change: IL reference order), copy-init declarations (no change), `off` as an expression temporary in `spr->pos + s * CVec2(0,25)` 441); the game's s sits at [esp+0x28] (bounced from the product temps at 0x1c/0x24) and its `off` copy temp at [esp+0x10], ours s at 0x10 and off at 0x28; harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
 // with `and esp, -16`; w28a 447 -> 424: `g_feListColour * (g_fe_407250 * spr->colour)` (banner tint loaded first into
 // xmm0 as the game); left: the game stores the tint to [esp+0x3c] right after the product (ours spills it later at 0x40),
 // its s/off/half CVec2 temporaries sit at [esp+0x28..] (ours 0x10..), otherwise scheduling of the CVec2 GPR copies)
@@ -206,11 +206,10 @@ extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blu
 // (colours at +0, line corners at [12], uvs at [18], banner at [22]).
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 {
-    CVec2 off, half, s;
     CVec4 tint = g_feListColour * (g_fe_407250 * spr->colour);
-    s = spr->size * *(const CVec2 *)ctx;
-    half = s * CVec2(0.0f, 1.0f);
-    off = s * CVec2(0.0f, 25.0f);
+    CVec2 s = spr->size * *(const CVec2 *)ctx;
+    CVec2 half = s * CVec2(0.0f, 1.0f);
+    CVec2 off = s * CVec2(0.0f, 25.0f);
     CVec2 ext = s * CVec2(g_fe_570750, 46.0f);
     CVec2 origin(0.0f, 0.0f);
     CVec2 *band = &g_2dCorners[22];
