@@ -2711,7 +2711,6 @@ extern CVec4 g_debrisScaleA;            // 0x0040AF40 (also declared in src/phys
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 __forceinline void CVehicle::SuspensionStep(float dt)
 {
-    char *N = (char *)this + 0x840;
     char *c = (char *)this;
 #define y0 (*(float *)(N + 0x40))
 #define y1 (*(float *)(N + 0x44))
@@ -2727,8 +2726,10 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     zAxis.y = 0.0f;
     zAxis.z = 1.0f;
     CVec4 imp[6];                       // one per wheel, up to six (see Func_1239C0)
+    CVec4 lp;                           // the wheel mount, lifted to the spring's top (both loops)
     if (m_numWheels <= 0)
         return;
+    char *N = (char *)this + 0x840;
     const CVec4 *up = &m_matrix->row[1];
     for (int w = 0; w < m_numWheels; w++, N += 0xC0) {
         CVec4 &nrm = *(CVec4 *)N;
@@ -2776,7 +2777,6 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             float ycur = y1;
             y0 = ycur;
             {
-                CVec4 lp;
                 lp.v = CarAt<CMatrix *>(this, 0xCC8 + w * 4)->row[3].v;
                 lp.y = ycur;
                 pos = TransformPoint(*m_matrix, lp);
@@ -2943,7 +2943,6 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 y0 = rest - lo;
             else if (d > maxd)
                 y0 = rest - maxd;
-            CVec4 lp;
             lp.v = CarAt<CMatrix *>(this, 0xCC8 + w * 4)->row[3].v;
             lp.y = y0;
             pos = TransformPoint(*m_matrix, lp);
@@ -3038,7 +3037,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 #undef pos
 }
 
-// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING w12c 1064 -> 801 (938 insns = the game's 938): the wheel loop walks an explicit pointer (`char *N = c + 0x840; ... w++, N += 0xC0`) so the induction pointer is nrm exactly (a compiler-made one picked the most-referenced field's address: y0/y1/pos), y0/y1/pos are macros over N (a named `float &y0` is an address value and became the candidate; 968), `float ycur = y1; y0 = ycur; lp.y = ycur` (float copy through xmm0, not an int mov: 897), the debris `hd` scale as `_mm_mul_ps(hd.v, _mm_load1_ps(&t))` (the header operator* call was out of line there: 882), ClampF for the two [0,1] clamps (822), `sumN` store before `pen++` (820), `wm` loaded before the scale locals (809), `p = lo - comp; comp = lo; y1 = ...` order (801); left: register permutation (game this=EBX, wheel pointer EDI, part object ESI; ours ESI/EBX/EDI: ~700 of the remaining rows are that and the displacements/frame slots that follow), frame 0x2f4 vs 0x2e4, the product temp `[esp+0x50]` the game stores before the sumN add, the loop-entry `jmp` over the alignment pad, the 2nd wheel loop's IV (game pf = c+0x878, ours exact pf with EBX); earlier w4c 1080 -> 1064: y0/y1 addressed from the wheel normal (`(char *)&nrm + 0x40/0x44`) moves the loop pointer from W+0x60 to W+0xB2 (the game's is nrm = W+0x20); all W[] fields through nrm (1078), bool/CONV_EXPOSE doImp (1094/1089: the game keeps doImp in a byte stack slot [esp+0x1b] and this in EBX, ours in a register and ESI) are worse; esc493 1134 -> 1119: operator*=(CVec4) 0x328B0 now has the game's convention (aligned, o pushed, ret 4) because the harness gives it a second caller (playercarrumble.callees.cpp HarnessDebrisScale, SpawnDebrisPiece's site shape), so the debris-scale argument is the game's push per arm; esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
+// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING w48b 797 -> 650 (insns 943 of 938, frame 0x2e4 = the game's): the six part-damage callees (0x12C670 this=EAX, 0x12E450 this=ESI, 0x128A20 this=EDI, 0x12F8E0 type=EAX this=ECX, 0x12F9B0 dir=EDI hits=ESI, 0x12E4D0 this=EAX; all aligned but 0x12E450) and NormaliseLook 0x40AE0 were opaque cdecl calls in the harness (conv lines UNRES-REGS): stand-ins with the game's conventions in harness/vehicle/playercarrumble.callees.cpp, 797 -> 660; `CVec4 lp` at function scope for both wheel loops (the game's two TransformPoint arguments share one slot: frame 0x2f4 -> 0x2e4, 660 -> 655); `N = this + 0x840` declared after the early return (the prologue now matches, 650); tried and reverted: `lp = nrm * p; sumN = Vec4Add(sumN, lp)` reproduces the game's dead product store `movaps [esp+0x50], xmm1` (insns 942) but scored 663 and reuses a vector for two things; left: the game's `lea edi,[ebx+0x840]` sits after the loop's second zero-trip test (a compiler-made induction pointer; our explicit N is set before it), slot order of dir (game S=0x34) and lp (0x44), xmm numbering of rest/travel/comp (game xmm1/xmm2/xmm3, ours xmm2/xmm3/xmm1) and the zero/constant registers (xmm4/xmm5 vs xmm5/xmm6); older: w12c 1064 -> 801 (938 insns = the game's 938): the wheel loop walks an explicit pointer (`char *N = c + 0x840; ... w++, N += 0xC0`) so the induction pointer is nrm exactly (a compiler-made one picked the most-referenced field's address: y0/y1/pos), y0/y1/pos are macros over N (a named `float &y0` is an address value and became the candidate; 968), `float ycur = y1; y0 = ycur; lp.y = ycur` (float copy through xmm0, not an int mov: 897), the debris `hd` scale as `_mm_mul_ps(hd.v, _mm_load1_ps(&t))` (the header operator* call was out of line there: 882), ClampF for the two [0,1] clamps (822), `sumN` store before `pen++` (820), `wm` loaded before the scale locals (809), `p = lo - comp; comp = lo; y1 = ...` order (801); left: register permutation (game this=EBX, wheel pointer EDI, part object ESI; ours ESI/EBX/EDI: ~700 of the remaining rows are that and the displacements/frame slots that follow), frame 0x2f4 vs 0x2e4, the product temp `[esp+0x50]` the game stores before the sumN add, the loop-entry `jmp` over the alignment pad, the 2nd wheel loop's IV (game pf = c+0x878, ours exact pf with EBX); earlier w4c 1080 -> 1064: y0/y1 addressed from the wheel normal (`(char *)&nrm + 0x40/0x44`) moves the loop pointer from W+0x60 to W+0xB2 (the game's is nrm = W+0x20); all W[] fields through nrm (1078), bool/CONV_EXPOSE doImp (1094/1089: the game keeps doImp in a byte stack slot [esp+0x1b] and this in EBX, ours in a register and ESI) are worse; esc493 1134 -> 1119: operator*=(CVec4) 0x328B0 now has the game's convention (aligned, o pushed, ret 4) because the harness gives it a second caller (playercarrumble.callees.cpp HarnessDebrisScale, SpawnDebrisPiece's site shape), so the debris-scale argument is the game's push per arm; esc492 1143 -> 1134: float literals in the tyre-drag double expression give the game's fadd/fmul dword + fimul, case 1 and default as separate labels give its dec/je chain; open: operator*=(CVec4) 0x328B0 convention DIFF in this harness (game: aligned frame, o on the stack, ret 4; ours: o in EDX, caller-pop), so the debris-scale push stays a select; esc490 2467 -> 1139: rewritten from the disassembly (body = SuspensionStep above); left: frame 0x314 vs 0x2e4 (the game shares slots between the landing block's inverse matrix and the wheel loop's rotation, and returns T * wm into imp's dead slot 0x250), this in ESI where the game has EBX (wheel pointer EDI, part object ESI), `fild; fmulp` where the game has `fimul`, the debris-scale push selected into EAX, the switch compared against the CSE'd 2)
 // The game's this is on the stack (ret 8) but loaded once into EBX. CONV_STACK_THIS's dead asm pins `this` in memory
 // for the whole function (every use re-read [ebp+8]: 1439); with the body in a forceinline member the pinned `this`
 // is read once into a register (1139) and the callers keep their MATCH (without the pin it arrives in EAX and
@@ -3579,17 +3578,25 @@ haveLock:
 // The four trig values of a bicycle sub-step (wheel yaw sin/cos, steer sin/cos) as one vector built from a temporary.
 struct CBicycleTrig : CVec4
 {
-    // Arguments are evaluated right to left: listed in reverse so the sin / cos calls run in field order.
-    CBicycleTrig(float steerCos, float steerSin, float yawCos, float yawSin)
+    CBicycleTrig(float yaw, float steerRad)
     {
-        x = yawSin;
-        y = yawCos;
-        z = steerSin;
-        w = steerCos;
+        x = Sin(yaw);
+        y = Cos(yaw);
+        z = Sin(steerRad);
+        w = Cos(steerRad);
     }
 };
 
-// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING w36a 1115 -> 1067 (wheel loop: mount row 3 copied as a `.v` (movaps) then lp.y, and the car position copied by value (`const CVec4 pos`) before `p - pos`, as in the game); tried w36a, worse: `ent->GetPosition()` twice in the torque arm (1123, skeleton 304 -> 320); left: calls 1 = 1 (TransformDirection), insns 554 vs 609: the game keeps dz/dx and the trig members in memory (int moves `mov eax,[esp+0x88]; mov [esp+0x98],eax`), frame 0x124; loop allocation differs; w9b 1124 -> 1115: the four trig values are ONE CVec4 built from a temporary, `CVec4 trig = CBicycleTrig(..)`: the game's slots 0x30..0x3c are the temporary's members, 0x60..0x6c the copy (the integer-move copies and the movss reload are the memberwise CVec4 copy); the constructor lists its arguments in reverse because they are evaluated right to left (sin yaw, cos yaw, sin steer, cos steer as the game); left: the game stores each fstp result straight into the temporary's member (`fstp [0xc4]; movss xmm1,[0xc4]; movss [0x30],xmm1`), the frame (0x124 vs ours) and the loop's register allocation)
+// The car-frame velocity's sideways / forward components as a pair (built in a named local, copied out by value).
+static __forceinline CVec2 GroundVelocity(const CVec4 &v)
+{
+    CVec2 r;
+    r.x = v.x;
+    r.y = v.z;
+    return r;
+}
+
+// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING w48b 1067 -> 959 (insns 585 of 609, skeleton 297 -> 226): the sideways/forward velocity is a CVec2 pair `vel` built by a by-value helper (GroundVelocity: named local copied out through two integer registers) and advanced in place by the sub-steps, `const CVec2 vel0 = vel`, the force `dv = vel - vel0` (CVec2 operator-: its result copy gives the game's `mov ecx,[esp+0x8c]; mov [esp+0x9c],ecx` moves) then `dz = dv.y * k` (1067 -> 987); the four trig values built member by member in the temporary's constructor (`x = Sin(yaw); y = Cos(yaw); z = Sin(steerRad); w = Cos(steerRad)`: each fstp result moves to its member before the next call as the game: 959; the earlier argument-list form stored all four after the calls); the lever arm r as `(GetPosition() - up * arm) - GetPosition()` (two by-value row-3 copies through integer registers, insns 579; alone it scored worse until) the torque as `T += Vec4Cross(r, f)` (SIMD shufps form: 1074 -> 1015); the wheel mount point transformed in place (`p = TransformPoint(*m, p)`: the game's dead copy of the result into p's slot, 1015 -> 999); left: h / w / yaw slots (game h=[esp+0x18], w=[0x84], yaw=[0x58]; ours h at 0x100), the loop's xmm allocation, the first loop's scalar order (skeleton blocks at insns 126-330), frame; (older: w36a 1115 -> 1067 (wheel loop: mount row 3 copied as a `.v` (movaps) then lp.y, and the car position copied by value (`const CVec4 pos`) before `p - pos`, as in the game); tried w36a, worse: `ent->GetPosition()` twice in the torque arm (1123, skeleton 304 -> 320); left: calls 1 = 1 (TransformDirection), insns 554 vs 609: the game keeps dz/dx and the trig members in memory (int moves `mov eax,[esp+0x88]; mov [esp+0x98],eax`), frame 0x124; loop allocation differs; w9b 1124 -> 1115: the four trig values are ONE CVec4 built from a temporary, `CVec4 trig = CBicycleTrig(..)`: the game's slots 0x30..0x3c are the temporary's members, 0x60..0x6c the copy (the integer-move copies and the movss reload are the memberwise CVec4 copy); the constructor lists its arguments in reverse because they are evaluated right to left (sin yaw, cos yaw, sin steer, cos steer as the game); left: the game stores each fstp result straight into the temporary's member (`fstp [0xc4]; movss xmm1,[0xc4]; movss [0x30],xmm1`), the frame (0x124 vs ours) and the loop's register allocation)
 // (score 1129 -> prologue, Dot/TransformDirection call and first lines agree; frame is 0x20 smaller than the game's
 // 0x124; the game keeps sin/cos/steer values in 4-byte stack slots and re-copies them with integer moves
 // (`mov edx,[esp+0x34]; mov [esp+0x64],edx; movss xmm4,[esp+0x64]`) where ours holds them in XMM registers, so the
@@ -3618,21 +3625,21 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     v = CarAt<CVec4>(c, 0xB0);
     CVec4 lv;
     lv.v = TransformDirection(*(const CMatrix *)(c + 0x70), v).v;
-    float vx0 = lv.x, vz0 = lv.z;
-    float vx = vx0, vz = vz0;
+    CVec2 vel = GroundVelocity(lv);     // sideways / forward velocity, advanced by the four sub-steps
+    const CVec2 vel0 = vel;
     float slipMag = 0.0f;
     for (int i = 0; i < 4; i++) {
         float steerRad = CarAt<float>(c, 0x1164) * g_k3A1248 + yaw;
-        CVec4 trig = CBicycleTrig(Cos(steerRad), Sin(steerRad), Cos(yaw), Sin(yaw));
+        CVec4 trig = CBicycleTrig(yaw, steerRad);
         float s = trig.x, co = trig.y;
         float ss = trig.z, cs = trig.w;
-        float fx = co * w + vx;
+        float fx = co * w + vel.x;
         float ns = 0.0f - s;
-        float fz = vz + ns * w;
-        float rx = vx - co * w;
+        float fz = vel.y + ns * w;
+        float rx = vel.x - co * w;
         float drive = CarAt<float>(c, 0x1520) * CarAt<float>(c, 0x1400);
         float nss = 0.0f - ss;
-        float rz = vz - ns * w;
+        float rz = vel.y - ns * w;
         float tq = 0.0f;
         if (CarAt<float>(c, 0x1400) < 0.1f && CarAt<float>(c, 0xBC) > 1.0f)
             tq = ((CarAt<float>(c, 0x149C) * 9.549296f) / CarAt<float>(c, 0x1480)) * CarAt<float>(c, 0x13CC) * 0.5f;
@@ -3667,24 +3674,23 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         if (flat > 0.0f)
             ff = ff * -1.0f;
         float cst = Cos(CarAt<float>(c, 0x1164) * g_k3A1248);
-        vx = (cs * ff + co * frl + s * frn) * h * invMass + vx;
+        vel.x = (cs * ff + co * frl + s * frn) * h * invMass + vel.x;
         w = (cst * ff + (0.0f - frl)) * h * inertia + w;
-        vz = (nss * ff + ns * frl + co * frn) * h * invMass + vz;
+        vel.y = (nss * ff + ns * frl + co * frn) * h * invMass + vel.y;
         yaw = w * h + yaw;
     }
-    if (Abs(vz) > g_k384208 && Abs(slipMag / vz) > 0.5f)
+    if (Abs(vel.y) > g_k384208 && Abs(slipMag / vel.y) > 0.5f)
         CarAt<int>(c, 0x14A8) = 1;
     float k = CarAt<float>(c, 0x1F0) / dt;
-    float dz = (vz - vz0) * k;
-    float dx = (vx - vx0) * k;
+    CVec2 dv = vel - vel0;
+    float dz = dv.y * k;
+    float dx = dv.x * k;
     CVec4 f = Vec4Add(m->row[0] * dx, m->row[2] * dz);
     CarAt<CVec4>(c, 0xF0) += f;
     float arm = CarAt<float>(c, 0x1370) * -0.5f;
-    CVec4 r = Vec4Sub(Vec4Sub(car->m_matrix->row[3], m->row[1] * arm), car->m_matrix->row[3]);
+    CVec4 r = Vec4Sub(Vec4Sub(((CCarEntity *)car)->GetPosition(), m->row[1] * arm), ((CCarEntity *)car)->GetPosition());
     CVec4 &T = CarAt<CVec4>(c, 0x100);
-    T.x += r.y * f.z - r.z * f.y;
-    T.y += r.z * f.x - r.x * f.z;
-    T.z += r.x * f.y - r.y * f.x;
+    T += Vec4Cross(r, f);
     T += m->row[1] * ((w - w0) / (inertia * dt));
     float damp = 0.0f - ((CarAt<float>(c, 0x13B4) - Abs(CarAt<float>(c, 0x1408))) * CarAt<float>(c, 0x13B8) * w)
                  / (inertia * dt);
@@ -3692,10 +3698,10 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     for (int i = 0; i < 2; i++) {
         char *wr = c + 0x820 + i * 0xC0;
         const CMatrix *mount = CarAt<const CMatrix *>(c, 0xCC8 + i * 4);
-        CVec4 lp;
-        lp.v = mount->row[3].v;
-        lp.y = CarAt<float>(wr, 0x74);
-        CVec4 p = TransformPoint(*car->m_matrix, lp);
+        CVec4 p;                        // the wheel mount, then its world position (transformed in place)
+        p.v = mount->row[3].v;
+        p.y = CarAt<float>(wr, 0x74);
+        p = TransformPoint(*car->m_matrix, p);
         const CVec4 pos = car->m_matrix->row[3];
         CVec4 d = Vec4Sub(p, pos);
         const CVec4 &av = CarAt<CVec4>(c, 0xD0);

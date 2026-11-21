@@ -5,10 +5,13 @@
 #include "traffic/carview.h"
 #include "vehicle/playercar.h"
 #include "audio/trackaudio.h"
+#include "common/align.h"
+#include "physics/partfx.h"
 
 static void (*volatile g_pcrCalleeClob)();
 static const void *volatile g_pcrCalleeSink[12];
 static volatile int g_pcrCalleeInt;
+static int g_pcrS;
 
 // 0x0040F270: AddCarAlarm's `this` is pushed (0x123000), so the address is taken.
 CTrackAudio g_trackAudio;
@@ -94,4 +97,72 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
     g_pcrCalleeSink[8] = b; g_pcrCalleeSink[9] = push;
     g_pcrCalleeClob();
     return g_pcrCalleeInt != 0;
+}
+
+// w48b: the part-damage callees of 0x123FD0's landing block (physics_002.cpp has the real bodies; the game's conventions
+// are what matter to the caller's register allocation).
+// 0x12C670: this=EAX, a on the stack, ret 4, aligned.
+void CPartDyn::Func_12C670(float a)
+{
+    CONV_STACK(a);
+    ALIGN_NEED();
+    g_pcrCalleeInt = (int)this;
+    g_pcrCalleeClob();
+}
+// 0x12E450: this=ESI, returns AL, not aligned.
+bool CPartDyn::Func_12E450()
+{
+    g_pcrCalleeClob();
+    g_pcrCalleeInt += (int)this;
+    g_pcrCalleeClob();
+    g_pcrCalleeInt += (int)this;
+    return g_pcrCalleeInt != 0;
+}
+// 0x128A20: this=EDI, four stack arguments, ret 0x10, aligned.
+void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
+{
+    CONV_STACK(pos); CONV_STACK(nearA); CONV_STACK(nearB); CONV_STACK(t);
+    ALIGN_NEED();
+    int v = g_pcrS;                     // takes ESI so `this` lands in EDI
+    g_pcrCalleeClob();
+    g_pcrS += (int)this + v;
+    g_pcrCalleeClob();
+    g_pcrS += (int)this + v;
+}
+// 0x12F8E0: type=EAX, this=ECX, aligned.
+bool CPartDyn::Func_12F8E0(int type)
+{
+    ALIGN_NEED();
+    g_pcrCalleeInt = type;
+    g_pcrCalleeInt <<= (int)this;
+    g_pcrCalleeClob();
+    return g_pcrCalleeInt != 0;
+}
+// 0x12F9B0: dir=EDI, hits=ESI, pos and t on the stack, ret 8, aligned.
+void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float t)
+{
+    CONV_STACK(pos); CONV_STACK(t);
+    ALIGN_NEED();
+    g_pcrCalleeClob();
+    g_pcrS += (int)dir;
+    g_pcrS += (int)hits;
+    g_pcrCalleeClob();
+    g_pcrS ^= (int)dir;
+    g_pcrS ^= (int)hits;
+}
+// 0x40AE0 NormaliseLook (m on the stack, ret 4, aligned): rigid inverse in place (src/render/water.cpp).
+#include "render/water.h"
+void __stdcall NormaliseLook(CMatrix *m)
+{
+    CONV_STACK(m);
+    ALIGN_NEED();
+    g_pcrCalleeSink[2] = m;
+    g_pcrCalleeClob();
+}
+// 0x12E4D0: this=EAX, no stack arguments, aligned.
+void CPartDyn::Func_12E4D0()
+{
+    ALIGN_NEED();
+    g_pcrCalleeInt = (int)this;
+    g_pcrCalleeClob();
 }
