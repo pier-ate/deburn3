@@ -84,6 +84,12 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const 
 // register, ours re-read [esi+0x4C]). Left: the game keeps each arrow colour in a stack CVec4 ([esp+0x20],
 // movaps store in both arms, reload for the sprite store) where ours keeps it in XMM3, which shifts the
 // frame (the loop's spilled sprite pointer/layer at [esp+8]/[esp+0x10] vs ours [esp+0x10]/[esp+0x1C]).
+// w50c: 262 -> 261 (g_fe_557A60 escaped in the driver); the game's Setup ends `mov al, 1` (0xE2D80 +0x3AA: it returns
+// true; the header declares void and harness/frontend/online/C_vt_003AC08C.act.cpp defines a void stand-in, so the
+// return type was not changed); `static inline` instead of __forceinline for SetupSetImage and one `colour` local
+// for both arrows: no change (261/262). The 10-instruction gap = the up arrow's colour kept in a stack CVec4
+// ([esp+0x20], movaps store before and in the branch) because the game holds 8 XMM values there (pitch, slide, 8.5,
+// 4.5, 17, 9 hoisted) where ours holds fewer.
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
 void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
@@ -222,25 +228,26 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
     float base = g_fe_5718C8;
     t = (top - base) * t + base;
     float diff = t - top;
-    CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    CVec2 pivot(0.0f, 0.5f);
     float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
     bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }
 
 // The two arrows fade with the slide time t (the first and last row show them highlighted).
-static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w, float t)
+static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w)
 {
     CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
     CVec4 c;
     c = up->colour;
-    // esc478: the game tests `!=` (fade value loaded first, 0xE34D8); reading the global here instead of t: 364 -> 393
-    c.w = t * (w->Raw<CFeListPos *>(0xC)->pos != 0 ? g_feFade.colour.w : g_feColourHighlight.w);
+    // esc478: the game tests `!=` (fade value loaded first, 0xE34D8); w50c: the game re-reads the slide time
+    // g_fe_557A60 for the arrows (movss [0x557A60] at 0xE3528 / 0xE3491), not the slot's local t
+    c.w = g_fe_557A60 * (w->Raw<CFeListPos *>(0xC)->pos != 0 ? g_feFade.colour.w : g_feColourHighlight.w);
     up->colour = c;
     CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
     CVec4 c2;
     c2 = down->colour;
-    c2.w = t * (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1
+    c2.w = g_fe_557A60 * (w->Raw<CFeListPos *>(0xC)->pos != w->Raw<CFeListPos *>(0xC)->count - 1
                               ? g_feFade.colour.w
                               : g_feColourHighlight.w);
     down->colour = c2;
@@ -253,6 +260,16 @@ static __forceinline void ScrollMoveCue()
     g_sfx.Func_141400();
 }
 
+// w50c 364 -> 332: (1) the arrows re-read g_fe_557A60 (no t parameter) AND the driver now escapes g_fe_557A60
+// (harness/.../C_vt_003AB588.drv.cpp g_escape588): the game reloads it after the case-2 loop's pointer stores, ours kept
+// it in a register (CSE across the loop); with the escape the ClampF loop of case 2 is instruction-identical to the game
+// (without the escape the same source was 393); (2) SlideBar's anchor is initialised before the pivot (game case 3/4
+// stores the pivot after the pushes): 349 -> and the escape/inline FadeArrows 332. Left: the game's case 2 and case 3/4
+// SlideBar copies are NOT merged (case 2 row in ECX / bar in EAX / t in EDX, case 3/4 row in EDX / bar in ECX / t in EAX,
+// so only `movaps xmm1,xmm0; addss 640; lea; lea; call SetupBar` is shared at 0xE3946); ours is identical in both and
+// VC merges everything after the pivot stores (23 instructions fewer); the up arrow's t is loaded first (0xE3 +0x10D,
+// `movss xmm0,[g]` before the colour read) where ours folds it as `mulss xmm0,[g]`; tried: local t at the top of
+// FadeArrows (364), t2 local for the down arrow (352), pivot before anchor (354 vs 349)
 // FUNCTION: 0x000e33b0 ?Slot0@CB3ScrollVSelectComponent@@UAEXH@Z (NONMATCHING esc478 784 -> 364: the phase-5 body moved into
 // the switch between case 2 and case 3/4 (arm order 2, 5, 3/4 from jump table 0xE3968) and the arrow ternaries test `!=`
 // with the fade value first; reading g_fe_557A60 in FadeArrows instead of t: 393/375 (worse). Left: case 2 builds the
@@ -277,7 +294,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
             p.x = Raw<float>(0x44) - (1.0f - (v - off) * g_fe_5718B4) * 320.0f - spr->size.x * Raw<float>(0x4C);
             spr->pos = p;
         }
-        FadeArrows(this, t);
+        FadeArrows(this);
         SlideBar(this, t);
         return;
     }
@@ -337,7 +354,7 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
                 spr->pos = p;
             }
         }
-        FadeArrows(this, t);
+        FadeArrows(this);
         if (keep >= 0) {
             CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x14 + keep * 4);
             CVec4 c3 = s->colour;

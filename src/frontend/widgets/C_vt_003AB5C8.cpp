@@ -75,6 +75,8 @@ DEFINE_CELL_GETTER_ROW(CellAm, SEL_A)
 DEFINE_CELL_GETTER_ROW(CellBm, SEL_B)
 DEFINE_CELL_GETTER_ROW(CellCm, SEL_C)
 DEFINE_CELL_GETTER_ROW(CellDm, SEL_D)
+DEFINE_CELL_GETTER_ROW(CellRestm, SEL_REST)
+
 
 extern float g_meterPosY[3];                    // 0x005711FC
 extern float g_meterPosX[3];                    // 0x00571208
@@ -332,17 +334,17 @@ static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, con
     s->SetupMeter(anchor, pivot, a, b, c, d);
 }
 
-// FUNCTION: 0x000d2d50 ?LayoutMeters@C_vt_003AB5C8@@ (NONMATCHING the game spills the row counter [ebp-0x14] and keeps 0 in ECX, frame 0x30; ours keeps the counter in EBX (frame 0x28), and SetupMeter d is passed on the stack (ret 0x10) in our build instead of EBX: alignment context of the harness (R7d); tried: scalar-only getters, separate rest getter (d-a-b-c loaded in its own switch like the game), root escaped, ALIGN_PROVIDER helper vs plain caller)
+// FUNCTION: 0x000d2d50 ?LayoutMeters@C_vt_003AB5C8@@ (NONMATCHING w50c 350 -> 70: the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
 // // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
 void C_vt_003AB5C8::LayoutMeters()
 {
     int root = g_feTexDict.m_textureId;
     CVec2 pivot(0.0f, 0.0f);
     for (int i = 0; i < 3; i++) {
-        int c = CellC(i, m_current);
-        int b = CellB(i, m_current);
-        int a = CellA(i, m_current);
-        int d = CellRest(i, m_current);
+        int c = CellCm(i, m_current);
+        int b = CellBm(i, m_current);
+        int a = CellAm(i, m_current);
+        int d = CellRestm(i, m_current);
         CFeSpriteSetup *s = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer + 2);
         m_d[i] = (CFeSprite *)s;
         CVec2 anchor(g_meterPosX[i], g_meterPosY[i]);

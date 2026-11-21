@@ -197,6 +197,8 @@ void CB3ConnectionAnimationComponent::Slot0(int arg)
 #undef FE_B8_TIMER
 
 // FUNCTION: 0x000c28b0 ?Release@CB3ConnectionAnimationComponent@@UAEXXZ (NONMATCHING prologue, out-of-line first Free and the first inline unlink match; from the second FreeInline on the game keeps list=ECX / neighbour=EDX in every copy, we put list in EDX and neighbour in ECX (same ECX/EDX swap as 0xB5AE0); tried: spr[0] local before m_active store (fixed the prologue order); w27d: the `short tmp0 = m_layer` copy before spr[13] (263, 467 insns) removed for 267 with the game's 465 instructions; the whole diff is one choice repeated: in every copy from the second the game's `lea ecx,[edx+ecx+4]` puts the list in ECX (the register holding the layers pointer; shifted layer in EDX from copy 2, ECX in copy 1), ours reuses the shifted register as the lea destination (EDX), so the neighbour temps swap with it: the scratch-rotation tie of ltcg-matching.md "esc640" (unlink + free-list push class), source-invariant)
+// w50c: re-measured 267 (253 regalloc rows, 465 = 465 instructions); copy 1 matches, from copy 2 the game puts the shifted
+// layer in EDX and the layers pointer in ECX (`lea ecx,[edx+ecx+4]`), ours the other way round: no source lever found.
 // Slot 1: frees the sprites (the first through the out-of-line FeFree, the rest inlined): the
 // first group on the widget's layer and the second group of eight on the one above it.
 void CB3ConnectionAnimationComponent::Release()
