@@ -333,7 +333,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     }
 }
 
-// FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING w21c 234 -> 232 (twin 0x4B280): `x = g->advance * w + x; x += kern;` gives the game's mulss / +x / +kern order (one expression `+ x + kern` emitted +kern before +x); left: the game re-reads g_font three times (Find, texSize.x, texSize.y: ours once, kept in EDX), spr in EBX / text in spr's slot, n in EAX (ours in the tail slot), the loop char load `movzx edi,[edi]` (ours `xor edi,edi; mov di,[eax]`, the twin the reverse), the flags byte load sits after the pos copy in the game; esc440 352 -> 234: written in its twin FeTextRectsB's (0x1C4FA0) CVec2-temporary form (ts copy, scale = size * ts, pos copy, off/tl/ext temporaries, *corner++), with g_font read at each use (no font local: the game reloads it); left: the game re-reads g_font between texSize.x and .y (ours loads both at once), spr=EBX/text in spr's arg slot; tried: spr->size * CVec2(g_font->texSize.x, .y) (238); earlier: p551 harness build (was an MVP draft, mvploop35): both params on the stack (CONV_STACK) as the game; the font-scale CVec2 prologue now has the game's shape; differs: the game has no `and esp,-8` (frame 0x44, ours 0x2c + realign), keeps spr in EBX and the glyph/loop floats in stack slots, ours keeps them in XMM registers; tried: plain float locals, CONV_STACK, CVec2 scale local)
+// FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING w49ad 232 -> 229: the in-loop lookup through FeFindGlyphInt as the first one (the int char: the game's `movzx edi,[edi]` + `mov ecx,edi; and ecx,0x7f; cmp word [ecx+0x1c],di`); the g_font reload is register pressure, not aliasing (the game's Find clobbers ECX = font with `mov ecx,[ecx+0x1c]`, so the texSize reads reload g_font; ours keeps font in EDX/EBX): field-wise `ts.x = g_font->texSize.x; ts.y = ..` is 248 and `spr->size * CVec2(g_font->texSize.x, .y)` 236 (both load the floats straight from the font register); left: n in EAX across the loop (ours spills it into the tail slot [ebp+0xc] because EAX is the dword-copy scratch, the game's scratch is EDI), spr in EBX / tail reloaded for the flags, the three g_font reloads; w21c 234 -> 232 (twin 0x4B280): `x = g->advance * w + x; x += kern;` gives the game's mulss / +x / +kern order (one expression `+ x + kern` emitted +kern before +x); left: the game re-reads g_font three times (Find, texSize.x, texSize.y: ours once, kept in EDX), spr in EBX / text in spr's slot, n in EAX (ours in the tail slot), the loop char load `movzx edi,[edi]` (ours `xor edi,edi; mov di,[eax]`, the twin the reverse), the flags byte load sits after the pos copy in the game; esc440 352 -> 234: written in its twin FeTextRectsB's (0x1C4FA0) CVec2-temporary form (ts copy, scale = size * ts, pos copy, off/tl/ext temporaries, *corner++), with g_font read at each use (no font local: the game reloads it); left: the game re-reads g_font between texSize.x and .y (ours loads both at once), spr=EBX/text in spr's arg slot; tried: spr->size * CVec2(g_font->texSize.x, .y) (238); earlier: p551 harness build (was an MVP draft, mvploop35): both params on the stack (CONV_STACK) as the game; the font-scale CVec2 prologue now has the game's shape; differs: the game has no `and esp,-8` (frame 0x44, ours 0x2c + realign), keeps spr in EBX and the glyph/loop floats in stack slots, ours keeps them in XMM registers; tried: plain float locals, CONV_STACK, CVec2 scale local)
 // spr and tail on the stack (convprobe 0xF6B40: stack[+4,+8], caller-pop). The upright text's layout: one axis-aligned rectangle per visible glyph,
 // g_2dCorners[2i] / [2i+1] = min / max corner and g_2dUVs the same for the uvs. Returns the glyph count.
 int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
@@ -341,7 +341,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     CONV_STACK(spr);
     CONV_STACK(tail);
     const unsigned short *text = tail->text;
-    const CFontGlyph *g = FeFindGlyph(g_font, *text);
+    const CFontGlyph *g = FeFindGlyphInt(g_font, *text);
     CVec2 ts = g_font->texSize;
     CVec2 scale = spr->size * ts;
     float w = tail->invWidth * scale.x;
@@ -372,7 +372,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
             return n;
         x = g->advance * w + x;
         x += kern;
-        g = FeFindGlyph(g_font, *text);
+        g = FeFindGlyphInt(g_font, *text);
     }
 }
 
