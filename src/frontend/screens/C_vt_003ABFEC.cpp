@@ -145,7 +145,7 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     g_feTexDict.m_layers[outer].mode = 8;
 }
 
-// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING w25d 181 -> 166: case 5's `need` is the SAME local as the cases' movie id
+// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING w50f 166 -> 81 (265 vs 267 insns): cases 1/2/4 set textId and style BEFORE the Func_CA200 call (the game's stores sit between the call's argument load and the call), cases 9/10 modify `movie` itself (`if (movie < 2) movie = 1 - movie; v = movie + 0x23`, no copy `m`: arg already holds the original), case 3 stores textId, style, arg in that order, case 8 sets m_0f before m_fade. Left: the game spills s2 (the kPlayText5b string) to [esp+0x28] with v at [esp+0x2c], frame sub 0x24 against ours 0x14, v/arg slot order; tried w50f: s2 declared before s1 (87 -> worse). w25d 181 -> 166: case 5's `need` is the SAME local as the cases' movie id
 // `v` (the game's default arm reads [esp+0x2C], which is also the slot FormatInt(&v, ..) writes: one address-taken local, no `need`);
 // the text-heap length is computed before g_feTextHeap is read (the game's `mov esi,[0x559278]` sits after both strlen loops);
 // `int arg = movie` after the m_fade store (the game's `mov [esp+0x24],ebx` at 0x78392 is after `movss [esi+8],xmm0`). Left: the game
@@ -161,7 +161,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     int  textId = 0x547;                // no title text
     int  style = 5;
     bool show = true;
-    int  v;     // esc635: unset for a outside the cases; the game's default (0x7863B) reads [esp+0x2C] unset too
+    int  v;   // esc635: unset for a outside the cases; the game's default (0x7863B) reads [esp+0x2C] unset too
     SetCurrentScreen(this);
     m_0f = false;
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
@@ -178,29 +178,29 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         show = false;
         break;
     case 1:
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText1[movie]]);
         textId = 0x6D4;
         style = 9;
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText1[movie]]);
         v = kPlayMovie1[movie];
         break;
     case 2:
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_messageTextIds[movie]]);
         textId = 0x6D9;
         style = 9;
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_messageTextIds[movie]]);
         m_fade = g_feMovieFadeC;
         v = kPlayMovie2[movie];
         break;
     case 3:
-        arg = kPlayArg3[movie];
         v = kPlayMovie3[movie];
         textId = 0x9A8;
         style = 6;
+        arg = kPlayArg3[movie];
         m_fade = g_feMovieFadeD;
         break;
     case 4:
-        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_modeTextIdsOn1[movie]]);
         textId = 0x6D8;
         style = 6;
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_modeTextIdsOn1[movie]]);
         v = kPlayMovie4[movie];
         break;
     case 5: {
@@ -227,19 +227,17 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     case 10: {
         textId = 0xCA3;
         style = 7;
-        int m = movie;
-        if (m < 2)
-            m = 1 - m;
-        v = m + 0x23;
+        if (movie < 2)
+            movie = 1 - movie;
+        v = movie + 0x23;
         break;
     }
     case 9: {
         textId = 0xCA4;
         style = 5;
-        int m = movie;
-        if (m < 2)
-            m = 1 - m;
-        v = m + 0x23;
+        if (movie < 2)
+            movie = 1 - movie;
+        v = movie + 0x23;
         break;
     }
     case 8:
@@ -247,8 +245,8 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         style = 5;
         v = kPlayMovieA[movie];
         if (movie == 2) {
-            m_fade = -1.0f;
             m_0f = true;
+            m_fade = -1.0f;
             show = false;
         } else if (!b) {
             g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
