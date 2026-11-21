@@ -462,6 +462,7 @@ void CB3VSelectComponent::Init()
 #include "track/texdict.h"
 #include "frontend/fesprite.h"
 #include "audio/sfxplayer.h"
+#include "core/maths.h"                 // ClampF (the staggered slide-in clamp)
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (hud/hudwidget.h)
 extern float g_fe_408A30[2];            // 0x00408A30 (248, 16) the volume bar frame
@@ -475,6 +476,16 @@ extern float g_fe_572090;               // 0x00572090 (XCU) the flash rate of th
 extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
+static inline const CVec4 &FeShadeRef(int style) { return ((const CVec4 *)&g_feFade)[style]; }
+// A sprite's colour: the disabled shade (2), or `style` (written as the default and then overridden, as the
+// game loads both).
+static __forceinline void SetShade(CFeSpriteDef *s, bool disabled, int style)
+{
+    __m128 c = FeShadeRef(2).v;
+    if (!disabled)
+        c = FeShadeRef(style).v;
+    s->colour.v = c;
+}
 
 // esc494: built everywhere. The last XMM5/XMM6 difference came from the harness's naked _stricmp (inside the real
 // CTexDict::Find): it wrote no XMM register, so Find looked XMM-preserving and LTCG gave x another register; the
@@ -619,30 +630,50 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     }
 }
 
-// Places the value column of item i at x (value box, value text, volume level), as Slot0 does in every
-// phase; `arrows` re-places the selection arrows for the selected item (phases 2-4).
-static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, float x, bool arrows)
+// A sprite's x position, written back as a whole CVec2 (the game reads the pair into a temporary, sets x and
+// copies it back).
+static __forceinline void SetPosX(CFeSpriteDef *s, float x)
 {
-    CItem4C8 *it = &w->Items()[i];
+    CVec2 p = s->pos;
+    p.x = x;
+    s->pos = p;
+}
+
+// Places the value column of item i (value box, value text, volume level), as Slot0 does in every phase: at its
+// column x, plus the slide offset x0 in phases 2-4 (`slide`, which also re-places the selection arrows for the
+// selected item).
+static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, float x0, bool slide)
+{
     CFeSpriteDef *box = (CFeSpriteDef *)w->m_lists[1][i];
-    box->pos.x = x;
-    if (arrows && ((CFeListPos *)w->m_0C)->pos == i)
+    CVec2 bp = box->pos;
+    float x = g_fe_572104[w->Items()[i].type];
+    if (slide)
+        x = x + x0;
+    bp.x = x;
+    box->pos = bp;
+    if (slide && ((CFeListPos *)w->m_0C)->pos == i)
         w->Func_EFC60(i, x);
     CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
     if (val == 0)
         return;
-    if (it->type == 6)
+    if (w->Items()[i].type == 6)
         x = (g_fe_408A40[0] * 0.5f + x) - val->size.x * 0.5f;
     else
         x = x + 5.0f;
-    val->pos.x = x;
+    float y = val->pos.y;
+    val->pos = CVec2(x, y);
     CFeSpriteDef *lvl = (CFeSpriteDef *)w->m_lists[3][i];
     if (lvl == 0)
         return;
-    if (it->type == 8)
-        x = (float)((unsigned char *)it)[0xC] * g_fe_5720A4 + x;
-    lvl->pos.x = x;
-    lvl->pos.y = val->pos.y;
+    if (w->Items()[i].type == 8)
+        x = (float)((unsigned char *)&w->Items()[i])[0xC] * g_fe_5720A4 + x;
+    lvl->pos = CVec2(x, y);
+}
+
+// The item list's cursor and count: the game re-reads the m_0C pointer at every use.
+static __forceinline CFeListPos *ListOf(CB3VOptionsSelectComponent *w)
+{
+    return (CFeListPos *)w->m_0C;
 }
 
 // esc683: the move cue through an inline candidate. Slot0 is an aligned frame; its direct call took FindSound
@@ -652,7 +683,7 @@ static __forceinline void OptionsMoveCue()
     g_sfx.Func_141400();
 }
 
-// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING MVP draft, mvploop11; harness-visible p568)
+// FUNCTION: 0x000eff90 ?Slot0@CB3VOptionsSelectComponent@@ (NONMATCHING w43a 1576 -> 653 (instructions 510 -> 609 of 602; skeleton diff 650 -> 99): the game lays the arms out as case 2, case 5 (the whole selection-change + flash body), then case 3/4 (the table is 2 -> 0xEFFB7, 3/4 -> 0xF05C6, 5 -> 0xF0215); the sprite pos writes go through CVec2 temporaries (SetPosX, `bar->pos = CVec2(x, y)`, `la->pos = CVec2(la->pos.x - d, la->pos.y)`); the slide-in clamp is ClampF; C4C8PlaceValue takes the slide offset and adds it to the column x inside (`x = g_fe_572104[type]; if (slide) x += x0`) with the box pos read first, no cached `it`; the m_0C list pointer is re-read at every use (ListOf(this), no `list` local); the 0xEF450 label argument is the integer 0x42880000 (a float local made a stack constant); the selection shades are `__m128 c = shade[2]; if (!disabled) c = shade[style]` (movaps in both arms; a ternary of the two .v values or of references gives a pointer select `mov edx, imm`); `0.5 > t` arm first; `labelX = 68 - x0` named before the 3/4 loop; the keep arm returns after its own MoveBar when a < 0 (the game duplicates the tail). Left: the 3/4 loop's induction pointer is lists[1] in ours, lists[2] in the game; the y copy through a stack temporary in the box store; the keep sprite's `m_2C` address (game `add eax,0x20` + `[eax+0xc]`); frame 0x44 vs 0x64; register homes. Older notes: mvploop11 draft, harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
@@ -660,39 +691,94 @@ static __forceinline void OptionsMoveCue()
 void CB3VOptionsSelectComponent::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    CFeListPos *list = (CFeListPos *)m_0C;
-    float t = g_fe_557A60;
-    const float labelX = 68.0f;
-    int labelBits = *(const int *)&labelX;
+    const int labelBits = 0x42880000;   // 68.0f, the label column, pushed as an integer immediate
     int &sel = Raw<int>(0xDC);
     switch (g_feScreenPhase) {
     case 2: {
-        int n = list->count;
+        float t = g_fe_557A60;
+        int n = ListOf(this)->count;
         float step = 0.9f / (float)n;
         float x0 = (1.0f - t) * 320.0f;
-        for (int i = 0; i < list->count; i++) {
+        for (int i = 0; i < ListOf(this)->count; i++) {
             float off = (float)i * step;
-            float v = t;
-            if (v <= off)
-                v = off;
-            if (g_fe_5720FC + off <= v)
-                v = g_fe_5720FC + off;
-            ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f - (1.0f - (v - off) * g_fe_572060) * 320.0f;
+            float v = ClampF(t, off, g_fe_5720FC + off);
+            CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
+            SetPosX(label, 68.0f - (1.0f - (v - off) * g_fe_572060) * 320.0f);
             CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
-            bar->pos.x = x0 + g_fe_572104[0];
-            bar->pos.y = Raw<float>(0xE4) - 48.0f;
+            bar->pos = CVec2(x0 + g_fe_572104[0], Raw<float>(0xE4) - 48.0f);
             if (m_lists[1][i])
-                C4C8PlaceValue(this, i, g_fe_572104[Items()[i].type] + x0, true);
+                C4C8PlaceValue(this, i, x0, true);
         }
         MoveBar(t);
         return;
     }
+    case 5: {
+        if ((int)ListOf(this)->pos != sel) {
+            OptionsMoveCue();
+            if (sel < 0) {
+                for (int i = 0; i < ListOf(this)->count; i++) {
+                    CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
+                    SetPosX(label, 68.0f);
+                    if (m_lists[1][i])
+                        C4C8PlaceValue(this, i, 0.0f, false);
+                }
+            } else {
+                Func_EF450(sel, labelBits, false);
+                CItem4C8 *old = &Items()[sel];
+                CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
+                if (v && old->type != 7 && old->type != 8)
+                    SetShade(v, old->disabled, 0);
+                CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
+                if (l)
+                    SetShade(l, old->disabled, 0);
+            }
+            sel = ListOf(this)->pos;
+            CItem4C8 *cur = &Items()[sel];
+            CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
+            if (v && cur->type != 7 && cur->type != 8)
+                SetShade(v, cur->disabled, 1);
+            CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
+            if (l)
+                SetShade(l, cur->disabled, 0x11);
+            Func_EF450(sel, labelBits, true);
+            Func_EFC60(sel, g_fe_572104[cur->type]);
+            MoveBar(1.0f);
+        }
+        float e0 = Raw<float>(0xE0);
+        if (e0 < 0.0f)
+            return;
+        e0 = dt + e0;
+        Raw<float>(0xE0) = e0;
+        float f = e0 * g_fe_572090;
+        if (e0 >= 0.4f)
+            f = -1.0f;
+        ((CFeSpriteDef *)m_lists[0][sel])->m_2C = f;
+        CFeSpriteDef *la = (CFeSpriteDef *)m_A4;
+        if (la == 0)
+            return;
+        float p = Raw<float>(0xEC) * dt + Raw<float>(0xE8);
+        Raw<float>(0xE8) = p;
+        if (p > 0.4f) {
+            Raw<float>(0xE8) = 0.4f;
+            Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
+        } else if (p < 0.0f) {
+            Raw<float>(0xE8) = 0.0f;
+            Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
+        }
+        float dt25 = dt * 2.5f;
+        float d = dt25 * Raw<float>(0xEC) * 3.0f;
+        la->pos = CVec2(la->pos.x - d, la->pos.y);
+        CFeSpriteDef *ra = (CFeSpriteDef *)m_A8;
+        ra->pos = CVec2(ra->pos.x + d, ra->pos.y);
+        return;
+    }
     case 3:
     case 4: {
-        int keep = g_feScreenPhase == 3 ? (int)list->pos : -1;
+        float t = g_fe_557A60;
+        int keep = g_feScreenPhase == 3 ? (int)ListOf(this)->pos : -1;
         if (sel >= 0) {
             sel = -1;
-            for (int i = 0; i < list->count; i++) {
+            for (int i = 0; i < ListOf(this)->count; i++) {
                 if (i == keep) {
                     Func_EF450(i, labelBits, true);
                     ((CFeSpriteDef *)m_lists[0][i])->m_2C = -1.0f;
@@ -702,89 +788,41 @@ void CB3VOptionsSelectComponent::Slot0(int arg)
             }
         }
         float a, b;
-        if (t >= 0.5f) {
-            a = -1.0f;
-            b = 1.0f;
-        } else {
+        if (t < 0.5f) {
             b = t * 2.0f;
             a = 1.0f - b;
+        } else {
+            a = -1.0f;
+            b = 1.0f;
         }
         float x0 = (1.0f - t) * 320.0f;
         CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
-        bar->pos.x = x0 + g_fe_572104[0];
-        bar->pos.y = Raw<float>(0xE4) - 48.0f;
-        for (int i = 0; i < list->count; i++) {
+        bar->pos = CVec2(x0 + g_fe_572104[0], Raw<float>(0xE4) - 48.0f);
+        float labelX = 68.0f - x0;
+        for (int i = 0; i < ListOf(this)->count; i++) {
             if (m_lists[1][i])
-                C4C8PlaceValue(this, i, g_fe_572104[Items()[i].type] + x0, true);
-            if (i != keep)
-                ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f - x0;
+                C4C8PlaceValue(this, i, x0, true);
+            if (i != keep) {
+                CFeSpriteDef *label = (CFeSpriteDef *)m_lists[0][i];
+                SetPosX(label, labelX);
+            }
         }
         if (keep >= 0) {
             CFeSpriteDef *s = (CFeSpriteDef *)m_lists[0][keep];
-            s->colour.w = b;
-            s->m_2C = a < 0.0f ? -1.0f : a + 2.0f;
+            CVec4 c = s->colour;
+            c.w = b;
+            s->colour = c;
+            if (a < 0.0f) {
+                s->m_2C = -1.0f;
+                MoveBar(t);
+                return;
+            }
+            s->m_2C = a + 2.0f;
         }
         MoveBar(t);
         return;
     }
-    case 5:
-        break;
     default:
         return;
     }
-    if ((int)list->pos != sel) {
-        OptionsMoveCue();
-        if (sel < 0) {
-            for (int i = 0; i < list->count; i++) {
-                ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f;
-                if (m_lists[1][i])
-                    C4C8PlaceValue(this, i, g_fe_572104[Items()[i].type], false);
-            }
-        } else {
-            Func_EF450(sel, labelBits, false);
-            CItem4C8 *old = &Items()[sel];
-            CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
-            if (v && old->type != 7 && old->type != 8)
-                v->colour = *FeShade(old->disabled ? 2 : 0);
-            CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
-            if (l)
-                l->colour = *FeShade(old->disabled ? 2 : 0);
-        }
-        sel = list->pos;
-        CItem4C8 *cur = &Items()[sel];
-        CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
-        if (v && cur->type != 7 && cur->type != 8)
-            v->colour = *FeShade(cur->disabled ? 2 : 1);
-        CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
-        if (l)
-            l->colour = *FeShade(cur->disabled ? 2 : 0x11);
-        Func_EF450(sel, labelBits, true);
-        Func_EFC60(sel, g_fe_572104[cur->type]);
-        MoveBar(1.0f);
-    }
-    float e0 = Raw<float>(0xE0);
-    if (e0 < 0.0f)
-        return;
-    e0 = dt + e0;
-    Raw<float>(0xE0) = e0;
-    float f = e0 * g_fe_572090;
-    if (e0 >= 0.4f)
-        f = -1.0f;
-    ((CFeSpriteDef *)m_lists[0][sel])->m_2C = f;
-    CFeSpriteDef *la = (CFeSpriteDef *)m_A4;
-    if (la == 0)
-        return;
-    float p = Raw<float>(0xEC) * dt + Raw<float>(0xE8);
-    Raw<float>(0xE8) = p;
-    if (p > 0.4f) {
-        Raw<float>(0xE8) = 0.4f;
-        Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
-    } else if (p < 0.0f) {
-        Raw<float>(0xE8) = 0.0f;
-        Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
-    }
-    float dt25 = dt * 2.5f;
-    float d = dt25 * Raw<float>(0xEC) * 3.0f;
-    la->pos.x = la->pos.x - d;
-    ((CFeSpriteDef *)m_A8)->pos.x = ((CFeSpriteDef *)m_A8)->pos.x + d;
 }
