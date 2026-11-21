@@ -620,7 +620,8 @@ void CVehicle::ClearTarget()
 }
 
 // FUNCTION: 0x0011a7b0
-void CListCursor::Next()
+// w49e: `extern inline` (esc514's COMDAT form): Func_11ECF0 re-creates its zero XMM after the call (`xorps xmm4,xmm4`).
+extern inline void CListCursor::Next()
 {
     if (m_index >= 0 && m_index < m_count) {
         m_index++;
@@ -630,7 +631,7 @@ void CListCursor::Next()
 }
 
 // FUNCTION: 0x0011a7e0
-void CListCursor::Prev()
+extern inline void CListCursor::Prev()
 {
     if (m_index >= 2) {
         m_index--;
@@ -3290,7 +3291,7 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // Wheel records (0xC0 each from +0x820): +0x870 radius, +0x874 drive torque, +0x87C spin rate, +0x894 rest height,
 // +0x8D3 contact; wheel mounts (matrices) at +0xCC8[i].
 
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING w49e 594 -> 392 (insns 548 -> 569 of 573): (1) the Step call written whole in BOTH wheel arms, `if (9fc > abc) Step(.., 9fc, autoBox) else Step(.., abc, autoBox)` with autoBox computed inside each (the game pushes each wheel value from its own integer register and jumps to a shared `push ecx; movss [esp],xmm0; call` tail: 594 -> 513), plus the harness Step stand-in (harness/vehicle/playercarrumble.p517.cpp) returning in ST0 like the game's `fstp [+0x1520]` (an unsigned -> float conversion of m_result: -> 507); (2) arms in the game's polarity: steer slew `if (steer > last) {d > rate} else if (d < -rate)` (495), `steer > 0.9f && c1400 > 30/spd` += frameTime else 0, `held = spd > 43 && t > th` (450); (3) `int lockMax` (the game copies the three lock values 0x13F0/0x190 through EAX), the +0x141C store as an if/else with a bit copy arm (the ternary forced XMM; 426); (4) the 0x152A/0x152B launch tests as `if (left < 0.5f) { if (A && !B) {..} else if (A && B && x > 0.8f) {..} }` (the game re-tests A and B in the else-if: 487 -> 469); (5) CListCursor::Next/Prev `extern inline` (esc514: the game re-creates xmm4 with `xorps` after both calls, ours kept it: 426 -> 392). Left: the game's brakeTh clamp is maths.h MaxF expanded (`movss [esp+0x18],xmm3; movss [esp+0x10],xmm5; movss xmm0,[esp+0x10]; maxss xmm0,[esp+0x18]; movss [esp+0x1c],xmm0`): under inline_depth(0) a MaxF call stays out of line and a `static __forceinline` wrapper outside the pragma did not expand it either (594 unchanged), the old inline `__asm maxss` was -72 but is inline asm for maths; flag byte slots and their init order (game stores 0xd/0xe/0xf, ours 0x11/0x12/0x13 plus a different spd/mph load order at entry), `cmp [0x14c0],edx` vs the game's load + test in the gear buttons. Older: this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
 // per use (RIVAL), nearB's two arms tested on useAlt first as the game does. Left: xmm4/xmm5 swapped, the flag byte
 // slots;
 // w18a 770 -> 594 (this is in EBX now): the shift stores written in both arms (no thr/brk locals; the game lays the
@@ -3330,7 +3331,7 @@ void CCarSlot9Base::Slot9()
     MATCH_VOLATILE bool nearB = false;
     MATCH_VOLATILE bool nearA = false;
     MATCH_VOLATILE bool useAlt = false;
-    float lockMax;
+    int lockMax;                        // a float copied as bits: the game moves it through EAX
     if (c[0x215] != 3) {
         char *racer = FAT(char *, c, 0x13F4);
         // the game re-reads racer->+0x1198 at every use (esc427/esc467), so no local for it
@@ -3382,7 +3383,7 @@ void CCarSlot9Base::Slot9()
                     * (1.0f - (FAT(float, racer, 0x10DC) - (x + a)) / (cc - a)) + FAT(float, t, 0x14C);
             }
             FAT(float, c, 0x1384) = FAT(float, c, 0x13EC);
-            lockMax = FAT(float, c, 0x13F0);
+            lockMax = FAT(int, c, 0x13F0);
             goto haveLock;
         }
     }
@@ -3390,10 +3391,10 @@ void CCarSlot9Base::Slot9()
         char *t = FAT(char *, c, 0x13F8);
         FAT(float, c, 0x137C) = FAT(float, t, 0x14C);
         FAT(float, c, 0x1384) = FAT(float, t, 0x154);
-        lockMax = FAT(float, t, 0x190);
+        lockMax = FAT(int, t, 0x190);
     }
 haveLock:
-    FAT(float, c, 0x13C0) = lockMax;
+    FAT(int, c, 0x13C0) = lockMax;
     char *racer = FAT(char *, c, 0x13F4);
     if (FAT(int, racer, 0x179C) == 1) {
         if (c[0x1446]) {
@@ -3453,11 +3454,11 @@ haveLock:
             else
                 c[0x152A] = 0;
         }
-        if (left < 0.5f && c[0x152A]) {
-            if (!c[0x152B]) {
+        if (left < 0.5f) {
+            if (c[0x152A] && !c[0x152B]) {
                 if (FAT(float, c, 0x1400) < g_k3A69B4)
                     c[0x152B] = 1;
-            } else if (FAT(float, c, 0x1400) > 0.8f) {
+            } else if (c[0x152A] && c[0x152B] && FAT(float, c, 0x1400) > 0.8f) {
                 if (!c[0x1446])
                     ScoreShuntAward((CRaceProgress *)(racer + 0x10D0));
                 c[0x1446] = 1;
@@ -3482,22 +3483,21 @@ haveLock:
         lock = FAT(float, c, 0x137C);
     float steer = FAT(float, c, 0x1408);
     float d = steer - FAT(float, c, 0x1424);
-    if (steer <= FAT(float, c, 0x1424)) {
-        if (d < 0.0f - FAT(float, c, 0x1388))
-            FAT(float, c, 0x1408) = FAT(float, c, 0x1424) - FAT(float, c, 0x1388);
-    } else if (d > FAT(float, c, 0x1388))
-        FAT(float, c, 0x1408) = FAT(float, c, 0x1424) + FAT(float, c, 0x1388);
+    if (steer > FAT(float, c, 0x1424)) {
+        if (d > FAT(float, c, 0x1388))
+            FAT(float, c, 0x1408) = FAT(float, c, 0x1424) + FAT(float, c, 0x1388);
+    } else if (d < 0.0f - FAT(float, c, 0x1388))
+        FAT(float, c, 0x1408) = FAT(float, c, 0x1424) - FAT(float, c, 0x1388);
     if (nearA && nearB)
         FAT(float, c, 0x1408) = c[0x153C] ? 1.0f : -1.0f;
     FAT(float, c, 0x1164) = 0.0f - FAT(float, c, 0x1408) * lock;
     CGearbox *gearbox = (CGearbox *)(c + 0x1448);
-    float wheel;
-    if (FAT(float, c, 0x9FC) <= FAT(float, c, 0xABC))
-        wheel = FAT(float, c, 0xABC);
+    if (FAT(float, c, 0x9FC) > FAT(float, c, 0xABC))
+        FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404),
+                                              FAT(float, c, 0x9FC), FAT(int, FAT(char *, c, 0x13F4), 0x179C) == 0);
     else
-        wheel = FAT(float, c, 0x9FC);
-    int autoBox = FAT(int, FAT(char *, c, 0x13F4), 0x179C) == 0;
-    FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404), wheel, autoBox);
+        FAT(float, c, 0x1520) = gearbox->Step(c[0x13FC] & 4, FAT(float, c, 0x1400) - FAT(float, c, 0x1404),
+                                              FAT(float, c, 0xABC), FAT(int, FAT(char *, c, 0x13F4), 0x179C) == 0);
     if (c[0x13FC] & 4)
         c[0x1444] = 1;
     else
@@ -3548,14 +3548,14 @@ haveLock:
         __asm fld steer
         __asm fabs
         __asm fstp steer
-        if (steer <= 0.9f || FAT(float, c, 0x1400) <= 30.0f / spd)
-            FAT(float, c, 0x1438) = 0.0f;
-        else
+        if (steer > 0.9f && FAT(float, c, 0x1400) > 30.0f / spd)
             FAT(float, c, 0x1438) += g_frameTime;
+        else
+            FAT(float, c, 0x1438) = 0.0f;
         float th = ((1.5f - FAT(float, c, 0x1400)) - (spd - 43.0f) * 0.04f) + FAT(float, c, 0x13A0);
         if (th < g_k3A69B4)
             th = g_k3A69B4;
-        bool held = !(spd <= 43.0f || FAT(float, c, 0x1438) <= th);
+        bool held = spd > 43.0f && FAT(float, c, 0x1438) > th;
         if (slide || held) {
             if (FAT(float, c, 0x1408) > 0.1f) {
                 FAT(int, c, 0x1524) = 2;
@@ -3571,7 +3571,10 @@ haveLock:
         FAT(float, c, 0x1438) = 0.0f;
         FAT(float, c, 0x142C) += g_frameTime;
     }
-    FAT(float, c, 0x141C) = FAT(int, c, 0x14C8) == 0 ? 0.0f : FAT(float, c, 0x1400);
+    if (FAT(int, c, 0x14C8) == 0)
+        FAT(float, c, 0x141C) = 0.0f;
+    else
+        FAT(float, c, 0x141C) = FAT(float, c, 0x1400);
     FAT(float, c, 0x1420) = FAT(float, c, 0x1404);
     FAT(float, c, 0x1424) = FAT(float, c, 0x1408);
     FAT(float, c, 0x1430) = FAT(float, c, 0x1440);

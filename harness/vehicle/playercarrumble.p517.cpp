@@ -22,7 +22,7 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     g_fp517();
     g_s517c = (int)this;
     m_result = pedal + wheel + (float)autoBox;
-    return m_result;
+    return (float)(unsigned int)m_result * 1.0f;    // w49e: an x87 result like the game's (an unsigned -> float conversion stays in ST0)
 }
 
 // 0x197AD0: progress=EDI.
