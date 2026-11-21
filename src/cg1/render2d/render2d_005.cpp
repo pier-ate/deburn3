@@ -628,7 +628,9 @@ struct SPoolView2D : CPool
 // FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING esc216: the real CPool::Init body as the stand-in changes nothing; end/bytes locals computed before the call, `poolMem + (layers*0x60 + 0x10)`: all 42 (VC forwards the value past the call), size param reused as the cursor 70, b.pos stores outside SetUnit 43;ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and computes the pool bytes after the call instead of in EDI during call setup; the game's second rect stores pos at [eax+0x20] before `add eax,0x20`, ours adds first; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry, SRect2D::SetUnit + SView2DLink::Init inline helpers (50->42), pos stores outside a size/colour helper (no change); suspect: the param registers decide the rest; best score 42)
 // Gives the view its root node, initialises the node pool behind it and returns the end of the
 // pool memory (size is the address of the root; layers the node count).
-int InitPoolView2D(int size, int layers, CSpriteView *view)
+// g20: bytesLeft (the caller's remaining buffer size) is never read; InitSpriteView 0x1C6660 needs the argument
+// to MATCH (see its note), and LTCG drops it from the convention here.
+int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
 {
     SPoolView2D *v = (SPoolView2D *)view;
     SView2DRoot *root = (SView2DRoot *)size;

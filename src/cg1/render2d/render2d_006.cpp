@@ -294,7 +294,7 @@ int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
 void Draw2DPool(CFeHeapLayer *rec);             // 0x001C6500 (rec=EAX)
 
-int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x001C17F0 (size=EAX, layers=ECX, view=EDX)
+int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft);   // 0x001C17F0 (size=EAX, layers=ECX, view=EDX; bytesLeft unread: g20)
 
 extern PFN_FeSpriteDraw g_2dRectDraw[];         // 0x003A7BCC
 
@@ -592,7 +592,30 @@ void Draw2DPool(CFeHeapLayer *rec)
     }
 }
 
-// FUNCTION: 0x001c6660 (NONMATCHING esc293: declared __stdcall (nodeCount, totalSize, ...), unpinned, score 94 -> 90: all three game callers set ECX (totalSize) before EDX (nodeCount), so nodeCount is declared first and the convention is LTCG's (0x63050, 0x15A60 MATCH with it). Our body still loses totalSize under LTCG (the game keeps it for the dead `sub ecx,eax` spill); the old explicit __fastcall form lost it too in the MVP link (build/mvp_1101: mem=EAX, no ECX/EDX params): only its harness PIN kept ECX/EDX; esc205: scored for the first time (the bare `NONMATCHING` hint was read as the symbol name): 94. The game spills totalSize - poolBytes (`sub ecx,eax`) into the dead `view` argument slot ([esp+0x20] at 0x1C66A7) and never reads it, so that value is live across the CPool::Init call in the original source (a use LTCG later dropped?); ours deletes it; tried: `mem`/`totalSize` reassigned as running cursors, a char *p cursor, nodeBytes computed first (94-97); esc374: a 4th `int bytesLeft` param of InitPoolView2D carrying `rest`, unused by the callee (the dead-argument residue hypothesis): 107, LTCG drops the param AND totalSize again and re-conventions the whole function (mem moved to ECX); reverted; see the notes below)
+// FUNCTION: 0x001c6660
+// g20 (90 -> MATCH): four things together, each needed (variants in build/agent_g20/v18.txt: without the 4th
+// argument 95, without the volatile 50, without the stack `mem` 28, sizes not computed first 25-49, loop
+// without the `list` pointer +12):
+// 1. `rest - nodeBytes` is passed to InitPoolView2D as a 4th argument its body never reads. LTCG drops the
+//    argument, but only after the expression gave nodeBytes a second use, which keeps its computation above the
+//    CPool::Init call (EDI) and nodeCount in a scratch register (EDX).
+// 2. MATCH_VOLATILE restHome: the game stores totalSize - poolBytes into a stack slot (the dead `view` home,
+//    0x1C66A7) before the CPool::Init call and never reads it. No plain form keeps that store (tried g20: by
+//    reference / by pointer cursor helpers, a cursor struct, a dead loop counter, address-taken or asm-named
+//    locals, an unread `int *` argument, an argument with dead arithmetic in the callee or forwarded to a
+//    callee that drops it, a call to an empty function, an unused return value; all delete the store and with
+//    it the totalSize parameter). The volatile local packs into the `view` home by itself and keeps totalSize
+//    in ECX.
+// 3. CONV_STACK_ASM(mem): the game takes mem on the stack and spills poolEnd into its home (0x1C6692);
+//    without it mem arrives in EAX.
+// 4. Both sizes computed before the first store, and the block list written through a pointer local.
+// Whole program (relink g20_a on build/ltcgfull_g20): the entry is the game's (ECX, EDX, ret 0x10) and the
+// callers load both (0x63050 46 -> 8, 0x15A60 23 -> 7), but this body scores 86 there: CPool::Init 0x1BEF30
+// takes its size on the stack (`push 0x40`, game EBX) and InitPoolView2D 0x1C17F0's draft takes layers=EDI,
+// view=ECX. ebxhunt sublinks with this body: online_010 + render2d_005/006 keep EBX, + gameobj keeps it,
+// + loadscreen or + hud_008 (each alone) loses it; a forceinline wrapper around the Init call here and one
+// around hud_008's call (relinks g20_e1, g20_e2) change nothing. Open.
+// History (esc293: declared __stdcall (nodeCount, totalSize, ...), unpinned, score 94 -> 90: all three game callers set ECX (totalSize) before EDX (nodeCount), so nodeCount is declared first and the convention is LTCG's (0x63050, 0x15A60 MATCH with it). Our body still loses totalSize under LTCG (the game keeps it for the dead `sub ecx,eax` spill); the old explicit __fastcall form lost it too in the MVP link (build/mvp_1101: mem=EAX, no ECX/EDX params): only its harness PIN kept ECX/EDX; esc205: scored for the first time (the bare `NONMATCHING` hint was read as the symbol name): 94. The game spills totalSize - poolBytes (`sub ecx,eax`) into the dead `view` argument slot ([esp+0x20] at 0x1C66A7) and never reads it, so that value is live across the CPool::Init call in the original source (a use LTCG later dropped?); ours deletes it; tried: `mem`/`totalSize` reassigned as running cursors, a char *p cursor, nodeBytes computed first (94-97); esc374: a 4th `int bytesLeft` param of InitPoolView2D carrying `rest`, unused by the callee (the dead-argument residue hypothesis): 107, LTCG drops the param AND totalSize again and re-conventions the whole function (mem moved to ECX); reverted; see the notes below)
 // The game passes InitPoolView2D the pointer poolEnd + nodeBytes: it stores poolEnd (EBX) into the `mem` arg slot
 // and reloads EAX from there (0x1C6692/0x1C66B0); totalSize - poolBytes only goes to the dead `view` slot
 // (0x1C66A7). p479 passed `rest + nodeBytes` (an integer) instead and the MVP build faulted writing the root node
@@ -617,21 +640,24 @@ void Draw2DPool(CFeHeapLayer *rec)
 void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,
                               void *mem)
 {
+    CONV_STACK_ASM(mem);
     int poolBytes = (numPools * 16 + 15) & ~15;
+    int nodeBytes = (nodeCount * 0x50 + 0x1F) & ~15;
     view->numPools = numPools;
     char *poolEnd = (char *)mem + poolBytes;
     int rest = totalSize - poolBytes;
+    MATCH_VOLATILE int restHome = rest;             // the game's never-read store (note 2 above)
     view->pools = mem;
-    int nodeBytes = (nodeCount * 0x50 + 0x1F) & ~15;
     CPool *pool = (CPool *)((char *)view + 0x18);   // the view's node pool
     pool->Init(0x40, 16, nodeCount, 0, poolEnd);
-    InitPoolView2D((int)(poolEnd + nodeBytes), layers, view);
+    InitPoolView2D((int)(poolEnd + nodeBytes), layers, view, rest - nodeBytes);
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
         rec->mode = 0;
         rec->m_0C = 0;
-        rec->blocks.heap = (CFeHeap *)pool;
-        rec->blocks.used = 0;
+        CFeBlockList *list = &rec->blocks;
+        list->heap = (CFeHeap *)pool;
+        list->used = 0;
     }
 }
 

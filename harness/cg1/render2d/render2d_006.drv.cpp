@@ -84,8 +84,8 @@ PIN_FUNC(D3DDevice_SetScissors);
 static volatile int g_ret;
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 int Step2DPool(int acc, CFeHeapLayer *rec);
-// 0x1C17F0: size=EAX, layers=ECX, view=EDX
-int InitPoolView2D(int size, int layers, CSpriteView *view)
+// 0x1C17F0: size=EAX, layers=ECX, view=EDX; bytesLeft is never read (g20: as in the real body)
+int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
 {
     g_sink = size;
     g_sink = layers;

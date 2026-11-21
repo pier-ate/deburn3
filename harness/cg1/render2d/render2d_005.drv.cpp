@@ -46,7 +46,7 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3A80
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);   // 0x1C4030
-int InitPoolView2D(int size, int layers, CSpriteView *view);   // 0x1C17F0 (src: render2d_005.cpp)
+int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft);   // 0x1C17F0 (src: render2d_005.cpp)
 
 // 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC).
 static volatile int g_ret;
@@ -159,7 +159,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CFeSpriteDef *node
                                                    const unsigned short *text, CVec2 *v2, CVec4 *col, CGt2dFrame *parent, int style, CFeSprite *spr)
 {
     if (which == 17)
-        g_sink = InitPoolView2D((int)node, style, (CSpriteView *)parent);
+        g_sink = InitPoolView2D((int)node, style, (CSpriteView *)parent, which);
     else
         EntryAligned(which, node, out, data, text, v2, col, parent, style, spr);
 }
