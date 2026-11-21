@@ -177,17 +177,49 @@ extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, cons
 // left unresolved (/FORCE:UNRESOLVED): only the function itself is compared.
 #include "frontend/flowscreens.h"
 int g_fe_411BE4;
-int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id; g_ssClob(); return g_ssSink[41]; }
-bool C_vt_003AB4A0::Refresh() { g_ssSink[42] <<= (int)this; g_ssClob(); return true; }
+int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[41]; }   // w49t: both halves (stack +4,+8)
+// 0xD3AF0: this=EDI (w49t: a second value live across the call takes ESI, so this lands in EDI; screens_015.drv.cpp form).
+bool C_vt_003AB4A0::Refresh()
+{
+    int keep = g_ssSink[50];
+    g_ssSink[42] = (int)this;
+    g_ssClob();
+    g_ssSink[51] = (int)m_0c + keep;
+    g_ssSink[50] = keep;
+    return true;
+}
 // 0xBFCB0: this=EBX, a=AL, b=CL, caller-pop. esc366 tried the moviegains EBX recipe (esc328): this stayed on the
 // stack (ret 4) and 0x717B0 unchanged (435): reverted; the caller's EBX holds its own object here
-bool CB3CarViewComponent::Func_BFCB0(bool a, char b) { g_ssSink[43] = (int)this + a + b; g_ssClob(); return true; }
+// w49t: moviegains.drv.cpp's recipe (esc328): two locals live across the calls take ESI/EDI, so `this` (used after
+// every call, never written) arrives in EBX like the game.
+bool CB3CarViewComponent::Func_BFCB0(bool a, char b)
+{
+    g_ssSink[53] = a;
+    g_ssSink[54] = b;
+    g_ssClob();
+    int x = g_ssSink[55];
+    int y = g_ssSink[56];
+    g_ssClob();
+    g_ssSink[43] = (int)this + x;
+    g_ssClob();
+    g_ssSink[57] = x * y;
+    g_ssClob();
+    g_ssSink[58] = x - y + (int)this;
+    g_ssSink[59] = x ^ y;
+    g_ssClob();
+    g_ssSink[60] = x | y;
+    return true;
+}
 // esc357 tried: the game's 0xBD5E0 convention (a=EAX, this=ESI, b..g on the stack, ret 0x18; CONV_STACK b..g,
 // this read before and after the call): 0x717B0 441 -> 453 (with Open fixed), reverted. Ours: EAX/ECX/EDX + 5.
 void CB3CarouselComponent::Func_BD5E0(int a, int b, int c, int d, bool e, bool f, int g)
 {
-    g_ssSink[44] = (int)this + a + b + c + d + e + f + g;
+    CONV_STACK(b); CONV_STACK(c); CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g);
+    ALIGN_NEED();
+    m_state = 0;
+    g_ssSink[44] = a;
     g_ssClob();
+    m_234 = b + c + d + g;          // this live across the call: this=ESI
 }
 // esc355: 0xB9D10 / 0xBA1C0 this=ESI, the float on the stack, ret 4 (declarations right; the bodies made it
 // this=EAX + XMM0): C_vt_003AC014's form.

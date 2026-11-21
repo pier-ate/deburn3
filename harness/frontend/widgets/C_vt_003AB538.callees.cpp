@@ -35,21 +35,8 @@ void CB3TableComponent::Func_ED6C0()
     g_d20Sink[3] = (int)m_0c;
 }
 
-// 0x1C32C0 CFeSpriteDef::SetupAnchoredRect: this, data, anchor, colour on the stack, pivot/size in ECX/EAX
-// (ret 0x10); calls out (FeSpriteFunc_1C4A60). (Not needed for 0xD2020's convention: without it, the same build.)
-void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(data);
-    CONV_STACK(anchor);
-    CONV_STACK(colour);
-    // t10: `g_d20Sink[0] = *(const int *)size << (int)pivot;` gives the game's pivot=ECX, size=EAX (conv SAME) but
-    // 0xD2020 550 -> 611 (other orders 618 / 622): not kept.
-    g_d20Sink[0] = *(const int *)size;
-    g_d20Sink[1] = *(const int *)pivot;
-    g_d20Clob();
-    g_d20Sink[2] = (int)data + (int)anchor + (int)colour;
-}
+// 0x1C32C0 CFeSpriteDef::SetupAnchoredRect: the real body (C_vt_003AB538.r2d5.cpp, w49t); the clobber-set stand-in
+// took pivot/size in EAX/EDX (the game ECX/EAX; t10's shift-count form got the registers but 0xD2020 550 -> 611).
 
 // 0xED090 CB3TableComponent::Func_ED090: the real body (copy of src/frontend/widgets/widgets_007.cpp, MATCH
 // there). The game expands it, with CFeTexDict::Alloc and SetupPanelEx, inside 0xD2020 (0xD274C..0xD29AC);
