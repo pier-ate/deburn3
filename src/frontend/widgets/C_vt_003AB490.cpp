@@ -133,7 +133,13 @@ void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const C
 }
 
 extern const float g_k3A1248;  // 0x003A1248
-// FUNCTION: 0x000c7cf0 (NONMATCHING w27b 114 unchanged (read only, twin of 0xF9410): game temporaries: ctor CVec2 temps at [ebp-0x28..-0x14] in order (co,-s), (s,co), (0,0), copied into m = [ebp-0x40..-0x28], then m.t written over the zero copy; ours gives the (0,0) temp its own slot [0x40]/[0x3c] and keeps a cos copy in EBX. esc545 151 -> 114:TransformPoints 0x48090 made an `extern inline` COMDAT in
+// The strip's origin is an expression temporary in the game (w50i: by-reference parameter, then the address).
+static __forceinline void ArrowStrip(const CVec4 *colour, const CVec2 &origin, const CVec2 *pts, int count,
+                                     const CVec2 *uvs)
+{
+    Draw2DTexturedStrip(colour, &origin, pts, count, uvs);
+}
+// FUNCTION: 0x000c7cf0 (NONMATCHING w50i 114 -> 113: the strip origin as an expression temporary (ArrowStrip, const CVec2 &); frame 0x4C vs 0x40, the ctor temporaries still not shared; w27b 114 unchanged (read only, twin of 0xF9410): game temporaries: ctor CVec2 temps at [ebp-0x28..-0x14] in order (co,-s), (s,co), (0,0), copied into m = [ebp-0x40..-0x28], then m.t written over the zero copy; ours gives the (0,0) temp its own slot [0x40]/[0x3c] and keeps a cos copy in EBX. esc545 151 -> 114:TransformPoints 0x48090 made an `extern inline` COMDAT in
 // render_024.cpp, so the zero is no longer kept in XMM4 across it (game: xorps xmm0 again at 0xC7ED7); left: frame
 // 0x54+EBX vs 0x40 (ours keeps a cos copy in EBX and gives the CVec2 ctor temps their own slots; the game builds the
 // temporary matrix at [ebp-0x28] in place); tried esc545: six-float ctor (115), direct init m(..) (118), three-CVec2
@@ -165,8 +171,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
     TransformPoints(g_2dCorners, g_2dCorners, m, 4);
     CTexture *texture = ((CTexture **) ctx)[0];
     Set2DTexture(texture);
-    CVec2 origin(0.0f, 0.0f);
-    Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, 4, &g_2dCorners[4]);
+    ArrowStrip(&spr->colour, CVec2(0.0f, 0.0f), g_2dCorners, 4, &g_2dCorners[4]);
 }
 
 // FUNCTION: 0x000c7f10

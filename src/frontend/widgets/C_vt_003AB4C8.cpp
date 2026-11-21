@@ -477,6 +477,12 @@ extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
 static inline const CVec4 &FeShadeRef(int style) { return ((const CVec4 *)&g_feFade)[style]; }
+// CFeSprite::SetImage with by-reference vector arguments: the call's CVec2 values are expression temporaries (w50b, w50i).
+static __forceinline void SetImageRef(CFeSprite *s, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
+                                      const CVec4 *colour, CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
+{
+    s->SetImage(&pos, &pivot, &size, colour, tex, &uv0, &uv1, 0);
+}
 // A sprite's colour: the disabled shade (2), or `style` (written as the default and then overridden, as the
 // game loads both).
 static __forceinline void SetShade(CFeSpriteDef *s, bool disabled, int style)
@@ -507,7 +513,7 @@ static __forceinline void OptionValueDigits(UTF16 *p, unsigned n)
 // `call; movss xmm4, 0.5`), and hoists the 0.5 into XMM5 before the branch, so x takes XMM6. Tried: arm-6
 // declaration order (no change; the slots already swap per arm as in the game), xr computed after the arms
 // (x back on the stack, 579).
-// FUNCTION: 0x000ef600 (NONMATCHING MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
+// FUNCTION: 0x000ef600 (NONMATCHING w50i 412 -> 371: the four volume-bar SetImage calls of cases 7/8 through SetImageRef (const-reference pos / pivot / size / uv0 / uv1 temporaries, a fresh CVec2(xr, y) and (0, .5) per call, Find("volumebar") in the argument list); frame still 0x50 vs 0x40; tried: the same for the two SetupText arms and the final SetupFontText (anchor / pivot as temporaries): 396 / no change, kept named; MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call; esc69: two SetupText arms give x XMM5 (finallink_esc69: all 13 callers masked-equal); the body still differs: frame 0x50 vs 0x40 (the game shares slots: pivX with uv1.y, the layer+4 temp with size.y; case 7/8 look like one inline helper expanded twice, with Find("volumebar") evaluated inside the SetImage argument list), `text` lives in ESI in the game and in the value slot here, IntToWStr is called with 3 pushes (game: buf in EAX, 2 pushes))
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
 // ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
 // 4 text-bank id table, 5 a number, 6 Off/On), or for 7/8 the volume bar frame + level (m_lists[2]/[3]).
@@ -558,43 +564,28 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     } else if (type == 7) {
         if (m_lists[2][item] == 0)
             m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
-        CVec2 pos(xr, y);
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 uv0(0.0f, 0.5f);
-        CVec2 uv1(0.9375f, 1.0f);
-        CTexture *tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
-                                                  &uv0, &uv1, 0);
+        SetImageRef((CFeSprite *)m_lists[2][item], CVec2(xr, y), CVec2(0.0f, 0.5f), *(const CVec2 *)g_fe_408A30,
+                    FeShade(style), g_hudTextures->Find("volumebar"), CVec2(0.0f, 0.5f), CVec2(0.9375f, 1.0f));
         if (m_lists[3][item] == 0)
             m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
         if (style == 1)
             style = 0x11;
-        CVec2 nuv0(0.0f, 0.0f);
-        CVec2 nuv1((float)value * 0.046875f, 0.5f);
-        CVec2 size((float)value * g_fe_5720D0, 16.0f);
-        tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style), tex, &nuv0, &nuv1, 0);
+        SetImageRef((CFeSprite *)m_lists[3][item], CVec2(xr, y), CVec2(0.0f, 0.5f),
+                    CVec2((float)value * g_fe_5720D0, 16.0f), FeShade(style), g_hudTextures->Find("volumebar"),
+                    CVec2(0.0f, 0.0f), CVec2((float)value * 0.046875f, 0.5f));
         return;
     } else if (type == 8) {
         if (m_lists[2][item] == 0)
             m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
-        CVec2 pos(xr, y);
-        CVec2 pivot(0.0f, 0.5f);
-        CVec2 uv0(0.0f, 0.5f);
-        CVec2 uv1(0.890625f, 1.0f);
-        CTexture *tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
-                                                  &uv0, &uv1, 0);
+        SetImageRef((CFeSprite *)m_lists[2][item], CVec2(xr, y), CVec2(0.0f, 0.5f), *(const CVec2 *)g_fe_408A30,
+                    FeShade(style), g_hudTextures->Find("volumebar"), CVec2(0.0f, 0.5f), CVec2(0.890625f, 1.0f));
         if (m_lists[3][item] == 0)
             m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
         if (style == 1)
             style = 0x11;
-        CVec2 nuv0(0.0f, 0.0f);
-        CVec2 nuv1(0.046875f, 0.5f);
-        CVec2 npos(((float)value + 9.0f) * g_fe_5720A4 + xr, y);
-        tex = g_hudTextures->Find("volumebar");
-        ((CFeSprite *)m_lists[3][item])->SetImage(&npos, &pivot, (const CVec2 *)g_fe_408A38, FeShade(style),
-                                                  tex, &nuv0, &nuv1, 0);
+        SetImageRef((CFeSprite *)m_lists[3][item], CVec2(((float)value + 9.0f) * g_fe_5720A4 + xr, y),
+                    CVec2(0.0f, 0.5f), *(const CVec2 *)g_fe_408A38, FeShade(style),
+                    g_hudTextures->Find("volumebar"), CVec2(0.0f, 0.0f), CVec2(0.046875f, 0.5f));
         return;
     } else {
         text = 0;
