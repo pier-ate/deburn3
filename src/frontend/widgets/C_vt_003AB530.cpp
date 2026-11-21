@@ -313,7 +313,125 @@ static __forceinline void GlobeMoveCue()
     g_sfx.PlayGlobeHigh();
 }
 
-// FUNCTION: 0x000c6720 (NONMATCHING convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
+// w36b: the game has the turn state twice (states 3 and 4 are separate blocks of the jump table, with the same
+// transition-done code and the other yaw blend), i.e. one helper expanded with a constant direction flag
+// (the w33a rule: a `static __forceinline` helper with a bool parameter).
+#define TG(g) ((SGlobeSprite *)(g)->m_sprite)
+#define TGD(g) ((SGlobeData *)((char *)(g)->m_sprite + 0x20))
+#define TGPOS(g) (*(CVec4 *)((char *)(g) + 0x10))
+// The game calls CVec4::operator= (0x116A0) out of line in states 3 and 4: inline_depth(0) inside the helper keeps
+// the operator a call while the helper itself inlines (esc254, moviegains.cpp CopyVec4).
+#pragma inline_depth(0)
+static inline void SetCamPos(CB3GlobeComponent *g, const CVec4 &v) { TGPOS(g) = v; }
+#pragma inline_depth()
+// The turn is done: snap to the new region (m_60 is cleared right after this in state 3, after the strip in state 4).
+static __forceinline void TurnDoneSnap(CB3GlobeComponent *g)
+{
+    g->m_58 = g->m_5c;
+    SetCamPos(g, kGlobeCamA);
+    float pitch = kGlobePitch[g->m_58];
+    float yaw = kGlobeYaw[g->m_58];
+    { SGlobeData *d_ = TGD(g); d_->pos = *(SGlobeVec3 *)&TGPOS(g); }
+    TG(g)->Sp()->SetAngles(pitch, yaw);
+    TG(g)->b34 = 0xff;
+    TG(g)->b35 = 0xff;
+    { SGlobeData *d_ = TGD(g); d_->b37 = 0xff; d_->b36 = 0; }
+    TG(g)->Sp()->SetScale(1.0f, 0.0f);
+}
+
+// Re-lays the strip's icons and counts for the new region and resets its colour.
+static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
+{
+    {
+        CVec2 pivot(0.5f, 0.5f);
+        CVec4 white;
+        if (g->m_blk[1]) {
+            CVec2 uv1(0.5f, 0.5f), uv0(0.0f, 0.0f);
+            switch (g->m_58) {
+            case 0: uv0 = kUvSel[0].uv0; uv1 = kUvSel[0].uv1; break;
+            case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
+            case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
+            }
+            white.x = white.y = white.z = 1.0f;
+            white.w = 0.0f;
+            ((CFeSprite *)g->m_blk[1])->SetImage(&kIcon1Pos, &pivot, &kIcon1Sz, &white, g_feTexture4645C8, &uv0, &uv1, 0);
+        }
+        if (g->m_blk[2]) {
+            CVec2 uv1(1.0f, 1.0f), uv0(0.0f, 0.0f);
+            white.x = white.y = white.z = 1.0f;
+            white.w = 0.0f;
+            ((CFeSprite *)g->m_blk[2])->SetImage(&kIcon2Pos, &pivot, &kIcon2Sz, &white, g_feTexture464504, &uv0, &uv1, 0);
+        }
+        if (g->m_blk[3]) {
+            char text[16];
+            sprintf(text, "%d/", *(int *)((char *)g + 0x70 + g->m_58 * 4));
+            unsigned short *dst = (unsigned short *)((char *)g + 0x90);
+            Utf8ToUnicodeChecked(text, dst, 6);
+            CVec2 scale(0.8f, 0.8f);
+            ((CFeSpriteDef *)g->m_blk[3])->SetupStyledTextB(0.0f, 0.0f, 36.0f, 2, dst, &scale, &kLabel1Pos, &kPivotRight,
+                                                            (const CVec4 *)g_feCameraTarget, g_font);
+        }
+        if (g->m_blk[4]) {
+            char text[16];
+            sprintf(text, "%d", *(int *)((char *)g + 0x7c + g->m_58 * 4));
+            unsigned short *dst = (unsigned short *)((char *)g + 0x9c);
+            Utf8ToUnicodeChecked(text, dst, 6);
+            CVec2 scale(0.8f, 0.5f);
+            ((CFeSpriteDef *)g->m_blk[4])->SetupStyledTextB(0.0f, 0.0f, 25.0f, 2, dst, &scale, &kLabel1Pos, &kPivotLeft,
+                                                            &g_feFade.colour, g_font);
+        }
+        white.x = white.y = white.z = 1.0f;
+        white.w = 0.0f;
+        SetStripColours4(g->m_blk, white, white);
+    }
+}
+
+static __forceinline void TurnDoneEnd(CB3GlobeComponent *g)
+{
+    *(float *)((char *)g + 0x6c) = 0.0f;
+    g->m_54 = 2;
+    GlobeMoveCue();
+}
+
+// Turning: blend the pitch and yaw between the old and the new region, the shorter way round (`back`: state 4).
+static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back)
+{
+    float angle = g->m_60 * 720.0f;
+    angle *= g_k3A1248;
+    float b = (Cos(angle) + 1.0f) * 0.5f;
+    float pitch = kGlobePitch[g->m_5c] * (1.0f - b) + kGlobePitch[g->m_58] * b;
+    float yaw;
+    if (!back) {
+        if (kGlobeYaw[g->m_5c] > kGlobeYaw[g->m_58])
+            yaw = (1.0f - b) * kGlobeYaw[g->m_5c] + b * kGlobeYaw[g->m_58];
+        else
+            yaw = (kGlobeYaw[g->m_5c] + 360.0f) * (1.0f - b) + b * kGlobeYaw[g->m_58];
+    } else {
+        if (kGlobeYaw[g->m_58] > kGlobeYaw[g->m_5c])
+            yaw = b * kGlobeYaw[g->m_58] + (1.0f - b) * kGlobeYaw[g->m_5c];
+        else
+            yaw = (kGlobeYaw[g->m_58] + 360.0f) * b + (1.0f - b) * kGlobeYaw[g->m_5c];
+    }
+    SetCamPos(g, kGlobeCamA);
+    { SGlobeData *d_ = TGD(g); d_->pos = *(SGlobeVec3 *)&TGPOS(g); }
+    TG(g)->Sp()->SetAngles(pitch, yaw);
+    TG(g)->b34 = 0xff;
+    TG(g)->b35 = 0xff;
+    { SGlobeData *d_ = TGD(g); d_->b37 = 0xff; d_->b36 = 0; }
+    TG(g)->Sp()->SetScale(1.0f, 0.0f);
+    float c = ClampF(g->m_60 * 4.0f, 0.0f, 1.0f);
+    CVec4 white;
+    white.x = white.y = white.z = 1.0f;
+    white.w = 1.0f - c;
+    CVec4 tint = g_feFade.colour;
+    tint.w = white.w;
+    SetStripColours4(g->m_blk, white, tint);
+}
+#undef TG
+#undef TGD
+#undef TGPOS
+
+// FUNCTION: 0x000c6720 (NONMATCHING w36b 2194 -> 1341, insns 987 -> 1267 (game 1240), skeleton diff 515 -> 241: states 3 and 4 are two separate blocks of the game's jump table (the draft's `case 3: case 4:` was one block with an `m_54 == 3` test): TurnDoneSnap / TurnDoneStrip / TurnDoneEnd / TurnBlend(back) TU-local forceinline helpers, with m_60 cleared right after the snap in state 3 and after the strip in state 4 (the game's two done blocks differ in that store, which is why the compiler does not cross-jump the whole block: with identical text it merged them, 1886); CVec4::operator= (0x116A0) out of line in both turn blocks through SetCamPos under #pragma inline_depth(0) (esc254, moviegains.cpp CopyVec4: 1968 -> 1886); left: the game keeps 0xff in AL for the b34/b35 stores of cases 8/0/1/3/4 (`a = b = 0xff` chains and separate stores both give immediates), cases 0 and 5/6 share the nine-colour store tail (jmp 0xc79c6) with the tint words 0 and 3 loaded before the jump and 1, 2 in the tail, ours expands it twice, scratch registers and slots; older: convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores; f6c 2198 -> 2194: `angle *= g_k3A1248;` as its own statement at the turning blend (RULES f5); the same split at the other four Cos sites measured neutral one by one, not applied)
 // Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
 // position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
 // (4) the Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
@@ -443,99 +561,27 @@ void CB3GlobeComponent::Slot0(int arg)
         return;
     }
     case 3:
-    case 4: {
         m_60 = m_60 + dt;
         if (m_60 > 0.25f) {
-            m_58 = m_5c;
-            POS = kGlobeCamA;
-            float pitch = kGlobePitch[m_58];
-            float yaw = kGlobeYaw[m_58];
-            COPY_POS();
-            GS->Sp()->SetAngles(pitch, yaw);
-            GS->b34 = 0xff;
-            GS->b35 = 0xff;
-            SET_B3637(0xff, 0);
-            GS->Sp()->SetScale(1.0f, 0.0f);
+            TurnDoneSnap(this);
             m_60 = 0.0f;
-            CVec2 pivot(0.5f, 0.5f);
-            CVec4 white;
-            if (m_blk[1]) {
-                CVec2 uv1(0.5f, 0.5f), uv0(0.0f, 0.0f);
-                switch (m_58) {
-                case 0: uv0 = kUvSel[0].uv0; uv1 = kUvSel[0].uv1; break;
-                case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
-                case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
-                }
-                white.x = white.y = white.z = 1.0f;
-                white.w = 0.0f;
-                ((CFeSprite *)m_blk[1])->SetImage(&kIcon1Pos, &pivot, &kIcon1Sz, &white, g_feTexture4645C8, &uv0, &uv1, 0);
-            }
-            if (m_blk[2]) {
-                CVec2 uv1(1.0f, 1.0f), uv0(0.0f, 0.0f);
-                white.x = white.y = white.z = 1.0f;
-                white.w = 0.0f;
-                ((CFeSprite *)m_blk[2])->SetImage(&kIcon2Pos, &pivot, &kIcon2Sz, &white, g_feTexture464504, &uv0, &uv1, 0);
-            }
-            if (m_blk[3]) {
-                char text[16];
-                sprintf(text, "%d/", FLD(int, 0x70 + m_58 * 4));
-                unsigned short *dst = &FLD(unsigned short, 0x90);
-                Utf8ToUnicodeChecked(text, dst, 6);
-                CVec2 scale(0.8f, 0.8f);
-                ((CFeSpriteDef *)m_blk[3])->SetupStyledTextB(0.0f, 0.0f, 36.0f, 2, dst, &scale, &kLabel1Pos, &kPivotRight,
-                                                             (const CVec4 *)g_feCameraTarget, g_font);
-            }
-            if (m_blk[4]) {
-                char text[16];
-                sprintf(text, "%d", FLD(int, 0x7c + m_58 * 4));
-                unsigned short *dst = &FLD(unsigned short, 0x9c);
-                Utf8ToUnicodeChecked(text, dst, 6);
-                CVec2 scale(0.8f, 0.5f);
-                ((CFeSpriteDef *)m_blk[4])->SetupStyledTextB(0.0f, 0.0f, 25.0f, 2, dst, &scale, &kLabel1Pos, &kPivotLeft,
-                                                             &g_feFade.colour, g_font);
-            }
-            white.x = white.y = white.z = 1.0f;
-            white.w = 0.0f;
-            SetStripColours4(m_blk, white, white);
-            m_60 = 0.0f;
-            FLD(float, 0x6c) = 0.0f;
-            m_54 = 2;
-            GlobeMoveCue();
+            TurnDoneStrip(this);
+            TurnDoneEnd(this);
             return;
         }
-        // Turning: blend the pitch and yaw between the old and the new region, the shorter way round.
-        float angle = m_60 * 720.0f;
-        angle *= g_k3A1248;
-        float b = (Cos(angle) + 1.0f) * 0.5f;
-        float pitch = kGlobePitch[m_5c] * (1.0f - b) + kGlobePitch[m_58] * b;
-        float yaw;
-        if (m_54 == 3) {
-            if (kGlobeYaw[m_5c] > kGlobeYaw[m_58])
-                yaw = (1.0f - b) * kGlobeYaw[m_5c] + b * kGlobeYaw[m_58];
-            else
-                yaw = (kGlobeYaw[m_5c] + 360.0f) * (1.0f - b) + b * kGlobeYaw[m_58];
-        } else {
-            if (kGlobeYaw[m_58] > kGlobeYaw[m_5c])
-                yaw = b * kGlobeYaw[m_58] + (1.0f - b) * kGlobeYaw[m_5c];
-            else
-                yaw = (kGlobeYaw[m_58] + 360.0f) * b + (1.0f - b) * kGlobeYaw[m_5c];
-        }
-        POS = kGlobeCamA;
-        COPY_POS();
-        GS->Sp()->SetAngles(pitch, yaw);
-        GS->b34 = 0xff;
-        GS->b35 = 0xff;
-        SET_B3637(0xff, 0);
-        GS->Sp()->SetScale(1.0f, 0.0f);
-        float c = ClampF(m_60 * 4.0f, 0.0f, 1.0f);
-        CVec4 white;
-        white.x = white.y = white.z = 1.0f;
-        white.w = 1.0f - c;
-        CVec4 tint = g_feFade.colour;
-        tint.w = white.w;
-        SetStripColours4(m_blk, white, tint);
+        TurnBlend(this, false);
         return;
-    }
+    case 4:
+        m_60 = m_60 + dt;
+        if (m_60 > 0.25f) {
+            TurnDoneSnap(this);
+            TurnDoneStrip(this);
+            m_60 = 0.0f;
+            TurnDoneEnd(this);
+            return;
+        }
+        TurnBlend(this, true);
+        return;
     case 5:
     case 6: {
         m_60 = m_60 + dt;
