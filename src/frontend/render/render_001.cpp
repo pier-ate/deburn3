@@ -121,38 +121,54 @@ extern CVec2 g_feFlagUv1[2];            // 0x00572410
 extern CVec2 g_feFlagUv2[2];            // 0x005723C0
 extern CVec2 g_feFlagUv3[2];            // 0x005723F8
 
-// FUNCTION: 0x000f2570 DrawFeFlagBox (NONMATCHING MVP draft from the disassembly (mvploop8); the game also
-// builds a dead 6-corner array from spr->pos, omitted)
+// FUNCTION: 0x000f2570 DrawFeFlagBox (NONMATCHING w51b 493 -> 6: the five statics are each initialised where they are
+// declared (own guard bit 1..0x10 of 0x754BE0; the old `static bool s_init` flag gave one guard and a 200-insn shape), from
+// CVec2 products (`size * K` expression temporaries: the game's [esp+8]/[esp+0xc] copy before the static stores); the
+// fifth static (0, 0) is written and never read; c is an 8-element array whose c[2..7] the game fills with
+// (pos.x + off1.x, pos.y) and never reads (frame 0x68; stores kept because c escapes to Draw2DRects); cells 2-4 are
+// `c[1] = c[0] + size`; w51b 78 -> 6: the six copies are `CVec2(cx, cy)` of two float locals (`cx = pos.x + off1.x`,
+// `cy = pos.y`; the game loads pos.y first and keeps both in XMM), as one repeated expression 78, a loop 84, a `corner`
+// CVec2 151, pos + CVec2(..) 39, a `dead[6]` local or a pointer walk: the array is deleted as dead. Left: 2 operand rows,
+// the first multiply of the third static (the game loads K2.x first and then mulss size.x, ours size first; every
+// operator form of the product gives the same code, the explicit `CVec2(K2.x * size.x, size.y * K2.y)` 81, a
+// `CVec2(K2.x, K2.y) * size` 30; the operand order of the products depends on the rest of the function, so re-check
+// it after any change: build/agent_w51b/combo.py flips them per static)
 // Draw callback of SetupFlagBox: ctx points at the four flag bytes (+0x20). The cell geometry is
 // computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0).
 void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
 {
-    static CVec2 s_off3, s_off1, s_size23, s_size01;
-    static bool s_init;
+    // Each static has its own guard bit (0x754BE0 bits 1..0x10), initialised where it is declared.
+    static CVec2 s_off3 = g_feFlagCellK3 * spr->size;
+    static CVec2 s_off1 = g_feFlagCellK1 * spr->size;
+    static CVec2 s_size23 = spr->size * g_feFlagCellK2;
+    static CVec2 s_size01 = g_feFlagCellK0 * spr->size;
+    static CVec2 s_zero(0.0f, 0.0f);
     const signed char *flags = (const signed char *)ctx;
-    if (!s_init) {
-        s_off3   = CVec2(spr->size.x * g_feFlagCellK3.x, spr->size.y * g_feFlagCellK3.y);
-        s_off1   = CVec2(spr->size.x * g_feFlagCellK1.x, spr->size.y * g_feFlagCellK1.y);
-        s_size23 = CVec2(spr->size.x * g_feFlagCellK2.x, spr->size.y * g_feFlagCellK2.y);
-        s_size01 = CVec2(spr->size.x * g_feFlagCellK0.x, spr->size.y * g_feFlagCellK0.y);
-        s_init = true;
-    }
     CVec4 colours[2];
     colours[0].v = _mm_mul_ps(g_feFadeColour3.v, spr->colour.v);
     colours[1].v = _mm_mul_ps(g_feFadeColour2.v, spr->colour.v);
+    // c[2..7] are filled and never read (the game keeps the stores because c escapes to Draw2DRects)
+    CVec2 c[8];
+    float cx = spr->pos.x + s_off1.x;
+    float cy = spr->pos.y;
+    c[2] = CVec2(cx, cy);
+    c[3] = CVec2(cx, cy);
+    c[4] = CVec2(cx, cy);
+    c[5] = CVec2(cx, cy);
+    c[6] = CVec2(cx, cy);
+    c[7] = CVec2(cx, cy);
     Set2DTexture(g_feFlagBoxTexture);
-    CVec2 c[2];
     c[0] = CVec2(s_off1.x, 0.0f);
-    c[1] = CVec2(s_off1.x + s_size01.x, s_size01.y);
+    c[1] = c[0] + s_size01;
     Draw2DRects((const C2DColour *)&colours[flags[0]], &spr->pos, c, 1, g_feFlagUv0);
-    c[0] = CVec2(s_off1.x, s_off1.y);
-    c[1] = CVec2(s_off1.x + s_size01.x, s_off1.y + s_size01.y);
+    c[0] = s_off1;
+    c[1] = c[0] + s_size01;
     Draw2DRects((const C2DColour *)&colours[flags[1]], &spr->pos, c, 1, g_feFlagUv1);
     c[0] = CVec2(0.0f, s_off3.y);
-    c[1] = CVec2(s_size23.x, s_off3.y + s_size23.y);
+    c[1] = c[0] + s_size23;
     Draw2DRects((const C2DColour *)&colours[flags[2]], &spr->pos, c, 1, g_feFlagUv2);
-    c[0] = CVec2(s_off3.x, s_off3.y);
-    c[1] = CVec2(s_off3.x + s_size23.x, s_off3.y + s_size23.y);
+    c[0] = s_off3;
+    c[1] = c[0] + s_size23;
     Draw2DRects((const C2DColour *)&colours[flags[3]], &spr->pos, c, 1, g_feFlagUv3);
 }
 

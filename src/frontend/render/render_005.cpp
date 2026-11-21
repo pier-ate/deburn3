@@ -91,7 +91,7 @@ struct STextSpriteTail
     float          shrink;              // +0x08
 };
 
-// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
+// FUNCTION: 0x000f86a0 BuildTextSpriteStrip (NONMATCHING w51b no change (410; same loop as BuildFeTextStrip 0xF7710, whose store/IV variants gave nothing: see its note; the game re-reads tail and font from [ebp+8]/[ebp+0xc] and holds neither in a register across the first glyph lookup, ours keeps tail in ESI); esc453 814 -> 415: CVec2-operator form as BuildFeTextStrip
 // (render_004) 814 -> 492, CONV_STACK(tail/font) (the game reads both from [ebp+8]/[ebp+0xc]; ours had font in
 // EDX) -> 415 (DrawTextSpriteCb 706 -> 699 with it); left: the shear product is evaluated size.x/size.y*uScale
 // (game uScale/size.y*size.x; the compiler picks the order whichever way it is written), IV registers and
