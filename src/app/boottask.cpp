@@ -391,7 +391,7 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING first draft, all paths written; frame 0x184 vs 0x154; this=ESI ok but the game keeps racer/body in EDI (callee Func_12F820 takes this=EDI) and ours in a stack slot, so every later offset shifts; the QuatRight/QuatUp return reads now go through .v (score 810 -> 756); pad bits/loops not yet compared past the first block; tried: no named sub local, stand-in shape of Func_12F820 from p409, inline_depth(0) (kills Value/ClampF/operator inlining: rejected), QuatRight/QuatUp read via .v (kept), body-before-matrix local order (neutral); suspect: the extra CVec4 locals in the debris blocks make the frame 0x30 too big; best score 756)
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING w45a 469 -> 328, 588 insns vs 594, frame 0x154 = the game's; w45a: (1) rotX/rotY/both in their own block (frame 0x194 -> 0x154: the matrix temps share slots after the block ends, g17), `CMatrix both; both = rotX * rotY;` (declare then assign: the game copies the product out); (2) the view-camera store goes through the member `CBootSub::m_camera` (+0x40, include/app/boottask.h) of a local `CBootSub *sub = &m_sub` (the game's `mov [edi+0x40], &g_viewCamera` reuses EDI = &m_sub; `[esi+0x210]` when written through m_sub directly), the virtual call stays `m_sub.Slot2()`; (3) both bone loops index CMatrix arrays (`wheel[i]`, `part[j].row[3]`) and `d->m_320[j]` / `out[i]` by the counter: the pointer-pair `*ang++ = *fadeOut++` merged into one induction (ang - fadeOut), the indexed forms give the game's two induction registers + the stack-held third; (4) the model is re-read through `matrix + 0x40` at the m_238 part-list test (the game keeps `model` only for the m_23c block and the loop-2 index); (5) racer is not a local: matrix/body/list each add to g_raceState.racers[0] (328 vs 342 with `racer`); left: the game keeps matrix in EBX and body in EDI (`lea ebx,[edi+0x10]; add edi,0x90` in place), ours body in EBX and matrix in EDX/stack (75 regalloc rows, 33 slot rows: regwebs: game matrix web w=8, body w=5+3+3, ours body w=7 only); the tail clear `add eax,0x101c; [eax]=0; [eax+4]=0` (flags pointer local does not move it; likely an inlined helper taking the flags pointer); out[i] (384) vs `*out++` (406 but 593 insns: the game computes `lea ecx,[edi+0x4e8]` after the loop guard); earlier: first draft, QuatRight/QuatUp .v reads (810 -> 756), no named sub local, Func_12F820 stand-in shape, inline_depth(0) rejected, body-before-matrix order neutral (also 339 here))
 // Per-frame step: steps the two link objects, drives the first racer's camera/part model from the online
 // pad (sticks 23/24/25/27 orbit and zoom, buttons 1/14/15 spawn debris pieces and toggle the draw flag, 26
 // selects the part list entry, 12 cycles a model byte), and copies the six pad axes into the racer's flags.
@@ -406,20 +406,20 @@ void CBootTask::Update()
         ((SBootModeView *)mode)->Update();
     if (owner)
         ((SBootOwnerView *)owner)->Stop();
-    char *racer = (char *)g_raceState.racers[0];
-    char *list = *(char **)(*(char **)(racer + 0x50) + 0x16c0);
-    char *matrix = racer + 0x10;
-    char *body = racer + 0x90;
+    char *list = *(char **)(*(char **)((char *)g_raceState.racers[0] + 0x50) + 0x16c0);
+    char *matrix = (char *)g_raceState.racers[0] + 0x10;
+    char *body = (char *)g_raceState.racers[0] + 0x90;
     if (list)
         *(char **)(body + 0x1024) = list + d->m_238 * 12;
     char *model = *(char **)(matrix + 0x40);
     if (d->m_23c) {
         d->m_22c = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * 1.6f;
+        CBootSub *sub = &m_sub;
         if (m_sub.Slot2()) {
             BtFloatAt(this, 0x1e0) = 40.0f;
             BtFloatAt(this, 0x1e4) = 0.0f;
-            g_viewCamera.m_target = (CViewTarget *)&m_sub;
-            *(CViewCamera **)((char *)this + 0x210) = &g_viewCamera;
+            g_viewCamera.m_target = (CViewTarget *)sub;
+            sub->m_camera = &g_viewCamera;
         }
         d->m_23c = 0;
     }
@@ -458,7 +458,7 @@ void CBootTask::Update()
         if (d->m_240 == 1.0f)
             d->m_240 = 0.333f;
     }
-    if (*(char **)(model + 0x16c0)) {
+    if (*(char **)(*(char **)(matrix + 0x40) + 0x16c0)) {
         float sel = ActiveOnlinePad()->Value(26);
         if (sel > 0.5f) {
             if (!d->m_233) {
@@ -501,44 +501,45 @@ void CBootTask::Update()
         ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
     {
         float *out = (float *)(body + 0x4e8);
-        char *m = body;
+        CMatrix *wheel = (CMatrix *)body;
         for (int i = 0; i < *(signed char *)(*(char **)(matrix + 0x40) + 0xd); i++) {
             float ang = (i & 1) ? d->m_228 : -d->m_228;
             CMatrix rot;
-            rot = CMatrix::Rotation(BtVecAt(m, 0), ang);
+            rot = CMatrix::Rotation(wheel[i].row[0], ang);
             CVec4 keep;
-            keep.v = BtVecAt(m, 0x30).v;
-            CMatrix turned = BtMatAt(m, 0) * rot;
-            BtMatAt(m, 0) = turned;
-            BtVecAt(m, 0x30) = keep;
-            *out++ = d->m_228 * 6.0f;
-            m += 0x40;
+            keep.v = wheel[i].row[3].v;
+            CMatrix turned = wheel[i] * rot;
+            wheel[i] = turned;
+            wheel[i].row[3] = keep;
+            out[i] = d->m_228 * 6.0f;
         }
     }
-    CMatrix rotX;
-    rotX = CMatrix::Rotation(g_bootAxisX, d->m_220);
-    CMatrix rotY;
-    rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
-    CMatrix both = rotX * rotY;
-    both.GetQuat(BtVecAt(this, 0x1f0));
-    BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
+    {
+        CMatrix rotX;
+        rotX = CMatrix::Rotation(g_bootAxisX, d->m_220);
+        CMatrix rotY;
+        rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
+        CMatrix both;
+        both = rotX * rotY;
+        both.GetQuat(BtVecAt(this, 0x1f0));
+        BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
+    }
     m_sub.Slot4(g_frameTime);
     {
         float *fadeOut = (float *)(body + 0xf60);
         float *ang = &d->m_320[0];
-        char *m = body + 0x180;
+        CMatrix *part = (CMatrix *)(body + 0x180);
         for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
             int idx = *(unsigned char *)(model + 0xadc + j);
             CVec4 axis;
             axis.v = BtVecAt(this, (idx + 0x26) * 16).v;
             CVec4 keep;
-            keep.v = BtVecAt(m, 0x30).v;
+            keep.v = part[j].row[3].v;
             CMatrix rot;
-            rot = CMatrix::Rotation(axis, *ang - *fadeOut);
-            BtMatAt(m, 0) *= rot;
-            BtVecAt(m, 0x30) = keep;
-            *ang++ = *fadeOut++;
-            m += 0x40;
+            rot = CMatrix::Rotation(axis, d->m_320[j] - *fadeOut);
+            part[j] *= rot;
+            part[j].row[3] = keep;
+            d->m_320[j] = *fadeOut++;
         }
     }
     if (OnlinePadAxis12Latch((char *)this)) {
@@ -553,8 +554,9 @@ void CBootTask::Update()
         if (d->m_248 != 2) {
             char *r = (char *)g_raceState.racers[0] + 0x90;
             r[0x101b] = 0;
-            *(int *)(r + 0x101c) = 0;
-            *(short *)(r + 0x1020) = 0;
+            char *flags = r + 0x101c;
+            *(int *)flags = 0;
+            *(short *)(flags + 4) = 0;
         }
         if (g_game.mode == 5) {
             g_game.thing = &g_frontEnd;

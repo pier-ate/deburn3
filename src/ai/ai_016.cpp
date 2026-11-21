@@ -3900,15 +3900,15 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
-static inline bool EdgeNodeClear(unsigned char slot, unsigned short node)
+static __forceinline bool EdgeNodeClear(unsigned char slot, unsigned short node)
 {
     // ClearAhead(node, 1), inlined. The game expands the whole ClearAhead loop here (0x177CB4, 0x177DA0);
     // ClearAheadInline(g_roadSegs[slot].m_track, node, 1) in a __forceinline EdgeNodeClear reproduces the
     // loop but scores worse (858 -> 896, esc148) until the walks' loop shape (not rotated in the game) is fixed.
-    return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;
+    return ClearAheadInline(g_roadSegs[slot].m_track, node, 1);
 }
 
-// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING semantics follow the disassembly (promoted from the MVP draft, B3_MVP gate removed, driver stand-in deleted, no other match lost); register homes differ: game keeps node216=EBX, seg=EDI, lane=ESI with cur/curSeg in [esp+0x1c]/[esp+0x14], ours EDI/ESI/EBX with different spills, so every block is shifted; tried: RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop; left to the permuter)
+// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING w45a 857 -> 659 (harness MATCHes of the TU unchanged); (1) EdgeNodeClear is `static __forceinline` and calls ClearAheadInline(track, node, 1): the game expands the whole ClearAhead loop (`mov edi,1 .. add edi,0xffff .. test di,di`) at both lane walks; as `static inline` it stayed an out-of-line call (insns 365 -> 420 = the game's count); (2) both lane walks are `do { .. if (ns == 0xFF || !EdgeNodeClear(ns, nn)) break; ..; curSeg = &g_roadSegs[ns]; } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0)` with the pre-test `if (LanesAreSideBySide(cur) != 0)` before it (the game jumps into the loop body from the pre-test and back-edges to a `mov esi,[esp+0x18]` lane reload): the first walk's body is now the game's instruction sequence (loop 1 +0xe2..+0x18b rows all agree up to registers), the for(;;)/break form was 858; (3) `cur` declared right after curSeg (the game initialises it before the side test); the `(unsigned short)(x + 8)` casts on the first two lane tests are neutral; left: our insn count is 380 (game 420: the second walk's and the final walk's expansions are still compressed: ours emits `xor eax,eax; mov ax,[..]` zero-extending loads of the next node where the game keeps `mov ax,..` and one more LanesAreSideBySide re-push; skeleton diff 254 -> 318 although the score fell 858 -> 659, so judge with both); register homes unchanged: game node216=EBX/seg=EDI/lane=ESI, cur/curSeg in [esp+0x1c]/[esp+0x14]; earlier: MVP draft promoted, RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop)
 // CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), from the disassembly.
 // From node216 on the planner's segment: while the lanes there are blocked, step along link `lane` (then from the
 // start along the other link) to the first node whose lanes are free; from there walk link `lane` while the lanes
@@ -3935,6 +3935,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
     *outNode = 0xFFFF;
     CRoadSeg *seg = v->m_seg;
     CRoadSeg *curSeg = seg;
+    unsigned short cur = node216;
     int lane, other;
     if (side == 1) {
         lane = 0;
@@ -3956,42 +3957,39 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
             n = Clamp(n, 0, t->m_count - 1);
     }
     int cnt = Min((unsigned short)n, 0x14);
-    unsigned short cur = node216;
     CRoadSeg *edgeSeg = seg;
-    if (seg->LanesAreSideBySide(node216, this, (unsigned short)(node216 + 8)) & 4) {
+    if (seg->LanesAreSideBySide(node216, this, node216 + 8) & 4) {
         // blocked here: find the first free node along link `lane`, else along the other link from the start
-        if (seg->LanesAreSideBySide(node216, this, (unsigned short)(node216 + 8)) != 0) {
-            for (;;) {
+        if (seg->LanesAreSideBySide(node216, this, node216 + 8) != 0) {
+            unsigned short nn;
+            do {
                 const CRoadNode *nd = &curSeg->m_track->m_nodes[cur];
                 unsigned char ns = nd->m_seg[lane];
-                unsigned short nn = nd->m_next[lane];
+                nn = nd->m_next[lane];
                 if (ns == 0xFF || !EdgeNodeClear(ns, nn))
                     break;
                 *outSeg = ns;
                 *outNode = nn;
                 cur = nn;
                 curSeg = &g_roadSegs[ns];
-                if (curSeg->LanesAreSideBySide(nn, this, (unsigned short)(nn + 8)) == 0)
-                    break;
-            }
+            } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
         }
         edgeSeg = curSeg;
         if (curSeg->LanesAreSideBySide(cur, this, (unsigned short)(cur + 8)) != 0) {
             curSeg = v->m_seg;
             cur = node216;
-            for (;;) {
+            unsigned short nn;
+            do {
                 const CRoadNode *nd = &curSeg->m_track->m_nodes[cur];
                 unsigned char ns = nd->m_seg[other];
-                unsigned short nn = nd->m_next[other];
+                nn = nd->m_next[other];
                 if (ns == 0xFF || !EdgeNodeClear(ns, nn))
                     break;
                 *outSeg = ns;
                 *outNode = nn;
                 cur = nn;
                 curSeg = &g_roadSegs[ns];
-                if (curSeg->LanesAreSideBySide(nn, this, (unsigned short)(nn + 8)) == 0)
-                    break;
-            }
+            } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
             edgeSeg = curSeg;
         }
     }

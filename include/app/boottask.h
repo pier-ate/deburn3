@@ -21,7 +21,9 @@ public:
     virtual bool Slot2();               // slot 2: called by Update (0x12AC0), true = take over the view camera
     virtual void Slot3();               // slot 3: called by Stop
     virtual void Slot4(float dt);       // slot 4: per-frame step, called by Update with g_frameTime
-    char m_pad04[0x74 - 4];
+    char m_pad04[0x40 - 4];
+    class CViewCamera *m_camera;        // +0x40 set by Update (0x12AC0) when Slot2 takes over the view camera
+    char m_pad44[0x74 - 0x44];
 };
 
 // 0x3A9154
