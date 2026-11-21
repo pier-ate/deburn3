@@ -21,9 +21,9 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);
 void __stdcall MergeRecords(SRecords *saved, const SRecords *live);
 
 int g_45B9B0, g_45B9B4, g_44D678, g_44D67C, g_44D670;
-int FindTrackIndex(CgsID id) { g_fp(); return (int)id; }
+int FindTrackIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32); }   // w49r: both halves (cdecl, id on the stack)
 PIN_FUNC(FindTrackIndex);
-int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
+int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32) + 1; }
 PIN_FUNC(FindVehicleIndex);
 
 unsigned short g_defaultRecordName[9] = { '#', '@', '|', '^', 0, 0, '-', 0 };   // 0x3C83D4 (real ResetTrackRecords is in src)
@@ -32,7 +32,7 @@ unsigned short g_defaultRecordName[9] = { '#', '@', '|', '^', 0, 0, '-', 0 };   
 #include "vehicle/netsnapshot.h"
 #include <xtl.h>
 volatile int g_sA;
-int FindCarIndex(CgsID id) { g_fp(); return (int)id; }
+int FindCarIndex(CgsID id) { g_fp(); return (int)id + (int)(id >> 32); }
 PIN_FUNC(FindCarIndex);
 CSnapSession *g_session;
 bool g_fe_463D51, g_fe_5A3759;

@@ -43,7 +43,7 @@ void CSfxPlayer::PlayCountdownTick5(float left)
 // esc416: the game's 0x158640 writes eax,ecx,edx; this body wrote EAX only and 0x521F0 kept EDX across it
 // (xmmclobber --gp FEWER-live edx): CLOB_ECX/CLOB_EDX give it the game's set.
 #include "common/leafclob.h"
-int FindTrackIndex(CgsID id) { g_sink521 = (int)id; CLOB_ECX(); CLOB_EDX(); return g_sink521; }
+int FindTrackIndex(CgsID id) { g_sink521 = (int)id + (int)(id >> 32); CLOB_ECX(); CLOB_EDX(); return g_sink521; }   // w49r: both id halves (the game's stack[+4,+8])
 // esc230: CHudSprite::SetText/SetImage are __forceinline views of the CFeSprite members (hud/hudwidget.h).
 // esc691: the real body (hud_008.settext.cpp includes src/frontend/render/render_004.cpp) replaces the stand-in.
 #define H8_SETTEXT_REAL
@@ -100,6 +100,8 @@ int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
 static inline int Max008(int a, int b) { return a > b ? a : b; }
 void CB3HUDComponent::Register(int player, CB3HUDManager *owner, int nPools, int nSprites, int nTexts)
 {
+    // w49r tried: the real body's form (src/hud/hud_010.cpp, p->nPools ...): convention still eax/ecx + 4 stack args
+    // (ret 0x10, game: owner=EDX, 3 stack ints, ret 0xC); the only caller (CTimeWidget::Init 0x51C70) MATCHes anyway.
     char *v = (char *)&owner->players[player];
     m_poolId = *(short *)(v + 0x58);
     *(int *)(v + 0x58) += nPools;

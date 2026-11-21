@@ -39,22 +39,17 @@ bool CB3Game::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
 // esc356 tried: this=ECX via a shift count (SAME) as a sink write (0x57040 1948 -> 1963) or an index read
 // (1951); the real bodies need RaceLength/LapProgress. Kept the EAX leaves.
 // w32b: the real body's shape (this=ECX, calls nothing, clobbers EAX/EDX/XMM0-3; hud_standins.h's copy).
-float CRaceProgress::LapDistance()
-{
-    int n = g_raceState.numSplits;
-    if (n == 0)
-        return 0.0f;
-    CSplit *sp = g_raceState.splits;
-    float start = 0.0f;
-    if (split)
-        start = sp[split - 1].distance;
-    float len = sp[split].distance - start;
-    if (g_raceState.pointToPoint)
-        return splitFrac * len + start;
-    return (float)lap * sp[n - 1].distance + splitFrac * len + start;
-}
+// w49r: the shared real body (lapdistance.standins.h: this=ECX, lap index at +0x350 like the game; the copy here
+// had this=EDX and read `lap` (+0x14)).
+#include "../score/lapdistance.standins.h"
 // t10: `return lapStart + (float)(1 << (int)this)` gives this=ECX (conv SAME) but 0x57040 1029 stays 1029: not kept.
-float CRaceProgress::LapFraction() { return lapStart; }
+// w49r: the real body (score.cpp): this=ECX like the game.
+float CRaceProgress::LapFraction()
+{
+    if (lapStart != -1.0f && numLaps > 0)
+        return LapProgress() / RaceLength(numLaps);
+    return 0.0f;
+}
 
 // 0x141010 (channel=EAX, ret 0x18); 0x141150 / 0x140D30 (this=ESI, level=EAX).
 // esc431: fe_standins.h's FE_STANDIN_PLAY form (every stack param pinned; the sink form dropped the unused

@@ -84,10 +84,9 @@ void *volatile harness_escape_takedown[] = { &g_takedownBoostH, &g_takedownPoint
 void CBoostBar::Add(float amount)
 {
     CONV_STACK(amount);
-    g_t2 = (int)amount;
     g_clob(0);
-    g_t3 = (int)this;
-    g_t4 = (int)this + 4;
+    m_fill = amount;     // w49r: this=ESI like the real body (members written after the call; was a sink write: EAX)
+    m_earned = amount;
 }
 // The real body's statements (score.cpp), the mode's ScoreFlags virtual call as g_clob.
 void ScoreTakedownEvent(CRaceProgress *p)
