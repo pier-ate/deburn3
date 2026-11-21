@@ -3028,7 +3028,15 @@ static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type,
 }
 
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@CB3PostEventComponent@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
-// the stack, ret 4, `and esp,-16` frame; f28a found 53 -> 18 (715 insns as the game) with a redundant second `fade =
+// the stack, ret 4, `and esp,-16` frame; f33a 53 unchanged, 27 more forms of loop 3's fade arm, none moves it: the else
+// value read back (`A[0] = A[1]` / through fade: 56), `(float)-1` / double literal, the loop-2 idiom (`if (in) { lit = A;
+// A[0] = f2; } if (!lit) A[0] = -1;` with a second pointer 53, with fade itself and no early assignment 63, [1] stored in
+// the arms 83), the early [1] store only + fade assigned in both arms (63), `A[1] = -1` again in the in-range arm (52: the
+// branches are the game's but VC keeps the second [1] store, 8 bytes more), inverted / do-while-break forms, a predicate
+// helper (expression, if/return, nested), value / store helpers, bool locals, a ternary store: all 53. What the arm needs
+// is a SECOND statement that VC removes later; only the fade re-assignment does that so far. The three reload ties: the
+// game restores the spilled local (fb / h / s1) after the non-zero constants and before the zero in all three, ours
+// before the 0.4 constant at +0x30B and after the zero at the other two; no source lever found. f28a found 53 -> 18 (715 insns as the game) with a redundant second `fade =
 // g_feRowFadeA` inside loop 3's in-range arm (as loop 2's arm); not kept (a redundant assignment that only places a
 // store: implausible source), so 53 stands. With it VC keeps `jbe; jbe; store f2; jmp; store -1`; without it the f2 store is hoisted above the second test in every
 // form of the test: 3-way chain, nested ifs, helpers, `*fade`: all 53; the assignment in the else arm 50, in both 61).
