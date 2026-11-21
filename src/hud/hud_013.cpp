@@ -141,7 +141,7 @@ void CB3HUDScoreList::Update(float dt)
 // texture, palette).
 struct SHudImageCtx
 {
-    float u0, v0, u1, v1;
+    CVec2 uv0, uv1;
     const void *texture;
     int palette;
 };
@@ -247,7 +247,7 @@ static __forceinline void ScoreListFree(CFeTexDict *dict, void *mem, int layer)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING w45a (no change, 1182): re-tried the icon arm written first as `if (retired || (kind == 2 && ai->disabled)) {icon} else {text}` (1200, skeleton 251 -> 250: the compiler lays the arms out the same, text first, so the game's icon-first layout is not source order); RacerAtPosition with the count read once into a local (`int count = g_raceState.numRacers`) is the identical build (the inner loop's reload of the global is a register-pressure reload: the game keeps the count in EDX and the index in ECX, ours the reverse); w32c 1280 -> 1182 (skeleton diff 296 -> 251): the harness now has the REAL out-of-line CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, as the game's calls) and Init expands InitAllocSprite (TU-local forceinline copy) instead of the pinned inline member (the pin gave 58F80 the declared convention and merged its two Alloc calls); condition written text-arm-first; left: the compiler lays the icon arm out after the name part (the game: icon arm first, jmp over the text arm) whatever the source order (tried both), register homes (game w=EBX, pos=ESI, slot=EDI; frame 0xe4 vs 0xc4). esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING w48f 1182 -> 656 (skeleton 251 -> 98, 544 insns vs 550): (1) the arm layout was the whole `moved` mass: `bool showIcon = retired || (kind == 2 && ai->disabled); if (showIcon) {icon} else {text}` gives the game's icon-first layout (`jne icon; cmp kind; jne text; test; je text; icon: .. jmp end; text:`), written straight into the `if (..)` VC puts the else arm first in either source order (probe build/agent_w48f/lay.cpp F1-F8 vs G1; the w45a/w32c notes below that say the layout is not controllable are superseded); 1182 -> 713; (2) the harness SetText stand-in with the game's convention (H13_SETTEXT_SAME, pivot=ECX; it was a loss before the layout) 713 -> 708 (Init 240 -> 233); (3) SHudImageCtx uv0/uv1 are CVec2 members assigned from CVec2 temporaries (the game's movss [esp+k] / mov r,[esp+k] / mov [ctx],r pairs): 708 -> 656; left: homes (game w=EBX, pos=ESI, slot=EDI and r only on the stack [esp+0x1c]; ours w=EDI, slot=ESI, r=EBX, pos on the stack; out-pointer / non-forceinline RacerAtPosition forms are the identical build), frame 0xc4 vs 0xe4, game recomputes `lea eax,[esi+1]` (rank) inside the inner loop while ours hoists it, `total` in xmm3 vs xmm0; older: w45a (no change, 1182): re-tried the icon arm written first as `if (retired || (kind == 2 && ai->disabled)) {icon} else {text}` (1200, skeleton 251 -> 250: the compiler lays the arms out the same, text first, so the game's icon-first layout is not source order); RacerAtPosition with the count read once into a local (`int count = g_raceState.numRacers`) is the identical build (the inner loop's reload of the global is a register-pressure reload: the game keeps the count in EDX and the index in ECX, ours the reverse); w32c 1280 -> 1182 (skeleton diff 296 -> 251): the harness now has the REAL out-of-line CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, as the game's calls) and Init expands InitAllocSprite (TU-local forceinline copy) instead of the pinned inline member (the pin gave 58F80 the declared convention and merged its two Alloc calls); condition written text-arm-first; left: the compiler lays the icon arm out after the name part (the game: icon arm first, jmp over the text arm) whatever the source order (tried both), register homes (game w=EBX, pos=ESI, slot=EDI; frame 0xe4 vs 0xc4). esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
 // Written from the disassembly: the race standings, one row per unfinished racer in position order
 // (name left, distance to the finish or a retired icon right).
 void __stdcall Func_58F80(CB3HUDScoreList *w)
@@ -273,7 +273,27 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         colB = g_hudManager.white;
         float y = (float)slot * kHud013_90 + 120.0f;
 
-        if (!r->progress.retired && (r->progress.kind != 2 || !r->progress.ai->disabled)) {
+        bool showIcon = r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled);
+        if (showIcon) {
+            // Icon.
+            if (w->m_sprites[slot * 2 + 1]) {
+                ScoreListFree(dict, w->m_sprites[slot * 2 + 1], w->m_poolNext);
+                w->m_sprites[slot * 2 + 1] = 0;
+                IconSprite(w, slot) = (CHudSprite *)dict->Alloc((int)w->m_root, w->m_poolNext);
+            }
+            CHudSprite *icon = IconSprite(w, slot);
+            SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
+            ctx->texture = g_fe_4608F4;
+            ctx->uv0 = CVec2(0.0f, 0.0f);
+            ctx->uv1 = CVec2(1.0f, 1.0f);
+            ctx->palette = 0;
+            {
+                CVec2 anchor(kHud013_8c, y);
+                CVec2 pivot(1.0f, 0.0f);
+                CVec2 size(24.0f, 24.0f);
+                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
+            }
+        } else {
             // Distance text.
             if (IconSprite(w, slot)) {
                 ScoreListFree(dict, IconSprite(w, slot), w->m_poolNext);
@@ -338,27 +358,6 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             CVec2 tpivot(1.0f, 0.0f);
             w->m_sprites[slot * 2 + 1]->SetText(&tpos, &colA, &colB, 24.0f, 1.0f, 0x41, FLT_MAX,
                                                 &tpivot, buf);
-        } else {
-            // Icon.
-            if (w->m_sprites[slot * 2 + 1]) {
-                ScoreListFree(dict, w->m_sprites[slot * 2 + 1], w->m_poolNext);
-                w->m_sprites[slot * 2 + 1] = 0;
-                IconSprite(w, slot) = (CHudSprite *)dict->Alloc((int)w->m_root, w->m_poolNext);
-            }
-            CHudSprite *icon = IconSprite(w, slot);
-            SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
-            ctx->texture = g_fe_4608F4;
-            ctx->u0 = 0.0f;
-            ctx->v0 = 0.0f;
-            ctx->u1 = 1.0f;
-            ctx->v1 = 1.0f;
-            ctx->palette = 0;
-            {
-                CVec2 anchor(kHud013_8c, y);
-                CVec2 pivot(1.0f, 0.0f);
-                CVec2 size(24.0f, 24.0f);
-                icon->Place(anchor, pivot, size, g_hudManager.barColour, (HudDrawFn)Draw2DImage);
-            }
         }
 
         // The racer's name, shortened with an ellipsis to fit left of the distance.

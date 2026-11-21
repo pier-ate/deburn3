@@ -61,11 +61,7 @@ static __forceinline void DrawRoadLink(CRoadSeg *seg, int node, CRGBA colour0, C
     d.y += 20.0f;
 
     CRGBA ends;
-    if ((n->m_flags & 7) != 5) {
-        f = a;
-        e = c;
-        ends = colour1;
-    } else {
+    if ((n->m_flags & 7) == 5) {
         bool hasPrev = n->m_seg[0] != 0xFF;
         bool hasNext = n->m_seg[1] != 0xFF;
         if (hasPrev) {
@@ -96,6 +92,10 @@ static __forceinline void DrawRoadLink(CRoadSeg *seg, int node, CRGBA colour0, C
         e = Vec4Add(d, dir * len);
         f = Vec4Add(b, dir * len);
         ends = colour0;
+    } else {
+        f = a;
+        e = c;
+        ends = colour1;
     }
     SetDbgVertex(&v[0], f, ends);
     SetDbgVertex(&v[1], b, colour1);
@@ -107,6 +107,13 @@ static __forceinline void DrawRoadLink(CRoadSeg *seg, int node, CRGBA colour0, C
 }
 
 // FUNCTION: 0x0002c640 (NONMATCHING)
+// w48f 1053 -> 1036: the ==5 (fade-out ends) arm written first in DrawRoadLink (the game's layout), plain arm as the else.
+// The remaining 73-instruction gap is the D3D expansion: the game expands DrawShadowConst5 (0x43EC0: SetVertexShaderConstant4
+// 0x70 + RwXbDrawWithState) at the loop's three draws (the far-end and plain draws share the RwXbDrawWithState call) and calls
+// it out of line in the picked link's two; ours calls all four. Tried: the real body (d3d8ltcg.lib, HARNESS-LINK, escape of
+// SetVertexShaderConstant4 + g_shadowConst) in the driver instead of the opaque stand-in: identical build; tools/tsweep.py
+// T 56..175 = 1053 (no inline), T 200..250 = 1243 (all four draws expand, the loop-only split does not appear: no loop-depth
+// bonus visible to the forceinline copy); DrawRoadLink as plain `static inline` is not inlined at all (1935 at T 150..800).
 // w31b 1409 -> 1053: the game draws the picked link first (DrawShadowConst5 called out of line, as the Ghidra
 // listing shows) and then walks the rest with `while (nextSeg != 0xFF)`; both are one forceinline DrawRoadLink
 // (two expansions), and a link's plain ribbon and its far-end fade ribbon share ONE vertex tail (the plain

@@ -1,4 +1,5 @@
 // Harness driver for src/hud/hud_013.cpp (speed accessor).
+#define H13_SETTEXT_SAME
 #include "hud/racestate.h"
 #include "hud/hud013widget.h"
 #include "common/conv.h"
