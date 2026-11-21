@@ -337,11 +337,39 @@ static __forceinline void CallSetScreenHeader(int mode, CgsID id)
 static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
 
-// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING MVP draft, mvploop11; the template is CExtrasCredits::Show 0x80BD0)
-// f8a (431, unchanged): the Open block as 0x72600's lo/hi form (two reads of g_widgetMgr.m_w0000.m_layer, either
-// declaration order) is also 431 and gives `lea eax,[ecx+1]; add ecx,2`; the game has `lea esi,[ecx+2]; lea eax,[ecx+1]`
-// (neither the single `layer` local, `lea edx,[eax+2]; inc eax`, nor the lo/hi reads). The signature also differs
-// (game ret 0x28 = ten stack words, ours 0x24 and EDI as a register parameter), so the block is not the first thing to fix.
+// The car-show screen's fields OpenCarShow writes (C_vt_003AC044 in screenmgr.h names only +0x10 and +0x35).
+struct CCarShowState
+{
+    void *vptr;                         // +0x00
+    int m_04;
+    int m_08;
+    int m_0C;
+    CgsID m_owner;                     // +0x10 the lobby car shown (0 = none)
+    int m_18;
+    int m_class;                        // +0x1C car class (9 = the event's car)
+    int m_shownClass;                   // +0x20
+    int m_shownIndex;                   // +0x24 index in the class
+    int m_28;
+    int m_flags;                        // +0x2C prompt flags
+    int m_pageBase;                     // +0x30
+    bool m_one;                         // +0x34
+    bool m_35;                          // +0x35 the help text is stale
+    char m_36[2];
+};
+
+// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
+// body was re-tuned: CarShowFillList gets isTeam / flag plain (the `!= 0` made setne/test pairs the game does not have: 371 -> 318);
+// the screen's fields through a file-local CCarShowState overlay instead of `int &` references into one raw pointer (the
+// references alias, so VC re-read cls / owner after every store; members let it forward: 180 -> 120); the owner tests read
+// the stored member (s->m_owner, the game's [ebx+0x10]) not the parameter (318 -> 299); the cls != 9 arm before the cls == 9
+// arm (299 -> 226); flags stored as two constants (`if (one) flags = 0x4000001; else ..`) then `|=` in an if/else (not `?:`: the
+// game's hoisted `mov esi,4` is reused by the final g_fe_411BE4 test); `notOwner` = false in the owner arm, true in the others
+// (the game's `xor cl,cl` / `mov cl,1`, no test/sete). Left (118): register homes in the prologue (the game reads owner.hi
+// into ESI first and keeps shade in EDI, ours reads `one` first); the helpMode zero store (game imm, ours the shared zero
+// register); the Func_BD5E0 argument loads (the game loads cls after the shownIndex store, ours hoists it); FeVehicleIndexInClass(owner)
+// reads lo first in the game; the `mov al,1` return value (the game returns true, the header says void: not changeable from here).
+// Tried and dropped: top/mid index locals for the layer block (same), helpMode declared first (130). Older f8a (431): the Open block as 0x72600's lo/hi
+// form is also 431 and gives `lea eax,[ecx+1]; add ecx,2`; the game has `lea esi,[ecx+2]; lea eax,[ecx+1]`. The MVP draft's template is CExtrasCredits::Show 0x80BD0.
 // The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
 // header, the car list (CB3CarouselComponent::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
 // class from the car, otherwise `shade` is the class (9 = the event's car, given by `car`).
@@ -349,11 +377,11 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
                            CgsID car, int colour)
 {
     SetCurrentScreen(screen);
-    char *p = (char *)screen;
-    *(bool *)(p + 0x34) = (bool)one;
-    *(int *)(p + 0x1C) = shade;
-    *(CgsID *)(p + 0x10) = owner;
-    *(bool *)(p + 0x35) = true;
+    CCarShowState *s = (CCarShowState *)screen;
+    s->m_one = one;
+    s->m_class = shade;
+    s->m_owner = owner;
+    s->m_35 = true;
     int helpMode = 0;
     CallSetScreenHeader(shade, owner);
     g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
@@ -372,41 +400,38 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0D08.Func_C9F50();
-    int &cls = *(int *)(p + 0x1C);
-    int &shownCls = *(int *)(p + 0x20);
-    int &shownIdx = *(int *)(p + 0x24);
-    bool fromOwner;
-    if (owner != 0) {
-        int c = GetVehicleClass(owner);
-        cls = c;
-        shownCls = c;
-        int idx = CarShowIndexInClass(owner);
-        shownIdx = idx;
-        CarShowFillList(shownCls, cls, idx, idx, isTeam != 0, flag != 0, colour);
-        fromOwner = true;
-    } else if (cls == 9) {
+    bool notOwner;
+    if (s->m_owner != 0) {
+        int c = GetVehicleClass(s->m_owner);
+        s->m_class = c;
+        s->m_shownClass = c;
+        int idx = CarShowIndexInClass(s->m_owner);
+        s->m_shownIndex = idx;
+        CarShowFillList(s->m_shownClass, s->m_class, idx, idx, isTeam, flag, colour);
+        notOwner = false;
+    } else if (s->m_class != 9) {
+        helpMode = 3;
+        if (s->m_shownClass != s->m_class) {
+            s->m_shownClass = s->m_class;
+            s->m_shownIndex = 0;
+        }
+        CarShowFillList(s->m_shownClass, s->m_class, -1, s->m_shownIndex, isTeam, flag, colour);
+        notOwner = true;
+    } else {
         helpMode = 0xF;
         if (car != 0) {
-            shownCls = GetVehicleClass(car);
-            shownIdx = CarShowIndexInClass(car);
+            s->m_shownClass = GetVehicleClass(car);
+            s->m_shownIndex = CarShowIndexInClass(car);
         }
-        CarShowFillList(shownCls, 9, -1, shownIdx, isTeam != 0, flag != 0, colour);
-        fromOwner = false;
-    } else {
-        helpMode = 3;
-        if (shownCls != cls) {
-            shownCls = cls;
-            shownIdx = 0;
-        }
-        CarShowFillList(shownCls, cls, -1, shownIdx, isTeam != 0, flag != 0, colour);
-        fromOwner = false;
+        CarShowFillList(s->m_shownClass, 9, -1, s->m_shownIndex, isTeam, flag, colour);
+        notOwner = true;
     }
-    g_widgetMgr.m_w60C0.Func_BFCB0(false, !fromOwner);
-    g_widgetMgr.m_w6428.Open(*(CgsID *)(p + 0x10) != 0);
+    g_widgetMgr.m_w60C0.Func_BFCB0(false, notOwner);
+    g_widgetMgr.m_w6428.Open(s->m_owner != 0);
     if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
-        *(int *)(p + 0x30) = *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C);   // 0x55633C
+        s->m_pageBase = *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C);   // 0x55633C
     else
-        *(int *)(p + 0x30) = g_widgetMgr.m_w61C0.m_count;                      // 0x556338
+        s->m_pageBase = g_widgetMgr.m_w61C0.m_count;                      // 0x556338
     int sel = g_feLobby.m_selected;
     CgsID slotCar = g_feLobby.SlotCar(sel);
     if (slotCar != 0) {
@@ -419,15 +444,20 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
         g_widgetMgr.m_w60C0.m_e8 = 0;
     }
     g_widgetMgr.m_w60C0.m_ec = 0.0f;
-    *(int *)(p + 0x08) = 0;
-    *(int *)(p + 0x0C) = 0;
-    *(int *)(p + 0x28) = 0;
-    int flags = *(bool *)(p + 0x34) ? 0x4000001 : 0x4000000;
-    flags |= *(CgsID *)(p + 0x10) != 0 ? 0x10 : 4;
+    s->m_08 = 0;
+    s->m_0C = 0;
+    s->m_28 = 0;
+    if (s->m_one)
+        s->m_flags = 0x4000001;
+    else
+        s->m_flags = 0x4000000;
+    if (s->m_owner != 0)
+        s->m_flags |= 0x10;
+    else
+        s->m_flags |= 4;
     if (shade == 9 || owner == 0)
-        flags |= 0x100;
-    *(int *)(p + 0x2C) = flags;
-    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(flags, 0), helpMode);
+        s->m_flags |= 0x100;
+    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(s->m_flags, 0), helpMode);
     if (g_fe_411BE4 != 4)
         g_fe_411BE4 = 4;
 }

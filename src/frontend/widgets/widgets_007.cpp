@@ -990,7 +990,7 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CGt2dFrame *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING w49w 437 -> 435: the mode 3/4 text ids through one `const int *ids = &g_modeTextIds3[cur * 5]` (cur read once); cur is still homed in EBX from entry (`mov ebx,[ebp+8]` at +0x11 and a reload after the free loop; the game keeps it on the stack: it reads [ebp+8] only at the mode 0 switch and the mode 3/4 tail and reuses the slot as a spill in modes 1/2) so the frame stays 0x94 vs 0xa4; FindTrackIndex / FindVehicleIndex conventions are SAME now and moved nothing. esc404: 417 -> 437 when Func_EBE20 got the game's convention (page=ECX, w on the stack): ours now homes `cur` in EBX from entry (frame 0x94 vs the game's 0xa4), the game reads it from [ebp+8] into EDX only in the mode 3/4 tail and reuses [ebp+8] as a spill slot in mode 0; the tail's text ids are indexed [cur*5*4 + table] in ours vs the game's lea eax,[cur+cur*4] + [eax*4+table] (a 2D g_modeTextIds3[4][5] was neutral); esc402 1190 -> 417, convention now the
 // game's (this=ESI, ret 4): the stack `this` came from a hoisted `char *buf = m_cc` local (the game re-reads
 // [esi+0xcc] at every cell use: ListCell), which took a callee-saved register; plus `case 3: case 4:` (jump
 // table), ListSigned as a function (value read before the cell address), SRecords struct indexing in modes
@@ -1153,8 +1153,9 @@ void C_vt_003AB520::FeListScroll(int cur)
     case 3:
     case 4: {   // esc402 BEHAVIOUR FIX: was `default:`; the game's table (0xEB5B0) has cases 0-4 and `ja` skips modes > 4
         const UTF16 *list[5];
+        const int *ids = &g_modeTextIds3[cur * 5];
         for (int j = 0; j < 5; j++)
-            list[j] = g_textBank->strings[g_modeTextIds3[cur * 5 + j]];
+            list[j] = g_textBank->strings[ids[j]];
         Func_EBE20(cur, this, 5, list);
         break;
     }
