@@ -357,7 +357,17 @@ struct CCarShowState
     char m_36[2];
 };
 
-// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
+// w49z 118 -> 90: the three field stores of the prologue in the order class, owner, one (the game's loads: owner.hi -> ESI, owner.lo -> EAX,
+// one -> CL, shade -> EDI; the old order one, class, owner homed them in ECX/EDX/AL and put the helpMode zero in a register) and
+// `int helpMode = 0` declared before `s->m_35 = true` (the game's `mov [esp+0x14],0` before the [ebx+0x35] store). Tried: owner,
+// one, class (118); owner, class, one (99); m_layers[layer+1] store first (82 by row count but the stores' order is then wrong:
+// the game stores +2 first); a second m_layer read (98); class/index loaded before the stores (131). Left (90): the layer block
+// (game movsx into ECX, `lea esi,[ecx+2]; lea eax,[ecx+1]` both before the table reload, ours EAX / `lea ecx,[eax+2]` / `inc eax`);
+// FeVehicleIndexInClass(owner) after the class stores (game lo in ECX, then the stores, then hi in EAX, `push 0` after the loads;
+// ours hi first, `push 0` first); the Func_BD5E0 argument registers; and `mov al,1` between the last cmp and je: the game returns
+// true in AL, no caller reads it (0x66B62, 0x6E046 pop and ret), but flow_019.drv.cpp (not ours to edit) defines a void stand-in
+// with this signature, so include/frontend/flowscreens.h cannot change to bool without breaking that harness.
+// FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING w49z 90; w49w 371 -> 118, 237 insns = the game's: the harness conventions are the game's now (w49t), so the
 // body was re-tuned: CarShowFillList gets isTeam / flag plain (the `!= 0` made setne/test pairs the game does not have: 371 -> 318);
 // the screen's fields through a file-local CCarShowState overlay instead of `int &` references into one raw pointer (the
 // references alias, so VC re-read cls / owner after every store; members let it forward: 180 -> 120); the owner tests read
@@ -378,11 +388,11 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
 {
     SetCurrentScreen(screen);
     CCarShowState *s = (CCarShowState *)screen;
-    s->m_one = one;
     s->m_class = shade;
     s->m_owner = owner;
-    s->m_35 = true;
+    s->m_one = one;
     int helpMode = 0;
+    s->m_35 = true;
     CallSetScreenHeader(shade, owner);
     g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
     g_widgetMgr.m_w0000.m_active = true;
