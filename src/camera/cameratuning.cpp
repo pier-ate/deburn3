@@ -231,7 +231,7 @@ static __forceinline CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg
     return v;
 }
 
-// FUNCTION: 0x0015f5e0 ?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// FUNCTION: 0x0015f5e0 ?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING w39c 966 -> 597 (insns 622 of 626, skeleton diff 208 -> 86), structural repair of the MVP draft: `switch (m_20) { case 1: .. case 0: .. }` with case 1 FIRST (the game tests 0 then 1 with `sub ecx,0; je; dec ecx; jne` and lays case 1 out first); the distance clamps are core/maths.h ClampF(x, 15, 50) (the game's stack-slot maxss/minss; 966 -> 828); the lane arms write ONE vector q in place (`Right0(n, &q); q.Normalise(); q = p + q * kShotSide`, so VC merges the identical tails as the game does; operator*(float) = the spill + lea + movss chain; the old per-arm `v` locals gave duplicated tails) 828 -> 614; the shot's mid point is `Lerp(p, q, 0.5f)` (the game's esi/edi pointer asm, exact); `from` has only row 3 written (CamLookAt reads the eye; the draft's identity rows were extra stores); `CMatrix look; look = CamLookAt(..)` (the game copies the four rows out of the return slot); mode 0 builds `a`/`look` rows from g_vecX/Y/Z (`.v` movaps loads, the game reads .rdata 0x3F8110..), `{ CMatrix t = a * rot; a = t; }` for the three products (as V04 0x160080), `rel.Dot(*(CVec4 *)(rc + 0x10))` without a fwd copy. Left (597): stack-slot rows (frame 0x234 vs 0x224, 183 !s rows), regalloc (ebx/esi home swap for &m_18/&m_08, edx/ecx), and mode 0 caches the Score result in XMM4 (`movaps xmm4,xmm0`) where the game stores it and re-reads `[this+0xc]` for each BlendKeys argument (not found; RoadFind/BlendKeys real bodies are linked, Score is a stand-in: mode 1's re-reads agree); the lim/step order: with lim first VC turns step into (g_camAimStep / m_74) * m_10, with step first lim's multiply operands swap (`movss xmm3,[m_10]; mulss xmm3,[g_camAimLimit]`); tried `lim = m_10 * g_camAimLimit` (same))
 // Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
 // key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
@@ -245,10 +245,9 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     m_18 = *(unsigned short *)(rc + 0x18C8);
     m_08 = *(CRoadSeg **)(rc + 0x18C4);
     m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
-    if (m_20 == 1) {
-        float ahead = *(float *)(rc + 0x64);
-        if (ahead < kShotMinDist) ahead = kShotMinDist;
-        if (ahead > kShotMaxDist) ahead = kShotMaxDist;
+    switch (m_20) {
+    case 1: {
+        float ahead = ClampF(*(float *)(rc + 0x64), kShotMinDist, kShotMaxDist);
         m_18 = *(unsigned short *)(rc + 0x18C8);
         m_0C = 0.0f;
         m_08 = *(CRoadSeg **)(rc + 0x18C4);
@@ -262,37 +261,34 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         unsigned char *nd = (unsigned char *)m_08->m_track->m_nodes + m_18 * 10;
         CVec4 q;
         if (nd[5] == 0xFF) {
-            CVec4 v;
-            ((CAILaneView *)road)->Right0(n, &v);
-            v.Normalise();
-            q.v = _mm_add_ps(p.v, _mm_mul_ps(v.v, _mm_set1_ps(kShotSide)));
+            ((CAILaneView *)road)->Right0(n, &q);
+            q.Normalise();
+            q.v = _mm_add_ps(p.v, (q * kShotSide).v);
         } else if (nd[4] == 0xFF) {
-            CVec4 v;
-            ((CAILaneView *)road)->Right1(n, &v);
-            v.Normalise();
-            q.v = _mm_add_ps(p.v, _mm_mul_ps(v.v, _mm_set1_ps(kShotSide)));
+            ((CAILaneView *)road)->Right1(n, &q);
+            q.Normalise();
+            q.v = _mm_add_ps(p.v, (q * kShotSide).v);
         } else {
             unsigned short n2 = n;
             CRoadSeg *seg2 = road->Step(&n2, 1);
             q = BlendKeys(n2, (CKeyIndex *)seg2->m_track, 0, m_0C);
         }
-        CVec4 m;
-        m.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(q.v, p.v), _mm_set1_ps(0.5f)), p.v);
+        CVec4 m = Lerp(p, q, 0.5f);
         CVec4 d;
         AILaneRight3(n, (CAILaneView *)road, &d);
         d.Normalise();
         CVec4 t;
-        t.v = _mm_add_ps(_mm_mul_ps(d.v, _mm_set1_ps(ahead)), m.v);
-        CMatrix from;
-        from.row[0].v = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-        from.row[1].v = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-        from.row[2].v = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        t.v = _mm_add_ps((d * ahead).v, m.v);
+        CMatrix from;       // only the eye (row 3) is read by CamLookAt: rows 0-2 stay unset as in the game
         from.row[3] = m;
         from.row[3].y = m.y + kShotEyeHeight;
-        CMatrix look = CamLookAt(&from, &t, &g_camUp);
+        CMatrix look;
+        look = CamLookAt(&from, &t, &g_camUp);
         out->Pose().FromMatrix(look);
         out->m_10 = kShotFovAhead;
-    } else if (m_20 == 0) {
+        break;
+    }
+    case 0: {
         m_18 = *(unsigned short *)(rc + 0x18C8);
         m_08 = *(CRoadSeg **)(rc + 0x18C4);
         m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
@@ -322,16 +318,16 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
                 m_1C = 1;
             }
         }
-        float dist = *(float *)(rc + 0x64) * 2.0f;
-        if (dist < kShotMinDist) dist = kShotMinDist;
-        if (dist > kShotMaxDist) dist = kShotMaxDist;
+        float dist = ClampF(*(float *)(rc + 0x64) * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
         CVec4 w;
         w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, m_1C == 0, m_0C).v;
         CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
-        w.v = _mm_add_ps(_mm_mul_ps(r.v, _mm_set1_ps(1.0f)), w.v);
+        w.v = _mm_add_ps((r * 1.0f).v, w.v);
         w.y = w.y + kShotRoadsideHeight;
         out->pos = w;
+        break;
+    }
     }
     if (m_20 != 0)
         return true;
@@ -339,14 +335,14 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
     out->m_10 = kShotFovRoadside;
     CMatrix a;
-    a.row[0].v = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    a.row[1].v = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-    a.row[2].v = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    a.row[0].v = g_vecX.v;
+    a.row[1].v = g_vecY.v;
+    a.row[2].v = g_vecZ.v;
     a.row[3] = out->pos;
     CMatrix look;
-    look.row[0].v = a.row[0].v;
-    look.row[1].v = a.row[1].v;
-    look.row[2].v = a.row[2].v;
+    look.row[0].v = g_vecX.v;
+    look.row[1].v = g_vecY.v;
+    look.row[2].v = g_vecZ.v;
     look.row[3].v = a.row[3].v;
     NormaliseLook(&look);
     CVec4 d;
@@ -355,28 +351,36 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     float yaw = ATan2(d.x, d.z) * g_k395D78;
     float s = d.y / len;
     float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
-    float lim = g_camAimLimit * out->m_10;
     float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
+    float lim = out->m_10 * g_camAimLimit;
     if (Abs(pn) > step)
         pn = pn - UnitSignF(pn) * step;
     else
         pn = 0.0f;
     CVec4 rel;
     rel.v = _mm_sub_ps(a.row[3].v, racer->m_pos.v);
-    CVec4 fwd = *(CVec4 *)(rc + 0x10);
-    yaw = (rel.Dot(fwd) > 0.0f) ? lim + yaw : yaw - lim;
+    yaw = (rel.Dot(*(CVec4 *)(rc + 0x10)) > 0.0f) ? lim + yaw : yaw - lim;
     CVec4 saved;
     saved.v = a.row[3].v;
     a.row[3].v = _mm_setzero_ps();
     CMatrix rot;
     rot = CMatrix::Rotation(a.row[1], yaw);
-    a = a * rot;
+    {
+        CMatrix t = a * rot;
+        a = t;
+    }
     rot = CMatrix::Rotation(a.row[0], pn);
-    a = a * rot;
+    {
+        CMatrix t = a * rot;
+        a = t;
+    }
     float r0 = a.row[0].y;
     float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * g_k395D78;
     rot = CMatrix::Rotation(a.row[2], roll);
-    a = a * rot;
+    {
+        CMatrix t = a * rot;
+        a = t;
+    }
     a.row[3].v = saved.v;
     a.Orthonormalise();
     out->Pose().FromMatrix(a);
