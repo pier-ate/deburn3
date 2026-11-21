@@ -39,7 +39,7 @@ static SPair s_layout[16] = {
 };
 static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
 
-// FUNCTION: 0x000eddc0 (NONMATCHING w32f 775 -> 627: layout positions as CVec2 operator chains, the bar and cap sprites allocated before their positions, walking pointers in the loop header (docs/research/batches/w32f.md). Earlier: esc567 825 -> 820: the driver no longer escapes &g_textBank (tools/escprune.py); frame0x88 vs the game's 0x100: the game spills every CVec2 operator temporary through memory (movss [ebp-N]; mov r,[ebp-N]) and loads g_feTextureId/g_hudTextures into EBX/ESI at entry with w in EDI; same call sequence, text/image order, layout table and clip block; tried: CONV_STACK(w) (fixed ret 0xC and the stack w), locals copied from the globals at the top)
+// FUNCTION: 0x000eddc0 (NONMATCHING t9 627 -> 602: textScale written as one CVec2 (`*(CVec2 *)&t->textScale = CVec2(1.2f / size.x, 1.2f / size.y)`, the game's divss/movss [tmp]/mov [esi+0x30] pair); w32f 775 -> 627: layout positions as CVec2 operator chains, the bar and cap sprites allocated before their positions, walking pointers in the loop header (docs/research/batches/w32f.md). Earlier: esc567 825 -> 820: the driver no longer escapes &g_textBank (tools/escprune.py); frame0x88 vs the game's 0x100: the game spills every CVec2 operator temporary through memory (movss [ebp-N]; mov r,[ebp-N]) and loads g_feTextureId/g_hudTextures into EBX/ESI at entry with w in EDI; same call sequence, text/image order, layout table and clip block; tried: CONV_STACK(w) (fixed ret 0xC and the stack w), locals copied from the globals at the top)
 // Builds the loading screen's hint panel: the header text (kind 2: the whole caption), or a random
 // caption (kind 0: 14 of three lines from text id 0x2F2, kind 1: 10 from 0x904) / the given one
 // (textId) as header plus two lines, each with a bar behind it and an end cap.
@@ -78,8 +78,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         *texts = text;
         text->SetupFontText(g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget,
                             g_textBank->strings[base + 1 + i], g_2dTextDraw[2], 27.0f);
-        text->textScale.x = 1.2f / text->size.x;
-        text->textScale.y = 1.2f / text->size.y;
+        *(CVec2 *)&text->textScale = CVec2(1.2f / text->size.x, 1.2f / text->size.y);
 
         CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
         pairs->first = bar;

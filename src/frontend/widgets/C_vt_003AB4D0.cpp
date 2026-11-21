@@ -3069,7 +3069,7 @@ static __forceinline void AddInto(CVec2 &dst, const CVec2 &src)
     dst.y = src.y + dst.y;
 }
 
-// FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
+// FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING t9 266 -> 241: the flash sprite's pos/size written as whole CVec2 values (`s->pos = base - zr; s->size = zr`: the game goes through [esp+N] temporaries, the scalar x/y form did not); esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
 // esc209: SetupScaled re-declared (out, anchor, colour, pivot, size, scale) and its stand-in given the real
 // body (this=ESI, size=ECX, scale=EDI, pivot=EBX): 493 -> 454.
 // esc504: the call through SatNavSetupScaled (esc500 case 2) gives SetupScaled the game's pivot=EBX (conv SAME):
@@ -3175,10 +3175,8 @@ void CB3SatNavComponent::Func_DAED0()
             s->p.m_24 = 0.0f;
             s->p.m_36 = 0xFF;
             CVec2 zr(0.0f, 0.0f);
-            s->pos.x = base.x - zr.x;
-            s->pos.y = base.y - zr.y;
-            s->size.x = 0.0f;
-            s->size.y = 0.0f;
+            s->pos = base - zr;
+            s->size = zr;
             s->colour = *(const CVec4 *)g_feCameraTarget;
             s->draw = FeDrawFlash;
             s->p.m_2c = 1.0f;
