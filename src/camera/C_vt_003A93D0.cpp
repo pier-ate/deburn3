@@ -150,6 +150,10 @@ struct CFlowShotCtl;
 // pins). Only a GPR user between the c8 and d0 statements gives one1 al + idx ecx (`v->m_owner = e` or
 // `m_mode = mode` moved there: right registers, but that store then sits there too; `dir` declared there
 // keeps ECX, so idx gets eax). Not found: what holds ECX at the d0 statement in the game and frees it for idx.
+// w49f: re-checked source order c8, d0, c4 in this exact form (block store, stack pins): 4 (cl for one1, eax for idx,
+// the idx load not hoisted); c8, c4, d0 stays 2 and the only diff is the d0/c4 store pair. The game hoists the idx
+// load (`mov ecx,[ebp+0x30]`) above the third movaps of the look copy and loads one1 into al right before its store:
+// the order of the three loads is idx, six, one1 in both builds; only the stores' order differs.
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
 // dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.

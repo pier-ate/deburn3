@@ -1011,6 +1011,9 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
 // esc660, 19 more: base and/or size copied as 4-byte aggregates or by memcpy into locals (the 0x18510 lever) give
 // `mov; mov; add eax,ecx` (7-9: the 3-register lea needs both values forwarded), the sum written twice or three
 // times (9), member-only forms, an aggregate end, a char* base indexed by size, highWater in a local: all 1)
+// w49f: `g_snapshot.base + h.size` straight into `end` (no base/size locals, h.size in the sum): still 1. The loads
+// are base then size in both; the game's lea is [base+size], ours [size+base] whatever the source order; fullscore
+// says the whole-program link scores 6 (worse), so no harness repair to chase.
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
 {
