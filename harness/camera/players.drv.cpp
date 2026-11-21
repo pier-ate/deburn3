@@ -30,13 +30,20 @@ float g_audioTime;
 void *volatile g_escPlayers690[] = { &g_audioTime };
 // 0xFF270 Orthonormalise (matrix=ESI; both uses after opaque calls). esc416: net/orthonormalise_real.h here
 // changed no score (0x15C130 992): kept opaque. esc564: a CMatrix member.
+// w51n: the game's body is a leaf writing XMM0-3/EAX/ECX/EDX only (tools/xmmclobber.py), the opaque g_fp() calls
+// clobbered XMM0-7. The matrix stays in ESI (kept across a call); the call goes to a local leaf with exactly that
+// clobber set, so the stand-in's transitive set is the game's.
+static __declspec(noinline) void Ortho3Clobber()
+{
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_EAX(); CLOB_ECX(); CLOB_EDX();
+}
 void CMatrix::Orthonormalise()
 {
     CMatrix *m = this;
-    g_fp();
     m->row[0].x = 1.0f;
-    g_fp();
     m->row[1].y = 1.0f;
+    Ortho3Clobber();
+    g_escape = m;    // keeps the matrix live across the call: ESI, not EAX
 }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
 // esc300: the real body (MATCH in src/frontend/widgets/carstats.cpp; keep in step), was an opaque
