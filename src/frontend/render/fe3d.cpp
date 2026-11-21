@@ -138,7 +138,7 @@ void Present2D();                       // 0x001C6B30
 // The scratch vectors every vertex expansion shares (one stack slot each in the game).
 struct GlobeTemps
 {
-    CVec4 q, p, s, r;
+    CVec4 p, q, s, r;
 };
 
 static __forceinline void GlobeVertex(int vi, const CGlobeMesh *g, int i, const CMatrix &m, GlobeTemps &t,
@@ -182,12 +182,12 @@ extern int           g_2dPrim;                  // 0x004A1AD0
 extern struct C2DVertex g_2dVerts[];            // 0x00752F78
 void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
 
-static __forceinline void Flush2DInline()
+static __forceinline void Flush2DInline(unsigned pending)
 {
     if (!(g_d3dDirtyFlags & 0x10))
         memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
     D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
-    RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
+    RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], pending, (int)g_2dVerts, 0x18);
     g_2dBatchCount = 0;
 }
 
@@ -197,7 +197,7 @@ static __forceinline void FlushGlobeStrip(int prim, int count)
     RwXbDrawWithState(prim, count, (int)g_globeMesh->quad, 0x20);
 }
 
-// FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING w13c 2514 -> 2347, 2120 instructions vs the game's 2094: `switch (signed char mode)` with the cases in the game's physical order 2, 1, 0; vertex stores as `float *pos = &quad[vi].x` (x, y, z) + `quad[vi].colour` + `float *uv = &quad[vi].u` (u, v), which gives the game's three induction pointers (EAX x, EDX colour, ECX uv; three plain `.x/.y/.z` members give four); the second vertex of a pair indexed `(3 + k) * 65 + c` so the loop IV anchors on the first vertex (cmp 0x11850 / 0x18A10 as the game, `i + 65` gave 0x11C60 / 0x18E20); the texture strip loop `cnt >= 0` (cmp -1; jg); Flush2D expanded in place at the tail (TU-local Flush2DInline + harness stand-ins). Left: count lives in a stack slot and the mesh in EBX over the polar / texture / mode loops (the game keeps count in EBX and reloads `g_globeMesh` at each outer iteration and each flush; it started when the stores went through `quad[vi]`: `&quad[count++]` pointers kept count in EBX but gave one pointer), the long-lines loop anchors on dir (cmp 0x861) where the game anchors on pos (0x1923), frame 0x364 vs 0x374 and the slot order of cA/cB (game 0x2B0 / 0x220, ours low), the mode loops are 2-4 instructions longer, texture strip loop 5 shorter. Tried without gain: escaping g_globeMesh in the driver (2753: DrawGlobeQuads/Backdrop reload per store), `r * 65 + (c + 1)` for the long-lines second vertex, esc495 2524 -> 2514: 1/65535 read from the .rdata object g_k3B1EBC (constset: the literal, even through a float local, folded `pitch * 180 * k` / `yaw * 360 * k` into 0.0027466 / 0.0054932, which the game's pool lacks; the game keeps k in XMM1 from 0xF32D4); ours has ~100 fewer instructions than the game in this build (1997 vs 2094); esc433: latScale = `0.0f - latK` with the product named first (one expression folded to * -1.1428572f), 2535 -> 2524; first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
+// FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING w39a 2347 -> 1708 (skeleton diff 848 -> 485, 2081 insns vs the game's 2094; 683 stack-slot rows, 408 moved, 150 operand, 48 regalloc left): THE BIG ONE was the long-lines loop's row index hoisted into a local, `int row = r * 65;` before the inner c loop and `i = row + c` (2286 -> 1711: count moves into EBX as the game's, the mesh is loaded per outer iteration, 12-instruction insert/delete pairs vanish; `r * 65 + c` inside the loop left count in a stack slot and the mesh in EBX); GlobeTemps member order p, q, s, r (-3); the same `col = k + 1` hoist in the texture loop: no change; cA/cB at function scope: no change. Earlier stages: the three billboard loops `cnt > -1; cnt--, r++` (the game: dec, add row, `cmp -1; jg`; `cnt >= 0` gives jns, `cnt >= 0` with `cnt--, r++` gives jge cmp 0) 2347 -> 2331; texture strip flush `count >= 3` (game cmp 3; jl) -> 2329; `phase < 0xFF` compute-first rowLim arm (game jae to the zero arm) -> 2317; the tail flush reads g_2dBatchCount once into a local (`pending`, the game keeps it in EBX and passes it to RwXbDrawWithState) -> 2286. Tried: escaping g_globeMesh in the driver again: 2693 (count then lands in EBX as in the game, but every vertex store reloads the global, the game's IV pointers vanish). Left: stack-slot order (the game's p/q temporaries sit at 0x10/0x20, s/r at 0x50/0x60 with the int spill slots 0x3C..0x4C between; ours p/q 0x30/0x40; frame 0x364 vs 0x374; cA/cB game 0x2B0/0x220), 408 moved rows (scheduling of the Lerp/Transform expansions), the lat-loop 16-byte slot packing; the texture loop's k IV anchors on pos (cmp 0x11030) where the game anchors on dir (cmp 0x410). w13c 2514 -> 2347, 2120 instructions vs the game's 2094: `switch (signed char mode)` with the cases in the game's physical order 2, 1, 0; vertex stores as `float *pos = &quad[vi].x` (x, y, z) + `quad[vi].colour` + `float *uv = &quad[vi].u` (u, v), which gives the game's three induction pointers (EAX x, EDX colour, ECX uv; three plain `.x/.y/.z` members give four); the second vertex of a pair indexed `(3 + k) * 65 + c` so the loop IV anchors on the first vertex (cmp 0x11850 / 0x18A10 as the game, `i + 65` gave 0x11C60 / 0x18E20); the texture strip loop `cnt >= 0` (cmp -1; jg); Flush2D expanded in place at the tail (TU-local Flush2DInline + harness stand-ins). Left: count lives in a stack slot and the mesh in EBX over the polar / texture / mode loops (the game keeps count in EBX and reloads `g_globeMesh` at each outer iteration and each flush; it started when the stores went through `quad[vi]`: `&quad[count++]` pointers kept count in EBX but gave one pointer), the long-lines loop anchors on dir (cmp 0x861) where the game anchors on pos (0x1923), frame 0x364 vs 0x374 and the slot order of cA/cB (game 0x2B0 / 0x220, ours low), the mode loops are 2-4 instructions longer, texture strip loop 5 shorter. Tried without gain: escaping g_globeMesh in the driver (2753: DrawGlobeQuads/Backdrop reload per store), `r * 65 + (c + 1)` for the long-lines second vertex, esc495 2524 -> 2514: 1/65535 read from the .rdata object g_k3B1EBC (constset: the literal, even through a float local, folded `pitch * 180 * k` / `yaw * 360 * k` into 0.0027466 / 0.0054932, which the game's pool lacks; the game keeps k in XMM1 from 0xF32D4); ours has ~100 fewer instructions than the game in this build (1997 vs 2094); esc433: latScale = `0.0f - latK` with the product named first (one expression folded to * -1.1428572f), 2535 -> 2524; first full body, 2093 instructions = the game's count; frame 0x364 vs the game's 0x374, ctx in EBX (game EDI, with the zero kept in EBX), the per-vertex 16-byte temporaries pack differently (the game's `d` slots differ per loop), the game inlines Flush2D at the tail (ours calls it), scalar set-up scheduled differently; tried: function-scope shared temps (GlobeTemps q/p/s/r: frame 0x434 -> 0x364), cA/cB block-scoped and cC = t.r (no change), CVec4 assignment copies)
 void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 {
     SGlobeParams *ctx = (SGlobeParams *)ctxp;
@@ -329,10 +329,11 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     }
     // Longitude lines: every other row.
     for (int r = 0; r < 33; r += 2) {
+        int row = r * 65;
         for (int c = 0; c < 64; c++) {
             if (c < lim)
                 continue;
-            int i = r * 65 + c;
+            int i = row + c;
             GlobeVertex(count++, g_globeMesh, i, m, t, lat, lon, flat, lineColour);
             GlobeVertex(count++, g_globeMesh, i + 1, m, t, lat, lon, flat, lineColour);
             if (count > 0x3F) {
@@ -355,10 +356,10 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         g_fe_4A1D2B = 1;
         RwXbSetRenderState(0x93, g_rsDefault93);
         int rowLim;
-        if (ctx->phase == 0xFF)
-            rowLim = 0;
-        else
+        if (ctx->phase < 0xFF)
             rowLim = ((0x80 - (int)ctx->phase) * 0x21) / 0x7F + 0x21;
+        else
+            rowLim = 0;
         int left = n + 0x40;
         // Textured strips of the globe: one strip per column, rows below rowLim skipped.
         for (int k = 0; k < 0x41; k++) {
@@ -377,7 +378,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                 uv[1] = (float)cnt * 0.03125f;
                 count++;
             }
-            if (count > 2) {
+            if (count >= 3) {
                 FlushGlobeStrip(6, count);
                 count = 0;
             }
@@ -396,7 +397,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             {
             int base = n + 0x310;
             for (int o = 16; o > 0; o--, base += 1) {
-                for (int r = 0, cnt = 16; cnt >= 0; r++, cnt--) {
+                for (int r = 0, cnt = 16; cnt > -1; cnt--, r++) {
                     const CVec4 *row = g_globeMesh->up + base + r * 65;
                     GlobeUpVertex(count++,row[1], m, t, stripColour,
                                   (float)(o - 1) * 0.0625f, (float)cnt * 0.0625f);
@@ -415,7 +416,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             {
             int base = n + 0x4E8;
             for (int o = 16; o > 0; o--, base += 1) {
-                for (int r = 0, cnt = 8; cnt >= 0; r++, cnt--) {
+                for (int r = 0, cnt = 8; cnt > -1; cnt--, r++) {
                     const CVec4 *row = g_globeMesh->up + base + r * 65;
                     GlobeUpVertex(count++,row[1], m, t, stripColour,
                                   (float)(o - 1) * 0.0625f, (float)cnt * 0.125f);
@@ -434,7 +435,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             {
             int base = n + 0x3F8;
             for (int o = 16; o > 0; o--, base += 1) {
-                for (int r = 0, cnt = 8; cnt >= 0; r++, cnt--) {
+                for (int r = 0, cnt = 8; cnt > -1; cnt--, r++) {
                     const CVec4 *row = g_globeMesh->up + base + r * 65;
                     GlobeUpVertex(count++,row[1], m, t, stripColour,
                                   (float)(o - 1) * 0.0625f, (float)cnt * 0.125f);
@@ -462,8 +463,9 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     ResetAlphaBlend();
     Present2D();
     if (g_2dState8F) {
-        if (g_2dBatchCount > 0)
-            Flush2DInline();
+        unsigned pending = g_2dBatchCount;
+        if (pending > 0)
+            Flush2DInline(pending);
         RwXbSetRenderState(0x8F, 0);
         g_2dState8F = false;
     }
