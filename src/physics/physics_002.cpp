@@ -2582,77 +2582,70 @@ static __forceinline float PartSign(float v)
     return c.f;
 }
 
-// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING re-enabled esc44 (no MATCH lost; diff ~390 lines: the game homes this in EBX, ours EDI, and orders the kind/id tests differently); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
+// The rate at which the wear timers advance: 0.5 for a car of kind 1-3 whose +0x13F4 record has the +0x15D6 flag,
+// 0 for the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), otherwise 1 (0.3 in a replay for the
+// other kinds). The game reaches the shared tail with a goto: early returns of an inlined helper.
+static __forceinline float PartTimeScale(CPartDyn *dyn)
+{
+    SPartCarRef *car = *(SPartCarRef **)((char *)dyn + 0x1C);
+    if (car && (car->kind == 1 || car->kind == 2 || car->kind == 3) &&
+        *(char *)(*(char **)((char *)car + 0x13F4) + 0x15D6))
+        return 0.5f;
+    if (car) {
+        unsigned lo = *(unsigned *)((char *)dyn + 8);
+        unsigned hi = *(unsigned *)((char *)dyn + 0xC);
+        if ((lo == 0xA1192600u && hi == 0x790798FBu) || (lo == 0xA11A2000u && hi == 0x790798FBu))
+            return 0.0f;
+    }
+    if (!g_game.IsShowingReplay() || !*(SPartCarRef **)((char *)dyn + 0x1C))
+        return 1.0f;
+    char c = (*(SPartCarRef **)((char *)dyn + 0x1C))->kind;
+    if (c == 1 || c == 2 || c == 3)
+        return 1.0f;
+    return 0.3f;
+}
+
+// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING w43d 1017 -> 443: (1) `this` was on the stack in ours: its caller Func_12E4D0 is an aligned body, so the call goes through a `static __forceinline MarkParts(this)` wrapper (esc105): this=EAX copied to EBX as the game; (2) the final box block is parts 0 and 1's GetBox expanded as in 0x12EBA0 (`GetBoxFrom<true>(dbg, k, anchors[g_partSlotTable[k]].b, &bk)`, the game's inlined CVec4 model-anchor maths and the Split min/max asm: the draft's hand-written loop was 117 instructions short), ratios read the pose value at each use; (3) f = PartTimeScale helper (early returns = the game's goto), the loop as `if (a > b) *f90 = 1000 else { if (v > fc0) {state 0/1 -> wear} else if (v > fa8 && state == 0) {..} }` (the game's arm order and branch directions), the axis pick as `switch (kind) {0, 1, default}`; left: (a) the game keeps a redundant `test eax,eax; je` of the car pointer after the kind test and lays the `lo == 0xA11A2000` arm inline (ours drops the test and moves the arm to the loop head: tried `car && ..` / `if (car)` forms, same); (b) the loop's induction pointer is &pose->fd8[i] (esi = 0xFD8) in the game, &f90[i] (0xF90) in ours whatever the first-read order (fd8 first, `lim = fd8 * f` first, swapped compare: no change), which moves the loop's register homes (i in EDI/ECX, pose in ECX/ESI) and 53 slot rows; earlier: re-enabled esc44 (no MATCH lost); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
 // Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
 // parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
 void CPartDyn::Func_12C860()
 {
-    float f;
-    SPartCarRef *car = *(SPartCarRef **)((char *)this + 0x1C);
-    bool haveF = false;
-    if (car) {
-        char c = car->kind;
-        if ((c == 1 || c == 2 || c == 3) && *(char *)(*(char **)((char *)car + 0x13F4) + 0x15D6)) {
-            f = 0.5f;
-            haveF = true;
-        } else if (car) {
-            unsigned lo = *(unsigned *)((char *)this + 8);
-            unsigned hi = *(unsigned *)((char *)this + 0xC);
-            if ((lo == 0xA1192600u && hi == 0x790798FBu) || (lo == 0xA11A2000u && hi == 0x790798FBu)) {
-                f = 0.0f;
-                haveF = true;
-            }
-        }
-    }
-    if (!haveF) {
-        if (!g_game.IsShowingReplay() || !*(SPartCarRef **)((char *)this + 0x1C))
-            f = 1.0f;
-        else {
-            char c = (*(SPartCarRef **)((char *)this + 0x1C))->kind;
-            if (c == 1 || c == 2 || c == 3)
-                f = 1.0f;
-            else
-                f = 0.3f;
-        }
-    }
+    float f = PartTimeScale(this);
     int i = 0;
     {
         SPartKindSrc *src = (SPartKindSrc *)((SPartOwner *)m_owner)->m_40;
         if (src->count > 0) {
             for (;;) {
                 char *pose = (char *)m_pose;
+                float *fd8 = (float *)(pose + 0xFD8) + i;
                 float *f90 = (float *)(pose + 0xF90) + i;
                 float *fa8 = (float *)(pose + 0xFA8) + i;
                 float *fc0 = (float *)(pose + 0xFC0) + i;
-                float fd8 = *((float *)(pose + 0xFD8) + i);
-                if (*f90 - m_160[i] <= fd8 * f) {
+                if (*f90 - m_160[i] > *fd8 * f) {
+                    *f90 = 1000.0f;
+                } else {
                     float v = *f90;
-                    if (v <= *fc0) {
-                        if (*fa8 < v && *(unsigned char *)(pose + 0x4B2 + i) == 0) {
-                            if (src->ids[i] == 4 && ((CRandom *)this)->Float() < 0.5f) {
-                                *f90 = *fc0 + 1.0f;
-                            } else {
-                                *(unsigned char *)(pose + 0x4B2 + i) = 1;
-                                unsigned char kind = *((unsigned char *)((SPartOwner *)m_owner)->m_40 + 0xADC + i);
-                                CVec4 axis;
-                                if (kind == 0)
-                                    axis = g_partAngleAxis0;
-                                else if (kind == 1)
-                                    axis = g_partAngleAxis;
-                                else
-                                    axis = g_partAngleAxis2;
-                                float s = PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4));
-                                *(CMatrix *)((char *)m_pose + 0x180 + i * 0x40) =
-                                    Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), s * -5.0f, &axis, 0);
-                            }
-                        }
-                    } else {
+                    if (v > *fc0) {
                         unsigned char st = *(unsigned char *)(pose + 0x4B2 + i);
                         if (st == 0 || st == 1)
                             *f90 = *fc0 + 1.0f;
+                    } else if (v > *fa8 && *(unsigned char *)(pose + 0x4B2 + i) == 0) {
+                        if (src->ids[i] == 4 && ((CRandom *)this)->Float() < 0.5f) {
+                            *f90 = *fc0 + 1.0f;
+                        } else {
+                            *(unsigned char *)(pose + 0x4B2 + i) = 1;
+                            unsigned char kind = *((unsigned char *)((SPartOwner *)m_owner)->m_40 + 0xADC + i);
+                            CVec4 axis;
+                            switch (kind) {
+                            case 0: axis = g_partAngleAxis0; break;
+                            case 1: axis = g_partAngleAxis; break;
+                            default: axis = g_partAngleAxis2; break;
+                            }
+                            float s = PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4));
+                            *(CMatrix *)((char *)m_pose + 0x180 + i * 0x40) =
+                                Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), s * -5.0f, &axis, 0);
+                        }
                     }
-                } else {
-                    *f90 = 1000.0f;
                 }
                 i++;
                 src = (SPartKindSrc *)((SPartOwner *)m_owner)->m_40;
@@ -2673,34 +2666,17 @@ void CPartDyn::Func_12C860()
         return;
     char *pose = (char *)m_pose;
     if (idx > -1 && *(unsigned char *)(pose + 0x4B2 + i) == 0) {
-        float lo[2], hi[2];
-        for (int k = 0; k < 2; k++) {
-            const SPartSlot *s = &model->slot[g_partSlotTable[k]];
-            float px = s->pos.x, py = s->pos.y, pz = s->pos.z, pw = s->pos.w;
-            float sx, sy, sw;
-            int ty = *(int *)((char *)this + 0x38);
-            if (ty == 0 || ty == 2) { sx = g_boxScaleDefault.x; sy = g_boxScaleDefault.y; sw = g_boxScaleDefault.w; }
-            else if (ty == 1) { sx = g_boxScaleB.x; sy = g_boxScaleB.y; sw = g_boxScaleB.w; }
-            else { sx = g_boxScaleOne.x; sy = g_boxScaleOne.y; sw = g_boxScaleOne.w; }
-            float ex = px * sx;
-            float ey = py * sy;
-            float ez = *(float *)((char *)model + 0x168) + *(float *)((char *)model + 0x158) * *(float *)((char *)model + 0xA7C);
-            float hx = (px - ex) * 1.4f + px;
-            float hy = (py - ey) * 0.5f + py;
-            __m128 e4 = _mm_set_ps(pw * sw, ez, ey, ex);
-            __m128 h4 = _mm_set_ps(pw, pz, hy, hx);
-            CVec4 mn, mx;
-            mn.v = _mm_min_ps(e4, h4);
-            mx.v = _mm_max_ps(e4, h4);
-            lo[k] = mn.y;
-            hi[k] = mx.y;
-        }
-        float v = *(float *)((char *)m_pose + 0x734 + idx * 0x40);
+        // Parts 0 and 1's GetBox (0x128D40) expanded as in 0x12EBA0; GetBox leaves the lane minima in .max and
+        // the maxima in .min.
+        CDebugBox b0, b1;
+        CPhysicsDebug *dbg = (CPhysicsDebug *)this;
+        { CVec4 r = ((SCarPartModel *)m_model)->anchors[g_partSlotTable[0]].b; GetBoxFrom<true>(dbg, 0, r, &b0); }
+        { CVec4 r = ((SCarPartModel *)m_model)->anchors[g_partSlotTable[1]].b; GetBoxFrom<true>(dbg, 1, r, &b1); }
         float fr1 = 0.0f, fr2 = 0.0f;
-        if (hi[0] - lo[0] > 0.0f)
-            fr1 = (v - lo[0]) / (hi[0] - lo[0]);
-        if (hi[1] - lo[1] > 0.0f)
-            fr2 = (v - lo[1]) / (hi[1] - lo[1]);
+        if (b0.min.y - b0.max.y > 0.0f)
+            fr1 = (*(float *)((char *)m_pose + 0x734 + idx * 0x40) - b0.max.y) / (b0.min.y - b0.max.y);
+        if (b1.min.y - b1.max.y > 0.0f)
+            fr2 = (*(float *)((char *)m_pose + 0x734 + idx * 0x40) - b1.max.y) / (b1.min.y - b1.max.y);
         if (fr1 > 0.3f || fr2 > 0.3f) {
             float *f90 = (float *)((char *)m_pose + 0xF90) + i;
             *f90 = *((float *)((char *)m_pose + 0xFC0) + i) + 1.0f;
@@ -3479,6 +3455,9 @@ void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *sc
 static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->Func_12BEB0(a, b); }
 // sv58_06: same for Func_12E3A0 (this=EBX direct in the game, re-homed on the stack when called from this body).
 static __forceinline void PairPart(CPartFx *fx, int part) { fx->Func_12E3A0(part); }
+// w43d: Func_12C860's `this` (EAX in the game) is re-homed on the stack when it is called straight from this
+// aligned body (esc105); the wrapper holds no aligned object.
+static __forceinline void MarkParts(CPartDyn *dyn) { dyn->Func_12C860(); }
 // esc83: EdgeDots (a, b, c in EAX/ECX/EDX) called straight from this aligned body gets c on the stack (R11);
 // the same wrapper form keeps its three register parameters (0x12D280).
 static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o, float *n)
@@ -3620,7 +3599,7 @@ void CPartDyn::Func_12E4D0()
         }
     }
     Func_12C5F0();
-    Func_12C860();
+    MarkParts(this);
     Func_12EBA0(fx);
 }
 #endif // B3_MVP

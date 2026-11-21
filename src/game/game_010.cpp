@@ -469,7 +469,7 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const
     }
 }
 
-// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING esc467: the game builds kScale (0x7547B4) and kOffset
+// FUNCTION: 0x0005dfd0 MeasurePromptText (NONMATCHING w43d, 1166 unchanged: re-measured, orig 437 insns / ours 356: the game's 81 extra instructions are the two guarded static initialisers (guard bits 1/2 of 0x75481C, stores through xmm), ten separate quad-coordinate induction pointers (corners[n-1..n+3], uvs[n-1..n+3]: Ghidra's pfVar15/pfVar10/local_24/local_2c/local_3c, local_18/pfVar16/pfVar11/local_c/local_40, spilled to [ebp-N]) where ours has one index, and an EBP frame without `and esp` (scale stays in EAX, view at [edx]); `unsigned n` with `(int)n > 0` (the game compares the 0x1F6 limit unsigned) changed nothing; next: the dynamic-initialised static pair (reverted esc467: cost SetPromptText its MATCH) and the pointer form of the quad loop; esc467: the game builds kScale (0x7547B4) and kOffset
 // (0x7547A4) at run time under guard bits 1/2 of 0x75481C (a dynamic-initialised function static); a 4-float
 // struct with a constructor reproduces the guards but cost SetPromptText 0x5AA60 its MATCH (score 18, convention
 // of this function changed) for 1166 -> 1149, so reverted; first build only: the game keeps an EBP frame without `and esp` and builds every quad coordinate through CVec2 operator temporaries (store to stack, reload as ints), scale in EAX, loop pointers spilled to [ebp-N]; ours is plain float code with `and esp,-8`, pointers in registers, a hoisted constant per use; tried: one build only)
