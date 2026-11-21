@@ -217,7 +217,7 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
     FormatScoreLine(index, buf, size, msg);
 }
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING esc453 738 -> 187: CVec2/CVec4 operator form (scale = size * kPopScale
+// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING w49af 187 re-read, no change: frame 0x114 agrees; the game's slots sit 8 (clamp temp 0x18 vs 0x10), 16 (scale temp 0x30 vs 0x20) and 32 (zero 0x58 vs 0x38) bytes above ours, so it holds extra low locals; the Lerp temp and col share [esp+0x80] in the game (ours separate 0x90/0x80); moving `zero` beside offs[] 212; esc453: CVec2/CVec4 operator form (scale = size * kPopScale
 // as a .data CVec2, offs[1]/offs[3] = CVec2(0,0) - .., col = Lerp(..) * colour, corners scaled by `*p = *p * f + c`
 // in a do-while over a walking pointer: the for form unrolls 4x), s_half initialised from g_k3B1684 (the game's
 // guard-bit dynamic init), ClampF for the two clamps, f = LerpF(1.5, 1, grow) (the game's grow * -0.5 + 1.5),

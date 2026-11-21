@@ -179,7 +179,7 @@ struct CCarLayers
     bool m_1540;                        // +0x1540 (replay: starts the track alarm loop)
 };
 
-// FUNCTION: 0x0013dca0 (NONMATCHING esc521: the scale globals used directly in the products (204, same as the
+// FUNCTION: 0x0013dca0 (NONMATCHING w49af 204 re-read, no change: decoded the game's temps: g_layerScaleB (3.0, XMM0) is stored to TWO slots [esp+0x18]/[esp+0x1c] at the top (before the forward vector load), g_layerScaleA (1.0, XMM4) is stored just before each use to [esp+0x14] and again to [esp+0x18] (the slot B#1 left free); the products are right*B (a, 0x18), fwd*A (a, 0x14), fwd*A (b, 0x18), right*B (b, 0x1c): a = (pos + right*B) + fwd*A, b = (pos - right*B) + fwd*A; the game also reads noKind as a dword ([esp+0x10]) for the last push and uses EAX for the this-test (ours ESI); esc521: the scale globals used directly in the products (204, same as the
 // sA/sB + *pA/*pB locals form, kept for readability); a real CVoice::IsPlaying body as `extern inline` in the
 // driver left every vehicleaudio score unchanged (esc519 lead; reverted); game frame 0x4c holds 12 unused bytes
 // below noKind (frame 0xc), the four operator* temps at 0x10/0x14/0x14/0x18, wheels 0x1c-0x28, a 0x2c, b 0x3c.

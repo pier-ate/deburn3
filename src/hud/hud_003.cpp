@@ -38,7 +38,12 @@ static const unsigned char s_boostPolys[4][5] =
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
 static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 
-// FUNCTION: 0x0004fca0  (NONMATCHING w22d 207 -> 189: the vertex table is read through a `const CVec2 *vp` into
+// FUNCTION: 0x0004fca0  (NONMATCHING w49af 189 -> 130: the two GetPlayerCar(0) reads (right, left) come BEFORE the
+// fraction f and pulse in the source (the game's first player-count test precedes cvttss2si; f, pulse sit between the
+// two tests); left: pulse is spilled at [esp+0x7c] next to fade[] in the game (ours XMM3 + [esp+0x58]; its 1.0 constant is
+// loaded after f*f, ours before), lit/dim/glow slots (the game's lit 0x20, dim 0x30, and the Lerp result / glow
+// sharing one CVec4 slot at 0x50: a single function-scope `colour` used for both costs 205, a reference alias 223;
+// lit/dim declaration order and a function-scope glow change nothing); w22d 207 -> 189: the vertex table is read through a `const CVec2 *vp` into
 // s_boostVerts (`verts[i] = vp[i] * spr->size`): the game's const-first x / size-first y multiply operand order
 // now matches (indexing `s_boostVerts[i]` gives size-first on both whichever way the product is written, and
 // the explicit .x/.y forms flip y); tried: struct `st[5]` holding pulse before fade (256: pulse stays in memory
@@ -53,11 +58,10 @@ static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 // [esp+0x7c] next to fade (ours keeps it in XMM3; CONV_EXPOSE(pulse) puts it at the frame bottom: 295))
 void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
 {
-    float t = g_padTime * 2.0f;
-    float f = t - (float)(int)t;
-
     float right = GetPlayerCar(0)->steerRight;
     float left = 0.0f - GetPlayerCar(0)->steerLeft;
+    float t = g_padTime * 2.0f;
+    float f = t - (float)(int)t;
     float pulse = 1.0f - f * f;
     float fade[4];
     fade[0] = MaxF(0.0f - left, 0.0f);
