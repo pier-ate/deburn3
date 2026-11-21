@@ -1071,7 +1071,7 @@ static __forceinline CVec4 SinCosVec2Inl(float a, float b)
 
 extern const float g_k3A69C4;  // 0x003A69C4
 extern const float g_k384A80;  // 0x00384A80
-// FUNCTION: 0x00048c00 (NONMATCHING w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
+// FUNCTION: 0x00048c00 (NONMATCHING w38 914 -> 901 (509 game insns vs 461 ours, mnemonic skeleton diff 269 -> 264): the uv rectangle follows the game's store pattern: `t` is a CVec2 walk (t += 6), t[0].x/.y, t[1].y, then uv += step, t[1].x, t[2].x/.y, `t[3] = t[2]` and `t[5] = t[0]` as CVec2 struct copies (the game's two int-copy pairs; scalar float stores everywhere else: a CVec2(x, y) constructor for every vertex gave 898 but 473 insns and skeleton 316: the game's t[0..2] are movss stores); tried w38 (all worse, reverted): `CVec2 *q = pts + i * 6` / `uvs + i * 12` inside the body (953), extra read pointers r1/r3/r9 for the game's *local_2d4 / *local_2d8 / *local_27c re-reads (973), h3 before tint (909); left: the game keeps five spilled pointer IVs (pts+1, pts+3, pts+9, uvs+1, uvs+4 stepping by 12 floats) plus the byte index edi, frame 0x2e4 vs 0x2a4 (48 insns), nothing in plain source produced them; earlier: w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
 // The flame strip's ragged trailing edge: `count` (10, small bar 5) fading rows of three jittered
 // quads (6 triangles) each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a
 // fixed seed, so the pattern is the same every frame; only `level` (0..2) scales it. level, small and
@@ -1119,8 +1119,8 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
                 float oy = slideY * level * level + h3 * 0.5f;
                 float uv = 0.130859375f;
                 CVec2 *q = (CVec2 *)pts;
-                float *t = uvs;
-                for (int i = 0; i < 3; i++, q += 6, t += 12) {
+                CVec2 *t = (CVec2 *)uvs;
+                for (int i = 0; i < 3; i++, q += 6, t += 6) {
                     float ra = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
                     float rb = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
                     CVec4 sc = SinCosVec2Inl(ra, rb);
@@ -1149,19 +1149,17 @@ void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
                     q[3] = (half2 + jit2) + CVec2(ox, oy);
                     q[4] = CVec2(q[3].x - t29, q[3].y - t31);
                     q[5] = CVec2(q[4].x - t17, q[4].y - t27);
-                    t[0] = vPrev;
-                    t[1] = uv;
-                    t[2] = v;
-                    t[3] = uv;
+                    t[0].x = vPrev;
+                    t[0].y = uv;
+                    t[1].y = uv;
                     uv = uv + 0.037760418f;
-                    t[4] = v;
-                    t[5] = uv;
-                    t[6] = t[4];
-                    t[7] = t[5];
-                    t[8] = vPrev;
-                    t[9] = uv;
-                    t[10] = t[0];
-                    t[11] = t[1];
+                    t[1].x = v;
+                    t[2].x = v;
+                    t[2].y = uv;
+                    t[3] = t[2];
+                    t[4].x = vPrev;
+                    t[4].y = uv;
+                    t[5] = t[0];
                     oy = oy + h3;
                 }
                 float fade = level * 2.0f;
@@ -1356,7 +1354,7 @@ int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
     }
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
+// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING w37b 767 -> 601 (landed by the coordinator; re-measured w38: 601, not touched); w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
 // as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,

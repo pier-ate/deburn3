@@ -1179,7 +1179,7 @@ struct SPickImage
     PFN_FeSpriteFn draw;                // +0x3C
 };
 
-// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w38 1209 -> 1192 (w37a landed 1391 -> 1209): the node's eight pos/size/colour stores are written through `CGt2dFrame *active = (CGt2dFrame *)Active()` so the AddChild copy of them is not deleted as dead (the game keeps both groups; see Func_D8530); tried w38 (worse, reverted): `if (m_isVehicle) { B } else { A }` for the scan arms (1460: the game's `test al,al; jne B` is the then-arm-first layout already); left: the game's join (`sel = Min(sel, 5)` + the free loop) sits right after the non-vehicle arm with the vehicle arm placed after it, ours puts the vehicle arm first and jumps to a later join (ours `jne +0x2d3` / `jmp +0x696`); the game's `IsEventLocked` second `cmp eax,-1` after the PickStatus branch is folded away in ours; esc174: Min_114E0 stand-in clobbers like the COMDAT original, 1458 -> 1393)
 // NONMATCHING: the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
 // seven sprite set-ups follow the disassembly, and the convention (this=EDI, and esp,-16) agrees. Differs: frame
 // 0x78 vs the game's 0x48 (ours keeps separate slots for the SetText pivot/pos and the Place temporaries, the game
@@ -1213,14 +1213,17 @@ void CB3SatNavComponent::Func_DC3E0()
     Raw<int>(0x8DC) = 0;
     CGt2dFrame *node = PickAddChild((CGt2dFrame *)root);
     Active() = (int)node;
-    node->pos.x = 0.0f;
-    node->pos.y = 0.0f;
-    node->size.x = 1.0f;
-    node->size.y = 1.0f;
-    node->colour.x = 1.0f;
-    node->colour.y = 1.0f;
-    node->colour.z = 1.0f;
-    node->colour.w = 1.0f;
+    {
+        CGt2dFrame *active = (CGt2dFrame *)Active();
+        active->pos.x = 0.0f;
+        active->pos.y = 0.0f;
+        active->size.x = 1.0f;
+        active->size.y = 1.0f;
+        active->colour.x = 1.0f;
+        active->colour.y = 1.0f;
+        active->colour.z = 1.0f;
+        active->colour.w = 1.0f;
+    }
     {
         CVec2 p(kPickRootX, 0.0f);
         ((CGt2dFrame *)Active())->pos = p;
@@ -1441,7 +1444,7 @@ static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
     w->RefreshStatus();
 }
 
-// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
+// FUNCTION: 0x000d8530?Func_D8530@CB3SatNavComponent@@QAE_NHHH@Z (NONMATCHING w38 1264 -> 971 (mnemonic skeleton diff 321 -> 187; insns 1190 game / 1195 ours): (1) a MISSING store group: the game stores the node's pos/size/colour (8 floats) twice, inside the inlined AddChild and again through the node after `this+0x228 = node`; written as explicit stores through the local `node` the compiler deletes the first group as dead, read back through `CGt2dFrame *active = Raw<CGt2dFrame *>(0x228)` both survive (1264 -> 1158; same in Func_DC3E0); (2) the 0x10/0x14 pair is one `Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f)` (the game bounces both floats through a stack CVec2 and int-copies them); (3) the uv rectangles `img->uv0 = *(CVec2 *)&g_fe56FDB0[0]; img->uv1 = *(CVec2 *)&g_fe56FDB0[2]` (the game's int copies; same for g_fe56FE08; the extern stays float[4], the harness defines it so) and the 0x188 sprite's `uv0 = CVec2(a, a)`, `uv1 = CVec2(b - a, c - a)` (1158 -> 1065); (4) `if (b != 2) { picker search } else { m_id = ... }`: the game's `cmp b,2; je` puts the small arm after the big one (1065 -> 1023); (5) the tile loop indexed `tile[i * 3 + k]` over `for (i < 2)` instead of a walked pointer (1023 -> 971; the game's [esi-4]/[esi]/[esi+4] bases); the same index form for the bar loop is WORSE (1038); left: the game pushes ESI/EDI after the first block's stores (ours at entry), the Place inline's pivot/size CVec2 temporaries and int copies (movss [esp+N]; mov ecx,[esp+N]), register pressure; older: w9c 1401 -> 1248: the tail is the game's (`if (kind == 0) { DA0B0 ..; switch (b) } else { DAED0 ..; switch (b) with three separate arms }`, no store missing: every this-field store of the game is present); left: the game pushes ESI/EDI after the first block's stores (ours at entry), PickAlloc inline expansions and the tile/bar loops' pointer homes (`[ecx-4]` bases) and register pressure, anyVeh/anyEvent byte slots; this=EBX, ret 0xC; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
 // Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
 // from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
 // the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
@@ -1501,9 +1504,7 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         Func_D80E0(m_region, i);
     }
     PickRefreshStatus(this);
-    if (b == 2) {
-        m_id = m_ids[m_region][m_pos];
-    } else {
+    if (b != 2) {
         m_last = -1;
         m_pos = -1;
         bool tryVeh = false;
@@ -1604,6 +1605,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         }
         m_regionId[m_region] = m_id;
         m_regionIsVehicle[m_region] = m_isVehicle;
+    } else {
+        m_id = m_ids[m_region][m_pos];
     }
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x708) = 0.0f;
@@ -1613,15 +1616,25 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     g_fe4A1D64 = 0.0f;
     CGt2dFrame *node = PickAddChild(root);
     Raw<CGt2dFrame *>(0x228) = node;
+    {
+        CGt2dFrame *active = Raw<CGt2dFrame *>(0x228);
+        active->pos.x = 0.0f;
+        active->pos.y = 0.0f;
+        active->size.x = 1.0f;
+        active->size.y = 1.0f;
+        active->colour.x = 1.0f;
+        active->colour.y = 1.0f;
+        active->colour.z = 1.0f;
+        active->colour.w = 1.0f;
+    }
     Raw<CFeSpriteDef *>(0x214) = PickAlloc(Raw<int>(0x228), l7);
-    Raw<float>(0x10) = 0.41666666f;
-    Raw<float>(0x14) = 0.40625f;
+    Raw<CVec2>(0x10) = CVec2(0.41666666f, 0.40625f);
     {
         CFeSpriteDef **tile = &Raw<CFeSpriteDef *>(0x164);
-        for (int n = 2; n != 0; n--, tile += 3) {
-            tile[0] = PickAlloc(Raw<int>(0x228), l4);
-            tile[1] = PickAlloc(Raw<int>(0x228), l4);
-            tile[2] = PickAlloc(Raw<int>(0x228), l4);
+        for (int i = 0; i < 2; i++) {
+            tile[i * 3] = PickAlloc(Raw<int>(0x228), l4);
+            tile[i * 3 + 1] = PickAlloc(Raw<int>(0x228), l4);
+            tile[i * 3 + 2] = PickAlloc(Raw<int>(0x228), l4);
         }
     }
     Raw<CFeSpriteDef *>(0x17C) = PickAlloc((int)root, l14);
@@ -1654,10 +1667,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x180);
         img->tex = g_feTexture464658;
         img->m_34 = 0;
-        img->uv0.x = g_fe56FDB0[0];
-        img->uv0.y = g_fe56FDB0[1];
-        img->uv1.x = g_fe56FDB0[2];
-        img->uv1.y = g_fe56FDB0[3];
+        img->uv0 = *(CVec2 *)&g_fe56FDB0[0];
+        img->uv1 = *(CVec2 *)&g_fe56FDB0[2];
         CVec2 anchor(0.0f, g_fe_5716C0);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 sz(g_fe_57160C, g_fe_571580);
@@ -1668,10 +1679,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
         quad->tex = (CTexture *)0;                  // the icon quad keeps two floats in +0x30 / +0x34 instead
         ((float *)quad)[0xC] = 0.0f;
         ((float *)quad)[0xD] = 1.0f;
-        quad->uv0.x = g_fe56FE08[0];
-        quad->uv0.y = g_fe56FE08[1];
-        quad->uv1.x = g_fe56FE08[2];
-        quad->uv1.y = g_fe56FE08[3];
+        quad->uv0 = *(CVec2 *)&g_fe56FE08[0];
+        quad->uv1 = *(CVec2 *)&g_fe56FE08[2];
         CVec2 anchor(0.0f, g_fe_5716A0);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 sz(g_fe_57160C, g_fe_571628);
@@ -1681,10 +1690,8 @@ bool CB3SatNavComponent::Func_D8530(int kind, int sel, int b)
     {
         SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x188);
         img->tex = g_fe464660;
-        img->uv0.x = g_fe_57157C;
-        img->uv0.y = g_fe_57157C;
-        img->uv1.x = g_fe_5716FC - g_fe_57157C;
-        img->uv1.y = g_fe_571774 - g_fe_57157C;
+        img->uv0 = CVec2(g_fe_57157C, g_fe_57157C);
+        img->uv1 = CVec2(g_fe_5716FC - g_fe_57157C, g_fe_571774 - g_fe_57157C);
         img->m_34 = 0;
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
