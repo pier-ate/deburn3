@@ -88,6 +88,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 }
 
 // FUNCTION: 0x000bab00 ?Func_BAB00@CB3BuddyDisplayComponent@@QAE_NH@Z NONMATCHING
+// w50e (178, no change): the panel's invSize through a named `CVec2 *invSize = &panel->invSize` with x then y statements (the SetRowType esc610 form) 203: the game spills 1/x to [esp+0x18] and reloads it into EDX BEFORE dividing y, stores x, m_28, m_2C, then y through [esp+0x1c]/ECX (a CVec2 temporary copied with int moves, as the other 1/x,1/y pairs), so the pointer form that stores x directly is worse.
 // w19d (178, no change): the game has no call to CFeSpriteSetup::SetupPanelEx (0xFAD30) here, the panel fields are
 // written inline; calling the real body (a stand-in copy in the harness) stays an out-of-line call here (386), so the
 // game's panel block is hand-written source or inlined under another threshold; the m_28/m_2C stores before the
