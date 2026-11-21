@@ -76,8 +76,24 @@ static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned sh
 {
     return map->CalcRiskOfPosition(lane, seg, pos, a, b, c);
 }
+// w50a: the path direction is a by-value temporary passed straight to the query (the game pushes &c, &b, &a and then
+// calls GetDirection, whose result slot becomes the pos argument).
+static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned short seg, const CVec4Raw &pos,
+                         float *a, float *b, float *c)
+{
+    return map->CalcRiskOfPosition(lane, seg, (const CVec4 *)&pos, a, b, c);
+}
 
-// FUNCTION: 0x0016aac0 (NONMATCHING w27b 385 -> 274: the early-return test is ONE block (`corner ? c > cornerThr : c > thr`) as the game
+// FUNCTION: 0x0016aac0 (NONMATCHING w50a 274 -> 221: the real GetChannelRisk body in the driver (harness/ai/ai_005.drv.cpp; the opaque
+// stand-in made CalcRiskOfPosition take seg in EAX: conv line now SAME, regs[ebx esi edi]); no `racer` local (the game re-reads
+// this->m_racer after the first query: frame 0x24 as the game, the racer spill slot gone); the path direction a by-value temporary
+// bound to a `const CVec4Raw &` of the RiskAt wrapper (game: GetDirection's result slot is the pos argument); left: the game calls
+// GetDirection AFTER pushing &c, &b, &a and loads seg/lane after it (a direct call does that but takes lane on the stack, ret 0x14,
+// 321; RiskAt temporaries hoist the call), the game keeps ONE Cruise tail per side shared by the corner and non-corner x tests and one
+// shared y test after the sides (ours merges the second arm's tails of all three sides at the end; tried w50a: x and y tests as
+// `corner ? x > Tc : x > T` 257 (VC joins the compares), y test after the sides nested 238 / ternary 254, x ternary + y nested 268-274,
+// non-corner arm first 244, switch (m_side) 280, if/else with TargetSteering in the else 251), slot order of a/b/c (game c < b < a at
+// +0x14/+0x18/+0x1C, ours b < a < c). Earlier w27b 385 -> 274:the early-return test is ONE block (`corner ? c > cornerThr : c > thr`) as the game
 // shares it (`je +0x186` / `ja +0x18f`); the same ternary conditions in the six side/corner tests, or one test after
 // the side switch (x and y both subtracted first), were worse (312 / 352). Left: CalcRiskOfPosition's seg arrives in
 // EAX (game EDI): the driver's copy of the real body is `and esp`-aligned with seg in EAX because only this caller
@@ -109,10 +125,10 @@ void CAIPlanner::UpdateSteering(bool keep)
         return;
     }
     CAIPlannerSteerView *view = (CAIPlannerSteerView *)this;
-    CAIAvoidRacer *racer = (CAIAvoidRacer *)m_racer;
     float a, b, c;
     float x, y;
     {
+        CAIAvoidRacer *racer = (CAIAvoidRacer *)m_racer;
         CVec4 here = racer->m_car->m_matrix->row[3];
         RiskAt(map, racer->m_lane, racer->m_seg, &here, &a, &b, &c);
     }
@@ -123,9 +139,8 @@ void CAIPlanner::UpdateSteering(bool keep)
         m_steerDist = m_cruiseDist;
         return;
     }
-    if (*((char *)racer + 0x1B61)) {
-        CVec4Raw dir = ((CAIPathState *)((char *)racer + 0x1A10))->GetDirection();
-        RiskAt(map, view->m_1d4, view->m_1d8, (const CVec4 *)&dir, &a, &b, &c);
+    if (*((char *)m_racer + 0x1B61)) {
+        RiskAt(map, view->m_1d4, view->m_1d8, ((CAIPathState *)((char *)m_racer + 0x1A10))->GetDirection(), &a, &b, &c);
         x = a * 0.5f;
         y = b * 0.5f;
     } else {

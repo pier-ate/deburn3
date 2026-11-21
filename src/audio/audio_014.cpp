@@ -1702,6 +1702,10 @@ static __forceinline float AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const C
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// w50a (no change, 163): slot analysis with slotrefs (the stack-slot rows are 40 of 100). Game frame: {a, t} at [esp+0x20], {b, d} at [esp+0x30]
+// (d = the normalised offset reuses b's slot), d2 at [esp+0x50], k at [esp+0x18]; ours {a} 0x30, {b, d2} 0x40, d alone at 0xA0: the game ranks d above
+// d2 (d is first-fit into b's slot, d2 gets a new one), ours d2 above d. Not yet tried: a source form giving d more references than d2
+// (d is read three times, d2 twice in AmbSlotMeasure); t shares a's slot in the game (a float spill), ours keeps t in the caller's frame.
 // NONMATCHING: esc214 368 -> 163. The vector work is in AmbSlotMeasure (inline_depth(2) region, header operators,
 // Abs, ClampF, Int; Dot out of line through AmbDot), which gave the game's frame (0xA4), homes (v=ESI, vel=EBX,
 // matCol30=EDI, 0x3C in BL) and FindSound's EBX id. Left: stack-slot layout (params at 0x58, game 0x68; the

@@ -118,13 +118,54 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     return m_a[idx];
 }
 // 0x16FCD0: this=ECX, channel=EDX (kept), three stack args, ret 0xC.
+// w50a: the real body (src/ai/ai_014.cpp), as CalcRiskOfPosition's callee.
 void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
-{ ASM_OPAQUE();
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    *a = (float)m_a[channel];
-    *b = (float)m_b[channel];
-    *c = (float)m_c[channel];
-    CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_XMM4();   // esc418: the game's set is XMM0-4 (xmmclobber FEWER!)
+{
+    const float k = 8.0f / 255.0f;
+    *a = *b = *c = 0.0f;
+    if (m_444 == 0.0f)
+        return;
+    unsigned char width = m_440;
+    float v;
+    if (channel < 0x80) {
+        if (width != 0) {
+            for (int i = 0; i < m_440; i++) {
+                v = 8.0f - m_b[channel + i] * k;
+                if (m_a[channel + i] == 7)
+                    v = 0.0f;
+                *a = *a + v;
+                *c = MaxF(*c, v);
+            }
+            *a = *a / (float)m_440;
+        } else {
+            *a = 8.0f - m_b[channel] * k;
+        }
+        int j = m_442;
+        for (; j >= channel; j--) {
+            float f = m_b[j] * k;
+            if (f < 2.0f && m_a[j + channel] != 7)
+                *b = (8.0f - f) + *b;
+        }
+    } else {
+        if (width != 0) {
+            for (int i = 0; i < m_440; i++) {
+                v = 8.0f - m_b[channel - i] * k;
+                if (m_a[channel - i] == 7)
+                    v = 0.0f;
+                *a = *a + v;
+                *c = MaxF(*c, v);
+            }
+            *a = *a / (float)m_440;
+        } else {
+            *a = 8.0f - m_b[channel] * k;
+        }
+        int j = m_441;
+        for (; j <= channel; j++) {
+            float f = m_b[j] * k;
+            if (f < 2.0f && m_a[j + channel] != 7)
+                *b = (8.0f - f) + *b;
+        }
+    }
 }
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);

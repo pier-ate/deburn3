@@ -556,7 +556,12 @@ static __forceinline void CrashStartPart(SCrashCarView *dyn, const CVec4 *vel, C
     ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)vel, (int)rng, limit, false);
 }
 
-// FUNCTION: 0x0010e690 (NONMATCHING esc458 623 -> 163: the selection as `if (aStatic) {..} else if (!bStatic) { both dynamic; goto tail; } else {..}`
+// FUNCTION: 0x0010e690 (NONMATCHING w50a 163 -> 134: one CVec4 `rel` for the velocity direction, the transformed point and the offset
+// (`rel = TransformPoint(..); rel = Vec4Sub(rel, ..)`): the frame's vector slots now follow the game's (rel at [esp+0x38], hi 0x44, lo 0x58;
+// stack-slot rows 9 -> 3, insns 349 = game); `CVec4 rel = TransformPoint(..)` + separate v 156 (v shares lo's slot), v in a block 156, hi/lo copies
+// first 214-217, dyn/oth initialised at the declaration 461, `mb` local for the second shift 206; left: the TransformPoint result goes through a
+// temporary at [esp+0x68] (game: straight into rel's slot), carA spilled to [esp+0x18] because the first shift temp takes EDX (game: EBX, carA stays in EDX),
+// carA/carB loaded before the first comiss (game: between the comiss and the jbe). esc458 623 -> 163:the selection as `if (aStatic) {..} else if (!bStatic) { both dynamic; goto tail; } else {..}`
 // (the old `else { dyn=..; if (!bStatic) {..goto tail;} }` put the both-dynamic block at the function end: 508 -> 194),
 // hi/lo copied with `.v` (movaps, not the copy-construct's four dword moves), MinF clamps, the speed divide through
 // _mm_load1_ps(&spd), the CrashRand thresholds as argument expressions (623 -> 607), `CVec4 tp = TransformPoint(..)`
@@ -613,15 +618,15 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
     if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL && oth->m_vel.w > 31.2861118f && hit->m_energy > 2400.0f) {
         float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
         float spd = oth->m_vel.w;
-        CVec4 v;
-        v.v = _mm_div_ps(oth->m_vel.v, _mm_load1_ps(&spd));
-        float c = Abs(dyn->m_matrix->row[2].Dot(v));
+        CVec4 rel;                  // the other car's velocity direction first, then its offset from the box centre
+        rel.v = _mm_div_ps(oth->m_vel.v, _mm_load1_ps(&spd));
+        float c = Abs(dyn->m_matrix->row[2].Dot(rel));
         CVec4 hi;
         hi.v = dyn->m_hi.v;
         CVec4 lo;
         lo.v = dyn->m_lo.v;
-        CVec4 tp = TransformPoint(dyn->m_70, oth->m_matrix->row[3]);
-        CVec4 rel = Vec4Sub(tp, Vec4Add(hi, lo) * 0.5f);
+        rel = TransformPoint(dyn->m_70, oth->m_matrix->row[3]);
+        rel = Vec4Sub(rel, Vec4Add(hi, lo) * 0.5f);
         float fa = Abs(rel.z);
         float f1 = MinF(f, 1.0f);
         float f2 = MinF(f, 1.0f);
