@@ -43,12 +43,21 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 #endif
 void DrawFeSolidQuad(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count);   // the game's order (esc100)
 
-// FUNCTION: 0x000b53f0 (NONMATCHING the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
+// The two quad calls with their origin as a by-reference temporary (the game builds a fresh (0, 0) per call).
+static __forceinline void ColouredQuad(const CVec2 &origin, const CVec2 *corners, const CVec4 *colours)
+{
+    DrawFeColouredQuad(&origin, corners, 4, colours);
+}
+static __forceinline void SolidQuad(const CVec4 &colour, const CVec2 &origin, const CVec2 *corners)
+{
+    DrawFeSolidQuad(&colour, &origin, corners, 4);
+}
+
+// FUNCTION: 0x000b53f0 (NONMATCHING w50b 368 -> 341: each quad call's origin is a fresh by-reference CVec2(0, 0) temporary (ColouredQuad / SolidQuad: the game zeroes and stores one per call); now our frame is 0xAC vs 0xBC and the game computes fadeW / margin / h after both colour products and builds each quad as tl, tl + (margin, h) through CVec2 temporaries ([0x50] = (margin, h), copied to [0x28]; (fadeW, h) at [0x50] for quad 2; q[1] = (q0.x, br.y), q[2] = (br.x, q0.y)); tried w50b: `RectCorners(q, tl, size)` with `br = tl + size` (388, worse than the per-corner CVec2 stores), two named colour-product temporaries (362 before the origin fix, worse than the nested form); older: the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
 // Draws the bar as three quads: the outer colour fades into the centre colour over the outer
 // quarters, with a solid middle.
 void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
 {
-    float scale = 1.0f / 255.0f;
     CVec4 inner;
     inner.x = (float)data->centre[0];
     inner.y = (float)data->centre[1];
@@ -59,12 +68,11 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     outer.y = (float)data->outer[1];
     outer.z = (float)data->outer[2];
     outer.w = (float)data->outer[3];
-    CVec4 ci = inner * (bar->colour * scale);
-    CVec4 co = outer * (bar->colour * scale);
+    CVec4 ci = inner * (bar->colour * (1.0f / 255.0f));
+    CVec4 co = outer * (bar->colour * (1.0f / 255.0f));
     float fadeW = data->fadeFrac * bar->size.x;
     float margin = (bar->size.x - fadeW) * 0.5f;
     float h = bar->size.y;
-    CVec2 origin(0.0f, 0.0f);
     CVec4 cols[4];
     CVec2 q[4];
 
@@ -76,13 +84,13 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     q[1] = CVec2(bar->pos.x, bar->pos.y + h);
     q[2] = CVec2(bar->pos.x + margin, bar->pos.y);
     q[3] = CVec2(bar->pos.x + margin, bar->pos.y + h);
-    DrawFeColouredQuad(&origin, q, 4, cols);
+    ColouredQuad(CVec2(0.0f, 0.0f), q, cols);
 
     q[0] = CVec2(bar->pos.x + margin, bar->pos.y);
     q[1] = CVec2(bar->pos.x + margin, bar->pos.y + h);
     q[2] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y);
     q[3] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
-    DrawFeSolidQuad(&ci, &origin, q, 4);
+    SolidQuad(ci, CVec2(0.0f, 0.0f), q);
 
     cols[0] = ci;
     cols[1] = ci;
@@ -92,5 +100,5 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     q[1] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
     q[2] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y);
     q[3] = CVec2(bar->pos.x + margin + fadeW + margin, bar->pos.y + h);
-    DrawFeColouredQuad(&origin, q, 4, cols);
+    ColouredQuad(CVec2(0.0f, 0.0f), q, cols);
 }
