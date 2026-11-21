@@ -1285,9 +1285,15 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
     return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }
 
-// FUNCTION: 0x00166790 (NONMATCHING w48e 193 -> 106: `Abs(180.0f - angle)` for the spin test, the game's x87 fld/fabs/fstp through [esp+0x1c], not
-// fabsf; left: the n == 8 / n < 8 j step (the game puts the sawBad = true block between the j-- and the j++ blocks, ours after; the
-// `else if` form with j-- inside the n == 8 arm: 183, worse) and the slots of j/n; earlier: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers; esc437 327 -> 195: `pos.v = e->node.m_sphere.v` (one movaps, 269), `CFlowSnapshot *cs = &cand[i]` for both uses and ok[] declared before cand (the game's IV is &cand[i], ours walked +0x70: 195); tried esc437: CFlowShotCtl padded to 0x50 (228), set-up locals closed in a { } block (211); left: stack slots only: our scalar area is 0x10 bigger and ok[] sits at 0x80 before look where the game has it at 0xc0 after look)
+// FUNCTION: 0x00166790 (NONMATCHING f34a 106 -> 10 (318 of 318 insns): the j step is `if (n >= 8) j--; else j++;` (the game's `jl` goes to the
+// j++ block, j-- is the fall-through; `if (n < 8) j++; else j--;` moved the sawBad = true and j++ blocks behind the first return:
+// 106 -> 39) and the random pick is the generator's three statements (`a = (a << 16) + (a >> 16); a += b; b += a;`, the game's
+// `mov [edi],eax; add eax,ecx; mov ecx,[edi]` re-read of a; the one-expression `int r` form: 39 -> 10). Left: three scalar slots, the
+// game has Abs()'s temporary at 0x1c below bestIdx 0x20 and n 0x24 (ours bestIdx 0x1c, n 0x20, the temporary 0x24), and with it the
+// reload order `mov ebx,[bestIdx]; mov eax,[n]` at the join. Tried (all 10): the Abs result in a named local inside a nested if,
+// `int n` declared before best.
+// w48e 193 -> 106: `Abs(180.0f - angle)` for the spin test, the game's x87 fld/fabs/fstp through [esp+0x1c], not
+// fabsf; earlier: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers; esc437 327 -> 195: `pos.v = e->node.m_sphere.v` (one movaps, 269), `CFlowSnapshot *cs = &cand[i]` for both uses and ok[] declared before cand (the game's IV is &cand[i], ours walked +0x70: 195); tried esc437: CFlowShotCtl padded to 0x50 (228), set-up locals closed in a { } block (211); left: stack slots only: our scalar area is 0x10 bigger and ok[] sits at 0x80 before look where the game has it at 0xc0 after look)
 // Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
 // degrees apart starting one step past the current shot's angle +0xB0), marks the ones whose key point is
 // not a type-5 key, scores those (Func_166DA0; doubled near 180 degrees while the record's +0x1048 is
@@ -1366,10 +1372,10 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
             j = 16;
             sawBad = false;
         }
-        if (n < 8)
-            j++;
-        else
+        if (n >= 8)
             j--;
+        else
+            j++;
     }
     if (noneOk) {
         cand[bestIdx].Apply(snap);
@@ -1392,9 +1398,9 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
         if ((cur == 0 || (mode = cur->mode) == 0 ||
              (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4 && mode->V37() != 5)) &&
             !FLOWREC_BYTE(m_record, 0x1048)) {
-            int r = (m_magicA << 16) + ((int)m_magicA >> 16) + m_magicB;
-            m_magicA = r;
-            m_magicB = r + m_magicB;
+            m_magicA = (m_magicA << 16) + ((int)m_magicA >> 16);
+            m_magicA += m_magicB;
+            m_magicB += m_magicA;
             cand[m_magicA & 15].Apply(snap);
             *(float *)out = best;
             return 1;

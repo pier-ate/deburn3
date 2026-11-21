@@ -1049,8 +1049,16 @@ static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
 static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
 static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 
-// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING w48e 447 -> 52 (199 of the game's 199 insns, only stack slots and jump offsets
-// left: frame 0x128 vs 0x118): the game's four hinge-angle |.| are the x87 core/maths.h Abs() (`movss [esp+8]; fld; fabs; fstp`), not
+// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING f34a 52 -> 2 (199 of 199 insns, frame 0x118 as the game; left: the
+// car-space impulse sits in the transform temporaries' slot 0x50, the game stores it back into imp's slot 0x40): the game has five
+// CVec4 slots, pushv 0x10, point 0x20, v/axis 0x30, imp 0x40, normal/call temporaries/sum 0x50: the contact point and the push-out
+// are transformed IN PLACE (`point = TransformPoint(carInv, point)`: separate lp/lpush locals shared the return temporaries' slots
+// and cost a sixth slot, 52 -> 11), and v and imp are declared at function scope with the other out-vectors (block-scope imp in
+// place = last slot, 11; function-scope imp in place = before v/axis, 16; function scope with a separate limp = the right order, 2).
+// Tried for the last 2: imp in place with v reused as the axis (16), `sum = axis; sum += pushv` (16), in-place inline helpers (16),
+// limp at function scope (2), sum at function scope (no change); dropping one imp reference (diagnostic) gives the game's order,
+// so the game's imp has one IL reference fewer than our in-place form or v/axis one more.
+// w48e 447 -> 52: the game's four hinge-angle |.| are the x87 core/maths.h Abs() (`movss [esp+8]; fld; fabs; fstp`), not
 // fabsf (Abs alone 447 -> 479); the contact path is the fall-through (`if (hit) {..} else {hinge opening}`, the game's no-contact block
 // sits last); the part model pointer is re-read at each use, no `model` local (the game reloads [esi+0xCC0] in both arms); `sum` is one
 // addps; `kind` is an int widened from the byte (movzx eax / test eax); `axis` is left uninitialised (x/y/z written in the arms, the
@@ -1077,36 +1085,33 @@ void CVehicle::Func_126D40(int part)
     Mw = M;
     Minv = M;
     NormaliseLook(&Minv);
-    CVec4 pushv, point, normal;
+    CVec4 pushv, point, normal, v, imp;
     short surf;
     bool hit = BoxContactTriangles(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
                                    &normal, &surf, 0, 0, &pushv);
     if (hit) {
-    CVec4 v;
-    v.v = ((CPlayerCar *)c)->VelocityAt(&point).v;
-    CVec4 imp;
+    v = ((CPlayerCar *)c)->VelocityAt(&point);
     float j = PartContactImpulse((CInertiaView *)body, &normal, &point, &v, 0.1f, &imp);
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
-    CVec4 lp;
-    lp.v = TransformPoint(carInv, point).v;
-    CVec4 lpush;
-    lpush.v = TransformDirection(carInv, pushv).v;
+    // the contact point and the push-out go to car space in place (the game's slots)
+    point = TransformPoint(carInv, point);
+    pushv = TransformDirection(carInv, pushv);
     CVec4 limp;
-    limp.v = TransformDirection(carInv, imp).v;
+    limp = TransformDirection(carInv, imp);
     if (j > 0.0f)
-        ((CBodyView *)body)->AddTorqueAt(lp, limp);
+        ((CBodyView *)body)->AddTorqueAt(point, limp);
     CVec4 axis;                         // x, y, z are written below (w is never read as a value)
+
     int kind = CarField<unsigned char *>(CarField<char *>(c, 0xCC0), 0x40)[0xADC + part];
     if (kind == 0) {
-        axis.x = 0.0f; axis.z = 1.0f; lpush.x = 0.0f;
+        axis.x = 0.0f; axis.z = 1.0f; pushv.x = 0.0f;
     } else if (kind == 1) {
-        axis.x = 0.0f; axis.z = -1.0f; lpush.y = 0.0f;
+        axis.x = 0.0f; axis.z = -1.0f; pushv.y = 0.0f;
     } else {
-        axis.x = 1.0f; axis.z = 0.0f; lpush.z = 0.0f;
+        axis.x = 1.0f; axis.z = 0.0f; pushv.z = 0.0f;
     }
     axis.y = 0.0f;
-    CVec4 sum;
-    sum.v = _mm_add_ps(axis.v, lpush.v);
+    CVec4 sum = Vec4Add(axis, pushv);
     float turn = AngleBetween(&axis, &sum);
     float &ang = CarField<float>(body, 0xB0);
     if (0.0f > ang) {

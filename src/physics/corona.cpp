@@ -3364,7 +3364,11 @@ static __forceinline CVec4 FxTransformDirectionCall(const CMatrix &m, const CVec
 
 // esc496: built everywhere now (was `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)`, esc64/p565); TU build: 877
 // (drafts build 1006 before), HitSound 0x186BB0 MATCH, 0x1868A0 unchanged (195), conv SAME (this=EAX -> EDI).
-// FUNCTION: 0x00187e40 (NONMATCHING w48e 219 -> 167 (413 of 413 insns): the face switch is six separate arms, each a full S1 then S2 store group
+// FUNCTION: 0x00187e40 (NONMATCHING f34a 167 -> 160: `CVec4 L; L = FxTransformPointCall(inv, A);` (assigned: the game's return slot for
+// the call is a temporary at 0xe0 that the D[] array then reuses, it reads the result through EAX and stores L at 0xa0 after five of the
+// six dots; ours still reads the wrapper's result by its slot, `movaps xmm0,[esp+0xa8]`, because the __forceinline call wrapper's
+// return value is the named temporary: `L.v = ..v` is the same 160). Tried f34a: `float x0 = B0.x` read first in arms 4/5 so that B1
+// has the later last reference (no change: B0 0xc0 / B1 0xb0 stay crossed). w48e 219 -> 167 (413 of 413 insns): the face switch is six separate arms, each a full S1 then S2 store group
 // (S1.x,S1.y,S1.z,S2.x,S2.y,S2.z) with the varying value in a one-use float local (`float x = B1.x;` / y / z): this gives the game's six-target
 // jump table AND its shared tails (the x/y stores shared by faces 0/1 and 2/3, the z stores shared by 0..3), the shape w48c could not find
 // (the first draft's direct `S1.x = S2.x = B1.x` arms had no shared tails; ternary pairs gave a compare chain). Left (167): the B0/B1
@@ -3431,7 +3435,8 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     B1.v = ((const CVec4 *)(car + 0x1E0))->v;
     int face = 0;
     const CMatrix &inv = *(const CMatrix *)(car + 0x70);
-    CVec4 L = FxTransformPointCall(inv, A);
+    CVec4 L;
+    L = FxTransformPointCall(inv, A);   // f34a: assigned, not constructed (the game stores L after five of the dots)
 #define FX_PLANE(k) (*(const CVec4 *)(f + 0x644D0 + 16 * (k)))   // w48c: through fx at each use (a `planes` local took the uses)
     float D[6], E[6];
     // w43d: six straight-line dots (each plane a direct [fx + 0x644D0 + 16k] operand, index 1 before 0 as the game's
