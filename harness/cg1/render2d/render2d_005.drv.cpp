@@ -50,7 +50,7 @@ int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft);   //
 
 // 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC).
 static volatile int g_ret;
-void CPool::Init(int size, int align, int count, const void *init, void *memory)
+void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     CONV_STACK(count);
     CONV_STACK(init);

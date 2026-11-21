@@ -625,11 +625,12 @@ struct SPoolView2D : CPool
     SView2DRoot *m_root;                // +0x14
 };
 
-// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING esc216: the real CPool::Init body as the stand-in changes nothing; end/bytes locals computed before the call, `poolMem + (layers*0x60 + 0x10)`: all 42 (VC forwards the value past the call), size param reused as the cursor 70, b.pos stores outside SetUnit 43;ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and computes the pool bytes after the call instead of in EDI during call setup; the game's second rect stores pos at [eax+0x20] before `add eax,0x20`, ours adds first; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry, SRect2D::SetUnit + SView2DLink::Init inline helpers (50->42), pos stores outside a size/colour helper (no change); suspect: the param registers decide the rest; best score 42)
+// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING g21 42 -> 9: `bytes` is also CPool::Init's sixth argument (memoryBytes, never read by Init and dropped by LTCG): its second use keeps the computation above the call in EDI, layers stays in ECX and view arrives in EDX as in the game; without the argument, with a dead `bytesLeft -= bytes`, or with `bytesLeft - 0x50` as the argument: 42. Left (9): the game stores b.pos at [eax+0x20]/[eax+0x24] and only then does `add eax,0x20` for the six size/colour stores (one load of m_root); ours adds first. Tried g21: `v->m_root->b.pos.x/.y` + `v->m_root->b.SetUnitSize()` (m_root reloaded before each, 9), a `SView2DRoot *r` local or a root-level inline InitB() with b.pos stores + b.SetUnitSize() (all eight folded to [eax+0x20..0x3C], 10). Before, esc216: the real CPool::Init body as the stand-in changes nothing; end/bytes locals computed before the call, `poolMem + (layers*0x60 + 0x10)`: all 42 (VC forwards the value past the call), size param reused as the cursor 70, b.pos stores outside SetUnit 43;ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and computes the pool bytes after the call instead of in EDI during call setup; the game's second rect stores pos at [eax+0x20] before `add eax,0x20`, ours adds first; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry, SRect2D::SetUnit + SView2DLink::Init inline helpers (50->42), pos stores outside a size/colour helper (no change); suspect: the param registers decide the rest; best score 42)
 // Gives the view its root node, initialises the node pool behind it and returns the end of the
 // pool memory (size is the address of the root; layers the node count).
 // g20: bytesLeft (the caller's remaining buffer size) is never read; InitSpriteView 0x1C6660 needs the argument
-// to MATCH (see its note), and LTCG drops it from the convention here.
+// to MATCH (see its note), and LTCG drops it from the convention here. g21: CPool::Init's memoryBytes is the
+// same kind of parameter (a size only a debug check would read).
 int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
 {
     SPoolView2D *v = (SPoolView2D *)view;
@@ -641,8 +642,9 @@ int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
     v->m_root->m_link.Init(v);
     v->m_root->m_48 = 0;
     v->m_root->m_4C = v;
-    v->Init(0x50, 0x10, layers, v->m_root, poolMem);
-    return (int)poolMem + layers * 0x60 + 0x10;
+    int bytes = layers * 0x60 + 0x10;
+    v->Init(0x50, 0x10, layers, v->m_root, poolMem, bytes);
+    return (int)poolMem + bytes;
 }
 
 // FUNCTION: 0x001c18a0 ?SetupRect@CFeSpriteDef@@QAEXPBUCVec2@@00PBUCVec4@@@Z

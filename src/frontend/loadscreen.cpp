@@ -1920,6 +1920,14 @@ static inline void SetColourI(CVec4 &c, int r, int g, int b, float a)
     c.w = a;
 }
 
+// g21: the __m128 product lives in an inline helper. Written in Func_63050's own body it is an aligned
+// temporary there (deleted, no `and esp`), and that takes EBX away as a parameter register from everything
+// below the function in the whole-program link (esc57): CPool::Init 0x1BEF30 through InitSpriteView.
+static inline void MulColour(CVec4 &c, const CVec4 &scale)
+{
+    c.v = _mm_mul_ps(c.v, scale.v);
+}
+
 // FUNCTION: 0x00063050 ?Func_63050@CFeFade@@
 // (matched esc293 with InitSpriteView declared `__stdcall (nodeCount, totalSize, ...)`, unpinned. History: score 2: only the InitSpriteView ECX/EDX set-up order; esc268: MATCH in a scratch harness with InitSpriteView declared `__stdcall (nodeCount, totalSize, view, numPools, layers, mem)` (unpinned, body homing totalSize=ECX, nodeCount=EDX): the game sets ECX up first at all 3 call sites (0x15C85, 0x52849, 0x63062), i.e. totalSize is declared after nodeCount; waits on the twod.h/render2d_006 declaration change)
 // Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end
@@ -1961,7 +1969,7 @@ void CFeFade::Func_63050()
     SetColour(col[24], 255.0f, 210.0f, 0.0f, 1.0f);
     SetColour(col[25], 255.0f, 0.0f, 0.0f, 1.0f);
     for (int i = 0; i < 26; i++)
-        col[i].v = _mm_mul_ps(col[i].v, g_feColourScale3FFE70.v);
+        MulColour(col[i], g_feColourScale3FFE70);
     InitFeGlyphUvs();
     Func_60570(&g_widgetMgr);
     c[0x19FD] = 0;

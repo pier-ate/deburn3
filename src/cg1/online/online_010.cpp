@@ -15,7 +15,12 @@ void CPackedTable::Fixup()
 // FUNCTION: 0x001bef30  (NONMATCHING: count and stride swap EBP/EDI only; tried: stride decl before node, 0..count-1 loop, final store order, indexed copy loop, split prev decl; suspect: count is unsigned in the original signature or a counter/local shape; esc156: two driver sites like the game's four (EAX = 0x10, EBX = 0x50 / 0x198 constants, count/init/memory varying; the old single site passed g_memory): unchanged; best score 17)
 // Carves `memory` into `count` aligned elements of `size` bytes and chains them; each one is
 // filled from `init` when given.
-void CPool::Init(int size, int align, int count, const void *init, void *memory)
+// g21: memoryBytes (the bytes available at `memory`) is never read here, and LTCG drops it from the convention
+// (EAX / EBX / ESI + 3 pushed, ret 0xC as the game); the callers' argument expressions are what the game's
+// code shows (InitPoolView2D 0x1C17F0 42 -> 9, InitSpriteView 0x1C6660 MATCH without a volatile). In the
+// whole-program link this function lost EBX to two aligned holders above InitSpriteView (loadscreen 0x63050's
+// deleted __m128 temporary, hud_008 Construct's CVec4 locals): fixed there, 58 -> 17 = this harness score.
+void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     if (align == 0)
         m_align = 1;

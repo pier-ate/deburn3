@@ -240,7 +240,7 @@ CSoundPlayer g_player;
 // p102_cg1: 0x1CBE00 callees. 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack.
 static volatile int g_poolRet;
 // m15: the real body (src/cg1/online/online_010.cpp) so 0x1C9B30's call gets size=EBX like the game.
-__declspec(noinline) void CPool::Init(int size, int align, int count, const void *init, void *memory)
+__declspec(noinline) void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)
 {
     if (align == 0)
         m_align = 1;

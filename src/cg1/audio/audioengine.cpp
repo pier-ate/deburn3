@@ -794,9 +794,10 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
 {
     CONV_STACK_THIS();
     SVoicePoolView *v = (SVoicePoolView *)this;
-    void *mem = g_onlineAlloc(count * 0x1a0 + 0x10, 0);
+    int bytes = count * 0x1a0 + 0x10;
+    void *mem = g_onlineAlloc(bytes, 0);
     v->m_mem = mem;
-    v->nodes.Init(0x198, 0x10, count, 0, mem);
+    v->nodes.Init(0x198, 0x10, count, 0, mem, bytes);
     v->m_nodes = &v->nodes;
     v->m_active = 0;
     for (int i = count; i > 0; i--) {
@@ -2948,7 +2949,7 @@ void CSoundBankList::Init(void *effects, int count, const void *table)
     void *mem = g_onlineAlloc(bytes, 0);
     self[6] = (int)mem;
     CPool *pool = (CPool *)(self + 7);
-    pool->Init(0x3B0, 16, self[5], 0, mem);
+    pool->Init(0x3B0, 16, self[5], 0, mem, bytes);
     int i = 0;
     SBankFree **fl = &list->free;       // esc124: the pair through its own pointer keeps both stores above
     fl[0] = (SBankFree *)pool;          // the count load of the loop guard (plain list-> stores sink below it)

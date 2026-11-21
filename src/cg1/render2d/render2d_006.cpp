@@ -593,6 +593,13 @@ void Draw2DPool(CFeHeapLayer *rec)
 }
 
 // FUNCTION: 0x001c6660
+// g21: MATCH without the volatile. CPool::Init 0x1BEF30 has a 6th parameter its body never reads (the bytes
+// available at `memory`: an assert-only argument, dropped by LTCG); passing `rest` there keeps the game's
+// never-read store of totalSize - poolBytes (0x1C66A7) and totalSize in ECX, and `rest - nodeBytes` to
+// InitPoolView2D (unread too) keeps nodeBytes above the Init call. CONV_STACK_ASM(mem) is still needed (28
+// without). Whole program (relink g21_b): score 0, with CPool::Init's EBX restored (loadscreen 0x63050's
+// MulColour helper + hud_008's InitHudSpriteView wrapper). The g20 notes below describe the superseded
+// MATCH_VOLATILE form (`MATCH_VOLATILE int restHome = rest;` + the 5-argument Init).
 // g20 (90 -> MATCH): four things together, each needed (variants in build/agent_g20/v18.txt: without the 4th
 // argument 95, without the volatile 50, without the stack `mem` 28, sizes not computed first 25-49, loop
 // without the `list` pointer +12):
@@ -646,10 +653,9 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
     view->numPools = numPools;
     char *poolEnd = (char *)mem + poolBytes;
     int rest = totalSize - poolBytes;
-    MATCH_VOLATILE int restHome = rest;             // the game's never-read store (note 2 above)
     view->pools = mem;
     CPool *pool = (CPool *)((char *)view + 0x18);   // the view's node pool
-    pool->Init(0x40, 16, nodeCount, 0, poolEnd);
+    pool->Init(0x40, 16, nodeCount, 0, poolEnd, rest);
     InitPoolView2D((int)(poolEnd + nodeBytes), layers, view, rest - nodeBytes);
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
