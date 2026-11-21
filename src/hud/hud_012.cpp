@@ -125,6 +125,14 @@ static __forceinline const UTF16 *BarText(int index) { return g_textBank->string
 // time (EBX, though ESI/EDI are free over +1D..+D1) and ours is not: the byte stores here sit in one call-free block and are
 // immediates before the allocator sees them. LapDistance / LapFraction still show UNRES-style DIFF(regs) (ours EDX / EAX, game
 // ECX: see t10 / esc356 below, both measured no score change).
+// w49x (1006, unchanged; re-tested on the faithful LapDistance/LapFraction stand-ins, both conv lines SAME now, 6/8 kept):
+// the zero is still in ESI (EBX in the game), the skeleton diff is 141 of 958 as before. Tried and reverted: (1) the first
+// racer loop through `CRacer *r` (`r->progress.numLaps`, `r->progress.LapDistance()`) = the game's `[eax+0x1394]` with
+// `lea ecx,[eax+0x10d0]` after the numLaps load, 949 -> 959 insns, but the zero then moves to EDI: 1017; (2) the same for the
+// two ring loops (`prog != &r->progress`): 1068; (3) RingAt's sum written `2DC + (2E0+1)*lap`: identical code (VC
+// canonicalises the operand order). The game re-reads 2E0 and `lap` for the first RingAt (`inc; imul [esi+0x14]`) while
+// keeping 2DC in ECX; ours CSEs the whole `end` into EBP. Zero web ranking: game = [0x73A188] ESI, [0x73A184] EDI, zero EBX,
+// g_language EBP; ours = zero ESI, then EDI / EBX / EBP.
 // FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z (NONMATCHING)
 // w46a (1029, no change; skeleton diff 127 of 958, so what is left is registers and slots): the game keeps ONE zero in
 // EBX for dword AND byte stores (`xor ebx,ebx`; `mov [esp+0x38],bl` before the early return, ten flag byte stores `bl`),
