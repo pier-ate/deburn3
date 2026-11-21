@@ -2587,25 +2587,27 @@ static __forceinline float PartSign(float v)
 // other kinds). The game reaches the shared tail with a goto: early returns of an inlined helper.
 static __forceinline float PartTimeScale(CPartDyn *dyn)
 {
-    SPartCarRef *car = *(SPartCarRef **)((char *)dyn + 0x1C);
-    if (car && (car->kind == 1 || car->kind == 2 || car->kind == 3) &&
-        *(char *)(*(char **)((char *)car + 0x13F4) + 0x15D6))
+    // f32a: the car pointer is the member re-read at each use (the game keeps its second `test eax,eax; je` after
+    // the kind test: a named local lets VC thread it away), and the model id is one 64-bit compare per value.
+#define PART_CAR (*(SPartCarRef **)((char *)dyn + 0x1C))
+    if (PART_CAR && (PART_CAR->kind == 1 || PART_CAR->kind == 2 || PART_CAR->kind == 3) &&
+        *(char *)(*(char **)((char *)PART_CAR + 0x13F4) + 0x15D6))
         return 0.5f;
-    if (car) {
-        unsigned lo = *(unsigned *)((char *)dyn + 8);
-        unsigned hi = *(unsigned *)((char *)dyn + 0xC);
-        if ((lo == 0xA1192600u && hi == 0x790798FBu) || (lo == 0xA11A2000u && hi == 0x790798FBu))
+    if (PART_CAR) {
+        unsigned __int64 id = *(unsigned __int64 *)((char *)dyn + 8);
+        if (id == 0x790798FBA1192600ui64 || id == 0x790798FBA11A2000ui64)
             return 0.0f;
     }
-    if (!g_game.IsShowingReplay() || !*(SPartCarRef **)((char *)dyn + 0x1C))
+    if (!g_game.IsShowingReplay() || !PART_CAR)
         return 1.0f;
-    char c = (*(SPartCarRef **)((char *)dyn + 0x1C))->kind;
+    char c = PART_CAR->kind;
+#undef PART_CAR
     if (c == 1 || c == 2 || c == 3)
         return 1.0f;
     return 0.3f;
 }
 
-// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING w43d 1017 -> 443: (1) `this` was on the stack in ours: its caller Func_12E4D0 is an aligned body, so the call goes through a `static __forceinline MarkParts(this)` wrapper (esc105): this=EAX copied to EBX as the game; (2) the final box block is parts 0 and 1's GetBox expanded as in 0x12EBA0 (`GetBoxFrom<true>(dbg, k, anchors[g_partSlotTable[k]].b, &bk)`, the game's inlined CVec4 model-anchor maths and the Split min/max asm: the draft's hand-written loop was 117 instructions short), ratios read the pose value at each use; (3) f = PartTimeScale helper (early returns = the game's goto), the loop as `if (a > b) *f90 = 1000 else { if (v > fc0) {state 0/1 -> wear} else if (v > fa8 && state == 0) {..} }` (the game's arm order and branch directions), the axis pick as `switch (kind) {0, 1, default}`; left: (a) the game keeps a redundant `test eax,eax; je` of the car pointer after the kind test and lays the `lo == 0xA11A2000` arm inline (ours drops the test and moves the arm to the loop head: tried `car && ..` / `if (car)` forms, same); (b) the loop's induction pointer is &pose->fd8[i] (esi = 0xFD8) in the game, &f90[i] (0xF90) in ours whatever the first-read order (fd8 first, `lim = fd8 * f` first, swapped compare: no change), which moves the loop's register homes (i in EDI/ECX, pose in ECX/ESI) and 53 slot rows; earlier: re-enabled esc44 (no MATCH lost); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
+// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING f32a 443 -> 34, insns 405 of 405: (i) every pose access re-reads m_pose (POSE_F / POSE_STATE; no `char *pose` + float pointers): the game's reload of [this+0x14] per block, its re-read of the wear value at each compare and the +0xFD8 induction offset (443 -> 378); (ii) PartTimeScale re-reads the car member at each use (the game's second `test eax,eax; je` survives) and compares the model id as one unsigned __int64 (378 -> 307); (iii) the model search is a plain `for` with a found index, `idx = -1` before it and `idx >= 0` after (307 -> 172); (iv) PartSign(..) sits inside Func_129640's argument, no `float s` local: the game's 0xB4 frame (172 -> 34). Left, 34: 10 rows `[ecx+esi-0x48]` (game: pose pointer, offset) vs `[esi+ecx-0x48]`, the same open operand-order question as 0x123000 (docs/research/batches/f32a.md); 24 slot rows: the matrix offset's stack home is +0x14 in the game and +0x1C in ours, the sign temporary the reverse, and the two Split pointer slots +0x14/+0x18 are crossed (PartSign as a pointer cast / copy: same 34; `unsigned u` result: 106). Earlier, w43d 1017 -> 443: (1) `this` was on the stack in ours: its caller Func_12E4D0 is an aligned body, so the call goes through a `static __forceinline MarkParts(this)` wrapper (esc105): this=EAX copied to EBX as the game; (2) the final box block is parts 0 and 1's GetBox expanded as in 0x12EBA0 (`GetBoxFrom<true>(dbg, k, anchors[g_partSlotTable[k]].b, &bk)`, the game's inlined CVec4 model-anchor maths and the Split min/max asm: the draft's hand-written loop was 117 instructions short), ratios read the pose value at each use; (3) f = PartTimeScale helper (early returns = the game's goto), the loop as `if (a > b) *f90 = 1000 else { if (v > fc0) {state 0/1 -> wear} else if (v > fa8 && state == 0) {..} }` (the game's arm order and branch directions), the axis pick as `switch (kind) {0, 1, default}`; left: (a) the game keeps a redundant `test eax,eax; je` of the car pointer after the kind test and lays the `lo == 0xA11A2000` arm inline (ours drops the test and moves the arm to the loop head: tried `car && ..` / `if (car)` forms, same); (b) the loop's induction pointer is &pose->fd8[i] (esi = 0xFD8) in the game, &f90[i] (0xF90) in ours whatever the first-read order (fd8 first, `lim = fd8 * f` first, swapped compare: no change), which moves the loop's register homes (i in EDI/ECX, pose in ECX/ESI) and 53 slot rows; earlier: re-enabled esc44 (no MATCH lost); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
 // Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
 // parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
 void CPartDyn::Func_12C860()
@@ -2616,24 +2618,23 @@ void CPartDyn::Func_12C860()
         SPartKindSrc *src = (SPartKindSrc *)((SPartOwner *)m_owner)->m_40;
         if (src->count > 0) {
             for (;;) {
-                char *pose = (char *)m_pose;
-                float *fd8 = (float *)(pose + 0xFD8) + i;
-                float *f90 = (float *)(pose + 0xF90) + i;
-                float *fa8 = (float *)(pose + 0xFA8) + i;
-                float *fc0 = (float *)(pose + 0xFC0) + i;
-                if (*f90 - m_160[i] > *fd8 * f) {
-                    *f90 = 1000.0f;
+                // f32a: every access goes through m_pose again (the game reloads [this+0x14] per block and re-reads
+                // the wear value at each compare); a `char *pose` local with four float pointers kept one pointer for
+                // the whole iteration and made +0xF90 the induction offset (the game's is +0xFD8).
+#define POSE_F(k) (*(float *)((char *)m_pose + (k) + i * 4))
+#define POSE_STATE (*(unsigned char *)((char *)m_pose + 0x4B2 + i))
+                if (POSE_F(0xF90) - m_160[i] > POSE_F(0xFD8) * f) {
+                    POSE_F(0xF90) = 1000.0f;
                 } else {
-                    float v = *f90;
-                    if (v > *fc0) {
-                        unsigned char st = *(unsigned char *)(pose + 0x4B2 + i);
+                    if (POSE_F(0xF90) > POSE_F(0xFC0)) {
+                        unsigned char st = POSE_STATE;
                         if (st == 0 || st == 1)
-                            *f90 = *fc0 + 1.0f;
-                    } else if (v > *fa8 && *(unsigned char *)(pose + 0x4B2 + i) == 0) {
+                            POSE_F(0xF90) = POSE_F(0xFC0) + 1.0f;
+                    } else if (POSE_F(0xF90) > POSE_F(0xFA8) && POSE_STATE == 0) {
                         if (src->ids[i] == 4 && ((CRandom *)this)->Float() < 0.5f) {
-                            *f90 = *fc0 + 1.0f;
+                            POSE_F(0xF90) = POSE_F(0xFC0) + 1.0f;
                         } else {
-                            *(unsigned char *)(pose + 0x4B2 + i) = 1;
+                            POSE_STATE = 1;
                             unsigned char kind = *((unsigned char *)((SPartOwner *)m_owner)->m_40 + 0xADC + i);
                             CVec4 axis;
                             switch (kind) {
@@ -2641,9 +2642,12 @@ void CPartDyn::Func_12C860()
                             case 1: axis = g_partAngleAxis; break;
                             default: axis = g_partAngleAxis2; break;
                             }
-                            float s = PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4));
+                            // f32a: the sign helper inside the argument (a named `float s` took its own slot and a
+                            // 16-byte bigger frame; the game signs the value in the union's slot and multiplies).
                             *(CMatrix *)((char *)m_pose + 0x180 + i * 0x40) =
-                                Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), s * -5.0f, &axis, 0);
+                                Func_129640((const CMatrix *)((char *)m_pose + 0x180 + i * 0x40),
+                                            PartSign(*(float *)((char *)((SPartOwner *)m_owner)->m_40 + 0xAFC + i * 4)) * -5.0f,
+                                            &axis, 0);
                         }
                     }
                 }
@@ -2652,20 +2656,22 @@ void CPartDyn::Func_12C860()
                 if (i >= src->count)
                     break;
             }
+#undef POSE_STATE
+#undef POSE_F
         }
     }
     SPartModel *model = (SPartModel *)m_model;
-    int idx = 0;
-    if (model->count > 0) {
-        while (model->ids[idx] != 4) {
-            idx++;
-            if (idx >= model->count)
-                return;
+    // f32a: a plain search with a found index (-1 = none); the game threads the not-found exit to its own epilogue
+    // and keeps `test idx; jl` on the found path. The draft's while-with-returns form lost 130 points.
+    int idx = -1;
+    for (int k = 0; k < model->count; k++) {
+        if (model->ids[k] == 4) {
+            idx = k;
+            break;
         }
-    } else
-        return;
+    }
     char *pose = (char *)m_pose;
-    if (idx > -1 && *(unsigned char *)(pose + 0x4B2 + i) == 0) {
+    if (idx >= 0 &&*(unsigned char *)(pose + 0x4B2 + i) == 0) {
         // Parts 0 and 1's GetBox (0x128D40) expanded as in 0x12EBA0; GetBox leaves the lane minima in .max and
         // the maxima in .min.
         CDebugBox b0, b1;
