@@ -3466,7 +3466,23 @@ static inline char *SlotRacer(CSlotCar *c) { return RawAt<char *>(c, 0x13F4); }
 // per arm, after the `flag` test; a shared `flow` local computed the address before the test).
 static __forceinline CSlamFlowView *FlowOf(int i) { return (CSlamFlowView *)&g_playerFlows[i]; }
 
-// FUNCTION: 0x001989a0 SlamImpl (NONMATCHING w49af 198 unchanged: the harness stand-ins Func_140480/140610 (score.drv.cpp) get car=EAX pos=EDX whatever the use order: pos first or car first in the shifts, pos used 3x, pos kept across g_fp() (pos=EAX but car then ESI or the stack), car deref'd before/after the call, pos.x read: 7 stand-in bodies, none gives the game's pos=EAX car=EDX (LTCG appears to give the LAST declared register-eligible parameter EAX); the game's callee copies EAX to ESI and derefs [edx+0x13f4] (car's racer); a real C_vt_003AD188.cpp body in the harness is the untried route; w25a 274 -> 196: the flow object formed per arm (FlowOf, `&g_playerFlows[i]` after the flag test: the game's imul + folded `[ecx+0x4CFB20]` vtable load; a shared `flow` local computed the address before the test) 274 -> 207; Func_197F90 args (other, mine) = game's EAX=mine ECX=other (206); `rMine` local for the victim's racer (the game spills it to [esp+0x18] after the call) 198; left: the harness stand-ins Func_140480/140610 take pos=EDX car=EAX where the game's are pos=EAX car=EDX (no statement order, read count, read after the call changed it; a deref of car makes it ECX or the stack), rO/pM in ESI/EDI swapped vs the game (game: pM ESI, rO EDI, mine EBX; pM defined first did not change it); esc479 398 -> 274: conv SAME with the right param in EAX, Func_140480/140610 stand-ins SAME; left: rO/pM in ESI/EDI swapped vs the game)
+// The HUD message and sound cue of one human player's racer (w50d: the game copies the racer pointer for the
+// +0x1920 / +0x27D0 reads of the attacker's block, as an inlined helper's parameter does).
+static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide, const CVec4 &pos, CSlotCar *mine,
+                                       CSlotCar *other, bool flag)
+{
+    if (RawAt<int>(SlotRacer(who), 0x1920) == 0) {
+        if (flag) {
+            FlowOf(RawAt<int>(SlotRacer(who), 0x27D0))->ShowSlam(kindFlag, 0);
+            g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
+        } else {
+            FlowOf(RawAt<int>(SlotRacer(who), 0x27D0))->ShowSlam(kindSide, (char *)other + 0x153C);
+            g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
+        }
+    }
+}
+
+// FUNCTION: 0x001989a0 SlamImpl (NONMATCHING w50d 39 (was 186 after w49aj's real sfx bodies in the harness, 198 before; conv lines all SAME now): left = the rO group's stores sunk by the game (1174 / 1588 stores after the 10dc and flag loads, 11cc loaded before the 1588 store) and the pM group's order (game: load 4c0, 0xc; store 4c0; flag; stores 4c4 4c8 4cc; THEN the 0x11C test; ours hoists 4c8 and the test above the 4c0 store); tried there: `slams`/`segments` locals (no change / 106), 1588 before 1174 (52), swapped 4c8/4cc (47), 4c4/4c8 swapped (50), `+=` form for 4c4 (57), `boostLocked` bool (no change). Levers that landed: (1) the game's rO web is in EDI and pM in ESI because the game copies rO to EAX for the first announce block (`mov eax,edi`, 1 use instead of 3): the pos load goes through a RE-READ `SlotRacer(other)` and rO is declared AFTER it (esc672's pair of re-reads with the named local second): 186 -> 98, regs fixed; the two announce blocks are one __forceinline SlamAnnounce(who, kindFlag, kindSide, ..); (2) pM's count as `int slammed = ..4C0; ..4C0 = slammed + 1` (load/inc/store, no `inc [mem]`) with `4C4 = pts + 4C4` (pts in XMM0 as the game) 98 -> 78; (3) the cap as `float stored = 11D4 + fill; 11D4 = stored; if (stored > 11D0)` (the game compares before the second store, no movaps copy) 78 -> 43; (4) 16BC stored before 16C0 (the game loads mine's racer before the 16C0 store) 43 -> 39. Older history (w49af 198): the harness stand-ins Func_140480/140610 (score.drv.cpp) took car=EAX pos=EDX whatever the use order, 7 stand-in bodies tried; w49aj links the real C_vt_003AD188 bodies (harness/score/score.sfx.cpp). w25a 274 -> 196: the flow object formed per arm (FlowOf, `&g_playerFlows[i]` after the flag test: the game's imul + folded `[ecx+0x4CFB20]` vtable load; a shared `flow` local computed the address before the test) 274 -> 207; Func_197F90 args (other, mine) = game's EAX=mine ECX=other (206); `rMine` local for the victim's racer (the game spills it to [esp+0x18] after the call) 198; left: the harness stand-ins Func_140480/140610 take pos=EDX car=EAX where the game's are pos=EAX car=EDX (no statement order, read count, read after the call changed it; a deref of car makes it ECX or the stack), rO/pM in ESI/EDI swapped vs the game (game: pM ESI, rO EDI, mine EBX; pM defined first did not change it); esc479 398 -> 274: conv SAME with the right param in EAX, Func_140480/140610 stand-ins SAME; left: rO/pM in ESI/EDI swapped vs the game)
 // History (the cost below is fixed by the esc479 rewrite):
 // p574 (lab build/agent_p574/s, stand-in removed): visible, only Func_197BE0 is lost (48/73 vs 49; ScoreMarkMet stays MATCH).
 // Cause: ours takes `other` (first declared) in EAX and `mine` on the stack ([ebp+0x10]); the game has mine=EAX copied
@@ -3487,28 +3503,12 @@ static __forceinline CSlamFlowView *FlowOf(int i) { return (CSlamFlowView *)&g_p
 bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 {
     float s = *(float *)&arg;
-    char *rO = SlotRacer(other);
     CVec4 pos;
-    pos.v = RawAt<CVec4>(rO, 0x40).v;
+    pos.v = RawAt<CVec4>(SlotRacer(other), 0x40).v;
+    char *rO = SlotRacer(other);
     char *pM = SlotRacer(mine) + 0x10D0;
-    if (RawAt<int>(rO, 0x1920) == 0) {
-        if (flag) {
-            FlowOf(RawAt<int>(rO, 0x27D0))->ShowSlam(1, 0);
-            g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
-        } else {
-            FlowOf(RawAt<int>(rO, 0x27D0))->ShowSlam(4, (char *)other + 0x153C);
-            g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
-        }
-    }
-    if (RawAt<int>(SlotRacer(mine), 0x1920) == 0) {
-        if (flag) {
-            FlowOf(RawAt<int>(SlotRacer(mine), 0x27D0))->ShowSlam(2, 0);
-            g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
-        } else {
-            FlowOf(RawAt<int>(SlotRacer(mine), 0x27D0))->ShowSlam(3, (char *)other + 0x153C);
-            g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
-        }
-    }
+    SlamAnnounce(other, 1, 4, pos, mine, other, flag);
+    SlamAnnounce(mine, 2, 3, pos, mine, other, flag);
     float pts = g_slamBoostSeconds;
     bool weak = false;
     if (RawAt<char>(SlotRacer(mine), 0x18FB) || RawAt<float>(pM, 0x340) + 3.0f > RawAt<float>(pM, 0xC)
@@ -3517,8 +3517,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     // w25a behaviour fix: the game passes EAX=mine, ECX=other (0x198B1E..0x198B23), and Func_197F90 takes its
     // first declared parameter in ECX (b) and the second in EAX (a): so the call is (other, mine). esc479's
     // (mine, other) put the registers the wrong way round (the callee then measures the cars the other way).
-    SMeetArg meet = { arg };
-    int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, meet);
+    int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, MeetArg(arg));
     char *rMine = SlotRacer(mine);
     char *combo = rO + 0x11F4;
     RawAt<bool>(combo, 4) = weak;
@@ -3542,15 +3541,17 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
                 fill = mode->GetBoostEarnScale() * fill;
         }
         RawAt<float>(rO, 0x11D8) += fill;
-        RawAt<float>(rO, 0x11D4) += fill;
-        if (RawAt<float>(rO, 0x11D4) > RawAt<float>(rO, 0x11D0))
+        float stored = RawAt<float>(rO, 0x11D4) + fill;
+        RawAt<float>(rO, 0x11D4) = stored;
+        if (stored > RawAt<float>(rO, 0x11D0))
             RawAt<float>(rO, 0x11D4) = RawAt<float>(rO, 0x11D0);
     }
     RawAt<int>(rO, 0x15A0) = kind;
-    RawAt<float>(rO, 0x16C0) = RawAt<float>(rO, 0x10DC);
     RawAt<char *>(rO, 0x16BC) = SlotRacer(mine);
-    RawAt<int>(pM, 0x4C0) += 1;
-    RawAt<float>(pM, 0x4C4) += pts;
+    RawAt<float>(rO, 0x16C0) = RawAt<float>(rO, 0x10DC);
+    int slammed = RawAt<int>(pM, 0x4C0);
+    RawAt<int>(pM, 0x4C0) = slammed + 1;
+    RawAt<float>(pM, 0x4C4) = pts + RawAt<float>(pM, 0x4C4);
     RawAt<float>(pM, 0x4C8) = RawAt<float>(pM, 0xC);
     RawAt<bool>(pM, 0x4CC) = flag;
     if (!RawAt<char>(pM, 0x11C) && !RawAt<char>(pM, 0x11D)) {
