@@ -43,7 +43,7 @@ extern float g_domeStepT;                       // 0x004D9174 (angle steps)
 extern float g_domeStepA;                       // 0x004D916C
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
-// FUNCTION: 0x00032020 (NONMATCHING w27c: the ring's cosine and sine are the compiler intrinsics (cosf / sinf),
+// FUNCTION: 0x00032020 (NONMATCHING w49g 422 -> 405: the ring's 7 inner vertices walk a vertex pointer `p++` with a counted `n = 7 .. 0` (the game's inner loop is eax += 0x20 plus a separate down-counter, not an index j; 422 -> 414), and the index loops write two triangles of three per j with `n += 3` after each (the game adds 3 twice and reuses the b + j / a + 1 + j registers; 414 -> 405; the second index loop now has the game's shape); tried, no gain: six float/unsigned pointers walked per ring (+64 floats each, 430), one vertex pointer for the whole ring loop (skeleton diff 121 -> 102 but score 425), `SDomeRing *r` walked with a 33-down counter (421), b computed before a / (ring + 1) * 8 (the first index loop keeps b = a + 8 folded, game computes both leas from base; the same text compiles identically); the game's six IVs + 0x21 down-counter + inner counter in [esp+0x1c] and pass compared from memory are the same cause (no free registers) and are still open; w27c: the ring's cosine and sine are the compiler intrinsics (cosf / sinf),
 // not maths.h's __asm Cos / Sin: the game stores ST0 twice, `fst [local]; fstp [vertex.x]`, which only the intrinsic
 // gives (ours had fstp to a temporary and an SSE copy). Those rows now agree; the score went 417 -> 422 because the
 // frame grew 4 bytes against a function whose slots all differ anyway. A running vertex index (`verts[n]`, n++ per
@@ -88,20 +88,21 @@ void BuildEffectDome(int pass)
         r->v[0].x = c;
         float sn = sinf(angle);
         r->v[0].z = sn;
-        for (int j = 1; j < 8; j++) {
+        SDomeVert *p = &r->v[1];
+        for (int n = 7; n != 0; n--, p++) {
             float a = t * 0.63661975f;
             float yy = (a * 2.0f - a * a) * k;
             float rr = 1.0f - a * a;
-            r->v[j].y = yy;
+            p->y = yy;
             yy = yy * (1.0f / k);
-            r->v[j].z = sn * rr;
-            r->v[j].x = c * rr;
-            r->v[j].diffuse = 0xFF00;
-            r->v[j].u = u;
-            r->v[j].v = yy * (vHi - vLo) + vLo;
+            p->z = sn * rr;
+            p->x = c * rr;
+            p->diffuse = 0xFF00;
+            p->u = u;
+            p->v = yy * (vHi - vLo) + vLo;
             if (pass == 1) {
-                r->v[j].u2 = u * 2.0f;
-                r->v[j].v2 = 1.0f - yy * 1.1764705f;
+                p->u2 = u * 2.0f;
+                p->v2 = 1.0f - yy * 1.1764705f;
             }
             t = g_domeStepT + t;
         }
@@ -119,27 +120,25 @@ void BuildEffectDome(int pass)
         short b = base + 8 + ring * 8;
         for (int j = 0; j < 7; j++) {
             idx[n] = a + j;
-            short b0 = b + j;
-            idx[n + 1] = b0;
-            short a1 = a + 1 + j;
-            idx[n + 2] = a1;
-            idx[n + 3] = b0;
-            idx[n + 4] = a1;
-            idx[n + 5] = b + 1 + j;
-            n += 6;
+            idx[n + 1] = b + j;
+            idx[n + 2] = a + 1 + j;
+            n += 3;
+            idx[n] = b + j;
+            idx[n + 1] = a + 1 + j;
+            idx[n + 2] = b + 1 + j;
+            n += 3;
         }
         a = base + 0x80 + ring * 8;
         b = base + 0x88 + ring * 8;
         for (int j = 0; j < 7; j++) {
             idx[n] = a + j;
-            short b0 = b + j;
-            idx[n + 1] = b0;
-            short a1 = a + 1 + j;
-            idx[n + 2] = a1;
-            idx[n + 3] = b0;
-            idx[n + 4] = a1;
-            idx[n + 5] = b + 1 + j;
-            n += 6;
+            idx[n + 1] = b + j;
+            idx[n + 2] = a + 1 + j;
+            n += 3;
+            idx[n] = b + j;
+            idx[n + 1] = a + 1 + j;
+            idx[n + 2] = b + 1 + j;
+            n += 3;
         }
     }
     // All 1344 indices (0xA80 bytes: the game's rep movsd of 0x2A0 dwords at 0x323B6). A copy of 0x540

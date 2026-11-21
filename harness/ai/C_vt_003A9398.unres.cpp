@@ -48,22 +48,8 @@ void CStateMachine::SetState(CgsID id, int arg)
     g_u98Sink[5] = next + arg;
     g_u98Sink[14] = next;
 }
-// 0x15EF20: this=EBX, slot=EAX, mode=EDX, caller-pop. esc526: no shift by mode (it pinned ECX); this in EBX
-// through recipe 5's loop between two uses.
-void CChaseState::Setup(int slot, int mode)
-{
-    g_u98Sink[6] = slot;
-    g_u98Sink[7] = mode;                    // (mode in ECX here, game EDX: a shift-count use sent it to the stack; w22b: a
-                                            // shift by another value while mode is live sends it to the stack too, 436 -> 440)
-    g_u98Clob();
-    g_u98Sink[8] = (int)this;
-    int *p = (int *)&g_u98Sink[0];
-    for (int n = g_u98Sink[15]; n; n--, p++) {
-        g_u98Clob();
-        *p = n;
-    }
-    g_u98Sink[9] = (int)this;
-}
+// 0x15EF20 CChaseState::Setup (this=EBX, slot=EAX, mode=EDX): w49g, the real body from camera/cameratuning.cpp
+// (C_vt_003A9398.setup.cpp) replaces the old stand-in (mode was ECX there: conv now SAME, 436 -> 434).
 // 0x15B690: this=EAX, mode=ECX, a=EDX (as race/race_003.drv.cpp).
 void C_vt_003AA118::Start(int mode, int a)
 {
