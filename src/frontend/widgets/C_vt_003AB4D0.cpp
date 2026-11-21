@@ -3069,7 +3069,7 @@ static __forceinline void AddInto(CVec2 &dst, const CVec2 &src)
     dst.y = src.y + dst.y;
 }
 
-// FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING t9 266 -> 241: the flash sprite's pos/size written as whole CVec2 values (`s->pos = base - zr; s->size = zr`: the game goes through [esp+N] temporaries, the scalar x/y form did not); esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
+// FUNCTION: 0x000daed0?Func_DAED0@CB3SatNavComponent@@QAEXXZ (NONMATCHING f31a 241 -> 96, insns 341 of 341: (1) the blink-sprite arm is CFeFlashSprite::Init expanded (FlashSpriteInit with pivot (0.5,0.5) and size (0,0), b34 an int local: the game spills it as a dword), the row test reads `Raw<CVec2>(0x2D8 + i*8).x` directly (no CVec2 copy) and the two tail stores go through one `CFeFlashParams *` (`add eax,0x20`): 241 -> 200; (2) the point list is written through `this` with its address taken afterwards: 176; (3) tint/scale/origin and the SUiPanel::Init call in their own block (esc667 scope rule): the game's 0x54 frame, 104; (4) g_audioTime read into a local before the list stores: 96. Left: slot numbers of anchor / the CVec2 temporaries in the vehicle arm (22 rows), this/list in ESI/EDI swapped (10), the second box copy's store order and `quot.x + anchor2.x` operand order (ours loads anchor2.x first; q1-q7 forms in docs/research/batches/f31a.md all worse), the inlined Init's m_35/m_28/m_24/m_36 stores come after pos.x in ours (before in the game), `push eax` one row late. t9 266 -> 241: whole-CVec2 pos/size writes (now inside FlashSpriteInit); esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (esc169: Slot0's done-flag loop, same score as the do-while; at this join head 0x17 stays an immediate in both) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
 // esc209: SetupScaled re-declared (out, anchor, colour, pivot, size, scale) and its stand-in given the real
 // body (this=ESI, size=ECX, scale=EDI, pivot=EBX): 493 -> 454.
 // esc504: the call through SatNavSetupScaled (esc500 case 2) gives SetupScaled the game's pivot=EBX (conv SAME):
@@ -3128,22 +3128,26 @@ void CB3SatNavComponent::Func_DAED0()
         CVec2 zero(0.0f, 0.0f);
         CVec2 half(0.5f, 0.5f);
         SatNavSetupScaled(&anchor2, &half, &zero);
+        // The game writes the list through `this` (+0x298 / +0x29C / +0x2A0) and takes its address afterwards.
+        float now = g_audioTime;            // read before the list stores in the game
+        Raw<SUiItemList>(0x294).m_items = pl->items;
+        Raw<SUiItemList>(0x294).m_count = pl->count;
+        g_fe4A1D5C = now;
+        Raw<SUiItemList>(0x294).m_0c = 1.0f;
+        Raw<SUiItemList>(0x294).m_08 = 10.0f;
         SUiItemList *list = &Raw<SUiItemList>(0x294);
-        list->m_items = pl->items;
-        list->m_count = pl->count;
-        g_fe4A1D5C = g_audioTime;
-        list->m_0c = 1.0f;
-        list->m_08 = 10.0f;
         if (!Raw<SUiPanel *>(0x22C))
             Raw<SUiPanel *>(0x22C) = (SUiPanel *)g_feTexDict.Alloc(Raw<int>(0x228), l5);
-        CVec4 tint;
-        tint.x = 1.0f;
-        tint.y = 1.0f;
-        tint.z = 1.0f;
-        tint.w = 0.0f;
-        CVec2 scale(0.0f, 0.0f);
-        CVec2 origin(0.0f, 0.0f);
-        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
+        {
+            CVec4 tint;
+            tint.x = 1.0f;
+            tint.y = 1.0f;
+            tint.z = 1.0f;
+            tint.w = 0.0f;
+            CVec2 scale(0.0f, 0.0f);
+            CVec2 origin(0.0f, 0.0f);
+            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
+        }
         return;
     }
     int ev = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
@@ -3152,13 +3156,12 @@ void CB3SatNavComponent::Func_DAED0()
     GetTrackInfo((CTrackInfo *)&Raw<CVec2>(0x2D8), track);
     CVec2 base;                         // never written in the game either (reads the stack slots)
     for (int i = 0; i < 5; i++) {
-        CVec2 row = Raw<CVec2>(0x2D8 + i * 8);
-        if (row.x >= 0.0f) {
+        if (Raw<CVec2>(0x2D8 + i * 8).x >= 0.0f) {
             CFeFlashSprite *&slot = Raw<CFeFlashSprite *>(0x1F0 + i * 4);
             if (!slot)
                 slot = (CFeFlashSprite *)g_feTexDict.Alloc(Raw<int>(0x228), l8);
             float f30;
-            unsigned char b34;
+            int b34;
             if (i == 0) {
                 b34 = 0x37;
                 f30 = g_trackValues[FindTrackIndex(track)] + 90.0f;
@@ -3166,22 +3169,13 @@ void CB3SatNavComponent::Func_DAED0()
                 b34 = 0x41;
                 f30 = 0.0f;
             }
-            CFeFlashSprite *s = slot;
-            s->p.m_34 = b34;
-            s->p.m_30 = f30;
-            s->p.m_20 = id;
-            s->p.m_35 = 0x8F;
-            s->p.m_28 = 0.0f;
-            s->p.m_24 = 0.0f;
-            s->p.m_36 = 0xFF;
-            CVec2 zr(0.0f, 0.0f);
-            s->pos = base - zr;
-            s->size = zr;
-            s->colour = *(const CVec4 *)g_feCameraTarget;
-            s->draw = FeDrawFlash;
-            s->p.m_2c = 1.0f;
-            Raw<CFeFlashSprite *>(0x1F0)->p.m_24 = 0.0f;
-            Raw<CFeFlashSprite *>(0x1F0)->p.m_28 = 0.0f;
+            // CFeFlashSprite::Init expanded (as in Func_DA0B0): a zero-size sprite at `base`.
+            CVec2 zero(0.0f, 0.0f);
+            CVec2 half(0.5f, 0.5f);
+            FlashSpriteInit(slot, &base, &half, &zero, (const CVec4 *)g_feCameraTarget, f30, id, b34, 0x8F, 0xFF);
+            CFeFlashParams *pp = &Raw<CFeFlashSprite *>(0x1F0)->p;
+            pp->m_24 = 0.0f;
+            pp->m_28 = 0.0f;
         } else if (Raw<CFeFlashSprite *>(0x1F0 + i * 4)) {
             g_feTexDict.Free(l8, Raw<CFeFlashSprite *>(0x1F0 + i * 4));
             Raw<CFeFlashSprite *>(0x1F0 + i * 4) = 0;
