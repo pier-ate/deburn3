@@ -6,6 +6,7 @@
 #include "vehicle/playercar.h"
 #include "audio/trackaudio.h"
 #include "common/align.h"
+#include "common/leafclob.h"
 #include "physics/partfx.h"
 
 static void (*volatile g_pcrCalleeClob)();
@@ -143,10 +144,11 @@ void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float 
 {
     CONV_STACK(pos); CONV_STACK(t);
     ALIGN_NEED();
-    g_pcrCalleeClob();
+    // w53c: the game's AddHit writes XMM0/XMM1 only (xmmclobber.py game_set): 0x123FD0 keeps `lim` in XMM2 across it.
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_EAX(); CLOB_ECX(); CLOB_EDX();
     g_pcrS += (int)dir;
     g_pcrS += (int)hits;
-    g_pcrCalleeClob();
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_EAX(); CLOB_ECX(); CLOB_EDX();
     g_pcrS ^= (int)dir;
     g_pcrS ^= (int)hits;
 }
