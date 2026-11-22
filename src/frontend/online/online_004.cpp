@@ -1005,7 +1005,7 @@ struct SMenuStyle                                           // 0x50
     int             m_4c;
 };
 
-// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
+// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING w56b (not changed, 75): rows 0-2 of the unrolled records already agree with the game; rows 3-8 emit the cell-fn `style` store (+0x11c, +0x14c ..) first where the game stores m_4c, fit, text, style, and the head loads m_454 into ECX with the two CVec2 temp words in EDX/ECX where the game pushes ESI first and uses it for all three; frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
 // Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
 // column tables start at 8 / 26 (and 216 for the extra column).
 void COnlineScreen3ABDF4::Func_A86D0()

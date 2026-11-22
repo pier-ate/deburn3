@@ -79,7 +79,7 @@ static __forceinline void PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHead
     lobby->FreeWebText();
 }
 
-// FUNCTION: 0x000a6820 ?Slot0@COnlineScreen3ABFA4@@UAEXXZ (NONMATCHING w34b 137 -> 91 (skeleton 27 -> 14, insns 406 -> 411 of 413): state 3 only skips the block header (state 2 converts the text as downloaded: SkipBlockHeader is called only in the second copy, behaviour fix), scroll up/down through `int pos = m_view.pos; count = NumRows(); pos = pos -/+ 1` (the game loads the old pos with movzx before the call; `unsigned short` gives `mov si,[..]`), box re-open `rows = NumRows(); pos = 0; count = rows` (pos stored after the call) but the poll's own order count then pos; left: the two poll copies are not cross-jumped like the game's (its state-3 copy jumps into state 2's negative-length block +0x420 and empty-text block +0x44a; ours keeps its own negative block and our state-2 alloc call is shared), buffer pointer copy `mov edx,ecx` before the terminator store, register homes. Older: 384 diff lines; frame (and esp,-8, ebp pushed twice), switch table, call order and callee conventions agree, register homes differ: the game keeps constant 1 in EBX (state store, both items[].enabled byte stores, second RefreshItem index) and loads Selected() once into EBP, ours uses immediates and ESI/ECX; same unexplained frame as Activate 0xA66A0; tried: one transcription, stand-in conventions fixed (Func_D5DA0 this=ESI, RefreshItem width XMM5))
+// FUNCTION: 0x000a6820 ?Slot0@COnlineScreen3ABFA4@@UAEXXZ (NONMATCHING w56b 91 -> 87: scroll up/down `int pos = m_view.pos; unsigned short rows = NumRows(); m_view.pos = pos -/+ 1; m_view.count = rows` stores pos (+0x18) before count (+0x1A) as the game; tried: `s->m_text = g_fe_57C1C4; s->m_text[length-1] = 0` gives the game's `mov edx,ecx` copy but after the store and `[eax+edx-1]` (93, kept the named buffer local); the remaining diff is the cross-jumped poll copies (the game's state-3 copy jumps into state 2's negative-length block +0x420 and empty-text block +0x44a, and keeps its own `call [alloc]`); w34b 137 -> 91 (skeleton 27 -> 14, insns 406 -> 411 of 413): state 3 only skips the block header (state 2 converts the text as downloaded: SkipBlockHeader is called only in the second copy, behaviour fix), scroll up/down through `int pos = m_view.pos; count = NumRows(); pos = pos -/+ 1` (the game loads the old pos with movzx before the call; `unsigned short` gives `mov si,[..]`), box re-open `rows = NumRows(); pos = 0; count = rows` (pos stored after the call) but the poll's own order count then pos; left: the two poll copies are not cross-jumped like the game's (its state-3 copy jumps into state 2's negative-length block +0x420 and empty-text block +0x44a; ours keeps its own negative block and our state-2 alloc call is shared), buffer pointer copy `mov edx,ecx` before the terminator store, register homes. Older: 384 diff lines; frame (and esp,-8, ebp pushed twice), switch table, call order and callee conventions agree, register homes differ: the game keeps constant 1 in EBX (state store, both items[].enabled byte stores, second RefreshItem index) and loads Selected() once into EBP, ours uses immediates and ESI/ECX; same unexplained frame as Activate 0xA66A0; tried: one transcription, stand-in conventions fixed (Func_D5DA0 this=ESI, RefreshItem width XMM5))
 // Slot 0 (phase 5 only), by state: 0 reading (accept moves the cursor to the answer menu, up/down
 // switch between the two texts), 1 answer menu (up/down scroll the text, back returns to reading),
 // 2 and 3 waiting for the download of the first / second text.
@@ -146,14 +146,16 @@ void COnlineScreen3ABFA4::Slot0()
             goto pressed10;
         if (g_game.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
             int pos = m_view.pos;
-            m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            unsigned short rows = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
             m_view.pos = pos - 1;
+            m_view.count = rows;
             return;
         }
         if (g_game.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
             int pos = m_view.pos;
-            m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            unsigned short rows = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
             m_view.pos = pos + 1;
+            m_view.count = rows;
         }
         return;
     case 2:

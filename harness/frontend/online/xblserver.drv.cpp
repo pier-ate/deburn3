@@ -19,23 +19,10 @@ static volatile int g_xblA, g_xblB, g_xblC;
 static void *volatile g_xblEsc4[4];
 
 void COnlineScreen3ABE44::Slot1() {}
-// 0x96520 PollAuth stand-in: this=EBX (declared first plus two locals used 3+ times after calls).
-// With /DXBL_POLLAUTH_DRAFT (experiments only) the src draft is built instead.
-#if defined(XBL_POLLAUTH_DRAFT)
+// w56b: 0x96520 PollAuth is the src body now (its this=EBX comes from the 0x1B7A40 stand-in below taking link in
+// EDI); the old this=EBX stand-in is gone.
 float g_audioTime;                      // 0x004AE200
 static float *volatile g_xblEscAudio = &g_audioTime;
-#else
-void COnlineScreen3ABE44::PollAuth()
-{
-    int a = g_xblA, b = g_xblB;
-    g_onlClob();
-    g_onlSink[2] = ((int *)this)[0] + a + b;
-    g_onlClob();
-    g_onlSink[3] = ((int *)this)[1] + a + b;
-    g_onlClob();
-    g_onlSink[4] = ((int *)this)[2] + a + b;
-}
-#endif
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -115,6 +102,7 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
 {
     CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB);
     CONV_STACK(language);
+    OnlFast((int)this, port);                   // first fastcall argument: this homed in ECX as the game's
     g_onlSink[1] = port + language;
     g_onlEsc3[0] = (void *)cbA; g_onlEsc3[1] = userA; g_onlEsc3[2] = (void *)cbB; g_onlEsc3[3] = userB;
     g_onlClob();
@@ -124,8 +112,16 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
 bool CNetSession::Func_FC5D0(int a)
 {
     CONV_STACK(a);
+    bool r = m_active && a == m_numPlayers;     // this read before the call: this=EAX as the game's
     g_onlClob();
-    return m_active && a == m_numPlayers;
+    return r;
+}
+// A callee that takes the session in ESI (kept, read twice after its call), as the game's 0xFBF50 does.
+static __declspec(noinline) void XblSessionKeep(CNetSession *s)
+{
+    g_onlClob();
+    g_onlSink[7] = s->m_numPlayers;
+    g_onlSink[8] = s->m_active;
 }
 // 0x1B7A40 CNetSession::Func_1B7A40: this=EAX, a=ECX, link=EDI, b and time on the stack, ret 8.
 bool CNetSession::Func_1B7A40(int a, int b, float time, CXNetLink *link)
@@ -133,9 +129,16 @@ bool CNetSession::Func_1B7A40(int a, int b, float time, CXNetLink *link)
     CONV_STACK(b);
     CONV_STACK(time);
     g_onlSink[2] = a + m_numPlayers;
+    g_onlEsc3[5] = link;
     g_onlClob();
-    g_onlEsc3[4] = link;                // live across the call: link stays in a callee-saved register (EDI)
-    return b + (int)time != 0;
+    g_onlEsc3[4] = link;                // link live across the call (EDI), this copied to ESI as the game's
+    g_onlSink[3] = m_numPlayers + b;
+    g_onlClob();
+    g_onlSink[4] = m_numPlayers + (int)time + m_active;
+    g_onlClob();
+    XblSessionKeep(this);               // this also passed to a callee that takes it in ESI: arrives in EAX, copied to ESI
+    g_onlSink[5] = m_numPlayers;
+    return m_active;
 }
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }
