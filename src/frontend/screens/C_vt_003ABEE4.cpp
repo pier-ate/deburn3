@@ -191,18 +191,16 @@ bool AllGoalsDoneFor(int key);          // 0x1D010 (key=ECX)
 // FormatBankText (0x7BDD0) expanded: the game calls FormatTextArgs directly with a local pair.
 static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
 {
-    args[0] = a;
-    args[1] = b;
-    FormatTextArgs(args, out, g_textBank->strings[0x3B5], &args[1]);
+    FormatTextArgs(&a, out, g_textBank->strings[0x3B5], &b);
 }
 
 static __forceinline void InitStatsList(SStatsView *v)
 {
     // every field through v->list (an `SStatsList *l` local made the list a base register; esc197)
     v->list.rowArr = v->list.rowTab;
+    v->list.m_1c = v->m_570;
     *(CVec2 *)&v->list.posX = CVec2(-1.0f, -1.0f);
     v->list.colArr[0].x = 40.0f;
-    v->list.m_1c = v->m_570;
     v->list.colArr[0].y = 176.0f;
     v->list.colArr[1].y = 48.0f;
     v->list.colArr[2].y = 48.0f;
@@ -227,8 +225,8 @@ static __forceinline void InitStatsList(SStatsView *v)
 
 static __forceinline void ShowStatsList(SStatsView *v)
 {
-    CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(288.0f, 112.0f);
+    CVec2 pivot(0.0f, 0.0f);
     g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &g_fe_403698, &pivot, true, &v->list, (char *)v + 0x7F4);
 }
 
@@ -241,7 +239,7 @@ static __forceinline UTF16 *StatsIntToWStr(UTF16 *dst, unsigned value, int minDi
 
 #define STATS_SIGNED(dst, val, sep)    do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               StatsIntToWStr(p_, v_, 1, (sep));           } while (0)
 
-// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z (NONMATCHING esc197 886 -> 535: InitStatsList and the case 0/1 row loops now address everything through v->list / v->cells[row * 3 + col] / v->list.rowTab[row].col[col] at every use (the l/c/k pointer locals made the list a base register and kept col from folding per arm); the block layout of the case 1 loop still differs (the game walks v->label with a stack-spilled pointer, row*3 in EAX); earlier notes: first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks; esc526 535 -> 524: IntToWStr through the StatsIntToWStr forwarder (dst EAX, conv SAME))
+// FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z (NONMATCHING w52d 524 -> 354, insns 547 = game: (1) FormatPairAt hands FormatTextArgs the ADDRESSES OF ITS OWN PARAMS (&a, &b) instead of an `int pair[2]` local: the inlined varargs-style arg temps share slots with spills like the game's [esp+0x20] (524 -> 500); (2) case 0's col loop picks `text` into a local FIRST in each arm (before the pivot store) and stores .text after .colour (the game loads label[row]/text[row] into EDI at the arm head: 450 -> 360); (3) `cells[row * 3 + col].colour` in the `if (col == 1)` arm instead of `row * 3 + 1` (the constant-column form made a third strength-reduced pointer IV: 466 -> 450); (4) case 1's col-0 arm reads `name = v->label[row]` before the pivot store, col-2 arm stores style after draw (494 -> 466); (5) one function-scope `row` for all three row loops (slot [esp+0xc] shared: 360 -> 354). Left: the game's zero register EBX in case 1 (`xor ebx,ebx` after the (-1,-1) store: flag stores `mov [..],bl`, `cmp edi,ebx` for col == 0, `cmp eax,ebx` for rows) where ours keeps &list in EBX and uses immediates/`test`; &list spill [esp+0x24] vs ours [esp+0x20]; xmm numbering; InitStatsList store scheduling. Earlier: esc197 886 -> 535: InitStatsList and the case 0/1 row loops now address everything through v->list / v->cells[row * 3 + col] / v->list.rowTab[row].col[col] at every use (the l/c/k pointer locals made the list a base register and kept col from folding per arm); the block layout of the case 1 loop still differs (the game walks v->label with a stack-spilled pointer, row*3 in EAX); earlier notes: first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks; esc526 535 -> 524: IntToWStr through the StatsIntToWStr forwarder (dst EAX, conv SAME))
 // Fills the five label/value rows of the stats list for entry `sel` (this=ECX, sel=EAX): 0 is the
 // profile summary (score, ..., money), 1 the goals list with a car icon in the middle column; then
 // shows the list (g_widgetMgr+0x49D0).
@@ -250,6 +248,7 @@ void C_vt_003ABEE4::Func_7C210(int sel)
 #define v ((SStatsView *)this)          // no named copy of `this` (it changes the register homes)
     SProfileRecord *rec = g_profile;
     int pair[2];
+    int row;
 #define FormatPair(out, a, b) FormatPairAt(pair, (out), (a), (b))
     switch (sel) {
     case 1: {
@@ -269,12 +268,13 @@ void C_vt_003ABEE4::Func_7C210(int sel)
         FormatPair(v->text[4], g_goalExtraCount, 10);
         InitStatsList(v);
         // cells and calls indexed at every use (no c/k/l pointer locals: the game folds col per arm)
-        for (int row = 0; row < v->list.rows; row++) {
+        for (row = 0; row < v->list.rows; row++) {
             for (int col = 0; col < v->list.cols; col++) {
                 if (col == 0) {
+                    const UTF16 *name = v->label[row];
                     v->cells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
                     v->cells[row * 3 + col].colour = g_feFade.colour;
-                    v->cells[row * 3 + col].text = v->label[row];
+                    v->cells[row * 3 + col].text = name;
                     v->cells[row * 3 + col].height = 20.0f;
                     v->cells[row * 3 + col].font = g_font;
                     v->cells[row * 3 + col].style = 0;
@@ -297,8 +297,8 @@ void C_vt_003ABEE4::Func_7C210(int sel)
                     v->cells[row * 3 + col].text = v->text[row];
                     v->cells[row * 3 + col].height = 20.0f;
                     v->cells[row * 3 + col].font = g_font;
-                    v->cells[row * 3 + col].style = 0;
                     v->list.rowTab[row].col[col].draw = (void *)DrawFeCellFitB;
+                    v->cells[row * 3 + col].style = 0;
                     v->list.rowTab[row].col[col].text = (void *)FeDrawCellText;
                     v->list.rowTab[row].col[col].cell = &v->cells[row * 3 + col];
                 }
@@ -319,24 +319,26 @@ void C_vt_003ABEE4::Func_7C210(int sel)
         v->label[4] = g_textBank->strings[0x4B1];
         FormatMoney(v->text[4], *(int *)((char *)rec + 0x44));
         InitStatsList(v);
-        for (int row = 0; row < v->list.rows; row++) {
+        for (row = 0; row < v->list.rows; row++) {
             for (int col = 0; col < v->list.cols; col++) {
+                const UTF16 *text;
                 if (col == 0) {
+                    text = v->label[row];
                     v->cells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
-                    v->cells[row * 3 + col].text = v->label[row];
                 } else {
+                    text = v->text[row];
                     v->cells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
-                    v->cells[row * 3 + col].text = v->text[row];
                 }
                 v->cells[row * 3 + col].colour = g_feFade.colour;
+                v->cells[row * 3 + col].text = text;
                 v->cells[row * 3 + col].height = 20.0f;
                 v->cells[row * 3 + col].font = g_font;
                 v->cells[row * 3 + col].style = 0;
                 if (col == 1)
-                    v->cells[row * 3 + 1].colour = g_fe_4A2C70;
+                    v->cells[row * 3 + col].colour = g_fe_4A2C70;
             }
         }
-        for (int row = 0; row < v->list.rows; row++) {
+        for (row = 0; row < v->list.rows; row++) {
             for (int col = 0; col < v->list.cols; col++) {
                 v->list.rowTab[row].col[col].draw = (void *)DrawFeCellFitB;
                 v->list.rowTab[row].col[col].text = (void *)FeDrawCellText;

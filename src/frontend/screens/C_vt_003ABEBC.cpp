@@ -67,8 +67,8 @@ static __forceinline CFeSpriteDef *StartAlloc(int parent, int layer)
     return spr;
 }
 
-static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 *pos, const CVec2 *pivot,
-                                        const CVec2 *size, const CVec4 *colour, CTexture *texture,
+static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 *pos, float pivotX, float pivotY,
+                                        float sizeX, float sizeY, const CVec4 *colour, CTexture *texture,
                                         const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     int *raw = (int *)spr;
@@ -78,9 +78,11 @@ static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 *pos, const 
     raw[9] = ((const int *)uv0)[1];
     raw[0xA] = ((const int *)uv1)[0];
     raw[0xB] = ((const int *)uv1)[1];
-    CVec2 off = *size * *pivot;
+    CVec2 size(sizeX, sizeY);
+    CVec2 pivot(pivotX, pivotY);
+    CVec2 off = size * pivot;
     spr->pos = *pos - off;
-    spr->size = *size;
+    spr->size = size;
     spr->colour = *colour;
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
@@ -135,14 +137,14 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     CVec2 size(17.0f, 9.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 at(w->Raw<float>(0x48), y);
-    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x30), &at, pivot.x, pivot.y, size.x, size.y, &colour, g_feArrowTexture,
                   &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feColourHighlight;
     CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch + w->Raw<float>(0x40) + g_fe_57190C);
-    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+    StartSetImage((CFeSprite *)w->Raw<CFeSpriteDef *>(0x34), &at2, pivot.x, pivot.y, size.x, size.y, &colour2, g_feArrowTexture,
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     w->Raw<CFeSpriteDef *>(0x38) = StartAlloc(tex, layer);
     // MoveBar(0)
@@ -160,7 +162,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     StartSetupBar(bar, &anchor, &barPivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING w49u 602 -> 571: the `t.empty[0] = 0` store dropped (the game stores only t.str = 0 before sprintf; Utf8ToUnicode writes the terminator); no effect: the real Utf8ToUnicode leaf in the driver, PIN_FUNC(sprintf) as screens_019's driver, a named `nil` pointer for the Alloc compares (const-folded), count stored before pos (597, worse); left: the game pops sprintf's 12 bytes at once (`add esp,0xc` before `push 0x1e`) while ours defers it to one `add esp,0x10` after Utf8ToUnicode (lea offsets +0xC), the zero register EDI in the Alloc compares (ours keeps (layer+1)*16 in EDI, the game in [esp+0x18]). w23d: returning bool (header screenmgr.h `bool Start(..)` + 3 driver stand-ins in flow_014/flow_018/C_vt_003AC1F0) 602 -> 598 only; an uninitialised first argument for FormatVehicleSlotText(dummy, i) loads ECX from a slot (607); the zero register: the game uses EDI (xor edi,edi) for the Alloc compares after `this` is spilled; older: esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING w52d 571 -> 456 (insns 460 vs 466): StartSetImage takes pivot and size as FOUR FLOATS (CVec2 is align(8): by-value C2719) and builds its CVec2s inside, instead of const CVec2 * to the caller's locals: the pointer form kept both locals in stack memory (+0x28/+0x2c temps) where the game folds the (17,9)/(0.5,0.5) constants into XMM; scalar `pos` gave the same code (left as a pointer). Left: sprintf pop (`add esp,0xc` before push 0x1e), the zero register EDI/EBX in the Alloc compares (`cmp ecx,edi` vs ours `test`), index slot [esp+0x14] (game) vs [esp+0x10], XMM numbering/scheduling in the bar tail. w49u 602 -> 571: the `t.empty[0] = 0` store dropped (the game stores only t.str = 0 before sprintf; Utf8ToUnicode writes the terminator); no effect: the real Utf8ToUnicode leaf in the driver, PIN_FUNC(sprintf) as screens_019's driver, a named `nil` pointer for the Alloc compares (const-folded), count stored before pos (597, worse); left: the game pops sprintf's 12 bytes at once (`add esp,0xc` before `push 0x1e`) while ours defers it to one `add esp,0x10` after Utf8ToUnicode (lea offsets +0xC), the zero register EDI in the Alloc compares (ours keeps (layer+1)*16 in EDI, the game in [esp+0x18]). w23d: returning bool (header screenmgr.h `bool Start(..)` + 3 driver stand-ins in flow_014/flow_018/C_vt_003AC1F0) 602 -> 598 only; an uninitialised first argument for FormatVehicleSlotText(dummy, i) loads ECX from a slot (607); the zero register: the game uses EDI (xor edi,edi) for the Alloc compares after `this` is spilled; older: esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
 // Opens the car-select screen: the 100 vehicle slots (plus the optional "any" row) with their
 // texts and lock flags, the title ("Select a car" or "Car n"), the menu bar and the prompts.
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
