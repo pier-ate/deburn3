@@ -126,7 +126,14 @@ extern CVec4 g_strikeColours[2];       // 0x003FFA60 (placeholder; colour pair o
 extern float g_strikeSlide[2];          // 0x0054FE0C (placeholder)
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
-// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING w49i 384 -> 381 (the five strip origins in one function-scope CVec2 o[5], same as five scalars-in-one-statement locals); slotrefs: the game keeps o1..o4 contiguous at the TOP of the frame (0x100..0x11C, after the CVec4 cols/Lerp temps) and o0 at 0xE0, ours puts them low (0x28..0x3C) below cols (0x60 vs the game's 0x40) = 0x20 more bytes in front of cols, the Lerp hidden temps (0x7C vs 0x5C) and inv (0xDC vs 0xA0) follow; no declaration/scope form moved them; esc451: 615 -> 430, frame now 0x154 as the game: the LerpCall
+// One four-point strip drawn at an origin held by value (the origin is the helper's own stack local).
+static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, const CVec2 *quad, const CVec2 *uvs)
+{
+    CVec2 o = origin;
+    Draw2DTexturedStrip(colour, &o, quad, 4, uvs);
+}
+
+// FUNCTION: 0x0005c380 StrikeSpriteDraw (NONMATCHING w60f 381 -> 351: (1) the five strip origins are by-reference arguments of the forceinline StripAt, which copies each into its own local before taking its address (the game ranks them as an inlined helper's locals: o1..o4 end up contiguous at 0xE8..0x100, o0 at 0xC8, next to the game's 0xF0..0x108 / 0xD0; a function-scope `CVec2 o[5]` ranked them low, 0x58..0x78); (2) `CVec2 w = CVec2(view->scale, spr->size.y) * 0.036f; ey = w.y; ex = spr->size.x * w.x` instead of two scalar products: the game loads 0.036 once into XMM3 for both products and the frame grows by 0x10 to 0x154 as the game's (the scalar form is 0x144: 363, 109 stack-slot rows; this form 60 stack-slot rows but 363 insns vs the game's 352: the CVec2 copy-out adds four movs); a leftover dead `CVec2 o[5]` after (1) scored 347 (dead: removed); left: the game's col/shadowA at 0xC0 / 0xD0 and shadowB at 0xE0 are 0x10 above ours, the fade>0 block and the copy-outs of w; w49i 384 -> 381 (the five strip origins in one function-scope CVec2 o[5], same as five scalars-in-one-statement locals); slotrefs: the game keeps o1..o4 contiguous at the TOP of the frame (0x100..0x11C, after the CVec4 cols/Lerp temps) and o0 at 0xE0, ours puts them low (0x28..0x3C) below cols (0x60 vs the game's 0x40) = 0x20 more bytes in front of cols, the Lerp hidden temps (0x7C vs 0x5C) and inv (0xDC vs 0xA0) follow; no declaration/scope form moved them; esc451: 615 -> 430, frame now 0x154 as the game: the LerpCall
 // tints passed as unnamed expressions (a named `tint` local made ours convert with fild/fmul/fstp; the game
 // pushes a slot and writes cvtsi2ss/mulss into it), e2 = CVec2(ex, ey) * 2.7777779f and the five shadow origins
 // as CVec2 operators (o0 = e2 + pos, pos +- s1/s2 with s1 = (sa, ey), s2 = (sb, ey): every one goes through the
@@ -164,8 +171,9 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     cols[0] = LerpCall(cols[0], g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
     cols[1] = LerpCall(cols[1], g_colourWhite, (float)view->m_12 * 0.003921569f) * spr->colour;
 
-    float ey = spr->size.y * 0.036f;
-    float ex = spr->size.x * (view->scale * 0.036f);
+    CVec2 w = CVec2(view->scale, spr->size.y) * 0.036f;
+    float ey = w.y;
+    float ex = spr->size.x * w.x;
     CVec2 e2 = CVec2(ex, ey) * 2.77777791f; // 0x4031C71D at 0x3B1FD0 (esc208: 2.7777777f is 0x4031C71C)
     float ex2 = e2.x;
     float ey2 = e2.y;
@@ -194,7 +202,6 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     rng.b = 0x75bcd15;
     CVec2 *quad = g_2dCorners;
     int remaining = count;
-    CVec2 o[5];
     do {
         float r = (float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f - (view->m_0c + view->m_0c);
         float fade = ClampF(r, 0.0f, 1.0f);
@@ -214,16 +221,11 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
                 shadowB.w = shadowA.w * f;
             }
             const CVec2 *uvs = quad + 508;
-            o[0] = e2 + pos;
-            Draw2DTexturedStrip(&shadowA, &o[0], quad, 4, uvs);
-            o[1] = pos + s1;
-            Draw2DTexturedStrip(&shadowB, &o[1], quad, 4, uvs);
-            o[2] = pos + s2;
-            Draw2DTexturedStrip(&shadowB, &o[2], quad, 4, uvs);
-            o[3] = pos - s1;
-            Draw2DTexturedStrip(&shadowB, &o[3], quad, 4, uvs);
-            o[4] = pos - s2;
-            Draw2DTexturedStrip(&shadowB, &o[4], quad, 4, uvs);
+            StripAt(&shadowA, e2 + pos, quad, uvs);
+            StripAt(&shadowB, pos + s1, quad, uvs);
+            StripAt(&shadowB, pos + s2, quad, uvs);
+            StripAt(&shadowB, pos - s1, quad, uvs);
+            StripAt(&shadowB, pos - s2, quad, uvs);
             Draw2DTexturedStrip(&col, &pos, quad, 4, uvs);
         }
         remaining -= 6;

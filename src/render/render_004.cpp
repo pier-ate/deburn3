@@ -43,7 +43,7 @@ extern float g_domeStepT;                       // 0x004D9174 (angle steps)
 extern float g_domeStepA;                       // 0x004D916C
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
-// FUNCTION: 0x00032020 (NONMATCHING w60c 405 unchanged, analysis only: the game's six pointers start at the ABSOLUTE addresses 0x4D7060 / 64 / 68 / 6C / 70 / 74 (x, y, z, diffuse, u, v of g_domeRings[0].v[0]) with no base register, each +0x20 per vertex and +0xE0 after the inner loop (`add 0x20` then `add 0xE0` before the inner loop, the vertex-0 stores use [reg-0x100]), the rings counted down in [esp+0x2c] = 0x21: so every field is indexed straight off the global array (a constant start per field, hence one IV each) and `ring` is never an index, whereas ours addresses through a register base (`r` / `p` pointer) and merges the fields into one IV; w49g 422 -> 405: the ring's 7 inner vertices walk a vertex pointer `p++` with a counted `n = 7 .. 0` (the game's inner loop is eax += 0x20 plus a separate down-counter, not an index j; 422 -> 414), and the index loops write two triangles of three per j with `n += 3` after each (the game adds 3 twice and reuses the b + j / a + 1 + j registers; 414 -> 405; the second index loop now has the game's shape); tried, no gain: six float/unsigned pointers walked per ring (+64 floats each, 430), one vertex pointer for the whole ring loop (skeleton diff 121 -> 102 but score 425), `SDomeRing *r` walked with a 33-down counter (421), b computed before a / (ring + 1) * 8 (the first index loop keeps b = a + 8 folded, game computes both leas from base; the same text compiles identically); the game's six IVs + 0x21 down-counter + inner counter in [esp+0x1c] and pass compared from memory are the same cause (no free registers) and are still open; w27c: the ring's cosine and sine are the compiler intrinsics (cosf / sinf),
+// FUNCTION: 0x00032020 (NONMATCHING w60f 405 -> 319: six `float *`/`unsigned *` field pointers (py, pv, pu, pd, pz, px = &g_domeRings[0].v[0].<field>) walked a vertex at a time (+= 8 floats after vertex 0 and after every inner vertex, the inner loop stores through *py / *pz / ... and pu[1] / pv[1]) and a 33-down ring counter: VC then keeps six IVs with the game's absolute starts and emission order (declare y, v, u, d, z, x; the register of each pointer does not follow the declaration order); still open: the game's inner loop uses ONE cursor (eax = copy of the y pointer, [eax-4] .. [eax+0x18], the other five advanced by 0x20 + 0xE0 outside the loop) and spills the v pointer to [esp+0x14], ours keeps six pointer increments in the inner loop (tried: inner `SDomeVert *p = (SDomeVert *)(py - 1)` / `float *q = py` copy with `+= 56` after the loop: all six registers match the game but p is `lea eax,[ecx-4]` + a v spill, 322; py itself as the cursor with py[-1] .. py[6] and the others += 56: 315 but needs casts); w60c: the game's six pointers start at the ABSOLUTE addresses 0x4D7060 / 64 / 68 / 6C / 70 / 74 (x, y, z, diffuse, u, v of g_domeRings[0].v[0]) with no base register, each +0x20 per vertex and +0xE0 after the inner loop (`add 0x20` then `add 0xE0` before the inner loop, the vertex-0 stores use [reg-0x100]), the rings counted down in [esp+0x2c] = 0x21: so every field is indexed straight off the global array (a constant start per field, hence one IV each) and `ring` is never an index, whereas ours addresses through a register base (`r` / `p` pointer) and merges the fields into one IV; w49g 422 -> 405: the ring's 7 inner vertices walk a vertex pointer `p++` with a counted `n = 7 .. 0` (the game's inner loop is eax += 0x20 plus a separate down-counter, not an index j; 422 -> 414), and the index loops write two triangles of three per j with `n += 3` after each (the game adds 3 twice and reuses the b + j / a + 1 + j registers; 414 -> 405; the second index loop now has the game's shape); tried, no gain: six float/unsigned pointers walked per ring (+64 floats each, 430), one vertex pointer for the whole ring loop (skeleton diff 121 -> 102 but score 425), `SDomeRing *r` walked with a 33-down counter (421), b computed before a / (ring + 1) * 8 (the first index loop keeps b = a + 8 folded, game computes both leas from base; the same text compiles identically); the game's six IVs + 0x21 down-counter + inner counter in [esp+0x1c] and pass compared from memory are the same cause (no free registers) and are still open; w27c: the ring's cosine and sine are the compiler intrinsics (cosf / sinf),
 // not maths.h's __asm Cos / Sin: the game stores ST0 twice, `fst [local]; fstp [vertex.x]`, which only the intrinsic
 // gives (ours had fstp to a temporary and an SSE copy). Those rows now agree; the score went 417 -> 422 because the
 // frame grew 4 bytes against a function whose slots all differ anyway. A running vertex index (`verts[n]`, n++ per
@@ -76,35 +76,42 @@ void BuildEffectDome(int pass)
         vLo = g_domeHiA;
     }
     float angle = 0.0f;
-    for (int ring = 0; ring < 33; ring++) {
-        SDomeRing *r = &g_domeRings[ring];
+    // One walking pointer per vertex field, advanced a vertex at a time over all 33 x 8 vertices.
+    float *py = &g_domeRings[0].v[0].y;
+    float *pv = &g_domeRings[0].v[0].v;
+    float *pu = &g_domeRings[0].v[0].u;
+    unsigned *pd = &g_domeRings[0].v[0].diffuse;
+    float *pz = &g_domeRings[0].v[0].z;
+    float *px = &g_domeRings[0].v[0].x;
+    for (int ring = 33; ring != 0; ring--) {
         float t = 0.0f;
         float c = cosf(angle);
-        r->v[0].y = k * -0.25f;
-        r->v[0].v = (1.0f / k) * k * -0.25f * (vHi - vLo) + vLo;
+        *py = k * -0.25f;
+        *pv = (1.0f / k) * k * -0.25f * (vHi - vLo) + vLo;
         float u = angle * 0.15915494f;
-        r->v[0].diffuse = 0xFF00;
-        r->v[0].u = u;
-        r->v[0].x = c;
+        *pd = 0xFF00;
+        *pu = u;
+        *px = c;
         float sn = sinf(angle);
-        r->v[0].z = sn;
-        SDomeVert *p = &r->v[1];
-        for (int n = 7; n != 0; n--, p++) {
+        *pz = sn;
+        px += 8; py += 8; pz += 8; pd += 8; pu += 8; pv += 8;
+        for (int n = 7; n != 0; n--) {
             float a = t * 0.63661975f;
             float yy = (a * 2.0f - a * a) * k;
             float rr = 1.0f - a * a;
-            p->y = yy;
+            *py = yy;
             yy = yy * (1.0f / k);
-            p->z = sn * rr;
-            p->x = c * rr;
-            p->diffuse = 0xFF00;
-            p->u = u;
-            p->v = yy * (vHi - vLo) + vLo;
+            *pz = sn * rr;
+            *px = c * rr;
+            *pd = 0xFF00;
+            *pu = u;
+            *pv = yy * (vHi - vLo) + vLo;
             if (pass == 1) {
-                p->u2 = u * 2.0f;
-                p->v2 = 1.0f - yy * 1.1764705f;
+                pu[1] = u * 2.0f;
+                pv[1] = 1.0f - yy * 1.1764705f;
             }
             t = g_domeStepT + t;
+            px += 8; py += 8; pz += 8; pd += 8; pu += 8; pv += 8;
         }
         angle = g_domeStepA + angle;
     }
