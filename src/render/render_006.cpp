@@ -767,7 +767,7 @@ static __forceinline D3DCOLOR TrailPackColour(float a, const CVec4 &c)
     return ((ia & 0xFF) << 24) | ((ir & 0xFF) << 16) | ((ig & 0xFF) << 8) | (ib & 0xFF);
 }
 
-// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 442 (f26a, was 459: TrailPointAt's sum vector `q` is one function-level scratch passed by reference like esc617's quad locals: the frame is now the game's 0x204 (was 0x224); the same for TrailNormalised's sqrt local is neutral (it already shared); left: 334 stack-slot rows, the slot ORDER (game slot 0x1c = the ring pointer is ours 0x2c/0x60, the game's 0x50/0x60/0x98..0xdc each hold values ours keeps in 2-4 different slots), 47 jump/operand rows that follow them); w29a 459, no change; 1369 insns vs 1370, frame 0x224 vs 0x204: the game keeps the ring pointer in a real local slot [esp+0x1c] just below `g` (12 refs), ours spills it above all locals ([esp+0x2c]); a `const CTrailRing *` local, a function-level pointer assigned per ring, a CVec4-returning TrailSplat255() temporary for the 255 clamp (528, frame 0x234): no better; the game's k255 sits at the very top of its frame, ours mid-frame; stmtsweep: none better; esc617 551 -> 459: DrawTrailRing's quad locals p0..v3/uv0..uv3 declared once here and passed by reference (frame 0x234 -> 0x224, game 0x204); a struct of them 1101; left: the rest of each expansion's temporaries (TransformPoint results, TrailNormalised/TrailPointAt locals) still get a slot per pool, the game's one; esc493: SetVertexData4f(D3DVSDE_POSITION), the game's 0x101A00 header; esc492 559; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
+// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 401 (w52c, was 442: the interval's ta/tb/ua/ub are function-level floats assigned in both pools' k loops, so the two pools share one set of four slots like the game (the game's slots 0xbc/0xb8/0x104/0xcc are stored in pool 1 and re-read in pool 2); left: the frame still differs by the slot ORDER: the game's k255 (CVec4, 5 refs) sits at the very top of the frame directly below g, ours in the middle (0x74..0x80), which pushes every float temp 0x10 down; k255 at function level (before or after g, before `def`) or in the k loop: 577 / 401, no change of the slot; a `const CTrailRing *` local assigned per ring is optimised away (401); declaring c / ta.. in another order: no change; slot map game->ours: c is at the game's raw +0x20 (ours +0x10), the ring pointer at +0x1c (ours +0x2c, above c); f26a, was 459: TrailPointAt's sum vector `q` is one function-level scratch passed by reference like esc617's quad locals: the frame is now the game's 0x204 (was 0x224); the same for TrailNormalised's sqrt local is neutral (it already shared); left: 334 stack-slot rows, the slot ORDER (game slot 0x1c = the ring pointer is ours 0x2c/0x60, the game's 0x50/0x60/0x98..0xdc each hold values ours keeps in 2-4 different slots), 47 jump/operand rows that follow them); w29a 459, no change; 1369 insns vs 1370, frame 0x224 vs 0x204: the game keeps the ring pointer in a real local slot [esp+0x1c] just below `g` (12 refs), ours spills it above all locals ([esp+0x2c]); a `const CTrailRing *` local, a function-level pointer assigned per ring, a CVec4-returning TrailSplat255() temporary for the 255 clamp (528, frame 0x234): no better; the game's k255 sits at the very top of its frame, ours mid-frame; stmtsweep: none better; esc617 551 -> 459: DrawTrailRing's quad locals p0..v3/uv0..uv3 declared once here and passed by reference (frame 0x234 -> 0x224, game 0x204); a struct of them 1101; left: the rest of each expansion's temporaries (TransformPoint results, TrailNormalised/TrailPointAt locals) still get a slot per pool, the game's one; esc493: SetVertexData4f(D3DVSDE_POSITION), the game's 0x101A00 header; esc492 559; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
 // trail on the stack (ret 4). Normal pool: one quad list over every history interval younger than the
 // def's max age (+0x5C), rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
 // (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.
@@ -795,18 +795,19 @@ void __stdcall DrawLightTrails(CTrail *trail)
     float maxAge = *(const float *)((const char *)d2 + 0x5C);
     float t0 = g_trailCamHist[s_trailView][0].time;
     float invMax = 1.0f / maxAge;
-    CVec4 c;                            // one colour slot for both pools ([esp+0x20])
     // esc617: the per-point quad locals of both pools' DrawTrailRing expansions, declared once here: the game
     // gives both ring loops the same frame slots, and VC7.1 never shares slots between two inline expansions'
     // aggregate locals (a struct of them instead: 1101; per-expansion locals: 551).
     CVec4 p0, p1, nrm, v0, v1, v2, v3, q;
     CVec2 uv0, uv1, uv2, uv3;
+    CVec4 c;                            // one colour slot for both pools ([esp+0x20])
+    float ta, tb, ua, ub;               // one interval's times / u range for both pools (the game shares the slots)
     D3DDevice_Begin(D3DPT_QUADLIST);
     for (int k = 0; k < n; k++) {
-        float ta = g_trailCamHist[s_trailView][k].time;
-        float tb = g_trailCamHist[s_trailView][k + 1].time;
-        float ua = (t0 - ta) * invMax;
-        float ub = (t0 - tb) * invMax;
+        ta = g_trailCamHist[s_trailView][k].time;
+        tb = g_trailCamHist[s_trailView][k + 1].time;
+        ua = (t0 - ta) * invMax;
+        ub = (t0 - tb) * invMax;
         for (int r = 0; r < 4; r++) {
             const CTrailRing &ring = trail->pools[0].ring[r];
             if (now - ring.lastTime >= ring.life)
@@ -817,7 +818,7 @@ void __stdcall DrawLightTrails(CTrail *trail)
             c = TrailVec4Div(trail->colour[r], 128.0f);
             c = c * (c.w * 128.0f);
             CVec4 k255;
-            k255.x = 255.0f;            // stored x first (0x36C16..0x36C31)
+            k255.x = 255.0f;    // stored x first (0x36C16..0x36C31)
             k255.y = 255.0f;
             k255.z = 255.0f;
             k255.w = 255.0f;
@@ -831,10 +832,10 @@ void __stdcall DrawLightTrails(CTrail *trail)
         return;
     for (int k = 0; k < n; k++) {
         D3DDevice_Begin(D3DPT_QUADLIST);
-        float ta = g_trailCamHist[s_trailView][k].time;
-        float tb = g_trailCamHist[s_trailView][k + 1].time;
-        float ua = (t0 - ta) * invMax;
-        float ub = (t0 - tb) * invMax;
+        ta = g_trailCamHist[s_trailView][k].time;
+        tb = g_trailCamHist[s_trailView][k + 1].time;
+        ua = (t0 - ta) * invMax;
+        ub = (t0 - tb) * invMax;
         for (int r = 0; r < 4; r++) {
             const CTrailRing &ring = trail->pools[1].ring[r];
             float life = ring.life;
