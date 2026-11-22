@@ -2917,15 +2917,15 @@ extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: s
 // Func_DA0B0's two entry arms as TU-local helpers (the game keeps each arm's CVec2 / CVec4 locals in their own stack
 // slots, so the two caption calls are not merged). Entries before `full` are the courses.
 static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef **slot, CFeSpriteDef **slot2, int i,
-                                           int id, int status, int tag, int l8, int l9)
+                                           int id, int status, int tag, int l8, int l9, CVec2 &pt, CVec2 &size)
 {
     if (!*slot)
         *slot = g_feTexDict.Alloc(w->SprParent(), l8);
-    CVec2 pt = LayoutPointOff(w->m_region, i);
+    pt = LayoutPointOff(w->m_region, i);
     float rev = (float)(signed char)g_pickReverse[LayoutBase(w->m_region) + i];
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
-    CVec2 size(g_fe408128, g_fe40812C);
+    size = CVec2(g_fe408128, g_fe40812C);
     unsigned char b34 = 0x2F, b35 = 0x30;
     switch (status) {
     case 4:
@@ -2948,15 +2948,15 @@ static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef *
 }
 
 static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **slot, CFeSpriteDef **slot2, int i,
-                                          int id, int status, int l8, int l9)
+                                          int id, int status, int l8, int l9, CVec2 &pt, CVec2 &size)
 {
     if (!*slot)
         *slot = g_feTexDict.Alloc(w->SprParent(), l8);
-    CVec2 pt = LayoutPointOff(w->m_region, i);
+    pt = LayoutPointOff(w->m_region, i);
     float rev = (float)(signed char)g_pickReverse[LayoutBase(w->m_region) + i];
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
-    CVec2 size(g_fe408128, g_fe40812C);
+    size = CVec2(g_fe408128, g_fe40812C);
     unsigned char b34 = 0x32;
     switch (status) {
     case 4:
@@ -2987,7 +2987,7 @@ static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **
     }
 }
 
-// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w47a 850 -> 735 (insns 539 game 535, frame 0xc4 = game): the release code is a TU-local forceinline ReleaseEntrySlots in the else of `if (status)` in BOTH arms (no `goto release` / `next:`): VC cross-jumps the two copies to one block placed after arm 2 as in the game (je da7cd from both arms), and `if (status == 0) release else arm` lays the release inline (jne over it) = wrong layout, so the condition is `if (status) arm else release`; the status is read once into a local for the loop and handed to the arm helpers for their switch, the post-Init caption test re-reads `w->Status(i)` into a local (`int now`) (reading it through the accessor at the switch too merged the two SetPromptText calls again, 767; the caller's status local used for the late test: 749); left: this lives in EDI here and the game's EBX (the game clobbers EBX with the region index at +0x110 and reloads `mov ebx,[ebp+8]` at +0x35b / +0x755), id is EBX here and a stack slot (esp+0x2c) in the game, `i` stack slot [esp+0x28] vs [esp+0x10], the count store sits before the second switch in the game; tried: status/id declaration order (no change). Older: w33a 862 -> 850: the layout point through this TU's LayoutPointOff (`shl eax,2` byte-offset form, as 0xDA910/0xE1AF0), the two arms as TU-local forceinline helpers EntryFlashCourse / EntryFlashOther (same code as inline arms). The game has TWO SetPromptText calls (one per arm, own pt/pivot slots: arm 1 pivot [esp+0xc4], arm 2 [esp+0xcc]) and puts the release code (both Frees) after arm 2's caption; ours cross-jumps the two captions into one call and lays the Frees after arm 1 (9 calls vs 10). Tried (no change in the merge): separate pivot objects per arm at function scope, per-arm helpers with their own locals, pivot passed by reference. Older: frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@CB3SatNavComponent@@QAEXXZ (NONMATCHING w60e 735 -> 630 (insns 519, game 535: the two arm helpers take one function-scope `CVec2 pt, size` by reference, as the game's one pair at [esp+0x18] / [esp+0x20] shared by both arms; with a helper-local pair each arm had its own (ours 0x18/0x28 and 0x38/0x40; the game's whites stay per arm, 0xB0 / 0xC0); left: frame 0xd4 vs 0xc4 (the game packs the caption pivot over the second arm's white at 0xC4 and has no extra temporary pair at 0xA0..0xAC: ours has the `pivot*size` / `anchor - ..` results of the inlined FlashSpriteInit in two more pairs; `CVec2 off = *pivot * *size` and a const-ref expression temporary for the caption pivot: no change); w47a 850 -> 735 (insns 539 game 535, frame 0xc4 = game at the time): the release code is a TU-local forceinline ReleaseEntrySlots in the else of `if (status)` in BOTH arms (no `goto release` / `next:`): VC cross-jumps the two copies to one block placed after arm 2 as in the game (je da7cd from both arms), and `if (status == 0) release else arm` lays the release inline (jne over it) = wrong layout, so the condition is `if (status) arm else release`; the status is read once into a local for the loop and handed to the arm helpers for their switch, the post-Init caption test re-reads `w->Status(i)` into a local (`int now`) (reading it through the accessor at the switch too merged the two SetPromptText calls again, 767; the caller's status local used for the late test: 749); left: this lives in EDI here and the game's EBX (the game clobbers EBX with the region index at +0x110 and reloads `mov ebx,[ebp+8]` at +0x35b / +0x755), id is EBX here and a stack slot (esp+0x2c) in the game, `i` stack slot [esp+0x28] vs [esp+0x10], the count store sits before the second switch in the game; tried: status/id declaration order (no change). Older: w33a 862 -> 850: the layout point through this TU's LayoutPointOff (`shl eax,2` byte-offset form, as 0xDA910/0xE1AF0), the two arms as TU-local forceinline helpers EntryFlashCourse / EntryFlashOther (same code as inline arms). The game has TWO SetPromptText calls (one per arm, own pt/pivot slots: arm 1 pivot [esp+0xc4], arm 2 [esp+0xcc]) and puts the release code (both Frees) after arm 2's caption; ours cross-jumps the two captions into one call and lays the Frees after arm 1 (9 calls vs 10). Tried (no change in the merge): separate pivot objects per arm at function scope, per-arm helpers with their own locals, pivot passed by reference. Older: frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
 // Rebuilds the entries' flash sprites (+0x18C) and caption sprites (+0x1C0) for the current region:
 // each listed entry with a status gets a flash sprite at its layout point (the byte triple depends
 // on the status and on whether the entry is a course), statuses 2 and 3 also get the caption;
@@ -3002,6 +3002,7 @@ void CB3SatNavComponent::Func_DA0B0()
     RegionCounts(region, count, full);
     Raw<int>(0x8E0) = count;
     int tag = region == 1 ? 7 : (region == 2 ? 15 : 1);
+    CVec2 pt, size;     // both arms write the layout point and the flash size through one pair (the game's 0x18 / 0x20)
     int i = 0;
     if (count > 0) {
         do {
@@ -3011,12 +3012,12 @@ void CB3SatNavComponent::Func_DA0B0()
             int status = Status(i);
             if (id < full) {
                 if (status)
-                    EntryFlashCourse(this, slot, slot2, i, id, status, tag, l8, l9);
+                    EntryFlashCourse(this, slot, slot2, i, id, status, tag, l8, l9, pt, size);
                 else
                     ReleaseEntrySlots(slot, slot2, l8, l9);
             } else {
                 if (status)
-                    EntryFlashOther(this, slot, slot2, i, id, status, l8, l9);
+                    EntryFlashOther(this, slot, slot2, i, id, status, l8, l9, pt, size);
                 else
                     ReleaseEntrySlots(slot, slot2, l8, l9);
             }
