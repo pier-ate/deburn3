@@ -12,6 +12,14 @@
 // aligned k(18, 12) with s plain (4), the product stored into t and t reused (13), p reused for the (18, 12) product
 // and the difference (4), t = p + at / at + p / p + s / s + p through operator+ (112-134), += / -= forms (112-130),
 // t from s.x / s.y (99), one expression `*pos + s - scale * k` (118-122). CVec2 is align(8): no by-value helpers.
+// f38b (still 4, 16 variants, build/agent_f38b/w8gen.py): the order p > product > at (top down) is fixed in ours and
+// the alignment only shifts it by 8 (unaligned: p 0x20, product 0x18, at 0x10, `and esp,-8`); the game needs the
+// product BELOW at plus an 8-byte object between at and p. Tried: DrawFeIcon's idiom (`CVec2 off; off = scale * size;`
+// with the product computed again, off plain / aligned, s kept or not: 4 / 13 / 35, the dead off gets no slot),
+// two align(16) {size, pos} structs for product+at and for p (worse, 60+), at and its users in an inner block (4),
+// s and p in an inner block (13), a separate k for the intermediate values (13 / 22), a named icon(18, 12) (4), p
+// declared first (4). Also ruled out: by-value CVec2 operator parameters (a probe type 8-aligned through a double
+// member: 174-185, every operand copied and no aligned frame; through an __m64 member: C2719).
 void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
 {
     __declspec(align(16)) CVec2 s = row->scale * *size;

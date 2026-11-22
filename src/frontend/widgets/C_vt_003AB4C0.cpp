@@ -461,7 +461,13 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;                        // esc204/esc206: the game ends `mov al,1`, like Func_CA200
 }
 
-// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z (NONMATCHING w21d (twins 0xCA090/0xC9F50 already ported: same FeAddChildInline family; the 5 rows = the game loads px into XMM2 at the first free load slot after `add eax,8` and 0.5 late, ours the reverse: SetHelp matches with px used once; here px and 0.5 are each used twice (root pos + SetPromptText args); tried 9 more: no px local (25), px/py/w locals (40, 48), w before px (28), pivot/pos block order (6), px in pivot block only, `half` local (5), member-wise pos.x/pos.y (77), (x = px - w*0.5f) local (6): 5 stays); esc612 17 -> 5:FeAddChildInlineH
+// FUNCTION: 0x000ca200 ?Func_CA200@CB3HelpBarComponent@@QAE_NPBG@Z
+// f38b MATCH (5 -> 0): no px / w locals, each use reads the global (g_fe_570868 twice, g_fe_57087C twice). VC gives
+// XMM homes in definition order: with `float px = ..; float w = ..;` px took XMM0, w XMM1 and the 0.5 XMM2; read
+// inside `a - b * 0.5f` the tree is evaluated right to left (0.5 -> XMM0, w -> XMM1, px -> XMM2, the game's homes) and
+// the second reads are CSE'd (the globals do not escape, so the node stores do not kill them). One local is not
+// enough: w only 25, px only 15; a local declared before FeResetRect pins its load there (15-38).
+// History: (w21d (twins 0xCA090/0xC9F50 already ported: same FeAddChildInline family; the 5 rows = the game loads px into XMM2 at the first free load slot after `add eax,8` and 0.5 late, ours the reverse: SetHelp matches with px used once; here px and 0.5 are each used twice (root pos + SetPromptText args); tried 9 more: no px local (25), px/py/w locals (40, 48), w before px (28), pivot/pos block order (6), px in pivot block only, `half` local (5), member-wise pos.x/pos.y (77), (x = px - w*0.5f) local (6): 5 stays); esc612 17 -> 5:FeAddChildInlineH
 // (G's early-return FeTakeBlock with SetHelp's pos, slot-parent, size order before `block++`) puts `add eax,8` after
 // the size stores; left: the game loads px into XMM2 right after the add and 0.5 (0x3B1684) into XMM0 late, ours
 // hoists 0.5 into XMM2 and loads px late (5 regalloc rows); tried: 0.5f * w, a `half` local, pos before pivot (6),
@@ -478,10 +484,9 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
     FeResetRect(m_root);
-    float px = g_fe_570868;
-    float w = g_fe_57087C;
-    m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
-    m_root->size = CVec2(w, 28.0f);
+    // f38b: the box globals are read where they are used, with no px / w locals (see the note above)
+    m_root->pos = CVec2(g_fe_570868 - g_fe_57087C * 0.5f, g_fe_570848 - 14.0f);
+    m_root->size = CVec2(g_fe_57087C, 28.0f);
     g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
@@ -489,7 +494,7 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     Raw<signed char>(0x6e) = 3;
     {
         CVec2 pivot(0.5f, 0.5f);
-        CVec2 pos(px, g_fe_570848);
+        CVec2 pos(g_fe_570868, g_fe_570848);
         ((CHudSprite *)m_sprites[0])->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot,
                                                     (const CVec4 *)g_feCameraTarget, 1, 1, 0, 28.0f, 0, FLT_MAX);
     }
