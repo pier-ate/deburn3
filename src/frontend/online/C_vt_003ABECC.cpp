@@ -851,6 +851,11 @@ void COnlineScreen3ABECC::Func_9AFE0()
 // [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
 // title/style stores of the body3 then-arm; same unresolved pattern as 0x9AFE0/0x9BBA0.
 // tried: volatile style read inside BodyDisabled (no gain); 9AFE0's region loop shape.
+// w55b (283 unchanged): the same zero-register split in all three of 0x9B530 / 0x9BBA0 / 0x9BF20: the game has the
+// zero constant in a callee-saved register (ESI here, EBX there) from entry and compares through it (`cmp eax,esi`
+// for `f < 0`, `cmp byte [..],bl`, region = 0 stored from the register), so nothing else (count) gets the register;
+// ours takes the zero late (`xor esi,esi` after the loops) and loads count into ESI. conv of every callee is SAME,
+// stand-ins are not the cause. Not tried: a source form that makes the zero a shared value from entry.
 // Rebuilds the seven-column option menu of the track page (region list as in 0x9AFE0, then the header and
 // the seven bodies, the item values and the hint). Called from 0x995F0, 0x9A3A0 and 0x9A8D0.
 void COnlineScreen3ABECC::Func_9B530()
@@ -1035,6 +1040,11 @@ void COnlineScreen3ABECC::Func_9B530()
 }
 
 // FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@ (NONMATCHING block structure matches; game keeps 0 in EBX (cmp [mem],bl) and re-reads the body style byte from [ebp+0xc] where ours forwards the constant 5 and uses ESI/DL, header pointer in ESI vs direct [edi+4] stores, IsLocked loop temps (bl/test) differ; tried: do-while loop (rolled like the game), IsLocked helper, char-valued BodyDisabled, mode2 store-0-then-1)
+// w55b (342 unchanged): conv of every callee is SAME (PickRandomUnlocked's 7-byte stand-in vs the real 0x8D630 is not
+// the cause: the real body, harness/flow/flow_019.drv.cpp's, was not linked). The game's IsLocked loop is
+// `cmp byte [eax+0x44D068],bl; sete cl; cmp cl,bl` with the zero in EBX from entry (`xor ebx,ebx` before the mode
+// test, mode2's initial store `mov [esp+0x13],bl`); the matching PickRandomUnlocked 0x8D630 has `mov bl,[..];
+// test bl,bl` instead, so the zero register is specific to this function (see 0x9B530's note).
 // Rebuilds the four-column option menu of the vehicle page (modes 2-4): the unlocked-vehicle table, the
 // header and the four bodies, then redraws the item values and sets the hint for the current mode.
 void COnlineScreen3ABECC::Func_9BBA0()
@@ -1143,6 +1153,10 @@ void COnlineScreen3ABECC::Func_9BBA0()
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 // FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING w34b: the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
+// w55b (214 unchanged; its score is mostly branch-offset rows): `g_game.trackList.Find(tid) < 0` for the find loop
+// calls CIdList::Find out of line (331, the game expands the loop); the head difference of the track loop is that
+// ours keeps i/count in registers across the back edge (jumps into the loop after the reloads) where the game
+// reloads both from [esp+0x2c] / [0x4d3004] at the loop head.
 // Selects the screen's entries for one track id: in modes 0/1 the region slot (m_6e8) that matches the track's
 // region, then rebuilds the list of listed, open tracks of that region (pairs at +0x120, text ids at +0x1c0,
 // count at +0x210) and re-selects the entry holding `id`; in the other modes it only finds `id` in the pair table

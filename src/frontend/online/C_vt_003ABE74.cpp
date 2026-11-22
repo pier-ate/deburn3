@@ -188,104 +188,21 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74
     return true;
 }
 
-static __forceinline bool OnlineAddGameBody(SOnlineGameInfo &g, COnlineScreen3ABE74 *screen);
-bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
-{
-    if (g.format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
-        return true;
-    unsigned group = g.fmtGroup >> 24;
-    unsigned type = g.typeWord & 0xFF;
-    unsigned distance = screen->m_distance;
-    unsigned diff = distance > g.distance ? distance - g.distance : g.distance - distance;
-    int ref = (int)screen->m_entries[screen->m_cur].distance;
-    unsigned other = (int)distance > ref ? distance - ref : ref - distance;
-    if (diff > other)
-        return true;
-    if (g.flags & 1)
-        return true;
-    if (g.flags & 4)
-        return true;
-    if (g.players == g.maxPlayers)
-        return true;
-    if (g.flags & 2)
-        return true;
-    switch (type) {
-    case 1:
-        if (diff > 1000 || distance == 0)
-            return true;
-        break;
-    case 2:
-        if (diff > 2000 || distance == 0)
-            return true;
-        break;
-    case 3:
-        if (diff > 5000 || distance == 0)
-            return true;
-        break;
-    }
-    if (screen->m_mode == 0) {
-        const SOnlineFilter *f = (const SOnlineFilter *)screen->m_filter;
-        switch (f->type) {
-        case 1:
-            if (diff > 1000)
-                return true;
-            break;
-        case 2:
-            if (diff > 2000)
-                return true;
-            break;
-        case 3:
-            if (diff > 5000)
-                return true;
-            break;
-        }
-        if (f->level != 5 && f->level != g.m_38)
-            return true;
-        if (f->group != 0 && (unsigned)f->group != group && !(f->group == 1 && group == 0))
-            return true;
-    }
-    CgsID id = ((CgsID)g.idHi << 32) | g.idLo;
-    if (g_game.trackList.Find(id) < 0)
-        return true;
-    SOnlineGameEntry e;
-    e.m_30 = g.m_30;
-    strncpy(e.name, g.name, 0x20);
-    e.m_2c = g.m_2c;
-    e.players = g.players;
-    e.m_48 = ((unsigned char *)&g.typeWord)[1];
-    e.maxPlayers = g.maxPlayers;
-    e.m_38 = g.m_38;
-    e.m_20 = g.idLo;
-    e.m_24 = g.idHi;
-    e.m_28 = g.m_28;
-    e.distance = diff;
-    e.m_44 = g.m_44;
-    if (screen->m_cur == 9 && CompareGameEntries(&e, &screen->m_entries[9]) >= 0)
-        return true;
-    bool free = screen->m_entries[screen->m_cur].m_30 == -1;
-    screen->m_entries[screen->m_cur] = e;
-    int row = screen->m_cur;
-    if (free) {
-        screen->m_count++;
-        screen->m_cur = row + 1;
-    }
-    if (screen->m_mode == 1 && screen->ShowJoinProgress(row))
-        return false;
-    return true;
-}
-
 // FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NUSOnlineGameInfo@@PAVCOnlineScreen3ABE74@@@Z NONMATCHING
 // NONMATCHING: logic and call set-up follow the disassembly (callback, 14 dwords by value + screen, cdecl).
 // Differs: the game loads the format as a byte straight from the argument (movsx [esp+0x24]) and exits
 // through its own un-pushed `mov al,1; ret` before saving registers, with screen=EBP, group=EBX (shr 0x18),
 // type=ESI, diff=EDI; ours loads the dword once (union byte/dword views get CSE'd), pushes all four registers
 // first, and merges flags&1/&4 into `test cl,5`. Tried: signed char cast of the dword, union byte/dword
-// views, locals for group/type; 4 attempts.
+// views, locals for group/type; 4 attempts. (w55b: the unused static-forceinline copy `OnlineAddGameBody` that
+// this annotation used to bind to was deleted; the annotation now sits on the real definition.)
 // Callback of the game-list query: filters one found session (video format, distance class, full, flags,
 // the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
 // Returns false once the join progress is shown (stop listing), true to continue.
-static __forceinline bool OnlineAddGameBody(SOnlineGameInfo &g, COnlineScreen3ABE74 *screen)
+bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
 {
+    if (g.format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
+        return true;
     unsigned group = g.fmtGroup >> 24;
     unsigned type = g.typeWord & 0xFF;
     unsigned distance = screen->m_distance;
@@ -392,8 +309,15 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 }
 
 #pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (harness-visible since esc44_parked;
-// body not yet diffed against the game: stand-ins in harness/frontend/online/C_vt_003ABE74.results.cpp)
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (w55b 374 -> 93: (1) the five-row colour
+// loop is a do-while (VC 7.1 fully unrolled the `for (k < 5)` form, the game's loop is rolled: 374 -> 274);
+// (2) harness stand-ins in C_vt_003ABE74.results.cpp now have the game's conventions: SetupFontText 0x1C1B20
+// this=ESI font=EAX height=XMM2 ret 0x14 (the stub took only the font in EAX, ours had no pushes: 274 -> 244; a
+// CVec2-local body cost 0xAA2F0 its MATCH, scalar stores do not) and Func_ED090 0xED090 first=ECX this=EDI (the
+// `keep` web must outweigh `this`: 244 -> 114); (3) `int count = m_count;` read once for m_selCount / the clamp, as
+// the game loads the dword once (114 -> 93). Left: the game copies the font-text sprite pointer ESI -> EDI before
+// the SetupFontText call and reads the size through EDI (so the texture id goes to a stack slot), and
+// scratch-register rotations that follow; `Raw<CFeSpriteDef *>(0x30)->` re-read and a named copy gave identical code)
 // Called when the game-list query has results to show. With none it shows the "no games" text box and
 // state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
 // opens the list and scroll bar, highlights the selected row and prompts "join" or "full".
@@ -476,15 +400,18 @@ bool COnlineScreen3ABE74::ShowResults()
     g_widgetMgr.m_w49D0.Func_ED6C0();
     unsigned short s = m_sel;
     int old = s;
-    m_selCount = m_count;
-    if (old >= m_count)
-        s = m_count - 1;
+    int count = m_count;
+    m_selCount = count;
+    if (old >= count)
+        s = count - 1;
     m_sel = s;
     if (old != -1) {
-        for (int k = 0; k < 5; k++) {
+        int k = 0;
+        do {
             *(CVec4 *)Label((old + 1) * 5 + k).colour = g_feFade.colour;
             *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
-        }
+            k++;
+        } while (k < 5);
         *(CVec4 *)((char *)this + 0x12E0 + old * 0x40) = g_feFade.colour;
         *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
     }
@@ -535,14 +462,19 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
 }
 
-// A colour copy. CVec4::operator= returns by value, so each copy written in Slot0 is a (deleted) aligned temporary
-// of Slot0 itself; in the helper it is not (esc570).
+// A colour copy. CVec4::operator= returns by value, so each copy written in Slot0 is an aligned temporary of Slot0
+// itself; in the helper it is not (esc570). w55b tried direct copies in Slot0 case 1 (the game calls CVec4::operator=
+// 0x116A0 out of line: 327 -> 186 in the harness), but a relink of the w53 snapshot lost 11 audio functions
+// (FindSound 0x1C9E50 and the vehicleaudio / audio_0xx callers it feeds): the helper stays.
 static __forceinline void JoinSetColour(void *dst, const CVec4 &colour)
 {
     *(CVec4 *)dst = colour;
 }
 
 // FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
+// w55b: plain `*(CVec4 *)dst = colour` copies in case 1 give the game's out-of-line CVec4::operator= calls and frame
+// 0x34 (327 -> 186 in the harness) but cost 11 audio MATCHes in the whole-program link (relink of build/ltcgfull_w53:
+// FindSound 0x1C9E50 loses EBX, esc570); reverted to JoinSetColour. A form that gives both is open.
 // esc151 (200 -> 196): case 3's text box now calls SetupTextBox through m_30 (the SetupTextBox block matches);
 // the rest below is unchanged.
 // NONMATCHING: structure, jump table (9 entries), state order and callee set-up follow the disassembly; differs:
