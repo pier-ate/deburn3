@@ -395,7 +395,7 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     return true;
 }
 
-// FUNCTION: 0x00169e80 (NONMATCHING regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); f9b: `b->m_target` re-read instead of t for the m_1920 test (same code); AIBehaviour_CanOvertake takes b in EDX, so EDX must be free at the end: the game's zero dies before that block, our target is still read in it; best score 31)
+// FUNCTION: 0x00169e80 (NONMATCHING 29, f38z 31 -> 29: the offset through the by-value Vec4Sub (also as one expression `Vec4Sub(..).Dot(..)`) loads t+0x40, o+0x40, then the Dot operand o+0x10 as the game; an _mm_sub_ps into `d.v` loads o+0x10 before o+0x40. Left: only the car EBX / target EDI / zero EDX homes (ours car EDI, zero EBX, target EDX) and the late `push edi` that follows from them. f38z same code (29): t / car / dur declared first, between or after the others (8 orders), a slot local; worse: Dot with the operands swapped 49 / 32, a copy of o+0x10 102; a reference local for o+0x10 or t+0x40: no change. Older: regalloc only after esc345 (71 -> 31: both unit signs through ONE MATCH_VOLATILE union, the game's shared [esp+8] slot): the game keeps the slot car in EBX, the target in EDI and the zero byte constant in EDX; ours car EDI, zero EBX, target EDX (a colouring tie: the zero needs a byte register), plus o+0x40/o+0x10 load order swapped; tried: != arm order, dur assigned per arm, dur loaded at top, dead arg = owner or 0 (same), non-volatile shared union (75), target position in a local (same); f9b: `b->m_target` re-read instead of t for the m_1920 test (same code); AIBehaviour_CanOvertake takes b in EDX, so EDX must be free at the end: the game's zero dies before that block, our target is still read in it; best score 31)
 // The attack's steering decision (this=ESI, no result; caller 0x1699BF): flips to the cool-down state 6
 // when flagged, otherwise chases (aim vector) / backs off (state 2) / ends the task (state 5).
 void AIBehaviour_Steer(CAIBehaviour *b)
@@ -424,8 +424,7 @@ void AIBehaviour_Steer(CAIBehaviour *b)
         return;
     }
     CAIRacerView *t = (CAIRacerView *) b->m_target;
-    CVec4 d;
-    d.v = _mm_sub_ps(((CVec4 *)((char *) o + 0x40))->v, ((CVec4 *)((char *) t + 0x40))->v);
+    CVec4 d = Vec4Sub(*(CVec4 *)((char *) o + 0x40), *(CVec4 *)((char *) t + 0x40));   // by-value Vec4Sub: both positions load before the Dot operand (f38z)
     float side = d.Dot(*(CVec4 *)((char *) o + 0x10));
     float cur = b->m_34;
     MATCH_VOLATILE union { float f; unsigned int u; } s;   // MATCH_VOLATILE: one shared sign slot for both signs (esc345: 71 -> 31; as in 0x16A4E0)

@@ -34,7 +34,16 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
     DrawUiItem(state, view, &second, a, state->m_10, c, d);
 }
 
-// FUNCTION: 0x001c0430 (NONMATCHING f9c 44 -> 25: corners indexed (`corners[i * 2]`, `corners[i * 2 + 1]`) with uvs
+// FUNCTION: 0x001c0430 (NONMATCHING 13, f38z 25 -> 13: one vertex index `int j = i * 2` for corners and uvs, stepped
+// by `j++` between the two vertices: uvs is then strength-reduced as the game's (loaded after the jle, biased +4,
+// [edx-4] .. [edx+8]) with one advance of 0x10. Left: the first sum loads segs[i].x before `mulss xmm1,xmm3` and adds
+// the register (game `movaps xmm0,xmm1; addss xmm0,[x]`; sum spellings, named sums, an x local: same code) and the
+// advances run corners, uvs, segs (game segs, corners, uvs). The other 13: `CVec2 *uv = &uvs[i * 2]` + `uv++` with
+// corners[i * 2] / [i * 2 + 1] has the game's sum but corners arrives in EDX and uvs sits in ECX (convention differs:
+// not kept). f38z worse: `j` / `j + 1` without the step 74, shift 103, a vertex counter of its own stepped twice
+// 56-57, corners indexed + uvs on j 28, corners on j + uvs indexed 22, both as stepped pointers 27, segs walked 30-81,
+// a segs reference 20-24, operator+ 34, corner fields stored one by one 87. Declaration places of j / i: same code.
+// f9c 44 -> 25: corners indexed (`corners[i * 2]`, `corners[i * 2 + 1]`) with uvs
 // still walked: one corners advance by 0x10, [ecx+8]/[ecx+0xc] stores and the game's `movaps; addss [x]` sum.
 // Left: the game's uvs pointer is biased +4 ([edx-4] .. [edx+8]) and loaded after the jle, and the advances run
 // segs, corners, uvs (ours uvs, corners, segs). Worse: uvs indexed too (74), a `CVec2 *uv = &uvs[i * 2]` local
@@ -52,13 +61,14 @@ void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs,
         n.y *= inv;
         n.x *= thickness;
         n.y *= thickness;
-        corners[i * 2] = CVec2(n.x + segs[i].x, segs[i].y + n.y);
-        uvs[0].x = segs[i].v;
-        uvs[0].y = 0.0f;
-        corners[i * 2 + 1] = CVec2(segs[i].x - n.x, segs[i].y - n.y);
-        uvs[1].x = segs[i].v;
-        uvs[1].y = 1.0f;
-        uvs += 2;
+        int j = i * 2;
+        corners[j] = CVec2(n.x + segs[i].x, segs[i].y + n.y);
+        uvs[j].x = segs[i].v;
+        uvs[j].y = 0.0f;
+        j++;
+        corners[j] = CVec2(segs[i].x - n.x, segs[i].y - n.y);
+        uvs[j].x = segs[i].v;
+        uvs[j].y = 1.0f;
     }
 }
 

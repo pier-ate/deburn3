@@ -2961,6 +2961,8 @@ inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Lengt
 // int-cast address, `i << 2`, pointer / reference / member / (p, i) helpers, a ternary) still shares the load and
 // scores 42, because ANY change of this condition also flips MvpInlineBoost's tail to load-then-add (the 22 form's
 // tail agreement is fragile; bar-pointer tail 31, `add + field` sums 22-27, none stable under the other change).
+// f38z (22, nothing moved): `left >= 0.0` (double literal) compiles to x87 `fld [ebx]; fcompi` and also flips the
+// boost tail (55); the game's tail is `movaps xmm1,xmm0; addss xmm0,[+0x104]; comiss; addss xmm1,[+0x108]`.
 // Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
 // one we were near and have left for 1 s is a crash escape: count +0x434, boost 120 (inlined Add), the award
 // (ScoreCrashEscapeAward 0x199AB0). +0x438[i] near last frame, +0x440[i] left time, +0x458[i] last escape,
