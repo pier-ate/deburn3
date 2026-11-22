@@ -2480,7 +2480,7 @@ static __forceinline CVec4 ClampVec(const CVec4 *v, const CVec4 *lo, const CVec4
 
 // Position as a fraction of the padded world bounds, the two velocity vectors clamped to the
 // +-127 bounds, then everything quantised. Shared by both packers up to the message offsets.
-// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms)
+// FUNCTION: 0x00103150 ?Pack@CPoseMatrix@@ (NONMATCHING w55d analysis, no change (169): by w6a (highest reference count = lowest address) the game's order c1/c2 (0x20/0x30) > f (0x40) > asm temp (0x50) > bounds (0x60) means f and b have FEWER references in the game than ours (ours f 0x20, b 0x30 first): the game's Vec4Min/Max probably do not take f / b by address; only stack-slot layout and instruction scheduling differ: the original has c1/c2 at +0x20/+0x30, frac at +0x40, one shared asm temp at +0x50 and the bounds at +0x60 (frame 0x64) where mine puts frac +0x20, bounds +0x30, c1/c2 +0x40/+0x50, temp +0x60 (frame 0x74), and the original loads the next component before storing the previous word and does `neg` before `subss`; calls, _ftol2 conversions, flags and tail agree; tried: Vec4Max/Min helpers, ClampVec asm helper (direct operand loads now match), shared locals b/f, c1/c2 declared first, t=r2 NRVO (worse), unsigned/ushort conversion forms)
 void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2)
 {
     CONV_STACK_ASM(msg);    // t4: not CONV_STACK (g17 rule 1: &msg aliases the escaped locals); whole-program 191 -> 169
@@ -2638,7 +2638,7 @@ void CNetPlayer::Func_FFF00(int owner, int value)
 #define NRAW(T, p, off) (*(T *)((char *)(p) + (off)))
 
 #pragma inline_depth(0)     // CVec4::operator= (0x116A0) and FindFreeSlot stay calls here, as in the game
-// FUNCTION: 0x001020A0 ?Func_1020A0@CNetPlayer@@ (NONMATCHING structure, calls, jump table and operator= out-of-line copies agree; differs in registers (game: this=EDI, slot car=EBX, msg=ESI loaded late; ours this=EBX, car=EDI, msg=ESI at entry), frame 0xC4 vs 0xB4 (the game keeps pos/rec/pos2/rec2 and two GetRec temps in separate slots), tail-store schedule and the PushRec argument set-up order; tried: operator= vs .v copies, inline_depth(0) with raw-offset macros (template accessors become calls under it), NetRaw template)
+// FUNCTION: 0x001020A0 ?Func_1020A0@CNetPlayer@@ (NONMATCHING w55d 313 -> 309 (`int count = 0;` before the else arm's PackFull: the game's `xor ebx,ebx` sits right before that call); the game builds the PackFull argument pushes ONCE before the gate branch (`test al,al` early, `je` between the pushes, the !gate arm jumps to its own `call 0x103950`, the else arm falls through `xor ebx,ebx; call`), ours repeats the pushes in each arm: calling PackFull once before the if = 338, the count first = 309; left: this=EDI / car=EBX (ours EBX / EDI: `this` has the higher use count in ours: 14 reads against the car's 9; msg = this + 0x6F8 is ESI), frame 0xC4 (separate pos/rec/GetRec temps) vs 0xB4; structure, calls, jump table and operator= out-of-line copies agree; differs in registers (game: this=EDI, slot car=EBX, msg=ESI loaded late; ours this=EBX, car=EDI, msg=ESI at entry), frame 0xC4 vs 0xB4 (the game keeps pos/rec/pos2/rec2 and two GetRec temps in separate slots), tail-store schedule and the PushRec argument set-up order; tried: operator= vs .v copies, inline_depth(0) with raw-offset macros (template accessors become calls under it), NetRaw template)
 // Builds and queues the local car's pose message (this on the stack, ret 4): when the lobby clock
 // runs, the player is a live local and the send stamp is due, packs the slot car's state into the
 // 0x30-byte message at +0x6F8 (PackFull) and, while the send-rate gate allows, appends one 0x16-byte
@@ -2707,9 +2707,9 @@ void CNetPlayer::Func_1020A0()
         PostMsg08((CNetMsgHeader *)msg);
         len = 0x30;
     } else {
+        int count = 0;
         ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)msg, &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
         int cap = g_game.IsShowingReplay() ? 0x18 : 8;
-        int count = 0;
         int n = g_hudCarCount;
         for (int i = 0; i < n; i++) {
             CFlowCar *fc = g_flowCars[i];
