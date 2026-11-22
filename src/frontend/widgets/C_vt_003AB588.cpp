@@ -59,8 +59,8 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t);  // d
 // esc449: CFeSprite::SetImage 0x1C19A0 (render2d_005.cpp, 72 out-of-line game callers) is expanded in
 // Setup (the game stores the Draw2DImage callback 0x1C1A60 itself, no call): a copy of its body without
 // the CONV_STACK pins, used only there.
-static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const CVec2 *pivot,
-                                        const CVec2 *size, const CVec4 *colour, CTexture *texture,
+static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot,
+                                        const CVec2 &size, const CVec4 *colour, CTexture *texture,
                                         const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
     int *raw = (int *)spr;
@@ -70,9 +70,9 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const 
     raw[9] = ((const int *)uv0)[1];
     raw[0xA] = ((const int *)uv1)[0];
     raw[0xB] = ((const int *)uv1)[1];
-    CVec2 off = *size * *pivot;
-    spr->pos = *pos - off;
-    spr->size = *size;
+    CVec2 off = size * pivot;
+    spr->pos = pos - off;
+    spr->size = size;
     spr->colour = *colour;
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
@@ -89,6 +89,14 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const 
 // for both arrows: no change (261/262). The 10-instruction gap = the up arrow's colour kept in a stack CVec4
 // ([esp+0x20], movaps store before and in the branch) because the game holds 8 XMM values there (pitch, slide, 8.5,
 // 4.5, 17, 9 hoisted) where ours holds fewer.
+// w57d 257 -> 52: (1) SetupSetImage takes pos / pivot / size as `const CVec2 &` and the calls pass CVec2(..) expression
+// temporaries (w50): the 17 x 9 and 0.5 constants now stay in XMM registers as the game (no named size / pivot / at
+// locals); (2) the pitch local is gone (it made a movaps copy of g_fe_5718AC, the game uses one register); (3) the
+// down arrow's y2 is computed after colour2 is loaded and before its test, like the up arrow; (4) the driver escapes
+// g_feArrowTexture (the game re-reads it per arrow, ours kept one load: 160 -> 67); (5) y before colour for the up
+// arrow, `y2 = n * pitch + top; y2 += g_fe_57190C` (the add order of the +0x40 / 0x57190C operands). Left: the 17.0 / 9.0
+// loads sit two instructions later than the game's, and the inlined SlideBar tail (the MoveBar 22 SetupBar-argument
+// scheduling, see MoveBar).
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
 bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
@@ -117,26 +125,25 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     }
     Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
     Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(tex, layer);
-    float pitch = g_fe_5718AC;
+    float y = (float)(Raw<char>(0x58) - 1) * g_fe_5718AC * slide + Raw<float>(0x40) - g_fe_57190C;
     CVec4 colour;
     colour = g_feFade.colour;
-    float y = (float)(Raw<char>(0x58) - 1) * pitch * slide + Raw<float>(0x40) - g_fe_57190C;
     if (Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feColourHighlight;
-    CVec2 size(17.0f, 9.0f);
-    CVec2 pivot(0.5f, 0.5f);
-    CVec2 at(Raw<float>(0x48), y);
-    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x30), CVec2(Raw<float>(0x48), y), CVec2(0.5f, 0.5f),
+                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture,
                   &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
+    float y2 = (float)(Raw<char>(0x58) - 1) * g_fe_5718AC + Raw<float>(0x40);
+    y2 += g_fe_57190C;
     if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
         colour2 = g_feColourHighlight;
     // esc473 behaviour fix: the down arrow sits below the LAST row, (count - 1) * pitch with no +0x4C factor
     // (game 0xE2F9C: cvtsi2ss; mulss pitch; addss [+0x40]; addss [0x57190C]); the draft multiplied by +0x4C
     // (0.0 here) as for the up arrow, which put the down arrow over the top row.
-    CVec2 at2(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch + Raw<float>(0x40) + g_fe_57190C);
-    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+    SetupSetImage((CFeSprite *)Raw<CFeSpriteDef *>(0x34),
+                  CVec2(Raw<float>(0x48), y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture,
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)

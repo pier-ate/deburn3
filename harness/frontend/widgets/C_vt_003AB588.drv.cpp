@@ -75,7 +75,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 }
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5718C4
-void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feTexDict.m_layers, &g_feFade, &g_feColourSelected, &g_feColourHighlight, &g_font, &g_fe_557A60 };
+void *volatile g_escape588[] = { &g_feWidgets, &g_feNextLayer, &g_feTexDict.m_layers, &g_feFade, &g_feColourSelected, &g_feColourHighlight, &g_font, &g_fe_557A60, &g_feArrowTexture };
 
 static CVec2 *volatile g_alignedPtr588;
 __declspec(noinline) void CallMoveBar(float t)
