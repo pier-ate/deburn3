@@ -19,23 +19,27 @@ struct SPacketHeader
     unsigned char parity : 6;
 };
 
-// FUNCTION: 0x001b5d90  (NONMATCHING only the order/registers of the three header loads at entry differ; tried: volatile view 37->13, read order flag2/saved/flag1 27, bitfield header struct 53/74; esc283: saved through plain pkt (13, same), flag2/flag1 volatile order with saved plain 17, all-volatile flag2/saved/flag1 17, decl-then-assign orders 18; w54d: all 6 read orders x (declared up front / declared at the read / sum first) with the volatile view: 13 (saved, flag1, flag2 = the current), 14, 15, 17, 18, 20 - the game's registers (flag2 DL, saved AL, flag1 BL) follow the variable, its load order (flag2, saved, flag1) is never reached; suspect: load scheduling vs push ebx, maybe int-typed flag locals; best score 13)
+// FUNCTION: 0x001b5d90 ?CheckPacketParity@@YA_NPAEH@Z
+// (f38w: 13 -> MATCH without the volatile view. The final test reads the byte back, `pkt[0] == saved`, instead of
+// `sum == saved`, and the flag merge is four compound assignments; the game's three separate header loads are then
+// the compiler's own, each folded into its use.)
 // The first byte of a packet holds an XOR of the whole packet in its upper six bits; bits 0 and 1
 // are flags. Recomputes it in place and restores the byte when it doesn't match.
 bool CheckPacketParity(unsigned char *pkt, int len)
 {
-    MATCH_VOLATILE unsigned char *p = pkt;   // MATCH_VOLATILE: plain view scores 13 -> 37 (forms tried: see annotation)
-    unsigned char saved = p[0];
+    unsigned char saved = pkt[0];
     unsigned char sum = 0;
-    unsigned char flag1 = p[0] & 1;
-    unsigned char flag2 = p[0] & 2;
-    p[0] = 0;
+    unsigned char flag1 = pkt[0] & 1;
+    unsigned char flag2 = pkt[0] & 2;
+    pkt[0] = 0;
     for (int i = 0; i < len; i++)
-        sum ^= p[i];
-    sum = (sum & ~1) | flag1;
-    sum = (sum & ~2) | flag2;
-    p[0] = sum;
-    if (sum == saved)
+        sum ^= pkt[i];
+    sum &= ~1;
+    sum |= flag1;
+    sum &= ~2;
+    sum |= flag2;
+    pkt[0] = sum;
+    if (pkt[0] == saved)
         return true;
     pkt[0] = saved;
     return false;
@@ -56,6 +60,9 @@ void SetTitleKey(const char *key)
     g_titleKeySet = true;
 }
 
+// f38w (6, unchanged): the eight stores after m_14 as one inline (LinkClearState(this)), all nine as one inline,
+// the strncpy in an inline too, a dst local in front: all 6; the inline of eight in front of `m_14 = 0` 8, behind
+// the strncpy 30. The f38u one-statement rule does not move a pushed argument here either.
 // FUNCTION: 0x001b5e70 (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store, &m_addrText[0], this cast, this-copy local, inline CopyAddr helper, m_14 later/twice, hook/recv store swaps, socket first; suspect: scheduler tie, not source; esc271: strncpy first (49), second (30), after memset (46), a char* dst local with 16 (6); /G7 and /G5 do not move it either; no look-alike; esc318: char *dst local named after the other stores with m_14 last before the call (8), m_state = m_14 chain, src literal local, size_t count local (all 6); class: scheduler tie (one store vs the last push); esc576: permuter 500 s mix (6); best score 6)
 void CXNetLink::Reset()
 {
@@ -182,7 +189,29 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
         m_sendHook(buf);
 }
 
-// FUNCTION: 0x001b6310  (NONMATCHING the game's n == 0 path returns n (mov eax,edi), ours sets result = n and leaves through the shared EBX epilogue (extra mov ebx,edi); dropping result = n lets 0 constant-propagate and loses the EBX zero register (83); tried (esc264): return n after the n > 0 block (83), function-scope n (38); best score 6 with ddc's return n inside n > 0; esc271: the game's ebx zero register exists only while `result` is a phi; `return 0` on n < 0 (6, same), n >= 0 outer block (93), select/recvfrom/compares written with `result` (83), an extra `if (n == 0) return n` (14), `result = n; return result` (85); esc322: `result = n` after the n > 0 block for both paths (26), `n = 0` on n < 0 + one `return n` (40 lines), early `!= 1` return of result (30 lines), recvfrom into result (17 lines): every form without the result phi loses the EBX zero register (push 0, test ecx,ecx); class: phi/epilogue structure; esc576: `result = n` for both n >= 0 paths with `return result` on n < 0 matches every row except the game's duplicated epilogue (26: VC 7.1 keeps one shared exit), function-scope `n = 0` phi (38), `n = 0` else arm (65), permuter 500 s mix (6); w54d: variants.py with `return 0` on n < 0 and `return n` after the n > 0 block while a never-assigned `result` is the select-fail return (A/C/E forms, 83: the zero register ebx is only kept while `result` is assigned), recvfrom into result (38), result = n before the return (83); best score 6)
+// Reads the waiting datagram; fills the caller's buffer pointer and the sender's address.
+static inline int ReadDatagram(CXNetLink *link, void **buf, DWORD *addr, DWORD *port)
+{
+    SOCKADDR_IN from;
+    int fromLen = sizeof(from);
+    int n = recvfrom(link->m_socket, (char *)link->m_recvBuf, link->m_recvSize, 0, (SOCKADDR *)&from, &fromLen);
+    if (n < 0) {
+        WSAGetLastError();
+        return 0;
+    }
+    if (n > 0) {
+        *buf = link->m_recvBuf;
+        *addr = htonl(from.sin_addr.s_addr);
+        *port = htons(from.sin_port);
+    }
+    return n;
+}
+
+// FUNCTION: 0x001b6310 ?RecvFrom@CXNetLink@@UAEHPAPAXPAK1@Z
+// (f38w: 6 -> MATCH. The receive half is an inline (ReadDatagram above) whose result is assigned to `result`: the
+// inline's return value is a phi the compiler keeps apart from `result`, so the n >= 0 paths return it from EDI with
+// their own epilogue, the n < 0 path returns the constant, and the select-fail path returns the zero register EBX.
+// Written out in one body, every form either merged the exits (6, 26) or lost the EBX zero register (83).)
 // Polls the socket; returns the datagram's size (0 when nothing arrived or on error).
 int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
 {
@@ -190,22 +219,8 @@ int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
     fd_set readable = { 0 };
     timeval timeout = { 0, 0 };
     FD_SET(m_socket, &readable);
-    if (select(0, &readable, NULL, NULL, &timeout) == 1) {
-        SOCKADDR_IN from;
-        int fromLen = sizeof(from);
-        int n = recvfrom(m_socket, (char *)m_recvBuf, m_recvSize, 0, (SOCKADDR *)&from, &fromLen);
-        if (n < 0) {
-            WSAGetLastError();
-            return result;
-        }
-        if (n > 0) {
-            *buf = m_recvBuf;
-            *addr = htonl(from.sin_addr.s_addr);
-            *port = htons(from.sin_port);
-            return n;
-        }
-        result = n;
-    }
+    if (select(0, &readable, NULL, NULL, &timeout) == 1)
+        result = ReadDatagram(this, buf, addr, port);
     return result;
 }
 

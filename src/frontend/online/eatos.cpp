@@ -1362,6 +1362,12 @@ static __forceinline void ShowEmailPromptId(int id)
 // in one of them shows a message; otherwise the form can go on.
 // esc326 class: register tie (text EBX/EDI and the button index swapped; the tail's ESI-before-EDI set-up of
 // SetItemEnabled follows from it: CheckEmail 0x90F00 sets EDI first, as the esc293 rule says); skip class.
+// f38w (11, unchanged): the arm form does not reach the code at all: a function-scope `text` assigned per arm, a
+// per-arm text local, a strings local, ShowEmailPromptId(id) in all three arms, ShowEmailPrompt(text) in all three
+// and an `int id` local all build the same 11. Arm 3 differs from arms 1 and 2 in the game by more than registers
+// (first-button load before the strings load, `push 2` before the this set-up), which ours reproduces from context
+// alone, so arms 1 and 2 are probably ONE expansion in the game (text a two-definition value: EDI, taken before the
+// button index); one shared ShowEmailPrompt(text) after the arms still has text in EBX here (51, needs a goto).
 void COnlineScreen3ABF3C::Func_90C50()
 {
     if (m_state != 1)

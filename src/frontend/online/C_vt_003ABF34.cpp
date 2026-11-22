@@ -1221,6 +1221,9 @@ static __forceinline void OnlineClearBars(CB3OnlineLobbyPage *s, int row)
 }
 
 // FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
+// f38w (12, unchanged): the two clears at the end are the row's draw callbacks (the pair RebuildList sets to
+// DrawFeIcon / FeDrawIconTextAt), typed void * now; `row * 0x48 + K` operand order 12; one 64-bit store of 0 over
+// both 17 (a single lea: the game's two index forms, row*9 and row*9+0x2d, mean two separate stores).
 // Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
 // with constant arguments), and its two flags cleared.
 // The game calls CVec4::operator= (0x116A0) out of line for the label colour: OnlineCopyColour (above
@@ -1245,8 +1248,8 @@ void CB3OnlineLobbyPage::ClearRow(int row)
         SetRowStyle(row, 0);
         OnlineClearBars(this, row);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-            At<int>(0x164 + row * 0x48) = 0;
-            At<int>(0x168 + row * 0x48) = 0;
+            At<void *>(row * 0x48 + 0x164) = 0;
+            At<void *>(row * 0x48 + 0x168) = 0;
         }
     }
 }
