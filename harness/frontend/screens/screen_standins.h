@@ -253,7 +253,7 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 
 #ifdef SS_E9DA0
 // 0xE9DA0 C_vt_003AB520::Setup: this and six arguments on the stack, ret 0x1C.
-void C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
+bool C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -264,6 +264,7 @@ void C_vt_003AB520::Setup(int a, int b, int c, int d, int e, int f)
     CONV_STACK(f);
     g_ssClob();
     g_ssSink[25] = a + b + c + d + e + f + (int)this;
+    return true;                        // w52g: the game returns true (mov al,1)
 }
 #endif
 

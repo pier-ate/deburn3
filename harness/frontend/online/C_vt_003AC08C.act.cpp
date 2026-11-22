@@ -102,7 +102,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
 // 0xE2D80 CB3ScrollVSelectComponent::Setup: this=ESI (kept), list=ECX, items=EDX; `and esp,-16` frame.
 void __fastcall A8Fast2(int a, int b) { g_a8Sink[1] = a + b; g_a8Clob(); }
 PIN_FUNC(A8Fast2);
-void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
+bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     CVec4 v16;
     v16.v = _mm_setzero_ps();
@@ -111,6 +111,7 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     char *p = (char *)this;
     g_a8Sink[2] = p[8];
     g_a8Sink[3] = p[9];
+    return true;                        // w52g: the game returns true (mov al,1)
 }
 // 0x1BC090 CLobbyClient::ListBuddies: this=ECX, cb and ctx on the stack, ret 8 (virtual slot 37).
 void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)

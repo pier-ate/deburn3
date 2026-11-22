@@ -125,12 +125,13 @@ bool CB3GlobeComponent::Show()
 
 #ifdef ONL_SETUP_E2D80
 // 0xE2D80 CB3ScrollVSelectComponent::Setup: this=ESI (kept), list=ECX, items=EDX; calls out.
-void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
+bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     OnlFast((int)list, (int)items);
     char *p = (char *)this;
     g_onlSink[8] = p[8];
     g_onlSink[9] = p[9];
+    return true;                        // w52g: the game returns true (mov al,1)
 }
 #endif
 

@@ -222,8 +222,9 @@ class C_vt_003AB520 : public CFeWidget       // size <= 0x1c8
 {
     DECLARE_WIDGET_METHODS
 public:
-    // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget.
-    void Setup(int a, int b, int c, int d, int e, int f);
+    // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget. w52g: returns true
+    // (`mov al,1` before the epilogue, 0xEA1FB; no caller reads AL).
+    bool Setup(int a, int b, int c, int d, int e, int f);
     void Init();                        // 0xE9D20 (this=EAX): registers the widget (2 layers), clears its lists
     // p16_fe (added; placeholder names): +0x60 item count, +0x64 selected index.
     void Select(int index);             // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
@@ -372,8 +373,9 @@ class CB3ScrollVSelectComponent : public CFeWidget       // size <= 0x5c
 {
     DECLARE_WIDGET_METHODS
 public:
-    // 0xE2D80 (this ESI, list ECX, items EDX): a list of menu entries (W4C: added).
-    void Setup(struct CFeListPos *list, struct CMenuItem *items);
+    // 0xE2D80 (this ESI, list ECX, items EDX): a list of menu entries (W4C: added). w52g: returns true
+    // (`mov al,1` at 0xE312A; no caller reads AL).
+    bool Setup(struct CFeListPos *list, struct CMenuItem *items);
     void Func_E3980();                                      // 0xE3980 (this ECX) (W4C: added)
     void Init();                                            // 0xE2D30 (this EAX; p15_fe added)
     void Func_E3140(int row);                               // 0xE3140 (this=EAX, row on the stack, ret 4; p253_fe) redraws row `row`'s label

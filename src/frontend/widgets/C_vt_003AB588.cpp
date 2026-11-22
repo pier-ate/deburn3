@@ -77,7 +77,7 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const 
     spr->draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
-// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAEXPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING esc449 368 -> 296: SetImage expanded through the TU-local SetupSetImage copy (call list now the game's: Alloc x4, Func_E3140, 0xFB810), conv SAME; earlier: first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
+// FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAE_NPAUCFeListPos@@PAUCMenuItem@@@Z (NONMATCHING w52g 261 -> 257: returns bool true as the game (`mov al,1` at 0xE312A; decorated name now _N); esc449 368 -> 296: SetImage expanded through the TU-local SetupSetImage copy (call list now the game's: Alloc x4, Func_E3140, 0xFB810), conv SAME; earlier: first transcription, 393 diff lines: ours takes items on the stack (game list=ECX, items=EDX, tex kept in EBX across the Alloc calls), frame 0x48 vs 0x28 (the game inlines CFeSprite::SetImage and MoveBar(0) with the colour CVec4 spilled; ours calls out-of-line SetImage in the harness); tried: one transcription only, 4 harness fixes)
 // esc473 296 -> 262: BEHAVIOUR FIX (down arrow y has no +0x4C factor, see at2), the up arrow's y computed
 // into a local before the colour test (the game: cvtsi2ss..subss before `jne`), and +0x4C written from a
 // `slide` local so its 0.0 stays in XMM5 across the Alloc/Func_E3140 calls (the game multiplies by the
@@ -85,14 +85,13 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 *pos, const 
 // movaps store in both arms, reload for the sprite store) where ours keeps it in XMM3, which shifts the
 // frame (the loop's spilled sprite pointer/layer at [esp+8]/[esp+0x10] vs ours [esp+0x10]/[esp+0x1C]).
 // w50c: 262 -> 261 (g_fe_557A60 escaped in the driver); the game's Setup ends `mov al, 1` (0xE2D80 +0x3AA: it returns
-// true; the header declares void and harness/frontend/online/C_vt_003AC08C.act.cpp defines a void stand-in, so the
-// return type was not changed); `static inline` instead of __forceinline for SetupSetImage and one `colour` local
+// true; w52g: now bool in the header, here and in the two harness stand-ins, 261 -> 257); `static inline` instead of __forceinline for SetupSetImage and one `colour` local
 // for both arrows: no change (261/262). The 10-instruction gap = the up arrow's colour kept in a stack CVec4
 // ([esp+0x20], movaps store before and in the branch) because the game holds 8 XMM values there (pitch, slide, 8.5,
 // 4.5, 17, 9 hoisted) where ours holds fewer.
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
 // highlight bar under the selected row.
-void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
+bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
     int layer = m_layer;
     float width = g_fe_571890 - 30.0f - 64.0f;
@@ -141,6 +140,7 @@ void CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
                   &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
     Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);               // esc298: the game inlines MoveBar(0) here (547 -> 428)
+    return true;                        // w52g: `mov al, 1` at 0xE312A
 }
 
 // FUNCTION: 0x000e3140 ?Func_E3140@CB3ScrollVSelectComponent@@QAEXH@Z
