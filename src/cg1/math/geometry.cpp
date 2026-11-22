@@ -24,7 +24,17 @@ static __forceinline CVec4 SidePlane(const CVec4 &a, const CVec4 &b, const CVec4
     return CVec4(p.v);
 }
 
-// FUNCTION: 0x001af280  (NONMATCHING: w49k 411 -> 396: the shift is built as two named products (`CVec4 sx = cam.row[0] * -offset.x; CVec4 sy = cam.row[1] * offset.y;` then the add: the game negates offset.x before loading offset.y; a one-expression add with the operands in either order, or float locals nx/oy, scored 411/402/411); w19b 550 -> 411:SidePlane returned `p` through the CVec4 copy (four integer moves + movss lane reads); the game builds p by lanes and copies it with one movaps (`return CVec4(p.v)`), which also moved all four side-plane blocks into line (-139); left: the game re-spills the returned plane before each of the x/y/z lane stores (`movaps [esp+0x10],xmm0; movss xmm3,[esp+0x10]` three times, w stored straight from the dot register; ours keeps one copy and reloads the lanes), the game negates offset.x before loading offset.y (xorps/subss first, frame 0xCC vs 0xC8), push esi/edi placement; tried: `p.v = SidePlane(..).v` at the call sites (same code); esc677 554 -> 550: the ROLES below are fixed (the body used the 3rd param for the shift and the 4th for the corners; the other way round the EDX vector is the shift as in the game, and caller 0x166DA0 MATCHes); left: frame 0xCC vs 0xC8, the game negates offset.x before loading offset.y and loads the stack vector's pointer (ESI) after the first two multiplies; tried: `0.0f - offset.x`, nx/wy float locals (550 each). History: esc460 584 -> 554: the at-row reference local dropped (cam.row[2] read directly). Left: the register-set convention agrees but the ROLES differ: ours puts `skew` (4th) in EDX and `window` on the stack, the game window=EDX / skew=[ebp+0xc] (callers 0x3FC28/0x400CC/0x166311 agree with the game, so the declaration order is right); every block is shifted by that. The old CONV_STACK(offset) pinned nothing: on a reference param `&x` is the referent's address; CONV_STACK_ASM(skew) (asm name: `offset` is an asm keyword) sends BOTH vectors to the stack (592); tried: -window.x / window.y scalar locals (584), eye computed before the corners (577), 0.0f - x local (554). Suspect R3c (tied params: the last-declared gets the register); the game's window must outweigh skew by a use we do not have)
+// w59b: the game re-spills the plane through CVec4's __m128 constructor before each of the x/y/z lane reads
+// (`movaps [esp+0x10],xmm0; movss xmm3,[esp+0x10]` three times) and stores w straight from the dot register.
+static __forceinline void StoreSide(CFrustumPlanes *out, int i, const CVec4 &pl)
+{
+    out->m_d[i] = pl.w;
+    out->m_nx[i] = CVec4(pl.v).x;
+    out->m_ny[i] = CVec4(pl.v).y;
+    out->m_nz[i] = CVec4(pl.v).z;
+}
+
+// FUNCTION: 0x001af280  (NONMATCHING: w59b 396 -> 225 (428 insns game, ours 435): (1) `corners[0].Dot(-cam.row[2])` negates cam.row[2] at the dot too (the game's operator- asm runs twice, the second spill sits at [esp+0x10] right before the corners[0] dot; a shared `back` for both was 396 -> 310); (2) `const CVec4 &at = cam.row[2]` read for p.x/p.y/p.z only (the game reads the row through one EDX pointer for all three lanes, and ours then needs no EDI: 310 -> 225; `at` for the dots or the -at negation or the corners[0] add: 249-323, worse); (3) the side planes go through StoreSide: x/y/z through `CVec4(pl.v).x` (the game re-spills the plane through the __m128 constructor before each lane read), w from pl.w; all four planes 226 / 435 insns, only the first plane 225 / 426; left: ours builds the plane in SidePlane's p at [esp+0x10] and shares the slot with the constructor temp (self-copy `movaps [esp+0x10],xmm0` + a w reload from [esp+0x1c]), the game keeps p at [esp+0x20], forwards w from the dot register (`movss [eax+0x54],xmm1`); the game copies dx into XMM2 after its product where ours does not (dx/dy forms, `dx = dx * 2.0f`: identical); the shift add `addps xmm4,xmm3` sits before the window.y splat in the game (moving the statement between dx and dy: 296); sub esp 0xCC vs 0xC8 and the window pointer push order; w49k 411 -> 396: the shift is built as two named products (`CVec4 sx = cam.row[0] * -offset.x; CVec4 sy = cam.row[1] * offset.y;` then the add: the game negates offset.x before loading offset.y; a one-expression add with the operands in either order, or float locals nx/oy, scored 411/402/411); w19b 550 -> 411:SidePlane returned `p` through the CVec4 copy (four integer moves + movss lane reads); the game builds p by lanes and copies it with one movaps (`return CVec4(p.v)`), which also moved all four side-plane blocks into line (-139); left: the game re-spills the returned plane before each of the x/y/z lane stores (`movaps [esp+0x10],xmm0; movss xmm3,[esp+0x10]` three times, w stored straight from the dot register; ours keeps one copy and reloads the lanes), the game negates offset.x before loading offset.y (xorps/subss first, frame 0xCC vs 0xC8), push esi/edi placement; tried: `p.v = SidePlane(..).v` at the call sites (same code); esc677 554 -> 550: the ROLES below are fixed (the body used the 3rd param for the shift and the 4th for the corners; the other way round the EDX vector is the shift as in the game, and caller 0x166DA0 MATCHes); left: frame 0xCC vs 0xC8, the game negates offset.x before loading offset.y and loads the stack vector's pointer (ESI) after the first two multiplies; tried: `0.0f - offset.x`, nx/wy float locals (550 each). History: esc460 584 -> 554: the at-row reference local dropped (cam.row[2] read directly). Left: the register-set convention agrees but the ROLES differ: ours puts `skew` (4th) in EDX and `window` on the stack, the game window=EDX / skew=[ebp+0xc] (callers 0x3FC28/0x400CC/0x166311 agree with the game, so the declaration order is right); every block is shifted by that. The old CONV_STACK(offset) pinned nothing: on a reference param `&x` is the referent's address; CONV_STACK_ASM(skew) (asm name: `offset` is an asm keyword) sends BOTH vectors to the stack (592); tried: -window.x / window.y scalar locals (584), eye computed before the corners (577), 0.0f - x local (554). Suspect R3c (tied params: the last-declared gets the register); the game's window must outweigh skew by a use we do not have)
 // The eight frustum corners are the view window's corners pushed out to the near and far
 // distances along the camera's at axis; the side planes go through a near and a far corner.
 // esc677: `window` (the half extents of the view window at unit distance: tan(fov/2) and that over the aspect
@@ -58,9 +68,10 @@ void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &wi
     }
 
     CVec4 p;
-    p.x = cam.row[2].x;
-    p.y = cam.row[2].y;
-    p.z = cam.row[2].z;
+    const CVec4 &at = cam.row[2];
+    p.x = at.x;
+    p.y = at.y;
+    p.z = at.z;
     p.w = corners[4].Dot(cam.row[2]);
     out->m_far = *(const SPlane *)&p;
 
@@ -68,30 +79,15 @@ void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &wi
     p.x = back.x;
     p.y = back.y;
     p.z = back.z;
-    p.w = corners[0].Dot(back);
+    p.w = corners[0].Dot(-cam.row[2]);
     out->m_near = *(const SPlane *)&p;
 
     p = SidePlane(Vec4Sub(corners[1], corners[5]), Vec4Sub(corners[6], corners[5]), corners[1]);
-    out->m_nx[0] = p.x;
-    out->m_ny[0] = p.y;
-    out->m_nz[0] = p.z;
-    out->m_d[0] = p.w;
-
+    StoreSide(out, 0, p);
     p = SidePlane(Vec4Sub(corners[4], corners[5]), Vec4Sub(corners[1], corners[5]), corners[1]);
-    out->m_nx[1] = p.x;
-    out->m_ny[1] = p.y;
-    out->m_nz[1] = p.z;
-    out->m_d[1] = p.w;
-
+    StoreSide(out, 1, p);
     p = SidePlane(Vec4Sub(corners[3], corners[7]), Vec4Sub(corners[4], corners[7]), corners[3]);
-    out->m_nx[2] = p.x;
-    out->m_ny[2] = p.y;
-    out->m_nz[2] = p.z;
-    out->m_d[2] = p.w;
-
+    StoreSide(out, 2, p);
     p = SidePlane(Vec4Sub(corners[6], corners[7]), Vec4Sub(corners[3], corners[7]), corners[3]);
-    out->m_nx[3] = p.x;
-    out->m_ny[3] = p.y;
-    out->m_nz[3] = p.z;
-    out->m_d[3] = p.w;
+    StoreSide(out, 3, p);
 }

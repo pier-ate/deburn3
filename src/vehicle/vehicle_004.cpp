@@ -183,6 +183,11 @@ bool GenerateContacts(CCollisionPair *pair)
 // 0xff8 = 3 compiler temps (row 3 of A, row 3 of B, prevB: ours -0x94/-0x64/-0x44) sit in the vector area where the
 // game has one (-0x74) and keeps the other two in its scalar area (-0x2c, -0x30; the dead pad00 stores share -0x2c).
 // Tried: named `CVec4 *posA = &matA->row[3]` locals (422, same frame).
+// w59b (414 unchanged): the large arrays sit 0x20 lower in ours (edges -0x1010 vs the game's -0xff0, xvA -0x490 vs -0x470, xvB
+// -0x330 vs -0x310, clipped -0x890 vs -0x870); the game's small area holds the pointers hullA/hullB tris/planes/verts
+// (-0x2c dead pad00 shared with the later row pointers, -0x18/-0xc/-0x1c/-0x14), and its row-3 pointer temps
+// pair+0x160 -> [ebp-4], pair+0x150 -> [ebp-0x2c] (shared slot), pair+0x60 -> [ebp-0x74] (the only one in the vector
+// area), where ours has -0x44/-0x64/-0x94 all three. Not tried again: named row pointers (422, w49c).
 // Hull-vs-hull contact search: clips each hull's silhouette edges against the other's planes, then picks
 // the closest planes of both hulls and moves the matrices' translation rows apart by the penetration.
 // The two point-transform loops are Criterion's inline-asm TransformPointsSSE expanded in place.
@@ -426,6 +431,11 @@ extern CVec4 g_hullBoundsInitMin;                                       // 0x004
 // planes once before the loop; the game stores both list fields every face, from a spilled [ebp-0x104] copy of the
 // planes pointer, and places `list` at -0x1e0 right above `clipped`; ours puts it at -0xfc). Left: frame 0x3b8 vs
 // 0x3e8 and every slot after it. `T x; x = TransformDirection()` / `away = -normal` (declare, then assign): no change.
+// w59b: 423 -> 417: `list` as `__declspec(align(16)) CPlaneList` (frame 0x3b8 -> 0x3c8, corners at -0x1c0 as the game). The
+// game's list sits in the large-object area at -0x1e0 between `clipped` (-0x3e0) and corners (-0x1c0), a 0x20-byte slot;
+// ours keeps the 8-byte struct in the small area (-0x110). A 32-byte padded struct (`CPlaneList` + a CVec4 member) puts it
+// there (frame 0x3d8) but scores 422: the game's remaining 0x10 is one more vector slot in the small area (it has
+// -0x100/-0xf0/-0xe0/-0xd0/-0xc0 where ours has -0xf0/-0xe0/-0xd0/-0xb0). Not found: what makes the game's list a large object.
 // Builds the contact manifold of a pair: walks the faces of hull B, clips each against hull A's planes and sums the
 // clipped centres, face normals and penetration depths into the contact point, normal and push vector.
 // pair and scratch on the stack, caller-pop; the frame is realigned by hand (ebx holds the entry esp).
@@ -458,7 +468,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     for (int face = 0; face < hullB->count; face++) {
         CVec4 corners[3];
         CVec4 clipped[0x20];
-        CPlaneList list;
+        __declspec(align(16)) CPlaneList list;
         list.count = pair->hullA->numPlanes;
         list.planes = pair->hullA->planes;
         TransformPointsInline(&xf, corners, hullB->faces[face], 3);
