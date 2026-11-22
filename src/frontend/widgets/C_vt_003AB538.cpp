@@ -879,7 +879,7 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
     }
 }
 
-// FUNCTION: 0x000d2020 (NONMATCHING w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
+// FUNCTION: 0x000d2020 (NONMATCHING w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
 // ternary as an if/else local (541, same code), rec6[2] = label stored first (544; the game anchors the record pointer on rec6[1]) -- the layout left is
 // frame slots (game hidden/date 0x20, message at 0x30, selected 0x40; ours message 0x18) and register homes (the game frees EDI/ESI after the last `this` use and
@@ -942,8 +942,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
     Raw<void *>(0x110) = &Raw<char>(0x16C);
     Raw<int>(0x114) = Raw<int>(0x5DC);
-    Raw<float>(0xF8) = -1.0f;
-    Raw<float>(0xFC) = -1.0f;
+    Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f);     // w52f: a pair copied from a temporary (541 -> 511)
     Raw<int>(0x100) = 5;
     Raw<int>(0x104) = 2;
 
@@ -957,16 +956,16 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     SStatLine *line = &Raw<SStatLine>(0x118);
     int n = 5;
     do {
+        line->extent = rowHeight;       // w52f: extent first, the walked pointer is based on it (esc... rule 704): 511 -> 497
         line->offset = 0.0f;
-        line->extent = rowHeight;
         line->flag = 0;
         line++;
     } while (--n);
     line = &Raw<SStatLine>(0x154);
     n = 2;
     do {
-        line->offset = 0.0f;
         line->extent = 200.0f;
+        line->offset = 0.0f;
         line->flag = 0;
         line++;
     } while (--n);
