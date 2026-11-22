@@ -414,6 +414,9 @@ extern float g_invViewWidth;            // 0x004D6290
 // f7d (12, unchanged): only the XMM home tie is left (row 0 in XMM0, the row 1/2 copy temp and k in XMM1; ours the
 // reverse). Also 12: Vec4Sub(row3, row0 * k), _mm_sub_ps on the rows, `row3 -= (CVec4(row0.v) *= k)`, a `CVec4 *p =
 // &m.row[3]` for the -=, a `CVec4 d = m.row[0]` copy.
+// f38k (12, unchanged, 7 forms): k declared in front of the CamLookAt call, the result in a second matrix `look`,
+// `CVec4 &pos` + `const CVec4 &side` references, the side reference taken before the if, m_90 read into a bool
+// right after the call, `k = 1.0f` with `* -k`: all 12; `side = side * k` through a copy 19.
 // Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
 // around the vertical axis, aims the view at the car and updates the shared view camera.
 void CB3CarViewComponent::Func_C07E0(int dt)

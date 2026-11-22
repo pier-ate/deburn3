@@ -218,6 +218,9 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
 // (this+0x58)->time for the block or for everything, the level in a local or a lerp helper; worse: a real float
 // parameter (pinned thiscall helper, plain adds: 14, the movaps appears there too, so the int/float argument is not
 // the cause), `limit = 0` after case 1's if (33), speed initialised to 1 (30), a non-const static zero (16+).
+// f38k (still 6, 7 forms): the stored zero as `(float)zero` of an int local, `dt - dt`, `0.0f * 1.0f`, the call
+// result in a bool local stored after the zero, case 1's test as `m_fade < limit`: all 6 (VC folds each to the same
+// CSE zero); the zero store in front of the call 31. Both arms end in one shared tail in the game too (jmp 0xBA7CA).
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
 void CB3BackgroundComponent::Slot0(int arg)

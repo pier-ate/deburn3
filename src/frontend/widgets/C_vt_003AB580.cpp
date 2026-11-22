@@ -84,6 +84,16 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 
 // FUNCTION: 0x000cd560 (NONMATCHING w21d: twin 0xCB560 (matched, FreeInline in a loop) reads m_layer INSIDE the loop and hoists nothing (`shl edx,4; lea esi,[edx+esi+4]` per iteration), so it cannot show the game's hoisted `mov edi,eax` form; twin 0x1C1610 is the same free body out of line; nothing to port; only the hoisted block-list offset differs: game `mov edi,eax` + in-loop `lea edx,[edi+ecx+4]`, ours hoists layer*16+4; tried: short layer 27, pointer walk + down counter 14; esc204 (fieldcheck FIELD lead, same addresses: not a wrong field): open-coded Free through a CFeHeapLayer pointer gives the game's `mov edi,eax` but adds +4 to every list access (13), list pointer first 13, `(int *)&layer + 1` 13, m_layer read per call 35, pointer walk 14; esc283: FreeInline 13; open-coded with `int off = m_layer * 16` and list = (char *)m_layers + off + 4 gives the game's loop body exactly (lea edx,[edi+ecx+4]) but loses the `mov edi,eax` copy (movsx edi directly) and moves the pushes (18; off after the m_active store 16); suspect: the shape of the inlined FeFree stand-in in harness w3b_feheap.h, not this body; best score 13)
 // NONMATCHING: the game hoists only layer*16 out of the loop and adds the block-list offset in the loop (`lea edx,[edi+ecx+4]`); here LTCG hoists layer*16+4 (the same difference as 0xEEFD0). The rest matches.
+// f38k (still 13, 55 forms through a TU-local forceinline copy of Free, build/agent_f38k/cd560_a.py .. cd560_g.py):
+// every spelling of the list address is canonicalised to m_layers + (layer*16 + 4) before the hoist: a CFeHeapLayer
+// *slot local + `&slot->blocks`, `(m_layers + layer)->blocks`, `&(&m_layers->blocks)[layer * 2]`, raw byte sums in
+// both orders, a layers pointer local, the list / slot / layer passed by pointer, reference, `*const &` or `const
+// int &`, nested helpers, a member Free on a second base class (this adjusted by 4), unsigned / short / char index
+// types (24-27 with a narrow type). List declared before block: 25. What does give the game's head and loop body: a
+// LIVE use of m_layers[layer] in front of the loop (`m_active = m_layers[layer].mode != 0`: `shl eax,4 .. mov
+// edi,eax`, `lea edx,[edi+ecx+4]`), i.e. layer*16 as a value computed before the loop and only +4 added inside; an
+// unused slot / mode local, an empty if and a branch on the just-cleared m_active are removed too early to leave
+// it (13). 0xEEFD0's `shl` sits behind the count test, so the game's value is a hoist, not a statement.
 // Slot 1: free the six sprites (FeFree inlined).
 void C_vt_003AB580::Release()
 {

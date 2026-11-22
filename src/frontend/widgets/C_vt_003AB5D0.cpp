@@ -101,6 +101,13 @@ void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 // w20c (still 9): the twins 0xD43D0/0xD42E0 pass g_feLayoutPos[n] straight to SetupButton; Alt's copy ({bx, y}) is
 // the one difference. Their shape (`labelX = pos.x - (size*0.5+5)`, anchor re-read or copied) gives 15 / 45, in-place
 // textPos.x -= half 57, y-first / half-first / size-first orders 9 (the identical rows: game x=xmm1 half=xmm0, ours swapped).
+// f38k (still 9, 91 forms, build/agent_f38k/d4080_a.py .. d4080_d.py): the statement order of x / y / bx / half
+// never changes the code (the locals are forwarded: 3 half spellings x 2 orders x 5 x forms x 2 y forms, the kept
+// form is the only 9); half through a forceinline helper taking the size by value / index / reference / pointer,
+// called at the use, into a local or first: 9; bx read from the global apart from x: 9 when it is declared before
+// the subtraction, 16 after; the pivot / textPos declarations moved up (23-58); CVec2 operator forms 99-110. The
+// matched twin BuildPromptLabelRight has the same expression with x = XMM0, half = XMM1 (half loaded first); here
+// the game loads x first and gives it XMM1: in both the first of the two loads emitted takes XMM1.
 void BuildPromptLabelAlt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;

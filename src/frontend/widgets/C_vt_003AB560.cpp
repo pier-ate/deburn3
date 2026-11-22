@@ -515,6 +515,11 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // offset in it and the name's character in DX, ours m_scroll EAX, offset EDX, character SI. The same
 // `mov esi,[edi+0xe80]; mov ecx,ebx; sub ecx,esi; mov eax,[edi+ecx*4+0xe44]` sequence in front of the
 // Utf8ToUnicode(name, m_nameB[..]) call (0xBC031, where EAX/EDX are the call's argument registers) matches in ours.
+// f38k (9 kept, 29 forms of the plain two-pointer body, build/agent_f38k/bbb90_a.py .. bbb90_c.py): with `a++; b++`
+// c2 always walks `saved` (the stack array) and reaches the name through the offset, 61, whatever the increment
+// order or spelling, pointer copies in either order, the signature (b, a) with the call swapped, name / saved
+// locals in front of the call, forceinline, `!Cmp(..)`, and however often *a is read (c re-read at the compares,
+// no c local 73, neither local 69). In that form the offset is ESI as in the game; only the walked string differs.
 // Same code (9): the offset kept in the `b` parameter, an `unsigned` / `const char *` offset, no row local with
 // `newPos = i - m_scroll`, name / saved pointer locals before the call. Worse: element offset `a[off]` 39, int c/d
 // 47, `b[k]` with an index beside the walked name 79-82, `b[a - a0]` 115, `*(b + (a - a0))` in bytes 96.
