@@ -417,12 +417,12 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@ (NONMATCHING esc638 72 -> 64: AssignRef on the m_630 and m_634
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING w52i: returns bool true as the game (`mov al,1` at 0x82285 before the epilogue; the caller 0x8198D ignores it), return type in the decorated name; esc638 72 -> 64: AssignRef on the m_630 and m_634
 // head stores (66 single/pair variants over the 11 head stores, 64-115; m_678 alone 68); left: the zero and `gap`
 // take XMM2/XMM3 the other way round (game zero XMM3), the m_610 load takes ECX (game reuses EDX after the m_630
 // store) and the (-1,-1) CVec2 temp's slots. Older: instruction sequence/callees/stores in the same order, but the loop's base register differs (ours bases the cell rows on the text field, +0x28, game on the cell start) and the hoisted constants load in another order; tried: one build, struct view from the disassembly; permuter candidate)
 // Builds the goal list: the column table, the name and description cells and the list widget.
-void C_vt_003ABEB4::Func_82010()
+bool C_vt_003ABEB4::Func_82010()
 {
     SGoalScreenView *v = (SGoalScreenView *) this;
     CVec4 colour;
@@ -481,6 +481,7 @@ void C_vt_003ABEB4::Func_82010()
     CVec2 origin(4e+01f, g_k395BE0);
     g_widgetMgr.m_w49D0.Func_ECB60(1, &origin, &size, &zero, true, v->m_618, &v->m_pad704[0]);
     RefreshGoalTextsW(this);
+    return true;
 }
 
 // The group select screen's fields (the class declares only m_data[0xc] after the vtable).

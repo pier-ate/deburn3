@@ -123,7 +123,7 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
     return true;
 }
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
-void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -141,6 +141,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     g_sink[4] = i;
     g_sink[10] = j;
     g_sink[11] = t;
+    return true;
 }
 // 0x87AD0 / 0x87B40: this=EAX, list=ECX, a on the stack (ret 4).
 bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)

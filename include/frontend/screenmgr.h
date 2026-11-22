@@ -446,7 +446,7 @@ public:
     void Slot0();
     void Slot1();
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
-    void Func_82010();                  // 0x82010 (this ESI)
+    bool Func_82010();                  // 0x82010 (this ESI)
 private:
     char m_data[0x72c];
 };
@@ -460,7 +460,7 @@ class C_vt_003ABEBC : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
+    bool Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
     int        m_04;                    // +0x04 the picked entry
     char       m_08[2];
     CFeListPos m_list;                  // +0x0A cursor and count

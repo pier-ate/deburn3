@@ -21,7 +21,7 @@ static volatile int g_sink[8];
 int g_gameSubMode;
 
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
-void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -39,6 +39,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     g_sink[4] = i;
     g_sink[10] = j;
     g_sink[11] = t;
+    return true;
 }
 
 // 0x8C920: this=ESI, mode=EAX.

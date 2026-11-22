@@ -115,7 +115,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     return true;
 }
 // 0xBC4F0: this=EDI, three strings on the stack, ret 0xC.
-void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
+bool C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
 {
     CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_s1Esc = a;
@@ -129,6 +129,7 @@ void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     g_s1Sink[39] = keep;
     g_s1Clob();
     g_s1Sink[38] = p[5] + keep;
+    return true;
 }
 // 0x211440 (EA buddy library, non-LTCG cdecl).
 extern "C" {

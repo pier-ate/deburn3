@@ -106,7 +106,7 @@ STourSetup g_tourSetup;
 bool g_fe_463C63, g_tourPairs;
 void *volatile g_escTour[] = { &g_tourSetup, &g_fe_463C63, &g_tourPairs };
 // 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
-void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -124,6 +124,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     g_sink[4] = i;
     g_sink[10] = j;
     g_sink[11] = t;
+    return true;
 }
 // 0x74640 (picker=EAX, CgsID in EDX:EAX). Ours takes the picker in ECX (tried: real body, noinline real body).
 static volatile CgsID g_sinkId;
