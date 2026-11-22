@@ -184,6 +184,8 @@ void __stdcall Func_61FC0(const void *request)
 }
 // 0x23CF0: racer=EAX.
 void DetachNextPart(CRacer *racer) { g_sink = (int)racer; g_fp(); }
+// 0x17A530 CBoostBar::Add: only named by BarSetFull's dead top-up arm (OnRacerResult 0x27250, f38p).
+void CBoostBar::Add(float amount) { g_sink = (int)(m_fill + amount); g_fp(); }
 // p79: callees of 0x27500 (shapes copied from gamemodes_013.drv.cpp).
 // 0x1979E0 (real body shape): progress=EAX, other=ECX.
 void ScoreMarkMet(CRaceProgress *progress, CRacer *other)

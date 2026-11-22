@@ -67,8 +67,9 @@ float CFlowTimer::Elapsed()
 bool CPlayerFlow::CanContinue()
 {
     unsigned __int64 flags = m_flags;
+    bool ok;
     if (!(flags & 0x10) && !(flags & 0x20)) {
-        bool ok = true;
+        ok = true;
         if (flags & PLAYERFLOW_FLAG_400) {
             float margin = 0.2f;
             if (m_timer.i170 == 5 || m_timer.i170 == 4) {
@@ -77,12 +78,13 @@ bool CPlayerFlow::CanContinue()
             }
             if (m_timer.i174 == 5 || m_timer.i174 == 4) {
                 if (m_timer.f168 - m_timer.Elapsed() < margin)
-                    return false;
+                    ok = false;
             }
         }
-        return ok;
+    } else {
+        ok = false;
     }
-    return false;
+    return ok;
 }
 
 // 0x1ae9fe: mov ecx,edi; mov eax,0x60e680; call
