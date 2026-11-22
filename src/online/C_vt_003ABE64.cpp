@@ -10,40 +10,34 @@
 #include "net/netsession_min.h"
 #include "online/statkeys.h"
 
-// FUNCTION: 0x000b4930 ?Slot0@C_vt_003ABE64@@UAEXXZ (NONMATCHING block order: the original shares one error tail between case 0 and 1 and tests case 0 with a dec chain, and keeps g_sfx.m_started loaded after the g_fe_557A6C store; tried: bool done, int pending (r-2), goto advance + nested switch, early return, switch in case 0 (adds ebx zero); esc22: switches in both cases give the game's dec chains and block order but an EBX zero register, one shared failure block (goto) removes EBX but loses the game's second `State()=2; push` prefix (38 lines))
+// FUNCTION: 0x000b4930 ?Slot0@C_vt_003ABE64@@UAEXXZ (NONMATCHING w56c 121 -> 42: both cases are nested switches (the game's dec chains and block order) and the failure block is written ONCE after the outer switch behind a `failed` flag (no new goto): with two failure copies the 4 extra zero stores tip VC into an EBX zero register (92; dropping the m_failed store alone removes it, 39), one copy has the game's zero-register-free code. Left: the game keeps TWO heads (`State()=2; mov ecx/eax,[m_resultCount]; push`, cross-jumped into one `stores; call` tail: ShowLobbyError has one call site 0xB4A7B) which a single IR copy does not give (4 insns); the vptr load is `mov edx,[0x57BCFC]` in the game (eax here, both calls); `mov al,[g_sfx.m_started]` sits after the g_fe_557A6C store in the game (movsx into eax), before the movss here (local `first` after each of the five stores, stmtsweep of the five stores: no change). Earlier: block order: the original shares one error tail between case 0 and 1 and tests case 0 with a dec chain, and keeps g_sfx.m_started loaded after the g_fe_557A6C store; tried: bool done, int pending (r-2), goto advance + nested switch, early return, switch in case 0 (adds ebx zero); esc22: switches in both cases give the game's dec chains and block order but an EBX zero register, one shared failure block (goto) removes EBX but loses the game's second `State()=2; push` prefix (38 lines))
 void C_vt_003ABE64::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
+    bool failed = false;
     switch (State()) {
-    case 0: {
-        int r = lobby->GetRequestStatus();
-        if (r == LOBBYREQ_FAILED) {
-            State() = 2;
-            lobby->m_aborted = true;
-            lobby->m_busy = false;
-            lobby->m_failed = false;
-            ShowLobbyError(lobby->m_resultCount);
-        } else if (r == LOBBYREQ_DONE) {
+    case 0:
+        switch (lobby->GetRequestStatus()) {
+        case LOBBYREQ_FAILED:
+            failed = true;
+            break;
+        case LOBBYREQ_DONE:
             State() = 1;
             Func_B4B10();
+            return;
         }
-        return;
-    }
+        break;
     case 1:
         switch (lobby->GetRequestStatus()) {
         case LOBBYREQ_FAILED:
-            State() = 2;
-            lobby->m_aborted = true;
-            lobby->m_busy = false;
-            lobby->m_failed = false;
-            ShowLobbyError(lobby->m_resultCount);
-            return;
+            failed = true;
+            break;
         case LOBBYREQ_DONE:
             goto advance;
         }
-        return;
+        break;
     case 2:
         if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
             return;
@@ -51,6 +45,14 @@ void C_vt_003ABE64::Slot0()
     default:
         return;
     }
+    if (failed) {
+        State() = 2;
+        lobby->m_aborted = true;
+        lobby->m_busy = false;
+        lobby->m_failed = false;
+        ShowLobbyError(lobby->m_resultCount);
+    }
+    return;
 advance:
     {
         g_fe_557A6C = g_game.input.m_b38;

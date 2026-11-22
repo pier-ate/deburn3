@@ -188,6 +188,10 @@ public:
     bool   m_72, m_73;
 };
 static __forceinline CModeObj *Mode() { return *(CModeObj **)((char *)g_session + 0x1b8); }
+// w56c: the two ints ApplyPendingProfile gets (a, b) are the session's own +8 / +0xC (the game reads
+// `[g_session + 8]`, not the mode object's: the draft read the mode's fields).
+struct SSessionView { int pad00[2]; int m_08, m_0c; };
+static __forceinline const SSessionView *Sess() { return (const SSessionView *)g_session; }
 static __forceinline int ModeKind(CModeObj *m) { return m->Kind(); }
 static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
 // esc399: both values are read before the first AddScore (the game holds g_73B938 in EDI across the
@@ -203,6 +207,14 @@ extern int g_73B924, g_73B92C, g_73B930;        // 0x0073B924 / 0x0073B92C / 0x0
 #define RACER() ((CRacer *)p->m_race)
 
 // FUNCTION: 0x000fdba0 HandleJoinInfo NONMATCHING
+// w56c 97 -> 37 (behaviour fix included): the two ints ApplyPendingProfile gets are the SESSION's +8 / +0xC
+// (`mov esi,[eax+8]` with eax = g_session; the draft read the mode object's m_08/m_0c): SSessionView. The slot
+// count `n` is read just before `m_numSlots = n + 1` (not at entry: ESI = n, EDI = msg as the game, the 4-constant
+// lands in ESI), the end-block `this` is built in the call (`push 0; lea edi` order), and no `m` local in the
+// tail (Mode() re-read for the flag and the Kind==5 test: the game reloads g_session after the first call).
+// Left: the game holds b in EBX and pushes a/b inside each ApplyPendingProfile arm after computing the value
+// (ours EDI, pushes hoisted above the branch; arm polarity swapped 40, val local 37), and the first
+// ModeMoveScore g_session load is in ECX (ours EDX).
 // esc399 138 -> 97: stand-in conventions fixed (Func_198250 this=EDI from the real body's shape: `other` in
 // ESI across a second call; ApplyPendingProfile's real body with ProfileAdd ESI/EDI, ApplyProfile EAX,
 // RefreshMenuLists stack: req=EBX, delta=EDI), 131; the -f98/g_73B938 AddScore pair as an inline helper with
@@ -216,7 +228,6 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
 {
     if (!g_fe_5A3759)
         return;
-    int n = session->m_numSlots;
     int id = msg->seq;
     SNetSlot *known = 0;
     for (int i = 0; i < session->m_numSlots; i++) {
@@ -227,6 +238,7 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
     }
     if (known)
         return;
+    int n = session->m_numSlots;
     session->m_numSlots = n + 1;
     SNetSlot *ns = &session->m_slots[session->m_numSlots - 1];
     if (msg->flags & NETMSG_PENDING) {
@@ -240,8 +252,7 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
     if (RACER()) {
         UnpackPeer((const SPeerMsg *)((char *)RACER() + 0x10d0), (SPeerRec *)&ns->m_14);
         RACER()->Retire(ns->m_18);
-        CRacerEndBlock *eb = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
-        if (eb->Func_198250(false, RACER())) {
+        if (((CRacerEndBlock *)((char *)RACER() + 0x16d0))->Func_198250(false, RACER())) {
             CRacerEndBlock *e = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
             ns->m_44 += e->f98 - g_73B938;
             ModeMoveScore(e->f98, g_73B938);
@@ -276,11 +287,10 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
         ModeAddScore(Mode(), g_73B938);
     }
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
-        CModeObj *m = Mode();
-        bool flag = ModeKind(m) == 4 ? m->m_73 : m->m_72;
+        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_73 : Mode()->m_72;
         if (flag) {
-            int a = m->m_08, b = m->m_0c;
-            if (ModeKind(m) == 5)
+            int a = Sess()->m_08, b = Sess()->m_0c;
+            if (ModeKind(Mode()) == 5)
                 ApplyPendingProfile(&g_frontEndRequest, ns->m_40 + g_73B938, a, b);
             else
                 ApplyPendingProfile(&g_frontEndRequest, g_73B938, a, b);

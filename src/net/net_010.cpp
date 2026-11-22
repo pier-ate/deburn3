@@ -16,7 +16,10 @@ void CNetPlayer::ResetMessages()
 // before the first store, `pop edi` before the last six). Array vs. explicit calls, pointer
 // forms and the Reset store order were tried; sv33_08 also tried a for loop (not unrolled, 577),
 // a 4x5 / 5x4 unrolled loop (516), m[i] through a local pointer and a walked pointer (worse);
-// suspect: scheduler window position in the long store block; best score 42)
+// suspect: scheduler window position in the long store block; best score 42; w56c: a file-local
+// ResetMsg helper with the Reset stores in other orders (flags/reliable first 61, dest/stamp/type first 130,
+// the header's order 42): instances 2-9 already match, the three regimes (first two, middle, last ten) are
+// the scheduler's, not the source order)
 void CNetSession::ResetMessages()
 {
     m_active = false;

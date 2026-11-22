@@ -75,6 +75,16 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 #include "../../src/net/net_004.cpp"
 
+// w56c (as sv36_05 in C_vt_003ABE54.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in its
+// own body (R11), so the game's SetupPanelEx takes `this` on the stack (`push eax` before the call here).
+static void *volatile g_s003AlignedPtr;
+extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int n)
+{
+    CVec2 v((float)n, 2.0f);
+    g_s003AlignedPtr = &v;
+    s->SetupPanelEx(&v, &v, &v, n, 0);
+}
+
 // esc143: SetHelp still takes help on the stack here (`push ebx; mov ebx,[esp+8]`, game: EBX direct);
 // tried: no ALIGN_PROVIDER (98), no SS_R7B (76, same), a second plain noinline SetHelp caller (76, same).
 extern "C" __declspec(dllexport) bool HarnessEntry(void *screen)
