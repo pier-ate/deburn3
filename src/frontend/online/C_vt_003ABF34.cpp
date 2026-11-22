@@ -568,6 +568,9 @@ void CB3OnlineLobbyPage::PollPrompt()
 
 // FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@CB3OnlineLobbyPage@@ (NONMATCHING 2 regalloc: the else arm's 16-bit sum is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; esc213: the 0x1282 count store after the if/else (hoisted back by c2) gave the game's `lea edx,[eax-1]` (7 -> 2); tried at 2: top+sel / ushort casts / sel += top / CFeListPos reference / count <= sum / ternary (12) / one local v (9-12) / m_top or At<>(4) re-read (6-14) / top declared first (4); esc576: `<` with the arms swapped (21), `sel + (unsigned short)top`, `s = sel; s += top`, count declared first, `&& this` (all 2), int sel (13), m_top direct (14), sel by reference (6), permuter 600 s mix (2); class: commutative-add destination tie; best score 2)
 // w54a: also tried `short sel` (5: movsx), still 2.
+// f38t (2, unchanged): `sel = sel + top; m_1280 = sel` in the else arm, an `int pos = sel + top` local for the test
+// with `top + sel` stored: both 2. Both arms store DX in ours (one value web for the two stores); the game's else arm
+// stores CX.
 // The player list's input: the active player's up / down move the selection (scrolling the window
 // at the ends), accept copies the chosen player's name and runs the pop-up; also the host's
 // kick prompt and the page footer.
@@ -1698,6 +1701,8 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 // addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
 // the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
 // Tried: += g directly, dt local first, state in a bool / byte local (worse), update once before the test.
+// f38t (6, unchanged): `float timer = g_timeStep + At<float>(0xC)` before the test with `At<float>(0xC) = timer` in
+// both arms: the same two rows (the cmp is still emitted before the load).
 // Per-frame update of the lobby screen (CB3OnlineLobbyPage): follows the lobby request status
 // (join / create / error prompts), refreshes the rows, hints and NAT data, then runs the page
 // handler for the current state (+0x13AC).
@@ -2002,6 +2007,14 @@ void CB3OnlineLobbyPage::UpdateNATData()
 // `count > 0 &&` test is the old 10. A forceinline helper with `if (count <= 0) return false;` (44), `char`
 // posted (38), nested `if (count > 0) { for..; if (posted) .. }` (20/25). What makes VC keep a bool in memory
 // (as the dead HasHeadset result byte [esp+0x13] is) is still unknown.
+// f38t (10, unchanged; corrects w54a): `posted` is NOT volatile in the current source; it is a plain bool that VC
+// spills to [esp+0x12] by itself, because the `count > 0 &&` test gives count one more use and with it EBX. With a
+// plain `if (posted)` (60) posted takes BL for the whole function and count is the one spilled ([esp+0x14], frame
+// 8): the remaining difference is a spill-priority choice between count and posted, not a memory-homed bool.
+// Tried at 60: `int count;` declared before posted, the whole body as a forceinline helper returning posted with
+// the timer store in the caller; `if (count <= 0) return;` before the loop 78 (posted still BL: not a plain
+// reference count, the late `count > 0` use after the loop is what flips it). `i < g_netSession.m_numPlayers` with no local 41 (re-read after the calls, the
+// harness callees are opaque; the game's single load into EBX could be an LTCG-hoisted global read).
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
 // in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
 // player's voice state about once a second.

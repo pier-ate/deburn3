@@ -418,6 +418,8 @@ static __forceinline void LobbyBackSound(bool loud)
 }
 
 // FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc317 class: pure scratch-register tie, DX vs AX (skip); esc257:ddc's form, m_24/m_26 written through a CFeListPos view pointer with top = pos + scroll read after SetCount and the prompts widget in a local, 16 -> 3; left: the sum in AX where the game uses DX (regalloc only); view->pos vs m_24 = top same 3; esc128 tried before: q = p; q += scroll, short add, int p, a sum local; esc576: top from ListSetCountInline's return value (8; 35 stored directly), view declared before SetCount, scroll + pos (3), permuter 600 s mix (3); best score 3)
+// f38t (3, unchanged): ListSetCountInline with the count store after the pos store 12 (the m_2a store leaves the
+// cmp/jl pair, the sum stays in AX). Same idiom as 0xA0BF0's tail (scroll bar pos = cursor + scroll).
 // State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
 void COnlineScreen3ABDF4::Func_A76D0()

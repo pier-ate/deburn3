@@ -23,6 +23,7 @@ extern float g_fe_572104[];             // 0x00572104 the scale per item type
 // Open block: the flag read into a local, a `fader` reference with layer/lo/hi locals, m_64 stored after m_style: 18.
 // (The current lo/hi form is the one that MATCHES 0x72600, whose game code is `movsx esi; lea eax,[esi+1]; add esi,2`;
 // this function's game code keeps the layer in ECX with two leas, so its source differs from 0x72600's.)
+// f38t (6, unchanged): style stored before the title 106 (the constant 2 is CSE'd into EDX for the whole function).
 // Shows the controller options. x = in game: one menu entry for the pad of the local player;
 // otherwise four entries, one per player. (this=EAX, x on the stack.)
 bool C_vt_003AC0D0::Func_82FC0(bool x)
