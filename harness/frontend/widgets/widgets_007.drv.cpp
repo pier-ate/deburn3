@@ -3,6 +3,7 @@
 #define SS_PLAY
 #define SS_ALIGNED_CALLEE
 #include "../screens/screen_standins.h"
+#include "widgets_007.febar.inc"      // w52b: 0xB52A0 CFeBarSprite::Setup, the real body, linked before the TU
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body, a leaf that
 // clobbers ECX/EDX (0xE9DA0 reloads `this` before each call). (dds1: from ddc, replaces the SS_ALLOC sink stand-in)
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
@@ -133,24 +134,10 @@ void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec
     g_lsSink[7] = (int)spr + (int)anchor + (int)pivot + (int)size + (int)c1 + style;
     g_ssClob();
 }
-// 0xB52A0 CFeBarSprite::Setup: this=ESI, outer=EDI, five on the stack (ret 0x14). Callee of FeListUpdate (0xEC2E0).
-static volatile int g_flSink[4];
+// 0xB52A0 CFeBarSprite::Setup (this=ESI, outer=EDI, five on the stack, ret 0x14; callee of FeListUpdate 0xEC2E0): w52b
+// the real matched body (widgets_007.febar.cpp) replaces the stand-in, which left ESI/EDI untouched, so the caller kept
+// `edi = 0x5579D0` across the calls where the game reloads it before every one.
 CVec4 g_fePanelColourWide;                 // 0x005579D0
-void CFeBarSprite::Setup(const CVec2 *anchorP, const CVec2 *pivotP, const CVec2 *sizeP, const CVec4 *centre,
-                         float frac, const CVec4 *outerCol)
-{
-    CONV_STACK(anchorP);
-    CONV_STACK(pivotP);
-    CONV_STACK(sizeP);
-    CONV_STACK(centre);
-    CONV_STACK(frac);
-    g_ssClob();
-    g_flSink[0] = (int)anchorP + (int)pivotP + (int)sizeP + (int)centre + (int)frac;
-    this->colour.x = outerCol->x;
-    this->colour.y = outerCol->y;
-    this->colour.z = outerCol->z;
-    this->colour.w = outerCol->w;
-}
 void *volatile g_flEscape[] = { &g_fePanelColourWide };
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).

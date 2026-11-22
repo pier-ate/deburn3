@@ -113,4 +113,4 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 // esc404: the game's Setup 0xE9DA0 reads g_2dTextDraw[1] from memory ([0x3A7AE0]); this /GL const definition folds
 // it to `mov edx,0`. Moving the table into widgets_007.rdata.nogl.cpp (stub entries) gave the memory read but
 // Setup went 544 -> 574 in its current first-draft form: retry once Setup's body is closer.
-PFN_FeSpriteDraw const g_2dTextDraw[2] = { 0, 0 };
+// w52b: now defined in widgets_007.rdata.nogl.cpp (stub entries, memory read as in the game).

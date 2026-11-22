@@ -389,7 +389,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     return n;
 }
 
-// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING w50i tried: the label loop's SetupFontText anchor / pivot as expression temporaries (const CVec2 & wrapper): 516 -> 527, reverted; t7 547 -> 516: the root's pos/size written as four scalar floats (CVec2 assignments bounced them through the stack: -28) and `colour.w = 0.0f` before the copy into the root (the game stores xmm1 over the copy's w at 0xE9E69; behaviour fix: the root's alpha starts at 0); the FeAddChildInline helper (moved above Setup) gives the same code as the open-coded pop (516 both). NOT the w38 double-store pattern: the game has ONE 8-float group here. Left: the game keeps `list = &parent->kids` in EDX (`lea edx,[eax+0x40]`, then [edx+4] for list->used) and parent in ESI, ours folds [eax+0x44] and keeps this in EDI/frame 0x64 vs 0x54; earlier text: first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
+// FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING w52b 516 -> 302 (insns 287 vs 300): the switch cases in the game's layout order `case 4 (falls into) case 3, case 0, case 1, case 2` with modes 1 and 2 as TWO copies (the game has separate row loops, label tail cross-jumped): 516 -> 261; harness: g_2dTextDraw moved to widgets_007.rdata.nogl.cpp with stub entries (the game reads [0x3A7AE0] per label; a /GL zero table folded to `push 0`): 261 -> 302 (truer, more rows to align). Left: the game returns true (`mov al,1` before the epilogue: the declaration in the shared header is void; the callers ignore it: merge item), mode in EDI + constant 4 in ESI (`cmp edi,esi`, `mov [ebx+0x60],esi`) where ours homes mode in ESI and 1 in ECX (`mov ecx,1; mov [ebx+0xa],cl`, shared with the 0x10C store: a char-typed 0x10C store did not change it), frame 0x64 vs 0x54, the root's `list = &parent->kids` in EDX with pos stores first (ours: heap in EDI, [eax+0x44]); tried: label polarity `i == sel ? selected : unselected` (302 -> 300 with the table, but the colour loads reorder), `spr` declared next to the call (same). w50i tried: the label loop's SetupFontText anchor / pivot as expression temporaries (const CVec2 & wrapper): 516 -> 527, reverted; t7 547 -> 516: the root's pos/size written as four scalar floats (CVec2 assignments bounced them through the stack: -28) and `colour.w = 0.0f` before the copy into the root (the game stores xmm1 over the copy's w at 0xE9E69; behaviour fix: the root's alpha starts at 0); the FeAddChildInline helper (moved above Setup) gives the same code as the open-coded pop (516 both). NOT the w38 double-store pattern: the game has ONE 8-float group here. Left: the game keeps `list = &parent->kids` in EDX (`lea edx,[eax+0x40]`, then [edx+4] for list->used) and parent in ESI, ours folds [eax+0x44] and keeps this in EDI/frame 0x64 vs 0x54; earlier text: first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
 // Builds the selectable list for `mode`: the root node, the bar and label sprites per row (0 and 3/4:
 // four rows, 1/2: one row; mode 4 also a second root with the goal slot) and the row labels.
 void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int f)
@@ -424,26 +424,6 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     const unsigned short *labels[9];
     float pitch = g_fe_571AEC;
     switch (mode) {
-    case 0:
-        Raw<int>(0x60) = 4;
-        for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-        }
-        labels[0] = g_textBank->strings[0xA4C / 4];
-        labels[1] = g_textBank->strings[0xA48 / 4];
-        labels[2] = g_textBank->strings[0xA58 / 4];
-        labels[3] = g_textBank->strings[0xA5C / 4];
-        break;
-    case 1:
-    case 2:
-        Raw<int>(0x60) = 1;
-        for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-        }
-        labels[0] = g_textBank->strings[0x27AC / 4];
-        break;
     case 4:
         second = root->AddChild();
         Raw<CGt2dFrame *>(0xD4) = second;
@@ -460,12 +440,39 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         }
         Raw<CGt2dFrame *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
         break;
+    case 0:
+        Raw<int>(0x60) = 4;
+        for (int i = 0; i < Raw<int>(0x60); i++) {
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+        }
+        labels[0] = g_textBank->strings[0xA4C / 4];
+        labels[1] = g_textBank->strings[0xA48 / 4];
+        labels[2] = g_textBank->strings[0xA58 / 4];
+        labels[3] = g_textBank->strings[0xA5C / 4];
+        break;
+    case 1:     // modes 1 and 2 are two copies in the game (separate row loops; the label tail is cross-jumped)
+        Raw<int>(0x60) = 1;
+        for (int i = 0; i < Raw<int>(0x60); i++) {
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+        }
+        labels[0] = g_textBank->strings[0x27AC / 4];
+        break;
+    case 2:
+        Raw<int>(0x60) = 1;
+        for (int i = 0; i < Raw<int>(0x60); i++) {
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+        }
+        labels[0] = g_textBank->strings[0x27AC / 4];
+        break;
     }
     Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc((int)second, m_layer);
     for (int i = 0; i < Raw<int>(0x60); i++) {
-        CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(g_fe_571AFC, (float)i * pitch + 136.0f);
+        CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
         spr->SetupFontText(g_font, &anchor, &pivot, i != Raw<int>(0x64) ? &g_fe_5578B0 : &g_feColourSelected,
                            labels[i], g_2dTextDraw[1], 25.0f);
         CVec2 inv(2.0f / spr->size.x, 2.0f / spr->size.y);
@@ -764,16 +771,28 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
     {                                                                                               \
         CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
         CFeBarSprite *s_ = (CFeBarSprite *)(sel);                                                   \
-        anchor.y = (a_->size.y + a_->pos.y) - (s_->size.y + s_->pos.y) + 0.95f;                     \
+        const float gap_ = 1.9f;                                                                    \
+        float ay_ = a_->size.y + a_->pos.y;                                                         \
+        anchor.y = ay_ - (s_->size.y + s_->pos.y) + 0.95f;                                          \
         pivot.x = 0.5f;                                                                             \
         pivot.y = 0.0f;                                                                             \
         size.x = a_->pos.x;                                                                         \
-        size.y = (s_->size.y + s_->pos.y) - 1.9f;                                                   \
-        anchor.x = 1.9f;                                                                            \
-        FLU_BAR(w->Raw<CFeSpriteDef *>(spr));                                                       \
+        size.y = (s_->size.y + s_->pos.y) - gap_;                                                   \
+        anchor.x = gap_;                                                                            \
+        FLU_BAR(spr);                                                                               \
     }
 
 // FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING)
+// w52b 560 -> 400 (insns 459 vs 431): (1) harness: the REAL CFeBarSprite::Setup 0xB52A0 (harness/frontend/widgets/
+// widgets_007.febar.inc) replaces the opaque stand-in (whose this/outer registers came out swapped, this=EDI, and which
+// left ESI/EDI alone): 560 -> 524 alone; (2) index 3 as `if (m_108 == 0) {ALLOC2; left; side} else {ALLOC1; left; Alloc
+// 0x54; right}` (the game's shape) 524 -> 400 only with the real callee (with the stand-in it was 516/insns 481); (3) a
+// mode-1/2 arm without the alloc loop (`m_58 = 1; side = Alloc; m_4c = side`, the game's shape) scored 567: the loop form
+// stays; `ay_` local for the a-side sum (operand order of the s-side: size.y + pos.y as the game). Left: the game's
+// `mov edi,0x5579D0` before every Setup call and `push 0x5579D0` immediates in the shared side-bar tail (0xEC733): ours
+// keeps edi across the call and pushes edi, so the two side-bar copies (index 1/2, index 3) do not cross-jump: tried a
+// `gap_` const local, drv-first link order, a stand-in that rewrites ESI/EDI (rep movsd: save/restore, loses `this`):
+// none changed it; the 1.9 constant register is loaded late in ours (game: first, before esi).
 // NONMATCHING: w33b 560 unchanged (skeleton diff 141 of 431; insns 446 vs 431). The game's control flow, from its
 // disassembly: case 1/2 (0xEC7C2) has NO alloc loop (a straight `m_58 = 1; Alloc; m_4c = it`, then the 0x4C side
 // bar, Alloc 0x54, then falls into the right bar); index 3 tests m_108 FIRST and has two copies of the 0x4C left bar
@@ -847,17 +866,15 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
                 size.y = b_->pos.y;
                 FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
             }
-            FLU_SIDE(0x50, w->Raw<CFeSpriteDef *>(0x34 + index * 4));
+            FLU_SIDE(w->Raw<CFeSpriteDef *>(0x50), w->Raw<CFeSpriteDef *>(0x34 + index * 4));
         } else if (index == 3) {
             if (w->Raw<int>(0x108) == 0) {
                 FLU_ALLOC(2);
+                FLU_LEFT_C();
+                FLU_SIDE(w->Raw<CFeSpriteDef *>(0x50), w->Raw<CFeSpriteDef *>(0x40));
             } else {
                 FLU_ALLOC(1);
-            }
-            FLU_LEFT_C();
-            if (w->Raw<int>(0x108) == 0) {
-                FLU_SIDE(0x50, w->Raw<CFeSpriteDef *>(0x40));
-            } else {
+                FLU_LEFT_C();
                 w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
                 CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
                 CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);
@@ -874,7 +891,7 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
     case 1:
     case 2:
         FLU_ALLOC(1);
-        FLU_SIDE(0x4C, w->Raw<CFeSpriteDef *>(0x34 + index * 4));
+        FLU_SIDE(w->Raw<CFeSpriteDef *>(0x4C), w->Raw<CFeSpriteDef *>(0x34 + index * 4));
         w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
         {
             CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);

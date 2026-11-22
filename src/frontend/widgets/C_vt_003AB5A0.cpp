@@ -276,6 +276,12 @@ static __forceinline void RowMoveCue()
 }
 
 // FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z NONMATCHING
+// w52b (515 unchanged, note only): the diff is mostly a global ESI/EDI swap: the game homes `this` in EDI (push ebx; push
+// esi; push edi; mov edi,ecx at entry) and the CVec4/row-pointer webs in ESI, ours the reverse with `push edi` late
+// (regwebs.py: every web swapped, weights equal: this w=63, 16+5L). Conventions of all callees agree (conv verdict), no
+// call-site audit row; w16a rule 1 (most uses -> ESI) puts `this` in ESI, so the game's `this` must rank below the
+// block-local webs: a lever would lower this's counted uses (re-reads of +0x94 through a local are CSE'd) or raise the
+// first-defined local; not tried (budget).
 // NONMATCHING: w33b 1723 -> 515 (insns 668 -> 587, game 583; skeleton diff 899 -> 52). What moved it, in order:
 // (1) no `mode` local: the game re-reads [this+0x94] at every use (PROMPT_MODE) and picks the row sprite with a
 // BRANCH `mode == 8 ? icons[i] : labels[i]` (ROW_SPRITE; a sete/lea offset form was the old draft): 1723 -> 1351;
