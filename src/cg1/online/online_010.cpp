@@ -26,7 +26,9 @@ void CPackedTable::Fixup()
 // convention (size moves to EDX or count to EBX): stride declared before node or before the count test (77 /
 // 107), an unsigned stride (88), `size` reassigned as the stride (51 / 97), `memory` reassigned as the node
 // (77), src declared before dst (114), m_count or m_stride stored before the copy loop (69 / 111), a ternary
-// for m_align (79), an up-counting or indexed copy loop (20 / 83). Not tried: `unsigned count` in the
+// for m_align (79), an up-counting or indexed copy loop (20 / 83). w54d: an unsigned count local (17), a hoisted ~(m_align - 1) mask (22),
+// the stride kept in m_stride (117): the swap is the allocator's priority between count and stride, no
+// source shape moved it. Not tried: `unsigned count` in the
 // signature (needs the header and three driver stand-ins). No whole-program loser has this function as its
 // root (convroots on build/ltcgfull_g22): a MATCH here adds this function only.
 void CPool::Init(int size, int align, int count, const void *init, void *memory, int memoryBytes)

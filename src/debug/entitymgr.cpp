@@ -457,7 +457,7 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
     r->RenderGroup(g);
 }
 
-// FUNCTION: 0x001ad120 (NONMATCHING score 12 (esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49))
+// FUNCTION: 0x001ad120 (NONMATCHING score 12 (esc253, was 83): ddc's form - one function-scope `int i` for all four loops, part read before ty, a SetVertexShaderConstant1 call per arm - plus the driver pinning the D3D stand-in's ECX/EDX fastcall. Left: the game tests [ecx+eax*8+0x25] before the lea ebx,ty (ours lea first; 1 moved + branch offsets, ddc 12 too); tried: ty only inside the scroll arm (49); w54d: the flag test through its own base + idx * 0x28 + 0x25 expression while ty stays (25), ty declared before part (31))
 // The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
 // blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
 // water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
