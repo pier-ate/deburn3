@@ -1942,51 +1942,8 @@ struct CSlotCarFlags
     char        m_1353;                 // +0x1353
 };
 
-// HAND-ASM: componentwise min/max like collisionhull.h's Vec4Min/Vec4Max (that header used to clash with surfaces.h on CCollisionPair
-// here): the operand addresses are spilled and reloaded into ESI/EDI, the result goes through a stack slot.
-static inline CVec4 SlotMin(const CVec4 &a, const CVec4 &b)
-{
-#if defined(_M_IX86)
-    const CVec4 *pb = &b;
-    const CVec4 *pa = &a;
-    CVec4 r;
-    __asm
-    {
-        mov     esi, pa
-        mov     edi, pb
-        movaps  xmm0, [esi]
-        minps   xmm0, [edi]
-        movaps  r, xmm0
-    }
-    return r;
-#else
-    CVec4 r;
-    r.v = _mm_min_ps(a.v, b.v);
-    return r;
-#endif
-}
-
-static inline CVec4 SlotMax(const CVec4 &a, const CVec4 &b)
-{
-#if defined(_M_IX86)
-    const CVec4 *pb = &b;
-    const CVec4 *pa = &a;
-    CVec4 r;
-    __asm
-    {
-        mov     esi, pa
-        mov     edi, pb
-        movaps  xmm0, [esi]
-        maxps   xmm0, [edi]
-        movaps  r, xmm0
-    }
-    return r;
-#else
-    CVec4 r;
-    r.v = _mm_max_ps(a.v, b.v);
-    return r;
-#endif
-}
+// w62a: componentwise min/max are collisionhull.h's Vec4Min / Vec4Max (included above; the old SlotMin / SlotMax
+// were file-local copies of the same asm).
 
 // What 0x114270 reads of a slot: the model matrix (+4) and the local bounding box (+8: min, max).
 struct CSlotBoundsView
@@ -2004,7 +1961,7 @@ struct CSlotBoundsView
 // declaration order (found by a random search over naming schemes, 247 builds of a one-function harness case,
 // build/agent_esc669/hash/search.py). Renaming any OTHER identifier (cx, minX, slot, lo, the helpers' pa/r)
 // changes nothing. The locals in question are the ones bound to the reference parameters of the inlined
-// __asm helpers SlotMin/SlotMax. Lost before that: products declared with their initialisers 9-15, results
+// __asm helpers Vec4Min/Vec4Max (SlotMin/SlotMax before w62a). Lost before that: products declared with their initialisers 9-15, results
 // declared up front 18, y statements swapped 6 (same slots, registers flipped).
 // FUNCTION: 0x00114270 InitCrashSlot
 // Fits the slot's x/z rectangle (+0x10/+0x20) around its local box transformed by its matrix, then moves
@@ -2035,12 +1992,12 @@ void InitCrashSlot(CEntitySlot *slot)
     miny.v = _mm_mul_ps(cy.v, lo);
     zb.v = _mm_mul_ps(cz.v, hi);
     za.v = _mm_mul_ps(cz.v, lo);
-    CVec4 minX = SlotMin(maxx, minx);
-    CVec4 maxX = SlotMax(maxx, minx);
-    CVec4 minY = SlotMin(maxy, miny);
-    CVec4 maxY = SlotMax(maxy, miny);
-    CVec4 minZ = SlotMin(zb, za);
-    CVec4 maxZ = SlotMax(zb, za);
+    CVec4 minX = Vec4Min(maxx, minx);
+    CVec4 maxX = Vec4Max(maxx, minx);
+    CVec4 minY = Vec4Min(maxy, miny);
+    CVec4 maxY = Vec4Max(maxy, miny);
+    CVec4 minZ = Vec4Min(zb, za);
+    CVec4 maxZ = Vec4Max(zb, za);
     slot->x0 = minX.x + minX.y + minX.z;
     slot->x1 = maxX.x + maxX.y + maxX.z;
     slot->f14 = minY.x + minY.y + minY.z;

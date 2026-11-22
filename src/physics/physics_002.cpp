@@ -1188,7 +1188,8 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
         {
             float x = v, hi = g_k3A7950, lo = -20.0f;
 #if defined(_M_IX86)
-            // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
+            // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line
+            // (w62a: a __forceinline wrapper around ClampF scores 205 -> 255).
             __asm movss xmm0, x
             __asm maxss xmm0, lo
             __asm minss xmm0, hi
@@ -2525,7 +2526,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     float cl;
 #if defined(_M_IX86)
     // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line
-    // (w61c: the _mm_min_ss / _mm_max_ss intrinsic form scores 58 -> 154).
+    // (w61c: the _mm_min_ss / _mm_max_ss intrinsic form scores 58 -> 154; w62a: a __forceinline ClampF wrapper 58 -> 158).
     {
         float hi = 1.0f, lo = 0.0f, x = fx->m_17c;
         __asm movss xmm0, x

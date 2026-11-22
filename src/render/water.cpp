@@ -9,6 +9,7 @@
 #include <xgraphics.h>
 #include <xmmintrin.h>
 #include "core/conv.h"
+#include "core/ftoi.h"                  // FloatToInt (BloomRect's scissor truncation)
 #include "core/matrix.h"
 #include "game/raceobj.h"               // g_race.crashSetup2P
 #include "cg1/lightconsts.h"
@@ -942,15 +943,7 @@ static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, flo
 
 // The view rectangle scaled by `s` as the scissor of the pass.
 // esc466: the game's `fstp [slot]; cvttss2si eax,[slot]` is an inline-asm truncation on a memory float
-// (audio/dspfilter.h TruncSS, esc83), not a cast (a cast calls _ftol2 on the x87 value).
-#if defined(_M_IX86)
-static inline int BloomTrunc(float f)
-{
-    __asm cvttss2si eax, f
-}
-#else
-static inline int BloomTrunc(float f) { return (int)f; }
-#endif
+// (core/ftoi.h FloatToInt, esc83), not a cast (a cast calls _ftol2 on the x87 value).
 
 // The game's frame is 16-aligned (`and esp,-16`) although RenderBloom's own locals are plain floats: a deleted 16-byte
 // object in an inlined, call-free helper gives the frame without making it a 16-class caller of D3DDevice_SetRenderTargetFast
@@ -967,12 +960,12 @@ static __forceinline void BloomFill3(float *v, float s)
 
 static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
 {
-    int x1 = BloomTrunc((float)gm->m_viewport[0] * s);
+    int x1 = FloatToInt((float)gm->m_viewport[0] * s);
     r->x1 = x1;
-    r->x2 = BloomTrunc((float)gm->m_viewport[2] * s + x1);
-    int y1 = BloomTrunc((float)gm->m_viewport[1] * s);
+    r->x2 = FloatToInt((float)gm->m_viewport[2] * s + x1);
+    int y1 = FloatToInt((float)gm->m_viewport[1] * s);
     r->y1 = y1;
-    r->y2 = BloomTrunc((float)gm->m_viewport[3] * s + y1);
+    r->y2 = FloatToInt((float)gm->m_viewport[3] * s + y1);
 }
 
 // FUNCTION: 0x0003e520 RenderBloom
@@ -985,7 +978,7 @@ static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT
 // x, y, z only (w stays unwritten, as in the game) in ascending order; (5) BloomRect keeps x1/y1 in int locals
 // (the game's fiadd reads the temp slot, not the rect); (6) the harness D3DDevice_Begin stores the push pointer
 // before the state flags. Earlier (esc466/esc488): D3DDevice_End 0x350320 is called out of line (D3D_END_OUTOFLINE),
-// and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (BloomTrunc, inline asm).
+// and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (FloatToInt, inline asm).
 // The view's bloom texture, in three screen passes of one big triangle each:
 //   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
 //      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;

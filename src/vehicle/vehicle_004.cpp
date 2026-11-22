@@ -7,14 +7,12 @@
 #include "core/maths.h"
 
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);   // 0x00038C00 (render_008)
-bool CollideHulls(CCollisionPair *pair);                                    // 0x0010AC20
-bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
-#include "core/anglebetween.h"      // AngleBetween 0x000FF160 (a header inline, COMDAT; esc229)
-extern CVec4 g_contactScratch;                                              // 0x005A62D0
 
 #if defined(_M_IX86)
 // HAND-ASM: Criterion's SSE point transform (render_008's TransformPointsSSE 0x38C00 body) written inline
 // in CollideHulls: it names locals, which is what puts the function's pointers in an EBP frame.
+// (w62a: core/matrix.h's TransformPointsInline in its place, plain or through a __forceinline wrapper, scores
+// CollideHulls 0x10AC20 414 -> 855: the asm has to sit in the function body itself.)
 #define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) \
     __asm { \
         __asm mov     esi, m_ \
@@ -47,6 +45,10 @@ extern CVec4 g_contactScratch;                                              // 0
 #else
 #define TRANSFORM_POINTS_ASM(m_, dst_, src_, count_, lbl_) TransformPointsSSE(m_, dst_, src_, count_)
 #endif
+bool CollideHulls(CCollisionPair *pair);                                    // 0x0010AC20
+bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);           // 0x0010B500
+#include "core/anglebetween.h"      // AngleBetween 0x000FF160 (a header inline, COMDAT; esc229)
+extern CVec4 g_contactScratch;                                              // 0x005A62D0
 
 // FUNCTION: 0x0010b310
 void HullPointsCentre(const CVec4 *pts, int count, CVec4 *centre)
