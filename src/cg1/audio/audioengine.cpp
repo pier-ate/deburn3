@@ -2043,7 +2043,14 @@ void CSoundPlayer::StopAll()
     }
 }
 
-// FUNCTION: 0x001ca270 ?Find@CListenerSet@@QAEPAUCListenerRef@@PBM@Z (NONMATCHING esc536 88 -> 12: ONE CVec3f d reused for both listeners, the differences in place (d.x -= px; the game's two copies share [esp+4..0xc]; two locals = 90), each sum as statements starting with y (y, x, z: 12; any other order 64-74; one expression = 74 in every order); left: the first copy stores z before y ([esp+0xc] then [esp+8]) and ECX/EDX swapped in the second copy; tried esc536: declaring d before the if or before the copy, subtracts x/z/y, a CVec3f p for pos (128), a by-value helper (90). esc386 109 -> 88:pos read after the set pointers (the game's loaded count in ECX, other in ESI: 109 -> 90) and each distance summed in statements (90 -> 88); left: the game squares pa's x/z/y as soon as each difference is ready (ax*ax into XMM6, so pos sits in XMM3-5) and finishes da before pb's copy, ours squares after pb's loads (pos XMM4-6); tried (esc386): y-first sums, squares as statements, separate decls, direct (pa.x-px)*(pa.x-px), count first / int, other inside the if (113), pos inside the if (115); earlier: locals for pos, best/other, count local, member, plain free function; esc574: re-measured 12, not worked further; f7c (all on the y, x, z sums): the first copy's subtracts in the orders x,z,y 14, y,x,z 12, z-first or y,z,x 48; `da = y*y + x*x; da += z*z` 12; x*x / z*z into locals as each difference is ready 12; z*z added after pb's copy 64; a `const CVec3f *pa` for the first copy 20, pa and pb both 52; the second copy read through m_listeners[1] 51, the first through m_listeners[0] 12; m_count tested without the local 12; driver object first 12; the `set = this` alias dropped, same code; best score 12)
+// FUNCTION: 0x001ca270 ?Find@CListenerSet@@QAEPAUCListenerRef@@PBM@Z
+// f38i 12 -> MATCH: the second listener's position pointer (otherPos) is taken right after the first copy,
+// before the first differences; the pointer then takes ECX (the register the first copy's z temp frees), so z is
+// stored before y. Read at the second copy (`d = other->m_data->m_pos`) it took EDX; one pointer reused for both
+// copies 8, a pointer for each declared up front 52 (f7c).
+// esc536 88 -> 12: ONE CVec3f d reused for both listeners, the differences in place (two locals = 90), each sum
+// as statements starting with y (y, x, z; any other order 64-74; one expression = 74 in every order).
+// esc386 109 -> 88: pos read after the set pointers and each distance summed in statements.
 // Picks the listener nearest to pos from the set (listener set at g_soundMgr+0x520; id is that pointer).
 // esc516: a COMDAT in the game (callers spill across it, 0x1CD920 / 0x1CD93D); neutral in the harness.
 // esc659: a member of the set, not `__fastcall FindListener(pos, id)`: unpinned LTCG then picks the game's
@@ -2057,13 +2064,14 @@ inline CListenerRef *CListenerSet::Find(const float *pos)
     float px = pos[0], py = pos[1], pz = pos[2];
     if (count > 1) {
         CVec3f d = best->m_data->m_pos;
+        const CVec3f *otherPos = &other->m_data->m_pos;
         d.x -= px;
         d.y -= py;
         d.z -= pz;
         float da = d.y * d.y;
         da += d.x * d.x;
         da += d.z * d.z;
-        d = other->m_data->m_pos;
+        d = *otherPos;
         d.x -= px;
         d.y -= py;
         d.z -= pz;
