@@ -24,6 +24,12 @@ void __stdcall VectorConstructorIterator(void *first, unsigned size, int count, 
     }
 }
 
+#ifdef B3_WHOLE_PROGRAM
+// No decompiled caller references it (the compiler emits its own copy per object; the game's non-/GL RenderWare and
+// CRT code call this one). Without a reference LTCG gives it a register convention; the export keeps stdcall.
+#pragma comment(linker, "/EXPORT:?VectorConstructorIterator@@YGXPAXIHP6IPAX0@Z@Z")
+#endif
+
 // FUNCTION: 0x00011030 ?Init@CLoadQueue@@
 // A void method, not a constructor (esc285): written as CLoadQueue() the implicit `return this`
 // put `this` in EAX instead of the game's EDX (score 14 with every body form tried).
