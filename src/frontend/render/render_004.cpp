@@ -13,6 +13,10 @@
 // no change with `result = ts.x; result *= ext + sum`, `float result = 0.0f` at the top, the zero compares written against
 // `result` (folded), ext as a ternary (25, worse). The game keeps the hoisted zero in XMM0 up to the return (ext goes to XMM2,
 // ts.x is loaded into XMM0 and multiplied by XMM2); ours frees XMM0 after the last compare.
+// f38l (15, unchanged): f38d's later-defined-local rule does not reach it. 24 tail forms, all 15: `w` / `sx` float
+// locals in both declaration orders and both operand orders, `ext += sum` / `sum += ext`, `ts.x *= w` in place (with
+// and without ts.y), a `const float *` to ts.x, a `size.x` temporary, `return sx * w` inside the arm with the zero
+// return after it; `(ts * w).x` through CVec2::operator* 47 (build/agent_f38l/sf67b0_a.py, sf67b0_b.py).
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CFont *font = g_font;

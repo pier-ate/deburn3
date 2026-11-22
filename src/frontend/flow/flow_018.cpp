@@ -298,6 +298,14 @@ void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
 // merges only result 0 / result 3 (copy at 0x6C5EE) and keeps ENTER's. Also 17: ENTER through a `static __forceinline`
 // helper, a second `me` pointer for ENTER's FlowStepD, result 3's case 1 before cases 0/2, `return` in every result-0/3
 // arm; an `if (msg == ENTER) {..; return;}` ahead of the switch 244.
+// f38l (17, source unchanged): the merge is decided on the callee SYMBOL. The four `FlowStepC; epilogue` tails are
+// not merged on either side, so identical machine code is not what merges; ours merges the three FlowStepD calls in
+// every return / break combination (8 more forms, all 17; result 0 falling through into result 3's switch: same code).
+// With ENTER calling a second function (a full copy of FlowStepD, which the harness link folds as /OPT:ICF does) and
+// result 0's `case 0: FlowStepD(self); return;` the function scores 0 and nothing else in the TU changes
+// (build/agent_f38l/s6c410_c.py k1; a twin with another body: instructions agree, 2). So the game most likely had two
+// identical step functions folded at 0x6C720 (its only two callers are in this function). Not applied: a second
+// definition for one address needs the coordinator's decision.
 // State at g_menuFlow+0x100 (the four/five-item mode menu): entering it refills the menu (or
 // goes on at once when c is 3); results come from the menu and the name-entry keyboard.
 void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)

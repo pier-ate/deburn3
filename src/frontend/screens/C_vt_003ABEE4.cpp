@@ -103,6 +103,10 @@ bool C_vt_003ABEE4::Activate()
 // return;} if (down && next) {..}` is the same code as the else-if). Two separate ifs with an arm-local `l` each and
 // `m_selection = l->pos` (pos-- in place, ListPrev(l), an `unsigned short *pos`): 23; an int `pos` local written
 // back: 30; the shared `l` with `m_selection = l->pos` in both arms: 21.
+// f38l (15, unchanged): six more arm-local forms (up arm nested with its own `l`, the down arm with its own `l` or
+// EntryList(this) twice, an int / unsigned short `pos` value, one function-scope `l` assigned in both tests) 23-30;
+// both arms setting m_selection with one Func_7CB90 call after them 55 (build/agent_f38l/s7c060_a.py). The game's
+// lea version is the smaller code (lea 6 + 3 + 3 bytes against 7 + 7), ours never forms it for two accesses.
 // While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
 // selection and rebuild the icon.
 void C_vt_003ABEE4::Slot0()

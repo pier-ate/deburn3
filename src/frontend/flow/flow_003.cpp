@@ -437,6 +437,9 @@ static __forceinline void FlowBTitle(int text)
 // `movie` copy with idx passed to Setup 50, a returning flip helper / ternary 66, two-armed `movie =` 64. So the game's
 // early `lea edi,[esi+0x23]` is not reachable by renaming or re-scoping the three values; what keeps the sum out of
 // the store in the game's IL is unknown (case 0's `movie` is a table load, which cannot sink, and matches).
+// f38l (15, unchanged; FlowStepA / FlowStepC not rebuilt, same block): a block boundary between the sum and the store
+// was tested as a test of a fader field FlowBFaderSetup has just stored around Start(0) (m_active, m_0B, m_style,
+// m_68, also around Start + Update): the test is not folded, 81-143 (build/agent_f38l/s655a0_a.py).
 // The prologue now agrees (stdcall with the state on the stack via CONV_STACK, `and esp,-16` frame from a dead CVec4 in the call-free
 // fader block FlowBFaderSetup, jump table, switch of 12 cases). Still differs: the stand-in NextList6/3/2 (harness/frontend/flow/
 // flow_003.stepb.cpp) gets req=EDI/cur=ESI where the game has req=ESI/cur=EDI (use counts swapped in three variants), the case-0

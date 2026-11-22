@@ -83,6 +83,11 @@ static __forceinline void OpenBackdrop(CB3BackgroundComponent *w, int mode)
 // locals (layer + 2 / w->m_layer + 2 inline) 63-65; l2 from `layer`, an unsigned l2, a `layers` base local, a
 // `top = m_layers + l2` pointer 14; l2 = l1 + 1 65; l1 from `layer` 63; two `int *` mode pointers 36. (0x72600's fix,
 // lo/hi read from g_widgetMgr.m_w0000.m_layer itself, is this function's form already.)
+// f38l (14, unchanged): declaration-order sweeps of OpenBackdrop's first statements, 150 variants: texId at each of 7
+// positions x l1/l2 order x a `layers` base local at 8 positions (14 only without the local and texId after m_64;
+// else 24-34), all six orders of layer / l1 / l2, no `layer` local (Alloc reads the member), the three after the flag
+// stores: nothing below 14 (build/agent_f38l/s774b0_a.py, s774b0_b.py). In ours one of texId / the layer base always
+// takes EDI and l2 a scratch register with its shl next to the lea; the game gives EDI to l2 and shifts it late.
 // Becomes the current screen and asks for a language, starting on the console's.
 bool C_vt_003AC034::Activate()
 {
