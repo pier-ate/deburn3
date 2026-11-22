@@ -505,7 +505,21 @@ static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short 
     g_widgetMgr.m_w0D08.SetHelp(help, width, &help->list, 0);
 }
 
-// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202.
+// Whether every goal of goal group `group` (five per group) has been met.
+static __forceinline bool GroupGoalsMet(int group)
+{
+    for (int i = 0; i < 5; i++) {
+        if (!g_savedGoalMet[group * 5 + i])
+            return false;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@QAE_NXZ
+// f38e 6 -> MATCH: the goal scan is the inlined AllGoalsMet 0x828C0 body reading the group from the member the loop
+// has just stored (`m_movie = i; if (!GroupGoalsMet(m_movie))`): the index is then zeroed before the walker is
+// copied from the outer induction (`xor eax,eax; mov ecx,edx`), which no local-pointer or `i * 5 + j` form gave.
+// History (MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse), reversed local declaration order, ids-first store order, CVec4 colour loop (all 202), goal pointer local (202), counting inner loop (232, worse); suspect: the game keeps this in EBX across the calls (push ebx after the constant loads) while ours pushes ESI/EDI at entry, so the loop/local homes differ; best score 202.
 // esc472: 202 -> 143: behaviour fix (the game clears this+8, m_08, before the group loop) and the goal scan written as the
 // game's pointer loop with `break` (edx = &met[i*5], ecx walks it, no `j < 5` re-test). Left: the conv verdict says
 // DIFF(regs): the game passes this in EAX and copies it to EBX after the constant stores (push ebx/esi/edi scheduled
@@ -583,16 +597,12 @@ bool CExtrasSlide::Show()
     m_08 = 0;
     for (int i = 0; i < 4; i++) {
         m_movie = i;
-        const bool *met = &g_savedGoalMet[i * 5];
-        for (int j = 0; j < 5; j++, met++) {
-            if (!*met) {
-                CVec4 *c = &colours[i];
-                c->x = 1.0f;
-                c->y = 1.0f;
-                c->z = 1.0f;
-                c->w = 0.0f;
-                break;
-            }
+        if (!GroupGoalsMet(m_movie)) {
+            CVec4 *c = &colours[i];
+            c->x = 1.0f;
+            c->y = 1.0f;
+            c->z = 1.0f;
+            c->w = 0.0f;
         }
     }
     m_movie = 0;
@@ -671,9 +681,5 @@ void C_vt_003AC004::Slot0()
 // FUNCTION: 0x000828c0
 bool C_vt_003AC004::AllGoalsMet()
 {
-    for (int i = 0; i < 5; i++) {
-        if (!g_savedGoalMet[*(int *)&m_data[0] * 5 + i])
-            return false;
-    }
-    return true;
+    return GroupGoalsMet(*(int *)&m_data[0]);
 }

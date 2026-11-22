@@ -3650,6 +3650,11 @@ static __forceinline void FreeBlock(void *mem, int layer)
 }
 
 // FUNCTION: 0x000df6e0 (NONMATCHING w2b: permuter 16 -> 1 with the 0x208 `= 0` store moved out of its if (unconditional: a null stays null, but it writes where the game does not), `int off20c = 0x20C;` for the 0x20C slot (a literal offset lets the 0x20C test rise above the 0x208 store) and `layer2 = layer10;` before the 0x218 free: the code is then the game's except that `je` lands on the store instead of past it; with the store inside its if (the game's form) the tail takes EBX (`lea eax,[ebx+edx]`, 16) again, and a DropPickBlock(void **slot, int layer) forceinline helper for the four slots is 172 (this arrives in EAX); esc394 121 -> 16: the fourth block is `layer2 + 1` (the game builds it from the spilled +2 sum: mov edx,[ebp-4]; shl; [edx+eax+0x10]), which also fixed the +2/+10 spill order; the layout point is LayoutPointOff (shl eax,2; [eax+abs]); left: LayoutBase's result takes EBX (coalesced with the zero register: case 0/default reuse it, lea eax,[ebx+edx]) where the game has its own EAX with `xor eax,eax`; esc396 tried (all keep the EBX coalescing): `int base = LayoutBase(..)` local (18), `int base = 0; switch {case 1/2}` init form, `int pos = m_pos` read first (16), `m_pos + LayoutBase()` operand order, int stores for the float zeros; earlier tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
+// f38e (16, nothing moved; 7 variants, build/agent_f38e/df6e0a.py): the residue is LayoutBase's `base = 0` taking
+// the entry zero register (EBX) where the game makes a fresh `xor eax,eax`: the same zero-register reach as
+// FeFindRowSource 0xE4E10 (there ours keeps EBX busy where the game frees it). Slot pointer locals in every block
+// 259, in the 0x208 block 55, in the 0x20C block 71, a `layer1` local 149, a `void **slots` view of the four
+// pointers 16, an int null store 16, mode cleared after the free 68.
 // Hands the picker's sprite blocks back to their heap layers (m_layer .. +3, +10) and parks it at
 // the current layout point.
 void CB3SatNavComponent::Func_DF6E0()

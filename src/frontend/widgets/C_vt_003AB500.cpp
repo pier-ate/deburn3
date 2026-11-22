@@ -675,6 +675,13 @@ __declspec(selectany) void *volatile g_linkEscapeFe500[] = { &g_fe_463D4D };
 extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
 
 // FUNCTION: 0x000e6200 ?Func_E6200@CB3PostEventComponent@@QAEXXZ (NONMATCHING esc202: 88 -> 14: FeFindRowSprite now takes index in EAX (its body keeps `index*2 + 0xEC` as an int), FeRowSetNames declared (w, a, index) (R9: both sites set EBX, EAX, ECX), and `spr2 = 0; if (D4D) spr2 = ..; if (!spr2) {..} else E5B10` gives the game's arm order (the `||`/`&&` short-circuit, nested-if, goto and do-while forms all keep the E5B10 arm inline, 80); left: after SetRowType/FeRowSetText the game takes EAX first for the bank chain and g_fe_571A54 (ours ECX, EDX, EAX); esc195: 124 -> 88 with the FeRowNames/FeRowLabel wrappers (FeRowSetNames index now EBX, the label set-up is the game's); left: the FeFindRowSprite 0xE5B90 stand-in index ECX vs EAX and the spr2 branch layout (game `jne` to the E5B10 tail placed last); earlier: body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
+// f38e (14, nothing moved; 24 variants, build/agent_f38e/e6200*.py): ours is exactly one scratch turn ahead from the
+// bank chain on (game EAX, ECX, EDX then EAX for g_fe_571A54; ours ECX, EDX, EAX then ECX), every row before it
+// equal: the game's IL has one short-lived value fewer (or two more) in front. Not it: a named type / text / offset
+// / strings / flag local, the type computed before `index`, `(c ? 3 : 0) + 1`, `c != 0 ? 4 : 1`, `!c ? 1 : 4`,
+// (bool) cast (all 14); spr2 through a RowSecondSprite inline, a ternary or if / else initialiser (14); `||` / `&&`
+// / positive-test arm orders 80; `(c != 0) * 3 + 1` 32; an if-assigned type 28; SetRowType(m_138, ..) before the
+// index local 23.
 // The row-adding pass for the second front-end request word: a names row first when the session
 // has two players, then a row per set bit (type, text, sprite label, or the two-sprite variant).
 void CB3PostEventComponent::Func_E6200()
@@ -2422,6 +2429,17 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
 }
 
 // FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z (NONMATCHING esc581 18 -> 8: the inner bound written `j - 1 < 1` (permuter --gen mix) gives the game's row tail (i, k, m_138 loaded, then inc/add/cmp, i stored before k); left: that compare's own `lea ecx,[edi-1]; cmp ecx,1` (game `cmp edi,2`); every canonical bound (`<= 1` 22, `!= 2` 21, `2 > j`, do-while, pre-increment 18, unsigned 21, short/char 94-98) and tail forms (`k += 2`, `++i < n`, comma, `ni` local 17-18) tried, second permuter 500 s: 8. Earlier: loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form. esc311 33 -> 18: `bit` as unsigned char (the game's `and bl,1` / `test bl,bl`; int gave ESI) and a plain `i++; k = k + 2; } while (i < w->m_138)` tail; left: the tail order (game loads i, k, m_138, then inc/add, cmp, stores i then k; ours does k first: an artefact of the volatile k); tried: i volatile too (56/66), a `more` flag (20), nk before i++ (20); non-volatile k is 113)
+// f38e (8, source unchanged; 41 variants, build/agent_f38e/e9c50*.py): the game's k behaves as an ADDRESS-EXPOSED
+// local, not a volatile one. With a plain `int k` plus CONV_EXPOSE(k), `j < 2` and `i++; k += 2;` the frame, the
+// spilled i in the parameter slot, the per-column reload of k and the row tail's load / store order are all the
+// game's without the `j - 1 < 1` trick (19); left there: ours folds the first tag read (`lea ecx,[edi+eax];
+// mov ax,[ebp+ecx*2]; lea esi,[ebp+ecx*2]`) where the game makes the pointer first (`add eax,edi; lea esi,
+// [ebp+eax*2]; mov ax,[esi]`); (k + j) / k + j / &tags[k + j] / t local / tag += j / tag at function scope / a
+// RowTag inline: all 19; a `short v = *tag` local 54. Without exposure k is strength-reduced into one tag pointer
+// that runs across both loops (113: `int t = i * 2 + 0xEC`, tags[i][j] views, row pointer 81); k as the SECOND
+// member of a two-int struct or `int k[2]` gives the game's frame and tail but one load of k per row (35, inline
+// members / by-pointer helpers the same); as the first or only member it is a plain scalar again (113). The
+// volatile form stays because it scores lower; what exposes k in the original is not found.
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
 void __stdcall Func_E9C50(CB3PostEventComponent *w)
@@ -2501,17 +2519,22 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
 // arm (37-169), a named table pointer (18), no CONV_STACK pins (26), result volatile (39), no CONV_EXPOSE / an
 // address-only pin (137). The dead `__asm lea` is the only form found that keeps result in its slot: whatever the
 // original used for that (a by-reference helper?) is probably also what frees EBX for `track`.
+// f38e (4, same rows, but all four dead-asm pins are gone): the track rows fall out of their `if`, the car rows sit
+// in the else and break, and ONE `return result` ends the function: result then has several reaching values at the
+// 0x20 row's breaks, so VC cannot fold the null and reads the slot as the game does (CONV_EXPOSE and the three
+// CONV_STACK pins removed; row 4's slice through a `buf` local like row 8). Left: `track` in EBP, game EBX. EBX also
+// holds the entry zero (result's null, the mode == 1 arm's `cmp r,ebx`): with a non-zero initial result track takes
+// EBX (diagnostic f2), and with the track rows' RecordHeldBy loop replaced by one compare too (n4); more uses of
+// track (+1..+3), no car pointer, a constant instead of mode in either loop, do-while / flag / row-pointer /
+// by-reference / (tables, kind) helper forms, held locals, declaration orders of result / recB / net and direct
+// returns in any arm all leave it in EBP (about 100 variants, build/agent_f38e/e4e10*.py).
 // The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 a signed count (+0x68),
 // 4/8 distances (+0x64 longest drift?, +0x5C longest oncoming?), 0x10 the money total, 0x20 money of the race;
 // *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
 // values come from the net result records. Null when the row has no value.
 CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 {
-    CONV_STACK(flag);
-    CONV_STACK(mode);
-    CONV_STACK(found);
     unsigned short *result = 0;
-    CONV_EXPOSE(result);                // f13d: the game keeps result in its stack slot on every path
     bool net = g_fe_5A3759;
     char *res;
     char *recA;
@@ -2586,9 +2609,10 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         }
         case 4:
             if (res) {
-                result = g_feTextHeap;
+                UTF16 *buf = g_feTextHeap;
                 g_feTextHeap += 0x10;
-                FormatDistance(result, *(float *)(res + 0x64));
+                result = buf;
+                FormatDistance(buf, *(float *)(res + 0x64));
             }
             kind = 2;
             break;
@@ -2605,38 +2629,40 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             return 0;
         }
         *found = RecordHeldBy(&track->tables[kind], mode);
-        return (CFeSpriteDef *)result;
-    }
-    SEventRecords *car = ((SRecords *)&g_progress)->events + FindVehicleIndex(g_44D678);
-    switch (flag) {
-    default:
-        return 0;
-    case 0x20: {
-        if (mode)
+    } else {
+        SEventRecords *car = ((SRecords *)&g_progress)->events + FindVehicleIndex(g_44D678);
+        switch (flag) {
+        default:
             return 0;
-        int extra;
-        if (net) {
-            if (!recB)
+        case 0x20: {
+            if (mode)
+                return 0;
+            int extra;
+            if (net) {
+                if (!recB)
+                    break;
+                extra = *(int *)(recB + 0x40);
+            } else
+                extra = g_73E118;
+            int money = *(int *)(res + 0x98) + extra;
+            if (money == -1)
                 break;
-            extra = *(int *)(recB + 0x40);
-        } else
-            extra = g_73E118;
-        int money = *(int *)(res + 0x98) + extra;
-        if (money == -1)
+            result = fe->AddMoney(money);
+            *found = HasResultFor(&car->results, 0);
             break;
-        result = fe->AddMoney(money);
-        *found = HasResultFor(&car->results, 0);
-        return (CFeSpriteDef *)result;
+        }
+        case 0x10:
+            if (res)
+                result = fe->AddMoney(*(int *)(res + 0x98));
+            else if (recA)
+                result = fe->AddMoney(*(int *)(recA + 0x40));
+            *found = RecordHeldBy(&car->times, mode);
+            break;
+        }
     }
-    case 0x10:
-        if (res)
-            result = fe->AddMoney(*(int *)(res + 0x98));
-        else if (recA)
-            result = fe->AddMoney(*(int *)(recA + 0x40));
-        *found = RecordHeldBy(&car->times, mode);
-        return (CFeSpriteDef *)result;
-    }
-    return (CFeSpriteDef *)result;      // f13d: the 0x20 row's early exits leave *found alone (0xE51BE)
+    // One return for the track rows and the car rows: the 0x20 row's early exits leave *found alone and
+    // reach it with result still null (0xE51BE reads the slot, f13d / f38e).
+    return (CFeSpriteDef *)result;
 }
 
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
