@@ -166,8 +166,15 @@ def annotated(tu):
     for m in ANN.finditer(raw):
         d = re.match(r'\?\S+', m.group(2).strip())
         dm = d.group(0) if d else ''
-        dm_ = sa.DEF_RE.search(s, m.end())
-        name = dm_.group(1) if dm_ else ''
+        # A HEADER_INLINE(decl) marker right after the annotation names a header body: bind to the name in its
+        # declaration, not to the next definition in the file (w51k/w52e: 0x1595A0, 0x31330, 0x104840 misbound).
+        hi = re.match(r'(?:\s*//[^\n]*\n)*\s*HEADER_INLINE\(([^\n]*)\)\s*\n', raw[m.end():])
+        if hi:
+            nm = re.search(r'([\w:~]+)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?:const\s*)?$', hi.group(1).strip())
+            name = nm.group(1) if nm else ''
+        else:
+            dm_ = sa.DEF_RE.search(s, m.end())
+            name = dm_.group(1) if dm_ else ''
         out.append((int(m.group(1), 16), dm, name, 'NONMATCHING' in m.group(2)))
     return out
 
