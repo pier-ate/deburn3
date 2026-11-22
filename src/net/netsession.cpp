@@ -697,7 +697,7 @@ static inline int NetLinkPoll(CXNetLink *link)
     return status;
 }
 
-// FUNCTION: 0x000fc710 ?Func_FC710@CNetSession@@ (NONMATCHING esc314 37 -> 23: NetLinkPoll's dead m_14 read kept with MATCH_VOLATILE (also fixes the loop pad and the later register choices); left: status/clock in ECX/EDX swapped, and the game's `movsx eax,al` before `and eax,0x40` for the presence bit (a char-returning cast of VoipLocal gives the movsx but after add esp: 26; a signed char local: 23); p561: written from the disassembly; this=ESI)
+// FUNCTION: 0x000fc710 ?Func_FC710@CNetSession@@ (NONMATCHING esc314 37 -> 23: NetLinkPoll's dead m_14 read kept with MATCH_VOLATILE (also fixes the loop pad and the later register choices); left: status/clock in ECX/EDX swapped, and the game's `movsx eax,al` before `and eax,0x40` for the presence bit (a char-returning cast of VoipLocal gives the movsx but after add esp: 26; a signed char local: 23; w54c: `((unsigned)(signed char)x & 0x40) >> 6` gives the same code (VC drops the movsx); the ECX/EDX swap looks like a free-register order (untested hypothesis): the game's status load takes EDX, ours ECX; score 15 now); p561: written from the disassembly; this=ESI)
 // Per-frame session service; everything happens only while a game is running (phase 0x17): the voice route
 // follows the headset (no headset: the TV speakers, headset back: the headset unless the player chose otherwise),
 // the clock offset to the shared 32-bit clock (+0x30DD4), the receive pump, the player ticks, the lobby client's

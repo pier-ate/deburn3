@@ -25,7 +25,11 @@ unsigned int IpFromString(const char *text)
 // them push by push and drops the `and`; tried: locals, unsigned char, unions, HIBYTE/LOWORD
 // macros, unrolled loop, inline IpByte(ip,n) helper 35, signed shifts 33, mask-then-shift,
 // byte struct overlay 32; suspect: a byte-struct/in_addr value copy whose fields are all read
-// before the call; best score 32)
+// before the call; w54c: the game's operands look like `(ip>>24)&0xFF` (shr + a REDUNDANT and), `(ip>>16)`
+// as shr + movzx dl, `(ip>>8)` as movzx esi,ah, `ip & 0xFF` as and eax,0xFF, all from register copies of
+// the one stack load. hi/lo ushort split with CONV_STACK(ip) 40 (and without CONV_STACK ip moves to EAX,
+// 39: the stack convention needs an address-taken ip, which the q overlay gives), plain shifts + CONV_STACK
+// 35 (gets the movzx ah / movzx cl forms but no redundant and); best score 32)
 void IpToString(char *text, unsigned int ip)
 {
     struct { unsigned char d, c, b, a; } q;
