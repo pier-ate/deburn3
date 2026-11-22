@@ -1744,13 +1744,25 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
     return false;
 }
 
-// esc548: kept function-wide (a wrapper-only pragma with the same body scored 35 and moved AISplineEval 0x1792F0
-// 9 -> 136 when the store was merged; the depth-0 body gives the game's tail-merged out store).
-#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
-// FUNCTION: 0x00178ad0 (NONMATCHING w21b: twin 0x1781C0 (PointAlong) shares only the then-arm (no else arm, no After call, `this` is a member), nothing to port; the remaining 11 is the After call set-up (game node=EAX this=ECX at=EDX, ours this pushed) = After's convention, see below; esc210 59 -> 11: declaration (unk, v, node, out, t) (register params after v, so node/out get EDI/ESI and v stays a stack arg; t last keeps the caller's lanes-first set-up), no CONV_STACKs, g_pickupState[4] re-read per use, 0x178B80 a CAILaneView member; left: the else-arm table load registers and the After call set-up, because our After 0x178B80 still takes this on the stack/node=ECX/at=EAX (game this=ECX, node=EAX, at=EDX); earlier tries: param order x2, CONV_STACK on the stack args, out stored/call in each arm; hk3_21: table local `tbl` for both arms 59->82 worse, pointer-form else arm 11, ushort/int index copy in else 11, else-only table local 11; suspect: After 0x178B80 convention in the driver (stand-in AILaneAfter, not a member with this=ECX/node=EAX/at=EDX), so the call set-up (extra push ebx, esi/edi swap) is not this function's body; esc574: the game's AILaneLerp is itself aligned (`and esp,-16`) yet After keeps three register params, so R11 is not what limits ours: moving every vector (a, d, m and both out stores) into depth-0 forceinline helpers left identical code (After still regs[eax ecx] + this on the stack); permuter 600 s mix 11; best score 11)
-// The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to
-// *out; then handed on to 0x178B80.
-void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t)
+// 0x178B80 (defined below). f37d: a free function declared (at, v, node, unk, out): the three register
+// parameters arrive node=EAX, v=ECX, at=EDX (the last-declared takes EAX here) and the caller sets them up
+// right to left as the game does.
+void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out);
+
+// f37d: the call to 0x178B80 goes through an inline with no vector of its own. A direct call from a function
+// whose own frame is aligned leaves the callee two scratch-register parameters (R11); the edge that counts is the
+// pre-inlining caller, so the wrapper keeps all three.
+static __forceinline void LaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out)
+{
+    AILaneAfter(at, v, node, unk, out);
+}
+
+// The point `t` (a fraction of the flat link length) along link `node`; a degenerate link gives its end point.
+// The same sum as CAILaneView::PointAlong (0x1781C0) plus the degenerate arm. Defined under inline_depth(0): the
+// game calls CVec4::Normalise (0x11640) and SegLength out of line here, and the depth travels with the body
+// into AILaneLerp (esc548: the same body at the normal depth scored 35).
+#pragma inline_depth(0)
+static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4 *out, float t)
 {
     const CAILaneLink *l = v->m_links->m_links + node;
     if (l->m_a != l->m_b) {
@@ -1763,14 +1775,21 @@ void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *o
         CVec4 m;
         m.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
         out->v = _mm_add_ps(m.v, a.v);
-        v->After(node, out, unk, out);
     } else {
         unsigned short ia = l->m_a;
         out->v = ((const CVec4 *)g_pickupState[4])[ia].v;
-        v->After(node, out, unk, out);
     }
 }
 #pragma inline_depth()
+
+// FUNCTION: 0x00178ad0 (f37d MATCH, 11 -> 0: the body is two inlines, LanePointAt and the LaneAfter wrapper, with ONE After call after the if/else, and 0x178B80 is the free AILaneAfter declared (at, v, node, unk, out). Root cause: R11 at this function's own aligned frame, lifted by the wrapper (the esc44 lever; esc574's "R11 counterexample" moved the vectors, not the call), then the register roles by declaration order. History: w21b: twin 0x1781C0 (PointAlong) shares only the then-arm (no else arm, no After call, `this` is a member), nothing to port; the remaining 11 is the After call set-up (game node=EAX this=ECX at=EDX, ours this pushed) = After's convention, see below; esc210 59 -> 11: declaration (unk, v, node, out, t) (register params after v, so node/out get EDI/ESI and v stays a stack arg; t last keeps the caller's lanes-first set-up), no CONV_STACKs, g_pickupState[4] re-read per use, 0x178B80 a CAILaneView member; left: the else-arm table load registers and the After call set-up, because our After 0x178B80 still takes this on the stack/node=ECX/at=EAX (game this=ECX, node=EAX, at=EDX); earlier tries: param order x2, CONV_STACK on the stack args, out stored/call in each arm; hk3_21: table local `tbl` for both arms 59->82 worse, pointer-form else arm 11, ushort/int index copy in else 11, else-only table local 11; suspect: After 0x178B80 convention in the driver (stand-in AILaneAfter, not a member with this=ECX/node=EAX/at=EDX), so the call set-up (extra push ebx, esi/edi swap) is not this function's body; esc574: the game's AILaneLerp is itself aligned (`and esp,-16`) yet After keeps three register params, so R11 is not what limits ours: moving every vector (a, d, m and both out stores) into depth-0 forceinline helpers left identical code (After still regs[eax ecx] + this on the stack); permuter 600 s mix 11; best score 11)
+// The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to
+// *out; then handed on to 0x178B80.
+void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t)
+{
+    LanePointAt(v, node, out, t);
+    LaneAfter(out, v, node, unk, out);
+}
 
 // esc548: the game calls CVec4::Normalise (0x11640) and SegLength out of line in Distance; only these forwarding
 // wrappers sit under inline_depth(0), so CVec4::Dot expands in the function body.
@@ -2887,13 +2906,13 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
     return true;
 }
 
-// FUNCTION: 0x00178b80 (NONMATCHING esc295 167 -> 135: RoadLaneState declared __stdcall (pl, seg, node), the game sets seg's ECX before pl's EDX (esc293 rule); esc247 185 -> 167 via RoadLaneState's __fastcall; ruled out for the stack `this`: aligned ancestors (all vectors stripped from AILaneLerp/AISplineEval and no CalculateSplineVectors: unchanged), extra driver call sites (now #if 0), CONV_STACK(unk/out) (dropped, no effect), *out = *at, a free __fastcall AILaneAfter(v, at, node, ..) (v still on the stack, and it was inlined into AILaneLerp); esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); esc210: now a CAILaneView member (192 -> 185; ours this=stack, node=ECX, at=EAX). Knob test: with AILaneLerp's two calls removed it gets three register params (at=EAX, node=ECX, this=EDX: picked by the first use, the KeyNodeFlags fastcall set-up) = the R11 two-register limit comes in through the AILaneLerp edge (not from AILaneLerp's own CVec4s: removing them changed nothing; a forceinline wrapper on AISplineEval's call made everything worse); the game's node=EAX/this=ECX/at=EDX is plain declaration order (node, view, at), so the KeyNodeFlags call must not demand ECX/EDX first in the real source)
+// FUNCTION: 0x00178b80 (NONMATCHING f37d 135 -> 119: a free __stdcall AILaneAfter(at, v, node, unk, out) called through AILaneLerp's LaneAfter wrapper: three register parameters and the game's entry (node=EAX, v=ECX, at=EDX copied to EDI/EBX/ESI); the member form gave at=EAX/node=ECX/this=EDX and (node, v, at) the mirror image, the last-declared takes EAX; include/ai/airoad.h still declares the old CAILaneView::After member, unused; left: the side/n stack slots and the first-step block layout; older: esc295 167 -> 135: RoadLaneState declared __stdcall (pl, seg, node), the game sets seg's ECX before pl's EDX (esc293 rule); esc247 185 -> 167 via RoadLaneState's __fastcall; ruled out for the stack `this`: aligned ancestors (all vectors stripped from AILaneLerp/AISplineEval and no CalculateSplineVectors: unchanged), extra driver call sites (now #if 0), CONV_STACK(unk/out) (dropped, no effect), *out = *at, a free __fastcall AILaneAfter(v, at, node, ..) (v still on the stack, and it was inlined into AILaneLerp); esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); esc210: now a CAILaneView member (192 -> 185; ours this=stack, node=ECX, at=EAX). Knob test: with AILaneLerp's two calls removed it gets three register params (at=EAX, node=ECX, this=EDX: picked by the first use, the KeyNodeFlags fastcall set-up) = the R11 two-register limit comes in through the AILaneLerp edge (not from AILaneLerp's own CVec4s: removing them changed nothing; a forceinline wrapper on AISplineEval's call made everything worse); the game's node=EAX/this=ECX/at=EDX is plain declaration order (node, view, at), so the KeyNodeFlags call must not demand ECX/EDX first in the real source)
 // Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)
 // selects, one node at a time while the next node is clear and its lane state (0x178520) has bit 4 clear; with
 // neither side selected the position is passed through unchanged (*out = *at).
-void CAILaneView::After(unsigned short node, CVec4 *at, int unk, CVec4 *out)
+void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out)
 {
-    CRoadSeg *seg = (CRoadSeg *)this;
+    CRoadSeg *seg = (CRoadSeg *)v;
     unsigned f = seg->KeyNodeFlags(node, (CKeyCtx *)at);
     int side;
     if (f & 1) {
