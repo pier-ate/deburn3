@@ -3,7 +3,9 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000f2140  (NONMATCHING w21c (twins 0xFB810 SetupBar / 0xC7F10: SetupBar stores `*(float *)&m_28 = a` after invSize exactly like ours, so the twin does not show the early store; 8 unchanged); esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
+// FUNCTION: 0x000f2140 ?SetupButton@CFeSpriteDef@@QAEXPBUCVec2@@0H@Z
+// History (f38c MATCH: the inverse size and the glyph index are the two members of the callback context at +0x20,
+// written through one `CFeButtonCtx *`, scale first; a context local copied whole 67, glyph first 44). Earlier notes: w21c (twins 0xFB810 SetupBar / 0xC7F10: SetupBar stores `*(float *)&m_28 = a` after invSize exactly like ours, so the twin does not show the early store; 8 unchanged); esc601: an EXTRA early `m_28` store through an `int *` slot right after the glyph
 // copy (or `int *idSlot = &m_28` before it), with the late plain store kept, puts that early store exactly where the
 // game's single store is (4, one extra instruction: not a form to keep); with only the early store in any spelling
 // (slot pointer, char* offset, `spr` copy, const-ref glyph) the glyph/temp slots move (44); permuter 540 s mix: 7 only
@@ -15,11 +17,12 @@
 void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 {
     CVec2 glyph = g_feButtonSizes[id];
-    // matching (esc573): the inverse size stored through a named pointer local (esc569/esc571's store form) puts
-    // both invSize stores before the m_28 store like the game (16 -> 8)
-    CVec2 *inv = &invSize;
-    *inv = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
-    m_28 = id;
+    // The bytes at +0x20 are the draw callback's context (DrawFeButtonSprite reads them as a CFeButtonCtx).
+    // matching (f38c): both members written through one context pointer, scale first; the game then schedules
+    // the glyph store right after the glyph loads and keeps the copy at [esp+8] (8 -> MATCH)
+    CFeButtonCtx *c = (CFeButtonCtx *)&invSize;
+    c->scale = CVec2(1.0f / glyph.x, 1.0f / glyph.y);
+    c->glyph = id;
     pos = *anchor - *pivot * glyph;
     size = glyph;
     colour = g_feWhite;
@@ -27,6 +30,9 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 }
 
 // FUNCTION: 0x000f2010 InitFeGlyphUvs (NONMATCHING esc573: permuter 600 s mix: 6, not retried by hand; body identical except entry order: game `xor eax,eax; push esi; xor ecx,ecx`, ours `xor eax,eax; xor ecx,ecx; push esi`; tried: unrolled for, do-while, CVec2 locals (worse), float locals, y-first decl, hoisted rect temps, unsigned i; sv43_07: for/while (10), ++i<=10, two indices, UV pointer walk, hoisted scale locals, b-first decl, in-loop rect decls, n bound (all 2), inline GlyphUv helper (10-73), one shared rect (12); sv67_05: aggregate-init rects, src/dst pointer locals, CFeUvRect r[2], dst pointer before loads (all 2), float-index step 2 (49), byte-offset IV (41), driver call from unaligned helper / -inlT56 link flags (no change); suspect: prologue scheduling of the two IV inits, not source-reachable; esc322 class: prologue push placement (same as 0x2EBE0), skip; f3c: rects of a local type with an empty inline constructor (a, b, either, before/after i: no dead-tuple effect, 6), dst pointers taken before the loads, const CVec2 references for the four tables (6), a plain `for` (the loop is peeled: 10 rows); best score 6)
+// f38c (still 6): `int i; AssignRef(i, 0)` (esc631's dead-tuple lever: the push does not move), `while (++i < 11)`,
+// i declared before the rects; `for (int i = 0; i < 11; i++)` / `while (i < 11)` / unsigned are fully unrolled by VC
+// (449 instructions), `for (..; i != 11; ..)` keeps the loop with a jne back edge (9).
 // Converts the glyph pixel rectangles (position + size, 128x64 texture) to UVs. One caller (0x63050).
 void InitFeGlyphUvs()
 {
@@ -112,10 +118,11 @@ void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int fla
 
 extern C2DTexture *g_feFlagBoxTexture;  // 0x00464688 (g_carSlots+0x670; placeholder name)
 extern CVec4 g_feFadeColour3;           // 0x00557960 (g_feFade+0xE0; the "off" cell colour)
-extern CVec2 g_feFlagCellK0;            // 0x005723D0 cell 0/1 size factors
-extern CVec2 g_feFlagCellK1;            // 0x005723E8 cell 0/1 x offset, cell 1 y offset factors
+// In the order the game's dynamic initialisers (0x2B5180..) run, i.e. the original definition order.
 extern CVec2 g_feFlagCellK2;            // 0x00572438 cell 2/3 size factors
+extern CVec2 g_feFlagCellK0;            // 0x005723D0 cell 0/1 size factors
 extern CVec2 g_feFlagCellK3;            // 0x00572440 cell 3 x offset, cells 2/3 y offset factors
+extern CVec2 g_feFlagCellK1;            // 0x005723E8 cell 0/1 x offset, cell 1 y offset factors
 extern CVec2 g_feFlagUv0[2];            // 0x005723A8
 extern CVec2 g_feFlagUv1[2];            // 0x00572410
 extern CVec2 g_feFlagUv2[2];            // 0x005723C0
@@ -133,6 +140,9 @@ extern CVec2 g_feFlagUv3[2];            // 0x005723F8
 // operator form of the product gives the same code, the explicit `CVec2(K2.x * size.x, size.y * K2.y)` 81, a
 // `CVec2(K2.x, K2.y) * size` 30; the operand order of the products depends on the rest of the function, so re-check
 // it after any change: build/agent_w51b/combo.py flips them per static)
+// f38c: the game's dynamic initialisers run K2 (0x572438), K0, K3, K1, so K2 is the first of the four defined in
+// the original; declaring the externs in that order changes nothing (6). build/agent_w51b/combo2.tsv: all 16
+// operand-order combinations of the four products score 6, so the source order of `a * b` is not the lever.
 // Draw callback of SetupFlagBox: ctx points at the four flag bytes (+0x20). The cell geometry is
 // computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0).
 void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)

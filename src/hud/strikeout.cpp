@@ -709,6 +709,10 @@ CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.
 // variable for t would follow 0.5: a `float u = t` copy for the spiral and score blocks 6, the spiral block in a
 // __forceinline (pos, t) helper 6, the score block in one 13, `0.5f < t` / nested score ifs / `0.7f > t` 6,
 // `t > 0.5f && icon->score` 22, `!(t >= 0.7f)` 26, f set in an else arm 24.
+// f38c (16 forms, none kept): the reload order does not follow use counts (icon->time re-read in the scale test or
+// the fade test, an extra 0.5f use, one 1.0f use fewer: still t, 0.5, 1.0 in ours, scores 20-32); the CVec4 forms
+// around the call change dead tuples but not the order: `CVec4 sc = SinCosVec2(..)` 15, `sc.v = SinCosVec2(..).v`
+// 45, `sc.v = (sc * k).v` / one expression / a second `off` local / `pos += CVec2(sc.x, sc.z)` 6; k before the call 6.
 // First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
 // angles), and the score text fades in from half a second on. Runs until 1.5 s.
 bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)

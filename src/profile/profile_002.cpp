@@ -424,6 +424,9 @@ static inline int TeamScore(int player)
 // ptr EDX + score ECX; esc642's reading: the game's setcc index does not advance the EAX/ECX/EDX rotation (a cross-
 // block or 2+-use value would not), ours does. The index is computed after the g_fe_463D4E test in the game, so it
 // cannot be hoisted into a cross-block value; no second legitimate use of the index exists in the arm.
+// f38c (6 forms, all 4 unless noted): a `CRaceState *rs` local for both reads, the index held in the racer pointer
+// variable itself (`r = (CRacer *)(slot == 0); r = racers[(int)r]`), the pool pointer or a `score` local shared by
+// both mode arms, a `CRacer **` stepped by the slot test 44, typed `me` for both arms 20.
 // Submit this player's result for an event; true if it ranked.
 bool SubmitEventResult(int mode, int player, SEventRecords *ev)
 {
