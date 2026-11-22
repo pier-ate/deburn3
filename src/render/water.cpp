@@ -1093,7 +1093,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
 }
 
-// FUNCTION: 0x00040b90 (NONMATCHING w26a: a scratch harness with the real lib (HARNESS-LINK d3d8ltcg.lib, probe copy of this function, the stdcall caller pinned by an escape array) scores 0/1 at 114 game / 140 ours insns: the game calls D3D::CreateSurfaceOfTexture (0x34FA80, `data=eax ret 8`) out of line after the inlined FindSurfaceWithinTexture, ours inlines it (a stand-in of the same name collides with surface.obj: LNK2005; pinning its address does not stop the inlining), so the register homes cannot be compared; not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
+// FUNCTION: 0x00040b90 (NONMATCHING w58b: the real-lib scratch harness works now (build/agent_w58b/probe.drv.cpp, (a HARNESS-LINK line of d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED and a /d2 -inlT40 option), no stand-ins, `&InitCubeProbe` and `&D3DDevice_CreateSurface2` in an escape array; run `python tools/harness.py <drv> <probe.cpp> --show`): at the default threshold the lib's CreateSurfaceOfTexture is inlined (140 insns), -inlT30 inlines nothing (99), -inlT40 gives the game's call structure (FindSurfaceWithinTexture inlined, CreateSurfaceOfTexture 0x34FA80 out of line, 116 insns vs 114); the do-while below (`int i = 0; do {..; i++;} while (i < 6)`) scores 181 -> 62 there (the for loop: 99 insns at T40); left in that probe: the game homes probe in EBP (loaded before the pushes of ESI/EDI), slot pointer EBX, face counter ESI, temp/face EDI; ours probe EDI reloaded from [esp+0x3c] in the loop, slot EBP, counter EBX; frame 0x28 vs 0x24; the game's `mov [esp+0x38],edi` (locked.pBits stored back before the memset) is dropped by ours (function-scope `locked` and a walking `slot++` pointer did not help); this TU's own harness cannot show any of it (270 both ways). w26a: a scratch harness with the real lib (HARNESS-LINK d3d8ltcg.lib, probe copy of this function, the stdcall caller pinned by an escape array) scores 0/1 at 114 game / 140 ours insns: the game calls D3D::CreateSurfaceOfTexture (0x34FA80, `data=eax ret 8`) out of line after the inlined FindSurfaceWithinTexture, ours inlines it (a stand-in of the same name collides with surface.obj: LNK2005; pinning its address does not stop the inlining), so the register homes cannot be compared; not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
 // Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
 // six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,
 // GetCubeMapSurface2 and LockRect).
@@ -1103,14 +1103,16 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
     probe->cube = (D3DCubeTexture *)D3DDevice_CreateTexture2(128, 128, 1, 1, 0, D3DFMT_A8R8G8B8,
                                                              D3DRTYPE_CUBETEXTURE);
     probe->depth = D3DDevice_CreateSurface2(128, 128, D3DUSAGE_DEPTHSTENCIL, D3DFMT_LIN_D24S8);
-    for (int i = 0; i < 6; i++) {
+    int i = 0;
+    do {
         D3DSurface *face = D3DCubeTexture_GetCubeMapSurface2(probe->cube, (D3DCUBEMAP_FACES)i, 0);
         probe->faces[i] = face;
         D3DLOCKED_RECT locked;
         D3DSurface_LockRect(face, &locked, NULL, 0);
         locked.pBits = (void *)((DWORD)locked.pBits | 0xF0000000);     // the uncached alias
         memset(locked.pBits, 0, 0x8000);
-    }
+        i++;
+    } while (i < 6);
 }
 
 #include "cg1/frustum.h"
