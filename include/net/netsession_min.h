@@ -241,7 +241,7 @@ struct CNetSession
     bool Func_FC5D0(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4) (W4C: added)
     // 0x1B7A40 (this=EAX, ecx=a, link in EDI, two stack arguments, ret 8) (W4C: added): starts the
     // session on the Xbox Live link (session+0x92A8, 0x57BC28).
-    bool Func_1B7A40(int a, int b, float time, class CXNetLink *link);
+    bool Func_1B7A40(class CXNetLink *link, int a, int b, float time);
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
     void Func_FD6B0();                          // 0x0FD6B0 (this=EAX; r1-frontend: added, placeholder name)
     CNetSession *Func_FC3D0();                  // 0x0FC3D0 (this=EBX, returns this; p425_net): constructor body (vtables of the link, lobby and 8 player records)

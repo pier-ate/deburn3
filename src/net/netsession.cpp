@@ -693,10 +693,16 @@ static inline int NetLinkPoll(CXNetLink *link)
     // MATCH_VOLATILE: the game loads m_14 after NetConnIdle although Func_FC710 drops the result (plain: the
     // load is removed, 0xFC710 37; volatile 23).
     int status = *(MATCH_VOLATILE int *)&link->m_14;
-    *(int *)link->m_pad10 = clock;
+    link->m_10 = clock;
     return status;
 }
 
+// f38y (15, unchanged): the link's +0x10 is CXNetLink::m_10 now. The dead status load is the same idiom as
+// COnlineScreen3ABE44::PollAuth's phase 1 (0x966BF): where the poll's result is used (0x96552, 0xFC6B4) the game
+// loads m_14 AFTER the stamp, where it is dropped (here, 0x966BF) the load stays BEFORE the stamp in the register
+// after the clock's (clock ECX / status EDX here, EAX / ECX there). So the clock temporary is allocated first and
+// the dead load is not a volatile read (that takes the first register: the ECX/EDX swap left here).
+// `char status = (char)VoipLocal(v); hs = (status & 0x40) >> 6` gives `sar eax,6; and eax,1` (19).
 // FUNCTION: 0x000fc710 ?Func_FC710@CNetSession@@ (NONMATCHING esc314 37 -> 23: NetLinkPoll's dead m_14 read kept with MATCH_VOLATILE (also fixes the loop pad and the later register choices); left: status/clock in ECX/EDX swapped, and the game's `movsx eax,al` before `and eax,0x40` for the presence bit (a char-returning cast of VoipLocal gives the movsx but after add esp: 26; a signed char local: 23; w54c: `((unsigned)(signed char)x & 0x40) >> 6` gives the same code (VC drops the movsx); the ECX/EDX swap looks like a free-register order (untested hypothesis): the game's status load takes EDX, ours ECX; score 15 now); p561: written from the disassembly; this=ESI)
 // Per-frame session service; everything happens only while a game is running (phase 0x17): the voice route
 // follows the headset (no headset: the TV speakers, headset back: the headset unless the player chose otherwise),

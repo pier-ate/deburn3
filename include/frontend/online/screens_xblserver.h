@@ -22,8 +22,6 @@ public:
 };
 
 
-extern int  g_fe_57BC38;                // 0x0057BC38 the net clock as last seen
-extern int  g_fe_57BC3C;                // 0x0057BC3C NetConn state (1 busy, 2 up, 3 failed)
 extern bool g_fe_5A3749;                // 0x005A3749
 extern class CXNetLink g_xnetLink;     // 0x0057BC28 (= g_netSession+0x92A8)
 

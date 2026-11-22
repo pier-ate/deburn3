@@ -80,8 +80,8 @@ public:
     void       *m_recvBuf;              // +0x04
     int         m_08;                   // +0x08 -1
     int         m_recvSize;             // +0x0C -1
-    char        m_pad10[4];
-    int         m_14;                   // +0x14 2 once connected
+    int         m_10;                   // +0x10 the net clock's low 16 bits at the last poll (0x57BC38)
+    int         m_14;                   // +0x14 link status, 2 once connected (1 busy, 3 failed; 0x57BC3C)
     int         m_18;                   // +0x18
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
     int         m_2c[4];                // +0x2C
@@ -105,6 +105,10 @@ public:
     int         m_port;                 // +0xC8
     DWORD       m_addr;                 // +0xCC host order
     SOCKET      m_socket;               // +0xD0
+
+private:
+    // The recvfrom half of RecvFrom (no game copy: expanded inline there; body in C_vt_003AC7CC.cpp).
+    int  ReadDatagram(void **buf, DWORD *addr, DWORD *port);
 };
 typedef char CheckSize_CXNetLink[sizeof(CXNetLink) == 0xD4 ? 1 : -1];
 

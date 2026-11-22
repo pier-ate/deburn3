@@ -365,8 +365,10 @@ void CNetSession::Func_1B79C0()
     m_state0 = 0x19;
 }
 
-// FUNCTION: 0x001b7a40
-bool CNetSession::Func_1B7A40(int a, int b, float time, CXNetLink *link)
+// FUNCTION: 0x001b7a40 ?Func_1B7A40@CNetSession@@QAE_NPAVCXNetLink@@HHM@Z
+// (f38y: parameters in the order the game's one call site loads them, right to left: time and b pushed, then
+// a in ECX, then link in EDI (0x9668F..0x966A2); this in EAX.)
+bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
 {
     CONV_STACK(b);
     CONV_STACK(time);

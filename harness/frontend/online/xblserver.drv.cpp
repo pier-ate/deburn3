@@ -84,7 +84,6 @@ bool CBuddyClient::Create(const char *user, const char *password, const char *lo
     g_onlSink[8] = ((int *)this)[1];
     return true;
 }
-int g_fe_57BC38, g_fe_57BC3C;
 bool g_fe_5A3749;
 int g_netClock;
 volatile float g_timeNow;
@@ -93,7 +92,9 @@ char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_netClock
 // esc329: re-escaped g_fe_57BC38, g_fe_5A3749 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_xblEscape[] = { &g_fe_57BC3C, &g_fe_57BC38, &g_fe_5A3749 };
+// f38y: the link's m_10 / m_14 (0x57BC38 / 0x57BC3C, once separate g_fe_ names) are read through g_xnetLink, whose
+// address the 0x1B7A40 stand-in keeps.
+void *volatile g_xblEscape[] = { &g_fe_5A3749 };
 extern "C" void NetConnIdle() { g_onlClob(); }
 PIN_FUNC(NetConnIdle);
 // 0x1B9480 CLobbyClient::Func_1B9480: this=ECX, six stack arguments, ret 0x18; calls out.
@@ -124,7 +125,8 @@ static __declspec(noinline) void XblSessionKeep(CNetSession *s)
     g_onlSink[8] = s->m_active;
 }
 // 0x1B7A40 CNetSession::Func_1B7A40: this=EAX, a=ECX, link=EDI, b and time on the stack, ret 8.
-bool CNetSession::Func_1B7A40(int a, int b, float time, CXNetLink *link)
+// f38y: declared (link, a, b, time): the caller then loads ECX before EDI as the game does (right to left).
+bool CNetSession::Func_1B7A40(CXNetLink *link, int a, int b, float time)
 {
     CONV_STACK(b);
     CONV_STACK(time);

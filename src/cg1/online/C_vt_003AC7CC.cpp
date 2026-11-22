@@ -190,17 +190,17 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
 }
 
 // Reads the waiting datagram; fills the caller's buffer pointer and the sender's address.
-static inline int ReadDatagram(CXNetLink *link, void **buf, DWORD *addr, DWORD *port)
+inline int CXNetLink::ReadDatagram(void **buf, DWORD *addr, DWORD *port)
 {
     SOCKADDR_IN from;
     int fromLen = sizeof(from);
-    int n = recvfrom(link->m_socket, (char *)link->m_recvBuf, link->m_recvSize, 0, (SOCKADDR *)&from, &fromLen);
+    int n = recvfrom(m_socket, (char *)m_recvBuf, m_recvSize, 0, (SOCKADDR *)&from, &fromLen);
     if (n < 0) {
         WSAGetLastError();
         return 0;
     }
     if (n > 0) {
-        *buf = link->m_recvBuf;
+        *buf = m_recvBuf;
         *addr = htonl(from.sin_addr.s_addr);
         *port = htons(from.sin_port);
     }
@@ -220,7 +220,7 @@ int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
     timeval timeout = { 0, 0 };
     FD_SET(m_socket, &readable);
     if (select(0, &readable, NULL, NULL, &timeout) == 1)
-        result = ReadDatagram(this, buf, addr, port);
+        result = ReadDatagram(buf, addr, port);
     return result;
 }
 

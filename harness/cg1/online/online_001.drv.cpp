@@ -116,7 +116,7 @@ void *volatile harness_escape_p83[] = { &g_pairA };
 // 0x966A2: `mov edx,[g_audioTime]; push edx; push 0; mov ecx,0x102B50; mov edi,link; mov eax,session; call`.
 extern "C" __declspec(dllexport) int HarnessStartLink(CXNetLink *link, float t)
 {
-    return g_netSession.Func_1B7A40(0x102B50, 0, t, link);
+    return g_netSession.Func_1B7A40(link, 0x102B50, 0, t);
 }
 // 0x1B6F41 (inside CNetPlayer::Func_1B6E10): eax=index, edx=session, id pushed.
 extern "C" __declspec(dllexport) int HarnessStale(int index, CNetSession *s, int id)

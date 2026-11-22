@@ -30,6 +30,16 @@ unsigned int IpFromString(const char *text)
 // the one stack load. hi/lo ushort split with CONV_STACK(ip) 40 (and without CONV_STACK ip moves to EAX,
 // 39: the stack convention needs an address-taken ip, which the q overlay gives), plain shifts + CONV_STACK
 // 35 (gets the movzx ah / movzx cl forms but no redundant and); best score 32)
+// f38y (32, unchanged; 7 more forms, same results for SetAddress 0xFBE80 below): the game loads ip ONCE and
+// copies the register twice (`mov edx,eax; mov ecx,eax`), so ip is on the stack by convention but is not re-read
+// like an address-taken parameter (every CONV_STACK / reference / pointer-view form here reloads it per octet).
+// `(unsigned char)(ip >> N)` casts 34 / 55; WinDef HIBYTE(HIWORD(ip)).. macros (the stack convention needs
+// CONV_STACK with them); a by-value `union UIpAddr { unsigned value; struct {d,c,b,a} octet; UIpAddr(unsigned); }`
+// parameter gives the game's stack convention with no pin (IpToString SAME; SetAddress stack + ret 4, this in ECX
+// where the game has EDX) but the octet reads build shr / movzx pairs (45); inline accessors on it 48; an
+// `IpSplit(const int &ip, int &a, ..)` inline with signed shifts is the closest shape (and / movzx ah / shr+movzx
+// / shr, 33 and 42) but still drops the redundant `and` and pushes as it computes; a `const unsigned short *`
+// view of &ip (38 for SetAddress). Not tried: the octets as arguments of an inline that calls _snprintf.
 void IpToString(char *text, unsigned int ip)
 {
     struct { unsigned char d, c, b, a; } q;
