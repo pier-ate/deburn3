@@ -72,6 +72,13 @@ void CLayeredLoop::Start(int layer, CSound *sound)
 // m_life after the branch and multiplies by the 0.04 literal from memory. Worse: a named `float life =
 // LifeScale()` after gain / before pitch (45) or between pitch and gain (35), the volume statement before the
 // frequency (92), `gain *= LifeScale()` (62), the scale written out `((float)m_life * 0.04f)` (29).)
+// (f38m, 23 holds: with `float life = LifeScale();` between pitch and gain and `(m_volume * gain) * life` EVERY
+// float row is the game's (life in XMM4 before the branch, the rate in XMM5); the 35 rows left are only
+// this/layer exchanged again (ours this=EDX, layer=ESI). So the body is that form and the open point is the
+// ESI/EDX tie of the two parameters. Same 35: life spelled out, const, two statements, three volume statements, a
+// volume local, an if/else for the rate, a slot pointer in the fail arm, a voice local before SetParams. Worse:
+// life before in (74) / bend (50) / pitch (45), after gain (45), a rate local (45), `<=` guards (55), `1 - fade`
+// (62), member-wise or cast pos copies (64-85).)
 // (older: this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap), free function UpdateLoopLayer(layer, loop) (sv83_02: identical, param order is not the lever); flags37 |= 4 before the fade stores fixed the fail-path schedule (53 -> 45); fail arm split first (45, same); slot pointer &m_voices[layer] (45); life read once (77, worse); suspect: allocation tie between this and layer across the ctor; best score 45)
 void CLayeredLoop::UpdateLayer(int layer)
 {

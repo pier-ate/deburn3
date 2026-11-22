@@ -192,11 +192,17 @@ void CTrafficLight::ReleaseCars()
 // operand order, `(lane + base)[approach]`, mixed forms for the two reads, unsigned base; worse: an index local
 // (35), `base += approach` (35), one read into a local (47), a slot pointer (49), g_laneCars read in the block
 // (14), base read before approach (14), the else arm first (26).
+// f38m 19 -> 12: the table pointer is a block local read from g_laneCars BEFORE approach and base (no function-level
+// local): the lane read matches (table ESI, `add eax,edi`). Left, 12: the loop tail picks numLanes EAX / the i offset
+// ECX, the game the reverse. The tail is right (and the lane read wrong, 7) only when a function-level
+// `laneCars = g_laneCars` exists and the block copies it: the place of the first g_laneCars reference (before the
+// loop or inside) decides the tail. No change (12): ++i, i declared outside, if/else instead of the continues, a
+// guarded do-while, `cars` / `car` / `i` declared at function level and assigned in the block; worse: the copy
+// after approach or base (14), `numLanes > i` (14), `i <= numLanes - 1` (28), an unsigned char i (154).
 // While the light is not in phase 0: on each lane, keep the queued car's distance to the line up
 // to date, or find the first car approaching the line that can still stop and queue it.
 void CTrafficLights::QueueCars(CTrafficLight *light)
 {
-    unsigned char *const laneCars = g_laneCars;
     for (int i = 0; i < (int)light->m_lanes->numLanes; i++) {
         int pathIndex = light->m_lanes->path[i];
         CTrafficPath *path = &g_trafficPaths[pathIndex];
@@ -220,11 +226,12 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
             }
             continue;
         }
+        unsigned char *cars = g_laneCars;
         int approach = light->m_lanes->approachParam[i];
         int base = path->laneBase;
         CTrafficCar *car;
-        if (laneCars[base + approach] != TRAFFICCAR_NONE)
-            car = GetTrafficCar(GetTrafficCar(laneCars[base + approach])->ahead);
+        if (cars[base + approach] != TRAFFICCAR_NONE)
+            car = GetTrafficCar(GetTrafficCar(cars[base + approach])->ahead);
         else
             car = GetTrafficCar(path->firstCar);
         while (car) {

@@ -425,28 +425,26 @@ CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
     return c;
 }
 
-// One byte of g_edgeBits (four edge points, two bits each) as the edge tests copy it: a one-member struct copy
-// is loaded into a register first (`mov al,[..]` .. `test al,dl`); a plain byte read folds into `test [mem],dl`.
-struct SEdgeByte
-{
-    unsigned char b;
-};
-
-// FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; esc217 also tried an unsigned char shift (56), `mask <<= shift` (56), a char pair*2 (58), one-expression byte shift with ?: (42); esc332 restored the best form (src had drifted to 42 -> 33) and tried `(side == 0) + ...` first (37), a pointer to the byte (33), a separate byte shift / int sum (56), bool result local (33); the game evaluates index>>2 and the load before the side test, ours tests side first and folds the load; best score 33)
-// f10a 33 -> 19: the byte is copied as a one-member struct (SEdgeByte): the load is its own instruction, in the
-// game's place before the side test. Left: the bit sum in dword ops with other registers (index EAX, byte DL).
-// A char-typed sum (10 spellings) gives the game's registers and byte ops but schedules the load and `sete`
-// after the `and` (30); result forms `!= 0` / bool local / `bits.b &= mask` 19-48.
+// FUNCTION: 0x001a4150 ?TestEdgeBit@CB3TrafficSystem@@QAE_NHG@Z
+// f38m 19 -> MATCH: the side bit is a byte variable set by an if/else (`sete dl` right after the byte load, before
+// the `% 4`), and the shift is a byte variable built in two statements (`shl cl,1; add cl,dl`). A `side == 0`
+// expression (bool local, ternary, inside the sum: 30) is scheduled after the modulo; an int sum gives dword ops
+// (19). With the if/else the plain byte read is loaded first (f10a's one-member struct copy is not needed) and
+// both parameters stay on the stack without CONV_STACK. The result must stay if/return true/return false (`!= 0`: 18).
 bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
-    CONV_STACK(side);
-    CONV_STACK(index);
     if (m_hasEdgeBits == 0)
         return false;
-    SEdgeByte bits = ((const SEdgeByte *)g_edgeBits)[index >> 2];
-    bool s = side == 0;
-    unsigned char mask = 1 << ((index % 4) * 2 + s);
-    if (bits.b & mask)
+    unsigned char bits = g_edgeBits[index >> 2];
+    unsigned char second;
+    if (side == 0)
+        second = 1;
+    else
+        second = 0;
+    unsigned char shift = (index % 4) * 2;
+    shift += second;
+    unsigned char mask = 1 << shift;
+    if (bits & mask)
         return true;
     return false;
 }
@@ -549,7 +547,7 @@ struct CLoadWorld
     unsigned char      m_363BD;         // +0x363BD
 };
 struct CTrafficWorldView;
-void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int a, int b, int racer);
+void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 extern bool g_752D80;                   // 0x00752D80
 
 // FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
@@ -582,7 +580,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
     case 1 :
         if (world->m_section != 0) {
             if (world->m_sub < rec->numSpans) {
-                StepLaneSpan(&rec->spans[world->m_sub], (CTrafficWorldView *) world, 0, 0, 0);
+                StepLaneSpan((CTrafficWorldView *) world, &rec->spans[world->m_sub], 0, 0, 0);
                 world->m_sub++;
                 return;
             }
@@ -1228,9 +1226,15 @@ static inline bool EdgeBitSet(int side, unsigned short index)
 {
     if (g_trafficSystem.m_hasEdgeBits == 0)
         return false;
-    unsigned char bits = g_edgeBits[index >> 2];        // the SEdgeByte copy is worse here (f10a: 124 -> 145)
-    bool s = side == 0;
-    unsigned char mask = 1 << ((index % 4) * 2 + s);
+    unsigned char bits = g_edgeBits[index >> 2];        // f38m: TestEdgeBit's matching body (StepLink 124 -> 106)
+    unsigned char second;
+    if (side == 0)
+        second = 1;
+    else
+        second = 0;
+    unsigned char shift = (index % 4) * 2;
+    shift += second;
+    unsigned char mask = 1 << shift;
     if (bits & mask)
         return true;
     return false;
@@ -1372,6 +1376,10 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
     return -1;
 }
 
+// f38m, Streak 0x1A55D0 (25 holds): CONV_STACK on origin / vel / racer in all 7 combinations, each with both add
+// orders: 25-35 (only vel alone keeps 25). The origin load is hoisted in front of the t store with or without the
+// pin. FxGlowStreak's parameter order (include/physics/corona.h) is the untested lead for the call set-up, after
+// the StepLaneSpan / NextTable result (docs/research/batches/f38m.md).
 extern char g_corona[];  // 0x005A9A00
 // FUNCTION: 0x001a55d0 (NONMATCHING same instructions; GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; esc217 also tried CVec4::operator*(-1.0f) for up (29 with add(pos,origin), 25 with add(origin,pos)), no pt local (45), pt before t (29); best score 25; f7b: every pos-first form scores the same 29 (copy then `+=` / `-=`, `.v` copies, reference locals for *origin and racer->pos, __m128 locals, one helper for pos and diff): the game creates its scratch values in the order &t (EDX), origin (ECX), racer (EDX) and loads both parameters before the multiply, ours origin first)
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
@@ -2247,8 +2255,10 @@ struct CTrafficWorldView
     unsigned char     m_active;         // +0x363BB
 };
 
-// 0x1A3470 (not decompiled): span in EAX, then four stack arguments (ret 0x10).
-void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int a, int b, int racer);
+// 0x1A3470: span in EAX, four stack arguments (ret 0x10). f38m: `span` is declared after `world`: every call site
+// finishes the span address (`lea eax,..`) before it pushes `world`, which is right-to-left evaluation of
+// (world, span, a, b, racer); with span declared first `push world` came one row early at all three sites.
+void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 
 // A local racer's object: slot 6 gives the key matched against the sections' [lo, hi].
 struct CRacerSlot6
@@ -2331,7 +2341,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                         world->m_spansLeft[r] = spans;
                         if (spans > 0) {
                             do {
-                                StepLaneSpan(&((CLaneSpan *) s->m_00)[world->m_spansLeft[r] - 1], world, a, b, r);
+                                StepLaneSpan(world, &((CLaneSpan *) s->m_00)[world->m_spansLeft[r] - 1], a, b, r);
                                 spans = world->m_spansLeft[r] - 1;
                                 world->m_spansLeft[r] = spans;
                             } while (spans > 0);
@@ -2349,10 +2359,17 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
 {
     if (tw->m_hasEdgeBits == 0)
         return false;
-    SEdgeByte bits = ((const SEdgeByte *)g_edgeBits)[index >> 2];
-    unsigned char bit = (unsigned char)((index % 4) * 2) + (side == 0);
-    unsigned char mask = (unsigned char)(1 << bit);
-    return (bits.b & mask) != 0;
+    // f38m: TestEdgeBit's matching statements (36 -> 6); the result as one expression here (if/return: 22).
+    unsigned char bits = g_edgeBits[index >> 2];
+    unsigned char second;
+    if (side == 0)
+        second = 1;
+    else
+        second = 0;
+    unsigned char shift = (index % 4) * 2;
+    shift += second;
+    unsigned char mask = 1 << shift;
+    return (bits & mask) != 0;
 }
 
 // CB3TrafficVehicle::Remove (0x1A75A0) with ReleaseRoute (0x1A8C30), CB3TrafficSystem::FreeRoute (0x1A3A80) and
@@ -2398,7 +2415,7 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
 // and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
-void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *view, int a, int b, int racer)
+void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int a, int b, int racer)
 {
     CONV_STACK(view);
     CONV_STACK(a);
@@ -2467,13 +2484,13 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *view, int 
     }
 }
 
-// FUNCTION: 0x001a3110 (NONMATCHING esc537 94 -> 82: UpdateLinks's b (and StepLink's) is `unsigned short` (the game pushes it as `xor edx,edx; mov dx,[..]`; UpdateLinks 0x1A5880 still MATCHES with StepLink's b ushort too, 47 with only UpdateLinks changed); a `const CTrafficPath *path` local before the kind test again worse (143); left: the span loop's &g_trafficPaths[path] built before the kind test, the inlined EdgeBitSet folds the g_edgeBits load into `test [mem],dl` (TestEdgeBit 0x1A4150's open problem), push order around StepLaneSpan; older: structure/branches/callees equivalent (StepLaneChoice, node loops, UpdateLinks, span loop, inlined edge-bit test), but homes differ: the game keeps world in EBP and the section in EDI, ours world=EDI and section=EBP; frame is push ecx + 4-byte local in the game vs sub esp,0xc; RefreshTimes (0x1A5790) is a NONMATCHING callee with the wrong convention (game: this=EDI); tried: key as ushort vs int (int right), CONV_STACK(world), ternary vs if/else for the span position (if/else right), hand-inlined EdgeBitSet vs call, sec declared early; esc376: the homes now agree (score 94 is the span loop: the game builds &g_trafficPaths[path] before the kind test and pushes the UpdateLinks key with `xor edx,edx; mov dx` (a CONV_STACK unsigned short param shape, ltcg-matching.md 0x85880) where ours has movzx); a `CTrafficPath *path` local before the kind test: 94 -> 154 (reverted); UpdateLinks's game body reads b as a dword, so its param type was not changed)
+// FUNCTION: 0x001a3110 ?UpdateRacerSection@@YGXHPAUCTrafficWorldView@@MH@Z
 // 0x1A1... caller: CB3TrafficSystem::Update (0x1A26EC), per local racer idx: key = the racer's section key (ECX), t on the stack.
 // Steps the racer's section when StepLaneChoice says it moved, otherwise works through the current section's lane spans.
-// f10a 82 -> 36: the inlined edge test copies its byte as an SEdgeByte (`mov al,[..]` .. `test al,dl`), and with
-// that the `const CTrafficPath *path` local before the kind test is right (it was worse before: 143). Left: the
-// edge test's load and `sete` scheduled after the `and` (TestEdgeBit's open order) and `push ebp` one row early
-// at the StepLaneSpan call. The int-sum form of the edge test is worse here (57).
+// History of the match: UpdateLinks's / StepLink's key is an `unsigned short` (esc537), the span's path is a
+// `const CTrafficPath *` local before the kind test (f10a), the inlined edge test uses TestEdgeBit's statements
+// (f38m, 36 -> 6) and StepLaneSpan declares `span` after `world` (f38m, 6 -> 0: the game finishes `lea eax,span`
+// before `push world`).
 void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx)
 {
     CONV_STACK(world);
@@ -2499,7 +2516,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
     }
     sec = &world->m_data->sections[world->m_section[idx]];
     if (world->m_spansLeft[idx] > 0) {
-        StepLaneSpan(&((const CLaneSpan *)sec->m_00)[world->m_spansLeft[idx] - 1], world, 0, 0, idx);
+        StepLaneSpan(world, &((const CLaneSpan *)sec->m_00)[world->m_spansLeft[idx] - 1], 0, 0, idx);
         world->m_spansLeft[idx]--;
         return;
     }
@@ -2561,6 +2578,12 @@ struct CRouteView
 // offset, a `unsigned char *` slot for m_48 (18), the point read through `path` (also a volatile read), a cursor
 // local; a `dir` local read before the m_48 store 30-32, m_48 stored after NextTable 104. Older:
 // only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; suspect: real PickOffset 0x1A6680 in our build takes this=EAX (copied to EDI), the game passes it in EDI direct (`mov edi,esi` before the call), so fix PickOffset's entry first (its tail `sete/dec/and` vs the game's branchy return, fxch in the x87 compares); best score 40; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for; esc332: minus/pt/off locals for the k select give the game's m_48 load hoisted above the je (45 -> 33; `pt + m_48` or an if/else alone: 45); what is left is only the PickOffset call (ours passes node in ESI, the game copies it to EDI: PickOffset's this=EDI convention, see 0x1A6680); best score 33)
+// f38m: SOLVED IN SCRATCH, needs include/world/roadnet.h (outside f38m's fence). The three rows are NextTable's
+// parameter order: declared `NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor)` the
+// call is evaluated right to left as offset (ECX), base (path reload into EAX), minus last (EDX, pushed after
+// the link is ready): Attach scores 0 and NextTable 0x1A6860 stays MATCH (build/agent_f38m/nt.py mboc; also mcbo
+// 0, cmbo 6, bocm 19). To land: the declaration in roadnet.h, the definition and this call in this file, and the
+// call in harness/world/trafficmodels.drv.cpp. CONV_STACK(path) is not needed (19 with and without).
 // `path` is really the junction the route attaches to (its links list nodes and the points along them).
 void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
 {
