@@ -770,20 +770,28 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
 // The side bar of the selected row `sel` (also the third row in mode 3).
 #define FLU_SIDE(spr, sel)                                                                          \
     {                                                                                               \
-        CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
         CFeBarSprite *s_ = (CFeBarSprite *)(sel);                                                   \
+        CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
         const float gap_ = 1.9f;                                                                    \
         float ay_ = a_->size.y + a_->pos.y;                                                         \
+        anchor.x = gap_;                                                                            \
         anchor.y = ay_ - (s_->size.y + s_->pos.y) + 0.95f;                                          \
         pivot.x = 0.5f;                                                                             \
         pivot.y = 0.0f;                                                                             \
         size.x = a_->pos.x;                                                                         \
         size.y = (s_->size.y + s_->pos.y) - gap_;                                                   \
-        anchor.x = gap_;                                                                            \
         FLU_BAR(spr);                                                                               \
     }
 
 // FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING)
+// w61b 400 -> 222 (insns 422 vs 431): (1) `int root2 = [0xD4]; int root = root2 ? root2 : [0xD0];` (the game stores root
+// to [ebp+8] at the join, ours spilled the first load before the compare): 400 -> 392; (2) mode 1/2 without the alloc
+// loop (`m_58 = 1; m_4c = Alloc(..)`, the game's straight form; the earlier 567 was with the `side` local): 392 -> 358;
+// (3) FLU_SIDE loads s_ before a_ (declaration order): the index-3 and index-1/2 side-bar tails are cross-jumped again
+// as the game's (one `ret 8` less per copy): 358 -> 225; (4) `size.x = 1.9f` first in the index-0 arm (the constant
+// is loaded earlier): 222. Left: the game recomputes `s_->size.y + s_->pos.y` for size.y after the stores to
+// pivot/size.x (ours CSEs it), `push 0x5579D0` immediates vs `push edi`, XMM/ECX numbering of the sums. Tried and
+// worse: anchor.y first in the index-0 arm (235), `anchor.x = gap_` first in FLU_SIDE (225, neutral).
 // w52b 560 -> 400 (insns 459 vs 431): (1) harness: the REAL CFeBarSprite::Setup 0xB52A0 (harness/frontend/widgets/
 // widgets_007.febar.inc) replaces the opaque stand-in (whose this/outer registers came out swapped, this=EDI, and which
 // left ESI/EDI alone): 560 -> 524 alone; (2) index 3 as `if (m_108 == 0) {ALLOC2; left; side} else {ALLOC1; left; Alloc
@@ -810,9 +818,8 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
 // panel after the selection moved to `index`. this/index: both on the stack, ret 8. See the report for the diff.
 void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
 {
-    int root = w->Raw<int>(0xD4);
-    if (root == 0)
-        root = w->Raw<int>(0xD0);
+    int root2 = w->Raw<int>(0xD4);
+    int root = root2 ? root2 : w->Raw<int>(0xD0);
     for (int i = 0; i < w->Raw<int>(0x58); i++) {
         CFeSpriteDef **slot = &(&w->Raw<CFeSpriteDef *>(0x4C))[i];
         if (*slot) {
@@ -832,14 +839,14 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
         if (index == 0) {
             FLU_ALLOC(1);
             {
-                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
                 CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
+                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
+                size.x = 1.9f;
                 size.y = (a_->size.y + a_->pos.y) - (b_->size.y + b_->pos.y) + 0.95f;
                 pivot.x = 0.5f;
                 pivot.y = 0.0f;
                 anchor.x = a_->pos.x;
                 anchor.y = (b_->size.y + b_->pos.y) - 1.9f;
-                size.x = 1.9f;
                 FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
             }
             w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
@@ -891,7 +898,8 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
         break;
     case 1:
     case 2:
-        FLU_ALLOC(1);
+        w->Raw<int>(0x58) = 1;
+        w->Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(root, w->m_layer);
         FLU_SIDE(w->Raw<CFeSpriteDef *>(0x4C), w->Raw<CFeSpriteDef *>(0x34 + index * 4));
         w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
         {

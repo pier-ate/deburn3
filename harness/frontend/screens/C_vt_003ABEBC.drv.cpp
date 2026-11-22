@@ -43,13 +43,21 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssClob();
     g_sbU8Sink += size;
 }
+#include "common/leafclob.h"
+// (a helper: an __asm block in the stand-in itself, or a store through a pointer, drops its this=EAX convention to a plain thiscall)
+static __declspec(noinline) void SbClobE3140()
+{
+    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3(); CLOB_ECX(); CLOB_EDX();
+}
 // esc483: Setup 0xE2D80 is expanded in Start (src copy); its one call left is 0xE3140 Func_E3140
 // (this=EAX, row on the stack, ret 4).
 void CB3ScrollVSelectComponent::Func_E3140(int row)
 {
     CONV_STACK(row);
     g_ssSink[3] = row + (int)this;
-    g_ssClob();
+    // w61b: the game's body writes only XMM0-3 + EAX/ECX/EDX (xmmclobber.py), so the caller keeps its XMM4-7 values
+    // across the row loop (the opaque g_ssClob() clobbered all eight).
+    SbClobE3140();
 }
 float g_fe_56A8CC, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C, g_fe_571950, g_fe_5718C8, g_fe_5718AC;
 char      g_feCameraTarget[16];         // 0x00557990
@@ -85,7 +93,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 }
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);
-PIN_FUNC(FormatVehicleSlotText);
 
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };    // 0x0039D870
 

@@ -107,6 +107,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<bool>(0xA) = true;
     w->Raw<bool>(0xB) = false;
     int tex = g_feTexDict.m_textureId;
+    int layer1 = layer + 1;
     w->Raw<float>(0x50) = width;
     w->Raw<float>(0x48) = g_fe_5718E0;
     w->Raw<float>(0x44) = g_fe_57191C;
@@ -123,7 +124,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
     w->Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
-        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartAlloc(tex, layer + 1);
+        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartAlloc(tex, layer1);
         w->Func_E3140(i);
     }
     w->Raw<CFeSpriteDef *>(0x30) = StartAlloc(tex, layer);
@@ -163,6 +164,16 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
 }
 
 // FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (NONMATCHING w52i: returns bool true as the game (`mov al,1` at 0x74441 before the epilogue; callers 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5 ignore AL, 0x6A11C is `call; pop esi; ret`), return type in the decorated name; w52d 571 -> 456 (insns 460 vs 466): StartSetImage takes pivot and size as FOUR FLOATS (CVec2 is align(8): by-value C2719) and builds its CVec2s inside, instead of const CVec2 * to the caller's locals: the pointer form kept both locals in stack memory (+0x28/+0x2c temps) where the game folds the (17,9)/(0.5,0.5) constants into XMM; scalar `pos` gave the same code (left as a pointer). Left: sprintf pop (`add esp,0xc` before push 0x1e), the zero register EDI/EBX in the Alloc compares (`cmp ecx,edi` vs ours `test`), index slot [esp+0x14] (game) vs [esp+0x10], XMM numbering/scheduling in the bar tail. w49u 602 -> 571: the `t.empty[0] = 0` store dropped (the game stores only t.str = 0 before sprintf; Utf8ToUnicode writes the terminator); no effect: the real Utf8ToUnicode leaf in the driver, PIN_FUNC(sprintf) as screens_019's driver, a named `nil` pointer for the Alloc compares (const-folded), count stored before pos (597, worse); left: the game pops sprintf's 12 bytes at once (`add esp,0xc` before `push 0x1e`) while ours defers it to one `add esp,0x10` after Utf8ToUnicode (lea offsets +0xC), the zero register EDI in the Alloc compares (ours keeps (layer+1)*16 in EDI, the game in [esp+0x18]). w23d: returning bool (header screenmgr.h `bool Start(..)` + 3 driver stand-ins in flow_014/flow_018/C_vt_003AC1F0) 602 -> 598 only; an uninitialised first argument for FormatVehicleSlotText(dummy, i) loads ECX from a slot (607); the zero register: the game uses EDI (xor edi,edi) for the Alloc compares after `this` is spilled; older: esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
+// w61b 452 -> 397 (insns 467 vs 466): (1) StartScrollSetup keeps `int layer1 = layer + 1` as its own local for the row
+// Allocs: VC otherwise folds (layer + 1) * 16 into layer * 16 + 16 and holds layer * 16 in EDI, which pushed the zero
+// register into EBX across the whole function (the game keeps `layer` in EBX, shifts layer1 per use and re-zeroes EDI
+// inside each inlined Alloc): 452 -> 433; (2) harness: Func_E3140's stand-in clobbers only XMM0-3/ECX/EDX (the game's
+// body writes no more: xmmclobber.py) through a call-free noinline __asm helper instead of the opaque g_ssClob(), so the
+// pitch and zero stay in XMM across the row loop as the game's: 433 -> 409 (a store through an unknown pointer in the
+// stand-in turned its `this` into ECX: conv DIFF); (3) harness: PIN_FUNC(FormatVehicleSlotText) dropped, the real body is
+// in the TU and LTCG gives it EDX only (conv SAME) with no `xor ecx,ecx`: 409 -> 397. Left: sprintf pop (`add esp,0xc`
+// before `push 0x1e`), tex in ECX (game) vs EDX, XMM numbering of pitch/zero (game XMM5/XMM4, ours XMM7), the arrow
+// images' CVec2 temp stores and the size constants' load positions.
 // Opens the car-select screen: the 100 vehicle slots (plus the optional "any" row) with their
 // texts and lock flags, the title ("Select a car" or "Car n"), the menu bar and the prompts.
 // `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
