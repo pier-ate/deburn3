@@ -150,6 +150,10 @@ bool CB3OnlineLobbyPage::Open(int arg)
 // esc292: sz + spr/origin + out all in one block after `unused` (21), origin in an inner block with sz declared
 // after it and out at function scope (21).
 // Suspect: unused/out slot order comes from a different local structure around FeDrawCellText (maybe an inline helper).
+// w54a: the game's MaxF temps reuse the slots of `unused` (+0xC) and `out` (+0x10), so both are expression
+// temporaries there, not named locals; tried (all 18 or worse): origin and out as one CVec2 (18, same layout),
+// text at function scope (29: frame 0x68, the temps take the lowest slots), FeDrawCellText through a by-value
+// forceinline wrapper bound to a const reference (59: an extra copy of the result).
 // Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
 // shows the page number "20" in the title text and re-lays the box and the scroll bar out around it.
 void CB3OnlineLobbyPage::ShowRows()
@@ -563,6 +567,7 @@ void CB3OnlineLobbyPage::PollPrompt()
 }
 
 // FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@CB3OnlineLobbyPage@@ (NONMATCHING 2 regalloc: the else arm's 16-bit sum is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; esc213: the 0x1282 count store after the if/else (hoisted back by c2) gave the game's `lea edx,[eax-1]` (7 -> 2); tried at 2: top+sel / ushort casts / sel += top / CFeListPos reference / count <= sum / ternary (12) / one local v (9-12) / m_top or At<>(4) re-read (6-14) / top declared first (4); esc576: `<` with the arms swapped (21), `sel + (unsigned short)top`, `s = sel; s += top`, count declared first, `&& this` (all 2), int sel (13), m_top direct (14), sel by reference (6), permuter 600 s mix (2); class: commutative-add destination tie; best score 2)
+// w54a: also tried `short sel` (5: movsx), still 2.
 // The player list's input: the active player's up / down move the selection (scrolling the window
 // at the ends), accept copies the chosen player's name and runs the pop-up; also the host's
 // kick prompt and the page footer.
@@ -1143,6 +1148,8 @@ static inline int OnlineCountPlayers()
 // left: `shl eax,4` of row*0x50 after the black stores (game right after lea eax*5, the ClearRow 0xA2C20
 // residue) and the loop's `xorps xmm0` one row late; tried: bar offset first / `(row*5)<<4` helper (worse),
 // level as one expression with `sum +=` (worse); esc259 56 -> 26 with ddc's body (8 moved rows left, no register or operand diffs); earlier: depends on SetRowBars' convention (level=ESI in the game); loop/count/divide structure and the inlined SetRowBars(row,-1) tail match, but we keep `this` and the float constants in registers across the calls (the game reloads `this` from [ebp+8] and the constants each time) and the inlined tail copies the colour with four integer moves instead of movaps)
+// w54a: same `shl eax,4` residue as ClearRow; `int off = row * 0x50` first and a `char *r` row pointer in
+// OnlineClearBars changed nothing (VC re-schedules both to the same order).
 // Refreshes the signal bars of the player rows from each player's lag (60..500 ms mapped to 4..0)
 // and of the own row from their mean; without players the own row has none.
 static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row);
@@ -1667,6 +1674,8 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 }
 
 // FUNCTION: 0x0009ee60 ?Slot0@CB3OnlineLobbyPage@@UAEXXZ (NONMATCHING 2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; esc213: `timer = g + timer` once before the test (6), a `float *timer` local (90), an int state local (6); best score 6)
+// w54a: `At<float>(0xC) = g_timeStep + At<float>(0xC);` once before the test (6, same two rows) and a
+// `switch (m_state) { case 0x10: .. }` for the test (500: the layout changes) tried; still 6.
 // 2 lines of 644 differ: the game loads g_timeStep, then `cmp byte [this+0x13ac],0x10`, then the timer
 // addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
 // the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
@@ -1967,6 +1976,14 @@ void CB3OnlineLobbyPage::UpdateNATData()
 }
 
 // FUNCTION: 0x0009fa60 ?Func_9FA60@CB3OnlineLobbyPage@@ (NONMATCHING: the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; esc213: do-while inside `if (count > 0)` with the posted test inside (62) or after (62), for inside `if (count > 0)` (78, posted goes to BL), `i > 0 &&` (63), `posted && count > 0` (65), `count >= 1 &&` (39); esc280: the loop + posted test in a forceinline local helper with count and posted as its locals threads the guard's jle to the end like the game (38: posted then lives in DL, not the game's stack byte, which the game zeroes at entry), posted by reference/pointer into that helper (60, = plain `if (posted)`), char flag (10), while loop (26); esc576: plain `if (posted)` re-tried (60), `posted == true` (64), `posted & (count > 0)` (86), `count <= 0 || !posted` early return (10), nested `if (count > 0) if (posted)` (10); best score 10)
+// w54a (cause of the 10): with `posted` declared after `count` and a plain `if (posted)` the structure is
+// the game's exactly (one guard, its jle straight to the pops, no second test; 38) and only `posted` differs:
+// ours holds it in DL (dead across every call, so VC enregisters it), the game keeps a stack byte [esp+0x12].
+// A MATCH_VOLATILE posted at the top + plain test: the guard's jle goes to the posted test (25: volatile
+// stops VC knowing posted == 0 on the no-loop path; so the game's byte is not volatile); volatile + the
+// `count > 0 &&` test is the old 10. A forceinline helper with `if (count <= 0) return false;` (44), `char`
+// posted (38), nested `if (count > 0) { for..; if (posted) .. }` (20/25). What makes VC keep a bool in memory
+// (as the dead HasHeadset result byte [esp+0x13] is) is still unknown.
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
 // in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
 // player's voice state about once a second.
