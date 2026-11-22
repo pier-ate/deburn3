@@ -77,12 +77,9 @@ static __forceinline void MvpTakeView(C_vt_003A9398 *self, CPlayerFlow *flow, in
     int mode = MvpViewMode(flow);
     MvpChase(flow)->Setup(self->m_slot, setupMode);
     MvpStartTimerView(flow, 1, mode, mode);
-    self->m_phase = 2;
-    self->m_step = 0;
-    self->m_time = 0.0f;
 }
 
-// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z (NONMATCHING w49g 434: harness only, the real CChaseState::Setup body (harness/ai/C_vt_003A9398.setup.cpp includes camera/cameratuning.cpp) replaces the stand-in, so Setup's mode is EDX as in the game and the conv line is SAME; the cause below is unchanged: `this` in EBP + the zero CSE'd into EBX (ENTER arm) in the game, `this` in EBX with a spill around Setup's `lea ebx` in ours; w22b 436, no change: Setup's mode in EDX via a stand-in shift by another value (harness/ai/C_vt_003A9398.unres.cpp) sends mode to the stack (440); the root cause stays `this` EBX (ours, pinned by Setup's this=EBX at the call, so a spill slot) vs EBP (game), then the CSE'd zero in EBX that follows from it; draft from the disassembly; esc526 900 -> 436: arms in the game's jump-table layout order (notify switch nested in case NOTIFY, LEAVE last falling into the epilogue), notifies 9/0xB as two expanded copies, blend/chase taken at each use (top-level locals hoisted `lea edi,[flow+0x2F0]` to the entry), SetState arg=EDI / StartTakeLoop this=EDI stand-ins; left: the game keeps `this` in EBP (ours EBX + a spill slot, EBX is Setup's this), CSEs the ENTER zero into EBX, stores m_next high dword first, and Setup's mode is EDX (stand-in ECX))
+// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z (NONMATCHING w59c 434 -> 385: notify 9 (0x168585..0x1686CB) returns after StartTimerView WITHOUT the m_phase = 2 / m_step = 0 / m_time = 0 stores, only notify 0xB (0x168788..) has them (the draft stored them in both copies: a behaviour bug, 18 insns more); tried, all 391-406: ENTER stores adjacent after the call, `m_phase = m_lookBack = 0`, `m_phase = m_step = 0`, the id compare in a bool local first; the zero CSE into EBX (xor ebx,ebx at 0x1683B3 before the m_lookBack byte store, `mov [ebp+0x24],ebx` after the call) is still not reproduced and is what puts `this` in EBP (EBX is then free for Setup's this: no spill slot; flow in ESI so TestFlag needs no `mov esi,..`); w49g 434: harness only, the real CChaseState::Setup body (harness/ai/C_vt_003A9398.setup.cpp includes camera/cameratuning.cpp) replaces the stand-in, so Setup's mode is EDX as in the game and the conv line is SAME; the cause below is unchanged: `this` in EBP + the zero CSE'd into EBX (ENTER arm) in the game, `this` in EBX with a spill around Setup's `lea ebx` in ours; w22b 436, no change: Setup's mode in EDX via a stand-in shift by another value (harness/ai/C_vt_003A9398.unres.cpp) sends mode to the stack (440); the root cause stays `this` EBX (ours, pinned by Setup's this=EBX at the call, so a spill slot) vs EBP (game), then the CSE'd zero in EBX that follows from it; draft from the disassembly; esc526 900 -> 436: arms in the game's jump-table layout order (notify switch nested in case NOTIFY, LEAVE last falling into the epilogue), notifies 9/0xB as two expanded copies, blend/chase taken at each use (top-level locals hoisted `lea edi,[flow+0x2F0]` to the entry), SetState arg=EDI / StartTakeLoop this=EDI stand-ins; left: the game keeps `this` in EBP (ours EBX + a spill slot, EBX is Setup's this), CSEs the ENTER zero into EBX, stores m_next high dword first, and Setup's mode is EDX (stand-in ECX))
 void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
@@ -159,6 +156,9 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
             return;
         case 0xB:
             MvpTakeView(this, flow, b, 1);
+            m_phase = 2;                    // only this copy restarts the start-view timer (game 0x168526)
+            m_step = 0;
+            m_time = 0.0f;
             return;
         case 0:
             if (flow->TestFlag(2) || flow->TestFlag(5)) {

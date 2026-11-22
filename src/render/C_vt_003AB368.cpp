@@ -1242,8 +1242,20 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
+// The strip's texture coordinates (the flame sprite's two bars) are the local of this inlined helper, not of
+// BoostFlameDrawA: a helper-local aggregate ranks above the caller's in the frame like the game's uvs (w59c: 492 -> 447).
+static __forceinline void DrawFlameStrip(const CHudSprite *spr, CVec4 &col, const CVec2 *pts)
+{
+    CVec2 uvs[4];
+    uvs[0].x = 0.0078125f;  uvs[0].y = 0.001953125f;
+    uvs[1].x = 0.4921875f;  uvs[1].y = 0.001953125f;
+    uvs[2].x = 0.0078125f;  uvs[2].y = 0.123046875f;
+    uvs[3].x = 0.4921875f;  uvs[3].y = 0.123046875f;
+    Draw2DTexturedStrip(&col, (const CVec2 *)spr, pts, 4, uvs);
+}
+
 // mvploop47 drafts: the flame particles and the pop-up messages (p564: BoostFlameDrawA is harness-visible)
-// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING w49d 557 -> 492: `CVec2 uvs[4]` (and pts) declared at function scope, not in the loop block (-> 492: the game then keeps peak/life/baseC.y/deltaC.y/size.x in XMM5/6/7/4/3 across the loop and reloads five registers after Draw2DTexturedStrip, as ours now does; insns 312 -> 323 of 319); `oldest` after sA (-2); left: the game's frame is 0x1a4 (uvs above pts at +0x170, ours uvs low at +0x58: block/function scope and the declaration order of uvs/pts/col/sc do not move it), the prologue loads only K2 (1/28) and 1.0 early with K1 (1/360) loaded later into the freed XMM0 (ours hoists both K1 and K2: life/peak/p14 end in XMM5/4/3 instead of 6/5/7, two loads of params[14]); tried: the eight scalars in the game's computation order (sA.y first; 518, the register keeping is lost), uvs as `uvs[i] = CVec2(a, b)` (529), col at function scope (same); w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
+// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING w59c 492 -> 447: the uvs are the local of the inlined helper DrawFlameStrip (a helper-local aggregate ranks above the caller's: the game's uvs sit above pts); a helper for pts or for both: 491 / 555, w49d 557 -> 492: `CVec2 uvs[4]` (and pts) declared at function scope, not in the loop block (-> 492: the game then keeps peak/life/baseC.y/deltaC.y/size.x in XMM5/6/7/4/3 across the loop and reloads five registers after Draw2DTexturedStrip, as ours now does; insns 312 -> 323 of 319); `oldest` after sA (-2); left: the game's frame is 0x1a4 (uvs above pts at +0x170, ours uvs low at +0x58: block/function scope and the declaration order of uvs/pts/col/sc do not move it), the prologue loads only K2 (1/28) and 1.0 early with K1 (1/360) loaded later into the freed XMM0 (ours hoists both K1 and K2: life/peak/p14 end in XMM5/4/3 instead of 6/5/7, two loads of params[14]); tried: the eight scalars in the game's computation order (sA.y first; 518, the register keeping is lost), uvs as `uvs[i] = CVec2(a, b)` (529), col at function scope (same); w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
@@ -1253,7 +1265,6 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
 {
     CVec2 pts[4];
-    CVec2 uvs[4];
     CVec2 size = spr->size;
     float life = params[12];
     float peak = params[13] * life;
@@ -1301,11 +1312,7 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
             pts[1] = centre + b;
             pts[2] = centre - b;
             pts[3] = centre - a;
-            uvs[0].x = 0.0078125f;  uvs[0].y = 0.001953125f;
-            uvs[1].x = 0.4921875f;  uvs[1].y = 0.001953125f;
-            uvs[2].x = 0.0078125f;  uvs[2].y = 0.123046875f;
-            uvs[3].x = 0.4921875f;  uvs[3].y = 0.123046875f;
-            Draw2DTexturedStrip(&col, (const CVec2 *)spr, pts, 4, uvs);
+            DrawFlameStrip(spr, col, pts);
         }
         i++;
     } while (--count != 0);
