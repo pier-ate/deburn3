@@ -39,10 +39,14 @@ PIN_METHOD(CPlayerCar, Func_104A90, PFN_104A90);
 typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
-CSlotTables g_slotTables;               // 0x00478934
+float       g_slotValue[7];             // 0x00478934
+CSlotRecord g_slotRec[6];               // 0x00478950
+int         g_slotFlagA[6];             // 0x004789F8
+CRandom     g_slotRand;                 // 0x00478A10
+int         g_slotFlagB[6];             // 0x00478A18
 CRacerSlotRec g_slotCars[16];           // 0x0064B380
 // esc329: re-escaped g_slotTables (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, &g_slotTables };
+void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_slotRec, (void *)&CPlayerCar::Func_104E20 };
 
 void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best);     // vehicle_001.p289.cpp
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
@@ -61,6 +65,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->Func_106370();
     car->Func_106150();
     car->Func_104A90((int)user);
-    Func_104890((CSlotEase *)&g_slotTables.rec[(int)v]);
+    Func_104890((CSlotEase *)&g_slotRec[(int)v]);
     CPlayerCar::Func_104E20(car);
 }

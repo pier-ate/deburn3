@@ -183,15 +183,15 @@ bool CVehicle::Func_1049A0(void *racer)
     s->m_1554 = false;
     s->m_1550 = true;
     s->m_1551 = true;
-    g_slotTables.keyHi = 0xDEADF00D;
-    g_slotTables.keyLo = 0x21520FF2;
+    g_slotRand.b = 0xDEADF00D;
+    g_slotRand.a = 0x21520FF2;
     signed char *slot = (signed char *)racer + 0x19BC;
-    CSlotRecord *r = &g_slotTables.rec[*slot];
+    CSlotRecord *r = &g_slotRec[*slot];
     r->m_04 = 0.0f;
     r->m_18 = 0;
-    g_slotTables.flagB[*slot] = 0;
-    g_slotTables.flagA[*slot] = 0;
-    g_slotTables.value[*slot] = 0.0f;
+    g_slotFlagB[*slot] = 0;
+    g_slotFlagA[*slot] = 0;
+    g_slotValue[*slot] = 0.0f;
     return true;
 }
 
@@ -689,10 +689,9 @@ struct CRacerCheckView
     char  m_2412;                       // +0x2412
 };
 
-// FUNCTION: 0x00104e20 (NONMATCHING structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306; esc635 280 -> 242: behaviour fix, the flagB switch's default skips the ease-record stores (goto past them), as the game's ja 0x105071 does)
+// FUNCTION: 0x00104e20 (NONMATCHING w57b 242 -> 167: ROOT CAUSE of the key reloads was the single CSlotTables struct: a store to value[slot] (variable index) may alias keyLo/keyHi of the same object, so every CRandom step stored b and reloaded; the game has SEPARATE globals (value[7] 0x478934, rec[6] 0x478950, flagA 0x4789F8, the generator 0x478A10, flagB 0x478A18), now g_slotValue/g_slotRec/g_slotFlagA/g_slotRand/g_slotFlagB: b stays in ESI across the three steps. Left: car is EBX in ours / ESI in the game and the slot EDX in ours / EBX in the game (the game puts the slot in a callee-saved register because eax/ecx/edx are busy with the key chain, rec pointer and a temp; ours puts the hi-word temp in a callee-saved one), so the m_2412 early return still merges its stores into the tail (ours pushes EBX at entry); tried w57b: rec tested through g_slotRec[slot].m_04/.m_18 (198), CONV_STACK removed + the function address in the driver's escape array (same code). Earlier: structure and constants match, schedule does not: the game keeps `this` in ESI, the slot in EBX, the key halves live in registers across the three steps (lo stored each step and re-read for the high half, hi stored only after the last: the key is not aliased by the float tables, ours stores hi every step and reloads), and the rec pointer is formed after the m_04/m_18 tests; a separate key object (g_slotRand) removed some reloads but not the rest; tried: five full case bodies, shared tail via ca/cc locals, CRandom through the table, separate CRandom object; esc432 287 -> 280: `int slot` (game movsx ebx + `test bl,1`), `0.0f >= rec->m_cur` (comiss 0,[m_cur]; jb), m_1404 stored after the cur reload. Left, the main cause: the game returns from the m_2412 block BEFORE `push ebx` (shrink-wrapped; its 1404/1400/1414 stores are an identical copy of the tail's, not merged), ours pushes EBX at entry, keeps the byte constant 1 in BL (`mov bl,1` for the 1446/1528 stores and `test bl,dl` for slot & 1) and tail-merges the early stores into the end; reading m_cur into a local first 306; esc635 280 -> 242: behaviour fix, the flagB switch's default skips the ease-record stores (goto past them), as the game's ja 0x105071 does)
 void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
 {
-    CONV_STACK(car);
     CCarSlotState *s = (CCarSlotState *)car;
     CRacerCheckView *r = (CRacerCheckView *)s->m_racer;
     car->m_1408 = 0.0f;
@@ -713,15 +712,15 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
     int slot = r->m_19BC;
     if (!(slot & 1))
         return;
-    CSlotEase *rec = (CSlotEase *)&g_slotTables.rec[slot];
+    CSlotEase *rec = (CSlotEase *)&g_slotRec[slot];
     if (0.0f >= rec->m_cur && !rec->m_on) {
-        if (g_slotTables.value[slot] > 0.0f)
-            g_slotTables.value[slot] -= g_frameTime;
-        CRandom *rnd = (CRandom *)&g_slotTables.keyLo;
-        g_slotTables.value[slot] = (float)rnd->Int() * g_breakerRandScale * 1.5f;
+        if (g_slotValue[slot] > 0.0f)
+            g_slotValue[slot] -= g_frameTime;
+        CRandom *rnd = &g_slotRand;
+        g_slotValue[slot] = (float)rnd->Int() * g_breakerRandScale * 1.5f;
         float hold = (float)rnd->Int() * g_breakerRandScale * 1.5f;
         float ca, cc;
-        switch (g_slotTables.flagB[slot]) {
+        switch (g_slotFlagB[slot]) {
         case 0:
             rec->m_a = 0.4f;
             cc = 0.01f;
@@ -758,16 +757,16 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
         rec->m_timer = hold;
         rec->m_cur = ca;
     skipEase:
-        if (g_slotTables.flagA[slot] == 0) {
-            g_slotTables.flagA[slot] = rnd->Int() % 3;
-            g_slotTables.flagB[slot] = rnd->Int() % 5;
+        if (g_slotFlagA[slot] == 0) {
+            g_slotFlagA[slot] = rnd->Int() % 3;
+            g_slotFlagB[slot] = rnd->Int() % 5;
         } else {
-            g_slotTables.flagA[slot]--;
+            g_slotFlagA[slot]--;
         }
     }
-    CSlotEase *cur = (CSlotEase *)&g_slotTables.rec[((CRacerSlotView *)s->m_racer)->m_19BC];
+    CSlotEase *cur = (CSlotEase *)&g_slotRec[((CRacerSlotView *)s->m_racer)->m_19BC];
     Func_104890(cur);
-    cur = (CSlotEase *)&g_slotTables.rec[((CRacerSlotView *)s->m_racer)->m_19BC];
+    cur = (CSlotEase *)&g_slotRec[((CRacerSlotView *)s->m_racer)->m_19BC];
     car->m_1404 = 0.0f;
     car->m_1400 = cur->m_out;
     car->m_1414 = car->m_1400;

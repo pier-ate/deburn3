@@ -3680,7 +3680,11 @@ address,name,kind,convention,confidence,source,notes
 0x001049A0,CVehicle::Func_1049A0,function,thiscall ret4 (virtual slot 6),medium,p140_veh,resets racer-slot state at +0x1550..0x157C and the per-slot tables at 0x478934
 0x00104D30,CPlayerCar::Func_104D30,function,thiscall (virtual slot 9; tail jmp 0x11ECF0),medium,p140_veh,per-frame throttle/brake update
 0x00106290,CPlayerCar::Func_106290,function,custom(this=eax),medium,p140_veh,racer-driver reset then matrix/force clear (caller 0x105FAA)
-0x00478934,g_slotTables,data,CSlotTables,low,p140_veh,per-racer-slot tables (value[7], rec[6]*0x1C, flagA, key 0xDEADF00D21520FF2, flagB)
+0x00478934,g_slotValue,data,float[7],medium,w57b,per-slot value table (was one g_slotTables struct: separate globals in the game)
+0x00478950,g_slotRec,data,CSlotRecord[6],medium,w57b,per-slot ease records 0x1C each
+0x004789F8,g_slotFlagA,data,int[6],medium,w57b,per-slot flag A countdown
+0x00478A10,g_slotRand,data,CRandom,medium,w57b,slot generator key (a=lo 0x21520FF2 b=hi 0xDEADF00D seed)
+0x00478A18,g_slotFlagB,data,int[6],medium,w57b,per-slot flag B (switch selector)
 0x00102600,CB3NetworkPlayer::Vfn02,func,this=ecx,matched,src/net/C_vt_003AC6E8.cpp,returns this+0x4B8
 0x0018E000,CB3AICar::Slot6,func,this=ecx,matched,src/vehicle/vehiclemodel.cpp,returns int at +0x18D0
 0x0018E040,C_vt_003B11C8::Slot4,func,this=ecx,matched,src/vehicle/vehiclemodel.cpp,

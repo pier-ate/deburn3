@@ -10,16 +10,13 @@ struct CSlotRecord                      // 0x1C bytes, array at 0x478950
     char  m_18;                         // +0x18
     char  pad19[3];
 };
-// The per-slot tables as one object at 0x478934 (six racer slots).
-struct CSlotTables
-{
-    float       value[7];               // +0x00 (0x478934)
-    CSlotRecord rec[6];                 // +0x1C (0x478950)
-    int         flagA[6];               // +0xC4 (0x4789F8)
-    int         keyLo;                  // +0xDC (0x478A10) the 0xDEADF00D21520FF2 marker
-    int         keyHi;                  // +0xE0 (0x478A14)
-    int         flagB[6];               // +0xE4 (0x478A18)
-};
-extern CSlotTables g_slotTables;        // 0x00478934
+// The per-slot tables (six racer slots): separate globals in the game, adjacent in declaration order.
+// w57b: one struct made a store to value[slot] alias the generator key, so 0x104E20 reloaded it every step.
+#include "core/random.h"
+extern float       g_slotValue[7];      // 0x478934
+extern CSlotRecord g_slotRec[6];        // 0x478950
+extern int         g_slotFlagA[6];      // 0x4789F8
+extern CRandom     g_slotRand;          // 0x478A10 a = lo, b = hi: the 0xDEADF00D21520FF2 marker
+extern int         g_slotFlagB[6];      // 0x478A18
 
 #endif

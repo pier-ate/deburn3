@@ -1525,6 +1525,11 @@ struct CRumbleHead
     char *m_4;
     char *m_8;
 };
+struct CRumbleSurf                       // one entry of the surface pool (m_8): type byte + flags byte
+{
+    unsigned char type;
+    unsigned char flags;
+};
 extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
 extern char g_rumblePoolA[];            // 0x005A3AB0
 extern char g_rumblePoolB[];            // 0x005A52B0
@@ -2581,7 +2586,7 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
 
 struct CRow3 { float x, y, z; };          // the xyz view of a CVec4 row (a triangle normal copied as a 12-byte struct)
 
-// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@ (NONMATCHING w49ac 219 -> 218: the hit's normal copy `*(CRow3 *)(p + 0x490) = *(const CRow3 *)&tri[3]` (a 12-byte struct copy: the game's `mov esi,[edx]; mov [eax],esi` x3 through two pointers, not three float stores); the game also RE-READS the list in the hit arm (`mov edx,[ecx+0x200]; mov eax,[edx+4]; lea edx,[eax+i*0x40+0x30]`): writing that (`CarAt<CContactList *>(this, 0x200)->tris[i].row[3]`) makes the arm identical bar ECX/EAX but scores 226 (380 insns vs 394), so it is not kept; tried w49ac, no gain: CastWheelRay `ok` as int (91 vs 92: dword slot, i*0x40 slot moves) or as if(driven) ok = ... (145), top.y = B + A (same), the loop test through a fresh [this+0x200] read without the tail `cl =` (244). Root of the `ok` spill in CastWheelRay (0x123790): the game keeps `ok` in CL because its Dot block takes EDX/EAX scratch (rule 6 scratch rotation), ours takes ECX; `this` ends in EDI because ours CSEs the [+0x200] list read across the Dot (one this-use fewer than id: w16a rule 1), the game re-reads it after the Dot (EAX was clobbered by `mov eax,[eax+4]`); the three frame spill slots [ebp-4/-8/-0xc] are ranked wm > n > ps in the game, ps > wm > n in ours; earlier w22c 588 -> 219: no `n` local (the game re-reads m_numWheels in every loop test and
+// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@ (NONMATCHING w57b 218 -> 171: the surface id is a type/flags union (`union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } sid`, `b = sid.type`, final test `(char)sid.w == 0x26`): the game's word store into a stack slot, dword read and `cmp byte [slot],0x26` (218 -> 173 -> 171, same view as 0x11AEF0's surf); the up-row select as if/else with a store in each arm (the ternary picked a pointer and loaded once), the ids re-read from a fresh [this+0x200] (218 -> 200 with these two); left: the spill slot ranking (game [ebp-0xc]=ecx wheel loop counter / [-8]=... ours numbered another way), CastWheelRay homes, the segment loop's list/offset registers. Earlier w49ac 219 -> 218: the hit's normal copy `*(CRow3 *)(p + 0x490) = *(const CRow3 *)&tri[3]` (a 12-byte struct copy: the game's `mov esi,[edx]; mov [eax],esi` x3 through two pointers, not three float stores); the game also RE-READS the list in the hit arm (`mov edx,[ecx+0x200]; mov eax,[edx+4]; lea edx,[eax+i*0x40+0x30]`): writing that (`CarAt<CContactList *>(this, 0x200)->tris[i].row[3]`) makes the arm identical bar ECX/EAX but scores 226 (380 insns vs 394), so it is not kept; tried w49ac, no gain: CastWheelRay `ok` as int (91 vs 92: dword slot, i*0x40 slot moves) or as if(driven) ok = ... (145), top.y = B + A (same), the loop test through a fresh [this+0x200] read without the tail `cl =` (244). Root of the `ok` spill in CastWheelRay (0x123790): the game keeps `ok` in CL because its Dot block takes EDX/EAX scratch (rule 6 scratch rotation), ours takes ECX; `this` ends in EDI because ours CSEs the [+0x200] list read across the Dot (one this-use fewer than id: w16a rule 1), the game re-reads it after the Dot (EAX was clobbered by `mov eax,[eax+4]`); the three frame spill slots [ebp-4/-8/-0xc] are ranked wm > n > ps in the game, ps > wm > n in ours; earlier w22c 588 -> 219: no `n` local (the game re-reads m_numWheels in every loop test and
 // bound), up0 copied first, MaxF/MinF (the inline-asm header helpers) for hi/lo, no `ps` local (the part-state pointer is re-read
 // per use), rad/rest read straight from memory in the two Y expressions (no register locals), the state-2 droop as a CVec4
 // temp (zero + .y) added with Vec4Add, topY/botY [6] (slot order of the game's frame), the ray direction length as
@@ -2636,13 +2641,16 @@ void CVehicle::Func_1239C0()
         float dist;
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] != 3 && CastWheelRay(&top[w], &bot[w], &idx, &dist)) {
             W[0xB3] = 1;
-            CContactList *cl = CarAt<CContactList *>(this, 0x200);
-            const CVec4 *tri = (const CVec4 *)&cl->tris[idx];
-            *(CVec4 *)(W + 0x20) = tri[3].y < g_k3A69B4 ? m_matrix->row[1] : tri[3];
-            unsigned short id = (unsigned short)cl->ids[idx];
-            int b = id & 0xFF;
-            if ((b >= 0 && b <= 0xB) || (b >= 0xC && b <= 0x14) || (char)b == 0x26)
-                *(unsigned short *)(W + 0xB0) = id;
+            const CVec4 *tri = (const CVec4 *)&CarAt<CContactList *>(this, 0x200)->tris[idx];
+            if (tri[3].y < g_k3A69B4)
+                *(CVec4 *)(W + 0x20) = m_matrix->row[1];
+            else
+                *(CVec4 *)(W + 0x20) = tri[3];
+            union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } sid;
+            sid.w = (unsigned short)CarAt<CContactList *>(this, 0x200)->ids[idx];
+            int b = sid.type;
+            if ((b >= 0 && b <= 0xB) || (b >= 0xC && b <= 0x14) || (char)sid.w == 0x26)
+                *(unsigned short *)(W + 0xB0) = sid.w;
             float len = dir.Length();
             *(CVec4 *)(W + 0x10) = MvpAdd(top[w], dir * (dist / len));
             *(float *)(W + 0x64) = (topY[w] - dist) + *(float *)(W + 0x50);
@@ -3080,7 +3088,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING 189; f23a: ONE cause for the top of the function: our build forwards the `acc.countFlat = 0` store along the first loop's skip edge (its own `xor eax,eax` zero, kept in EAX to the join after the loop, a load only on the loop-exit path), the game does not (the store takes the shared ESI zero and countFlat is loaded at 0x11B04F and 0x11B0F9); the extra zero is one more scratch temp, which is what pushes the head pointer to ECX and swaps EAX/ECX through both loops. Diagnostic only, not kept: `*(volatile int *)&acc.countFlat = 0` makes every row up to +0x151 equal (156, 722 insns = the game's); left then: n ([self+0x3A50]) EAX / countFlat ECX swapped, the slot groups. No plain form blocks the forwarding: counts stored through a `CContactAccum *` local (all init through it 186, counts only 208), `int count[2]`, long / unsigned / union views (189-214), `__int64` and memset zeroing (189-236), chained or swapped stores (189-190), acc.type = 0 after the counts (186 but `and byte [..],al`), i declared outside or used as the zero (189, 194), `before` read after CONV_EXPOSE (189), self computed after the counts (217); docs/research/batches/f23a.md; w10d 189 (251 -> 189: the extra-triangle surface is a word store through a type/flags union view (247), the -1000 force and the a/b products broadcast named floats from their own stack slots, `_mm_load1_ps(&x)` (220, 189; the game's CVec4 * float t-copies are all stored before either product), the a/b sum in the game's operand order; left: head pointer [edi+0x200] loaded into ECX at the top where the game loads it into EAX after `cmp eax,esi` (the cascade of EAX/ECX swaps through both loops), `xor eax,eax` zero for countFlat where the game shares ESI, the countFlat load hoisted above `test self` (game reloads at the join: 9 bytes, every later jcc operand), slot groups (game rec own slot 0x30, point shares the TransformPoint buffer slot 0x40, imp 0x50, pv shares the VelocityAt buffer 0x70; ours point own 0x30, pv 0x40, rec 0x50, imp 0x70: no declaration/type/reference form moves them), crash bool AL vs CL, vel4.w operand order, the 0x194 store position; tried w10d: stmtsweep (40 moves, 0 gain), self/before/rec/loop forms, do-while, reference-bound point/pv (209), char-array rec, countFlat/countWall init order (190); w7c 251 (253 w4c; the -1000 force through named `mass`/`k` locals: 253 -> 251; left: the game stores both float temps before either multiply, the Dot temp copies (game a: temp 0xc -> local 0x10, b in place) come from MvpAdd's right-to-left argument order evaluating row2*b first, rec shares a slot with the 0x44 object in ours but has its own at the lowest address in the game (S 0x24); the head-pointer load [edi+0x200] is hoisted to ECX at the top, the game loads it after `cmp eax,esi` into EAX and reloads per iteration); w4c 392 -> 253: the first dir.Normalise() is out of line as in the game (per-statement inline_depth(0): 330; it moved this to EAX, so the driver pins the method, this=ECX as at both game callers: 321), pt.y stored through the car (c + 0x164: 313), the surface TYPE byte cleared through a bit-field view (`and byte [esp+0x15c],0`), surf kept in a stack slot (CONV_EXPOSE) and the extra-triangle test written `countFlat > before` (255); left: surf is stored as a dword (game `mov word`), the -1000 force's two float temps (game stores both before either multiply), the a/b Dot temp slots, rec/point/imp/pv slot order (game rec 0x30, point 0x40, imp 0x50, pv 0x70), `w *= k` operand order, crash bool in AL vs CL; tried: stack slot order of rec/imp/pv declarations (347), MvpAdd(row2*b, row0*a) (281) or named products (273), `vel4.w = vel4.w * k`, zero/mode declaration moves, CONV_STACK_ASM(surf) via `mov ax, surf` (312), permuter 480 s: 239 only with an extra copy `c0 = nHi` (not kept); draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING 189 (w57b: re-examined, no change: the only diff above the first loop is f23a's forwarded zero / ECX-EAX head swap; no struct-aliasing lead as in 0x104E20 since acc escapes through every AddContactTriangle call); f23a: ONE cause for the top of the function: our build forwards the `acc.countFlat = 0` store along the first loop's skip edge (its own `xor eax,eax` zero, kept in EAX to the join after the loop, a load only on the loop-exit path), the game does not (the store takes the shared ESI zero and countFlat is loaded at 0x11B04F and 0x11B0F9); the extra zero is one more scratch temp, which is what pushes the head pointer to ECX and swaps EAX/ECX through both loops. Diagnostic only, not kept: `*(volatile int *)&acc.countFlat = 0` makes every row up to +0x151 equal (156, 722 insns = the game's); left then: n ([self+0x3A50]) EAX / countFlat ECX swapped, the slot groups. No plain form blocks the forwarding: counts stored through a `CContactAccum *` local (all init through it 186, counts only 208), `int count[2]`, long / unsigned / union views (189-214), `__int64` and memset zeroing (189-236), chained or swapped stores (189-190), acc.type = 0 after the counts (186 but `and byte [..],al`), i declared outside or used as the zero (189, 194), `before` read after CONV_EXPOSE (189), self computed after the counts (217); docs/research/batches/f23a.md; w10d 189 (251 -> 189: the extra-triangle surface is a word store through a type/flags union view (247), the -1000 force and the a/b products broadcast named floats from their own stack slots, `_mm_load1_ps(&x)` (220, 189; the game's CVec4 * float t-copies are all stored before either product), the a/b sum in the game's operand order; left: head pointer [edi+0x200] loaded into ECX at the top where the game loads it into EAX after `cmp eax,esi` (the cascade of EAX/ECX swaps through both loops), `xor eax,eax` zero for countFlat where the game shares ESI, the countFlat load hoisted above `test self` (game reloads at the join: 9 bytes, every later jcc operand), slot groups (game rec own slot 0x30, point shares the TransformPoint buffer slot 0x40, imp 0x50, pv shares the VelocityAt buffer 0x70; ours point own 0x30, pv 0x40, rec 0x50, imp 0x70: no declaration/type/reference form moves them), crash bool AL vs CL, vel4.w operand order, the 0x194 store position; tried w10d: stmtsweep (40 moves, 0 gain), self/before/rec/loop forms, do-while, reference-bound point/pv (209), char-array rec, countFlat/countWall init order (190); w7c 251 (253 w4c; the -1000 force through named `mass`/`k` locals: 253 -> 251; left: the game stores both float temps before either multiply, the Dot temp copies (game a: temp 0xc -> local 0x10, b in place) come from MvpAdd's right-to-left argument order evaluating row2*b first, rec shares a slot with the 0x44 object in ours but has its own at the lowest address in the game (S 0x24); the head-pointer load [edi+0x200] is hoisted to ECX at the top, the game loads it after `cmp eax,esi` into EAX and reloads per iteration); w4c 392 -> 253: the first dir.Normalise() is out of line as in the game (per-statement inline_depth(0): 330; it moved this to EAX, so the driver pins the method, this=ECX as at both game callers: 321), pt.y stored through the car (c + 0x164: 313), the surface TYPE byte cleared through a bit-field view (`and byte [esp+0x15c],0`), surf kept in a stack slot (CONV_EXPOSE) and the extra-triangle test written `countFlat > before` (255); left: surf is stored as a dword (game `mov word`), the -1000 force's two float temps (game stores both before either multiply), the a/b Dot temp slots, rec/point/imp/pv slot order (game rec 0x30, point 0x40, imp 0x50, pv 0x70), `w *= k` operand order, crash bool in AL vs CL; tried: stack slot order of rec/imp/pv declarations (347), MvpAdd(row2*b, row0*a) (281) or named products (273), `vel4.w = vel4.w * k`, zero/mode declaration moves, CONV_STACK_ASM(surf) via `mov ax, surf` (312), permuter 480 s: 239 only with an extra copy `c0 = nHi` (not kept); draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; esc246: ddc's body (one if block, acc.car, MinF, Dot members) 1798 -> 400; best score 400; esc442 (392): the game
 // clears only the surface TYPE byte (`and byte ptr [esp+0x15c],0`, read back as a word at 0x11BB74): a bit-field view
 // `struct { unsigned short type : 8, flags : 8; }` with `->type = 0` produces that instruction (393, reverted: it lands
 // before the game's `mov eax,[edi+0x200]`, which ours hoists to the top as ECX; the game also reuses its zero register
@@ -4474,7 +4482,7 @@ static __forceinline void RumbleCopy64(char *dst, const char *src)
     d[3].v = s[3].v;
 }
 
-// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
+// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING w57b 187 -> 96: the game's four copies are NOT one form: loop 1 (4 triangles) and the two extra lists are 64-byte STRUCT assignments (`((CContactTri *)h->m_4)[n] = src` with the list index `n` read once for the 0x60 test: loop 1 gives `add eax,[edx+4]` + the walk pointer's early `add ecx,0x40`, the lists give `[eax+ebx]` first), loop 2 (6 triangles) stays RumbleCopy64 (`mov ebx,[edx+4]`; [eax+ebx]); left: the four surface byte stores are `lea eax,[eax+edx*2]; mov byte [eax]` in the game (a typed CRumbleSurf element or a named element pointer folds the same: tried), loop 1 / loop 2 head pad (jmp over a pad in the game's loop 1, ours in loop 2), loop 2's count increment in EBX (ours EDX), the last loop's `[eax+edi+0x4b2]` operand order. Earlier esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
 // The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
 // world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
 // +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
@@ -4495,7 +4503,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
 #define RUMBLE_HEAD (CarAt<CRumbleHead *>(c, 0x200))
 #define RUMBLE_TAIL(surf_) \
     *(short *)(RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0 * 2) = 0; \
-    *(RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0 * 2) = (surf_); \
+    { CRumbleSurf *e_ = (CRumbleSurf *)RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0; e_->type = (surf_); } \
     RUMBLE_HEAD->m_0++
     int n0 = RUMBLE_HEAD->m_0;
     if (CarAt<char>(c, 0x1350)) {
@@ -4504,7 +4512,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
             int i = 4;
             do {
                 CRumbleHead *h = RUMBLE_HEAD;
-                RumbleCopy64(h->m_4 + h->m_0 * 0x40, src - 0x20);
+                ((CContactTri *)h->m_4)[h->m_0] = *(const CContactTri *)(src - 0x20);
                 src += 0x40;
                 RUMBLE_TAIL(0x26);
             } while (--i);
@@ -4530,18 +4538,20 @@ void __fastcall CarGatherContacts(CVehicle *car)
         if (CarAt<int>(c, 0x3A50) > 0) {
             for (int i = 0; i < CarAt<int>(c, 0x3A50); i++) {
                 CRumbleHead *h = RUMBLE_HEAD;
-                if (h->m_0 >= 0x60)
+                int n = h->m_0;
+                if (n >= 0x60)
                     break;
-                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x1590 + i * 0x40);
+                ((CContactTri *)h->m_4)[n] = ((const CContactTri *)(c + 0x1590))[i];
                 RUMBLE_TAIL(0x21);
             }
         }
         if (CarAt<int>(c, 0x3A58) > 0) {
             for (int i = 0; i < CarAt<int>(c, 0x3A58); i++) {
                 CRumbleHead *h = RUMBLE_HEAD;
-                if (h->m_0 >= 0x60)
+                int n = h->m_0;
+                if (n >= 0x60)
                     break;
-                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x2010 + i * 0x40);
+                ((CContactTri *)h->m_4)[n] = ((const CContactTri *)(c + 0x2010))[i];
                 RUMBLE_TAIL(0x21);
             }
         }
