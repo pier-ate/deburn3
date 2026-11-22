@@ -87,7 +87,7 @@ extern float g_fe_56E750;                                       // 0x0056E750
 extern char g_fe_467738[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
-// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCOnlineScreen3ABF84@@@Z (NONMATCHING the template-record copy, hoisted constants, jump table and both panel arms follow the disassembly; differs in: the game keeps the loop increment/test right after case 0's clear block (others jump back to it) where ours puts it last, ebx is also hoisted with template+0x4C (game: only +0x38/+0x3C/+0x40/colour), the early m_49 test uses the zero register of the loop counter (cmp cl,dl), and the mid-function scheduling of the constants/m_49 loads; tried: copy orders (the listed one hoists the closest set), rec reference vs direct array expressions after the copy (direct is right), per-case text locals not tried)
+// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCOnlineScreen3ABF84@@@Z (NONMATCHING w55c (313, unchanged; layout read): the game lays out dispatch, case 0's clear block, the loop latch, the post-loop panel arm A, THEN cases 1-6 (all jumping back into case 1's m_text store) and arm B; ours puts the latch after the cases. Case 0 and case 6's else-arm SHARE one clear block in the game (case 6 jumps to +0x1AE after its own m_text=0 store) and `i` is not constant-folded into it (`imul eax,edx,0x3C`); ours folds i=0 / i=6 into absolute addresses in each copy. tried: `int n = i` copies (copy-propagated, same), a static function for the clear (a call: 337; as __forceinline: 313 again); the template-record copy, hoisted constants, jump table and both panel arms follow the disassembly; differs in: the game keeps the loop increment/test right after case 0's clear block (others jump back to it) where ours puts it last, ebx is also hoisted with template+0x4C (game: only +0x38/+0x3C/+0x40/colour), the early m_49 test uses the zero register of the loop counter (cmp cl,dl), and the mid-function scheduling of the constants/m_49 loads; tried: copy orders (the listed one hoists the closest set), rec reference vs direct array expressions after the copy (direct is right), per-case text locals not tried)
 // Lays the board's seven text rows out (a copy of the template record per row, its text id by row, the
 // cell and step tables), then places the board's panel (two layouts, by the totals flag) and refreshes it.
 void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
@@ -206,15 +206,15 @@ static __forceinline void FillBoardStyle(int column, const UTF16 *text, float si
     SBoardStyle &s = g_fe_56D6B0[column];
     const SBoardStyle &t = g_fe_56D660;
     s.colour = t.colour;
-    s.m_10 = t.m_10;
-    s.m_14 = t.m_14;
-    s.m_18 = t.m_18;
-    s.m_1c = t.m_1c;
+    *(int *)&s.m_10 = *(const int *)&t.m_10;        // the game copies these as dwords (mov edx,[..]), m_20 as a float
+    *(int *)&s.m_14 = *(const int *)&t.m_14;
+    *(int *)&s.m_18 = *(const int *)&t.m_18;
+    *(int *)&s.m_1c = *(const int *)&t.m_1c;
     s.m_20 = t.m_20;
-    s.m_24 = t.m_24;
+    *(int *)&s.m_24 = *(const int *)&t.m_24;
     s.text = t.text;
-    s.m_2c = t.m_2c;
-    s.m_30 = t.m_30;
+    *(int *)&s.m_2c = *(const int *)&t.m_2c;
+    *(int *)&s.m_30 = *(const int *)&t.m_30;
     CVec2 centre(1.0f, 0.5f);
     *(int *)&s.m_10 = *(const int *)&centre.x;
     *(int *)&s.m_14 = *(const int *)&centre.y;
@@ -232,8 +232,19 @@ static __forceinline void BoardDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 0, sep);
 }
 
-// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING; esc281: `value = -value` before the minus-sign store, 498 -> 492; best score 492)
-// Differs: register homes (game: column=EBX, row offset=EDI, j=ESI with j and the row offset spilled to
+// One signed number cell (cases 1, 2, 4 of Func_96FE0 each expand it; VC merges the tails afterwards).
+static __forceinline void BoardNumber(UTF16 *dst, int value)
+{
+    if (value < 0) {
+        value = -value;         // before the store: the game's `neg` fills the load-use gap (esc281)
+        *dst = g_minusSign;
+        dst++;
+    }
+    BoardDigits(dst, value, g_thousandSep);
+}
+
+// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING; esc281: `value = -value` before the minus-sign store, 498 -> 492; w55c: 492 -> 389 (BoardNumber expanded per case 1/2/4 instead of a shared `goto format`, so VC cross-jumps the tail AFTER jump-threading and knows j != 0 / show on the way to the record arm; every field read as g_onlineBoard[row].f, not through a row reference; the style copy as dword copies like the game))
+// Differs (w55c, 389): register homes (game: column=EBX, row offset=EDI, j=ESI with j and the row offset spilled to
 // [esp+0x14/0x18]; ours: j=EBX, column=EDI, row=ESI), the case-0 (name) and empty-record arms are laid out
 // differently, and the record/style arms schedule their stores differently. Tried: CONV_STACK(column), a
 // board-row reference local hoisted before the loop (no change).
@@ -243,26 +254,25 @@ static __forceinline void BoardDigits(UTF16 *p, unsigned n, UTF16 sep)
 void __stdcall Func_96FE0(int row, int column)
 {
     CONV_STACK(column);
-    const SOnlineBoardRow &r = g_onlineBoard[row];
+    // w55c: every field is read as g_onlineBoard[row].f (the game's `[edi+disp]` off one row offset); a hoisted
+    // row reference / pointer local made the base a pointer register (492 -> 397 with the BoardNumber copies).
+#define r g_onlineBoard[row]
     for (int j = 0; j < 7; j++) {
         bool show = true;
         if (r.m_used) {
             char text[0x23];
             int value;
-            UTF16 *dst;
             switch (j) {
             case 0:
                 _snprintf(text, 0x23, "%s", r.m_player);
                 Utf8ToUnicode(text, g_fe_467A28[0][column], 0x23);
                 break;
             case 1:
-                value = BOARD_ROW_INT(r, 0x18);
-                dst = g_fe_467A28[1][column];
-                goto format;
+                BoardNumber(g_fe_467A28[1][column], BOARD_ROW_INT(r, 0x18));
+                break;
             case 2:
-                value = BOARD_ROW_INT(r, 0x24);
-                dst = g_fe_467A28[2][column];
-                goto format;
+                BoardNumber(g_fe_467A28[2][column], BOARD_ROW_INT(r, 0x24));
+                break;
             case 3:
                 value = BOARD_ROW_INT(r, 0x20);
                 if (value < 0) {
@@ -279,15 +289,7 @@ void __stdcall Func_96FE0(int row, int column)
                     show = false;
                     break;
                 }
-                value = r.m_score;
-                dst = g_fe_467A28[4][column];
-            format:
-                if (value < 0) {
-                    value = -value;     // before the store: the game's `neg` fills the load-use gap (esc281)
-                    *dst = g_minusSign;
-                    dst++;
-                }
-                BoardDigits(dst, value, g_thousandSep);
+                BoardNumber(g_fe_467A28[4][column], r.m_score);
                 break;
             case 5:
                 _snprintf(text, 0x23, "%d", BOARD_ROW_INT(r, 0x1c));
@@ -356,6 +358,7 @@ void __stdcall Func_96FE0(int row, int column)
             g_fe_467760[j][column].c = (int)&rec;
         }
     }
+#undef r
 }
 
 // esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Refresh

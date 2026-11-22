@@ -896,7 +896,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);               
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 extern CFont *g_fontSmall;              // 0x004D6188
 
-// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (NONMATCHING frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
+// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (NONMATCHING w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
 // Builds the settings table: column widths and offsets, the colour / text / font of every cell (row 1
 // holds the captions) and the draw callbacks of every cell record.
 void COnlineScreen3ABF9C::Func_B1660()
@@ -952,24 +952,22 @@ void COnlineScreen3ABF9C::Func_B1660()
         rows[i].pivot = pivot;
         int j = 0;
         do {
-            int idx = i * 5 + j;
-            SSettingsCell *cell = &cells[idx];
             if (i == 1) {
-                cell->colour = g_feTextColour;
-                cell->text = g_textBank->strings[g_settingsCaptionIds[j]];
+                cells[i * 5 + j].colour = g_feTextColour;
+                cells[i * 5 + j].text = g_textBank->strings[g_settingsCaptionIds[j]];
             } else {
-                cell->colour = g_feFade.colour;
-                cell->text = texts[idx];
+                cells[i * 5 + j].colour = g_feFade.colour;
+                cells[i * 5 + j].text = texts[i * 5 + j];
             }
-            cell->textSize = 26.0f;
-            cell->font = g_fontSmall;
-            cell->m_4c = 0;
-            if (j == 4) {
-                cell->pivot = CVec2(0.5f, 0.0f);
-            } else if (j == 1) {
-                cell->pivot = CVec2(1.0f, 0.0f);
+            cells[i * 5 + j].textSize = 26.0f;
+            cells[i * 5 + j].font = g_fontSmall;
+            cells[i * 5 + j].m_4c = 0;
+            if (j == 1) {
+                cells[i * 5 + j].pivot = CVec2(1.0f, 0.0f);
+            } else if (j == 4) {
+                cells[i * 5 + j].pivot = CVec2(0.5f, 0.0f);
             } else {
-                cell->pivot = CVec2(0.0f, 0.0f);
+                cells[i * 5 + j].pivot = CVec2(0.0f, 0.0f);
             }
             j++;
         } while (j < 5);

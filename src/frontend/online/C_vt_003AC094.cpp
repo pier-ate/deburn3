@@ -42,7 +42,7 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 
 // Formats a signed number with the thousands separator (the game shares this tail between the cases).
 // A macro (a helper function was tried too).
-#define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               StatDigits(p_, v_);        } while (0)
+#define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       v_ = -v_;                                       *p_++ = g_minusSign;                        }                                               StatDigits(p_, v_);        } while (0)
 
 // FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ
 // SetupDefault (0xF0E70) is declared (list, items, width): the game sets items=ECX up before list=EDX.
@@ -182,14 +182,20 @@ extern CVec4 g_feColourSelected;                // 0x00557890
 
 // esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Func_AE800
 // called FormatTextArgs 0x7CC90 directly.
-static __forceinline void StatTotalText(const int *args, unsigned short *out, const unsigned short *fmt,
-                                        const int *rest)
+static __forceinline void StatTotalText(int total, unsigned short *out, const unsigned short *fmt, int rest)
 {
-    FormatTextArgs(args, out, fmt, rest);
+    FormatTextArgs(&total, out, fmt, &rest);
 }
 
 // FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ (NONMATCHING)
-// NONMATCHING: frame (0x38), convention (this=EBX), both cell loops (int, rolled), the row loop (char counter,
+// w55c 274 -> 194 (and Func_AEE30 123 -> 57): the harness FormatMoney / IntToWStr stand-ins were opaque (g_ecClob),
+// so g_minusSign / g_thousandSep were reloaded per site; both are now call-free leaves (IntToWStr the real body via
+// common/inttowstr_leaf.h INTTOWSTR_REAL_BODY) and the game's SI/DI hoist appears. FORMAT_SIGNED negates before
+// the minus-sign store (the game's `neg ecx; mov [eax],si`). StatTotalText takes total/rest by value (the
+// game's late `mov [esp+..],0xAD` just before the call). Left (194): every stack offset below the name buffer is
+// 8 off (the game's spill slots sit at +0x14/+0x18, total/rest at +0x1C/+0x20, the name shares the CVec2
+// temporaries' slots at +0x28), the m_list6 head CVec2(-1,-1) goes through a [esp+0x2C]/[esp+0x30] local in the game.
+// (older note) NONMATCHING: frame (0x38), convention (this=EBX), both cell loops (int, rolled), the row loop (char counter,
 // rolled) and every store address/value are in the game's shape. Differs: g_minusSign/g_thousandSep are loaded
 // once up front and kept in SI/DI in the game (reloaded per site here); the four hoisted float constants
 // (-1, 80, 144, 8) are loaded in another order/XMM numbers; the temp CVec2 slots and the total/rest slots sit
@@ -222,11 +228,7 @@ void COnlineScreen3AC094::Func_AE800()
     m_caption[4] = g_textBank->strings[0x249];
     FORMAT_SIGNED(m_buf[4], m_10);
     m_caption[5] = g_textBank->strings[0x4BE];
-    {
-        int total = m_30 + m_2c;
-        int rest = 0xAD;
-        StatTotalText(&total, m_buf[5], g_textBank->strings[0x3B5], &rest);
-    }
+    StatTotalText(m_30 + m_2c, m_buf[5], g_textBank->strings[0x3B5], 0xAD);
     m_list6.rows = m_list6.rowArr;
     m_list6.m_1c = m_440;
     m_list6.footerObj.a = 40.0f;

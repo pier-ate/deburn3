@@ -16,7 +16,9 @@ extern const int g_carTextIds[67] = { 0x611 };
 extern const int g_optionTextIds[36] = { 0x524 };
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
-static void __fastcall EcFast(int a, int b) { g_ecSink[0] = a + b; g_ecClob(); }
+// w55c: no clobbering call: the game's FormatMoney only reads g_minusSign / g_thousandSep and writes through out,
+// so Func_AE800 keeps both in SI / DI across it.
+static void __fastcall EcFast(int a, int b) { g_ecSink[0] = a + b; }
 PIN_FUNC(EcFast);
 void FormatMoney(UTF16 *out, int value)
 {
@@ -31,16 +33,10 @@ void FormatBankText(unsigned short *out, ...)
 }
 PIN_FUNC(FormatBankText);
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_ecSink[3] = (int)dst;
-    g_ecSink[4] = value;
-    g_ecSink[12] = minDigits + separator;
-    g_ecClob();
-    return (UTF16 *)g_ecSink[13];
-}
+// w55c: the game's IntToWStr is a leaf that writes only through dst: a clobbering stand-in made Func_AE800 reload
+// g_minusSign / g_thousandSep per site (the game keeps them in SI / DI).
+#define INTTOWSTR_REAL_BODY
+#include "common/inttowstr_leaf.h"
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
 // esc363: the camera_005 leaf body here and string_001's WStrNCpy below give both SAME conventions
 // (index=ECX; dst=EAX src=ECX) but 0xAEE30 stays 123 (neutral): reverted.
