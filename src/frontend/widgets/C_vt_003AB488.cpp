@@ -57,15 +57,17 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
     n->colour.w = 1.0f;
     return n;
 }
+// The CVec2 is an expression temporary, not a named local (f38x): a named 8-aligned local makes Open a function
+// its aligned caller (C_vt_003AC0A4::Slot0 0x72CC0) aligns for, so in the whole-program link Open lost its own
+// `and esp,-8` and gave CFeTallyObj::Init 0xB79A0 an aligned entry too; a temporary is aligned on the frame but
+// asks nothing of the callers (the game realigns in both).
 static __forceinline void FeSetPos(CGt2dFrame *n, float x, float y)
 {
-    CVec2 p(x, y);
-    n->pos = p;
+    n->pos = CVec2(x, y);
 }
 static __forceinline void FeSetSize(CGt2dFrame *n, float x, float y)
 {
-    CVec2 s(x, y);
-    n->size = s;
+    n->size = CVec2(x, y);
 }
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
@@ -116,6 +118,8 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 
 // FUNCTION: 0x000b5770 ?Open@C_vt_003AB488@@QAE_NXZ
 // esc636 6 -> MATCH: AssignRef on FeAddChildInline's pos.y zero store moves the xorps above the 320.0 load.
+// f38x whole-program MATCH (was 114 in the link: no `and esp,-8`, locals off EBP): FeSetPos / FeSetSize build
+// their CVec2 as a temporary (see there), and CFeTallyObj::Init 0xB79A0 does the same; relink f38x_final +2, 0 lost.
 // History (esc612 23 -> 6: FeAddChildInline's parent store
 // through a named slot (`CGt2dFrame **par = &n->parent; *par = parent;` before the pos stores) lands right after
 // `add eax,8` like the game's; left: the 320.0 load is hoisted above the xorps (game: after it); FeSetPos through a

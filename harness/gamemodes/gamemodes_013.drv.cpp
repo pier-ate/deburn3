@@ -75,7 +75,7 @@ int g_3FA5B4, g_3FA5C4, g_3FA0F4, g_3FA104, g_3F9DD4, g_3F9DE4;
 int g_localOwnerId;
 CSnapshotBuffer g_snapshot;
 CSnapHeader *g_snapshotInHeader;
-void *g_snapshotInData;
+char *g_snapshotInData;
 struct CFrontEndRequest { int m_data[0x100]; };
 CFrontEndRequest g_frontEndRequest;
 extern "C" char g_frontEndFlowStorage[0x100];

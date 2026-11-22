@@ -52,7 +52,7 @@ static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 static const CgsID kFrontEndReturnState4 = 0x94413E497BA7576Bui64;
 static const CgsID kFrontEndReturnState3 = 0x943D84EEB02101E9ui64;
 extern CSnapHeader *g_snapshotInHeader;         // 0x004D5144
-extern void        *g_snapshotInData;           // 0x004D5148
+extern char        *g_snapshotInData;           // 0x004D5148 (bytes: net_013's HandleSnapBlock writes at buf + offset)
 
 // The player's last-heard-from time (CNetPlayer +0x4D7C, in the padding of netsession_min.h).
 inline float PlayerLastSeen(const CNetPlayer *p) { return *(const float *)((const char *)p + 0x4D7C); }

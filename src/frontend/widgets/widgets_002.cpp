@@ -911,14 +911,24 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     Draw2DRects((const C2DColour *)&mainCol, &off, g_2dCorners, n, g_2dUVs);
 }
 
+// Copies a CVec2 field by field.
+static inline void SetVec2(CVec2 &dst, const CVec2 &v)
+{
+    dst.x = v.x;
+    dst.y = v.y;
+}
+
 // FUNCTION: 0x000b79a0
 // esc307 MATCH: the m_v zeroes as a `for (j < 2)` loop over the two columns (the layer stores no longer sink past
 // them: 25 -> 9) and the driver's untrusted call moved out of the aligned HarnessEntry (R7c: the address-take
-// there made Init AE, so it got an EBP frame instead of `and esp,-8`). The dead CVec2 `zero` makes it W.
+// there made Init AE, so it got an EBP frame instead of `and esp,-8`).
+// f38x (whole-program MATCH): the zero is a CVec2 TEMPORARY passed to an inline setter, not a named local. Both
+// give the `and esp,-8` frame with no local here, but a named CVec2 also makes Init a callee its callers align
+// for, and in the link Open 0xB5770 (aligned through C_vt_003AC0A4::Slot0 0x72CC0) then gave it an aligned entry:
+// no `and esp` (score 9). With temporaries in both, Open and Init realign for themselves as in the game.
 // History: (the game's Init has an `and esp,-8` frame with no local: esc5 (R7b) its only caller 0xB5770 realigns for itself and gives it no aligned entry; the harness reproduces the frame with an address-taken caller (no aligned helpers) plus field-wise zero stores and a deleted CVec2 (score 16), but then m_layerA/m_layerB are stored after the float zeroes; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local, dead CVec2 local, aligned caller helpers in the driver (one and two); esc254 from ddc 101 -> 25: driver reaches Init through ALIGN_UNTRUSTED_CALL with layers from m_layerW (registers) + `CVec2 zero` with component copies; left: no `and esp` and the m_layerA/m_layerB stores sink after the zeroes (= ddc 25))
 void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
 {
-    CVec2 zero(0.0f, 0.0f);
     m_0c = 0;
     for (int i = 0; i < 2; i++) {
         m_sprite[i] = 0;
@@ -931,10 +941,8 @@ void CFeTallyObj::Init(CFeTexDict *dict, int layerA, int layerB)
     m_layerA = layerA;
     m_layerB = layerB;
     for (int j = 0; j < 2; j++) {
-        m_v[0][j].x = zero.x;
-        m_v[0][j].y = zero.y;
-        m_v[1][j].x = zero.x;
-        m_v[1][j].y = zero.y;
+        SetVec2(m_v[0][j], CVec2(0.0f, 0.0f));
+        SetVec2(m_v[1][j], CVec2(0.0f, 0.0f));
     }
     m_4c = -1.0f;
     m_b56 = 0;
