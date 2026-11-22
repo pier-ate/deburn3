@@ -381,28 +381,17 @@ extern float g_envSkyBandVHi;                                       // 0x0060E1C
 // this=EAX (g_environment). When the sky is on, renders into the effect target a 64x32 2D picture from the
 // sky texture: a time-of-day column, 13 bands whose v follows the sun's radial value (EnvDirToAngle of the
 // current entry's sun direction) and a second column; then restores the saved render target.
-// FUNCTION: 0x001891f0 ?PrepareView@CEnvironment@@QAEXXZ (NONMATCHING)
-// w49ae 197 -> 184: the band loop is a counted loop over a band-pair index i (`while (i < 12)`, i++ between the
-// two halves; second half corners[2 * i - 1]) with the float counter k kept separately (`k += 2; y = (float)k`):
-// VC then strength-reduces i into the game's second induction variable (eax = 16 * i step, edi/ecx = k for the
-// cvtsi2ss), the `while (k < 24)` form indexed everything by k. Left in the loop: the game's IV starts at -4 with
-// two base registers (corners - 4, uvs - 4 for the second half: `lea ecx,[esp+0x50]; sub ecx,4`), ours at -8 with
-// constant displacements; `corners[k - 1]` for the second half 193, for (i = 0; ..; i++) with 2 * i + 1 207, swapping
-// the corners/uvs declarations moves nothing (still corners 0x120, uvs 0x50: game reversed).
-// Differs: the band loop (the game strength-reduces it over two base pointers with EDI = k and keeps u1/64.0 in
-// registers; ours indexes by EAX/ECX with different XMM homes), frame 0x1ec vs 0x1e8, and the esi/edi pushes.
-// The prologue, sun-direction copy, texture/palette block, the three Draw2DRects set-ups and the tail match in shape.
-// Tried: angle in its own block scope (shares u1's slot as in the game), Set2DStateA/Set2DMode ESI stand-ins,
-// pinned D3D stand-ins. Not tried: pointer-walk loop forms (permuter).
-// esc553 244 -> 236 (driver only): g_2dBoundTexture escapes in the driver (esc506): the game stores it before
-// reading the palette byte (0x18927C), ours loaded the byte first. Left as below; the game's band loop keeps v
-// in a stack slot ([esp+0xc], stored then compared) and u0 reloaded from [esp+0x28] each band.
-// esc429 279 -> 244: `if (!track) u = c; else u = ...` (the game stores the constant on the fall-through),
-// `> 0` palette test (`jbe`), and the band loop indexed by k with (float)k carried in `y` (the game's tail
-// writes corners[k] through `[esp+edi*8]`); a for-i loop with the k tail scored 254. Left: our corners/uvs
-// arrays are swapped (game corners 0x50, uvs 0x120; neither declaration order nor first-store order moves
-// them), colour/origin 4-8 lower, frame 0x1ec vs 0x1e8 and the game's second loop IV (eax = 16*i - 4 next to
-// edi = k).
+// FUNCTION: 0x001891f0 ?PrepareView@CEnvironment@@QAEXXZ
+// w51m 184 -> MATCH (harness). Three levers: (1) the band loop's second half writes through two element pointers
+// (`CVec2 *cp = &corners[2 * i - 1], *up = &uvs[2 * i - 1]`): VC then strength-reduces them to the game's two base
+// registers (corners - 4, uvs - 4) next to the IV (eax = 16 * i - 4), and the pointer references also rank the
+// arrays in the game's frame order (corners 0x50, uvs 0x120; declaration order never moved them, the references
+// do: the tail's `CVec2 *ul = &uvs[k + 1]` is the one that flipped them, and `cl = &corners[k]` fixes the store
+// order of the tail); (2) `int k = 0` declared before `u1`/`v` (the game's `xor edi,edi` sits beside the first
+// Sqrt(0.0f) set-up: k then takes EDI and the esi/edi pushes appear); (3) `g_2dBatchCount > 0` (unsigned: jbe).
+// Older: w49ae 197 -> 184 counted band-pair loop with a separate float counter k (`k += 2; y = (float)k`);
+// esc553 g_2dBoundTexture escapes in the driver (stored before the palette byte is read); esc429 `if (!track) u = c;`,
+// `> 0` palette test (jbe).
 void CEnvironment::PrepareView()
 {
     C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
@@ -444,6 +433,7 @@ void CEnvironment::PrepareView()
         EnvDirToAngle(&angle, (const float *)&sunDir, &radial);
         u0 = 15.5f - angle;
     }
+    int k = 0;
     float u1 = u0 + 1.0f;
     float v = (0.5f - (1.0f - Sqrt(0.0f) - radial)) * 24.0f;
     if (v > 24.0f)
@@ -451,7 +441,6 @@ void CEnvironment::PrepareView()
     Set2DMode(7);
     // esc429: the game indexes the arrays by k (corners[k] after the loop: `[esp+edi*8+0x54]`) and
     // carries (float)k from one band to the next in XMM1.
-    int k = 0;
     float y = 0.0f;
     int i = 0;
     while (i < 12) {
@@ -466,20 +455,28 @@ void CEnvironment::PrepareView()
         v = (0.5f - (1.0f - r - radial)) * 24.0f;
         if (v > 24.0f)
             v = 24.0f;
-        corners[2 * i - 1].x = 64.0f;
-        corners[2 * i - 1].y = y;
-        uvs[2 * i - 1].x = u1;
-        uvs[2 * i - 1].y = v * 0.03125f;
+        CVec2 *cp = &corners[2 * i - 1];
+        CVec2 *up = &uvs[2 * i - 1];
+        cp->x = 64.0f;
+        cp->y = y;
+        up->x = u1;
+        up->y = v * 0.03125f;
     }
-    corners[k].x = 0.0f; corners[k].y = 24.0f; corners[k + 1].x = 64.0f; corners[k + 1].y = 32.0f;
-    uvs[k].x = u0; uvs[k].y = g_envSkyBandVLo;
-    uvs[k + 1].x = u1; uvs[k + 1].y = g_envSkyBandVHi;
+    CVec2 *cl = &corners[k];
+    cl->y = 24.0f;
+    uvs[k].y = g_envSkyBandVLo;
+    cl->x = 0.0f;
+    corners[k + 1].x = 64.0f;
+    corners[k + 1].y = 32.0f;
+    uvs[k].x = u0;
+    CVec2 *ul = &uvs[k + 1];
+    ul->x = u1; ul->y = g_envSkyBandVHi;
     Draw2DRects(&colour, &origin, corners, 13, uvs);
     Set2DMode(4);
     corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
     uvs[0].x = u + 0.5f; uvs[0].y = 0.015625f; uvs[1].x = u + 0.5f; uvs[1].y = 1.015625f;
     Draw2DRects(&colour, &origin, corners, 1, uvs);
-    if (g_2dBatchCount)
+    if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
     D3DDevice_SetRenderTarget(g_effectSavedTarget, g_effectSavedDepth);
