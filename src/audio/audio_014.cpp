@@ -1222,7 +1222,34 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
     sprintf(out, "%s%s", path, suffix);
 }
 
-// FUNCTION: 0x00149510 (NONMATCHING f2a 2 -> 2 (docs/research/batches/f2a.md): the residue is ONE register
+// The response curve's default tuning (the game has no out-of-line copy: expanded in CVehicleSoundBank::Play
+// 0x149510 and twice in CAmbientSlot::Reset 0x146DD0, same constants and store set).
+// TODO(header): a CSoundCurve member of include/audio/audio014.h.
+static inline void SoundCurveSetDefaults(CSoundCurve *c)
+{
+    c->m_00 = 0.5f;
+    if (g_752D80)
+        c->m_0c = 500.0f;
+    else
+        c->m_0c = 50.0f;
+    c->m_10 = 150.0f;
+    c->m_24 = 2;
+    c->m_28 = 3;
+    c->m_04 = 1.0f;
+    c->m_14 = 150.0f;
+    c->m_18 = 0.153f;
+    c->m_1c = 0.6f;
+    c->m_20 = 0.35f;
+}
+
+// FUNCTION: 0x00149510
+// f37a 2 -> MATCH: the tuning tail is the curve's inlined defaults (SoundCurveSetDefaults, the store set of
+// CAmbientSlot::Reset 0x146DD0: both read 0.153 from 0x3B185C, its only two users) followed by three overrides
+// written through the owner (`r->curve.m_18 = 0.9f`). The helper's stores go through its pointer parameter, the
+// overrides through `r`, so VC keeps the dead 0.153 / 0.6 / 0.35 stores; m_04 = 1.0 sits before the 150 / 0.153
+// stores in the helper, which is what puts 1.0 in XMM1 at the block top. Overrides through the same named
+// pointer as the helper call: 30 (the first stores die).
+// History (superseded work-around forms, kept for the record): f2a 2 -> 2 (docs/research/batches/f2a.md): the residue is ONE register
 // choice: the game's 1.0 (fa0) lives in XMM1, ours in XMM0; every load then sits at the earliest row where its
 // register is free (1.0 at the block top, 0.9 after the 0.35 store, 0.1 after the fa0 store), stores keep source
 // order. Ours gives 1.0 XMM1 only when it overlaps another live value: fa0 after `fb8 = 0.0f` (zero live) loads
@@ -1246,7 +1273,7 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
 {
     struct Set { char pad00[0x3C]; unsigned char *entries; unsigned char count; };
     struct Stream { char pad00[0x18]; void *h; char pad1c[8]; void *h2; char pad28[4]; unsigned char n; unsigned char n2; };
-    struct Raw { char pad00[8]; float f08, f0c, f10, f14, f18, f1c, f20; char pad24[0x34 - 0x24]; Set *set; int state; char pad3c[0x68 - 0x3C]; Stream *streams[4]; char pad78[0x98 - 0x78]; CPoolVoice *voice; float f9c, fa0, fa4, fa8, fac, fb0, fb4, fb8, fbc; int fc0, fc4; };
+    struct Raw { char pad00[8]; float f08, f0c, f10, f14, f18, f1c, f20; char pad24[0x34 - 0x24]; Set *set; int state; char pad3c[0x68 - 0x3C]; Stream *streams[4]; char pad78[0x98 - 0x78]; CPoolVoice *voice; CSoundCurve curve; };
     Raw *r = (Raw *)this;
     if (!Load(kind, id, c))
         return false;
@@ -1278,19 +1305,10 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
         r->state = 5;
     }
     Release();
-    r->f9c = 0.5f;
-    r->fa8 = g_752D80 ? 500.0f : 50.0f;
-    r->fac = 150.0f;
-    r->fb0 = 150.0f;
-    float *t = &r->fb4;
-    t[0] = 0.153f; t[1] = 0.6f; t[2] = 0.35f;
-    r->fa0 = 1.0f;
-    int *ic = &r->fc0;                  // esc622: the int pair through a slot (14 -> 2)
-    ic[0] = 2;
-    ic[1] = 3;
-    r->fb4 = 0.9f;
-    r->fb8 = 0.0f;
-    r->fbc = 0.1f;
+    SoundCurveSetDefaults(&r->curve);
+    r->curve.m_18 = 0.9f;
+    r->curve.m_1c = 0.0f;
+    r->curve.m_20 = 0.1f;
     r->f08 = 0.0f;
     r->f0c = 0.0f;
     r->f10 = 0.0f;
@@ -1581,7 +1599,7 @@ void CVehicleSoundBank::Release()
     r->m_5f = false;
 }
 
-// FUNCTION: 0x00149db0 (NONMATCHING f2a 6 -> 6: not re-attacked (f1a's 39 forms + the 108-build order grid stand; the kept `x, z, y` order of the vel copy is a scheduling work-around, the game's stores are x, y, z); f1a 6 -> 6 (docs/research/batches/f1a.md): with vel x,y,z every copy form gives the same code (12): memcpy, declare-then-assign, scoped temps, by-value/by-reference helpers, getters, a ctor from CVec3f or from three floats, Set3(x,y,z), int-typed temp, d declared first, src pos / listenerPos read into locals; the schedule of the pos/dir copies follows the whole block down to the NormaliseFast call (probes: a call right after the vel copy, no vel copy, swapped subtract each re-order the pos copy), object order and function position do not; pointer locals 35-113, d computed earlier 53-62. w8a 6 -> 6: joint search of the component orders of all three vectors (vel xzy/xyz/yxz x dir 6 x pos 6 = 108 builds): only vel xzy / yxz with dir and pos x,y,z reach 6, vel x,y,z is 12 with every dir/pos order; w7b 12 -> 6:the listenerVel components copied x, z, y (a permuter swap_adjacent hit, confirmed by hand: the pos/dir copies then load all three dwords first as in the game); left: the game's vel y/z dword temps are stored y then z ([esp+0x14] then [esp+0x18]), ours z then y; tried w7b: all 6 orders of each of vel/dir/pos (vel xzy/yxz 6, yzx 9, the rest 15-36), direct member reads (174), all temps first (48), AssignRef on pos/dir x/y/z (12), `*pitchOut = *gainOut = 1.0f` (neutral), 420 s permuter (6). esc159 best score 12 (49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32); esc168: a by-value `SetVec3(CVec4 &, CVec3f)` forceinline helper 12, one CVec3f temp reassigned per vector 12, `const CVec3f *` then copy 49)
+// FUNCTION: 0x00149db0 (NONMATCHING f37a 6 -> 6: with vel x,y,z the residue (12) is two `movss xmm0,[esp+0x10]` one row early (ours reloads the temp's x after ONE of the two remaining dword loads, the game after both): a store-to-reload latency fill of the esc579 skip class, in the pos and dir copies only; no change (12): block-scoped CVec3f temps, one `CVec3f t3` reassigned, d declared first, listenerVel declared first; `listenerVel.w = 0.0f` 57. f2a 6 -> 6: not re-attacked (f1a's 39 forms + the 108-build order grid stand; the kept `x, z, y` order of the vel copy is a scheduling work-around, the game's stores are x, y, z); f1a 6 -> 6 (docs/research/batches/f1a.md): with vel x,y,z every copy form gives the same code (12): memcpy, declare-then-assign, scoped temps, by-value/by-reference helpers, getters, a ctor from CVec3f or from three floats, Set3(x,y,z), int-typed temp, d declared first, src pos / listenerPos read into locals; the schedule of the pos/dir copies follows the whole block down to the NormaliseFast call (probes: a call right after the vel copy, no vel copy, swapped subtract each re-order the pos copy), object order and function position do not; pointer locals 35-113, d computed earlier 53-62. w8a 6 -> 6: joint search of the component orders of all three vectors (vel xzy/xyz/yxz x dir 6 x pos 6 = 108 builds): only vel xzy / yxz with dir and pos x,y,z reach 6, vel x,y,z is 12 with every dir/pos order; w7b 12 -> 6:the listenerVel components copied x, z, y (a permuter swap_adjacent hit, confirmed by hand: the pos/dir copies then load all three dwords first as in the game); left: the game's vel y/z dword temps are stored y then z ([esp+0x14] then [esp+0x18]), ours z then y; tried w7b: all 6 orders of each of vel/dir/pos (vel xzy/yxz 6, yzx 9, the rest 15-36), direct member reads (174), all temps first (48), AssignRef on pos/dir x/y/z (12), `*pitchOut = *gainOut = 1.0f` (neutral), 420 s permuter (6). esc159 best score 12 (49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32); esc168: a by-value `SetVec3(CVec4 &, CVec3f)` forceinline helper 12, one CVec3f temp reassigned per vector 12, `const CVec3f *` then copy 49)
 // Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
@@ -1826,32 +1844,8 @@ bool CAmbientSlot::Reset()
     }
     ReleaseVoice(SLOT(CSfxVoice *, 0xC0));
     ReleaseVoice(SLOT(CSfxVoice *, 0xC4));
-    SLOT(float, 0x50) = 0.5f;
-    if (g_752D80)
-        SLOT(float, 0x5c) = g_k3A2808;
-    else
-        SLOT(float, 0x5c) = 50.0f;
-    SLOT(float, 0x60) = 150.0f;
-    SLOT(int, 0x74) = 2;
-    SLOT(int, 0x78) = 3;
-    SLOT(float, 0x54) = 1.0f;
-    SLOT(float, 0x64) = 150.0f;
-    SLOT(float, 0x68) = 0.153f;
-    SLOT(float, 0x6c) = 0.6f;
-    SLOT(float, 0x70) = g_k39B2B0;
-    SLOT(float, 0x7c) = 0.5f;
-    if (g_752D80)
-        SLOT(float, 0x88) = g_k3A2808;
-    else
-        SLOT(float, 0x88) = 50.0f;
-    SLOT(int, 0xa4) = 3;
-    SLOT(float, 0x8c) = 150.0f;
-    SLOT(int, 0xa0) = 2;
-    SLOT(float, 0x80) = 1.0f;
-    SLOT(float, 0x90) = 150.0f;
-    SLOT(float, 0x94) = 0.153f;
-    SLOT(float, 0x98) = 0.6f;
-    SLOT(float, 0x9c) = g_k39B2B0;
+    SoundCurveSetDefaults(&SLOT(CSoundCurve, 0x50));    // f37a: the two response curves (+0x50, +0x7C)
+    SoundCurveSetDefaults(&SLOT(CSoundCurve, 0x7c));
     SLOT(float, 0x100) = 1.0f;
     SLOT(float, 0x104) = 1.0f;
     SLOT(float, 0x108) = 1.0f;
