@@ -909,6 +909,11 @@ static __forceinline void ZeroModelDir(CModelSlot1View *v)
 
 // FUNCTION: 0x0018c510 (NONMATCHING esc288 behaviour fix: the byte is CRaceState +0x16 (0x73A19A, as Slot4 reads it), the
 // body read pointToPoint (+0x14) and the masked diff hid it; score unchanged at 15. The byte is pushed via xor ecx,ecx / mov cl, the game uses xor eax,eax / mov al (+1 byte); all else identical; tried: bool/int/!= 0/unsigned char argument, inline_depth(0) (breaks CVec4 inlining), noinline GetPlayerCar view, real-body / EAX-clobbering Func_10A960 stand-in (no change); suspect: the Func_18C940 stand-in or its declaration, since Slot4 0x18C820 shows the same xor/mov pattern at its call; best score 15; esc646: 65 from esc500 to esc645 (aligned frame through 0x18C940's direct call of the aligned 0x18E3E0; PlaceAtFreeNode wrapper there), 15 again)
+// f38h (15, 15 forms, docs/research/batches/f38h.md): a `bool side` local after Func_10A960, `(CB3PlayerCar *)s`,
+// car declared at the top, a CVehicle local, `int idx = m_27d0`, Func_11F890's result in a local, a `CCarMgr *mgr`
+// local: no change; the local before Func_10A960 74, `(int)byte != 0` 21, the m_27d4 store after GetPlayerCar 35.
+// Diagnostic: without the Func_10A960 call the byte load is scheduled above `mov edi,eax` and takes ECX because
+// EAX holds the car; with the call it stays ECX. The game's 0x10A960 keeps EAX and writes ECX, as the stand-in does.
 void CB3PlayerCar::Slot1()
 {
     CModelStateView *s = (CModelStateView *)this;
@@ -933,7 +938,7 @@ void CB3PlayerCar::Slot1()
                 s->m_27d4 = -1.0f;
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
                 Func_10A960(car);
-                Func_18C940(this, *((bool *)&g_raceState + 0x16));    // esc288: +0x16 (0x73A19A) as in Slot4, not pointToPoint (+0x14)
+                Func_18C940(this, *((bool *)&g_raceState + 0x16));  // esc288: +0x16 (0x73A19A) as in Slot4, not pointToPoint (+0x14)
                 ((CVehicle *)car)->Func_11F890(1, 0);
             }
         } else {
@@ -1606,6 +1611,10 @@ void CModelBase::Slot2()
 // n / f statements, a `nodes` / `nd` local for the flag read, the tail through `&nodes[n]` (132), nextNode read
 // before next (152), the tail through `g_roadSegs[k].m_track` (129), `int n` / `unsigned n` (66), nextNode in
 // place of n in the read, the call or the tail (same code).
+// f38h (18, 10 more forms, build/agent_f38h/s18e2f0_a.py): the node array of g_roadSegs[k] through the function's
+// `nodes` variable or a block local, placed before or after s and n; a `CRoadTrack *` local; IsRacerIdFree's
+// argument as `(int)&g_roadSegs[k]`: all 18 (f before s 19, no k 27). The game loads the node array BEFORE
+// `lea ebx,[ebx*8+g_roadSegs]`, which is what keeps k out of EAX; no statement order moves our lea below that load.
 // esc407: the game's convention (node=ECX, this=EDX, ret 0x10) now agrees: `int node` (callers pass their int node
 // without the (unsigned short) cast: 0x1709F0 stays MATCH), `dir` computed before the m_track load, ONE
 // `return found` that the success path reaches through `found = true; break;` + `if (found)` stores (the game
