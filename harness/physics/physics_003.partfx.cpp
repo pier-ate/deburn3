@@ -15,15 +15,33 @@ static CVec4 g_paVec;
 // esc355: this demanded in EDX by a pinned __fastcall sink (was ECX); ALIGN_NEED as the game's and-esp frame.
 static void __fastcall PartAnchorRegs(int a, int b) { g_paSink = a + b; }
 void *volatile harness_pin_PartAnchorRegs = (void *)&PartAnchorRegs;
+#pragma inline_depth(8)
 CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
 {
     CONV_STACK(wide);
-    ALIGN_NEED();
-    g_paSink = fromModel;
-    PartAnchorRegs(wide, (int)this);
-    g_paFp();
-    return g_paVec;
+    int idx, other;
+    if (wide) {
+        other = 7;
+        idx = 3;
+    } else {
+        other = 6;
+        idx = 0;
+    }
+    CVec4 v;
+    if (fromModel) {
+        CVec4 t = m_model->ent[idx].a * m_model->scale[idx];
+        v.v = _mm_add_ps(m_model->ent[idx].b.v, t.v);
+    } else {
+        CVec4 t = m_pose->mats[0x1C + idx].row[2] * m_model->scale[idx];
+        v.v = _mm_add_ps(m_pose->mats[0x1C + idx].row[3].v, t.v);
+    }
+    float d = m_model->ent[other].b.y - m_model->ent[idx].b.y;
+    v.y += wide ? d * 0.4f : d * 0.5f;
+    return v;
 }
-// esc466: the return slot comes out in ESI here (game: on the stack, ret 8). Tried without effect: the real body
-// (src/physics/physics_002.cpp) instead of this stand-in (slot in EBX, 911 -> 976), a second caller with an
-// aligned CVec4 local reached through a data pointer.
+// w52h: this is the REAL body of src/physics/physics_002.cpp (0x128C30) with CONV_STACK(wide): conv line SAME
+// (eax edx + two stack args, ret 8, 0x106 bytes) and DrawOverlay 0x131F60 501 -> 486 (-> 315 with the source's
+// inline anchors). Why the older stand-in (call-based, return slot in ESI) and the earlier real-body try (EBX, 976)
+// failed: the real body needs `#pragma inline_depth(8)` here, because the `#pragma inline_depth(0)` above this file's
+// vec4.cpp include left CVec4::operator* a call inside the body (this=EBX, fromModel on the stack); CONV_STACK(wide)
+// then pushes the return slot onto the stack as well. The pinned PartAnchorRegs sink below is no longer used.
