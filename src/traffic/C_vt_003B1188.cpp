@@ -965,7 +965,26 @@ static const float kPartKnockOff = 300.0f;          // 0x003EBF80
 static const float kPartKnockOffLoad = 1000.0f;     // 0x003B16CC
 
 
-// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
+// ClipTriangleAabb 0x1B0C00 (src/cg1/math/math_001.cpp), expanded in BoxContactTriangles: the game inlines it
+// there (three ClipPolyAxis calls, x / z / y slabs; its tmp[15] is the lowest frame slot) and keeps the real
+// function for its other callers. w52a: a TU-local __forceinline copy; the three calls written out in the loop
+// gave 475 only (frame order clip < tmp), the helper's own tmp is what puts tmp lowest.
+static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, const CAabb *box)
+{
+    CVec4 tmp[15];
+    int n = ClipPolyAxis(out, tri, 3, 0, box->b.x, box->a.x);
+    if (n < 3)
+        return 0;
+    n = ClipPolyAxis(tmp, out, n, 2, box->b.z, box->a.z);
+    if (n < 3)
+        return 0;
+    n = ClipPolyAxis(out, tmp, n, 1, box->b.y, box->a.y);
+    if (n < 3)
+        return 0;
+    return n;
+}
+
+// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING w52a 557 -> 202: ClipTriangleAabb expanded through a TU-local __forceinline helper; CVec4 mn/mx/c assigned (operator= = movaps) not copy-constructed (union copy = four int moves); `*push = sumN * t`; the true path nested inside `if (!(kVec4ZeroLenSq > LengthSq(sumN)))` with one trailing `return false` (the game's `ja` to a shared xor al,al + epilogue; a separate early return cloned the epilogue); the compares written `ay * dx < dy * ax` (the game evaluates the left operand first: register order); the inverse matrix is read through `(const CMatrix *)invp` at every use, a named `inv` local/reference made VC hoist and spill [ebx+0x10]; `hit`/`count` declared first (zero register EAX). Left (202): zero register / pointer homes in the entry (EAX/ECX/EDX rotated), the offset slot [ebp-0x24] vs ours [ebp-0x80] (game ranks the running list offset high), dir/lp return-slot reads (game reads [eax] after TransformDirection into [ebp-0x100] then copies), the *point store position; older: esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
 // centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
@@ -977,37 +996,38 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     // t4: no CONV_STACK pins on the ten pointer parameters (g17 rule 2: a pin escapes the pointee in the callers);
     // whole-program 571 -> 557 here and 0x126D40 455 -> 447
     const CAabb *box = (const CAabb *)boxp;
-    const CMatrix &inv = *(const CMatrix *)invp;
     const CRumbleHead *list = (const CRumbleHead *)listp;
     // esc461: the game's vector forms throughout: the clip bounds are .data CVec4s (movaps), the zero
     // stores are movaps, the sums use operator+=, the bounds the collisionhull.h minps/maxps asm, the
     // centroid operator*(float), and the triangle normal / centroid go through the matrix.h asm transforms.
-    CVec4 mn = g_boxClipMin;
-    CVec4 mx = g_boxClipMax;
-    push->v = _mm_setzero_ps();
     bool hit = false;
     int count = 0;
+    CVec4 mn, mx;
+    mn = g_boxClipMin;
+    mx = g_boxClipMax;
+    push->v = _mm_setzero_ps();
     CVec4 sumP, sumN;
     sumP.v = _mm_setzero_ps();
     sumN.v = _mm_setzero_ps();
     for (int i = 0; i < list->m_0; i++) {
         const CVec4 *tri = (const CVec4 *)(list->m_4 + i * 0x40);
         CVec4 poly[3];
-        TransformPointsInline(&inv, poly, tri, 3);
+        TransformPointsInline((const CMatrix *)invp, poly, tri, 3);
         CVec4 clip[32];
-        int n = ClipTriangleAabb(clip, poly, box);
+        int n = ClipTriangleAabbInline(clip, poly, box);
         if (n < 3)
             continue;
         hit = true;
         sumN += tri[3];
-        CVec4 c = clip[0];
+        CVec4 c;
+        c = clip[0];
         for (int k = 1; k < n; k++) {
             c += clip[k];
             mn = Vec4Min(mn, clip[k]);
             mx = Vec4Max(mx, clip[k]);
         }
         c = c * (1.0f / (float)n);
-        CVec4 ln = TransformDirection(inv, tri[3]);     // the game computes it and never reads it
+        CVec4 ln = TransformDirection(*(const CMatrix *)invp, tri[3]);   // the game computes it and never reads it
         (void)ln;
         c = TransformPoint(*m, c);
         sumP += c;
@@ -1020,34 +1040,35 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
         *a = mn;
     if (b)
         *b = mx;
-    if (kVec4ZeroLenSq > LengthSq(sumN))
-        return false;
+    if (!(kVec4ZeroLenSq > LengthSq(sumN))) {
     sumN.Normalise();
     *normal = sumN;
     sumP = sumP * (1.0f / (float)count);
     *point = sumP;
-    CVec4 dir = TransformDirection(inv, sumN);
-    CVec4 lp = TransformPoint(inv, sumP);
+    CVec4 dir = TransformDirection(*(const CMatrix *)invp, sumN);
+    CVec4 lp = TransformPoint(*(const CMatrix *)invp, sumP);
     float dx, ax, dy, ay, dz, az;
     if (dir.x >= 0.0f) { dx = lp.x - box->b.x; ax = dir.x; } else { dx = box->a.x - lp.x; ax = 0.0f - dir.x; }
     if (dir.y >= 0.0f) { dy = lp.y - box->b.y; ay = dir.y; } else { dy = box->a.y - lp.y; ay = 0.0f - dir.y; }
     if (dir.z >= 0.0f) { dz = lp.z - box->b.z; az = dir.z; } else { dz = box->a.z - lp.z; az = 0.0f - dir.z; }
     float t;
-    if (dy * ax > ay * dx) {
-        if (dz * ax > az * dx)
+    if (ay * dx < dy * ax) {
+        if (az * dx < dz * ax)
             t = dx / ax;
         else
             t = dz / az;
     } else {
-        if (dz * ay > az * dy)
+        if (az * dy < dz * ay)
             t = dy / ay;
         else
             t = dz / az;
     }
     if (0.005f > t)
         t = 0.005f;
-    push->x = sumN.x * t; push->y = sumN.y * t; push->z = sumN.z * t; push->w = sumN.w * t;
+    *push = sumN * t;
     return true;
+    }
+    return false;
 }
 
 
@@ -1165,7 +1186,7 @@ static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
 // (PartIntegrate is harness-built, p535_sym)
 
-// FUNCTION: 0x00122270 PartIntegrate (NONMATCHING esc452: products into RT's own slot with b = a copy of RT (the game's rep movsd) 597 -> 577. p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
+// FUNCTION: 0x00122270 PartIntegrate (NONMATCHING w52a 574 -> 148: the scalar per-lane head was the wrong form: the game is packed SSE throughout: `dl += tq * dt; mom += dl;`, w = Vec4Add(Vec4Add(I[0] * mom.x, I[1] * mom.y), I[2] * mom.z), `s = w * dt`, the three basis rows each `m_basis->row[k] -= Vec4Cross(row, s)` (unrolled, the pointer re-read from +0xB8 per row), the transpose built from x, y, z only (no w stores), tq/dl zeroed with `.v = _mm_setzero_ps()`. Left (148): the game stores the three scalar splat copies (mom.x/y/z) into three distinct slots [esp+0xC/0x10/0x14] BEFORE the three products and dt's copy shares the x slot, so dt (XMM2 at entry) is dead before XMM2's first reuse; ours copies each scalar at its product into one slot, so dt arrives in XMM4 (conv DIFF xmm, it also shows in Func_126520's conv line) and the frame is 0x94 vs 0xA4. Tried: float locals lx/ly/lz (no change), intrinsic _mm_add_ps sum (157), loop over the rows (247); older esc452: products into RT's own slot with b = a copy of RT (the game's rep movsd) 597 -> 577. p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
 // the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
@@ -1174,31 +1195,24 @@ void __stdcall PartIntegrate(char *rec, float dt)
     CVec4 &tq = CarField<CVec4>(rec, 0x70);
     CVec4 &dl = CarField<CVec4>(rec, 0x80);
     CVec4 &mom = CarField<CVec4>(rec, 0x90);
-    dl.x += tq.x * dt; dl.y += tq.y * dt; dl.z += tq.z * dt; dl.w += tq.w * dt;
-    mom.x += dl.x; mom.y += dl.y; mom.z += dl.z; mom.w += dl.w;
+    dl += tq * dt;
+    mom += dl;
     const CVec4 *I = (const CVec4 *)(rec + 0x30);
     CVec4 &w = CarField<CVec4>(rec, 0xA0);
-    float lx = mom.x, ly = mom.y, lz = mom.z;
-    w.x = I[0].x * lx + I[1].x * ly + I[2].x * lz;
-    w.y = I[0].y * lx + I[1].y * ly + I[2].y * lz;
-    w.z = I[0].z * lx + I[1].z * ly + I[2].z * lz;
-    w.w = I[0].w * lx + I[1].w * ly + I[2].w * lz;
-    CVec4 s;
-    s.x = w.x * dt; s.y = w.y * dt; s.z = w.z * dt;
+    w = Vec4Add(Vec4Add(I[0] * mom.x, I[1] * mom.y), I[2] * mom.z);
+    CVec4 s = w * dt;
+    CInertiaView *bv = (CInertiaView *)rec;
+    bv->m_basis->row[2] -= Vec4Cross(bv->m_basis->row[2], s);
+    bv->m_basis->row[1] -= Vec4Cross(bv->m_basis->row[1], s);
+    bv->m_basis->row[0] -= Vec4Cross(bv->m_basis->row[0], s);
     CMatrix *pm = CarField<CMatrix *>(rec, 0xB8);
-    for (int k = 2; k >= 0; k--) {
-        CVec4 &r = pm->row[k];
-        float cx = r.y * s.z - r.z * s.y;
-        float cy = r.z * s.x - r.x * s.z;
-        float cz = r.x * s.y - r.y * s.x;
-        r.x -= cx; r.y -= cy; r.z -= cz;
-    }
     pm->Orthonormalise();
     CMat3 R, RT;
     R.row[0] = pm->row[0]; R.row[1] = pm->row[1]; R.row[2] = pm->row[2];
-    RT.row[0].x = R.row[0].x; RT.row[0].y = R.row[1].x; RT.row[0].z = R.row[2].x; RT.row[0].w = 0.0f;
-    RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y; RT.row[1].w = 0.0f;
-    RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z; RT.row[2].w = 0.0f;
+    // the game builds the transpose from x, y, z only (the w lanes of RT stay as they are)
+    RT.row[0].x = R.row[0].x; RT.row[0].y = R.row[1].x; RT.row[0].z = R.row[2].x;
+    RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y;
+    RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z;
     CInertiaView *iv = (CInertiaView *)rec;
     // esc452: the game multiplies INTO RT's slot, b = a copy-constructed RT (rep movsd, 0xC dwords), and the
     // second product goes into the same slot; both results read from the slot (esc182).
@@ -1207,8 +1221,8 @@ void __stdcall PartIntegrate(char *rec, float dt)
     iv->m_world = RT;
     Mat3Mul(&RT, R, iv->m_world);
     iv->m_world = RT;
-    tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
-    dl = tq;
+    tq.v = _mm_setzero_ps();
+    dl.v = _mm_setzero_ps();
 }
 
 // esc687 (esc568 wrapper): Func_126520 is an aligned frame; called straight from it, CTrackAudio::Func_14FC80
@@ -1218,7 +1232,7 @@ static __forceinline void PartBangSound(const CVec4 *pos, float volume)
     g_trackAudio.Func_14FC80(pos, volume);
 }
 
-// FUNCTION: 0x00126520 ?Func_126520@@ (NONMATCHING esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
+// FUNCTION: 0x00126520 ?Func_126520@@ (NONMATCHING w52a: 517 unchanged; the game's PartIntegrate (0x122270) dt arrives in XMM2, ours XMM4 until that body's scalar-copy order matches (conv line DIFF xmm); `carInv` declared first (before `body`): 524, reverted; the game pushes ebx, then esi/edi late (shrink-wrapped) with car=EBX, carInv (&car+0x70)=EDI, slot pointer ESI, ours car=EDI, carInv=EBX; esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
