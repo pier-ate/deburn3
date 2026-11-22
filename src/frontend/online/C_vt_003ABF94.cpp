@@ -1247,7 +1247,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
 }
 
-// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z (NONMATCHING the roster-entry half (calls, branch layout, AddEntry call/expand split) agrees with the game; left: byte-local frame offsets (-0xC), the final m_numEntries increment through a register, and the inlined list-widget Setup block (hoisted constant loads and store order of the widget fields, SetImage expanded with folded size*pivot through CVec2 stack temps); tried: inline AddEntry (fixed the repeated mov eax,edi), invited/blocked order, StoreEntryHere + shared increment, GetBuddyState real-body stand-in)
+// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z (NONMATCHING w56a 396 -> 329: the row sprite stores through `CFeSpriteDef **rowSprites = &w->Raw<..>(0x14)` + `rowSprites[i]` (the game's `[esi*4 + 0x550BD0]` indexed store; `Raw<>(0x14 + i*4)` strength-reduces to `add edi,4`: 362 -> 329; the loop still hoists layer+1 into EDI where the game recomputes it from its spilled layer [esp+0x18]), the up arrow's y in a `float y` computed before the colour test, as CB3ScrollVSelectComponent::Setup 0xE2D80 (the game: cvtsi2ss..subss before `jne`); left: the game keeps each arrow colour in a stack CVec4 ([esp+0x30], movaps in both arms) where ours holds it in XMM4 (the same open issue as Setup 0xE2D80 / Activate 0x90FC0: the game holds ~8 XMM values there), which also puts the CVec2 temps in fresh slots (frame +0xC: the game shares them with the dead byte locals); the row loop is `[esi*4 + 0x550BD0]` indexed in the game, ours strength-reduces to `add edi,4` (rowSprites[i] as in ABFAC is untried here); tried w56a: size/pivot declared before the colour block (370), `pitch` loaded before the width stores (389); earlier: the roster-entry half (calls, branch layout, AddEntry call/expand split) agrees with the game; left: byte-local frame offsets (-0xC), the final m_numEntries increment through a register, and the inlined list-widget Setup block (hoisted constant loads and store order of the widget fields, SetImage expanded with folded size*pivot through CVec2 stack temps); tried: inline AddEntry (fixed the repeated mov eax,edi), invited/blocked order, StoreEntryHere + shared increment, GetBuddyState real-body stand-in)
 // Rebuilds the roster list for the buddy named m_name: which actions apply to it (invite, block,
 // join, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them.
 void COnlineScreen3ABF94::Func_95510(bool arg)
@@ -1379,8 +1379,9 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     w->Raw<int>(0x3C) = -1;
     w->Raw<float>(0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
     w->Raw<float>(0x54) = -1.0f;
+    CFeSpriteDef **rowSprites = &w->Raw<CFeSpriteDef *>(0x14);
     for (int i = 0; i < w->Raw<char>(0x58); i++) {
-        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(tex, layer + 1);
+        rowSprites[i] = g_feTexDict.Alloc(tex, layer + 1);
         w->Func_E3140(i);
     }
     w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
@@ -1389,11 +1390,12 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     float zero = 0.0f;
     CVec4 colour;
     colour = g_feFade.colour;
+    float y =(float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) - g_fe_57190C;
     if (w->Raw<CFeListPos *>(0xC)->pos == 0)
         colour = g_feColourHighlight;
     CVec2 size(17.0f, 9.0f);
     CVec2 pivot(0.5f, 0.5f);
-    CVec2 at(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) - g_fe_57190C);
+    CVec2 at(w->Raw<float>(0x48), y);
     SetImageHere(w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
                  &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1);
     CVec4 colour2;
@@ -1475,7 +1477,7 @@ void COnlineScreen3ABF94::PollBrowseInput()
         m_pos++;
 }
 
-// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ (NONMATCHING esc389 BEHAVIOUR FIX: the third prompt's buttons are g_promptButtons[7] (0x3EBCD0, the game also reads [2] 0x3EBCA8 and [0] 0x3EBC98), not [4]; score 153 unchanged)
+// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ (NONMATCHING w56a 153 -> 97, instruction count now 378 vs 380: case 7's text is a named local loaded before the button loads (`text = strings[0x250 / 4]`: the game hoists it into EDI before the button indexes), promptA's `button2 = 0` declared before `button1 = 0` (the game's `xor ecx` before `xor edx`; case 7's and promptB's keep button1 first), the presence name as ONE `CUtf8Text name` whose `.text` GetPresence fills (frame 8 as the game, was 0x10 with a separate pointer local + copy); left: the game copies name.text through EAX onto itself (`mov eax,[esp+0x10] ... mov [esp+0x10],eax`, 2 rows; a COnlineName / CUtf8Text(name) temporary goes to a new slot = frame 0x10, 153), promptB's text lands in ECX and the button index in EDI (game EDI / ESI; promptA already matches), the zero of case 6 in EAX (game EBX), and the m_name `lea` pushes pick EDX/ECX/EAX in another order; promptB's `button2`-first order made no difference (152); esc389 BEHAVIOUR FIX: the third prompt's buttons are g_promptButtons[7] (0x3EBCD0, the game also reads [2] 0x3EBCA8 and [0] 0x3EBC98), not [4])
 // Real extent 0x932B0-0x93845 (the start list's false start at 0x93500 lies inside it). The
 // accept action of the browse list: switch on the selected entry's value (17-entry jump table at
 // 0x93848; 6 and 16 share an arm) that starts the matching buddy/lobby request and opens its
@@ -1490,7 +1492,6 @@ void COnlineScreen3ABF94::Func_932B0()
     const unsigned short *text;
     const unsigned short *const *strings;
     bool joinable;
-    const char *presence;
     switch (m_values[m_pos]) {
     case 0:
         m_state = 4;
@@ -1510,6 +1511,7 @@ void COnlineScreen3ABF94::Func_932B0()
         if (g_widgetMgr.m_w0E70.m_active)
             g_widgetMgr.m_w0E70.Func_CCC90();
         strings = g_textBank->strings;
+        text = strings[0x250 / 4];
         {
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
@@ -1517,7 +1519,7 @@ void COnlineScreen3ABF94::Func_932B0()
                 button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
             if (g_promptButtons[2].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, strings[0x250 / 4], button1, button2, 0xF, false);
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0xF, false);
         }
         return;
     case 8:
@@ -1533,8 +1535,8 @@ void COnlineScreen3ABF94::Func_932B0()
         } else {
             int r = g_buddyClient.Accept(m_name, 0, 0);
             if (r == 0 || r == 0x12) {
-                ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence);
-                CUtf8Text name = { presence };
+                CUtf8Text name;
+                ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &name.text);
                 FormatWithText(name, *(unsigned short **)m_pad138, g_textBank->strings[0x280 / 4]);
                 if (g_widgetMgr.m_w0E70.m_active)
                     g_widgetMgr.m_w0E70.Func_CCC90();
@@ -1617,8 +1619,8 @@ void COnlineScreen3ABF94::Func_932B0()
     promptA:
         strings = g_textBank->strings;
         {
-            const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
+            const unsigned short *button1 = 0;
             if (g_promptButtons[0].first <= 9)
                 button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
             if (g_promptButtons[0].second <= 9)
