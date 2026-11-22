@@ -984,7 +984,7 @@ static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, co
     return n;
 }
 
-// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING w52a 557 -> 202: ClipTriangleAabb expanded through a TU-local __forceinline helper; CVec4 mn/mx/c assigned (operator= = movaps) not copy-constructed (union copy = four int moves); `*push = sumN * t`; the true path nested inside `if (!(kVec4ZeroLenSq > LengthSq(sumN)))` with one trailing `return false` (the game's `ja` to a shared xor al,al + epilogue; a separate early return cloned the epilogue); the compares written `ay * dx < dy * ax` (the game evaluates the left operand first: register order); the inverse matrix is read through `(const CMatrix *)invp` at every use, a named `inv` local/reference made VC hoist and spill [ebx+0x10]; `hit`/`count` declared first (zero register EAX). Left (202): zero register / pointer homes in the entry (EAX/ECX/EDX rotated), the offset slot [ebp-0x24] vs ours [ebp-0x80] (game ranks the running list offset high), dir/lp return-slot reads (game reads [eax] after TransformDirection into [ebp-0x100] then copies), the *point store position; older: esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
+// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING w57c 202 -> 65, insns 369 vs 373: no `tri` local, `list->m_4 + i * 0x40` re-read at each of the three uses (the game reloads list->m_4 after every call; the offset i*0x40 is then a strength-reduced IV in the slot [ebp-0x24] ranked above the list-pointer temp, and its init `mov [ebp-0x24],eax` lands after the zero-trip jle as in the game: 202 -> 91; `return hit` where the game reads the byte [ebp-1] (91 -> 88); `CVec4 dir; dir = TransformDirection(..)` (declare, then assign: the game copies the result out of the return slot [ebp-0x100], 88 -> 77); the box-space point `lp` is a reference to the function-level centroid `c` (one slot [ebp-0x20] for both, the game's), assigned after the call: 77 -> 65, and a separately declared `CVec4 lp; lp = ..` costs the frame (124). Left: the loop head keeps a zero in EAX (`jmp +0x65; xor eax,eax` before the loop top, `push eax` for ClipPolyAxis's axis 0, the tri pointer temp in ECX) where the game has `push 0` and EAX free for the pointer temp, and the clip-loop alignment pad that follows (+4 insns); explicit zero-trip guards (`if (list->m_0 > 0)`, `> i`) load m_0 first (90), declared offsets `int off` + `i++, off += 0x40` give a separate frame slot and a store before the jle (91); older, w52a 557 -> 202: ClipTriangleAabb expanded through a TU-local __forceinline helper; CVec4 mn/mx/c assigned (operator= = movaps) not copy-constructed (union copy = four int moves); `*push = sumN * t`; the true path nested inside `if (!(kVec4ZeroLenSq > LengthSq(sumN)))` with one trailing `return false` (the game's `ja` to a shared xor al,al + epilogue; a separate early return cloned the epilogue); the compares written `ay * dx < dy * ax` (the game evaluates the left operand first: register order); the inverse matrix is read through `(const CMatrix *)invp` at every use, a named `inv` local/reference made VC hoist and spill [ebx+0x10]; `hit`/`count` declared first (zero register EAX). Left (202): zero register / pointer homes in the entry (EAX/ECX/EDX rotated), the offset slot [ebp-0x24] vs ours [ebp-0x80] (game ranks the running list offset high), dir/lp return-slot reads (game reads [eax] after TransformDirection into [ebp-0x100] then copies), the *point store position; older: esc461 863 -> 571: the game's vector forms (.data CVec4 clip bounds g_boxClipMin/Max, movaps zero stores, operator+= sums, collisionhull.h Vec4Min/Vec4Max asm, operator*(float) centroid, matrix.h asm TransformDirection (dead) + TransformPoint in the loop, LengthSq, no early `m_0 < 1` return); harness C_vt_003B1188.clip.cpp now links the real ClipPolyAxis/ClipTriangleAabb (were unresolved). Left: the game inlines ClipTriangleAabb (three ClipPolyAxis calls, XMM6/XMM7 bounds); ours calls it (conv verdict flags it); hand-expanding the three calls gave 862 -> 859 on the old body, -inlT80+ is worse TU-wide (tsweep); the bounds init is int-copied in ours (movaps in the game); p561 draft from the disassembly; ten stack arguments, caller-pop)
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
 // centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
@@ -1009,17 +1009,16 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     CVec4 sumP, sumN;
     sumP.v = _mm_setzero_ps();
     sumN.v = _mm_setzero_ps();
-    for (int i = 0; i < list->m_0; i++) {
-        const CVec4 *tri = (const CVec4 *)(list->m_4 + i * 0x40);
+    CVec4 c;                                       // w57c: the centroid, and the box-space point after the loop (one slot)
+    for (int i = 0; i < list->m_0; i++) {   // w57c: no `tri` local: list->m_4 + i * 0x40 is re-read at each use
         CVec4 poly[3];
-        TransformPointsInline((const CMatrix *)invp, poly, tri, 3);
+        TransformPointsInline((const CMatrix *)invp, poly, (const CVec4 *)(list->m_4 + i * 0x40), 3);
         CVec4 clip[32];
         int n = ClipTriangleAabbInline(clip, poly, box);
         if (n < 3)
             continue;
         hit = true;
-        sumN += tri[3];
-        CVec4 c;
+        sumN += ((const CVec4 *)(list->m_4 + i * 0x40))[3];
         c = clip[0];
         for (int k = 1; k < n; k++) {
             c += clip[k];
@@ -1027,7 +1026,7 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
             mx = Vec4Max(mx, clip[k]);
         }
         c = c * (1.0f / (float)n);
-        CVec4 ln = TransformDirection(*(const CMatrix *)invp, tri[3]);   // the game computes it and never reads it
+        CVec4 ln = TransformDirection(*(const CMatrix *)invp, ((const CVec4 *)(list->m_4 + i * 0x40))[3]);   // the game computes it and never reads it
         (void)ln;
         c = TransformPoint(*m, c);
         sumP += c;
@@ -1045,8 +1044,10 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     *normal = sumN;
     sumP = sumP * (1.0f / (float)count);
     *point = sumP;
-    CVec4 dir = TransformDirection(*(const CMatrix *)invp, sumN);
-    CVec4 lp = TransformPoint(*(const CMatrix *)invp, sumP);
+    CVec4 dir;
+    dir = TransformDirection(*(const CMatrix *)invp, sumN);
+    CVec4 &lp = c;
+    lp = TransformPoint(*(const CMatrix *)invp, sumP);
     float dx, ax, dy, ay, dz, az;
     if (dir.x >= 0.0f) { dx = lp.x - box->b.x; ax = dir.x; } else { dx = box->a.x - lp.x; ax = 0.0f - dir.x; }
     if (dir.y >= 0.0f) { dy = lp.y - box->b.y; ay = dir.y; } else { dy = box->a.y - lp.y; ay = 0.0f - dir.y; }
@@ -1066,7 +1067,7 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     if (0.005f > t)
         t = 0.005f;
     *push = sumN * t;
-    return true;
+    return hit;
     }
     return false;
 }
