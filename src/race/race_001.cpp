@@ -1164,7 +1164,7 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     char *ownerCtx = *(char **)((char *)owner + 0x40);
     float hi = g_k3A7964;
     float fov;
-    ClampInto(fov, *(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, hi);
+    ClampInto(fov, *(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, hi);   // ClampF(..) here: 0 -> 55 (w61c)
     switch (m_24) {
     case 0:
         pos.x = 11.0f;

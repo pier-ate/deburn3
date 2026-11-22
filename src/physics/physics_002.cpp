@@ -1523,6 +1523,8 @@ void CPartFx::SetPartMatrix(int part, const CMatrix *m)
 // parameters named in the asm stay in their stack homes.
 // HAND-ASM: 0x1292C1 spills the computed pointer to [esp+0xC] and reloads it into ESI at once
 // (`mov [esp+0xc],ecx; mov esi,[esp+0xc]`), then maxps/minps through [esi]/[edi].
+// (w61c: Vec4Max / Vec4Min from collisionhull.h scored 0 -> 26 here, MovePartClamped 0 -> 19: the header
+// helpers spill both operand pointers; the game's first block takes the bounds pointer from a computed value.)
 CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
 {
 #if defined(_M_IX86)
@@ -2522,7 +2524,8 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     fx->m_17c = fx->m_17c * 0.0125f;
     float cl;
 #if defined(_M_IX86)
-    // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line.
+    // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line
+    // (w61c: the _mm_min_ss / _mm_max_ss intrinsic form scores 58 -> 154).
     {
         float hi = 1.0f, lo = 0.0f, x = fx->m_17c;
         __asm movss xmm0, x

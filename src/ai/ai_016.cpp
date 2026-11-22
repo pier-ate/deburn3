@@ -1807,9 +1807,7 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
     return r;
 }
 
-#pragma inline_depth(0)             // 0x175860 calls CVec4::Normalise (0x11640) and Point out of line
-
-// FUNCTION: 0x00175860
+// FUNCTION: 0x00175860 (w61c: MinF is the maths.h inline; only Normalise goes through the DistNormalise depth-0 wrapper, still 0)
 // Fraction (capped at 1) of the way along link `node`'s span that `pos` projects to. this=EDI.
 float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
 {
@@ -1822,7 +1820,7 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
         len = ((const CRoadDist *)m_track->m_04)[node].m_d;
     CVec4 dir;
     Point(node, &dir);
-    dir.Normalise();
+    DistNormalise(dir);                 // 0x175860 calls CVec4::Normalise (0x11640) and Point out of line
     const CAILaneLink *l = ((const CAILaneLinks *)m_track)->m_links + node;
     __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[l->m_a].v), dir.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -1833,19 +1831,10 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
     _mm_store_ss(&dot, sum3);
     float one = 1.0f;
     float t = dot / len;
-    float r;
-#if defined(_M_IX86)
-    // HAND-ASM: core/maths.h MinF expanded (0x175909: movss [esp+8],xmm0; movss xmm0,[esp+8];
-    // minss xmm0,[esp+0xC]; movss [esp+4],xmm0; movss xmm0,[esp+4]: store/reload of the same
-    // register is an asm operand boundary); inline_depth(0) would call MinF out of line.
-    __asm movss xmm0, t
-    __asm minss xmm0, one
-    __asm movss r, xmm0
-#else
-    r = MinF(t, one);
-#endif
-    return r;
+    return MinF(t, one);
 }
+
+#pragma inline_depth(0)             // FollowLink / GetSplineIndices below: the game calls the helpers out of line
 
 // FUNCTION: 0x001750c0 ?FollowLink@CRoadSeg@@QAEPAU1@PAGH@Z
 // Follows `link` from *node, hopping segment to segment while the node reached is blocked
@@ -2519,8 +2508,7 @@ void CAIPlanner::ApplyLaneChoice()
 }
 #pragma inline_depth()
 
-#pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x00174af0
+// FUNCTION: 0x00174af0 (w61c: MinF is the maths.h inline; only Normalise goes through the DistNormalise depth-0 wrapper, still 0)
 // How far along link `node` the position `pos` is, measured on the link's flat right vector from the link's
 // start point, capped to the link's own length. Caller 0x176204 (0x176150).
 float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
@@ -2537,7 +2525,7 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
     CVec4 right;
     if (!AILaneRight2(node, (CAILaneView *)this, &right))
         Point(node, &right);
-    right.Normalise();
+    DistNormalise(right);               // the game calls CVec4::Normalise (0x11640) out of line here
     __m128 sq = _mm_mul_ps(diff.v, right.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);
@@ -2545,18 +2533,8 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
     sum3 = _mm_add_ss(sum3, zwxy);
     float d;
     _mm_store_ss(&d, sum3);
-#if defined(_M_IX86)
-    // HAND-ASM: Criterion's inline MinF (core/maths.h), spelled out because inline_depth(0) is in force.
-    float a = len, b = d, r;
-    __asm movss xmm0, b
-    __asm minss xmm0, a
-    __asm movss r, xmm0
-    return r;
-#else
-    return d < len ? d : len;
-#endif
+    return MinF(d, len);
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ
 // Resets the driver's steering state (this = the planner block at driver+0x1A00), then builds

@@ -24,11 +24,20 @@ float __stdcall SlopeAngle(float rise, float run)
     return ClampF(deg, g_camSlopeMin, g_camSlopeMax);
 }
 
-// The game calls TransformPoint and GetQuat out of line.
+// The game calls TransformPoint out of line: only this forwarding wrapper sits under inline_depth(0), so
+// Sin / Cos expand as the header inlines.
 #pragma inline_depth(0)
+static __forceinline void TransformPointOutOfLine(CVec4 *out, const CMatrix &m, const CVec4 &p)
+{
+    out->v = TransformPoint(m, p).v;
+}
+#pragma inline_depth()
 // FUNCTION: 0x00159c90 Solve
 // The point (sin f, g, cos f) * dir->w placed in the frame of the basis rows 0-2 with dir as the
 // origin row.
+// w61c: Sin / Cos are the maths.h inlines (the hand-expanded fld/fsin/fstp blocks are gone, same 0): only the
+// TransformPoint call sits under depth 0, through a wrapper that writes `*out` itself (a by-value return
+// wrapper read the result from its stack slot instead of [eax]: 0 -> 3).
 // f2b: parameter order (out, dir, basis, f, g) from the callers' register set-up. Arguments are evaluated
 // right to left and the two register arguments keep that order when nothing else decides: basis (`mov eax`)
 // then dir (`lea ecx`) at the stack-dir sites 0x15A131 / 0x15A9FE, and `lea ecx,[esi+0x90]` before the out
@@ -42,29 +51,8 @@ void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
     float w = dir->w;
     float rad = f * DEG_TO_RAD;
     CVec4 sc;
-#if defined(_M_IX86)
-    // HAND-ASM: core/maths.h Sin/Cos expanded (0x159CAC: fld [esp+8]; fsin; fstp [esp+0xC]; the
-    // same slot again for fcos); the helpers would be called out of line under inline_depth(0).
-    // One block-scoped result per expansion, as the inlined helpers had: they share one slot and
-    // put rad below it (one shared `float t` swaps rad/t; two function-scope temps take two slots, esc46).
-    {
-        float r;
-        __asm fld rad
-        __asm fsin
-        __asm fstp r
-        sc.x = r;
-    }
-    {
-        float r;
-        __asm fld rad
-        __asm fcos
-        __asm fstp r
-        sc.y = r;
-    }
-#else
     sc.x = Sin(rad);
     sc.y = Cos(rad);
-#endif
     float scale = w;
     sc.v = _mm_mul_ps(sc.v, _mm_load1_ps(&scale));
     p.x = sc.x;
@@ -75,7 +63,7 @@ void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
     m.row[1].v = basis->row[1].v;
     m.row[2].v = basis->row[2].v;
     m.row[3].v = dir->v;
-    out->v = TransformPoint(m, p).v;
+    TransformPointOutOfLine(out, m, p);
 }
 
 // esc550: Start, FlowShotSetup and Resume at the normal depth: TransformPoint, Solve, Select, KeyUpdate, SnapToGround

@@ -1680,8 +1680,20 @@ static __forceinline bool SameSign(float a, float b)
     return sa == s.f;
 }
 
+// The game calls TorqueAt and ApplyImpulse (0x1064B0) out of line here: only these forwarding wrappers sit under
+// inline_depth(0), so Abs and SameSign expand as the header / file inlines.
 #pragma inline_depth(0)
-// FUNCTION: 0x001205e0
+static __forceinline void TorqueAtOutOfLine(CCarEntity *e, CVec4 &out, const CVec4 &point, const CVec4 &force)
+{
+    e->TorqueAt(out, point, force);
+}
+static __forceinline void ApplyImpulseOutOfLine(CCarEntity *e, const CVec4 &impulse, const CVec4 &point)
+{
+    e->ApplyImpulse(impulse, point);
+}
+#pragma inline_depth()
+
+// FUNCTION: 0x001205e0 (w61c: Abs / SameSign are the header / file inlines; TorqueAt and ApplyImpulse go through depth-0 wrappers, still 0)
 // esc180: the add-then-call layout needs the bool flag, the one-slot sign round trip the in-memory union.
 // esc519: `extern inline` (esc514/esc516): 0x1121F0 spills XMM values across both its calls (a COMDAT).
 extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
@@ -1690,31 +1702,15 @@ extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CV
     const CCarSpinView *v = (const CCarSpinView *)this;
     CVec4 d = v->m_d0;
     CVec4 t;
-    TorqueAt(t, point, impulse);
+    TorqueAtOutOfLine(this, t, point, impulse);
     bool plain = v->m_1524 == 2 || v->m_1524 == 1;
-    if (!plain) {
-        float spin = d.y;
-#if defined(_M_IX86)
-        // HAND-ASM: core/maths.h Abs expanded (0x120635: movss [esp+0xC],xmm0; fld; fabs; fstp;
-        // movss xmm1 from the slot); inline_depth(0) would call Abs out of line.
-        __asm fld spin
-        __asm fabs
-        __asm fstp spin
-#else
-        spin = Abs(spin);
-#endif
-        // SameSign expanded (inline_depth(0) blocks even __forceinline).
-        MATCH_VOLATILE union { float f; unsigned int u; } s;   // MATCH_VOLATILE: see SameSign (esc180)
-        float sa;
-        plain = spin > 2.0f && (s.f = d.y, s.u = (s.u & 0xbf800000) | 0x3f800000, sa = s.f,
-                                s.f = t.y, s.u = (s.u & 0xbf800000) | 0x3f800000, sa == s.f);
-    }
+    if (!plain)
+        plain = Abs(d.y) > 2.0f && SameSign(d.y, t.y);
     if (plain)
         m_impulse.v = _mm_add_ps(m_impulse.v, impulse.v);
     else
-        ApplyImpulse(impulse, point);
+        ApplyImpulseOutOfLine(this, impulse, point);
 }
-#pragma inline_depth()
 
 // ---- 0x1204C0: set the velocity along the up row, refresh the wheel ratios and the gear ----
 #include "traffic/carview.h"

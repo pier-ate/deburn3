@@ -143,15 +143,12 @@ bool __stdcall CPlayerCar::FUN_10F100(CPlayerCar *car, CMatrix *out)
     return ok;
 }
 
-// HAND-ASM: Abs (maths.h) expanded by hand; the function below is compiled with inlining off to keep Min out of line.
-#if defined(_M_IX86)
-#define ABS_IN_PLACE(v) __asm { __asm fld v __asm fabs __asm fstp v }
-#else
-#define ABS_IN_PLACE(v) ((v) = fabsf(v))
-#endif
-
+// The game calls Min out of line here: only this forwarding wrapper sits under inline_depth(0), so Abs expands.
 #pragma inline_depth(0)
-// FUNCTION: 0x0010f200
+static __forceinline int MinOutOfLine(int a, int b) { return Min(a, b); }
+#pragma inline_depth()
+
+// FUNCTION: 0x0010f200 (w61c: MATCH with maths.h Abs; only the Min call goes through the depth-0 wrapper above)
 bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
 {
     CONV_STACK(car);
@@ -165,7 +162,7 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
     car->FUN_10EEF0(&car->m_input->m_19C0);
     if (car->FUN_10EFB0()) {
         CPlayerInput *tmp0 = car->m_input;
-        car->Func_11C490(arg, Min(*(unsigned short *)& tmp0->pad1A96[0] - 1, 8));
+        car->Func_11C490(arg, MinOutOfLine(*(unsigned short *)& tmp0->pad1A96[0] - 1, 8));
     }
     const CMatrix *cur = car->m_matrix;
     out->row[0].v = cur->row[0].v;
@@ -175,22 +172,15 @@ bool __stdcall CPlayerCar::FUN_10F200(CPlayerCar *car, int arg, CMatrix *out)
     car->m_input->m_1A90 = 10;
     Func_FFDD0(car->m_input->m_1A90, &car->m_input->m_1A50, car->m_matrix, &car->m_input->m_1A30, &saved);
     const CVec4 &d = car->m_input->m_1A30;
-    float fx = d.x;
-    ABS_IN_PLACE(fx);
-    if (!(fx <= 5.0f))
+    if (!(Abs(d.x) <= 5.0f))
         return false;
-    float fy = d.y;
-    ABS_IN_PLACE(fy);
-    if (!(fy <= 5.0f))
+    if (!(Abs(d.y) <= 5.0f))
         return false;
-    float fz = d.z;
-    ABS_IN_PLACE(fz);
-    if (!(fz <= 5.0f))
+    if (!(Abs(d.z) <= 5.0f))
         return false;
     car->FUN_10EEF0(&saved);
     return true;
 }
-#pragma inline_depth()
 
 // esc44-style wrapper: the aligned body calls CSlotCar::Func_10DD20 (this=EBX) through a helper with no aligned object.
 static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)

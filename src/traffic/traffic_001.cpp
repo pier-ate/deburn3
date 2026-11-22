@@ -178,7 +178,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         if (LengthSq(diff) > g_towBreakDistSq)
             self->ReleaseTowed();
         else {
-            float ad = d;                   // maths.h Abs written out (a call under depth 0)
+            float ad = d;                   // maths.h Abs written out (a call under depth 0); fabsf / (float)fabs: 89 -> 126 (w61c)
             __asm fld ad
             __asm fabs
             __asm fstp ad
