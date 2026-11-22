@@ -3406,30 +3406,15 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
         a = EP[rnode].m_a;
     }
 #undef EP
-    // ClampF(x, 0, 1) written out (its body): inline_depth(0) would call it out of line
-    float hi = 1.0f;
-    float lo = 0.0f;
-    float x = v->m_298 / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos;
-    float f;
-    __asm movss xmm0, x
-    __asm maxss xmm0, lo
-    __asm minss xmm0, hi
-    __asm movss f, xmm0
+    float f = ClampF(v->m_298 / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
 #define P ((const CVec4 *)g_pickupState[4])
     CVec4 d;
     if (side == 1)
         d.v = _mm_sub_ps(P[b].v, P[a].v);
     else
         d.v = _mm_sub_ps(P[a].v, P[b].v);
-    __m128 sq = _mm_mul_ps(d.v, d.v);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 sum = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    sum = _mm_add_ss(sum, zwxy);
-    float lenSq;
-    _mm_store_ss(&lenSq, sum);
     CVec4 r;
-    if (lenSq < 2.3283064e-10f) {
+    if (IsNearZero(d)) {
         r.v = _mm_setzero_ps();
     } else {
         NormaliseOutOfLine(d);

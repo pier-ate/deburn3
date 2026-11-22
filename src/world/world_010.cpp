@@ -15,8 +15,15 @@ static __forceinline CVec4 Div2Splat(const CVec4 &v, float s)
     return r;
 }
 
+// The game calls CVec4::Normalise / Dot / Length out of line here: only these forwarding wrappers sit under
+// inline_depth(0), the vector maths in the function expand as header inlines.
 #pragma inline_depth(0)
-// FUNCTION: 0x0019dfd0 (NONMATCHING esc629: the extra 0x10 is the post-subtraction `pos` getting its own slot because
+static __forceinline void FollowNormalise(CVec4 &v) { v.Normalise(); }
+static __forceinline float FollowDot(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
+static __forceinline float FollowLength(const CVec4 &v) { return v.Length(); }
+#pragma inline_depth()
+
+// FUNCTION: 0x0019dfd0 (NONMATCHING w60g: the per-call depth toggles are now one wrapper region (FollowNormalise / FollowDot / FollowLength), identical score 67; esc629: the extra 0x10 is the post-subtraction `pos` getting its own slot because
 // ours schedules `pos - tgt` (and the *target load) above the Dot call; the game keeps one pos slot and stores tgt into
 // rel's slot after the call. No change (67, same code) from: pos through a CVec4 pointer, rel in a block with a raw
 // _mm_sub_ps, `#define tgt (*target)`, `const CVec4 &tgt`, an `extern inline` copy of Dot (still hoisted, so LTCG keeps
@@ -40,33 +47,24 @@ void CTrafficAxle::Follow(const CVec4 *target)
         return;
 
     const CVec4 *pts = m_points;
-    // esc397: the vector maths are header inlines (expanded at inline_depth()), the CVec4 member
-    // calls stay out of line (inline_depth(0) before each, esc392).
-#pragma inline_depth()
+    // esc397: the vector maths are header inlines, the CVec4 member calls stay out of line.
     CVec4 farSum = Vec4Add(pts[q2], pts[q3]);
     CVec4 near_ = Div2Splat(Vec4Add(pts[q0], pts[q1]), 2.0f);
     CVec4 far_ = Div2Splat(farSum, 2.0f);
     CVec4 dir = Vec4Sub(far_, near_);
-#pragma inline_depth(0)
-    dir.Normalise();
-#pragma inline_depth()
+    FollowNormalise(dir);
     CVec4 pos;
     pos.v = m_pos.v;
     CVec4 rel = Vec4Sub(pos, near_);
-#pragma inline_depth(0)
-    float along = dir.Dot(rel);
-#pragma inline_depth()
+    float along = FollowDot(dir, rel);
     CVec4 tgt;
     tgt.v = target->v;
     pos = Vec4Sub(pos, tgt);
     CVec4 toward = Vec4Sub(Vec4Add(near_, dir * along), tgt);
-#pragma inline_depth(0)
-    toward.Normalise();
-    float len = pos.Length();
-#pragma inline_depth()
+    FollowNormalise(toward);
+    float len = FollowLength(pos);
     CVec4 result = Vec4Add(tgt, toward * len);
     m_pos.x = result.x;
     m_pos.y = result.y;
     m_pos.z = result.z;
 }
-#pragma inline_depth()

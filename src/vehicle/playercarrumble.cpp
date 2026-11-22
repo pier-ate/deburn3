@@ -3300,7 +3300,12 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // Wheel records (0xC0 each from +0x820): +0x870 radius, +0x874 drive torque, +0x87C spin rate, +0x894 rest height,
 // +0x8D3 contact; wheel mounts (matrices) at +0xCC8[i].
 
-// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING w49e 594 -> 392 (insns 548 -> 569 of 573): (1) the Step call written whole in BOTH wheel arms, `if (9fc > abc) Step(.., 9fc, autoBox) else Step(.., abc, autoBox)` with autoBox computed inside each (the game pushes each wheel value from its own integer register and jumps to a shared `push ecx; movss [esp],xmm0; call` tail: 594 -> 513), plus the harness Step stand-in (harness/vehicle/playercarrumble.p517.cpp) returning in ST0 like the game's `fstp [+0x1520]` (an unsigned -> float conversion of m_result: -> 507); (2) arms in the game's polarity: steer slew `if (steer > last) {d > rate} else if (d < -rate)` (495), `steer > 0.9f && c1400 > 30/spd` += frameTime else 0, `held = spd > 43 && t > th` (450); (3) `int lockMax` (the game copies the three lock values 0x13F0/0x190 through EAX), the +0x141C store as an if/else with a bit copy arm (the ternary forced XMM; 426); (4) the 0x152A/0x152B launch tests as `if (left < 0.5f) { if (A && !B) {..} else if (A && B && x > 0.8f) {..} }` (the game re-tests A and B in the else-if: 487 -> 469); (5) CListCursor::Next/Prev `extern inline` (esc514: the game re-creates xmm4 with `xorps` after both calls, ours kept it: 426 -> 392). Left: the game's brakeTh clamp is maths.h MaxF expanded (`movss [esp+0x18],xmm3; movss [esp+0x10],xmm5; movss xmm0,[esp+0x10]; maxss xmm0,[esp+0x18]; movss [esp+0x1c],xmm0`): under inline_depth(0) a MaxF call stays out of line and a `static __forceinline` wrapper outside the pragma did not expand it either (594 unchanged), the old inline `__asm maxss` was -72 but is inline asm for maths; flag byte slots and their init order (game stores 0xd/0xe/0xf, ours 0x11/0x12/0x13 plus a different spd/mph load order at entry), `cmp [0x14c0],edx` vs the game's load + test in the gear buttons. Older: this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
+// Slot9 calls CVec4::Dot (0x13C60) out of line: only this forwarding wrapper sits under inline_depth(0).
+#pragma inline_depth(0)
+static __forceinline float SlotDotOutOfLine(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
+#pragma inline_depth()
+
+// FUNCTION: 0x0011ecf0 ?Slot9@CCarSlot9Base@@UAEXXZ (NONMATCHING w60g 392 -> 319 (insns 571 of 573): the function-wide inline_depth(0) is gone: the first Dot (0x13C60 out of line in the game) goes through the depth-0 forwarding wrapper SlotDotOutOfLine, and the brakeTh clamp (`MaxF(brakeTh, 0.1f)`), the two fabs (`Abs`) and the powerslide dot product (`CVec4::Dot`) are the maths.h / vec4.h inlines instead of `__asm` / intrinsics copies; left: the flag bytes sit at [esp+0xd..0xf] in ours vs the game's 0xd/0xe/0xf with another meaning (nearB/nearA/useAlt order), spd is loaded into XMM3 before the gear loads in the game, the rival pointer is kept in a register (`mov ecx,eax`) where the game reloads it; w49e 594 -> 392 (insns 548 -> 569 of 573): (1) the Step call written whole in BOTH wheel arms, `if (9fc > abc) Step(.., 9fc, autoBox) else Step(.., abc, autoBox)` with autoBox computed inside each (the game pushes each wheel value from its own integer register and jumps to a shared `push ecx; movss [esp],xmm0; call` tail: 594 -> 513), plus the harness Step stand-in (harness/vehicle/playercarrumble.p517.cpp) returning in ST0 like the game's `fstp [+0x1520]` (an unsigned -> float conversion of m_result: -> 507); (2) arms in the game's polarity: steer slew `if (steer > last) {d > rate} else if (d < -rate)` (495), `steer > 0.9f && c1400 > 30/spd` += frameTime else 0, `held = spd > 43 && t > th` (450); (3) `int lockMax` (the game copies the three lock values 0x13F0/0x190 through EAX), the +0x141C store as an if/else with a bit copy arm (the ternary forced XMM; 426); (4) the 0x152A/0x152B launch tests as `if (left < 0.5f) { if (A && !B) {..} else if (A && B && x > 0.8f) {..} }` (the game re-tests A and B in the else-if: 487 -> 469); (5) CListCursor::Next/Prev `extern inline` (esc514: the game re-creates xmm4 with `xorps` after both calls, ours kept it: 426 -> 392). (w60g: the brakeTh clamp, the two Abs and the powerslide Dot are plain header inlines now (`MaxF`, `Abs`, `CVec4::Dot`) because the function-wide inline_depth(0) is gone; only the first Dot sits behind a depth-0 forwarding wrapper); left: flag byte slots and their init order (game stores 0xd/0xe/0xf, ours 0x11/0x12/0x13 plus a different spd/mph load order at entry), `cmp [0x14c0],edx` vs the game's load + test in the gear buttons. Older: this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0); esc450 940 -> 810: the two fabsf were calls under inline_depth(0), the game expands maths.h Abs (fld/fabs/fstp through a stack copy): written out; left: the game re-reads [this+0x1198] per use (esc427), ours caches it; esc467 810 -> 786: racer->+0x1198 re-read
 // per use (RIVAL), nearB's two arms tested on useAlt first as the game does. Left: xmm4/xmm5 swapped, the flag byte
 // slots;
 // w18a 770 -> 594 (this is in EBX now): the shift stores written in both arms (no thr/brk locals; the game lays the
@@ -3323,9 +3328,8 @@ void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; prog
 // 0 neutral, 1.. forward) and manual shifts, the start-line launch (+0x1446), steer slew (+0x1408 toward the last
 // +0x1424 at rate +0x1388), the wheel angle +0x1164, the drive force +0x1520 from the engine, and the powerslide
 // entry (+0x1524) and blend (+0x1440).
-// The first dot product (0x13C60) is the out-of-line CVec4::Dot; the second (powerslide blend) is the same
-// helper expanded in place, written with the intrinsics because one function cannot do both.
-#pragma inline_depth(0)
+// The first dot product (0x13C60) is the out-of-line CVec4::Dot: only this forwarding wrapper sits under
+// inline_depth(0); the second (powerslide blend) is the same helper expanded in place.
 // esc680: the car family base's own slot 9 (playercar.h CCarSlot9Base): virtual, so thiscall in the whole program.
 void CCarSlot9Base::Slot9()
 {
@@ -3418,7 +3422,7 @@ haveLock:
             const CMatrix *m = ((CVehicle *)this)->m_matrix;
             CVec4 v;
             v.v = FAT(CVec4, c, 0xB0).v;
-            float fwd = v.Dot(m->row[2]);
+            float fwd = SlotDotOutOfLine(v, m->row[2]);
             if (g != -1 && FAT(float, c, 0x1404) > FAT(float, c, 0x1400) && FAT(float, c, 0x1404) > 0.1f && 0.5f > fwd
                 && !c[0x1446]) {
                 FAT(int, c, 0x14C8) = -1;
@@ -3519,8 +3523,7 @@ haveLock:
     float k = (FAT(float, c, 0x13C8) - 1.0f) / (130.0f - FAT(float, c, 0x13C4));
     float brakeTh = (1.0f - FAT(float, c, 0x13C4) * k) + k * mph;
     FAT(int, c, 0x14A8) = 0;
-    if (brakeTh < 0.1f)
-        brakeTh = 0.1f;
+    brakeTh = MaxF(brakeTh, 0.1f);
     if (FAT(int, FAT(char *, c, 0x13F4), 0x134C) != 3
         && (brakeTh < FAT(float, c, 0x1404) || (FAT(float, c, 0x1400) > g_k3A69B4 && FAT(float, c, 0x1404) > g_k3A69B4)))
         slide = 1;
@@ -3528,18 +3531,8 @@ haveLock:
     int st = FAT(int, c, 0x1524);
     if (st == 2 || st == 1) {
         const CMatrix *m = ((CVehicle *)this)->m_matrix;
-        __m128 sq = _mm_mul_ps(FAT(CVec4, c, 0xC0).v, m->row[0].v);
-        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-        __m128 dsum = _mm_add_ss(sq, yzwx);
-        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-        dsum = _mm_add_ss(dsum, zwxy);
-        float dotR;
-        _mm_store_ss(&dotR, dsum);
-        float side = dotR;              // esc450: maths.h Abs written out (a call under inline_depth(0))
-        __asm fld side
-        __asm fabs
-        __asm fstp side
-        float x = (1.0f - side / FAT(float, c, 0x13D0)) * (FAT(float, c, 0x1390) - FAT(float, c, 0x1394))
+        float side = Abs(FAT(CVec4, c, 0xC0).Dot(m->row[0]));
+        float x = (1.0f - side /FAT(float, c, 0x13D0)) * (FAT(float, c, 0x1390) - FAT(float, c, 0x1394))
                   + FAT(float, c, 0x1394) + FAT(float, c, 0x1404);
         FAT(float, c, 0x1440) = x;
         if (FAT(float, c, 0x1414) > 0.5f)
@@ -3553,10 +3546,7 @@ haveLock:
         blend = FAT(float, c, 0x1390);
     FAT(float, c, 0x1440) = (blend - FAT(float, c, 0x1430)) * g_frameTime + FAT(float, c, 0x1430);
     if (FAT(int, c, 0x1524) == 0) {
-        float steer = FAT(float, c, 0x1408);
-        __asm fld steer
-        __asm fabs
-        __asm fstp steer
+        float steer = Abs(FAT(float, c, 0x1408));
         if (steer > 0.9f && FAT(float, c, 0x1400) > 30.0f / spd)
             FAT(float, c, 0x1438) += g_frameTime;
         else
@@ -3588,7 +3578,6 @@ haveLock:
     FAT(float, c, 0x1424) = FAT(float, c, 0x1408);
     FAT(float, c, 0x1430) = FAT(float, c, 0x1440);
 }
-#pragma inline_depth()
 
 // The four trig values of a bicycle sub-step (wheel yaw sin/cos, steer sin/cos) as one vector built from a temporary.
 struct CBicycleTrig : CVec4
