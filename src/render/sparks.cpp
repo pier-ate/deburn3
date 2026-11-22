@@ -172,7 +172,15 @@ int CScrape::Update()
     return 0;
 }
 
-// FUNCTION: 0x000450e0  (NONMATCHING 17; esc666 49 -> 17, every stack slot now the game's: (1) the new point is ONE
+// FUNCTION: 0x000450e0
+// f37c 17 -> MATCH: the contact is copied into its own local that never escapes (`CVec4 lifted = pos;`), lifted in
+// place (`lifted.y += 0.0254f;`) and its x, y, z copied into the new point with CopyXYZ. The in-place add gives the
+// lifted y two uses (the store back and p.y), so it is computed as its own statement before the x copy: now lands in
+// XMM1, x is held in XMM2 and stored after p.y. VC then drops the store back (the local is never read again and its
+// address never leaves the function) and gives the dead local the scratch vector's slot. The same statements on the
+// address-taken scratch `src` keep the store (11); `p.y = src.y + 0.0254f` in any spelling is forwarded into the
+// p.y store and x is stored at once (17).
+// Superseded notes (esc666 49 -> 17, every stack slot now the game's: (1) the new point is ONE
 // CSkidPoint local (pos 0x30, side 0x40: a struct local sits above the CVec4 locals and the call's result
 // temporary; two CVec4 locals p/side sit below them); (2) `src` is one scratch CVec4 reused three times: the
 // int copy of pos, the movaps copy handed to TransformPoint (`src.v = p.v`), then dir and the cross product
@@ -190,12 +198,12 @@ bool CScrape::AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal
 {
     float now = g_worldTime;
     flags |= SCRAPE_CHANGED;
-    CVec4 src = pos;
     CSkidPoint np;                      // PORT: np.pos.w is never written (the game's lifted copy leaves w unset too)
     CVec4 &p = np.pos;
-    p.x = src.x;
-    p.y = src.y + 0.0254f;
-    p.z = src.z;
+    CVec4 lifted = pos;
+    lifted.y += 0.0254f;
+    CopyXYZ(p, lifted);
+    CVec4 src;                          // scratch: the transform's source, then dir and the cross product
     CVec4 &side = np.side;
     side.w = now;
     if (mat != NULL) {
@@ -306,6 +314,13 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 // `lea ebx,[eax+edx+0x10]`: base = the strength-reduced j * 0x20, index = drawList), ours [list + offset]; no
 // change with a list local, `points + j`, `&j[points]`, a reference, an age local; reading side.w without p: 15.
 // FUNCTION: 0x000453f0 (NONMATCHING f22a score 2 when enabled, see above; older notes: p534 re-check with the real body enabled in the harness: 164 differing lines in DrawScrapes (count in ECX, the constant 1 in EDI so the loop mask is `and eax,edi`, type/list homes rotated, vertex pointer kept in EDX not ECX), and 0x44E70 Render and 0x450E0 AddPoint differ too; not pursued further) (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
+// f37c (2, unchanged; 37 more forms): the two SIB rows keep ours' [list + offset] with the point as CVec4 pairs
+// (`&points[0].pos + j * 2`, a shared `k = j * 2`), `p = points; p += j`, a pointer to side with pos at [-1], an
+// inlined CScrapeList member accessor (pointer or reference result), the list / the points / j held in a one-element
+// array (the form that blocks forwarding in 0x3A840), `if (n >= 2) { .. }` instead of continue, the clamp as ?:, a
+// bool for n < 2, a list local for the count. Worse: side.w read before p is declared 34, vtx declared before p 21,
+// vOffset after the n test 18, a walking `it` copy of list 52, list[i] 109, a do-while j loop 232, unsigned j 173,
+// `v[j * 2 + 1]` indexing 150, a list local used for both the read and p 112.
 // Draws one type's trails as triangle strips of left/right vertex pairs, one strip per trail: the colour and
 // width fade with the point's age, the sideways offset is lifted 2.54 cm. count in EDX, list and type pushed.
 void DrawScrapes(CScrape **list, const CScrapeType *type, int count)

@@ -39,7 +39,13 @@ static __forceinline T &F(const void *base, int offset)
     return *(T *)((char *)base + offset);
 }
 
-// FUNCTION: 0x0003A840 (NONMATCHING f9b 51 -> 6: the transpose written out with the two 0x44 shuffles first (t0, t1, then the 0xEE pair t2, t3; xmmintrin's _MM_TRANSPOSE4_PS orders them t0, t2, t1, t3): the a2 copy is then made while a1 is still live, the loop needs a sixth register (XMM5) and only rows 2/3 are hoisted, as in the game; the sum as (r1 + (r3 + r2)) + r0 gives the game's copy/in-place shuffles (r0 and r2 on the copies); left, 6 rows: the game adds INTO the copies (addps r2,r3 / r1,r2 / r0,r1 = r0 + (r1 + (r2 + r3)) evaluated left to right) where ours adds r3 += r2, r1 += .., r1 += r0, and it loads row 0 before row 1; tried f9b (92 variants): all 8 operand orders of the add chain x mul order a1,a0 / a0,a1 x r statement orders (s1/s2 32, s3/s4 16-18, s5 8, s6 6, s7/s8 23-25; statement order of the r's and the mul order of a0/a1 never matter: the shuffles are forwarded into the add tree and evaluated right operand first), t orders 0213 (20), 2301 (16-18), 1032 (= 0123), vp as the left mul operand (46), the sum as statements / CVec4 += / Vec4Add / a TU-local class with member or free operator+ (same code as the intrinsic tree of the same shape); older notes: prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for; esc109: _MM_TRANSPOSE4_PS + ((r2 + r3) + r1) + r0 54 -> 51, r0 + (r1 + (r2 + r3)) 54, a0-first mul order 56; the row-0 hoist stays; hk3_11: mul order 2,3,1,0 60, rows copied to locals 53, vp-first operand 70, do-while inner loop 51 (game's loop is a do-while with a jmp over a pad to the body), suspect: the game keeps rows 0/1 loaded in the loop (register pressure), ours hoists row 0; esc370: the transpose written out in the game's shuffle order (t2,t0,t1,t3 then r2,r3,r1,+,r0: 55; t0,t2,..: 54; one nested expression: 55), `const CVec4 *R = M.row` 51, vp copied to a local 95, an out pointer stepped per row 64, a0-first mul + r0 + (r1 + (r2 + r3)) 56, w stores in row order 53; everything outside the 4x4 loop matches; best score 51)
+// FUNCTION: 0x0003A840
+// f37c 6 -> MATCH: the four products live in an array `__m128 a[4]`, transposed with xmmintrin's own
+// _MM_TRANSPOSE4_PS and summed a[0] + (a[1] + (a[2] + a[3])). Array elements are not forwarded into the add tree
+// (named __m128 locals are, and the tree is then walked right operand first): the shuffles are emitted in statement
+// order (first user of a value on the copy, last in place) and each addps writes its left operand; the row loads then
+// follow the products' natural order 0,1,2,3.
+// Superseded notes (f9b 51 -> 6, named locals: the transpose written out with the two 0x44 shuffles first (t0, t1, then the 0xEE pair t2, t3; xmmintrin's _MM_TRANSPOSE4_PS orders them t0, t2, t1, t3): the a2 copy is then made while a1 is still live, the loop needs a sixth register (XMM5) and only rows 2/3 are hoisted, as in the game; the sum as (r1 + (r3 + r2)) + r0 gives the game's copy/in-place shuffles (r0 and r2 on the copies); left, 6 rows: the game adds INTO the copies (addps r2,r3 / r1,r2 / r0,r1 = r0 + (r1 + (r2 + r3)) evaluated left to right) where ours adds r3 += r2, r1 += .., r1 += r0, and it loads row 0 before row 1; tried f9b (92 variants): all 8 operand orders of the add chain x mul order a1,a0 / a0,a1 x r statement orders (s1/s2 32, s3/s4 16-18, s5 8, s6 6, s7/s8 23-25; statement order of the r's and the mul order of a0/a1 never matter: the shuffles are forwarded into the add tree and evaluated right operand first), t orders 0213 (20), 2301 (16-18), 1032 (= 0123), vp as the left mul operand (46), the sum as statements / CVec4 += / Vec4Add / a TU-local class with member or free operator+ (same code as the intrinsic tree of the same shape); older notes: prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for; esc109: _MM_TRANSPOSE4_PS + ((r2 + r3) + r1) + r0 54 -> 51, r0 + (r1 + (r2 + r3)) 54, a0-first mul order 56; the row-0 hoist stays; hk3_11: mul order 2,3,1,0 60, rows copied to locals 53, vp-first operand 70, do-while inner loop 51 (game's loop is a do-while with a jmp over a pad to the body), suspect: the game keeps rows 0/1 loaded in the loop (register pressure), ours hoists row 0; esc370: the transpose written out in the game's shuffle order (t2,t0,t1,t3 then r2,r3,r1,+,r0: 55; t0,t2,..: 54; one nested expression: 55), `const CVec4 *R = M.row` 51, vp copied to a local 95, an out pointer stepped per row 64, a0-first mul + r0 + (r1 + (r2 + r3)) 56, w stores in row order 53; everything outside the 4x4 loop matches; best score 51)
 // CLightVolume::DrawInstances. Draw `count` instances of the volume's mesh, one 4x4 world matrix each.
 // stdcall (lv, count, mats, all), ret 0x10. Range test against the eye gm+0x660 (rangeMode 1: only
 // within near, 2: only beyond near; always within far), a half-space test against the view axis
@@ -79,19 +85,13 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
         CVec4 out[4];
         for (int i = 0; i < 4; i++) {
             const CVec4 &vp = F<CVec4>(gm, 0x5C0 + i * 16);
-            __m128 a1 = _mm_mul_ps(M.row[1].v, vp.v);
-            __m128 a0 = _mm_mul_ps(M.row[0].v, vp.v);
-            __m128 a2 = _mm_mul_ps(M.row[2].v, vp.v);
-            __m128 a3 = _mm_mul_ps(M.row[3].v, vp.v);
-            __m128 t0 = _mm_shuffle_ps(a0, a1, 0x44);
-            __m128 t1 = _mm_shuffle_ps(a2, a3, 0x44);
-            __m128 t2 = _mm_shuffle_ps(a0, a1, 0xEE);
-            __m128 t3 = _mm_shuffle_ps(a2, a3, 0xEE);
-            __m128 r0 = _mm_shuffle_ps(t0, t1, 0x88);
-            __m128 r1 = _mm_shuffle_ps(t0, t1, 0xDD);
-            __m128 r2 = _mm_shuffle_ps(t2, t3, 0x88);
-            __m128 r3 = _mm_shuffle_ps(t2, t3, 0xDD);
-            out[i].v = _mm_add_ps(_mm_add_ps(r1, _mm_add_ps(r3, r2)), r0);
+            __m128 a[4];
+            a[0] = _mm_mul_ps(M.row[0].v, vp.v);
+            a[1] = _mm_mul_ps(M.row[1].v, vp.v);
+            a[2] = _mm_mul_ps(M.row[2].v, vp.v);
+            a[3] = _mm_mul_ps(M.row[3].v, vp.v);
+            _MM_TRANSPOSE4_PS(a[0], a[1], a[2], a[3]);
+            out[i].v = _mm_add_ps(a[0], _mm_add_ps(a[1], _mm_add_ps(a[2], a[3])));
         }
         D3DDevice_SetVertexShaderConstant4(0x70, out);
         const char *vb = (const char *)lv->vertexBuffer;

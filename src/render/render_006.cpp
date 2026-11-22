@@ -181,6 +181,12 @@ static __forceinline CVec4 FlareRight(const CVec4 &p)
 }
 
 // FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z (NONMATCHING prologue/convention (a=EAX->ESI, p=EDI, two stack floats) and TransformDirection out-of-line call match, r.z lands in XMM4 (game XMM3), the game holds a*128 in XMM4 and stores the globals later (frame 0x4c vs ours 0x5c: one slot too many); tried: CVec4 r; r = ..., right *= 6000, helper for the up/cross, w/h loads first; esc298 (score 20 left: the game loads *a before size*2 and computes ProjY as movss xmm2,[r.y]; mulss xmm2,xmm0): an `inv = 1/r.z` local in any operand order fixes ProjY but hoists the r.x load for ProjX (still 20), py precomputed (20), (1/r.z)*r.y (20); f4c 20 -> 8: ProjX keeps the expression, then `r.z = 1.0f / r.z` and ProjY = r.y * r.z (the reciprocal as a stored member, not a temp, is what keeps it in XMM0 and loads r.y into its own register; VC folds every pure-expression or named-local form to `mulss xmm0,[r.y]`). Left (2 rows, 8): `movaps xmm4,[a]` is the block's first instruction in the game, ours puts it after the size*2 and 128.0 loads; 40 forms: SunA before SizeX gives a, 128, size (27), a CVec4 copy/assign of *a before SizeX, `=` then `*=`, a `sun` temp, size *= 2, 2.0f * size, a 128 local, a reference: all 8 or worse; none of the flare globals has its address taken in the XBE, so it is not an alias barrier)
+// f37c (8, unchanged): the two rows are the esc579 class (one independent load placed by the post-RA scheduler).
+// Same code (8) with `col.v = a->v` read before SizeX and used for SunA, the same through a one-element __m128 array,
+// `col *= 128.0f` on that copy, `g_flareSunA.v = a->v` before SizeX then `g_flareSunA *= 128.0f`. Worse: a CVec4[1]
+// copy 38, a `sunA` local stored after SizeX 52, a `sizeX` local stored after SunA 27. With SunA's statement first
+// the order is 128, a, .., size (27): inside one statement the constant is loaded before *a, so the game's
+// a, size, 128 is not a statement order.
 // Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
 // screen-size globals and builds the four corner positions (right/up from p, far-plane offsets).
 // a = EAX, p = EDI, the two floats are on the stack (ret 0 / caller-pop).

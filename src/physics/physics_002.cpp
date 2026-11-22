@@ -2801,6 +2801,10 @@ static __forceinline void PartSetIdentity(CMatrix *m)
 // (count 8, no condition load: model loaded fresh into EDI) is (delta + dst) + model in the game as in ours. So the
 // three-addend order may follow where the model value comes from (hypothesis: ours has the same live-in ECX model
 // and still adds delta + dst first), not the copy statement.
+// f37c (6, unchanged): values held in one-element arrays (the form that keeps a value out of the expression tree in
+// 0x3A840) do not move the sum either: the model pointer, the source base `def->model->partBase`, the source
+// element's address and the destination's address each give the same code. A by-value CMatrix local for the row
+// 231; the model held in an array assigned in the loop condition 145.
 // Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
 // identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
 void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
