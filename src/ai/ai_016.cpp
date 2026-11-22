@@ -54,7 +54,7 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173; esc543 (esc541's lead): e0..e3 written through a forceinline out-pointer pair helper `RoadPair(m_track, i, &e2, &e3)`: ushort e's 217, unsigned 150, the stores do not kill the track CSE)
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147; esc210: the point table T re-read per use (macro) 150 -> 138; p and pair re-read everywhere 170-173; esc543 (esc541's lead): e0..e3 written through a forceinline out-pointer pair helper `RoadPair(m_track, i, &e2, &e3)`: ushort e's 217, unsigned 150, the stores do not kill the track CSE; f38v 138 -> 62: the sum part now equals the game's (three XMM registers; ours used XMM0-XMM4, which cost CalcRiskOfPosition 0x16FB50 its XMM4 zero in the whole-program link: relink f38v_a1 +0x16FB50, 0 lost): two three-term Vec4Add nests in named CVec4 locals, the fourth term of each added inside the Vec4Sub call (one _mm_add_ps chain or one add per statement loads all four p terms first: 138-150; two four-term nests: 101; the fourth terms as statements: 138), and `e2 = e0 = ..` in the shared-end arm (the game loads e0/e1 and copies to e2/e3; this alone gives the game's index homes ECX/EDX/ESI/EDI, 138 -> 109). Left, the head only: the game keeps `this` in EBX and the entry's m_track in EDX for the two count tests and both m_loops tests, re-reads m_track for each arm's body (arm 1: `mov ecx,edx` copy; arm 2: `mov ecx,[ebx+4]` above the je) and before `p`, and leaves a dead `lea ecx,[ecx+edx*4]` after arm 1's PTS[count] reads; ours keeps m_track in EBX from the entry to `p` and `this` in ECX. Tried f38v: a `t` local for the tests (same code), `&PTS[node]` (same), no CONV_STACK_THIS (this=ECX, same CSE, 6 MATCHes lost), a by-value `SRoadPtPair RoadPair(track, i)` helper with pair locals (dword copies + shr, 217, 7 MATCHes lost))
 // out =(sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
@@ -79,8 +79,8 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
             e2 = PTS[2].m_a;
             e3 = PTS[2].m_b;
         } else {
-            e0 = e2 = PTS[m_track->m_count].m_a;
-            e1 = e3 = PTS[m_track->m_count].m_b;
+            e2 = e0 = PTS[m_track->m_count].m_a;
+            e3 = e1 = PTS[m_track->m_count].m_b;
         }
     } else {
         e0 = PTS[node + 2].m_a;
@@ -90,11 +90,11 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     }
     const SRoadPtPair *p = PTS + node;
 #undef PTS
-#define T ((const CVec4 *)g_pickupState[4])    // esc210: re-read per use (local T: 150, this 138)
-    __m128 lo = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[p[0].m_a].v, T[p[0].m_b].v), T[p[1].m_a].v), T[p[1].m_b].v);
-    __m128 hi = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[e0].v, T[e1].v), T[e2].v), T[e3].v);
+#define T ((const CVec4 *)g_pickupState[4])    // esc210: re-read per use (local T: 150)
+    CVec4 lo = Vec4Add(Vec4Add(T[p[0].m_a], T[p[0].m_b]), T[p[1].m_a]);
+    CVec4 hi = Vec4Add(Vec4Add(T[e0], T[e1]), T[e2]);
+    *out = Vec4Sub(Vec4Add(hi, T[e3]), Vec4Add(lo, T[p[1].m_b]));
 #undef T
-    out->v = _mm_sub_ps(hi, lo);
 }
 
 // FUNCTION: 0x00174a50
