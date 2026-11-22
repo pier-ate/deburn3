@@ -50,6 +50,10 @@ struct SFeBoxTail
 // mostly stack-slot layout (the game shares one temp slot for zero/the operator results) and scheduling; tried:
 // `CVec2 nb(b.x, b.y * -1.0f)` copy-init 563, zero declared first 559, `mid = Vec4Add(); mid *= 0.5f` 538,
 // nb = b * CVec2(1, -1) 538; was an MVP draft from the disassembly (mvploop10))
+// w59d (478 unchanged): the 0x20 arm's four products through a `static __forceinline CVec4 FlatEdge(spr)` helper (478: CSE'd
+// as before) and hi/lo/mid1/mid as one `CVec4 e[4]` array (490, worse). The game's 0x20 arm: xmm6 = colour loaded once, A = g_fePanelColourA
+// loaded three times (products 1+3 share one load through `movaps xmm2,xmm7`), i.e. register-pressure rematerialisation, not four
+// source-level separate expressions: xmm0..xmm5 hold b/ext/nb values there, ours has xmm4 free and CSEs.
 // The front-end box sprite (ctx = spr+0x20: the inverse size, flags m_28, shadow scale m_2C). Flags: 1 = fill
 // (3 = flat g_feListColour, else g_feFadeColour1 shaded per corner), 0x10 = drop shadow (right and bottom),
 // 4 = bevelled edges (0x20 = flat edges in g_fePanelColourA).

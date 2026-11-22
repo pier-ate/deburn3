@@ -169,6 +169,9 @@ static __forceinline const CFontGlyph *FeFindGlyphInt(const CFont *font, int c)
 // (every corner/uv pair a named CVec2 the game copies out with integer moves; tl = off + CVec2(pos.x, pos.y)
 // 488 -> 474); left: scheduling of the copy-outs, IV registers, the first glyph lookup (xor/mov di vs movzx), the
 // game re-reads g_font after it and keeps g in [ebp-8]; was a p560 harness build of an MVP draft, mvploop8)
+// w59d (473 unchanged): tools/stmtsweep.py runs 0-2 (the tl/br shear adds, the count>0 arm's five statements, the main arm's nine
+// stores): every valid move 478-485, none better. The game's IV adds sit next to each spilled IV's last use inside the count>0 arm
+// (`mov ebx,[ebp-0x14]; add ebx,0x10; mov [ebp-0x14],ebx`), ours `mov eax,0x10; add [mem],eax` at the arm's end.
 // spr=EAX, tail on the stack. Returns the number of strip points (at most 0x1F7 + 6).
 int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
 {

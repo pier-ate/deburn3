@@ -295,6 +295,11 @@ static __forceinline void RowMoveCue()
 // pointer to the +0x20 sub-object, then +0xC) with the compare after the load, `u` goes through a stack slot in the
 // game ([esp+0x28]: store + reload between the multiply and `1 - u`, not ClampF), loop-pointer idiom. The
 // kRowWindow/kRowWindowInv/kHoldInv values are inferred, not read from the XCU snapshot.
+// w59d (515 unchanged): tried the prologue as `if (first == 0xF) { mode != 8 -> return; n = 3 } else { n = word; n == 0 -> return }`
+// (526) and `int n = 3` first with `else if (mode != 8) return` (523); both keep the else arm between the then arm and the
+// switch dispatch, the game puts it AFTER the dispatch (then arm falls into `mov edx,[phase]`, the n = 3 arm ends in `jmp` back);
+// no source form found. regwebs: in the game the colour-copy / counter webs (esi, 12 sites `mov esi,ecx`, w=32) rank above `this`,
+// ours ranks `this` first; no lever moved it.
 // Per-frame update of the button prompt: phase 2 slides the rows in with a stagger, phases 3 and 4 fade them
 // out, phase 5 moves the cursor (re-placing the old and new rows) and pulses the chosen row's label.
 // w33b: the game re-reads the mode byte [this+0x94] at every use (the float / dword stores in between may alias
