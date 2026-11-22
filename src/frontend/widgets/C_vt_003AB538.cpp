@@ -814,6 +814,13 @@ static __forceinline void MsgBoxDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 1, sep);
 }
 
+// w53d: the sign is written through an element pointer taken from the walking cursor (the w53b SetV form).
+static __forceinline void MsgBoxPutMinus(UTF16 *&cursor)
+{
+    UTF16 *e = cursor++;
+    *e = g_minusSign;
+}
+
 // w32f: the game expands CB3TableComponent::Func_ED090 (flags 2) inside Func_D2020 (0xD274C..0xD29AC) and keeps the
 // out-of-line 0xED090 for its other callers: a TU-local forceinline copy of the body (the w32c rule).
 extern CVec4 g_feListColour;            // 0x00557980
@@ -879,7 +886,7 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
     }
 }
 
-// FUNCTION: 0x000d2020 (NONMATCHING w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
+// FUNCTION: 0x000d2020 (NONMATCHING w53d 497 -> 493: the two minus-sign writes go through MsgBoxPutMinus, `UTF16 *e = cursor++; *e = g_minusSign;` (the w53b SetV form; `e = cursor; *e = ..; cursor = e + 1` is 497, the plain `*out++ =` 497); left: the game stores through the copied cursor and bumps it in place (`mov eax,esi; neg ecx; mov [eax],bx; add eax,2`), ours stores through the base and writes `lea eax,[ebx+2]` (the base copy-propagates into the arm); w52f 541 -> 497: (1) the (-1, -1) descriptor pair is `Raw<CVec2>(0xF8) = CVec2(-1.0f, -1.0f)` (the game builds it in a stack temporary and copies the dword pair; two float stores were 541 -> 511); (2) in the two rolled line loops the `extent` store is written first (511 -> 497; the game's walked pointer is based at +4 = extent, `[eax-4]`/`[eax]`/`[eax+4]`, ours still at +0: no ordering of the three stores moved the base: flag-first 513, rev 508, off/flag/ext 515); w49w re-measured 541 under the faithful stand-ins (w49t SetupAnchoredRect real body), no change kept: re-tested the five
 // block-scope pivot/at message locals as two function-scope locals (541, same code), panel size/anchor/pivot declared pivot-first (559), the time-format
 // ternary as an if/else local (541, same code), rec6[2] = label stored first (544; the game anchors the record pointer on rec6[1]) -- the layout left is
 // frame slots (game hidden/date 0x20, message at 0x30, selected 0x40; ours message 0x18) and register homes (the game frees EDI/ESI after the last `this` use and
@@ -1002,7 +1009,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     UTF16 *eventsText = &Raw<UTF16>(0x58C);
     UTF16 *out = eventsText;
     if (events < 0) {
-        *out++ = g_minusSign;
+        MsgBoxPutMinus(out);
         events = -events;
     }
     MsgBoxDigits(out, events, g_thousandSep);
@@ -1011,7 +1018,7 @@ void CB3MessageBoxComponent::Func_D2020(int pos)
     UTF16 *medalsText = &Raw<UTF16>(0x5B4);
     out = medalsText;
     if (medals < 0) {
-        *out++ = g_minusSign;
+        MsgBoxPutMinus(out);
         medals = -medals;
     }
     MsgBoxDigits(out, medals, 0);          // the game passes 0 here (no thousands separator for the medal count)
