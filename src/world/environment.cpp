@@ -326,7 +326,14 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
     BlendEnvSun(g_envSunKeys[3 + from], g_envSunKeys[3 + to], t, entry);
 }
 
-// FUNCTION: 0x00189c40 ?BlendEnvSun@@YAXPBM0MPAUCEnvEntry@@@Z (NONMATCHING esc344 67 -> 13: the cause was the
+// FUNCTION: 0x00189c40 ?BlendEnvSun@@YAXPBM0MPAUCEnvEntry@@@Z
+// f38d 13 -> MATCH: the four results as named floats, declared sinAz, sinEl, cosEl, cosAz. A float local copied from
+// a field of the returned vector is forwarded into its single use; in a product of two such locals the one DEFINED
+// LATER is the register (destination) operand and the earlier one the memory operand, unless the earlier one has
+// another use: cosAz (after cosEl) is loaded and multiplied by the kept cosEl, sinAz (before cosEl) is the memory
+// operand of the in-place `mulss cosEl,[sinAz]`. Source store order x, y, z comes out x, z, y. cosEl before sinAz or
+// no sinAz local: 14; cosAz before cosEl: 6; the old `cw` local alone: 13 in every operand order.
+// History: esc344 67 -> 13: the cause was the
 // stand-in: LTCG tracks exactly which XMM registers a known callee writes, and the SinCosVec2 stand-in (driver) now
 // clobbers XMM1-7 with __asm so `extra` is kept in its stack slot across the call as in the game; extra stored last,
 // w through a local, z = w * x. Left: the game computes z (w * x in place) before storing x and stores z before y
@@ -353,10 +360,10 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     }
     CVec4 sc;
     sc = SinCosVec2(key.az * DEG_TO_RAD, key.el * DEG_TO_RAD);
-    float cw = sc.w;
-    entry->m_sunDir.x = sc.y * cw;
-    entry->m_sunDir.z = cw * sc.x;
-    entry->m_sunDir.y = sc.z;
+    float sinAz = sc.x, sinEl = sc.z, cosEl = sc.w, cosAz = sc.y;
+    entry->m_sunDir.x = cosAz * cosEl;
+    entry->m_sunDir.y = sinEl;
+    entry->m_sunDir.z = sinAz * cosEl;
     *(float *)((char *)entry + 0x2C) = key.extra;
 }
 

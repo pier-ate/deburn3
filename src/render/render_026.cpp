@@ -66,6 +66,10 @@ void DrawSplitBar(CHudSprite *spr, void *ctx)
 // ~20 operator/statement shapes tried (docs/research/pilot-render.md). sv49_08 also tried: (b-a)*t + a,
 // component adds in both orders, ctor return, +=, r.y first, pointer alias of a, free AddV(const&,const&)
 // helper, named d = b - a: all score 12 or worse.
+// f38d (12, same code): named float locals for the four addends in three declaration orders (the order that fixed
+// BlendEnvSun 0x189C40), for y only, or only s.y; `CVec2(ax + sx, sy + ay)` 51. The roles follow the copy-out: the
+// game reloads r.x into ECX (`mov ecx,[ebp-8]`) AFTER the y add, so a.y can stay the add's memory operand through
+// ECX; ours schedules that reload before the add and has to load a.y first.
 // FUNCTION: 0x000485f0 (NONMATCHING y-add a.y load scheduled before temp store; tried: see above; suspect: scheduler tie or header operator shape not yet found; esc278 also: named s = (b-a)*t then r.x = a.x + s.x / r.y = s.y + a.y in both operand orders (12; the compiler canonicalises the add operands), CVec2(..) of that (43), adding into the s copy (19); esc574: the game adds a.x + s.x but s.y + a.y (x loads a.x first, y loads the copied s.y first), so one header operator+ cannot give both; `CVec2(a) + ..` (50), `a + CVec2(b - a) * t`, `a + CVec2((b - a) * t)`, a named r (all 12); esc597: a repeated `r = a + (b - a) * t` / `s = (b - a) * t`, declared-then-assigned d and s, a float t copy, a const-ref alias of a, `CVec2 r; r = ..` (12), `r = a; r = r + ..` (50), `d = b - a; d = d * t` (29); permuter 310 variants: 12; same stall class as Draw2DPool 0x1C6500's scaled.x (x and y of one operator use take opposite orders); best score 12)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t)
 {

@@ -542,6 +542,13 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 // First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
 // esc326 class: store scheduling (+0x1352 and +0x1164 placement vs the hoisted XMM constant loads); not retried.
+// f38d (11, unchanged): +0x1352 just before +0x1160 with the rest as below 15 (the immediate store sinks behind
+// the four BL stores and the three constant loads lose their hoist); the game's store order written out 34; the
+// zero stores as a 2-trip loop before +0x1164 28; ONE record loop with the zero store inside (first, last, or
+// ascending offsets), +0x1164 / +0x1168 after it 23-25 (19 with +0x1352 first): the unrolled stores keep their
+// per-record order, so the game's CA0, CB0 pair is not one loop over whole records. The XMM numbers need the zero
+// live at the 0.2 load (zero XMM0, 0.2 XMM1, 60000 XMM2, 5000 XMM3), which only a +0x1164 store after the record
+// stores gives; the game then has that store ahead of them.
 void Func_122500(CVehicle *car)
 {
     char *c = (char *)car;
@@ -654,6 +661,12 @@ static __forceinline void ZeroVec3(float *v)
 // &w+0x70` (the game's w+0x70 loop base; alone 65, with the next one 55), `+0x20C = 2` and the +0x1164/+0x1160
 // tail stores through named slots; left: zero in XMM1 / 9999 in XMM0 (game XMM0 / XMM1) everywhere, two spill
 // stores order; no effect: a 0x1C0 float pointer, a 9999 local, +0x116A slot; v[3] = 9999 95. History: p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8; esc426 228 -> 77: the damage pointer +0xCC4 re-read at every use (never cached), the 0x490/0xFF0/0x1000 float groups through one pointer each (the game keeps the dead `add eax,0x490`), BindPartFx's args read from the members, the 0xE80 box through a pointer, Func_1318F0 stand-in defined in the harness; left: the wheel loop's base register is w+0x70 in the game (ours w+0x6C), the `+0x20C = 2` store scheduled before the 0x1C0 floats, the game returns `mov al,1` (bool return: MERGE ITEM, vehiclesim.h + 2 stand-ins), XMM0/XMM1 swap of 0 and 9999)
+// f38d (18, unchanged): all three differences are one independent instruction placed a slot earlier in the game:
+// both loop pre-headers set the record pointer (`lea edi`) before the LAST spilled induction store (wheel loop: the
+// +0xCC8 slot address; part loop: the dmg+0x180 basis pointer), and the xorps comes before the `def` reload. Tried:
+// part loop with m_basis stored before +0xB0 (33) or +0xBC first (43), the basis pointer as a local at the top of
+// the body, as `&((CMatrix *)(dmg + 0x180))[k]`, rec named after the ResetPartRecord call (all 18, same code); wheel
+// loop with the +0xCC8 store after the wp stores (33), before Reset (54) or last (48).
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
 bool CVehicle::Func_122830(const void *defp, const void *damagep)
@@ -756,6 +769,16 @@ float g_crashKickLong = 1.2f;           // 0x0041A500
 float g_crashKickScale = 10.0f;         // 0x0041A504
 
 // FUNCTION: 0x00125100 ?Func_125100@CSlotCar@@ (NONMATCHING f4c: a __forceinline wrapper (+0x20E store, then the Func_151490 call) with the compare as its argument gives the same code (13); 12 lines in the last 15 instructions, scheduling only: the game compares the state byte in memory (`cmp byte ptr [esi+0x215],1; sete cl`) after the world-time store and loads the scale for its push after that store; ours loads the byte into a register and the scale earlier. Body, frame (and esp,-16; 0x50), branch layout, kick slot and XMM use otherwise equal; tried: state1 inline/early/ternary/char, 900 s permuter, p591: bool field / bool-only / !(!=1) / int cast / volatile ptr / scale copy / byte ptr local / 0x20E store order (all 12-13 lines); sv50_10: CONV_STACK(scale) / CONV_STACK_ASM(scale) no change; suspect: instruction selection of the byte compare, cmp-mem form when the load is not coalesced with the sete register; best score 13; this=ESI, ret 0xC)
+// f38d (13, unchanged; 30 more forms): `cmp byte ptr [m],imm` + setcc with instructions between them occurs once
+// in the game's code (here; build/agent_f38d/findpat.py lists the 10 cmp-byte-memory + setcc sites). Ours always
+// splits the byte load off and hoists it; the game keeps the compare whole right after the +0xFFC store and does
+// not hoist the `scale` reload above that store either. Same code (13): the +0x20E store before the call statement
+// with the compare inline / a bool local / a char local / a ternary, char / bool / bit-field / uchar-local views of
+// +0x215, a `vol` copy of scale, `*(&scale)`, a `float &` for the scale update. 12 (the game's cmp, mov, push, sete
+// order, but the byte load first and the +0xFFC store sunk behind the push): the compare before the +0xFFC store
+// statement. Worse: +0x20E before the time store / the kick stores 21, the compare before the kick stores 35, an
+// if-set bool 23, a masked dword test 14, scale's address into _mm_load1_ps 118. The x1.2 update through an inline
+// `float &` helper or a `float *` (scale made address-taken, to keep its reload behind the +0xFFC store): 13.
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
 // x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its

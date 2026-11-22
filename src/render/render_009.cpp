@@ -359,6 +359,9 @@ struct SLightTypeA
 // `target` declared at function scope, the env vector named in full in case 2 instead of through `env`: the
 // three loads are placed by the scheduler, not by statement position. `CVec4 e = env;` after the target line
 // with `e *= ty->a` later: 143.
+// f38d (12, re-measured, no new build): cases 1/7 open with the same pair as case 2 (`movss xmm0,[const]`, then the
+// env vector hoisted into XMM1 behind it), so the env load is a filler behind the first constant load in every case;
+// in case 2 the game has the two view loads in front of that pair, ours behind it.
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
