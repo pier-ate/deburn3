@@ -121,14 +121,18 @@ void CPlayerFlow::Shutdown()
     CStateMachine::Shutdown();
 }
 
-// FUNCTION: 0x00167bf0  (NONMATCHING esc582: 19, permuter 600 s no change; block order only: game puts the outer return-false block before the 'return ok' tail, ours after; tried 21 forms: early returns, goto label, else-return, ok=false init, do/while break, inline flag-test helpers, inline timer helper, if(ok) return true; esc294: else-if early returns, ok declared on top + else return false, nested ifs, goto fail label after `return ok`, == 0 / != 0 tests: no change; suspect: layout decided outside the source shape; best score 19; f7b: 13 more forms, none better: the whole timer part / the second timer test / the flag test as `static __forceinline` helpers (19), `ok = false` in both timer arms (26), `ok` false-initialised with one `return ok` (51), early returns on the flags and on !0x400 (57), `return ok ? true : false` (23))
+// FUNCTION: 0x00167bf0 ?CanContinue@CPlayerFlow@@QAE_NXZ
+// f38j: one result variable and one `return ok`: `ok = false` in both timer arms AND in an `else` arm of the flag
+// test (each alone scored 26 / 20; `return false` anywhere puts the outer false block after the `return ok` tail,
+// 19 in 34 earlier forms).
 // Whether the flow can go on: not while flags 0x10/0x20 are set, and, with flag 0x400, not once
 // either timer is within 0.2 of its end.
 bool CPlayerFlow::CanContinue()
 {
     unsigned __int64 flags = m_flags;
+    bool ok;
     if (!(flags & 0x10) && !(flags & 0x20)) {
-        bool ok = true;
+        ok = true;
         if (flags & PLAYERFLOW_FLAG_400) {
             float margin = 0.2f;
             if (m_timer.i170 == 5 || m_timer.i170 == 4) {
@@ -137,12 +141,13 @@ bool CPlayerFlow::CanContinue()
             }
             if (m_timer.i174 == 5 || m_timer.i174 == 4) {
                 if (m_timer.f168 - m_timer.Elapsed() < margin)
-                    return false;
+                    ok = false;
             }
         }
-        return ok;
+    } else {
+        ok = false;
     }
-    return false;
+    return ok;
 }
 
 // FUNCTION: 0x00167c90

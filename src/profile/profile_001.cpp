@@ -523,34 +523,39 @@ void Profile_1BBE0(SProfileRecord *record)
     r->bestLevel = zero;
 }
 
-// FUNCTION: 0x0001dfc0 (NONMATCHING only ecx/edx swap: the isEvent flag lands in ECX and the loaded level in EDX, the game has them the other way round; tried: char/int/bool flag, declaration order, flag re-read from the record, char current [23], per-arm compare + return, inline helper with bool param, level > current [12], constant 3 from the driver, flag stored from the variable, bool preset true, per-arm `>= level` return, levels pointer [13], unsigned char flag, flag set after the stores, `!level`/`level > current` [10]; esc275: real FindEvent/FindVehicleIndex bodies as the driver's stand-ins (9, kept), inverted outer branch (54), flag initialised 0 at declaration (32), flag set after the arm stores (9); suspect: allocator tie; best score 9; esc325 class: pure ecx/edx tie of the isEvent phi vs the loaded level, skipped; esc574: permuter 600 s mix 9, skipped as the esc322 ECX/EDX tie class; f7c: driver object first 9, nothing new tried)
+// FUNCTION: 0x0001dfc0 ?SelectEventOrVehicle@@YAXHPAUSProfileRecord@@@Z
+// f38j: the event and vehicle indices are two locals (`event`, `vehicle`) joined in `index` at the end of each arm;
+// one `index` reused for both calls gave the isEvent flag ECX and the loaded level EDX (score 9 for 30+ forms).
 // Remember the front end's selected event or vehicle at `level` and keep the best level reached.
 void SelectEventOrVehicle(int level, SProfileRecord *record)
 {
     SSelectView *r = (SSelectView *)record;
     CgsID id = ((SFeSelectView *)g_fe_463C08)->info->id;
-    int index = FindEvent(id);
+    int index;
+    int event = FindEvent(id);
     char isEvent;
     int current;
-    if (index == -1) {
-        index = FindVehicleIndex(id);
-        if (index == -1)
+    if (event == -1) {
+        int vehicle = FindVehicleIndex(id);
+        if (vehicle == -1)
             return;
         isEvent = 0;
         r->isEvent = 0;
         r->vehiclePicked = (char)level;
-        r->vehicleIndex = (char)index;
+        r->vehicleIndex = (char)vehicle;
         if (level == 0)
             return;
-        current = r->vehicleLevel[index];
+        current = r->vehicleLevel[vehicle];
+        index = vehicle;
     } else {
         isEvent = 1;
         r->isEvent = 1;
         r->eventPicked = (char)level;
-        r->eventIndex = (char)index;
+        r->eventIndex = (char)event;
         if (level == 0)
             return;
-        current = r->eventLevel[index];
+        current = r->eventLevel[event];
+        index = event;
     }
     if (current < level) {
         r->bestIndex = index;
