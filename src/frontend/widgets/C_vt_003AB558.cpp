@@ -222,7 +222,9 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
     return n;
 }
 
-// FUNCTION: 0x000f0ea0 (NONMATCHING esc618 50 -> 39: BEHAVIOUR FIX: the game frees a stale title also when the item
+// FUNCTION: 0x000f0ea0 ?Setup@CB3VSelectComponent@@QAE_NMMMMPAUCFeListPos@@PAUCMenuItem@@_NM2@Z (f38s 16 -> MATCH:
+// `m_active = true; m_0B = false;` are the first two statements, above the layer locals; in the game the two byte
+// stores precede the l3 / textLayer spills and `xor ebx,ebx` sits before the 0.4f store. History: esc618 50 -> 39: BEHAVIOUR FIX: the game frees a stale title also when the item
 // is highlighted (`mov eax,[edi]` before the highlight `je`; highlighted + title -> `jne` into the free path), so the
 // title is read into `old` before the test and the arms are `hl && !old` -> Alloc, else `old` -> free (50 -> 40 for
 // the early load, -> 39 for the arms; nested if/else with the free in both arms: 102, two inline copies). Left: the
@@ -247,14 +249,16 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     // esc618: the data block is reached through `this` at every use (as members of the component would be), not
     // through a `C558Data &d` local (that local is a second base pointer to the same object: 39 -> 16).
 #define d (*(C558Data *)m_data)
+    // f38s: the widget is switched on before the layer numbers are read (the game's byte stores come before the
+    // l3 / textLayer spills; after `d.m_C0 = width` the spills came first, 16)
+    m_active = true;
+    m_0B = false;
     int layer = m_layer;
     int l2 = layer + 2;
     int l3 = layer + 3;
     int textLayer = layer + 1;
     *(float *)(m_data + 0xCC - 0x0C) = 0.4f;
     d.m_C0 = width;
-    m_active = true;
-    m_0B = false;
     *(bool *)(m_data + 0xD0 - 0x0C) = false;
     *(bool *)(m_data + 0xD1 - 0x0C) = flag;
     d.width = x;
