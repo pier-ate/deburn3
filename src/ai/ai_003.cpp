@@ -44,8 +44,38 @@ struct CAIUpdTarget
 };
 
 #define OWN ((CAIUpdOwner *)m_owner)
-#pragma inline_depth(0)
-// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING w49x 561 -> 511: case 2 as `if (!flag) {..} else {..}` (the game's jne to the flag arm); w49x reached 482 with one source copy of the steer-out step as a `static __forceinline` helper (SteerOutGoesToSlam) called in case 1's `if (m_40)` and both m_40 arms of case 2, VC merging the three expansions as the game does at 0x169687, but only with `#pragma inline_depth(1)` / `(0)` around each call (the function-wide inline_depth(0) blocks __forceinline; lifting it lets another callee inline, 516): not kept, a per-call-site inlining switch (coordinator); the variant is saved in build/coord/ai_003_w49x.cpp; next: a form that lets the helper expand without per-call pragmas, or the per-arm SetTimer lead (the game duplicates the cool-down chunk in cases 2 and 4); older: w49b reached 482 by writing the steer-out block out three times (case 1's `if (m_40)` and both m_40 arms of case 2, the dur load after the `m_38 > 2.5f` compare) so VC tail-merges the copies the way the game's 0x169687 is reached from 0x16970A and 0x16977C, plus case 2 as `if (!flag) {..} else {..}`; rejected by the coordinator (identical duplicated blocks only to steer merging; docs/research/batches/w49b.md): find a single-copy form (a per-arm forceinline helper) that gets the merge; w22b 561, no change (reviewed only): frame 0x84 vs 0x64 and 406 vs 368 insns; the game inlines the steer-out block into case 1's `if (m_40)` and puts the numLocal post-switch block right after case 2's StartPass (its other arms jump back to it), ours lays the post-switch block after the last arm; the case 1/2 `m_40` tests are the first diff rows; prologue, early-out, expiry test, target clear block and the switch dispatch match; the per-case code follows the original's structure but the callees' conventions differ because their real bodies in this TU are themselves NONMATCHING (PickTarget arrives with this on the stack instead of EDI, StartPass/Steer/AimAtTarget likewise), and the case layout/shared tails (state 5 reset block, setTimer) then differ; tried: owner cached local (wrong: game keeps zero in EDI and re-reads +0x44), per-use owner reads, g_worldTime escaped in the driver, one shared goto-label per tail; permuter candidate once the sibling bodies match; esc526 616 -> 561: case 5 written last (jump table 0x169BB0 lays the arms out 0,1,2,3,4,6,7,5; the conv "DIFF" on 0x169E80 was a call-pairing artefact of the arm order), cool-down resets in the game's m_20-first order; tried and reverted: case 2's own cool-down copy (the game's 0x1697BF, 588) and steerOut inside case 1's `if (m_40)` (the game's 0x169687, 576): ours then lays out the if-true blocks out of line; left: the post-switch code follows case 2's StartPass call in the game (0x169715))
+// Ends the task: state 5 (cooling down) for `dur` seconds (-1: no end time), everything about the attack cleared.
+static __forceinline void BeginCoolDown(CAIBehaviour *b, float dur)
+{
+    b->m_state = 5;
+    b->m_startTime = g_worldTime;
+    float e = -1.0f;
+    if (dur != -1.0f)
+        e = dur + b->m_startTime;
+    b->m_endTime = e;
+    b->m_20 = false;
+    ((CAIUpdOwner *)b->m_owner)->m_1bf1 = 0;
+    b->m_21 = false;
+    b->m_22 = false;
+    b->m_target = 0;
+    b->m_38 = 0.0f;
+    b->m_3c = 0.0f;
+    b->m_40 = false;
+    b->m_41 = false;
+    b->m_42 = false;
+}
+// The steer-out step the states 1 and 2 share when the target is still lined up (m_40): a long wait since the last
+// steer (m_38 > 2.5) goes straight to the slam (returns true), otherwise it enters state 3 with `dur` its time.
+static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
+{
+    if (b->m_38 > 2.5f)
+        return true;
+    dur = g_aiTuning.m_steerOutTimeSeconds;
+    b->m_state = 3;
+    return false;
+}
+
+// FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ (NONMATCHING w60d 511 -> 424 (insns 405 of 406, frame 0x84 = the game's): the function-wide inline_depth(0) is gone; the steer-out step is the file-local `static __forceinline` SteerOutGoesToSlam called in case 1's `if (m_40)` and both m_40 arms of case 2 (VC merges the three expansions as the game does at 0x169687) and the cool-down chunk is BeginCoolDown(b, dur) called in cases 2, 4 and 6 (the game's copies at 0x1697BF / 0x169988 tail-merge at 0x1697EC; the top-of-function copy stays inline: its operand order differs); cases 3 and 6 write the offset as `(row[0] * dist) * sign` (two operator* calls, no named CVec4 B: frame 0xA4 -> 0x84), case 3 reads the rows through `CVec4 *row = ow->m_row` (the game's EBX = owner / EDI = &m_row[0]; the same in case 6 scored 464 against 444, so case 6 keeps ow->m_row); left: the post-switch numLocal block follows case 2's StartPass call in the game (0x169715), ours lays it after the last arm; `dur` in XMM0 in the game's cool-down compare (ours XMM1); the game stores `sign` to [esp+0xc] again after m_34 (the shared sign slot: MATCH_VOLATILE union in the siblings 0x169E80 / 0x16A4E0); previously w49x 561 -> 511: case 2 as `if (!flag) {..} else {..}` (the game's jne to the flag arm); w49x reached 482 with one source copy of the steer-out step as a `static __forceinline` helper (SteerOutGoesToSlam) called in case 1's `if (m_40)` and both m_40 arms of case 2, VC merging the three expansions as the game does at 0x169687, but only with `#pragma inline_depth(1)` / `(0)` around each call (the function-wide inline_depth(0) blocks __forceinline; lifting it lets another callee inline, 516): not kept, a per-call-site inlining switch (coordinator); the variant is saved in build/coord/ai_003_w49x.cpp; next: a form that lets the helper expand without per-call pragmas, or the per-arm SetTimer lead (the game duplicates the cool-down chunk in cases 2 and 4); older: w49b reached 482 by writing the steer-out block out three times (case 1's `if (m_40)` and both m_40 arms of case 2, the dur load after the `m_38 > 2.5f` compare) so VC tail-merges the copies the way the game's 0x169687 is reached from 0x16970A and 0x16977C, plus case 2 as `if (!flag) {..} else {..}`; rejected by the coordinator (identical duplicated blocks only to steer merging; docs/research/batches/w49b.md): find a single-copy form (a per-arm forceinline helper) that gets the merge; w22b 561, no change (reviewed only): frame 0x84 vs 0x64 and 406 vs 368 insns; the game inlines the steer-out block into case 1's `if (m_40)` and puts the numLocal post-switch block right after case 2's StartPass (its other arms jump back to it), ours lays the post-switch block after the last arm; the case 1/2 `m_40` tests are the first diff rows; prologue, early-out, expiry test, target clear block and the switch dispatch match; the per-case code follows the original's structure but the callees' conventions differ because their real bodies in this TU are themselves NONMATCHING (PickTarget arrives with this on the stack instead of EDI, StartPass/Steer/AimAtTarget likewise), and the case layout/shared tails (state 5 reset block, setTimer) then differ; tried: owner cached local (wrong: game keeps zero in EDI and re-reads +0x44), per-use owner reads, g_worldTime escaped in the driver, one shared goto-label per tail; permuter candidate once the sibling bodies match; esc526 616 -> 561: case 5 written last (jump table 0x169BB0 lays the arms out 0,1,2,3,4,6,7,5; the conv "DIFF" on 0x169E80 was a call-pairing artefact of the arm order), cool-down resets in the game's m_20-first order; tried and reverted: case 2's own cool-down copy (the game's 0x1697BF, 588) and steerOut inside case 1's `if (m_40)` (the game's 0x169687, 576): ours then lays out the if-true blocks out of line; left: the post-switch code follows case 2's StartPass call in the game (0x169715))
 // The behaviour's per-frame update (this=EAX; caller 0x17607E, CB3AITarget::Update): runs the attack/block state
 // machine (0 idle, 1 pick, 2 wait, 3/4 steer out and slam, 5 cooling down, 6 steer in, 7 line up) on the owner racer
 // and sets m_23 (task running) / m_24.
@@ -96,8 +126,11 @@ void CAIBehaviour::Update()
         if (TryAttack())
             goto flagged;
         m_22 = m_42;
-        if (m_40)
-            goto steerOut;
+        if (m_40) {
+            if (SteerOutGoesToSlam(this, dur))
+                goto slam;
+            goto setTimer;
+        }
         if (AIBehaviour_StartPass(this) && AIBehaviour_SimilarProgress(this)) {
             float mn = g_aiTuning.m_minTimeTryBlockSeconds;
             dur = (g_aiTuning.m_maxTimeTryBlockSeconds - mn) * ((CAIUpdOwner *)m_owner)->m_23e0 + mn;
@@ -110,24 +143,25 @@ void CAIBehaviour::Update()
             goto flagged;
         m_22 = m_42;
         if (!flag) {
-            if (!m_40) {
-                AIBehaviour_StartPass(this);
-                break;
+            if (m_40) {
+                if (SteerOutGoesToSlam(this, dur))
+                    goto slam;
+                goto setTimer;
             }
+            AIBehaviour_StartPass(this);
+            break;
         } else {
-            if (m_40)
-                goto steerOut;
+            if (m_40) {
+                if (SteerOutGoesToSlam(this, dur))
+                    goto slam;
+                goto setTimer;
+            }
             dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
             if ((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)
                 goto waitBlock;
-            goto coolDown;
+            BeginCoolDown(this, dur);
+            break;
         }
-    steerOut:
-        dur = g_aiTuning.m_steerOutTimeSeconds;
-        if (m_38 > 2.5f)
-            goto slam;
-        m_state = 3;
-        goto setTimer;
     case 3:
         t = (CAIUpdTarget *)m_target;
         m_22 = m_42;
@@ -136,18 +170,18 @@ void CAIBehaviour::Update()
             goto slam;
         } else {
             CAIUpdOwner *ow = (CAIUpdOwner *)m_owner;
+            CVec4 *row = ow->m_row;
             CVec4 d;
             d.v = _mm_sub_ps(ow->m_row[3].v, t->m_pos.v);
-            float dot = d.Dot(ow->m_row[0]);
+            float dot = d.Dot(row[0]);
             union { float f; unsigned u; } s;
             s.f = dot;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
             m_34 = s.f;
             float sign = s.f;
             CVec4 A;
-            A.v = _mm_add_ps(ow->m_row[3].v, (ow->m_row[2] * (ow->m_car->m_speed * 0.15f)).v);
-            CVec4 B = ow->m_row[0] * g_aiTuning.m_steerOutDistanceMeters;
-            A.v = _mm_add_ps(A.v, (B * sign).v);
+            A.v = _mm_add_ps(row[3].v, (row[2] * (ow->m_car->m_speed * 0.15f)).v);
+            A.v = _mm_add_ps(A.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * sign).v);
             m_10 = A;
             m_20 = AIBehaviour_CanOvertake(0, this);
         }
@@ -171,25 +205,7 @@ void CAIBehaviour::Update()
             dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
             if ((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)
                 goto waitBlock;
-        coolDown:
-            m_state = 5;
-            m_startTime = g_worldTime;
-            {
-                float e = -1.0f;
-                if (dur != -1.0f)
-                    e = dur + m_startTime;
-                m_endTime = e;
-            }
-            m_20 = false;
-            ((CAIUpdOwner *)m_owner)->m_1bf1 = 0;
-            m_21 = false;
-            m_22 = false;
-            m_target = 0;
-            m_38 = 0.0f;
-            m_3c = 0.0f;
-            m_40 = false;
-            m_41 = false;
-            m_42 = false;
+            BeginCoolDown(this, dur);
         } else {
             AIBehaviour_Steer(this);
         }
@@ -198,8 +214,10 @@ void CAIBehaviour::Update()
         m_22 = false;
         if (flag) {
             dur = OWN->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-            if (!((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa))
-                goto coolDown;
+            if (!((dur < 0.1f || OWN->m_2450 != 0) && m_target && !((CAIUpdTarget *)m_target)->m_18fa)) {
+                BeginCoolDown(this, dur);
+                break;
+            }
         waitBlock:
             m_state = 2;
             m_startTime = g_worldTime;
@@ -215,8 +233,7 @@ void CAIBehaviour::Update()
             }
             CVec4 A;
             A.v = _mm_add_ps(ow->m_row[3].v, (ow->m_row[2] * (ow->m_car->m_speed * 0.15f)).v);
-            CVec4 B = ow->m_row[0] * g_aiTuning.m_steerOutDistanceMeters;
-            A.v = _mm_add_ps(A.v, (B * sign).v);
+            A.v = _mm_add_ps(A.v, ((ow->m_row[0] * g_aiTuning.m_steerOutDistanceMeters) * sign).v);
             m_10 = A;
             m_20 = AIBehaviour_CanOvertake(0, this);
         }
@@ -275,7 +292,6 @@ flagged:
     m_24 = false;
 }
 #undef OWN
-#pragma inline_depth()
 
 // FUNCTION: 0x00169bd0
 // Picks the racer a new AI attack will target: the local racer with the smallest gap to the
