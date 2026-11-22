@@ -3834,7 +3834,7 @@ extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 static __forceinline int ScMin(int a, int b) { return Min(a, b); }
 static __forceinline int ScMax(int a, int b) { return Max(a, b); }
 #pragma inline_depth()
-// FUNCTION: 0x001994d0 (NONMATCHING w49c 436 -> 375: the harness stand-in CWorldStream::SectionOfB (harness/score/score.credit.cpp) takes this=ECX, slot=ESI like the game (the esc356 two-call body; conv line DIFF(regs) before; 0x198E60 stays 14); FindTrackIndex's stand-in now reads both CgsID dwords (conv probe said stack[+4] only, cosmetic); then: MVP draft from the disassembly, mvploop82; w23a (436, no change): the allocation differs function-wide, not one block: the game homes combo in EBP, `points` in EBX (loaded at +0x7F) and keeps `single` (the `sete` at +0x1F), `special` and `victim` in stack slots (victim reloaded into EDX per stretch), ours homes combo in ESI, `single` in EBX and `points` in a slot. Tried: `single` as a direct g_raceState.numLocal == 1 at both uses (478), CONV_EXPOSE(victim) (puts victim in its slot like the game, 435, `single` still takes EBX: dropped, adds an __asm for 1 point); esc550 479 -> 428: out of the function-wide inline_depth(0), Min/Max through the ScMin/ScMax wrappers (lifted without them: 479); left: the game takes combo from the stack into EBP (ours ESI), `single` kept in a stack byte, the 0x128 counter re-read after the Min call; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones); esc646: score 436 since esc583 pinned this to its declared thiscall in score.drv.cpp (the game's convention; 0x198E60 22 -> 14): the 428 was measured under LTCG's custom convention, so 436 is the faithful number, kept)
+// FUNCTION: 0x001994d0 (NONMATCHING w59e 375 -> 340: the zone and car loops index the tables at every use (`g_takedownCars[i].msg` after the break; the game re-indexes `shl eax,4; movzx eax,[eax+0x3a4bc8]` / `lea edx,[edi+edi*2]; [edx*8+0x3a5000]` while the compares walk an induction pointer, so `i` stays live) instead of a `const STakedownCar &e` / `const STakedownZone &z` reference (375 -> 346), and `points` is declared right after `now` before `single` (340); left: the game's IV pointers sit on other fields (zones: sectionMin, ours trackB; cars: variant, ours idA), the game keeps `points` in EBX on the non-slam path (cached copy of its slot) and `single` / the zone loop's `i` in stack slots, ours gives EBX to `single` / `i`, the points load sits after the slam test in the game (ours at the top); w49c 436 -> 375: the harness stand-in CWorldStream::SectionOfB (harness/score/score.credit.cpp) takes this=ECX, slot=ESI like the game (the esc356 two-call body; conv line DIFF(regs) before; 0x198E60 stays 14); FindTrackIndex's stand-in now reads both CgsID dwords (conv probe said stack[+4] only, cosmetic); then: MVP draft from the disassembly, mvploop82; w23a (436, no change): the allocation differs function-wide, not one block: the game homes combo in EBP, `points` in EBX (loaded at +0x7F) and keeps `single` (the `sete` at +0x1F), `special` and `victim` in stack slots (victim reloaded into EDX per stretch), ours homes combo in ESI, `single` in EBX and `points` in a slot. Tried: `single` as a direct g_raceState.numLocal == 1 at both uses (478), CONV_EXPOSE(victim) (puts victim in its slot like the game, 435, `single` still takes EBX: dropped, adds an __asm for 1 point); esc550 479 -> 428: out of the function-wide inline_depth(0), Min/Max through the ScMin/ScMax wrappers (lifted without them: 479); left: the game takes combo from the stack into EBP (ours ESI), `single` kept in a stack byte, the 0x128 counter re-read after the Min call; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones); esc646: score 436 since esc583 pinned this to its declared thiscall in score.drv.cpp (the game's convention; 0x198E60 22 -> 14): the 428 was measured under LTCG's custom convention, so 436 is the faithful number, kept)
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
 // a racer 0x9D, a signature zone/car from the tables, aftertouch 0xA9, or the flagB kind), posts it with the
 // points, counts the kind (racer +0x118C flagB, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
@@ -3842,6 +3842,7 @@ static __forceinline int ScMax(int a, int b) { return Max(a, b); }
 void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
 {
     float now = RAWF(float, combo->m_racer, 0x10DC);
+    int points = g_takedownPoints;
     bool single = g_raceState.numLocal == 1;
     if (this) {
         RAWF(bool, combo, 9) = m_byRacer;
@@ -3854,7 +3855,6 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     RAWF(char, combo, 8) = (char)flagB;
     RAWF(char, combo, 6) = RAWF(char, combo->m_racer, 0x1689 + RAWF(signed char, victim, 0x19BC));
     RAWF(float, combo, 0xF8 + RAWF(signed char, victim, 0x19BC) * 4) = now;
-    int points = g_takedownPoints;
     int msg = 0x93;
     if (RAWF(char, combo, 8)) {
         msg = g_slamMessages[ScMin(RAWF(int, combo, 0x128), 4)];
@@ -3869,16 +3869,15 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 msg = 0x9D;
                 if (single && RAWF(char, victim, 0x15CC) == 1) {
                     for (int i = 0; i < 67; i++) {
-                        const STakedownZone &z = g_takedownZones[i];
-                        if (g_raceState.f0c != z.trackA || g_raceState.f10 != z.trackB)
+                        if (g_raceState.f0c != g_takedownZones[i].trackA || g_raceState.f10 != g_takedownZones[i].trackB)
                             continue;
                         char *car = (char *)g_slotCars[RAWF(signed char, victim, 0x19BC)].car;
                         int slot = RAWF(signed char, car, 0x216);
                         if (slot < 0)
                             continue;
                         int section = g_worldStreams[RAWF(signed char, car, 0x217)].SectionOfB(slot);
-                        if (section >= z.sectionMin && section <= z.sectionMax) {
-                            msg = z.msg;
+                        if (section >= g_takedownZones[i].sectionMin && section <= g_takedownZones[i].sectionMax) {
+                            msg = g_takedownZones[i].msg;
                             points = 1500;
                             special = true;
                             break;
@@ -3909,11 +3908,11 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                     int track = FindTrackIndex(*(CgsID *)&g_raceState.f0c);
                     if (track != -1) {
                         for (int i = 0; i < 8; i++) {
-                            const STakedownCar &e = g_takedownCars[i];
-                            if (GetTrackRegion(track) != e.region || idA != e.idA || idB != e.idB)
+                            if (GetTrackRegion(track) != g_takedownCars[i].region || idA != g_takedownCars[i].idA
+                                || idB != g_takedownCars[i].idB)
                                 continue;
-                            if (e.variant < 0 || RAWF(char, d, 0x171) == (char)e.variant) {
-                                msg = e.msg;
+                            if (g_takedownCars[i].variant < 0 || RAWF(char, d, 0x171) == (char)g_takedownCars[i].variant) {
+                                msg = g_takedownCars[i].msg;
                                 points = 1500;
                                 special = true;
                                 break;
