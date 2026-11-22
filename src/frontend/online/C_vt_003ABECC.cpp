@@ -856,6 +856,10 @@ void COnlineScreen3ABECC::Func_9AFE0()
 // for `f < 0`, `cmp byte [..],bl`, region = 0 stored from the register), so nothing else (count) gets the register;
 // ours takes the zero late (`xor esi,esi` after the loops) and loads count into ESI. conv of every callee is SAME,
 // stand-ins are not the cause. Not tried: a source form that makes the zero a shared value from entry.
+// w58d (283 unchanged): the competitor for ESI is the hoisted g_game.trackList.count (ours `mov esi,[count]` before the
+// region loop); VC hoists a global across an opaque call in a probe too, and the driver's escape of &g_game.trackList does not
+// matter. In 0xCF2E0 the zero formed once the OTHER web that held the register was changed (batches/w58d.md): look for a
+// source form that makes the three loops re-read count, not for more zero uses.
 // Rebuilds the seven-column option menu of the track page (region list as in 0x9AFE0, then the header and
 // the seven bodies, the item values and the hint). Called from 0x995F0, 0x9A3A0 and 0x9A8D0.
 void COnlineScreen3ABECC::Func_9B530()

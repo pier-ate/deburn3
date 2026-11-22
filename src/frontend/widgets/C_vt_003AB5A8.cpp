@@ -833,7 +833,7 @@ static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
     }
 }
 
-// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING w51h: no change, 286; measured: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@CB3OnScreenKeyboardComponent@@QAEXHH@Z (NONMATCHING w58d: 286 -> 141, insns 202 -> 191 (game 189): the zero register was lost to the saved shift flag: `bool shiftState = m_18 ^ m_19` was allocated to EBX (xor result kept in BL, reloaded after the two EBX-this calls) so no zero constant formed; `(m_18 ^ m_19) != 0` leaves the xor in DL, the flags go to the stack and the zero takes EBX (`m_18 != m_19` gives 156); left: the game stores the xor byte straight (`mov [esp+0xf],dl`) where ours has `setne [esp+0x13]` later, ours puts altState into the dead `index` param slot, Is() tested as AL, sete register choice. Older, w51h: ours has 5 zero stores (m_1B, m_1A, three m_18 in DropOneShotShift) and no zero register although EBX is free (BL is only a short-lived temp for the shift xor); the game's EBX zero turns every `x == false` / `> 0` / WStrLen test into `cmp x,bl` and keeps the three flag bytes straight in [esp+0xd..0xf]; `Func_CF0D0(m_18 = false, ..)` (store after the argument set-up, as the game's `xor al,al; mov [esi+0x18],bl; call` tail) gives the same 286; structure, calls and arms otherwise equal; NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX).
 // esc472: behaviour fix: the game calls CFA90 (types the key) FIRST and only then drops a one-shot shift (one call +
 // shift test per key arm, the 0x20 arm cross-jumping into the default arm's call); the draft dropped the shift before
 // typing. Score 243 -> 286 with the fix (the single-call form scored better only because it was wrong). Left: the game's
@@ -847,7 +847,7 @@ static __forceinline void DropOneShotShift(CB3OnScreenKeyboardComponent *kb)
 void CB3OnScreenKeyboardComponent::Func_CF2E0(int type, int index)
 {
     const CFeIdPair *page = (const CFeIdPair *)&type;
-    bool shiftState = m_18 ^ m_19;
+    bool shiftState = (m_18 ^ m_19) != 0;
     bool altState = m_1A;
     bool symState = m_1B;
     if (Raw<bool>(0x3080 + type * 15 + index) == false)
