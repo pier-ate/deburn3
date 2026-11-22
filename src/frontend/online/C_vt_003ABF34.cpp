@@ -792,7 +792,18 @@ int CB3OnlineLobbyPage::GetCarClass(CgsID id)
     return *(volatile int *)&id;   // only-matching form: the game reloads the id's low word from its slot
 }
 
-// FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@ (NONMATCHING register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm. esc163: ALIGN_NEED() in the Func_D4700 stand-in (callsiteaudit alignfix `callee`; its plain callers 0x70400/0x70ED0 pad for it) gives the game's entry pushes, 248 -> 218; the status==2 compare written inline twice (`enabled == (GetRequestStatus() == 2)`, then SetItemDisabled(idx, GetRequestStatus() == 2)) gives the game's sete form, 203. Left: the frame (0x48 vs 0x40: kind in the dead `this` slot, flagsA at [esp+0x10]) and the selector test (game: m_state, enabled, then m_state again, `test al,al; je` to the m_state == 1 test); best score 203; esc417: CONV_STACK_THIS dropped (this stays on the stack anyway; the dead asm pinned its slot, without it ours reuses the dead this slot for a local like the game, which puts kind there; ours puts flagsB): 191; condition forms (bool flag, triple test, nested, `en` set under if then `!en || m_state`) 191, int en 186 (not kept))
+// The 64-bit prompt mask of UpdateHints as its two halves.
+union SHintFlags
+{
+    unsigned __int64 mask;
+    struct
+    {
+        unsigned a;
+        unsigned b;
+    };
+};
+
+// FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@ (NONMATCHING 172; w55a 191 -> 172: the two flag words are the halves of the 64-bit prompt mask the function ends by passing (`push ebx(hi); push ecx(lo)` to Func_D4700), so they are one SHintFlags union (a, b) and the tail passes `flags.mask`; the frame becomes the game's 0x40+ layout with b in memory at +0x14. Still left: the game keeps b in EBX and a (with `mov [esp+0x10],0x104; mov edi,[esp+0x10]`, i.e. a memory-homed word) at [esp+0x10]; ours keeps a in EBX and b in memory; a plain `unsigned __int64 flags` with `flags.mask = 0` / `= 0x104` puts both halves in memory (178). Earlier notes: register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm. esc163: ALIGN_NEED() in the Func_D4700 stand-in (callsiteaudit alignfix `callee`; its plain callers 0x70400/0x70ED0 pad for it) gives the game's entry pushes, 248 -> 218; the status==2 compare written inline twice (`enabled == (GetRequestStatus() == 2)`, then SetItemDisabled(idx, GetRequestStatus() == 2)) gives the game's sete form, 203. Left: the frame (0x48 vs 0x40: kind in the dead `this` slot, flagsA at [esp+0x10]) and the selector test (game: m_state, enabled, then m_state again, `test al,al; je` to the m_state == 1 test); best score 203; esc417: CONV_STACK_THIS dropped (this stays on the stack anyway; the dead asm pinned its slot, without it ours reuses the dead this slot for a local like the game, which puts kind there; ours puts flagsB): 191; condition forms (bool flag, triple test, nested, `en` set under if then `!en || m_state`) 191, int en 186 (not kept))
 // Chooses the button hints (flags A/B and a caption kind C) for the lobby's state and shows them on the hint
 // widget at g_widgetMgr+0xD80 (rebuilt only when they changed); in a game with two or more players the host
 // also gets the "start" caption and the Start entry enabled or disabled by the countdown (+0xC).
@@ -805,25 +816,25 @@ void CB3OnlineLobbyPage::UpdateHints()
         return;
     if (m_state == 0xB)
         return;
-    int flagsB = 0;
+    SHintFlags flags;
+    flags.b = 0;
     int kind;
-    int flagsA;
     if (m_state == 2) {
-        flagsA = 0x40000104;
+        flags.a = 0x40000104;
         kind = 0xF;
     } else {
         int base = 0x100;
         kind = 3;
         if (m_state != 0 || !m_items[RawAt<unsigned short>(this, 0x1284)].enabled) {
-            flagsA = 0x104;
-            base = flagsA;
-            flagsB = 0;
+            flags.a = 0x104;
+            base = flags.a;
+            flags.b = 0;
         }
         if (m_state == 1) {
-            flagsB |= 0x10;
-            flagsA = base;
+            flags.b |= 0x10;
+            flags.a = base;
             if (lobby->GetRequestStatus() == 2)
-                flagsA = base | 1;
+                flags.a = base | 1;
         } else {
             if (m_state == 0) {
                 int idx = FindEntry(6);
@@ -832,13 +843,13 @@ void CB3OnlineLobbyPage::UpdateHints()
                         g_widgetMgr.m_w0AC4.SetItemDisabled(idx, lobby->GetRequestStatus() == 2);
                 }
             }
-            flagsA = base | 1;
+            flags.a = base | 1;
         }
     }
     if (RawAt<char>(this, 0x13A5) && RawAt<char>(this, 0x13A4) && g_netSession.IsGameOwner() &&
         g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & 0x80000) && RawAt<char>(this, 0x13A6) &&
         m_state != 0xC && m_state != 0xE && m_state != 0xD) {
-        flagsA |= 0x400;
+        flags.a |= 0x400;
         g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xBEE, 28.0f);
         int idx = FindEntry(0);
         if (idx != -1) {
@@ -869,7 +880,7 @@ void CB3OnlineLobbyPage::UpdateHints()
     {
         CB3PromptsComponent *hint = &g_widgetMgr.m_w0D80;
         if (hint->m_active) {
-            if (RawAt<int>(hint, 0x10) == flagsA && RawAt<int>(hint, 0x14) == flagsB && RawAt<int>(hint, 0x18) == kind)
+            if (RawAt<int>(hint, 0x10) == flags.a && RawAt<int>(hint, 0x14) == flags.b && RawAt<int>(hint, 0x18) == kind)
                 return;
         } else {
             hint->Func_D4700(0, 3);
@@ -878,7 +889,7 @@ void CB3OnlineLobbyPage::UpdateHints()
             CFeWidget *w = hint;
             w->Release();
         }
-        hint->Func_D4700(PromptMask(flagsA, flagsB), kind);
+        hint->Func_D4700(flags.mask, kind);
     }
 }
 
@@ -1268,7 +1279,13 @@ static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row)
     }
 }
 
-// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING)
+// FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@ (NONMATCHING 399)
+// w55a (no source change): the biggest block of the diff (457 insns vs 438) is SetRowStyle: the game calls 0xA28F0 at all four
+// sites of this function (loop + the style switch arms: `mov bl,1/4/2; mov ecx,esi; call; xor ebx,ebx`, ClearRow inlines it)
+// while ours expands the three constant-argument arms (the 0xA10/0xA50/0xA90 ctx stores). Dropping `inline` from the
+// definition makes the TU lose Open 0x9EA20 (33/47) and worsens ClearRow/UpdateSelectPlayerPageMode, so it stays inline;
+// tools/tsweep.py: a driver `-inlT64` (no `HARNESS-LINK` today) gives 399 -> 378 with 0 lost (T40..T56 lose 0xA2640), not applied
+// (flag policy). Layout left: the voice-style block after the scroll tail in the game.
 // Frame 0x74, every call, convention and the whole per-player loop (labels, values, icons, buddy flag) agree; what differs:
 // the game lays the voice-style block (found-slot branch) out AFTER the scroll-widget tail and jumps back, ours places it
 // inline before the ED6C0 test (tried `if (slot > -1)` vs inverted, switch vs flag); the blocked-icon callback LEAs are
@@ -1534,7 +1551,7 @@ static __forceinline CgsID InfoId(unsigned lo, unsigned hi)
     return u.id;
 }
 
-// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads; esc157: the game's limit block is the esc155 struct { empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] } overlapping `info` (frame 0x148 = 0x140 + space), but per-arm or function-scope struct, with `info` in its own block, all score the same (306 in tryfn context) with frame 0x184: the harness WStrFormat takes dst/fmt differently here, fix that first; esc170: WStrFormat's arg4 is EBX in ours too (no R11 symptom). Ours tail-merges the two limit arms into one WStrFormat call (264 insns vs 286), the game keeps both (text in ECX vs EAX); the esc155 struct with fmt read first in both arms 314 (more merging), with the WStrFormat1 wrapper 314, WStrNCat through a forceinline wrapper (to get the game's per-call `add esp,4`) 300; best score 300)
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@ (NONMATCHING 300; w55a: the real WStrNCat body (string_001.cpp) instead of the opaque stand-in in the harness: same 300, per-call `add esp,4` unchanged (stand-in restored); register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads; esc157: the game's limit block is the esc155 struct { empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] } overlapping `info` (frame 0x148 = 0x140 + space), but per-arm or function-scope struct, with `info` in its own block, all score the same (306 in tryfn context) with frame 0x184: the harness WStrFormat takes dst/fmt differently here, fix that first; esc170: WStrFormat's arg4 is EBX in ours too (no R11 symptom). Ours tail-merges the two limit arms into one WStrFormat call (264 insns vs 286), the game keeps both (text in ECX vs EAX); the esc155 struct with fmt read first in both arms 314 (more merging), with the WStrFormat1 wrapper 314, WStrNCat through a forceinline wrapper (to get the game's per-call `add esp,4`) 300; best score 300)
 // Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
 // or vehicle, laps, vehicle limit) and shows it in the info widget.
 void CB3OnlineLobbyPage::BuildGameOptionsText()
@@ -1900,7 +1917,7 @@ void CB3OnlineLobbyPage::Slot0()
     }
 }
 
-// FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@ (NONMATCHING register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms; esc213: AllPeersReady pinned (__stdcall) and SendPlayerList's dummy dropped (p=EDX) in the driver: 330 -> 302; left: the second loop's `!= 3` hoisted into EDX in ours and the g_fe_5A375A/host-id block order; best score 302)
+// FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@ (NONMATCHING 238; w55a 302 -> 238: the player's two 8-int tables at +0x500 and +0x520 are INLINE arrays (`PlayerAt<int[8]>(a, 0x500)[k]`, game `lea edx,[ecx+0x520]; cmp [edx-0x20], ..; cmp [edx],4`), not pointers read from those offsets (a stale `PlayerAt<int *>`: it loaded `mov ecx,[esi+0x500]` per iteration; CNetPlayer in net/netsession_min.h still has pad500[0x80], merge item: declare int m_ids500[8] / m_state520[8]); the `isHost` ternary for the owner/host guard 241 (not kept); left: the else (host id) guard's early `pop..ret` sits in the middle of the pair loops in the game, the `push 3` before the i>j choice. Earlier notes: register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms; esc213: AllPeersReady pinned (__stdcall) and SendPlayerList's dummy dropped (p=EDX) in the driver: 330 -> 302; left: the second loop's `!= 3` hoisted into EDX in ours and the g_fe_5A375A/host-id block order; best score 302)
 // Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
 // all are ready, and when this machine is the host and not everyone is, reports every pair of
 // players that has no confirmed link yet to the lobby.
@@ -1950,7 +1967,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
             int k;
             if (b == 0) {
                 for (k = 0; k < 8; k++) {
-                    if ((PlayerAt<int *>(a, 0x500)[k] == a->id && PlayerAt<int *>(a, 0x520)[k] == 4) ||
+                    if ((PlayerAt<int[8]>(a, 0x500)[k] == a->id && PlayerAt<int[8]>(a, 0x520)[k] == 4) ||
                         (a->m_blockA[k] == g_netSession.m_localPlayerId && a->m_blockB[k] == 4)) {
                         g_netSession.m_lobby.Func_1BC900(((PFN_PlayerSlot2)((void **)a->vtable)[2])(a), 3);
                         break;
@@ -1960,7 +1977,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
                     break;
             } else {
                 for (k = 0; k < 8; k++) {
-                    if ((PlayerAt<int *>(a, 0x500)[k] == b->id && PlayerAt<int *>(a, 0x520)[k] == 4) ||
+                    if ((PlayerAt<int[8]>(a, 0x500)[k] == b->id && PlayerAt<int[8]>(a, 0x520)[k] == 4) ||
                         (b->m_blockA[k] == a->id && b->m_blockB[k] == 4)) {
                         g_netSession.m_lobby.Func_1BC900(
                             i > j ? ((PFN_PlayerSlot2)((void **)a->vtable)[2])(a)
@@ -2615,10 +2632,20 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
     ShowRows();
 }
 
-// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING)
-// Frame (0xF4), calls and instruction mix agree; the game's local slots sit 0x10 higher (its SOnlineIconCtx at +0x80, `one` +0x60,
+// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING 266; w55a 418 -> 266)
+// w55a: 418 -> 308 with the placement written as DrawFeIcon (0x1C4320, MATCH) does: `out` is a copy of the sprite's
+// pos/size/colour, then transformed in place (`scaled = out.pos * tint->size; out.pos = scaled + tint->pos`,
+// `out.colour = Vec4Min(out.colour * tint->colour, one)`; the game's `movaps [0x40], xmm0` is that copy of the colour);
+// 308 -> 287 with each SOnlineIconCtx in a block closed after SetImage, next to `CFeSprite spr` (the game's slot order is
+// min result 0x50, one 0x60, product 0x70, ic 0x80: with ic live to the end of the block the product temp went above it);
+// 287 -> 266 with `CVec2 centre;` declared, then assigned `centre = *origin + *extent * 0.5f` (the game's sum temp is a
+// separate pair slot from centre). No change: operand order of the two products and of `scaled + tint->pos`, a named
+// `tinted` product, the ic stores in another order; worse: centre at function scope (353), `at` declared then assigned
+// (374), ic.colour stored last (275). Left (266, 290 insns vs 286): the CVec2 temporary pair slots of the centre sum
+// (game +0x28/+0x2c then copied to +0x20/+0x24, ours the sum in +0x20/+0x24), the order of the ic stores, delayed `add esp, 8`.
+// Frame (0xF4), calls and instruction mix agree. Before w55a: the game's local slots sat 0x10 higher (its SOnlineIconCtx at +0x80, `one` +0x60,
 // product +0x70; ours ic +0x70) and the CVec2 temporaries (centre, at) go through different scratch slots (+0x28 vs +0x20).
-// Tried: scalar vs operator forms, CVec2/CVec4 assignment vs field/.v stores of the ctx, SFeIconRect vs CFeSprite for `out`,
+// Tried earlier: scalar vs operator forms, CVec2/CVec4 assignment vs field/.v stores of the ctx, SFeIconRect vs CFeSprite for `out`,
 // product hoisted to function scope.
 // Draw callback (cdecl) of a row's arrow pair: two 9x11 icons (UV rectangles 2 and 3 of the icon sheet) just
 // left and right of the cell centre, each laid out by SetImage and passed through the cell's placement
@@ -2630,47 +2657,58 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
     one.y = 1.0f;
     one.z = 1.0f;
     one.w = 1.0f;
-    CVec4 lit;
     {
-        CVec2 centre = *origin + *extent * 0.5f;
+        CVec2 centre;
+        centre = *origin + *extent * 0.5f;
         CVec2 at(centre.x - 9.0f - 1.0f, centre.y);
-        SOnlineIconCtx ic;
-        ic.colour.v = g_feFade.colour.v;
-        ic.size = CVec2(9.0f, 11.0f);
-        ic.pivot = CVec2(0.0f, 0.5f);
-        ic.uv0 = g_feIconUVs[2].uv0;
-        ic.uv1 = g_feIconUVs[2].uv1;
-        ic.texture = (CTexture *)g_46469C;
         CFeSprite spr;
-        spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
+        {
+            SOnlineIconCtx ic;
+            ic.colour.v = g_feFade.colour.v;
+            ic.size = CVec2(9.0f, 11.0f);
+            ic.pivot = CVec2(0.0f, 0.5f);
+            ic.uv0 = g_feIconUVs[2].uv0;
+            ic.uv1 = g_feIconUVs[2].uv1;
+            ic.texture = (CTexture *)g_46469C;
+            spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
+        }
         SFeIconRect out;
-        CVec2 p = tint->pos + tint->size * spr.pos;
-        CVec2 s = tint->size * spr.size;
-        out.pos = p;
-        out.size = s;
-        lit.v = (spr.colour * tint->colour).v;
-        out.colour = Vec4Min(lit, one);
+        out.pos = spr.pos;
+        out.size = spr.size;
+        out.colour = spr.colour;
+        CVec2 scaled;
+        scaled = out.pos * tint->size;
+        out.pos = scaled + tint->pos;
+        out.size = out.size * tint->size;
+        CVec4 tinted = out.colour * tint->colour;
+        out.colour = Vec4Min(tinted, one);
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
     }
     {
-        CVec2 centre = *origin + *extent * 0.5f;
+        CVec2 centre;
+        centre = *origin + *extent * 0.5f;
         CVec2 at(centre.x + 10.0f, centre.y);
-        SOnlineIconCtx ic;
-        ic.colour.v = g_feFade.colour.v;
-        ic.size = CVec2(9.0f, 11.0f);
-        ic.pivot = CVec2(1.0f, 0.5f);
-        ic.uv0 = g_feIconUVs[3].uv0;
-        ic.uv1 = g_feIconUVs[3].uv1;
-        ic.texture = (CTexture *)g_46469C;
         CFeSprite spr;
-        spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
+        {
+            SOnlineIconCtx ic;
+            ic.colour.v = g_feFade.colour.v;
+            ic.size = CVec2(9.0f, 11.0f);
+            ic.pivot = CVec2(1.0f, 0.5f);
+            ic.uv0 = g_feIconUVs[3].uv0;
+            ic.uv1 = g_feIconUVs[3].uv1;
+            ic.texture = (CTexture *)g_46469C;
+            spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
+        }
         SFeIconRect out;
-        CVec2 p = tint->pos + tint->size * spr.pos;
-        CVec2 s = tint->size * spr.size;
-        out.pos = p;
-        out.size = s;
-        lit.v = (spr.colour * tint->colour).v;
-        out.colour = Vec4Min(lit, one);
+        out.pos = spr.pos;
+        out.size = spr.size;
+        out.colour = spr.colour;
+        CVec2 scaled;
+        scaled = out.pos * tint->size;
+        out.pos = scaled + tint->pos;
+        out.size = out.size * tint->size;
+        CVec4 tinted = out.colour * tint->colour;
+        out.colour = Vec4Min(tinted, one);
         ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
     }
 }
