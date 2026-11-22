@@ -213,7 +213,41 @@ void C_vt_003AA240::V19(CCarEntity *car)
         Func_17ACE0(effect);
 }
 
-// FUNCTION: 0x00029080 C_vt_003AA240::V20 (NONMATCHING extra register copy (mov ecx,eax) before the m_full store; tried: inline CBoostBar-style helper, single-bar-ref forms, racer reload forms)
+// CBoostBar::Add (0x17A530) as the game expands it in ResetForRace 0x29140: the same steps with the scaled
+// amount in a local of its own (the game's frame has a slot for the argument and one for the scaled amount).
+// f38a: the two sums as `bar.m_earned += scaled; bar.m_fill += scaled` (Add's own lines) or as
+// `fill = scaled + bar.m_fill` cost 0x29140 10 / 6 and flip the m_minFill mulss operands of BOTH V20 functions
+// below (this body is expanded there and removed late); keep the copies.
+static __forceinline void BarTopUp(CBoostBar &bar, float amount)
+{
+    if (g_game.IsShowingReplay())
+        return;
+    float scaled = (bar.m_bonus + bar.m_multiplier) * amount;
+    CB3GameMode *mode;
+    if (g_game.current && (mode = g_game.current->mode) != 0)
+        scaled = mode->GetBoostEarnScale() * scaled;
+    float fill = scaled;
+    float earned = scaled;
+    fill += bar.m_fill;
+    earned += bar.m_earned;
+    bar.m_fill = fill;
+    bar.m_earned = earned;
+    if (fill > bar.m_size)
+        bar.m_fill = bar.m_size;
+}
+
+// Sets the bar's "keep full" flag; a bar that is now kept full is topped up by its whole size. The test reads
+// the stored flag back (ResetForRace: DL stored, copied to AL, tested). With a constant false the branch is
+// dead, but VC removes it late: the bar pointer keeps a second use until then, which is why the game's
+// 0x29D30 has `add eax,0x119c; mov byte [eax+0x50],0` instead of a folded `[eax+0x11ec]` (f38a).
+static __forceinline void BarSetFull(CBoostBar &bar, bool full)
+{
+    bar.m_full = full;
+    if (bar.m_full)
+        BarTopUp(bar, bar.m_size);
+}
+
+// FUNCTION: 0x00029080 ?V20@C_vt_003AA240@@UAEXPAUCCarEntity@@@Z
 // Slot 20: the car's racer drops one boost level (unless it has finished).
 void C_vt_003AA240::V20(CCarEntity *car)
 {
@@ -223,7 +257,7 @@ void C_vt_003AA240::V20(CCarEntity *car)
         m_timerC[idx] = 4.0f;
     }
     if (!car->m_racer->progress.finished) {
-        car->m_racer->progress.boostBar.m_full = false;
+        BarSetFull(car->m_racer->progress.boostBar, false);
         CBoostBar &bar = car->m_racer->progress.boostBar;
         if (bar.m_30 > 0) {
             int level = --bar.m_30;
@@ -248,6 +282,7 @@ struct CSessionSlot6View
 };
 
 // FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ (NONMATCHING f4b: 18 holds after 11 more Add-tail forms: `float e = bar.m_earned; float f = bar.m_fill;` then both stores, or `earned = amount; earned += bar.m_earned; amount += bar.m_fill;` 19 (everything as the game except earned = `movss xmm1,[earned]; addss xmm1,xmm0` for the game's `movaps xmm1,xmm0; addss xmm1,[earned]`); that form with earned through a racer offset, a `float *`, a second bar pointer or the full member path 23; sums field-first into locals 24; `fill = amount + m_fill` first 24; TU-local __forceinline tail / whole-Add helpers taking a bar pointer 28 / 32. esc671: 18 holds, Add tail only. The game: `movaps xmm1,xmm0` (earned = amount), `addss xmm0,[fill]` in place, `comiss`, `addss xmm1,[earned]`, earned stored before fill. Swapping the two stores of the kept form gives the game's store order at the same 18 (not kept: no gain). Through a `float *raw = (float *)&bar` the fill add is in place as in the game, but earned becomes `movss xmm1,[earned]; addss xmm1,xmm0` (19: `raw[15] += amount; raw[14] += amount`, also with `amount + raw[15]`, an inline by-value AddF helper, both sums amount-first, two locals); `float e = amount; e += raw[15]; raw[15] = e;` gives the game's copy + memory add but then the fill add loads the field (23; with the stores after both sums 24); a reference-returning RawAt template on bar or racer 28-32; member forms (real Add order 28, bar pointer 28, e/amount in place 19-24). esc306: 24 -> 18 with `fill = amount; earned = amount; fill += m_fill; earned += m_earned` (one load less: earned now adds the field to amount's own register; the game gives amount's register to fill and copies it for earned); declaration/add/store orders of the two, in-place `amount += m_fill`, and the clamp before the stores (29) all 18-29; esc114: 38 -> 24 with `bar.m_full = g_fe_463C65; if (bar.m_full)` (the test reads the stored flag back: forwarded, so DL is stored and copied to AL; this also gave the vcall's EAX); esc114 Add-tail forms all 24-40: Add's own `m_earned += a; m_fill += a` (28), an amount copy, earned/fill locals, in-place amount; the game keeps amount in XMM0 at the join after the vcall arm (ours reloads it from [esp+0x10]); left: the Add tail (game `movaps xmm1,xmm0` + `addss xmm0,[fill]`, ours loads fill/earned into xmm1/xmm2); tried: signed/unsigned switch, ranked local, mode local, fill-first, forceinline Add helper, real bar.Add call (not inlined, 299), amount+field operand order (neutral); kept: &g_fe_463C65 escaped in driver (54->42), bool full local (-> 42), fill temp computed before earned (-> 38); suspect: XMM reference-weight tie in the Add tail; best score 38)
+// (f38a) 18 holds. The flag store + Add expansion now come from BarSetFull / BarTopUp above (same code as the old in-line block). Everything up to the tail is identical; the tail differs in 6 rows: game `movaps xmm1,xmm0; addss xmm0,[fill]; comiss xmm0,[size]; addss xmm1,[earned]; store earned; store fill`, ours `movss xmm1,[fill]; addss xmm1,xmm0; comiss; addss xmm0,[earned]; store fill; store earned`. `float fill = scaled + bar.m_fill; float earned = scaled + bar.m_earned;` then earned, fill stored gives the game's row ORDER with both adds field-first (`movss xmm1,[fill]; movss xmm2,[earned]; addss xmm1,xmm0; ..`, 24) and flips both V20s' mulss; `earned = scaled; earned += m_earned; scaled += m_fill` 19; Add's own `+=` lines 28. The real CBoostBar::Add called from BarSetFull is not expanded at any -inlT (273; the driver already links score_001.cpp). The game's own Add 0x17A530 has the field-first rows, so the expansion here is not Add's body compiled in place.
 // Slot 27: picks the start-timer length from the track id (a 64-bit CgsID switch), applies it to every
 // network player's racer, keeps the boost bars topped up in ranked games, then the base reset.
 void C_vt_003AA240::ResetForRace()
@@ -316,26 +351,7 @@ void C_vt_003AA240::ResetForRace()
         if (key->m_32) {
             racer->progress.finished = true;
             racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
-            CBoostBar &bar = racer->progress.boostBar;
-            bar.m_full = g_fe_463C65;
-            if (bar.m_full) {
-                // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
-                float size = bar.m_size;
-                if (!g_game.IsShowingReplay()) {
-                    float amount = (bar.m_bonus + bar.m_multiplier) * size;
-                    CB3GameMode *mode;
-                    if (g_game.current && (mode = g_game.current->mode) != 0)
-                        amount = mode->GetBoostEarnScale() * amount;
-                    float fill = amount;
-                    float earned = amount;
-                    fill += bar.m_fill;
-                    earned += bar.m_earned;
-                    bar.m_fill = fill;
-                    bar.m_earned = earned;
-                    if (fill > bar.m_size)
-                        bar.m_fill = bar.m_size;
-                }
-            }
+            BarSetFull(racer->progress.boostBar, g_fe_463C65);
         } else {
             racer->progress.finished = false;
             racer->progress.startTimer = startTime;
@@ -567,7 +583,8 @@ void CModeCOnline::V19(CCarEntity *car)
         Func_17ACE0(effect);
 }
 
-// FUNCTION: 0x00029d30 CModeCOnline::V20 (NONMATCHING the first m_full store folds to [racer+0x11EC] where the game computes racer+0x119C first; tried: bar pointer first, inline CBoostBar-style helper (hoists the m_30 load above the store), level read before bar pointer, re-derived bar pointers)
+// FUNCTION: 0x00029d30 ?V20@CModeCOnline@@UAEXPAUCCarEntity@@@Z
+// (f38a) The unfolded `add eax,0x119c; mov byte [eax+0x50],0` is BarSetFull(bar, false): the dead read-back of the flag is the bar pointer's second use.
 void CModeCOnline::V20(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == 0) {
@@ -575,7 +592,7 @@ void CModeCOnline::V20(CCarEntity *car)
         m_timerB[idx] = 4.0f;
         m_timerC[idx] = 4.0f;
     }
-    car->m_racer->progress.boostBar.m_full = false;
+    BarSetFull(car->m_racer->progress.boostBar, false);
     CBoostBar &bar = car->m_racer->progress.boostBar;
     if (bar.m_30 > 0) {
         int level = --bar.m_30;
@@ -1003,7 +1020,8 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
     return false;
 }
 
-// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING only the lea's operand order: game lea [ecx+edx] (base+size), ours lea [edx+ecx]; esc187: the header through a reference `h` (h.size in both the memcpy and the sum) fixes the load order (base first) 5 -> 1, the lea order is then source-invariant: size+base, end += forms, end via member/reference, char* and int casts, a SnapSetEnd helper all 1; the real Prepare body in the driver (score.cpp 0x190220) costs 2 (memcpy src/dst homes); earlier: memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; best score 1; esc271: score 5 -> 1 in the 2026-11-01 scorer: base and size as locals (base first) loads size first like the game's lea semantics (base+size) but the two loads then trade registers; ours always emits lea [second-loaded + first-loaded], the game [first + second]: hw cached first, (int)/char* casts, base-(0-size), &((char*)base)[size], forceinline SnapEnd(b,s), chained end store, highWater < end all keep that shape; esc560: still 1 after ~50 more forms + a 900 s permuter run (495 variants):
+// FUNCTION: 0x0002aea0 ?ReceiveSnapshot@@YAXXZ
+// (f38a MATCH, layout-sensitive: with the nested BarTopUp / BarSetFull inlines defined earlier in this TU the two loads come out in the reverse of the declaration order while the lea stays [first-loaded + second-loaded], so `size` declared before `base` gives the game's rows; without the nested helper the same source scores 1-5. Re-score this function after any change to the helpers above. History, all before f38a: only the lea's operand order: game lea [ecx+edx] (base+size), ours lea [edx+ecx]; esc187: the header through a reference `h` (h.size in both the memcpy and the sum) fixes the load order (base first) 5 -> 1, the lea order is then source-invariant: size+base, end += forms, end via member/reference, char* and int casts, a SnapSetEnd helper all 1; the real Prepare body in the driver (score.cpp 0x190220) costs 2 (memcpy src/dst homes); earlier: memcpy src/dst order fixed by escaping g_snapshotInHeader/Data in the driver; tried: size+base swap, end via member, s local, memmove; best score 1; esc271: score 5 -> 1 in the 2026-11-01 scorer: base and size as locals (base first) loads size first like the game's lea semantics (base+size) but the two loads then trade registers; ours always emits lea [second-loaded + first-loaded], the game [first + second]: hw cached first, (int)/char* casts, base-(0-size), &((char*)base)[size], forceinline SnapEnd(b,s), chained end store, highWater < end all keep that shape; esc560: still 1 after ~50 more forms + a 900 s permuter run (495 variants):
 // our lea's LEFT operand is always the second-loaded value (base/size load order flipped by access path: score 5,
 // lea flips with it), the game's is the first; *(char **) pointer views of base/end, forceinline SnapReceive(ref|ptr)
 // helpers, base/size/hdr references, raw-offset reads, condition shapes (bool/`!= 0`/always-true `&local` guards:
@@ -1021,8 +1039,8 @@ void ReceiveSnapshot()
     h = *g_snapshotInHeader;
     memcpy(g_snapshot.data, g_snapshotInData, h.size);
     g_snapshot.Prepare();
-    unsigned base = g_snapshot.base;
     unsigned size = g_snapshot.hdr.size;
+    unsigned base = g_snapshot.base;
     unsigned end = base + size;
     g_snapshot.end = end;
     if (end > g_snapshot.highWater)
@@ -1219,6 +1237,8 @@ bool C_vt_003A98A0::V01()
 // of value read after GetLapCount, the store through `int *`; `laps <= value` 20, `value - laps >= 0` 31, the
 // inverted if 119, `int ahead = V62(); value = ahead` 81; a separate `int ahead` with mode first takes EDI (72;
 // also as a (laps, mode) helper in three forms), a `const int &` helper reads mode after the call (34).
+// f38a: a forceinline `LapsReached(value, mode->GetLapCount())` with (int, int) or (const int &, const int &)
+// parameters: 18, same rows.
 // Earlier: esc606: 39 -> 34: the FE4D0 stand-in now has the game's convention (this=EAX,
 // full on the stack, ret 4; the old loop body kept `this` in EBP, which LTCG cannot pass in a register, so it went
 // on the stack) and case 10 stores m_11d before m_11c (as case 9); tried esc606: `CLink *mode = g_game.current;`
