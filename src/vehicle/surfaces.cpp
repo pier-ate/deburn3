@@ -58,6 +58,10 @@ static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, c
     return Vec4Cross(w, r);
 }
 
+// f38o, Func_10F8D0 (22 holds, 10 variants): `sum.v = _mm_add_ps(ca.v, cb.v)`, ca accumulated in place, `sum = ca`
+// then the add, cb as an __m128 added second: 23 each; cb copied through a second named local 22; cb assigned after
+// its declaration or as an __m128 added first 41; cb before the wa1 / ra1 shuffles 79, before ImpactSpin 124; the
+// mass order a-then-b 22 (register rows only).
 // FUNCTION: 0x0010f8d0 Func_10F8D0 (NONMATCHING w21a: the twins 0x1220F0/0x106720 are the one-body form of ImpactSpin/ImpactAngular already used here and say nothing about the ca/cb sum; re-measured: ImpactSpin x2 + Vec4Cross(wb, rb) + Vec4Cross(wa, ra) + Vec4Add(ca, cb) 86 (ra1 shuffle late), explicit wa1/ra1 + Vec4Add(ca, cb) 57, `CVec4 sum = ImpactAngular(..); sum = Vec4Add(sum, ca)` 41, current form 22; also the mass divides: game divides a (ECX) first, ours b first (register rows only); esc585: still 22, the only rows are the two crosses' schedule
 // (the game finishes cb's subps and copies it to XMM3 before ca's products; ours interleaves them); the natural
 // forms are far worse: two ImpactAngular calls + Vec4Add(ca, cb) 111, Vec4Add of the two calls 126, ImpactSpin +

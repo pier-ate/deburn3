@@ -766,6 +766,12 @@ bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
     return true;
 }
 
+// f38o, StrikeIconHold 0x56570 (23 holds; docs/research/batches/f38o.md): slot map, game: size (+ the ftol temp)
+// at [esp+8], {ctor temp 1, operator* result 1, operator- result 1, half2} at 0x18, {sx, half, ctor temp 2, the
+// second block's results, c} at 0x20; ours: {ftol temp, ctor temp 1, results 1} at 8, {sx, size, half2} at 0x18.
+// tools/namesearch.py: INSENSITIVE (names and declaration order of size / half / pos / half2 / pos2 / c). All 23: a
+// named `scaled` local copied into size, no half and / or no pos locals in either block, half / pos declared apart
+// from their first assignment, pos shared at function level; half shared at function level 31.
 // FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING w21a: twin StrikeIconBurstOut 0x568A0 (same TU) has size at [esp+8] with the operator* temp above it, as the game's Hold does; its `size = *(CVec2 *)&icon->width * scale` is one product by one float, Hold's is two scales, and field-wise `size.x = ..; size.y = ..` (no ctor temp) is 112; our slots: sx shares the slot of size (0x18), ctor temp at 8; game: sx shares the slot of the third CVec2 group (0x20), size at 8, temp at 0x18; stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); esc667: the game has `size` at [esp+8] (lowest) and the ctor temp + operator results at 0x18, ours the reverse; a __forceinline (w, h, sx, sy) or (const CVec2 &, sx, sy) scale helper with a named r, size at function level or in the block: 23 each; a helper returning `CVec2(..)`, `CVec2 size = CVec2(..)` or `CVec2 size(..)` in the block 112; a second size2 for the tex2 block (value or const reference) 34; StrikeIconStart's inner-block lever (esc667) does not carry over; best score 23)
 // Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
 // by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.

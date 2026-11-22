@@ -70,7 +70,7 @@ struct CRoadNode                        // 0x118 bytes (the traffic node; was al
     float RandomTime(int group, int slot, float add);               // 0x1A5DC0 (this=EDX, ret 0xC)
     int PickSlot(int group, float scale);                           // 0x1A6590
     bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
-    CDistanceTable *NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
+    CDistanceTable *NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
     void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
     void StepLink(int link, int a, unsigned short b, float c);               // 0x1A5910 (not decompiled; this=EAX, ret 0x10)
     void UpdateLinks(bool all, int a, unsigned short b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)

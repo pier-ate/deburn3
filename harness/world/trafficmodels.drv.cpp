@@ -135,7 +135,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_sink += (int)node->RandomTime(side, idx, (float)side);
     g_sink += node->CanUse(side, idx, side + 3);
     unsigned char cur;
-    g_sink += (int)node->NextTable(side, (unsigned char)idx, side != 0, &cur);
+    g_sink += (int)node->NextTable(side != 0, side, (unsigned char)idx, &cur);
     g_sink += cur;
     node->StepLinks(side, idx);
     {

@@ -1116,7 +1116,7 @@ bool CRoadNode::CanUse(int link, int side, int point)
 }
 
 // FUNCTION: 0x001a6860
-CDistanceTable *CRoadNode::NextTable(int base, unsigned char offset, bool minus, unsigned char *outCursor)
+CDistanceTable *CRoadNode::NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor)
 {
     int i = minus ? base - offset : base + offset;
     if (m_tables[i]->count <= 0) {
@@ -1380,6 +1380,11 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
 // orders: 25-35 (only vel alone keeps 25). The origin load is hoisted in front of the t store with or without the
 // pin. FxGlowStreak's parameter order (include/physics/corona.h) is the untested lead for the call set-up, after
 // the StepLaneSpan / NextTable result (docs/research/batches/f38m.md).
+// f38o: that lead is closed. The call set-up already has the game's instruction order (size, vel, &pos, owner
+// pushed, then b in ECX and a in EAX = the declaration right to left); only the scratch registers differ (game vel
+// ECX / size EAX / &pos EDX), which follows from the first half: the game loads `racer` into EDX before the multiply
+// while pt is still live in EAX. Also 25-55: pos-first add 29, origin / racer->pos pointer locals 29, the vector
+// locals declared first 29, the size expression in the argument list 32, pos computed before up 55.
 extern char g_corona[];  // 0x005A9A00
 // FUNCTION: 0x001a55d0 (NONMATCHING same instructions; GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; esc217 also tried CVec4::operator*(-1.0f) for up (29 with add(pos,origin), 25 with add(origin,pos)), no pt local (45), pt before t (29); best score 25; f7b: every pos-first form scores the same 29 (copy then `+=` / `-=`, `.v` copies, reference locals for *origin and racer->pos, __m128 locals, one helper for pos and diff): the game creates its scratch values in the order &t (EDX), origin (ECX), racer (EDX) and loads both parameters before the multiply, ours origin first)
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
@@ -2571,20 +2576,12 @@ struct CRouteView
     unsigned char   m_4d;               // +0x4D
 };
 
-// FUNCTION: 0x001a09f0 (NONMATCHING f7b: 19 today and PickOffset's convention is the game's (conv SAME, this=EDI),
-// so the PickOffset suspicion below is settled; left: between the two calls the game evaluates right to left, m_4c
-// (EDX), offset (ECX), then the path parameter reload (EAX), ours reloads path first (EDX) and reads m_4c last;
-// all 19-20: m_48 re-read as the argument, `r->m_48 = PickOffset(..)` inside the argument list, an unsigned char
-// offset, a `unsigned char *` slot for m_48 (18), the point read through `path` (also a volatile read), a cursor
-// local; a `dir` local read before the m_48 store 30-32, m_48 stored after NextTable 104. Older:
-// only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; suspect: real PickOffset 0x1A6680 in our build takes this=EAX (copied to EDI), the game passes it in EDI direct (`mov edi,esi` before the call), so fix PickOffset's entry first (its tail `sete/dec/and` vs the game's branchy return, fxch in the x87 compares); best score 40; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for; esc332: minus/pt/off locals for the k select give the game's m_48 load hoisted above the je (45 -> 33; `pt + m_48` or an if/else alone: 45); what is left is only the PickOffset call (ours passes node in ESI, the game copies it to EDI: PickOffset's this=EDI convention, see 0x1A6680); best score 33)
-// f38m: SOLVED IN SCRATCH, needs include/world/roadnet.h (outside f38m's fence). The three rows are NextTable's
-// parameter order: declared `NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor)` the
-// call is evaluated right to left as offset (ECX), base (path reload into EAX), minus last (EDX, pushed after
-// the link is ready): Attach scores 0 and NextTable 0x1A6860 stays MATCH (build/agent_f38m/nt.py mboc; also mcbo
-// 0, cmbo 6, bocm 19). To land: the declaration in roadnet.h, the definition and this call in this file, and the
-// call in harness/world/trafficmodels.drv.cpp. CONV_STACK(path) is not needed (19 with and without).
+// f38m/f38o: the last three rows (19) were NextTable's parameter order: declared `NextTable(bool minus, int base,
+// unsigned char offset, unsigned char *outCursor)` the call is evaluated right to left as offset (ECX), base (path
+// reload into EAX), minus last (EDX, pushed after the link is ready). Other orders: mcbo 0, cmbo 6, bocm 19
+// (docs/research/batches/f38m.md, f38o.md). Earlier levers kept: minus/pt/off locals for the k select (esc332).
 // `path` is really the junction the route attaches to (its links list nodes and the points along them).
+// FUNCTION: 0x001a09f0
 void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
 {
     CONV_STACK(path);
@@ -2602,7 +2599,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
         if (!scripted && !(char) flags) {
             int offset = node->PickOffset((unsigned char *) & r->m_4c, r->m_4d, junction->links[LINK_POINT][i], &r->m_24);
             r->m_48 = offset;
-            r->m_38 = node->NextTable(junction->links[LINK_POINT][i], offset, r->m_4c, &r->m_47);
+            r->m_38 = node->NextTable(r->m_4c, junction->links[LINK_POINT][i], offset, &r->m_47);
         }
         bool minus = r->m_4c != 0;
         int pt = junction->links[LINK_POINT][i];
