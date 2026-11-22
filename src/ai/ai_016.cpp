@@ -3816,7 +3816,7 @@ float kAISteerGainB = 0.01f;                    // 0x41A510 (.data; image 0.01)
 // initialised from one gets a guard bit and a first-call store (0x754B2C), as in the game.
 static const float kAISteerRateUp = 2.4f;       // 0x3895AC
 static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
-// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING score 293 (w51e, was 333): the yaw rate read as `d->m_racer->m_car->m_angVel` instead of the named `car` (car no longer lives across the Normalise call: 329) and the non-slide heading as `CVec4 vel = racer->m_car->m_vel` (the game's dword copy into [esp+0x20]) then `Vec4Add(vel * (1.0f - t), racer->m_at * t)` with CVec4::operator*(float) (the game stores t to [esp+0x1c], 1-t to [esp+0x18] and reads them through lea + movss + shufps; 329 -> 293). Tried, no gain: `float u = 1.0f - t` first (folds), `switch (m_1f8) { case 1: break; default: h += fwd }` gives the game's `mov eax,[esi+0x1f8]; dec eax; je` but the rest of the block moves (296). Left: the game re-reads racer->m_car at +0x69 (`mov eax,[eax+0x2440]`) where ours CSEs it, the four gain arms (game keeps arms 2 and 3 separate: scratch regs edx/eax/ecx/edx; ours merges the two GainA arms), the car/racer homes (game ECX/EAX, then EDI/EBX reloaded after the Normalise call). Earlier: score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING w58c 293 -> 218: `fwd` declared and loaded BEFORE `h` (the game loads the matrix row ahead of the velocity dword copy: 293 -> 251), `d->m_9d4 = 0.0f` before the `racer` load (the game loads racer after the xorps: 246), and a named `float sp = d->m_racer->m_car->m_speed` in the yaw>0/angle>yaw arm and in the yaw<=0/angle>yaw arm (238, 218): the two GainA arms were textually identical, so VC tail-merged them; with `sp` in one of them all four arms stay separate with the game's scratch registers edx/eax/ecx/edx (`sp` in arm 2 too, or in arm 4: 250 / 244). Tried, no gain: no named racer/car (racer or d->m_racer->m_car everywhere: 246 / 299), `switch (m_1f8) { case 1: break; default: .. }` after the reorder (250), `float u = 1.0f - t` / at*t first (246: the game keeps t and 1-t in two live argument slots 0x1c/0x18, ours shares 0x1c). Left (218): racer/car homes swapped (game racer EAX car ECX at entry, then EDI/EBX after Normalise; ours the reverse), VC reassociates every arm to a*sp*sp*G*k (k last, one shared tail `mulss xmm0,xmm2`) where the game keeps `sp sp k G` per arm (and `k G sp sp` in arm 4), the +0x6f..+0xb5 vel copy order (`lea edx,[eax+0xc0]; mov ecx,[edx]` / `mov eax,[esi+0x1f8]; dec eax`), the two operator*(float) argument slots. Earlier: score 293 (w51e, was 333): the yaw rate read as `d->m_racer->m_car->m_angVel` instead of the named `car` (car no longer lives across the Normalise call: 329) and the non-slide heading as `CVec4 vel = racer->m_car->m_vel` (the game's dword copy into [esp+0x20]) then `Vec4Add(vel * (1.0f - t), racer->m_at * t)` with CVec4::operator*(float) (the game stores t to [esp+0x1c], 1-t to [esp+0x18] and reads them through lea + movss + shufps; 329 -> 293). Tried, no gain: `float u = 1.0f - t` first (folds), `switch (m_1f8) { case 1: break; default: h += fwd }` gives the game's `mov eax,[esi+0x1f8]; dec eax; je` but the rest of the block moves (296). Left: the game re-reads racer->m_car at +0x69 (`mov eax,[eax+0x2440]`) where ours CSEs it, the four gain arms (game keeps arms 2 and 3 separate: scratch regs edx/eax/ecx/edx; ours merges the two GainA arms), the car/racer homes (game ECX/EAX, then EDI/EBX reloaded after the Normalise call). Earlier: score 333; esc454 528 -> 333: writable gain globals, the rate-limit statics initialised from const floats (guard word), h copied as a struct and fwd as .v, `lenSq < K ? fwd : Normalise`, the sign test as ai_003's bit-masked +-1.0 through one MATCH_VOLATILE slot, the four gain arms as if/else re-reading d->m_racer->m_car->m_speed. Left: our compiler tail-merges the two identical GainA arms (the game keeps all four), the shrink-wrapped EBX/EDI pushes below)
 // Promoted from the MVP draft (behaviour unchanged; the ai_016 driver's stand-in is deleted, Update 0x171A10 and the
 // TU's 43 matches are unchanged). The op stream now agrees (Dot/LengthSq/ClampF/Sqrt/ATan2 are the maths.h inlines:
 // maxss/minss, sqrtss, fpatan, Normalise out of line). Differs: the game tests racer->m_car in ECX and pushes
@@ -3827,14 +3827,13 @@ static const float kAISteerRateBack = 8.1f;     // 0x3A2AB0
 void CB3AIDriver::CalculateSteerAngle()
 {
     CAISteerDriver *d = (CAISteerDriver *)this;
-    CAISteerRacer *racer = d->m_racer;
     d->m_9d4 = 0.0f;
-    CAISteerCar *car = racer->m_car;
+    CAISteerCar *car = d->m_racer->m_car;
     if (car && car->m_1550 &&
         (car->m_speed * 2.2369363f <= car->m_13AC || car->m_1524 == 2 || car->m_1524 == 1)) {
-        CVec4 h = racer->m_car->m_vel;
         CVec4 fwd;
-        fwd.v = racer->m_car->m_matrix->row[2].v;
+        fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
+        CVec4 h = d->m_racer->m_car->m_vel;
         if (d->m_1f8 != 1)
             h.v = _mm_add_ps(h.v, fwd.v);
         if (AISteerLenSq(h) < 2.3283064e-10f)
@@ -3867,14 +3866,16 @@ void CB3AIDriver::CalculateSteerAngle()
         // The speed is re-read through d->m_racer in every arm (the game loads it per arm).
         float r;
         if (yaw > 0.0f) {
-            if (angle > yaw)
-                r = (angle - yaw) * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed * k * kAISteerGainB;
-            else
+            if (angle > yaw) {
+                float sp = d->m_racer->m_car->m_speed;
+                r = (angle - yaw) * sp * sp * k * kAISteerGainB;
+            } else
                 r = (angle - yaw) * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed * k * kAISteerGainA;
         } else {
-            if (angle > yaw)
-                r = (angle - yaw) * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed * k * kAISteerGainA;
-            else
+            if (angle > yaw) {
+                float sp = d->m_racer->m_car->m_speed;
+                r = (angle - yaw) * sp * sp * k * kAISteerGainA;
+            } else
                 r = (angle - yaw) * k * kAISteerGainB * d->m_racer->m_car->m_speed * d->m_racer->m_car->m_speed;
         }
         d->m_9c0 = r;
@@ -3886,8 +3887,8 @@ void CB3AIDriver::CalculateSteerAngle()
         return;
     }
     float t = g_aiTuning.m_carAtAffectsSteering;
-    CVec4 vel = racer->m_car->m_vel;            // dword copy, then operator*(float) on it and on the at row
-    CVec4 h = Vec4Add(vel * (1.0f - t), racer->m_at * t);
+    CVec4 vel = d->m_racer->m_car->m_vel;       // dword copy, then operator*(float) on it and on the at row
+    CVec4 h = Vec4Add(vel * (1.0f - t), d->m_racer->m_at * t);
     h.Normalise();
     float dot = AISteerDot(d->m_7b0, h);
     d->m_9c0 = dot;
