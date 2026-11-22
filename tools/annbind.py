@@ -224,7 +224,7 @@ def load_names():
         return out
     for ln in open(p, encoding='utf-8', errors='replace'):
         f = ln.rstrip('\n').split(',')
-        if len(f) > 3 and f[0].lower().startswith('0x') and f[2] == 'func':
+        if len(f) > 3 and f[0].lower().startswith('0x') and f[2] in ('func', 'function'):
             try:
                 out[int(f[0], 16)] = f[1]
             except ValueError:
