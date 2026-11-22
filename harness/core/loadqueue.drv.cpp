@@ -18,6 +18,11 @@ CGameStandIn::CGameStandIn()                       // 0x15C42: lea edx,[ebp+0x7c
     loadQueue.Init();
 }
 
+// 0x11000: the compiler's vector constructor iterator; the game's non-LTCG callers give it the standard
+// stdcall convention, here its address is taken (the same effect for the LTCG compile).
+void __stdcall VectorConstructorIterator(void *first, unsigned size, int count, void *(__fastcall *ctor)(void *));
+void *volatile g_vciPin = (void *)&VectorConstructorIterator;
+
 CGameStandIn g_gameStub;
 char         g_buffer[0x1000];
 int          g_size;

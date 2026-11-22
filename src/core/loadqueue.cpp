@@ -10,6 +10,20 @@
 #include <string.h>
 
 
+// FUNCTION: 0x00011000 VectorConstructorIterator (MATCH w58a: the loop advances the `first` parameter itself; a copy `char *p = first` loads first before the js and shifts the saved-register order, score 16)
+// The compiler's `vector constructor iterator` (??_H@YGXPAXIHP6EPAX0@Z@Z): runs the element constructor over `count`
+// elements of `size` bytes. In the game it is a COMDAT kept from the first object in link order (callers in game and
+// non-/GL code), so it keeps the standard stdcall convention (four pushes, ret 0x10); tools/finallink.py generates
+// the original for the whole-program link, this body only documents it and scores against the bytes.
+typedef void *(__fastcall *PFNELEMENTCTOR)(void *);   // the element constructor: `this` in ECX (a __thiscall pointer type does not compile)
+void __stdcall VectorConstructorIterator(void *first, unsigned size, int count, PFNELEMENTCTOR ctor)
+{
+    while (--count >= 0) {
+        ctor(first);
+        first = (char *)first + size;
+    }
+}
+
 // FUNCTION: 0x00011030 ?Init@CLoadQueue@@
 // A void method, not a constructor (esc285): written as CLoadQueue() the implicit `return this`
 // put `this` in EAX instead of the game's EDX (score 14 with every body form tried).

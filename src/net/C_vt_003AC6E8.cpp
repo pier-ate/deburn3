@@ -317,7 +317,7 @@ struct SMatPair
     SMatPair &operator=(const SMatPair &o);
 };
 
-// FUNCTION: 0x000ffd50
+// FUNCTION: 0x000ffd50 ?Init@SMatPair@@QAEXXZ
 inline void SMatPair::Init()
 {
     a.r[0].v = g_vecX.v;

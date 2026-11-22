@@ -1200,11 +1200,6 @@ void CB3OnlineLobbyPage::UpdateLatency()
         OnlineNoBars(this, At<int>(0x138C));
 }
 
-// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
-// Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
-// with constant arguments), and its two flags cleared.
-// The game calls CVec4::operator= (0x116A0) out of line for the label colour: OnlineCopyColour (above
-// SetRowLabel) keeps the operator one level down as a call (esc254 from ddc).
 // SetRowBars(row, -1) as ClearRow inlines it: the black colour is built first and copied through .v,
 // so the callback clears land after the colour build (esc301). A call-free forceinline helper, so the
 // CVec4 does not count as ClearRow's own aligned object (esc198: SetRowStyle/SetPlayerHeadsetStatus
@@ -1221,6 +1216,12 @@ static __forceinline void OnlineClearBars(CB3OnlineLobbyPage *s, int row)
         ((CVec4 *)(bar + 0xF20))->v = black.v;
     }
 }
+
+// FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@ (NONMATCHING esc301 24 -> 12: SetRowBars(row, -1) through the call-free OnlineClearBars helper (colour built first, `.v` copy) puts the callback clears after the colour build; written out in ClearRow's body the CVec4 is ClearRow's own aligned object and SetRowStyle 0xA28F0 / SetPlayerHeadsetStatus 0xA2760 lose their MATCH (esc198); left: `shl eax,4` of row*0x50 scheduled after the lea ecx (game right after lea eax*5) and ECX/EAX swapped in the final flag clears; tried: bar pointer first (35), flag stores swapped (19), the flags as a SetRowBlocked-style helper (12, reverted); earlier, best 24 (esc254 from ddc, was 67): SetRowLabel written out with the colour copy through the inline_depth(0) OnlineCopyColour wrapper under inline_depth(1) gives the game's one operator= call; left: SetRowBars' +0x1A0/+0x1A4 stores scheduled before the colour build (game after) and ECX/EAX swapped in the flag clears (pointer-copy form same 24))
+// Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
+// with constant arguments), and its two flags cleared.
+// The game calls CVec4::operator= (0x116A0) out of line for the label colour: OnlineCopyColour (above
+// SetRowLabel) keeps the operator one level down as a call (esc254 from ddc).
 #pragma inline_depth(1)
 void CB3OnlineLobbyPage::ClearRow(int row)
 {
