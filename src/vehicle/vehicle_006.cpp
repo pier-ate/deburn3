@@ -281,6 +281,15 @@ struct SDebugVert
     char  pad1C[4];
 };
 typedef char CheckSize_SDebugVert[sizeof(SDebugVert) == 0x20 ? 1 : -1];
+
+// A queued vertex's position from a vector (f38r: the two callbacks' vertex stores are this setter, called
+// after the three in-place 0.0254 lifts; written out field by field in any order they scored 29 / 43).
+static __forceinline void SetDebugVertPos(SDebugVert &v, const CVec4 &pos)
+{
+    v.x = pos.x;
+    v.y = pos.y;
+    v.z = pos.z;
+}
 extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id; w is g_debugDisplay5A7F9C)
 
 // CRandom::Int stepped on the global generator, written out: the game inlines it here although CRGBA::Set below
@@ -293,7 +302,7 @@ extern float g_debugColour[4];          // 0x005A7F90 (xyz random per surface id
 static __forceinline void SetColourOutOfLine(CRGBA &dst, const CVec4 &col) { dst.Set(col); }
 #pragma inline_depth()
 
-// FUNCTION: 0x00116a10 (NONMATCHING w60g: the function-wide inline_depth(0) of both callbacks is replaced by the SetColourOutOfLine wrapper (CRGBA::Set stays a call), identical scores (0x116A10 43, 0x116520 29); close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's; esc530 57 -> 43: each colour as two statements `r = (float)rand * scale; colour = r * k` (the 0.41667 fmul now sits after the next random's adds, as the game's); left: the b.y/c.y adds (game: right after V[n].z, before a.x is loaded into XMM3) and the count load after the 0.0254 load; tried esc530: count read after the adds / after a.y, b/c adds after the V[n].z store (worse), the lift as a store expression (worse), a `lift` local (same), other add orders (worse), an unsigned temp for the random (same))
+// FUNCTION: 0x00116a10 (NONMATCHING f38r 43 -> 6: the nine vertex stores are the SetDebugVertPos setter (the sibling 0x116520's fix, MATCH there); left: 2 moved rows, the game loads the 0.0254 constant before the count (`movss xmm3,[K]; mov ebx,[count]`), ours the count first; same 6 with the count read before the copies / after the first copy / after the first lift, a `lift` local, `float k` declared first, `g_debugVertCount = n += 3`; worse: a vertex pointer local 35, the count re-read from the global 26-29, `n + 3` twice / a second count local / the tail compare on the global 14; best score 6. History: w60g: the function-wide inline_depth(0) of both callbacks is replaced by the SetColourOutOfLine wrapper (CRGBA::Set stays a call), identical scores (0x116A10 43, 0x116520 29); close: same instruction mix, but the game keeps three CVec4 copies at [esp+0x20..0x40] distinct from the colour temp at [esp+0x10] (frame 0x44, ours 0x34: our a copy takes [esp+0x10], the colour temp's slot, so a/b/c are not live together with col) and hoists 0.0254 into XMM3 for the three y additions with a different store order; tried: separate col local first, col declared before/after a,b,c, col per-use blocks (90, worse), a,b,c in an inner block, a,b,c copy-assign `a = tri->v0` (148, worse), CVec4 p[3] array (worse), local vertex count, hoisted lift constant, forceinline/macro for the random step; suspect: the game's a/b/c copies are live across the colour sets, our allocator frees a's slot early; best score 84; esc373 84 -> 57: the sibling 0x116520's statement order (`y += 0.0254f` in place, stores y,z,x / x,z,y / x,z,y: 67) and the three copies as members of ONE local aggregate (`struct STri3 { CVec4 a, b, c; } p;`): MSVC packs separate CVec4 locals by liveness (col reused a's slot), an aggregate is one unit, so col gets its own slot and the frame is the game's 0x44 (57); a `CVec4 p[3]` array also gives 0x44 but calls the vector constructor iterator (126); col in an inner block: neutral (kept, as the sibling); left: the x87 fmul of the colour scale scheduled before the add/add pair (game after) and the b/c lift adds scheduled later than the game's; esc530 57 -> 43: each colour as two statements `r = (float)rand * scale; colour = r * k` (the 0.41667 fmul now sits after the next random's adds, as the game's); left: the b.y/c.y adds (game: right after V[n].z, before a.x is loaded into XMM3) and the count load after the 0.0254 load; tried esc530: count read after the adds / after a.y, b/c adds after the V[n].z store (worse), the lift as a store expression (worse), a `lift` local (same), other add orders (worse), an unsigned temp for the random (same))
 // WalkMesh callback of the streamed-mesh debug pass: queues one triangle lifted 0.0254 above the
 // surface, in a random colour per surface id, and flushes the queue past 61 vertices.
 bool StreamDebugCallbackTris(SDebugTri *tri)
@@ -315,20 +324,14 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
 #define a p.a
 #define b p.b
 #define c p.c
-    int n = g_debugVertCount;
 #define V ((SDebugVert *)g_debugVerts)
     a.y += 0.0254f;
     b.y += 0.0254f;
     c.y += 0.0254f;
-    V[n].y = a.y;
-    V[n].z = a.z;
-    V[n].x = a.x;
-    V[n + 1].x = b.x;
-    V[n + 1].z = b.z;
-    V[n + 1].y = b.y;
-    V[n + 2].x = c.x;
-    V[n + 2].z = c.z;
-    V[n + 2].y = c.y;
+    int n = g_debugVertCount;
+    SetDebugVertPos(V[n], a);
+    SetDebugVertPos(V[n + 1], b);
+    SetDebugVertPos(V[n + 2], c);
     float k;
     {
         CVec4 col;
@@ -371,12 +374,11 @@ struct SDebugSurf
 // WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's i14): queues a
 // triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
-// FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z NONMATCHING
-// Differs only in the order of the three CVec4 copies (game a,b,c at +0x40,+0x50,+0x60 with the line
-// at +0x20/+0x30; ours reversed and the line overlapping them) and the 0.0254 constant load/store order.
-// Frame size (0x64), type/flags loads, switch table and colours match.
-// Tried: col/line/k in sibling blocks, one shared k for 1.2/1.0/0.8/3/2, declaration order c,b,a,
-// y-adds hoisted before the stores.
+// FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
+// f38r 29 -> MATCH: the vertex positions go through the SetDebugVertPos(SDebugVert &, const CVec4 &) setter
+// (x, y, z in order) after three plain in-place lifts `a.y += 0.0254f; ..`, count read after the lifts. The
+// setter's reference parameter is what loads b.x before a.x is stored and flushes the b/c adds early; the
+// same nine stores written out in the function never did (29-56 in 40+ orders). History:
 // esc425 88 -> 71: the three copies as one aggregate (`struct STri3 { CVec4 a, b, c; } p;`, the
 // sibling 0x116A10's esc373 form): the copies now sit at the game's +0x40/+0x50/+0x60. Left: the
 // game stores V[n].y before a.y's stack write-back and adds b.y/c.y after V[n].z (scheduling); tried
@@ -481,22 +483,13 @@ queue:
 #define b p.b
 #define c p.c
 #define V ((SDebugVert *)g_debugVerts)
-        float ay = a.y + 0.0254f;
-        float by = b.y + 0.0254f;
-        float cy = c.y + 0.0254f;
+        a.y += 0.0254f;
+        b.y += 0.0254f;
+        c.y += 0.0254f;
         int n = g_debugVertCount;
-        V[n].y = ay;
-        a.y = ay;
-        V[n].z = a.z;
-        V[n].x = a.x;
-        V[n + 1].x = b.x;
-        V[n + 1].z = b.z;
-        V[n + 1].y = by;
-        V[n + 2].x = c.x;
-        V[n + 2].z = c.z;
-        b.y = by;
-        c.y = cy;
-        V[n + 2].y = cy;
+        SetDebugVertPos(V[n], a);
+        SetDebugVertPos(V[n + 1], b);
+        SetDebugVertPos(V[n + 2], c);
         float k;
         {
             CVec4 col;

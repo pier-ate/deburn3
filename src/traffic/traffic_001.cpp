@@ -251,6 +251,15 @@ void CCarView::ReleaseTowed()
 // operand order left). Not kept: the callers (0x105AA0, 0x1204C0) must pass `*(PodType *)&m_9F0` to keep their
 // MATCH (a local `{ m_9F0 }` copy loads the float and stores it back and loses both), which is not plausible
 // source, and the second MATCH_VOLATILE is not the one form that matches.
+// f38r (66 forms, docs/research/batches/f38r.md): a plain `for (i = 1; i < m_count; i++)` over `m_ratio[i - 1]`
+// with no guard `if` gives the count reload, the `jmp` into the loop and the game's `movss xmm0,[edx]; mulss
+// xmm0,[ecx+0x20]` order by itself (35 with y in XMM0), so the volatile count is not the original's. y stays on
+// the stack by itself only when its two uses sit in different arms (`if (m_count > 1) { for (..) v = m_ratio[i -
+// 1] * m_final * (x / y); } else v = y;`: 18, no volatile, but the division lands after the `jle` and x arrives
+// in XMM1, a convention difference the callers would pay for: not kept). Open: what keeps y off XMM0 with the
+// division in the entry block. Neutral for it: a one-float struct, reference / pointer locals, `x /= y`, k
+// before limit, (y, x) order, a memory argument or a second call in the driver. The dummy a / b parameters are
+// not needed for x = XMM2 (`Select(float x, float y)` scores the same in every form; carview.h merge item).
 int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: y stays in its stack slot and is re-read on the else path, as the game
 {
     float limit = m_limit * 0.10471976f;
