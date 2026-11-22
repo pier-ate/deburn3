@@ -1522,7 +1522,7 @@ static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
     return r;
 }
 
-// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING score 13 (esc253, was 163; ddc's forms: UnpackPose wrapper in ApplyCarPose keeps out1 in EBX (R11), UnpackPosition helper, hi-first UnpackFixed88). Left: the game moves range out of XMM0 (movaps xmm2,xmm0 after the f.z mulss) so f/product/sum share XMM0; ours keeps range in XMM0 and copies the product back (ddc 13 too; w54c (all worse, reverted): range as `hi` + `range.v = _mm_sub_ps(range.v, lo.v)` 44, f computed before lo/range 54, range declared between f.y and f.z (= 13, VC floats the subps back), `r = Vec4Add(f * range, lo)` 34, intrinsics throughout 44, `mul(range, f)` 19 (149 insns, subps after the f load), `add(lo, mul)` 29, range as a mul argument expression 18; the game's lo/hi (addps/subps) go before f.x and its range subps sits between f.y and f.z's cvtsi2ss, then `movaps xmm2,xmm0` frees XMM0 for the f load))
+// FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@ (NONMATCHING score 13; f38u (13): `f *= range` / `f += lo` member operators, in-place intrinsics on f, `r = f * range; r += lo`, a named `hi`, range assigned instead of initialised, a `__m128` copy of range; worse: `range -= lo` 44, `range *= f` 19, range declared after f 42, `f * Vec4Sub(hi, lo)` 18; history (esc253,was 163; ddc's forms: UnpackPose wrapper in ApplyCarPose keeps out1 in EBX (R11), UnpackPosition helper, hi-first UnpackFixed88). Left: the game moves range out of XMM0 (movaps xmm2,xmm0 after the f.z mulss) so f/product/sum share XMM0; ours keeps range in XMM0 and copies the product back (ddc 13 too; w54c (all worse, reverted): range as `hi` + `range.v = _mm_sub_ps(range.v, lo.v)` 44, f computed before lo/range 54, range declared between f.y and f.z (= 13, VC floats the subps back), `r = Vec4Add(f * range, lo)` 34, intrinsics throughout 44, `mul(range, f)` 19 (149 insns, subps after the f load), `add(lo, mul)` 29, range as a mul argument expression 18; the game's lo/hi (addps/subps) go before f.x and its range subps sits between f.y and f.z's cvtsi2ss, then `movaps xmm2,xmm0` frees XMM0 for the f load))
 // Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
 // into out1 / out2 and the tag byte into *tag.
 bool CPoseMatrix::Unpack(char *tag, float *out2, float *out1, const SCarPoseMsg *msg)
@@ -2077,7 +2077,7 @@ static __forceinline CCarObject *DriverCar(int id)
     return 0;
 }
 
-// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@ (NONMATCHING only scratch registers differ: original loads this+0x6f4 into EAX and the byte into CL (mine ECX/AL), so the stamp goes through ECX not EDX and the pose count through EDX not EAX; everything else, incl. the EBX save and the 0x10EC10 call, agrees; tried: ready/active byte locals, peer pointer local, stamp local, towed==car operand order, unsigned char id, one || guard instead of three early returns = same 7, do-while pose loop = 16; suspect: scratch tie-break from the NONMATCHING callees Func_101120/ApplyCarPose; esc324 (all 7): the guard as a forceinline bool helper (43), both guard bytes through one `NetByteAt(base, ptrOff, off)` inline, a stamp local + shared loop counter, the driver's direct call removed (game has 1 call site, ours 2); class: regalloc tie (instructions identical); esc576: the peer byte through a typed struct pointer, NET_FIELD(char *, 0x6f4)[0x210], the m_race byte raw, separate/nested guards, a bool `ok` value (esc560), `&& this` / `|| !this` (esc562), permuter 500 s mix: all 7; w54c (all 7): the byte as a `bool` member of a typed peer struct, the same behind a nested struct member (like guard 1's m_1a20.m_24), the peer pointer as a member of a CNetPlayer view struct, `((char *)((void **)&m_race)[1])[0x210]`; the guard-3 pair (ecx/al vs the game's eax/cl) is the allocator's free order after guard 1 (ours frees ptr then byte, so the next ptr takes ECX; the game's next ptr takes EAX again), not a source typing; best score 7)
+// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@ (NONMATCHING f38u (all 7): both guard bytes through one `const char *` local, one `char` local, both, a FlagSet(const char &) inline, a FlagAt(const char *, int) inline; only scratch registers differ:original loads this+0x6f4 into EAX and the byte into CL (mine ECX/AL), so the stamp goes through ECX not EDX and the pose count through EDX not EAX; everything else, incl. the EBX save and the 0x10EC10 call, agrees; tried: ready/active byte locals, peer pointer local, stamp local, towed==car operand order, unsigned char id, one || guard instead of three early returns = same 7, do-while pose loop = 16; suspect: scratch tie-break from the NONMATCHING callees Func_101120/ApplyCarPose; esc324 (all 7): the guard as a forceinline bool helper (43), both guard bytes through one `NetByteAt(base, ptrOff, off)` inline, a stamp local + shared loop counter, the driver's direct call removed (game has 1 call site, ours 2); class: regalloc tie (instructions identical); esc576: the peer byte through a typed struct pointer, NET_FIELD(char *, 0x6f4)[0x210], the m_race byte raw, separate/nested guards, a bool `ok` value (esc560), `&& this` / `|| !this` (esc562), permuter 500 s mix: all 7; w54c (all 7): the byte as a `bool` member of a typed peer struct, the same behind a nested struct member (like guard 1's m_1a20.m_24), the peer pointer as a member of a CNetPlayer view struct, `((char *)((void **)&m_race)[1])[0x210]`; the guard-3 pair (ecx/al vs the game's eax/cl) is the allocator's free order after guard 1 (ours frees ptr then byte, so the next ptr takes ECX; the game's next ptr takes EAX again), not a source typing; best score 7)
 // Applies a decoded car-pose ring entry (e=EAX, this=ECX): runs the car update, queues the pose
 // records, then un-validates the poses of any two cars that tow each other and nudges the
 // scripted car (id at +0x4D9D).
@@ -2580,6 +2580,16 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
     msg->m_26 = extra;
 }
 
+// The trailing header and counter of the snapshot state (+0x1740 / +0x1750 of the player): cleared together
+// by one inline member (f38u: that makes them ONE statement in front of the ResetBoundsAndMsg call, so the
+// call's EAX argument `lea` is set up above all eight stores, as in the game).
+struct SNetSnapTail
+{
+    CNetMsgHeader m_hdr;                    // +0x00
+    int           m_count;                  // +0x10
+    void Clear() { m_hdr.Reset(); m_count = 0; }
+};
+
 // The snapshot state at +0x6F8: its trailing header (+0x1048) and counter (+0x1058) are cleared,
 // then the bounds and the leading header.
 struct SNetPlayerSnapView
@@ -2587,19 +2597,22 @@ struct SNetPlayerSnapView
     char          pad0[0x6f8];
     CNetMsgHeader m_msg6f8;                 // +0x6F8
     char          pad708[0x1740 - 0x708];
-    CNetMsgHeader m_hdr1740;                // +0x1740
-    int           m_1750;                   // +0x1750
+    SNetSnapTail  m_tail1740;               // +0x1740
 };
 
 static __forceinline void InitSnapState(SNetPlayerSnapView *v)
 {
-    CNetMsgHeader *s = &v->m_msg6f8;
-    v->m_hdr1740.Reset();
-    v->m_1750 = 0;
-    ResetBoundsAndMsg(s);
+    v->m_tail1740.Clear();
+    ResetBoundsAndMsg(&v->m_msg6f8);
 }
 
-// FUNCTION: 0x000fff00 ?Func_FFF00@CNetPlayer@@ (NONMATCHING only scheduling: all 161 instructions and registers agree, but the original emits `lea eax,[esi+0x6f8]` (the ResetBoundsAndMsg argument) before the 0x1740 header stores where mine emits it after them; tried: arg local before/after the block, 0x1750 store before the block, hoisted pointer local at function top, 0x1750 as a float 0.0f store (score 20), a forceinline InitSnapState(s) storing through s (lea moves up as in the game but the stores then use EAX as base: 16), InitSnapState(s, b) storing through b either arg order (8), the 0x1654 store after the header (24); esc368: a CNetSnapState struct (header +0, tail header +0x1048, count +0x1058) with an inline member Init() called on (CNetSnapState *)(b + 0x6f8) (16: lea first as in the game, but the stores use EAX as base); suspect: a different struct shape around +0x6F8..+0x1754 (header+dword at 0x1740 may be a member of an object whose init is inlined); w54c: a typed view of the player (SNetPlayerSnapView: m_msg6f8, m_hdr1740, m_1750 as members of `this`, `s = &v->m_msg6f8` taken first) gives the same code as the raw casts, lea still after the header stores (8); best score 8)
+// FUNCTION: 0x000fff00 ?Func_FFF00@CNetPlayer@@QAEXHH@Z
+// f38u 8 -> MATCH: the header at +0x1740 and the dword at +0x1750 are one sub-object cleared by an inline
+// member (SNetSnapTail::Clear). VC sets up a register argument one STATEMENT above the call: with the
+// header Reset() and the `m_1750 = 0` store as two statements the `lea eax,[esi+0x6f8]` sat between them
+// (score 8 in every earlier form: arg locals, typed views, swapped stores); as one inlined statement the
+// lea goes above all eight stores. History: esc368's Init() member on the +0x6F8 object put the lea first
+// too, but based the stores on EAX (16).
 // Constructs a player record in place (called for the eight records at session+0x9A60): clears the
 // record (owner forwarded to Reset), stores `value` at +0x1654 and puts every message header slot
 // into the "none" state.

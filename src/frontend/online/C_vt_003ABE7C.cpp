@@ -49,6 +49,9 @@ static __forceinline void BrowseListGames(int first, void *screen)
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
 // being joined and asks the lobby to move to its room, or else clears both tables and asks the
 // lobby for the list of games.
+// f38u (all 10): the second sprintf's `push edx` stays below the b-entry stores with both entry clears as inline
+// helpers, either one alone, the b tail stores as an inline, `a` declared first, a name-pointer local, and the
+// b tail stores + `a.m_3C = 0` as one inline or one comma statement.
 // esc326 class: SIB base/index order of the strcpy copy loop (esc316 skip class; the game's other three strcpy
 // loops at 0x6CD06/0x14B6C0/0x1D2B5B have ours' order) + one push scheduled late; a hand-written `*d++ = *s++`
 // loop compiles to the same 10, an explicit `s[diff]` / `*(char *)(diff + (int)s)` difference loop 22.
