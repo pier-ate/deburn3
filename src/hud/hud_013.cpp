@@ -54,7 +54,7 @@ static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudS
     return spr;
 }
 
-// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING w49ab 233 re-measured, insns 302 = 302, frame 0x68 vs 0x58: the game has 0x10 more (colA at the top of the frame, t 0x40, colB 0x50, pos/pivot 4-byte pairs); declaring colB before colA changes nothing (slot order follows use, not declaration); ours hoists 210.0f into XMM6 before the first loop (+1 insn row) where the game reloads it per use; esc616 373 -> 339: both bars' u/v through
+// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING w51r 233 -> 225 (302 insns = 302): the title text is read at the call, `SetText(.., g_textBank->strings[id])`, no `text` local (the game loads g_textBank after the colour join and stores colB right after the first three pushes; with the local ours loads it before the pushes); tried, no gain: a file-local `const CVec2 &` wrapper for pos/pivot as expression temporaries (233: the first/last block order is unchanged, pos/pivot stores still come before colB's), colA/colB/t declared at function scope (225, the frame stays 0x58 vs 0x68: t and colB still share one slot in ours, the game has t 0x40 / colB 0x50 / colA 0x60 apart), `for (k < 5) m_50[k] = 0` instead of five stores (259: ebx stays the zero register, the game zeroes the five stores with ECX and `xor ebx,ebx` after them). Left: ours hoists 210.0f into XMM6 (a free register in the loops; the game has XMM6/XMM7 as loop temporaries, the `(g-g)*32` product in XMM6, and reloads 210.0 per use), slot layout of colA/colB/t, the zero register of the m_50 stores. Older: w49ab 233 re-measured, insns 302 = 302, frame 0x68 vs 0x58: the game has 0x10 more (colA at the top of the frame, t 0x40, colB 0x50, pos/pivot 4-byte pairs); declaring colB before colA changes nothing (slot order follows use, not declaration); ours hoists 210.0f into XMM6 before the first loop (+1 insn row) where the game reloads it per use; esc616 373 -> 339: both bars' u/v through
 // `float *uv = &s->u` (hud_007's esc107 form). Older: written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct; esc441 429 -> 373: the driver's inline Alloc now has render2d_006's FeMoveBlock link form (`used` read once, `b->next = used` in both arms: the game's two `mov [eax],ecx`); costs 0x58F80 1259 -> 1291 (it calls Alloc out of line); left: view in EBX (game spills it to [esp+0x14], then BL holds the finished flag), frame 0x78 vs 0x68; tried: the tail bar sprite in its own block (no change), H13_SETTEXT_SAME (372, 0x58F80 1298))
 void CB3HUDScoreList::Init()
 {
@@ -122,10 +122,9 @@ void CB3HUDScoreList::Init()
         colB = t;
         id = 0x89b;
     }
-    const unsigned short *text = g_textBank->strings[id];
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    m_sprites[n - 1]->SetText(&pos, &colA, &colB, 40.0f, 1.0f, 0x21, FLT_MAX, &pivot, text);
+    m_sprites[n - 1]->SetText(&pos, &colA, &colB, 40.0f, 1.0f, 0x21, FLT_MAX, &pivot, g_textBank->strings[id]);
     Func_58F80(this);
 }
 
