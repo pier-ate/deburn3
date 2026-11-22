@@ -376,6 +376,10 @@ void CB3ScrollVSelectComponent::Slot0(int arg)
 }
 
 // FUNCTION: 0x000e3980 ?Func_E3980@CB3ScrollVSelectComponent@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread; esc376: `rowLayer = layer + 1` declared BEFORE the count guard gives the game's early `lea eax,[edi+1]` (93 -> 90), but ours still hoists rowLayer*16 + 4 (`add eax,4`) where the game hoists only rowLayer*16; also tried (no change, 93): a local FreeInline copy with a LayerAt() pointer helper, an unsigned layer param; best score 90)
+// f38n (still 90; docs/research/batches/f38n.md): with a two-pointer copy of Free (`slot = &m_layers[layer];
+// list = &slot->blocks;`, heap accesses through slot->blocks.heap) the loop hoists only rowLayer*16 as the game does
+// (66; left: layer in ESI against the game's EDI and the second single's load order). Not applied: that body is not
+// the original's (it breaks 0x1C68C0 and conditional single expansions). See 0xCD560's note.
 // Frees the per-row sprites (layer m_layer + 1), then the three extra blocks (+0x30, +0x34, +0x38) on m_layer.
 void CB3ScrollVSelectComponent::Func_E3980()
 {

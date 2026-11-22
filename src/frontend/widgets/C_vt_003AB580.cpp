@@ -94,6 +94,13 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 // edi,eax`, `lea edx,[edi+ecx+4]`), i.e. layer*16 as a value computed before the loop and only +4 added inside; an
 // unused slot / mode local, an empty if and a branch on the just-cleared m_active are removed too early to leave
 // it (13). 0xEEFD0's `shl` sits behind the count test, so the game's value is a hoist, not a statement.
+// f38n (still 13; docs/research/batches/f38n.md): a Free body with two pointers, `CFeHeapLayer *slot =
+// &m_layers[layer]; CFeBlockList *list = &slot->blocks;`, the used-list store through `list` and a heap access
+// through `slot->blocks.heap`, scores 0 here (slot has two uses when the loop is optimised, so only layer*16 is
+// hoisted, and the heap address is then found equal to list). Not applied: the same body breaks every straight-line
+// single expansion (the real out-of-line Free 0x1C68C0 0 -> 45 and 0xEE490's conditional singles 52 -> 75 take the
+// slot as base), and 22 body forms give either the loop or the straight-line code, never both. The game groups
+// layer*16 with +4 at none of its 100+ inlined sites (build/agent_f38n/scan2.py), so the cause is not in one caller.
 // Slot 1: free the six sprites (FeFree inlined).
 void C_vt_003AB580::Release()
 {

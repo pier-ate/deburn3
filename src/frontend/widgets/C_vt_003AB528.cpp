@@ -9,6 +9,10 @@
 // FUNCTION: 0x000eefd0  (NONMATCHING w21d: twin 0xCB560 (MATCH, FreeInline with m_layer read inside the loop, nothing hoisted, `lea esi,[edx+esi+4]`) and its sibling 0xCD560 both differ from this one only in that the game hoists layer<<4; porting the twin's per-iteration m_layer read gives the 35 row below; nothing to port: with FeFree as the inline CFeTexDict::Free as the inline CFeTexDict::Free (harness/frontend/widgets/feheap.standins.h) only the per-iteration `lea esi,[esi+edx+4]` (&layer.blocks) differs: here the block list is addressed from &layer; tried: FreeInline/w3b_feheap list-shaped Free (16: (layer<<4)+4 hoisted whole, game hoists only layer<<4 and adds +4 in the lea), m_layer read in the loop (35: nothing hoisted), short local (35); suspect: LICM/reassociation of the +4 depends on something outside the body; best score 14; esc377: the list
 // as `(CFeBlockList *)((char *)&m_layers->blocks + layer * 16)` in the feheap.standins.h Free (base+4 grouped first)
 // still hoists (layer<<4)+4 (16); the same family as 0xE3980/0xF0910/0xEE490)
+// f38n (still 14; docs/research/batches/f38n.md): with a two-pointer Free in the driver (`slot = &m_layers[layer];
+// list = &slot->blocks;`, the used-list store through list, the heap accesses through slot->blocks.heap) this scores 0
+// (build/agent_f38n/x_b.py); not applied: the same body breaks the straight-line expansions (0x1C68C0 0 -> 45), so it
+// is not the original's one body. See 0xCD560's note.
 // Slot 1: free every block.
 void C_vt_003AB528::Release()
 {

@@ -67,6 +67,8 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 // the first or the second heap read through its own `*(CFeHeap **)list` cast, `void **` views of the list or of the
 // block, a `prev` local, a `next` local reused for the head, `heap->freeList` re-read for the test (29).
 // Only the m_D8 site differs (list = ESI, the dead node register); the m_D4 site (list = ECX) matches)
+// f38n: not part of the 0xCD560 hoist family: every free of the loop is conditional, the game hoists nothing here
+// and ours agrees; the 4 is only the tie above.
 // Virtual slot 1: frees every sprite the menu owns (the four item columns on layers +1..+4, the arrow
 // sprites, the two label nodes and the bar), unregisters the widget and clears its layer.
 void CB3VOptionsSelectComponent::Release()
