@@ -123,7 +123,7 @@ struct SSongRow                         // 0x30
     void  *style;                       // +0x24
     int    m_28, m_2c;
 };
-struct SSongTint { float r, g, b, a; };
+struct SSongTint { int r, g, b, a; };      // a colour moved as four dwords
 struct SSongBar                         // 0x34
 {
     CVec4     colour;                   // +0x00
@@ -227,7 +227,11 @@ static __forceinline void SongGroup(SSongView *v, C_vt_003ABED4 *s, int g, const
     CVec2 barSize(12.0f, 21.0f), barScale(1.0f, 1.0f);
     v->bar[g].size = barSize;
     v->bar[g].scale = barScale;
-    v->bar[g].tint = *(const SSongTint *)&g_feColour5577E0;
+    const SSongTint *tint1 = (const SSongTint *)&g_feColour5577E0;     // dword by dword into [esi+off]
+    v->bar[g].tint.r = tint1->r;
+    v->bar[g].tint.g = tint1->g;
+    v->bar[g].tint.b = tint1->b;
+    v->bar[g].tint.a = tint1->a;
     v->bar[g].icon = g_feTexture4646C8;
     CVec2 label2Scale(1.0f, 1.0f);
     v->label2[g].lab.scale = label2Scale;
@@ -240,7 +244,11 @@ static __forceinline void SongGroup(SSongView *v, C_vt_003ABED4 *s, int g, const
     CVec2 bar2Size(12.0f, 21.0f), bar2Scale(1.0f, 1.0f);
     v->bar2[g].size = bar2Size;
     v->bar2[g].scale = bar2Scale;
-    v->bar2[g].tint = *(const SSongTint *)&g_feColour5577F0;
+    const SSongTint *tint2 = (const SSongTint *)&g_feColour5577F0;
+    v->bar2[g].tint.r = tint2->r;
+    v->bar2[g].tint.g = tint2->g;
+    v->bar2[g].tint.b = tint2->b;
+    v->bar2[g].tint.a = tint2->a;
     v->bar2[g].icon = g_feTexture4646C8;
     v->cells[g * 5].draw = (FeCellFn)DrawFeCellFitB;
     v->cells[g * 5].layout = (FeCellFn)FeDrawCellText;
@@ -259,7 +267,7 @@ static __forceinline void SongGroup(SSongView *v, C_vt_003ABED4 *s, int g, const
     v->cells[g * 5 + 4].obj = &v->bar2[g];
 }
 
-// FUNCTION: 0x000837f0 (NONMATCHING w36b 880 -> 665 (insns 466 -> 461, game 454, frame 0x28 -> 0x48, game 0x58): SongGroup without reference aliases (`SSongRow &r = v->row[g]` etc. made the compiler form lea ecx,[esi+0x410] base registers: every store is now `v->row[g].field`, [esi+off] as in the game: 880 -> 671), the seven per-group CVec2 temporaries as named locals at their use (667) and one `zero` CVec4 for groups 0 and 2 (665); left: the game's table.origin / style.shadow temps share slot 0x38 while ours use 0x10.., zero at 0x40 and sel at 0x50 in the game, constant-load scheduling at the top (game loads four xmm constants first), 426 moved rows; older: functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; esc476 955 -> 880: the SSongView member view (every store [esi+off], no cols/cells base registers), the three groups as a forceinline SongGroup (the game's per-group CVec2 slots 0x8..0x3c repeat in each group), the colours passed as `CVec4(g.v)` temporaries (the game holds g_feFade.colour in XMM5 across the stores), the selected bar colour from g_feWhite (0x557990, movaps), the bar tints copied as four dwords (SSongTint); with block-top named CVec2 locals the frame becomes the game's 0x58 and the count 454 = 454 but the score rises to 987 (slots constructed up front); a for loop over the groups stays a loop (1261); left: the CVec2 temp slots (ours share them, frame 0x28), the sel slot (game 0x50, ours 0x40) and the schedule)
+// FUNCTION: 0x000837f0 (NONMATCHING w53a 665 -> 518: the bar tints (SSongTint now four ints) are copied dword by dword from a pointer view of the colour into `v->bar[g].tint.r..a` (the game stores each as [esi+0x4e0..]; the struct copy `tint = *(const SSongTint *)&g` made VC form `lea edi,[esi+0x4e0]` and store through it: -147 points, insns 461 -> 455 of 454). No effect (665 unchanged): the three CVec2 call arguments of Func_ECB60 as a file-local forceinline wrapper taking `const CVec2 &` (frame stays 0x48), all six declaration orders of box/corner/origin, the seven per-group CVec2 temporaries as one function-level `SSongTemps` struct passed to SongGroup (same frame 0x48: VC still shares the slots). Left: the game defers the last group's cell stores (0x8f0..0x924) between the Func_ECB60 argument builds and starts with a different order of the first stores (0x848/0x84c between 0x810 and 0x814); frame 0x48 vs 0x58. Older: w36b 880 -> 665 (insns 466 -> 461, game 454, frame 0x28 -> 0x48, game 0x58): SongGroup without reference aliases (`SSongRow &r = v->row[g]` etc. made the compiler form lea ecx,[esi+0x410] base registers: every store is now `v->row[g].field`, [esi+off] as in the game: 880 -> 671), the seven per-group CVec2 temporaries as named locals at their use (667) and one `zero` CVec4 for groups 0 and 2 (665); left: the game's table.origin / style.shadow temps share slot 0x38 while ours use 0x10.., zero at 0x40 and sel at 0x50 in the game, constant-load scheduling at the top (game loads four xmm constants first), 426 moved rows; older: functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; esc476 955 -> 880: the SSongView member view (every store [esi+off], no cols/cells base registers), the three groups as a forceinline SongGroup (the game's per-group CVec2 slots 0x8..0x3c repeat in each group), the colours passed as `CVec4(g.v)` temporaries (the game holds g_feFade.colour in XMM5 across the stores), the selected bar colour from g_feWhite (0x557990, movaps), the bar tints copied as four dwords (SSongTint); with block-top named CVec2 locals the frame becomes the game's 0x58 and the count 454 = 454 but the score rises to 987 (slots constructed up front); a for loop over the groups stays a loop (1261); left: the CVec2 temp slots (ours share them, frame 0x28), the sel slot (game 0x50, ours 0x40) and the schedule)
 void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
 {
     SSongView *v = (SSongView *)s;
