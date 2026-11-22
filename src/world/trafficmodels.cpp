@@ -149,7 +149,7 @@ static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CV
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0019ffa0 (NONMATCHING w49o: re-measured 239, 254 insns vs the game's 258, no change made (the vector slot table of slotrefs.py has the same shape in both: lerp/ed slots at the same ranks, the game has 4 more scalar-slot rows around the Min/Max param slots); structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots;
+// FUNCTION: 0x0019ffa0 (NONMATCHING w51l 239 unchanged: the index clamp is now `MinForced(MaxForced(i + k - 1, 0), last)`, the game's operand roles (the hoisted constant 0 is Max's b at [esp+0x4c], the clamped value Max's a at [esp+0xa0]; last is Min's b, hoisted at [esp+0x1c]) with the same score; slotrefs.py: the game's vector/scalar slot ranks match ours, but ours puts tv (CVec4, 4 stores + 2 leas) at the lowest slots (+0x14..+0x20) where the game has it at +0x54 and the clamp param slots (zero, last, Max/Min results) at +0x14..+0x20 (ours +0x1c/+0x14/+0x18/+0x5c and Min's `a` +0x30 vs +0x20); w49o: re-measured 239, 254 insns vs the game's 258, no change made (the vector slot table of slotrefs.py has the same shape in both: lerp/ed slots at the same ranks, the game has 4 more scalar-slot rows around the Min/Max param slots); structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots;
 // esc550 244 -> 239: out of the function-wide inline_depth(0) and its depth(1) islands: GetX/GetZ/SplineBasis
 // through forwarding wrappers (244, same), CVec4 ed[8] and dir.Normalise() instead of the __m128 array and the hand
 // copy (239); maths.h Min/Max instead of MinForced/MaxForced 290; left: the game keeps i in a stack slot
@@ -189,7 +189,7 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 
     CVec4 ed[8];                        // (calls the vector constructor iterator under depth 0)
     for (int k = 0; k < 4; k++) {
-        int idx = MinForced(MaxForced(0, i + k - 1), last);
+        int idx = MinForced(MaxForced(i + k - 1, 0), last);
         ed[2 * k].v = points[edges[idx].left].v;
         ed[2 * k + 1].v = points[edges[idx].right].v;
     }
@@ -3824,7 +3824,7 @@ static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool flag,
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
-// FUNCTION: 0x001a20f0 (NONMATCHING w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
+// FUNCTION: 0x001a20f0 (NONMATCHING w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
 // Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
 // and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
 void TrafficUpdate_1A20F0(void *traffic)
@@ -3886,10 +3886,11 @@ void TrafficUpdate_1A20F0(void *traffic)
         char *r = (char *)&view[i];
         __m128 pos = ((CVec4 *)(slot + 0xB0))->v;
         if (*(int *)(car + 0x1920) == 0) {
+            char *phys = *(char **)(car + 0x50);
             r[0x69] = car[0x18FD];
             ((CVec4 *)(r + 0x40))->v = pos;
-            *(int *)(r + 0x60) = *(int *)(*(char **)(car + 0x50) + 0xE80);
-            *(int *)(r + 0x64) = *(int *)(*(char **)(car + 0x50) + 0xE88);
+            *(int *)(r + 0x60) = *(int *)(phys + 0xE80);
+            *(int *)(r + 0x64) = *(int *)(phys + 0xE88);
             r[0x68] = 1;
             if (g_trafficFrozenFlag) {
                 *(CMatrix *)r = g_trafficFrozenView.ToMatrix();
@@ -3899,10 +3900,11 @@ void TrafficUpdate_1A20F0(void *traffic)
                 *(CVec4 *)(r + 0x50) = ((CRacerCalls *)car)->Velocity();
             }
         } else {
+            char *phys = *(char **)(car + 0x50);
             r[0x68] = 0;
             ((CVec4 *)(r + 0x40))->v = pos;
-            *(int *)(r + 0x60) = *(int *)(*(char **)(car + 0x50) + 0xE80);
-            *(int *)(r + 0x64) = *(int *)(*(char **)(car + 0x50) + 0xE88);
+            *(int *)(r + 0x60) = *(int *)(phys + 0xE80);
+            *(int *)(r + 0x64) = *(int *)(phys + 0xE88);
             r[0x69] = 0;
             *(CMatrix *)r = *(CMatrix *)(car + 0x10);
             *(CVec4 *)(r + 0x50) = ((CRacerCalls *)car)->Velocity();
