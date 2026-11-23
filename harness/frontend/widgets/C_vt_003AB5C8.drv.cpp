@@ -79,24 +79,7 @@ void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_f
                                            &g_feSettingsTexture, &g_textBank };     // inside g_carSlots (0x464018)
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    UTF16 digits[16];
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length++] = (UTF16)(value - rest * 10 + '0');
-        value = rest;
-    } while (value != 0 && length < 12);
-    for (int i = length; i < minDigits; i++)
-        *dst++ = '0';
-    while (length > 0)
-        *dst++ = digits[--length] + separator;
-    *dst = 0;
-    return dst;
-}
+#include "common/inttowstr_comdat.h"
 C_vt_003AB5C8 g_w5C8;
 
 // The only caller of SetValue (0x804D0) realigns (`and esp,-8`), so SetValue has an aligned entry (R7b).

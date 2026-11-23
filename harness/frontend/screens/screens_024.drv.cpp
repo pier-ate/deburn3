@@ -25,24 +25,7 @@ bool CFeListPos::Next()
 }
 
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack (cdecl); a leaf.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    UTF16 digits[16];
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length++] = (UTF16)(value - rest * 10 + '0');
-        value = rest;
-    } while (value != 0 && length < 12);
-    for (int i = length; i < minDigits; i++)
-        *dst++ = '0';
-    while (length > 0)
-        *dst++ = digits[--length] + separator;
-    *dst = 0;
-    return dst;
-}
+#include "common/inttowstr_comdat.h"
 
 int g_fe_391C8C[16] = { 0, 1, 0x2b8, 0x2b7, 0, 1, 0x1a0, 0x1a1, 0x1a0, 0x1a1 };
 float g_fe_572104[9];

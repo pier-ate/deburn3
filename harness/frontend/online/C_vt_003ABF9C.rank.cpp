@@ -75,38 +75,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 }
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack. The real body (a leaf,
 // src/cg1/string/string_001.cpp, MATCH): a sink stand-in came out value=EDX and moved FormatRankField's neg/copy.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    UTF16 digits[16];
-    int group  = 0;
-    int count  = 0;
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length] = (UTF16)(value - rest * 10 + '0');
-        if (rest == 0) {
-            count++;
-            length++;
-            break;
-        }
-        if (separator != 0 && ++group == 3) {
-            group = 0;
-            digits[++length] = separator;
-        }
-        count++;
-        length++;
-        value = rest;
-    } while (count < 12);
-
-    while (minDigits > count) {
-        *dst++ = '0';
-        count++;
-    }
-    while (length > 0)
-        *dst++ = digits[--length];
-    *dst = 0;
-    return dst;
-}
+#include "common/inttowstr_comdat.h"
 // 0x81800 FormatDistanceText: dst=ESI, metres on the stack.
 void FormatDistanceText(UTF16 *dst, float metres)
 {

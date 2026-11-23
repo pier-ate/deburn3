@@ -73,24 +73,7 @@ UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    UTF16 digits[16];
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length++] = (UTF16)(value - rest * 10 + '0');
-        value = rest;
-    } while (value != 0 && length < 12);
-    for (int i = length; i < minDigits; i++)
-        *dst++ = '0';
-    while (length > 0)
-        *dst++ = digits[--length] + separator;
-    *dst = 0;
-    return dst;
-}
+#include "common/inttowstr_comdat.h"
 
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);
 

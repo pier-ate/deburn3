@@ -98,16 +98,7 @@ void FormatTime(UTF16 *out, float seconds)
     out[0] = 0;
 }
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_a4Sink[7] = (int)dst;
-    g_a4Sink[8] = value;
-    g_a4Clob();
-    g_a4Sink[9] = minDigits + separator;
-    return (UTF16 *)g_a4Sink[7];
-}
+#include "common/inttowstr_comdat.h"
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall A4Utf8Sink(int a, const char *src) { g_a4Sink[10] += *src + a; }
 PIN_FUNC(A4Utf8Sink);

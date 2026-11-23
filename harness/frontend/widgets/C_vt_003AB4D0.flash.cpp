@@ -35,13 +35,4 @@ PIN_FUNC(D3DDevice_SetPalette);
 int g_stripColourShift;
 // esc676: Draw2DTexturedStrip = the real render2d_006.cpp body (r2d6 case file).
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_flSink[1] = (int)dst;
-    g_flSink[2] = value;
-    g_flFp();
-    g_flSink[3] = minDigits + separator;
-    return (UTF16 *)g_flSink[1];
-}
+#include "common/inttowstr_comdat.h"

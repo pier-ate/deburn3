@@ -29,16 +29,7 @@ void *g_fe_4608F4;
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (caller pops).
-UTF16 *IntToWStr(UTF16 *out, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_fmtSink = (int)out;
-    g_fmtSink = value;
-    g_fp();
-    g_fmtSink = minDigits + separator;
-    return (UTF16 *)g_fmtSink;
-}
+#include "common/inttowstr_comdat.h"
 // 0xF67B0 MeasureFeText: text=EAX, flags on the stack (caller pops), width in XMM0; a leaf in the game
 // (XMM5-7 survive it).
 float MeasureFeText(const unsigned short *text, unsigned char flags)

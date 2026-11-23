@@ -42,16 +42,4 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
 // gives dst=EAX, value=ECX like the game (17 -> 16); the shift alone (`x >> value` into dst[0]) still sends all
 // three other arguments to the stack.
 int g_iwSink[4];
-extern inline __declspec(noinline) UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_iwSink[0] = (int)dst;
-    g_iwSink[1] <<= (int)value;
-    g_iwSink[2] = (int)value;
-    dst[0] = (UTF16)value;
-    dst[1] = 0;
-    g_iwSink[3] = minDigits + separator;
-    // esc514: a COMDAT (inline, kept out of line) like the game's; replaces esc512's CLOB_XMM_ALL().
-    return dst + 1;
-}
+#include "common/inttowstr_comdat.h"

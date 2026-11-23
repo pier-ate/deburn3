@@ -24,28 +24,7 @@ PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawA, DrawB, DrawC };
 
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller-pop).
 // (esc363: string_001's matched body still had dst on the stack here and 0xCD5E0 stayed 143: caller-decided.)
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    UTF16 digits[16];
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length++] = (UTF16)(value - rest * 10 + '0');
-        value = rest;
-    } while (value != 0 && length < 12);
-    for (int i = length; i < minDigits; i++)
-        *dst++ = '0';
-    while (length > 0)
-        *dst++ = digits[--length] + separator;
-    *dst = 0;
-    // esc510: the game's callers keep no XMM value across IntToWStr (0xCD5E0 spills x to [ebp-0x10] and loads
-    // its constants per iteration) although the game body uses none: XMM0-7 clobbered, as esc186's Utf8ToUnicode.
-    CLOB_XMM0(); CLOB_XMM1(); CLOB_XMM2(); CLOB_XMM3();
-    CLOB_XMM4(); CLOB_XMM5(); CLOB_XMM6(); CLOB_XMM7();
-    return dst;
-}
+#include "common/inttowstr_comdat.h"
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText (real body, as in C_vt_003AB5A0.drv.cpp).
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)

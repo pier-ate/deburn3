@@ -12,24 +12,7 @@ CFeStringPool g_feStrings;
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX (copied to EBX), value=ECX, minDigits/separator on the
 // stack, cdecl. A leaf like the original (callers rely on it not touching memory but dst), so
 // LTCG may keep globals such as g_minusSign in registers across it.
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    UTF16 digits[16];
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length++] = (UTF16)(value - rest * 10 + '0');
-        value = rest;
-    } while (value != 0 && length < 12);
-    for (int i = length; i < minDigits; i++)
-        *dst++ = '0';
-    while (length > 0)
-        *dst++ = digits[--length] + separator;
-    *dst = 0;
-    return dst;
-}
+#include "common/inttowstr_comdat.h"
 
 UTF16 g_out[64];
 UTF16 *g_strs[4];

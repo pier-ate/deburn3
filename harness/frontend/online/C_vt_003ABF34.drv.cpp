@@ -244,16 +244,7 @@ CVec4 g_feColourSelected;
 CVec4 g_feColourHighlight;
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 UTF16 g_minusSign = '-';
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_onlSink[19] = (int)dst;
-    g_onlSink[20] = value;
-    g_onlClob();
-    g_onlSink[21] = minDigits + separator;
-    return (UTF16 *)g_onlSink[19];
-}
+#include "common/inttowstr_comdat.h"
 
 // 0x102610 SendPlayerList: p=EDX (fastcall dummy first), esi kept; 0x102730 AllPeersReady: __stdcall.
 void __fastcall SendPlayerList(int unused, CNetPlayer *p) { OnlFast(0, (int)p); }   // esc213: unpinned (dead ECX dummy dropped), p=EDX via the fastcall sink

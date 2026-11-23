@@ -444,16 +444,7 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 // (include src/cg1/string/string_001.cpp with IntToWStr renamed, as flow_001.string.cpp does).
 wchar_t *volatile g_onlFmtOut;
 volatile unsigned g_onlFmtVal;
-unsigned short *IntToWStr(unsigned short *out, unsigned value, int minDigits, unsigned short separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_onlFmtOut = (wchar_t *)out;
-    g_onlFmtVal = value;
-    g_onlClob();
-    g_onlSink[28] = minDigits + separator;
-    return (unsigned short *)g_onlFmtOut;
-}
+#include "common/inttowstr_comdat.h"
 #endif
 
 #ifdef ONL_SETTEXT_CAD00

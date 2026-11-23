@@ -75,16 +75,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 // w49q: IntToWStr / FormatTime / Min keep the opaque clobber stand-ins: with exact callee write sets (leafclob.h)
 // the second and third loops hoist their CVec2 constants into XMM2-5, which the game's loops do not (622 vs 615).
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_ssSink[15] = (int)dst;
-    g_ssSink[16] = value;
-    g_ssClob();
-    g_ssSink[17] = minDigits + separator;
-    return (UTF16 *)g_ssSink[15];
-}
+#include "common/inttowstr_comdat.h"
 // 0x114E0 Min (cdecl, both on the stack), called out of line by BoardApply. The real 0x114E0 is the
 // out-of-line COMDAT copy of maths.h's asm Min, so callers assume the full clobber set (R8, esc172/esc174).
 extern "C" int __cdecl Min_114E0(int a, int b) { g_ssSink[19] = a; g_ssClob(); return b; }
