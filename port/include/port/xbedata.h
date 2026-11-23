@@ -13,6 +13,17 @@ struct PortDataEntry {
     unsigned size;        // sizeof our definition
 };
 
+// Port-side code (port/rw, ..) can have its own definitions filled from the XBE the same way:
+//   static RwGlobals s_rwGlobals;  PORT_XBE_DATA(s_rwGlobals, 0x007593E0)
+// (one use per variable, at file scope, after the definition)
+#define PORT_XBE_DATA_CAT2(a, b) a##b
+#define PORT_XBE_DATA_CAT(a, b) PORT_XBE_DATA_CAT2(a, b)
+#pragma section(".b3pd$m", read)
+#define PORT_XBE_DATA(var, va)                                                                          \
+    extern const PortDataEntry PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__);                               \
+    __declspec(allocate(".b3pd$m")) const PortDataEntry PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__) = {   \
+        (void *)&(var), (va), sizeof(var)}
+
 // Translate an Xbox virtual address to the port's memory: a defined global's own storage when the address falls
 // inside one, else the loaded XBE image (string literals, tables nobody declared). 0 for code addresses and
 // addresses outside the image.
