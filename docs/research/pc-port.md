@@ -159,6 +159,34 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   `D3DPIXELSHADERDEF` objects; whether `relocs.csv` marks shader microcode words as pointers (the start-up fill
   would clear them).
 
+### Second agent (2026-11-23): shared addresses, memory map, the next blockers
+
+- Every RenderWare global with an Xbox address under `port/` is a single-line `extern` with its address comment
+  (engine block 0x7592A0, registries, the RwXb caches now shared with `g_rsCount` / `g_rsValue` / `g_rsQueued` /
+  `g_2dBoundTexture` / `g_blurSlot*`, device globals 0x7591E0, `D3D__pDevice` 0x35FB48, the D3D device block
+  `D3D__DeviceContext` 0x35D6A0). 2,572 absolute symbols, 418 function and 70 data traps.
+- ~36 more RenderWare functions (camera clip planes / view window / show raster / destroy, raster destroy / sub-raster,
+  frame removal, `RwMatrixUpdate`, the render-state flush and draws, texture rasters with palettes and mip chains).
+- **Xbox memory map emulated** (`port/platform/contiguous.cpp`): the game does `XPhysicalAlloc(..) & 0x7FFFFFFF`
+  into a resource's `Data`, then `Data | 0x80000000` (graphicsmgr.cpp), `pBits | 0xF0000000` (water.cpp),
+  `& 0x0FFFFFFF` (moviectl.cpp). One 128 MB pagefile-backed section is mapped at 0x80000000 (the cached alias) and
+  0xF0000000 (write-combined); a physical address is the offset into it; `XPhysicalAlloc` returns 0x8xxxxxxx as on
+  the Xbox, and D3D / RenderWare resources keep a physical `Data`. Needs `/LARGEADDRESSAWARE` (portbuild links with
+  it). This settles the physical-address policy.
+- **Blockers found** (handed to the third agent with the designs decided): (1) the 18,954 code pointers in data are
+  cleared, but vtables and callbacks need them (5,011 outside the XCU table: 1,870 point at src functions, 2,236 at
+  game code not in src, 511 at RenderWare, 394 at CRT / XDK; matched code stores 104 `vtbl_XXXXXX` arrays directly)
+  -> a generated XBE-address-to-port-function table, per-address traps for the rest; (2) the port never runs the
+  13,958 `.CRT$XCU` initialisers (13,950 constant float expressions in 72 instruction shapes, 8 constructors:
+  `g_netSession` 0xFC3D0, `g_game` 0x15790, `CWidgetMgr` 0x603A0, `CScreenMgr` 0x63B80, `CMenuFlow` 0x64230,
+  `CVehicleAudioMgr` 0x134F80, `g_world` 0x1A9930, a `MakeUVRect` at 0x266790) -> evaluated at build time from the
+  user's XBE into `build/`, replayed in table order at start-up; (3) globals `src/` defines at a known address get
+  port storage -> a mechanical build-copy transform makes them address-commented externs (absolute).
+- RenderWare facts: the engine is static (code addresses `[0x7592A0 + offset]`, no `RwEngineInstance` variable);
+  `RwRasterShowRaster` swaps the resource arena lists first (0x1E1CD0); standard-function indices 5 RASTERDESTROY,
+  12 RASTERSUBRASTER, 20 RASTERSHOWRASTER; RenderWare's render-state copy at 0x41AA70 (slot 0xB the current texture
+  raster, 6 / 7 the vertex-alpha / texture-alpha blend flags).
+
 ## Workstreams
 
 1. **Build target.** A CMake (or plain script) build of `src/` for Win32 x86 with a modern MSVC/clang-cl, behind
