@@ -5958,3 +5958,10 @@ address,name,kind,convention,confidence,source,notes
 0x00384150,g_k384150,data,,high,f4b,const float 0.67f (pad repeat first delay; read by 0x19900 and 0x19A10)
 0x003B1A20,g_k3B1A20,data,float,high,w49o,"0.707f LTCG pool float read opaque (g_k3B1A20[0]) by Func_125490 0x125490"
 0x003B16C0,g_k3B16C0,data,float,high,w49o,"-1.0f LTCG pool float read opaque by MatrixInverse 0x32930 and PackQuat 0x117240"
+0x003EBF6C,g_crashPartBounce,data,,low,f39d,float 0.7 crash-part bounce (Func_126520 0x126520)
+0x003EBF70,g_crashPartDrag,data,,low,f39d,float 3.0 crash-part drag (Func_126520)
+0x003EBF74,g_crashPartVelDamp,data,,low,f39d,float 40.0 crash-part velocity damping (Func_126520)
+0x003EBF78,g_crashPartSpinKeep,data,,low,f39d,float 0.98 crash-part spin kept per step (Func_126520)
+0x003EBF7C,g_crashPartSwing,data,,low,f39d,float 0.05 broken-part swing rate (Func_126D40 0x126D40)
+0x003EBF80,g_crashPartKnockOff,data,,low,f39d,float 300.0 broken-part knock-off impulse (Func_126D40)
+0x004084B0,g_fe_4084B0,data,float,low,f39d,256.0 unselected bar width of C_vt_003AB520::Select 0xEAA10 (40.0 follows at +4)

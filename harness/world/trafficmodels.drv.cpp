@@ -6,6 +6,7 @@ struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
+extern const float g_k3A3408 = 5000.0f; // 0x003A3408 (rdataconst.h; CVehicleSprings::SetDefaults, f39d)
 // Streak's (0x1A55D0) glow owner, escaped so LTCG keeps the loads.
 char g_corona[0x40];                    // 0x005A9A00
 void *volatile harness_escape_streak[] = { g_corona };

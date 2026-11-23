@@ -638,7 +638,8 @@ int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 // first function compiled that uses it (highest address first). In our link that is CB3TrafficSystem::UpdateLoad
 // 0x1A13F0 through CVehicleSprings::SetDefaults' literal 5000.0f, so `__real@459c4000` represents 5000 and this
 // function's g_k3A3408 read is re-routed to it; in the game all 12 users of 5000 read the named object 0x3A3408.
-// With SetDefaults reading g_k3A3408 (scratch relink f38ab_k1) this function matches in the link, 0 lost. Literals
+// f39d: SetDefaults reads g_k3A3408 now (include/physics/vehiclestats.h); relink f39d_k1: this function matches in
+// the link, 0 lost. Literals
 // 5000.0f / 10000.0f here with g_k3A35E4 kept: 2 (loads 20000, 10000, 5000). docs/research/batches/f38ab.md.
 int CBreakerState::AwardTotal(int slot)
 {

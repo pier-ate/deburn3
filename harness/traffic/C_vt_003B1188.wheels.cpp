@@ -18,6 +18,12 @@ extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const C
 
 float g_frameTime = 0.016f;             // 0x0060EA1C
 float g_crashWheelLever = 0.1f;         // 0x003EBF84
+float g_crashPartBounce = 0.7f;         // 0x003EBF6C
+float g_crashPartDrag = 3.0f;           // 0x003EBF70
+float g_crashPartVelDamp = 40.0f;       // 0x003EBF74
+float g_crashPartSpinKeep = 0.98f;      // 0x003EBF78
+float g_crashPartSwing = 0.05f;         // 0x003EBF7C
+float g_crashPartKnockOff = 300.0f;     // 0x003EBF80
 
 static CVec4 g_velAtSrc;
 extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const

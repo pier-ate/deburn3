@@ -92,6 +92,7 @@ PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 char g_feCameraTarget[16];
 CVec4 g_fe_5578B0, g_feColourSelected;
 float g_fe_571AD4, g_fe_571B44, g_fe_571AEC, g_fe_571BD0, g_fe_571BD4;
+float g_fe_4084B0 = 256.0f;             // 0x004084B0
 void *volatile g_selEscape[] = { g_feCameraTarget, &g_fe_5578B0, &g_feColourSelected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
 // 0xEAC60 FeListScroll is now real source (src/frontend/widgets/widgets_007.cpp); its callees and data follow.

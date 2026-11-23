@@ -983,9 +983,6 @@ float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_
 extern CVec4 g_boxClipMin;            // 0x0040A5E0 .data (1000, 1000, 1000, 0)
 extern CVec4 g_boxClipMax;            // 0x0040A5F0 .data (-1000, -1000, -1000, 0)
 static inline void MvpSet4(CVec4 &v, const float *f) { v.x = f[0]; v.y = f[1]; v.z = f[2]; v.w = f[3]; }
-static const float kPartSwingRate = 0.05f;          // 0x003EBF7C
-static const float kPartKnockOff = 300.0f;          // 0x003EBF80
-static const float kPartKnockOffLoad = 1000.0f;     // 0x003B16CC
 
 
 // ClipTriangleAabb 0x1B0C00 (src/cg1/math/math_001.cpp), expanded in BoxContactTriangles: the game inlines it
@@ -1102,8 +1099,14 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
 #include "vehicle/playercar.h"
 #include <math.h>
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
-static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
-static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
+// The crash-part tunables: a block of .data floats beside g_crashWheelLever (0x3EBF84), each read from memory
+// by Func_126D40 / Func_126520 (f39d: they were `static const float` stand-ins that fold into pool literals).
+extern float g_crashPartBounce;         // 0x003EBF6C (.data, 0.7)
+extern float g_crashPartDrag;           // 0x003EBF70 (.data, 3.0)
+extern float g_crashPartVelDamp;        // 0x003EBF74 (.data, 40.0)
+extern float g_crashPartSpinKeep;       // 0x003EBF78 (.data, 0.98)
+extern float g_crashPartSwing;          // 0x003EBF7C (.data, 0.05)
+extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
 static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
 
 // FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (f35a 2 -> MATCH: the impulse is transformed in place like point and
@@ -1182,13 +1185,13 @@ void CVehicle::Func_126D40(int part)
         if (0.0f > ang)
             ang = 0.0f;
     }
-    if (j > kBrokenPartKnockOff)
+    if (j > g_crashPartKnockOff)
         CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kBrokenPartKnockOffLoad;
     } else {
         float limit = CarField<float>(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40), 0xAFC + part * 4);
         float &ang = CarField<float>(body, 0xB0);
         if (Abs(ang) < Abs(limit)) {
-            ang = limit * kBrokenPartSwing + ang;
+            ang = limit * g_crashPartSwing + ang;
             if (Abs(ang) > Abs(limit))
                 ang = limit;
         }
@@ -1201,10 +1204,6 @@ extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0) .data axes, pass
 extern CVec4 g_40ADF0;                  // 0x0040ADF0 (0,1,0,0)
 extern CVec4 g_40AE00;                  // 0x0040AE00 (0,0,1,0)
 extern CVec4 g_gravity4;                // 0x0040A8A0 (0, -20, 0, 0) .data; defined in src/vehicle/C_vt_003B1108.cpp (esc487/esc489)
-static const float kPartVelDamp = 40.0f;            // 0x003EBF74
-static const float kPartDrag = 3.0f;                // 0x003EBF70
-static const float kPartSpinKeep = 0.98f;          // 0x003EBF78
-static const float kPartBounce = 0.7f;              // 0x003EBF6C
 static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
 
@@ -1256,7 +1255,7 @@ static __forceinline void PartBangSound(const CVec4 *pos, float volume)
     g_trackAudio.Func_14FC80(pos, volume);
 }
 
-// FUNCTION: 0x00126520 ?Func_126520@@ (NONMATCHING w52a: 517 unchanged; the game's PartIntegrate (0x122270) dt arrives in XMM2, ours XMM4 until that body's scalar-copy order matches (conv line DIFF xmm); `carInv` declared first (before `body`): 524, reverted; the game pushes ebx, then esi/edi late (shrink-wrapped) with car=EBX, carInv (&car+0x70)=EDI, slot pointer ESI, ours car=EDI, carInv=EBX; esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
+// FUNCTION: 0x00126520 ?Func_126520@@ (NONMATCHING f39d 517 -> 497: the four part tunables 0x3EBF6C..0x3EBF78 are .data globals (g_crashPartBounce / Drag / VelDamp / SpinKeep) read from memory, not `static const float`; w52a: 517 unchanged;the game's PartIntegrate (0x122270) dt arrives in XMM2, ours XMM4 until that body's scalar-copy order matches (conv line DIFF xmm); `carInv` declared first (before `body`): 524, reverted; the game pushes ebx, then esi/edi late (shrink-wrapped) with car=EBX, carInv (&car+0x70)=EDI, slot pointer ESI, ours car=EDI, carInv=EBX; esc465 1050 -> 518: driver PIN_FUNC (ours took car in EAX; the game is all-stack, ret 0xC); the hinge-limit half rewritten from the disassembly: each kind measures and clamps in its own arm (three SignedAngleAbout sites with the .data axes g_40ADE0/F0/AE00 by address, Rotation 0x11900 + operator* 0x116E0 per limit), LengthSq inline, `.v` copies (axisRow, keep, old/pv, P/wp/vel out of the return slots), mom *= k as operator*=, the mass re-read for the velocity damping; harness: SignedAngleAbout, LookBasis (was MISSING: opaque call) and Func_14FC80 stand-ins, the driver's second PartIntegrate call site removed, PartIntegrate __stdcall (ret 4 as the game). Left: car EDI vs the game's EBX (carInv EBX vs EDI), kind kept in EDI (game reloads it from [esp+0x20]), PartIntegrate dt XMM3 vs XMM2 (its own body), Func_14FC80 pos ECX vs EBX (reading pos after the stand-in's call sent it to the stack), 73 stack-slot rows. Older: esc452: basis arms copy-construct then assign (game rep movsd + 4 movaps, tail-merged into one copy; a shared by-value helper gives one copy but scores 1065-1079) 1070 -> 1050. MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; tried: gl and lv read through .v (retslot: after TransformDirection 0x31330 the game reads [eax]), P through .v (neutral), lv-only/both variants (worse); suspect: entry homes (game car=EBX, ours ESI) and the hinge-limit half; best score 1070)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -1291,11 +1290,11 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     CVec4 old;
     old.v = pv.v;
     pv.v = lv.v;
-    float k = 0.0f - kPartVelDamp * CarField<float>(body, 0xB4);    // the game re-reads the mass
+    float k = 0.0f - g_crashPartVelDamp * CarField<float>(body, 0xB4);    // the game re-reads the mass
     CVec4 f = Vec4Sub(lv, old) * k;
     tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
     float len = lv.Length();
-    f = lv * (0.0f - len) * kPartDrag;
+    f = lv * (0.0f - len) * g_crashPartDrag;
     tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
     // esc465: the game re-reads the matrix pointer for each row and copies it with movaps (.v).
     CVec4 axisRow;
@@ -1310,7 +1309,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
         axisRow.v = CarField<CMatrix *>(body, 0xB8)->row[2].v;
     }
     CVec4 &mom = CarField<CVec4>(body, 0x90);
-    mom *= kPartSpinKeep;
+    mom *= g_crashPartSpinKeep;
     PartIntegrate(body, dt);
     float ang = CarField<float>(body, 0xB0);
     float lo = 0.0f, hi = ang;
@@ -1394,7 +1393,7 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
         *pm = mc;
     }
     if (clamped) {
-        mom *= 0.0f - kPartBounce;
+        mom *= 0.0f - g_crashPartBounce;
         if (CarField<char>(c, 0x215) == 1)
             PartBangSound(&pm->row[3], kPartBangVolume);
     }

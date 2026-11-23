@@ -5,8 +5,13 @@
 #define PHYSICS_VEHICLESTATS_H
 
 #include "core/defs.h"
+#include "core/rdataconst.h"            // g_k3A3408 (5000.0f)
 
 // Mass and suspension: the nine values both CVehicleStats and CVehicleTuning register.
+// SetDefaults reads the damping default from the named constant 0x3A3408 (f39d): the game's inlined copy in
+// CB3TrafficSystem::UpdateLoad loads it at 0x1A1770, and all 12 game users of 5000.0 read that one object. With
+// a literal here the whole-program link represents 5000.0 by a pool literal (UpdateLoad is the first function
+// compiled that uses the value) and re-routes every named read to it (CBreakerState::AwardTotal 0x17DBE0).
 struct CVehicleSprings
 {
     float mass;                         // +0x00 "Physics/Vehicle" "Mass (Kg)"
@@ -24,10 +29,10 @@ struct CVehicleSprings
         mass = 1000.0f;
         frontAttachHeight = 0.1f;
         frontSpringForce = 60000.0f;
-        frontSpringDamping = 5000.0f;
+        frontSpringDamping = g_k3A3408;
         frontSpringLength = 0.2f;
         rearSpringForce = 60000.0f;
-        rearSpringDamping = 5000.0f;
+        rearSpringDamping = g_k3A3408;
         rearSpringLength = 0.2f;
         rearAttachHeight = 0.1f;
     }
