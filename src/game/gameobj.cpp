@@ -158,7 +158,10 @@ void CStateMachine::Update()
 
 // FUNCTION: 0x00015750
 // Out-of-line copy of the RW Xbox driver's render-state setter (rw/rwcore.h's inline).
-void RwXbSetRenderStateOOL(unsigned state, unsigned value)
+// f39e: `extern inline` (a COMDAT, esc514/esc516), as the copy of an inline is in the game: the body writes only
+// ECX, yet CLightVolume::SetTypeB 0x3A3C0 reloads EDX between its two calls (`mov edx,ebx` at 0x3A437 and 0x3A443).
+// As a plain function the whole-program link kept EDX across the first call (0x3A3C0 link score 49).
+extern inline __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value)
 {
     RwXbSetRenderState(state, value);
 }

@@ -189,29 +189,30 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
         m_sendHook(buf);
 }
 
-// Reads the waiting datagram; fills the caller's buffer pointer and the sender's address.
-inline int CXNetLink::ReadDatagram(void **buf, DWORD *addr, DWORD *port)
+// Reads the link's waiting datagram into its receive buffer; returns its size, 0 on a socket error.
+// (No game copy: expanded in RecvFrom. f39e: a file-level helper only because the member declared for this in
+// include/cg1/xnetlink.h, ReadDatagram(void **, DWORD *, DWORD *), has the old, too large shape.)
+static inline int ReceiveDatagram(CXNetLink *link, SOCKADDR_IN *from)
 {
-    SOCKADDR_IN from;
-    int fromLen = sizeof(from);
-    int n = recvfrom(m_socket, (char *)m_recvBuf, m_recvSize, 0, (SOCKADDR *)&from, &fromLen);
+    int fromLen = sizeof(*from);
+    int n = recvfrom(link->m_socket, (char *)link->m_recvBuf, link->m_recvSize, 0, (SOCKADDR *)from, &fromLen);
     if (n < 0) {
         WSAGetLastError();
         return 0;
-    }
-    if (n > 0) {
-        *buf = m_recvBuf;
-        *addr = htonl(from.sin_addr.s_addr);
-        *port = htons(from.sin_port);
     }
     return n;
 }
 
 // FUNCTION: 0x001b6310 ?RecvFrom@CXNetLink@@UAEHPAPAXPAK1@Z
-// (f38w: 6 -> MATCH. The receive half is an inline (ReadDatagram above) whose result is assigned to `result`: the
-// inline's return value is a phi the compiler keeps apart from `result`, so the n >= 0 paths return it from EDI with
-// their own epilogue, the n < 0 path returns the constant, and the select-fail path returns the zero register EBX.
-// Written out in one body, every form either merged the exits (6, 26) or lost the EBX zero register (83).)
+// (f38w: 6 -> MATCH. The receive half is an inline whose result is assigned to `result`: the inline's return value
+// is a phi the compiler keeps apart from `result`, so the n >= 0 paths return it from EDI with their own epilogue,
+// the n < 0 path returns the constant, and the select-fail path returns the zero register EBX. Written out in one
+// body, every form either merged the exits (6, 26) or lost the EBX zero register (83).
+// f39e: f38w's inline also held the three output stores and cost more than the game's inliner threshold: expanded
+// only under the harness's small-program bonus (tsweep: 0 at the driver's default and T64, 147 = a call at T56 /
+// T60 and in the whole-program link). With the inline cut down to recvfrom + the error check and the stores here it
+// expands at T56 too. Its arguments must be the link itself: passing m_socket / m_recvBuf / m_recvSize as values
+// loads all three before the two `lea`s (23).)
 // Polls the socket; returns the datagram's size (0 when nothing arrived or on error).
 int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
 {
@@ -219,8 +220,15 @@ int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
     fd_set readable = { 0 };
     timeval timeout = { 0, 0 };
     FD_SET(m_socket, &readable);
-    if (select(0, &readable, NULL, NULL, &timeout) == 1)
-        result = ReadDatagram(buf, addr, port);
+    if (select(0, &readable, NULL, NULL, &timeout) == 1) {
+        SOCKADDR_IN from;
+        result = ReceiveDatagram(this, &from);
+        if (result > 0) {
+            *buf = m_recvBuf;
+            *addr = htonl(from.sin_addr.s_addr);
+            *port = htons(from.sin_port);
+        }
+    }
     return result;
 }
 
