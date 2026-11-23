@@ -15,6 +15,7 @@ Everything goes to build/port/data/ and is never committed (no game data in git:
 the values come from the user's XBE at run time).
 """
 import argparse
+import collections
 import csv
 import glob
 import os
@@ -29,11 +30,31 @@ INIT = (datadefs.RDATA[0], datadefs.DATA_INIT[1])   # initialised data: .rdata .
 IDENT = (0x2CC000, 0x76C000)   # the Xbox data range the exe image reserves (port/platform/xbedata.cpp)
 
 
+def port_declarations():
+    """{identifier: [dict(addr=..)]} from single-line `extern` data declarations under port/ with an address comment
+    (`extern "C" RwUInt32 g_rwXbRenderStateNumDirty;  // 0x0075DB60`): port code declares the Xbox-addressed globals
+    it shares with the game this way instead of defining them, and they become absolute symbols too."""
+    out = collections.defaultdict(list)
+    for f in glob.glob(os.path.join(ROOT, "port", "**", "*.*"), recursive=True):
+        if not f.endswith((".h", ".cpp")):
+            continue
+        for line in open(f, encoding="utf-8", errors="replace"):
+            m = re.match(r'\s*extern\s+(?:"C"\s+)?([^;{}()]*\S)\s*;\s*//.*?\b0x0*([0-9A-Fa-f]{6})\b', line)
+            if not m:
+                continue
+            spec, ds = datadefs._declarators(m.group(1))
+            if spec and len(ds) == 1:
+                out[ds[0][0].split("::")[-1]].append(dict(addr=int(m.group(2), 16)))
+    return out
+
+
 def absolute_symbols(log):
     """{symbol: address} for every unresolved data symbol whose Xbox address is known and in the identity range:
     these become absolute symbols (no port storage), so aliases of one object share it. C++ globals (@@3) and C
     names (`_g_x`); an identifier whose declarations disagree on the address keeps generated storage."""
     decls = datadefs.declarations()
+    for ident, ds in port_declarations().items():
+        decls.setdefault(ident, []).extend(ds)
     syms = datadefs.symbols_csv()
     out = {}
 
@@ -51,7 +72,8 @@ def absolute_symbols(log):
         a = addr_of(ident)
         if a:
             out[mg] = a
-    for m in re.finditer(r"unresolved external symbol (_g_\w+)\b", open(log, errors="replace").read()):
+    # C names (no @N: not stdcall functions); addr_of only knows data declarations and symbols.csv data rows
+    for m in re.finditer(r"unresolved external symbol (_[A-Za-z]\w*)(?![\w@])", open(log, errors="replace").read()):
         a = addr_of(m.group(1)[1:])
         if a:
             out[m.group(1)] = a
