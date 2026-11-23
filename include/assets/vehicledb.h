@@ -49,7 +49,19 @@ enum
 extern CVehicleDb *g_vehicleDb;                     // 0x004D1FE8
 extern const CgsID g_vehicleIds[kNumVehicleIds];    // 0x0039D870 (index = save/unlock slot)
 
-int FindVehicleIndex(CgsID id);         // 0x00157720 (cdecl)
+// The id search: the index of id in g_vehicleIds, -1 = unknown. FindVehicle 0x157760 and
+// FindVehicleClass 0x157850 expand it; everything else calls FindVehicleIndex.
+inline int VehicleIdIndex(CgsID id)
+{
+    for (int i = 0; i < kNumVehicleIds; i++)
+        if (g_vehicleIds[i] == id)
+            return i;
+    return -1;
+}
+
+// 0x00157720 (cdecl; src/assets/assets_008.cpp). A plain function, not VehicleIdIndex's out-of-line
+// copy: its callers know which registers it leaves alone (f40a).
+int FindVehicleIndex(CgsID id);
 
 // 0x157940 (src/assets/assets_010.cpp, `inline` there): whether g_vehicleIds[entry] belongs
 // to a region (entry=EAX, region on the stack, char result).
