@@ -161,6 +161,11 @@ void CLine3D::Draw(const CColourF *colour)
 // FUNCTION: 0x00014170
 // Debug text: converts a UTF-8 string and draws it in g_font (the arguments after the string are
 // forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
+// Whole-program link (score 6): ours pads the frame by 4 for DrawFontString (0x204), the game does not (0x200) and
+// by measurement enters DrawFontString with ESP = 0 mod 8 on this path (4 mod 8 on AppCallback14470's direct
+// calls). The pad stays with: no AppDebugAlign16, align(16) colour, inline / extern inline, the DrawFontString call
+// or this function's call wrapped in a forceinline helper, app_002's object last on the link line (f38aa, f38ab:
+// docs/research/batches/f38ab.md). Open: what makes this function not aligned-entry in the game.
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos)
 {
     wchar_t buf[256];
