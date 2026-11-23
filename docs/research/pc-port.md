@@ -235,6 +235,40 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
 - RenderWare facts: the driver keeps the projection matrix at 0x3C0A90 and the current camera at 0x759280; the
   clear-flag table is at 0x36C7D0; the presentation interval at 0x41AB40.
 
+## Renderer design (2026-11-23)
+
+Three layers, so the API backend can change without touching the Xbox emulation:
+
+1. **`port/xd3d/` — the Xbox D3D8 semantics.** Everything the game and RenderWare call (`port/include/xbox/xd3d8.h`):
+   resources with Xbox headers and physical `Data` (the contiguous-memory map), render / texture-stage state, vertex
+   and pixel shader handles, immediate mode (`Begin` / `SetVertexData*` / `End`), `DrawVertices*`, push buffers, render
+   targets, tiles, palettes, visibility tests. It owns `XD3DState` (what `headless.cpp` has now) and turns draws into
+   backend calls: it decides when state changes need a new pipeline, uploads dirty resources, and decodes the Xbox
+   formats (unswizzle, palettes, `D3DFMT_*` to backend formats; DXT stays compressed as BC1-3).
+2. **`port/gfx/gfx.h` — a small backend interface** (no Xbox types): textures (create, upload a mip, render
+   target), buffers (vertex / index / constant, with a per-frame ring for immediate-mode and `DrawVerticesUP` data),
+   pipelines from a hashed key (shader pair, vertex layout, blend / depth / stencil / cull / fill state, render target
+   formats), samplers, `BeginFrame` / `SetRenderTarget` / `Clear` / `Draw` / `DrawIndexed` / `Present`. The headless
+   backend implements it as no-ops (CI and smoke runs keep working without a GPU).
+3. **`port/gfx/vulkan/` — the first real backend** (Vulkan 1.3, dynamic rendering, one queue, frames in flight 2).
+   D3D12 later implements the same interface.
+
+**Shaders:** both Xbox shader kinds become HLSL, compiled with DXC (Vulkan SDK) to SPIR-V at run time and cached on
+disk by a hash of the source (`$B3_CACHE`, default `cache/` in the working directory):
+- vertex shaders: the Xbox vertex-program microcode the game creates (`D3DDevice_CreateVertexShader` with a function)
+  -> HLSL, one instruction per statement over the 192 constants (`c[-96..95]`), with the declaration
+  (`pDeclaration`) giving the input layout; fixed-function (an FVF handle) -> HLSL generated from the transform /
+  lighting / texgen state;
+- pixel shaders: `D3DPIXELSHADERDEF` register combiners (8 stages + final combiner) -> HLSL; fixed-function texture
+  stage state (`D3DTSS_COLOROP` ..) -> HLSL generated from the stage state.
+xemu's NV2A vertex-program and register-combiner decoders (`hw/xbox/nv2a/`) are the reference for the semantics.
+
+**Window and input:** SDL3 (window, Vulkan surface, gamepads and keyboard into the XInput shim), fetched by a script
+into `build/port/deps/` (never committed). The game renders at 640x480; the backend scales to the window.
+
+**First visible goal:** the front end. Its screens are 2D (textured quads through RenderWare's Im2D and the game's
+2D batches), so a clear, textured-quad pipeline, fixed-function texture stages and alpha blending should show them.
+
 ## Workstreams
 
 1. **Build target.** A CMake (or plain script) build of `src/` for Win32 x86 with a modern MSVC/clang-cl, behind
