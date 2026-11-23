@@ -34,7 +34,11 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
     DrawUiItem(state, view, &second, a, state->m_10, c, d);
 }
 
-// FUNCTION: 0x001c0430 (NONMATCHING 13, f38z 25 -> 13: one vertex index `int j = i * 2` for corners and uvs, stepped
+// FUNCTION: 0x001c0430 ?BuildUiStrip@@YAXPBUSUiSegment@@PAUCVec2@@H1M@Z
+// f39b 3 -> MATCH: the segment through a reference local (`const SUiSegment &s = segs[i];`; a pointer local is the
+// same code): the segs induction variable is then created first and the advances run segs, corners, uvs. f39a
+// 13 -> 3: the thickness products inside the corner expressions instead of scaling n in place. History:
+// (f38z 25 -> 13: one vertex index `int j = i * 2` for corners and uvs, stepped
 // by `j++` between the two vertices: uvs is then strength-reduced as the game's (loaded after the jle, biased +4,
 // [edx-4] .. [edx+8]) with one advance of 0x10. Left: the first sum loads segs[i].x before `mulss xmm1,xmm3` and adds
 // the register (game `movaps xmm0,xmm1; addss xmm0,[x]`; sum spellings, named sums, an x local: same code) and the
@@ -55,17 +59,18 @@ void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs,
     CONV_STACK(uvs);
     thickness *= 0.5f;
     for (int i = 0; i < count; i++) {
-        CVec2 n(0.0f - segs[i].dy, segs[i].dx);
+        const SUiSegment &s = segs[i];
+        CVec2 n(0.0f - s.dy, s.dx);
         float inv = 1.0f / Sqrt(n.x * n.x + n.y * n.y);
         n.x *= inv;
         n.y *= inv;
         int j = i * 2;
-        corners[j] = CVec2(n.x * thickness + segs[i].x, segs[i].y + n.y * thickness);
-        uvs[j].x = segs[i].v;
+        corners[j] = CVec2(n.x * thickness + s.x, s.y + n.y * thickness);
+        uvs[j].x = s.v;
         uvs[j].y = 0.0f;
         j++;
-        corners[j] = CVec2(segs[i].x - n.x * thickness, segs[i].y - n.y * thickness);
-        uvs[j].x = segs[i].v;
+        corners[j] = CVec2(s.x - n.x * thickness, s.y - n.y * thickness);
+        uvs[j].x = s.v;
         uvs[j].y = 1.0f;
     }
 }
