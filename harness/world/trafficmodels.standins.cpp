@@ -80,18 +80,50 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
 }
 #endif
 
-// 0x19E160 (world_011, NONMATCHING there): this=EAX, distance=XMM0, result XMM0.
+// 0x19E160 (world_011): this=EAX, distance=XMM0, result XMM0.
+// f39c: the real body (copied from src/world/world_011.cpp) instead of a clobber stand-in. It is a read-only
+// leaf (writes XMM0-2/ECX/EDX/EAX, no memory), which is what lets RunLink 0x1A6070 keep the random state in ESI
+// across the call (the stand-in stored to g_s2 / g_sf2); older stand-in history: esc346 (XMM clobbers), esc505
+// (EAX counted down: FlushLink 0x1A6A30 reloads the path from its slot).
 float CDistancePath::ParamAt(float distance) const
 {
-    g_s2 = (int)this;
-    g_sf2 = distance;
-    // esc346: the game's body is a leaf writing XMM0-2/ECX/EDX only (tools/xmmclobber.py); the g_fp2() clobber
-    // made RunLink 0x1A6070 spill the float the game keeps in XMM3 across the call
-    CLOB_XMM1(); CLOB_XMM2(); CLOB_ECX(); CLOB_EDX();
-    // esc505: the game's body also counts down in EAX (dec eax at 0x19E1AA); without this FlushLink 0x1A6A30
-    // kept the path in EAX across the call where the game reloads it from its slot
-    __asm { xor eax, eax }
-    return g_sf2;
+    const CDistanceTable *table = m_table;
+    int count = table->count;
+    const CDistanceEntry *entries = table->entries;
+    float frac = distance / entries[count - 1].distance;
+    int i = (int)(frac * count);
+    float d = (i > 0) ? entries[i - 1].distance : entries[i].distance;
+
+    if (d > distance) {
+        if (i > 0) {
+            const CDistanceEntry *p = &entries[i - 1];
+            do {
+                if (distance > d)
+                    break;
+                i--;
+                p--;
+                d = p->distance;
+            } while (i > 0);
+        }
+    } else {
+        if (i < count) {
+            const CDistanceEntry *p = &entries[i - 1];
+            do {
+                if (d >= distance)
+                    break;
+                i++;
+                p++;
+                d = p->distance;
+            } while (i < count);
+        }
+    }
+
+    if (i > 0) {
+        i--;
+        float span = table->entries[i].distance - table->entries[i - 1].distance;
+        return (span - (d - distance)) / span + (float)i;
+    }
+    return 0.0f;
 }
 
 // 0x1A6070 RunLink: real body in src/world/trafficmodels.cpp since esc43 (the stand-in is gone).

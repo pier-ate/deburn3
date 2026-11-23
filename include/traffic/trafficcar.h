@@ -36,8 +36,9 @@ struct CTrafficRoute
 
     // 0x1A0750 (not decompiled): this in EAX, five stack arguments, ret 0x14.
     bool FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep);
-    // 0x1A03F0 (not decompiled): this=ESI, mode=EAX, three stack arguments (ret 0xC).
-    bool Place(int mode, CTrafficPath *path, float param, float offset);
+    // 0x1A03F0 (src/world/trafficmodels.cpp): this=ESI, mode=EAX, three stack arguments (ret 0xC). `mode` is
+    // declared LAST: SettleOnLane 0x19F3B0 loads it before the pushes of the stack arguments (f39b, R9).
+    bool Place(CTrafficPath *path, float param, float offset, int mode);
     // 0x1A09F0 (not decompiled): this=EBX, three stack arguments (ret 0xC).
     void Attach(CTrafficPath *path, bool scripted, int flags);
     // 0x19FFA0 (not decompiled): the lane frame at path parameter t (this in ECX, ret 8).
