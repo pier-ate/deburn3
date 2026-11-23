@@ -12,6 +12,11 @@
 // ESI, ECX). `owner = 0` after the m_phase store: identical code (38). No mode local (ev.m_mode in the switch and
 // in the `== 3` test) with m_phase before owner: mode ESI, owner ECX:EDX as the game, but the shared zero is again
 // owner.hi and the flag set-up changes (53, 61 instructions).
+// f40b (38, no change; 19 variants): two basins. 38 (rotation): mode declared first / after the m_phase store,
+// `CgsID owner; .. owner = 0;`, a `team` local for IsTeamEvent, a `slot` local, flag as `!(a && b)`. 51 (mode ESI,
+// owner ECX:EDX, but zero = owner.hi and a shared `1`): any re-read of ev.m_mode (switch, test, or both), with the
+// flag as `!(..)`, `!= ||`, inverted if/else. Worse: a `case 3:` arm for the flag 87-89, nested ifs 53-123.
+// IsTeamEvent 0x5EB90 takes no register argument (convprobe), so mode's ESI is not an argument home.
 // Shows the car chosen for the current slot on the car-selection screen. `this` is unused (the
 // original is a member; LTCG dropped it and the callee keeps the member's `ret 0xC`).
 void C_vt_003AC1B8::ShowCar(CgsID car, int colour)

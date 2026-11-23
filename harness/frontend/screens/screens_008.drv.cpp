@@ -24,13 +24,13 @@ PIN_FUNC(qsort);
 SOnlineBoardRow g_onlineBoard[8];
 char g_fe_56D810[0x20];
 CVec4 g_feColourSelected, g_feCaptionColour;
-struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
-SCellCb g_fe_46779C[8][5];
-UTF16 g_fe_467B86[8][5][35];
+// f40b: Slot2 indexes the real 9-row grids g_fe_467760 (cells, defined further down) / g_fe_467A28 (texts) by
+// `[n]`; the row-1 views g_fe_46779C / g_fe_467B86 are gone.
+UTF16 g_fe_467A28[9][5][35];
 CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;
 UTF16 g_thousandSep;
-void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467B86, g_fe_46779C };
+void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467A28, g_fe_467760 };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
@@ -53,16 +53,9 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_ssSink[9] += size;
 }
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
-UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
-{
-    CONV_STACK(minDigits);
-    CONV_STACK(separator);
-    g_ssSink[10] = (int)dst;
-    g_ssSink[11] = value;
-    g_ssClob();
-    g_ssSink[12] = minDigits + separator;
-    return (UTF16 *)g_ssSink[10];
-}
+#define INTTOWSTR_REAL_BODY
+extern inline UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator);
+#include "common/inttowstr_leaf.h"
 // 0x243816 _snprintf (non-LTCG CRT): in screens_008.crt.nogl.cpp (esc251, as decompdecomp: compiled
 // without /GL, so the caller sees an opaque cdecl call).
 int CompareResultEntries(const void *pa, const void *pb);

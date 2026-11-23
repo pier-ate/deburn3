@@ -2687,6 +2687,11 @@ void CB3SatNavComponent::Func_E1F10(float dt)
 }
 
 // FUNCTION: 0x000e0250 ?Func_E0250@CB3SatNavComponent@@QAEXM@Z (NONMATCHING 30; w2b permuter: the second block's tail duplicated in an always-true `if (a) {T} else {T}` (a is &this->m_40) scores 11, NOT kept (not plausible source; the block layout it changes is the lead); left: the first block's `u * kPickScale` loads the constant first (game `movss xmm0,[u]` hoisted above the EventFirstId `test ecx,ecx`), kPickScale * u / ClampF()*k / split declarations all 11; esc236 101 -> 36: convention and frame are the game's now (this on the stack -> EBX, dt XMM0, ret 4, E0740 called with EBX direct): E0740 through the PickE0740 forwarder (R11 wrapper), E1F10's call through PickE0250, CONV_STACK_THIS, the slid value in a new local `e` (reassigning dt kept dt on the stack), `b` declared after the first block, `q = CVec2(q.x + w, q.y)` (the game's temporary copied back into q's slot), FeSlotSlideFrom __stdcall; left: two loads in the other operand order (`u * kPickScale`: game loads u first; `q.x + w`: game loads q.x into a new register); `*(MATCH_VOLATILE float *)&q.x + w` gives 17 but no MATCH (not kept); tried for u: `kPickScale * u`, `u *= k`, `ClampF() * k`, a reference, a volatile read (43); earlier esc198: CVec2 locals in helpers, driver helper drops)
+// f40b (30, no change; docs/research/batches/f40b.md): two basins only. 30: `w + q.x`, a `qx` local, the product in
+// a second local `c`/`u` (block 1 or both), a PickReveal(e) forceinline for both blocks, a named `s0` sprite
+// pointer, `CVec2 r(..); q = r`, kPickScale as an extern (escaped or not), start/timer declaration order. 36: w
+// written inline in the CVec2(..), a ShiftX(const CVec2 &, float / const float &) forceinline. Worse: `q.x = q.x + w`
+// 54, the track point kept as a pointer 67, w computed before q 103.
 // Advances the picker's reveal timer; before g_fePickStart only the early phase (E09F0) runs,
 // afterwards the two slide slots are moved to the current event's track point (the second one
 // beside the first slot's sprite), by u = clamp(t - start, 0, 0.8) * 1.25.

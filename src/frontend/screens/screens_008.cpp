@@ -89,7 +89,9 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 // g_fe_467760 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/screens_C_vt_003ABF04.h
 // (esc491: was `SCellCb g_fe_467760[]` here, a third mangling in the full link).
-extern UTF16 g_fe_467AB4[];             // 0x00467AB4 (the score cell's text)
+// The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row. f40b: the score cell's
+// text 0x467AB4 is g_fe_467A28[0][2] (it had its own extern name: two objects for one in the full link).
+extern UTF16 g_fe_467A28[9][5][35];     // 0x00467A28
 extern float g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;    // 0x0056AA20 / 44 / 74 / 6C (board box metrics)
 struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written): the ABF04 SFeStyle
 {
@@ -185,10 +187,10 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
             score = SessionInt(mode, 0xF8);
         else if (g_onlineBoard[0].m_used)
             goto withName;
-        ResultScoreText(score, g_fe_467AB4, g_textBank->strings[0x255]);
+        ResultScoreText(score, g_fe_467A28[0][2], g_textBank->strings[0x255]);
     }
     {
-        g_fe_56D850.m_text = (const char *)g_fe_467AB4;
+        g_fe_56D850.m_text = (const char *)g_fe_467A28[0][2];
         g_fe_56C850[0][2] = g_fe_56D850;
         g_fe_56C850[0][2].m_20 = g_feColourSelected;
         // (game 0x75B9F: the pair goes through a CVec2 temporary, `movss [t]; mov r,[t]` copy-outs: esc451)
@@ -201,13 +203,13 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     withName:
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
-        ResultNameText(name, g_fe_467AB4, g_textBank->strings[0x2F0]);
+        ResultNameText(name, g_fe_467A28[0][2], g_textBank->strings[0x2F0]);
         g_fe_56D730.colour = g_fe_56D660.colour;
         g_fe_56D730.m_18 = g_fe_56D660.m_18;
         g_fe_56D730.m_20 = g_fe_56D660.m_20;
         g_fe_56D730.m_24 = g_fe_56D660.m_24;
         g_fe_56D730.m_2c = g_fe_56D660.m_2c;
-        g_fe_56D730.text = g_fe_467AB4;
+        g_fe_56D730.text = g_fe_467A28[0][2];
         g_fe_56D730.m_10 = CVec2(1.0f, 0.5f);
         g_fe_467760[0][2].a = (int)DrawPromptText;
         g_fe_467760[0][2].c = (int)&g_fe_56D730;
@@ -243,11 +245,11 @@ bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
     return true;
 }
 
-// The results board's per-row cell tables (placeholder names): five cells of {draw, text size, record}
-// per row at 0x46779C, their text buffers (35 characters) at 0x467B86 and the records at 0x56C850
-// (row 0 is the header row, board row r uses record row r + 1).
-extern SCellCb g_fe_46779C[8][5];       // 0x0046779C
-extern UTF16   g_fe_467B86[8][5][35];   // 0x00467B86
+// The results board's per-row cell tables: five cells of {draw, text size, record} per row in g_fe_467760
+// (screens_C_vt_003ABF04.h), their text buffers (35 characters) in g_fe_467A28 and the records at 0x56C850.
+// Row 0 is the header row in all three, so board row r uses row r + 1. f40b: Slot2 0x755E0 used to index
+// row-1 views at 0x46779C / 0x467B86 with `n - 1`; with the real 9-row tables indexed `[n]` the three
+// loop walkers are created in the game's order (4 -> MATCH), and the two extra names for the grids are gone.
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
 extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
 extern CVec4 g_feCaptionColour;         // 0x00557A00
@@ -283,7 +285,14 @@ static __forceinline void BoardScoreDigits(UTF16 *p, unsigned n)
     IntToWStr(p, n, 0, g_thousandSep);
 }
 
-// FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@ (NONMATCHING esc251: 405 -> 31 with decompdecomp's body (CResultEntry view, the template's m_text set before the copy, CVec2 size stored as a pair) + CopyTextRecord copying +0x10/+0x18/+0x30 as CVec2 pairs (212 -> 31) + harness: Slot2 pinned (vtable slot: thiscall; 246 -> 212), _snprintf in a .nogl.cpp, CallShow aligned provider. Older note: structure/callees match but the frame (0x44 vs ours 0x34, the game keeps this in ESI and the two 0.5/0 CVec2 locals in the frame), the template-copy schedule (game loads 0x56D864/0x56D860 first, then the CVec4s; ours movaps first, rec at a different base) and the inline wide-string copy loop differ; tried: CopyTextRecord inline helper + CVec2 locals, qsort/_snprintf/Utf8ToUnicode/IntToWStr pinned stand-ins; the record/callback/text tables (0x46779C, 0x467B86, 0x56C850) are placeholder externs)
+// FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@UAEXH@Z
+// f40b 31 -> MATCH in two steps. (1) 31 -> 4, harness: the driver's opaque IntToWStr stand-in replaced by the real
+// body as an `extern inline` COMDAT (as string_001.cpp defines it, esc514): the score is loaded into EAX and copied
+// to ECX after the separator push, as in the whole-program link. The same body as a plain (non-inline) function
+// scored 136. (2) 4 -> MATCH, source: the cell and text tables are the 9-row grids g_fe_467760 / g_fe_467A28
+// indexed `[n]` like the records, not row-1 views indexed `[n - 1]`; that is what orders the three loop walkers'
+// pre-header loads (cells, texts, records). esc251: CResultEntry view, the template's m_text set before the copy,
+// CVec2 size stored as a pair; Slot2 pinned (vtable slot), _snprintf in a .nogl.cpp.
 // Adds a row to the results board, re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score or the "no score" text) with the board's text styles.
 void C_vt_003ABFC4::Slot2(int arg)
@@ -299,27 +308,27 @@ void C_vt_003ABFC4::Slot2(int arg)
         char name[36];
         if (entries[n - 1].valid) {
             _snprintf(name, 0x23, "%s", entries[n - 1].name);
-            Utf8ToUnicode(name, g_fe_467B86[n - 1][0], 0x23);
+            Utf8ToUnicode(name, g_fe_467A28[n][0], 0x23);
         } else {
             _snprintf(name, 0x23, "%s", "Pending");
-            Utf8ToUnicode(name, g_fe_467B86[n - 1][0], 0x23);
+            Utf8ToUnicode(name, g_fe_467A28[n][0], 0x23);
         }
-        g_fe_56D850.m_text = (const char *)g_fe_467B86[n - 1][0];
+        g_fe_56D850.m_text = (const char *)g_fe_467A28[n][0];
         CopyTextRecord(&g_fe_56C850[n][0], &g_fe_56D850);
         g_fe_56C850[n][0].m_20 = g_feColourSelected;
         CVec2 size(0.0f, 0.5f);
         *(CVec2 *)&g_fe_56C850[n][0].m_30 = size;
-        g_fe_46779C[n - 1][0].draw = (void *)DrawFeCellFitB;
-        g_fe_46779C[n - 1][0].size = (void *)FeDrawCellText;
-        g_fe_46779C[n - 1][0].rec = &g_fe_56C850[n][0];
+        g_fe_467760[n][0].a = (int)DrawFeCellFitB;
+        g_fe_467760[n][0].b = (int)FeDrawCellText;
+        g_fe_467760[n][0].c = (int)&g_fe_56C850[n][0];
     }
     int count = RawAt<int>(g_fe_56D810, 8);
     for (int n = 1; n < count; n++) {
         if (entries[n - 1].valid) {
             if (entries[n - 1].score >= 0) {
-                BoardScoreDigits(g_fe_467B86[n - 1][2], entries[n - 1].score);
+                BoardScoreDigits(g_fe_467A28[n][2], entries[n - 1].score);
             } else {
-                UTF16 *dst = g_fe_467B86[n - 1][2];
+                UTF16 *dst = g_fe_467A28[n][2];
                 const UTF16 *src = g_textBank->strings[0x2ec];
                 UTF16 *last = dst + 0x22;
                 UTF16 *d = dst;
@@ -332,18 +341,18 @@ void C_vt_003ABFC4::Slot2(int arg)
                 *last = 0;
             copied:;
             }
-            g_fe_56D850.m_text = (const char *)g_fe_467B86[n - 1][2];
+            g_fe_56D850.m_text = (const char *)g_fe_467A28[n][2];
             CopyTextRecord(&g_fe_56C850[n][2], &g_fe_56D850);
             g_fe_56C850[n][2].m_20 = g_feCaptionColour;
             CVec2 size(1.0f, 0.5f);
             *(CVec2 *)&g_fe_56C850[n][2].m_30 = size;
-            g_fe_46779C[n - 1][2].draw = (void *)DrawFeCellFitA;
-            g_fe_46779C[n - 1][2].size = (void *)FeDrawCellTextA;
-            g_fe_46779C[n - 1][2].rec = &g_fe_56C850[n][2];
+            g_fe_467760[n][2].a = (int)DrawFeCellFitA;
+            g_fe_467760[n][2].b = (int)FeDrawCellTextA;
+            g_fe_467760[n][2].c = (int)&g_fe_56C850[n][2];
         } else {
-            g_fe_46779C[n - 1][2].draw = 0;
-            g_fe_46779C[n - 1][2].size = 0;
-            g_fe_46779C[n - 1][2].rec = 0;
+            g_fe_467760[n][2].a = 0;
+            g_fe_467760[n][2].b = 0;
+            g_fe_467760[n][2].c = 0;
         }
     }
     g_widgetMgr.m_w49D0.Func_ED6C0();

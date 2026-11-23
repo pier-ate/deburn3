@@ -16,7 +16,7 @@
 #include "frontend/C_vt_003AB4E8.h"
 #include "audio/sfxplayer.h"
 
-void FormatOneString(UTF16 *dst, const UTF16 *const *arg, const UTF16 *fmt);
+void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
 int g_gameMode, g_fe_463AFC, g_fe_463B20;
