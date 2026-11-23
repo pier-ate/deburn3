@@ -159,13 +159,17 @@ This wasn't in the original plan. `tools/mvplink.py` links everything in `src/` 
 - **Code that must become real source:** B3_MVP-only drafts, and "plain twin" helpers (RULES R6e), which need a definition in the right TU.
 - **Consolidation:** header and class merges, and PS2 names (PROGRESS.md backlog).
 
-## Phase 6: PC port (after matching)
+## Phase 6: PC port (started 2026-11-23, in parallel with matching)
+
+Plan, decisions and census: `docs/research/pc-port.md` (Vulkan first behind a backend interface, HLSL shaders,
+SDL3, Win32 x86 first, RenderWare graphics and audio decompiled as plain C for the port only).
 
 - Build the same source for Windows with a modern compiler, behind a platform layer that replaces
   XAPI, the kernel calls, DirectSound and XInput/XPP.
-- Rendering: a new D3D12 backend (and maybe Vulkan) under RenderWare. That needs RenderWare's
-  core as source, either decompiled from this XBE or replaced with librw. The Xbox RenderWare
-  driver (`rwsdk/driver/xbox`) is replaced either way.
+- Rendering: an Xbox-D3D8-compatible layer on Vulkan (D3D12 later) that both the game code and
+  RenderWare compile against. RenderWare's reached core is decompiled from this XBE (librw was
+  considered and dropped: the game barely uses the scene graph); the Xbox RenderWare driver
+  (`rwsdk/driver/xbox`) is replaced.
 - Replace or stub Xbox Live (XONLINE/XNET).
 - The matching build stays as the reference. Port changes are kept behind configuration, so the
   `baseline` target keeps producing the identical XBE.
