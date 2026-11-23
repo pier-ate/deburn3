@@ -187,6 +187,54 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   12 RASTERSUBRASTER, 20 RASTERSHOWRASTER; RenderWare's render-state copy at 0x41AA70 (slot 0xB the current texture
   raster, 6 / 7 the vertex-alpha / texture-alpha blend flags).
 
+### Third agent (2026-11-23): the game's frame loop runs
+
+- **Code pointers in data** (`tools/portcode.py`, run by portbuild before the first link): the high-confidence DIR32
+  code targets in data (1,127 targets / 2,414 slots outside the XCU table) bound to port functions through src
+  `// FUNCTION:` annotations (`callsiteaudit.annotated()`) and port `// RW 0x<va>` / `// PORT 0x<va>` comments, names
+  resolved with `dumpbin /symbols` of the built objects -> `build/port/data/portcode.asm` (`g_portCodeTable`, plus a
+  `push va; call _PortCodeTrap` thunk per target without a port function) and `portcode_alt.cpp` (`/alternatename`
+  from each bound symbol to its thunk, so a name the compiler did not emit still links). 751 src targets (1,870
+  slots); traps: 12 game, 267 RenderWare, 97 other. **relocs.csv's 2,401 low-confidence code-valued data slots are
+  not pointers** (shader microcode words in the `g_ps3E8288..` definitions, values like 0xA000D): start-up leaves
+  them alone now (the first version zeroed them).
+- **Vtable conventions:** the 157 XBE vtables src uses as absolute `vtbl_XXXXXX` arrays hold thiscall members,
+  ICF-folded no-argument bodies (0x20CD0 `ret`, 0x29800) and 1-argument fastcalls (ECX = this: compatible). Three
+  3-argument fastcall slots are not thiscall-compatible (0x3B1160 `Mvp_PlayerCarUpdate_117870`, 0x3B1188
+  `Mvp_CrashParts_123000`, 0x3B11EC `PoolCarUpdate`): they need port wrappers if port code calls through those slots.
+- **`.CRT$XCU`** (`tools/portxcu.py`): a capstone interpreter over the XBE's data with a write overlay (later
+  initialisers read earlier results; numpy float32; SSE scalar and packed ops, cvtsi2ss, integer moves, the aligned
+  stack frames). 13,958 initialisers: 13,950 evaluated into 16,326 writes (200 of them data addresses, translated at
+  replay; no code pointers), 8 constructor markers, 0 unknown -> `build/port/data/portdata_xcu.cpp`.
+  `port/platform/xcu.cpp` replays them in table order at the end of the `.CRT$XCB` fill and runs the 8 constructors
+  through the port's compiled code (`ConstructRaceObj`, `MakeUVRect` into 0x54F800, placement-new of `CWidgetMgr`,
+  `CScreenMgr`, `CMenuFlow`, `CVehicleAudioMgr`, `SEntityLayout`, `CNetSession::Func_FC3D0`). Checked values: 640-30,
+  480*0.125, chained 480-420, 1/640, 1/0.4, (640-355)*0.5, 0x54F46C = 2^-32. Caveat: the constructors run before the
+  port's own C++ initialisers, so a src `const float` with a dynamic initialiser is still 0 for them.
+- **src-defined addressed globals** (`addressed_globals()` in portbuild's `transformed()`): a file-scope, non-static,
+  non-const definition with an address becomes `extern <spec> <ident><dims>;` in the build copy (multi-line braced
+  initialisers and direct-init handled, line numbers kept); the names go to `build/port/xsrc/<tu>.addressed`, which
+  portdata reads. 216 transformed (g_game, g_widgetMgr, g_screenMgr, g_menuFlow, g_vehicleAudioMgr ...), 2 skipped.
+  Their constructors run only through the XCU replay.
+- portdata: a hex-suffix address fallback (`g_ps3E8288`, `g_vsDecl387558`), restricted to the identity range: 2,882
+  absolute symbols, 1 data trap left. RenderWare's free-list parameters are read from .data as in the original.
+- **Trap loop:** VC's vector-constructor iterator (`port/platform/crtgame.cpp`); XInput with one neutral pad
+  (`port/platform/xinput.cpp`, `$B3_PADS`); RenderWare's OS file callbacks (`port/rw/os/xbox/osfile.cpp`); offline
+  voice stub (`port/online/offline.cpp`); ~70 RenderWare Audio functions headless (`port/audio/headless.cpp`) and
+  Xbox DirectSound streams completing packets on time (`port/audio/dsstream.cpp`); save games in U: folders, no
+  soundtracks, `XLaunchNewImageA` exits (`port/platform/xsave.cpp`); frame hierarchy sync, `_rwMatrixMultiply`,
+  `RwMatrixInvert`, the driver's camera begin / end update / clear / raster show (`port/rw/driver/xbox/xbcamera.cpp`);
+  `wsprintfW`. The camera frustum sync 0x1D9130 is still a once-only warning (culling sees stale planes).
+- **State:** start-up completes and the game's frame loop runs headless (~275 Swaps a second, 70 vertices a frame)
+  with no trap, after reading `D:\Data\Global.txd` then `D:\Data\GlobalUs.bin`. Which screen it sits on is not known
+  yet (boot state g_game+0x2E1F8 / +0x2E1E8). 308 function traps, 1 data trap.
+- **Matched-source issues it found** (for the matching project, not fixed in the port): two objects are both named
+  `g_boostCfgPath` (include/audio/vehicleaudiomgr.h at 0x3EC080 = the Misc.cfg path, src/audio/audio_014.cpp at
+  0x3EC284 = the Boost.cfg path); the vtable-0x3A9AEC class has two src names (`C_vt_003A9AEC` declares the virtuals,
+  `CChildGroup` has the bodies; `port/gamegaps/childgroup_alias.cpp` forwards them).
+- RenderWare facts: the driver keeps the projection matrix at 0x3C0A90 and the current camera at 0x759280; the
+  clear-flag table is at 0x36C7D0; the presentation interval at 0x41AB40.
+
 ## Workstreams
 
 1. **Build target.** A CMake (or plain script) build of `src/` for Win32 x86 with a modern MSVC/clang-cl, behind
