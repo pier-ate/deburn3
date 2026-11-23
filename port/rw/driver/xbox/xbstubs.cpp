@@ -16,10 +16,6 @@ RwBool _rwPortStdTrap(const char *name)
 RWXB_STD(_rwXbStandardNull) { return 0; }
 
 #define RWXB_STD_TRAP(name, va) RWXB_STD(name) { return _rwPortStdTrap(#name " (" #va ")"); }
-RWXB_STD_TRAP(_rwXbCameraBeginUpdate, 0x001DD910)
-RWXB_STD_TRAP(_rwXbCameraEndUpdate, 0x001DDAE0)
-RWXB_STD_TRAP(_rwXbCameraClear, 0x001DE0F0)
-RWXB_STD_TRAP(_rwXbRasterShowRaster, 0x001DDAF0)
 RWXB_STD_TRAP(_rwXbRGBToPixel, 0x001E48E0)
 RWXB_STD_TRAP(_rwXbPixelToRGB, 0x001E4BE0)
 RWXB_STD_TRAP(_rwXbRasterSetImage, 0x001E5870)

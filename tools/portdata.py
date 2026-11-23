@@ -45,6 +45,13 @@ def port_declarations():
             spec, ds = datadefs._declarators(m.group(1))
             if spec and len(ds) == 1:
                 out[ds[0][0].split("::")[-1]].append(dict(addr=int(m.group(2), 16)))
+    # src/ definitions of addressed globals that tools/portbuild.py's transform turned into `extern` declarations
+    # (build/port/xsrc/<tu>.addressed: `extern <ident> <addr> <line>` rows)
+    for f in glob.glob(os.path.join(ROOT, "build", "port", "xsrc", "**", "*.addressed"), recursive=True):
+        for line in open(f, encoding="utf-8"):
+            p = line.rstrip("\n").split("\t")
+            if p[0] == "extern":
+                out[p[1]].append(dict(addr=int(p[2], 16)))
     return out
 
 
@@ -64,6 +71,13 @@ def absolute_symbols(log):
         if len(addrs) > 1:
             return None
         a, _ = datadefs.address_of(ident, ds, syms)
+        if not a:
+            # names that carry their address as a hex suffix after letters (g_ps3E8288, g_vs3E8828,
+            # g_vsDecl387558, g_k3B168C): datadefs.address_of only reads `g_<x>_<hex>` forms; port only, and only
+            # inside the identity range (a suffix there starts with a digit 2..7)
+            m = re.match(r"^g_[A-Za-z]*[A-Za-z]([2-7][0-9A-Fa-f]{5})$", ident)
+            if m:
+                a = int(m.group(1), 16)
         return a if a and IDENT[0] <= a < IDENT[1] else None
 
     for mg, (qual, ident, dem, member) in datadefs.unresolved_data(log).items():
@@ -84,10 +98,16 @@ def strip_absolute(path, idents):
     """Drop the generated definitions of identifiers that became absolute symbols."""
     keep = []
     for line in open(path, encoding="utf-8", errors="replace").read().splitlines():
-        m = re.match(r"^(?P<code>.*;)\s*//\s*0x(?P<addr>[0-9a-fA-F]{8})\s*$", line)
-        if m and IDENT[0] <= int(m.group("addr"), 16) < IDENT[1]:
+        # any definition of an absolute identifier goes, with or without an address comment (an identifier that
+        # only the hex-suffix fallback places has none)
+        m = re.match(r"^(?P<code>(?:[^/]|/(?!/))*;)\s*(?://.*)?$", line)
+        if m and not line.lstrip().startswith(("typedef ", "#")) and ("{" not in m.group("code") or re.search(r"//\s*0x[0-9a-fA-F]{8}\s*$", line)):
             # the definition is the last statement (`extern T x[]; T x[(..)];`, `extern const T x = v;`)
             stmt = [s for s in datadefs._split_top(m.group("code"), ";") if s.strip()][-1]
+            has_addr = re.search(r"//\s*0x[0-9a-fA-F]{8}\s*$", line)
+            if re.match(r"\s*extern\b", stmt) and "=" not in stmt and not has_addr:
+                keep.append(line)                 # a plain declaration
+                continue
             stmt = re.sub(r"^\s*extern\s+", "", stmt)
             stmt = datadefs._split_top(stmt, "=")[0]
             spec, decls = datadefs._declarators(stmt.strip())

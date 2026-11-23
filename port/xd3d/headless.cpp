@@ -414,6 +414,12 @@ extern "C" void WINAPI D3DDevice_Clear(DWORD, CONST D3DRECT *, DWORD, D3DCOLOR, 
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     s_d3d.frame++;
+    // progress for headless runs: the first frames, then every 300th, with what was drawn since the last report
+    if (s_d3d.frame <= 3 || s_d3d.frame % 300 == 0) {
+        fprintf(stderr, "b3port: frame %lu (%lu vertices drawn so far)\n", (unsigned long)s_d3d.frame,
+                (unsigned long)s_d3d.drawnVertices);
+        fflush(stderr);
+    }
     return s_d3d.frame;
 }
 extern "C" void WINAPI D3DDevice_SetGammaRamp(DWORD, CONST D3DGAMMARAMP *ramp) { s_d3d.gamma = *ramp; }

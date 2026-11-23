@@ -32,6 +32,11 @@ extern RwModuleInfo textureModule;             // RW 0x0041ACF0
 extern RwFreeList s_textureFreeListSpace;      // RW 0x0041ACCC
 extern RwFreeList s_texDictFreeListSpace;      // RW 0x0041ACF8
 extern RwTexDictionary *s_defaultTexDict;      // RW 0x0041AD1C
+// RwTextureSetFreeListCreateParams' / RwTexDictionarySetFreeListCreateParams' values (.data)
+extern RwInt32 s_textureFreeListBlockSize;     // RW 0x003C0BA4
+extern RwInt32 s_textureFreeListPrealloc;      // RW 0x003C0BA8
+extern RwInt32 s_texDictFreeListBlockSize;     // RW 0x003C0BAC
+extern RwInt32 s_texDictFreeListPrealloc;      // RW 0x003C0BB0
 
 static RwTextureGlobals *Globals() { return RwEngineGlobal<RwTextureGlobals>(textureModule.globalsOffset); }
 
@@ -76,11 +81,13 @@ void *_rwTextureOpen(void *instance, RwInt32 offset, RwInt32)
 {
     textureModule.globalsOffset = offset;
     RwTextureGlobals *g = Globals();
-    g->textureFreeList = RwFreeListCreateAndPreallocateSpace(textureTKList.sizeOfStruct, 128, 4, 1,
+    g->textureFreeList = RwFreeListCreateAndPreallocateSpace(textureTKList.sizeOfStruct, s_textureFreeListBlockSize, 4,
+                                                             s_textureFreeListPrealloc,
                                                              &s_textureFreeListSpace, rwMEMHINTDUR_GLOBAL | 6);
     if (!g->textureFreeList)
         return 0;
-    g->texDictFreeList = RwFreeListCreateAndPreallocateSpace(texDictTKList.sizeOfStruct, 5, 4, 1,
+    g->texDictFreeList = RwFreeListCreateAndPreallocateSpace(texDictTKList.sizeOfStruct, s_texDictFreeListBlockSize, 4,
+                                                             s_texDictFreeListPrealloc,
                                                              &s_texDictFreeListSpace, rwMEMHINTDUR_GLOBAL | 0x408);
     if (!g->texDictFreeList) {
         RwFreeListDestroy(g->textureFreeList);

@@ -14,6 +14,9 @@ static_assert(sizeof(RwRasterGlobals) == 0x64, "RwRasterGlobals size");
 
 extern RwModuleInfo rasterModule;          // RW 0x0041AB5C
 extern RwFreeList s_rasterFreeListSpace;   // RW 0x0041AB64
+// RwRasterSetFreeListCreateParams' values (.data): entries per block, blocks to preallocate
+extern RwInt32 s_rasterFreeListBlockSize;  // RW 0x003C0B20
+extern RwInt32 s_rasterFreeListPrealloc;   // RW 0x003C0B24
 
 static RwRasterGlobals *Globals() { return RwEngineGlobal<RwRasterGlobals>(rasterModule.globalsOffset); }
 
@@ -26,7 +29,8 @@ void *_rwRasterOpen(void *instance, RwInt32 offset, RwInt32)
     g->rasterSP = 0;
     rasterModule.globalsOffset = offset;
     g->rasterStack[0] = &g->dummyRaster;
-    g->rasterFreeList = RwFreeListCreateAndPreallocateSpace(rasterTKList.sizeOfStruct, 128, 4, 1,
+    g->rasterFreeList = RwFreeListCreateAndPreallocateSpace(rasterTKList.sizeOfStruct, s_rasterFreeListBlockSize, 4,
+                                                            s_rasterFreeListPrealloc,
                                                             &s_rasterFreeListSpace, rwMEMHINTDUR_GLOBAL | 0x407);
     if (!g->rasterFreeList)
         return 0;

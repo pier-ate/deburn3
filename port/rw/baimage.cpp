@@ -23,6 +23,10 @@ static_assert(sizeof(RwImageGlobals) == 0x220, "RwImageGlobals size");
 extern RwModuleInfo imageModule;                // RW 0x0041ABB4
 extern RwFreeList s_imageFreeListSpace;         // RW 0x0041ABBC
 extern RwFreeList s_imageFormatFreeListSpace;   // RW 0x0041ABE0
+// RwImageSetFreeListCreateParams' values (.data): entries per block (both lists), blocks to preallocate
+extern RwInt32 s_imageFreeListBlockSize;        // RW 0x003C0B48
+extern RwInt32 s_imageFreeListPrealloc;         // RW 0x003C0B4C
+extern RwInt32 s_imageFormatFreeListPrealloc;   // RW 0x003C0B54
 
 static RwImageGlobals *Globals() { return RwEngineGlobal<RwImageGlobals>(imageModule.globalsOffset); }
 
@@ -47,11 +51,14 @@ void *_rwImageOpen(void *instance, RwInt32 offset, RwInt32)
 {
     imageModule.globalsOffset = offset;
     RwImageGlobals *g = Globals();
-    g->imageFreeList = RwFreeListCreateAndPreallocateSpace(imageTKList.sizeOfStruct, 128, 4, 1,
+    g->imageFreeList = RwFreeListCreateAndPreallocateSpace(imageTKList.sizeOfStruct, s_imageFreeListBlockSize, 4,
+                                                           s_imageFreeListPrealloc,
                                                            &s_imageFreeListSpace, rwMEMHINTDUR_GLOBAL | 0x18);
     if (!g->imageFreeList)
         return 0;
-    g->imageFormatFreeList = RwFreeListCreateAndPreallocateSpace(0x34, 128, 4, 1, &s_imageFormatFreeListSpace,
+    g->imageFormatFreeList = RwFreeListCreateAndPreallocateSpace(0x34, s_imageFreeListBlockSize, 4,
+                                                                 s_imageFormatFreeListPrealloc,
+                                                                 &s_imageFormatFreeListSpace,
                                                                  rwMEMHINTDUR_GLOBAL | 0x406);
     if (!g->imageFormatFreeList) {
         RwFreeListDestroy(g->imageFreeList);

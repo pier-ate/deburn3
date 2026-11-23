@@ -1,10 +1,15 @@
 // PC port: RenderWare src/bacamera.c -- cameras: the camera module, RwCameraCreate, begin / end update.
 #include "rwport.h"
 
+#include <stdio.h>
+
 // cameraTKList (RW 0x003C0810): rwport.h
 
 extern RwModuleInfo cameraModule;          // RW 0x0041AA68
 extern RwFreeList s_cameraFreeListSpace;   // RW 0x0041AA44
+// RwCameraSetFreeListCreateParams' values (.data): entries per block, blocks to preallocate
+extern RwInt32 s_cameraFreeListBlockSize;  // RW 0x003C0828
+extern RwInt32 s_cameraFreeListPrealloc;   // RW 0x003C082C
 
 // The game reads the current camera (RwEngineInstance->curCamera) as g_glowViewBlock (0x007592A0,
 // src/render/render_016.cpp): the same memory, nothing to mirror.
@@ -38,7 +43,8 @@ static_assert(offsetof(RwCameraFull, frameBuffer) == 0x60, "RwCamera.frameBuffer
 void *_rwCameraOpen(void *instance, RwInt32 offset, RwInt32)
 {
     cameraModule.globalsOffset = offset;
-    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(cameraTKList.sizeOfStruct, 4, 16, 1,
+    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(cameraTKList.sizeOfStruct, s_cameraFreeListBlockSize, 16,
+                                                         s_cameraFreeListPrealloc,
                                                          &s_cameraFreeListSpace, rwMEMHINTDUR_GLOBAL | 5);
     CameraFreeList() = fl;
     if (!fl)
@@ -60,18 +66,26 @@ void *_rwCameraClose(void *instance, RwInt32, RwInt32)
 
 static void SetCurrentCamera(void *camera) { RWSRCGLOBAL(curCamera) = camera; }
 
-// RW 0x001D9130: the camera's frame sync -- recompute the view frustum (not ported yet)
+// RW 0x001D9130: the camera's frame sync -- recompute the view frustum planes and corners (perspective
+// 0x1D88E0 / 0x1D7D90, parallel 0x1D8FA0 / 0x1D8A80, bounding box 0x1E1370). Not ported yet: the frustum stays as
+// it is (headless rendering draws nothing; culling tests see stale planes). Reported once.
 static void *CameraSync(void *camera)
 {
-    _rwPortStdTrap("camera frustum sync (0x001D9130)");
+    static bool warned;
+    if (!warned) {
+        warned = true;
+        fprintf(stderr, "b3port: PORT-GAP: RenderWare camera frustum sync (0x001D9130) not ported; frustum left unset\n");
+    }
     return camera;
 }
+
+extern "C" RwBool _rwFrameSyncDirty(void);   // baframe.cpp
 
 // RW 0x001D91B0: the default beginUpdate
 static RwCamera *CameraBeginUpdate(RwCamera *camera)
 {
     SetCurrentCamera(camera);
-    _rwPortStdTrap("_rwFrameSyncDirty (0x001E15E0)");
+    _rwFrameSyncDirty();
     if (!RWSRCGLOBAL(stdFunc)[rwSTANDARDCAMERABEGINUPDATE](0, camera, 0))
         return 0;
     return camera;

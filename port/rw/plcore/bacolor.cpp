@@ -5,11 +5,15 @@
 
 extern RwModuleInfo module412;              // RW 0x0041ACC4
 extern RwFreeList s_module412FreeListSpace; // RW 0x0041ACA0
+// the module's free-list parameters (.data): entries per block, blocks to preallocate
+extern RwInt32 s_module412FreeListBlockSize; // RW 0x003C0B6C
+extern RwInt32 s_module412FreeListPrealloc;  // RW 0x003C0B70
 
 void *_rwModule412Open(void *instance, RwInt32 offset, RwInt32)
 {
     module412.globalsOffset = offset;
-    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(0x21, 16, 4, 1, &s_module412FreeListSpace,
+    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(0x21, s_module412FreeListBlockSize, 4,
+                                                         s_module412FreeListPrealloc, &s_module412FreeListSpace,
                                                          rwMEMHINTDUR_GLOBAL | 0x412);
     *RwEngineGlobal<RwFreeList *>(offset) = fl;
     if (!fl)

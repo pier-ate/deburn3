@@ -57,7 +57,14 @@ extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share,
     PortMapPath(name, path);
     // the Xbox's overlapped / no-buffering flags have alignment rules the port's readers don't follow
     flags &= ~(FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED);
-    return ::CreateFileA(path, access, share, sa, disposition, flags, templ);
+    HANDLE h = ::CreateFileA(path, access, share, sa, disposition, flags, templ);
+    if (h == INVALID_HANDLE_VALUE) {
+        // the files a run misses (the first 64): what to extract from the disc next (tools/xdvdfs.py)
+        static int misses;
+        if (misses++ < 64)
+            fprintf(stderr, "b3port: file not found: %s (%s)\n", name, path);
+    }
+    return h;
 }
 
 extern "C" HANDLE WINAPI PortFindFirstFileA(LPCSTR name, LPWIN32_FIND_DATAA data)

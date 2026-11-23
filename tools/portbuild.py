@@ -92,6 +92,15 @@ def transformed(src, rel):
     with open(src, encoding="utf-8", errors="replace") as f:
         text = f.read()
     new = EXTERN_INLINE_RE.sub(r"/*extern inline*/", text)
+    new, made, skipped = addressed_globals(new)
+    manifest = os.path.join(XSRC, rel + ".addressed")
+    if made or skipped:
+        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+        with open(manifest, "w", encoding="utf-8") as f:
+            f.writelines(f"extern\t{ident}\t{addr:#010x}\t{line}\n" for ident, addr, line in made)
+            f.writelines(f"skipped\t{ident}\t{addr:#010x}\t{line}\t{why}\n" for ident, addr, line, why in skipped)
+    elif os.path.exists(manifest):
+        os.remove(manifest)
     if new == text:
         return src, []
     out = os.path.join(XSRC, rel)
@@ -100,6 +109,190 @@ def transformed(src, rel):
         f.write('#line 1 "%s"\n' % src.replace("\\", "/"))
         f.write(new)
     return out, [f"/I{os.path.dirname(src)}"]
+
+
+IDENT_RANGE = (0x2CC000, 0x76C000)     # the Xbox data range the exe reserves (port/platform/xbedata.cpp)
+ADDR_COMMENT_RE = re.compile(r"//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b")
+GLOBAL_HEAD_RE = re.compile(r"^(?P<spec>(?:__declspec\([^()]*\)\s*)*[A-Za-z_][\w:<>,\s\*&]*?[\s\*&])"
+                            r"(?P<ident>[A-Za-z_]\w*)\s*(?P<dims>(?:\[[^\]]*\]\s*)*)$")
+SKIP_HEAD_RE = re.compile(r"^(?:static|extern|typedef|template|namespace|using|inline|struct|class|union|enum|"
+                          r"friend|return|goto|case|default|public|private|protected|__forceinline|virtual)\b")
+
+
+def _top_level_statements(text):
+    """(start, end) offsets of the statements that begin at the start of a line at file scope (brace depth 0),
+    ending at their `;` at depth 0; comments, strings and preprocessor lines skipped."""
+    out = []
+    i, n, depth = 0, len(text), 0
+    stmt = None
+    paren = 0
+    at_line_start = True
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        if c == "\n":
+            at_line_start = True
+            i += 1
+            continue
+        if at_line_start and c == "#" and stmt is None:
+            # preprocessor line (with continuations)
+            while i < n:
+                j = text.find("\n", i)
+                if j < 0:
+                    i = n
+                    break
+                if text[j - 1] == "\\" or (j >= 2 and text[j - 2:j] == "\\\r"):
+                    i = j + 1
+                    continue
+                i = j
+                break
+            continue
+        if c in " \t\r":
+            i += 1
+            continue
+        if at_line_start and depth == 0 and stmt is None and text[i - 1:i] in ("\n", ""):
+            stmt = i
+        at_line_start = False
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0 and stmt is not None and paren == 0:
+                # a function body or a namespace / class block closed: not a data statement unless `};`
+                k = i + 1
+                while k < n and text[k] in " \t":
+                    k += 1
+                if k >= n or text[k] != ";":
+                    stmt = None
+        elif c == "(":
+            paren += 1
+        elif c == ")":
+            paren -= 1
+        elif c == ";" and depth == 0 and paren == 0:
+            if stmt is not None:
+                out.append((stmt, i + 1))
+            stmt = None
+        elif depth == 0 and stmt is None and c not in ";":
+            pass
+        i += 1
+    return out
+
+
+def _skip_macros(code):
+    """Offset past leading macro invocations (`NAME(..)` with an all-caps name, balanced parentheses)."""
+    k = 0
+    while True:
+        m = re.match(r"\s*[A-Z_][A-Z0-9_]*\s*\(", code[k:])
+        if not m:
+            break
+        j, depth = k + m.end(), 1
+        while j < len(code) and depth:
+            depth += {"(": 1, ")": -1}.get(code[j], 0)
+            j += 1
+        if depth:
+            break
+        k = j
+    while k < len(code) and code[k] in " \t\r\n":
+        k += 1
+    return k
+
+
+def _split_head(stmt):
+    """(head, rest) of a statement: the declarator part before its initialiser (`=`, `{` or `;` at depth 0)."""
+    depth = 0
+    for i, c in enumerate(stmt):
+        if c in "(<":
+            depth += 1
+        elif c in ")>":
+            depth -= 1
+        elif depth == 0 and c in "={;":
+            return stmt[:i], stmt[i:]
+    return stmt, ""
+
+
+def addressed_globals(text):
+    """(new text, [(ident, addr, line)], [(ident, addr, line, why)]): file-scope, non-static definitions of globals
+    with an Xbox address in the identity range (their `// 0x..` comment) become `extern` declarations, so
+    tools/portdata.py makes them absolute symbols and every name of the object shares the XBE's storage (the
+    image and the replayed .CRT$XCU initialisers supply the value; constructors run from port/platform/xcu.cpp).
+    The statement's other lines are blanked (line numbers stay). Statics and internal-linkage consts stay."""
+    made, skipped = [], []
+    edits = []
+    for s, e in _top_level_statements(text):
+        stmt = text[s:e]
+        first_nl = text.find("\n", e)
+        line_end = len(text) if first_nl < 0 else first_nl
+        tail = text[e:line_end]                                     # the comment after the `;`
+        line_no = text.count("\n", 0, s) + 1
+        first_line = text[s:text.find("\n", s) if text.find("\n", s) >= 0 else len(text)]
+        m = ADDR_COMMENT_RE.search(tail) or ADDR_COMMENT_RE.search(first_line)
+        if not m:
+            continue
+        addr = int(m.group(1), 16)
+        if not IDENT_RANGE[0] <= addr < IDENT_RANGE[1]:
+            continue
+        # comments blanked keeping offsets; leading macro invocations (`HEADER_INLINE(..)` lines) kept as they are
+        code = re.sub(r"//[^\n]*|/\*.*?\*/", lambda mm: re.sub(r"[^\n]", " ", mm.group(0)), stmt, flags=re.S)
+        k = _skip_macros(code)
+        s, code = s + k, code[k:]
+        stmt = text[s:e]
+        if SKIP_HEAD_RE.match(code.strip()):
+            continue
+        head, rest = _split_head(code.strip().rstrip(";"))
+        head = " ".join(head.split())
+        di = re.match(r"^(.*?[\w\]])\s*\((.*)\)$", head)
+        if not rest and di and re.search(r"\(|\b\d|\"", di.group(2)) and GLOBAL_HEAD_RE.match(di.group(1)):
+            head, rest = di.group(1), "(" + di.group(2) + ")"            # direct-init `T g(1.0f, ..)`
+        hm = GLOBAL_HEAD_RE.match(head)
+        if not hm:
+            if re.search(r"\(\s*[\w:]*\*", head):
+                skipped.append(("?", addr, line_no, "function pointer: " + head[:80]))
+            elif "(" in head.replace("__declspec(", ""):
+                args = re.search(r"\w\s*\((.*)\)\s*(?:const\s*)?$", head)
+                if args and not rest and not re.search(r"\(|\b\d", args.group(1)):
+                    continue                                         # a function declaration
+                skipped.append(("?", addr, line_no, "direct-init or function: " + head[:80]))
+            else:
+                skipped.append(("?", addr, line_no, "unparsed: " + head[:80]))
+            continue
+        ident, spec, dims = hm.group("ident"), hm.group("spec").strip(), hm.group("dims").replace(" ", "")
+        depth = 0
+        commas = 0
+        for ch in rest:
+            depth += {"(": 1, "{": 1, "[": 1, ")": -1, "}": -1, "]": -1}.get(ch, 0)
+            commas += ch == "," and depth == 0
+        if commas or ("," in spec and "<" not in spec):
+            skipped.append((ident, addr, line_no, "several declarators"))
+            continue
+        toks = spec.replace("*", " * ").replace("&", " & ").split()
+        stars = [k for k, t in enumerate(toks) if t == "*"]
+        top_const = ("const" in toks and not stars) or (stars and "const" in toks[stars[-1] + 1:])
+        if top_const:
+            skipped.append((ident, addr, line_no, "const (internal linkage)"))
+            continue
+        if "[]" in dims and re.search(r"\b(?:sizeof|countof|ARRAY_SIZE|_countof)\s*\(\s*" + ident + r"\b", text):
+            skipped.append((ident, addr, line_no, "unsized array whose size the TU uses"))
+            continue
+        decl = f"extern {spec} {ident}{dims};"
+        nls = stmt.count("\n")
+        edits.append((s, e, decl + "\n" * nls))
+        made.append((ident, addr, line_no))
+    for s, e, rep in reversed(edits):
+        text = text[:s] + rep + text[e:]
+    return text, made, skipped
 
 
 def compile_path(src, objname, env, compiler):
@@ -183,6 +376,16 @@ def compile_data(paths, env, compiler, jobs):
         if st != "ok":
             print(f"  {name}: {len(errs)} errors; first: {errs[0][2:] if errs else '?'}")
     return list(res.values())
+
+
+def code_table(env, compiler, jobs):
+    """tools/portcode.py (the XBE's code pointers -> port functions, from the compiled objects' symbols), compiled."""
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portcode.py")], capture_output=True, text=True,
+                       timeout=600)
+    print((r.stdout + r.stderr).strip()[-2000:])
+    d = os.path.join(ROOT, "build", "port", "data")
+    return compile_many([(os.path.join(d, "portcode.asm"), "data__portcode"),
+                         (os.path.join(d, "portcode_alt.cpp"), "data__portcode_alt")], env, compiler, jobs)
 
 
 def write_traps(log, path):
@@ -310,14 +513,19 @@ def main():
         print(f"  {len(ts):4d} {kind:10s} {name}")
     if do_link or do_data:
         extra = compile_many(port_sources(), env, compiler, jobs)
+        extra += code_table(env, compiler, jobs)
         link(env, results, extra)
         if do_data:
             # second link with the generated data definitions (tools/portdata.py reads the first link's log)
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portdata.py")], capture_output=True,
                                text=True, timeout=600)
             print((r.stdout + r.stderr).strip()[-2000:])
+            # the XBE's .CRT$XCU initialisers evaluated -> portdata_xcu.cpp (port/platform/xcu.cpp replays them)
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portxcu.py")], capture_output=True,
+                               text=True, timeout=600)
+            print((r.stdout + r.stderr).strip()[-2000:])
             data = [p for p in glob.glob(os.path.join(ROOT, "build", "port", "data", "*.cpp"))
-                    if not p.endswith("porttraps.cpp")]
+                    if not p.endswith(("porttraps.cpp", "portcode_alt.cpp"))]
             extra += compile_data(data, env, compiler, jobs)
             extra += compile_many([(os.path.join(ROOT, "build", "port", "data", "portdata_abs.asm"),
                                     "data__portdata_abs")], env, compiler, jobs)

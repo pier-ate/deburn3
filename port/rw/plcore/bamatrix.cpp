@@ -14,6 +14,9 @@ struct RwMatrixGlobals {          // 0x18
 };
 extern RwModuleInfo matrixModule;            // RW 0x0041AC04
 extern RwFreeList s_matrixFreeListSpace;     // RW 0x0041AC0C
+// RwMatrixSetFreeListCreateParams' values (.data): entries per block, blocks to preallocate
+extern RwInt32 s_matrixFreeListBlockSize;    // RW 0x003C0B58
+extern RwInt32 s_matrixFreeListPrealloc;     // RW 0x003C0B5C
 
 static RwMatrixGlobals *Globals() { return RwEngineGlobal<RwMatrixGlobals>(matrixModule.globalsOffset); }
 
@@ -38,11 +41,21 @@ static void MatrixMultiply(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b)
     // (flags are the caller's business: RwMatrixMultiply sets them)
 }
 
+// RW 0x001E0650 _rwMatrixMultiply: dst = a * b, flags = a's & b's (the frame hierarchy's LTM update)
+extern "C" RwMatrix *_rwMatrixMultiply(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b)
+{
+    RwUInt32 flags = a->flags & b->flags;
+    MatrixMultiply(dst, a, b);
+    dst->flags = flags;
+    return dst;
+}
+
 // RW 0x001E0860 _rwMatrixOpen
 void *_rwMatrixOpen(void *instance, RwInt32 offset, RwInt32)
 {
     matrixModule.globalsOffset = offset;
-    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(sizeof(RwMatrix), 256, 16, 1, &s_matrixFreeListSpace,
+    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(sizeof(RwMatrix), s_matrixFreeListBlockSize, 16,
+                                                         s_matrixFreeListPrealloc, &s_matrixFreeListSpace,
                                                          rwMEMHINTDUR_GLOBAL | 0x40D);
     RwMatrixGlobals *g = Globals();
     g->matrixFreeList = fl;

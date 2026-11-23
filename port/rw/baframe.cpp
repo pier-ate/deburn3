@@ -6,6 +6,9 @@
 
 extern RwModuleInfo frameModule;          // RW 0x0041AB04
 extern RwFreeList s_frameFreeListSpace;   // RW 0x0041AAE0
+// RwFrameSetFreeListCreateParams' values (.data): entries per block, blocks to preallocate
+extern RwInt32 s_frameFreeListBlockSize;  // RW 0x003C0A3C
+extern RwInt32 s_frameFreeListPrealloc;   // RW 0x003C0A40
 
 static RwFreeList *&FrameFreeList() { return *RwEngineGlobal<RwFreeList *>(frameModule.globalsOffset); }
 
@@ -17,7 +20,8 @@ enum { rwMATRIXTYPEORTHONORMAL_IDENTITY = 0x20003 };   // rwMATRIXTYPEORTHONORMA
 void *_rwFrameOpen(void *instance, RwInt32 offset, RwInt32)
 {
     frameModule.globalsOffset = offset;
-    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(frameTKList.sizeOfStruct, 50, 16, 1,
+    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(frameTKList.sizeOfStruct, s_frameFreeListBlockSize, 16,
+                                                         s_frameFreeListPrealloc,
                                                          &s_frameFreeListSpace, rwMEMHINTDUR_GLOBAL | 0xE);
     FrameFreeList() = fl;
     if (!fl)
@@ -135,6 +139,68 @@ static void FrameDeInit(RwFrameFull *f)
         rwLLLinkRemove(&f->inDirtyListLink);
     for (RwFrameFull *c = f->child; c; c = c->next)
         c->object.parent = 0;
+}
+
+extern "C" RwMatrix *_rwMatrixMultiply(RwMatrix *dst, const RwMatrix *a, const RwMatrix *b);   // plcore/bamatrix.cpp
+
+// the sync callback of every object on a frame (cameras: the frustum, lights, atomics: their bounds)
+static void FrameSyncObjects(RwFrameFull *f)
+{
+    RwLLLink *end = rwLinkListGetTerminator(&f->objectList);
+    for (RwLLLink *l = rwLinkListGetFirstLLLink(&f->objectList); l != end; l = rwLLLinkGetNext(l)) {
+        RwObjectHasFrame *o = (RwObjectHasFrame *)((char *)l - 8);
+        o->sync(o);
+    }
+}
+
+// RW 0x001E14D0: objects only, for a sibling chain and its subtrees
+static void FrameSyncChildrenObjects(RwFrameFull *f)
+{
+    for (; f; f = f->next) {
+        FrameSyncObjects(f);
+        f->object.privateFlags &= ~rwFRAMEPRIVATESUBTREESYNCOBJ;
+        FrameSyncChildrenObjects(f->child);
+    }
+}
+
+// RW 0x001E1450: LTMs (ltm = modelling * parent ltm where this frame or an ancestor changed) and objects
+static void FrameSyncChildrenLTM(RwFrameFull *f, RwUInt32 dirty)
+{
+    for (; f; f = f->next) {
+        RwUInt32 d = f->object.privateFlags | dirty;
+        if (d & rwFRAMEPRIVATESUBTREESYNCLTM)
+            _rwMatrixMultiply(&f->ltm, &f->modelling, &((RwFrameFull *)f->object.parent)->ltm);
+        FrameSyncObjects(f);
+        f->object.privateFlags &= ~(rwFRAMEPRIVATESUBTREESYNCLTM | rwFRAMEPRIVATESUBTREESYNCOBJ);
+        FrameSyncChildrenLTM(f->child, d);
+    }
+}
+
+// RW 0x001E1530: one dirty hierarchy from its root
+static void FrameSyncHierarchy(RwFrameFull *root)
+{
+    RwUInt8 flags = root->object.privateFlags;
+    if (!(flags & rwFRAMEPRIVATEHIERARCHYSYNCLTM)) {
+        FrameSyncObjects(root);
+        FrameSyncChildrenObjects(root->child);
+    } else {
+        if (flags & rwFRAMEPRIVATESUBTREESYNCLTM)
+            root->ltm = root->modelling;
+        FrameSyncObjects(root);
+        FrameSyncChildrenLTM(root->child, flags & rwFRAMEPRIVATESUBTREESYNCLTM);
+    }
+    root->object.privateFlags = flags & 0xF0;
+}
+
+// RW 0x001E15E0 _rwFrameSyncDirty: every hierarchy on the dirty list, then the list is empty
+extern "C" RwBool _rwFrameSyncDirty(void)
+{
+    RwLinkList *dirty = &RWSRCGLOBAL(dirtyFrameList);
+    RwLLLink *end = rwLinkListGetTerminator(dirty);
+    for (RwLLLink *l = rwLinkListGetFirstLLLink(dirty); l != end; l = rwLLLinkGetNext(l))
+        FrameSyncHierarchy((RwFrameFull *)((char *)l - 8));
+    rwLinkListInitialize(dirty);
+    return 1;
 }
 
 // RW 0x001DD3A0 RwFrameDestroy

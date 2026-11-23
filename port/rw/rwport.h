@@ -25,6 +25,9 @@ struct RwLinkList { RwLLLink link; };
 
 inline void rwLinkListInitialize(RwLinkList *list) { list->link.next = list->link.prev = &list->link; }
 inline bool rwLinkListEmpty(const RwLinkList *list) { return list->link.next == &list->link; }
+inline RwLLLink *rwLinkListGetFirstLLLink(RwLinkList *list) { return list->link.next; }
+inline RwLLLink *rwLinkListGetTerminator(RwLinkList *list) { return &list->link; }
+inline RwLLLink *rwLLLinkGetNext(RwLLLink *l) { return l->next; }
 inline void rwLinkListAddLLLink(RwLinkList *list, RwLLLink *l)   // at the head
 {
     l->next = list->link.next;
