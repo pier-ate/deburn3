@@ -2,10 +2,10 @@
 // marking frame hierarchies dirty (RwFrameUpdateObjects).
 #include "rwport.h"
 
-RwPluginRegistry frameTKList = {0xB0, 0xB0, 0, 0, 0, 0};   // RW 0x003C0A24
+// frameTKList (RW 0x003C0A24): rwport.h
 
-static RwModuleInfo frameModule;          // RW 0x0041AB04
-static RwFreeList s_frameFreeListSpace;   // RW 0x0041AAE0
+extern RwModuleInfo frameModule;          // RW 0x0041AB04
+extern RwFreeList s_frameFreeListSpace;   // RW 0x0041AAE0
 
 static RwFreeList *&FrameFreeList() { return *RwEngineGlobal<RwFreeList *>(frameModule.globalsOffset); }
 
@@ -95,4 +95,52 @@ extern "C" void *_rwObjectHasFrameSetFrame(void *object, RwFrame *frame)
         RwFrameUpdateObjects(frame);
     }
     return object;
+}
+
+// RW 0x001DD020: a subtree's root pointer
+static void FrameSetRoot(RwFrameFull *f, RwFrameFull *root)
+{
+    f->root = root;
+    for (RwFrameFull *c = f->child; c; c = c->next)
+        FrameSetRoot(c, root);
+}
+
+// RW 0x001DD2A0 RwFrameRemoveChild: the frame becomes the root of its own hierarchy
+extern "C" RwFrame *RwFrameRemoveChild(RwFrame *child)
+{
+    RwFrameFull *f = (RwFrameFull *)child;
+    RwFrameFull *parent = (RwFrameFull *)f->object.parent;
+    if (parent->child == f) {
+        parent->child = f->next;
+    } else {
+        RwFrameFull *prev = parent->child;
+        while (prev->next != f)
+            prev = prev->next;
+        prev->next = f->next;
+    }
+    f->object.parent = 0;
+    f->next = 0;
+    FrameSetRoot(f, f);
+    RwFrameUpdateObjects(child);
+    return child;
+}
+
+// RW 0x001DD330: destroy one frame (its children become orphans, its objects stay)
+static void FrameDeInit(RwFrameFull *f)
+{
+    _rwPluginRegistryDeInitObject(&frameTKList, f);
+    if (f->object.parent)
+        RwFrameRemoveChild((RwFrame *)f);
+    if (f->object.privateFlags & (rwFRAMEPRIVATEHIERARCHYSYNCLTM | rwFRAMEPRIVATEHIERARCHYSYNCOBJ))
+        rwLLLinkRemove(&f->inDirtyListLink);
+    for (RwFrameFull *c = f->child; c; c = c->next)
+        c->object.parent = 0;
+}
+
+// RW 0x001DD3A0 RwFrameDestroy
+extern "C" RwInt32 RwFrameDestroy(RwFrame *frame)
+{
+    FrameDeInit((RwFrameFull *)frame);
+    RwFreeListFree(FrameFreeList(), frame);
+    return 1;
 }

@@ -6,14 +6,14 @@
 // plugins are RenderWare's own modules: their "constructor" is the module's open function, run by RwEngineStart.
 #include "../rwport.h"
 
-RwPluginRegistry engineTKList = {sizeof(RwGlobals), sizeof(RwGlobals), 0x4000, 0, 0, 0};   // RW 0x003C0830
+// engineTKList (RW 0x003C0830, initial {0x158, 0x158, 0x4000}): rwport.h
 
-static RwFreeList *s_regEntryFreeList;   // RW 0x0041AC90
-static RwFreeList s_regEntryFreeListSpace;   // RW 0x0041AC6C
+extern RwFreeList *s_regEntryFreeList;       // RW 0x0041AC90
+extern RwFreeList s_regEntryFreeListSpace;   // RW 0x0041AC6C
 // Without free lists the entries are separate allocations, so the registries that own some are remembered
-// (RW 0x0041AC94 / 0x0041AC98) and their entries released on close.
-static RwPluginRegistry **s_registries;
-static RwUInt32 s_numRegistries;
+// and their entries released on close.
+extern RwPluginRegistry **s_registries;      // RW 0x0041AC94
+extern RwUInt32 s_numRegistries;             // RW 0x0041AC98
 
 static void *DefaultPluginCB(void *object, RwInt32, RwInt32) { return object; }   // RW 0x002087B0 (identity)
 static void *DefaultCopyCB(void *dst, const void *, RwInt32, RwInt32) { return dst; }

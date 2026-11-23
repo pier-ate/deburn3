@@ -14,7 +14,7 @@ struct RwVectorGlobals {           // 0x18
     RwVectorMultFn multVector;     // +0x10
     RwVectorsMultFn multVectors;   // +0x14
 };
-static RwModuleInfo vectorModule;  // RW 0x0041AAD0
+extern RwModuleInfo vectorModule;  // RW 0x0041AAD0
 
 static inline void MulPoint(RwV3d *o, const RwV3d *i, const RwMatrix *m)
 {

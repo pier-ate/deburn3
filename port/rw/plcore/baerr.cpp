@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-static RwModuleInfo errorModule;   // RW 0x0041AC64 (offset), 0x0041AC68 (instances)
+extern RwModuleInfo errorModule;   // RW 0x0041AC64 (offset), 0x0041AC68 (instances)
 
 static RwError *CurrentError() { return RwEngineGlobal<RwError>(errorModule.globalsOffset); }
 

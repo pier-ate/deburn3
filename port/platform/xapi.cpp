@@ -90,18 +90,7 @@ extern "C" BOOL WINAPI PortDeleteFileA(LPCSTR name)
     return ::DeleteFileA(PortMapPath(name, path));
 }
 
-// ---- memory ----
-extern "C" LPVOID WINAPI XPhysicalAlloc(SIZE_T size, ULONG_PTR maxAddress, ULONG_PTR alignment, DWORD protect)
-{
-    // contiguous physical memory for the GPU on the Xbox; ordinary page-aligned memory here
-    (void)maxAddress; (void)alignment; (void)protect;
-    return VirtualAlloc(NULL, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-}
-
-extern "C" VOID WINAPI XPhysicalFree(LPVOID p)
-{
-    VirtualFree(p, 0, MEM_RELEASE);
-}
+// ---- memory: XPhysicalAlloc / XPhysicalFree are in contiguous.cpp ----
 
 // ---- console settings ----
 extern "C" DWORD WINAPI XGetLanguage(VOID) { return XC_LANGUAGE_ENGLISH; }

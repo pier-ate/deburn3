@@ -8,17 +8,14 @@
 
 #include <stdlib.h>
 
-// The game reads the engine's malloc/free slots directly under these names (src/render/render_007.cpp,
-// src/cg1/audio/audioengine.cpp ..: RwMalloc / RwFree as macros). Kept equal to memoryFuncs.rwmalloc / rwfree.
-extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4 = RwEngineInstance->memoryFuncs.rwmalloc
-extern void (*g_onlineFree)(void *mem);                // 0x007593D8 = RwEngineInstance->memoryFuncs.rwfree
-void *(*g_onlineAlloc)(int size, int flags);
-void (*g_onlineFree)(void *mem);
+// The game reads the engine's malloc/free slots directly as g_onlineAlloc / g_onlineFree (0x007593D4 /
+// 0x007593D8 = RwEngineInstance->memoryFuncs.rwmalloc / rwfree; src/render/render_007.cpp ..): the same memory.
 
-static RwBool s_freeListsEnabled = 1;      // RW 0x003C0B60
-static RwLinkList s_freeListList;          // RW 0x0041AC30: every free list
-static RwFreeList *s_freeListFreeList;     // RW 0x0041AC60: the free list RwFreeList structs come from
-static RwBool s_freeListOpen;              // RW 0x0041AC5C
+extern RwBool s_freeListsEnabled;          // RW 0x003C0B60 (initially 1)
+extern RwLinkList s_freeListList;          // RW 0x0041AC30: every free list
+extern RwFreeList *s_freeListFreeList;     // RW 0x0041AC60: the free list RwFreeList structs come from
+extern RwBool s_freeListOpen;              // RW 0x0041AC5C
+extern RwFreeList s_freeListFreeListSpace; // RW 0x0041AC38: its in-place struct
 
 // RW 0x001E0970 _rwFreeListEnable
 void _rwFreeListEnable(RwBool enable) { s_freeListsEnabled = enable; }
@@ -199,8 +196,8 @@ static RwBool FreeListOpen()
     rwLinkListInitialize(&s_freeListList);
     s_freeListOpen = 1;
     s_freeListFreeList = 0;
-    static RwFreeList space;     // RW 0x0041AC38: in place, nothing preallocated (no allocator is set yet)
-    RwFreeList *fl = FreeListCreate(sizeof(RwFreeList), 16, 4, 0, &space, rwMEMHINTDUR_GLOBAL);
+    // in place, nothing preallocated (no allocator is set yet)
+    RwFreeList *fl = FreeListCreate(sizeof(RwFreeList), 16, 4, 0, &s_freeListFreeListSpace, rwMEMHINTDUR_GLOBAL);
     if (!fl) {
         s_freeListOpen = 0;
         return 0;
@@ -242,8 +239,5 @@ RwBool _rwMemoryOpen(const RwMemoryFunctions *memFuncs)
         RWSRCGLOBAL(memoryFuncs).rwrealloc = DefaultRealloc;
         RWSRCGLOBAL(memoryFuncs).rwcalloc = DefaultCalloc;
     }
-    // port: the game's direct readers of the two slots
-    g_onlineAlloc = (void *(*)(int, int))RWSRCGLOBAL(memoryFuncs).rwmalloc;
-    g_onlineFree = RWSRCGLOBAL(memoryFuncs).rwfree;
     return 1;
 }

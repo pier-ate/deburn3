@@ -11,11 +11,12 @@
 // forward to the RenderWare ones.
 #include "rwport.h"
 
-// The engine instance block (RW 0x007592A0): RwGlobals, then the module globals.
-__declspec(align(16)) static RwUInt8 s_engineBlock[0x4000];
-RwGlobals *RwEngineInstance = (RwGlobals *)s_engineBlock;
+// The engine instance block: RwGlobals, then the module globals. The game reads fields of it under its own names
+// (g_glowViewBlock = curCamera, g_onlineAlloc / g_onlineFree = memoryFuncs.rwmalloc / rwfree).
+extern "C" RwUInt8 RwEngineBlock[0x4000];   // RW 0x007592A0
+RwGlobals *RwEngineInstance = (RwGlobals *)RwEngineBlock;
 
-static RwInt32 s_deviceOpenCount;   // RW 0x0041AACC
+extern RwInt32 s_deviceOpenCount;   // RW 0x0041AACC
 
 // RW 0x001DAC30
 RwInt32 _rwDeviceOpenCount() { return s_deviceOpenCount; }

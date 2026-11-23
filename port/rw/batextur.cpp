@@ -2,8 +2,7 @@
 // of dictionaries, the current dictionary, the texture find / read callbacks) and RwTexDictionaryCreate.
 #include "rwport.h"
 
-RwPluginRegistry textureTKList = {0x58, 0x58, 0, 0, 0, 0};   // RW 0x003C0B74
-RwPluginRegistry texDictTKList = {0x18, 0x18, 0, 0, 0, 0};   // RW 0x003C0B8C
+// textureTKList (RW 0x003C0B74), texDictTKList (RW 0x003C0B8C): rwport.h
 
 struct RwTexDictionary {           // 0x18
     RwObject object;               // +0x00 type 6
@@ -29,10 +28,10 @@ struct RwTextureGlobals {                  // 0x34
 };
 static_assert(sizeof(RwTextureGlobals) == 0x34, "RwTextureGlobals size");
 
-static RwModuleInfo textureModule;             // RW 0x0041ACF0
-static RwFreeList s_textureFreeListSpace;      // RW 0x0041ACCC
-static RwFreeList s_texDictFreeListSpace;      // RW 0x0041ACF8
-static RwTexDictionary *s_defaultTexDict;      // RW 0x0041AD1C
+extern RwModuleInfo textureModule;             // RW 0x0041ACF0
+extern RwFreeList s_textureFreeListSpace;      // RW 0x0041ACCC
+extern RwFreeList s_texDictFreeListSpace;      // RW 0x0041ACF8
+extern RwTexDictionary *s_defaultTexDict;      // RW 0x0041AD1C
 
 static RwTextureGlobals *Globals() { return RwEngineGlobal<RwTextureGlobals>(textureModule.globalsOffset); }
 

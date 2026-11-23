@@ -20,7 +20,7 @@ struct RwResourcesGlobals {        // 0x28
 };
 static_assert(sizeof(RwResourcesGlobals) == 0x28, "RwResourcesGlobals size");
 
-static RwModuleInfo resModule;   // RW 0x007591D0 (offset), 0x007591D4 (instances)
+extern RwModuleInfo resModule;   // RW 0x007591D0 (offset), 0x007591D4 (instances)
 
 // RW 0x001E8710 _rwResHeapInit: a heap header at the first 32-byte boundary, one free chunk for the rest
 static RwBool ResHeapInit(RwResHeap *heap, RwUInt32 size)
@@ -76,6 +76,25 @@ void *_rwResourcesOpen(void *instance, RwInt32 offset, RwInt32)
         return 0;
     resModule.numInstances++;
     return instance;
+}
+
+// RW 0x001E1CD0: once per frame (RwRasterShowRaster) the entries used in the last frame join the end of the other
+// list and the two lists swap roles; the frame's reuse count restarts.
+void _rwResourcesSwapLists()
+{
+    RwResourcesGlobals *g = RwEngineGlobal<RwResourcesGlobals>(resModule.globalsOffset);
+    RwLinkList *from = g->freeEntries, *to = g->usedEntries;
+    if (!rwLinkListEmpty(from)) {
+        RwLLLink *first = from->link.next, *last = from->link.prev, *tail = to->link.prev;
+        tail->next = first;
+        first->prev = tail;
+        last->next = &to->link;
+        to->link.prev = last;
+        rwLinkListInitialize(from);
+    }
+    g->usedEntries = from;
+    g->freeEntries = to;
+    g->reusageSize = 0;
 }
 
 // RW 0x001E1F60 _rwResourcesClose (the 0x001E1EA0 entry purge is not ported: nothing instances resources yet)

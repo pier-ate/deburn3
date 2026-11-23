@@ -6,10 +6,12 @@
 // same structure.
 //
 // Xbox conventions kept: resource headers are { Common (reference counts, type), Data, Lock, Format, Size };
-// a resource's Data is the address of its memory (on the Xbox a physical address; here a plain pointer, so game
-// code that ORs 0x80000000 into Data to get a virtual address does not work in the port yet).
+// a resource's Data is the physical address of its memory, as on the Xbox: resource memory is contiguous memory
+// (port/include/port/contiguous.h), reached through Mem(Data) = the cached alias 0x80000000 | Data. Push-buffer
+// resources keep a virtual address (D3DResource_Register).
 #include <xtl.h>
 #include <xgraphics.h>
+#include <port/contiguous.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,7 +99,10 @@ static DWORD TextureBytes(DWORD fmt, DWORD w, DWORD h, DWORD levels)
     return total;
 }
 
-static void *AllocMemory(DWORD bytes) { return calloc(1, bytes ? bytes : 16); }
+// Resource memory: contiguous, returned as the physical address a header's Data holds.
+static DWORD AllocMemory(DWORD bytes) { return PortPhysical(PortContiguousAlloc(bytes ? bytes : 16, 0x80)); }
+static void FreeMemory(DWORD data) { PortContiguousFree(PortContiguousVirtual(data)); }
+static BYTE *Mem(DWORD data) { return (BYTE *)PortContiguousVirtual(data); }
 
 // ---- the recorded state (what the real backend takes over) ----
 struct XD3DState {
@@ -117,25 +122,21 @@ struct XD3DState {
     D3DTILE tiles[8];
     float screenOffsetX, screenOffsetY;
     DWORD frame;                        // Swap count
+    DWORD drawnVertices;                // vertices submitted (all draw calls)
     DWORD nextShaderHandle;
     DWORD pushBuffer[0x4000];           // BeginPush space
 };
 static XD3DState s_d3d;
 
-extern "C" DWORD D3D__RenderState[0xA6 + 16];
-extern "C" DWORD D3D__TextureState[4][32];
-extern "C" D3DDevice *D3D__pDevice;
-extern "C" DWORD D3D__DirtyFlags;
-DWORD D3D__RenderState[0xA6 + 16];
-DWORD D3D__TextureState[4][32];
-D3DDevice *D3D__pDevice;
-DWORD D3D__DirtyFlags;
-extern void *g_pD3DDevice;   // 0x0035FB48: the game's second name for D3D__pDevice (src/render/render_006.cpp)
+// D3D's globals live at their Xbox addresses (absolute symbols, tools/portdata.py; addresses of D3D__RenderState,
+// D3D__TextureState and D3D__DirtyFlags from config/symbols.csv), shared with the game's names for them.
+extern "C" D3DDevice *D3D__pDevice;   // 0x0035FB48 (the game reads it as g_pD3DDevice: src/render/render_006.cpp)
 
 // The device object: game code reads a few of D3D's private fields (the active resources at +0xF98, the
-// render target +0x1A04, the back buffer +0x1A14, the push-buffer fence +0x1DC0), so it is a zeroed block of the
-// Xbox device's size with those slots kept current.
-static unsigned char s_device[0x2000];
+// render target +0x1A04, the back buffer +0x1A14, the push-buffer fence +0x1DC0), so it is the Xbox device
+// context (zeroed .bss in the XBE) with those slots kept current.
+extern "C" unsigned char D3D__DeviceContext[0x24A8];   // 0x0035D6A0 (up to D3D__pDevice)
+#define s_device D3D__DeviceContext
 
 static void SyncDeviceFields()
 {
@@ -171,12 +172,12 @@ extern "C" HRESULT WINAPI Direct3D_CreateDevice(UINT, DWORD, void *, DWORD, D3DP
     UINT w = pp->BackBufferWidth, h = pp->BackBufferHeight;
     DWORD pitch = (w * BitsPerPixel(pp->BackBufferFormat) / 8 + 63) & ~63u;
     SetPixelHeader(&s_d3d.backBuffer, D3DCOMMON_TYPE_SURFACE | D3DCOMMON_D3DCREATED, w, h, 1, pp->BackBufferFormat,
-                   (DWORD)(size_t)AllocMemory(pitch * h), pitch);
+                   AllocMemory(pitch * h), pitch);
     s_d3d.backBuffer.Parent = 0;
     D3DFORMAT zf = pp->EnableAutoDepthStencil ? pp->AutoDepthStencilFormat : D3DFMT_LIN_D24S8;
     DWORD zpitch = (w * BitsPerPixel(zf) / 8 + 63) & ~63u;
     SetPixelHeader(&s_d3d.depthBuffer, D3DCOMMON_TYPE_SURFACE | D3DCOMMON_D3DCREATED, w, h, 1, zf,
-                   (DWORD)(size_t)AllocMemory(zpitch * h), zpitch);
+                   AllocMemory(zpitch * h), zpitch);
     s_d3d.depthBuffer.Parent = 0;
     s_d3d.renderTarget = &s_d3d.backBuffer;
     s_d3d.depthStencil = &s_d3d.depthBuffer;
@@ -187,7 +188,6 @@ extern "C" HRESULT WINAPI Direct3D_CreateDevice(UINT, DWORD, void *, DWORD, D3DP
     s_d3d.viewport.MaxZ = 1.0f;
     s_d3d.nextShaderHandle = 1;
     D3D__pDevice = (D3DDevice *)s_device;
-    g_pD3DDevice = s_device;
     SyncDeviceFields();
     *out = (D3DDevice *)s_device;
     fprintf(stderr, "b3port: headless D3D device %ux%u format 0x%X depth 0x%X\n", w, h,
@@ -205,7 +205,7 @@ void __cdecl D3D_DestroyResource(D3DResource *r)   // the game declares it with 
     if ((r->Common & D3DCOMMON_D3DCREATED) && r != &s_d3d.backBuffer && r != &s_d3d.depthBuffer) {
         DWORD type = r->Common & 0x70000;
         if (!(type == D3DCOMMON_TYPE_SURFACE && ((D3DSurface *)r)->Parent))   // a level shares its texture's memory
-            free((void *)(size_t)r->Data);
+            FreeMemory(r->Data);
         free(r);
     }
 }
@@ -225,7 +225,11 @@ extern "C" ULONG WINAPI D3DResource_Release(D3DResource *r)
 }
 extern "C" void WINAPI D3DResource_Register(D3DResource *r, void *base)
 {
-    r->Data += (DWORD)(size_t)base;   // the resource's offset becomes an address in `base`
+    // the resource's offset becomes an address in `base`: physical, except for push buffers (as the Xbox's)
+    DWORD data = r->Data + (DWORD)(size_t)base;
+    if ((r->Common & D3DCOMMON_TYPE_MASK) != D3DCOMMON_TYPE_PUSHBUFFER)
+        data &= 0x0FFFFFFF;
+    r->Data = data;
 }
 ULONG WINAPI D3DResource::AddRef() { return D3DResource_AddRef(this); }
 ULONG WINAPI D3DResource::Release() { return D3DResource_Release(this); }
@@ -242,7 +246,7 @@ static D3DTexture *NewTexture(UINT w, UINT h, UINT levels, D3DFORMAT fmt, DWORD 
     }
     D3DTexture *t = (D3DTexture *)calloc(1, sizeof(D3DTexture));
     DWORD bytes = IsLinear(fmt) ? ((w * BitsPerPixel(fmt) / 8 + 63) & ~63u) * h : TextureBytes(fmt, w, h, levels);
-    SetPixelHeader(t, type | D3DCOMMON_D3DCREATED, w, h, levels, fmt, (DWORD)(size_t)AllocMemory(bytes), 0);
+    SetPixelHeader(t, type | D3DCOMMON_D3DCREATED, w, h, levels, fmt, AllocMemory(bytes), 0);
     return t;
 }
 
@@ -259,8 +263,8 @@ extern "C" D3DTexture *WINAPI D3DDevice_CreateTexture2(DWORD w, DWORD h, DWORD d
     if (type == D3DRTYPE_CUBETEXTURE) {
         t->Format |= 4;   // cube map: six faces of memory
         DWORD bytes = TextureBytes(FormatOf(t), w, h, (t->Format >> 16) & 0xF) * 6;
-        free((void *)(size_t)t->Data);
-        t->Data = (DWORD)(size_t)AllocMemory(bytes);
+        FreeMemory(t->Data);
+        t->Data = AllocMemory(bytes);
     }
     (void)depth;
     return t;
@@ -270,14 +274,14 @@ extern "C" D3DSurface *WINAPI D3DDevice_CreateSurface2(DWORD w, DWORD h, DWORD, 
     D3DSurface *s = (D3DSurface *)calloc(1, sizeof(D3DSurface));
     DWORD pitch = (w * BitsPerPixel(fmt) / 8 + 63) & ~63u;
     SetPixelHeader(s, D3DCOMMON_TYPE_SURFACE | D3DCOMMON_D3DCREATED, w, h, 1, fmt,
-                   (DWORD)(size_t)AllocMemory(pitch * h), pitch);
+                   AllocMemory(pitch * h), pitch);
     return s;
 }
 extern "C" D3DVertexBuffer *WINAPI D3DDevice_CreateVertexBuffer2(UINT length)
 {
     D3DVertexBuffer *vb = (D3DVertexBuffer *)calloc(1, sizeof(D3DVertexBuffer));
     vb->Common = D3DCOMMON_TYPE_VERTEXBUFFER | D3DCOMMON_D3DCREATED | 1;
-    vb->Data = (DWORD)(size_t)AllocMemory(length);
+    vb->Data = AllocMemory(length);
     return vb;
 }
 
@@ -344,18 +348,18 @@ HRESULT WINAPI D3DSurface::GetDesc(D3DSURFACE_DESC *d)
 extern "C" HRESULT WINAPI D3DTexture_LockRect(D3DTexture *t, UINT level, D3DLOCKED_RECT *lr, CONST RECT *, DWORD)
 {
     DWORD w, h, off = LevelOffset(t, level, 0, &w, &h);
-    lr->pBits = (void *)(size_t)(t->Data + off);
+    lr->pBits = Mem(t->Data + off);
     lr->Pitch = IsLinear(FormatOf(t)) ? PitchOf(t) : w * BitsPerPixel(FormatOf(t)) / 8;
     return S_OK;
 }
 extern "C" void WINAPI D3DSurface_LockRect(D3DSurface *s, D3DLOCKED_RECT *lr, CONST RECT *, DWORD)
 {
-    lr->pBits = (void *)(size_t)s->Data;
+    lr->pBits = Mem(s->Data);
     lr->Pitch = PitchOf(s);
 }
 extern "C" HRESULT WINAPI D3DVertexBuffer_Lock(D3DVertexBuffer *vb, UINT offset, UINT, BYTE **out, DWORD)
 {
-    *out = (BYTE *)(size_t)vb->Data + offset;
+    *out = Mem(vb->Data) + offset;
     return S_OK;
 }
 
@@ -513,6 +517,15 @@ extern "C" void WINAPI D3DDevice_End() {}
 extern "C" void WINAPI D3DDevice_SetVertexData2f(INT, float, float) {}
 extern "C" void WINAPI D3DDevice_SetVertexData4f(INT, float, float, float, float) {}
 extern "C" void WINAPI D3DDevice_SetVertexDataColor(INT, D3DCOLOR) {}
+extern "C" void WINAPI D3DDevice_DrawVertices(D3DPRIMITIVETYPE, UINT, UINT count) { s_d3d.drawnVertices += count; }
+extern "C" void WINAPI D3DDevice_DrawIndexedVertices(D3DPRIMITIVETYPE, UINT count, CONST WORD *)
+{
+    s_d3d.drawnVertices += count;
+}
+extern "C" void WINAPI D3DDevice_DrawVerticesUP(D3DPRIMITIVETYPE, UINT count, CONST void *, UINT)
+{
+    s_d3d.drawnVertices += count;
+}
 extern "C" DWORD *WINAPI D3DDevice_BeginPush(DWORD count)
 {
     if (count > sizeof(s_d3d.pushBuffer) / 4) {
@@ -539,6 +552,11 @@ extern "C" DWORD WINAPI XGSetSurfaceHeader(UINT w, UINT h, D3DFORMAT fmt, D3DSur
     SetPixelHeader(s, D3DCOMMON_TYPE_SURFACE, w, h, 1, fmt, data, pitch);
     s->Parent = 0;
     return sizeof(D3DSurface);
+}
+extern "C" VOID WINAPI XGSetPaletteHeader(DWORD size, D3DPalette *p, UINT data)
+{
+    p->Common = D3DCOMMON_TYPE_PALETTE | 1 | (size << 30);   // D3DPALETTE_COMMON_PALETTESIZE in bits 30-31
+    p->Data = data;
 }
 extern "C" DWORD WINAPI XGSetTextureHeader(UINT w, UINT h, UINT levels, DWORD, D3DFORMAT fmt, D3DPOOL,
                                            D3DTexture *t, UINT data, UINT pitch)

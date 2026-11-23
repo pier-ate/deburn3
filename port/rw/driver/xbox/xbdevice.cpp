@@ -7,9 +7,30 @@
 #include <xtl.h>
 #include <xmmintrin.h>
 
-XbDeviceGlobals _RwXbDevice;          // RW 0x007591E0
-static const RwMemoryFunctions *s_driverMemFuncs;   // RW 0x00759284
-static D3DPRESENT_PARAMETERS s_presentParams;       // RW 0x0041AB10
+// _RwXbDevice (RW 0x007591E0): xbdriver.h
+extern const RwMemoryFunctions *s_driverMemFuncs;   // RW 0x00759284
+extern D3DPRESENT_PARAMETERS s_presentParams;       // RW 0x0041AB10
+
+// The render target and depth surface last set through the driver (RW 0x0041AB54 / 0x0041AB58).
+extern D3DSurface *s_currentRenderTarget;   // RW 0x0041AB54
+extern D3DSurface *s_currentDepthStencil;   // RW 0x0041AB58
+
+// RW 0x001D7D70: flush the state caches, then set the render target
+void _rwXbSetRenderTarget(D3DSurface *target, D3DSurface *depth)
+{
+    RwXbFlushRenderStates();
+    D3DDevice_SetRenderTarget(target, depth);
+}
+
+// RW 0x001DD7B0: back to the device's own back buffer and depth buffer
+void _rwXbRestoreRenderTarget()
+{
+    if (_RwXbDevice.renderTarget != s_currentRenderTarget || _RwXbDevice.depthStencil != s_currentDepthStencil) {
+        s_currentRenderTarget = _RwXbDevice.renderTarget;
+        s_currentDepthStencil = _RwXbDevice.depthStencil;
+        _rwXbSetRenderTarget(_RwXbDevice.renderTarget, _RwXbDevice.depthStencil);
+    }
+}
 
 // The raster formats (rwRASTERFORMAT*) and bit depths of the display formats (RW 0x001DD420 / 0x001DD3D0).
 RwInt32 _rwXbFormatToRasterFormat(RwInt32 d3dFormat)

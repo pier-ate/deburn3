@@ -4,7 +4,7 @@
 
 #include <math.h>
 
-RwPluginRegistry imageTKList = {0x1C, 0x1C, 0, 0, 0, 0};   // RW 0x003C0B30
+// imageTKList (RW 0x003C0B30): rwport.h
 
 struct RwImageGlobals {                   // 0x220
     RwFreeList *imageFreeList;            // +0x000
@@ -20,9 +20,9 @@ struct RwImageGlobals {                   // 0x220
 };
 static_assert(sizeof(RwImageGlobals) == 0x220, "RwImageGlobals size");
 
-static RwModuleInfo imageModule;                // RW 0x0041ABB4
-static RwFreeList s_imageFreeListSpace;         // RW 0x0041ABBC
-static RwFreeList s_imageFormatFreeListSpace;   // RW 0x0041ABE0
+extern RwModuleInfo imageModule;                // RW 0x0041ABB4
+extern RwFreeList s_imageFreeListSpace;         // RW 0x0041ABBC
+extern RwFreeList s_imageFormatFreeListSpace;   // RW 0x0041ABE0
 
 static RwImageGlobals *Globals() { return RwEngineGlobal<RwImageGlobals>(imageModule.globalsOffset); }
 

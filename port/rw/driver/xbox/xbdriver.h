@@ -33,8 +33,13 @@ struct XbDeviceGlobals {               // RW 0x007591E0 (0x9C bytes, cleared by 
     char subSystemName[80];            // +0x4C
 };
 static_assert(sizeof(XbDeviceGlobals) == 0x9C, "XbDeviceGlobals size");
-extern XbDeviceGlobals _RwXbDevice;
+extern XbDeviceGlobals _RwXbDevice;   // RW 0x007591E0
 
+void _rwXbSetRenderTarget(D3DSurface *target, D3DSurface *depth);   // xbdevice.cpp
+void _rwXbRestoreRenderTarget();
+void _rwXbRenderStateRasterDestroyed(void *raster);                 // xbrendst.cpp
+RwUInt32 _rwXbVideoMemoryAlloc(RwUInt32 size, RwUInt32 alignment); // xbmemory.cpp: physical address, 0 = none
+void _rwXbVideoMemoryFree(RwUInt32 physical);
 RwInt32 _rwXbFormatToRasterFormat(RwInt32 d3dFormat);
 RwInt32 _rwXbFormatDepth(RwInt32 d3dFormat);
 

@@ -5,17 +5,17 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-static RwModuleInfo stringModule;   // RW 0x0041AD24 (instances)
+extern RwInt32 stringModuleInstances;   // RW 0x0041AD24 (the module keeps no globals offset)
 
 // RW 0x001E3980 / 0x001E3990: the string module's engine plugin open / close (no globals of its own)
 void *_rwStringModuleOpen(void *instance, RwInt32, RwInt32)
 {
-    stringModule.numInstances++;
+    stringModuleInstances++;
     return instance;
 }
 void *_rwStringModuleClose(void *instance, RwInt32, RwInt32)
 {
-    stringModule.numInstances--;
+    stringModuleInstances--;
     return instance;
 }
 

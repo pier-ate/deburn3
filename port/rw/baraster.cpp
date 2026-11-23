@@ -2,7 +2,7 @@
 // raster plugins. The device's standard functions do the format-specific work.
 #include "rwport.h"
 
-RwPluginRegistry rasterTKList = {0x34, 0x34, 0, 0, 0, 0};   // RW 0x003C0B08
+// rasterTKList (RW 0x003C0B08, initial {0x34, 0x34}) is declared in rwport.h: Xbox-addressed, filled from the XBE.
 
 struct RwRasterGlobals {                    // 0x64
     RwRasterFull *rasterStack[10];          // +0x00 RwRasterPushContext stack
@@ -12,8 +12,8 @@ struct RwRasterGlobals {                    // 0x64
 };
 static_assert(sizeof(RwRasterGlobals) == 0x64, "RwRasterGlobals size");
 
-static RwModuleInfo rasterModule;          // RW 0x0041AB5C
-static RwFreeList s_rasterFreeListSpace;   // RW 0x0041AB64
+extern RwModuleInfo rasterModule;          // RW 0x0041AB5C
+extern RwFreeList s_rasterFreeListSpace;   // RW 0x0041AB64
 
 static RwRasterGlobals *Globals() { return RwEngineGlobal<RwRasterGlobals>(rasterModule.globalsOffset); }
 
@@ -51,6 +51,41 @@ extern "C" RwInt32 RwRasterRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPlu
                                           RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB)
 {
     return _rwPluginRegistryAddPlugin(&rasterTKList, size, pluginID, constructCB, destructCB, copyCB);
+}
+
+// RW 0x001DE710 RwRasterDestroy
+extern "C" RwInt32 RwRasterDestroy(RwRaster *raster)
+{
+    _rwPluginRegistryDeInitObject(&rasterTKList, raster);
+    RWSRCGLOBAL(stdFunc)[rwSTANDARDRASTERDESTROY](0, raster, 0);
+    RwFreeListFree(Globals()->rasterFreeList, raster);
+    return 1;
+}
+
+// RW 0x001DE810 RwRasterSubRaster: make subRaster (created with rwRASTERDONTALLOCATE) a window onto raster
+extern "C" RwRaster *RwRasterSubRaster(RwRaster *subRaster, RwRaster *raster, RwRect *rect)
+{
+    RwRasterFull *sub = (RwRasterFull *)subRaster, *r = (RwRasterFull *)raster;
+    if (!(sub->cFlags & rwRASTERDONTALLOCATE))
+        return 0;
+    sub->width = rect->w;
+    sub->height = rect->h;
+    sub->nOffsetX = (RwInt16)(r->nOffsetX + rect->x);
+    sub->nOffsetY = (RwInt16)(r->nOffsetY + rect->y);
+    if (!RWSRCGLOBAL(stdFunc)[rwSTANDARDRASTERSUBRASTER](sub, r, 0))
+        return 0;
+    sub->parent = r->parent;
+    return subRaster;
+}
+
+void _rwResourcesSwapLists();   // plcore/baresour.cpp
+
+// RW 0x001DE7E0 RwRasterShowRaster: the end of a frame (the resources arena ages its entries first)
+extern "C" RwRaster *RwRasterShowRaster(RwRaster *raster, void *dev, RwUInt32 flags)
+{
+    RwStandardFuncPtr show = RWSRCGLOBAL(stdFunc)[rwSTANDARDRASTERSHOWRASTER];
+    _rwResourcesSwapLists();
+    return show(raster, dev, (RwInt32)flags) ? raster : 0;
 }
 
 // RW 0x001DE870 RwRasterCreate

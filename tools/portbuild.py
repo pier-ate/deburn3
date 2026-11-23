@@ -372,6 +372,8 @@ def link(env, results, extra=(), log_name="link.log", report=True):
                         # based at 0x10000 with no relocations: the image's .xbox section reserves the Xbox data
                         # range, where the game globals are absolute symbols (port/platform/xbedata.cpp)
                         "/BASE:0x10000", "/FIXED", "/DYNAMICBASE:NO",
+                        # the Xbox contiguous-memory aliases at 0x80000000 / 0xF0000000 (port/platform/contiguous.cpp)
+                        "/LARGEADDRESSAWARE",
                         f"@{rsp}", "ws2_32.lib", "winmm.lib"], env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:

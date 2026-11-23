@@ -5,7 +5,7 @@
 // makes no Im3D calls; the module only keeps its globals cleared, as the original's open does first.
 #include "../../rwport.h"
 
-static RwModuleInfo im3DModule;   // RW 0x007591C8 (offset), 0x007591CC (instances)
+extern RwModuleInfo im3DModule;   // RW 0x007591C8 (offset), 0x007591CC (instances)
 
 void *_rwIm3DOpen(void *instance, RwInt32 offset, RwInt32 size)
 {

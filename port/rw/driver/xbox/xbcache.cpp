@@ -4,19 +4,10 @@
 
 #include <xtl.h>
 
-// The caches (declared by the game in include/rw/rwcore.h; the port defines them here).
-extern "C" {
-RwUInt32 g_rwXbRenderState[168];          // 0x0075D4A0 value per D3DRENDERSTATETYPE
-RwUInt32 g_rwXbRenderStateDirty[168];     // 0x0075DB80
-RwUInt32 g_rwXbRenderStateList[168];      // 0x0075DE20 dirty states in the order they changed
-RwInt32  g_rwXbRenderStateNumDirty;       // 0x0075DB60
-RwUInt32 g_rwXbStageState[34][4];         // 0x0075D740 [type][stage]
-RwUInt32 g_rwXbStageStateDirty[32][4];    // 0x0075D960
-RwUInt32 g_rwXbStageStateList[106][4];    // 0x0075D2A0
-RwInt32  g_rwXbStageStateNumDirty[4];     // 0x0075D940
-void    *g_rwXbStageTexture[4];           // 0x0075DB70 texture bound per stage
-}
-static void *s_stageTextureRw[4];         // RW 0x0041AA34 the RwRaster bound per stage
+// The caches (g_rwXbRenderState 0x0075D4A0 .. g_rwXbStageTexture 0x0075DB70) are declared by the game in
+// include/rw/rwcore.h with their Xbox addresses: absolute symbols, shared with the game's other names for them
+// (g_rsCount, g_rsValue, g_rsQueued, g_2dBoundTexture, g_rwBoundTexture, g_rwXbStageTexture1, g_blurSlot*).
+extern void *s_stageTextureRw[4];         // RW 0x0041AA34 the RwRaster bound per stage
 
 // Sets a state in both the cache and D3D (start-up: the cache must agree with the device).
 static void SetRS(RwUInt32 state, RwUInt32 value)
@@ -99,4 +90,55 @@ void _rwXbCacheOpen()
         g_rwXbStageTexture[stage] = 0;
         s_stageTextureRw[stage] = 0;
     }
+}
+
+// RW 0x001D7040 (the game's RwXbFlushRenderStates): send the dirty render states and texture-stage states that
+// differ from D3D's own copies, then the stage textures that changed since the last flush.
+extern "C" void RwXbFlushRenderStates()
+{
+    for (RwInt32 i = 0; i < g_rwXbRenderStateNumDirty; i++) {
+        RwUInt32 state = g_rwXbRenderStateList[i];
+        if (g_rwXbRenderState[state] != D3D__RenderState[state])
+            D3DDevice_SetRenderStateNotInline((D3DRENDERSTATETYPE)state, g_rwXbRenderState[state]);
+        g_rwXbRenderStateDirty[state] = 0;
+    }
+    g_rwXbRenderStateNumDirty = 0;
+    for (RwUInt32 stage = 0; stage < 4; stage++) {
+        for (RwInt32 i = 0; i < g_rwXbStageStateNumDirty[stage]; i++) {
+            RwUInt32 type = g_rwXbStageStateList[i][stage];
+            if (g_rwXbStageState[type][stage] != D3D__TextureState[stage][type])
+                D3DDevice_SetTextureStageStateNotInline(stage, (D3DTEXTURESTAGESTATETYPE)type,
+                                                        g_rwXbStageState[type][stage]);
+            g_rwXbStageStateDirty[type][stage] = 0;
+        }
+        g_rwXbStageStateNumDirty[stage] = 0;
+    }
+    for (RwUInt32 stage = 0; stage < 4; stage++) {
+        void *t = g_rwXbStageTexture[stage];
+        if (s_stageTextureRw[stage] != t) {
+            s_stageTextureRw[stage] = t;
+            D3DDevice_SetTexture(stage, (D3DBaseTexture *)t);
+        }
+    }
+}
+
+// The draw entry points: flush the caches, then draw. Game names: LightDraw (0x001D7D10, indexed),
+// RwXbDrawPrim (0x001D7D30), RwXbDrawWithState (0x001D7D50, vertices from memory).
+// RW 0x001D7D10
+extern "C" void LightDraw(int primType, int vertexCount, int indices)
+{
+    RwXbFlushRenderStates();
+    D3DDevice_DrawIndexedVertices((D3DPRIMITIVETYPE)primType, (UINT)vertexCount, (const WORD *)(size_t)indices);
+}
+// RW 0x001D7D30
+extern "C" void RwXbDrawPrim(int primType, int startVertex, int vertexCount)
+{
+    RwXbFlushRenderStates();
+    D3DDevice_DrawVertices((D3DPRIMITIVETYPE)primType, (UINT)startVertex, (UINT)vertexCount);
+}
+// RW 0x001D7D50
+extern "C" void RwXbDrawWithState(int primType, int vertexCount, int data, int stride)
+{
+    RwXbFlushRenderStates();
+    D3DDevice_DrawVerticesUP((D3DPRIMITIVETYPE)primType, (UINT)vertexCount, (const void *)(size_t)data, (UINT)stride);
 }

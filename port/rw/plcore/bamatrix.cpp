@@ -12,8 +12,8 @@ struct RwMatrixGlobals {          // 0x18
     RwReal orthogonalTolerance;   // +0x10
     RwReal identityTolerance;     // +0x14
 };
-static RwModuleInfo matrixModule;            // RW 0x0041AC04
-static RwFreeList s_matrixFreeListSpace;     // RW 0x0041AC0C
+extern RwModuleInfo matrixModule;            // RW 0x0041AC04
+extern RwFreeList s_matrixFreeListSpace;     // RW 0x0041AC0C
 
 static RwMatrixGlobals *Globals() { return RwEngineGlobal<RwMatrixGlobals>(matrixModule.globalsOffset); }
 
@@ -55,6 +55,13 @@ void *_rwMatrixOpen(void *instance, RwInt32 offset, RwInt32)
     g->identityTolerance = 0.01f;
     matrixModule.numInstances++;
     return instance;
+}
+
+// RW 0x001E0640 RwMatrixUpdate: the matrix was changed by hand -- no longer known orthonormal / identity
+extern "C" RwMatrix *RwMatrixUpdate(RwMatrix *matrix)
+{
+    matrix->flags &= ~(RwUInt32)0x00020003;   // rwMATRIXTYPEMASK | rwMATRIXINTERNALIDENTITY
+    return matrix;
 }
 
 // RW 0x001E04A0 _rwMatrixClose

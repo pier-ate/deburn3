@@ -1,14 +1,13 @@
 // PC port: RenderWare src/bacamera.c -- cameras: the camera module, RwCameraCreate, begin / end update.
 #include "rwport.h"
 
-RwPluginRegistry cameraTKList = {0x190, 0x190, 0, 0, 0, 0};   // RW 0x003C0810
+// cameraTKList (RW 0x003C0810): rwport.h
 
-static RwModuleInfo cameraModule;          // RW 0x0041AA68
-static RwFreeList s_cameraFreeListSpace;   // RW 0x0041AA44
+extern RwModuleInfo cameraModule;          // RW 0x0041AA68
+extern RwFreeList s_cameraFreeListSpace;   // RW 0x0041AA44
 
-// The game reads the current camera (RwEngineInstance->curCamera) under this name (src/render/render_016.cpp).
-struct SGlowViewBlock;
-extern SGlowViewBlock *g_glowViewBlock;   // 0x007592A0
+// The game reads the current camera (RwEngineInstance->curCamera) as g_glowViewBlock (0x007592A0,
+// src/render/render_016.cpp): the same memory, nothing to mirror.
 
 static RwFreeList *&CameraFreeList() { return *RwEngineGlobal<RwFreeList *>(cameraModule.globalsOffset); }
 
@@ -59,11 +58,7 @@ void *_rwCameraClose(void *instance, RwInt32, RwInt32)
     return instance;
 }
 
-static void SetCurrentCamera(void *camera)
-{
-    RWSRCGLOBAL(curCamera) = camera;
-    g_glowViewBlock = (SGlowViewBlock *)camera;   // port: the game's alias of the same slot
-}
+static void SetCurrentCamera(void *camera) { RWSRCGLOBAL(curCamera) = camera; }
 
 // RW 0x001D9130: the camera's frame sync -- recompute the view frustum (not ported yet)
 static void *CameraSync(void *camera)
@@ -126,3 +121,83 @@ extern "C" RwCamera *RwCameraCreate(void)
 // RW 0x001D9290 RwCameraBeginUpdate / 0x001D9280 RwCameraEndUpdate
 extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { return ((RwCameraFull *)camera)->beginUpdate(camera); }
 extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { return ((RwCameraFull *)camera)->endUpdate(camera); }
+
+// The game's name for RwCameraEndUpdate (include/frontend/feview.h: "RwObjectRelease", 0x001D9280).
+void RwObjectRelease(int camera) { RwCameraEndUpdate((RwCamera *)(size_t)camera); }
+
+// z scale / shift for the clip planes (inlined into RwCameraSetNearClipPlane / RwCameraSetFarClipPlane):
+// map [near, far] (1/z for perspective cameras), shrunk by 1/10000 of the device's z range at each end, onto it.
+static void CameraUpdateZScaleShift(RwCameraFull *c)
+{
+    RwReal n = c->nearPlane, f = c->farPlane;
+    if (c->projectionType != 2) {   // not rwPARALLEL
+        n = 1.0f / n;
+        f = 1.0f / f;
+    }
+    RwReal zNear = RWSRCGLOBAL(dOpenDevice).zBufferNear, zFar = RWSRCGLOBAL(dOpenDevice).zBufferFar;
+    RwReal border = (zFar - zNear) * 0.0001f;
+    RwReal hi = zFar - border, lo = zNear + border;
+    c->zScale = (hi - lo) / (f - n);
+    c->zShift = ((hi + lo) - (n + f) * c->zScale) * 0.5f;
+    if (c->object.object.parent)
+        RwFrameUpdateObjects((RwFrame *)c->object.object.parent);
+}
+
+// RW 0x001D92A0 RwCameraSetNearClipPlane
+extern "C" RwCamera *RwCameraSetNearClipPlane(RwCamera *camera, RwReal nearClip)
+{
+    RwCameraFull *c = (RwCameraFull *)camera;
+    c->nearPlane = nearClip;
+    CameraUpdateZScaleShift(c);
+    return camera;
+}
+
+// RW 0x001D9360 RwCameraSetFarClipPlane
+extern "C" RwCamera *RwCameraSetFarClipPlane(RwCamera *camera, RwReal farClip)
+{
+    RwCameraFull *c = (RwCameraFull *)camera;
+    c->farPlane = farClip;
+    CameraUpdateZScaleShift(c);
+    return camera;
+}
+
+// RW 0x001D9450 RwCameraSetViewWindow
+extern "C" RwCamera *RwCameraSetViewWindow(RwCamera *camera, const RwV2d *viewWindow)
+{
+    RwCameraFull *c = (RwCameraFull *)camera;
+    c->viewWindow = *viewWindow;
+    c->recipViewWindow.x = 1.0f / c->viewWindow.x;
+    c->recipViewWindow.y = 1.0f / c->viewWindow.y;
+    if (c->object.object.parent)
+        RwFrameUpdateObjects((RwFrame *)c->object.object.parent);
+    return camera;
+}
+
+extern "C" RwRaster *RwRasterShowRaster(RwRaster *raster, void *dev, RwUInt32 flags);   // baraster.cpp
+
+// RW 0x001D9420 RwCameraShowRaster: present the camera's frame buffer
+extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 flags)
+{
+    return RwRasterShowRaster(((RwCameraFull *)camera)->frameBuffer, dev, flags) ? camera : 0;
+}
+// The game's other names for it (src/app/discerror.cpp "RwCameraSetup", src/assets/assets_001.cpp).
+void RwCameraSetup(int camera, int dev, int flags)
+{
+    RwCameraShowRaster((RwCamera *)(size_t)camera, (void *)(size_t)dev, (RwUInt32)flags);
+}
+
+// RW 0x001E0950 _rwObjectHasFrameReleaseFrame: off its frame's object list
+static void ObjectHasFrameReleaseFrame(RwObjectHasFrame *o)
+{
+    if (o->object.parent)
+        rwLLLinkRemove(&o->lFrame);
+}
+
+// RW 0x001D94D0 RwCameraDestroy
+extern "C" RwInt32 RwCameraDestroy(RwCamera *camera)
+{
+    _rwPluginRegistryDeInitObject(&cameraTKList, camera);
+    ObjectHasFrameReleaseFrame((RwObjectHasFrame *)camera);
+    RwFreeListFree(CameraFreeList(), camera);
+    return 1;
+}

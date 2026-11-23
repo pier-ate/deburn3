@@ -4,12 +4,15 @@
 
 #include <port/xbedata.h>
 #include <xtl.h>
+#include <xgraphics.h>
 
 extern "C" RwInt32 RwRasterRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
                                           RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
 
-static RwFreeList *s_textureHeaders;   // RW 0x0041AAD8: D3DTexture headers (0x14 bytes)
-static RwFreeList *s_paletteHeaders;   // RW 0x0041AADC: D3DPalette headers (0x0C bytes)
+enum { D3DCOMMON_D3DCREATED = 0x01000000 };   // the header was made by D3D (D3DResource_Release frees it)
+
+extern RwFreeList *s_textureHeaders;  // RW 0x0041AAD8: D3DTexture headers (0x14 bytes)
+extern RwFreeList *s_paletteHeaders;   // RW 0x0041AADC: D3DPalette headers (0x0C bytes)
 
 // RW 0x001DBCC0 _rwXbRasterPluginAttach: the extension every raster carries
 RwBool _rwXbRasterPluginAttach()
@@ -162,11 +165,161 @@ static RwBool CreateZBuffer(RwRasterFull *r, RwXboxRasterExt *ext)
     return 1;
 }
 
+// RW 0x001DC760: a texture header from the header free list, with video memory for every mip level
+static D3DTexture *CreateTextureHeader(RwRasterFull *r, RwXboxRasterExt *ext, RwInt32 d3dFormat)
+{
+    D3DTexture *t = (D3DTexture *)RwFreeListAlloc(s_textureHeaders, rwMEMHINTDUR_EVENT | 0x411);
+    XGSetTextureHeader(r->width, r->height, ext->maxLevels, 0, (D3DFORMAT)d3dFormat, 0, t, 0, 0);
+    RwUInt32 bytes = 0;
+    if (d3dFormat == D3DFMT_DXT1 || d3dFormat == D3DFMT_DXT3 || d3dFormat == D3DFMT_DXT5) {
+        RwUInt32 shift = d3dFormat == D3DFMT_DXT1 ? 3 : 4;   // 8 / 16 bytes per 4x4 block
+        for (RwUInt32 level = 0; level < ext->maxLevels; level++) {
+            RwUInt32 bw = ((RwUInt32)r->width >> level) >> 2, bh = ((RwUInt32)r->height >> level) >> 2;
+            bytes += (bw ? bw : 1) * (bh ? bh : 1) << shift;
+        }
+    } else {
+        RwUInt32 w = r->width, h = r->height;
+        for (RwUInt32 level = ext->maxLevels; level; level--) {
+            bytes += (r->depth >> 3) * h * w;
+            w = w >> 1 ? w >> 1 : 1;
+            h = h >> 1 ? h >> 1 : 1;
+        }
+    }
+    t->Data = _rwXbVideoMemoryAlloc((bytes + 3) & ~3u, 0x80);
+    if (!t->Data) {
+        RwFreeListFree(s_textureHeaders, t);
+        return 0;
+    }
+    return t;
+}
+
+// RW 0x001DC8B0: release a raster's palette (headers D3D made itself are D3D-released)
+static void DestroyPalette(D3DPalette *p)
+{
+    if (p->Common & D3DCOMMON_D3DCREATED) {
+        D3DResource_Release(p);
+        return;
+    }
+    if (p->Common & 0x780000)   // still referenced by the device (D3DCOMMON_INTREFCOUNT)
+        for (DWORD stage = 0; stage < 4; stage++)
+            D3DDevice_SetPalette(stage, 0);
+    p->BlockUntilNotBusy();
+    _rwXbVideoMemoryFree(p->Data);
+    RwFreeListFree(s_paletteHeaders, p);
+}
+
+// RW 0x001DC700: release a raster's texture
+static void DestroyTexture(D3DBaseTexture *t)
+{
+    if (t->Common & D3DCOMMON_D3DCREATED) {
+        D3DResource_Release(t);
+        return;
+    }
+    if (t->Common & 0x780000)
+        for (DWORD stage = 0; stage < 4; stage++) {
+            g_rwXbStageTexture[stage] = 0;
+            D3DDevice_SetTexture(stage, 0);
+        }
+    t->BlockUntilNotBusy();
+    _rwXbVideoMemoryFree(t->Data);
+    RwFreeListFree(s_textureHeaders, t);
+}
+
 // RW 0x001DC9B0: a D3D texture (and palette) for a normal / texture / camera-texture raster
 static RwBool CreateTexture(RwRasterFull *r, RwXboxRasterExt *ext, RwBool linear)
 {
-    (void)r; (void)ext; (void)linear;
-    return _rwPortStdTrap("_rwXbRasterCreateTexture (0x001DC9B0, 0x001DC760)");
+    RwUInt32 format = r->cFormat;
+    RwBool pal4 = (format & rwRASTERFORMATPAL4) != 0;
+    RwInt32 d3dFormat;
+    if (!pal4 && !(format & rwRASTERFORMATPAL8)) {
+        d3dFormat = FormatEntry(format, linear).d3dFormat;
+    } else {
+        D3DPalette *p = (D3DPalette *)RwFreeListAlloc(s_paletteHeaders, rwMEMHINTDUR_EVENT | 0x411);
+        ext->palette = p;
+        XGSetPaletteHeader(pal4 ? 3 : 0, p, 0);   // D3DPALETTE_32 / D3DPALETTE_256
+        p->Data = _rwXbVideoMemoryAlloc((pal4 ? 32 : 256) * 4, 0x40);
+        if (!p->Data) {
+            RwFreeListFree(s_paletteHeaders, p);
+            ext->palette = 0;
+            RWERROR(2);   // "Failed to create palette."
+            return 0;
+        }
+        d3dFormat = D3DFMT_P8;
+    }
+    ext->alpha = FormatEntry(format, linear).hasAlpha;
+    ext->texture = CreateTextureHeader(r, ext, d3dFormat);
+    if (!ext->texture) {
+        if (d3dFormat == D3DFMT_P8)
+            DestroyPalette(ext->palette);
+        RWERROR(2);   // "Failed to create surface."
+        return 0;
+    }
+    return 1;
+}
+
+// RW 0x001DCDC0 _rwXbRasterDestroy (rwSTANDARDRASTERDESTROY: pInOut = the raster). Sub-rasters own nothing.
+RWXB_STD(_rwXbRasterDestroy)
+{
+    (void)pOut; (void)nIn;
+    RwRasterFull *r = (RwRasterFull *)pInOut;
+    RwXboxRasterExt *ext = RASTEREXTFROMRASTER(r);
+    if (r->parent != r || (r->cFlags & rwRASTERDONTALLOCATE))
+        return 1;
+    switch (r->cType) {
+    case rwRASTERTYPENORMAL:
+    case rwRASTERTYPETEXTURE:
+    case rwRASTERTYPECAMERATEXTURE:
+        if (r->cType == rwRASTERTYPECAMERATEXTURE)
+            _rwXbRestoreRenderTarget();   // it may be the current render target
+        _rwXbRenderStateRasterDestroyed(r);
+        if (r->cFormat & (rwRASTERFORMATPAL8 | rwRASTERFORMATPAL4)) {
+            DestroyPalette(ext->palette);
+            ext->palette = 0;
+        }
+        DestroyTexture((D3DBaseTexture *)ext->texture);
+        ext->texture = 0;
+        return 1;
+    case 1:   // z buffer: unless it is the device's own
+        if (ext->texture != _RwXbDevice.depthStencil) {
+            _rwXbRestoreRenderTarget();
+            D3DResource_Release((D3DResource *)ext->texture);
+        }
+        ext->texture = 0;
+        return 1;
+    case 2:   // camera: the back buffer belongs to the device
+        return 1;
+    default:
+        RWERROR(0x8000000D);
+        return 0;
+    }
+}
+
+// RW 0x001DCF50 _rwXbRasterSubRaster (pOut = the sub-raster, pInOut = its parent)
+RWXB_STD(_rwXbRasterSubRaster)
+{
+    (void)nIn;
+    RwRasterFull *sub = (RwRasterFull *)pOut, *r = (RwRasterFull *)pInOut;
+    sub->stride = r->stride;
+    sub->depth = r->depth;
+    sub->cType = r->cType;
+    sub->cFormat = r->cFormat;
+    return 1;
+}
+
+// RW 0x001DCF40 _rwXbTextureSetRaster (pOut = the texture, pInOut = the raster): texture->raster
+RWXB_STD(_rwXbTextureSetRaster)
+{
+    (void)nIn;
+    *(void **)pOut = pInOut;
+    return 1;
+}
+
+// RW 0x001DCEB0 _rwXbRasterGetMipLevels
+RWXB_STD(_rwXbRasterGetMipLevels)
+{
+    (void)nIn;
+    *(RwInt32 *)pOut = RASTEREXTFROMRASTER(pInOut)->maxLevels;
+    return 1;
 }
 
 // RW 0x001DCB70 _rwXbRasterCreate (rwSTANDARDRASTERCREATE: pInOut = the raster, nIn = the create flags)
@@ -179,9 +332,9 @@ RWXB_STD(_rwXbRasterCreate)
     r->stride = 0;
     ext->texture = 0;
     ext->palette = 0;
-    ext->alpha = 0xFF;
+    ext->lockedMipLevel = 0xFF;
     ext->cube = 0;
-    ext->face = 0;
+    ext->alpha = 0;
     ext->dxtFormat = 0;
     ext->lockFlags = 0;
     if (flags & 0x8000) {   // rwRASTERFORMATMIPMAP: a full chain

@@ -307,9 +307,9 @@ struct RwXboxRasterExt {             // 0x18
     D3DPalette *palette;             // +0x04
     RwUInt32 lockedLevel;            // +0x08
     void *lockedSurface;             // +0x0C
-    RwUInt8 alpha;                   // +0x10 0xFF: not computed yet
+    RwUInt8 lockedMipLevel;          // +0x10 0xFF: none locked (set so by the raster create)
     RwUInt8 cube;                    // +0x11
-    RwUInt8 face;                    // +0x12
+    RwUInt8 alpha;                   // +0x12 the format has alpha (format table byte 5)
     RwUInt8 maxLevels;               // +0x13
     RwUInt8 dxtFormat;               // +0x14
     RwUInt8 lockFlags;               // +0x15

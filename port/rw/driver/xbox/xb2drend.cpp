@@ -5,7 +5,7 @@
 #include <port/xbedata.h>
 #include <xtl.h>
 
-static DWORD s_im2DShaders[3];   // RW 0x0041ADC8 / 0x0041ADCC / 0x0041ADD0
+extern DWORD s_im2DShaders[3];   // RW 0x0041ADC8 / 0x0041ADCC / 0x0041ADD0
 
 static const DWORD *XbeDwords(unsigned va) { return (const DWORD *)PortXbeAddress(va); }
 

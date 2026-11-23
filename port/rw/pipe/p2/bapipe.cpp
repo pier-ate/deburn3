@@ -6,17 +6,18 @@
 // without them. Anything that asks for a pipeline must be ported first.
 #include "../../rwport.h"
 
-static RwModuleInfo pipeModule;   // RW 0x007591D8 (offset)
+extern RwInt32 pipeModuleGlobalsOffset;   // RW 0x007591D8 (the Xbox module keeps no instance count beside it)
+static RwInt32 s_pipeModuleInstances;     // port-only
 
 void *_rwPipeOpen(void *instance, RwInt32 offset, RwInt32)
 {
-    pipeModule.globalsOffset = offset;
-    pipeModule.numInstances++;
+    pipeModuleGlobalsOffset = offset;
+    s_pipeModuleInstances++;
     return instance;
 }
 
 void *_rwPipeClose(void *instance, RwInt32, RwInt32)
 {
-    pipeModule.numInstances--;
+    s_pipeModuleInstances--;
     return instance;
 }

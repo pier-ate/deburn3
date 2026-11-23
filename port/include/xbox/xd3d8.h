@@ -372,6 +372,10 @@ void WINAPI D3DDevice_SetPalette(DWORD Stage, D3DPalette *pPalette);
 void WINAPI D3DDevice_BeginVisibilityTest();
 HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD Index);
 HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD Index, UINT *pResult, ULONGLONG *pTimeStamp);
+void WINAPI D3DDevice_DrawVertices(D3DPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT VertexCount);
+void WINAPI D3DDevice_DrawIndexedVertices(D3DPRIMITIVETYPE PrimitiveType, UINT VertexCount, CONST WORD *pIndexData);
+void WINAPI D3DDevice_DrawVerticesUP(D3DPRIMITIVETYPE PrimitiveType, UINT VertexCount,
+                                     CONST void *pVertexStreamZeroData, UINT VertexStreamZeroStride);
 DWORD *WINAPI D3DDevice_BeginPush(DWORD Count);
 void WINAPI D3DDevice_EndPush(DWORD *pPush);
 

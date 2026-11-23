@@ -3,8 +3,8 @@
 // code; placed with src/plcore/bacolor.c by its id's neighbourhood only).
 #include "../rwport.h"
 
-static RwModuleInfo module412;              // RW 0x0041ACC4
-static RwFreeList s_module412FreeListSpace; // RW 0x0041ACA0
+extern RwModuleInfo module412;              // RW 0x0041ACC4
+extern RwFreeList s_module412FreeListSpace; // RW 0x0041ACA0
 
 void *_rwModule412Open(void *instance, RwInt32 offset, RwInt32)
 {
