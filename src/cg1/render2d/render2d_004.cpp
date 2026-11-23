@@ -59,14 +59,12 @@ void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs,
         float inv = 1.0f / Sqrt(n.x * n.x + n.y * n.y);
         n.x *= inv;
         n.y *= inv;
-        n.x *= thickness;
-        n.y *= thickness;
         int j = i * 2;
-        corners[j] = CVec2(n.x + segs[i].x, segs[i].y + n.y);
+        corners[j] = CVec2(n.x * thickness + segs[i].x, segs[i].y + n.y * thickness);
         uvs[j].x = segs[i].v;
         uvs[j].y = 0.0f;
         j++;
-        corners[j] = CVec2(segs[i].x - n.x, segs[i].y - n.y);
+        corners[j] = CVec2(segs[i].x - n.x * thickness, segs[i].y - n.y * thickness);
         uvs[j].x = segs[i].v;
         uvs[j].y = 1.0f;
     }
