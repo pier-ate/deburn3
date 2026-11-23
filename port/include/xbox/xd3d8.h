@@ -1,0 +1,341 @@
+// PC-port shim: the Xbox D3D8 API surface the game uses (docs/research/pc-port.md), implemented later by
+// port/xd3d on the backend interface. Our own declarations: names, values and layouts are the Xbox ones (game
+// structs embed these types at fixed offsets, and game tables hold the raw state values), written only for what
+// tools/portbuild.py reports as used. Add to it from build/reports/portbuild_idents.tsv.
+#pragma once
+#define _D3D8_H_   // the XDK header's guard: game headers test it before declaring D3D functions themselves
+
+#include <windows.h>
+
+typedef DWORD D3DCOLOR;
+
+// ---- enums (Xbox values) ----
+typedef enum _D3DFORMAT {
+    D3DFMT_X1R5G5B5 = 0x03,
+    D3DFMT_A8R8G8B8 = 0x06,
+    D3DFMT_X8R8G8B8 = 0x07,
+    D3DFMT_LIN_X1R5G5B5 = 0x1C,
+    D3DFMT_LIN_X8R8G8B8 = 0x1E,
+    D3DFMT_LIN_D24S8 = 0x2E,
+    D3DFMT_R5G6B5 = 0x05,
+    D3DFMT_P8 = 0x0B,
+    D3DFMT_DXT1 = 0x0C,
+    D3DFMT_LIN_R5G6B5 = 0x11,
+    D3DFMT_LIN_A8R8G8B8 = 0x12,
+    D3DFMT_V8U8 = 0x28,
+    D3DFMT_FORCE_DWORD = 0x7fffffff
+} D3DFORMAT;
+
+typedef enum _D3DRENDERSTATETYPE {
+    D3DRS_ZFUNC = 57,
+    D3DRS_ALPHAFUNC = 58,
+    D3DRS_ALPHABLENDENABLE = 59,
+    D3DRS_ALPHATESTENABLE = 60,
+    D3DRS_ALPHAREF = 61,
+    D3DRS_SRCBLEND = 62,
+    D3DRS_DESTBLEND = 63,
+    D3DRS_ZWRITEENABLE = 64,
+    D3DRS_DITHERENABLE = 65,
+    D3DRS_BLENDOP = 74,
+    D3DRS_SPECULARENABLE = 103,
+    D3DRS_POINTSIZE = 116,
+    D3DRS_POINTSIZE_MIN = 117,
+    D3DRS_POINTSPRITEENABLE = 118,
+    D3DRS_POINTSCALEENABLE = 119,
+    D3DRS_POINTSCALE_A = 120,
+    D3DRS_POINTSCALE_B = 121,
+    D3DRS_POINTSCALE_C = 122,
+    D3DRS_POINTSIZE_MAX = 123,
+    D3DRS_ZENABLE = 143,
+    D3DRS_CULLMODE = 147,
+    D3DRS_MAX = 166,
+    D3DRS_FORCE_DWORD = 0x7fffffff
+} D3DRENDERSTATETYPE;
+
+typedef enum _D3DTEXTURESTAGESTATETYPE {
+    D3DTSS_ADDRESSU = 0,
+    D3DTSS_ADDRESSV = 1,
+    D3DTSS_ALPHAKILL = 11,
+    D3DTSS_COLOROP = 12,
+    D3DTSS_COLORARG1 = 14,
+    D3DTSS_COLORARG2 = 15,
+    D3DTSS_ALPHAOP = 16,
+    D3DTSS_ALPHAARG1 = 18,
+    D3DTSS_ALPHAARG2 = 19,
+    D3DTSS_MAX = 32,
+    D3DTSS_FORCE_DWORD = 0x7fffffff
+} D3DTEXTURESTAGESTATETYPE;
+#define D3DTSS_MAXSTAGES 4
+
+typedef enum _D3DTEXTUREOP {
+    D3DTOP_DISABLE = 1,
+    D3DTOP_SELECTARG1 = 2,
+    D3DTOP_MODULATE = 4,
+    D3DTOP_MODULATE2X = 5,
+    D3DTOP_FORCE_DWORD = 0x7fffffff
+} D3DTEXTUREOP;
+
+#define D3DTA_DIFFUSE 0x00000000
+#define D3DTA_TEXTURE 0x00000002
+
+typedef enum _D3DTEXTUREADDRESS {
+    D3DTADDRESS_WRAP = 1,
+    D3DTADDRESS_CLAMP = 3,
+    D3DTADDRESS_FORCE_DWORD = 0x7fffffff
+} D3DTEXTUREADDRESS;
+
+typedef enum _D3DTEXTUREALPHAKILL {
+    D3DTALPHAKILL_DISABLE = 0,
+    D3DTALPHAKILL_ENABLE = 4,
+    D3DTALPHAKILL_FORCE_DWORD = 0x7fffffff
+} D3DTEXTUREALPHAKILL;
+
+typedef enum _D3DBLEND {
+    D3DBLEND_ZERO = 0,
+    D3DBLEND_ONE = 1,
+    D3DBLEND_SRCALPHA = 0x302,
+    D3DBLEND_INVSRCALPHA = 0x303,
+    D3DBLEND_FORCE_DWORD = 0x7fffffff
+} D3DBLEND;
+
+typedef enum _D3DBLENDOP {
+    D3DBLENDOP_ADD = 0x8006,
+    D3DBLENDOP_REVSUBTRACT = 0x800b,
+    D3DBLENDOP_FORCE_DWORD = 0x7fffffff
+} D3DBLENDOP;
+
+typedef enum _D3DCMPFUNC {
+    D3DCMP_LESS = 0x201,
+    D3DCMP_LESSEQUAL = 0x203,
+    D3DCMP_GREATER = 0x204,
+    D3DCMP_FORCE_DWORD = 0x7fffffff
+} D3DCMPFUNC;
+
+typedef enum _D3DCULL {
+    D3DCULL_NONE = 0,
+    D3DCULL_CW = 0x900,
+    D3DCULL_FORCE_DWORD = 0x7fffffff
+} D3DCULL;
+
+typedef enum _D3DZBUFFERTYPE {
+    D3DZB_FALSE = 0,
+    D3DZB_TRUE = 1,
+    D3DZB_FORCE_DWORD = 0x7fffffff
+} D3DZBUFFERTYPE;
+
+typedef enum _D3DPRIMITIVETYPE {
+    D3DPT_TRIANGLELIST = 5,
+    D3DPT_TRIANGLESTRIP = 6,
+    D3DPT_QUADLIST = 8,
+    D3DPT_FORCE_DWORD = 0x7fffffff
+} D3DPRIMITIVETYPE;
+
+typedef enum _D3DTRANSFORMSTATETYPE {
+    D3DTS_VIEW = 0,
+    D3DTS_PROJECTION = 1,
+    D3DTS_WORLD = 6,
+    D3DTS_FORCE_DWORD = 0x7fffffff
+} D3DTRANSFORMSTATETYPE;
+
+typedef enum _D3DRESOURCETYPE {
+    D3DRTYPE_TEXTURE = 3,
+    D3DRTYPE_CUBETEXTURE = 5,
+    D3DRTYPE_FORCE_DWORD = 0x7fffffff
+} D3DRESOURCETYPE;
+
+typedef enum _D3DMULTISAMPLE_TYPE { D3DMULTISAMPLE_NONE = 0x11, D3DMULTISAMPLE_FORCE_DWORD = 0x7fffffff } D3DMULTISAMPLE_TYPE;
+typedef DWORD D3DPOOL;
+#define D3DPOOL_DEFAULT 0
+
+#define D3DFVF_XYZ 0x002
+#define D3DFVF_XYZRHW 0x004
+#define D3DFVF_DIFFUSE 0x040
+#define D3DFVF_TEX1 0x100
+#define D3DFVF_TEX4 0x400
+
+#define D3DVSDE_POSITION 0
+#define D3DVSDE_DIFFUSE 3
+#define D3DVSDE_TEXCOORD0 9
+
+typedef enum _D3DCUBEMAP_FACES {
+    D3DCUBEMAP_FACE_POSITIVE_X = 0,
+    D3DCUBEMAP_FACE_NEGATIVE_X = 1,
+    D3DCUBEMAP_FACE_POSITIVE_Y = 2,
+    D3DCUBEMAP_FACE_NEGATIVE_Y = 3,
+    D3DCUBEMAP_FACE_POSITIVE_Z = 4,
+    D3DCUBEMAP_FACE_NEGATIVE_Z = 5,
+    D3DCUBEMAP_FACE_FORCE_DWORD = 0x7fffffff
+} D3DCUBEMAP_FACES;
+
+#define D3DUSAGE_RENDERTARGET 0x00000001L
+#define D3DUSAGE_DEPTHSTENCIL 0x00000002L
+#define D3DCOMMON_TYPE_MASK 0x00070000
+#define D3DCOMMON_TYPE_PUSHBUFFER 0x00020000
+#define D3DTILE_ALIGNMENT 0x4000
+
+// ---- plain structs ----
+typedef struct _D3DMATRIX {
+    union {
+        struct {
+            float _11, _12, _13, _14;
+            float _21, _22, _23, _24;
+            float _31, _32, _33, _34;
+            float _41, _42, _43, _44;
+        };
+        float m[4][4];
+    };
+} D3DMATRIX;
+
+typedef struct _D3DRECT { LONG x1, y1, x2, y2; } D3DRECT;
+typedef struct _D3DGAMMARAMP { BYTE red[256], green[256], blue[256]; } D3DGAMMARAMP;
+#define D3DSGR_NO_CALIBRATION 0x00000000L
+typedef struct _D3DVIEWPORT8 { DWORD X, Y, Width, Height; float MinZ, MaxZ; } D3DVIEWPORT8;
+typedef struct _D3DLOCKED_RECT { INT Pitch; void *pBits; } D3DLOCKED_RECT;
+typedef struct _D3DTILE { DWORD Flags; void *pMemory; DWORD Size, Pitch, ZStartTag, ZOffset; } D3DTILE;
+
+typedef struct _D3DSURFACE_DESC {
+    D3DFORMAT Format;
+    D3DRESOURCETYPE Type;
+    DWORD Usage;
+    UINT Size;
+    D3DMULTISAMPLE_TYPE MultiSampleType;
+    UINT Width, Height;
+} D3DSURFACE_DESC;
+
+// Register-combiner pixel shader (translated to HLSL by port/xd3d).
+typedef struct _D3DPIXELSHADERDEF {
+    DWORD PSAlphaInputs[8];
+    DWORD PSFinalCombinerInputsABCD;
+    DWORD PSFinalCombinerInputsEFG;
+    DWORD PSConstant0[8];
+    DWORD PSConstant1[8];
+    DWORD PSAlphaOutputs[8];
+    DWORD PSRGBInputs[8];
+    DWORD PSCompareMode;
+    DWORD PSFinalCombinerConstant0;
+    DWORD PSFinalCombinerConstant1;
+    DWORD PSRGBOutputs[8];
+    DWORD PSCombinerCount;
+    DWORD PSTextureModes;
+    DWORD PSDotMapping;
+    DWORD PSInputTexture;
+    DWORD PSC0Mapping;
+    DWORD PSC1Mapping;
+    DWORD PSFinalCombinerConstants;
+} D3DPIXELSHADERDEF;
+
+// ---- resources: the Xbox headers' layouts (Common / Data / Lock, then Format / Size) ----
+struct D3DDevice;
+
+struct D3DResource {
+    ULONG WINAPI AddRef();
+    ULONG WINAPI Release();
+    BOOL WINAPI IsBusy();
+    void WINAPI BlockUntilNotBusy();
+    void WINAPI Register(void *pBase);
+
+    DWORD Common;
+    DWORD Data;
+    DWORD Lock;
+};
+
+struct D3DPixelContainer : public D3DResource {
+    DWORD Format;
+    DWORD Size;
+};
+
+struct D3DBaseTexture : public D3DPixelContainer {
+    DWORD WINAPI GetLevelCount();
+};
+
+struct D3DSurface;
+
+struct D3DTexture : public D3DBaseTexture {
+    HRESULT WINAPI GetLevelDesc(UINT Level, D3DSURFACE_DESC *pDesc);
+    HRESULT WINAPI GetSurfaceLevel(UINT Level, D3DSurface **ppSurfaceLevel);
+    HRESULT WINAPI LockRect(UINT Level, D3DLOCKED_RECT *pLockedRect, CONST RECT *pRect, DWORD Flags);
+    HRESULT WINAPI UnlockRect(UINT Level);
+};
+
+struct D3DCubeTexture : public D3DBaseTexture {};
+
+struct D3DSurface : public D3DPixelContainer {
+    D3DBaseTexture *Parent;
+    HRESULT WINAPI GetDesc(D3DSURFACE_DESC *pDesc);
+    HRESULT WINAPI LockRect(D3DLOCKED_RECT *pLockedRect, CONST RECT *pRect, DWORD Flags);
+    HRESULT WINAPI UnlockRect();
+};
+
+struct D3DVertexBuffer : public D3DResource {
+    HRESULT WINAPI Lock(UINT OffsetToLock, UINT UnusedSizeToLock, BYTE **ppbData, DWORD Flags);
+    HRESULT WINAPI Unlock();
+};
+
+struct D3DPalette : public D3DResource {
+    HRESULT WINAPI Lock(D3DCOLOR **ppColors, DWORD Flags);
+    HRESULT WINAPI Unlock();
+};
+
+extern "C" D3DDevice *D3D__pDevice;
+extern "C" DWORD D3D__DirtyFlags;
+
+// ---- device functions (extern "C", as in the XDK) ----
+extern "C" {
+void WINAPI D3DDevice_SetRenderState(D3DRENDERSTATETYPE State, DWORD Value);
+void WINAPI D3DDevice_SetTextureStageState(DWORD Stage, D3DTEXTURESTAGESTATETYPE Type, DWORD Value);
+void __fastcall D3DDevice_SetVertexShaderConstant1(INT Register, CONST void *pConstantData);
+void __fastcall D3DDevice_SetVertexShaderConstant4(INT Register, CONST void *pConstantData);
+void __fastcall D3DDevice_SetVertexShaderConstantNotInlineFast(INT Register, CONST void *pConstantData, DWORD ConstantCount);
+void WINAPI D3DDevice_SetVertexShaderConstant(INT Register, CONST void *pConstantData, DWORD ConstantCount);
+void WINAPI D3DDevice_SetPixelShaderConstant(DWORD Register, CONST void *pConstantData, DWORD ConstantCount);
+void WINAPI D3DDevice_SetRenderTarget(D3DSurface *pRenderTarget, D3DSurface *pNewZStencil);
+void WINAPI D3DDevice_SetRenderTargetFast(D3DSurface *pRenderTarget, D3DSurface *pNewZStencil, DWORD Flags);
+void WINAPI D3DDevice_SetGammaRamp(DWORD Flags, CONST D3DGAMMARAMP *pRamp);
+void WINAPI D3DDevice_GetTransform(D3DTRANSFORMSTATETYPE State, D3DMATRIX *pMatrix);
+HRESULT WINAPI D3DDevice_GetRenderTarget(D3DSurface **ppRenderTarget);
+HRESULT WINAPI D3DDevice_GetDepthStencilSurface(D3DSurface **ppZStencilSurface);
+D3DSurface *WINAPI D3DDevice_GetDepthStencilSurface2();
+D3DSurface *WINAPI D3DDevice_GetBackBuffer2(INT BackBuffer);
+void WINAPI D3DDevice_Clear(DWORD Count, CONST D3DRECT *pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil);
+void WINAPI D3DDevice_SetTransform(D3DTRANSFORMSTATETYPE State, CONST D3DMATRIX *pMatrix);
+void WINAPI D3DDevice_SetStreamSource(UINT StreamNumber, D3DVertexBuffer *pStreamData, UINT Stride);
+HRESULT WINAPI D3DDevice_CreateVertexShader(CONST DWORD *pDeclaration, CONST DWORD *pFunction, DWORD *pHandle, DWORD Usage);
+void WINAPI D3DDevice_CreatePixelShader(CONST D3DPIXELSHADERDEF *pPSDef, DWORD *pHandle);
+void WINAPI D3DDevice_SetVertexShader(DWORD Handle);
+void WINAPI D3DDevice_SetPixelShader(DWORD Handle);
+void WINAPI D3DDevice_Begin(D3DPRIMITIVETYPE PrimitiveType);
+void WINAPI D3DDevice_End();
+void WINAPI D3DDevice_SetVertexData2f(INT Register, float a, float b);
+void WINAPI D3DDevice_SetVertexData4f(INT Register, float a, float b, float c, float d);
+void WINAPI D3DDevice_SetVertexDataColor(INT Register, D3DCOLOR Color);
+void WINAPI D3DDevice_GetViewport(D3DVIEWPORT8 *pViewport);
+void WINAPI D3DDevice_SetViewport(CONST D3DVIEWPORT8 *pViewport);
+void WINAPI D3DDevice_SetScissors(DWORD Count, BOOL Exclusive, CONST D3DRECT *pRects);
+void WINAPI D3DDevice_SetTile(DWORD Index, CONST D3DTILE *pTile);
+DWORD WINAPI D3DDevice_Swap(DWORD Flags);
+D3DVertexBuffer *WINAPI D3DDevice_CreateVertexBuffer2(UINT Length);
+D3DSurface *WINAPI D3DDevice_CreateSurface2(DWORD Width, DWORD Height, DWORD Usage, D3DFORMAT Format);
+HRESULT WINAPI D3DDevice_CreateTexture(UINT Width, UINT Height, UINT Levels, DWORD Usage, D3DFORMAT Format,
+                                       D3DPOOL UnusedPool, D3DTexture **ppTexture);
+D3DTexture *WINAPI D3DDevice_CreateTexture2(DWORD Width, DWORD Height, DWORD Depth, DWORD Levels, DWORD Usage,
+                                            D3DFORMAT Format, D3DRESOURCETYPE D3DType);
+void WINAPI D3DDevice_SetTexture(DWORD Stage, D3DBaseTexture *pTexture);
+void WINAPI D3DDevice_SetPalette(DWORD Stage, D3DPalette *pPalette);
+void WINAPI D3DDevice_BeginVisibilityTest();
+HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD Index);
+HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD Index, UINT *pResult, ULONGLONG *pTimeStamp);
+DWORD *WINAPI D3DDevice_BeginPush(DWORD Count);
+void WINAPI D3DDevice_EndPush(DWORD *pPush);
+
+ULONG WINAPI D3DResource_AddRef(D3DResource *pThis);
+ULONG WINAPI D3DResource_Release(D3DResource *pThis);
+void WINAPI D3DResource_Register(D3DResource *pThis, void *pBase);
+HRESULT WINAPI D3DVertexBuffer_Lock(D3DVertexBuffer *pThis, UINT OffsetToLock, UINT UnusedSizeToLock, BYTE **ppbData, DWORD Flags);
+HRESULT WINAPI D3DTexture_GetLevelDesc(D3DTexture *pThis, UINT Level, D3DSURFACE_DESC *pDesc);
+HRESULT WINAPI D3DTexture_GetSurfaceLevel(D3DTexture *pThis, UINT Level, D3DSurface **ppSurfaceLevel);
+HRESULT WINAPI D3DTexture_LockRect(D3DTexture *pThis, UINT Level, D3DLOCKED_RECT *pLockedRect, CONST RECT *pRect, DWORD Flags);
+D3DSurface *WINAPI D3DCubeTexture_GetCubeMapSurface2(D3DCubeTexture *pThis, D3DCUBEMAP_FACES FaceType, UINT Level);
+void WINAPI D3DSurface_LockRect(D3DSurface *pThis, D3DLOCKED_RECT *pLockedRect, CONST RECT *pRect, DWORD Flags);
+void WINAPI D3DDevice_GetScreenSpaceOffset(float *pX, float *pY);
+void WINAPI D3DDevice_SetScreenSpaceOffset(float x, float y);
+}

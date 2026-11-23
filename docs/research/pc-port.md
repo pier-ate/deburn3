@@ -72,6 +72,46 @@ through `D3DDevice_BeginPush` (`render_020.cpp`), immediate-mode `SetVertexData*
 | `.xmv` | 109 | XMV video | Decoder (WMV-family) or pre-converted video |
 | `dsstdfx.bin` | 1 | Xbox audio DSP effects image | Reimplement the effects used (reverb) |
 
+## Port build (`tools/portbuild.py`, 2026-11-23)
+
+```sh
+python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~2 min with --link
+```
+
+- **Separate code path (user rule, 2026-11-23).** `src/` and `include/` compile exactly as they are; there is no port
+  define for them to switch on. Port code lives under `port/`: shim headers in `port/include/` now, later
+  `port/xd3d/`, `port/platform/`, `port/audio/`, `port/rw/`. A matched TU that cannot build for the PC unchanged gets
+  a whole-file replacement at `port/src/<same path>`, which the tool compiles instead.
+- **Compiler:** Visual Studio 2022's x86 `cl.exe` (14.44) through vswhere; `/std:c++14 /permissive /Zc:forScope-
+  /Zc:wchar_t- /arch:SSE2 /O1`. `/Zc:wchar_t-` matters: VC 7.1 had `wchar_t` as `unsigned short` (`UTF16`).
+- **Shims (`port/include/`):** our own declarations of the XDK names the game uses, with the Xbox values and
+  layouts (game classes embed `XINPUT_STATE`, `DSMIXBINS`, `XNADDR`, `D3DTexture` at fixed offsets, and game tables
+  hold raw render-state values). Never XDK headers; the XDK was read only to check values and layouts. Learned:
+  the game's headers test the XDK guard `_D3D8_H_`; the XDK's D3D / XAPI / XG functions are `extern "C"`;
+  `D3DPOOL` is a `DWORD`; winbase.h's `GetFreeSpace` macro collides with `CAvoidance::GetFreeSpace` (undefined in
+  the xtl.h shim); the XDK's xtl.h reaches `<math.h>`.
+- **Mechanical transform:** `extern inline` (esc514's game-COMDAT idiom, 31 TUs) becomes a plain definition in a
+  copy under `build/port/xsrc/` (`#line` keeps diagnostics on the original). VS 2022's front end ICEs (C1001) on it in
+  9 TUs, and plain `inline` would not emit the out-of-line copy other TUs call.
+- **Result:** all 523 `src/` TUs compile. The link (`--link`, `build/reports/portlink.tsv`) has 3,111 unresolved
+  symbols and no duplicate definitions:
+
+  | Owner | Symbols | What |
+  |---|---|---|
+  | game + other data | ~2,520 | Globals the matching builds get from data stand-ins (`tools/datadefs.py`) |
+  | game functions | ~170 | Not decompiled yet, or declared in a header and defined nowhere in `src/` |
+  | Xbox API | ~112 | D3D, XAPI, DirectSound, XMV, XInput: `port/xd3d`, `port/platform`, `port/audio` |
+  | EA online SDK | ~140 | Lobby / Buddy / Rank / Voip / Tag: stub offline |
+  | RenderWare | ~90 | `port/rw`: the decompiled RenderWare graphics and audio |
+
+  C symbols without `@N` cannot be told apart as functions or data from the name (column "c").
+
+**Next: port data definitions.** Generate a definition for every unresolved global into `build/port/` (never
+committed: the initial values are game data), typed from its `extern` declaration (the `datadefs.py` collector), and
+fill it at start-up from the user's own `default.xbe` (`.data` / `.rdata` bytes at the global's address).
+Pointers inside that data are Xbox addresses: relocate them with `build/map/relocs.csv`'s DIR32 sites in data.
+Then stub the online SDK, add empty port-layer stubs, and get a linking executable.
+
 ## Workstreams
 
 1. **Build target.** A CMake (or plain script) build of `src/` for Win32 x86 with a modern MSVC/clang-cl, behind
@@ -91,7 +131,8 @@ through `D3DDevice_BeginPush` (`render_020.cpp`), immediate-mode `SetVertexData*
 ## First milestones
 
 1. `tools/portcensus.py` (done) and this plan.
-2. The port build target: compile `src/` for Win32 with shim headers; count compile errors and missing symbols per
-   subsystem (the port's own progress number).
+2. The port build target (done 2026-11-23): `tools/portbuild.py` compiles all 523 `src/` TUs for Win32; the link's
+   unresolved symbols by owner are the port's progress number.
+2b. A linking executable: port data definitions, online stubs, empty port-layer stubs.
 3. A window that clears the screen through `port/xd3d` on Vulkan, driven by the real `CGraphicsManager` start-up.
 4. The front-end loads `Frontend.txd` and draws the 2D layer.
