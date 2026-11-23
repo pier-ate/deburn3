@@ -23,6 +23,15 @@ typedef enum _D3DFORMAT {
     D3DFMT_LIN_R5G6B5 = 0x11,
     D3DFMT_LIN_A8R8G8B8 = 0x12,
     D3DFMT_V8U8 = 0x28,
+    D3DFMT_A1R5G5B5 = 0x02,
+    D3DFMT_LIN_A1R5G5B5 = 0x10,
+    D3DFMT_DXT3 = 0x0E,
+    D3DFMT_DXT5 = 0x0F,
+    D3DFMT_D24S8 = 0x2A,
+    D3DFMT_F24S8 = 0x2B,
+    D3DFMT_D16 = 0x2C,
+    D3DFMT_LIN_F24S8 = 0x2F,
+    D3DFMT_LIN_D16 = 0x30,
     D3DFMT_FORCE_DWORD = 0x7fffffff
 } D3DFORMAT;
 
@@ -278,6 +287,45 @@ struct D3DPalette : public D3DResource {
 
 extern "C" D3DDevice *D3D__pDevice;
 extern "C" DWORD D3D__DirtyFlags;
+extern "C" DWORD D3D__RenderState[];         // D3D's own copy of every render state (D3DRS_MAX)
+extern "C" DWORD D3D__TextureState[4][32];   // and of the deferred texture-stage states
+
+// ---- the Direct3D object and device creation ----
+typedef struct _D3DDISPLAYMODE {
+    UINT Width, Height, RefreshRate;
+    DWORD Flags;                     // D3DPRESENTFLAG_*
+    D3DFORMAT Format;
+} D3DDISPLAYMODE;
+
+typedef struct _D3DPRESENT_PARAMETERS_ {
+    UINT BackBufferWidth, BackBufferHeight;
+    D3DFORMAT BackBufferFormat;
+    UINT BackBufferCount;
+    D3DMULTISAMPLE_TYPE MultiSampleType;
+    DWORD SwapEffect;
+    HWND hDeviceWindow;
+    BOOL Windowed;
+    BOOL EnableAutoDepthStencil;
+    D3DFORMAT AutoDepthStencilFormat;
+    DWORD Flags;
+    UINT FullScreen_RefreshRateInHz;
+    UINT FullScreen_PresentationInterval;
+    struct D3DSurface *BufferSurfaces[3];
+    struct D3DSurface *DepthStencilSurface;
+} D3DPRESENT_PARAMETERS;
+
+extern "C" {
+void *WINAPI Direct3DCreate8(UINT SDKVersion);
+UINT WINAPI Direct3D_GetAdapterModeCount(UINT Adapter);
+HRESULT WINAPI Direct3D_EnumAdapterModes(UINT Adapter, UINT Mode, D3DDISPLAYMODE *pMode);
+HRESULT WINAPI Direct3D_CreateDevice(UINT Adapter, DWORD DeviceType, void *pUnused, DWORD BehaviorFlags,
+                                     D3DPRESENT_PARAMETERS *pPresentationParameters, D3DDevice **ppDevice);
+ULONG WINAPI D3DDevice_Release();
+D3DSurface *WINAPI D3DDevice_GetRenderTarget2();
+void WINAPI D3DDevice_DeleteVertexShader(DWORD Handle);
+void WINAPI D3DDevice_SetRenderStateNotInline(D3DRENDERSTATETYPE State, DWORD Value);
+void WINAPI D3DDevice_SetTextureStageStateNotInline(DWORD Stage, D3DTEXTURESTAGESTATETYPE Type, DWORD Value);
+}
 
 // ---- device functions (extern "C", as in the XDK) ----
 extern "C" {

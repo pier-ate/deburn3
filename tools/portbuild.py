@@ -197,7 +197,8 @@ def write_traps(log, path):
     for k, (sym, pretty) in enumerate(sorted(syms.items())):
         is_data = bool(re.match(r"\?[^@]+(@[^@]+)*@@[23]", sym))
         if not sym.startswith("?") and not re.search(r"@\d+$", sym) and not sym.startswith("@"):
-            is_data = bool(re.match(r"_g_", sym))     # C names: only g_ globals are data
+            # C names: g_ globals and the XDK's data (D3D__pDevice, XDEVICE_TYPE_*_TABLE, D3D__RenderState ..)
+            is_data = bool(re.match(r"_(g_|D3D__|XDEVICE_TYPE_|[A-Z0-9_]+_TABLE$)", sym))
         cname = f"port_trap_{k}"
         esc = pretty.replace("\\", "\\\\").replace('"', '\\"')
         if is_data:
@@ -359,6 +360,7 @@ def link(env, results, extra=(), log_name="link.log", report=True):
         f.write("\n".join(f'"{o}"' for o in objs))
     out = os.path.join(ROOT, "build", "port", "b3port.exe")
     r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:CONSOLE", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
+                        f"/MAP:{out[:-4]}.map",
                         f"@{rsp}", "ws2_32.lib", "winmm.lib"], env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:

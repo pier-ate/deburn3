@@ -1,0 +1,98 @@
+// PC port: RenderWare src/baframe.c -- frames: the frame module, RwFrameCreate, attaching objects to frames, and
+// marking frame hierarchies dirty (RwFrameUpdateObjects).
+#include "rwport.h"
+
+RwPluginRegistry frameTKList = {0xB0, 0xB0, 0, 0, 0, 0};   // RW 0x003C0A24
+
+static RwModuleInfo frameModule;          // RW 0x0041AB04
+static RwFreeList s_frameFreeListSpace;   // RW 0x0041AAE0
+
+static RwFreeList *&FrameFreeList() { return *RwEngineGlobal<RwFreeList *>(frameModule.globalsOffset); }
+
+enum { rwFRAMEPRIVATEHIERARCHYSYNCLTM = 1, rwFRAMEPRIVATEHIERARCHYSYNCOBJ = 2,
+       rwFRAMEPRIVATESUBTREESYNCLTM = 4, rwFRAMEPRIVATESUBTREESYNCOBJ = 8 };
+enum { rwMATRIXTYPEORTHONORMAL_IDENTITY = 0x20003 };   // rwMATRIXTYPEORTHONORMAL | rwMATRIXINTERNALIDENTITY
+
+// RW 0x001DCF80 _rwFrameOpen
+void *_rwFrameOpen(void *instance, RwInt32 offset, RwInt32)
+{
+    frameModule.globalsOffset = offset;
+    RwFreeList *fl = RwFreeListCreateAndPreallocateSpace(frameTKList.sizeOfStruct, 50, 16, 1,
+                                                         &s_frameFreeListSpace, rwMEMHINTDUR_GLOBAL | 0xE);
+    FrameFreeList() = fl;
+    if (!fl)
+        return 0;
+    rwLinkListInitialize(&RWSRCGLOBAL(dirtyFrameList));
+    frameModule.numInstances++;
+    return instance;
+}
+
+// RW 0x001DCFE0 _rwFrameClose
+void *_rwFrameClose(void *instance, RwInt32, RwInt32)
+{
+    if (FrameFreeList()) {
+        RwFreeListDestroy(FrameFreeList());
+        FrameFreeList() = 0;
+    }
+    frameModule.numInstances--;
+    return instance;
+}
+
+static void MatrixSetIdentity(RwMatrix *m)
+{
+    memset(m, 0, sizeof(*m));
+    m->right.x = m->up.y = m->at.z = 1.0f;
+    m->flags = rwMATRIXTYPEORTHONORMAL_IDENTITY;
+}
+
+// RW 0x001DD080 (RwFrameCreate's initialisation): an identity root frame with no children or objects
+static void FrameInit(RwFrameFull *f)
+{
+    rwLinkListInitialize(&f->objectList);
+    f->object.type = 0;   // rwFRAME
+    f->object.subType = f->object.flags = f->object.privateFlags = 0;
+    f->object.parent = 0;
+    MatrixSetIdentity(&f->modelling);
+    MatrixSetIdentity(&f->ltm);
+    f->child = 0;
+    f->next = 0;
+    f->root = f;
+    _rwPluginRegistryInitObject(&frameTKList, f);
+}
+
+// RW 0x001DD160 RwFrameCreate
+extern "C" RwFrame *RwFrameCreate(void)
+{
+    RwFrameFull *f = (RwFrameFull *)RwFreeListAlloc(FrameFreeList(), rwMEMHINTDUR_EVENT | 0xE);
+    if (!f)
+        return 0;
+    FrameInit(f);
+    return (RwFrame *)f;
+}
+
+// RW 0x001DD220 RwFrameUpdateObjects: queue the hierarchy's root on the dirty list, mark the frame's subtree
+extern "C" RwFrame *RwFrameUpdateObjects(RwFrame *frame)
+{
+    RwFrameFull *f = (RwFrameFull *)frame;
+    RwFrameFull *root = f->root;
+    RwUInt8 old = root->object.privateFlags;
+    if (!(old & (rwFRAMEPRIVATEHIERARCHYSYNCLTM | rwFRAMEPRIVATEHIERARCHYSYNCOBJ)))
+        rwLinkListAddLLLink(&RWSRCGLOBAL(dirtyFrameList), &root->inDirtyListLink);
+    root->object.privateFlags = old | rwFRAMEPRIVATEHIERARCHYSYNCLTM | rwFRAMEPRIVATEHIERARCHYSYNCOBJ;
+    f->object.privateFlags |= rwFRAMEPRIVATESUBTREESYNCLTM | rwFRAMEPRIVATESUBTREESYNCOBJ;
+    return frame;
+}
+
+// RW 0x001E0900 _rwObjectHasFrameSetFrame: move an object (camera, light ..) onto another frame's object list
+extern "C" void *_rwObjectHasFrameSetFrame(void *object, RwFrame *frame)
+{
+    RwObjectHasFrame *o = (RwObjectHasFrame *)object;
+    if (o->object.parent)
+        rwLLLinkRemove(&o->lFrame);
+    o->object.parent = frame;
+    if (frame) {
+        rwLinkListAddLLLink(&((RwFrameFull *)frame)->objectList, &o->lFrame);
+        RwFrameUpdateObjects(frame);
+    }
+    return object;
+}
