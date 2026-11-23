@@ -269,6 +269,56 @@ into `build/port/deps/` (never committed). The game renders at 640x480; the back
 **First visible goal:** the front end. Its screens are 2D (textured quads through RenderWare's Im2D and the game's
 2D batches), so a clear, textured-quad pipeline, fixed-function texture stages and alpha blending should show them.
 
+### Renderer agent (2026-11-24): the front end renders
+
+- **Running it:** `python tools/portbuild.py --jobs 10 --data` (fetches the pinned deps first), then in `build/port/run/`
+  with `B3_XBE` pointing at `default.xbe` and the disc extracted into `build/port/run/disc/` (~300 MB so far: `Data/*`,
+  `Graphics/`, `pveh/`, `sound/`, `Tracks/{tlist.bin,_femain.rws,E_DJGEN.xwb,E_DJUS.xwb,_EATrax0/1.xwb}`,
+  `Tracks/US/C5_V1/`, `ovid/movie.xwb`): `..\b3port.exe`. Keys: arrows, Enter = Start, Esc = Back, Z X C V = A B X Y,
+  Space / Left Shift = triggers, Q / W = White / Black; SDL3 gamepads map directly.
+- **Run aids:** `B3_GFX=vulkan|headless`, `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
+  `B3_FRAMES=n`, `B3_INPUT=frame:button[:frames],..` (scripted pad 0, also headless), `B3_INPUTLOG=1`,
+  `B3_DRAWLOG=<frames>`, `B3_WATCH=va,..`, `B3_VSYNC=0`, `B3_VK_VALIDATION=1`, `B3_CACHE`, `B3_DXC`.
+- **Deps** (`tools/portdeps.py`, pinned with SHA-256 in `tools/portdeps.lock`, into `build/port/deps/`): Vulkan-Headers
+  and volk `vulkan-sdk-1.4.363.0`, DXC `v1.9.2609` (x64 `dxc.exe` run out of process), SDL `3.4.20` (`lib/x86`, delay-
+  loaded so headless runs never load it and it loads after the 0x80000000 / 0xF0000000 map). Vulkan comes from the
+  system's 32-bit `vulkan-1.dll` through SDL's loader into volk: no SDK, no import library.
+- **`port/gfx/gfx.h`** (no Xbox types): textures (BGRA8, BC1-3, D16, D24S8, D32F; sampled / render target / depth /
+  cube), `CreateShader(stage, HLSL)`, `SetRenderTarget`, `Clear`, `Draw(DrawCall)` with a plain-bytes `PipelineState`
+  (shaders, topology, blend / depth / stencil / cull, 16 streams and attributes), per-draw data copied at the call,
+  `Present`, `ReadBackBuffer`. Clip space y-down, depth 0..1; HLSL `b0`/`b1` VS/PS constants, `t0-3`, `s0-3`; input
+  location i = `TEXCOORDi`. Vulkan falls back to headless if it cannot start.
+- **`port/gfx/vulkan/vk_backend.cpp`:** Vulkan 1.3 dynamic rendering (1.2 + KHR fallback), one queue, 2 frames in
+  flight, a 48 MB per-frame upload ring, one descriptor set per draw, pipelines cached by state bytes, the game's
+  640x480 back buffer blitted letterboxed into a FIFO swapchain. `port/gfx/shadercache.cpp`: DXC out of process
+  (`-spirv -fspv-target-env=vulkan1.1 -fvk-use-dx-layout`), cache `<fnv64>.spv` with the `.hlsl` beside it.
+- **`port/xd3d/`:** `device.cpp` (gfx init, render targets, Clear, Swap -> Present, the viewport constants
+  c[-38]/c[-37]), `resources.cpp`, `state.cpp` (`SetVertexShaderConstantNotInlineFast` takes a hardware register and a
+  count of DWORDS: the headless version dropped the 2D library's constants), `texcache.cpp` (Xbox textures hashed per
+  frame on first use, unswizzled in Xbox bit order, ~30 formats to BGRA8, DXT1/3/5 as BC1-3, render targets sampled
+  directly), `draw.cpp` (UP / stream / indexed / immediate draws, quads to triangles, render-state and sampler
+  mapping), `shadergen.cpp` (vertex-program microcode -> HLSL: every MAC and ILU op, a0-relative constants, paired
+  MAC+ILU, screen-space oPos back to clip space; fixed-function vertex path without lighting / texgen yet; texture
+  stage ops 2-24; register combiners: compiles, not exercised yet). Push buffers and visibility tests are not executed.
+- **Outside the renderer:** RenderWare Audio bank polling reports done (the load task hung in `g_sfx.LoadBanks`),
+  silent WMA decoders, a placeholder XMV decoder (black 640x480, 30 fps; `_FEMain.xmv` loops), offline NetConn /
+  XlUser / TagField stubs, `g_breakerState` (0x739C60) constructed after the entity layout, 70 screen virtuals whose
+  XBE slot is the 0x20CD0 `ret` (`port/gamegaps/nullslots.cpp`), a few widget forwarders. portbuild compiles src/ with
+  `/DB3_FINAL_DRAFTS /DB3_WHOLE_PROGRAM` (the final link's defines; draft bodies such as DrawFePanelEx linked to traps
+  without them). `B3_MVP` is not defined: its 15 files' "make it run" bodies overlap the port's own start-up handling.
+- **On screen:** disc-error screen (before the disc was extracted), loading screen, the title screen, profile dialogs,
+  the on-screen keyboard, Yes / No prompts, the main menu, the World Tour Crash Nav map (scripted input). 201 function
+  traps, 0 data. Wrong / missing: movies are black (the title and menu backgrounds); one untextured key cell on the
+  keyboard screen; render-to-texture, combiner shaders, lighting, fog, push buffers untested; pixel-centre offset and
+  XYZRHW z units unverified.
+- **Facts:** g_feCamera (`include/frontend/fecommon.h`, 0x4D41D8) is g_frontEndMovie (a CXmvMovie; "m_fixed" +0x61 is
+  `m_finished`) — an alias for the matching project; CXmvMovie flag 1 = XMV creation flag 2 (loop); boot movies
+  englis30 -> cri_rw30 -> Titles30 -> title screen; the menu plays `D:\tracks\_FEMain.xmv` over track C5_V1's
+  environment; g_frontEnd 0x4D4008, load step +0x238 = 0x17 when running; the 2D library's vertex shader
+  (declaration 0x3A7C14, program 0x3F7B18: v0 float2 position, v1 float2 uv, v2 D3DCOLOR, stride 0x18, xy in screen
+  space via c95); front-end device 640x480, back buffer LIN_A8R8G8B8, depth LIN_D24S8; the front end issues 10-60
+  draws a frame, all through that shader with pixel shader 0, textures mostly DXT5 / DXT1.
+
 ## Workstreams
 
 1. **Build target.** A CMake (or plain script) build of `src/` for Win32 x86 with a modern MSVC/clang-cl, behind
