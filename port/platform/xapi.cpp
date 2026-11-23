@@ -1,0 +1,116 @@
+// PC port: XAPI (the Xbox's Win32-like system layer) on Windows. Declarations: port/include/xbox/xkernel.h.
+//
+// Drives: D: is the game disc (an extracted copy: $B3_DVD, default "disc" in the working directory); T: U: and the
+// X: Y: Z: caches live under $B3_HDD (default "hdd"), one folder per drive. Relative paths are disc paths.
+// Settings: an English, North American, NTSC console with stereo audio (the defaults the game handles best).
+#include <xtl.h>
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// the real Win32 functions (xkernel.h maps the game's names onto the Port* versions)
+#undef CreateFileA
+#undef FindFirstFileA
+#undef GetDiskFreeSpaceExA
+#undef CreateDirectoryA
+#undef DeleteFileA
+
+static const char *Root(const char *var, const char *def)
+{
+    const char *v = getenv(var);
+    return v && *v ? v : def;
+}
+
+extern "C" const char *PortMapPath(const char *in, char *out)
+{
+    char drive = 0;
+    const char *rest = in;
+    if (in[0] && in[1] == ':') {
+        drive = (char)tolower((unsigned char)in[0]);
+        rest = in + 2;
+    }
+    while (*rest == '\\' || *rest == '/')
+        rest++;
+    if (drive == 0 || drive == 'd') {
+        _snprintf(out, MAX_PATH, "%s\\%s", Root("B3_DVD", "disc"), rest);
+    } else {
+        _snprintf(out, MAX_PATH, "%s\\%c\\%s", Root("B3_HDD", "hdd"), drive, rest);
+        char dir[MAX_PATH];
+        _snprintf(dir, MAX_PATH, "%s", Root("B3_HDD", "hdd"));
+        ::CreateDirectoryA(dir, NULL);
+        _snprintf(dir, MAX_PATH, "%s\\%c", Root("B3_HDD", "hdd"), drive);
+        ::CreateDirectoryA(dir, NULL);
+    }
+    out[MAX_PATH - 1] = 0;
+    for (char *p = out; *p; p++)
+        if (*p == '/')
+            *p = '\\';
+    return out;
+}
+
+extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa,
+                                         DWORD disposition, DWORD flags, HANDLE templ)
+{
+    char path[MAX_PATH];
+    PortMapPath(name, path);
+    // the Xbox's overlapped / no-buffering flags have alignment rules the port's readers don't follow
+    flags &= ~(FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED);
+    return ::CreateFileA(path, access, share, sa, disposition, flags, templ);
+}
+
+extern "C" HANDLE WINAPI PortFindFirstFileA(LPCSTR name, LPWIN32_FIND_DATAA data)
+{
+    char path[MAX_PATH];
+    return ::FindFirstFileA(PortMapPath(name, path), data);
+}
+
+extern "C" BOOL WINAPI PortGetDiskFreeSpaceExA(LPCSTR dir, PULARGE_INTEGER avail, PULARGE_INTEGER total,
+                                               PULARGE_INTEGER totalFree)
+{
+    // the Xbox hard disk's user partition: report a roomy 4 GB, whatever the PC has
+    const ULONGLONG size = 4ull << 30;
+    if (avail) avail->QuadPart = size;
+    if (total) total->QuadPart = size;
+    if (totalFree) totalFree->QuadPart = size;
+    (void)dir;
+    return TRUE;
+}
+
+extern "C" BOOL WINAPI PortCreateDirectoryA(LPCSTR name, LPSECURITY_ATTRIBUTES sa)
+{
+    char path[MAX_PATH];
+    return ::CreateDirectoryA(PortMapPath(name, path), sa);
+}
+
+extern "C" BOOL WINAPI PortDeleteFileA(LPCSTR name)
+{
+    char path[MAX_PATH];
+    return ::DeleteFileA(PortMapPath(name, path));
+}
+
+// ---- memory ----
+extern "C" LPVOID WINAPI XPhysicalAlloc(SIZE_T size, ULONG_PTR maxAddress, ULONG_PTR alignment, DWORD protect)
+{
+    // contiguous physical memory for the GPU on the Xbox; ordinary page-aligned memory here
+    (void)maxAddress; (void)alignment; (void)protect;
+    return VirtualAlloc(NULL, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+}
+
+extern "C" VOID WINAPI XPhysicalFree(LPVOID p)
+{
+    VirtualFree(p, 0, MEM_RELEASE);
+}
+
+// ---- console settings ----
+extern "C" DWORD WINAPI XGetLanguage(VOID) { return XC_LANGUAGE_ENGLISH; }
+extern "C" DWORD WINAPI XGetGameRegion(VOID) { return XC_GAME_REGION_NA; }
+extern "C" DWORD WINAPI XGetVideoStandard(VOID) { return 1; }   // XC_VIDEO_STANDARD_NTSC_M
+extern "C" DWORD WINAPI XGetVideoFlags(VOID) { return 0; }
+extern "C" DWORD WINAPI XGetAVPack(VOID) { return 0; }
+extern "C" DWORD WINAPI XGetAudioFlags(VOID) { return XC_AUDIO_FLAGS_STEREO; }
+
+// ---- disks ----
+extern "C" DWORD WINAPI XGetDiskSectorSizeA(LPCSTR) { return 512; }
+extern "C" DWORD WINAPI XGetDiskClusterSizeA(LPCSTR) { return 16384; }

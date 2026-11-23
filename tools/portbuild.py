@@ -4,6 +4,8 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        --link: link every object into build/port/b3port.exe and tally the unresolved symbols by owner
        (game = a function not decompiled yet, xbox-api / renderware / ea-online = port layers to write)
        -> build/reports/portlink.tsv
+       --data: also generate the data definitions (tools/portdata.py, from the first link's log) and link again
+       (build/port/link2.log; the report then describes the second link)
 
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
@@ -100,6 +102,117 @@ def transformed(src, rel):
     return out, [f"/I{os.path.dirname(src)}"]
 
 
+def compile_path(src, objname, env, compiler):
+    """Compile a port-side source (port/**, build/port/data/**) as is."""
+    obj = os.path.join(OBJ, objname + ".obj")
+    cmd = [compiler, *FLAGS, "/EHsc", src, f"/Fo{obj}"]
+    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300, cwd=OBJ)
+    errs = [m.groups() for m in (ERR_RE.match(l.strip()) for l in (r.stdout + r.stderr).splitlines()) if m]
+    return objname, "ok" if r.returncode == 0 else "fail", errs
+
+
+def port_sources():
+    """port/**/*.cpp except the src/ overrides (compiled in place of their src/ TU)."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(ROOT, "port", "**", "*.cpp"), recursive=True)):
+        rel = os.path.relpath(p, os.path.join(ROOT, "port")).replace("\\", "/")
+        if not rel.startswith("src/"):
+            out.append((p, "port__" + rel[:-4].replace("/", "__")))
+    return out
+
+
+def compile_many(items, env, compiler, jobs):
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        res = list(ex.map(lambda it: compile_path(it[0], it[1], env, compiler), items))
+    for name, st, errs in res:
+        if st != "ok":
+            print(f"  {name}: {len(errs)} errors; first: {errs[0] if errs else '?'}")
+    return res
+
+
+UNDEF_TYPE_RE = re.compile(r"(?:uses undefined|use of undefined type) (?:struct|class|union) '([A-Za-z_]\w*)'")
+
+
+def type_headers():
+    """{type name: include path} for every struct/class/union defined (not just declared) in include/."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True)):
+        rel = os.path.relpath(p, os.path.join(ROOT, "include")).replace("\\", "/")
+        for line in open(p, encoding="utf-8", errors="replace"):
+            m = re.match(r"\s*(?:struct|class|union)\s+(?:__declspec\([^)]*\)\s*)?([A-Za-z_]\w*)\b[^;]*$", line)
+            if m:
+                out.setdefault(m.group(1), rel)
+    return out
+
+
+def compile_data(paths, env, compiler, jobs):
+    """Compile the generated data TUs; a TU that fails on a type its header only forward-declares gets the header
+    that defines the type and is retried (the files are tools/portdata.py output under build/, rewritten here)."""
+    items = [(p, "data__" + os.path.basename(p)[:-4]) for p in sorted(paths)]
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        res = dict(zip([i[0] for i in items], ex.map(lambda it: compile_path(it[0], it[1], env, compiler), items)))
+    headers = None
+    for _round in range(4):
+        retry = []
+        for p, (name, st, errs) in res.items():
+            if st == "ok":
+                continue
+            missing = {m.group(1) for *_, msg in errs for m in [UNDEF_TYPE_RE.search(msg)] if m}
+            if headers is None and missing:
+                headers = type_headers()
+            inc = sorted({headers[t] for t in missing if headers and t in headers})
+            text = open(p, encoding="utf-8").read()
+            add = [f'#include "{h}"' for h in inc if f'#include "{h}"' not in text]
+            if add:
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write("\n".join(add) + "\n" + text)
+                retry.append(p)
+        if not retry:
+            break
+        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+            for p, r in zip(retry, ex.map(lambda q: compile_path(q, "data__" + os.path.basename(q)[:-4], env,
+                                                                   compiler), retry)):
+                res[p] = r
+    for name, st, errs in res.values():
+        if st != "ok":
+            print(f"  {name}: {len(errs)} errors; first: {errs[0][2:] if errs else '?'}")
+    return list(res.values())
+
+
+def write_traps(log, path):
+    """Map every symbol the link still lacks onto a generated trap (`/alternatename`): a function prints its name
+    and stops, a data symbol gets its own zeroed 64 KB block. Returns (functions, data)."""
+    syms = {}
+    for line in open(log, errors="replace"):
+        m = LNK_RE.search(line)
+        if m and m.group(1) in ("LNK2019", "LNK2001"):
+            sym = m.group(4) or m.group(5)
+            syms[sym] = m.group(3) or m.group(5)
+    lines = ["// tools/portbuild.py: traps for every symbol the port does not provide yet (generated; build/ only).",
+             "#include <stdio.h>", "#include <stdlib.h>",
+             'extern "C" void __cdecl PortTrap(const char *name) {',
+             '    fprintf(stderr, "b3port: TRAP: %s is not ported yet\\n", name);', "    fflush(stderr);",
+             "    abort();", "}"]
+    nf = nd = 0
+    for k, (sym, pretty) in enumerate(sorted(syms.items())):
+        is_data = bool(re.match(r"\?[^@]+(@[^@]+)*@@[23]", sym))
+        if not sym.startswith("?") and not re.search(r"@\d+$", sym) and not sym.startswith("@"):
+            is_data = bool(re.match(r"_g_", sym))     # C names: only g_ globals are data
+        cname = f"port_trap_{k}"
+        esc = pretty.replace("\\", "\\\\").replace('"', '\\"')
+        if is_data:
+            lines.append(f'extern "C" __declspec(align(16)) char {cname}[0x10000];  // {esc}')
+            lines.append(f'__declspec(align(16)) char {cname}[0x10000];')
+            nd += 1
+        else:
+            lines.append(f'extern "C" void __cdecl {cname}() {{ PortTrap("{esc}"); }}')
+            nf += 1
+        lines.append(f'#pragma comment(linker, "/alternatename:{sym}=_{cname}")')
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return nf, nd
+
+
 def compile_one(rel, env, compiler):
     src = os.path.join(ROOT, "port", "src", rel)
     override = os.path.exists(src)
@@ -125,7 +238,7 @@ def main():
     args = sys.argv[1:]
     jobs = 8
     compiler_kind = "msvc"
-    do_link = False
+    do_link = do_data = False
     filters = []
     i = 0
     while i < len(args):
@@ -135,6 +248,8 @@ def main():
             compiler_kind = args[i + 1]; i += 2
         elif args[i] == "--link":
             do_link = True; i += 1
+        elif args[i] == "--data":
+            do_data = True; i += 1
         else:
             filters.append(args[i]); i += 1
     env, cl, clang = find_vs()
@@ -186,8 +301,25 @@ def main():
     print("top identifiers (TUs):")
     for (kind, name), (ts, hits) in sorted(idents.items(), key=lambda kv: -len(kv[1][0]))[:25]:
         print(f"  {len(ts):4d} {kind:10s} {name}")
-    if do_link:
-        link(env, results)
+    if do_link or do_data:
+        extra = compile_many(port_sources(), env, compiler, jobs)
+        link(env, results, extra)
+        if do_data:
+            # second link with the generated data definitions (tools/portdata.py reads the first link's log)
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portdata.py")], capture_output=True,
+                               text=True, timeout=600)
+            print((r.stdout + r.stderr).strip()[-2000:])
+            data = [p for p in glob.glob(os.path.join(ROOT, "build", "port", "data", "*.cpp"))
+                    if not p.endswith("porttraps.cpp")]
+            extra += compile_data(data, env, compiler, jobs)
+            link(env, results, extra, "link2.log")
+            # third link: traps for what is still missing -> a linking executable (build/port/b3port.exe)
+            traps = os.path.join(ROOT, "build", "port", "data", "porttraps.cpp")
+            nf, nd = write_traps(os.path.join(ROOT, "build", "port", "link2.log"), traps)
+            extra += compile_many([(traps, "data__porttraps")], env, compiler, jobs)
+            ok = link(env, results, extra, "link3.log", report=False)
+            print(f"traps: {nf} functions, {nd} data symbols; executable: "
+                  f"{'build/port/b3port.exe' if ok else 'NOT LINKED (build/port/link3.log)'}")
 
 
 LNK_RE = re.compile(r'error (LNK\d+): (?:unresolved external symbol|(.*?) already defined in) (?:"(.*?)" \((\S+)\)|(\S+))')
@@ -209,8 +341,9 @@ def classify(name, game_names):
     return "other"
 
 
-def link(env, results):
-    """Link every object into one executable and tally the unresolved symbols (the port's to-do list)."""
+def link(env, results, extra=(), log_name="link.log", report=True):
+    """Link every object into one executable and tally the unresolved symbols (the port's to-do list).
+    `extra`: (objname, status, errs) rows of port-side objects (compile_path)."""
     msvc_bin = os.path.dirname(find_vs()[1])
     linker = os.path.join(msvc_bin, "link.exe")
     kits = r"C:\Program Files (x86)\Windows Kits\10"
@@ -220,6 +353,7 @@ def link(env, results):
     env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
                            os.path.join(kits, "Lib", kver, "um", "x86")])
     objs = [os.path.join(OBJ, rel[:-4].replace("/", "__") + ".obj") for rel, st, _ in results if st.startswith("ok")]
+    objs += [os.path.join(OBJ, name + ".obj") for name, st, _ in extra if st == "ok"]
     rsp = os.path.join(ROOT, "build", "port", "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(f'"{o}"' for o in objs))
@@ -227,8 +361,13 @@ def link(env, results):
     r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:CONSOLE", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
                         f"@{rsp}", "ws2_32.lib", "winmm.lib"], env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
-    with open(os.path.join(ROOT, "build", "port", "link.log"), "w") as f:
+    with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:
         f.write(text)
+    if not report:
+        for line in text.splitlines():
+            if " error " in line:
+                print("  " + line.strip()[:240])
+        return r.returncode == 0
     game_names = set()
     with open(os.path.join(ROOT, "config", "symbols.csv"), newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):

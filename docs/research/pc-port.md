@@ -106,11 +106,33 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
 
   C symbols without `@N` cannot be told apart as functions or data from the name (column "c").
 
-**Next: port data definitions.** Generate a definition for every unresolved global into `build/port/` (never
-committed: the initial values are game data), typed from its `extern` declaration (the `datadefs.py` collector), and
-fill it at start-up from the user's own `default.xbe` (`.data` / `.rdata` bytes at the global's address).
-Pointers inside that data are Xbox addresses: relocate them with `build/map/relocs.csv`'s DIR32 sites in data.
-Then stub the online SDK, add empty port-layer stubs, and get a linking executable.
+### Port data and the first executable (2026-11-23)
+
+`python tools/portbuild.py --data` = compile, link, generate data, link again, generate traps, link a third time
+-> `build/port/b3port.exe`.
+
+- **Definitions** (`tools/portdata.py`): `datadefs.py`'s `standin()` (the ltcgfull data stand-ins) run on the port
+  link's log without the LTCG escape exports: 2,265 definitions in 327 generated TUs under `build/port/data/`
+  (never committed). A TU that fails on a type its header only forward-declares gets the defining header and is
+  retried; 5 still fail (`CBoostEffectView`, `CMatrix`, `SBlurTune`, `MvpRacerId`, a template in trafficmodels).
+- **Fill** (`port/platform/xbedata.cpp`): from `.CRT$XCB`, before every C++ dynamic initialiser, the user's
+  `default.xbe` (`$B3_XBE`, else `default.xbe` / `orig/default.xbe` in the working directory) is laid out at its
+  virtual addresses; every DIR32 pointer slot in initialised data (21,988, from `build/map/relocs.csv`) is
+  redirected (to a defined global, else into the loaded image; code pointers are cleared: they are mostly the game's
+  own vtables, which the port's constructors replace), then each global's initial bytes are copied in. Fill entries
+  sit in section `.b3pd$m` between `$a`/`$z` markers and need external linkage (the compiler drops unreferenced
+  `static const` objects before they reach the section). First run: 649 globals filled; pointers: 2 to globals,
+  2,984 into the image, 19,002 code.
+- **Traps:** whatever the second link still lacks is mapped with `/alternatename` onto generated traps: a function
+  prints `b3port: TRAP: <name> is not ported yet` and aborts, a data symbol gets its own zeroed 64 KB block. 660
+  function and 373 data traps on the first build. Each run's first trap is the next thing to port.
+- **XAPI** (`port/platform/xapi.cpp`): `XPhysicalAlloc/Free`, the console settings (English / NA / NTSC / stereo),
+  disk sizes, and the path-taking Win32 calls. `CreateFile`, `FindFirstFile`, `GetDiskFreeSpaceEx`,
+  `CreateDirectory`, `DeleteFile` are mapped by `xkernel.h` macros onto `Port*` versions that map the Xbox drives:
+  `D:` / relative = the disc (`$B3_DVD`, default `disc`), `T: U: X: Y: Z:` = `$B3_HDD/<drive>` (default `hdd`).
+  Without this a game path like `d:\data\..` would reach the PC's own `D:` drive.
+- **First run** (working directory `build/port/run/`): start-up, data fill and every C++ dynamic initialiser
+  complete; the game's start-up runs to `RwEngineInit`, the first RenderWare call.
 
 ## Workstreams
 
@@ -133,6 +155,9 @@ Then stub the online SDK, add empty port-layer stubs, and get a linking executab
 1. `tools/portcensus.py` (done) and this plan.
 2. The port build target (done 2026-11-23): `tools/portbuild.py` compiles all 523 `src/` TUs for Win32; the link's
    unresolved symbols by owner are the port's progress number.
-2b. A linking executable: port data definitions, online stubs, empty port-layer stubs.
+2b. A linking executable (done 2026-11-23): data definitions filled from the user's XBE, generated traps, the
+   first XAPI functions; it runs to `RwEngineInit`.
+2c. RenderWare: decompile the engine start-up path (`RwEngineInit` / `Open` / `Start`, the device driver, cameras,
+   rasters) into `port/rw/` as plain C, with the Xbox driver's D3D calls going to `port/xd3d`.
 3. A window that clears the screen through `port/xd3d` on Vulkan, driven by the real `CGraphicsManager` start-up.
 4. The front-end loads `Frontend.txd` and draws the 2D layer.

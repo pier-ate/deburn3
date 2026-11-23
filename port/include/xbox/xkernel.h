@@ -84,4 +84,34 @@ DWORD WINAPI XGetAudioFlags(VOID);
 #define XC_AUDIO_FLAGS_MONO 0x00000001
 #define XC_AUDIO_FLAGS_SURROUND 0x00000002
 
+// Path-taking Win32 calls go through the port, which maps the Xbox drives (D: the disc, T: U: title / user data,
+// X: Y: Z: caches) onto port folders (port/platform/xapi.cpp). Without this a game path like "d:\data\.." would reach
+// the PC's own D: drive. Handle-based calls (ReadFile, SetFilePointer, CloseHandle, ..) stay Win32.
+HANDLE WINAPI PortCreateFileA(LPCSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode,
+                              LPSECURITY_ATTRIBUTES lpSecurityAttributes, DWORD dwCreationDisposition,
+                              DWORD dwFlagsAndAttributes, HANDLE hTemplateFile);
+HANDLE WINAPI PortFindFirstFileA(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData);
+BOOL WINAPI PortGetDiskFreeSpaceExA(LPCSTR lpDirectoryName, PULARGE_INTEGER lpFreeBytesAvailable,
+                                    PULARGE_INTEGER lpTotalNumberOfBytes, PULARGE_INTEGER lpTotalNumberOfFreeBytes);
+BOOL WINAPI PortCreateDirectoryA(LPCSTR lpPathName, LPSECURITY_ATTRIBUTES lpSecurityAttributes);
+BOOL WINAPI PortDeleteFileA(LPCSTR lpFileName);
+// Map an Xbox path to the PC path (buffer of MAX_PATH); the port's own file code uses it too.
+const char *PortMapPath(const char *xboxPath, char *out);
+
 }  // extern "C"
+
+#undef CreateFile
+#undef FindFirstFile
+#undef GetDiskFreeSpaceEx
+#undef CreateDirectory
+#undef DeleteFile
+#define CreateFile PortCreateFileA
+#define CreateFileA PortCreateFileA
+#define FindFirstFile PortFindFirstFileA
+#define FindFirstFileA PortFindFirstFileA
+#define GetDiskFreeSpaceEx PortGetDiskFreeSpaceExA
+#define GetDiskFreeSpaceExA PortGetDiskFreeSpaceExA
+#define CreateDirectory PortCreateDirectoryA
+#define CreateDirectoryA PortCreateDirectoryA
+#define DeleteFile PortDeleteFileA
+#define DeleteFileA PortDeleteFileA
