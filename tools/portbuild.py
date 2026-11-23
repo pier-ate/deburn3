@@ -103,8 +103,14 @@ def transformed(src, rel):
 
 
 def compile_path(src, objname, env, compiler):
-    """Compile a port-side source (port/**, build/port/data/**) as is."""
+    """Compile a port-side source (port/**, build/port/data/**) as is; .asm with MASM."""
     obj = os.path.join(OBJ, objname + ".obj")
+    if src.endswith(".asm"):
+        ml = os.path.join(os.path.dirname(find_vs()[1]), "ml.exe")
+        r = subprocess.run([ml, "/nologo", "/c", "/coff", "/Cp", f"/Fo{obj}", src], env=env, capture_output=True,
+                           text=True, timeout=300, cwd=OBJ)
+        errs = [("", "", "A", l.strip()) for l in (r.stdout + r.stderr).splitlines() if "error" in l]
+        return objname, "ok" if r.returncode == 0 else "fail", errs
     cmd = [compiler, *FLAGS, "/EHsc", src, f"/Fo{obj}"]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300, cwd=OBJ)
     errs = [m.groups() for m in (ERR_RE.match(l.strip()) for l in (r.stdout + r.stderr).splitlines()) if m]
@@ -313,6 +319,8 @@ def main():
             data = [p for p in glob.glob(os.path.join(ROOT, "build", "port", "data", "*.cpp"))
                     if not p.endswith("porttraps.cpp")]
             extra += compile_data(data, env, compiler, jobs)
+            extra += compile_many([(os.path.join(ROOT, "build", "port", "data", "portdata_abs.asm"),
+                                    "data__portdata_abs")], env, compiler, jobs)
             link(env, results, extra, "link2.log")
             # third link: traps for what is still missing -> a linking executable (build/port/b3port.exe)
             traps = os.path.join(ROOT, "build", "port", "data", "porttraps.cpp")
@@ -361,6 +369,9 @@ def link(env, results, extra=(), log_name="link.log", report=True):
     out = os.path.join(ROOT, "build", "port", "b3port.exe")
     r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:CONSOLE", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
                         f"/MAP:{out[:-4]}.map",
+                        # based at 0x10000 with no relocations: the image's .xbox section reserves the Xbox data
+                        # range, where the game globals are absolute symbols (port/platform/xbedata.cpp)
+                        "/BASE:0x10000", "/FIXED", "/DYNAMICBASE:NO",
                         f"@{rsp}", "ws2_32.lib", "winmm.lib"], env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:

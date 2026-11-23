@@ -115,14 +115,25 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   link's log without the LTCG escape exports: 2,265 definitions in 327 generated TUs under `build/port/data/`
   (never committed). A TU that fails on a type its header only forward-declares gets the defining header and is
   retried; 5 still fail (`CBoostEffectView`, `CMatrix`, `SBlurTune`, `MvpRacerId`, a template in trafficmodels).
-- **Fill** (`port/platform/xbedata.cpp`): from `.CRT$XCB`, before every C++ dynamic initialiser, the user's
-  `default.xbe` (`$B3_XBE`, else `default.xbe` / `orig/default.xbe` in the working directory) is laid out at its
-  virtual addresses; every DIR32 pointer slot in initialised data (21,988, from `build/map/relocs.csv`) is
-  redirected (to a defined global, else into the loaded image; code pointers are cleared: they are mostly the game's
-  own vtables, which the port's constructors replace), then each global's initial bytes are copied in. Fill entries
-  sit in section `.b3pd$m` between `$a`/`$z` markers and need external linkage (the compiler drops unreferenced
-  `static const` objects before they reach the section). First run: 649 globals filled; pointers: 2 to globals,
-  2,984 into the image, 19,002 code.
+- **Data at its Xbox addresses** (`port/platform/xbedata.cpp`, 2026-11-23). The matched code declares some objects
+  under several names (the lock records 0x3FA604..0x3FA69C, RenderWare's caches as `g_rsCount` / `g_rsValue`), so
+  per-name storage split them (the first run crashed in `CGraphicsManager::Construct` on a lock another name had
+  initialised). Now the exe is linked at base 0x10000 with `/FIXED`, and a 7.5 MB uninitialised section `.xbox`,
+  which the linker places right after `.text`, reserves the Xbox range 0x2CC000..0x76C000 (the XDK library
+  sections' data, `.rdata`, `.data`, `.bss`) inside the image. A run-time `VirtualAlloc` there fails: WOW64, the
+  loader, heaps and stacks already occupy low memory. Every generated global with a known address in the range is an
+  absolute symbol (`build/port/data/portdata_abs.asm`, MASM `EQU`; 2,440 on the first build), so all its names share
+  the object and data-to-data pointers are valid as they are. Requirement: the port's `.text` must stay below
+  0x2CC000 (about 2.7 MB); start-up checks it.
+- **Start-up** (`.CRT$XCB`, before every C++ dynamic initialiser): the user's `default.xbe` (`$B3_XBE`, else
+  `default.xbe` / `orig/default.xbe` in the working directory) is copied into the range at its own addresses; the
+  DIR32 pointer slots in data (22,250, `build/map/relocs.csv`) that point at code are cleared (mostly the game's own
+  vtables, which the port's constructors replace: 18,954), pointers to objects with port-side storage are
+  redirected; then port-side definitions with an entry (`PORT_XBE_DATA`, section `.b3pd$m` between `$a`/`$z`
+  markers; entries need external linkage, the compiler drops an unreferenced `static const`) are filled.
+- **Rule for port code:** a port-side global that has an Xbox address (RenderWare's globals in `port/rw`) splits
+  from the game's names for it if the port defines it. Declare it `extern` with its address comment instead and let
+  the generator make it absolute (`tools/portdata.py` to be extended to read `port/` declarations).
 - **Traps:** whatever the second link still lacks is mapped with `/alternatename` onto generated traps: a function
   prints `b3port: TRAP: <name> is not ported yet` and aborts, a data symbol gets its own zeroed 64 KB block. 660
   function and 373 data traps on the first build. Each run's first trap is the next thing to port.
@@ -133,6 +144,20 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   Without this a game path like `d:\data\..` would reach the PC's own `D:` drive.
 - **First run** (working directory `build/port/run/`): start-up, data fill and every C++ dynamic initialiser
   complete; the game's start-up runs to `RwEngineInit`, the first RenderWare call.
+- **port/rw, first agent (2026-11-23):** about 110 RenderWare functions as plain C++ (engine init / open / start,
+  memory and free lists, plugin registry, errors, strings, file system, vectors, matrices, frames, cameras, rasters,
+  texture dictionaries, the Xbox device driver), PowerPipe / Im3D / RpWorld replaced by attach-nothing modules, the
+  driver's unported standard functions as named traps; `port/xd3d/headless.cpp` (device, resources with memory
+  behind `Data`, state, shaders, immediate mode, push buffers; all state in one `XD3DState`). With the identity data
+  model the run reaches `RwCameraSetNearClipPlane`.
+- **Facts from it:** the game's RenderWare names in `src/render/graphicsmgr.cpp` are partly wrong (its `RwEngineOpen`
+  is 0x1DD490, the driver's default-video-mode fill; the real `RwEngineOpen` is 0x1DB150; 0x1DD310 =
+  `RwFrameSetStaticPluginsSize`, 0x1ED200 = `RpWorldPluginAttach`, 0x1DADC0 = `RwEngineClose`, 0x1DAE20 =
+  `RwEngineTerm`); the game calls `RwEngineInit(NULL, 1, 0x4000)` (flag 1: no free lists); RwGlobals is 0x158 bytes
+  in a 0x4000-byte engine block at 0x7592A0; core plugin IDs 0x401-0x412. Open items: Xbox resource `Data` holds a
+  physical address and game code ORs 0x80000000 into it (the backend needs a policy); the 31 `g_ps3E..`
+  `D3DPIXELSHADERDEF` objects; whether `relocs.csv` marks shader microcode words as pointers (the start-up fill
+  would clear them).
 
 ## Workstreams
 

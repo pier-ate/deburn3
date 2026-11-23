@@ -26,6 +26,53 @@ import datadefs  # noqa: E402
 
 ROOT = datadefs.ROOT
 INIT = (datadefs.RDATA[0], datadefs.DATA_INIT[1])   # initialised data: .rdata .. end of .data
+IDENT = (0x2CC000, 0x76C000)   # the Xbox data range the exe image reserves (port/platform/xbedata.cpp)
+
+
+def absolute_symbols(log):
+    """{symbol: address} for every unresolved data symbol whose Xbox address is known and in the identity range:
+    these become absolute symbols (no port storage), so aliases of one object share it. C++ globals (@@3) and C
+    names (`_g_x`); an identifier whose declarations disagree on the address keeps generated storage."""
+    decls = datadefs.declarations()
+    syms = datadefs.symbols_csv()
+    out = {}
+
+    def addr_of(ident):
+        ds = decls.get(ident, [])
+        addrs = {d["addr"] for d in ds if d["addr"]}
+        if len(addrs) > 1:
+            return None
+        a, _ = datadefs.address_of(ident, ds, syms)
+        return a if a and IDENT[0] <= a < IDENT[1] else None
+
+    for mg, (qual, ident, dem, member) in datadefs.unresolved_data(log).items():
+        if member or len(mg) > 240:          # MASM's name limit
+            continue
+        a = addr_of(ident)
+        if a:
+            out[mg] = a
+    for m in re.finditer(r"unresolved external symbol (_g_\w+)\b", open(log, errors="replace").read()):
+        a = addr_of(m.group(1)[1:])
+        if a:
+            out[m.group(1)] = a
+    return out
+
+
+def strip_absolute(path, idents):
+    """Drop the generated definitions of identifiers that became absolute symbols."""
+    keep = []
+    for line in open(path, encoding="utf-8", errors="replace").read().splitlines():
+        m = re.match(r"^(?P<code>.*;)\s*//\s*0x(?P<addr>[0-9a-fA-F]{8})\s*$", line)
+        if m and IDENT[0] <= int(m.group("addr"), 16) < IDENT[1]:
+            # the definition is the last statement (`extern T x[]; T x[(..)];`, `extern const T x = v;`)
+            stmt = [s for s in datadefs._split_top(m.group("code"), ";") if s.strip()][-1]
+            stmt = re.sub(r"^\s*extern\s+", "", stmt)
+            stmt = datadefs._split_top(stmt, "=")[0]
+            spec, decls = datadefs._declarators(stmt.strip())
+            if spec and decls and decls[0][0].split("::")[-1] in idents:
+                continue
+        keep.append(line)
+    open(path, "w", encoding="utf-8").write("\n".join(keep) + "\n")
 
 DEF_RE = re.compile(r"^(?!extern\b)(?P<stmt>[^/;]+?);\s*//\s*0x(?P<addr>[0-9a-fA-F]{8})")
 VALUED_RE = re.compile(r"^extern\b.*=")
@@ -60,6 +107,20 @@ def main():
     os.environ["DATADEFS_NOESCAPE"] = "1"       # no /EXPORT pragmas: that is an LTCG escape device, not port code
     n, _ = datadefs.standin(a.out, log=a.log)
     files = sorted(glob.glob(os.path.join(a.out, "standin_*.cpp")) + glob.glob(os.path.join(a.out, "native_*.cpp")))
+    absolute = absolute_symbols(a.log)
+    abs_idents = set()
+    for mg in absolute:
+        mm = re.match(r"\?([A-Za-z_]\w*)", mg)
+        abs_idents.add(mm.group(1) if mm else mg[1:])
+    for f in files:
+        strip_absolute(f, abs_idents)
+    lines = ["; tools/portdata.py: game globals as absolute symbols at their Xbox addresses (the exe image reserves",
+             "; the range: port/platform/xbedata.cpp). Generated; build/ only.", ".386", ".model flat"]
+    for mg, addr in sorted(absolute.items(), key=lambda kv: kv[1]):
+        lines += [f"PUBLIC {mg}", f"{mg} EQU 0{addr:08X}h"]
+    lines.append("END")
+    with open(os.path.join(a.out, "portdata_abs.asm"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
     total = 0
     for f in files:
         ents = entries_for(f)
@@ -82,7 +143,7 @@ def main():
         for r in csv.DictReader(fh):
             if r["type"] == "DIR32" and r["kind"] == "data":
                 s = int(r["site_va"], 16)
-                if INIT[0] <= s < INIT[1]:
+                if IDENT[0] <= s < IDENT[1]:
                     sites.append(s)
     sites.sort()
     body = ",\n".join(", ".join(f"{s:#x}" for s in sites[i:i + 8]) for i in range(0, len(sites), 8))
@@ -91,8 +152,9 @@ def main():
                  f"extern const unsigned g_portDataStart = {INIT[0]:#x};\n"
                  f"extern const unsigned g_portRelocSiteCount = {len(sites)};\n"
                  f"extern const unsigned g_portRelocSites[] = {{\n{body}\n}};\n")
-    print(f"portdata: {n} definitions in {len(files)} files, {total} filled from the XBE, "
-          f"{len(sites)} pointer slots -> {os.path.relpath(a.out, ROOT)}")
+    print(f"portdata: {len(absolute)} absolute symbols at Xbox addresses; {n} stand-in definitions in {len(files)} "
+          f"files ({total} filled from the XBE after stripping the absolute ones); {len(sites)} pointer slots "
+          f"-> {os.path.relpath(a.out, ROOT)}")
 
 
 if __name__ == "__main__":
