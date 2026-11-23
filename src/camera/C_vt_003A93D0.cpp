@@ -672,6 +672,10 @@ void C_vt_003A93D0::V00()
 
 // FUNCTION: 0x0015b170 ?Apply@CFlowSnapshot@@QAEXPAX@Z
 // Copies a 0xD1-byte flow snapshot (this = source in ECX, dst in EAX). Field view of the data.
+// f40a: `extern inline` (esc514 COMDAT form, as the race_001 stand-in already was): the game's
+// caller Func_166790 0x166790 reloads its two float locals from the stack after this call though
+// the body writes only XMM0; with a plain definition the whole-program link kept them in XMM1/XMM2
+// (link score 38 -> 0, relink f40a_b2).
 struct SSnapView
 {
     CVec4 v[8];                 // +0x00
@@ -683,7 +687,7 @@ struct SSnapView
     char  last;                 // +0xD0
 };
 
-void CFlowSnapshot::Apply(void *dst)
+extern inline __declspec(noinline) void CFlowSnapshot::Apply(void *dst)
 {
     const SSnapView *s = (const SSnapView *)this;
     SSnapView *d = (SSnapView *)dst;

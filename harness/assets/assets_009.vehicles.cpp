@@ -1,5 +1,5 @@
-// Stand-in: assets_008 (FindVehicleIndex is `inline` there; LTCG inlines it into 0x157850 too)
-// plus the globals the lookups use.
+// Stand-in: assets_008 (the real FindVehicleIndex 0x157720, a plain function since f40a; 0x157850
+// expands its own VehicleIdIndex inline) plus the globals the lookups use.
 #include "../../src/assets/assets_008.cpp"
 #include "../common/pin.h"
 

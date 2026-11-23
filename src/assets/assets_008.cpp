@@ -27,9 +27,22 @@ void CheckVehicleDb()
     }
 }
 
+// The id search. FindVehicle below and FindVehicleClass (assets_009.cpp, which carries the same
+// definition until it moves to assets/vehicledb.h) expand it; everything else calls FindVehicleIndex.
+inline int VehicleIdIndex(CgsID id)
+{
+    for (int i = 0; i < kNumVehicleIds; i++)
+        if (g_vehicleIds[i] == id)
+            return i;
+    return -1;
+}
+
 // FUNCTION: 0x00157720
-// Declared `inline` here: the two lookups in this file inline it, other files call this copy.
-inline int FindVehicleIndex(CgsID id)
+// A plain function in the game, not the out-of-line copy of an inline: its callers know which
+// registers it leaves alone (0xE1CA0 keeps XMM0 across the call; f40a). The two lookups that
+// expand the search use VehicleIdIndex. The loop is written out here: `return VehicleIdIndex(id)`
+// is expanded only in a small harness program, the whole-program link calls it (inliner budget).
+int FindVehicleIndex(CgsID id)
 {
     for (int i = 0; i < kNumVehicleIds; i++)
         if (g_vehicleIds[i] == id)
@@ -47,7 +60,7 @@ CVehicle *FindVehicle(int index)
             for (int v = 0; v < cls->numVehicles; v++) {
                 CVehicle *veh = &cls->vehicles[v];
                 CgsID id = veh->info->id;
-                if (FindVehicleIndex(id) == index)
+                if (VehicleIdIndex(id) == index)
                     return veh;
             }
         }
