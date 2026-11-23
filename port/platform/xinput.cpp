@@ -1,9 +1,11 @@
-// PC port: Xbox XInput (XPP device enumeration and gamepads), headless for now: one gamepad in port 0 with a neutral
-// state ($B3_PADS = number of pads, 0..4, default 1). Real input (SDL3 gamepads / the keyboard) goes behind
-// PortPadRead later. Xbox semantics: XGetDeviceChanges reports insertions as a port bit mask once, XInputOpen
-// returns a handle per port, XInputGetState bumps dwPacketNumber only when the state changes.
+// PC port: Xbox XInput (XPP device enumeration and gamepads): $B3_PADS gamepads present (0..4, default 1), their
+// state from the host (port/platform/window.cpp: SDL3 gamepads, the keyboard on pad 0, scripted $B3_INPUT).
+// Xbox semantics: XGetDeviceChanges reports insertions as a port bit mask once, XInputOpen returns a handle per
+// port, XInputGetState bumps dwPacketNumber only when the state changes.
 #include <xtl.h>
+#include <port/window.h>
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -26,11 +28,17 @@ DWORD PresentMask()
     return (1u << n) - 1;
 }
 
-// the port's pad source: neutral until a real backend exists
-void PortPadRead(DWORD port, XINPUT_GAMEPAD *pad)
+// the port's pad source: the host's keyboard / gamepads / scripted input (port/platform/window.cpp)
+void ReadPad(DWORD port, XINPUT_GAMEPAD *pad)
 {
-    (void)port;
-    memset(pad, 0, sizeof *pad);
+    PortPadState s;
+    PortPadRead(port, &s);
+    pad->wButtons = s.buttons;
+    memcpy(pad->bAnalogButtons, s.analog, sizeof pad->bAnalogButtons);
+    pad->sThumbLX = s.thumbLX;
+    pad->sThumbLY = s.thumbLY;
+    pad->sThumbRX = s.thumbRX;
+    pad->sThumbRY = s.thumbRY;
 }
 }
 
@@ -85,10 +93,14 @@ extern "C" DWORD WINAPI XInputGetState(HANDLE h, PXINPUT_STATE state)
     if (!p)
         return ERROR_DEVICE_NOT_CONNECTED;
     XINPUT_GAMEPAD g;
-    PortPadRead((DWORD)((size_t)h - 0x100), &g);
+    ReadPad((DWORD)((size_t)h - 0x100), &g);
     if (memcmp(&g, &p->state.Gamepad, sizeof g) != 0) {
         p->state.Gamepad = g;
         p->state.dwPacketNumber++;
+        if (getenv("B3_INPUTLOG"))
+            fprintf(stderr, "b3port: pad %u: buttons 0x%04X A %u B %u start %u (frame %u)\n",
+                    (unsigned)((size_t)h - 0x100), g.wButtons, g.bAnalogButtons[0], g.bAnalogButtons[1],
+                    (g.wButtons & XINPUT_GAMEPAD_START) != 0, (unsigned)PortFrameNumber());
     }
     *state = p->state;
     return ERROR_SUCCESS;

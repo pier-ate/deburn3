@@ -1,0 +1,144 @@
+// PC port: backend selection and the shared helpers of the graphics interface (port/gfx/gfx.h).
+#include "gfx.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+namespace gfx {
+
+static const Backend *s_backend = &kHeadlessBackend;
+
+bool Init(const InitDesc &desc)
+{
+    const char *want = getenv("B3_GFX");
+    if (want && !strcmp(want, "headless")) {
+        s_backend = &kHeadlessBackend;
+    } else {
+        s_backend = &kVulkanBackend;
+        if (want && strcmp(want, "vulkan"))
+            fprintf(stderr, "b3port: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
+    }
+    if (s_backend->init(desc)) {
+        fprintf(stderr, "b3port: graphics backend: %s\n", s_backend->name);
+        return true;
+    }
+    if (s_backend != &kHeadlessBackend) {
+        fprintf(stderr, "b3port: the %s backend did not start; running headless\n", s_backend->name);
+        s_backend = &kHeadlessBackend;
+        return s_backend->init(desc);
+    }
+    return false;
+}
+
+void Shutdown() { s_backend->shutdown(); }
+const char *BackendName() { return s_backend->name; }
+bool IsHeadless() { return s_backend == &kHeadlessBackend; }
+Texture CreateTexture(const TextureDesc &d) { return s_backend->createTexture(d); }
+void DestroyTexture(Texture t) { if (t) s_backend->destroyTexture(t); }
+void UploadTexture(Texture t, uint32_t level, uint32_t layer, const void *data, uint32_t rowBytes)
+{
+    if (t)
+        s_backend->uploadTexture(t, level, layer, data, rowBytes);
+}
+Texture BackBuffer() { return s_backend->backBuffer(); }
+Shader CreateShader(ShaderStage stage, const char *hlsl) { return s_backend->createShader(stage, hlsl); }
+void SetRenderTarget(Texture color, Texture depth) { s_backend->setRenderTarget(color, depth); }
+void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t stencil)
+{
+    s_backend->clear(flags, rect, argb, depth, stencil);
+}
+void Draw(const DrawCall &call) { s_backend->draw(call); }
+void Present() { s_backend->present(); }
+bool ReadBackBuffer(void *out, uint32_t w, uint32_t h) { return s_backend->readBackBuffer(out, w, h); }
+
+// ---- PNG (stored deflate blocks: no compression library needed) ----
+static uint32_t Crc(const uint8_t *p, size_t n, uint32_t crc = 0)
+{
+    static uint32_t table[256];
+    if (!table[1]) {
+        for (uint32_t i = 0; i < 256; i++) {
+            uint32_t c = i;
+            for (int k = 0; k < 8; k++)
+                c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[i] = c;
+        }
+    }
+    crc = ~crc;
+    for (size_t i = 0; i < n; i++)
+        crc = table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
+    return ~crc;
+}
+
+static void Be32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v;
+}
+
+static void Chunk(FILE *f, const char *type, const uint8_t *data, uint32_t n)
+{
+    uint8_t hdr[8];
+    Be32(hdr, n);
+    memcpy(hdr + 4, type, 4);
+    fwrite(hdr, 1, 8, f);
+    if (n)
+        fwrite(data, 1, n, f);
+    uint32_t crc = Crc((const uint8_t *)type, 4);
+    crc = Crc(data, n, crc);
+    uint8_t c[4];
+    Be32(c, crc);
+    fwrite(c, 1, 4, f);
+}
+
+bool WritePng(const char *path, const void *bgra, uint32_t w, uint32_t h)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return false;
+    static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    fwrite(sig, 1, 8, f);
+    uint8_t ihdr[13];
+    Be32(ihdr, w);
+    Be32(ihdr + 4, h);
+    ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;   // 8-bit RGB
+    Chunk(f, "IHDR", ihdr, 13);
+    // raw scanlines: filter byte 0 + RGB
+    size_t rowBytes = 1 + (size_t)w * 3, raw = rowBytes * h;
+    uint8_t *img = (uint8_t *)malloc(raw);
+    const uint8_t *src = (const uint8_t *)bgra;
+    for (uint32_t y = 0; y < h; y++) {
+        uint8_t *d = img + y * rowBytes;
+        *d++ = 0;
+        for (uint32_t x = 0; x < w; x++, src += 4) {
+            *d++ = src[2]; *d++ = src[1]; *d++ = src[0];
+        }
+    }
+    // zlib stream of stored blocks (65535 bytes max each) + adler32
+    size_t blocks = (raw + 65534) / 65535;
+    size_t zlen = 2 + raw + blocks * 5 + 4;
+    uint8_t *z = (uint8_t *)malloc(zlen), *q = z;
+    *q++ = 0x78; *q++ = 0x01;
+    uint32_t a = 1, b = 0;
+    for (size_t off = 0; off < raw;) {
+        size_t n = raw - off > 65535 ? 65535 : raw - off;
+        *q++ = off + n == raw ? 1 : 0;
+        *q++ = (uint8_t)n; *q++ = (uint8_t)(n >> 8); *q++ = (uint8_t)~n; *q++ = (uint8_t)(~n >> 8);
+        memcpy(q, img + off, n);
+        for (size_t i = 0; i < n; i++) {
+            a = (a + img[off + i]) % 65521;
+            b = (b + a) % 65521;
+        }
+        q += n;
+        off += n;
+    }
+    Be32(q, (b << 16) | a);
+    q += 4;
+    Chunk(f, "IDAT", z, (uint32_t)(q - z));
+    Chunk(f, "IEND", NULL, 0);
+    free(z);
+    free(img);
+    fclose(f);
+    return true;
+}
+
+} // namespace gfx

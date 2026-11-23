@@ -56,11 +56,13 @@ void RwBankOpen(const char *, void *, int, int, int, int, int, void *owner)
 {
     // the owner's +0x00 list and +0x2C status (src/cg1/audio/audioengine.cpp SBankOwner): status 0 = pending,
     // so the game polls; the poll then reports done with an empty list
+    if (!owner)
+        return;
     *(void **)owner = &s_emptyList;
     *(int *)((char *)owner + 0x2C) = 0;
 }
 // PORT 0x001F70C0 RwBankPoll
-int RwBankPoll(void *) { return 0; }
+int RwBankPoll(void *) { return 0x100; }   // done (BankRead marks the bank loaded: state 0x100)
 // PORT 0x001F6890 RwBankFinish
 void RwBankFinish(void *) {}
 // PORT 0x001F65A0 RwListCount
@@ -74,7 +76,9 @@ void RwListDestroy(void *) {}
 // PORT 0x001F5F30 RwAudioFree
 void RwAudioFree(void *, int, int) {}
 // PORT 0x001F6C40 RwAudioFunc_1F6C40
-void *RwAudioFunc_1F6C40(void *arg) { return arg; }
+// The bank list's load owner (CSoundBankList::Init stores RwAudioFunc_1F6C40(0) at +0: BankRead reads its +0x2C
+// status): with no argument, a fresh zeroed owner.
+void *RwAudioFunc_1F6C40(void *arg) { return arg ? arg : NewDummy(); }
 
 // ---- voices and sounds
 // PORT 0x0020B450 Rw20B450

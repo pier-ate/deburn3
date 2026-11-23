@@ -16,6 +16,7 @@
 
 #include "audio/vehicleaudiomgr.h"
 #include "debug/entitymgr.h"
+#include "fx/fxtypes.h"
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -70,6 +71,10 @@ static bool Construct(unsigned initialiser)
         return true;
     case 0x2CB2E0:   // mov esi,0x60EA00; call 0x1A9930: g_world's entity layout
         new (PortXbeAddress(0x60EA00)) SEntityLayout;
+        // the layout's +0x12B260 member is the Crash Breaker state (g_breakerState 0x739C60, vtable 0x3B122C):
+        // entitymgr.h's placeholder CEntTypeA has one virtual, the game calls slot 1 (Init 0x17D790) through it
+        // (EntityMgr_LoadStep): give it the real class's port vtable (default-init: only the vptr is written)
+        new (PortXbeAddress(0x739C60)) C_vt_003B122C;
         return true;
     }
     return false;

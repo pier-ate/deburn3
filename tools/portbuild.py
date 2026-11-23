@@ -6,6 +6,9 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        -> build/reports/portlink.tsv
        --data: also generate the data definitions (tools/portdata.py, from the first link's log) and link again
        (build/port/link2.log; the report then describes the second link)
+       Linking fetches the third-party dependencies first (tools/portdeps.py: Vulkan headers, volk, SDL3, DXC into
+       build/port/deps/), adds their include paths to port/ sources only, links SDL3.lib delay-loaded, and copies
+       SDL3.dll and dxc.exe (+ its DLLs) next to build/port/b3port.exe.
 
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
@@ -24,8 +27,11 @@ import csv
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
+
+import portdeps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "build", "port", "obj")
@@ -295,6 +301,11 @@ def addressed_globals(text):
     return text, made, skipped
 
 
+def dep_flags():
+    """Include paths of the third-party dependencies (tools/portdeps.py), for port/ sources only."""
+    return [f"/I{p}" for p in portdeps.paths()["include"]]
+
+
 def compile_path(src, objname, env, compiler):
     """Compile a port-side source (port/**, build/port/data/**) as is; .asm with MASM."""
     obj = os.path.join(OBJ, objname + ".obj")
@@ -304,7 +315,8 @@ def compile_path(src, objname, env, compiler):
                            text=True, timeout=300, cwd=OBJ)
         errs = [("", "", "A", l.strip()) for l in (r.stdout + r.stderr).splitlines() if "error" in l]
         return objname, "ok" if r.returncode == 0 else "fail", errs
-    cmd = [compiler, *FLAGS, "/EHsc", src, f"/Fo{obj}"]
+    cmd = [compiler, *FLAGS, "/EHsc", *(dep_flags() if src.startswith(os.path.join(ROOT, "port")) else []), src,
+           f"/Fo{obj}"]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300, cwd=OBJ)
     errs = [m.groups() for m in (ERR_RE.match(l.strip()) for l in (r.stdout + r.stderr).splitlines()) if m]
     return objname, "ok" if r.returncode == 0 else "fail", errs
@@ -423,6 +435,13 @@ def write_traps(log, path):
     return nf, nd
 
 
+# The whole-program configuration the final link builds src/ with (docs/RULES.md esc64 / ltcgfull g8): draft bodies
+# kept out of the harness (`#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)`) and the bodies only a whole-program
+# link can build (`B3_WHOLE_PROGRAM`). The port is a whole program; without them their callers link to traps
+# (DrawFePanelEx 0xFAE00, the front end's panels).
+SRC_DEFINES = ["/DB3_FINAL_DRAFTS", "/DB3_WHOLE_PROGRAM"]
+
+
 def compile_one(rel, env, compiler):
     src = os.path.join(ROOT, "port", "src", rel)
     override = os.path.exists(src)
@@ -430,7 +449,7 @@ def compile_one(rel, env, compiler):
         src = os.path.join(ROOT, "src", rel)
     src, extra = transformed(src, rel)
     obj = os.path.join(OBJ, rel[:-4].replace("/", "__") + ".obj")
-    cmd = [compiler, *FLAGS, *extra, src, f"/Fo{obj}"]
+    cmd = [compiler, *FLAGS, *SRC_DEFINES, *extra, src, f"/Fo{obj}"]
     if compiler.endswith("clang-cl.exe"):
         cmd[1:1] = ["-m32", "-fms-compatibility", "-fms-extensions", "-Wno-everything", "-ferror-limit=200"]
     try:
@@ -512,6 +531,9 @@ def main():
     for (kind, name), (ts, hits) in sorted(idents.items(), key=lambda kv: -len(kv[1][0]))[:25]:
         print(f"  {len(ts):4d} {kind:10s} {name}")
     if do_link or do_data:
+        if not portdeps.ensure():
+            print("portdeps: dependencies not ready (python tools/portdeps.py)")
+            return 1
         extra = compile_many(port_sources(), env, compiler, jobs)
         extra += code_table(env, compiler, jobs)
         link(env, results, extra)
@@ -582,10 +604,20 @@ def link(env, results, extra=(), log_name="link.log", report=True):
                         "/BASE:0x10000", "/FIXED", "/DYNAMICBASE:NO",
                         # the Xbox contiguous-memory aliases at 0x80000000 / 0xF0000000 (port/platform/contiguous.cpp)
                         "/LARGEADDRESSAWARE",
-                        f"@{rsp}", "ws2_32.lib", "winmm.lib"], env=env, capture_output=True, text=True, timeout=600)
+                        f"@{rsp}", "ws2_32.lib", "winmm.lib",
+                        # SDL3 (window, input, processes) is delay-loaded: headless runs never load it, and it
+                        # loads after start-up has mapped the Xbox memory ranges
+                        *portdeps.paths()["libs"], "delayimp.lib", "/DELAYLOAD:SDL3.dll"],
+                       env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:
         f.write(text)
+    if r.returncode == 0:
+        # run-time files next to the exe: SDL3.dll, and DXC (the shader compiler, run out of process)
+        for p in portdeps.paths()["runtime"] + portdeps.paths()["dxc"]:
+            dst = os.path.join(os.path.dirname(out), os.path.basename(p))
+            if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(p):
+                shutil.copy2(p, dst)
     if not report:
         for line in text.splitlines():
             if " error " in line:

@@ -1,0 +1,197 @@
+// PC port: the graphics backend interface (docs/research/pc-port.md "Renderer design").
+//
+// Three layers: port/xd3d emulates the Xbox D3D8 API (resources, state, Xbox shaders and formats) and calls this
+// interface; a backend (port/gfx/vulkan, port/gfx/headless; D3D12 later) implements it. Nothing here knows about
+// the Xbox: formats, states and shaders are plain values, shaders are HLSL text (each backend compiles them for its
+// API, port/gfx/shadercache.h), vertex data and constants are copied at the call (immediate-mode style).
+//
+// Conventions shared by every backend:
+// - Framebuffer coordinates: (0,0) is the top-left pixel; clip-space y points down (Vulkan's convention), depth
+//   0..1. Shaders produce SV_Position in that space.
+// - Shader resources (HLSL): b0 = vertex constants (cbuffer, space 0), b1 = pixel constants, t0..t3 = textures,
+//   s0..s3 = samplers. HLSL declares them with both `register()` and `[[vk::binding()]]` (binding 0 / 1 for the
+//   cbuffers, 2 + i textures, 6 + i samplers), see kBinding* below.
+// - Vertex inputs: location i = `TEXCOORDi` semantic in HLSL (`[[vk::location(i)]]`), 16 locations.
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+namespace gfx {
+
+typedef uint32_t Texture;   // 0 = none
+typedef uint32_t Shader;    // 0 = none / failed
+
+enum { kBindingVSConst = 0, kBindingPSConst = 1, kBindingTexture0 = 2, kBindingSampler0 = 6 };
+enum { kMaxTextures = 4, kMaxStreams = 16, kMaxAttributes = 16 };
+
+enum Format : uint8_t {
+    FMT_NONE,
+    FMT_BGRA8,     // bytes B, G, R, A (a little-endian ARGB dword)
+    FMT_BC1,
+    FMT_BC2,
+    FMT_BC3,
+    FMT_D16,
+    FMT_D24S8,     // backends may store it as D32S8
+    FMT_D32F,
+};
+
+enum TextureFlags : uint32_t {
+    TEX_SAMPLED = 1,
+    TEX_RENDER_TARGET = 2,   // colour attachment
+    TEX_DEPTH = 4,           // depth (/stencil) attachment
+    TEX_CUBE = 8,            // six layers, sampled as a cube
+};
+
+struct TextureDesc {
+    uint32_t width, height, levels;
+    Format format;
+    uint32_t flags;
+};
+
+enum ShaderStage : uint8_t { STAGE_VERTEX, STAGE_PIXEL };
+
+enum Topology : uint8_t { TOPO_POINTS, TOPO_LINES, TOPO_LINE_STRIP, TOPO_TRIANGLES, TOPO_TRIANGLE_STRIP,
+                          TOPO_TRIANGLE_FAN };
+
+enum VertexFormat : uint8_t {
+    VF_NONE,
+    VF_FLOAT1, VF_FLOAT2, VF_FLOAT3, VF_FLOAT4,
+    VF_BGRA8_UNORM,                               // a D3DCOLOR: (r, g, b, a) in the shader
+    VF_SHORT1, VF_SHORT2, VF_SHORT3, VF_SHORT4,   // signed, scaled (integer values as floats)
+    VF_SHORT1_NORM, VF_SHORT2_NORM, VF_SHORT3_NORM, VF_SHORT4_NORM,
+    VF_UBYTE1_NORM, VF_UBYTE2_NORM, VF_UBYTE3_NORM, VF_UBYTE4_NORM,
+    VF_UINT1,                                     // raw dword (the shader unpacks it)
+};
+
+struct VertexAttribute {
+    uint8_t stream;      // kMaxStreams - 1 is the constant-attribute stream (see DrawCall::constantAttributes)
+    VertexFormat format;
+    uint16_t offset;
+};
+
+enum BlendFactor : uint8_t {
+    BF_ZERO, BF_ONE, BF_SRC_COLOR, BF_INV_SRC_COLOR, BF_SRC_ALPHA, BF_INV_SRC_ALPHA, BF_DST_ALPHA,
+    BF_INV_DST_ALPHA, BF_DST_COLOR, BF_INV_DST_COLOR, BF_SRC_ALPHA_SAT, BF_CONST_COLOR, BF_INV_CONST_COLOR,
+    BF_CONST_ALPHA, BF_INV_CONST_ALPHA,
+};
+enum BlendOp : uint8_t { BO_ADD, BO_SUBTRACT, BO_REV_SUBTRACT, BO_MIN, BO_MAX };
+enum CompareFunc : uint8_t { CMP_NEVER, CMP_LESS, CMP_EQUAL, CMP_LESS_EQUAL, CMP_GREATER, CMP_NOT_EQUAL,
+                             CMP_GREATER_EQUAL, CMP_ALWAYS };
+enum StencilOp : uint8_t { SO_KEEP, SO_ZERO, SO_REPLACE, SO_INCR_SAT, SO_DECR_SAT, SO_INVERT, SO_INCR_WRAP,
+                           SO_DECR_WRAP };
+enum CullMode : uint8_t { CULL_NONE, CULL_CW, CULL_CCW };   // which screen-space winding is discarded
+
+// Everything that selects a pipeline. Plain bytes (memset before filling): backends hash it.
+struct PipelineState {
+    Shader vs, ps;
+    Topology topology;
+    uint8_t blendEnable;
+    BlendFactor srcBlend, dstBlend;
+    BlendOp blendOp;
+    uint8_t colorWriteMask;     // bit 0 R, 1 G, 2 B, 3 A
+    uint8_t depthTest, depthWrite;
+    CompareFunc depthFunc;
+    uint8_t stencilEnable;
+    CompareFunc stencilFunc;
+    StencilOp stencilFail, stencilDepthFail, stencilPass;
+    uint8_t stencilReadMask, stencilWriteMask;
+    CullMode cull;
+    uint8_t pad[3];
+    uint16_t streamStride[kMaxStreams];   // bytes per vertex of each stream (0 = constant)
+    VertexAttribute attributes[kMaxAttributes];   // location i; format VF_NONE = not provided
+};
+
+enum Filter : uint8_t { FILTER_POINT, FILTER_LINEAR };
+enum Address : uint8_t { ADDR_WRAP, ADDR_MIRROR, ADDR_CLAMP, ADDR_BORDER };
+
+struct SamplerState {
+    Filter minFilter, magFilter, mipFilter;
+    uint8_t mipEnable;
+    Address u, v, w;
+    uint8_t maxAnisotropy;      // 0/1 = off
+    uint32_t borderColor;       // ARGB
+    float lodBias;
+};
+
+struct Rect { int32_t x, y, w, h; };
+
+struct StreamData {
+    const void *data;   // copied at the call
+    uint32_t bytes;
+};
+
+struct DrawCall {
+    PipelineState state;
+    StreamData streams[kMaxStreams];
+    const float *constantAttributes;   // 16 float4 for the constant stream (attributes on stream 15)
+    uint32_t vertexCount;              // non-indexed: vertices; indexed: indices
+    const uint16_t *indices;           // NULL = non-indexed
+    int32_t baseVertex;                // added to each index (indexed draws)
+    const void *vsConstants;           // copied
+    uint32_t vsConstantBytes;
+    const void *psConstants;
+    uint32_t psConstantBytes;
+    Texture textures[kMaxTextures];
+    SamplerState samplers[kMaxTextures];
+    Rect scissor;                      // in render-target pixels
+    float blendConstant[4];
+    uint8_t stencilRef;
+};
+
+// ---- the interface ----
+struct InitDesc {
+    const char *title;
+    uint32_t width, height;   // the game's resolution (the back buffer); the window scales it
+};
+
+// Picks the backend ($B3_GFX = vulkan (default) | headless). False if the backend cannot start.
+bool Init(const InitDesc &desc);
+void Shutdown();
+const char *BackendName();
+bool IsHeadless();
+
+Texture CreateTexture(const TextureDesc &desc);
+void DestroyTexture(Texture t);
+// Copies one level of one layer (cube face) from `data` (tightly packed rows of `rowBytes`, or 4x4 block rows for
+// BC formats).
+void UploadTexture(Texture t, uint32_t level, uint32_t layer, const void *data, uint32_t rowBytes);
+// The colour target the game draws into as its back buffer (created by Init at the game's resolution).
+Texture BackBuffer();
+
+// HLSL source with an entry point `main`, compiled by the backend (cached); 0 if compilation failed.
+Shader CreateShader(ShaderStage stage, const char *hlsl);
+
+// Render targets: colour (0 = none) and depth/stencil (0 = none). Takes effect for the following draws / clears.
+void SetRenderTarget(Texture color, Texture depth);
+enum ClearFlags : uint32_t { CLEAR_COLOR = 1, CLEAR_DEPTH = 2, CLEAR_STENCIL = 4 };
+void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t stencil);
+void Draw(const DrawCall &call);
+// Ends the frame: shows the back buffer in the window (scaled), polls window events.
+void Present();
+// Reads the back buffer as top-down BGRA8 rows (width * 4 bytes each); false if not supported (headless).
+bool ReadBackBuffer(void *out, uint32_t width, uint32_t height);
+
+// Shared helper: write top-down BGRA8 pixels as a PNG (no compression).
+bool WritePng(const char *path, const void *bgra, uint32_t width, uint32_t height);
+
+// ---- backend table (each backend fills one) ----
+struct Backend {
+    const char *name;
+    bool (*init)(const InitDesc &);
+    void (*shutdown)();
+    Texture (*createTexture)(const TextureDesc &);
+    void (*destroyTexture)(Texture);
+    void (*uploadTexture)(Texture, uint32_t, uint32_t, const void *, uint32_t);
+    Texture (*backBuffer)();
+    Shader (*createShader)(ShaderStage, const char *);
+    void (*setRenderTarget)(Texture, Texture);
+    void (*clear)(uint32_t, const Rect &, uint32_t, float, uint8_t);
+    void (*draw)(const DrawCall &);
+    void (*present)();
+    bool (*readBackBuffer)(void *, uint32_t, uint32_t);
+};
+extern const Backend kHeadlessBackend;
+extern const Backend kVulkanBackend;
+
+} // namespace gfx
