@@ -558,6 +558,10 @@ extern bool g_752D80;                   // 0x00752D80
 // CL/EDX/DL) and case 7's `cmp ecx,[data+0x50]`, which ours loads into EDX first. Tried: a section byte local used
 // in case 0 only 51, in case 7 (`++section` stored back) 88, in both 116, with a data local 116, no stage local
 // (`world->m_stage++` in case 1) 52, the case 7 tests negated 50.
+// f39f (44 holds, 8 more forms): a section byte / int local used for rec only, rec in two statements
+// (`rec = sections; rec += m_section`), declarations split from their assignments, stage declared first,
+// `m_section = m_section + 1` in case 7, `++stage` in case 1: all 44; `int stage` 100. The game's homes are
+// data EAX, section EDX, stage ECX (ours section ECX, stage EDX): one mirrored choice, the other rows follow.
 void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 {
     CLoadSection *rec = &world->m_data->sections[world->m_section];
@@ -959,7 +963,16 @@ void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
 }
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING f39c 71 -> 17, two steps: (1) 71 -> 48: the travel time as its own local (`minutes = span / speed * K; n = minutes * sum`): as one expression VC reassociates it to sum / speed * span * K so it can start in sum's register, which also swapped the homes of sum and the zero (now XMM3 / XMM0 as the game); `n *= K; n *= sum` steps or `sum * (..)` give the same code; (2) 48 -> 17: harness/world/trafficmodels.standins.cpp links ParamAt 0x19E160's real body (a read-only leaf), so the random state stays in ESI across the call as in the game (the old stand-in stored to two sink globals); left: the game's explicit `test ecx,ecx` after `add ecx,g_trafficCars` (ours branches on the add's flags in every form: GetTrafficCar(c) alone 17, `c == 0xFF || !(sc = GetTrafficCar(c))` 25, `start = 0; if (c != 0xFF) ..` 34, an explicit 0xFF test around the pointer test 303), the 2-byte loop pad that follows from it, and the reload order of (float)lo / (float)hi at the `continue` join (game XMM3 then XMM4);w23c 198 -> 71:`*2.0f` kept as its own statement (`signedRand`) so the compiler does not fold it into the 0.3f / 0.15f (it turned `(r-0.5)*2*p*0.3 + p` into `(r*0.6+1)*p`: 198 -> 154), `mask = 11` before PickSpawnEntry(mask) with an if/else for 0 (the game keeps the 11 in a stack slot: 112), `r` as if/else, `count <= 0`, `start` as if (!sc) / else (71); left: the game re-tests the computed sc pointer (`test ecx,ecx`; ours drops it whatever the form: char-arithmetic base, `sc = &cars[c]; if (c == 0xFF) sc = 0` 127), sum/zero take xmm3/xmm0 in the game and xmm0/xmm3 in ours (so n = sum/speed*span*K reassociated), ours reloads the random state after ParamAt (the harness stand-in writes g_s2/g_sf2; a read-only stand-in loses AdvanceLink 0x1A5C70 and FlushLink 0x1A6A30); esc553 246 -> 198: the key pairs as `struct { int a, b; }` locals as in StepLink (216; key slots +0x40/+0x48 now the game's) and then lo/hi as one if/else (no longer moves pos to the stack once the zero key2 is a struct: StepLinks still MATCH); left: every slot below +0x30 4 higher than the game's, the game keeps `mask` in a stack slot (+0x34, shared with the fild temp) where ours propagates 11, the sc re-test; tried esc553: GetTrafficCar(c) for sc (same), `int start = 0; if (sc) ..` (258); esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
+// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z
+// f39f 17 -> MATCH, two steps: (1) 17 -> 2: the car behind is looked up with GetTrafficCar in EACH arm of the
+// lane-car if/else (`sc = GetTrafficCar(path->firstCar)` / `sc = GetTrafficCar(car's +0x45)`) and null-tested after
+// the join: the test block then has two predecessors, so the game's explicit `test ecx,ecx` after
+// `add ecx,g_trafficCars` survives, and the two expansions are tail-merged; one lookup after the join (c assigned
+// per arm) branched on the add's flags in every form. (2) 2 -> 0: (float)lo / (float)hi as loop-body locals
+// declared lo first (`float flo = (float)lo; float fhi = (float)hi;`): the latch reloads XMM3 (lo) before XMM4
+// (hi); the casts written at each use reload hi first, the locals declared hi first 23, declared before the
+// loop 241.
+// History (f39c 71 -> 17, two steps:(1) 71 -> 48: the travel time as its own local (`minutes = span / speed * K; n = minutes * sum`): as one expression VC reassociates it to sum / speed * span * K so it can start in sum's register, which also swapped the homes of sum and the zero (now XMM3 / XMM0 as the game); `n *= K; n *= sum` steps or `sum * (..)` give the same code; (2) 48 -> 17: harness/world/trafficmodels.standins.cpp links ParamAt 0x19E160's real body (a read-only leaf), so the random state stays in ESI across the call as in the game (the old stand-in stored to two sink globals); left: the game's explicit `test ecx,ecx` after `add ecx,g_trafficCars` (ours branches on the add's flags in every form: GetTrafficCar(c) alone 17, `c == 0xFF || !(sc = GetTrafficCar(c))` 25, `start = 0; if (c != 0xFF) ..` 34, an explicit 0xFF test around the pointer test 303), the 2-byte loop pad that follows from it, and the reload order of (float)lo / (float)hi at the `continue` join (game XMM3 then XMM4);w23c 198 -> 71:`*2.0f` kept as its own statement (`signedRand`) so the compiler does not fold it into the 0.3f / 0.15f (it turned `(r-0.5)*2*p*0.3 + p` into `(r*0.6+1)*p`: 198 -> 154), `mask = 11` before PickSpawnEntry(mask) with an if/else for 0 (the game keeps the 11 in a stack slot: 112), `r` as if/else, `count <= 0`, `start` as if (!sc) / else (71); left: the game re-tests the computed sc pointer (`test ecx,ecx`; ours drops it whatever the form: char-arithmetic base, `sc = &cars[c]; if (c == 0xFF) sc = 0` 127), sum/zero take xmm3/xmm0 in the game and xmm0/xmm3 in ours (so n = sum/speed*span*K reassociated), ours reloads the random state after ParamAt (the harness stand-in writes g_s2/g_sf2; a read-only stand-in loses AdvanceLink 0x1A5C70 and FlushLink 0x1A6A30); esc553 246 -> 198: the key pairs as `struct { int a, b; }` locals as in StepLink (216; key slots +0x40/+0x48 now the game's) and then lo/hi as one if/else (no longer moves pos to the stack once the zero key2 is a struct: StepLinks still MATCH); left: every slot below +0x30 4 higher than the game's, the game keeps `mask` in a stack slot (+0x34, shared with the fild temp) where ours propagates 11, the sc re-test; tried esc553: GetTrafficCar(c) for sc (same), `int start = 0; if (sc) ..` (258); esc427 256 -> 246: the next-car lookup through a `CTrafficCar *car` pointer (the game adds the table base once and reads +0x30/+0x45 from it) and `sc` as a ternary; left: the game re-tests the computed sc pointer (`test ecx,ecx`) where ours threads the c == 0xFF branch, lo/hi as one if/else, and the frame slots; convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
 // esc43: the convention of this body is fragile. pos is a register param (EAX, copied to ESI) only while its uses
 // outrank the entry zero constant (key2/key3/weight2 = 0 and the null path): the ternary pair gives pos four uses;
 // the if/else form gives three and the zero takes ESI, pos goes to the stack and StepLinks stops matching. The two
@@ -993,15 +1006,15 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
     if (mode) {
         unsigned char c = g_laneCars[path->laneBase + lo];
         int end;
+        CTrafficCar *sc;                // f39f: looked up in each arm; the two expansions are tail-merged
         if (c == 0xFF) {
             end = path->curve.m_table->count - 1;
-            c = path->firstCar;
+            sc = GetTrafficCar(path->firstCar);
         } else {
             CTrafficCar *car = &g_trafficCars[c];
             end = (int)*(float *)((char *)car + 0x30);
-            c = *((unsigned char *)car + 0x45);
+            sc = GetTrafficCar(*((unsigned char *)car + 0x45));
         }
-        CTrafficCar *sc = (c == 0xFF) ? 0 : &g_trafficCars[c]; // esc427: the game tests the pointer again
         int start;
         if (!sc)
             start = 0;
@@ -1037,12 +1050,14 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
             r = (float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale * spacing;
         else
             r = spacing;
-        float p = path->curve.ParamAt((float)i * r) + (float)lo;
+        float flo = (float)lo;          // f39f: loop-body locals, lo first (the latch reloads lo, then hi)
+        float fhi = (float)hi;
+        float p = path->curve.ParamAt((float)i * r) + flo;
         float signedRand = ((float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale - 0.5f) * 2.0f;
         float jitter = signedRand * p * 0.3f;
         p += jitter;
-        if ((float)lo > p) p = (float)lo;
-        if (p > (float)hi) p = (float)hi;
+        if (flo > p) p = flo;
+        if (p > fhi) p = fhi;
         if (!node->CanUse(link, side, (int)p))
             continue;
         int slot = node->PickSlot(link, sum);
@@ -1391,6 +1406,9 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
 // locals declared first 29, the size expression in the argument list 32, pos computed before up 55.
 extern char g_corona[];  // 0x005A9A00
 // FUNCTION: 0x001a55d0 (NONMATCHING 25; f39c (11 more forms, none kept): the one root is that ours loads `origin` ([ebp+8]) into EDX right after the model load, before t is stored, where the game loads it into ECX after pt is formed and racer right after the load1 of t; every other register follows. Insensitive to: pointer locals for origin / racer, pt->pos first (29), operator* for up (29), a size local (29), named pointers to pt->pos / racer->pos (29), the whole body or its pos / diff part in a local forceinline helper with the arguments in either order (24, the same rows with pt->pos first; not kept: a helper only for one row); same instructions;GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; esc217 also tried CVec4::operator*(-1.0f) for up (29 with add(pos,origin), 25 with add(origin,pos)), no pt local (45), pt before t (29); best score 25; f7b: every pos-first form scores the same 29 (copy then `+=` / `-=`, `.v` copies, reference locals for *origin and racer->pos, __m128 locals, one helper for pos and diff): the game creates its scratch values in the order &t (EDX), origin (ECX), racer (EDX) and loads both parameters before the multiply, ours origin first)
+// f39f (25 holds, 8 more forms): `model->points[i].up` in the product with pt declared after up 45-46, the pos
+// sum before up 50-55, diff before up 52, __m128 copies or pointers of origin / racer taken where the game loads
+// the two parameters 29-41.
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
     float t = (-1.0f);
