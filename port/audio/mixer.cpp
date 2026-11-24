@@ -122,11 +122,22 @@ void MixVoice(Voice *v, float *out, int frames)
             continue;
         }
         float frac = (float)(v->pos - i0);
-        uint32_t i1 = i0 + 1 < end ? i0 + 1 : i0;
-        float l0 = Sample(b, ch, i0, 0), l1 = Sample(b, ch, i1, 0);
+        // the next sample: in this buffer, else the first of the next one (a stream split into buffers must
+        // interpolate across the join), else this one again
+        const Buffer *nb = &b;
+        uint32_t i1 = i0 + 1;
+        if (i1 >= end) {
+            if (b.loop)
+                i1 = b.loopStart;
+            else if (v->queue.size() > 1 && v->queue[1].frames)
+                nb = &v->queue[1], i1 = 0;
+            else
+                i1 = i0;
+        }
+        float l0 = Sample(b, ch, i0, 0), l1 = Sample(*nb, ch, i1, 0);
         float l = l0 + (l1 - l0) * frac, r = l;
         if (ch > 1) {
-            float r0 = Sample(b, ch, i0, 1), r1 = Sample(b, ch, i1, 1);
+            float r0 = Sample(b, ch, i0, 1), r1 = Sample(*nb, ch, i1, 1);
             r = r0 + (r1 - r0) * frac;
         }
         out[i * 2] += l * gl;

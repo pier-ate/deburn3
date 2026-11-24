@@ -9,7 +9,8 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        Linking fetches the third-party dependencies first (tools/portdeps.py: Vulkan headers, volk, SDL3, DXC into
        build/port/deps/), adds their include paths to port/ sources only, links SDL3.lib delay-loaded, and copies
        SDL3.dll and dxc.exe (+ its DLLs) next to build/port/b3port.exe. It also builds b3wma.dll (FFmpeg's WMA v2
-       decoder, portdeps.build_wma), delay-loaded and copied next to the exe the same way.
+       decoder, portdeps.build_wma) and b3xmv.dll (FFmpeg's WMV2 decoder for the XMV movies, portdeps.build_xmv),
+       delay-loaded and copied next to the exe the same way.
 
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
@@ -551,6 +552,9 @@ def main():
         if not portdeps.build_wma(env, cl):   # b3wma.dll: FFmpeg's WMA v2 decoder (port/audio/wma.cpp)
             print("portdeps: b3wma.dll did not build")
             return 1
+        if not portdeps.build_xmv(env, cl, jobs=jobs):   # b3xmv.dll: FFmpeg's WMV2 decoder (port/platform/xmv.cpp)
+            print("portdeps: b3xmv.dll did not build")
+            return 1
         extra = compile_many(port_sources(), env, compiler, jobs)
         extra += code_table(env, compiler, jobs)
         link(env, results, extra)
@@ -630,7 +634,9 @@ def link(env, results, extra=(), log_name="link.log", report=True):
                         # loads after start-up has mapped the Xbox memory ranges
                         *portdeps.paths()["libs"], "delayimp.lib", "/DELAYLOAD:SDL3.dll",
                         # b3wma.dll (FFmpeg wmav2, LGPL: its own DLL), loaded at the first song
-                        "/DELAYLOAD:b3wma.dll"],
+                        "/DELAYLOAD:b3wma.dll",
+                        # b3xmv.dll (FFmpeg wmv2 + the XMV reader, LGPL: its own DLL), loaded at the first movie
+                        "/DELAYLOAD:b3xmv.dll"],
                        env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:

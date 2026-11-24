@@ -177,9 +177,49 @@ are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "
   (root, list nodes `{prev, next, wave}`, waves of 0x58 bytes with a source and a target format and a data
   offset), then the wave data. `fe.awd` (51 waves), `generic.awd` (45), `crash.awd`: **16-bit mono PCM** at 32 /
   24 / 22.05 kHz (not ADPCM: the sizes are not multiples of 36). Codec indices map through the table at 0x3C1584.
-- **RenderWare Audio streams (`.rws`, e.g. `tracks\_femain.rws`, the title-screen music)**: chunk 0x80D with a
-  0x80E header chunk (44100 Hz, 2 channels, segment "Segment0", a codec GUID); played by `CFeStreamVoice` through
-  the RW stream API (0x1F9050..0x1F9670). Not decoded yet.
+- **RenderWare Audio streams (`.rws`)** (PC port agent 9, 2026-11-24; reader port/rw/audio/rwastream.cpp,
+  scratch parser build/agent_port9/rwsinfo.py): chunk 0x80D (the stream) holding chunk 0x80E (header) and chunk
+  0x80F (data, at 0x800 in every file); each chunk = `{id, size, library version 0x1C020009}`. Header (offsets
+  from its start, file 0x18): +0x20 segment count, +0x28 layer count, +0x50 the stream name (16 bytes); from
+  +0x60: per segment 0x20 bytes (+0x18 data size, +0x1C data offset), per segment and layer the usable bytes
+  (u32), segment UUIDs, segment names (16 bytes each, "Segment0"); per layer 0x28 bytes (+0x20 the layer's bytes
+  per interleave block = 0x10000, +0x24 its offset in the block); per layer 0x30 bytes of format (+0x00 sample
+  rate, +0x08 usable bytes, +0x0C bits, +0x0D channels, +0x1C codec UUID); layer UUIDs; layer names. The data
+  interleaves the layers in 0x10000-byte blocks. **Every stream on the disc is 16-bit little-endian PCM**
+  (codec UUID D01BD217-3587-4EED-B9D9-B8E86EA9B995), stereo, one segment: `tracks\_femain.rws` (title music,
+  44.1 kHz, one layer, 44.2 s, looped), `tracks\crash1..20.rws` (32 kHz, two layers of 30.0 s: `aGenCrash0n`
+  the normal mix and `zSloCrash0n` the slow-motion mix, played on two voices the game fades between),
+  `Tracks\<region>\<track>\CRASH1/2.RWS` (the same two-layer form) and `CRASH3.RWS` (one layer, 32 kHz, 137 s:
+  the Crash-mode music). `MUSIC.RWS` in the track folders is a 124-byte dummy wave dictionary ("_rdummy sound
+  bank"). Checked by decoding: little-endian samples have a difference/level ratio of 0.17-0.81, byte-swapped
+  ones 1.41 (white noise).
+- **RenderWare Audio stream API** (0x1F9050..0x1F9710; the engine 0x200200..0x202610 runs a graph of RW Audio
+  objects on a worker thread under the semaphore 0x76411C): the API posts commands into a block at stream+0x15C
+  (+0 flags: 4 open, 8 request, 0x10 layer levels, 0x20 volume, 0x40 loop, 0x80 play state; +4 the requested
+  play state, +8 the file descriptor, +0xC the request, +0x10 volume, +0x14 loop, +0x18.. layer levels). The
+  state the game reads (RwStreamGetState = stream+0x234, computed by 0x200540 / 0x2004B0 / 0x200340): 9 idle
+  (engine stage 6), 2 opening (stages 2-4), and with a file open (stage 5): requested stop (1) -> 3 (8 while
+  stopping), requested prepare (3) -> 5 (4 while buffering), requested play (2) -> 6, 3 again once every voice
+  played out (7 = a voice starved). Query blocks: RwStreamQuery `{segment, mode (3 = by index; 1 / 2 by name /
+  UUID), out length, unit (1 = seconds as a float, 2 = sample frames), out layer count}`, RwStreamGetInfo
+  `{out segment, mode, out position, unit}`, RwStreamRequest `{segment, mode, start position, unit}`,
+  RwStreamGetVoice `{out voice, layer, 0}`, RwStreamSetVoiceLevel `{layer (-1 all), level}`; Rw1F9350's
+  descriptor (12 dwords) has the file name at +0 and 1 (= by name) at +4. Rw20C280 returns a voice's +0xA4 (its
+  wave), Rw1FA7D0 converts bytes of a wave format to sample frames.
+- **XMV movies (`.xmv`)** (PC port agent 9; reader port/audio/ffmpeg/b3xmv.c): 109 files (`ovid\*.xmv` boot,
+  credits, unlock and crash-heading movies, `tracks\_FEMain.xmv` the front-end background, `tracks\*.xmv` track
+  previews), all version 4, **WMV2 video** (FFmpeg's wmv2 decoder decodes them cleanly: 640x480 boot movies, 640x352 the
+  rest, 30 fps with gaps where frames repeat) and **no audio tracks** (the boot movies'
+  soundtracks are `ovid\movie.xwb` entries). Layout: file header `{next packet size, this packet size, largest
+  packet, "xobX", version, width, height, duration ms, u16 audio tracks, u16 pad, 12 bytes per audio track}`;
+  each packet `{u32 next packet size (0 = last), u32 video header (bits 0-22 video bytes incl. 4 per audio
+  track, 23-30 frame count, 31 = a 4-byte WMV2 configuration first), u32, u32 per audio track (bits 0-22
+  bytes)}`, the video data, the audio data; each frame `{u32: bits 0-16 size / 4 - 1, bits 17-31 ms since the
+  previous frame}` then the WMV2 bitstream stored as little-endian 32-bit words. The configuration bits (0 mspel,
+  1 loop filter, 2 abt, 3 j-type, 4 top-left mv, 5 per-mb rl, 6-8 slices) are WMV2's extradata fields
+  (bits 15..10, 9..7 big-endian). Decoder flags (XDK xmv.h): 1 XMVFLAG_UNSYNCHRONIZED_PLAYBACK, 2
+  XMVFLAG_FULL_LOOP, 4 XMVFLAG_SYNC_ON_NEXT_VBLANK; CXmvMovie passes movie flag 2 -> 1 and movie flag 1 -> 2
+  (`_FEMain.xmv`: loop, synchronised), and frames go into a D3DFMT_LIN_A8R8G8B8 texture surface.
 - **Xbox ADPCM** (WAVE_FORMAT_XBOX_ADPCM 0x69): 36 bytes per channel per block (int16 first sample, step index,
   reserved byte, 32 bytes of nibbles interleaved per channel in 4-byte groups, low nibble first), 64 samples per
   channel: the header sample, then 63 nibbles (the last nibble is unused).

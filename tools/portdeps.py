@@ -14,7 +14,9 @@ build/port/deps/<name>/. Nothing about the user or the project is sent: a plain 
 - dxc: microsoft/DirectXShaderCompiler (bin/x64/dxc.exe + dxcompiler.dll + dxil.dll, run out of process)
 - sdl3: libsdl-org/SDL 3.x VC devel zip (include/SDL3, lib/x86/SDL3.lib + SDL3.dll)
 - ffmpeg: the FFmpeg source release tarball from ffmpeg.org; build_wma() compiles its WMA v2 decoder (19 files) with
-  port/audio/ffmpeg/ into build/port/deps/b3wma/b3wma.dll + b3wma.lib (LGPL 2.1+, its own DLL)
+  port/audio/ffmpeg/ into build/port/deps/b3wma/b3wma.dll + b3wma.lib (LGPL 2.1+, its own DLL); build_xmv()
+  compiles its WMV2 video decoder and the libavcodec core (~120 files) with port/audio/ffmpeg/video/ and the XMV
+  reader port/audio/ffmpeg/b3xmv.c into build/port/deps/b3xmv/b3xmv.dll + b3xmv.lib (LGPL 2.1+, its own DLL)
 
 tools/portbuild.py calls ensure() before compiling port/ and uses paths() for include paths, libraries and the
 DLLs it copies next to build/port/b3port.exe.
@@ -41,7 +43,8 @@ PINS = {
             "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/dxc_2026_09_29.zip"),
     "sdl3": ("3.4.20",
              "https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-VC.zip"),
-    # source release; only the WMA v2 decoder is compiled from it (build_wma -> b3wma.dll)
+    # source release; only the WMA v2 and WMV2 decoders are compiled from it (build_wma -> b3wma.dll,
+    # build_xmv -> b3xmv.dll)
     "ffmpeg": ("8.1.3", "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz"),
 }
 
@@ -247,14 +250,113 @@ def build_wma(env, cl, src=None, out=None, quiet=False):
     return True
 
 
+# b3xmv.dll: the XMV movie decoder (port/platform/xmv.cpp): FFmpeg's WMV2 video decoder (wmv2dec + msmpeg4 / h263 /
+# mpegvideo / intrax8 and the libavcodec core it runs on), compiled the same way as b3wma.dll from the pinned release
+# with the hand-written configuration in port/audio/ffmpeg/video/ (config_components.h, the codec / bsf lists)
+# over port/audio/ffmpeg/ (config.h), plus the glue port/audio/ffmpeg/b3xmv.c (the XMV container and the API in
+# b3xmv.h). LGPL 2.1+: its own DLL.
+XMV_GLUE = os.path.join(WMA_GLUE, "video")
+XMV_SOURCES = [f"libavcodec/{n}.c" for n in (
+    # the decoder
+    "wmv2dec", "wmv2data", "wmv2dsp", "msmpeg4dec", "msmpeg4", "msmpeg4data", "msmpeg4_vc1_data", "intrax8",
+    "intrax8dsp", "h263dec", "h263", "ituh263dec", "h263data", "h263dsp", "mpeg4video", "mpeg4videodec",
+    "mpegvideo", "rl", "mpegvideo_motion", "mpegvideo_unquantize", "mpegvideodata", "mpegpicture", "to_upper4",
+    "mpegvideo_dec", "mpegutils", "error_resilience", "mpeg_er", "me_cmp", "blockdsp", "hpeldsp", "idctdsp",
+    "simple_idct", "jrevdct", "videodsp", "qpeldsp", "h264chroma", "xvididct", "mpeg4audio_sample_rates",
+    # the libavcodec core
+    "allcodecs", "avcodec", "decode", "options", "codec_desc", "codec_par", "utils", "packet", "get_buffer",
+    "bsf", "bitstream_filters", "bsf/null", "threadprogress", "vlc", "bitstream", "mathtables", "profiles",
+    "version", "imgconvert", "encode", "exif", "tiff_common")] + [f"libavutil/{n}.c" for n in (
+    "buffer", "frame", "mem", "log", "log2_tab", "imgutils", "pixdesc", "samplefmt", "channel_layout", "dict",
+    "opt", "eval", "parseutils", "avstring", "bprint", "error", "rational", "mathematics", "time", "hwcontext",
+    "refstruct", "intmath", "reverse", "fifo", "container_fifo", "side_data", "stereo3d", "display", "random_seed",
+    "crc", "sha", "md5", "timecode", "spherical", "mastering_display_metadata", "film_grain_params",
+    "ambient_viewing_environment", "video_enc_params", "hdr_dynamic_metadata", "hdr_dynamic_vivid_metadata",
+    "dovi_meta", "downmix_info", "replaygain", "motion_vector", "encryption_info", "iamf", "detection_bbox",
+    "lfg", "imgutils", "cpu", "utils", "avsscanf", "timestamp", "tdrdi", "timecode_internal")]
+XMV_SOURCES = list(dict.fromkeys(XMV_SOURCES))   # once each
+
+
+def build_xmv(env, cl, src=None, out=None, quiet=False, jobs=8):
+    """Compile b3xmv.dll (+ import library) like build_wma. Returns True on success."""
+    import concurrent.futures
+    src = src or os.path.join(DEPS, "ffmpeg")
+    out = out or os.path.join(DEPS, "b3xmv")
+    version = open(os.path.join(src, "VERSION")).read().strip() if os.path.exists(os.path.join(src, "VERSION")) \
+        else "?"
+    sources = [s for s in XMV_SOURCES if os.path.exists(os.path.join(src, s))]
+    h = hashlib.sha256()
+    h.update(("\n".join(sources + WMA_CFLAGS) + version).encode())
+    for root, _dirs, files in sorted(os.walk(WMA_GLUE)):
+        for name in sorted(files):
+            with open(os.path.join(root, name), "rb") as f:
+                h.update(name.encode() + f.read())
+    stamp = os.path.join(out, ".b3xmv")
+    dll = os.path.join(out, "b3xmv.dll")
+    if os.path.exists(stamp) and os.path.exists(dll) and open(stamp).read().strip() == h.hexdigest():
+        return True
+    obj = os.path.join(out, "obj")
+    os.makedirs(obj, exist_ok=True)
+    flags = WMA_CFLAGS + [f"/I{XMV_GLUE}", f"/I{WMA_GLUE}", f"/I{src}", f'/DB3XMV_FFMPEG_VERSION="{version}"']
+    flags_sub = flags + [f"/I{os.path.join(src, 'libavcodec')}"]   # libavcodec/bsf/*.c include "bsf_internal.h"
+    files = [os.path.join(WMA_GLUE, "b3xmv.c")] + [os.path.join(src, s) for s in sources]
+    env = dict(env)
+    env["INCLUDE"] = ";".join(p for p in env.get("INCLUDE", "").split(";")
+                              if p and not os.path.normcase(p).startswith(os.path.normcase(ROOT)))
+
+    def one(f):
+        rel = os.path.relpath(f, src) if f.startswith(src) else os.path.basename(f)
+        o = os.path.join(obj, rel.replace("\\", "_").replace("/", "_")[:-2] + ".obj")
+        if os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(f) and os.path.getmtime(o) > max(
+                os.path.getmtime(os.path.join(d, n)) for d, _s, ns in os.walk(WMA_GLUE) for n in ns):
+            return o, None
+        fl = flags_sub if rel.replace("\\", "/").count("/") > 1 else flags
+        r = subprocess.run([cl, *fl, f, f"/Fo{o}"], env=env, capture_output=True, text=True, timeout=300,
+                           cwd=obj)
+        if r.returncode != 0:
+            return o, f"b3xmv: {rel}: compile failed\n" + "\n".join(
+                l for l in (r.stdout + r.stderr).splitlines() if "error" in l)[:3000]
+        return o, None
+
+    objs, ok = [], True
+    with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
+        for o, err in ex.map(one, files):
+            objs.append(o)
+            if err:
+                ok = False
+                print(err)
+    if not ok:
+        return False
+    linker = os.path.join(os.path.dirname(cl), "link.exe")
+    if "LIB" not in env:
+        msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
+        kits = r"C:\Program Files (x86)\Windows Kits\10"
+        kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+        env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
+                               os.path.join(kits, "Lib", kver, "um", "x86")])
+    r = subprocess.run([linker, "/nologo", "/DLL", "/MACHINE:X86", "/OPT:REF", "/OPT:ICF", f"/OUT:{dll}",
+                        f"/IMPLIB:{os.path.join(out, 'b3xmv.lib')}", *objs, "advapi32.lib", "bcrypt.lib"], env=env,
+                       capture_output=True, text=True, timeout=300)
+    if r.returncode != 0:
+        print("b3xmv: link failed\n" + (r.stdout + r.stderr)[-6000:])
+        return False
+    with open(stamp, "w") as f:
+        f.write(h.hexdigest() + "\n")
+    if not quiet:
+        print(f"portdeps: b3xmv.dll (FFmpeg {version} wmv2) built")
+    return True
+
+
 def paths():
     """Include dirs, libraries and run-time files (copied next to the exe) of the dependencies."""
     return {
         "include": [os.path.join(DEPS, "vulkan-headers", "include"), os.path.join(DEPS, "volk"),
                     os.path.join(DEPS, "sdl3", "include")],
-        "libs": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.lib"), os.path.join(DEPS, "b3wma", "b3wma.lib")],
+        "libs": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.lib"), os.path.join(DEPS, "b3wma", "b3wma.lib"),
+                 os.path.join(DEPS, "b3xmv", "b3xmv.lib")],
         "volk_c": os.path.join(DEPS, "volk", "volk.c"),
-        "runtime": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.dll"), os.path.join(DEPS, "b3wma", "b3wma.dll")],
+        "runtime": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.dll"), os.path.join(DEPS, "b3wma", "b3wma.dll"),
+                    os.path.join(DEPS, "b3xmv", "b3xmv.dll")],
         "dxc": [os.path.join(DEPS, "dxc", "bin", "x64", n) for n in ("dxc.exe", "dxcompiler.dll", "dxil.dll")],
     }
 

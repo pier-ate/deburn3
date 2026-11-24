@@ -8,6 +8,7 @@
 // +0xA4 the wave. The port applies them once a frame (RwaVoicesUpdate, from AudioEndFrame) and clears 0x800 when
 // the mixer has played the wave. Not done yet: 3D position / velocity / distances (Rw20BC40 / Rw20BC60 /
 // RwDspSetPosition / RwSoundSetVelocity are still stubs), the output-path channel levels.
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -45,6 +46,8 @@ struct RwaVoiceHandle {
     // ---- port
     unsigned start;            // start offset (frames) for the next play
     RwaPathVoice *path;        // output levels (0 = full)
+    float pos[3], vel[3];      // 3D (RwDspSetPosition / RwSoundSetVelocity; pos FLT_MIN = 2D)
+    float minDistance, maxDistance;
     paudio::Voice *out;
     RwaVoiceHandle *next;      // every handle (they live as long as the game)
 };
@@ -75,19 +78,25 @@ void Stop(RwaVoiceHandle *h)
 
 void Apply(RwaVoiceHandle *h)
 {
+    Rwa3D s3;
+    bool is3d = Rwa3DCompute(h->pos, h->vel, h->minDistance, h->maxDistance, &s3);
     unsigned rate = RwaWaveRate(h->wave);
     if (rate && h->frequency > 0)
-        paudio::VoiceSetPitch(h->out, h->frequency / rate);
+        paudio::VoiceSetPitch(h->out, h->frequency * s3.pitch / rate);
     float level = 1.0f;
     if (h->path) {
         level = 0.0f;
         for (int i = 0; i < h->path->count; i++)
             level = h->path->level[i] > level ? h->path->level[i] : level;
     }
-    paudio::VoiceSetVolume(h->out, h->gain * level);
-    float p = h->pan < -1 ? -1 : h->pan > 1 ? 1 : h->pan;   // constant-power pan, 0 = centre
-    float a = (p + 1) * 0.785398f;
-    paudio::VoiceSetGains(h->out, cosf(a) * 1.41421f, sinf(a) * 1.41421f);
+    paudio::VoiceSetVolume(h->out, h->gain * level * s3.gain);
+    if (is3d) {
+        paudio::VoiceSetGains(h->out, s3.left, s3.right);
+    } else {
+        float p = h->pan < -1 ? -1 : h->pan > 1 ? 1 : h->pan;   // constant-power pan, 0 = centre
+        float a = (p + 1) * 0.785398f;
+        paudio::VoiceSetGains(h->out, cosf(a) * 1.41421f, sinf(a) * 1.41421f);
+    }
     if (!(h->flags & F_LOOPED))
         paudio::VoiceStopLoop(h->out);
 }
@@ -96,6 +105,20 @@ void Apply(RwaVoiceHandle *h)
 
 void RwaVoicesUpdate()
 {
+    static unsigned s_frame;
+    if (Rwa3DLog() && ++s_frame % 60 == 0) {   // $B3_AUDIO3DLOG: once a second, every playing channel's 3D values
+        for (RwaVoiceHandle *h = s_handles; h; h = h->next) {
+            if (!h->out)
+                continue;
+            Rwa3D s3;
+            bool is3d = Rwa3DCompute(h->pos, h->vel, h->minDistance, h->maxDistance, &s3);
+            fprintf(stderr, "audio3d:   channel '%s' gain %.2f %s pos (%.1f %.1f %.1f) d %.1f [%.0f..%.0f] "
+                    "gain3d %.3f L %.2f R %.2f pitch %.3f pan %.2f\n",
+                    h->wave ? (const char *)(size_t)*(unsigned *)(h->wave + 4) : "?", h->gain, is3d ? "3d" : "2d",
+                    h->pos[0], h->pos[1], h->pos[2], s3.distance, h->minDistance, h->maxDistance, s3.gain, s3.left,
+                    s3.right, s3.pitch, h->pan);
+        }
+    }
     for (RwaVoiceHandle *h = s_handles; h; h = h->next) {
         if (h->flags & F_STATE) {
             h->flags &= ~F_STATE;
@@ -145,6 +168,9 @@ int Rw20B450(int, void *, int, int, int)
     RwaVoiceHandle *h = (RwaVoiceHandle *)calloc(1, sizeof *h);
     h->frequency = 22050.0f;
     h->gain = 1.0f;
+    h->pos[0] = h->pos[1] = h->pos[2] = FLT_MIN;
+    h->minDistance = 10.0f;
+    h->maxDistance = 50.0f;
     h->next = s_handles;
     s_handles = h;
     return (int)(size_t)h;
@@ -249,6 +275,41 @@ int RwSoundGetPosition(void *handle)
     return h && h->out ? (int)paudio::VoicePlayedFrames(h->out) : 0;
 }
 
+// RW 0x0020BC00 RwDspSetPosition
+// RwaVoiceSetPosition: the 3D position (FLT_MIN components = unset: 2D).
+void RwDspSetPosition(int handle, const float *pos)
+{
+    RwaVoiceHandle *h = (RwaVoiceHandle *)(size_t)handle;
+    if (h && pos)
+        memcpy(h->pos, pos, sizeof h->pos);
+}
+
+// RW 0x0020BC20 RwSoundSetVelocity
+void RwSoundSetVelocity(int handle, const float *vel)
+{
+    RwaVoiceHandle *h = (RwaVoiceHandle *)(size_t)handle;
+    if (h && vel)
+        memcpy(h->vel, vel, sizeof h->vel);
+}
+
+// RW 0x0020BC40 Rw20BC40
+// RwaVoiceSetMinDistance (the game's default 10).
+void Rw20BC40(int handle, float d)
+{
+    RwaVoiceHandle *h = (RwaVoiceHandle *)(size_t)handle;
+    if (h)
+        h->minDistance = d;
+}
+
+// RW 0x0020BC60 Rw20BC60
+// RwaVoiceSetMaxDistance (the game's default 50).
+void Rw20BC60(int handle, float d)
+{
+    RwaVoiceHandle *h = (RwaVoiceHandle *)(size_t)handle;
+    if (h)
+        h->maxDistance = d;
+}
+
 // RW 0x001F6370 Rw1F6370
 // RwaPathCreate: an output path (the game asks for 5-7 bins).
 int Rw1F6370(int, int)
@@ -287,10 +348,14 @@ void RwVoiceSetChannelLevel(void *voice, int channel, float level)
 }
 
 // RW 0x0020C2D0 Rw20C2D0
-// RwaVoiceSetPathVoice: routes a voice handle to a path voice (0 = unrouted). Stream voices (not ported) pass
-// other objects: only the port's own handles are touched.
+// RwaVoiceSetPathVoice: routes a voice handle or a stream's output voice (port/rw/audio/rwastream.cpp) to a path
+// voice (0 = unrouted).
 void Rw20C2D0(void *handle, int pathVoice)
 {
+    if (RwaIsStreamVoice(handle)) {
+        RwaStreamVoiceRoute(handle, pathVoice);
+        return;
+    }
     if (!IsHandle(handle))
         return;
     RwaPathVoice *v = (RwaPathVoice *)(size_t)pathVoice;
@@ -298,3 +363,14 @@ void Rw20C2D0(void *handle, int pathVoice)
 }
 
 } // extern "C"
+
+float RwaPathVoiceLevel(int pathVoice)
+{
+    RwaPathVoice *v = (RwaPathVoice *)(size_t)pathVoice;
+    if (!v || v->magic != kPathVoiceMagic)
+        return -1.0f;
+    float level = 0.0f;
+    for (int i = 0; i < v->count && i < 16; i++)
+        level = v->level[i] > level ? v->level[i] : level;
+    return level;
+}

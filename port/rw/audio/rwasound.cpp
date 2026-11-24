@@ -84,10 +84,13 @@ void StopVoice(RwaSound *s)
 
 void Apply(RwaSound *s)
 {
+    Rwa3D s3;
+    Rwa3DCompute(s->pos, s->vel, s->minDistance, s->maxDistance, &s3);
     unsigned rate = s->wave ? U32(s->wave, 0x2C) : 0;
     if (rate && s->frequency > 0)
-        paudio::VoiceSetPitch(s->out, s->frequency / rate);
-    paudio::VoiceSetVolume(s->out, s->volume / 255.0f);
+        paudio::VoiceSetPitch(s->out, s->frequency * s3.pitch / rate);
+    paudio::VoiceSetVolume(s->out, s->volume / 255.0f * s3.gain);
+    paudio::VoiceSetGains(s->out, s3.left, s3.right);
     if (!(s->flags & 0x04))
         paudio::VoiceStopLoop(s->out);
 }
@@ -209,7 +212,21 @@ void AudioEndFrame()
         else
             Apply(s);
     }
+    if (Rwa3DLog() && s_time % 60 == 0) {   // $B3_AUDIO3DLOG: once a second, every live sound's 3D values
+        float lp[3];
+        Rwa3DListenerPos(lp);
+        fprintf(stderr, "audio3d: frame %u listener (%.1f %.1f %.1f)\n", s_time, lp[0], lp[1], lp[2]);
+        for (RwaSound *s = s_live; s; s = s->next) {
+            Rwa3D s3;
+            bool is3d = Rwa3DCompute(s->pos, s->vel, s->minDistance, s->maxDistance, &s3);
+            fprintf(stderr, "audio3d:   sound '%s' vol %u %s pos (%.1f %.1f %.1f) d %.1f [%.0f..%.0f] gain %.3f "
+                    "L %.2f R %.2f pitch %.3f\n", (const char *)(size_t)U32(s->wave, 0x04), s->volume,
+                    is3d ? "3d" : "2d", s->pos[0], s->pos[1], s->pos[2], s3.distance, s->minDistance,
+                    s->maxDistance, s3.gain, s3.left, s3.right, s3.pitch);
+        }
+    }
     RwaVoicesUpdate();
+    RwaStreamsUpdate();
 }
 
 } // extern "C"

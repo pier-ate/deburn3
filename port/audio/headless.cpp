@@ -40,10 +40,6 @@ void AudioDeviceReset() {}
 void AudioMixerReset() {}
 // PORT 0x00209FF0 AudioLoadDspImage
 void *AudioLoadDspImage(int, const void *, int, int, int) { return NewDummy(); }
-// PORT 0x001F7150 AudioCreateListener
-int AudioCreateListener(int, int, int, int) { return (int)(size_t)NewDummy(); }
-// PORT 0x001F7A90 AudioCreateListenerObj
-void *AudioCreateListenerObj(int, int, int) { return NewDummy(); }
 // PORT 0x001F77C0 AudioListenerPrepareA
 void AudioListenerPrepareA(int) {}
 // PORT 0x001F7810 AudioListenerPrepareB
@@ -51,8 +47,7 @@ void AudioListenerPrepareB(int) {}
 // PORT 0x0020A1F0 AudioAttachEffects
 void AudioAttachEffects(void *, void *) {}
 void AudioSetI3DL2Listener(void *, const void *) {}
-// PORT 0x001F7800 AudioSetListenerMode
-void AudioSetListenerMode(int) {}
+// AudioCreateListener, AudioSetListenerMode: port/rw/audio/rwa3d.cpp
 
 // PORT 0x001F5F30 RwAudioFree
 void RwAudioFree(void *, int, int) {}
@@ -66,52 +61,19 @@ int RwSoundGetParam(void *, int, int, int) { return 0; }
 void RwSoundSetParam(void *, int, int, float) {}
 // PORT 0x001FBAE0 RwSoundSetVec
 void RwSoundSetVec(void *, int, int, const float *) {}
-// PORT 0x0020BC20 RwSoundSetVelocity
-void RwSoundSetVelocity(int, const float *) {}
-// PORT 0x0020BC00 RwDspSetPosition
-void RwDspSetPosition(int, const float *) {}
+// RwSoundSetVelocity, RwDspSetPosition, Rw20BC40, Rw20BC60 (voice-handle 3D): port/rw/audio/rwavoice.cpp
 // PORT 0x001FACB0 RwVoiceSetMixFlag
 void RwVoiceSetMixFlag(void *, int) {}
-// PORT 0x0020BC40 Rw20BC40
-void Rw20BC40(int, float) {}
-// PORT 0x0020BC60 Rw20BC60
-void Rw20BC60(int, float) {}
-// PORT 0x0020C280 Rw20C280
-int Rw20C280(int) { return 0; }
 // PORT 0x001F8580 Rw1F8580
 void Rw1F8580(int, unsigned *out) { if (out) *out = 0; }
 // PORT 0x001F8B10 Rw1F8B10
 int Rw1F8B10(int, const void *, int) { return 0; }
-// PORT 0x001F9050 Rw1F9050
-int Rw1F9050(int, int, int, int, int) { return (int)(size_t)NewDummy(); }
-// PORT 0x001F9350 Rw1F9350
-void Rw1F9350(int h, int a) { ATRACE("Rw1F9350 %x %x %s\n", h, a, a ? (const char *)(a - 0x100) : ""); }
-// PORT 0x001FA7D0 Rw1FA7D0
-int Rw1FA7D0(int, int) { return 0; }
 // PORT 0x001FB1A0 Rw1FB1A0
 void Rw1FB1A0(int, int) {}
 // PORT 0x001FBE70 Rw1FBE70
 void Rw1FBE70(void *, void *, int) {}
 
-// ---- streams (state 0 = stopped; the game treats 5..6 as playing)
-// PORT 0x001F9310 RwStreamCmd_1F9310
-void RwStreamCmd_1F9310(int, int) {}
-// PORT 0x001F9220 RwStreamGetInfo
-void RwStreamGetInfo(int, void *) {}
-// PORT 0x001F9400 RwStreamGetState
-int RwStreamGetState(int) { return 0; }
-// PORT 0x001F9670 RwStreamGetVoice
-void RwStreamGetVoice(int, void *) {}
-// PORT 0x001F94A0 RwStreamQuery
-void RwStreamQuery(int, void *) {}
-// PORT 0x001F9170 RwStreamRequest
-void RwStreamRequest(int, void *) {}
-// PORT 0x001F93C0 RwStreamSetState
-void RwStreamSetState(int h, int s) { ATRACE("RwStreamSetState %x %d\n", h, s); }
-// PORT 0x001F9410 RwStreamSetVoiceLevel
-void RwStreamSetVoiceLevel(int, void *) {}
-// PORT 0x001F9460 RwStreamSetVolume
-void RwStreamSetVolume(int, float) {}
+// streams (RwStream*, Rw1F9050, Rw1F9350, Rw20C280, Rw1FA7D0): port/rw/audio/rwastream.cpp
 }
 
 // a DSP parameter block for a voice's filter (include/audio/dspfilter.h; C++ linkage there)
