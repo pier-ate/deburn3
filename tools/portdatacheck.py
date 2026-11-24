@@ -287,7 +287,13 @@ def _tu_refs(job):
 
 def harness_refs(jobs=8, refresh=False, quiet=False):
     """{our symbol: {game addr: [exact, total]}} over every TU's last harness build (cached per build)."""
-    ledger = json.load(open(os.path.join(ROOT, "build", "progress.json")))
+    try:
+        ledger = json.load(open(os.path.join(ROOT, "build", "progress.json")))
+    except OSError:
+        # a worktree without harness builds: no code-reference addresses, the other sources still apply
+        if not quiet:
+            print("portdatacheck: no build/progress.json (no harness builds here): skipping code references")
+        return {}
     tus = ledger.get("files") or ledger
     try:
         cache = {} if refresh else json.load(open(REFS_CACHE))
