@@ -392,7 +392,8 @@ DWORD WINAPI NullThread(void *)
             } else if ((double)(t.QuadPart - lastMove) / f.QuadPart > 0.1) {
                 stalled += (double)(t.QuadPart - lastT) / f.QuadPart * OUT_RATE;
             }
-            due = (uint64_t)(fr * (OUT_RATE / 59.94) + stalled);
+            due = (uint64_t)(PortVblankNumber() * (OUT_RATE / 59.94) + stalled);   // game time (2 blanks per
+                                                                                  // Swap in the 30 Hz mode)
         } else {
             due = (uint64_t)((double)(t.QuadPart - t0.QuadPart) / f.QuadPart * OUT_RATE);
         }

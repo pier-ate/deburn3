@@ -135,7 +135,8 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         g_screenMgr.m_s22C0.Func_82FC0(true);
         break;
 
-    case 65:
+    case 64:    // the crash results' fade code (0x72D92); the byte table 0x67620[64 - 6] = 3 (65 was a draft slip the
+                // harness can't see: the index table is data after the function; the PC port froze after Crash totals)
         if (g_session && *(CB3GameMode **)((char *)g_session + 0x1B8)) {
             if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
                 ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();

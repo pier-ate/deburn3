@@ -35,3 +35,6 @@ void PortPadRumble(uint32_t port, uint16_t low, uint16_t high);
 
 // The frame counter the scripted input follows (port/xd3d: one per Swap).
 uint32_t PortFrameNumber();
+// The vertical blanks the Swaps have waited (port/xd3d/device.cpp): one per Swap, two in the game's 30 Hz mode.
+// Game time is blanks / 59.94 s.
+uint32_t PortVblankNumber();

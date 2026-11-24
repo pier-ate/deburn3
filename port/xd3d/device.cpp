@@ -34,6 +34,23 @@ void XSyncDeviceFields()
 
 uint32_t PortFrameNumber() { return g_xd3d.frame; }
 
+// Vertical blanks: the Xbox's Swap waits D3DRS_PRESENTATIONINTERVAL (0x7F) blanks. The game's 30 Hz mode
+// (CB3Game::UpdatePreSimulation 0x16EF0: split screen, and 1P with the HUD hidden: crash cameras, results) sets
+// 0x80000002 (TWO_OR_IMMEDIATE) and simulates two 1/60 s steps per Swap (CFrameTimer::Update(2, 8)), so a Swap
+// there is two blanks of time. Counting every Swap as one ran those scenes at 2x speed when paced.
+static uint32_t s_vblanks;
+uint32_t PortVblankNumber() { return s_vblanks; }
+
+static unsigned BlanksPerSwap()
+{
+    switch (D3D__RenderState[0x7F] & 0x7FFFFFFF) {   // the interval, without the IMMEDIATE bit
+    case 2: return 2;
+    case 3: return 3;
+    case 4: return 4;
+    default: return 1;   // DEFAULT / ONE / IMMEDIATE
+    }
+}
+
 float XDepthScale()
 {
     D3DSurface *z = g_xd3d.depthStencil;
@@ -287,7 +304,7 @@ static void Screenshot(DWORD frame)
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002   // Windows 10 1803+; older systems fall back below
 #endif
-static void PaceFrame()
+static void PaceFrame(unsigned blanks)
 {
     static double s_period = -1;      // in QPC ticks; 0 = unlimited
     static LARGE_INTEGER s_freq, s_next;
@@ -306,10 +323,10 @@ static void PaceFrame()
         return;
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
-    s_next.QuadPart += (LONGLONG)s_period;
+    s_next.QuadPart += (LONGLONG)(s_period * blanks);
     LONGLONG left = s_next.QuadPart - now.QuadPart;
     if (left <= 0) {
-        if (-left > (LONGLONG)s_period)
+        if (-left > (LONGLONG)(s_period * blanks))
             s_next = now;   // more than a frame late: start again from now
         return;
     }
@@ -328,7 +345,7 @@ static void PaceFrame()
 
 // The game's clock. src/ calls QueryPerformanceCounter (CFrameTimer 0x1B58E0, the AI timer) through the
 // xkernel.h shim's macro onto this. Normally the real counter. In an unpaced run ($B3_FPS=0) the game's
-// clock is virtual unless $B3_VCLOCK=0: Swap n is at exactly n / 59.94 s (plus 10 us per read within the
+// clock is virtual unless $B3_VCLOCK=0: vertical blank n is at exactly n / 59.94 s (plus 10 us per read within the
 // frame, so a wait loop without a Swap still moves forward). The game then simulates one 60 Hz step per
 // Swap as fast as the host allows, and a scripted run ($B3_INPUT, frame-numbered) does the same thing every
 // time instead of depending on the host's speed. $B3_VCLOCK=1 forces it on with pacing too.
@@ -355,7 +372,7 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
         QueryPerformanceFrequency(&s_freq);
         QueryPerformanceCounter(&s_base);
     }
-    LONGLONG t = s_base.QuadPart + (LONGLONG)((double)g_xd3d.frame * (double)s_freq.QuadPart / 59.94);
+    LONGLONG t = s_base.QuadPart + (LONGLONG)((double)s_vblanks * (double)s_freq.QuadPart / 59.94);
     if (t <= s_last)
         t = s_last + s_freq.QuadPart / 100000;
     s_last = t;
@@ -366,9 +383,11 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     XSpriteSelfTest();
-    PaceFrame();
+    unsigned blanks = BlanksPerSwap();
+    PaceFrame(blanks);
     gfx::Present();
     g_xd3d.frame++;
+    s_vblanks += blanks;
     XTextureCacheFrame();
     DWORD draws, verts;
     XDrawStats(&draws, &verts);

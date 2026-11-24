@@ -283,7 +283,9 @@ and widescreen".)
   Space / Left Shift = triggers, Q / W = White / Black; SDL3 gamepads map directly. The Xbox pads present follow
   the host (2026-11-24): port 0 always (the keyboard), plus one port per connected gamepad, plugged and unplugged
   at run time (XGetDeviceChanges reports both), so local multiplayer works with two controllers; `B3_PADS=n` fixes
-  ports 0..n-1 instead (scripted multiplayer runs). F11 toggles borderless fullscreen; `B3_FULLSCREEN=1` starts in it.
+  ports 0..n-1 instead (scripted multiplayer runs). F11 toggles borderless fullscreen; `B3_FULLSCREEN=1` starts in it. Rumble
+  (XInputSetState) drives the host gamepad's motors through SDL3, re-sent while held (`B3_RUMBLE=0` off; untested
+  with a real pad as of 2026-11-25).
 - **Run aids:** `B3_GFX=vulkan|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
   resolution and widescreen"), `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
   `B3_FRAMES=n`, `B3_INPUT=frame:[pad/]button[:frames],..` (scripted pads, also headless; `900:1/a` = pad 1),
@@ -1028,6 +1030,58 @@ route is per-widget anchoring in the HUD layout code (src/hud), which is a src/ 
 
 **Debug aids added:** `$B3_DUMPTEX` + `$B3_DRAWLOG` (above); the start-up line names the internal resolution
 (`graphics backend: vulkan, internal resolution 1280x960 (x2, x2), shown at 1.333:1`).
+
+### Game flow at the end of events (agent 14, 2026-11-25): the results screen's Continue, the 30 Hz mode
+
+Runs: build/agent_port14/run.ps1 (agent 12's runner plus `-pads`), outputs and contact sheets in
+build/agent_port14/out_<tag>/; watches with `B3_WATCH` (hex VAs every 300 frames).
+
+**Single Event -> Crash froze after the totals: a src/ draft bug, not the port.** How an event ends (single-race
+modes 0x3A9170 / 0x3A93E8 / 0x3A9650 / 0x3A9C40, slot 2 = C_vt_003A9170::V02 0x26050, state in mode+0x40): state 3
+(racing) -> all local racers done -> state 4: CB3HUDManager::Setup, Func_72A30 makes the results screen
+g_screenMgr.m_s0D90 (C_vt_003AC0A4, 0x55A120) current, NotifyLeader sends the player flows message 0xC (the after
+clip, flow sub-state 13). The screen plays its tally rows (phase 0 -> 1 sends the flows 0x19 = sub-state 6, the live
+"framing" camera that looked frozen), then phase 2 sets the fade result `g_fe_557A68 = 0x40` and screen phase 3
+(0x72D92 / 0x72DAA). CFeObject::Func_636D0 (0x636D0) ends the fade and hands the result to the menu flow's current
+state: g_menuFlow.m_state030 (C_vt_003AC148, the in-race state) -> FlowOptionsResult 0x674A0 with code 0x40. In the
+game, code 64 (0x40: byte table 0x67620, `add ecx,-6; cmp ecx,0x47`, index 3 -> 0x675CA) calls
+C_vt_003A9170::Func_26C20 0x26C20 when the session's mode answers slot 36 (+0x90) with 6: m_51 = true, the owner
+task's OnQuit, g_menuFlow -> 0x94413EA3518C496C (the Continue / Retry menu), g_752D80/81 cleared. **The src draft has
+`case 65:`**, so the result fell into the default and the mode stayed in state 4 for ever (watched: mode
+0x4D4C9C = g_multiRules3 (vtable 0x3A9170) +0x40 = 4, g_752D80/81 = 1, g_menuFlow current 0x5671A0, no screen). The
+fix (one character): src/frontend/flow/C_vt_003AC148.cpp `case 65:` -> `case 64:`. The harness calls 0x674A0 a MATCH
+because the switch's index table is data after the function, which the diff does not compare. Verified with a
+temporary port/src override (removed again; copy in build/agent_port14/override/): Crash -> totals -> Continue /
+Retry menu -> autosave -> Crash $ totals -> Single Event (out_cr5); Retry restarts the crash event (out_crretry).
+Only the crash modes take this branch: the mode objects whose slot 36 returns 6 (CB3GameMode::Ret6 0x15600) are
+vtables 0x3A9170, 0x3A93E8, 0x3A9650, 0x3A9C40 and 0x3AA130 (Single Event Crash uses g_multiRules3 0x4D4C9C, vtable
+0x3A9170). Race, Road Rage and World Tour races leave their results another way and worked without the fix too
+(controls with the old exe: out_race0, out_wt0); with it they still do: Single Event Race (out_race2: results,
+Continue / Retry, Burnout points, takedown totals, Single Event), Road Rage (out_rr1), a World Tour race (out_wt1:
+"you didn't win a medal", save prompt, points, back to Crash Nav, the next event). Time Attack has no end by design (laps continue until Quit from the pause menu,
+out_ta1). It was not port-side: the audio streams, the screen manager and the flows all did what the game does.
+
+**Split-screen total time 7:32 for ~12,600 frames is right (game time); the port's clocks are not.** The game has a
+30 Hz mode: CB3Game::UpdatePreSimulation 0x16EF0 mirrors `saverRequest` (+0x2E1ED, set by the split-screen stage and
+whenever the HUD is hidden: crash / Impact Time cameras, results screens) into `saverOn` (+0x2E1EE) and render state
+0x7F = D3DRS_PRESENTATIONINTERVAL (0x80000002 TWO_OR_IMMEDIATE, else 0x80000001), and the frame loop then calls
+CFrameTimer::Update(2, 8) instead of (1, 4) (gameobj.cpp, CB3Game::Update): two 1/60 s steps per Swap. Watched in a
+split-screen run (out_mp1): 0x4D538C = 0x00010101, D3D__RenderState[0x7F] (0x35FD54) = 0x80000002, frameSteps
+(0x4D53AC) = 2, frameDt (0x4D53B0) = 1/30 for the whole race. So 7:32 = 27,120 steps = 13,560 Swaps at 2 steps each, the
+length of the race in agent 12's mp1 run (start ~12,000, results by 25,900); best laps (2:06) match a single-player race's (2:11-2:16). Single player: the
+race clock is steps / 60 (Time Attack, car stopped: 8,000 frames = 2:13.33 exactly), 1 step per Swap except the
+30 Hz moments (crashes, results). On the Xbox a 30 Hz Swap waits two vertical blanks; **the port counts every Swap as
+one**: PaceFrame (device.cpp) paces Swaps at 59.94 Hz, so in a normal paced game split screen, crash cameras and the
+results screens run at **2x speed**; the virtual clock (PortQueryPerformanceCounter) and the null audio output
+(48000 / 59.94 per Swap, mixer.cpp) run at half the game's rate there (no effect on the simulation: the timer's minimum
+of 2 steps decides). Fix (for the owners of device.cpp / mixer.cpp, not applied): count vertical blanks per Swap from
+`D3D__RenderState[0x7F] & 0x7FFFFFFF` (0/1 -> 1, 2 -> 2, 4 -> 3, 8 -> 4); pace `period * blanks`; the virtual clock
+and the null audio clock follow the blank count instead of the Swap count (`PortVblankNumber()` beside
+`PortFrameNumber()`); scripted input stays on Swaps. With VSync on, a Vulkan FIFO present waits one refresh, so the
+same count applies there.
+
+**Not checked:** a medal / unlock screen (the scripted cars finish last), a multi-race series event, Road Rage /
+Race Retry (Crash Retry works and shares the menu).
 
 ## Movies (agent 9, 2026-11-24)
 
