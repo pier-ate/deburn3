@@ -28,3 +28,7 @@ void C_vt_003AB4B8::Release() {}                 // PORT 0x00020CD0
 // vtable 0x3AB588 (CB3ScrollVSelectComponent) slot 1 = 0xE3980, which src/ names Func_E3980 (the Release: frees the
 // row sprites and the bar); leaving Single Event -> Crash set-up trapped here.
 void CB3ScrollVSelectComponent::Release() { Func_E3980(); }   // PORT 0x000E3980
+
+// vtable 0x3AB5A0 (the prompt box) slot 1 = 0xCCC90, which src/ names Func_CCC90 (frees the box's sprites, then
+// refreshes the prompts bar).
+void C_vt_003AB5A0::Release() { Func_CCC90(); }   // PORT 0x000CCC90
