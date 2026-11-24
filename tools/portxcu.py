@@ -335,7 +335,9 @@ def shape(md, xbe, fn):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--xbe", default=os.path.join(ROOT, "orig", "default.xbe"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import repo_paths                            # orig/ of the main checkout from a worktree too
+    ap.add_argument("--xbe", default=repo_paths.orig("default.xbe"))
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "port", "data"))
     ap.add_argument("--check", nargs="*", default=[])
     ap.add_argument("-v", action="store_true")

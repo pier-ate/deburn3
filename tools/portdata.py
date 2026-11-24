@@ -181,7 +181,7 @@ def main():
         total += len(ents)
 
     sites = []
-    with open(os.path.join(ROOT, "build", "map", "relocs.csv"), newline="") as fh:
+    with open(datadefs.repo_paths.build_map("relocs.csv"), newline="") as fh:
         for r in csv.DictReader(fh):
             if r["type"] == "DIR32" and r["kind"] == "data":
                 s = int(r["site_va"], 16)

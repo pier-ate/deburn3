@@ -166,7 +166,9 @@ def obj_symbols(objs):
 def code_targets():
     """{target va: slot count} of the code pointers in initialised data (outside the .CRT$XCU table)."""
     out = collections.Counter()
-    with open(os.path.join(ROOT, "build", "map", "relocs.csv"), newline="") as fh:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import repo_paths                            # build/map/ of the main checkout from a worktree too
+    with open(repo_paths.build_map("relocs.csv"), newline="") as fh:
         for r in csv.DictReader(fh):
             # low confidence = a value that only looks like a code address (all 2,401 of them: shader microcode
             # words 0x3E8288.., 0xA000D-style pairs): left as they are
