@@ -24,3 +24,7 @@ void CB3TableComponent::Release() { Func_ED140(); }   // PORT 0x000ED140
 
 // vtable 0x3AB4B8 slot 1: the shared empty slot 0x20CD0.
 void C_vt_003AB4B8::Release() {}                 // PORT 0x00020CD0
+
+// vtable 0x3AB588 (CB3ScrollVSelectComponent) slot 1 = 0xE3980, which src/ names Func_E3980 (the Release: frees the
+// row sprites and the bar); leaving Single Event -> Crash set-up trapped here.
+void CB3ScrollVSelectComponent::Release() { Func_E3980(); }   // PORT 0x000E3980
