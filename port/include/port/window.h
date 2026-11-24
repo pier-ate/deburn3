@@ -29,6 +29,9 @@ void PortPadRead(uint32_t port, PortPadState *out);
 // The Xbox ports with a pad plugged in (bit n = port n): port 0 always (the keyboard), plus port n for each
 // connected host gamepad in its connection slot n (none in scripted runs unless $B3_HOSTINPUT=1).
 uint32_t PortPadsConnected();
+// The Xbox rumble motors of pad `port` (XInputSetState: left = low-frequency, right = high-frequency), onto the host
+// gamepad in that slot; held until changed.
+void PortPadRumble(uint32_t port, uint16_t low, uint16_t high);
 
 // The frame counter the scripted input follows (port/xd3d: one per Swap).
 uint32_t PortFrameNumber();

@@ -187,6 +187,8 @@ void PortWindowDestroy()
     }
 }
 
+static void PumpRumble();
+
 void PortWindowPump()
 {
     if (!s_window)
@@ -229,6 +231,47 @@ void PortWindowPump()
     SDL_LockMutex(s_lock);
     memcpy(s_host, pads, sizeof pads);
     SDL_UnlockMutex(s_lock);
+    PumpRumble();
+}
+
+// Rumble: the Xbox motors run at the last speeds set until changed; SDL rumble has a duration, so the wanted speeds
+// are kept per pad and re-sent from the pump. $B3_RUMBLE=0 turns it off.
+static uint16_t s_rumble[4][2];
+static uint64_t s_rumbleSent[4];
+
+void PortPadRumble(uint32_t port, uint16_t low, uint16_t high)
+{
+    if (port >= 4)
+        return;
+    static int s_off = -1;
+    if (s_off < 0)
+        s_off = getenv("B3_RUMBLE") && !atoi(getenv("B3_RUMBLE"));
+    if (s_off)
+        low = high = 0;
+    if (s_lock)
+        SDL_LockMutex(s_lock);
+    s_rumble[port][0] = low;
+    s_rumble[port][1] = high;
+    s_rumbleSent[port] = 0;   // send at the next pump
+    if (s_lock)
+        SDL_UnlockMutex(s_lock);
+}
+
+static void PumpRumble()
+{
+    uint64_t now = SDL_GetTicks();
+    for (int i = 0; i < 4; i++) {
+        if (!s_gamepads[i])
+            continue;
+        SDL_LockMutex(s_lock);
+        uint16_t lo = s_rumble[i][0], hi = s_rumble[i][1];
+        bool due = s_rumbleSent[i] == 0 || ((lo || hi) && now - s_rumbleSent[i] >= 400);
+        if (due)
+            s_rumbleSent[i] = now ? now : 1;
+        SDL_UnlockMutex(s_lock);
+        if (due)
+            SDL_RumbleGamepad(s_gamepads[i], lo, hi, (lo || hi) ? 600 : 0);
+    }
 }
 
 uint32_t PortPadsConnected()

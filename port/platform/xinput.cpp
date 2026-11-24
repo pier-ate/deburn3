@@ -122,7 +122,8 @@ extern "C" DWORD WINAPI XInputSetState(HANDLE h, PXINPUT_FEEDBACK feedback)
 {
     if (!PadOf(h))
         return ERROR_DEVICE_NOT_CONNECTED;
-    feedback->Header.dwStatus = ERROR_SUCCESS;   // rumble completes at once (no motors yet)
+    PortPadRumble((DWORD)((size_t)h - 0x100), feedback->Rumble.wLeftMotorSpeed, feedback->Rumble.wRightMotorSpeed);
+    feedback->Header.dwStatus = ERROR_SUCCESS;   // the request completes at once
     if (feedback->Header.hEvent)
         SetEvent(feedback->Header.hEvent);
     return ERROR_IO_PENDING;
