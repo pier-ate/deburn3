@@ -159,7 +159,12 @@ SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t 
         return NULL;
     }
     s_lock = SDL_CreateMutex();
-    s_window = SDL_CreateWindow(title, width, height, (SDL_WindowFlags)(sdlFlags | SDL_WINDOW_RESIZABLE));
+    // $B3_FULLSCREEN=1 starts in borderless fullscreen (F11 toggles it while running)
+    const char *fs = getenv("B3_FULLSCREEN");
+    SDL_WindowFlags flags = (SDL_WindowFlags)(sdlFlags | SDL_WINDOW_RESIZABLE);
+    if (fs && atoi(fs))
+        flags |= SDL_WINDOW_FULLSCREEN;
+    s_window = SDL_CreateWindow(title, width, height, flags);
     if (!s_window) {
         fprintf(stderr, "b3port: SDL_CreateWindow: %s\n", SDL_GetError());
         return NULL;
@@ -194,6 +199,11 @@ void PortWindowPump()
             fprintf(stderr, "b3port: window closed\n");
             fflush(stderr);
             _exit(0);
+        case SDL_EVENT_KEY_DOWN:
+            // F11: borderless fullscreen on / off (SDL3's default fullscreen: the desktop mode, no mode change)
+            if (ev.key.key == SDLK_F11 && !ev.key.repeat)
+                SDL_SetWindowFullscreen(s_window, !(SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN));
+            break;
         case SDL_EVENT_GAMEPAD_ADDED:
             OpenGamepad(ev.gdevice.which);
             break;
