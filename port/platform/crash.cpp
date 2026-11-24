@@ -3,7 +3,9 @@
 // up in the link map: build/port/b3port.map when linked with /MAP), then exits.
 #include <windows.h>
 
+#include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
 {
@@ -72,9 +74,62 @@ static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
+// CRT failures end in __fastfail (exit code 0xC0000409) without reaching the exception filter: a pure virtual call,
+// an invalid CRT parameter, abort() itself. Report them the same way, from a captured context.
+static void ReportHere(const char *what)
+{
+    fprintf(stderr, "b3port: CRASH: %s\n", what);
+    CONTEXT c;
+    RtlCaptureContext(&c);
+    EXCEPTION_RECORD r = {};
+    r.ExceptionCode = 0xC0000409;
+    r.ExceptionAddress = (void *)(size_t)c.Eip;
+    EXCEPTION_POINTERS ep = {&r, &c};
+    PortCrashFilter(&ep);
+}
+static void __cdecl PortPurecall() { ReportHere("pure virtual function call (a vtable slot the port's class leaves abstract)"); }
+static void __cdecl PortInvalidParameter(const wchar_t *, const wchar_t *, const wchar_t *, unsigned, uintptr_t)
+{
+    ReportHere("invalid parameter passed to a C runtime function");
+}
+static void __cdecl PortAbort(int) { ReportHere("abort()"); }
+
+// A /GS stack-cookie failure: the function whose epilogue found its cookie overwritten (a local buffer overrun) is
+// the one __security_check_cookie returns to; report it instead of the CRT's silent fast-fail. The Xbox build had
+// no cookies, so the same overrun silently corrupted the caller's frame there. The CRT's __report_gsfailure cannot
+// be replaced at link time (gs_report.obj comes in for other symbols), so start-up patches a jump into it.
+#include <intrin.h>
+extern "C" void __cdecl __report_gsfailure(void);
+static void __cdecl PortGsFailure()
+{
+    HMODULE exe = GetModuleHandleA(NULL);
+    fprintf(stderr, "b3port: CRASH: /GS stack cookie overwritten (a local buffer overrun) in the function returning "
+            "to exe+0x%lX\n", (DWORD)(size_t)_ReturnAddress() - (DWORD)(size_t)exe);
+    ReportHere("stack cookie check");
+    ExitProcess(4);
+}
+static void HookGsFailure()
+{
+    unsigned char *p = (unsigned char *)(void *)&__report_gsfailure;
+    if (*p == 0xE9)   // an incremental-link thunk: follow it
+        p += 5 + *(int *)(p + 1);
+    DWORD old;
+    if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old))
+        return;
+    p[0] = 0xE9;
+    *(int *)(p + 1) = (int)((unsigned char *)(void *)&PortGsFailure - (p + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+}
+
 static int InstallCrashFilter()
 {
     SetUnhandledExceptionFilter(PortCrashFilter);
+    _set_purecall_handler(PortPurecall);
+    _set_invalid_parameter_handler(PortInvalidParameter);
+    signal(SIGABRT, PortAbort);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+    HookGsFailure();
     return 0;
 }
 static int s_installed = InstallCrashFilter();
