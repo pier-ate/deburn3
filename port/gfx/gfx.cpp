@@ -70,6 +70,20 @@ bool ReadTexture(Texture t, void *out, uint32_t w, uint32_t h)
 {
     return s_backend->readTexture && s_backend->readTexture(t, out, w, h);
 }
+void BeginQuery(uint32_t slot)
+{
+    if (s_backend->beginQuery && slot < kMaxQueries)
+        s_backend->beginQuery(slot);
+}
+void EndQuery(uint32_t slot)
+{
+    if (s_backend->endQuery && slot < kMaxQueries)
+        s_backend->endQuery(slot);
+}
+int QueryResult(uint32_t slot, uint64_t *samples)
+{
+    return s_backend->queryResult && slot < kMaxQueries ? s_backend->queryResult(slot, samples) : -1;
+}
 
 // ---- PNG (stored deflate blocks: no compression library needed) ----
 static uint32_t Crc(const uint8_t *p, size_t n, uint32_t crc = 0)

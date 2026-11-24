@@ -104,6 +104,7 @@ struct XD3DState {
     bool scissorOn;
     float vertexData[16][4];             // SetVertexData* current values (the constant attributes)
     DWORD frame;                         // Swap count
+    bool shotRequest;                    // write a screenshot at this frame's Swap ($B3_SPRITESHOT, draw.cpp)
     DWORD drawnVertices, drawCalls;      // totals
     DWORD pushBuffer[0x4000];            // BeginPush space
     std::vector<XVertexShader> vertexShaders;   // handle (i << 1) | 1
@@ -126,7 +127,11 @@ void XForgetResource(D3DResource *r);
 struct XFFVertexKey {
     DWORD fvf;
     uint8_t texIndex[4];        // D3DTSS_TEXCOORDINDEX (low bits) per stage
-    uint8_t texTransform[4];    // D3DTSS_TEXTURETRANSFORMFLAGS low byte (unused for now)
+    uint8_t texTransform[4];    // D3DTSS_TEXTURETRANSFORMFLAGS: element count (1-4, 0 = off) | 0x80 projected
+    uint8_t texGen[4];          // D3DTSS_TEXCOORDINDEX >> 16: 0 the vertex's set, 1 camera-space normal, 2 camera-space
+                                // position, 3 camera-space reflection vector, 4 sphere map
+    uint8_t fog;                // fog coordinate: 0 none, 1 eye-space depth (|z|), 2 eye-space distance (range fog)
+    uint8_t pad[3];
 };
 struct XFFStageKey {
     uint8_t colorOp, colorArg0, colorArg1, colorArg2;
@@ -139,12 +144,14 @@ struct XFFPixelKey {
     XFFStageKey stages[4];
     uint8_t alphaFunc;          // 0 = alpha test off, else (D3DCMPFUNC & 7) + 1
     uint8_t specular;
-    uint8_t pad[2];
+    uint8_t skipDisabled;       // a DISABLE stage does not end the cascade (point sprites: stage 3 alone)
+    uint8_t pad;
 };
 struct XCombinerKey {
     D3DPIXELSHADERDEF def;
     uint8_t texType[4];
     uint8_t linear[4];
+    uint8_t signedTex[4];       // the stage's texture holds signed values (V8U8: stored biased by 128 per channel)
     uint8_t alphaFunc;
     uint8_t pad[3];
 };
@@ -155,14 +162,17 @@ gfx::Shader XCombinerPixelShader(const XCombinerKey &key);
 
 // draw.cpp
 void XDrawStats(DWORD *draws, DWORD *vertices);
+void XSpriteSelfTest();   // $B3_SPRITETEST: a row of point sprites into the back buffer at each Swap
 bool XDrawLogFrame();   // $B3_DRAWLOG names this frame: device.cpp logs clears and target changes too
 gfx::Texture XTargetTexture(DWORD data, DWORD *w, DWORD *h);   // the render target at that Data, or 0 (texcache.cpp)
+size_t XTargetList(DWORD *data, size_t max);                     // the Data of every colour render target (texcache.cpp)
 
 // constant-buffer layouts (match shadergen.cpp's HLSL)
 struct XVSConstants {
     float c[192][4];
-    float xd[8][4];   // [0] (2/rtW, 2/rtH, 1/zScale, 0); [1..4] FF world*view*proj rows; [5] FF viewport
-                      // (vpW/rtW, vpH/rtH, (2vpX+vpW)/rtW-1, (2vpY+vpH)/rtH-1); [6] (MinZ, MaxZ-MinZ)
+    float xd[28][4];  // [0] (2/rtW, 2/rtH, 1/zScale, 0); [1..4] FF world*view*proj rows; [5] FF viewport
+                      // (vpW/rtW, vpH/rtH, (2vpX+vpW)/rtW-1, (2vpY+vpH)/rtH-1); [6] (MinZ, MaxZ-MinZ);
+                      // [7..10] FF world*view rows; [11] unused; [12 + 4t ..] texture stage t's transform rows
 };
 struct XPSConstants {
     float tfactor[4];
@@ -173,4 +183,6 @@ struct XPSConstants {
     float fog[4];
     float pad[4];
     float texScale[4][4];   // per stage: 1/width, 1/height of a linear texture (else 1, 1)
+    float bumpEnv[4][4];    // per stage: D3DTSS_BUMPENVMAT00, 01, 10, 11
+    float bumpLum[4][4];    // per stage: D3DTSS_BUMPENVLSCALE, LOFFSET
 };

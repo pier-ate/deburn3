@@ -266,10 +266,31 @@ gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
         if (h != e.hash) {
             e.hash = h;
             Upload(e, t, palette);
+            // $B3_DUMPTEX=<data>: write that texture's level 0 as stored (tex_<data>.bin) when it is uploaded
+            static const char *s_dump = getenv("B3_DUMPTEX");
+            if (s_dump && strtoul(s_dump, NULL, 16) == t->Data) {
+                char name[64];
+                snprintf(name, sizeof name, "tex_%08lX.bin", (unsigned long)t->Data);
+                if (FILE *f = fopen(name, "wb")) {
+                    fwrite(XMem(t->Data), 1, XLevelBytes(fmt, e.w, e.h), f);
+                    fclose(f);
+                }
+                fprintf(stderr, "b3port: xd3d: wrote %s (format 0x%02lX, %lux%lu, palette %p)\n", name,
+                        (unsigned long)fmt, (unsigned long)e.w, (unsigned long)e.h, (void *)palette);
+            }
         }
     }
     *cube = e.cube;
     return e.tex;
+}
+
+size_t XTargetList(DWORD *data, size_t max)
+{
+    size_t n = 0;
+    for (auto &kv : s_targets)
+        if (!kv.second.depth && n < max)
+            data[n++] = kv.first;
+    return n;
 }
 
 gfx::Texture XTargetTexture(DWORD data, DWORD *w, DWORD *h)

@@ -242,8 +242,24 @@ static void Screenshot(DWORD frame)
     else
         fprintf(stderr, "b3port: no screenshot of frame %lu (backend %s)\n", (unsigned long)frame,
                 gfx::BackendName());
-    // $B3_SHOTRT=<data>[,<data>..]: also write those render targets (by their Xbox Data address), as rt_<data>_<n>.png
-    for (const char *p = getenv("B3_SHOTRT"); p && *p;) {
+    // $B3_SHOTRT=<data>[,<data>..]: also write those render targets (by their Xbox Data address), as rt_<data>_<n>.png;
+    // $B3_SHOTRT=all: every colour render target
+    const char *rtEnv = getenv("B3_SHOTRT");
+    DWORD all[64];
+    size_t numAll = rtEnv && !strcmp(rtEnv, "all") ? XTargetList(all, 64) : 0;
+    if (numAll)
+        rtEnv = NULL;
+    for (size_t i = 0; i < numAll; i++) {
+        DWORD tw, th;
+        gfx::Texture t = XTargetTexture(all[i], &tw, &th);
+        if (!t)
+            continue;
+        std::vector<uint8_t> rp((size_t)tw * th * 4);
+        snprintf(name, sizeof name, "rt_%08lX_%lu.png", (unsigned long)all[i], (unsigned long)frame);
+        if (gfx::ReadTexture(t, rp.data(), tw, th) && gfx::WritePng(name, rp.data(), tw, th))
+            fprintf(stderr, "b3port: wrote %s\n", name);
+    }
+    for (const char *p = rtEnv; p && *p;) {
         DWORD data = strtoul(p, (char **)&p, 16), tw, th;
         while (*p == ',')
             p++;
@@ -343,6 +359,7 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
+    XSpriteSelfTest();
     PaceFrame();
     gfx::Present();
     g_xd3d.frame++;
@@ -391,6 +408,10 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     for (DWORD i = 0; i < s_numShots; i++)
         if (s_shots[i] == g_xd3d.frame)
             Screenshot(g_xd3d.frame);
+    if (g_xd3d.shotRequest) {
+        g_xd3d.shotRequest = false;
+        Screenshot(g_xd3d.frame);
+    }
     if ((s_numShots && g_xd3d.frame >= s_lastShot) || (s_exitAt && g_xd3d.frame >= s_exitAt)) {
         fprintf(stderr, "b3port: exiting after frame %lu\n", (unsigned long)g_xd3d.frame);
         fflush(stderr);

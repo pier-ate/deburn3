@@ -75,10 +75,10 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     s = CVec2(s.x * corner.x, s.y * corner.y);
     if ((flags & 0x80) || (flags & 0x100)) {
         Set2DTexture((flags & 4) ? g_fePanelTexD : g_fePanelTexC);
-        if (flags & 0x80) {
+        if (flags & 0x80)
             lo = g_feListColour;
-            fill = lo;
-        }
+        fill = lo;      // 0x100 panels too (0xFB107-0xFB126 falls through to `fill = lo`); keeping the sprite colour
+                        // drew them white (the pause menu's Quit box, the on-screen keyboard; found by the PC port)
     } else {
         Set2DTextureOutOfLine((flags & 4) ? g_fePanelTexB : g_fePanelTexA);
         fill = lo;

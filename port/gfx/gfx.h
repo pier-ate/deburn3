@@ -174,6 +174,15 @@ bool ReadBackBuffer(void *out, uint32_t width, uint32_t height);
 // The same for any BGRA8 colour texture (a render target): debugging render-to-texture; false if not supported.
 bool ReadTexture(Texture t, void *out, uint32_t width, uint32_t height);
 
+// Occlusion queries (the Xbox's visibility tests): the samples that pass the depth / stencil tests in the draws
+// between BeginQuery and EndQuery, counted by the GPU and read back a frame or two later. `slot` < kMaxQueries; a
+// slot can be reused once its result was read. QueryResult: 1 = ready (*samples set), 0 = not yet, -1 = not
+// supported (headless) or never issued.
+enum { kMaxQueries = 64 };
+void BeginQuery(uint32_t slot);
+void EndQuery(uint32_t slot);
+int QueryResult(uint32_t slot, uint64_t *samples);
+
 // Shared helper: write top-down BGRA8 pixels as a PNG (no compression).
 bool WritePng(const char *path, const void *bgra, uint32_t width, uint32_t height);
 
@@ -193,6 +202,9 @@ struct Backend {
     void (*present)();
     bool (*readBackBuffer)(void *, uint32_t, uint32_t);
     bool (*readTexture)(Texture, void *, uint32_t, uint32_t);   // optional (0)
+    void (*beginQuery)(uint32_t);                               // optional (0): occlusion queries
+    void (*endQuery)(uint32_t);
+    int (*queryResult)(uint32_t, uint64_t *);
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;

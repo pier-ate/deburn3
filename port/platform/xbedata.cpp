@@ -189,6 +189,32 @@ static const PortDataEntry *EntryFor(unsigned va)
     return va < it->va + it->size ? &*it : 0;
 }
 
+// code-pointer fix-ups made at start-up: (site, the XBE's value), sorted by site (PortXbeRestoreWords)
+static std::vector<std::pair<unsigned, unsigned>> s_codeFixups;
+
+unsigned PortXbeRestoreWords(const void *p, unsigned bytes)
+{
+    // the Xbox address of p: the identity image, or a port-side definition filled from it
+    unsigned va = (unsigned)(size_t)p;
+    if (!InIdent(va)) {
+        va = 0;
+        for (const PortDataEntry &e : s_entries)
+            if ((const char *)p >= (const char *)e.dst && (const char *)p < (const char *)e.dst + e.size) {
+                va = e.va + (unsigned)((const char *)p - (const char *)e.dst);
+                break;
+            }
+        if (!va)
+            return 0;
+    }
+    unsigned n = 0;
+    auto it = std::lower_bound(s_codeFixups.begin(), s_codeFixups.end(), std::make_pair(va, 0u));
+    for (; it != s_codeFixups.end() && it->first + 4 <= va + bytes; ++it) {
+        memcpy((char *)p + (it->first - va), &it->second, 4);
+        n++;
+    }
+    return n;
+}
+
 void *PortXbeAddress(unsigned va)
 {
     if (!InIdent(va))
@@ -237,6 +263,7 @@ static void __cdecl PortDataInit()
                 void *copy = c->kind == 6 ? CopyFor(v) : 0;
                 unsigned w = (unsigned)(size_t)(copy ? copy : c->fn);
                 memcpy(p, &w, 4);
+                s_codeFixups.push_back(std::make_pair(site, v));
                 s_stats.codeKind[copy ? 6 : c->kind < 6 ? c->kind : 0]++;
             } else {
                 s_stats.codeLeft++;            // a low-confidence site: a value that only looks like a code address
@@ -254,6 +281,7 @@ static void __cdecl PortDataInit()
             s_stats.relocsOther++;
         }
     }
+    std::sort(s_codeFixups.begin(), s_codeFixups.end());
     for (const PortDataEntry &e : s_entries) {
         if (InIdent(e.va) && e.va + e.size <= PORT_IDENT_HI) {
             memcpy(e.dst, (void *)(size_t)e.va, e.size);

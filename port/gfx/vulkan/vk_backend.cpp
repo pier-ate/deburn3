@@ -60,6 +60,12 @@ struct Frame {
     uint8_t *ringPtr;
     VkDeviceSize ringOffset;
     std::vector<Image> deadImages;   // destroyed when this frame slot comes round again
+    // occlusion queries recorded in this frame's command buffer (gfx::BeginQuery): read back and reset when the
+    // frame slot comes round again
+    VkQueryPool queries;
+    uint32_t numQueries;
+    uint32_t querySlot[kMaxQueries];
+    bool queryBegun[kMaxQueries];
 };
 
 struct State {
@@ -103,6 +109,14 @@ struct State {
     Texture renderingColor, renderingDepth;
 
     VkCommandPool oneShotPool;
+
+    // occlusion queries: the one open (index into the frame's list, -1 = none), whether it was begun in the current
+    // rendering instance and already ended (rendering stopped under it), and the results by gfx slot
+    bool queriesPrecise;
+    int openQuery;
+    bool openQueryEnded;
+    uint64_t queryResults[kMaxQueries];
+    uint8_t queryReady[kMaxQueries];   // 0 pending / never, 1 ready
 };
 State s;
 
@@ -147,6 +161,10 @@ void EndRenderingIfActive()
     if (!s.rendering)
         return;
     Frame &f = s.frames[s.frameIndex];
+    if (s.openQuery >= 0 && f.queryBegun[s.openQuery] && !s.openQueryEnded) {
+        vkCmdEndQuery(f.cmd, f.queries, (uint32_t)s.openQuery);   // a query cannot span rendering instances
+        s.openQueryEnded = true;
+    }
     s.endRendering(f.cmd);
     s.rendering = false;
     VkMemoryBarrier mb = {VK_STRUCTURE_TYPE_MEMORY_BARRIER};
@@ -198,9 +216,22 @@ void BeginFrameIfNeeded()
     Check(vkResetFences(s.device, 1, &f.fence), "vkResetFences");
     Check(vkResetCommandPool(s.device, f.pool, 0), "vkResetCommandPool");
     ResetFrameResources(f);
+    // the queries this frame slot recorded last time are complete (fence): keep their results by gfx slot
+    for (uint32_t i = 0; i < f.numQueries; i++) {
+        uint64_t v = 0;
+        if (f.queryBegun[i] &&
+            vkGetQueryPoolResults(s.device, f.queries, i, 1, sizeof v, &v, sizeof v, VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+            v = 0;
+        s.queryResults[f.querySlot[i]] = v;
+        s.queryReady[f.querySlot[i]] = 1;
+    }
+    f.numQueries = 0;
+    if (s.openQuery >= 0)
+        s.openQuery = -1;   // left open across a submit: its draws were ended with the rendering
     VkCommandBufferBeginInfo bi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     Check(vkBeginCommandBuffer(f.cmd, &bi), "vkBeginCommandBuffer");
+    vkCmdResetQueryPool(f.cmd, f.queries, 0, kMaxQueries);
     s.recording = true;
 }
 
@@ -543,6 +574,8 @@ bool InitImpl(const InitDesc &desc)
     feat.features.samplerAnisotropy = supported.samplerAnisotropy;
     feat.features.textureCompressionBC = supported.textureCompressionBC;
     feat.features.fillModeNonSolid = supported.fillModeNonSolid;
+    feat.features.occlusionQueryPrecise = supported.occlusionQueryPrecise;   // the Xbox's tests count samples
+    s.queriesPrecise = supported.occlusionQueryPrecise != VK_FALSE;
     if (useKhrRendering) {
         dext.push_back(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
         fdr.dynamicRendering = VK_TRUE;
@@ -627,7 +660,13 @@ bool InitImpl(const InitDesc &desc)
         Check(vkAllocateMemory(s.device, &mai, NULL, &f.ringMemory), "vkAllocateMemory (ring)");
         Check(vkBindBufferMemory(s.device, f.ring, f.ringMemory, 0), "vkBindBufferMemory");
         Check(vkMapMemory(s.device, f.ringMemory, 0, kRingBytes, 0, (void **)&f.ringPtr), "vkMapMemory");
+        VkQueryPoolCreateInfo qpci = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+        qpci.queryType = VK_QUERY_TYPE_OCCLUSION;
+        qpci.queryCount = kMaxQueries;
+        Check(vkCreateQueryPool(s.device, &qpci, NULL, &f.queries), "vkCreateQueryPool");
+        f.numQueries = 0;
     }
+    s.openQuery = -1;
     VkCommandPoolCreateInfo opci = {VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
     opci.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
     opci.queueFamilyIndex = s.queueFamily;
@@ -1173,6 +1212,11 @@ void DrawImpl(const DrawCall &dc)
     vkCmdSetScissor(cmd, 0, 1, &sc);
     vkCmdSetBlendConstants(cmd, dc.blendConstant);
     vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dc.stencilRef);
+    // an open occlusion query starts with its first draw (inside rendering, after the draw's uploads)
+    if (s.openQuery >= 0 && !f.queryBegun[s.openQuery] && !s.openQueryEnded) {
+        vkCmdBeginQuery(cmd, f.queries, (uint32_t)s.openQuery, s.queriesPrecise ? VK_QUERY_CONTROL_PRECISE_BIT : 0);
+        f.queryBegun[s.openQuery] = true;
+    }
     if (dc.indices) {
         vkCmdBindIndexBuffer(cmd, f.ring, indexOff, VK_INDEX_TYPE_UINT16);
         vkCmdDrawIndexed(cmd, dc.vertexCount, 1, 0, dc.baseVertex, 0);
@@ -1336,9 +1380,49 @@ bool ReadImage(Image *bb, void *out, uint32_t width, uint32_t height)
 
 } // namespace
 
+namespace {
+
+// Occlusion queries: one per gfx slot use, recorded in the current frame's pool, begun lazily by the first draw
+// (DrawImpl) and ended by EndQuery or by the end of the rendering instance; results are collected when the frame
+// slot comes round again (BeginFrameIfNeeded), so a result is ready two frames later.
+void BeginQueryImpl(uint32_t slot)
+{
+    BeginFrameIfNeeded();
+    Frame &f = s.frames[s.frameIndex];
+    if (s.openQuery >= 0 || f.numQueries >= kMaxQueries)
+        return;
+    s.openQuery = (int)f.numQueries++;
+    s.openQueryEnded = false;
+    f.querySlot[s.openQuery] = slot;
+    f.queryBegun[s.openQuery] = false;
+    s.queryReady[slot] = 0;
+}
+
+void EndQueryImpl(uint32_t slot)
+{
+    (void)slot;
+    if (s.openQuery < 0)
+        return;
+    Frame &f = s.frames[s.frameIndex];
+    if (f.queryBegun[s.openQuery] && !s.openQueryEnded && s.rendering)
+        vkCmdEndQuery(f.cmd, f.queries, (uint32_t)s.openQuery);
+    s.openQuery = -1;
+}
+
+int QueryResultImpl(uint32_t slot, uint64_t *samples)
+{
+    if (!s.queryReady[slot])
+        return 0;
+    *samples = s.queryResults[slot];
+    return 1;
+}
+
+} // namespace
+
 const Backend kVulkanBackend = {
     "vulkan", InitImpl, ShutdownImpl, CreateTextureImpl, DestroyTextureImpl, UploadImpl, BackBufferImpl,
     CreateShaderImpl, SetRenderTargetImpl, ClearImpl, DrawImpl, PresentImpl, ReadBackBufferImpl, ReadTextureImpl,
+    BeginQueryImpl, EndQueryImpl, QueryResultImpl,
 };
 
 } // namespace gfx

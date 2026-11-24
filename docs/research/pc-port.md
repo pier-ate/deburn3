@@ -682,10 +682,12 @@ projection and the viewport, size `viewport height * POINTSIZE * sqrt(1 / (A + B
 clamped to POINTSIZE_MIN..MAX, drawn as XYZRHW | DIFFUSE | TEX4 with the 0..1 sprite coordinates in all four sets.
 BeginSparks 0x44470 sets up stage 3 only and leaves stages 1-2 at DISABLE (the Xbox feeds sprite coordinates to
 stage 3 alone), so for sprites a DISABLE stage no longer ends the fixed-function cascade (`XFFPixelKey::skipDisabled`).
-The sparks measure 4-5 px at the crash distance. Checked with `$B3_SPRITETEST=1` (a row of 16 px sprites at every
-Swap: out_spt/shot_400.png, right place and size); in the race the sprites were drawn behind the guard rail in the
-frames captured so far (`$B3_SPRITESHOT=n` screenshots the first n frames with sprites; `$B3_SPRITEDEBUG=1` draws them
-opaque magenta without depth test).
+The sparks measure 4-5 px at the crash distance. The sparks draw with D3DCULL_CW set; the expanded quads wind
+clockwise on screen, so they were culled until the expansion turned culling off (points are never culled).
+Checked with `$B3_SPRITETEST=1` (a row of 16 px sprites at every Swap, with the sparks' CW cull mode:
+out_spt2/shot_400.png, right place, size and colour); `$B3_SPRITESHOT=n` screenshots the first n frames with sprites,
+`$B3_SPRITEDEBUG=1` draws them opaque magenta without depth test, and with `$B3_SHADERLOG` the first sprite draws are
+logged in full.
 
 **Fixed-function vertex path** (shadergen.cpp XFFVertexShader): fog coordinate (eye-space |z|, or the eye distance
 with D3DRS_RANGEFOGENABLE) when D3DRS_FOGENABLE and a table mode are on; the fixed-function pixel shader applies the
@@ -711,8 +713,8 @@ the sprite colour as the fill for panel flag 0x100, and SetupPanelEx sets that c
 (0xFB107-0xFB126: `test ch,1; je 0xFB12B` falls through to the `fill = lo` store) fills 0x80 panels with
 g_feListColour and 0x100 panels with `lo` = g_fePanelColourB (0x5579B0, (0.133, 0.165, 0.208, 1) at run time) times
 the sprite colour, i.e. the dark prompt colour. The wide message box uses 0x11B (C_vt_003AB538.cpp), the keyboard
-0x11F (C_vt_003AB5A8.cpp). Fixed for the port by a whole-file override, port/src/net/net_004.cpp (the src file with
-that one line changed; delete it when src gets the fix). Found with `$B3_SKIPTEX` (drop draws by stage-0 texture
+0x11F (C_vt_003AB5A8.cpp). Fixed in src/net/net_004.cpp itself (the coordinator, 2026-11-24; harness score
+unchanged; agent 8's whole-file port override was removed). Found with `$B3_SKIPTEX` (drop draws by stage-0 texture
 Data), `$B3_TRACETEX` (caller chain of draws with a texture) and `$B3_DUMPTEX` (a texture's level 0 as stored,
 tex_<data>.bin). Checked: out_quit7/shot_13500.png (dark box) vs out_quit/shot_13500.png (white), out_kb/shot_3000.png
 (the keyboard panel dark).

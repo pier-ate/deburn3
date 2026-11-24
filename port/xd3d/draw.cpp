@@ -9,6 +9,8 @@
 // $B3_DRAWLOG=<frame>[,<frame>..] logs every draw of those frames.
 #include "xd3d.h"
 
+#include <intrin.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,14 +25,15 @@ enum {
     RS_SRCBLEND = 62, RS_DESTBLEND = 63, RS_ZWRITEENABLE = 64, RS_COLORWRITEENABLE = 67, RS_STENCILZFAIL = 68,
     RS_STENCILPASS = 69, RS_STENCILFUNC = 70, RS_STENCILREF = 71, RS_STENCILMASK = 72, RS_STENCILWRITEMASK = 73,
     RS_BLENDOP = 74, RS_BLENDCOLOR = 75, RS_FOGENABLE = 92, RS_FOGTABLEMODE = 93, RS_FOGSTART = 94, RS_FOGEND = 95,
-    RS_FOGDENSITY = 96, RS_FOGCOLOR = 138, RS_SPECULARENABLE = 103, RS_ZENABLE = 143,
+    RS_FOGDENSITY = 96, RS_RANGEFOGENABLE = 97, RS_FOGCOLOR = 138, RS_SPECULARENABLE = 103, RS_ZENABLE = 143,
     RS_STENCILENABLE = 144, RS_STENCILFAIL = 145, RS_CULLMODE = 147, RS_TEXTUREFACTOR = 148,
 };
 enum {
     TSS_ADDRESSU = 0, TSS_ADDRESSV = 1, TSS_ADDRESSW = 2, TSS_MAGFILTER = 3, TSS_MINFILTER = 4, TSS_MIPFILTER = 5,
-    TSS_MIPMAPLODBIAS = 6, TSS_MAXANISOTROPY = 8, TSS_ALPHAKILL = 11, TSS_COLOROP = 12, TSS_COLORARG0 = 13,
-    TSS_COLORARG1 = 14, TSS_COLORARG2 = 15, TSS_ALPHAOP = 16, TSS_ALPHAARG0 = 17, TSS_ALPHAARG1 = 18,
-    TSS_ALPHAARG2 = 19, TSS_RESULTARG = 20, TSS_TEXTURETRANSFORMFLAGS = 21, TSS_TEXCOORDINDEX = 28,
+    TSS_MIPMAPLODBIAS = 6, TSS_MAXANISOTROPY = 8, TSS_COLORSIGN = 10, TSS_ALPHAKILL = 11, TSS_COLOROP = 12,
+    TSS_COLORARG0 = 13, TSS_COLORARG1 = 14, TSS_COLORARG2 = 15, TSS_ALPHAOP = 16, TSS_ALPHAARG0 = 17,
+    TSS_ALPHAARG1 = 18, TSS_ALPHAARG2 = 19, TSS_RESULTARG = 20, TSS_TEXTURETRANSFORMFLAGS = 21,
+    TSS_BUMPENVMAT00 = 22, TSS_BUMPENVLSCALE = 26, TSS_BUMPENVLOFFSET = 27, TSS_TEXCOORDINDEX = 28,
     TSS_BORDERCOLOR = 29,
 };
 
@@ -259,9 +262,165 @@ const char *PrimName(DWORD p)
     return p <= 10 ? k[p] : "?";
 }
 
+void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indices, int32_t baseVertex);
+uint8_t s_spriteDraw;   // Submit is drawing expanded point sprites
+float s_firstSprite[5];   // screen x, y, size, depth and diffuse of the batch's first sprite (B3_SHADERLOG report)
+
+inline float AsFloat(DWORD v)
+{
+    float f;
+    memcpy(&f, &v, 4);
+    return f;
+}
+
+// Point sprites. D3DRS_POINTSPRITEENABLE turns each point into a screen-aligned square whose texture coordinates run
+// 0..1 across it (on the Xbox, texture stage 3's); D3DRS_POINTSIZE is its size in pixels, or with
+// D3DRS_POINTSCALEENABLE the D3D8 distance formula: viewport height * size * sqrt(1 / (A + B d + C d^2)), d the
+// eye-space distance, clamped to POINTSIZE_MIN..MAX. Vulkan points are 1 pixel without a PointSize output (and
+// cannot be textured that way), so fixed-function points become two screen-space triangles each, transformed here on
+// the CPU: XYZRHW | DIFFUSE | TEX4 with the sprite coordinates in all four sets (whatever D3DTSS_TEXCOORDINDEX the
+// stages use). The crash sparks (DrawSparkList, render/render_020.cpp: FVF xyz | diffuse, pushed points) are the
+// race's only point sprites.
+bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t *indices, int32_t baseVertex)
+{
+    const gfx::VertexAttribute &pa = src.state.attributes[0], &ca = src.state.attributes[3];
+    uint32_t stride = src.state.streamStride[0];
+    const uint8_t *base = (const uint8_t *)src.streams[0].data;
+    if (!base || !stride || pa.stream != 0 || pa.format != gfx::VF_FLOAT3)
+        return false;
+    D3DMATRIX wv, wvp;
+    MatMul(g_xd3d.transforms[D3DTS_WORLD], g_xd3d.transforms[D3DTS_VIEW], wv);
+    MatMul(wv, g_xd3d.transforms[D3DTS_PROJECTION], wvp);
+    float size = AsFloat(RS(D3DRS_POINTSIZE)), minSize = AsFloat(RS(D3DRS_POINTSIZE_MIN));
+    float maxSize = AsFloat(RS(D3DRS_POINTSIZE_MAX));
+    float a = AsFloat(RS(D3DRS_POINTSCALE_A)), b = AsFloat(RS(D3DRS_POINTSCALE_B)), c = AsFloat(RS(D3DRS_POINTSCALE_C));
+    bool scale = RS(D3DRS_POINTSCALEENABLE) != 0;
+    const D3DVIEWPORT8 &vp = g_xd3d.viewport;
+    float zScale = XDepthScale();
+    struct SpriteVertex {
+        float x, y, z, rhw;
+        DWORD diffuse;
+        float uv[4][2];
+    };
+    static std::vector<SpriteVertex> s_out;
+    s_out.clear();
+    for (uint32_t k = 0; k < count; k++) {
+        int32_t i = indices ? (int32_t)indices[k] + baseVertex : (int32_t)k;
+        if (i < 0 || (size_t)(i + 1) * stride > src.streams[0].bytes)
+            continue;
+        const uint8_t *v = base + (size_t)i * stride;
+        float p[3];
+        memcpy(p, v + pa.offset, 12);
+        float e[3], cl[4];
+        for (int j = 0; j < 3; j++)
+            e[j] = p[0] * wv.m[0][j] + p[1] * wv.m[1][j] + p[2] * wv.m[2][j] + wv.m[3][j];
+        for (int j = 0; j < 4; j++)
+            cl[j] = p[0] * wvp.m[0][j] + p[1] * wvp.m[1][j] + p[2] * wvp.m[2][j] + wvp.m[3][j];
+        if (cl[3] <= 1e-6f)
+            continue;   // behind the eye
+        float px = size;
+        if (scale) {
+            float d = sqrtf(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+            float q = a + b * d + c * d * d;
+            px = q > 0.0f ? vp.Height * size * sqrtf(1.0f / q) : maxSize;
+        }
+        if (maxSize > 0.0f && px > maxSize)
+            px = maxSize;
+        if (px < minSize)
+            px = minSize;
+        if (!(px > 0.0f))
+            continue;
+        float rhw = 1.0f / cl[3];
+        float sx = vp.X + (1.0f + cl[0] * rhw) * vp.Width * 0.5f;
+        float sy = vp.Y + (1.0f - cl[1] * rhw) * vp.Height * 0.5f;
+        float sz = (vp.MinZ + cl[2] * rhw * (vp.MaxZ - vp.MinZ)) * zScale;
+        DWORD diffuse = ca.format != gfx::VF_NONE && ca.stream == 0 ? *(const DWORD *)(v + ca.offset) : 0xFFFFFFFFu;
+        float h = px * 0.5f;
+        if (s_out.empty()) {
+            s_firstSprite[0] = sx;
+            s_firstSprite[1] = sy;
+            s_firstSprite[2] = px;
+            s_firstSprite[3] = sz / zScale;
+            memcpy(&s_firstSprite[4], &diffuse, 4);
+        }
+        static const float kCorner[6][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int q = 0; q < 6; q++) {
+            SpriteVertex o;
+            o.x = sx + (kCorner[q][0] * 2.0f - 1.0f) * h;
+            o.y = sy + (kCorner[q][1] * 2.0f - 1.0f) * h;
+            o.z = sz;
+            o.rhw = rhw;
+            o.diffuse = diffuse;
+            for (int t = 0; t < 4; t++) {
+                o.uv[t][0] = kCorner[q][0];
+                o.uv[t][1] = kCorner[q][1];
+            }
+            s_out.push_back(o);
+        }
+    }
+    if (s_out.empty())
+        return true;
+    // $B3_SPRITESHOT=n: screenshots of the first n frames that draw point sprites (at least 20 frames apart)
+    static int s_spriteShots = -1;
+    static DWORD s_lastSpriteShot;
+    if (s_spriteShots < 0) {
+        const char *e = getenv("B3_SPRITESHOT");
+        s_spriteShots = e ? atoi(e) : 0;
+    }
+    if (s_spriteShots > 0 && (!s_lastSpriteShot || g_xd3d.frame >= s_lastSpriteShot + 20)) {
+        s_spriteShots--;
+        s_lastSpriteShot = g_xd3d.frame;
+        g_xd3d.shotRequest = true;
+    }
+    static int s_reported;
+    if (s_reported < 10 && getenv("B3_SHADERLOG")) {
+        s_reported++;
+        fprintf(stderr, "b3port: xd3d: frame %lu: %u point sprites, size %g scale %d (%g %g %g) min %g max %g, stage "
+                "colorops %lu %lu %lu %lu; first at %.0f,%.0f, %.1f px, z %.5f, diffuse %08lX; tex3 %s tci3 %lX "
+                "blend %lu %lX/%lX zfunc %lX ps %lX kill %lu/%lu\n", (unsigned long)g_xd3d.frame,
+                (unsigned)(s_out.size() / 6), size, (int)scale, a, b, c, minSize, maxSize,
+                (unsigned long)TSS(0, TSS_COLOROP), (unsigned long)TSS(1, TSS_COLOROP),
+                (unsigned long)TSS(2, TSS_COLOROP), (unsigned long)TSS(3, TSS_COLOROP), s_firstSprite[0],
+                s_firstSprite[1], s_firstSprite[2], s_firstSprite[3], (unsigned long)*(DWORD *)&s_firstSprite[4],
+                g_xd3d.textures[3] ? "set" : "none", (unsigned long)TSS(3, TSS_TEXCOORDINDEX),
+                (unsigned long)RS(RS_ALPHABLENDENABLE), (unsigned long)RS(RS_SRCBLEND), (unsigned long)RS(RS_DESTBLEND),
+                (unsigned long)RS(RS_ZFUNC), (unsigned long)g_xd3d.pixelShader, (unsigned long)TSS(0, TSS_ALPHAKILL),
+                (unsigned long)TSS(3, TSS_ALPHAKILL));
+    }
+    DWORD saved = g_xd3d.vertexShader;
+    g_xd3d.vertexShader = 0x004 | 0x040 | 0x400;   // D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4 (2D sets)
+    gfx::DrawCall dc;
+    memset(&dc, 0, sizeof dc);
+    BuildLayout(dc.state, 0, sizeof(SpriteVertex));
+    dc.streams[0].data = s_out.data();
+    dc.streams[0].bytes = (uint32_t)(s_out.size() * sizeof(SpriteVertex));
+    // BeginSparks (render/render_020.cpp) sets up stage 3 only, with stages 1 and 2 left at DISABLE: the sprite's
+    // texture stage still runs (the Xbox feeds point-sprite coordinates to stage 3 alone)
+    s_spriteDraw = 1;
+    // $B3_SPRITEDEBUG=1: sprites opaque magenta without the depth test (checks their placement and size)
+    static int s_debug = getenv("B3_SPRITEDEBUG") ? atoi(getenv("B3_SPRITEDEBUG")) : 0;
+    DWORD savedZ = RS(RS_ZENABLE), savedBlend = RS(RS_ALPHABLENDENABLE), savedCull = RS(RS_CULLMODE);
+    D3D__RenderState[RS_CULLMODE] = 0;   // points are never culled (the sparks draw with D3DCULL_CW set)
+    if (s_debug) {
+        for (SpriteVertex &v : s_out)
+            v.diffuse = 0xFFFF00FFu;
+        D3D__RenderState[RS_ZENABLE] = 0;
+        D3D__RenderState[RS_ALPHABLENDENABLE] = 0;
+    }
+    Submit(dc, 5, (uint32_t)s_out.size(), NULL, 0);
+    D3D__RenderState[RS_ZENABLE] = savedZ;
+    D3D__RenderState[RS_ALPHABLENDENABLE] = savedBlend;
+    D3D__RenderState[RS_CULLMODE] = savedCull;
+    s_spriteDraw = 0;
+    g_xd3d.vertexShader = saved;
+    return true;
+}
+
 // Fills everything but the vertex data and draws.
 void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indices, int32_t baseVertex)
 {
+    if (prim == 1 && RS(D3DRS_POINTSPRITEENABLE) && !CurrentProgram() && ExpandPointSprites(dc, count, indices, baseVertex))
+        return;
     gfx::PipelineState &ps = dc.state;
     // targets
     gfx::Texture color = XRenderTargetFor(g_xd3d.renderTarget, false);
@@ -326,6 +485,7 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         k.alphaKill = TSS(st, TSS_ALPHAKILL) == 4;
     }
     pk.alphaFunc = RS(RS_ALPHATESTENABLE) ? (uint8_t)(Cmp(RS(RS_ALPHAFUNC)) + 1) : 0;
+    pk.skipDisabled = s_spriteDraw;
     pk.specular = RS(RS_SPECULARENABLE) != 0;
     // shaders
     if (XVertexShader *vs = CurrentProgram()) {
@@ -334,8 +494,15 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         XFFVertexKey vk;
         memset(&vk, 0, sizeof vk);
         vk.fvf = g_xd3d.vertexShader;
-        for (int st = 0; st < 4; st++)
-            vk.texIndex[st] = (uint8_t)(TSS(st, TSS_TEXCOORDINDEX) & 0xFF);
+        for (int st = 0; st < 4; st++) {
+            DWORD tci = TSS(st, TSS_TEXCOORDINDEX), ttf = TSS(st, TSS_TEXTURETRANSFORMFLAGS);
+            vk.texIndex[st] = (uint8_t)(tci & 0xFF);
+            vk.texGen[st] = (uint8_t)((tci >> 16) & 7);
+            vk.texTransform[st] = (uint8_t)((ttf & 7) | ((ttf & 0x100) ? 0x80 : 0));
+        }
+        // fixed-function fog: the eye-space depth (or distance with D3DRS_RANGEFOGENABLE) for the table fog equation
+        if (RS(RS_FOGENABLE) && (RS(RS_FOGTABLEMODE) & 3))
+            vk.fog = RS(RS_RANGEFOGENABLE) ? 2 : 1;
         ps.vs = XFFVertexShader(vk);
     }
     if (combiner) {
@@ -345,6 +512,24 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         for (int st = 0; st < 4; st++) {
             ck.texType[st] = pk.stages[st].texType;
             ck.linear[st] = pk.stages[st].linear;
+            // signed texels: V8U8 (biased by texcache.cpp) and the D3DTSS_COLORSIGN channels (A 0x1000_0000,
+            // R 0x2000_0000, G 0x4000_0000, B 0x8000_0000)
+            DWORD sign = TSS(st, TSS_COLORSIGN);
+            ck.signedTex[st] = (uint8_t)(((sign >> 29) & 1) | (((sign >> 30) & 1) << 1) | (((sign >> 31) & 1) << 2) |
+                                         (((sign >> 28) & 1) << 3));
+            if (g_xd3d.textures[st] && pk.stages[st].texType && XFormatOf(g_xd3d.textures[st]) == XF_V8U8)
+                ck.signedTex[st] |= 0x10;
+            for (int k = 0; k < 4; k++) {
+                DWORD v = TSS(st, TSS_BUMPENVMAT00 + k);
+                float f;
+                memcpy(&f, &v, 4);
+                // stored order 00, 01, 11, 10 -> constants 00, 01, 10, 11
+                static const int kSlot[4] = {0, 1, 3, 2};
+                pc.bumpEnv[st][kSlot[k]] = f == f ? f : 0.0f;
+            }
+            DWORD ls = TSS(st, TSS_BUMPENVLSCALE), lo = TSS(st, TSS_BUMPENVLOFFSET);
+            memcpy(&pc.bumpLum[st][0], &ls, 4);
+            memcpy(&pc.bumpLum[st][1], &lo, 4);
         }
         ck.alphaFunc = pk.alphaFunc;
         ps.ps = XCombinerPixelShader(ck);
@@ -373,8 +558,13 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         ps.ps = XFFPixelShader(pk);
     }
     (void)program;
-    if (!ps.vs || !ps.ps)
+    if (!ps.vs || !ps.ps) {
+        static int s_noShader;
+        if (s_noShader++ < 5)
+            fprintf(stderr, "b3port: xd3d: draw dropped: no %s shader (vs 0x%lX ps 0x%lX)\n", ps.vs ? "pixel" : "vertex",
+                    (unsigned long)g_xd3d.vertexShader, (unsigned long)g_xd3d.pixelShader);
         return;
+    }
 
     // fixed-function and blend state
     ps.blendEnable = RS(RS_ALPHABLENDENABLE) != 0;
@@ -415,6 +605,9 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     MatMul(g_xd3d.transforms[D3DTS_WORLD], g_xd3d.transforms[D3DTS_VIEW], wv);
     MatMul(wv, g_xd3d.transforms[D3DTS_PROJECTION], wvp);
     memcpy(vc.xd[1], wvp.m, sizeof wvp.m);
+    memcpy(vc.xd[7], wv.m, sizeof wv.m);
+    for (int t = 0; t < 4; t++)   // D3DTS_TEXTURE0..3 = 2..5
+        memcpy(vc.xd[12 + 4 * t], g_xd3d.transforms[2 + t].m, sizeof(D3DMATRIX));
     vc.xd[5][0] = vp.Width / rtW;
     vc.xd[5][1] = vp.Height / rtH;
     vc.xd[5][2] = (2.0f * vp.X + vp.Width) / rtW - 1.0f;
@@ -453,7 +646,8 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     dc.indices = idx;
     dc.vertexCount = n;
     dc.baseVertex = idx ? baseVertex : 0;
-    if (LogThisFrame()) {
+    static int s_spriteLogs = getenv("B3_SHADERLOG") ? 6 : 0;   // the first point-sprite draws, whatever the frame
+    if (LogThisFrame() || (s_spriteDraw && s_spriteLogs > 0 && s_spriteLogs--)) {
         fprintf(stderr, "  draw %lu: %s %u%s vs 0x%lX ps 0x%lX blend %d %lX/%lX z %d/%d cull %lX tex",
                 (unsigned long)s_draws, PrimName(prim), (unsigned)count, indices ? " indexed" : "",
                 (unsigned long)g_xd3d.vertexShader, (unsigned long)g_xd3d.pixelShader, ps.blendEnable,
@@ -462,11 +656,28 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         for (int st = 0; st < 4; st++) {
             D3DBaseTexture *t = g_xd3d.textures[st];
             if (t && (pk.stages[st].colorOp > 1 || g_xd3d.pixelShader))
-                fprintf(stderr, " [%d: %lux%lu f%02lX op %u/%u @%08lX]", st, (unsigned long)XWidthOf(t),
+                fprintf(stderr, " [%d: %lux%lu f%02lX op %u/%u @%08lX a%lu%lu]", st, (unsigned long)XWidthOf(t),
                         (unsigned long)XHeightOf(t), (unsigned long)XFormatOf(t), pk.stages[st].colorOp,
-                        pk.stages[st].alphaOp, (unsigned long)t->Data);
+                        pk.stages[st].alphaOp, (unsigned long)t->Data, (unsigned long)TSS(st, TSS_ADDRESSU),
+                        (unsigned long)TSS(st, TSS_ADDRESSV));
         }
         fprintf(stderr, " wrap %lX/%lX", (unsigned long)RS(98), (unsigned long)RS(99));
+        fprintf(stderr, " fog %lu/%lu", (unsigned long)RS(RS_FOGENABLE), (unsigned long)RS(RS_FOGTABLEMODE));
+        if (!combiner)
+            fprintf(stderr, " args0 %lX,%lX/%lX,%lX tf %08lX", (unsigned long)TSS(0, TSS_COLORARG1),
+                    (unsigned long)TSS(0, TSS_COLORARG2), (unsigned long)TSS(0, TSS_ALPHAARG1),
+                    (unsigned long)TSS(0, TSS_ALPHAARG2), (unsigned long)RS(RS_TEXTUREFACTOR));
+        for (int r = 0; r < 16; r++)   // the first colour attribute's first vertex
+            if (ps.attributes[r].format == gfx::VF_BGRA8_UNORM && ps.attributes[r].stream == 0 &&
+                dc.streams[0].data && dc.streams[0].bytes >= ps.attributes[r].offset + 4u) {
+                fprintf(stderr, " v%d[0] %08lX", r,
+                        (unsigned long)*(const DWORD *)((const uint8_t *)dc.streams[0].data + ps.attributes[r].offset));
+                break;
+            }
+        if (!CurrentProgram())
+            fprintf(stderr, " ff light %lu tci %lX/%lX ttf %lX/%lX", (unsigned long)RS(102),
+                    (unsigned long)TSS(0, TSS_TEXCOORDINDEX), (unsigned long)TSS(1, TSS_TEXCOORDINDEX),
+                    (unsigned long)TSS(0, TSS_TEXTURETRANSFORMFLAGS), (unsigned long)TSS(1, TSS_TEXTURETRANSFORMFLAGS));
         fprintf(stderr, " gfx %u/%u cw %X st %d/%d sc %d,%d %dx%d", (unsigned)ps.vs, (unsigned)ps.ps,
                 ps.colorWriteMask, ps.stencilEnable, ps.stencilEnable ? (int)ps.stencilFunc : 0, dc.scissor.x,
                 dc.scissor.y, dc.scissor.w, dc.scissor.h);
@@ -489,6 +700,40 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     for (DWORD i = 0; i < s_numSkip; i++)
         if (g_xd3d.vertexShader == s_skip[i])
             return;
+    // $B3_SKIPTEX=<data>[,<data>..]: drop draws whose stage-0 texture has that Data address
+    static DWORD s_skipTex[8], s_numSkipTex = 0xFFFFFFFF;
+    if (s_numSkipTex == 0xFFFFFFFF) {
+        s_numSkipTex = 0;
+        for (const char *p = getenv("B3_SKIPTEX"); p && *p && s_numSkipTex < 8;) {
+            s_skipTex[s_numSkipTex++] = strtoul(p, (char **)&p, 16);
+            while (*p == ',')
+                p++;
+        }
+    }
+    for (DWORD i = 0; i < s_numSkipTex; i++)
+        if (g_xd3d.textures[0] && g_xd3d.textures[0]->Data == s_skipTex[i])
+            return;
+    // $B3_TRACETEX=<data>: for the first 4 draws with that stage-0 texture, print the caller chain (EBP frames,
+    // exe-relative like the crash report; build/agent_port6/mapaddr.py names them)
+    static const char *s_traceEnv = getenv("B3_TRACETEX");
+    static int s_traced;
+    if (s_traceEnv && s_traced < 4 && g_xd3d.textures[0] && g_xd3d.textures[0]->Data == strtoul(s_traceEnv, NULL, 16)) {
+        s_traced++;
+        fprintf(stderr, "b3port: xd3d: frame %lu draw with texture %s, colour args %lu/%lu, callers (exe+):",
+                (unsigned long)g_xd3d.frame, s_traceEnv, (unsigned long)TSS(0, TSS_COLOROP),
+                (unsigned long)TSS(0, TSS_COLORARG1));
+        void **fp = (void **)_AddressOfReturnAddress() - 1;
+        size_t base = (size_t)GetModuleHandleA(NULL);
+        for (int k = 0; k < 12 && fp; k++) {
+            void *ret = fp[1];
+            fprintf(stderr, " %lX", (unsigned long)((size_t)ret - base));
+            void **next = (void **)fp[0];
+            if (next <= fp || (size_t)next - (size_t)fp > 0x100000)
+                break;
+            fp = next;
+        }
+        fprintf(stderr, "\n");
+    }
     // $B3_STOPAFTER=<handle>: drop every draw of a frame after the first one with this vertex shader handle
     static const char *s_stopEnv = getenv("B3_STOPAFTER");
     static DWORD s_stopFrame = 0xFFFFFFFF;
@@ -546,6 +791,94 @@ void ImmSet(INT reg, float a, float b, float c, float d)
 }
 
 } // namespace
+
+// $B3_SPRITETEST=1: at every Swap, draw a row of 16-pixel point sprites (magenta to yellow, identity transforms,
+// no texture) into the back buffer through the same path as the game's sparks: checks the expansion without waiting
+// for a crash. Saves and restores the state it touches.
+void XSpriteSelfTest()
+{
+    static int s_on = getenv("B3_SPRITETEST") ? atoi(getenv("B3_SPRITETEST")) : 0;
+    if (!s_on)
+        return;
+    D3DSurface *savedRT = g_xd3d.renderTarget, *savedZ = g_xd3d.depthStencil;
+    D3DVIEWPORT8 savedVP = g_xd3d.viewport;
+    D3DMATRIX savedM[3] = {g_xd3d.transforms[D3DTS_WORLD], g_xd3d.transforms[D3DTS_VIEW],
+                           g_xd3d.transforms[D3DTS_PROJECTION]};
+    DWORD savedVS = g_xd3d.vertexShader, savedPS = g_xd3d.pixelShader;
+    D3DBaseTexture *savedTex[4];
+    memcpy(savedTex, g_xd3d.textures, sizeof savedTex);
+    static const int kRS[] = {D3DRS_POINTSPRITEENABLE, D3DRS_POINTSCALEENABLE, D3DRS_POINTSIZE, D3DRS_POINTSIZE_MIN,
+                              D3DRS_POINTSIZE_MAX, RS_ZENABLE, RS_ALPHABLENDENABLE, RS_ALPHATESTENABLE, RS_FOGENABLE,
+                              RS_CULLMODE, RS_STENCILENABLE, RS_COLORWRITEENABLE};
+    DWORD savedRS[sizeof kRS / sizeof kRS[0]];
+    for (size_t i = 0; i < sizeof kRS / sizeof kRS[0]; i++)
+        savedRS[i] = D3D__RenderState[kRS[i]];
+    DWORD savedTSS[4][2];
+    for (int st = 0; st < 4; st++) {
+        savedTSS[st][0] = TSS(st, TSS_COLOROP);
+        savedTSS[st][1] = TSS(st, TSS_ALPHAOP);
+    }
+
+    g_xd3d.renderTarget = &g_xd3d.backBuffer;
+    g_xd3d.depthStencil = NULL;
+    g_xd3d.viewport.X = g_xd3d.viewport.Y = 0;
+    g_xd3d.viewport.Width = XWidthOf(&g_xd3d.backBuffer);
+    g_xd3d.viewport.Height = XHeightOf(&g_xd3d.backBuffer);
+    g_xd3d.viewport.MinZ = 0.0f;
+    g_xd3d.viewport.MaxZ = 1.0f;
+    for (int i = 0; i < 3; i++) {
+        D3DMATRIX &m = g_xd3d.transforms[i == 0 ? D3DTS_WORLD : i == 1 ? D3DTS_VIEW : D3DTS_PROJECTION];
+        memset(&m, 0, sizeof m);
+        m.m[0][0] = m.m[1][1] = m.m[2][2] = m.m[3][3] = 1.0f;
+    }
+    g_xd3d.vertexShader = 0x002 | 0x040;   // XYZ | DIFFUSE
+    g_xd3d.pixelShader = 0;
+    memset(g_xd3d.textures, 0, sizeof g_xd3d.textures);
+    float sizePx = 16.0f, maxPx = 64.0f;
+    D3D__RenderState[D3DRS_POINTSPRITEENABLE] = 1;
+    D3D__RenderState[D3DRS_POINTSCALEENABLE] = 0;
+    memcpy(&D3D__RenderState[D3DRS_POINTSIZE], &sizePx, 4);
+    D3D__RenderState[D3DRS_POINTSIZE_MIN] = 0;
+    memcpy(&D3D__RenderState[D3DRS_POINTSIZE_MAX], &maxPx, 4);
+    D3D__RenderState[RS_ZENABLE] = 0;
+    D3D__RenderState[RS_ALPHABLENDENABLE] = 0;
+    D3D__RenderState[RS_ALPHATESTENABLE] = 0;
+    D3D__RenderState[RS_FOGENABLE] = 0;
+    D3D__RenderState[RS_CULLMODE] = 0x900;   // D3DCULL_CW, as the sparks draw: sprites must ignore it
+    D3D__RenderState[RS_STENCILENABLE] = 0;
+    D3D__RenderState[RS_COLORWRITEENABLE] = 0x01010101;
+    // the sparks' stage set-up: stages 0-2 off, stage 3 texture * diffuse (no texture here: white)
+    for (int st = 0; st < 3; st++)
+        D3D__TextureState[st][TSS_COLOROP] = D3D__TextureState[st][TSS_ALPHAOP] = 1;
+    D3D__TextureState[3][TSS_COLOROP] = D3D__TextureState[3][TSS_ALPHAOP] = 4;
+    struct V {
+        float x, y, z;
+        DWORD c;
+    } v[8];
+    for (int i = 0; i < 8; i++) {
+        v[i].x = -0.7f + 0.2f * i;
+        v[i].y = 0.8f;
+        v[i].z = 0.5f;
+        v[i].c = 0xFF000000u | 0xFF0000u | (DWORD)(i * 36) << 8 | (DWORD)(255 - i * 36);
+    }
+    D3DDevice_DrawVerticesUP((D3DPRIMITIVETYPE)1, 8, v, sizeof(V));
+
+    g_xd3d.renderTarget = savedRT;
+    g_xd3d.depthStencil = savedZ;
+    g_xd3d.viewport = savedVP;
+    g_xd3d.transforms[D3DTS_WORLD] = savedM[0];
+    g_xd3d.transforms[D3DTS_VIEW] = savedM[1];
+    g_xd3d.transforms[D3DTS_PROJECTION] = savedM[2];
+    g_xd3d.vertexShader = savedVS;
+    g_xd3d.pixelShader = savedPS;
+    memcpy(g_xd3d.textures, savedTex, sizeof savedTex);
+    for (size_t i = 0; i < sizeof kRS / sizeof kRS[0]; i++)
+        D3D__RenderState[kRS[i]] = savedRS[i];
+    for (int st = 0; st < 4; st++) {
+        D3D__TextureState[st][TSS_COLOROP] = savedTSS[st][0];
+        D3D__TextureState[st][TSS_ALPHAOP] = savedTSS[st][1];
+    }
+}
 
 void XDrawStats(DWORD *draws, DWORD *vertices)
 {
@@ -691,16 +1024,57 @@ extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
         }
     }
 }
-extern "C" void WINAPI D3DDevice_BeginVisibilityTest() {}
-extern "C" HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD) { return S_OK; }
-// Visibility tests are not executed: report D3DERR_TESTINCOMPLETE (0x88760828), the Xbox's "no result yet". The sun
-// flare (render/render_006.cpp) then draws at full strength with depth testing, its own fallback; a result of 0
-// pixels hid it.
-extern "C" HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD, UINT *result, ULONGLONG *stamp)
+// Visibility tests run as backend occlusion queries (gfx::BeginQuery): BeginVisibilityTest opens one on the next
+// free backend slot, EndVisibilityTest(index) files it under the game's index, GetVisibilityTestResult(index) gives
+// the sample count once the GPU has it (two frames later on Vulkan) and D3DERR_TESTINCOMPLETE (0x88760828), the
+// Xbox's "no result yet", until then or without a backend that counts (headless). The sun flare
+// (render/render_006.cpp, a 10-entry ring) reads its results that late: before they arrive it draws at full
+// strength with depth testing, its own fallback.
+namespace {
+uint32_t s_nextQuerySlot;
+int s_openQuerySlot = -1;
+std::vector<std::pair<DWORD, uint32_t>> s_queryOfIndex;   // game index -> backend slot (the latest test)
+}
+extern "C" void WINAPI D3DDevice_BeginVisibilityTest()
+{
+    s_openQuerySlot = (int)(s_nextQuerySlot++ % gfx::kMaxQueries);
+    gfx::BeginQuery((uint32_t)s_openQuerySlot);
+}
+extern "C" HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD index)
+{
+    if (s_openQuerySlot < 0)
+        return S_OK;
+    gfx::EndQuery((uint32_t)s_openQuerySlot);
+    bool found = false;
+    for (auto &q : s_queryOfIndex)
+        if (q.first == index) {
+            q.second = (uint32_t)s_openQuerySlot;
+            found = true;
+        }
+    if (!found)
+        s_queryOfIndex.push_back(std::make_pair(index, (uint32_t)s_openQuerySlot));
+    s_openQuerySlot = -1;
+    return S_OK;
+}
+extern "C" HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD index, UINT *result, ULONGLONG *stamp)
 {
     if (result)
         *result = 0;
     if (stamp)
         *stamp = 0;
+    for (auto &q : s_queryOfIndex) {
+        uint64_t samples;
+        if (q.first == index && gfx::QueryResult(q.second, &samples) == 1) {
+            if (result)
+                *result = (UINT)samples;
+            static int s_logged;
+            if (s_logged < 8 && getenv("B3_SHADERLOG") && g_xd3d.frame > 6000 && (g_xd3d.frame % 50) == 0) {
+                s_logged++;
+                fprintf(stderr, "b3port: xd3d: frame %lu: visibility test %lu: %lu samples\n",
+                        (unsigned long)g_xd3d.frame, (unsigned long)index, (unsigned long)samples);
+            }
+            return S_OK;
+        }
+    }
     return (HRESULT)0x88760828;
 }

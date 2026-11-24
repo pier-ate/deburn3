@@ -51,14 +51,15 @@ const char *kVOut =
     "};\n";
 
 const char *kVSConstants =
-    "[[vk::binding(0, 0)]] cbuffer VSC : register(b0) { float4 c[192]; float4 xd[8]; };\n";
+    "[[vk::binding(0, 0)]] cbuffer VSC : register(b0) { float4 c[192]; float4 xd[28]; };\n";
 
 // pspad = the fog (draw.cpp): x = D3DRS_FOGTABLEMODE (1 exp, 2 exp2, 3 linear) or 0 when D3DRS_FOGENABLE is off,
 // y = FOGSTART, z = FOGEND, w = FOGDENSITY. The vertex program's oFog.x is a fog *coordinate* (a distance): the NV2A
 // turns it into the factor the combiners see as FOG.a (1 = no fog) with the fixed-function fog equation.
 const char *kPSConstants =
     "[[vk::binding(1, 0)]] cbuffer PSC : register(b1) { float4 tfactor; float4 alphaRef; float4 pc0[8];\n"
-    "    float4 pc1[8]; float4 fc0; float4 fc1; float4 fogColor; float4 pspad; float4 texScale[4]; };\n"
+    "    float4 pc1[8]; float4 fc0; float4 fc1; float4 fogColor; float4 pspad; float4 texScale[4];\n"
+    "    float4 bumpEnv[4]; float4 bumpLum[4]; };\n"
     "float FogFactor(float d) {\n"
     "    d = abs(d);\n"
     "    if (pspad.x == 3.0) return saturate((pspad.z - d) / max(pspad.z - pspad.y, 1e-6));\n"
@@ -97,8 +98,10 @@ std::string Operand(DWORD mux, DWORD reg, DWORD v, DWORD cidx, bool rel, DWORD s
     case 3:
         if (rel)
             snprintf(buf, sizeof buf, "c[clamp(a0 + %u, 0, 191)]", (unsigned)cidx);
-        else
+        else if (cidx < 192)
             snprintf(buf, sizeof buf, "c[%u]", (unsigned)cidx);
+        else   // not a constant register (192 of them): reads 0 instead of the port's own constants after c[]
+            snprintf(buf, sizeof buf, "float4(0, 0, 0, 0)");
         break;
     default: snprintf(buf, sizeof buf, "float4(0, 0, 0, 0)"); break;
     }
@@ -138,7 +141,8 @@ gfx::Shader XVertexProgramShader(XVertexShader &vs)
         std::string C = Operand(cmux, creg, v, cidx, rel, Field(d, 2, 2, 8), Field(d, 2, 10, 1), &usedV);
         DWORD macMask = Field(d, 3, 24, 4), outR = Field(d, 3, 20, 4), iluMask = Field(d, 3, 16, 4);
         DWORD oMask = Field(d, 3, 12, 4), toO = Field(d, 3, 11, 1), oAddr = Field(d, 3, 3, 8), oIlu = Field(d, 3, 2, 1);
-        Add(body, "    // %u: mac %u ilu %u\n    {\n", (unsigned)k, (unsigned)mac, (unsigned)ilu);
+        Add(body, "    // %u: mac %u ilu %u (%08lX %08lX %08lX)\n    {\n", (unsigned)k, (unsigned)mac, (unsigned)ilu,
+            (unsigned long)d[1], (unsigned long)d[2], (unsigned long)d[3]);
         Add(body, "        float4 A = %s, B = %s, C = %s, m = 0, il = 0;\n", A.c_str(), B.c_str(), C.c_str());
         (void)amux; (void)bmux;
         switch (mac) {
@@ -209,6 +213,8 @@ gfx::Shader XVertexProgramShader(XVertexShader &vs)
     for (int i = 0; i < 16; i++) {
         if (!(usedV & (1u << i)))
             continue;
+        Add(s, "    // v%d: stream %u type 0x%02X offset %u\n", i, (unsigned)vs.attrs[i].stream,
+            (unsigned)vs.attrs[i].type, (unsigned)vs.attrs[i].offset);
         if (vs.attrs[i].type == 0x16)
             Add(s, "    [[vk::location(%d)]] uint v%d : TEXCOORD%d;\n", i, i, i);
         else
@@ -265,7 +271,9 @@ gfx::Shader XFFVertexShader(const XFFVertexKey &key)
     s += kVSConstants;
     s += kVOut;
     s += kScreenToClip;
+    bool normal = (fvf & 0x010) != 0 && !rhw;
     s += "struct VIn {\n    [[vk::location(0)]] float4 v0 : TEXCOORD0;\n";
+    if (normal) s += "    [[vk::location(2)]] float4 v2 : TEXCOORD2;\n";
     if (fvf & 0x040) s += "    [[vk::location(3)]] float4 v3 : TEXCOORD3;\n";
     if (fvf & 0x080) s += "    [[vk::location(4)]] float4 v4 : TEXCOORD4;\n";
     for (DWORD t = 0; t < texCount && t < 4; t++)
@@ -274,22 +282,62 @@ gfx::Shader XFFVertexShader(const XFFVertexKey &key)
     s += "VOut main(VIn vin) {\n    VOut o;\n    float4 p = vin.v0;\n";
     if (rhw) {
         s += "    float rhw = p.w;\n"
-             "    o.pos = ScreenToClip(float4(p.xyz, (rhw == 0.0 || isinf(rhw)) ? 1.0 : 1.0 / rhw));\n";
+             "    float pw = (rhw == 0.0 || isinf(rhw)) ? 1.0 : 1.0 / rhw;\n"
+             "    o.pos = ScreenToClip(float4(p.xyz, pw));\n"
+             "    float3 eye = float3(0, 0, pw), en = float3(0, 0, -1);\n";
     } else {
         s += "    float4 cp = p.x * xd[1] + p.y * xd[2] + p.z * xd[3] + xd[4];\n"
              "    o.pos = float4(cp.x * xd[5].x + cp.w * xd[5].z, -cp.y * xd[5].y + cp.w * xd[5].w,\n"
-             "                   cp.z * xd[6].y + cp.w * xd[6].x, cp.w);\n";
+             "                   cp.z * xd[6].y + cp.w * xd[6].x, cp.w);\n"
+             "    float3 eye = (p.x * xd[7] + p.y * xd[8] + p.z * xd[9] + xd[10]).xyz;\n";
+        // camera-space normal: world * view's 3x3 (the game's matrices carry no non-uniform scale)
+        s += normal ? "    float3 en = normalize(vin.v2.x * xd[7].xyz + vin.v2.y * xd[8].xyz + vin.v2.z * xd[9].xyz);\n"
+                    : "    float3 en = float3(0, 0, -1);\n";
     }
     s += (fvf & 0x040) ? "    o.d0 = vin.v3;\n" : "    o.d0 = float4(1, 1, 1, 1);\n";
     s += (fvf & 0x080) ? "    o.d1 = vin.v4;\n" : "    o.d1 = float4(0, 0, 0, 0);\n";
     for (int st = 0; st < 4; st++) {
         DWORD idx = key.texIndex[st];
-        if (idx < texCount)
-            Add(s, "    o.t%d = vin.v%u;\n", st, (unsigned)(9 + idx));
-        else
-            Add(s, "    o.t%d = float4(0, 0, 0, 1);\n", st);
+        // texture-coordinate generation (D3DTSS_TCI_*), then the stage's texture transform
+        switch (key.texGen[st]) {
+        case 1: Add(s, "    float4 tc%d = float4(en, 1);\n", st); break;
+        case 2: Add(s, "    float4 tc%d = float4(eye, 1);\n", st); break;
+        case 3: Add(s, "    float4 tc%d = float4(reflect(normalize(eye), en), 1);\n", st); break;
+        case 4:
+            Add(s, "    float4 tc%d; { float3 r = reflect(normalize(eye), en); float m = 2.0 * sqrt(r.x * r.x + r.y * r.y"
+                   " + (r.z + 1.0) * (r.z + 1.0)); tc%d = float4(r.x / m + 0.5, -r.y / m + 0.5, 0, 1); }\n", st, st);
+            break;
+        default:
+            if (idx < texCount) {
+                // D3D completes a texture transform's input with 1 after the vertex's last element (2D: (u, v, 1, 0),
+                // so the matrix's third row translates): what the stage sees without a transform is the same set
+                static const char *kFill[4] = {"vin.v%u.xy, 1, 0", "vin.v%u.xyz, 1", "vin.v%u", "vin.v%u.x, 1, 0, 0"};
+                char e[64];
+                snprintf(e, sizeof e, kFill[(fvf >> (16 + 2 * idx)) & 3], (unsigned)(9 + idx));
+                Add(s, "    float4 tc%d = float4(%s);\n", st, e);
+            } else
+                Add(s, "    float4 tc%d = float4(0, 0, 0, 1);\n", st);
+            break;
+        }
+        DWORD tt = key.texTransform[st], n = tt & 7;
+        if (n) {
+            // D3D feeds (u, v, w, 1) with the vertex's missing elements as 1 after the last one it has
+            Add(s, "    { float4 t = tc%d; t = t.x * xd[%d] + t.y * xd[%d] + t.z * xd[%d] + t.w * xd[%d];\n", st,
+                12 + 4 * st, 13 + 4 * st, 14 + 4 * st, 15 + 4 * st);
+            if (tt & 0x80)   // projected: the last element of the count divides
+                Add(s, "      tc%d = float4(t.xy, 0, t.%c); }\n", st, "xxyzw"[n]);
+            else
+                Add(s, "      tc%d = float4(t.xyz, 1); }\n", st);
+        }
+        Add(s, "    o.t%d = tc%d;\n", st, st);
     }
-    s += "    o.fog = float4(0, 0, 0, 0);\n    return o;\n}\n";
+    if (key.fog == 2)
+        s += "    o.fog = length(eye).xxxx;\n";
+    else if (key.fog == 1)
+        s += "    o.fog = abs(eye.z).xxxx;\n";
+    else
+        s += "    o.fog = float4(0, 0, 0, 0);\n";
+    s += "    return o;\n}\n";
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_VERTEX, s.c_str());
     cache[k] = sh;
     return sh;
@@ -387,8 +435,11 @@ gfx::Shader XFFPixelShader(const XFFPixelKey &key)
     static const char *kT[4] = {"i.t0", "i.t1", "i.t2", "i.t3"};
     for (int st = 0; st < 4; st++) {
         const XFFStageKey &k2 = key.stages[st];
-        if (k2.colorOp <= 1)   // DISABLE: this and later stages off
+        if (k2.colorOp <= 1) {   // DISABLE: this and later stages off (point sprites: only this one)
+            if (key.skipDisabled)
+                continue;
             break;
+        }
         char scale[32] = "";
         if (k2.linear)
             snprintf(scale, sizeof scale, " * texScale[%d].xy", st);
@@ -413,6 +464,8 @@ gfx::Shader XFFPixelShader(const XFFPixelKey &key)
     }
     if (key.specular)
         s += "    cur.rgb = saturate(cur.rgb + specular.rgb);\n";
+    // fog: what the Xbox's fixed-function final combiner does (FogFactor is 1 with D3DRS_FOGENABLE off)
+    s += "    cur.rgb = lerp(fogColor.rgb, cur.rgb, FogFactor(i.fog.x));\n";
     AlphaTest(s, key.alphaFunc, "cur");
     s += "    return cur;\n}\n";
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
@@ -531,6 +584,8 @@ std::string CombinerHlsl(const XCombinerKey &key)
         char scale[32] = "";
         if (key.linear[st])
             snprintf(scale, sizeof scale, " * texScale[%d].xy", st);
+        // the texture a dependent read takes its offsets from: stage 1 reads t0, stages 2 / 3 PSInputTexture
+        int in = st == 1 ? 0 : st == 2 ? (int)((d.PSInputTexture >> 16) & 1) : (int)((d.PSInputTexture >> 20) & 3);
         switch (mode) {
         case 0: break;
         case 4: Add(s, "    t%d = saturate(%s);\n", st, kT[st]); break;                         // pass-through
@@ -539,6 +594,16 @@ std::string CombinerHlsl(const XCombinerKey &key)
             if (key.texType[st] == 2)
                 Add(s, "    t%d = tex%d.Sample(smp%d, %s.xyz);\n", st, st, st, kT[st]);
             break;
+        case 6: case 7:   // BUMPENVMAP(_LUM): (du, dv) from the input texture through the stage's 2x2 matrix
+            if (st == 0 || key.texType[st] != 1)
+                break;
+            Add(s, "    { float2 dsdt = float2(dot(t%d.rg, bumpEnv[%d].xz), dot(t%d.rg, bumpEnv[%d].yw));\n", in, st, in,
+                st);
+            Add(s, "      t%d = tex%d.Sample(smp%d, (%s.xy + dsdt)%s);\n", st, st, st, kT[st], scale);
+            if (mode == 7)
+                Add(s, "      t%d.rgb *= saturate(t%d.b * bumpLum[%d].x + bumpLum[%d].y);\n", st, in, st, st);
+            s += "    }\n";
+            break;
         default:
             if (key.texType[st] == 1)
                 Add(s, "    t%d = tex%d.Sample(smp%d, %s.xy / (%s.w == 0.0 ? 1.0 : %s.w)%s);\n", st, st, st, kT[st],
@@ -546,6 +611,18 @@ std::string CombinerHlsl(const XCombinerKey &key)
             else if (key.texType[st] == 2)
                 Add(s, "    t%d = tex%d.Sample(smp%d, %s.xyz);\n", st, st, st, kT[st]);
             break;
+        }
+        // signed texels: V8U8 (texcache.cpp stores U and V biased by 128 in r and g) back to -1..1; other formats read
+        // with D3DTSS_COLORSIGN bits as two's complement bytes (xemu's sign3)
+        DWORD sg = key.signedTex[st];
+        if (sg && mode != 0 && mode != 4 && mode != 5) {
+            if (sg & 0x10)
+                Add(s, "    t%d.rg = clamp((t%d.rg * 255.0 - 128.0) / 127.0, -1.0, 1.0);\n", st, st);
+            static const char kCh[4] = {'r', 'g', 'b', 'a'};
+            for (int ch = 0; ch < 4; ch++)
+                if ((sg & (1u << ch)) && !((sg & 0x10) && ch < 2))
+                    Add(s, "    { float x = t%d.%c * 255.0; t%d.%c = (x >= 127.5 ? x - 256.0 : x) / 127.0; }\n", st,
+                        kCh[ch], st, kCh[ch]);
         }
     }
     s += "    r0.a = t0.a;\n";

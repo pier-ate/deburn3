@@ -2,6 +2,8 @@
 // pixel shaders and their constants (port/xd3d/xd3d.h). Values are recorded; draw.cpp reads them at each draw.
 #include "xd3d.h"
 
+#include <port/xbedata.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -149,11 +151,16 @@ extern "C" HRESULT WINAPI D3DDevice_CreateVertexShader(CONST DWORD *decl, CONST 
     vs.live = true;
     ParseDeclaration(decl, vs);
     if (function) {
+        // microcode words that look like code addresses were rewritten at start-up (port/include/port/xbedata.h)
+        PortXbeRestoreWords(function, 4);
         DWORD header = function[0], type = header & 0xFFFF, count = header >> 16;
         if (type != 0x2078 && type != 0x7778 && type != 0x7378)
             fprintf(stderr, "b3port: xd3d: vertex shader header 0x%08lX not understood\n", (unsigned long)header);
         if (count > XD3D_MAX_PROGRAM)
             count = XD3D_MAX_PROGRAM;
+        if (unsigned n = PortXbeRestoreWords(function, 4 + count * 16))
+            if (getenv("B3_SHADERLOG"))
+                fprintf(stderr, "b3port: xd3d: vertex program %p: %u words restored\n", (const void *)function, n);
         vs.program.assign(function + 1, function + 1 + count * 4);
     }
     g_xd3d.vertexShaders.push_back(vs);
@@ -186,8 +193,10 @@ extern "C" void WINAPI D3DDevice_CreatePixelShader(CONST D3DPIXELSHADERDEF *def,
 {
     XPixelShader ps = XPixelShader();
     ps.live = true;
-    if (def)
+    if (def) {
+        PortXbeRestoreWords(def, sizeof *def);   // see D3DDevice_CreateVertexShader
         ps.def = *def;
+    }
     g_xd3d.pixelShaders.push_back(ps);
     *handle = (DWORD)(g_xd3d.pixelShaders.size() - 1) << 1;
 }
