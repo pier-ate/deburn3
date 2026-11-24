@@ -210,8 +210,16 @@ static void VSConst(INT reg, CONST void *data, DWORD count)
         memcpy(g_xd3d.vsConstants[reg], data, count * 16);
 }
 extern "C" void WINAPI D3DDevice_SetVertexShaderConstant(INT reg, CONST void *data, DWORD count) { VSConst(reg, data, count); }
-extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data) { VSConst(reg, data, 1); }
-extern "C" void __fastcall D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { VSConst(reg, data, 4); }
+// d3d8ltcg's fastcall forms (0x34F8F0 for 4 registers) are what the public inline calls after adding 96: ECX is
+// the hardware register (0..191), stored straight into the NV2A constant-load method. The game calls them by name
+// with 0x60..0x78 (hardware c0..c24: the view-projection at 0x70); adding 96 again dropped every one of them.
+static void VSConstHw(INT reg, CONST void *data, DWORD count)
+{
+    if (reg >= 0 && reg + (INT)count <= 192)
+        memcpy(g_xd3d.vsConstants[reg], data, count * 16);
+}
+extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(INT reg, CONST void *data) { VSConstHw(reg, data, 1); }
+extern "C" void __fastcall D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { VSConstHw(reg, data, 4); }
 // The NotInlineFast forms take the hardware register (0..191) and a count of DWORDs (render_010.cpp passes
 // 12 for three registers; the 2D library 8 for two at 0xBE).
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstantNotInlineFast(INT reg, CONST void *data, DWORD dwords)

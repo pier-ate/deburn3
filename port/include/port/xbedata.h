@@ -32,7 +32,7 @@ void *PortXbeAddress(unsigned va);
 // Statistics of the start-up fill, for the port's log.
 struct PortDataStats {
     unsigned entries, filled, relocsData, relocsImage, relocsCode, relocsOther;
-    unsigned codeKind[6];   // code pointers redirected, by tools/portcode.py kind (1 src .. 5 trap other)
+    unsigned codeKind[7];   // code pointers redirected, by tools/portcode.py kind (1 src .. 5 trap other, 6 copied leaf)
     unsigned codeXcu, codeLeft;
 };
 const PortDataStats &PortDataGetStats();

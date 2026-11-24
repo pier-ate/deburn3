@@ -42,7 +42,22 @@ void UploadTexture(Texture t, uint32_t level, uint32_t layer, const void *data, 
         s_backend->uploadTexture(t, level, layer, data, rowBytes);
 }
 Texture BackBuffer() { return s_backend->backBuffer(); }
-Shader CreateShader(ShaderStage stage, const char *hlsl) { return s_backend->createShader(stage, hlsl); }
+Shader CreateShader(ShaderStage stage, const char *hlsl)
+{
+    Shader s = s_backend->createShader(stage, hlsl);
+    // $B3_SHADERLOG=1: write each shader's source as gfxshader_<handle>.hlsl in the working directory (the draw log
+    // names the handles)
+    static int s_log = getenv("B3_SHADERLOG") ? 1 : 0;
+    if (s_log) {
+        char name[64];
+        snprintf(name, sizeof name, "gfxshader_%u_%s.hlsl", (unsigned)s, stage == STAGE_VERTEX ? "vs" : "ps");
+        if (FILE *f = fopen(name, "wb")) {
+            fwrite(hlsl, 1, strlen(hlsl), f);
+            fclose(f);
+        }
+    }
+    return s;
+}
 void SetRenderTarget(Texture color, Texture depth) { s_backend->setRenderTarget(color, depth); }
 void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t stencil)
 {
@@ -51,6 +66,10 @@ void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t
 void Draw(const DrawCall &call) { s_backend->draw(call); }
 void Present() { s_backend->present(); }
 bool ReadBackBuffer(void *out, uint32_t w, uint32_t h) { return s_backend->readBackBuffer(out, w, h); }
+bool ReadTexture(Texture t, void *out, uint32_t w, uint32_t h)
+{
+    return s_backend->readTexture && s_backend->readTexture(t, out, w, h);
+}
 
 // ---- PNG (stored deflate blocks: no compression library needed) ----
 static uint32_t Crc(const uint8_t *p, size_t n, uint32_t crc = 0)

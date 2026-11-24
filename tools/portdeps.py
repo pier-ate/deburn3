@@ -13,6 +13,8 @@ build/port/deps/<name>/. Nothing about the user or the project is sent: a plain 
 - volk: zeux/volk (volk.c / volk.h: loads vulkan-1.dll at run time, so the port needs no import library)
 - dxc: microsoft/DirectXShaderCompiler (bin/x64/dxc.exe + dxcompiler.dll + dxil.dll, run out of process)
 - sdl3: libsdl-org/SDL 3.x VC devel zip (include/SDL3, lib/x86/SDL3.lib + SDL3.dll)
+- ffmpeg: the FFmpeg source release tarball from ffmpeg.org; build_wma() compiles its WMA v2 decoder (19 files) with
+  port/audio/ffmpeg/ into build/port/deps/b3wma/b3wma.dll + b3wma.lib (LGPL 2.1+, its own DLL)
 
 tools/portbuild.py calls ensure() before compiling port/ and uses paths() for include paths, libraries and the
 DLLs it copies next to build/port/b3port.exe.
@@ -20,7 +22,9 @@ DLLs it copies next to build/port/b3port.exe.
 import hashlib
 import os
 import shutil
+import subprocess
 import sys
+import tarfile
 import urllib.request
 import zipfile
 
@@ -37,6 +41,8 @@ PINS = {
             "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/dxc_2026_09_29.zip"),
     "sdl3": ("3.4.20",
              "https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-VC.zip"),
+    # source release; only the WMA v2 decoder is compiled from it (build_wma -> b3wma.dll)
+    "ffmpeg": ("8.1.3", "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz"),
 }
 
 
@@ -76,10 +82,29 @@ def download(url, path):
     os.replace(tmp, path)
 
 
+def extract_tar(archive, dest):
+    """Extract a .tar.xz / .tar.gz into dest, stripping its single top-level folder (FFmpeg's release tarball);
+    regular files and folders only."""
+    with tarfile.open(archive) as t:
+        members = [m for m in t.getmembers() if m.isfile()]
+        tops = {m.name.split("/", 1)[0] for m in members}
+        strip = len(tops) == 1 and all("/" in m.name for m in members)
+        for m in members:
+            name = m.name.split("/", 1)[1] if strip else m.name
+            target = os.path.normpath(os.path.join(dest, name))
+            if not target.startswith(os.path.normpath(dest) + os.sep):
+                raise RuntimeError(f"{archive}: unsafe path {m.name}")
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with t.extractfile(m) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out)
+
+
 def extract(archive, dest):
     """Extract a zip into dest; a single top-level folder (GitHub tag archives, SDL's devel zip) is stripped."""
     if os.path.isdir(dest):
         shutil.rmtree(dest)
+    if archive.endswith((".tar.xz", ".tar.gz", ".tgz")):
+        return extract_tar(archive, dest)
     with zipfile.ZipFile(archive) as z:
         names = [n for n in z.namelist() if n and not n.endswith("/")]
         tops = {n.split("/", 1)[0] for n in z.namelist()}
@@ -145,14 +170,91 @@ def ensure(update=False, check_only=False, quiet=False):
     return ok
 
 
+# b3wma.dll: FFmpeg's WMA v2 decoder, compiled straight from the pinned release's sources with the hand-written
+# configuration in port/audio/ffmpeg/ (config.h, config_components.h, libavutil/avconfig.h) and the glue
+# port/audio/ffmpeg/b3wma.c (API: b3wma.h). No configure / make / assembler; portable C only. LGPL 2.1+: kept in
+# its own DLL so it can be rebuilt or replaced on its own (docs/research/pc-port.md "Audio").
+WMA_GLUE = os.path.join(ROOT, "port", "audio", "ffmpeg")
+WMA_SOURCES = [
+    "libavcodec/wmadec.c", "libavcodec/wma.c", "libavcodec/wma_common.c", "libavcodec/wma_freqs.c",
+    "libavcodec/aactab.c", "libavcodec/sinewin.c", "libavcodec/vlc.c",
+    "libavutil/tx.c", "libavutil/tx_float.c", "libavutil/tx_double.c", "libavutil/tx_int32.c",
+    "libavutil/float_dsp.c", "libavutil/float_scalarproduct.c", "libavutil/mem.c", "libavutil/log2_tab.c",
+    "libavutil/reverse.c", "libavutil/mathematics.c", "libavutil/rational.c", "libavutil/bprint.c",
+]
+WMA_CFLAGS = ["/nologo", "/c", "/TC", "/std:c11", "/experimental:c11atomics", "/O2", "/W0", "/MT", "/arch:SSE2",
+              "/fp:precise", "/GS-", "/DHAVE_AV_CONFIG_H", "/D_USE_MATH_DEFINES", "/D_CRT_SECURE_NO_WARNINGS",
+              "/D_CRT_NONSTDC_NO_DEPRECATE", "/diagnostics:classic", "/errorReport:none"]
+
+
+def build_wma(env, cl, src=None, out=None, quiet=False):
+    """Compile b3wma.dll (+ import library) from the FFmpeg sources in `src` (default: the extracted pin) into
+    `out` (default build/port/deps/b3wma/). Skipped when the stamp (archive hash + glue + file list + flags) is
+    unchanged. Returns True on success."""
+    src = src or os.path.join(DEPS, "ffmpeg")
+    out = out or os.path.join(DEPS, "b3wma")
+    version = open(os.path.join(src, "VERSION")).read().strip() if os.path.exists(os.path.join(src, "VERSION")) \
+        else "?"
+    h = hashlib.sha256()
+    h.update(("\n".join(WMA_SOURCES + WMA_CFLAGS) + version).encode())
+    for root, _dirs, files in os.walk(WMA_GLUE):
+        for name in sorted(files):
+            with open(os.path.join(root, name), "rb") as f:
+                h.update(name.encode() + f.read())
+    stamp = os.path.join(out, ".b3wma")
+    dll = os.path.join(out, "b3wma.dll")
+    if os.path.exists(stamp) and os.path.exists(dll) and open(stamp).read().strip() == h.hexdigest():
+        return True
+    obj = os.path.join(out, "obj")
+    os.makedirs(obj, exist_ok=True)
+    flags = WMA_CFLAGS + [f"/I{WMA_GLUE}", f"/I{src}", f'/DB3WMA_FFMPEG_VERSION="{version}"']
+    files = [os.path.join(WMA_GLUE, "b3wma.c")] + [os.path.join(src, s) for s in WMA_SOURCES]
+    objs = []
+    ok = True
+    env = dict(env)    # the system headers only: not the port's Xbox shims or the game's include/
+    env["INCLUDE"] = ";".join(p for p in env.get("INCLUDE", "").split(";")
+                              if p and not os.path.normcase(p).startswith(os.path.normcase(ROOT)))
+    for f in files:
+        rel = os.path.relpath(f, src) if f.startswith(src) else os.path.basename(f)
+        o = os.path.join(obj, rel.replace("\\", "_").replace("/", "_")[:-2] + ".obj")
+        r = subprocess.run([cl, *flags, f, f"/Fo{o}"], env=env, capture_output=True, text=True, timeout=300,
+                           cwd=obj)
+        if r.returncode != 0:
+            ok = False
+            print(f"b3wma: {rel}: compile failed")
+            print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if "error" in l)[:3000])
+        objs.append(o)
+    if not ok:
+        return False
+    linker = os.path.join(os.path.dirname(cl), "link.exe")
+    env = dict(env)
+    if "LIB" not in env:   # tools/portbuild.py find_vs() sets INCLUDE / PATH only
+        msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
+        kits = r"C:\Program Files (x86)\Windows Kits\10"
+        kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+        env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
+                               os.path.join(kits, "Lib", kver, "um", "x86")])
+    r = subprocess.run([linker, "/nologo", "/DLL", "/MACHINE:X86", "/OPT:REF", "/OPT:ICF", f"/OUT:{dll}",
+                        f"/IMPLIB:{os.path.join(out, 'b3wma.lib')}", *objs], env=env, capture_output=True,
+                       text=True, timeout=300)
+    if r.returncode != 0:
+        print("b3wma: link failed\n" + (r.stdout + r.stderr)[-4000:])
+        return False
+    with open(stamp, "w") as f:
+        f.write(h.hexdigest() + "\n")
+    if not quiet:
+        print(f"portdeps: b3wma.dll (FFmpeg {version} wmav2) built")
+    return True
+
+
 def paths():
     """Include dirs, libraries and run-time files (copied next to the exe) of the dependencies."""
     return {
         "include": [os.path.join(DEPS, "vulkan-headers", "include"), os.path.join(DEPS, "volk"),
                     os.path.join(DEPS, "sdl3", "include")],
-        "libs": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.lib")],
+        "libs": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.lib"), os.path.join(DEPS, "b3wma", "b3wma.lib")],
         "volk_c": os.path.join(DEPS, "volk", "volk.c"),
-        "runtime": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.dll")],
+        "runtime": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.dll"), os.path.join(DEPS, "b3wma", "b3wma.dll")],
         "dxc": [os.path.join(DEPS, "dxc", "bin", "x64", n) for n in ("dxc.exe", "dxcompiler.dll", "dxil.dll")],
     }
 

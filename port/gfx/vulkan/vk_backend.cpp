@@ -1267,9 +1267,23 @@ void PresentImpl()
     PortWindowPump();
 }
 
+bool ReadImage(Image *bb, void *out, uint32_t width, uint32_t height);
+
 bool ReadBackBufferImpl(void *out, uint32_t width, uint32_t height)
 {
-    Image *bb = Get(s.backBuffer);
+    return ReadImage(Get(s.backBuffer), out, width, height);
+}
+
+bool ReadTextureImpl(Texture t, void *out, uint32_t width, uint32_t height)
+{
+    Image *im = Get(t);
+    if (!im || im->desc.format != FMT_BGRA8)
+        return false;
+    return ReadImage(im, out, width, height);
+}
+
+bool ReadImage(Image *bb, void *out, uint32_t width, uint32_t height)
+{
     if (!bb || width != bb->desc.width || height != bb->desc.height)
         return false;
     if (s.recording)
@@ -1324,7 +1338,7 @@ bool ReadBackBufferImpl(void *out, uint32_t width, uint32_t height)
 
 const Backend kVulkanBackend = {
     "vulkan", InitImpl, ShutdownImpl, CreateTextureImpl, DestroyTextureImpl, UploadImpl, BackBufferImpl,
-    CreateShaderImpl, SetRenderTargetImpl, ClearImpl, DrawImpl, PresentImpl, ReadBackBufferImpl,
+    CreateShaderImpl, SetRenderTargetImpl, ClearImpl, DrawImpl, PresentImpl, ReadBackBufferImpl, ReadTextureImpl,
 };
 
 } // namespace gfx

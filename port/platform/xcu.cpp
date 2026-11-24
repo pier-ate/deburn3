@@ -71,6 +71,23 @@ static bool Construct(unsigned initialiser)
         return true;
     case 0x2CB2E0:   // mov esi,0x60EA00; call 0x1A9930: g_world's entity layout
         new (PortXbeAddress(0x60EA00)) SEntityLayout;
+        // The original constructor (and 0x1A99F0's vector-constructor-iterator calls) store the game classes'
+        // vtables; entitymgr.h's placeholder types give the port's objects placeholder vtables instead (the AI
+        // drivers / front-end show cars at +0x130790 got CEntTypeC's, whose slot 0 is an empty V0: the car view
+        // then read an unloaded model). Store the XBE's vtables, as the MVP link did (entitymgr.cpp B3_MVP
+        // SEntityMgrInit): their slots were redirected to the port's functions at start-up.
+        {
+            static const struct { unsigned off, count, stride, vtbl; } kVtables[] = {
+                {0x3C910 + 0x1CB80, 2, 0x4AD0, 0x3B1160},  {0x3C910 + 0x26120, 5, 0x1580, 0x3B1240},
+                {0x3C910 + 0x2CCA0, 5, 0x1560, 0x3B1138},  {0x3C910 + 0x33780, 0x40, 0x2430, 0x3B11EC},
+                {0x3C910 + 0xC4380, 0x20, 0x780, 0x3B1120}, {0x3C910 + 0xD3380, 0x40, 0x4E0, 0x3B1108},
+                {0x12B7D0, 2, 0x27E0, 0x3B11A0},            {0x130790, 5, 0x2470, 0x3B1204},
+                {0x13BDC0, 5, 0x1AB0, 0x3B11C8},
+            };
+            for (const auto &v : kVtables)
+                for (unsigned i = 0; i < v.count; i++)
+                    *(void **)PortXbeAddress(0x60EA00 + v.off + i * v.stride) = PortXbeAddress(v.vtbl);
+        }
         // the layout's +0x12B260 member is the Crash Breaker state (g_breakerState 0x739C60, vtable 0x3B122C):
         // entitymgr.h's placeholder CEntTypeA has one virtual, the game calls slot 1 (Init 0x17D790) through it
         // (EntityMgr_LoadStep): give it the real class's port vtable (default-init: only the vptr is written)

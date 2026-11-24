@@ -16,6 +16,8 @@
 // 3. copy the initial bytes of every port-side definition with an entry from the identity image.
 #include <port/xbedata.h>
 
+#include <windows.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +54,52 @@ struct PortCodeName {
 extern "C" const PortCodeEntry g_portCodeTable[];
 extern "C" const unsigned g_portCodeCount;
 extern "C" const PortCodeName g_portCodeNames[];
+// kind 6 (tools/portcode.py copyable_leaf): self-contained leaf functions no src / port function names (mostly
+// ICF-folded tiny bodies such as 0x1E8760 `mov eax,1; ret`, which serves game and RenderWare tables alike). Start-up
+// copies their bytes out of the user's XBE into executable memory and points the slots there; relative branches
+// stay inside the copy and absolute operands are data addresses, which the port keeps at their Xbox values.
+struct PortCodeCopy {
+    unsigned va, size;
+};
+extern "C" const PortCodeCopy g_portCodeCopies[];
+static std::vector<std::pair<unsigned, void *>> s_copies;   // va -> the copy, sorted by va
+
+static void *CopyFor(unsigned va)
+{
+    auto it = std::lower_bound(s_copies.begin(), s_copies.end(), std::make_pair(va, (void *)0));
+    return it != s_copies.end() && it->first == va ? it->second : 0;
+}
+
+// Copies the kind-6 leaves out of the XBE file image `d` (section headers already parsed by the caller).
+static void CopyLeaves(const std::vector<unsigned char> &d, unsigned base)
+{
+    unsigned total = 0;
+    for (const PortCodeCopy *c = g_portCodeCopies; c->va; c++)
+        total += (c->size + 15) & ~15u;
+    if (!total)
+        return;
+    unsigned char *mem = (unsigned char *)VirtualAlloc(NULL, total, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    if (!mem)
+        return;
+    unsigned count = *(const unsigned *)&d[0x11C], hdrs = *(const unsigned *)&d[0x120] - base, at = 0;
+    for (const PortCodeCopy *c = g_portCodeCopies; c->va; c++) {
+        for (unsigned i = 0; i < count; i++) {
+            const unsigned char *h = &d[hdrs + i * 56];
+            unsigned va = *(const unsigned *)(h + 4), raw = *(const unsigned *)(h + 12), rsize = *(const unsigned *)(h + 16);
+            if (c->va >= va && c->va + c->size <= va + rsize && raw + rsize <= d.size()) {
+                memcpy(mem + at, &d[raw + (c->va - va)], c->size);
+                // relative branches inside the leaf keep their targets; nothing else is position-dependent
+                s_copies.push_back(std::make_pair(c->va, (void *)(mem + at)));
+                at += (c->size + 15) & ~15u;
+                break;
+            }
+        }
+    }
+    DWORD old;
+    VirtualProtect(mem, total, PAGE_EXECUTE_READ, &old);
+    FlushInstructionCache(GetCurrentProcess(), mem, total);
+    std::sort(s_copies.begin(), s_copies.end());
+}
 
 #define PORT_XCU_LO 0x003B2390u   // the XBE's .CRT$XCU table: replayed by port/platform/xcu.cpp, not redirected
 #define PORT_XCU_HI 0x003BFDB0u
@@ -66,7 +114,9 @@ extern "C" void __cdecl PortCodeTrap(unsigned va)
             name = n->name;
             break;
         }
-    fprintf(stderr, "b3port: TRAP: code 0x%06X (%s) is not ported yet\n", va, *name ? name : "unnamed");
+    // the thunk pushed va and called us: (&va)[1] is the thunk caller's return address (the call site)
+    fprintf(stderr, "b3port: TRAP: code 0x%06X (%s) is not ported yet (called from 0x%08X)\n", va,
+            *name ? name : "unnamed", (&va)[1]);
     fflush(stderr);
     abort();
 }
@@ -125,6 +175,7 @@ static bool LoadXbe(const char *path)
         if (lo < hi && raw + rsize <= (unsigned)n)
             memcpy((void *)(size_t)lo, &d[raw + (lo - va)], hi - lo);
     }
+    CopyLeaves(d, s_base);
     return true;
 }
 
@@ -183,9 +234,10 @@ static void __cdecl PortDataInit()
             if (site >= PORT_XCU_LO && site < PORT_XCU_HI) {
                 s_stats.codeXcu++;             // the initialiser table: port/platform/xcu.cpp replays it
             } else if (const PortCodeEntry *c = CodeFor(v)) {
-                unsigned w = (unsigned)(size_t)c->fn;
+                void *copy = c->kind == 6 ? CopyFor(v) : 0;
+                unsigned w = (unsigned)(size_t)(copy ? copy : c->fn);
                 memcpy(p, &w, 4);
-                s_stats.codeKind[c->kind < 6 ? c->kind : 0]++;
+                s_stats.codeKind[copy ? 6 : c->kind < 6 ? c->kind : 0]++;
             } else {
                 s_stats.codeLeft++;            // a low-confidence site: a value that only looks like a code address
             }
@@ -214,9 +266,11 @@ static void __cdecl PortDataInit()
     fprintf(stderr, "b3port: .CRT$XCU replayed: %u writes, %u constructors\n", xcuWrites, xcuCtors);
     fprintf(stderr, "b3port: %s: data image at its Xbox addresses; %u port-side globals filled; data pointers: "
             "%u to port-side globals, %u in place, %u other; code pointers %u: %u to src functions, %u to port "
-            "functions, traps %u game / %u RenderWare / %u other, %u in the XCU table, %u left (not pointers)\n",
+            "functions, %u to leaves copied from the XBE, traps %u game / %u RenderWare / %u other, %u in the XCU "
+            "table, %u left (not pointers)\n",
             path, s_stats.filled, s_stats.relocsData, s_stats.relocsImage, s_stats.relocsOther, s_stats.relocsCode,
-            s_stats.codeKind[1], s_stats.codeKind[2], s_stats.codeKind[3], s_stats.codeKind[4], s_stats.codeKind[5],
+            s_stats.codeKind[1], s_stats.codeKind[2], s_stats.codeKind[6], s_stats.codeKind[3], s_stats.codeKind[4],
+            s_stats.codeKind[5],
             s_stats.codeXcu, s_stats.codeLeft);
 }
 

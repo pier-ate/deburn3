@@ -6,7 +6,8 @@
 // White / Black, the triggers as analog buttons 6 / 7, stick y negated: the Xbox's y points up).
 // Scripted input ($B3_INPUT, for unattended runs, also headless): comma-separated `frame:button[:frames]`, the
 // button held on pad 0 from that frame for `frames` frames (default 6). Buttons: up down left right start back
-// a b x y white black lt rt ls rs. Example: B3_INPUT=300:start,420:a.
+// a b x y white black lt rt ls rs, and sleft sright sup sdown (the left stick at full deflection). Example:
+// B3_INPUT=300:start,420:a,900:rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1.
 #include <port/window.h>
 
 #include <SDL3/SDL.h>
@@ -47,6 +48,8 @@ void ParseScript()
         {"start", BTN_START, -1}, {"back", BTN_BACK, -1}, {"ls", BTN_LTHUMB, -1}, {"rs", BTN_RTHUMB, -1},
         {"a", 0, AN_A}, {"b", 0, AN_B}, {"x", 0, AN_X}, {"y", 0, AN_Y}, {"black", 0, AN_BLACK},
         {"white", 0, AN_WHITE}, {"lt", 0, AN_LT}, {"rt", 0, AN_RT},
+        // left stick fully left / right / up / down (steering): digital 0, analog -2..-5
+        {"sleft", 0, -2}, {"sright", 0, -3}, {"sup", 0, -4}, {"sdown", 0, -5},
     };
     char buf[2048];
     strncpy(buf, e, sizeof buf - 1);
@@ -215,13 +218,18 @@ void PortPadRead(uint32_t port, PortPadState *out)
     memset(out, 0, sizeof *out);
     if (port >= 4)
         return;
-    if (s_window) {
+    if (s_numScript < 0)
+        ParseScript();
+    // A scripted run ignores the host's gamepads and keyboard (a controller left connected would change the
+    // run) unless $B3_HOSTINPUT=1.
+    static int s_host_ok = -1;
+    if (s_host_ok < 0)
+        s_host_ok = s_numScript == 0 || (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
+    if (s_window && s_host_ok) {
         SDL_LockMutex(s_lock);
         *out = s_host[port];
         SDL_UnlockMutex(s_lock);
     }
-    if (s_numScript < 0)
-        ParseScript();
     if (port == 0 && s_numScript > 0) {
         uint32_t f = PortFrameNumber();
         for (int i = 0; i < s_numScript; i++) {
@@ -230,6 +238,14 @@ void PortPadRead(uint32_t port, PortPadState *out)
                 out->buttons |= (uint16_t)s.digital;
                 if (s.analog >= 0)
                     out->analog[s.analog] = 255;
+                else if (s.analog == -2)
+                    out->thumbLX = -32767;
+                else if (s.analog == -3)
+                    out->thumbLX = 32767;
+                else if (s.analog == -4)
+                    out->thumbLY = 32767;
+                else if (s.analog == -5)
+                    out->thumbLY = -32767;
             }
         }
     }

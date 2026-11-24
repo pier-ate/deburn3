@@ -171,6 +171,8 @@ void Draw(const DrawCall &call);
 void Present();
 // Reads the back buffer as top-down BGRA8 rows (width * 4 bytes each); false if not supported (headless).
 bool ReadBackBuffer(void *out, uint32_t width, uint32_t height);
+// The same for any BGRA8 colour texture (a render target): debugging render-to-texture; false if not supported.
+bool ReadTexture(Texture t, void *out, uint32_t width, uint32_t height);
 
 // Shared helper: write top-down BGRA8 pixels as a PNG (no compression).
 bool WritePng(const char *path, const void *bgra, uint32_t width, uint32_t height);
@@ -190,6 +192,7 @@ struct Backend {
     void (*draw)(const DrawCall &);
     void (*present)();
     bool (*readBackBuffer)(void *, uint32_t, uint32_t);
+    bool (*readTexture)(Texture, void *, uint32_t, uint32_t);   // optional (0)
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;

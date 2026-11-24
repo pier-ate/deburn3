@@ -97,8 +97,13 @@ BOOL WINAPI PortCreateDirectoryA(LPCSTR lpPathName, LPSECURITY_ATTRIBUTES lpSecu
 BOOL WINAPI PortDeleteFileA(LPCSTR lpFileName);
 // Map an Xbox path to the PC path (buffer of MAX_PATH); the port's own file code uses it too.
 const char *PortMapPath(const char *xboxPath, char *out);
+// The game's clock (port/xd3d/device.cpp): the real counter, or a virtual 59.94 Hz one in unpaced runs.
+BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *lpPerformanceCount);
 
 }  // extern "C"
+
+#undef QueryPerformanceCounter
+#define QueryPerformanceCounter PortQueryPerformanceCounter
 
 #undef CreateFile
 #undef FindFirstFile

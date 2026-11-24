@@ -8,7 +8,8 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        (build/port/link2.log; the report then describes the second link)
        Linking fetches the third-party dependencies first (tools/portdeps.py: Vulkan headers, volk, SDL3, DXC into
        build/port/deps/), adds their include paths to port/ sources only, links SDL3.lib delay-loaded, and copies
-       SDL3.dll and dxc.exe (+ its DLLs) next to build/port/b3port.exe.
+       SDL3.dll and dxc.exe (+ its DLLs) next to build/port/b3port.exe. It also builds b3wma.dll (FFmpeg's WMA v2
+       decoder, portdeps.build_wma), delay-loaded and copied next to the exe the same way.
 
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
@@ -37,7 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "build", "port", "obj")
 OUT = os.path.join(ROOT, "build", "reports")
 
-FLAGS = ["/nologo", "/c", "/TP", "/std:c++14", "/permissive", "/Zc:forScope-", "/Zc:wchar_t-", "/W0", "/O1", "/arch:SSE2",
+FLAGS = ["/nologo", "/c", "/TP", "/std:c++14", "/permissive", "/Zc:forScope-", "/Zc:wchar_t-", "/W0", "/O1", "/Oy-", "/arch:AVX",
          "/EHs-c-", "/bigobj", "/diagnostics:classic", "/errorReport:none",
          "/DWIN32_LEAN_AND_MEAN", "/DNOMINMAX", "/D_CRT_SECURE_NO_WARNINGS",
          "/D_CRT_NONSTDC_NO_DEPRECATE"]
@@ -459,6 +460,19 @@ def compile_one(rel, env, compiler):
     except subprocess.TimeoutExpired:
         return rel, "timeout", []
     errs = [m.groups() for m in (ERR_RE.match(l.strip()) for l in text.splitlines()) if m]
+    if rc != 0 and not errs:
+        # a failure without a `file(line): error Cnnnn` line (out of heap space under --jobs, a crashed compiler):
+        # keep its last output line so the report says why, and retry once alone (it is usually transient)
+        try:
+            r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300, cwd=OBJ)
+            text = r.stdout + r.stderr
+            rc = r.returncode
+        except subprocess.TimeoutExpired:
+            return rel, "timeout", []
+        errs = [m.groups() for m in (ERR_RE.match(l.strip()) for l in text.splitlines()) if m]
+        if rc != 0 and not errs:
+            tail = [l.strip() for l in text.splitlines() if l.strip()]
+            errs = [("", "", "?", (tail[-1] if tail else f"exit code {rc}")[:200])]
     st = "ok" if rc == 0 else "fail"
     return rel, st + ("(port/src)" if override else ""), errs
 
@@ -534,6 +548,9 @@ def main():
         if not portdeps.ensure():
             print("portdeps: dependencies not ready (python tools/portdeps.py)")
             return 1
+        if not portdeps.build_wma(env, cl):   # b3wma.dll: FFmpeg's WMA v2 decoder (port/audio/wma.cpp)
+            print("portdeps: b3wma.dll did not build")
+            return 1
         extra = compile_many(port_sources(), env, compiler, jobs)
         extra += code_table(env, compiler, jobs)
         link(env, results, extra)
@@ -558,7 +575,7 @@ def main():
             extra += compile_many([(traps, "data__porttraps")], env, compiler, jobs)
             ok = link(env, results, extra, "link3.log", report=False)
             print(f"traps: {nf} functions, {nd} data symbols; executable: "
-                  f"{'build/port/b3port.exe' if ok else 'NOT LINKED (build/port/link3.log)'}")
+                  f"{'build/port/' + os.environ.get('B3_PORT_EXE', 'b3port.exe') if ok else 'NOT LINKED (build/port/link3.log)'}")
 
 
 LNK_RE = re.compile(r'error (LNK\d+): (?:unresolved external symbol|(.*?) already defined in) (?:"(.*?)" \((\S+)\)|(\S+))')
@@ -596,7 +613,9 @@ def link(env, results, extra=(), log_name="link.log", report=True):
     rsp = os.path.join(ROOT, "build", "port", "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(f'"{o}"' for o in objs))
-    out = os.path.join(ROOT, "build", "port", "b3port.exe")
+    # $B3_PORT_EXE: another file name in build/port/ (beside the DLLs), so a build does not fail on, or replace,
+    # an exe that another run is using
+    out = os.path.join(ROOT, "build", "port", os.environ.get("B3_PORT_EXE", "b3port.exe"))
     r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:CONSOLE", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
                         f"/MAP:{out[:-4]}.map",
                         # based at 0x10000 with no relocations: the image's .xbox section reserves the Xbox data
@@ -604,10 +623,14 @@ def link(env, results, extra=(), log_name="link.log", report=True):
                         "/BASE:0x10000", "/FIXED", "/DYNAMICBASE:NO",
                         # the Xbox contiguous-memory aliases at 0x80000000 / 0xF0000000 (port/platform/contiguous.cpp)
                         "/LARGEADDRESSAWARE",
+                        # no identical-code folding: crash reports and the map then name the real function
+                        "/OPT:REF", "/OPT:NOICF",
                         f"@{rsp}", "ws2_32.lib", "winmm.lib",
                         # SDL3 (window, input, processes) is delay-loaded: headless runs never load it, and it
                         # loads after start-up has mapped the Xbox memory ranges
-                        *portdeps.paths()["libs"], "delayimp.lib", "/DELAYLOAD:SDL3.dll"],
+                        *portdeps.paths()["libs"], "delayimp.lib", "/DELAYLOAD:SDL3.dll",
+                        # b3wma.dll (FFmpeg wmav2, LGPL: its own DLL), loaded at the first song
+                        "/DELAYLOAD:b3wma.dll"],
                        env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:

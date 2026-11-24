@@ -294,8 +294,12 @@ const char *Start()
             fprintf(stderr, "b3port: audio: recording the mix to %s\n", w);
         }
     }
+    // Unattended runs (scripted input, a frame limit or screenshots) are muted: the null output unless B3_AUDIO=sdl
+    // asks for the device. An interactive run plays through SDL3 unless B3_AUDIO=null.
     const char *want = getenv("B3_AUDIO");
-    if (!(want && *want && strcmp(want, "sdl")) && StartSdl()) {
+    bool scripted = getenv("B3_INPUT") || getenv("B3_FRAMES") || getenv("B3_SCREENSHOT");
+    bool device = want && *want ? !strcmp(want, "sdl") : !scripted;
+    if (device && StartSdl()) {
         s_kind = "sdl";
     } else {
         s_kind = "null";

@@ -83,7 +83,8 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   `port/xd3d/`, `port/platform/`, `port/audio/`, `port/rw/`. A matched TU that cannot build for the PC unchanged gets
   a whole-file replacement at `port/src/<same path>`, which the tool compiles instead.
 - **Compiler:** Visual Studio 2022's x86 `cl.exe` (14.44) through vswhere; `/std:c++14 /permissive /Zc:forScope-
-  /Zc:wchar_t- /arch:SSE2 /O1`. `/Zc:wchar_t-` matters: VC 7.1 had `wchar_t` as `unsigned short` (`UTF16`).
+  /Zc:wchar_t- /arch:AVX /O1 /Oy-` (AVX since agent 6: unaligned VEX operands, see "Race"; /Oy- for the crash
+  report's frame chain), linked /OPT:NOICF. `/Zc:wchar_t-` matters: VC 7.1 had `wchar_t` as `unsigned short` (`UTF16`).
 - **Shims (`port/include/`):** our own declarations of the XDK names the game uses, with the Xbox values and
   layouts (game classes embed `XINPUT_STATE`, `DSMIXBINS`, `XNADDR`, `D3DTexture` at fixed offsets, and game tables
   hold raw render-state values). Never XDK headers; the XDK was read only to check values and layouts. Learned:
@@ -357,12 +358,9 @@ into `build/port/deps/` (never committed). The game renders at 640x480; the back
   become the gains (centre folded in at -3 dB, rear and LFE dropped).
 - `port/audio/wma.cpp`: the WMA decoder media object. The port demultiplexes the ASF itself (header, file and stream
   properties, fixed-size packets, payloads reassembled into media objects, compressed payloads) and decodes the
-  media objects with the **WMA decoder that ships with Windows** (Media Foundation's `CLSID_CWMADecMediaObject`
-  transform, 32-bit in SysWOW64; `mfplat.lib` / `mfuuid.lib` via `#pragma comment`). Options weighed: FFmpeg's
-  wmav2 decoder (LGPL, a large pinned dependency for one codec), pre-converting the songs into build/ (an extra
-  step, and the port should read the user's disc as is), a from-scratch WMA v2 decoder (weeks); the Windows decoder
-  needs nothing downloaded or redistributed. A non-Windows build replaces only `DecodeObject()` (FFmpeg / libavcodec
-  wmav2 is the candidate). Reading follows the XDK contract: the data callback (`StreamReadData`) consumes
+  media objects with **FFmpeg's wmav2 decoder in `b3wma.dll`** (see "WMA decoder" below; the first version used
+  Media Foundation's `CLSID_CWMADecMediaObject`, replaced 2026-11-24 so no platform decoder is left). Reading
+  follows the XDK contract: the data callback (`StreamReadData`) consumes
   bytes at increasing offsets and returns 0 when they are not buffered yet; the port requests 1 KB blocks aligned
   to the song start so no request crosses the 0x40000 ring's end (the ring's wrap copy goes past the stream's
   buffer). GetStatus reports output only with a whole 8 KB packet decoded (or at the song's end): the game takes a
@@ -389,11 +387,170 @@ peak 0.59 at 84 BPM). With the default output SDL3 opened WASAPI at 48 kHz. Clip
 (23.5 s of EA Trax), build/port/run/menu_sfx_clip.wav (14 s of UI cues). Tools: build/agent_port5/wavstat.py,
 musiccheck.py.
 
+### WMA decoder: FFmpeg wmav2 in b3wma.dll (agent 7, 2026-11-24)
+
+**Choice.** FFmpeg's `libavcodec/wmadec.c` (the wmav1/wmav2 decoder), from the pinned source release
+`ffmpeg-8.1.3.tar.xz` (ffmpeg.org, SHA-256 in tools/portdeps.lock). Weighed: a prebuilt FFmpeg (no trustworthy
+32-bit Windows LGPL builds: BtbN and gyan.dev ship win64 only, gyan's are GPL), a full libavcodec build (configure
+and make need MSYS2; the public API drags in ~50 files of codec registry, options, threads and bitstream filters
+for one codec), Rockbox's fixed-point libwma (GPL v2+, so it would make the port GPL), writing a decoder (weeks).
+The FFmpeg decoder is the reference open WMA v2 implementation, plain C, and builds anywhere.
+
+**Build** (`tools/portdeps.py` `build_wma()`, called by portbuild before linking; under a minute, skipped while its stamp
+holds): 19 FFmpeg files (wmadec, wma, wma_common, wma_freqs, aactab, sinewin, vlc; libavutil tx + tx_float /
+tx_double / tx_int32, float_dsp, float_scalarproduct, mem, log2_tab, reverse, mathematics, rational, bprint)
+compiled with VS 2022 x86 cl (`/std:c11 /experimental:c11atomics /O2 /MT`) against a hand-written configuration in
+`port/audio/ffmpeg/` (`config.h`, `config_components.h`, `libavutil/avconfig.h`: no architecture paths, no
+assembly, no threads; portable to any little-endian target), plus `port/audio/ffmpeg/b3wma.c`, which drives the
+decoder through its `FFCodec` callbacks (init / decode / close) and stands in for the four libavcodec / libavutil
+functions it calls (`ff_get_buffer`: the float output planes; `av_log` -> stderr with `$B3_AUDIOLOG`;
+`avpriv_request_sample`; `av_get_cpu_flags` = 0). No configure, make, NASM or MSYS2. Output
+`build/port/deps/b3wma/b3wma.dll` (450 KB) + `b3wma.lib`; the exe links it with `/DELAYLOAD:b3wma.dll` (loaded at the
+first song, after the Xbox ranges are mapped, like SDL3) and portbuild copies the DLL next to `b3port.exe`. A
+missing DLL leaves the music silent (`__HrLoadAllImportsForDll` check) instead of faulting.
+
+**API** (`b3wma.h`): `b3wma_open(channels, rate, avg_bytes_per_sec, block_align, extra, extra_size)`,
+`b3wma_decode(d, object, size, &pcm)` -> sample frames of interleaved 16-bit PCM (one ASF media object = whole
+`block_align` blocks, padded copies for the bit reader; NULL at the end returns the delayed last frame),
+`b3wma_close`, `b3wma_version`. Float to 16-bit: `lrintf(x * 32768)`, clamped. The decoder's start-up delay
+(`avctx->delay` = 2 frames = 4096 samples here) is dropped, as the Windows decoder does: with it the output has the
+same length and alignment.
+
+**Licence obligations (LGPL 2.1 or later).** Every LGPL line (the FFmpeg files and b3wma.c, which is a work based
+on them) is in `b3wma.dll`, dynamically linked through a four-function C API, so the port's own code is not
+affected and a user can rebuild or replace the DLL. When the port is distributed: ship the LGPL text
+(`COPYING.LGPLv2.1` from the tarball) and a notice that b3wma.dll contains FFmpeg 8.1.3 code under the LGPL, and
+offer the corresponding source (the unmodified FFmpeg tarball + `port/audio/ffmpeg/` + `build_wma()`). FFmpeg is
+not modified; only `CONFIG_GPL 0` code is compiled (no GPL or nonfree parts). Keep it in its own DLL: linking it
+into the exe statically would oblige us to ship relinkable objects.
+
+**Verified against the Windows decoder** (standalone, build/agent_port7: `wmacmp.exe` decodes one ASF entry with
+both and writes two WAVs, `wavcmp.py` compares): `_EATrax0.xwb` entry 0 (207.35 s): 9,144,320 frames from both,
+offset 0, max difference 1 LSB on 99.99% of frames, RMS difference 0.071 LSB (signal RMS 9,020 LSB: 102 dB SNR); the
+only larger differences (max 23 LSB) sit in the drained final 2,048 frames. Entry 3 (180.37 s): same length, offset 0,
+RMS 0.21 LSB, larger differences again only in the last 2,048 frames (max 41). `movie.xwb` entry 1 (16.8 s): max 3
+LSB, RMS 0.08. FFmpeg's decode was 2-2.4x faster than the transform (0.25 s vs 0.60 s CPU for 180 s of music). All 34
+movie.xwb entries and the EA Trax songs are the same format (stereo, 44.1 kHz, 20,002 B/s, block 7,431).
+
+**In game** (the inputs above, `B3_AUDIO=null B3_AUDIO_WAV=..`, 140 s, `B3_GFX=vulkan`, the profile save copied into a
+private `B3_HDD`): boot-movie soundtrack at 0-8 s, UI cues from 40 s, the main menu with the EA Trax banner, music from
+~55 s to the end of the run at -19 dB RMS per channel (peaks 0.33-0.60, L/R correlation 0.74-0.78), 0 dropouts in
+8,300 10-ms windows (56-139 s), largest sample step 0.38, 0.006% exact-zero samples. A/B against the Media Foundation
+decoder on the same objects: same front-end flow and stream behaviour. Seen on the way (not audio): with
+`B3_GFX=headless` the current tree (2026-11-24 evening, with the race agent's uncommitted changes) does not get past
+the Driver Details screen (the A presses at frames 3000-3900 give no Select cue; the later Up / Down presses still
+give Vertical cues), with either decoder, so no screen asks for music in a headless run; with Vulkan the same
+inputs reach the main menu (shots in build/agent_port7/rundir).
+
 **Still stubbed / silent** (port/audio/headless.cpp): RenderWare Audio streams (`.rws`: the title-screen music
 `_femain.rws`, crash music `tracks\crash%d.rws`); 3D (listener, positions, velocities, distances: race sounds play
 unattenuated and centred once they start); hardware-voice parameter calls (unused while +0x60 is 0); the DSP image
 (`dsstdfx.bin`: reverb / I3DL2); the rear / centre / LFE split (the output is stereo); user soundtracks
 (CMusicStream works through the file-mode decoder but none exist); the DJ banks are untested.
+
+## Race (agent 6, 2026-11-24): from the front end into a race, through the finish
+
+**State:** a scripted run goes title -> profile (autosave off) -> World Tour -> Crash Nav USA -> Silver Lake -> Race
+-> car pick (the garage and the car render) -> loading screen -> the race (track `tracks\US\C3_V1`: `static.dat`,
+`streamed.dat`, `Gamedata.bgd`, `enviro.dat`, `Intro.kfs`/`After.kfs`, the cars' `.bgv`, traffic `.btv`) -> 2 laps
+driven with the accelerator held (the car crashes into a wall: the "Impact Time" crash camera with sparks plays) ->
+the results screen ("Unlucky, you didn't win a medal", best lap 2:12.71). Vulkan and headless both run it; 0 traps
+hit; 184 function traps left in the link (was 201). Paced (59.94 Hz, real clock) it keeps real time on the test
+machine. Screenshots: `build/agent_port6/shots/` (final_run_sheet.png: Crash Nav, the garage car pick, the start
+fly-by with the rivals on the grid, driving, the lake, a tunnel, the results; milestone3_full_race_sheet.png:
+frames 9000-30000 of another run, with the Impact Time crash).
+
+```
+B3_INPUT=2400:start,2700:a,3000:a,3300:a,3600:up,3700:a,4100:a,4500:a,4800:a,5100:a,5400:a,5700:a,6000:a,6500:rt:24000
+B3_FPS=0 (virtual clock) B3_HDD=<empty dir> B3_AUDIO=null B3_FRAMES=30000 B3_SCREENSHOT=9000,12000,..
+```
+(the race is on screen from about frame 6300; the run takes ~4 minutes unpaced with Vulkan.)
+
+**What it took** (in the order the run hit them):
+- **Deterministic unattended runs.** `B3_FPS=0` used to let the game's `CFrameTimer` (QueryPerformanceCounter) run on
+  wall time while scripted input counts Swaps, so the same `B3_INPUT` landed on different screens run to run. Now
+  the game's QPC goes through `PortQueryPerformanceCounter` (xkernel.h macro; port/xd3d/device.cpp): in an unpaced run
+  the clock is virtual, Swap n = n / 59.94 s (+10 us per read inside a frame), so the game simulates exactly one 60 Hz
+  step per Swap as fast as the host goes (`B3_VCLOCK=0/1` overrides). A scripted run also ignores the host's gamepads
+  and keyboard (a connected controller changed runs; `B3_HOSTINPUT=1`), and `B3_INPUT` gained `sleft sright sup sdown`
+  (left stick). Runs must use a fresh `B3_HDD` folder: a saved profile changes the flow (driver details screen).
+- **Misaligned SSE.** The matched code reads float[4] / C2DColour data as `CVec4` (aligned) and the port's frames do
+  not line it up as VC 7.1's did: compiler-generated `mulps xmm, [mem]` faulted (Pack2DColour from
+  CEnvironment::PrepareView). portbuild now compiles with **/arch:AVX** (VEX encodings take unaligned operands);
+  hand-written `__asm` SSE in src/ (CPhysicsDebug::GetBox's movaps/minps/maxps in a crash) is emulated by a vectored
+  handler, port/platform/sseemu.cpp (packed-single moves, arithmetic, logic, min/max, shufps, cmpps, unpck;
+  `B3_SSEEMU_LOG=n`). /arch:AVX needs an AVX CPU (2011+); mixing it with the legacy-SSE asm costs a transition
+  penalty on pre-Skylake Intel only.
+- **Entity layout vtables.** The XCU constructor replay built g_world's entity layout with entitymgr.h's
+  placeholder types, so the AI drivers / front-end show cars (+0x130790) carried CEntTypeC's vtable (an empty V0)
+  and the car view read an unloaded model (crash in CB3CarViewComponent::Func_C0230). port/platform/xcu.cpp now stores
+  the XBE vtables (0x3B1160 player cars, 0x3B1240, 0x3B1138, 0x3B11EC pool cars, 0x3B1120, 0x3B1108, 0x3B11A0,
+  0x3B1204 AI drivers, 0x3B11C8), whose slots start-up redirects to the port's functions, as the MVP link's
+  SEntityMgrInit did. (The 3-argument fastcall slots 0x117870 / 0x123000 / PoolCarUpdate take an unused EDX and pop
+  one stack dword: thiscall-compatible after all.)
+- **ICF-folded leaves.** Slot 10 of the race mode's vtable (HudLayout) is 0x1E8760, `mov eax,1; ret`, which the
+  linker folded with a RenderWare function, so no src annotation names it. tools/portcode.py now classifies every
+  code target without a port function: a self-contained leaf (ends in ret within 96 bytes, no call, no outward or
+  indirect jump, no operand naming a code address) is kind 6, "xbe-copy": start-up copies its bytes out of the user's
+  XBE into executable memory and points the slots there (no game code in the exe or in build/). 139 targets / 191
+  slots; the trap thunks remain the fallback.
+- **Empty widget virtuals** (port/gamegaps/widgetnops.cpp): 11 `Slot0(int)` = CB3GameMode::NopArg 0x249B0 (`ret 4`)
+  and C_vt_003ABFFC_2's two `ret` slots (the race-intro loading screen's hint panel hit one). Found with
+  build/agent_port6/nopslots.py (trap table x XBE vtables). The remaining trapped `Slot0()` names of 0x3ABDEC..0x3AC0F0
+  are online screens with real bodies under other names.
+- **Helpers only the MVP link defined** (port/gamegaps/racegaps.cpp): Vec4LengthPlain, Vec4NegPlain (camera
+  C_vt_003AA0C4, corona), Mvp_RenderStreamCube_1ADA40 (water.cpp's name for RenderStreamCube), SetScreenSpaceOffsetCall.
+- **RenderWare camera frustum sync** (port/rw/bacamera.cpp, RW 0x1D9130 with 0x1D88E0 / 0x1D7D90 perspective,
+  0x1D8FA0 / 0x1D8A80 parallel, the bounding box 0x1E1370): view matrix, the 8 frustum corners, 6 planes with their
+  closest-corner flags. The game copies the camera's planes into the SSE frustum at g_graphicsManager+0x680 that
+  every world culling test reads (FrustumTest 0x1B23F0), so without it the main view culled the whole track.
+- **D3D fastcall constant setters** (port/xd3d/state.cpp): d3d8ltcg's `SetVertexShaderConstant1/4` (0x34F840 /
+  0x34F8F0) take the *hardware* register in ECX (the public inline adds 96 before calling them); the game calls them
+  by name with 0x60..0x78 (the view-projection at 0x70). The port added 96 again and dropped every one.
+- **Scissors reset on SetRenderTarget** (port/xd3d/device.cpp): the blur passes set a 160x120 scissor and never clear
+  it; on the Xbox the next SetRenderTarget resets it. Without that the composite of the off-screen scene into the back
+  buffer was cut to 160x120 and the race showed the loading picture.
+- **Fog** (shadergen.cpp / draw.cpp): a vertex program's oFog.x is a fog *coordinate*; the NV2A applies the
+  fixed-function fog equation (D3DRS_FOGTABLEMODE / FOGSTART / FOGEND / FOGDENSITY, FOGENABLE) to get the factor the
+  combiners read as FOG.a. Using the coordinate as the factor turned the whole track into fog colour (black).
+- **Visibility tests** return D3DERR_TESTINCOMPLETE (0x88760828): the sun flare's own fallback (full strength,
+  depth tested). A result of 0 pixels hid it.
+
+**How the race frame is drawn** (EntityMgr_Prepare 0x1AE340, for porting work): the sky-gradient effect target
+(64x32), six 128x128 environment-cube faces from the player car (the world through 0x1ADA40, 0x83 clears), the water
+reflection (128x128), then the main view into the off-screen 640x480 LIN_A8R8G8B8 target at g_graphicsManager+0x890
+(Clear z|stencil only: the sky dome covers colour), the world (vs 0x11/0x15/0x19/0x1B/0xD with combiners), traffic,
+cars, effects; the blur chain 640x480 -> 320x240 -> 160x120 (scissored); CompositeView 0x3DA90 into the back buffer
+(immediate-mode QUADLIST, texel coordinates on the linear target, combiner ps = 2 * (t0 + t1 * c0.a)); the bloom
+pass (vs 0x444); the HUD through the 2D library. 600-900 draws a frame.
+
+**Debug aids added:** `B3_DRAWLOG` lines now carry the render target / depth addresses, texture addresses, gfx
+shader handles, colour-write mask, stencil and scissor, plus `clear` (with the viewport) and `set target` lines;
+`B3_WATCHFRAMES=a-b` (watches every frame in a range); `B3_SHOTRT=<data>,..` (also writes render targets as
+rt_<data>_<frame>.png: gfx::ReadTexture); `B3_SHADERLOG=1` (gfxshader_<handle>_{vs,ps}.hlsl); `B3_SKIPVS=<h>,..`,
+`B3_STOPAFTER=<h>` (drop draws by vertex shader / after one); `B3_DEBUGCLEAR=<argb>` (every depth clear also clears
+colour); `B3_FILELOG=1` (every file the game opens); trap thunks print their call site; the crash report walks the
+EBP chain (portbuild compiles with /Oy-) and lists only real return addresses; the link uses /OPT:NOICF so the map
+names the right function; `B3_PORT_EXE=<name>` builds another exe name in build/port (another agent's run had the
+default exe open).
+
+**Wrong or missing vs the Xbox** (from the screenshots):
+- The water (lake at Silver Lake) shows as a flat blue band; the reflection target / water combiner need a look.
+- The sky dome reads as a flat saturated blue in places; the gradient target is drawn, the dome's combiner and
+  texture formats are unverified.
+- Push buffers: EndPush now interprets BEGIN_END (0x17FC) + INLINE_ARRAY (0x1818), all DrawSparkList
+  (render_020.cpp) writes; the sparks are points, and points have no size / point-sprite emulation yet (1 pixel;
+  D3DRS_POINTSIZE / POINTSCALE_* / POINTSPRITEENABLE with stage-3 coordinates would need PointSize + PointCoord in
+  the generated shaders). Visibility tests are not executed (flare occlusion).
+- Runs are reproducible only roughly: the same inputs reach the same screens, but the race itself diverges between
+  runs (lap times 2:12.71 / 2:13.89); loads and audio run on host threads in real time.
+- Fixed-function fog is not applied (only vertex programs carry a fog coordinate); fixed-function lighting/texgen
+  still missing.
+- Audio in the race: engine and crash sounds go through RW Audio voices (not checked by ear); the `.rws` crash
+  music and 3D positioning are still stubs (Audio section).
+- Movies (XMV) stay black.
+- Rivals: the player stays 6th; whether the AI cars drive and render was not checked from the screenshots (none was
+  in view).
 
 ## Workstreams
 

@@ -11,6 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#undef QueryPerformanceCounter   // xkernel.h maps the game's calls onto PortQueryPerformanceCounter (below)
+
 XD3DState g_xd3d;
 
 // D3D's globals live at their Xbox addresses (absolute symbols, tools/portdata.py; addresses of D3D__RenderState,
@@ -159,7 +161,14 @@ extern "C" void WINAPI D3DDevice_SetRenderTarget(D3DSurface *rt, D3DSurface *z)
     if (rt)
         g_xd3d.renderTarget = rt;
     g_xd3d.depthStencil = z;
-    // the Xbox resets the viewport to the whole new target
+    if (XDrawLogFrame())
+        fprintf(stderr, "  set target rt@%08lX z@%08lX (back buffer @%08lX)\n",
+                (unsigned long)(g_xd3d.renderTarget ? g_xd3d.renderTarget->Data : 0),
+                (unsigned long)(z ? z->Data : 0), (unsigned long)g_xd3d.backBuffer.Data);
+    // the Xbox resets the viewport to the whole new target, and the scissors with it: the race's blur passes
+    // (render/water.cpp 0x3F... SetScissors(1, ..) on the 160x120 targets) never clear theirs, and the composite
+    // into the back buffer that follows was cut to 160x120 without this
+    g_xd3d.scissorOn = false;
     g_xd3d.viewport.X = g_xd3d.viewport.Y = 0;
     g_xd3d.viewport.Width = XWidthOf(g_xd3d.renderTarget);
     g_xd3d.viewport.Height = XHeightOf(g_xd3d.renderTarget);
@@ -193,6 +202,19 @@ extern "C" void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD 
                                        DWORD stencil)
 {
     BindTargets();
+    if (XDrawLogFrame())
+        fprintf(stderr, "  clear flags %lX colour %08lX z %g rt@%08lX z@%08lX viewport %ld,%ld %ldx%ld z %g..%g\n",
+                (unsigned long)flags, (unsigned long)color, z,
+                (unsigned long)(g_xd3d.renderTarget ? g_xd3d.renderTarget->Data : 0),
+                (unsigned long)(g_xd3d.depthStencil ? g_xd3d.depthStencil->Data : 0), (long)g_xd3d.viewport.X,
+                (long)g_xd3d.viewport.Y, (long)g_xd3d.viewport.Width, (long)g_xd3d.viewport.Height,
+                g_xd3d.viewport.MinZ, g_xd3d.viewport.MaxZ);
+    // $B3_DEBUGCLEAR=<argb>: every depth clear also clears colour to that value (shows what a frame never covers)
+    static const char *s_debugClear = getenv("B3_DEBUGCLEAR");
+    if (s_debugClear && (flags & 1)) {
+        flags |= 0xF0;
+        color = (D3DCOLOR)strtoul(s_debugClear, NULL, 16);
+    }
     uint32_t f = 0;
     if (flags & 0xF0) f |= gfx::CLEAR_COLOR;     // D3DCLEAR_TARGET_R/G/B/A
     if (flags & 0x01) f |= gfx::CLEAR_DEPTH;     // D3DCLEAR_ZBUFFER
@@ -220,6 +242,19 @@ static void Screenshot(DWORD frame)
     else
         fprintf(stderr, "b3port: no screenshot of frame %lu (backend %s)\n", (unsigned long)frame,
                 gfx::BackendName());
+    // $B3_SHOTRT=<data>[,<data>..]: also write those render targets (by their Xbox Data address), as rt_<data>_<n>.png
+    for (const char *p = getenv("B3_SHOTRT"); p && *p;) {
+        DWORD data = strtoul(p, (char **)&p, 16), tw, th;
+        while (*p == ',')
+            p++;
+        gfx::Texture t = XTargetTexture(data, &tw, &th);
+        if (!t)
+            continue;
+        std::vector<uint8_t> rp((size_t)tw * th * 4);
+        snprintf(name, sizeof name, "rt_%08lX_%lu.png", (unsigned long)data, (unsigned long)frame);
+        if (gfx::ReadTexture(t, rp.data(), tw, th) && gfx::WritePng(name, rp.data(), tw, th))
+            fprintf(stderr, "b3port: wrote %s\n", name);
+    }
 }
 
 // Frame pacing. The game's frame timer (CFrameTimer::Update 0x1B58E0) only catches up when it falls behind: it never
@@ -269,6 +304,43 @@ static void PaceFrame()
     } while (now.QuadPart < s_next.QuadPart);
 }
 
+// The game's clock. src/ calls QueryPerformanceCounter (CFrameTimer 0x1B58E0, the AI timer) through the
+// xkernel.h shim's macro onto this. Normally the real counter. In an unpaced run ($B3_FPS=0) the game's
+// clock is virtual unless $B3_VCLOCK=0: Swap n is at exactly n / 59.94 s (plus 10 us per read within the
+// frame, so a wait loop without a Swap still moves forward). The game then simulates one 60 Hz step per
+// Swap as fast as the host allows, and a scripted run ($B3_INPUT, frame-numbered) does the same thing every
+// time instead of depending on the host's speed. $B3_VCLOCK=1 forces it on with pacing too.
+static int VirtualClock()
+{
+    static int s_on = -1;
+    if (s_on < 0) {
+        const char *v = getenv("B3_VCLOCK");
+        const char *f = getenv("B3_FPS");
+        s_on = v ? atoi(v) != 0 : (f && atof(f) == 0);
+        if (s_on)
+            fprintf(stderr, "b3port: virtual game clock (59.94 Hz per Swap)\n");
+    }
+    return s_on;
+}
+
+extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
+{
+    if (!VirtualClock())
+        return QueryPerformanceCounter(out);
+    static LARGE_INTEGER s_freq, s_base;
+    static LONGLONG s_last;
+    if (!s_freq.QuadPart) {
+        QueryPerformanceFrequency(&s_freq);
+        QueryPerformanceCounter(&s_base);
+    }
+    LONGLONG t = s_base.QuadPart + (LONGLONG)((double)g_xd3d.frame * (double)s_freq.QuadPart / 59.94);
+    if (t <= s_last)
+        t = s_last + s_freq.QuadPart / 100000;
+    s_last = t;
+    out->QuadPart = t;
+    return TRUE;
+}
+
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     PaceFrame();
@@ -278,7 +350,15 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     DWORD draws, verts;
     XDrawStats(&draws, &verts);
     // progress for unattended runs: the first frames, then every 300th, with what was drawn since the last report
-    if (g_xd3d.frame <= 3 || g_xd3d.frame % 300 == 0) {
+    // $B3_WATCHFRAMES=<first>-<last>: report (and print the watches) every frame in that range
+    static unsigned long s_wf0 = 1, s_wf1 = 0;
+    static int s_wfParsed;
+    if (!s_wfParsed) {
+        s_wfParsed = 1;
+        if (const char *e = getenv("B3_WATCHFRAMES"))
+            sscanf(e, "%lu-%lu", &s_wf0, &s_wf1);
+    }
+    if (g_xd3d.frame <= 3 || g_xd3d.frame % 300 == 0 || (g_xd3d.frame >= s_wf0 && g_xd3d.frame <= s_wf1)) {
         fprintf(stderr, "b3port: frame %lu (%lu draws, %lu vertices so far)\n", (unsigned long)g_xd3d.frame,
                 (unsigned long)draws, (unsigned long)verts);
         // $B3_WATCH=<va>[,<va>..]: dwords of game memory to follow (e.g. a task's state)

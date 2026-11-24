@@ -5,7 +5,7 @@
 // fixed-function texture stages), D3D__RenderState / D3D__TextureState, the bound textures (texcache.cpp), and the
 // constants. Vertex data is copied per draw: DrawVerticesUP's pointer, the stream vertex buffers' Data, or the
 // immediate-mode vertices (Begin / SetVertexData* / End). Quads, quad strips, polygons and line loops become
-// indexed triangles / strips / fans / line strips. Push buffers (BeginPush / EndPush) are not executed yet.
+// indexed triangles / strips / fans / line strips. Push buffers (BeginPush / EndPush) are interpreted for BEGIN_END + INLINE_ARRAY (the sparks).
 // $B3_DRAWLOG=<frame>[,<frame>..] logs every draw of those frames.
 #include "xd3d.h"
 
@@ -22,7 +22,8 @@ enum {
     RS_ZFUNC = 57, RS_ALPHAFUNC = 58, RS_ALPHABLENDENABLE = 59, RS_ALPHATESTENABLE = 60, RS_ALPHAREF = 61,
     RS_SRCBLEND = 62, RS_DESTBLEND = 63, RS_ZWRITEENABLE = 64, RS_COLORWRITEENABLE = 67, RS_STENCILZFAIL = 68,
     RS_STENCILPASS = 69, RS_STENCILFUNC = 70, RS_STENCILREF = 71, RS_STENCILMASK = 72, RS_STENCILWRITEMASK = 73,
-    RS_BLENDOP = 74, RS_BLENDCOLOR = 75, RS_FOGCOLOR = 138, RS_SPECULARENABLE = 103, RS_ZENABLE = 143,
+    RS_BLENDOP = 74, RS_BLENDCOLOR = 75, RS_FOGENABLE = 92, RS_FOGTABLEMODE = 93, RS_FOGSTART = 94, RS_FOGEND = 95,
+    RS_FOGDENSITY = 96, RS_FOGCOLOR = 138, RS_SPECULARENABLE = 103, RS_ZENABLE = 143,
     RS_STENCILENABLE = 144, RS_STENCILFAIL = 145, RS_CULLMODE = 147, RS_TEXTUREFACTOR = 148,
 };
 enum {
@@ -425,6 +426,11 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     ColorToFloat(RS(RS_TEXTUREFACTOR), pc.tfactor);
     pc.alphaRef[0] = (float)(RS(RS_ALPHAREF) & 0xFF);
     ColorToFloat(RS(RS_FOGCOLOR), pc.fog);
+    // fog equation for FogFactor (shadergen.cpp kPSConstants): mode (0 = off), start, end, density
+    pc.pad[0] = RS(RS_FOGENABLE) ? (float)(RS(RS_FOGTABLEMODE) & 3) : 0.0f;
+    memcpy(&pc.pad[1], &D3D__RenderState[RS_FOGSTART], 4);
+    memcpy(&pc.pad[2], &D3D__RenderState[RS_FOGEND], 4);
+    memcpy(&pc.pad[3], &D3D__RenderState[RS_FOGDENSITY], 4);
     dc.psConstants = &pc;
     dc.psConstantBytes = sizeof pc;
     dc.constantAttributes = &g_xd3d.vertexData[0][0];
@@ -455,15 +461,43 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
                 (unsigned long)cull);
         for (int st = 0; st < 4; st++) {
             D3DBaseTexture *t = g_xd3d.textures[st];
-            if (t && pk.stages[st].colorOp > 1)
-                fprintf(stderr, " [%d: %lux%lu f%02lX op %u/%u]", st, (unsigned long)XWidthOf(t),
+            if (t && (pk.stages[st].colorOp > 1 || g_xd3d.pixelShader))
+                fprintf(stderr, " [%d: %lux%lu f%02lX op %u/%u @%08lX]", st, (unsigned long)XWidthOf(t),
                         (unsigned long)XHeightOf(t), (unsigned long)XFormatOf(t), pk.stages[st].colorOp,
-                        pk.stages[st].alphaOp);
+                        pk.stages[st].alphaOp, (unsigned long)t->Data);
         }
-        fprintf(stderr, " rt %lux%lu\n", (unsigned long)rtW, (unsigned long)rtH);
+        fprintf(stderr, " wrap %lX/%lX", (unsigned long)RS(98), (unsigned long)RS(99));
+        fprintf(stderr, " gfx %u/%u cw %X st %d/%d sc %d,%d %dx%d", (unsigned)ps.vs, (unsigned)ps.ps,
+                ps.colorWriteMask, ps.stencilEnable, ps.stencilEnable ? (int)ps.stencilFunc : 0, dc.scissor.x,
+                dc.scissor.y, dc.scissor.w, dc.scissor.h);
+        fprintf(stderr, " rt %lux%lu@%08lX z@%08lX\n", (unsigned long)rtW, (unsigned long)rtH,
+                (unsigned long)(g_xd3d.renderTarget ? g_xd3d.renderTarget->Data : 0),
+                (unsigned long)(g_xd3d.depthStencil ? g_xd3d.depthStencil->Data : 0));
     }
     s_draws++;
     s_vertices += count;
+    // $B3_SKIPVS=<handle>[,<handle>..]: drop draws with these vertex shader handles (debugging what draws what)
+    static DWORD s_skip[8], s_numSkip = 0xFFFFFFFF;
+    if (s_numSkip == 0xFFFFFFFF) {
+        s_numSkip = 0;
+        for (const char *p = getenv("B3_SKIPVS"); p && *p && s_numSkip < 8;) {
+            s_skip[s_numSkip++] = strtoul(p, (char **)&p, 16);
+            while (*p == ',')
+                p++;
+        }
+    }
+    for (DWORD i = 0; i < s_numSkip; i++)
+        if (g_xd3d.vertexShader == s_skip[i])
+            return;
+    // $B3_STOPAFTER=<handle>: drop every draw of a frame after the first one with this vertex shader handle
+    static const char *s_stopEnv = getenv("B3_STOPAFTER");
+    static DWORD s_stopFrame = 0xFFFFFFFF;
+    if (s_stopEnv) {
+        if (s_stopFrame == g_xd3d.frame)
+            return;
+        if (g_xd3d.vertexShader == strtoul(s_stopEnv, NULL, 16))
+            s_stopFrame = g_xd3d.frame;
+    }
     if (n)
         gfx::Draw(dc);
 }
@@ -517,6 +551,11 @@ void XDrawStats(DWORD *draws, DWORD *vertices)
 {
     *draws = s_draws;
     *vertices = s_vertices;
+}
+
+bool XDrawLogFrame()
+{
+    return LogThisFrame();
 }
 
 extern "C" void WINAPI D3DDevice_DrawVerticesUP(D3DPRIMITIVETYPE prim, UINT count, CONST void *data, UINT stride)
@@ -589,28 +628,79 @@ extern "C" void WINAPI D3DDevice_SetVertexDataColor(INT reg, D3DCOLOR color)
     ImmSet(reg, f[0], f[1], f[2], f[3]);
 }
 
-// ---- push buffers and visibility tests (not executed / always visible) ----
+// ---- push buffers (a small interpreter) and visibility tests (not executed) ----
 extern "C" DWORD *WINAPI D3DDevice_BeginPush(DWORD count)
 {
     if (count > sizeof(g_xd3d.pushBuffer) / 4) {
         fprintf(stderr, "b3port: xd3d: BeginPush(%u) is larger than the scratch buffer\n", (unsigned)count);
         abort();
     }
-    static bool s_logged;
-    if (!s_logged) {
-        s_logged = true;
-        fprintf(stderr, "b3port: xd3d: push-buffer methods are not executed yet\n");
-    }
     return g_xd3d.pushBuffer;
 }
-extern "C" void WINAPI D3DDevice_EndPush(DWORD *) {}
+// The NV2A methods the game writes itself are interpreted at EndPush: BEGIN_END (0x17FC: a primitive type opens a
+// batch, 0 draws it) and INLINE_ARRAY (0x1818: vertices in the current FVF's layout). That is all of DrawSparkList
+// (render/render_020.cpp, the crash sparks: points, xyz + diffuse); other methods are skipped (reported once).
+static DWORD FvfStride(DWORD fvf)
+{
+    DWORD pos = fvf & 0x00E, off = pos == 0x004 ? 16 : pos ? 12 + (pos >= 0x006 ? (pos - 0x004) / 2 * 4 : 0) : 0;
+    if (fvf & 0x010) off += 12;
+    if (fvf & 0x020) off += 4;
+    if (fvf & 0x040) off += 4;
+    if (fvf & 0x080) off += 4;
+    static const DWORD kCount[4] = {2, 3, 4, 1};
+    for (DWORD t = 0; t < ((fvf >> 8) & 0xF) && t < 4; t++)
+        off += kCount[(fvf >> (16 + 2 * t)) & 3] * 4;
+    return off;
+}
+extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
+{
+    const DWORD *p = g_xd3d.pushBuffer;
+    static std::vector<DWORD> s_inline;
+    DWORD prim = 0;
+    bool open = false;
+    while (p < end) {
+        DWORD h = *p++;
+        DWORD method = h & 0x1FFC, count = (h >> 18) & 0x7FF;
+        if ((h & 3) || count == 0)
+            break;   // jumps / calls / return: not written by the game
+        const DWORD *data = p;
+        p += count;
+        if (p > end)
+            break;
+        if (method == 0x17FC) {
+            DWORD v = data[count - 1];
+            if (v) {
+                prim = v;
+                open = true;
+                s_inline.clear();
+            } else if (open) {
+                open = false;
+                DWORD stride = CurrentProgram() ? g_xd3d.streamStrides[0] : FvfStride(g_xd3d.vertexShader);
+                if (stride && s_inline.size() * 4 >= stride)
+                    D3DDevice_DrawVerticesUP((D3DPRIMITIVETYPE)prim, (UINT)(s_inline.size() * 4 / stride),
+                                             s_inline.data(), (UINT)stride);
+            }
+        } else if (method == 0x1818) {
+            s_inline.insert(s_inline.end(), data, data + count);
+        } else {
+            static bool s_warned;
+            if (!s_warned) {
+                s_warned = true;
+                fprintf(stderr, "b3port: xd3d: push-buffer method 0x%04lX skipped\n", (unsigned long)method);
+            }
+        }
+    }
+}
 extern "C" void WINAPI D3DDevice_BeginVisibilityTest() {}
 extern "C" HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD) { return S_OK; }
+// Visibility tests are not executed: report D3DERR_TESTINCOMPLETE (0x88760828), the Xbox's "no result yet". The sun
+// flare (render/render_006.cpp) then draws at full strength with depth testing, its own fallback; a result of 0
+// pixels hid it.
 extern "C" HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD, UINT *result, ULONGLONG *stamp)
 {
     if (result)
         *result = 0;
     if (stamp)
         *stamp = 0;
-    return S_OK;
+    return (HRESULT)0x88760828;
 }

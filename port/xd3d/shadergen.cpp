@@ -53,9 +53,19 @@ const char *kVOut =
 const char *kVSConstants =
     "[[vk::binding(0, 0)]] cbuffer VSC : register(b0) { float4 c[192]; float4 xd[8]; };\n";
 
+// pspad = the fog (draw.cpp): x = D3DRS_FOGTABLEMODE (1 exp, 2 exp2, 3 linear) or 0 when D3DRS_FOGENABLE is off,
+// y = FOGSTART, z = FOGEND, w = FOGDENSITY. The vertex program's oFog.x is a fog *coordinate* (a distance): the NV2A
+// turns it into the factor the combiners see as FOG.a (1 = no fog) with the fixed-function fog equation.
 const char *kPSConstants =
     "[[vk::binding(1, 0)]] cbuffer PSC : register(b1) { float4 tfactor; float4 alphaRef; float4 pc0[8];\n"
-    "    float4 pc1[8]; float4 fc0; float4 fc1; float4 fogColor; float4 pspad; float4 texScale[4]; };\n";
+    "    float4 pc1[8]; float4 fc0; float4 fc1; float4 fogColor; float4 pspad; float4 texScale[4]; };\n"
+    "float FogFactor(float d) {\n"
+    "    d = abs(d);\n"
+    "    if (pspad.x == 3.0) return saturate((pspad.z - d) / max(pspad.z - pspad.y, 1e-6));\n"
+    "    if (pspad.x == 1.0) return saturate(exp(-pspad.w * d));\n"
+    "    if (pspad.x == 2.0) return saturate(exp(-(pspad.w * d) * (pspad.w * d)));\n"
+    "    return 1.0;\n"
+    "}\n";
 
 // screen space (Xbox pixels, depth-buffer units) -> clip space
 const char *kScreenToClip =
@@ -513,7 +523,7 @@ std::string CombinerHlsl(const XCombinerKey &key)
     PixelResources(s, key.texType);
     s += kVOut;
     s += "float4 main(VOut i) : SV_Target {\n"
-         "    float4 zero = float4(0, 0, 0, 0), v0 = i.d0, v1 = i.d1, fogc = float4(fogColor.rgb, i.fog.x);\n"
+         "    float4 zero = float4(0, 0, 0, 0), v0 = i.d0, v1 = i.d1, fogc = float4(fogColor.rgb, FogFactor(i.fog.x));\n"
          "    float4 t0 = zero, t1 = zero, t2 = zero, t3 = zero, r0 = zero, r1 = zero, c0, c1;\n";
     static const char *kT[4] = {"i.t0", "i.t1", "i.t2", "i.t3"};
     for (int st = 0; st < 4; st++) {

@@ -58,6 +58,9 @@ extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share,
     // the Xbox's overlapped / no-buffering flags have alignment rules the port's readers don't follow
     flags &= ~(FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED);
     HANDLE h = ::CreateFileA(path, access, share, sa, disposition, flags, templ);
+    static int s_log = getenv("B3_FILELOG") ? 1 : 0;   // $B3_FILELOG=1: every file the game opens
+    if (s_log)
+        fprintf(stderr, "b3port: open %s -> %s\n", name, h == INVALID_HANDLE_VALUE ? "missing" : "ok");
     if (h == INVALID_HANDLE_VALUE) {
         // the files a run misses (the first 64): what to extract from the disc next (tools/xdvdfs.py)
         static int misses;

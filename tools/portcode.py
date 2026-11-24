@@ -42,6 +42,69 @@ SYM_RE = re.compile(r"^[0-9A-F]+ [0-9A-F]+ (SECT[0-9A-F]+|UNDEF)\s+\w+ \(\)\s+(E
 PORT_ANN = re.compile(r"//\s*(?:RW|PORT) 0x([0-9A-Fa-f]{5,8}) ([A-Za-z_~][\w:~]*)\s*$", re.M)
 
 
+def xbe_reader():
+    """read(va, n) over the user's default.xbe (repo_paths.orig), or None."""
+    import struct
+    try:
+        import repo_paths
+        d = open(repo_paths.orig("default.xbe"), "rb").read()
+    except Exception:
+        return None
+    base = struct.unpack_from("<I", d, 0x104)[0]
+    nsec, secha = struct.unpack_from("<II", d, 0x11C)
+    secs = [struct.unpack_from("<IIIII", d, secha - base + i * 56)[1:] for i in range(nsec)]
+
+    def read(va, n):
+        for sva, vsz, raw, rsz in secs:
+            if sva <= va < sva + rsz:
+                o = raw + va - sva
+                return d[o:o + min(n, sva + rsz - va)]
+        return b""
+    return read
+
+
+def copyable_leaf(read, va, limit=96):
+    """Length of the XBE function at va if the port can run a copy of its bytes as they are, else 0: a leaf that
+    ends in ret within `limit` bytes, with no call, no indirect or outward jump, and no operand naming a code
+    address (data addresses are fine: the port keeps the Xbox data at its own addresses). Mostly ICF-folded tiny
+    bodies (`mov eax,1; ret` serves game and RenderWare tables alike), which no src / port function names."""
+    import capstone
+    code = read(va, limit)
+    if not code:
+        return 0
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    end = 0
+    branches = []
+    for ins in md.disasm(code, va):
+        m = ins.mnemonic
+        if m.startswith("call") or m in ("int3", "hlt", "int", "into", "ljmp", "lcall", "iret", "iretd"):
+            return 0
+        for op in ins.operands:
+            if op.type == capstone.x86.X86_OP_IMM:
+                v = op.imm & 0xFFFFFFFF
+                if CODE[0] <= v < CODE[1] and not (m.startswith("j") or m == "loop"):
+                    return 0
+            elif op.type == capstone.x86.X86_OP_MEM:
+                if op.mem.base == 0 and op.mem.index == 0 and CODE[0] <= (op.mem.disp & 0xFFFFFFFF) < CODE[1]:
+                    return 0
+        if m.startswith("j") or m.startswith("loop"):
+            op = ins.operands[0]
+            if op.type != capstone.x86.X86_OP_IMM:
+                return 0
+            branches.append(op.imm)
+        if m in ("ret", "retn"):
+            end = ins.address + ins.size
+            if all(va <= b < end for b in branches) and not any(b > ins.address for b in branches):
+                return end - va
+            # a branch past this ret: keep decoding (a later ret closes the function)
+        if ins.address + ins.size - va >= limit:
+            break
+    if end and all(va <= b < end for b in branches):
+        return end - va
+    return 0
+
+
 def dumpbin():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import portbuild
@@ -189,12 +252,19 @@ def main():
 
     rows = []                                   # (va, symbol, kind)
     traps = []
+    copies = []                                 # (va, length): leaves the port runs as copies of the XBE's bytes
+    read = xbe_reader()
     for va in sorted(targets):
         if va in bound:
             sym, kind = bound[va]
             rows.append((va, sym, kind))
         else:
-            kind = 4 if RW[0] <= va < RW[1] else 3 if va < RW[0] else 5
+            n = copyable_leaf(read, va) if read else 0
+            if n:
+                kind = 6      # the start-up copies the bytes (port/platform/xbedata.cpp); the thunk is the fallback
+                copies.append((va, n))
+            else:
+                kind = 4 if RW[0] <= va < RW[1] else 3 if va < RW[0] else 5
             traps.append(va)
             rows.append((va, f"_pct_{va:06X}", kind))
     lines = ["; tools/portcode.py: XBE code pointers -> port functions (generated; build/ only)", ".386",
@@ -226,13 +296,18 @@ def main():
         nm = names.get(va, "").replace("\\", "\\\\").replace('"', '\\"')
         cl.append(f'    {{{va:#x}u, "{nm}"}},')
     cl += ["    {0u, 0}", "};"]
+    # kind 6: (va, length) of the self-contained leaves start-up copies out of the user's XBE (no bytes here)
+    cl.append("struct PortCodeCopy { unsigned va, size; };")
+    cl.append('extern "C" const PortCodeCopy g_portCodeCopies[] = {')
+    cl += [f"    {{{va:#x}u, {n}u}}," for va, n in copies]
+    cl += ["    {0u, 0u}", "};"]
     with open(os.path.join(a.out, "portcode_alt.cpp"), "w") as fh:
         fh.write("\n".join(cl) + "\n")
 
     slots = collections.Counter()
     for va, _, kind in rows:
         slots[kind] += targets[va]
-    kinds = {1: "src", 2: "port", 3: "trap-game", 4: "trap-rw", 5: "trap-other"}
+    kinds = {1: "src", 2: "port", 3: "trap-game", 4: "trap-rw", 5: "trap-other", 6: "xbe-copy"}
     print("portcode: %d code targets (%d slots): " % (len(rows), sum(targets.values())) +
           ", ".join(f"{kinds[k]} {sum(1 for r in rows if r[2] == k)} ({slots[k]} slots)" for k in kinds) +
           "; unbound annotations: " + ", ".join(f"{k} {n}" for k, n in why.items()))

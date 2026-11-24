@@ -4,9 +4,9 @@
 // stereo, 7468-byte ASF packets, one 7431-byte block per packet (docs/research/pc-port.md "Audio").
 //
 // This file demultiplexes the ASF itself (header, file / stream properties, fixed-size data packets, payloads
-// reassembled into media objects) and decodes the media objects with the WMA decoder that ships with Windows
-// (Media Foundation's CLSID_CWMADecMediaObject transform, 32-bit in SysWOW64): nothing to download or
-// redistribute. A cross-platform build would swap the transform for another WMA v2 decoder behind DecodeObject().
+// reassembled into media objects) and decodes the media objects with FFmpeg's wmav2 decoder in b3wma.dll
+// (port/audio/ffmpeg/b3wma.h; LGPL 2.1+, built from a pinned FFmpeg release by tools/portdeps.py, delay-loaded).
+// No platform decoder: the same code builds wherever FFmpeg's C does.
 //
 // Reading follows the XDK's contract: the data callback hands out bytes at increasing offsets from the game's ring
 // buffer (src/cg1/audio/audiostream.cpp StreamReadData: a read consumes, so nothing is read twice) and returns 0
@@ -17,25 +17,19 @@
 // a short packet as the song's last.
 #include <xtl.h>
 
-#include <mfapi.h>
-#include <mferror.h>
-#include <mfidl.h>
-#include <mftransform.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <vector>
 
-#pragma comment(lib, "mfplat.lib")
-#pragma comment(lib, "mfuuid.lib")
-#pragma comment(lib, "ole32.lib")
+#include "ffmpeg/b3wma.h"
+
+#if defined(_MSC_VER)
+#include <delayimp.h>   // __HrLoadAllImportsForDll: a missing b3wma.dll leaves the music silent instead of faulting
+#endif
 
 namespace {
-
-// {2EEB4ADF-4578-4D10-BCA7-BB955F56320A} CLSID_CWMADecMediaObject (wmcodecdsp.h)
-const GUID kClsidWmaDecoder = {0x2eeb4adf, 0x4578, 0x4d10, {0xbc, 0xa7, 0xbb, 0x95, 0x5f, 0x56, 0x32, 0x0a}};
 
 // ASF object GUIDs (as stored: little-endian fields)
 const GUID kAsfHeader = {0x75b22630, 0x668e, 0x11cf, {0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce, 0x6c}};
@@ -68,15 +62,21 @@ uint32_t RdVar(const uint8_t *&p, int type)
     return v;
 }
 
-bool InitMf()
+// b3wma.dll is delay-loaded (tools/portbuild.py): loaded at the first song, after start-up has mapped the Xbox
+// memory ranges.
+bool LoadDecoder()
 {
     static int s_ok = -1;
     if (s_ok < 0) {
-        HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
-        (void)hr;   // RPC_E_CHANGED_MODE: the thread already has COM
-        s_ok = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
+#if defined(_MSC_VER)
+        s_ok = SUCCEEDED(__HrLoadAllImportsForDll("b3wma.dll"));
+#else
+        s_ok = 1;
+#endif
         if (!s_ok)
-            fprintf(stderr, "b3port: audio: Media Foundation did not start: WMA music stays silent\n");
+            fprintf(stderr, "b3port: audio: b3wma.dll did not load: WMA music stays silent\n");
+        else if (Trace())
+            fprintf(stderr, "audio: WMA decoder %s\n", b3wma_version());
     }
     return s_ok == 1;
 }
@@ -87,10 +87,8 @@ public:
     WmaDecoder(HANDLE file, DWORD base) : m_file(file), m_fileBase(base) {}
     ~WmaDecoder()
     {
-        if (m_mft)
-            m_mft->Release();
-        if (m_outSample)
-            m_outSample->Release();
+        if (m_dec)
+            b3wma_close(m_dec);
     }
 
     ULONG __stdcall AddRef() override { return ++m_refs; }
@@ -265,7 +263,7 @@ private:
                     m_wfx.wFormatTag, m_wfx.nChannels, (unsigned long)m_wfx.nSamplesPerSec,
                     (unsigned long)m_wfx.nAvgBytesPerSec * 8, m_wfx.nBlockAlign,
                     (unsigned long long)m_packets, m_packetSize, (unsigned long)m_durationMs);
-        if (!CreateTransform())
+        if (!CreateDecoder())
             return false;
         m_ready = true;
         return true;
@@ -332,136 +330,35 @@ private:
         }
     }
 
-    // ---- decoding (Media Foundation's WMA decoder transform)
-    bool CreateTransform()
+    // ---- decoding (FFmpeg's wmav2 decoder in b3wma.dll)
+    bool CreateDecoder()
     {
-        if (!InitMf())
-            return Fail("Media Foundation unavailable");
-        if (FAILED(CoCreateInstance(kClsidWmaDecoder, NULL, CLSCTX_INPROC_SERVER, IID_IMFTransform,
-                                    (void **)&m_mft)))
-            return Fail("the Windows WMA decoder (CLSID_CWMADecMediaObject) is not installed");
-        std::vector<uint8_t> wfx(sizeof(WAVEFORMATEX) + m_wfxExtra.size());
-        memcpy(wfx.data(), &m_wfx, sizeof(WAVEFORMATEX));
-        if (!m_wfxExtra.empty())
-            memcpy(wfx.data() + sizeof(WAVEFORMATEX), m_wfxExtra.data(), m_wfxExtra.size());
-        IMFMediaType *in = NULL;
-        MFCreateMediaType(&in);
-        HRESULT hr = MFInitMediaTypeFromWaveFormatEx(in, (const WAVEFORMATEX *)wfx.data(), (UINT32)wfx.size());
-        if (SUCCEEDED(hr))
-            hr = m_mft->SetInputType(0, in, 0);
-        in->Release();
-        if (FAILED(hr))
-            return Fail("the WMA decoder refused the input format");
-        bool set = false;
-        for (DWORD i = 0; !set; i++) {
-            IMFMediaType *t = NULL;
-            if (FAILED(m_mft->GetOutputAvailableType(0, i, &t)))
-                break;
-            GUID sub = GUID_NULL;
-            UINT32 bits = 0;
-            t->GetGUID(MF_MT_SUBTYPE, &sub);
-            t->GetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, &bits);
-            if ((sub == MFAudioFormat_PCM && bits == 16) || (sub == MFAudioFormat_Float && bits == 32)) {
-                if (SUCCEEDED(m_mft->SetOutputType(0, t, 0))) {
-                    set = true;
-                    m_float = sub == MFAudioFormat_Float;
-                }
-            }
-            t->Release();
-        }
-        if (!set)
-            return Fail("no PCM output from the WMA decoder");
-        MFT_OUTPUT_STREAM_INFO info = {};
-        m_mft->GetOutputStreamInfo(0, &info);
-        m_mftProvides = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES)) != 0;
-        m_outSize = info.cbSize > 0x10000 ? info.cbSize : 0x10000;
-        m_mft->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0);
-        m_mft->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0);
+        if (m_wfx.wFormatTag != 0x161)
+            return Fail("not WMA version 2 (format tag 0x161)");
+        if (!LoadDecoder())
+            return Fail("b3wma.dll unavailable");
+        m_dec = b3wma_open(m_wfx.nChannels, (int)m_wfx.nSamplesPerSec, (int)m_wfx.nAvgBytesPerSec, m_wfx.nBlockAlign,
+                           m_wfxExtra.empty() ? NULL : m_wfxExtra.data(), (int)m_wfxExtra.size());
+        if (!m_dec)
+            return Fail("the WMA decoder refused the stream format");
         return true;
     }
 
+    // One media object (whole blocks); data == NULL at the end of the song returns the delayed last frame. The
+    // decoder outputs 16-bit interleaved PCM in the stream's channel count, dropping its start-up delay.
     void DecodeObject(const uint8_t *data, uint32_t size)
     {
-        if (!m_mft || !size)
+        if (!m_dec || (data && !size))
             return;
-        IMFMediaBuffer *buf = NULL;
-        IMFSample *sample = NULL;
-        if (FAILED(MFCreateMemoryBuffer(size, &buf)))
-            return;
-        BYTE *dst = NULL;
-        buf->Lock(&dst, NULL, NULL);
-        memcpy(dst, data, size);
-        buf->Unlock();
-        buf->SetCurrentLength(size);
-        MFCreateSample(&sample);
-        sample->AddBuffer(buf);
-        LONGLONG dur = m_wfx.nAvgBytesPerSec ? (LONGLONG)size * 10000000 / m_wfx.nAvgBytesPerSec : 0;
-        sample->SetSampleTime(m_time);
-        sample->SetSampleDuration(dur);
-        m_time += dur;
-        HRESULT hr = m_mft->ProcessInput(0, sample, 0);
-        if (hr == MF_E_NOTACCEPTING) {
-            Drain();
-            hr = m_mft->ProcessInput(0, sample, 0);
-        }
-        sample->Release();
-        buf->Release();
-        Drain();
-    }
-
-    // Collects every output the transform has ready into the PCM FIFO.
-    void Drain()
-    {
-        for (;;) {
-            MFT_OUTPUT_DATA_BUFFER out = {};
-            if (!m_mftProvides) {
-                if (!m_outSample) {
-                    IMFMediaBuffer *b = NULL;
-                    MFCreateMemoryBuffer(m_outSize, &b);
-                    MFCreateSample(&m_outSample);
-                    m_outSample->AddBuffer(b);
-                    b->Release();
-                }
-                IMFMediaBuffer *b = NULL;
-                m_outSample->GetBufferByIndex(0, &b);
-                b->SetCurrentLength(0);
-                b->Release();
-                out.pSample = m_outSample;
-            }
-            DWORD status = 0;
-            HRESULT hr = m_mft->ProcessOutput(0, 1, &out, &status);
-            if (out.pEvents)
-                out.pEvents->Release();
-            if (FAILED(hr))
-                break;   // MF_E_TRANSFORM_NEED_MORE_INPUT (or an error)
-            IMFMediaBuffer *b = NULL;
-            if (SUCCEEDED(out.pSample->ConvertToContiguousBuffer(&b))) {
-                BYTE *src = NULL;
-                DWORD len = 0;
-                b->Lock(&src, NULL, &len);
-                Append(src, len);
-                b->Unlock();
-                b->Release();
-            }
-            if (m_mftProvides)
-                out.pSample->Release();
-        }
-    }
-
-    void Append(const BYTE *src, DWORD len)
-    {
-        if (!m_float) {
-            m_pcm.insert(m_pcm.end(), src, src + len);
+        const short *pcm = NULL;
+        int frames = b3wma_decode(m_dec, data, (int)size, &pcm);
+        if (frames < 0) {
+            if (Trace())
+                fprintf(stderr, "audio: WMA: damaged block in a %u-byte object (%d)\n", size, frames);
             return;
         }
-        size_t at = m_pcm.size();
-        m_pcm.resize(at + len / 2);
-        int16_t *d = (int16_t *)(m_pcm.data() + at);
-        const float *f = (const float *)src;
-        for (DWORD i = 0; i < len / 4; i++) {
-            float s = f[i] * 32767.0f;
-            d[i] = (int16_t)(s > 32767.0f ? 32767 : s < -32768.0f ? -32768 : (int)s);
-        }
+        const uint8_t *src = (const uint8_t *)pcm;
+        m_pcm.insert(m_pcm.end(), src, src + (size_t)frames * m_wfx.nChannels * 2);
     }
 
     // Decodes until `need` PCM bytes are buffered, the input runs dry, or the song ends.
@@ -473,8 +370,7 @@ private:
             return;
         while (m_pcm.size() - m_pcmHead < need || need == 0) {
             if (m_packet >= m_packets) {
-                m_mft->ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0);
-                Drain();
+                DecodeObject(NULL, 0);
                 m_eof = true;
                 if (Trace())
                     fprintf(stderr, "audio: WMA end of song (%llu packets)\n", (unsigned long long)m_packets);
@@ -519,11 +415,7 @@ private:
     uint32_t m_object = ~0u, m_objSize = 0;
     std::vector<uint8_t> m_obj;
 
-    IMFTransform *m_mft = NULL;
-    IMFSample *m_outSample = NULL;
-    bool m_mftProvides = false, m_float = false;
-    DWORD m_outSize = 0;
-    LONGLONG m_time = 0;
+    B3Wma *m_dec = NULL;
     std::vector<uint8_t> m_pcm;
     size_t m_pcmHead = 0;
 };

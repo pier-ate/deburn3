@@ -155,6 +155,8 @@ gfx::Shader XCombinerPixelShader(const XCombinerKey &key);
 
 // draw.cpp
 void XDrawStats(DWORD *draws, DWORD *vertices);
+bool XDrawLogFrame();   // $B3_DRAWLOG names this frame: device.cpp logs clears and target changes too
+gfx::Texture XTargetTexture(DWORD data, DWORD *w, DWORD *h);   // the render target at that Data, or 0 (texcache.cpp)
 
 // constant-buffer layouts (match shadergen.cpp's HLSL)
 struct XVSConstants {

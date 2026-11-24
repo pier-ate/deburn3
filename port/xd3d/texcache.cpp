@@ -272,6 +272,16 @@ gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
     return e.tex;
 }
 
+gfx::Texture XTargetTexture(DWORD data, DWORD *w, DWORD *h)
+{
+    const Target *t = TargetAt(data);
+    if (!t || t->depth)
+        return 0;
+    *w = t->w;
+    *h = t->h;
+    return t->tex;
+}
+
 gfx::Texture XRenderTargetFor(D3DSurface *s, bool depth)
 {
     if (!s)
