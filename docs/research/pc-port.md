@@ -137,6 +137,10 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
 - **Rule for port code:** a port-side global that has an Xbox address (RenderWare's globals in `port/rw`) splits
   from the game's names for it if the port defines it. Declare it `extern` with its address comment instead and let
   the generator make it absolute (`tools/portdata.py` to be extended to read `port/` declarations).
+- **Audit (agent 16, 2026-11-25):** `tools/portdatacheck.py` lists every game global that still has port-side
+  storage and compares it with the XBE (+ .CRT$XCU) bytes; portbuild `--data` prints its summary line. File-scope
+  statics with an address become references to the Xbox storage, and `port/gamegaps/data_alias.cpp` can give an
+  address to a src definition or static that has none. Details in "Port data audit (agent 16)" below.
 - **Traps:** whatever the second link still lacks is mapped with `/alternatename` onto generated traps: a function
   prints `b3port: TRAP: <name> is not ported yet` and aborts, a data symbol gets its own zeroed 64 KB block. 660
   function and 373 data traps on the first build. Each run's first trap is the next thing to port.
@@ -1125,7 +1129,7 @@ build/agent_port15/events.py lists the 73 events (id, kind, rank, profile byte a
 | Every menu's title bar (blue arc, band, right-hand caption: SELECT OPTION, LOAD PROFILE, SELECT REGION / LOCATION / EVENT ...) | **fixed** (port build) | hd1 |
 | Every menu's selection bar (the bracket arrows on the selected item: main menu, profile list, Crash Nav event list ...) | **fixed** (port) | hd2 |
 | Driver Details: Progress (race / crash / total tabs), Rewards (trophies, garage, signature takedowns, special-event postcards, crash headlines), Records (race / crash / team crush), Profile, Settings (gameplay, audio, controllers, EA Trax jukebox), Training, Extras | OK, except the Trophies page below | dd3, set1, trax1 |
-| Driver Details -> Rewards -> Trophies: a solid light-blue 70x110 rectangle over the right end of the title bar | open (not compared with the Xbox) | dd3, tro1 |
+| Driver Details -> Rewards -> Trophies: a solid light-blue 70x110 rectangle over the right end of the title bar | a src/ draft bug in FeListUpdate 0xEC2E0 (agent 16, below) | dd3, tro1 |
 
 **Fixed, port side:**
 - **Saved profiles never loaded** (two bugs, port/platform/xsave.cpp and xapi.cpp). (1) CSaveDevice::CountSaves 0x1B4520
@@ -1165,6 +1169,87 @@ third stage, Waterfront), so a whole GP or a Burning Lap result was not reached;
 **Debug aids added:** `$B3_POKE` takes `<frame>-<last>:..` (held: written after every Swap of the range);
 `$B3_POKE32=<frame>[-<last>]:<va>:<dword>`. Note: `$B3_SCREENSHOT` keeps only the first 32 frames (the run exits at
 the last of them) and `$B3_INPUT` at most 256 presses / 2047 characters.
+
+### Port data audit (agent 16, 2026-11-25): tools/portdatacheck.py, statics at their Xbox storage, the Trophies bars
+
+```sh
+python tools/portdatacheck.py [--map build/port/b3port16.map] [--jobs 8] [--refresh-refs] [--summary]
+```
+
+**The checker.** Candidates: every data symbol of the final link's map (publics and the statics section) defined by
+a src object, a generated stand-in (`data__standin_*` / `native_*`), a data trap, or a port object whose name has a
+game address. Address sources, best first: the owning file's same-line comment, config/symbols.csv (not for statics:
+their names repeat across TUs), other files' comments, port/ address externs, the game code's references (every
+harness build's MATCH pairs and high-confidence NONMATCHING rows, datacheck.py's machinery: our operand resolved to
+`symbol + offset` in the harness map, the vote is `game operand - offset`; cached per build in
+build/port/portdatacheck_refs.json, ~1 min cold with 10 jobs, seconds warm), a comment-only line above the
+declaration, the name (`g_fe_570730`, `g_ps3E8288`), harness comments. Then the game's start-up bytes (XBE image +
+the evaluated .CRT$XCU writes; DIR32 pointer slots compared as zero / non-zero) against the port's initial bytes
+(read from the exe): BUG (game non-zero, port zero, no fill entry, no `??__E` dynamic initialiser), DIFFERS, DYNINIT,
+FILLED, SAME, BSS, PORTVAL (port value, game zero: function-local statics the game builds on first use), UNKNOWN,
+LOCAL (statics without an address, header constants listed once with a count). `BUG?` / `DIFFERS?` = the address
+comes only from a comment line above (in all 4 cases seen, another object's: `s_boxPos` under "the text box
+(0x4057B0..) and the values derived from it (0x56EE18..)", kRowChoices0, s_boostVerts, s_monthIds). Column `shared`
+lists the object's other names, absolute or (`port:`) other port-side copies: a split object whatever the class.
+-> build/reports/portdatacheck.tsv; portbuild `--data` prints the summary after the last link.
+
+**First run (b3port15):** 529 rows: 19 DIFFERS, 1 UNKNOWN (g_trafficLights, a dummy `this`), 24 DYNINIT, 5
+PORTVAL, 1 FILLED, 226 SAME, 33 BSS, 220 LOCAL, 14 split. No zero stand-in with an initialised game object was left
+(agent 15's title bar / selection bar fixes had taken the two of them), but:
+- **g_bfSignStyle** (DrawBoostGlow 0x4B4D0, src/render/C_vt_003AB368.cpp) is **s_signStyle[0]** (src/hud/hudsigns.cpp,
+  static, 0x54F510; the game reads 0x54F510..0x54F52C at 0x4B4DC..0x4B5AD). Not an initialised-data bug: the object
+  is .bss, the HUD fills it at run time, but the port had two copies, the HUD writing its static and the pop-ups
+  reading a zero stand-in, so the boost pop-ups ("Concrete Kiss! 25") had no text shadow (colour 0, offset 0).
+  Watched after the fix (race2, frame 13300): 0x54F510 = (0, 0, 0, 0.25) colour, (2.2, 2.2) size, (1.2, 1.2) pad;
+  the shadow shows (out_race1/shot_13400.png vs out_race0, the old exe).
+- **File-scope statics whose src initialiser is not the game's** (all .CRT$XCU-built in the game, so the matching
+  project never compared them): seven online-screen text boxes `CVec2(0.0f, 168.0f)` (or 120) where the game has
+  x = 320 (s_errPos / s_waitPos 0x405E90 / 0x405EB0, s_joinBoxPos 0x405930, s_boxPos 0x404D30 / 0x405630 /
+  0x404EA0, s_textAnchor 0x4060F0); **kRowWindow** 0x570D04 = 0.1 (bits 0x3DCCCCD0, = `1.0f - 0.9f`) and
+  kRowWindowInv 0x570CD4 ~ 10 where src has 0.4 / 2.5 (C_vt_003AB5A0::Slot0 0xCC440's prompt-row stagger: the rows
+  slid in four times slower); 1-ulp differences of computed constants (kIntroDiv, kIntroT8/T9, kBarFadeLen,
+  s_pitchRange).
+
+**Fixes (port side, generic):**
+- `tools/portbuild.py` addressed-globals transform: a **file-scope static** with an address (same-line comment or a
+  name that spells it) of a plain type (builtins, CVec2/3/4, __m128, a src/include struct or class without bases or
+  virtuals) becomes `static T &x = *(T *)0x..;` (arrays `static T (&x)[N] = *(T (*)[N])0x..;`). VS 2022
+  constant-initialises such a reference (no `??__E`, so it is valid before the .CRT$XCB fill), internal linkage
+  stays (two TUs' `kPanelX` stay apart), and the value is the XBE's + the .CRT$XCU replay's, as for every other
+  addressed global. 221 statics redirected (the .addressed manifests have `static` rows); unsized arrays and
+  non-plain types are skipped (s_buttonUV, s_glowVel*: SAME anyway).
+- portbuild also takes a src definition's missing address from port/ address externs, and a static's from
+  `// PORT-STATIC <src path> <ident> 0x<addr>` lines under port/ (port/gamegaps/data_alias.cpp: kRowWindow,
+  kRowWindowInv, kHoldInv).
+- port/gamegaps/data_alias.cpp: `extern float g_bfSignStyle[8];  // 0x0054F510`.
+
+**After (b3port16):** 301 rows: 4 DIFFERS? (the comment-above false positives), 1 UNKNOWN, 3 DYNINIT, 5 PORTVAL,
+1 FILLED (g_boostCfgPath, the two-objects-one-name case: filled from 0x3EC080), 92 SAME, 14 BSS, 181 LOCAL; 7
+split (kBarSlide 0x570C8C: a symbols.csv-only static in C_vt_003AB5A0.cpp and a commented one in C_vt_003AB538.cpp,
+both read-only; kFlowMovieA/B vs kPlayMovieA/B and the port's own RenderWare defaults table: equal constants;
+s_up / s_back: function-local, overlapping only through the gap-based size). Checked: Driver Details crawl (16
+pages), a World Tour race to frame 17150.
+
+**The Trophies rectangle is not a data bug.** It is FeListUpdate 0xEC2E0 (src/frontend/widgets/widgets_007.cpp,
+NONMATCHING 222): every CFeBarSprite::Setup(anchor, pivot, size, ..) call but index 0's first (vertical) bar passes
+the bar's position as its size and its size as its position (the game's: 0xEC411 / 0xEC50F / 0xEC5AF / 0xEC63B /
+0xEC6B7 / 0xEC733 / 0xEC7C2 / 0xEC888; `[ebp-8]` = position is always the last push). Index 0's right bar became a
+68x111 box at (543, 41) (size = (row x + 38, row y), position = (panel width, 1.9)) instead of the 1.9-high
+connector from the selected row to the panel; the side bars of rows 1-3 were the same kind of box. The harness
+score does not see it (crossed stack slots of one frame). Verified with a temporary port/src override (removed
+again): the four Trophies rows show the caption and the connector lines (build/agent_port16/tro2_sheet.png), the
+crawl's other pages unchanged. **The fix belongs in src/**: swap `anchor` and `size` in FLU_LEFT_C, FLU_SIDE and the
+index 0 right bar, index 1/2, index 3 (m_108 != 0) and mode 1/2 arms (24 lines; build/agent_port16/override/
+widgets_007.patch, made by build/agent_port16/patch_flu.py); re-score widgets_007 afterwards.
+
+**For the matching project (comments / values):** src/net/net_005.cpp `g_feBarUV` (address on the line above,
+agent 15); src/render/C_vt_003AB368.cpp:1370 `extern float g_bfSignStyle[8];` has no address and is a second name
+for hudsigns.cpp's `s_signStyle[0]` (0x54F510); C_vt_003AB5A0.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
+have no address comments (0x570D04 / 0x570CD4 / 0x570C88) and wrong values (0.1 / ~10 / 2.5); the online text boxes
+above (x = 320, not 0); the comment-above statics (put each object's own address on its line: C_vt_003ABFA4.cpp and
+eatos.cpp s_boxPos, C_vt_003AC0B8.cpp kRowChoices0, hud_003.cpp s_boostVerts, eatos.cpp s_monthIds 0x392D28);
+symbols.csv `s_helpAnchor` 0x405188 (512, 96) vs the src comment 0x405180 (64, 304), which the XBE confirms;
+symbols.csv `kPanelX` 0x570E28 is C_vt_003AB5A8.cpp's, C_vt_003AB5C8.cpp's is 0x57119C.
 
 ## Movies (agent 9, 2026-11-24)
 

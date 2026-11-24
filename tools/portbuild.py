@@ -100,12 +100,13 @@ def transformed(src, rel):
     with open(src, encoding="utf-8", errors="replace") as f:
         text = f.read()
     new = EXTERN_INLINE_RE.sub(r"/*extern inline*/", text)
-    new, made, skipped = addressed_globals(new)
+    new, made, skipped, statics = addressed_globals(new, rel.replace("\\", "/"))
     manifest = os.path.join(XSRC, rel + ".addressed")
-    if made or skipped:
+    if made or skipped or statics:
         os.makedirs(os.path.dirname(manifest), exist_ok=True)
         with open(manifest, "w", encoding="utf-8") as f:
             f.writelines(f"extern\t{ident}\t{addr:#010x}\t{line}\n" for ident, addr, line in made)
+            f.writelines(f"static\t{ident}\t{addr:#010x}\t{line}\n" for ident, addr, line in statics)
             f.writelines(f"skipped\t{ident}\t{addr:#010x}\t{line}\t{why}\n" for ident, addr, line, why in skipped)
     elif os.path.exists(manifest):
         os.remove(manifest)
@@ -125,6 +126,78 @@ ADDR_COMMENT_RE = re.compile(r"//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b")
 NAME_ADDR_RE = re.compile(r"(?:_|(?<=[g-zG-Z]))0*([0-9A-Fa-f]{6})\s*(?:\[[^\]]*\]\s*)*$")
 GLOBAL_HEAD_RE = re.compile(r"^(?P<spec>(?:__declspec\([^()]*\)\s*)*[A-Za-z_][\w:<>,\s\*&]*?[\s\*&])"
                             r"(?P<ident>[A-Za-z_]\w*)\s*(?P<dims>(?:\[[^\]]*\]\s*)*)$")
+# file-scope statics that may become references to their Xbox storage: plain data only (no vtable / constructor)
+STATIC_REF_TYPES = re.compile(r"^(?:volatile\s+)?(?:unsigned\s+|signed\s+)?(?:bool|char|short|int|long|float|double|"
+                              r"unsigned|BOOL|BYTE|WORD|DWORD|UINT|INT|FLOAT|u8|u16|u32|s8|s16|s32|UInt8|UInt16|UInt32|"
+                              r"RwReal|RwInt32|RwUInt32|RwUInt16|RwUInt8|RwBool|CVec2|CVec3|CVec4)(?:\s*\*)?$")
+_PORT_ADDRS = None
+_CLASS_BODIES = None
+
+
+def plain_type(name):
+    """A type a file-scope static may be redirected to the XBE's storage with: STATIC_REF_TYPES, `__m128`, or a
+    src/include struct or class without base classes or virtual functions (CFeUVRect, SHudSignStyle, ..)."""
+    global _CLASS_BODIES
+    name = name.strip()
+    if STATIC_REF_TYPES.match(name) or name in ("__m128", "RwFileFunctions"):
+        return True
+    if not re.match(r"^[A-Za-z_]\w*$", name):
+        return False
+    if _CLASS_BODIES is None:
+        bodies = collections.defaultdict(list)
+        rx = re.compile(r"^\s*(?:struct|class)\s+(?:__declspec\([^()]*\)\s*)?([A-Za-z_]\w*)\s*(:[^{;]*)?\{", re.M)
+        for top in ("include", "src"):
+            for f in glob.glob(os.path.join(ROOT, top, "**", "*.*"), recursive=True):
+                if not f.endswith((".h", ".cpp")):
+                    continue
+                t = open(f, encoding="utf-8", errors="replace").read()
+                for mm in rx.finditer(t):
+                    i, depth = mm.end(), 1
+                    while i < len(t) and depth:
+                        depth += {"{": 1, "}": -1}.get(t[i], 0)
+                        i += 1
+                    bodies[mm.group(1)].append((mm.group(2) or "", t[mm.end():i]))
+        _CLASS_BODIES = bodies
+    defs = _CLASS_BODIES.get(name)
+    return bool(defs) and all(not base and "virtual" not in body for base, body in defs)
+
+
+_PORT_STATICS = None
+
+
+def port_static_addresses():
+    """{(src path rel to src/, identifier): addr} from `// PORT-STATIC <path> <ident> 0x<addr>` lines under port/:
+    the Xbox address of a file-scope static whose src definition has no address comment (kRowWindow)."""
+    global _PORT_STATICS
+    if _PORT_STATICS is None:
+        _PORT_STATICS = {}
+        rx = re.compile(r"\s*//\s*PORT-STATIC\s+(?:src/)?(\S+)\s+([A-Za-z_]\w*)\s+0x0*([0-9A-Fa-f]{6})\b")
+        for f in glob.glob(os.path.join(ROOT, "port", "**", "*.*"), recursive=True):
+            if f.endswith((".h", ".cpp")):
+                for line in open(f, encoding="utf-8", errors="replace"):
+                    mm = rx.match(line)
+                    if mm:
+                        _PORT_STATICS[(mm.group(1), mm.group(2))] = int(mm.group(3), 16)
+    return _PORT_STATICS
+
+
+def port_addresses():
+    """{identifier: addr} of the single-line address externs under port/ (tools/portdata.py port_declarations' port
+    part): src definitions without an address of their own take it from there."""
+    global _PORT_ADDRS
+    if _PORT_ADDRS is None:
+        _PORT_ADDRS = {}
+        rx = re.compile(r'\s*extern\s+(?:"C"\s+)?[^;{}()]*?([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*;\s*//.*?\b0x0*'
+                        r'([0-9A-Fa-f]{6})\b')
+        for f in glob.glob(os.path.join(ROOT, "port", "**", "*.*"), recursive=True):
+            if f.endswith((".h", ".cpp")):
+                for line in open(f, encoding="utf-8", errors="replace"):
+                    mm = rx.match(line)
+                    if mm:
+                        _PORT_ADDRS.setdefault(mm.group(1), int(mm.group(2), 16))
+    return _PORT_ADDRS
+
+
 SKIP_HEAD_RE = re.compile(r"^(?:static|extern|typedef|template|namespace|using|inline|struct|class|union|enum|"
                           r"friend|return|goto|case|default|public|private|protected|__forceinline|virtual)\b")
 
@@ -233,13 +306,14 @@ def _split_head(stmt):
     return stmt, ""
 
 
-def addressed_globals(text):
+def addressed_globals(text, rel=None):
     """(new text, [(ident, addr, line)], [(ident, addr, line, why)]): file-scope, non-static definitions of globals
     with an Xbox address in the identity range (their `// 0x..` comment) become `extern` declarations, so
     tools/portdata.py makes them absolute symbols and every name of the object shares the XBE's storage (the
     image and the replayed .CRT$XCU initialisers supply the value; constructors run from port/platform/xcu.cpp).
-    The statement's other lines are blanked (line numbers stay). Statics and internal-linkage consts stay."""
-    made, skipped = [], []
+    The statement's other lines are blanked (line numbers stay). Internal-linkage consts stay; file-scope statics
+    of plain types become references to their Xbox storage (4th result: [(ident, addr, line)])."""
+    made, skipped, statics = [], [], []
     edits = []
     for s, e in _top_level_statements(text):
         stmt = text[s:e]
@@ -255,7 +329,20 @@ def addressed_globals(text):
             # the front-end title bar's layout floats (C_vt_003AB490.cpp) read 0 and the bar, its caption and the
             # selection arrows were never drawn.
             code0 = re.sub(r"//[^\n]*|/\*.*?\*/", " ", stmt, flags=re.S).strip().rstrip(";")
-            m = NAME_ADDR_RE.search(_split_head(code0)[0].strip())
+            head0 = _split_head(code0)[0].strip()
+            m = NAME_ADDR_RE.search(head0)
+            if not m:
+                # agent 16: an address the port declares for it (`extern T g_x;  // 0x..` under port/, e.g.
+                # port/gamegaps/data_alias.cpp): src defines the global without one
+                hm0 = re.search(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*$", head0)
+                if not hm0:
+                    pa = None
+                elif re.match(r"\s*static\s", head0):      # `// PORT-STATIC <src path> <ident> 0x..` under port/
+                    pa = port_static_addresses().get((rel, hm0.group(1)))
+                else:
+                    pa = port_addresses().get(hm0.group(1))
+                if pa:
+                    m = re.match(r"(.*)", f"{pa:06X}")
         if not m:
             continue
         addr = int(m.group(1), 16)
@@ -266,6 +353,11 @@ def addressed_globals(text):
         k = _skip_macros(code)
         s, code = s + k, code[k:]
         stmt = text[s:e]
+        # agent 16: file-scope statics with an address too (below: a reference to the Xbox storage)
+        is_static = bool(re.match(r"\s*static\s", code)) and not re.match(r"\s*static\s+(?:inline|__forceinline)\b",
+                                                                         code)
+        if is_static:
+            code = re.sub(r"^(\s*)static\s", r"\1", code, count=1)
         if SKIP_HEAD_RE.match(code.strip()):
             continue
         head, rest = _split_head(code.strip().rstrip(";"))
@@ -300,6 +392,31 @@ def addressed_globals(text):
         if top_const:
             skipped.append((ident, addr, line_no, "const (internal linkage)"))
             continue
+        if is_static:
+            # A file-scope static at a known address (`static CVec2 s_errPos = CVec2(0.0f, 168.0f);  // 0x405E90`)
+            # becomes a reference to the Xbox storage: `static CVec2 &s_errPos = *(CVec2 *)0x405E90;` (constant-
+            # initialised: no dynamic initialiser, so it is valid before the .CRT$XCB fill; internal linkage kept,
+            # so two TUs' statics of one name stay apart). The XBE image and the replayed .CRT$XCU initialisers give
+            # the value: src initialisers that the matching project inferred (kRowWindow 0.4 where the game has 0.1,
+            # the online screens' `CVec2(0.0f, 168.0f)` boxes the game centres at x = 320) no longer decide it, and
+            # other names of the object (s_signStyle 0x54F510 = DrawBoostGlow's g_bfSignStyle) share it.
+            # Only plain data types (STATIC_REF_TYPES): an object with a vtable or a constructor would keep the XBE's
+            # cleared vtable pointer instead of being constructed.
+            base = re.sub(r"__declspec\([^()]*\)\s*", "", spec).strip()
+            if "[]" in dims:
+                skipped.append((ident, addr, line_no, "static unsized array"))
+                continue
+            if not plain_type(base):
+                skipped.append((ident, addr, line_no, "static of a non-plain type: " + base[:40]))
+                continue
+            if dims:
+                decl = f"static {base} (&{ident}){dims} = *({base} (*){dims}){addr:#x};"
+            else:
+                decl = f"static {base} &{ident} = *({base} *){addr:#x};"
+            nls = stmt.count("\n")
+            edits.append((s, e, decl + "\n" * nls))
+            statics.append((ident, addr, line_no))
+            continue
         if "[]" in dims and re.search(r"\b(?:sizeof|countof|ARRAY_SIZE|_countof)\s*\(\s*" + ident + r"\b", text):
             skipped.append((ident, addr, line_no, "unsized array whose size the TU uses"))
             continue
@@ -309,7 +426,7 @@ def addressed_globals(text):
         made.append((ident, addr, line_no))
     for s, e, rep in reversed(edits):
         text = text[:s] + rep + text[e:]
-    return text, made, skipped
+    return text, made, skipped, statics
 
 
 def dep_flags():
@@ -589,6 +706,15 @@ def main():
             ok = link(env, results, extra, "link3.log", report=False)
             print(f"traps: {nf} functions, {nd} data symbols; executable: "
                   f"{'build/port/' + os.environ.get('B3_PORT_EXE', 'b3port.exe') if ok else 'NOT LINKED (build/port/link3.log)'}")
+            if ok:
+                # game globals with port-side storage vs the XBE (agent 16): one summary line, the rows in
+                # build/reports/portdatacheck.tsv (a few seconds once the harness references are cached)
+                try:
+                    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portdatacheck.py"), "--summary",
+                                        "--jobs", str(jobs)], capture_output=True, text=True, timeout=900)
+                    print((r.stdout + r.stderr).strip()[-1500:])
+                except subprocess.TimeoutExpired:
+                    print("portdatacheck: timed out")
 
 
 LNK_RE = re.compile(r'error (LNK\d+): (?:unresolved external symbol|(.*?) already defined in) (?:"(.*?)" \((\S+)\)|(\S+))')
