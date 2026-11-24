@@ -1522,7 +1522,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
     place.colour.z = 1.0f;
     place.colour.w = 1.0f;
     place.pos = *pos + box->pivot * *size;
-    char name[12];
+    char name[16];                  // the game's (Ghidra local_80[16]): CgsIDToString writes 13 bytes
     CgsIDToString(box->id, name);
     char *end = name + 11;
     while (*end == ' ' && end >= name)
