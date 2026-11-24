@@ -760,12 +760,12 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
     {                                                                                               \
         CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);                                            \
         CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);                                            \
-        anchor.x = 1.9f;                                                                            \
-        anchor.y = c_->pos.y - b_->pos.y + 1.9f;                                                    \
+        size.x = 1.9f;                                                                              \
+        size.y = c_->pos.y - b_->pos.y + 1.9f;                                                      \
         pivot.x = 0.5f;                                                                             \
         pivot.y = 0.0f;                                                                             \
-        size.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;                                               \
-        size.y = b_->pos.y;                                                                         \
+        anchor.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;                                             \
+        anchor.y = b_->pos.y;                                                                       \
         FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));                                                      \
     }
 // The side bar of the selected row `sel` (also the third row in mode 3).
@@ -775,16 +775,19 @@ extern CVec4 g_fePanelColourWide;          // 0x005579D0 (also the list bars' co
         CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
         const float gap_ = 1.9f;                                                                    \
         float ay_ = a_->size.y + a_->pos.y;                                                         \
-        anchor.x = gap_;                                                                            \
-        anchor.y = ay_ - (s_->size.y + s_->pos.y) + 0.95f;                                          \
+        size.x = gap_;                                                                              \
+        size.y = ay_ - (s_->size.y + s_->pos.y) + 0.95f;                                            \
         pivot.x = 0.5f;                                                                             \
         pivot.y = 0.0f;                                                                             \
-        size.x = a_->pos.x;                                                                         \
-        size.y = (s_->size.y + s_->pos.y) - gap_;                                                   \
+        anchor.x = a_->pos.x;                                                                       \
+        anchor.y = (s_->size.y + s_->pos.y) - gap_;                                                 \
         FLU_BAR(spr);                                                                               \
     }
 
-// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING)
+// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING; 2026-11-25 222 -> 234: the bars' anchor and
+// size were crossed (CFeBarSprite::Setup(anchor, pivot, size): the game passes the position [ebp-8] last at 0xEC411,
+// 0xEC5AF, 0xEC6B7, 0xEC733, 0xEC888 ..), which drew the Trophies page's connector line as a 68x111 box (found by the
+// PC port); re-tune with the right roles)
 // w61b 400 -> 222 (insns 422 vs 431): (1) `int root2 = [0xD4]; int root = root2 ? root2 : [0xD0];` (the game stores root
 // to [ebp+8] at the join, ours spilled the first load before the compare): 400 -> 392; (2) mode 1/2 without the alloc
 // loop (`m_58 = 1; m_4c = Alloc(..)`, the game's straight form; the earlier 567 was with the `side` local): 392 -> 358;
@@ -854,10 +857,10 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
             {
                 CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
                 CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
-                anchor.x = (a_->size.x + a_->pos.x + 0.95f) - (b_->pos.x + 38.0f);
-                anchor.y = 1.9f;
-                size.x = b_->pos.x + 38.0f;
-                size.y = b_->pos.y;
+                size.x = (a_->size.x + a_->pos.x + 0.95f) - (b_->pos.x + 38.0f);
+                size.y = 1.9f;
+                anchor.x = b_->pos.x + 38.0f;
+                anchor.y = b_->pos.y;
                 pivot.x = 0.0f;
                 pivot.y = 0.0f;
                 FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
@@ -867,12 +870,12 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
             {
                 CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
                 CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x34 + index * 4);
-                anchor.x = 1.9f;
-                anchor.y = s_->pos.y + 1.9f - b_->pos.y;
+                size.x = 1.9f;
+                size.y = s_->pos.y + 1.9f - b_->pos.y;
                 pivot.x = 0.5f;
                 pivot.y = 0.0f;
-                size.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;
-                size.y = b_->pos.y;
+                anchor.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;
+                anchor.y = b_->pos.y;
                 FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
             }
             FLU_SIDE(w->Raw<CFeSpriteDef *>(0x50), w->Raw<CFeSpriteDef *>(0x34 + index * 4));
@@ -887,11 +890,11 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
                 w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
                 CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
                 CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);
-                anchor.x = (a_->size.x + a_->pos.x - 16.0f) - (c_->pos.x + 38.0f);
-                anchor.y = 1.9f;
-                size.x = c_->pos.x + 38.0f;
+                size.x = (a_->size.x + a_->pos.x - 16.0f) - (c_->pos.x + 38.0f);
+                size.y = 1.9f;
+                anchor.x = c_->pos.x + 38.0f;
                 pivot.x = 0.0f;
-                size.y = c_->size.y + c_->pos.y;
+                anchor.y = c_->size.y + c_->pos.y;
                 pivot.y = 1.0f;
                 FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
             }
@@ -906,10 +909,10 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
         {
             CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
             CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x34 + index * 4);
-            anchor.x = (a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f);
-            anchor.y = 1.9f;
-            size.x = s_->pos.x + 38.0f;
-            size.y = s_->pos.y;
+            size.x = (a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f);
+            size.y = 1.9f;
+            anchor.x = s_->pos.x + 38.0f;
+            anchor.y = s_->pos.y;
             pivot.x = 0.0f;
             pivot.y = 0.0f;
             FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
