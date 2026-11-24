@@ -4,8 +4,10 @@
 // source at a position with a velocity and a min / max distance:
 //   distance gain   (min / d) ^ rolloff for min < d, 1 inside min (DS3D's inverse distance law; the rolloff is
 //                   the listener object's, which the game sets to 0.01: the game's own volumes carry the
-//                   distance fall-off, the 3D stage adds direction and doppler); out of range beyond the max
-//                   distance (faded out over the last fifth: the port's stand-in for the virtual-voice culling);
+//                   distance fall-off, the 3D stage adds direction and doppler); muted at and beyond the max
+//                   distance, as the original's voices are (RW 0x20BEB0 creates every 3D voice with
+//                   DSBCAPS_CTRL3D | DSBCAPS_MUTE3DATMAXDISTANCE, 0x20010); the port fades over the last fifth
+//                   of the range instead of stepping (the hardware ramps volume changes);
 //   doppler         f' = f * (c + k vl.u) / (c + k vs.u), u = unit vector listener -> source, c = 343.3 m/s,
 //                   k = the listener object's doppler factor (1 in a race, 0 in replays), speeds clamped to c / 2;
 //   panning         the direction in the listener's frame (right / front) as a constant-power stereo pan, with
@@ -116,8 +118,8 @@ bool Rwa3DCompute(const float *pos, const float *vel, float minD, float maxD, Rw
     doppler = doppler < 0 ? 0 : doppler > 10 ? 10 : doppler;
     float dc = dist < minD ? minD : dist > maxD ? maxD : dist;
     out->gain = rolloff == 1.0f ? minD / dc : powf(minD / dc, rolloff);
-    // beyond the max distance the source is out of range: faded out over the last fifth of the range (a step to
-    // silence at the max distance would click; the game's own volumes already fall with distance)
+    // DSBCAPS_MUTE3DATMAXDISTANCE (RW 0x20BEB0): silent at and beyond the max distance; faded out over the last
+    // fifth of the range (a step to silence would click; the game's own volumes already fall with distance)
     if (dist >= maxD)
         out->gain = 0.0f;
     else if (dist > maxD * 0.8f)

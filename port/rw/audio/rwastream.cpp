@@ -60,6 +60,7 @@ const unsigned kVoiceMagic = 0x56535752;    // 'RWSV'
 const int kMaxLayers = 8;
 const uint32_t kBufferFrames = 4096;        // one mixer buffer
 const int kQueueAhead = 6;                  // buffers kept queued per voice (~0.55 s at 44.1 kHz)
+const float kStreamHeadroom = 1.0f;         // 0 mB (see ApplyLevels)
 
 struct RwaStream;
 
@@ -213,8 +214,13 @@ void ApplyLevels(RwaStream *s)
 {
     for (int l = 0; l < s->layerCount; l++) {
         Layer &L = s->layer[l];
+        // a stream voice is a 2D DirectSound buffer; its headroom comes from the stream engine's voice descriptor
+        // (0x200A70 copies it from the class defaults, which are filled at run time and not read here). The port
+        // uses 0 mB, as the game's own music streams set (CAudioStream / CMusicStream: SetHeadroom(0)): with
+        // DirectSound's 2D default of 600 mB the title music would sit 6 dB under the EA Trax menu music, where
+        // agent 9's measurements had them level (pc-port.md "Audio: the Xbox mix")
         if (L.out)
-            paudio::VoiceSetVolume(L.out, s->volume * L.level * PathLevel(L.voice));
+            paudio::VoiceSetVolume(L.out, s->volume * L.level * PathLevel(L.voice) * kStreamHeadroom);
     }
 }
 
@@ -351,14 +357,20 @@ void SetRequested(RwaStream *s, int st)
             for (int l = 0; l < s->layerCount; l++)
                 if (s->layer[l].out)
                     paudio::VoiceSetPaused(s->layer[l].out, true);
+            s->state = 5;
         } else {
+            // 4 (buffering) until AudioEndFrame (RwaStreamsUpdate) has seen the voices filled, as the original's
+            // worker reports 4 while it reads ahead. Reporting 5 at once let CSoundMgr::UpdateEngine's
+            // CStreamVoice::Func_1CB7E0 see "prepared" before CFeStreamVoice::Open's case 5 had set the layer
+            // count at +0x190: Func_1CBA60 then looped over an uninitialised count (heap garbage in the port,
+            // zero on a freshly booted Xbox) and read off the end of the heap (the title-screen crash).
             StartVoices(s);
             Feed(s);
+            s->state = 4;
         }
-        s->state = 5;
         break;
     case 2:   // play
-        if (s->state != 5 || !s->layer[0].out) {
+        if ((s->state != 5 && s->state != 4) || !s->layer[0].out) {
             StartVoices(s);
             Feed(s);
         }
@@ -393,8 +405,19 @@ void RwaStreamsUpdate()
     if (!s_streams)
         return;
     Lock l;
-    for (RwaStream *s = s_streams; s; s = s->next)
+    for (RwaStream *s = s_streams; s; s = s->next) {
         ApplyLevels(s);   // the path voices' levels change without a call into the stream
+        // buffering -> prepared at the end of the audio frame (after UpdateEngine), so the front end's next
+        // CFeStreamVoice::Open poll sees state 5 before the engine update does (see SetRequested)
+        if (s->state == 4 && s->requested == 3 && s->file) {
+            bool filled = true;
+            for (int i = 0; i < s->layerCount; i++)
+                if (s->layer[i].out && !s->layer[i].ended && paudio::VoiceQueued(s->layer[i].out) == 0)
+                    filled = false;
+            if (filled)
+                s->state = 5;
+        }
+    }
 }
 
 extern "C" {
@@ -609,6 +632,14 @@ void RwStreamSetVoiceLevel(int handle, int *lv)
     if (!s)
         return;
     Lock l;
+    if (lv[0] != -1 && (lv[0] < 0 || lv[0] >= kMaxLayers)) {
+        // the caller looped past the stream's layers (CStreamVoice::Func_1CBA60 with an unset count at +0x190)
+        static int warned;
+        if (!warned++)
+            fprintf(stderr, "audio: stream %s: level for layer %d (the game's layer count is unset)\n", s->path,
+                    lv[0]);
+        return;
+    }
     float level;
     memcpy(&level, &lv[1], 4);
     for (int i = 0; i < kMaxLayers; i++)

@@ -1,5 +1,7 @@
-// PC port: the audio mixer and its outputs (port/include/port/audio.h). Voices are mixed with linear-interpolation
-// resampling into 48 kHz stereo float, on SDL3's audio thread or, with no device, on a thread that follows the wall
+// PC port: the audio mixer and its outputs (port/include/port/audio.h). Voices are resampled (linear
+// interpolation) into the 31 DirectSound mix bins through each bin's headroom, in blocks of 256 frames at 48 kHz;
+// the GP (port/audio/gpfx.cpp) runs the effects image on the bins; the six speakers are downmixed to stereo, scaled
+// by the master gain and soft-limited, on SDL3's audio thread or, with no device, on a thread that follows the wall
 // clock; the mix can also be recorded to a WAV file. One lock guards every voice; owners poll for finished buffers.
 #include <port/audio.h>
 #include <port/window.h>   // PortFrameNumber (the hang watchdog)
@@ -37,7 +39,10 @@ struct Voice {
     std::vector<Done> done;
     double pos = 0;             // source frames into queue.front()
     bool paused = false;
-    float volume = 1, left = 1, right = 1, pitch = 1;
+    float volume = 1, pitch = 1;
+    int nbins = 2;
+    BinGain bins[BIN_MAX_PER_VOICE] = {{BIN_FL, 1.0f}, {BIN_FR, 1.0f}};
+    int fxin = -1;              // GP output bin this voice plays (VoiceCreateFxIn), -1 = PCM
     uint64_t played = 0;
     Voice *next = nullptr, *prev = nullptr;
 };
@@ -49,6 +54,23 @@ bool s_started;
 const char *s_kind = "null";
 Voice *s_voices;
 float s_master = 1.0f;
+float s_lfeGain = 0.0f;         // $B3_AUDIO_LFE
+bool s_limit = true;            // $B3_AUDIO_LIMIT=0 turns the limiter off
+bool s_stats;                   // $B3_AUDIO_STATS
+
+// the VP bins, the GP output bins (FX-in sources, read one block later) and the speakers of one block
+enum { BLOCK = 256 };
+float s_binHeadroom[BIN_COUNT];
+float s_vp[BIN_COUNT][BLOCK];
+float s_gpOut[BIN_COUNT][BLOCK];
+float s_gpPrev[BIN_COUNT][BLOCK];
+float s_spk[6][BLOCK];
+float s_tmpL[BLOCK], s_tmpR[BLOCK];
+
+// $B3_AUDIO_STATS: per-bin sums of squares and peaks over a second
+double s_statSq[BIN_COUNT + 2];
+float s_statPeak[BIN_COUNT + 2];
+uint64_t s_statFrames, s_limited;
 
 // WAV recording of the mix
 FILE *s_wav;
@@ -102,16 +124,16 @@ void Finish(Voice *v, bool flushed)
     v->queue.pop_front();
 }
 
-void MixVoice(Voice *v, float *out, int frames)
+// Resamples up to `frames` frames of the voice into l / r (r = l for mono); returns the frames produced (fewer
+// when the queue runs dry).
+int RenderVoice(Voice *v, float *outL, float *outR, int frames)
 {
-    if (v->paused)
-        return;
     double step = (double)v->rate * v->pitch / OUT_RATE;
     if (step <= 0)
-        return;
-    float gl = v->volume * v->left * s_master, gr = v->volume * v->right * s_master;
+        return 0;
     int ch = v->channels;
-    for (int i = 0; i < frames && !v->queue.empty(); i++) {
+    int i = 0;
+    for (; i < frames && !v->queue.empty(); i++) {
         Buffer &b = v->queue.front();
         uint32_t end = b.frames;
         uint32_t i0 = (uint32_t)v->pos;
@@ -140,8 +162,8 @@ void MixVoice(Voice *v, float *out, int frames)
             float r0 = Sample(b, ch, i0, 1), r1 = Sample(*nb, ch, i1, 1);
             r = r0 + (r1 - r0) * frac;
         }
-        out[i * 2] += l * gl;
-        out[i * 2 + 1] += r * gr;
+        outL[i] = l;
+        outR[i] = r;
         v->pos += step;
         uint32_t loopEnd = b.loopEnd ? b.loopEnd : end;
         if (b.loop && v->pos >= loopEnd) {
@@ -155,15 +177,139 @@ void MixVoice(Voice *v, float *out, int frames)
             Finish(v, false);
         }
     }
+    return i;
+}
+
+// VP: the voice into its bins, through each bin's headroom.
+void MixVoice(Voice *v, int frames)
+{
+    if (v->paused || v->volume <= 0 || !v->nbins)
+        return;
+    const float *l = s_tmpL, *r = s_tmpR;
+    int n;
+    if (v->fxin >= 0) {
+        l = r = s_gpPrev[v->fxin];
+        n = frames;
+    } else {
+        n = RenderVoice(v, s_tmpL, s_tmpR, frames);
+        if (v->channels < 2)
+            r = l;
+    }
+    for (int k = 0; k < v->nbins; k++) {
+        int b = v->bins[k].bin;
+        float g = v->volume * v->bins[k].gain * s_binHeadroom[b];
+        if (g <= 0)
+            continue;
+        const float *src = (k & 1) ? r : l;
+        float *dst = s_vp[b];
+        for (int i = 0; i < n; i++)
+            dst[i] += src[i] * g;
+    }
+}
+
+inline float Limit(float x)
+{
+    // soft knee above -1 dBFS (0.891): transparent below, approaches 1.0 asymptotically
+    const float t = 0.891f;
+    float a = fabsf(x);
+    if (a <= t)
+        return x;
+    s_limited++;
+    float y = t + (1.0f - t) * tanhf((a - t) / (1.0f - t));
+    return x < 0 ? -y : y;
+}
+
+void Stats(int frames)
+{
+    for (int b = 0; b < BIN_COUNT; b++)
+        for (int i = 0; i < frames; i++) {
+            float s = b < 6 ? s_spk[b][i] : s_vp[b][i];
+            s_statSq[b] += s * s;
+            if (fabsf(s) > s_statPeak[b])
+                s_statPeak[b] = fabsf(s);
+        }
+    s_statFrames += frames;
+    if (s_statFrames < OUT_RATE)
+        return;
+    static const char *names[6] = {"FL", "FR", "FC", "LFE", "BL", "BR"};
+    char line[1024];
+    int o = snprintf(line, sizeof line, "audio-stats:");
+    for (int b = 0; b < BIN_COUNT + 2; b++) {
+        if (s_statPeak[b] <= 0)
+            continue;
+        double rms = sqrt(s_statSq[b] / s_statFrames);
+        char nm[16];
+        if (b < 6)
+            snprintf(nm, sizeof nm, "%s", names[b]);
+        else if (b < BIN_COUNT)
+            snprintf(nm, sizeof nm, "vp%02X", b);
+        else
+            snprintf(nm, sizeof nm, "%s", b == BIN_COUNT ? "outL" : "outR");
+        o += snprintf(line + o, sizeof line - o, " %s %.1f/%.1f", nm, 20 * log10(rms + 1e-9),
+                      20 * log10(s_statPeak[b] + 1e-9));
+        if (o > (int)sizeof line - 40)
+            break;
+    }
+    fprintf(stderr, "%s dB rms/peak, limited %llu\n", line, (unsigned long long)s_limited);
+    memset(s_statSq, 0, sizeof s_statSq);
+    memset(s_statPeak, 0, sizeof s_statPeak);
+    s_statFrames = 0;
+    s_limited = 0;
+}
+
+void MixBlock(float *out, int frames)
+{
+    memset(s_vp, 0, sizeof s_vp);
+    memset(s_spk, 0, sizeof s_spk);
+    memset(s_gpOut, 0, sizeof s_gpOut);
+    {
+        Lock l;
+        for (Voice *v = s_voices; v; v = v->next)
+            MixVoice(v, frames);
+        // the VP speaker bins go to the outputs; the GP adds its effects' outputs
+        for (int b = 0; b < 6; b++)
+            memcpy(s_spk[b], s_vp[b], sizeof(float) * frames);
+        float *vp[BIN_COUNT], *gp[BIN_COUNT], *spk[6];
+        for (int b = 0; b < BIN_COUNT; b++) {
+            vp[b] = s_vp[b];
+            gp[b] = s_gpOut[b];
+        }
+        for (int b = 0; b < 6; b++)
+            spk[b] = s_spk[b];
+        if (GpLoaded())
+            GpProcess(vp, spk, gp, frames);
+        memcpy(s_gpPrev, s_gpOut, sizeof s_gpPrev);
+    }
+    // downmix 5.1 -> stereo (the LFE dropped unless $B3_AUDIO_LFE), master gain, limiter
+    const float k = 0.70710678f;
+    for (int i = 0; i < frames; i++) {
+        float l = s_spk[BIN_FL][i] + k * s_spk[BIN_FC][i] + k * s_spk[BIN_BL][i] + s_lfeGain * s_spk[BIN_LFE][i];
+        float r = s_spk[BIN_FR][i] + k * s_spk[BIN_FC][i] + k * s_spk[BIN_BR][i] + s_lfeGain * s_spk[BIN_LFE][i];
+        l *= s_master;
+        r *= s_master;
+        if (s_stats) {
+            s_statSq[BIN_COUNT] += l * l;
+            s_statSq[BIN_COUNT + 1] += r * r;
+            s_statPeak[BIN_COUNT] = fabsf(l) > s_statPeak[BIN_COUNT] ? fabsf(l) : s_statPeak[BIN_COUNT];
+            s_statPeak[BIN_COUNT + 1] = fabsf(r) > s_statPeak[BIN_COUNT + 1] ? fabsf(r) : s_statPeak[BIN_COUNT + 1];
+        }
+        if (s_limit) {
+            l = Limit(l);
+            r = Limit(r);
+        }
+        out[i * 2] = l;
+        out[i * 2 + 1] = r;
+    }
+    if (s_stats)
+        Stats(frames);
 }
 
 void Mix(float *out, int frames)
 {
-    memset(out, 0, sizeof(float) * 2 * frames);
-    {
-        Lock l;
-        for (Voice *v = s_voices; v; v = v->next)
-            MixVoice(v, out, frames);
+    for (int done = 0; done < frames;) {
+        int n = frames - done < BLOCK ? frames - done : BLOCK;
+        MixBlock(out + done * 2, n);
+        done += n;
     }
     if (s_wav) {
         int16_t tmp[2048];
@@ -295,8 +441,15 @@ const char *Start()
         return s_kind;
     }
     InitializeCriticalSection(&s_lock);
+    for (int b = 0; b < BIN_COUNT; b++)
+        s_binHeadroom[b] = 0.5f;   // DSHEADROOM_DEFAULT: 1 bit on every mix bin
     if (const char *v = getenv("B3_AUDIO_VOLUME"))
         s_master = (float)atof(v);
+    if (const char *v = getenv("B3_AUDIO_LFE"))
+        s_lfeGain = (float)atof(v);
+    if (const char *v = getenv("B3_AUDIO_LIMIT"))
+        s_limit = *v != '0';
+    s_stats = getenv("B3_AUDIO_STATS") != NULL;
     if (const char *w = getenv("B3_AUDIO_WAV")) {
         if (*w && (s_wav = fopen(w, "wb")) != NULL) {
             WavHeader();
@@ -335,18 +488,76 @@ float MillibelsToGain(long mb)
     return powf(10.0f, mb / 2000.0f);
 }
 
-Voice *VoiceCreate(int channels, int rate)
+long GainToMillibels(float linear)
 {
-    Start();
-    Voice *v = new Voice();
-    v->channels = channels > 1 ? 2 : 1;
-    v->rate = rate > 0 ? rate : 44100;
+    if (linear <= 0.00001f)
+        return -10000;
+    long mb = (long)(2000.0f * log10f(linear));
+    return mb > 0 ? 0 : mb < -10000 ? -10000 : mb;
+}
+
+namespace {
+Voice *Link(Voice *v)
+{
     Lock l;
     v->next = s_voices;
     if (s_voices)
         s_voices->prev = v;
     s_voices = v;
     return v;
+}
+} // namespace
+
+Voice *VoiceCreate(int channels, int rate)
+{
+    Start();
+    Voice *v = new Voice();
+    v->channels = channels > 1 ? 2 : 1;
+    v->rate = rate > 0 ? rate : 44100;
+    return Link(v);
+}
+
+Voice *VoiceCreateFxIn(int gpBin)
+{
+    Start();
+    Voice *v = new Voice();
+    v->channels = 1;
+    v->rate = OUT_RATE;
+    v->fxin = gpBin >= 0 && gpBin < BIN_COUNT ? gpBin : 0;
+    return Link(v);
+}
+
+void VoiceSetMixBins(Voice *v, const BinGain *bins, int count)
+{
+    Lock l;
+    int n = 0;
+    for (int i = 0; i < count && n < BIN_MAX_PER_VOICE; i++) {
+        if (bins[i].bin < 0 || bins[i].bin >= BIN_COUNT)
+            continue;
+        v->bins[n] = bins[i];
+        if (v->bins[n].gain < 0)
+            v->bins[n].gain = 0;
+        n++;
+    }
+    v->nbins = n;
+}
+
+void MixerLock()
+{
+    Start();
+    EnterCriticalSection(&s_lock);
+}
+
+void MixerUnlock() { LeaveCriticalSection(&s_lock); }
+
+void SetBinHeadroom(int bin, int bits)
+{
+    if (bin < 0 || bin >= BIN_COUNT)
+        return;
+    Start();
+    bits = bits < 0 ? 0 : bits > 7 ? 7 : bits;
+    Lock l;
+    s_binHeadroom[bin] = 1.0f / (float)(1 << bits);
 }
 
 void VoiceDestroy(Voice *v)
@@ -425,9 +636,8 @@ void VoiceSetVolume(Voice *v, float linear)
 
 void VoiceSetGains(Voice *v, float left, float right)
 {
-    Lock l;
-    v->left = left < 0 ? 0 : left;
-    v->right = right < 0 ? 0 : right;
+    BinGain b[2] = {{BIN_FL, left}, {BIN_FR, right}};
+    VoiceSetMixBins(v, b, 2);
 }
 
 void VoiceSetPitch(Voice *v, float ratio)

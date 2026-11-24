@@ -6,8 +6,8 @@
 // RenderWare's update pushes them to the hardware voice): 0x80 frequency (+0x50, Hz), 0x100 gain (+0x54, linear),
 // 0x200 pan (+0x58), 0x400 play state changed, 0x800 playing (what RwSoundHandleBusy reports), 0x2000 looped;
 // +0xA4 the wave. The port applies them once a frame (RwaVoicesUpdate, from AudioEndFrame) and clears 0x800 when
-// the mixer has played the wave. Not done yet: 3D position / velocity / distances (Rw20BC40 / Rw20BC60 /
-// RwDspSetPosition / RwSoundSetVelocity are still stubs), the output-path channel levels.
+// the mixer has played the wave. 3D: port/rw/audio/rwa3d.cpp; levels and bins: Apply below (pc-port.md "Audio:
+// the Xbox mix"); FX-in voices (CEngineDsp's two filter voices) play a GP output bin.
 #include <float.h>
 #include <math.h>
 #include <stddef.h>
@@ -21,8 +21,8 @@ namespace {
 
 // An output path (Rw1F6370: a set of mix bins, Rw1F63B0 adds one) and its path voice (Rw1F5AA0) with one level
 // per bin (RwVoiceSetChannelLevel). A voice handle routed to a path voice (Rw20C2D0) plays at the loudest of its
-// levels: the port's output is stereo, so only "silent on every bin" (PlayLooped's second handle) and "audible"
-// matter; the front / rear / centre split is not modelled.
+// speaker levels scaled by its pan (front left / right: the game's stereo configuration folds the rest onto them),
+// and on its effect-send bins (DS 6..30) at their own levels: the engine layers' DSP-filter sends.
 struct RwaPath {
     int count;
     int bins[16];
@@ -31,8 +31,25 @@ struct RwaPathVoice {
     unsigned magic;
     int count;
     float level[16];
+    const RwaPath *path;
 };
 const unsigned kPathVoiceMagic = 0x50415448;   // 'PATH'
+
+// RenderWare's output bin -> DirectSound mix bin (the byte table at 0x3C3D88): 1 FL, 2 FR, 3 BL, 4 BR, 5 centre,
+// 6 LFE, 7 the I3DL2 send, 8.. the effect sends (DS 11..30).
+int DsBin(int rwBin)
+{
+    static const unsigned char kTable[] = {0, 0, 1, 4, 5, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+                                           19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30};
+    return rwBin >= 0 && rwBin < (int)sizeof kTable ? kTable[rwBin] : -1;
+}
+
+// creation flags (the descriptor's first word, kept at +0x28 by 0x20CA50)
+enum : unsigned {
+    C_2D = 0x1000000,          // a 2D voice (no DS3D): stereo pan on the front bins
+    C_HEADROOM = 0x400000,     // own headroom: -mB(descriptor +0x10)
+    C_STREAMING = 0x68000,     // 0x20CA50's streaming / FX-in kinds; 0x20000 without 0x8000 = DSBCAPS_FXIN
+};
 
 struct RwaVoiceHandle {
     unsigned char pad00[0x28];
@@ -49,6 +66,9 @@ struct RwaVoiceHandle {
     float pos[3], vel[3];      // 3D (RwDspSetPosition / RwSoundSetVelocity; pos FLT_MIN = 2D)
     float minDistance, maxDistance;
     paudio::Voice *out;
+    unsigned create;           // creation flags (C_*)
+    float headroom;            // the voice headroom as a linear gain
+    paudio::Voice *fxin;       // an FX-in voice: the GP output bin it plays (CEngineDsp's filter voices)
     RwaVoiceHandle *next;      // every handle (they live as long as the game)
 };
 static_assert(offsetof(RwaVoiceHandle, flags) == 0x28 && offsetof(RwaVoiceHandle, frequency) == 0x50 &&
@@ -76,29 +96,57 @@ void Stop(RwaVoiceHandle *h)
     }
 }
 
-void Apply(RwaVoiceHandle *h)
+// The voice's level and bins as 0x20D0F0 (RenderWare's per-frame voice update) gives them to DirectSound:
+//   volume  = gain x the 3D distance gain (DS3D) x the voice headroom (2D 602 mB, 3D 0 mB, or the voice's own),
+//             and for a 3D voice the HRTF's 6 dB;
+//   bins    = 2D: front left / right from the pan, linear as 0x20D0F0 computes it (L = 1 - pan for pan > 0,
+//             R = 1 + pan for pan < 0: both at 0 dB in the centre; the rear bins fold onto the front in a stereo
+//             configuration); 3D: the port's stereo pan of the position; both scaled by the loudest speaker level
+//             of the voice's output path; plus the path's effect-send bins at their own levels (the engine
+//             layers' DSP-filter send). The mixer adds each bin's 6 dB headroom.
+void Apply(RwaVoiceHandle *h, paudio::Voice *out)
 {
     Rwa3D s3;
-    bool is3d = Rwa3DCompute(h->pos, h->vel, h->minDistance, h->maxDistance, &s3);
-    unsigned rate = RwaWaveRate(h->wave);
-    if (rate && h->frequency > 0)
-        paudio::VoiceSetPitch(h->out, h->frequency * s3.pitch / rate);
+    bool is3d = !(h->create & C_2D) && Rwa3DCompute(h->pos, h->vel, h->minDistance, h->maxDistance, &s3);
+    if (!is3d)
+        s3.gain = s3.left = s3.right = s3.pitch = 1.0f;
+    if (out != h->fxin) {
+        unsigned rate = RwaWaveRate(h->wave);
+        if (rate && h->frequency > 0)
+            paudio::VoiceSetPitch(out, h->frequency * s3.pitch / rate);
+    }
     float level = 1.0f;
+    paudio::BinGain bins[paudio::BIN_MAX_PER_VOICE];
+    int n = 2;
     if (h->path) {
         level = 0.0f;
-        for (int i = 0; i < h->path->count; i++)
-            level = h->path->level[i] > level ? h->path->level[i] : level;
+        const RwaPath *p = h->path->path;
+        for (int i = 0; i < h->path->count; i++) {
+            int b = p ? DsBin(p->bins[i]) : 0;
+            if (b >= 0 && b < 6)
+                level = h->path->level[i] > level ? h->path->level[i] : level;
+        }
+        n += RwaPathVoiceBins((int)(size_t)h->path, bins + 2, paudio::BIN_MAX_PER_VOICE - 2, false);
     }
-    paudio::VoiceSetVolume(h->out, h->gain * level * s3.gain);
+    float l, r;
     if (is3d) {
-        paudio::VoiceSetGains(h->out, s3.left, s3.right);
+        l = s3.left;
+        r = s3.right;
     } else {
-        float p = h->pan < -1 ? -1 : h->pan > 1 ? 1 : h->pan;   // constant-power pan, 0 = centre
-        float a = (p + 1) * 0.785398f;
-        paudio::VoiceSetGains(h->out, cosf(a) * 1.41421f, sinf(a) * 1.41421f);
+        float p = h->pan < -1 ? -1 : h->pan > 1 ? 1 : h->pan;
+        l = p > 0 ? 1 - p : 1;
+        r = p < 0 ? 1 + p : 1;
     }
-    if (!(h->flags & F_LOOPED))
-        paudio::VoiceStopLoop(h->out);
+    bins[0].bin = paudio::BIN_FL;
+    bins[0].gain = l * level;
+    bins[1].bin = paudio::BIN_FR;
+    bins[1].gain = r * level;
+    if (out == h->fxin && h->path)   // an FX-in voice plays on its path's bins only (CEngineDsp: send 0x18, the LFE)
+        n = RwaPathVoiceBins((int)(size_t)h->path, bins, paudio::BIN_MAX_PER_VOICE, true);
+    paudio::VoiceSetMixBins(out, bins, n);
+    paudio::VoiceSetVolume(out, h->gain * s3.gain * h->headroom * (is3d ? kHrtfGain : 1.0f));
+    if (out != h->fxin && !(h->flags & F_LOOPED))
+        paudio::VoiceStopLoop(out);
 }
 
 } // namespace
@@ -120,6 +168,8 @@ void RwaVoicesUpdate()
         }
     }
     for (RwaVoiceHandle *h = s_handles; h; h = h->next) {
+        if (h->fxin)
+            Apply(h, h->fxin);
         if (h->flags & F_STATE) {
             h->flags &= ~F_STATE;
             Stop(h);
@@ -145,7 +195,7 @@ void RwaVoicesUpdate()
             h->flags &= ~F_PLAYING;
             continue;
         }
-        Apply(h);
+        Apply(h, h->out);
     }
 }
 
@@ -162,8 +212,12 @@ bool IsHandle(void *p)
 extern "C" {
 
 // RW 0x0020B450 Rw20B450
-// RwaVoiceCreate: a voice handle on the effects / output path `desc` describes (ignored by the port: stereo out).
-int Rw20B450(int, void *, int, int, int)
+// RwaVoiceCreate (0x20CA50 through 0x1F6050): a voice handle from the descriptor `desc` = {creation flags, +0x04,
+// +0x08 the GP mix bin an FX-in voice reads, +0x0C the mix-bin list, +0x10 the headroom as a linear level}. The
+// flags (the game ORs its own into RenderWare's defaults): 0x1000000 a 2D voice, 0x400000 its own headroom
+// (-mB(+0x10): the channels' 0.5 = 602 mB), 0x20000 (without 0x8000) a DSBCAPS_FXIN voice. Otherwise the device's
+// headroom: 602 mB for 2D voices, 0 for 3D ones (0x20BEB0).
+int Rw20B450(int, void *descp, int, int, int)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)calloc(1, sizeof *h);
     h->frequency = 22050.0f;
@@ -171,6 +225,19 @@ int Rw20B450(int, void *, int, int, int)
     h->pos[0] = h->pos[1] = h->pos[2] = FLT_MIN;
     h->minDistance = 10.0f;
     h->maxDistance = 50.0f;
+    const unsigned *desc = (const unsigned *)descp;
+    h->create = desc ? desc[0] : C_2D;
+    float own = 0;
+    if (desc && (h->create & C_HEADROOM))
+        memcpy(&own, &desc[4], 4);
+    h->headroom = own > 0 ? paudio::MillibelsToGain(paudio::GainToMillibels(own))
+                          : (h->create & C_2D) ? RwaHeadroomGain2D() : RwaHeadroomGain3D();
+    if (desc && (h->create & C_STREAMING) == 0x20000) {
+        h->fxin = paudio::VoiceCreateFxIn((int)desc[2]);
+        paudio::VoiceSetVolume(h->fxin, 0.0f);
+        if (Trace())
+            fprintf(stderr, "audio: FX-in voice %p reads GP bin 0x%X (flags 0x%X)\n", (void *)h, desc[2], h->create);
+    }
     h->next = s_handles;
     s_handles = h;
     return (int)(size_t)h;
@@ -336,6 +403,13 @@ int Rw1F5AA0(int path)
     RwaPathVoice *v = (RwaPathVoice *)calloc(1, sizeof *v);
     v->magic = kPathVoiceMagic;
     v->count = p ? p->count : 0;
+    v->path = p;
+    if (Trace() && p) {
+        fprintf(stderr, "audio: path voice %p bins (RW -> DS):", (void *)v);
+        for (int i = 0; i < p->count; i++)
+            fprintf(stderr, " %d->%d", p->bins[i], DsBin(p->bins[i]));
+        fprintf(stderr, "\n");
+    }
     return (int)(size_t)v;
 }
 
@@ -343,8 +417,16 @@ int Rw1F5AA0(int path)
 void RwVoiceSetChannelLevel(void *voice, int channel, float level)
 {
     RwaPathVoice *v = (RwaPathVoice *)voice;
-    if (v && v->magic == kPathVoiceMagic && channel >= 0 && channel < 16)
+    if (v && v->magic == kPathVoiceMagic && channel >= 0 && channel < 16) {
+        if (Trace() && v->path && channel < v->path->count && DsBin(v->path->bins[channel]) >= 6 &&
+            fabsf(level - v->level[channel]) > 0.05f) {
+            static int n;
+            if (n++ < 400)
+                fprintf(stderr, "audio: path voice %p send DS bin %d level %.3f\n", (void *)v,
+                        DsBin(v->path->bins[channel]), level);
+        }
         v->level[channel] = level;
+    }
 }
 
 // RW 0x0020C2D0 Rw20C2D0
@@ -363,6 +445,23 @@ void Rw20C2D0(void *handle, int pathVoice)
 }
 
 } // extern "C"
+
+int RwaPathVoiceBins(int pathVoice, paudio::BinGain *out, int max, bool speakers)
+{
+    RwaPathVoice *v = (RwaPathVoice *)(size_t)pathVoice;
+    if (!v || v->magic != kPathVoiceMagic || !v->path)
+        return 0;
+    int n = 0;
+    for (int i = 0; i < v->count && i < 16 && n < max; i++) {
+        int b = DsBin(v->path->bins[i]);
+        if (b < 0 || (!speakers && b < 6) || v->level[i] <= 0)
+            continue;
+        out[n].bin = b;
+        out[n].gain = v->level[i];
+        n++;
+    }
+    return n;
+}
 
 float RwaPathVoiceLevel(int pathVoice)
 {

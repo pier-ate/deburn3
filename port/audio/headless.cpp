@@ -38,15 +38,13 @@ int AudioOpenDevice(int, int) { return 1; }
 void AudioDeviceReset() {}
 // PORT 0x0020B3D0 AudioMixerReset
 void AudioMixerReset() {}
-// PORT 0x00209FF0 AudioLoadDspImage
-void *AudioLoadDspImage(int, const void *, int, int, int) { return NewDummy(); }
+// AudioLoadDspImage, AudioSetI3DL2Listener, RwDspPushParam: port/rw/audio/rwadevice.cpp
 // PORT 0x001F77C0 AudioListenerPrepareA
 void AudioListenerPrepareA(int) {}
 // PORT 0x001F7810 AudioListenerPrepareB
 void AudioListenerPrepareB(int) {}
 // PORT 0x0020A1F0 AudioAttachEffects
 void AudioAttachEffects(void *, void *) {}
-void AudioSetI3DL2Listener(void *, const void *) {}
 // AudioCreateListener, AudioSetListenerMode: port/rw/audio/rwa3d.cpp
 
 // PORT 0x001F5F30 RwAudioFree
@@ -69,13 +67,10 @@ void Rw1F8580(int, unsigned *out) { if (out) *out = 0; }
 // PORT 0x001F8B10 Rw1F8B10
 int Rw1F8B10(int, const void *, int) { return 0; }
 // PORT 0x001FB1A0 Rw1FB1A0
-void Rw1FB1A0(int, int) {}
+// (routes a pool sound to its output path; the game calls it only with surround speakers: CSoundPlayer::Init)
+void Rw1FB1A0(int sound, int path) { ATRACE("Rw1FB1A0 sound %x path %x (surround routing)\n", sound, path); }
 // PORT 0x001FBE70 Rw1FBE70
 void Rw1FBE70(void *, void *, int) {}
 
 // streams (RwStream*, Rw1F9050, Rw1F9350, Rw20C280, Rw1FA7D0): port/rw/audio/rwastream.cpp
 }
-
-// a DSP parameter block for a voice's filter (include/audio/dspfilter.h; C++ linkage there)
-struct SDspParam;
-void RwDspPushParam(int, SDspParam *) {}

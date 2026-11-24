@@ -523,7 +523,96 @@ movement is modest in the total but large per source). Clip: build/port/run/race
 Open: the race mix is loud (-11 dB RMS, peaks at full scale): the player-engine channel gains are applied as
 given, the Xbox's mix headroom / DSP stage (and so the absolute level) is not modelled; whether the original
 culled 3D sources at max distance or kept them at the max-distance level (DS3D without MUTE3DATMAXDISTANCE) is a
-guess from the sound (a kilometre-away scrape at 80% can't be right).
+guess from the sound (a kilometre-away scrape at 80% can't be right). (Both answered below, agent 10.)
+
+### Audio: the Xbox mix (agent 10, 2026-11-25): levels, mix bins, the DSP image, the engine filters, reverb
+
+**What the original does** (evidence: XDK 5849 DSound.h + its help file, decompiled to build/agent_port10/chm; RW
+Audio's device code in build/decomp_rw/unassigned.c; B3XboxFx.bin parsed by build/agent_port10/fximage.py; the
+facts are in xbox-platform.md "DirectSound mix levels and the DSP effects image"):
+- **Gain staging.** DirectSound: true volume = mix-bin volume + 3D volume + volume - voice headroom, then each mix
+  bin's own 1-bit (-6 dB) headroom. RenderWare's device gives 2D voices 602 mB and 3D voices 0 mB (the game's
+  descriptor floats 0.5 / 1.0, CSoundMgr::LoadEffects 0x14A4E0); the XDK says the HRTF costs 3D voices another
+  ~6 dB. The player-car channels (LoadChannelLayer 0x1CA820: flags 0x1400000, level 0.5) carry their own 602 mB.
+  So the game's sound effects peak at -12 dBFS per voice, as the XDK intends. The EA Trax music (CAudioStream)
+  sets headroom 0 and front 0 / rear -299 / centre off / LFE -1806 mB.
+- **Routing in a stereo configuration** (the port's XGetAudioFlags): 2D voices pan linearly on FL / FR (both 0 dB in
+  the centre; RW folds rear bins onto the front); the pool sounds (3D) are **not** routed through their effect-send
+  path (CSoundPlayer::Init calls Rw1FB1A0 only in surround; confirmed: never called in a race), so their HRTF output
+  lands on the front bins; the hardware's stereo downmix drops the LFE and folds the rear channels in.
+- **The DSP image** (B3XboxFx.bin, 22 effects): 11 IIR2 "send" effects route effect-send bins 0xD-0x19 to the
+  speakers at +6 dB (B0 = +-1.0 halved; the send for the LFE is an exact unity filter), effects 1 / 2 are
+  Criterion's engine filters, 16 the I3DL2 reverb (reading FX send 0), 17 the crosstalk canceller, the rest rate
+  converters / splitters for the headset voices.
+- **The engine DSP filter voices** (CEngineDsp, src/audio/audio_019.cpp; UpdateEngineDsp 0x159240 from the engine
+  curves, kind 1): the player's 16 engine channel layers send to DS bins 0x11 / 0x12 (path bins RW 14 / 15, traced:
+  `path voice .. 14->17` / `15->18`) at a level from the engine curves; effect 1 / 2 filters the send (in a race:
+  fc >= 7.6 kHz (omega saturates), Q 1, gain A 0..0.08, gain B 1.0, input gain 4, drive ~2: a dry copy with a
+  touch of distortion); an FX-in voice (flags 0x1420007: 2D, own headroom 602 mB, DSBCAPS_FXIN reading GP bin
+  0x11 / 0x12) plays the result at the player car's gain m_mix into path bin RW 0x15 = FX send 13 -> IIR2 effect
+  14 -> **the LFE**. So the engine filters are a subwoofer feed; on a stereo Xbox their output is dropped.
+- **Reverb**: the game calls AudioSetI3DL2Listener every time its room level moves (C_vt_003AD188 0x13EF40):
+  decay 10.05 s, HF ratio 0.23, reflections -602 mB at 20 ms, reverb +198 mB at 30 ms, diffusion / density 100,
+  room -10000 in the front end, easing (300 mB per frame) to -5000 in a race and -2500 when a local car has flag
+  +0x1161 & 2 (never set in the Silver Lake run). With room -5000 the late reverb sits ~48 dB under its send, and
+  in stereo nothing feeds the send (FX send 0 is only on the pool sounds' surround path): the stereo mix has no
+  audible reverb.
+- **3D culling**: RW creates every 3D voice with DSBCAPS_MUTE3DATMAXDISTANCE (0x20BEB0): sources are muted at and
+  beyond their max distance (agent 9's guess was right).
+
+**Port:**
+- port/audio/mixer.cpp: voices mix into the 31 DS bins (up to 8 per voice, stereo channels alternating over the
+  list as the XDK documents) through each bin's headroom (1 bit default, `SetBinHeadroom`), in 256-frame blocks;
+  the GP runs; the six speakers are downmixed (L = FL + 0.707 C + 0.707 BL, LFE dropped unless `$B3_AUDIO_LFE=<gain>`),
+  then the master gain and **a soft limiter above -1 dBFS as the last safety net** (it never engaged in the runs
+  below; `$B3_AUDIO_LIMIT=0` turns it off). `$B3_AUDIO_STATS=1` prints each active bin's RMS / peak per second.
+  FX-in voices (`VoiceCreateFxIn`) play a GP output bin one block later.
+- port/audio/gpfx.cpp (new): the GP. Loads the image, recognises effects by code size (IIR2, splitter, rate
+  converter, crosstalk, I3DL2 reverb, the B3 engine filter), takes routing and parameters from the state blocks the
+  game edits with SetEffectData, and runs native versions: IIR2 as `y = 2 (B0 x + .. + A2 y2)`; the engine filter
+  as B x dry + A x a state-variable low-pass of the driven input (an approximation: its DSP code is not readable);
+  crosstalk as a copy (no HRTF to cancel); the reverb as the port's own feedback delay network (two diffusing
+  all-passes, six early-reflection taps after the reflections delay, eight lines with per-line decay and HF damping
+  from decay time / HF ratio / HF reference, room and room-HF on the send, the late level normalised by the
+  lines' energy). `$B3_GPLOG=1` prints the live parameters every 2 s. Checked standalone (build/agent_port10/
+  rvtest.cpp + rvbuild.py): a 10 ms burst into FX send 0 with decay 2.0 s, HF ratio 1 decays with T60 = 2.04 s;
+  with the game's tunnel listener (room -2500, decay 10.05 s, HF ratio 0.23) T60 = 8.1 s broadband (the HF
+  decays faster), 15 dB under room -1000.
+- port/rw/audio/rwadevice.cpp (new): AudioLoadDspImage (the device: loads the image named in the descriptor,
+  headrooms, the default listener, the send effects' coefficients), AudioSetI3DL2Listener, RwDspPushParam.
+- rwavoice.cpp: handles parse their descriptor (2D / 3D, own headroom, FX-in); levels as 0x20D0F0 (gain x 3D gain
+  x headroom (x HRTF 0.5 for 3D), linear 2D pan, the path's speaker level, its effect sends on their own bins).
+  rwasound.cpp: pool sounds at 0 mB + HRTF. rwastream.cpp: stream voices at 0 mB (inferred: the stream engine's
+  voice descriptor comes from class defaults filled at run time; the game's own music streams set 0, and 600 would
+  put the title music 6 dB under the menu music). dsstream.cpp: real mix-bin assignment and volumes, the 600 mB 2D
+  default, headroom as set.
+
+**Measured** (paced headless Single Event race to frame 13000, `B3_AUDIO=null`, before = the same tree without
+these changes, build/agent_port10/base.wav / new2.wav, analysed with build/agent_port10/wavan.py and rmsseries.py):
+race part (160-217 s): median RMS -10.6 -> -17.6 dBFS, peaks 0.0 -> -4.8 dBFS, clipped samples 0.71% -> 0, limiter
+idle; the bins (B3_AUDIO_STATS): FL / FR -20.5 dB, BL / BR -22.5 (the music's rear sends), engine sends 0x11 / 0x12
+-24 dB, the LFE -31 dB (dropped in stereo). Title music (_femain.rws): -23.4 -> -29.4 dB RMS (the 6 dB bin
+headroom). Clips in build/port/run: `mix_race_before.wav` / `mix_race_after.wav` (20 s from 192 s),
+`mix_title_before.wav` / `mix_title_after.wav` (15 s), `mix_reverb_tunnel_test.wav` (the GP reverb on a noise
+burst with the game's tunnel listener, +18 dB so the tail is audible).
+
+**Approximate / open:** the engine filter's exact DSP code and so its tone (only reaches the LFE); the stream
+voices' headroom (0 mB inferred); HRTF filtering and the crosstalk canceller (level only); the reverb is the
+port's algorithm, not reverb24k's; a surround configuration (XGetAudioFlags is in port/platform/xapi.cpp) would
+route the pool sounds through the IIR2 sends and the reverb and could be downmixed by this mixer. The DS level
+mapping RW applies, `mB(x * 0.999369 + 0.00063)` (a -64 dB floor), is not applied (inaudible).
+
+**Crash fixed on the way** (coordinator's report: intermittent title-screen crash in CStreamVoice::Func_1CBA60):
+reproduced in 1 of 3 paced Vulkan title runs (access violation reading the heap's end at frame ~300).
+CSoundMgr::UpdateEngine's CStreamVoice::Func_1CB7E0 calls Func_1CBA60 as soon as the stream reports 5
+(prepared); Func_1CBA60 loops over the layer count at voice+0x190, which only CFeStreamVoice::Open's case 5 sets.
+The port reported 5 synchronously on the prepare request, so the engine update could see it first and loop over
+an uninitialised count (heap garbage in the port's CRT malloc; zero on a freshly booted Xbox). rwastream.cpp now
+reports 4 (buffering) until AudioEndFrame, after the engine update, has seen the voices filled, as the original's
+worker does; RwStreamSetVoiceLevel also ignores layer indices out of range and says so once. 12 of 12 paced runs
+pass. The crash streams (Func_150E80, FadeOutStream) read the same count without any Open; they are safe only while
+the pool's memory happens to be zero: zero-filling RenderWare's DefaultMalloc (port/rw/plcore/bamemory.cpp, the
+graphics area) would make every such read match the Xbox.
 
 ## Race (agent 6, 2026-11-24): from the front end into a race, through the finish
 

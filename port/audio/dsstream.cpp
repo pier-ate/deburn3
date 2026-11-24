@@ -5,9 +5,10 @@
 // delivered on the game's thread, from every call into the stream API (the game polls GetStatus each frame); on the
 // Xbox they come from a DPC. Flushed packets complete with XMEDIAPACKET_STATUS_FLUSHED (E_ABORT).
 //
-// Volume (millibels), headroom (millibels of attenuation, 0..10000) and the mix bins: the front left / right bin
-// volumes become the voice's left / right gains; the centre bin is folded into both at -3 dB; rear and LFE bins
-// are dropped (stereo output). Frequency: SetFrequency changes the playback rate.
+// Volume (millibels), headroom (millibels of attenuation, 0..10000; 600 by default for a 2D stream) and the mix
+// bins (SetMixBins assigns up to 8, a stereo stream's channels alternating over them; SetMixBinVolumes sets their
+// volumes) go to the mixer voice as DirectSound computes them: bin volume + volume - headroom; the mixer adds the
+// bins' own headroom and downmixes the speakers. Frequency: SetFrequency changes the playback rate.
 #include <xtl.h>
 
 #include <port/audio.h>
@@ -36,7 +37,9 @@ struct Stream : IDirectSoundStream {
     uint32_t nextToken, firstToken;     // token of pending.front() = firstToken
     bool paused;
     LONG volume, headroom;
-    float mixLeft, mixRight;
+    int nbins;
+    DWORD bin[8];
+    LONG binVolume[8];
     std::vector<int16_t> scratch;
 };
 
@@ -66,11 +69,35 @@ void Service(Stream *s)
     }
 }
 
+// true volume = mix bin volume + volume - headroom (the XDK's SetHeadroom remarks); the mixer adds each bin's own
+// headroom (1 bit by default)
 void ApplyGain(Stream *s)
 {
     float g = paudio::MillibelsToGain(s->volume) * paudio::MillibelsToGain(-s->headroom);
     paudio::VoiceSetVolume(s->voice, g);
-    paudio::VoiceSetGains(s->voice, s->mixLeft, s->mixRight);
+    paudio::BinGain b[8];
+    for (int i = 0; i < s->nbins; i++) {
+        b[i].bin = (int)s->bin[i];
+        b[i].gain = paudio::MillibelsToGain(s->binVolume[i]);
+    }
+    paudio::VoiceSetMixBins(s->voice, b, s->nbins);
+}
+
+// SetMixBins / the descriptor's lpMixBins: the bins (NULL = the default: front left and right)
+void AssignBins(Stream *s, LPCDSMIXBINS bins)
+{
+    if (!bins || !bins->lpMixBinVolumePairs) {
+        s->nbins = 2;
+        s->bin[0] = DSMIXBIN_FRONT_LEFT;
+        s->bin[1] = DSMIXBIN_FRONT_RIGHT;
+        s->binVolume[0] = s->binVolume[1] = 0;
+        return;
+    }
+    s->nbins = bins->dwMixBinCount < 8 ? (int)bins->dwMixBinCount : 8;
+    for (int i = 0; i < s->nbins; i++) {
+        s->bin[i] = bins->lpMixBinVolumePairs[i].dwMixBin;
+        s->binVolume[i] = bins->lpMixBinVolumePairs[i].lVolume;
+    }
 }
 
 void ApplyFormat(Stream *s)
@@ -113,8 +140,9 @@ HRESULT WINAPI DirectSoundCreateStream(LPCDSSTREAMDESC d, LPDIRECTSOUNDSTREAM *o
                                    s->fmt.nSamplesPerSec ? s->fmt.nSamplesPerSec : 44100);
     s->paused = false;
     s->volume = 0;
-    s->headroom = 0;
-    s->mixLeft = s->mixRight = 1.0f;
+    // DSSTREAMHEADROOM_DEFAULT_2D (600 mB) / _3D (0)
+    s->headroom = (d->dwFlags & 0x10 /* DSSTREAMCAPS_CTRL3D */) ? 0 : 600;
+    AssignBins(s, d->lpMixBins);
     s->nextToken = s->firstToken = 0;
     ApplyGain(s);
     if (Trace())
@@ -203,28 +231,34 @@ HRESULT WINAPI IDirectSoundStream_SetHeadroom(LPDIRECTSOUNDSTREAM ps, DWORD h)
     return S_OK;
 }
 
-HRESULT WINAPI IDirectSoundStream_SetMixBins(LPDIRECTSOUNDSTREAM, LPCDSMIXBINS) { return S_OK; }
+HRESULT WINAPI IDirectSoundStream_SetMixBins(LPDIRECTSOUNDSTREAM ps, LPCDSMIXBINS bins)
+{
+    Stream *s = (Stream *)ps;
+    AssignBins(s, bins);
+    ApplyGain(s);
+    return S_OK;
+}
 
+// Volumes of bins already assigned (it never reassigns; the XDK's remarks).
 HRESULT WINAPI IDirectSoundStream_SetMixBinVolumes(LPDIRECTSOUNDSTREAM ps, LPCDSMIXBINS bins)
 {
     Stream *s = (Stream *)ps;
     Service(s);
     if (!bins || !bins->lpMixBinVolumePairs)
         return S_OK;
-    float left = 0, right = 0, centre = 0;
     for (DWORD i = 0; i < bins->dwMixBinCount; i++) {
         const DSMIXBINVOLUMEPAIR &p = bins->lpMixBinVolumePairs[i];
-        float g = paudio::MillibelsToGain(p.lVolume);
-        if (p.dwMixBin == DSMIXBIN_FRONT_LEFT)
-            left = g;
-        else if (p.dwMixBin == DSMIXBIN_FRONT_RIGHT)
-            right = g;
-        else if (p.dwMixBin == DSMIXBIN_FRONT_CENTER)
-            centre = g;
+        for (int k = 0; k < s->nbins; k++)
+            if (s->bin[k] == p.dwMixBin)
+                s->binVolume[k] = p.lVolume;
     }
-    s->mixLeft = left + centre * 0.7071f;
-    s->mixRight = right + centre * 0.7071f;
     ApplyGain(s);
+    if (Trace()) {
+        fprintf(stderr, "audio: stream %p mix bins:", (void *)s);
+        for (int k = 0; k < s->nbins; k++)
+            fprintf(stderr, " %lu:%ld", (unsigned long)s->bin[k], s->binVolume[k]);
+        fprintf(stderr, " (volume %ld, headroom %ld)\n", s->volume, s->headroom);
+    }
     return S_OK;
 }
 

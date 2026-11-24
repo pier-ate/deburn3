@@ -224,3 +224,54 @@ are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "
   reserved byte, 32 bytes of nibbles interleaved per channel in 4-byte groups, low nibble first), 64 samples per
   channel: the header sample, then 63 nibbles (the last nibble is unused).
 
+## DirectSound mix levels and the DSP effects image (PC port agent 10, 2026-11-25)
+
+From the XDK 5849 headers (`DSound.h`) and its help (`XDK/doc/XboxSDK.chm`, decompiled with `hh -decompile` into
+build/agent_port10/chm: "Audio Levels" best-practices chapter 7, SetHeadroom, SetMixBinHeadroom, "Setting
+Individual Mixbin Destinations", "The Surround Experience"), and the game's RenderWare Audio device code
+(build/decomp_rw/unassigned.c 0x20A540, 0x20BEB0, 0x20CA50, 0x20D0F0). The port's model: pc-port.md "Audio: the
+Xbox mix".
+- **Level equation**: true volume (mB) = mix-bin volume + 3D volume + SetVolume - voice headroom, then the mix
+  bin's own headroom. **Voice headroom** (SetHeadroom, mB, 0..10000): default 600 for 2D buffers / streams
+  (`DSBHEADROOM_DEFAULT_2D`), 0 for 3D and submix voices; "the HRTF processing applies the equivalent of 6-dB
+  attenuation", so 2D and 3D voices balance. **Mix-bin headroom** (IDirectSound::SetMixBinHeadroom, in bits,
+  0..7): default 1 (-6 dB) on every bin. So a full-scale voice peaks at -12 dBFS by default; the XDK recommends
+  -12 dBFS peaks and -22..-26 dB RMS for dialogue. Volumes below -64 dB (`DSBVOLUME_HW_MIN`) are silent.
+- **Mix bins** (`DSMIXBIN_*`): 0 FL, 1 FR, 2 centre, 3 LFE, 4 BL, 5 BR, 6..9 the 3D (crosstalk) bins, 10 the I3DL2
+  send, 11..30 FX sends 0..19, 31 submix; a voice uses at most 8; a stereo voice's channels alternate over its bin
+  list (left, right, left, ..). Default for mono / stereo: FL + FR.
+- **Stereo downmix** (the MCP's own): the LFE is discarded; rear channels are "mixed with the front speakers at
+  reduced volume" (stereo) or merged into a mono surround (Dolby Surround).
+- **3D voices with `DSBCAPS_MUTE3DATMAXDISTANCE`**: RenderWare creates every 3D hardware voice with flags
+  `CTRL3D | MUTE3DATMAXDISTANCE` (0x20010, 0x20BEB0: `-(is3D) & 0x20010` unless the handle is 2D, flag 0x1000000),
+  so the original **does cull 3D sources at their max distance** (muted there and beyond).
+- **RenderWare's device** (0x20A540): DirectSoundCreate, DirectSoundUseLightHRTF, DownloadEffectsImage (0x20A3F0,
+  with DSEFFECTIMAGELOC {I3DL2 index, crosstalk index} from the descriptor), the 2D / 3D voice headrooms as -mB of
+  descriptor floats (+0x38 / +0x34; Burnout 3 passes 0.5 / 1.0 = 602 / 0 mB), SetDopplerFactor 1, the default
+  I3DL2 listener (room -10000: silent) when +0x1C is set, then SetEffectData on the send effects listed in the
+  descriptor's {effect, mix bin} pairs (+0x40..): offset 0x1C (B0) = +1.0 for the pairs at +0x40..+0x60, -1.0 for
+  +0x68..+0x88, offsets 0x20..0x2C = 0. Voice handles (0x20CA50): flag 0x400000 = own headroom -mB(descriptor
+  +0x10), 0x1000000 = 2D, 0x68000 = the streaming kinds (0x20000 without 0x8000 = a `DSBCAPS_FXIN` buffer reading
+  GP mix bin descriptor +0x08). The per-frame update (0x20D0F0): SetVolume(mB(listener gain x 3D gain x gain x
+  0.999369 + 0.00063)), 2D pan as linear mix-bin volumes (L = 1 - pan for pan > 0, R = 1 + pan for pan < 0), the
+  path levels on non-speaker bins, RenderWare bin -> DS bin through the table at 0x3C3D88 (RW 1..6 = FL, FR, BL,
+  BR, C, LFE; 7 = I3DL2; 8.. = FX sends 0..), and for stereo / mono speakers 2D voices' rear bins fold onto the
+  front (4 -> 0, 5 -> 1). RwDspPushParam 0x20A1B0 is SetEffectData(effect = +0, offset = +4, data, size, deferred);
+  AudioSetI3DL2Listener 0x20A200 copies the 12-dword DSI3DL2LISTENER to device +0x34 for the next commit.
+- **Effects image format** (dsstdfx.bin, B3XboxFx.bin; parser build/agent_port10/fximage.py): code and state
+  blocks from 0x818, then `{effect count, total scratch, count x DSEFFECTMAP {code offset, code size, state offset,
+  state size, Y offset, Y size, scratch offset, scratch size}}` and a trailer. The code is not plain DSP56300
+  words (the image and the XDK's `bin/*.scr` hold the same bytes, a few relocated); the states are 24-bit values
+  in dwords: +0 scratch base, +4 scratch size, +8 Y base, +0xC Y size, +0x10 output mode (2 = mix, 0 = overwrite:
+  FX_MIXOUTPUT), +0x14.. inputs, outputs, parameters. DSP addresses: VP mix bin n = 0x1400 + 0x20 n, GP mix bin n
+  = 0xC00 + 0x20 n, others GP temporaries. The XDK's `Source/DSound/dsp/ini/*state.ini` name the parameters
+  (iir2: B0 B1 B2 A1 A2, stored halved: y = 2 (B0 x + ..)).
+- **B3XboxFx.bin** (24,332 bytes, 22 effects): 0 splitter (zeroes temporaries), 1 / 2 Criterion's engine filter
+  (code 0x214, state 0x5C; in VP bin 0x11 / 0x12, out GP bin 0x11 / 0x12), 3 rate converter (FX send 15 -> temp),
+  4..14 IIR2 sends: 4..8 read FX bins 0x19, 0xD, 0xE, 0xF, 0x10, 9..13 read 0x13..0x17, into FL, FR, BL, BR, FC;
+  14 reads 0x18 into the LFE with coefficients that make it exactly unity (B0 0.5, B1 -0.645, B2 0.276, A1 0.645,
+  A2 -0.276, halved), 15 splitter (temp -> centre), 16 the I3DL2 reverb (reverb24k.scr; input VP bin 11 = FX
+  send 0, outputs FL FR BL BR + temporaries), 17 crosstalk (VP 3D bins -> FL FR BL BR), 18..21 rate converters
+  (FX sends 16..19 -> GP bins, the headset voices). The I3DL2 index is 0x10 and the crosstalk index 0x11, as the
+  game's descriptor says.
+

@@ -12,6 +12,18 @@ unsigned RwaWaveRate(const unsigned char *wave);
 void RwaVoicesUpdate();
 // The loudest level of a path voice (Rw1F5AA0), -1 if `pathVoice` is not one.
 float RwaPathVoiceLevel(int pathVoice);
+// A path voice's levels as DirectSound mix bins (RenderWare's bin -> DSMIXBIN table at 0x3C3D88): speaker bins
+// (DS 0..5) are skipped when `speakers` is false; returns the count written (at most `max`).
+int RwaPathVoiceBins(int pathVoice, paudio::BinGain *out, int max, bool speakers);
+
+// The device (port/rw/audio/rwadevice.cpp): the voice headrooms as linear gains (2D 602 mB, 3D 0 mB from the
+// game's descriptor) and the speaker configuration (1 stereo, 2 mono, 4 surround).
+float RwaHeadroomGain2D();
+float RwaHeadroomGain3D();
+int RwaSpeakerConfig();
+// The Xbox HRTF's level (the XDK: "the HRTF processing applies the equivalent of 6-dB attenuation", so 3D voices
+// with 0 mB headroom balance 2D voices with 600 mB); the port pans 3D voices without HRTF filtering.
+const float kHrtfGain = 0.5f;
 
 // Streams (port/rw/audio/rwastream.cpp): a stream's output voice (RwStreamGetVoice) and its routing to a path
 // voice (Rw20C2D0); RwaStreamsUpdate (AudioEndFrame) re-applies the path levels.
