@@ -36,10 +36,10 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     case 3:
         text = 0xFB;
         break;
-    case 4:
-        text = 0xFD;
+    case 5:                 // the byte table 0x72468[5 - 1] = 4 -> 0x72360 (0xFD); case 4 -> 0x72367 (0xFC):
+        text = 0xFD;        // switchcheck.py (the harness masks the tables: 4 -> 0xFD / 5 -> 0xFC matched too)
         break;
-    case 5:
+    case 4:
         text = 0xFC;
         break;
     case 6:

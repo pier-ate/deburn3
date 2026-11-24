@@ -16,7 +16,7 @@ enum ESaveError
     SAVEERR_DEVICE      = 5,    // ERROR_GEN_FAILURE
     SAVEERR_NOT_FOUND   = 9,    // file/path not found, no more files, bad name
     SAVEERR_CORRUPT     = 10,   // CRC, seek, write fault, ...
-    SAVEERR_FULL        = 11,   // ERROR_DISK_FULL
+    SAVEERR_FULL        = 11,   // ERROR_HANDLE_DISK_FULL (39; ERROR_DISK_FULL 112 is SAVEERR_FAILED)
     SAVEERR_12          = 12,
     SAVEERR_FAILED      = 13,
 };

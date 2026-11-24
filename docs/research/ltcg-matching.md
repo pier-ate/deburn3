@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-21; 150 sections, 439 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-25; 151 sections, 443 KB
 
 | # | Section | File |
 |---|---|---|
@@ -576,6 +576,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 558 | w17: limits of the register-allocation rules | this file |
 | 559 | r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21) | this file |
 | 560 | w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21) | this file |
+| 561 | switchcheck.py: switch tables the harness cannot see (2026-11-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5380,4 +5381,57 @@ Also: `seg->inner = 0.0f` before `seg->outer = q2.x` (the game stores +0x24 then
 source position (before/after the pos stores: same 742); the game does not.
 Negative: skew vector reusing `wgt`'s slot (685, reverted); 0x12AC0 body = matrix + 0x80 / matrix = body - 0x80
 (362 / 334): the allocator ranks the in-place-derived `body` above `matrix` however they are derived.
+
+## switchcheck.py: switch tables the harness cannot see (2026-11-25)
+
+A harness MATCH does not check a switch's case values when the switch compiles to a table. harness.py masks
+addresses, and the jump table and byte index table are data that VC 7.1 places after the function's code. A
+wrong `case` label gives the same instructions, and only the table differs. FlowOptionsResult 0x674A0 had
+`case 65` where the game has `case 64`. The game's `add ecx,-6; cmp ecx,0x47; ja; movzx ecx,[ecx+0x67620];
+jmp [ecx*4+0x67604]` has byte table entry 3 for 64 and the default for 65. The function matched in the harness,
+but the PC port froze after Crash mode's totals. A compare-tree switch is safe: its case values are `cmp`
+immediates, and harness.same compares any number that is not an image address on both sides.
+
+`python tools/switchcheck.py [tu ..] [--va 0x..] [--nonmatching]` works from the last harness builds, with no
+compile, in about 15 s for the whole tree. It writes build/reports/switchcheck.tsv. For each `jmp [r*4+T]` on
+both sides it walks back to find:
+- a byte table `movzx r,byte [s+B]`;
+- the range check, one of `cmp r,N` + `ja`/`jae`, `mov edi,N .. cmp r,edi` (0x1A4260), or `and r,M`;
+- the bias, one of `add r,-k`, `sub`, `dec`, `inc`, or `lea r,[s-k]`.
+
+If the bound sits in a register set in another block (0x7CF30's `cmp eax,ecx`), the tool reads the byte table up
+to the next table or up to the first byte that no dword entry backs.
+
+The tool maps each case value to its arm as an instruction index. In a MATCH the indices are the same on both
+sides. In a NONMATCHING function they are aligned through the address-masked instruction diff, so the tool
+compares the case partition first.
+
+Kinds, MATCH: CASES (a wrong label), ARMORDER (the arms call the same callee, so only the block order
+differs), DEFAULT, RANGE, COUNT, UNRES. Kinds, NONMATCHING: GROUPS (a value shares its arm with values other
+than the game's), SHAPE, and ARMS? (weak: mostly alignment noise). Tests: tools/test_switchcheck.py. With
+`--build`, the test builds a scratch copy of the TU with `case 65` under build/test_switchcheck/. The harness
+says MATCH, and switchcheck says CASES `64: i86@0x675ca / def; 65: def / i86@0x675ca`.
+
+First tree-wide run, 2026-11-25: 286 MATCH functions and 146 NONMATCHING functions have tables.
+- **0x722C0** C_vt_003AC054::Open (screens_002): case 4 was text 0xFD and case 5 was 0xFC. The game's byte
+  table 0x72468 gives 4 -> 0x72367 (`mov eax,0xFC`) and 5 -> 0x72360 (0xFD). This was a behaviour bug, and an
+  earlier attempt had already "tried the case 4/5 labels swapped". The fix keeps the 0xFD arm first in the
+  source (`case 5:` before `case 4:`), because VC lays out the blocks in source order. MATCH kept.
+- **0x1B43C0** CSaveDevice::TranslateError: the full-disk arm is ERROR_HANDLE_DISK_FULL (39), not
+  ERROR_DISK_FULL (112, which falls to the default). This was a behaviour bug, now fixed. MATCH kept.
+- **0x68C50** C_vt_003AC1DC::OnMessage: ARMORDER. The game puts case 0x1B's body (Func_7EE90) before case 0x1A's.
+  The harness accepted the crossed blocks because it also masks call targets, and the address mapping stayed
+  consistent 1:1. The fix writes `case 0x1B` first. MATCH kept.
+- **0x76FD0** ForceCompletion (NONMATCHING, GROUPS): the takedown and time arms are cases 3 and 4 (the table at
+  0x771B0), not 2 and 3. Cases 2 and 5 do nothing. This was a behaviour bug, now fixed. The score stays 76.
+- Open: **0x1BDE00** BuddyStateCallback (MATCH, CASES). Behaviour is the same. The game's table sends 1 and 2
+  straight to the `return` and login arms, while ours sends them to the default, whose `if (event == 1/2)`
+  tests lead to the same code. Two forms were tried. `case 1: case 2:` labels on the default changed nothing,
+  and a second `switch (event)` scored 56. **0x923F0**: ours tail-merges the case 4 and case 19 PollDialog4
+  arms, which the game keeps apart. **0x57040** StepBarWidget: ours has a byte+dword table where the game has a
+  plain one.
+
+Rule: run switchcheck.py before a play build, and after changing a switch in a harness-MATCH function. When
+two arms swap with the same callees (ARMORDER), reorder the case bodies in the source. The table order follows
+the case values, and the block order follows the source.
 

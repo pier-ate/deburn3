@@ -56,8 +56,8 @@ int CSaveDevice::TranslateError()
     case ERROR_CANNOT_MAKE:
         m_error = SAVEERR_CORRUPT;
         break;
-    case ERROR_DISK_FULL:
-        m_error = SAVEERR_FULL;
+    case ERROR_HANDLE_DISK_FULL:    // 39, not ERROR_DISK_FULL (112 -> default): the byte table 0x1B446C
+        m_error = SAVEERR_FULL;     // (switchcheck.py; the harness masks the tables)
         break;
     case ERROR_SUCCESS:
         m_error = SAVEERR_NONE;

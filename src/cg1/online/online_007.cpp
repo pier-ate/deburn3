@@ -169,6 +169,9 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
     case 6: error = 0x09; break;
     case 7: error = 0x0D; break;
     default:
+        // switchcheck.py CASES 1, 2 (same behaviour): the game's table sends 1 and 2 straight to the return /
+        // login arms (0x1BDE2D, 0x1BDE60) while ours sends them here; tried `case 1: case 2:` labels on this
+        // arm (no change) and a second switch(event) for 1/2 (score 56)
         error = 0x11;
         if (event == 1)
             return;

@@ -27,11 +27,11 @@ void C_vt_003AC1DC::OnMessage(int msg, int a, int b, int c)
         case 0x19:
             CONV_ALIGN_NEED();
             break;
+        case 0x1B:      // the game's arm order (0x68C9B before 0x68CA7; switchcheck.py ARMORDER: the harness
+            g_screenMgr.m_s180C.Func_7EE90();   // masks call targets, so 0x1A/0x1B's arms crossed still matched)
+            return;
         case 0x1A:
             g_screenMgr.m_s180C.Func_7EF80();
-            return;
-        case 0x1B:
-            g_screenMgr.m_s180C.Func_7EE90();
             return;
         }
         break;
