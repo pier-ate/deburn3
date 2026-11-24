@@ -278,6 +278,52 @@ def is_ctor(md, xbe, fn):
     return False
 
 
+# Constructor wrappers whose constructor only stores member vtables (`mov eax,this; jmp ctor`, the ctor a run of
+# `mov dword [eax+d],vtable`). The port's compiled constructor gives the members the compiler's vtables, whose slots
+# follow the matched source's placeholder names, not the game's slot order (C_vt_003ABE4C's update at 0x6FDA0 is
+# slot 0 in the XBE but named Slot1 in src/, so the compiled vtable's slot 0 trapped at the end of a race). After the
+# marker the replay therefore stores the XBE's own vtables, whose slots the start-up already redirected to the port's
+# functions (tools/portcode.py), as the MVP link did (src/frontend/screenmgr.cpp B3_MVP s_screenVts).
+VTABLE_CTORS = {
+    0x26AED0,   # g_screenMgr 0x559390: CScreenMgr::CScreenMgr 0x63B80 (99 member vtables)
+}
+
+
+def vtable_stores(md, xbe, wrapper):
+    """[(address, size, value)]: the vtable stores of a VTABLE_CTORS constructor, read from the XBE's code."""
+    this = ctor = None
+    for ins in md.disasm(xbe.read(wrapper, 0x40), wrapper):
+        if ins.mnemonic == "mov" and ins.operands[0].type == capstone.x86.X86_OP_REG and \
+                ins.operands[1].type == capstone.x86.X86_OP_IMM and ins.reg_name(ins.operands[0].reg) == "eax":
+            this = ins.operands[1].imm
+        elif ins.mnemonic in ("jmp", "call") and ins.operands[0].type == capstone.x86.X86_OP_IMM:
+            ctor = ins.operands[0].imm
+            break
+    if this is None or ctor is None:
+        raise SystemExit(f"portxcu: vtable constructor wrapper {wrapper:#x} has an unexpected shape")
+    out = []
+    regs = {}                                    # a vtable shared by several members goes through a register
+    for ins in md.disasm(xbe.read(ctor, 0x1000), ctor):
+        if ins.mnemonic == "ret":
+            return out
+        ops = ins.operands
+        if ins.mnemonic == "mov" and len(ops) == 2 and ops[0].type == capstone.x86.X86_OP_REG and \
+                ops[1].type == capstone.x86.X86_OP_IMM and ins.reg_name(ops[0].reg) != "eax":
+            regs[ins.reg_name(ops[0].reg)] = ops[1].imm & 0xFFFFFFFF
+            continue
+        if ins.mnemonic == "mov" and len(ops) == 2 and ops[0].type == capstone.x86.X86_OP_MEM and \
+                ops[0].size == 4 and ins.reg_name(ops[0].mem.base) == "eax" and ops[0].mem.index == 0:
+            if ops[1].type == capstone.x86.X86_OP_IMM:
+                out.append((this + ops[0].mem.disp, 4 | PTR, ops[1].imm & 0xFFFFFFFF))
+                continue
+            if ops[1].type == capstone.x86.X86_OP_REG and ins.reg_name(ops[1].reg) in regs:
+                out.append((this + ops[0].mem.disp, 4 | PTR, regs[ins.reg_name(ops[1].reg)]))
+                continue
+        raise SystemExit(f"portxcu: constructor {ctor:#x} is not a vtable-store run at {ins.address:#x}: "
+                         f"{ins.mnemonic} {ins.op_str}")
+    raise SystemExit(f"portxcu: constructor {ctor:#x} has no ret")
+
+
 def shape(md, xbe, fn):
     out = []
     for ins in md.disasm(xbe.read(fn, 0x400), fn):
@@ -310,6 +356,8 @@ def main():
         if is_ctor(md, xbe, fn):
             out.append((fn, 0, slot))
             ctors += 1
+            if fn in VTABLE_CTORS and os.environ.get("B3_XCU_VTABLES", "1") != "0":   # 0: A/B test without
+                out.extend(vtable_stores(md, xbe, fn))
             continue
         try:
             w = m.run(md, fn)
