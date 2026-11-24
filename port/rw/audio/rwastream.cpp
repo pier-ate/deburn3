@@ -414,8 +414,11 @@ void RwaStreamsUpdate()
             for (int i = 0; i < s->layerCount; i++)
                 if (s->layer[i].out && !s->layer[i].ended && paudio::VoiceQueued(s->layer[i].out) == 0)
                     filled = false;
-            if (filled)
+            if (filled) {
                 s->state = 5;
+                if (Trace())
+                    fprintf(stderr, "audio: stream %s prepared (reports 5)\n", s->path);
+            }
         }
     }
 }

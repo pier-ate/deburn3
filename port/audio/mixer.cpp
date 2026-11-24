@@ -2,7 +2,7 @@
 // interpolation) into the 31 DirectSound mix bins through each bin's headroom, in blocks of 256 frames at 48 kHz;
 // the GP (port/audio/gpfx.cpp) runs the effects image on the bins; the six speakers are downmixed to stereo, scaled
 // by the master gain and soft-limited, on SDL3's audio thread or, with no device, on a thread that follows the wall
-// clock; the mix can also be recorded to a WAV file. One lock guards every voice; owners poll for finished buffers.
+// clock (the game's clock when it is virtual: NullThread); the mix can also be recorded to a WAV file. One lock guards every voice; owners poll for finished buffers.
 #include <port/audio.h>
 #include <port/window.h>   // PortFrameNumber (the hang watchdog)
 
@@ -183,15 +183,24 @@ int RenderVoice(Voice *v, float *outL, float *outR, int frames)
 // VP: the voice into its bins, through each bin's headroom.
 void MixVoice(Voice *v, int frames)
 {
-    if (v->paused || v->volume <= 0 || !v->nbins)
+    if (v->paused)
         return;
+    bool silent = v->volume <= 0 || !v->nbins;
     const float *l = s_tmpL, *r = s_tmpR;
     int n;
     if (v->fxin >= 0) {
+        if (silent)
+            return;
         l = r = s_gpPrev[v->fxin];
         n = frames;
     } else {
+        // A silent voice still plays on (as an Xbox voice at -100 dB or a 3D voice muted at its max distance does):
+        // its position advances and its buffers complete. Skipping it left every one-shot beyond its max distance
+        // "playing" for ever, holding one of CSoundPlayer's 140 pool voices; once the pool ran dry
+        // CSoundPlayer::Play returned 0 and CAmbientLoop::UpdateVoices 0x142B00 called SetParams on a null voice.
         n = RenderVoice(v, s_tmpL, s_tmpR, frames);
+        if (silent)
+            return;
         if (v->channels < 2)
             r = l;
     }
@@ -343,17 +352,51 @@ void SDLCALL SdlCallback(void *, SDL_AudioStream *stream, int additional, int)
     }
 }
 
+// The game's clock is virtual (port/xd3d/device.cpp PortQueryPerformanceCounter: $B3_VCLOCK, default on with
+// $B3_FPS=0): Swap n is at n / 59.94 s, however fast the host runs. $B3_AUDIO_NULLCLOCK=wall|game overrides
+// which clock the null output follows.
+bool GameClockVirtual()
+{
+    if (const char *c = getenv("B3_AUDIO_NULLCLOCK"))   // "wall": the null output follows the wall clock regardless
+        return strcmp(c, "wall") != 0;
+    const char *v = getenv("B3_VCLOCK");
+    const char *f = getenv("B3_FPS");
+    return v ? atoi(v) != 0 : (f && atof(f) == 0);
+}
+
+// The null output consumes the voices at the wall-clock rate, or, when the game's clock is virtual (an unpaced
+// scripted run), at the game's rate: 48000 / 59.94 frames per Swap. A one-shot sound then lasts as many game frames
+// as on the Xbox; at the wall-clock rate an unpaced race at 250 fps held each one 4x longer and CSoundPlayer's
+// 140-voice pool ran far fuller than the game expects. While the frame counter stands still (a loading loop
+// waiting on a stream) the mix falls back to the wall clock, so such waits still end.
 DWORD WINAPI NullThread(void *)
 {
     LARGE_INTEGER f, t0, t;
     QueryPerformanceFrequency(&f);
     QueryPerformanceCounter(&t0);
+    const bool gameClock = GameClockVirtual();
+    uint32_t lastFrame = PortFrameNumber();
+    LONGLONG lastMove = t0.QuadPart, lastT = t0.QuadPart;
+    double stalled = 0;   // output frames added by the wall clock while the game's frames stood still
     uint64_t mixed = 0;
     static float buf[4096];
     for (;;) {
         Sleep(5);
         QueryPerformanceCounter(&t);
-        uint64_t due = (uint64_t)((double)(t.QuadPart - t0.QuadPart) / f.QuadPart * OUT_RATE);
+        uint64_t due;
+        if (gameClock) {
+            uint32_t fr = PortFrameNumber();
+            if (fr != lastFrame) {
+                lastFrame = fr;
+                lastMove = t.QuadPart;
+            } else if ((double)(t.QuadPart - lastMove) / f.QuadPart > 0.1) {
+                stalled += (double)(t.QuadPart - lastT) / f.QuadPart * OUT_RATE;
+            }
+            due = (uint64_t)(fr * (OUT_RATE / 59.94) + stalled);
+        } else {
+            due = (uint64_t)((double)(t.QuadPart - t0.QuadPart) / f.QuadPart * OUT_RATE);
+        }
+        lastT = t.QuadPart;
         while (mixed < due) {
             int n = due - mixed < 2048 ? (int)(due - mixed) : 2048;
             Mix(buf, n);
@@ -468,7 +511,8 @@ const char *Start()
     } else {
         s_kind = "null";
         CreateThread(NULL, 0, NullThread, NULL, 0, NULL);
-        fprintf(stderr, "b3port: audio: null output (voices consumed in real time)\n");
+        fprintf(stderr, "b3port: audio: null output (voices consumed in %s time)\n",
+                GameClockVirtual() ? "game" : "real");
     }
     if (const char *h = getenv("B3_HANGDUMP")) {
         DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &s_gameThread, 0, FALSE,

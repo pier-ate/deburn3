@@ -115,6 +115,66 @@ void Play(RwaSound *s)
                 (s->flags & 0x04) ? ", looped" : "");
 }
 
+// $B3_AUDIOPOOL=1: once a second, the game's one-shot voice pool (CSoundPlayer, g_soundMgr.m_player at 0x0040B844:
+// 140 CVoice of 0x40 bytes from +4, the free stack's count at +0x2884, refilled by CSoundPlayer::Update 0x1CD620
+// from the voices CVoice::IsPlaying 0x1CCDD0 calls stopped): free count, voices held, looped ones, the most held
+// waves. CSoundPlayer::Play 0x1CD8D0 returns 0 once the stack is empty, and several callers do not check.
+bool PoolLog()
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("B3_AUDIOPOOL") != NULL;
+    return on != 0;
+}
+
+void PoolCensus(unsigned frame)
+{
+    const unsigned char *player = (const unsigned char *)0x0040B844;
+    unsigned freeCount = *(const unsigned *)(player + 0x2884);
+    struct Name { const char *name; int count, looped; };
+    Name names[140];
+    int nnames = 0, held = 0, looped = 0;
+    for (int i = 0; i < 0x8C; i++) {
+        const unsigned char *v = player + 4 + i * 0x40;
+        const RwaSound *s = *(RwaSound *const *)(v + 0x0C);
+        unsigned char type = v[0x34], fl = v[0x37];
+        bool playing;
+        if (type == 2)
+            playing = (fl & 8) != 0;
+        else if (fl & 0x40)
+            playing = (fl & 0x80) != 0;
+        else
+            playing = s && (s->flags & 2);
+        if (!playing && !(fl & 1))
+            continue;
+        held++;
+        bool lp = (fl & 0x40) != 0;
+        looped += lp;
+        static char unnamed[256][16];   // no wave: "?<type>/<flags>"
+        const char *nm = s && s->wave ? (const char *)(size_t)U32(s->wave, 0x04) : unnamed[fl];
+        if (!(s && s->wave))
+            snprintf(unnamed[fl], sizeof unnamed[fl], "?t%u/f%02X%s", type, fl, s && (s->flags & 2) ? "p" : "");
+        int k = 0;
+        while (k < nnames && strcmp(names[k].name, nm))
+            k++;
+        if (k == nnames)
+            names[nnames++] = {nm, 0, 0};
+        names[k].count++;
+        names[k].looped += lp;
+    }
+    fprintf(stderr, "audiopool: frame %u free %u held %d looped %d live %d:", frame, freeCount, held, looped,
+            [] { int n = 0; for (RwaSound *s = s_live; s; s = s->next) n++; return n; }());
+    for (int pass = 0; pass < 8 && nnames; pass++) {
+        int best = 0;
+        for (int k = 1; k < nnames; k++)
+            if (names[k].count > names[best].count)
+                best = k;
+        fprintf(stderr, " %s x%d%s", names[best].name, names[best].count, names[best].looped ? "L" : "");
+        names[best] = names[--nnames];
+    }
+    fprintf(stderr, "\n");
+}
+
 } // namespace
 
 unsigned RwaWaveRate(const unsigned char *w) { return w ? U32(w, 0x2C) : 0; }
@@ -228,6 +288,8 @@ void AudioEndFrame()
                     s->maxDistance, s3.gain, s3.left, s3.right, s3.pitch);
         }
     }
+    if (PoolLog() && s_time % 60 == 0)
+        PoolCensus(s_time);
     RwaVoicesUpdate();
     RwaStreamsUpdate();
 }

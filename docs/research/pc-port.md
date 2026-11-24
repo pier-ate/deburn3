@@ -266,7 +266,9 @@ disk by a hash of the source (`$B3_CACHE`, default `cache/` in the working direc
 xemu's NV2A vertex-program and register-combiner decoders (`hw/xbox/nv2a/`) are the reference for the semantics.
 
 **Window and input:** SDL3 (window, Vulkan surface, gamepads and keyboard into the XInput shim), fetched by a script
-into `build/port/deps/` (never committed). The game renders at 640x480; the backend scales to the window.
+into `build/port/deps/` (never committed). The game renders at 640x480; the backend scales to the window. (Since
+agent 13 the backend renders at a multiple of that and can show the Xbox's anamorphic widescreen: "Internal resolution
+and widescreen".)
 
 **First visible goal:** the front end. Its screens are 2D (textured quads through RenderWare's Im2D and the game's
 2D batches), so a clear, textured-quad pipeline, fixed-function texture stages and alpha blending should show them.
@@ -614,6 +616,60 @@ pass. The crash streams (Func_150E80, FadeOutStream) read the same count without
 the pool's memory happens to be zero: zero-filling RenderWare's DefaultMalloc (port/rw/plcore/bamemory.cpp, the
 graphics area) would make every such read match the Xbox.
 
+### Audio robustness (agent 12, 2026-11-25): silent voices play on; the pool crash
+
+**The crash** (agent 11's Europe race, out_eu3: access violation reading 0x36 in CVoice::SetParams 0x1CC3E0 <-
+CAmbientLoop::UpdateVoices 0x142B00 <- CAmbientLoop::Update 0x142690 <- CAudioGame1A90::Func_145F60). The ambient
+loop (one per car: the `crashescap` scrape loop) starts its two pitched voices with two CSoundPlayer::Play 0x1CD8D0
+calls (AmbientLoopStart 0x142990) and afterwards updates them whenever voiceA is set, without testing voiceB (the
+game's own code, no null check). Play pops a voice off the one-shot player's free stack (140 CVoices at
+g_soundMgr.m_player 0x40B844 + 4, the free count at +0x2884), which CSoundPlayer::Update 0x1CD620 refills every frame
+with the voices CVoice::IsPlaying 0x1CCDD0 calls stopped, and returns 0 when the stack is empty. With exactly one
+voice left, voiceA got it and voiceB 0: the next frame crashed. On the Xbox the pool never runs dry.
+
+**Root cause: the mixer skipped silent voices.** `MixVoice` (port/audio/mixer.cpp) returned before rendering when a
+voice's volume was 0, so a silent voice's position never advanced and its buffers never completed. Every 3D one-shot
+beyond its max distance (rwa3d gain 0, the port's stand-in for DSBCAPS_MUTE3DATMAXDISTANCE) therefore stayed
+"playing" (RwaSound +0x8A bit 1) for ever and kept its pool voice. Measured with the new `$B3_AUDIOPOOL=1` census
+(rwasound.cpp: once a second the free count, voices held, looped ones and the most-held waves) on the Europe repro:
+free 140 -> 90 at the race load, then one-shots piled up and never left (`trafficone23` x13, `impactworl22` x10,
+`trafficone13` x9, `impactworl12` x9, constant for thousands of frames), free 18 at frame 15600, 3 at 16200. On the
+Xbox a muted voice plays on: a voice at -100 dB, or a 3D voice muted at its max distance, still advances and ends
+(and a channel's second handle at level 0 stays in step with the first). Fix: a silent voice is rendered (position,
+loop, buffer completion) and only its mixing into the bins is skipped. FX-in voices are skipped as before.
+
+**Also: the null output follows the game's clock.** In an unpaced run (`B3_FPS=0`, virtual clock) the game runs
+3-5x real time while the null output consumed voices at the wall-clock rate, so every one-shot held its pool voice
+3-5x as many game frames as on the Xbox. When the game clock is virtual (`$B3_VCLOCK`, default with `B3_FPS=0`) the
+null output now mixes 48000 / 59.94 frames per Swap (`PortFrameNumber`); when the frame counter stands still for
+100 ms (a loading loop polling a stream) it falls back to the wall clock so such waits end. `$B3_AUDIO_NULLCLOCK=wall`
+/ `game` overrides. The log line says `voices consumed in game time`.
+
+**Results** (unpaced Vulkan, `B3_AUDIO=null`, `B3_AUDIOPOOL=1`, build/agent_port12/run.ps1, out_<tag>/err.log):
+before the fix, eu1 (Europe, 17,500 frames): free 18 at 15600, 3 at 16200 (the crash's window). After:
+
+| run | track / mode | frames | lowest free | result |
+| --- | --- | --- | --- | --- |
+| eu2 | Europe, Single Event race | 20,000 | 63 | no crash; steady ~75 free |
+| eu3wall | Europe, the silent-voice fix alone (`B3_AUDIO_NULLCLOCK=wall`) | 20,000 | 52 | no crash |
+| fe1, fe2 | Far East race (rt held 14,000 / 16,000 frames) | 26,000 / 28,000 | 53 / 47 | no crash |
+| us1 | USA race (rt held 18,000 frames) | 30,000 | 56 | no crash |
+| crash1 | Single Event Crash | 24,000 | 106 | no crash (see below) |
+| mp1 | split-screen Multiplayer race (`B3_PADS=2`, both pads driving) | 26,000 | 45 | no crash, results screen |
+
+In a race 36 pool voices are reserved without a wave (CVoice +0x37 bit 0, `?t0/f01` in the census) and ~30 hold
+looped sounds (engines `eng_` / `ex_` of the AI cars, `tar` / `gvl` tyres, the ten `crashescap` loops); one-shots
+come and go. The census reads the game's memory at Xbox addresses, so it is valid only for this XBE.
+
+**Limits compared with the Xbox.** The port has no hardware-voice limit at all: DirectSound streams
+(dsstream.cpp), RW voice handles (rwavoice.cpp), pool sounds (rwasound.cpp) and stream layers (rwastream.cpp) each get
+a mixer voice on demand (`std::vector`/list, no cap), where the Xbox APU has 256 voices (64 of them 3D). The pools
+that can run out are the game's own (CSoundPlayer's 140 voices and 16 channels, CVoicePool's stream voices, the bank
+list), sized as on the Xbox; they stay within bounds as long as voices end when the Xbox's do, which the fixes above
+restore. RenderWare's own sound objects (Rw1FAFA0) are calloc'd, never failing. The only fixed-size table left is
+rwastream.cpp's 8 layers / 4 segments per stream, checked when the header is parsed (every .rws on the disc has 1-2
+layers, 1 segment); `headless.cpp`'s 256-entry dummy ring is unused.
+
 ## Race (agent 6, 2026-11-24): from the front end into a race, through the finish
 
 **State:** a scripted run goes title -> profile (autosave off) -> World Tour -> Crash Nav USA -> Silver Lake -> Race
@@ -872,7 +928,10 @@ Time crash cameras with letterbox bars and tumbling cars: out_crash2, out_boost.
   out_glow3). The draw log now prints a combiner draw's c0, alpha test and depth function.
 
 **Wrong or unverified (open):**
-- **Huge orange glow discs** next to road-works lamps and along some roads (out_glow1/shot_12500.png, out_fe3/
+- ~~**Huge orange glow discs**~~ (agent 13: not a port bug; the original draws them too. They are the road-works
+  arrow boards: texture 0x00DCC680 is an atlas of an arrow of glowing lamps, 0x00DB7080 the red lane-closed X.
+  xemu screenshots of the original show the same disc chains: "Internal resolution and widescreen" below.)
+  Old note: next to road-works lamps and along some roads (out_glow1/shot_12500.png, out_fe3/
   shot_16000.png, out_roadrage/shot_17000.png): chains of 50-200 px discs, drawn over the trees. They are three
   world-stream draws at the end of the main view (vs 0x11 / ps 0x10, alpha blended, z write on, fog on, textures
   0x00DB7080 / 0x00DCC680 (256x256 / 128x128 DXT5, diffuse 0xFF606060), from EntityMgr_RenderStream ->
