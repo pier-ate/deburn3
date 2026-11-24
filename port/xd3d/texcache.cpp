@@ -260,6 +260,22 @@ gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
         e.hash = 0;
     }
     e.usedFrame = g_xd3d.frame;
+    // $B3_DUMPTEX=<data> in a $B3_DRAWLOG frame: the whole texture (every level) as the draw sees it, once per frame,
+    // as tex_<data>_<frame>.bin
+    static const char *s_dumpAll = getenv("B3_DUMPTEX");
+    static DWORD s_dumpedFrame = 0xFFFFFFFFu;
+    if (s_dumpAll && XDrawLogFrame() && s_dumpedFrame != g_xd3d.frame && strtoul(s_dumpAll, NULL, 16) == t->Data) {
+        s_dumpedFrame = g_xd3d.frame;
+        char name[64];
+        snprintf(name, sizeof name, "tex_%08lX_%lu.bin", (unsigned long)t->Data, (unsigned long)g_xd3d.frame);
+        if (FILE *f = fopen(name, "wb")) {
+            fwrite(XMem(t->Data), 1, XFaceBytes(t) * (e.cube ? 6 : 1), f);
+            fclose(f);
+        }
+        fprintf(stderr, "b3port: xd3d: wrote %s (format 0x%02lX, %lux%lu, %lu levels, cache hash %016llX)\n", name,
+                (unsigned long)fmt, (unsigned long)e.w, (unsigned long)e.h, (unsigned long)e.levels,
+                (unsigned long long)e.hash);
+    }
     if (e.checkedFrame != g_xd3d.frame) {
         e.checkedFrame = g_xd3d.frame;
         uint64_t h = ContentHash(e, t, palette);

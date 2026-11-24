@@ -106,7 +106,14 @@ extern "C" BOOL WINAPI PortDeleteFileA(LPCSTR name)
 extern "C" DWORD WINAPI XGetLanguage(VOID) { return XC_LANGUAGE_ENGLISH; }
 extern "C" DWORD WINAPI XGetGameRegion(VOID) { return XC_GAME_REGION_NA; }
 extern "C" DWORD WINAPI XGetVideoStandard(VOID) { return 1; }   // XC_VIDEO_STANDARD_NTSC_M
-extern "C" DWORD WINAPI XGetVideoFlags(VOID) { return 0; }
+// $B3_WIDESCREEN=1: the dashboard's widescreen setting (XC_VIDEO_FLAGS_WIDESCREEN = 1). CGraphicsManager::Construct
+// reads it (m_widescreen) and SetView / SetSplitViews then project 16:9 into the 640x480 buffer; the graphics backend
+// shows that picture at 16:9 (port/gfx/gfx.h WidescreenRequested).
+extern "C" DWORD WINAPI XGetVideoFlags(VOID)
+{
+    const char *e = getenv("B3_WIDESCREEN");
+    return e && atoi(e) != 0 ? 0x00000001 : 0;
+}
 extern "C" DWORD WINAPI XGetAVPack(VOID) { return 0; }
 extern "C" DWORD WINAPI XGetAudioFlags(VOID) { return XC_AUDIO_FLAGS_STEREO; }
 

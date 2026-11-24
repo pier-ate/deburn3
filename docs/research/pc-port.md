@@ -13,6 +13,7 @@ build stays the reference; port code sits behind configuration and never changes
 | Platform layer | **SDL3** (window, input, audio output, files, threads) | Portable from day one |
 | Pointer size | **32-bit x86 Windows first**; 64-bit later | Asset loaders read files in place and turn stored 32-bit offsets into pointers (`FixupInline` in `src/render/graphicsmgr.cpp`, the `.bgv` / `streamed.dat` tables). 64-bit needs separate on-disk and in-memory types; it is the real gate for Linux and macOS, not the graphics API. |
 | CPU baseline (2026-11-24) | **`/arch:AVX`** for the whole port build (user accepted) | The matched code reads float[4] / colour data through aligned `CVec4` loads that VC 7.1's frames lined up and the port's do not; VEX encodings take unaligned memory operands, so compiler-generated SSE no longer faults. Needs an AVX CPU (2011+); hand-written legacy-SSE `__asm` in src/ stays emulated by port/platform/sseemu.cpp (Race section). |
+| Resolution / widescreen (2026-11-25) | Render targets scaled **inside the backend** (default 2x when played, 1x scripted); widescreen = the Xbox's own anamorphic mode via XGetVideoFlags | The game and port/xd3d keep their native sizes, so no game code or Xbox-emulation code changes; 4:3 HUD in 16:9 left open ("Internal resolution and widescreen") |
 | RenderWare | Decompile it as plain readable C, port build only | Not in the matching scope (the XBE build keeps the extracted code), so no matching constraints. librw would replace the scene graph the game does not use and has no audio. |
 
 Prior art to study: UnleashedRecomp (Xbox 360 recompilation; console shaders translated to HLSL, D3D12 + Vulkan
@@ -283,7 +284,8 @@ and widescreen".)
   the host (2026-11-24): port 0 always (the keyboard), plus one port per connected gamepad, plugged and unplugged
   at run time (XGetDeviceChanges reports both), so local multiplayer works with two controllers; `B3_PADS=n` fixes
   ports 0..n-1 instead (scripted multiplayer runs). F11 toggles borderless fullscreen; `B3_FULLSCREEN=1` starts in it.
-- **Run aids:** `B3_GFX=vulkan|headless`, `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
+- **Run aids:** `B3_GFX=vulkan|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
+  resolution and widescreen"), `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
   `B3_FRAMES=n`, `B3_INPUT=frame:[pad/]button[:frames],..` (scripted pads, also headless; `900:1/a` = pad 1),
   `B3_INPUTLOG=1`,
   `B3_DRAWLOG=<frames>`, `B3_WATCH=va,..`, `B3_VSYNC=0`, `B3_VK_VALIDATION=1`, `B3_CACHE`, `B3_DXC`.
@@ -957,6 +959,75 @@ culling, `z` depth only, `p` unchanged; in `B3_DRAWLOG` frames the first 8 verti
 coordinates, `*p` for every vertex-program draw; build/agent_port11/clipz.py turns them into screen x, y and z/w);
 `$B3_SPRITEDEBUG=2` also unbinds the textures; the draw log adds `c0 .. atest .. zf ..` for combiner draws and
 `bop` for a blend op other than ADD; the fps figure on the progress line.
+
+### Internal resolution and widescreen (agent 13, 2026-11-25); the glow discs are the game's
+
+Runs: build/agent_port13/run.ps1 (agent 11's script with `-exe b3port13.exe`), outputs in build/agent_port13/out_<tag>/.
+
+**The orange glow discs are not a port bug.** The draws agent 11 found (world stream, vs 0x11 / ps 0x10, SRCALPHA /
+INVSRCALPHA, z write on, c0.a = the type record's factor 1.0) use two road-works textures, both DXT5 with real
+content (dumped at the draw: `$B3_DUMPTEX` in a `$B3_DRAWLOG` frame now writes the whole texture as the draw sees it,
+tex_<data>_<frame>.bin; build/agent_port13/dxt.py decodes DXT1/5 levels): 0x00DCC680 (128x128) is an arrow of lamps
+with soft glow halos (the arrow boards; the scroll constant c[0x63] steps the lit lamps), 0x00DB7080 (256x256) a red X
+(lane closed; agent 11 had dumped only this one, at its first upload). The geometry goes through the same
+c[0x70..0x73] transform as every other world draw. A run of the **original in xemu** (xemurun on b3.xiso, port 1246,
+own HDD copy, `tools/macros/race.keys` with `--shots race+60:3`; build/xemurun/runs/20261125_005641_b3_mvp/) shows the
+same thing: 161.jpg has a chain of 50-200 px orange discs drawn over the trees next to the camera, 183.jpg / 192.jpg
+the glowing `>>>>` / `<<<<` arrow boards (build/agent_port13/glow_verdict.png: three xemu shots, then ours). The
+motion blur of the race smears the near ones into streaks on both. Nothing to fix.
+
+**Internal resolution** (`$B3_RES_SCALE=<factor>`, 1-8, fractions allowed, or `$B3_RES_HEIGHT=<pixels>`; default **2**
+when played, **1** in scripted runs, i.e. when `B3_INPUT`, `B3_SCREENSHOT` or `B3_FRAMES` is set, so unattended
+screenshots and the tools that read them stay 640x480; headless always 1). Done entirely in the backend
+(port/gfx/gfx.h `RenderScaleX/Y`, `ScaledW/H`): the Vulkan backend creates every render target and depth buffer (the
+back buffer, the 640x480 scene target, the blur chain, the 128x128 reflection and cube faces, the 64x32 sky
+gradient) at the scaled size and scales the rectangles it is given (Clear rects, the scissor: edges rounded
+separately so neighbours stay adjacent). Nothing else changes, because everything else was already resolution
+independent: vertex programs and pretransformed / 2D vertices are turned into clip space with the game's own target
+size (xd[0] = 2 / native size in port/xd3d/draw.cpp), the Vulkan viewport is the whole image, point sprites are
+expanded in native pixels and converted the same way (so they grow with the scale), linear render targets are
+sampled with normalized coordinates (texScale = 1 / the native size). The game, port/xd3d included, keeps seeing
+640x480 and its own target sizes. Screenshots and `$B3_SHOTRT` dumps are written at the image's real size.
+
+Checked at 1x / 2x / 3x (sheets and crops in build/agent_port13): title, the on-screen keyboard and menus
+(cmp_kb.png: same layout, smoother glyph edges), the race HUD (cmp_hud.png), a Single Event race (cmp_3d.png:
+geometry, sparks streaks and the red X signs sharper), the Silver Lake lake reflection at 2x (out_lake2/
+shot_12000.png; render targets out_lake2/rt_*: 128x128 -> 256x256 reflection, 64x32 -> 128x64 gradient, rt_sheet.png),
+a Crash-mode crash with spark streaks, point-sprite sparks and debris at 2x (cmp_sparks.png), the split-screen
+Multiplayer race at 2x (out_mp2/shot_16000.png: both views, their HUDs and the seam in place), and 4x for speed.
+Nothing broke. Expected differences, not fixed: post passes keep their native texel offsets (the blur chain and bloom
+sample at native-texel spacing in larger images: slightly less blur per tap, no visible artefact); line primitives
+stay 1 pixel wide; texture detail does not increase (the textures are the game's).
+
+**Frame rates** (unpaced, Vulkan, the Single Event script, mean of the progress lines from frame 10800 to 13500, one
+run at a time; i7-13700K + RX 9060 XT): 1x 209 fps, 2x 213, 3x 217, 4x (2560x1920) 227, widescreen 2x (1707x960)
+186. The differences are the races' own divergence: the renderer is CPU / submission bound and the internal
+resolution costs nothing measurable up to 4x.
+
+**Widescreen** (`$B3_WIDESCREEN=1`): the game has the Xbox's own anamorphic widescreen, driven by the dashboard
+setting, not an in-game option (no "widescreen" text in the XBE or in the extracted disc data, ASCII or UTF-16):
+CGraphicsManager::Construct 0x3C8A0 sets m_widescreen (gm+0x0D) from
+`XGetVideoFlags() & XC_VIDEO_FLAGS_WIDESCREEN`, OpenRenderWare adds video-mode flag 0x10, and SetView 0x2F380 /
+SetSplitViews 0x2F480 then give every view ratio 16:9 (split screen 32:9 / 8:9) and aspect 1.2 / 1.62 / ... instead of
+4:3 and 1.0: the 3D is projected 16:9 into the same 640x480 buffer, which a 16:9 TV stretches. Nothing else in src/
+reads the flag, so the HUD, menus and movies are drawn for 640x480 and come out 33 % wider, as on the console. The port
+now returns the flag from XGetVideoFlags (port/platform/xapi.cpp) and the backend widens its images by 4/3 (square
+pixels: 853x480 at 1x, 1707x960 at 2x) and shows them at 16:9 (window and fit). Checked: race (out_ws2/shot_12000.png:
+correct 16:9 perspective, the car and the world not stretched, the HUD stretched), menus (out_ws2/shot_9000.png,
+stretched like the console's).
+
+Not done: **a 16:9 projection with the HUD and menus kept at 4:3.** What it would take: the 2D draws into the back
+buffer (the 2D library's vertex program 0x3F7B18 with its c95 screen transform, pretransformed XYZRHW draws, the
+font / sprite batches of src/cg1/render2d) would get a horizontal squeeze of 3/4 about x = 320 (one more term in
+ScreenToClip, e.g. xd[0].w as an x scale), while the full-screen passes into the same buffer must keep the full width:
+CompositeView's scene quad (it samples the scene target at gm+0x890), the bloom pass (vs 0x444), fades, the front-end
+movie backgrounds. They can be told apart per draw (a render-target texture on stage 0, or a quad that spans x = 0..640
+in screen space, which needs the transformed positions of the 2D program's vertices on the CPU), and HUD elements
+anchored to the screen edges would then sit at the edges of a centred 4:3 area rather than at the 16:9 edges. A cleaner
+route is per-widget anchoring in the HUD layout code (src/hud), which is a src/ change and so a port override.
+
+**Debug aids added:** `$B3_DUMPTEX` + `$B3_DRAWLOG` (above); the start-up line names the internal resolution
+(`graphics backend: vulkan, internal resolution 1280x960 (x2, x2), shown at 1.333:1`).
 
 ## Movies (agent 9, 2026-11-24)
 

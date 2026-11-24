@@ -19,6 +19,7 @@
 #include "../shadercache.h"
 #include <port/window.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -327,8 +328,14 @@ void Transition(VkCommandBuffer cmd, VkImage image, VkImageAspectFlags aspect, V
                          NULL, 1, &b);
 }
 
-Texture CreateTextureImpl(const TextureDesc &d)
+Texture CreateTextureImpl(const TextureDesc &dIn)
 {
+    // render targets and depth buffers at the internal resolution (gfx.h RenderScaleX); desc keeps the image's own size
+    TextureDesc d = dIn;
+    if (d.flags & (TEX_RENDER_TARGET | TEX_DEPTH)) {
+        d.width = ScaledW(d.width);
+        d.height = ScaledH(d.height);
+    }
     Image im = Image();
     im.desc = d;
     if (!im.desc.levels)
@@ -477,8 +484,9 @@ bool CreateSwapchain()
 // ---- init ----
 bool InitImpl(const InitDesc &desc)
 {
-    int scale = 2;
-    s.window = PortWindowCreate(desc.title, (int)desc.width * scale, (int)desc.height * scale, SDL_WINDOW_VULKAN);
+    // twice the game's height, at the shape the picture is shown at (gfx.h DisplayAspect: 4:3, or 16:9 widescreen)
+    int winH = (int)desc.height * 2, winW = (int)((float)winH * DisplayAspect() + 0.5f);
+    s.window = PortWindowCreate(desc.title, winW, winH, SDL_WINDOW_VULKAN);
     if (!s.window)
         return false;
     PFN_vkGetInstanceProcAddr gipa = (PFN_vkGetInstanceProcAddr)SDL_Vulkan_GetVkGetInstanceProcAddr();
@@ -831,12 +839,22 @@ void TargetSize(uint32_t *w, uint32_t *h)
     }
 }
 
+// `r` is in the game's pixels; the result in the image's (gfx.h RenderScaleX: each edge scaled and rounded, so
+// adjacent rectangles stay adjacent).
 bool ClipRect(const Rect &r, VkRect2D *out)
 {
     uint32_t w, h;
     TargetSize(&w, &h);
-    int32_t x0 = r.x < 0 ? 0 : r.x, y0 = r.y < 0 ? 0 : r.y;
-    int32_t x1 = r.x + r.w, y1 = r.y + r.h;
+    float kx = RenderScaleX(), ky = RenderScaleY();
+    int32_t rx0 = r.x, ry0 = r.y, rx1 = r.x + r.w, ry1 = r.y + r.h;
+    if (kx != 1.0f || ky != 1.0f) {
+        rx0 = (int32_t)floorf((float)rx0 * kx + 0.5f);
+        ry0 = (int32_t)floorf((float)ry0 * ky + 0.5f);
+        rx1 = (int32_t)floorf((float)rx1 * kx + 0.5f);
+        ry1 = (int32_t)floorf((float)ry1 * ky + 0.5f);
+    }
+    int32_t x0 = rx0 < 0 ? 0 : rx0, y0 = ry0 < 0 ? 0 : ry0;
+    int32_t x1 = rx1, y1 = ry1;
     if (x1 > (int32_t)w) x1 = (int32_t)w;
     if (y1 > (int32_t)h) y1 = (int32_t)h;
     if (x1 <= x0 || y1 <= y0)
@@ -1263,12 +1281,13 @@ void PresentImpl()
         Transition(cmd, dst, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
         Image *bb = Get(s.backBuffer);
-        // aspect-correct fit of the game's 4:3 picture
+        // aspect-correct fit of the game's picture (4:3, or 16:9 in widescreen: gfx.h DisplayAspect)
         uint32_t sw = s.swapExtent.width, sh = s.swapExtent.height;
-        uint32_t dw = sw, dh = sw * bb->desc.height / bb->desc.width;
+        float aspect = DisplayAspect();
+        uint32_t dw = sw, dh = (uint32_t)((float)sw / aspect + 0.5f);
         if (dh > sh) {
             dh = sh;
-            dw = sh * bb->desc.width / bb->desc.height;
+            dw = (uint32_t)((float)sh * aspect + 0.5f);
         }
         int32_t dx = (int32_t)(sw - dw) / 2, dy = (int32_t)(sh - dh) / 2;
         VkImageBlit blit = {};

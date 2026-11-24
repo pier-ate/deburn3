@@ -8,9 +8,50 @@
 namespace gfx {
 
 static const Backend *s_backend = &kHeadlessBackend;
+static float s_scaleX = 1.0f, s_scaleY = 1.0f, s_aspect = 4.0f / 3.0f;
+
+bool WidescreenRequested()
+{
+    const char *e = getenv("B3_WIDESCREEN");
+    return e && atoi(e) != 0;
+}
+
+float RenderScaleX() { return s_scaleX; }
+float RenderScaleY() { return s_scaleY; }
+
+static uint32_t ScaleBy(uint32_t n, float k)
+{
+    if (k == 1.0f)
+        return n;
+    uint32_t v = (uint32_t)((float)n * k + 0.5f);
+    return v ? v : 1;
+}
+uint32_t ScaledW(uint32_t n) { return ScaleBy(n, s_scaleX); }
+uint32_t ScaledH(uint32_t n) { return ScaleBy(n, s_scaleY); }
+float DisplayAspect() { return s_aspect; }
+
+// $B3_RES_SCALE / $B3_RES_HEIGHT (gfx.h RenderScaleX)
+static float ScaleFromEnvironment(const InitDesc &desc)
+{
+    // default: 2 when played, 1 in scripted / unattended runs (their screenshots and the tools that read them stay
+    // at the game's 640x480)
+    bool scripted = getenv("B3_INPUT") || getenv("B3_SCREENSHOT") || getenv("B3_FRAMES");
+    float scale = scripted ? 1.0f : 2.0f;
+    if (const char *e = getenv("B3_RES_SCALE"))
+        scale = (float)atof(e);
+    else if (const char *h = getenv("B3_RES_HEIGHT"))
+        scale = desc.height ? (float)atof(h) / (float)desc.height : 1.0f;
+    if (!(scale >= 1.0f))
+        scale = 1.0f;
+    if (scale > 8.0f)
+        scale = 8.0f;
+    return scale;
+}
 
 bool Init(const InitDesc &desc)
 {
+    s_scaleX = s_scaleY = 1.0f;
+    s_aspect = desc.height ? (float)desc.width / (float)desc.height : 4.0f / 3.0f;
     const char *want = getenv("B3_GFX");
     if (want && !strcmp(want, "headless")) {
         s_backend = &kHeadlessBackend;
@@ -18,14 +59,22 @@ bool Init(const InitDesc &desc)
         s_backend = &kVulkanBackend;
         if (want && strcmp(want, "vulkan"))
             fprintf(stderr, "b3port: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
+        s_scaleX = s_scaleY = ScaleFromEnvironment(desc);
+        // anamorphic widescreen: the game's 640x480 holds a 16:9 picture; widen the images so their pixels are square
+        if (WidescreenRequested() && desc.width * 3 == desc.height * 4) {
+            s_aspect = 16.0f / 9.0f;
+            s_scaleX *= 4.0f / 3.0f;
+        }
     }
     if (s_backend->init(desc)) {
-        fprintf(stderr, "b3port: graphics backend: %s\n", s_backend->name);
+        fprintf(stderr, "b3port: graphics backend: %s, internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
+                s_backend->name, ScaledW(desc.width), ScaledH(desc.height), s_scaleX, s_scaleY, s_aspect);
         return true;
     }
     if (s_backend != &kHeadlessBackend) {
         fprintf(stderr, "b3port: the %s backend did not start; running headless\n", s_backend->name);
         s_backend = &kHeadlessBackend;
+        s_scaleX = s_scaleY = 1.0f;
         return s_backend->init(desc);
     }
     return false;

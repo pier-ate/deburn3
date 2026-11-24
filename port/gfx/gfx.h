@@ -147,6 +147,27 @@ struct InitDesc {
 
 // Picks the backend ($B3_GFX = vulkan (default) | headless). False if the backend cannot start.
 bool Init(const InitDesc &desc);
+
+// Internal resolution and widescreen (pc-port.md "Internal resolution and widescreen"). The backend creates every
+// render target and depth buffer (the back buffer included) at RenderScaleX() x RenderScaleY() times the size it is
+// asked for, and scales the rectangles it gets (Clear, DrawCall::scissor), which stay in the game's own pixels.
+// Everything else is resolution independent: shaders produce clip space, textures are sampled with normalized
+// coordinates. So the game, port/xd3d included, keeps seeing its native sizes.
+// - $B3_RES_SCALE=<factor> (1-8, fractions allowed) or $B3_RES_HEIGHT=<pixels> (factor = pixels / the back
+//   buffer's height); default 2, or 1 in scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set).
+// - $B3_WIDESCREEN=1: the Xbox's own anamorphic widescreen (XGetVideoFlags reports XC_VIDEO_FLAGS_WIDESCREEN, the
+//   game projects 16:9 into its 640x480 buffer); the backend widens the images by 4/3 (square pixels) and shows
+//   them at 16:9.
+// Headless: always 1 x 1.
+float RenderScaleX();
+float RenderScaleY();
+// A width / height in the game's pixels -> that of the backend's image (rounded to the nearest pixel, at least 1).
+uint32_t ScaledW(uint32_t n);
+uint32_t ScaledH(uint32_t n);
+// The shape the back buffer is shown at in the window: width / height (4:3 or 16:9).
+float DisplayAspect();
+// $B3_WIDESCREEN is set (also read by XGetVideoFlags, port/platform/xapi.cpp, before the device exists).
+bool WidescreenRequested();
 void Shutdown();
 const char *BackendName();
 bool IsHeadless();
@@ -169,7 +190,8 @@ void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t
 void Draw(const DrawCall &call);
 // Ends the frame: shows the back buffer in the window (scaled), polls window events.
 void Present();
-// Reads the back buffer as top-down BGRA8 rows (width * 4 bytes each); false if not supported (headless).
+// Reads the back buffer as top-down BGRA8 rows (width * 4 bytes each); false if not supported (headless). The size
+// is the image's own: ScaledW / ScaledH of the game's size for the back buffer and render targets.
 bool ReadBackBuffer(void *out, uint32_t width, uint32_t height);
 // The same for any BGRA8 colour texture (a render target): debugging render-to-texture; false if not supported.
 bool ReadTexture(Texture t, void *out, uint32_t width, uint32_t height);

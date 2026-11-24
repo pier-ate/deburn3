@@ -234,7 +234,8 @@ extern "C" void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD 
 
 static void Screenshot(DWORD frame)
 {
-    UINT w = XWidthOf(&g_xd3d.backBuffer), h = XHeightOf(&g_xd3d.backBuffer);
+    // at the internal resolution (gfx.h RenderScale): the back buffer and render targets are that big
+    UINT w = gfx::ScaledW(XWidthOf(&g_xd3d.backBuffer)), h = gfx::ScaledH(XHeightOf(&g_xd3d.backBuffer));
     std::vector<uint8_t> px((size_t)w * h * 4);
     char name[64];
     snprintf(name, sizeof name, "shot_%lu.png", (unsigned long)frame);
@@ -255,6 +256,8 @@ static void Screenshot(DWORD frame)
         gfx::Texture t = XTargetTexture(all[i], &tw, &th);
         if (!t)
             continue;
+        tw = gfx::ScaledW(tw);
+        th = gfx::ScaledH(th);
         std::vector<uint8_t> rp((size_t)tw * th * 4);
         snprintf(name, sizeof name, "rt_%08lX_%lu.png", (unsigned long)all[i], (unsigned long)frame);
         if (gfx::ReadTexture(t, rp.data(), tw, th) && gfx::WritePng(name, rp.data(), tw, th))
@@ -267,6 +270,8 @@ static void Screenshot(DWORD frame)
         gfx::Texture t = XTargetTexture(data, &tw, &th);
         if (!t)
             continue;
+        tw = gfx::ScaledW(tw);
+        th = gfx::ScaledH(th);
         std::vector<uint8_t> rp((size_t)tw * th * 4);
         snprintf(name, sizeof name, "rt_%08lX_%lu.png", (unsigned long)data, (unsigned long)frame);
         if (gfx::ReadTexture(t, rp.data(), tw, th) && gfx::WritePng(name, rp.data(), tw, th))
