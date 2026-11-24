@@ -213,6 +213,19 @@ void PortWindowPump()
     SDL_UnlockMutex(s_lock);
 }
 
+uint32_t PortPadsConnected()
+{
+    if (s_numScript < 0)
+        ParseScript();
+    uint32_t mask = 1;   // port 0: the keyboard (and the scripted input) is always there
+    bool host = s_numScript == 0 || (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
+    if (s_window && host)
+        for (int i = 0; i < 4; i++)
+            if (s_gamepads[i])
+                mask |= 1u << i;
+    return mask;
+}
+
 void PortPadRead(uint32_t port, PortPadState *out)
 {
     memset(out, 0, sizeof *out);

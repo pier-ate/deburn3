@@ -26,6 +26,9 @@ struct PortPadState {
 // The host's input for an Xbox port (0..3): gamepad `port` (in connection order) merged with the keyboard (port 0)
 // and the scripted input of $B3_INPUT (see window.cpp). Neutral when nothing is pressed.
 void PortPadRead(uint32_t port, PortPadState *out);
+// The Xbox ports with a pad plugged in (bit n = port n): port 0 always (the keyboard), plus port n for each
+// connected host gamepad in its connection slot n (none in scripted runs unless $B3_HOSTINPUT=1).
+uint32_t PortPadsConnected();
 
 // The frame counter the scripted input follows (port/xd3d: one per Swap).
 uint32_t PortFrameNumber();

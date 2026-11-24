@@ -1,7 +1,9 @@
-// PC port: Xbox XInput (XPP device enumeration and gamepads): $B3_PADS gamepads present (0..4, default 1), their
-// state from the host (port/platform/window.cpp: SDL3 gamepads, the keyboard on pad 0, scripted $B3_INPUT).
-// Xbox semantics: XGetDeviceChanges reports insertions as a port bit mask once, XInputOpen returns a handle per
-// port, XInputGetState bumps dwPacketNumber only when the state changes.
+// PC port: Xbox XInput (XPP device enumeration and gamepads). The pads present follow the host: port 0 always (the
+// keyboard), plus one port per connected SDL3 gamepad, plugged and unplugged while the game runs (so local
+// multiplayer sees a second controller); $B3_PADS=<n> fixes ports 0..n-1 instead. Their state comes from the host
+// (port/platform/window.cpp: SDL3 gamepads, the keyboard on pad 0, scripted $B3_INPUT).
+// Xbox semantics: XGetDeviceChanges reports insertions and removals as port bit masks once, XInputOpen returns a
+// handle per port, XInputGetState bumps dwPacketNumber only when the state changes.
 #include <xtl.h>
 #include <port/window.h>
 
@@ -21,11 +23,13 @@ DWORD s_present, s_reported;
 
 DWORD PresentMask()
 {
-    const char *e = getenv("B3_PADS");
-    int n = e ? atoi(e) : 1;
-    if (n < 0) n = 0;
-    if (n > 4) n = 4;
-    return (1u << n) - 1;
+    if (const char *e = getenv("B3_PADS")) {
+        int n = atoi(e);
+        if (n < 0) n = 0;
+        if (n > 4) n = 4;
+        return (1u << n) - 1;
+    }
+    return PortPadsConnected();
 }
 
 // the port's pad source: the host's keyboard / gamepads / scripted input (port/platform/window.cpp)
@@ -53,15 +57,23 @@ extern "C" BOOL WINAPI XGetDeviceChanges(PXPP_DEVICE_TYPE type, PDWORD insertion
     *insertions = *removals = 0;
     if (type != XDEVICE_TYPE_GAMEPAD)
         return FALSE;
-    DWORD ins = s_present & ~s_reported;
-    s_reported |= ins;
+    s_present = PresentMask();
+    DWORD ins = s_present & ~s_reported, rem = s_reported & ~s_present;
+    s_reported = s_present;
+    for (DWORD port = 0; port < 4; port++)
+        if (rem & (1u << port))
+            s_pads[port].open = false;   // the Xbox invalidates an unplugged pad's handle
     *insertions = ins;
-    return ins != 0;
+    *removals = rem;
+    return (ins | rem) != 0;
 }
 
 extern "C" DWORD WINAPI XGetDevices(PXPP_DEVICE_TYPE type)
 {
-    return type == XDEVICE_TYPE_GAMEPAD ? s_present : 0;
+    if (type != XDEVICE_TYPE_GAMEPAD)
+        return 0;
+    s_present = PresentMask();
+    return s_present;
 }
 
 extern "C" HANDLE WINAPI XInputOpen(PXPP_DEVICE_TYPE type, DWORD port, DWORD, PXINPUT_POLLING_PARAMETERS)
