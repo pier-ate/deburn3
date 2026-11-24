@@ -12,6 +12,7 @@ build stays the reference; port code sits behind configuration and never changes
 | Shader language | **HLSL**, compiled with DXC to SPIR-V (Vulkan) and DXIL (D3D12) | One translator output for both backends |
 | Platform layer | **SDL3** (window, input, audio output, files, threads) | Portable from day one |
 | Pointer size | **32-bit x86 Windows first**; 64-bit later | Asset loaders read files in place and turn stored 32-bit offsets into pointers (`FixupInline` in `src/render/graphicsmgr.cpp`, the `.bgv` / `streamed.dat` tables). 64-bit needs separate on-disk and in-memory types; it is the real gate for Linux and macOS, not the graphics API. |
+| CPU baseline (2026-11-24) | **`/arch:AVX`** for the whole port build (user accepted) | The matched code reads float[4] / colour data through aligned `CVec4` loads that VC 7.1's frames lined up and the port's do not; VEX encodings take unaligned memory operands, so compiler-generated SSE no longer faults. Needs an AVX CPU (2011+); hand-written legacy-SSE `__asm` in src/ stays emulated by port/platform/sseemu.cpp (Race section). |
 | RenderWare | Decompile it as plain readable C, port build only | Not in the matching scope (the XBE build keeps the extracted code), so no matching constraints. librw would replace the scene graph the game does not use and has no audio. |
 
 Prior art to study: UnleashedRecomp (Xbox 360 recompilation; console shaders translated to HLSL, D3D12 + Vulkan
@@ -276,9 +277,13 @@ into `build/port/deps/` (never committed). The game renders at 640x480; the back
   with `B3_XBE` pointing at `default.xbe` and the disc extracted into `build/port/run/disc/` (~300 MB so far: `Data/*`,
   `Graphics/`, `pveh/`, `sound/`, `Tracks/{tlist.bin,_femain.rws,E_DJGEN.xwb,E_DJUS.xwb,_EATrax0/1.xwb}`,
   `Tracks/US/C5_V1/`, `ovid/movie.xwb`): `..\b3port.exe`. Keys: arrows, Enter = Start, Esc = Back, Z X C V = A B X Y,
-  Space / Left Shift = triggers, Q / W = White / Black; SDL3 gamepads map directly.
+  Space / Left Shift = triggers, Q / W = White / Black; SDL3 gamepads map directly. The Xbox pads present follow
+  the host (2026-11-24): port 0 always (the keyboard), plus one port per connected gamepad, plugged and unplugged
+  at run time (XGetDeviceChanges reports both), so local multiplayer works with two controllers; `B3_PADS=n` fixes
+  ports 0..n-1 instead (scripted multiplayer runs). F11 toggles borderless fullscreen; `B3_FULLSCREEN=1` starts in it.
 - **Run aids:** `B3_GFX=vulkan|headless`, `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
-  `B3_FRAMES=n`, `B3_INPUT=frame:button[:frames],..` (scripted pad 0, also headless), `B3_INPUTLOG=1`,
+  `B3_FRAMES=n`, `B3_INPUT=frame:[pad/]button[:frames],..` (scripted pads, also headless; `900:1/a` = pad 1),
+  `B3_INPUTLOG=1`,
   `B3_DRAWLOG=<frames>`, `B3_WATCH=va,..`, `B3_VSYNC=0`, `B3_VK_VALIDATION=1`, `B3_CACHE`, `B3_DXC`.
 - **Deps** (`tools/portdeps.py`, pinned with SHA-256 in `tools/portdeps.lock`, into `build/port/deps/`): Vulkan-Headers
   and volk `vulkan-sdk-1.4.363.0`, DXC `v1.9.2609` (x64 `dxc.exe` run out of process), SDL `3.4.20` (`lib/x86`, delay-
@@ -442,11 +447,83 @@ the Driver Details screen (the A presses at frames 3000-3900 give no Select cue;
 give Vertical cues), with either decoder, so no screen asks for music in a headless run; with Vulkan the same
 inputs reach the main menu (shots in build/agent_port7/rundir).
 
-**Still stubbed / silent** (port/audio/headless.cpp): RenderWare Audio streams (`.rws`: the title-screen music
-`_femain.rws`, crash music `tracks\crash%d.rws`); 3D (listener, positions, velocities, distances: race sounds play
-unattenuated and centred once they start); hardware-voice parameter calls (unused while +0x60 is 0); the DSP image
-(`dsstdfx.bin`: reverb / I3DL2); the rear / centre / LFE split (the output is stereo); user soundtracks
-(CMusicStream works through the file-mode decoder but none exist); the DJ banks are untested.
+**Still stubbed / silent** (port/audio/headless.cpp): hardware-voice parameter calls (unused while +0x60 is 0);
+the DSP image (`dsstdfx.bin`: reverb / I3DL2) and the engine DSP filter voices (CEngineDsp); the rear / centre /
+LFE split (the output is stereo); user soundtracks (CMusicStream works through the file-mode decoder but none
+exist); the DJ banks are untested. Streams and 3D: the next two sections (agent 9).
+
+### RenderWare Audio streams (agent 9, 2026-11-24)
+
+**Format:** every `.rws` on the disc is 16-bit little-endian PCM in 0x10000-byte interleave blocks, one segment,
+one or two layers (xbox-platform.md "RenderWare Audio streams" has the header layout): `tracks\_femain.rws` the
+title music (44.1 kHz stereo, 44.2 s, looped), `tracks\crash1..20.rws` and the tracks' `CRASH1/2.RWS` (32 kHz, a
+normal and a slow-motion layer of 30 s each, the crash-camera music), the tracks' `CRASH3.RWS` (one 137 s layer:
+the Crash-mode music). No codec is needed.
+
+**Port** (port/rw/audio/rwastream.cpp, `// RW 0x<va>` per API function): the original's API posts commands into a
+block the RW Audio engine (0x200200..0x202610, a graph of RW Audio objects run by a worker thread) applies; the
+port keeps the API, its query / request / voice blocks and the state numbers the game sees (9 idle, 3 stopped, 5
+prepared / paused, 6 playing, 3 again once played out) and replaces the engine by a reader thread (every 10 ms,
+under the streams' lock) that keeps six 4096-frame buffers queued on one mixer voice per layer and reads the file
+by block. Rw1F9350 opens the file and parses the header synchronously (the original goes 9 -> 2 -> 3 over a few
+frames; the game only waits for 3). RwStreamGetVoice hands out a per-layer voice object that Rw20C2D0 routes to
+the game's path voice (port/rw/audio/rwavoice.cpp): the layer's gain = stream volume x layer level x the path
+voice's loudest bin level, so CStreamVoice's fades (Func_1CBCA0 / CChannelLevels) and the crash streams'
+normal / slow-motion cross-fade work. Rw20C280 (a voice's wave) and Rw1FA7D0 (bytes to frames) are ported for
+CStreamVoice::Func_1CBBC0's start-offset loop. `RwStreamCmd_1F9310` is the loop flag (the front end's
+`_femain` loops, a crash's music plays once). `$B3_AUDIOLOG` traces opens and play-state changes.
+
+**Verified:** title screen, `B3_AUDIO=null B3_AUDIO_WAV`, 70 s paced: the recording against the file decoded by
+build/agent_port9/rwsinfo.py (streamcmp.py: alignment by cross-correlation, gain fit): gain 0.36 (-8.9 dB:
+g_feMovieGain x the music volume), residual -76.5..-80 dB in every 2 s window (16-bit quantisation of the mix),
+0 dropouts in 6,305 10-ms windows, the loop at 44.2 s seamless (residual unchanged across it), largest sample step
+equal to the source's. Clip: build/port/run/title_music_clip.wav (20 s). In the coordinator's Single Event ->
+Crash repro (Vulkan, unpaced) the Crash mode loads (it used to hang on the loading screen: CAudioGame's load stage
+waits for the crash-mode stream's state 5) and `CRASH3.RWS` and `crash2.rws` open, prepare and play.
+Also in the mixer: linear interpolation now runs across buffer joins (a stream split into buffers had a one-sample
+hold at each join).
+
+### 3D sound (agent 9, 2026-11-24)
+
+**What a race plays** (`$B3_AUDIOLOG` / `$B3_AUDIO3DLOG`, the Silver Lake race script): the player's car on
+CPlayerChannel voice handles (`eng_<id>` / `ex_<id>` pairs per engine layer, gains 0.05-0.66), **2D**: their
+position is FLT_MIN (CSoundParams' "unset"); everything else on RwaSound virtual voices with a position, a
+velocity and min / max distances, **3D**: the AI cars' engines and exhausts (`eng_6475`, `ex_6234`, ..., min 5 /
+max 35 from CVehicleAudioAI), `crashescap` (looped per AI car), tyres (`tar`, `gvl`), scrapes (`carscraphi/lo`),
+impacts (`impactworl*`, `barrierhit*`, `trafficone*`, `wood`), traffic horns (`traff_horn44`), `const01/02`;
+plus HUD / menu cues on channels (2D) and the crash-camera `.rws` streams.
+
+**The original** computes no 3D in RenderWare (no square root anywhere in 0x1F5000-0x20F9AE): RW hands the
+vectors to the Xbox DirectSound 3D voices. The listener is placed by C_vt_003AD188::Update (0x13FB30, behind the
+player's car or at the flow camera) through CListenerRef (position +0x30, velocity +0x3C derived from the
+position, front +0x48, up +0x54, right +0x60); the listener settings object at g_soundMgr+0x530 carries +0x64 =
+0.01 (flag 0x10, CSoundMgr::InitEngine) and +0x68 = 1 in a race / 0 in replays (flag 0x20, 0x13FA60): read as
+DS3D's rolloff and doppler factors (DS3DLISTENER order: distance, rolloff, doppler). A rolloff of 0.01 means the
+3D stage barely attenuates with distance: the game's own volumes carry the fall-off.
+
+**Port** (port/rw/audio/rwa3d.cpp; AudioCreateListener / AudioCreateListenerObj / AudioSetListenerMode are real
+objects now, the voice handles' RwDspSetPosition / RwSoundSetVelocity / Rw20BC40 min / Rw20BC60 max distance are
+stored in rwavoice.cpp): per source and frame, against the listener (the nearest one in split screen): distance
+gain (min/d)^rolloff, **out of range beyond the max distance** (faded over the last fifth: the port's stand-in
+for the virtual-voice culling, which the hardware did; without it every AI car's `crashescap` played at 80% from
+a kilometre away and 23% of the race mix clipped), a constant-power pan from the direction in the listener's
+right / front frame (spread in towards the centre inside the min distance; sources behind 20% quieter: no HRTF),
+and doppler f' = f (c + k vl.u) / (c + k vs.u) with c = 343.3 m/s and the listener's factor k. Sounds
+(rwasound.cpp) and channels (rwavoice.cpp) apply it in their per-frame update; `$B3_AUDIO3D=0` turns it off,
+`$B3_AUDIO3DLOG=1` prints every live source's distance, gain, pan and pitch once a second.
+
+**Measured** (paced headless race, frames 0-13000, build/agent_port9/stats3d.py on r3.err.log / r3.wav): the
+listener follows the car (e.g. (5142, 151, 1983) -> (4200, 150, 1518) -> (5197, 146, 2675)); 3,422 3D source
+samples: distances 2-1,216 (median 317; 28% within 50), 72% out of range, pan spanning -1..+1 (|pan| > 0.3 in
+61%), doppler 0.74-1.37 (81% outside 0.98-1.02; the AI engines as they pass or are passed: e.g. `eng_6475`
+d 6.7-1,216, pan -1..+1, pitch 0.74-1.37). A/B on the same script with `B3_AUDIO3D=0` (r4.wav), race part
+(105-217 s): mix level -3.6 -> -10.8 dB median, clipped samples 20.8% -> 0.5%, L/R balance p5..p95 +-0.02 ->
++-0.32 dB, L/R correlation 0.998 -> 0.933 (the mix stays dominated by the 2D player engine, so the stereo
+movement is modest in the total but large per source). Clip: build/port/run/race_3d_clip.wav (20 s of the race).
+Open: the race mix is loud (-11 dB RMS, peaks at full scale): the player-engine channel gains are applied as
+given, the Xbox's mix headroom / DSP stage (and so the absolute level) is not modelled; whether the original
+culled 3D sources at max distance or kept them at the max-distance level (DS3D without MUTE3DATMAXDISTANCE) is a
+guess from the sound (a kilometre-away scrape at 80% can't be right).
 
 ## Race (agent 6, 2026-11-24): from the front end into a race, through the finish
 
@@ -534,23 +611,172 @@ EBP chain (portbuild compiles with /Oy-) and lists only real return addresses; t
 names the right function; `B3_PORT_EXE=<name>` builds another exe name in build/port (another agent's run had the
 default exe open).
 
-**Wrong or missing vs the Xbox** (from the screenshots):
-- The water (lake at Silver Lake) shows as a flat blue band; the reflection target / water combiner need a look.
-- The sky dome reads as a flat saturated blue in places; the gradient target is drawn, the dome's combiner and
-  texture formats are unverified.
-- Push buffers: EndPush now interprets BEGIN_END (0x17FC) + INLINE_ARRAY (0x1818), all DrawSparkList
-  (render_020.cpp) writes; the sparks are points, and points have no size / point-sprite emulation yet (1 pixel;
-  D3DRS_POINTSIZE / POINTSCALE_* / POINTSPRITEENABLE with stage-3 coordinates would need PointSize + PointCoord in
-  the generated shaders). Visibility tests are not executed (flare occlusion).
+**Wrong or missing vs the Xbox** (from the screenshots; agent 8's follow-up below fixed the water, point sprites,
+fixed-function fog / texgen and visibility tests):
+- ~~The water (lake at Silver Lake) shows as a flat blue band~~ (agent 8: a corrupted vertex program + bump mapping).
+- The sky dome reads as a flat saturated blue in places, with a vertical boundary between a light and a blue half
+  (still open, see below).
+- ~~Point sprites are 1-pixel points; visibility tests not executed~~ (agent 8).
 - Runs are reproducible only roughly: the same inputs reach the same screens, but the race itself diverges between
   runs (lap times 2:12.71 / 2:13.89); loads and audio run on host threads in real time.
-- Fixed-function fog is not applied (only vertex programs carry a fog coordinate); fixed-function lighting/texgen
-  still missing.
+- ~~Fixed-function fog not applied; fixed-function lighting / texgen missing~~ (agent 8: fog and texgen done; no race
+  draw turns fixed-function lighting on).
 - Audio in the race: engine and crash sounds go through RW Audio voices (not checked by ear); the `.rws` crash
-  music and 3D positioning are still stubs (Audio section).
-- Movies (XMV) stay black.
+  music and 3D positioning are still stubs (Audio section). (Both ported since agent 9: "Audio".)
+- Movies (XMV) stay black. (Decoded since agent 9: "Movies".)
 - Rivals: the player stays 6th; whether the AI cars drive and render was not checked from the screenshots (none was
   in view).
+
+### Race rendering (agent 8, 2026-11-24): water, point sprites, fixed-function fog / texgen, visibility tests
+
+**How the water is drawn** (CMeshRenderer::RenderWater 0x1AD120, src/debug/entitymgr.cpp; every lake / river
+group of the stream, after the world's opaque groups):
+1. Before the main view, EntityMgr_Prepare 0x1AE340 renders the **sky only** into the 128x128 reflection target
+   (gm+0x870 / surface gm+0x880, Data 0x02201600 in our runs): PushRenderTarget(1), ReflectView(fov) 0x40500 (the
+   view mirrored about y = 0 with XGMatrixReflect, view-projection re-uploaded at c[0x70]), then
+   CEnvironment::DrawEffectsAndFlare 0x189040 (the sky dome = DrawEffectStrip(6), the sun flare, strip 5). That
+   target holding only the mirrored sky is by design.
+2. **Pass 1** (SetBlurPassStates 0x39D60; shaders gm+0x460 / 0x464 = program 0x3EA338, combiner 0x3EA3E0): the
+   water mesh with z test, no z write, no blending; the vertex program projects the vertex to screen space and
+   outputs `oT0 = (screen xy * 0.5 + 0.5) * w, w` (texmode project2d), so the combiner's `r0 = t0` paints the mirrored
+   sky the water pixel covers.
+3. **Mirrored geometry**: the stream's reflection groups (`refl`, trees / cliffs / the bridge) drawn straight into the
+   main view with ReflectView again (cull mode flipped), then SetViewTransforms 0x405F0 restores the camera. The
+   water pass wrote no depth, so they show through the water.
+4. **Pass 2** (SetTrailPassStates 0x39F60; program 0x3EA4D0, combiner 0x3EA588): alpha blended over that,
+   `colour = diffuse`, `alpha = 1 - t1.a`. Stage 0 is an animated V8U8 normal map (gm+0x4AC[g_texAnimPhase], scrolled
+   by c[0x63]), D3DTSS_COLORSIGN = R|G|B signed; stage 1 (gm+0x4A8, 256x256 DXT5) is **BUMPENVMAP** (texture mode 6)
+   with the 2x2 matrix 0.5 * I (D3DTSS_BUMPENVMAT00/11), looked up at `normalize(eye - pos).xz * 0.5 + 0.5`: a
+   view-angle (Fresnel) table whose alpha decides how much of the reflection survives, rippled by the normal map.
+
+**What was wrong:**
+- **The water's pass-1 vertex program was corrupted at start-up.** build/map/relocs.csv (the delinker's DIR32 list)
+  also lists dwords inside vertex microcode and pixel-shader definitions whose values merely look like code
+  addresses: 0x3EA338+0x38 holds 0x002C8000 (`mov r12.z, c[100].x` encoding), a function start in tools/portcode.py's
+  table, so port/platform/xbedata.cpp rewrote it into a port code pointer. The instruction became a garbage DST
+  reading c[240]/c[104] (different per run: the value was a heap address), so the water's depth (r12.z) was random.
+  Fix: xbedata.cpp records every code-pointer fix-up (site, XBE value); `PortXbeRestoreWords` (port/include/port/
+  xbedata.h) puts the XBE's values back inside a blob, and D3DDevice_CreateVertexShader / CreatePixelShader
+  (port/xd3d/state.cpp) call it on the microcode and the D3DPIXELSHADERDEF they receive (1 word restored in a race
+  run: this one). 200 such sites sit in the 0x3E7D58-0x3EADE8 shader data alone; only values equal to a function
+  start get rewritten. (The matching build is unaffected: the delinked relink is byte-identical either way.)
+- **Bump-environment mapping was not emulated** (texture modes 6 / 7 fell back to a plain 2D lookup at the
+  unperturbed coordinates) and **signed textures were read as unsigned** (texcache.cpp stores V8U8 as U+128, V+128).
+  shadergen.cpp now converts signed texels after each lookup (V8U8 rg back to -1..1; other formats with
+  D3DTSS_COLORSIGN bits as two's complement bytes, xemu's sign3), and mode 6 samples stage n at
+  `tN.xy + M * t_in.rg` with M from D3DTSS_BUMPENVMAT00/01/10/11 of that stage (Xbox stored order 00, 01, 11, 10),
+  mode 7 also scales by `t_in.b * BUMPENVLSCALE + LOFFSET`; the input texture is t0 for stage 1 and
+  PSInputTexture's for stages 2 / 3. The constants ride in the pixel constant buffer (`bumpEnv[4]`, `bumpLum[4]`).
+- Also: a vertex-program constant index above 191 now reads 0 instead of indexing past c[] into the port's own
+  constants.
+
+Result (build/agent_port8/crop_dl_12000.png before, crop_fix2_12000.png after; out_fix2/shot_12000.png): the lake
+now shows the mirrored cliffs and the mirrored bridge with ripples instead of a flat light-blue band with streaks.
+Not compared with the Xbox (no lake screenshot from xemu; the golden race thumbnails are 64x48).
+
+**Point sprites** (D3DRS_POINTSPRITEENABLE; the crash sparks / debris, DrawSparkList 0x44170 through the push
+buffer, FVF xyz | diffuse, two pools: size 0.021 and 0.0245 with POINTSCALE_B 0.8, max 64): Vulkan points are 1 pixel
+without a PointSize output and cannot carry sprite coordinates, so draw.cpp's `ExpandPointSprites` turns
+fixed-function point lists into two screen-space triangles each, on the CPU: position through world * view *
+projection and the viewport, size `viewport height * POINTSIZE * sqrt(1 / (A + B d + C d^2))` (d = eye distance)
+clamped to POINTSIZE_MIN..MAX, drawn as XYZRHW | DIFFUSE | TEX4 with the 0..1 sprite coordinates in all four sets.
+BeginSparks 0x44470 sets up stage 3 only and leaves stages 1-2 at DISABLE (the Xbox feeds sprite coordinates to
+stage 3 alone), so for sprites a DISABLE stage no longer ends the fixed-function cascade (`XFFPixelKey::skipDisabled`).
+The sparks measure 4-5 px at the crash distance. Checked with `$B3_SPRITETEST=1` (a row of 16 px sprites at every
+Swap: out_spt/shot_400.png, right place and size); in the race the sprites were drawn behind the guard rail in the
+frames captured so far (`$B3_SPRITESHOT=n` screenshots the first n frames with sprites; `$B3_SPRITEDEBUG=1` draws them
+opaque magenta without depth test).
+
+**Fixed-function vertex path** (shadergen.cpp XFFVertexShader): fog coordinate (eye-space |z|, or the eye distance
+with D3DRS_RANGEFOGENABLE) when D3DRS_FOGENABLE and a table mode are on; the fixed-function pixel shader applies the
+fog colour with the table equation (FogFactor = 1 when fog is off); texture-coordinate generation (D3DTSS_TCI_*:
+camera-space normal, position, reflection vector, sphere map) and texture transforms (D3DTSS_TEXTURETRANSFORMFLAGS
+count + PROJECTED with D3DTS_TEXTURE0-3; 2-element sets are completed as (u, v, 1, 0) so the matrix's third row
+translates, as D3D does). The vertex constant block grew to `xd[28]` (world * view rows at 7-10, texture matrices at
+12-27). What the race uses (draw log): fixed-function draws are FVF 0x142 (xyz | diffuse | tex1) and 0x444 screen
+quads with fog off, D3DRS_LIGHTING 0 and no texgen; the fogged world goes through vertex programs. Fixed-function
+lighting is not implemented: no race draw enables it and nothing in src/ or port/rw calls SetLight / SetMaterial.
+
+**Visibility tests** run as Vulkan occlusion queries (gfx::BeginQuery / EndQuery / QueryResult; per-frame query pools
+reset at the start of each frame's command buffer, `occlusionQueryPrecise` when the device has it): the query opens
+with the first draw after BeginVisibilityTest (after that draw's uploads, which end rendering), closes at
+EndVisibilityTest or when rendering ends, and its count is read back when the frame slot comes round again (2 frames
+later). GetVisibilityTestResult returns D3DERR_TESTINCOMPLETE until then (the flare's own fallback) and on the
+headless backend. In a race run the flare's tests come back with real counts (frames 7500-9200: 0, 11, 21, 22, 75,
+155, 406 samples), so the flare fades with its visible fraction (render_006.cpp, a 10-entry ring).
+
+**White 0x100 panels** (coordinator report: the pause menu's Quit confirmation and the on-screen keyboard drew as
+solid white rounded panels): the DrawFePanelEx draft 0xFAE00 (src/net/net_004.cpp, built with B3_FINAL_DRAFTS) kept
+the sprite colour as the fill for panel flag 0x100, and SetupPanelEx sets that colour to g_feWhite. The game
+(0xFB107-0xFB126: `test ch,1; je 0xFB12B` falls through to the `fill = lo` store) fills 0x80 panels with
+g_feListColour and 0x100 panels with `lo` = g_fePanelColourB (0x5579B0, (0.133, 0.165, 0.208, 1) at run time) times
+the sprite colour, i.e. the dark prompt colour. The wide message box uses 0x11B (C_vt_003AB538.cpp), the keyboard
+0x11F (C_vt_003AB5A8.cpp). Fixed for the port by a whole-file override, port/src/net/net_004.cpp (the src file with
+that one line changed; delete it when src gets the fix). Found with `$B3_SKIPTEX` (drop draws by stage-0 texture
+Data), `$B3_TRACETEX` (caller chain of draws with a texture) and `$B3_DUMPTEX` (a texture's level 0 as stored,
+tex_<data>.bin). Checked: out_quit7/shot_13500.png (dark box) vs out_quit/shot_13500.png (white), out_kb/shot_3000.png
+(the keyboard panel dark).
+
+**Debug aids added:** `$B3_SHOTRT=all` (every colour render target at each screenshot); vertex-program HLSL carries
+each instruction's raw dwords and each input's stream / type / offset (`$B3_SHADERLOG`); the draw log prints texture
+address modes, fog enable / table mode, and for fixed-function draws lighting, TEXCOORDINDEX and
+TEXTURETRANSFORMFLAGS; `$B3_SPRITETEST`, `$B3_SPRITESHOT`, `$B3_SPRITEDEBUG` (above); a draw dropped for a missing
+shader is reported.
+
+**Still open:**
+- The sky's vertical boundary: in the main view the sky goes from a light half to a flat (37,59,77) plateau and then
+  a flat (21,33,100) blue within ~40 px (shot_12000.png, row 40). The sky draw (vs 0x27: oT0 = v9 gradient
+  coordinates, oT1 = v10 + (c[96].w, 0) clouds; both float2, both samplers WRAP) blends the 64x32 gradient target
+  with the 1024x128 DXT5 cloud strip by the cloud's alpha; the 128x128 reflection target, drawn with the same
+  combiner, shows a smooth gradient instead. Suspects: the dome's texture seam (u jumping 1 -> 0 inside one
+  triangle column makes the cloud lookup pick the smallest mip there), or the cloud strip's colour where its alpha
+  is 1. Needs the dome's v9 / v10 values at the seam.
+- Scripted runs: with movies decoded at their real length the title came at about frame 4300 and agent 6's B3_INPUT
+  sequence missed the race (and the first race plays the "Rules of the Road" tutorial movies, which A does not skip);
+  xmv.cpp now caps movies at 90 frames when B3_INPUT is set (B3_XMV_FRAMES), so the old sequences work again.
+- Intermittent: a few runs crashed at the title screen in CStreamVoice::Func_1CBA60 (audio streaming, reading past a
+  buffer; CSoundMgr::UpdateEngine <- Service <- main); a rerun passes.
+- The race only roughly repeats: crashes (and so sparks on screen) happen in some runs and not others.
+
+## Movies (agent 9, 2026-11-24)
+
+**Codec:** all 109 `.xmv` files are XMV version 4 with **WMV2 video** and no audio tracks (the boot movies'
+soundtracks are `ovid\movie.xwb` WMA entries; the game never calls XMVDecoder_EnableAudioStream). Container
+layout in xbox-platform.md "XMV movies".
+
+**b3xmv.dll** (tools/portdeps.py `build_xmv()`, called by portbuild before linking, stamp-skipped like b3wma):
+FFmpeg 8.1.3's WMV2 decoder (wmv2dec, msmpeg4dec, h263dec, intrax8, mpegvideo, error resilience and their DSPs)
+and the libavcodec core it needs (avcodec / decode / options / codec_desc / bsf with the null filter, ...) plus the
+libavutil core: ~120 files compiled with VS 2022 x86 cl from the pinned tarball, in parallel, with a hand-written
+configuration in `port/audio/ffmpeg/video/` (`config.h` = the shared portable config + the system facilities the
+core tests; `config_components.h` = the WMV2 decoder's selection on, hardware / external libraries off; the
+generated `codec_list.c` / `bsf_list.c` / `ffversion.h`). No configure, make, NASM or MSYS2; plain C, so it builds
+for any little-endian target. 730 KB. The glue `port/audio/ffmpeg/b3xmv.c` reads the XMV container (packets,
+the per-packet WMV2 configuration rewritten into WMV2's extradata, frames byte-swapped from little-endian words)
+and drives the decoder through the public API (avcodec_send_packet / receive_frame), converting YUV 4:2:0
+(BT.601 limited range) to B G R A. API (`b3xmv.h`): `b3xmv_open(path)`, `b3xmv_info`, `b3xmv_decode(x, bgra,
+pitch, &time_ms)`, `b3xmv_rewind`, `b3xmv_close`, `b3xmv_version`. Licence: as b3wma.dll (LGPL 2.1+, its own DLL,
+delay-loaded; ship the LGPL text and offer the source: the tarball + port/audio/ffmpeg/ + build_xmv()).
+Standalone check (build/agent_port9/xmvtest.c): `_FEMain.xmv` 917 frames in 1.17 s (~780 fps), `Titles30.xmv`
+1,701 frames in 2.3 s, `TrD_ENG.xmv` 2,781 frames; frames read back as clean pictures (build/agent_port9/xmv/).
+
+**port/platform/xmv.cpp:** XMVDecoder_* on b3xmv. The descriptor gives the file's size and frame rate (from the
+first frames' time stamps), GetNextFrame writes the frame into the game's LIN_A8R8G8B8 surface (CXmvMovie's two
+frame textures; the texture cache re-uploads changed memory). XDK flags: 1 unsynchronised (every call returns the
+next frame), 2 full loop (the next pass starts one frame after the last; the time keeps counting); without flag 1
+the movie runs on the game's clock (PortQueryPerformanceCounter, so unpaced virtual-clock runs are deterministic)
+from the first call, returning XMV_NOFRAME until a frame is due and dropping late frames. TerminateImmediately
+ends a movie at the next call. Fallbacks: no DLL / an unreadable file / `$B3_XMV=0` = the old black placeholder.
+**Scripted runs:** the placeholder ended every non-looping movie after 90 calls and existing input scripts are
+timed on that; with real movies the boot sequence lasts much longer (Titles30 is 57 s) and the scripts' first
+Start skipped a movie instead of the title screen. So `$B3_XMV_FRAMES` (default 90 when `$B3_INPUT` is set, none
+otherwise; 0 = whole movies) caps non-looping movies at that many calls. `$B3_XMVLOG=1` traces opens, loops,
+frames shown and dropped.
+
+**Verified:** Vulkan run of the Crash repro: englis30 / cri_rw30 (95 frames each, 0 dropped), Titles30, then the
+title screen with `_FEMain.xmv` looping behind it (4 loop passes in 11,300 frames): build/port/run/
+movie_title_screen.png (the car background under the logo; the placeholder showed black). Not done: the XMV
+audio tracks (none exist), XMVDecoder_Play (unused), the 5.1 ADPCM audio sets.
 
 ## Workstreams
 
