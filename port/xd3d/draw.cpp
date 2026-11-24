@@ -386,6 +386,25 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
                 (unsigned long)RS(RS_ALPHABLENDENABLE), (unsigned long)RS(RS_SRCBLEND), (unsigned long)RS(RS_DESTBLEND),
                 (unsigned long)RS(RS_ZFUNC), (unsigned long)g_xd3d.pixelShader, (unsigned long)TSS(0, TSS_ALPHAKILL),
                 (unsigned long)TSS(3, TSS_ALPHAKILL));
+        // the first point in world space, the eye position the D3D view matrix implies, and the point through the
+        // view-projection the vertex programs use (c[0x70..0x73] = hardware c[-26..-23] + 96, transposed)
+        const uint8_t *v0 = base + (size_t)(indices ? (int32_t)indices[0] + baseVertex : 0) * stride;
+        float p0[3];
+        memcpy(p0, v0 + pa.offset, 12);
+        const D3DMATRIX &V = g_xd3d.transforms[D3DTS_VIEW];
+        float eye[3];
+        for (int j = 0; j < 3; j++)
+            eye[j] = -(V.m[3][0] * V.m[j][0] + V.m[3][1] * V.m[j][1] + V.m[3][2] * V.m[j][2]);
+        float pc[4];
+        for (int r = 0; r < 4; r++) {
+            const float *cr = g_xd3d.vsConstants[0x70 + r];
+            pc[r] = cr[0] * p0[0] + cr[1] * p0[1] + cr[2] * p0[2] + cr[3];
+        }
+        fprintf(stderr, "b3port: xd3d:   point (%.2f %.2f %.2f) eye(view) (%.2f %.2f %.2f) world.t (%.2f %.2f %.2f) "
+                "viewport %lu,%lu %lux%lu; through c[0x70]: ndc %.3f %.3f w %.3f\n", p0[0], p0[1], p0[2], eye[0], eye[1],
+                eye[2], g_xd3d.transforms[D3DTS_WORLD].m[3][0], g_xd3d.transforms[D3DTS_WORLD].m[3][1],
+                g_xd3d.transforms[D3DTS_WORLD].m[3][2], (unsigned long)vp.X, (unsigned long)vp.Y,
+                (unsigned long)vp.Width, (unsigned long)vp.Height, pc[0] / pc[3], pc[1] / pc[3], pc[3]);
     }
     DWORD saved = g_xd3d.vertexShader;
     g_xd3d.vertexShader = 0x004 | 0x040 | 0x400;   // D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4 (2D sets)
@@ -401,13 +420,18 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
     static int s_debug = getenv("B3_SPRITEDEBUG") ? atoi(getenv("B3_SPRITEDEBUG")) : 0;
     DWORD savedZ = RS(RS_ZENABLE), savedBlend = RS(RS_ALPHABLENDENABLE), savedCull = RS(RS_CULLMODE);
     D3D__RenderState[RS_CULLMODE] = 0;   // points are never culled (the sparks draw with D3DCULL_CW set)
+    D3DBaseTexture *savedTex[4];
+    memcpy(savedTex, g_xd3d.textures, sizeof savedTex);
     if (s_debug) {
         for (SpriteVertex &v : s_out)
             v.diffuse = 0xFFFF00FFu;
         D3D__RenderState[RS_ZENABLE] = 0;
         D3D__RenderState[RS_ALPHABLENDENABLE] = 0;
+        if (s_debug == 2)   // 2: also untextured (checks placement independently of the sprite texture)
+            memset(g_xd3d.textures, 0, sizeof g_xd3d.textures);
     }
     Submit(dc, 5, (uint32_t)s_out.size(), NULL, 0);
+    memcpy(g_xd3d.textures, savedTex, sizeof savedTex);
     D3D__RenderState[RS_ZENABLE] = savedZ;
     D3D__RenderState[RS_ALPHABLENDENABLE] = savedBlend;
     D3D__RenderState[RS_CULLMODE] = savedCull;
@@ -589,6 +613,39 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     }
     DWORD cull = RS(RS_CULLMODE);
     ps.cull = cull == 0x900 ? gfx::CULL_CW : cull == 0x901 ? gfx::CULL_CCW : gfx::CULL_NONE;
+    // $B3_HILITEVS=<handle>[z|p] (hex): draws with that vertex shader handle without depth test, blending or culling
+    // (z: without depth test only; p: unchanged) and, in B3_DRAWLOG frames, their first 8 stream-0 vertices through
+    // c[0x70..0x73] as clip coordinates (`*p`: for every vertex-program draw). Finds where a draw lands.
+    static DWORD s_hilite = getenv("B3_HILITEVS") ? strtoul(getenv("B3_HILITEVS"), NULL, 16) : 0xFFFFFFFF;
+    static int s_reportAll = getenv("B3_HILITEVS") && getenv("B3_HILITEVS")[0] == '*';   // "*p": report every draw
+    if ((g_xd3d.vertexShader == s_hilite || (s_reportAll && CurrentProgram())) && LogThisFrame() &&
+        dc.streams[0].data && ps.streamStride[0] >= 12) {
+        // the first vertices through c[0x70..0x73] (object -> clip) as screen x, y and z/w
+        const float *c58 = g_xd3d.vsConstants[58], *c59 = g_xd3d.vsConstants[59];
+        fprintf(stderr, "    c58 %g %g %g %g c59 %g %g %g %g viewport z %g..%g\n", c58[0], c58[1], c58[2], c58[3], c59[0],
+                c59[1], c59[2], c59[3], g_xd3d.viewport.MinZ, g_xd3d.viewport.MaxZ);
+        for (uint32_t v = 0; v < count && v < 8; v++) {
+            float p[3];
+            memcpy(p, (const uint8_t *)dc.streams[0].data + (size_t)v * ps.streamStride[0], 12);
+            float q[4];
+            for (int r = 0; r < 4; r++) {
+                const float *cr = g_xd3d.vsConstants[0x70 + r];
+                q[r] = cr[0] * p[0] + cr[1] * p[1] + cr[2] * p[2] + cr[3];
+            }
+            fprintf(stderr, "    v%u (%.3f %.3f %.3f) -> clip (%.2f %.2f %.4f %.3f)\n", v, p[0], p[1], p[2], q[0], q[1],
+                    q[2], q[3]);
+        }
+    }
+    static int s_printOnly = getenv("B3_HILITEVS") && strchr(getenv("B3_HILITEVS"), 'p');   // "<h>p": only the report
+    if (g_xd3d.vertexShader == s_hilite && !s_printOnly) {
+        static int s_depthOnly = getenv("B3_HILITEVS") && strchr(getenv("B3_HILITEVS"), 'z');   // "<h>z": depth only
+        ps.depthTest = ps.depthWrite = false;
+        ps.depthFunc = gfx::CMP_ALWAYS;
+        if (!s_depthOnly) {
+            ps.blendEnable = false;
+            ps.cull = gfx::CULL_NONE;
+        }
+    }
     ColorToFloat(RS(RS_BLENDCOLOR), dc.blendConstant);
 
     // constants
@@ -661,6 +718,8 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
                         pk.stages[st].alphaOp, (unsigned long)t->Data, (unsigned long)TSS(st, TSS_ADDRESSU),
                         (unsigned long)TSS(st, TSS_ADDRESSV));
         }
+        if (RS(RS_BLENDOP) != 0x8006)   // not D3DBLENDOP_ADD
+            fprintf(stderr, " bop %lX", (unsigned long)RS(RS_BLENDOP));
         fprintf(stderr, " wrap %lX/%lX", (unsigned long)RS(98), (unsigned long)RS(99));
         fprintf(stderr, " fog %lu/%lu", (unsigned long)RS(RS_FOGENABLE), (unsigned long)RS(RS_FOGTABLEMODE));
         if (!combiner)
@@ -674,6 +733,10 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
                         (unsigned long)*(const DWORD *)((const uint8_t *)dc.streams[0].data + ps.attributes[r].offset));
                 break;
             }
+        if (combiner)   // the first stage's c0 as the draw sees it, the alpha test and the depth function
+            fprintf(stderr, " c0 %.3g,%.3g,%.3g,%.3g atest %lu/%lu zf %lX", pc.c0[0][0], pc.c0[0][1], pc.c0[0][2],
+                    pc.c0[0][3], (unsigned long)RS(RS_ALPHATESTENABLE), (unsigned long)(RS(RS_ALPHAREF) & 0xFF),
+                    (unsigned long)RS(RS_ZFUNC));
         if (!CurrentProgram())
             fprintf(stderr, " ff light %lu tci %lX/%lX ttf %lX/%lX", (unsigned long)RS(102),
                     (unsigned long)TSS(0, TSS_TEXCOORDINDEX), (unsigned long)TSS(1, TSS_TEXCOORDINDEX),

@@ -815,19 +815,89 @@ TEXTURETRANSFORMFLAGS; `$B3_SPRITETEST`, `$B3_SPRITESHOT`, `$B3_SPRITEDEBUG` (ab
 shader is reported.
 
 **Still open:**
-- The sky's vertical boundary: in the main view the sky goes from a light half to a flat (37,59,77) plateau and then
-  a flat (21,33,100) blue within ~40 px (shot_12000.png, row 40). The sky draw (vs 0x27: oT0 = v9 gradient
-  coordinates, oT1 = v10 + (c[96].w, 0) clouds; both float2, both samplers WRAP) blends the 64x32 gradient target
-  with the 1024x128 DXT5 cloud strip by the cloud's alpha; the 128x128 reflection target, drawn with the same
-  combiner, shows a smooth gradient instead. Suspects: the dome's texture seam (u jumping 1 -> 0 inside one
-  triangle column makes the cloud lookup pick the smallest mip there), or the cloud strip's colour where its alpha
-  is 1. Needs the dome's v9 / v10 values at the seam.
+- ~~The sky's vertical boundary~~ (agent 11: a BuildEffectDome draft bug in src/render/render_004.cpp, below in
+  "Visual survey").
 - Scripted runs: with movies decoded at their real length the title came at about frame 4300 and agent 6's B3_INPUT
   sequence missed the race (and the first race plays the "Rules of the Road" tutorial movies, which A does not skip);
   xmv.cpp now caps movies at 90 frames when B3_INPUT is set (B3_XMV_FRAMES), so the old sequences work again.
 - Intermittent: a few runs crashed at the title screen in CStreamVoice::Func_1CBA60 (audio streaming, reading past a
   buffer; CSoundMgr::UpdateEngine <- Service <- main); a rerun passes.
 - The race only roughly repeats: crashes (and so sparks on screen) happen in some runs and not others.
+
+### Visual survey (agent 11, 2026-11-25): the sky, sparks, every region and mode, frame rates
+
+Runs: build/agent_port11/run.ps1 (`-exe -tag -shot -frames -drawlog -shotrt -extra "K=V;.." -inputs`), outputs in
+build/agent_port11/out_<tag>/ (sheet.png contact sheets). Reference: the xemu smoke shots in
+build/smoke/*/shots/*.jpg are full-size (1296x999), unlike the 64x48 goldens.
+
+**The sky (fixed by a src/ draft fix, not by port code).** The plateaus were not a sampling problem: the dome's
+vertex data was wrong. BuildEffectDome 0x32020 (src/render/render_004.cpp, NONMATCHING) writes pass 1's second
+texture set through `pu[1]` / `pv[1]`, where `pu` / `pv` point at the vertex's `u` / `v` (offsets 0x10 / 0x14), so it
+stores `u * 2` into `v` and `1 - yy * 1.1764705` into `u2`; `v2` stays 0. The game stores them at `[y + 0x14]` /
+`[y + 0x18]` (0x32249 / 0x32255, eax = the y pointer) = offsets 0x18 / 0x1C = `u2` / `v2`, i.e. `pu[2]` / `pv[2]`.
+With the draft, the gradient lookup's v followed the azimuth (v = 2u: the plateaus run along x, every sky row the
+same colour) and the clouds sampled one texel row (v2 = 0). Measured: g_domeRings (0x4D7060) after the build has
+u2 = 0.1176 where v2 belongs, and the main view's sky colour did not change with screen y. Also learned: the dome's v
+spans g_domeHiA..g_domeHiB = 0.766..1.016 (0x4D7058 / 0x4D9154; 0x4D9154 is inside g_domeRings, the last vertex's v,
+as in the game), i.e. the last band of the 64x32 gradient target (rows 24.5-32, PrepareView's tail band) wrapping into
+row 0. Verified with a temporary port/src override (removed again; a copy is build/agent_port11/override/
+render_004.fixed.cpp): clouds and a vertical gradient as in xemu's race shots (before out_base/shot_15500.png, after
+out_skyfix/shot_15495.png and shot_11000.png; also Far East / Europe / split screen).
+
+**Sparks in a real crash.** Seen in Single Event Crash (out_crashmode/shot_12000.png: spark streaks, point-sprite
+sparks and dark debris around the car at the Crashbreaker crash) and in race wall crashes (out_crash9: the 200-sprite
+dust pool, diffuse 0x232323 with alpha 0x20-0xD7, and 1-4 grass-coloured debris sprites). In the Impact Time camera
+the debris sprites are often outside the view (`$B3_SHADERLOG` now also prints the first point's world position, the
+eye position from D3DTS_VIEW and its position through c[0x70..0x73]: both transforms agree). The race's point sprites
+are dust and debris; the bright streaks in the Crash-mode shot are probably DrawLightTrails' crash pool (pool 1 while
+sparksOn; not separated by a skip test).
+
+**Regions.** A fresh profile offers only Random / USA in Single Event (the REGION list holds the regions with an open
+track: g_trackOpen 0x44D0CC, 36 bytes, per track variant). New `$B3_POKE=<frame>:<va>:<byte>:<count>` (hex va, byte,
+count; device.cpp, after that Swap): `8300:44D0CC:1:24` opens every track before the set-up screen, then
+`8900:right,8960:right` = Europe, three = Far East (Random, USA, Europe, Far East; replace the script's 9000:a by
+9100:a). Europe (Riviera, out_eu3) and Far East (sunset city, out_fe3) render well: sky, sun, palms, water, tunnels.
+The scripted US track (Random) passes a Silver Lake billboard.
+
+**Modes.** Single Event Race / Time Attack / Road Rage / Crash (down 0-3 on the Single Event menu before 8400:a) and
+the split-screen Multiplayer race (`B3_PADS=2`, the coordinator's mp3 script: build/coord/mp3.err.log) all render:
+out_mode1 (Time Attack, tunnel), out_roadrage (Dueling, Damage Critical, car damage), out_crashmode (intro fly-by,
+junction, crash, Crashbreaker, aftermath camera), out_mp1 (both views with clouds and the lake reflection). Impact
+Time crash cameras with letterbox bars and tumbling cars: out_crash2, out_boost.
+
+**Checked and correct:**
+- Blob shadows (CScoreShadowCaster::DrawShadow -> ShadowDrawSegments, vs 0x1F / ps 0x20: colour t0.rgb, alpha
+  t0.a * c0.a with c0.a = 0.7 * strength, texture "blobbyshadow" black with an alpha blob): they draw and pass the
+  depth test; only the part outside the car's outline shows (skipping the car's vs 0xD shows the whole blob,
+  out_glow3). The draw log now prints a combiner draw's c0, alpha test and depth function.
+
+**Wrong or unverified (open):**
+- **Huge orange glow discs** next to road-works lamps and along some roads (out_glow1/shot_12500.png, out_fe3/
+  shot_16000.png, out_roadrage/shot_17000.png): chains of 50-200 px discs, drawn over the trees. They are three
+  world-stream draws at the end of the main view (vs 0x11 / ps 0x10, alpha blended, z write on, fog on, textures
+  0x00DB7080 / 0x00DCC680 (256x256 / 128x128 DXT5, diffuse 0xFF606060), from EntityMgr_RenderStream ->
+  CMeshRenderer::RenderList -> RenderGroup with g_lightVolume.SetType's type record); `B3_SKIPTEX=00DB7080,00DCC680`
+  removes them (out_glow7). Not the light trails, the bloom, the coronas or the sparks (each skipped in turn). The
+  texture read back as all black / alpha 0 at its first upload (frame 9963), so its content is written later (an
+  animated or streamed texture). Needs an xemu screenshot of the same road-works stretch to decide whether these cards
+  should fade or shrink near the camera; if the Xbox draws them small, look at the type record's vertex-program
+  constants (a distance fade in vs 0x11's c[120] fog/min path) or the texture's later contents.
+- Not compared with the Xbox: the road's sun sheen (xemu's race_boost.jpg shows a bright sun glare on the road that
+  our Silver Lake runs do not; may be time of day), the boost exhaust flame (xemu: blue flames at the exhausts; our
+  boost runs crashed before a shot).
+- Crash (audio, for the audio agent): a Europe race crashed at about frame 15000 in CVoice::SetParams (cg1/audio/
+  audioengine.cpp, reading 0x36 through a null voice) <- CAmbientLoop::UpdateVoices (audio/audio_014.cpp) <-
+  CAmbientLoop::Update <- CAudioGame1A90::Func_145F60 (out_eu3/err.log); the Far East and US runs did not hit it.
+
+**Frame rates** (unpaced, Vulkan, i7-13700K + RX 9060 XT; the "frame N" progress line now ends with the host fps since
+the last report): US race (Silver Lake region) 130-336 fps, mostly 180-300; Far East race 197-287; split-screen race
+128-189. The heaviest frames are the start grid and crowded split-screen stretches.
+
+**Debug aids added:** `$B3_POKE` (above); `$B3_HILITEVS=<vs>[z|p]` (those draws without depth test / blending /
+culling, `z` depth only, `p` unchanged; in `B3_DRAWLOG` frames the first 8 vertices through c[0x70..0x73] as clip
+coordinates, `*p` for every vertex-program draw; build/agent_port11/clipz.py turns them into screen x, y and z/w);
+`$B3_SPRITEDEBUG=2` also unbinds the textures; the draw log adds `c0 .. atest .. zf ..` for combiner draws and
+`bop` for a blend op other than ADD; the fps figure on the progress line.
 
 ## Movies (agent 9, 2026-11-24)
 

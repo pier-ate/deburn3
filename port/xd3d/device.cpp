@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <chrono>
 
 #undef QueryPerformanceCounter   // xkernel.h maps the game's calls onto PortQueryPerformanceCounter (below)
 
@@ -376,8 +377,16 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
             sscanf(e, "%lu-%lu", &s_wf0, &s_wf1);
     }
     if (g_xd3d.frame <= 3 || g_xd3d.frame % 300 == 0 || (g_xd3d.frame >= s_wf0 && g_xd3d.frame <= s_wf1)) {
-        fprintf(stderr, "b3port: frame %lu (%lu draws, %lu vertices so far)\n", (unsigned long)g_xd3d.frame,
-                (unsigned long)draws, (unsigned long)verts);
+        // host frame rate since the last report (wall clock; meaningful in unpaced runs)
+        static std::chrono::steady_clock::time_point s_lastT;
+        static unsigned long s_lastF;
+        std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        double secs = std::chrono::duration<double>(now - s_lastT).count();
+        double fps = s_lastF && secs > 0.0 ? (g_xd3d.frame - s_lastF) / secs : 0.0;
+        s_lastT = now;
+        s_lastF = g_xd3d.frame;
+        fprintf(stderr, "b3port: frame %lu (%lu draws, %lu vertices so far; %.0f fps)\n", (unsigned long)g_xd3d.frame,
+                (unsigned long)draws, (unsigned long)verts, fps);
         // $B3_WATCH=<va>[,<va>..]: dwords of game memory to follow (e.g. a task's state)
         const char *w = getenv("B3_WATCH");
         for (const char *p = w; p && *p;) {
@@ -388,6 +397,28 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
                 p++;
         }
         fflush(stderr);
+    }
+    // $B3_POKE=<frame>:<va>:<byte>:<count>[,..] (va, byte and count in hex): writes count copies of the byte at va after that
+    // Swap. A test aid for scripted survey runs, e.g. 8300:44D0CC:1:24 opens every track variant (g_trackOpen) so
+    // a fresh profile's Single Event set-up offers Europe and Far East.
+    if (const char *pk = getenv("B3_POKE")) {
+        for (const char *p = pk; *p;) {
+            unsigned long f = strtoul(p, (char **)&p, 10), va = 0, val = 0, n = 1;
+            if (*p == ':')
+                va = strtoul(p + 1, (char **)&p, 16);
+            if (*p == ':')
+                val = strtoul(p + 1, (char **)&p, 16);
+            if (*p == ':')
+                n = strtoul(p + 1, (char **)&p, 16);
+            if (f == g_xd3d.frame && va >= 0x10000 && n <= 0x1000) {
+                memset((void *)(size_t)va, (int)val, n);
+                fprintf(stderr, "b3port: poke %lu x %02lX at 0x%08lX (frame %lu)\n", n, val, va, f);
+            }
+            while (*p && *p != ',')
+                p++;
+            while (*p == ',')
+                p++;
+        }
     }
     static int s_parsed;
     static DWORD s_shots[32], s_numShots, s_lastShot, s_exitAt;
