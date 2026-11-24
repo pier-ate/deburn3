@@ -319,6 +319,82 @@ into `build/port/deps/` (never committed). The game renders at 640x480; the back
   space via c95); front-end device 640x480, back buffer LIN_A8R8G8B8, depth LIN_D24S8; the front end issues 10-60
   draws a frame, all through that shader with pixel shader 0, textures mostly DXT5 / DXT1.
 
+## Audio (agent 5, 2026-11-24): front-end music and UI sounds
+
+**What the front end plays** (found with `$B3_AUDIOLOG` traces and watches of g_musicPlayer 0x4115E8):
+- Boot movies (englis30, cri_rw30, Titles30): their soundtracks are WMA entries of `ovid\movie.xwb`, played by a
+  `CAudioStream` (the movie index -> sound id table g_feMovieIds 0x383808; 0x24 = none).
+- Title screen (movie index 0x1A, `_FEMain.xmv`, music-player mode 0): sound id 0x22 = **`tracks\_femain.rws`**, a
+  RenderWare Audio stream played by `CFeStreamVoice` (CB3FrontEnd::LoadMovie 0x14FB0). **Not playing yet**: the RW
+  stream API is still a stub (`CFeStreamVoice::Open` waits for stream state 9 forever, harmlessly).
+- Main menu and the other screens (mode 1): the **EA Trax** songs. `CMusicPlayerImpl::Func_152F30` (0x152F30)
+  plays a random song of `tracks\_EATrax0/1.xwb` on a `CAudioStream` from start-up, paused, and resumes it once the
+  menu step (Func_1544C0, g_musicPlayer+0x5FC = the screen's music state, set by the screens: 1/2 Crash Nav, 3 / 4
+  other screens) calls Func_1532D0. The songs are **WMA v2 in ASF** (docs/research/xbox-platform.md "Audio
+  formats on the disc"), decoded by the XDK WMA decoder into a DirectSound stream.
+- UI sounds: `CSfxPlayer::Play` (0x141010) finds the cue in the loaded banks (`sound\fe.awd`, `sound\generic.awd`,
+  RenderWare Audio wave dictionaries, 16-bit mono PCM) and starts it on one of the player's 16 channels
+  (`StartChannel` 0x1CAE30: two RW voice handles per channel, the second at level 0) or on a pool voice
+  (`StartVoice` 0x1CC910, an RW "sound" object the game writes directly). Cues heard in a scripted run: Select,
+  Vertical, Back, GSweep, GlobeHigh, IconPulse, RoadShow, Resolve.
+
+**Design:**
+- `port/audio/mixer.cpp` (`port/include/port/audio.h`, namespace `paudio`): voices = queues of 16-bit PCM buffers
+  (copied) with volume, left / right gains, pitch ratio and an optional loop; linear-interpolation resampling into
+  48 kHz stereo float. Outputs: `$B3_AUDIO=sdl` (default; SDL3 audio device stream, WASAPI on Windows, SDL3 is
+  delay-loaded) or `null` (a thread consumes the voices at the wall-clock rate, so streams keep their pace without a
+  device; also the fallback when no device opens). `$B3_AUDIO_WAV=<path>` records the mix (16-bit 48 kHz WAV, header
+  rewritten every second so a killed run leaves a valid file), `$B3_AUDIO_VOLUME` master gain, `$B3_AUDIOLOG=1`
+  traces streams / decoders / dictionaries / sounds. Owners poll for finished buffers on their own thread: the mixer
+  never calls game code. Also the Xbox ADPCM decoder (unused by the front end so far) and `$B3_HANGDUMP=<s>` (a
+  watchdog printing the game thread's EIP and stack when the frame counter stops; map the addresses with
+  build/port/b3port.map).
+- `port/audio/dsstream.cpp`: Xbox DirectSound streams on mixer voices. Packets (PCM 8/16, or ADPCM 0x69) are queued
+  as submitted and complete when the mixer has played them, on the game's thread at its next stream call (the game
+  polls GetStatus every frame): `*pdwCompletedSize`, `*pdwStatus`, then the callback or event. GetStatus reports
+  ACCEPT_INPUT below the packet limit and PLAYING (0x10000) / PAUSED (0x20000) while packets are queued (the game
+  waits for PLAYING to clear after an async FlushEx). Volume and headroom in millibels; the front L / R mix bins
+  become the gains (centre folded in at -3 dB, rear and LFE dropped).
+- `port/audio/wma.cpp`: the WMA decoder media object. The port demultiplexes the ASF itself (header, file and stream
+  properties, fixed-size packets, payloads reassembled into media objects, compressed payloads) and decodes the
+  media objects with the **WMA decoder that ships with Windows** (Media Foundation's `CLSID_CWMADecMediaObject`
+  transform, 32-bit in SysWOW64; `mfplat.lib` / `mfuuid.lib` via `#pragma comment`). Options weighed: FFmpeg's
+  wmav2 decoder (LGPL, a large pinned dependency for one codec), pre-converting the songs into build/ (an extra
+  step, and the port should read the user's disc as is), a from-scratch WMA v2 decoder (weeks); the Windows decoder
+  needs nothing downloaded or redistributed. A non-Windows build replaces only `DecodeObject()` (FFmpeg / libavcodec
+  wmav2 is the candidate). Reading follows the XDK contract: the data callback (`StreamReadData`) consumes
+  bytes at increasing offsets and returns 0 when they are not buffered yet; the port requests 1 KB blocks aligned
+  to the song start so no request crosses the 0x40000 ring's end (the ring's wrap copy goes past the stream's
+  buffer). GetStatus reports output only with a whole 8 KB packet decoded (or at the song's end): the game takes a
+  short packet as the song's last.
+- `port/rw/audio/`: RenderWare Audio as plain C++ (`// RW 0x<va> <name>` comments): `rwawave.cpp` wave dictionaries
+  (RwBankOpen / Poll / Finish, the wave list, relocation as 0x1F6B20 does, codec indices through 0x3C1584; the port
+  reads the whole file at the first poll), `rwasound.cpp` the game's "sound" objects (0x1FAFA0 create, 0x1FB140 set
+  wave, 0x1FB100 play / stop; the port never hands out a hardware voice, so +0x60 stays 0 and the game writes the
+  fields, which AudioEndFrame applies each frame; +0x8A bit 1 = playing), `rwavoice.cpp` the voice handles of the
+  channels (0x20B450 create, set wave / looped / frequency / gain / pan / start position, play / stop, busy = flag
+  0x800, as the original's dirty-flag setters) and the output paths and their levels (0x1F6370, 0x1F63B0,
+  0x1F5AA0, RwVoiceSetChannelLevel, 0x20C2D0: a voice plays at the loudest of its path levels).
+- Also fixed on the way: `XMVDecoder_TerminateImmediately` now ends the placeholder movie (leaving Crash Nav with
+  Back hung in CB3FrontEnd::Func_154A0's `while (!m_movieDone)` loop); the coordinator's 59.94 Hz frame pacing
+  (`$B3_FPS`) makes scripted runs real time, which audio needs.
+
+**Verified** (scripted run, 59.94 Hz paced, `B3_AUDIO=null B3_AUDIO_WAV=..`, inputs
+`2400:start,2700:a,3000:a,3300:a,3600:a,3900:a,4500:down,4700:down,4900:up,5200:b,5600:down,5800:down,6000:up`):
+boot-movie soundtrack audible at 0-8 s; UI cues as ~785 Hz-dominant bursts (peak 0.28) at each press from 38 s;
+EA Trax music from ~52 s to the end of the run (125 s) at -19..-22 dB RMS per channel, peaks 0.3-0.48, broadband
+(centroid 3-4 kHz, 10-15% of the energy below 250 Hz), stereo (L/R correlation 0.4-0.97), no dropouts (0 of 2,350
+10-ms windows below -40 dB relative), no clicks (largest sample step 0.23), a clear beat (onset autocorrelation
+peak 0.59 at 84 BPM). With the default output SDL3 opened WASAPI at 48 kHz. Clips: build/port/run/menu_music_clip.wav
+(23.5 s of EA Trax), build/port/run/menu_sfx_clip.wav (14 s of UI cues). Tools: build/agent_port5/wavstat.py,
+musiccheck.py.
+
+**Still stubbed / silent** (port/audio/headless.cpp): RenderWare Audio streams (`.rws`: the title-screen music
+`_femain.rws`, crash music `tracks\crash%d.rws`); 3D (listener, positions, velocities, distances: race sounds play
+unattenuated and centred once they start); hardware-voice parameter calls (unused while +0x60 is 0); the DSP image
+(`dsstdfx.bin`: reverb / I3DL2); the rear / centre / LFE split (the output is stereo); user soundtracks
+(CMusicStream works through the file-mode decoder but none exist); the DJ banks are untested.
+
 ## Workstreams
 
 1. **Build target.** A CMake (or plain script) build of `src/` for Win32 x86 with a modern MSVC/clang-cl, behind

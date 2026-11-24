@@ -12,7 +12,9 @@
 
 struct XMVDecoder {
     unsigned frames;
-    bool loop;   // creation flag 2 (CXmvMovie::Open passes it for movie flag 1: the front end's _FEMain background)
+    bool loop;         // creation flag 2 (CXmvMovie::Open passes it for movie flag 1: the front end's _FEMain background)
+    bool terminated;   // TerminateImmediately: the next GetNextFrame reports the end (CB3FrontEnd::Func_154A0
+                       // 0x154A0 loops on the movie until it does: leaving the front end hung without it)
 };
 
 extern "C" HRESULT __stdcall XMVDecoder_CreateDecoderForFile(DWORD flags, LPCSTR file, XMVDecoder **out)
@@ -25,7 +27,11 @@ extern "C" HRESULT __stdcall XMVDecoder_CreateDecoderForFile(DWORD flags, LPCSTR
 }
 
 extern "C" void __stdcall XMVDecoder_CloseDecoder(XMVDecoder *d) { delete d; }
-extern "C" void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *) {}
+extern "C" void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *d)
+{
+    if (d)
+        d->terminated = true;
+}
 
 extern "C" void __stdcall XMVDecoder_GetVideoDescriptor(XMVDecoder *, XMVVIDEO_DESC *desc)
 {
@@ -56,7 +62,7 @@ extern "C" HRESULT __stdcall XMVDecoder_GetNextFrame(XMVDecoder *d, D3DSurface *
         const char *e = getenv("B3_XMV_FRAMES");
         s_length = e && atoi(e) > 2 ? (unsigned)atoi(e) : 90;
     }
-    if (d->frames > s_length && !d->loop) {
+    if (d->terminated || (d->frames > s_length && !d->loop)) {
         *result = XMV_ENDOFFILE;
         return S_OK;
     }

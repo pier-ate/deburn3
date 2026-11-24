@@ -222,8 +222,56 @@ static void Screenshot(DWORD frame)
                 gfx::BackendName());
 }
 
+// Frame pacing. The game's frame timer (CFrameTimer::Update 0x1B58E0) only catches up when it falls behind: it never
+// waits, because on the Xbox the swap waited for the NTSC vertical blank (59.94 Hz). The PC's present waits for the
+// monitor's refresh (or nothing with $B3_VSYNC=0), so the swap paces itself to the Xbox rate: $B3_FPS=<hz>
+// (default 59.94; 0 = unlimited, for unattended runs). A high-resolution waitable timer sleeps most of the gap, a
+// short spin takes the rest; a frame that runs late resets the schedule instead of rushing to catch up.
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002   // Windows 10 1803+; older systems fall back below
+#endif
+static void PaceFrame()
+{
+    static double s_period = -1;      // in QPC ticks; 0 = unlimited
+    static LARGE_INTEGER s_freq, s_next;
+    static HANDLE s_timer;
+    if (s_period < 0) {
+        const char *e = getenv("B3_FPS");
+        double hz = e ? atof(e) : 59.94;
+        QueryPerformanceFrequency(&s_freq);
+        s_period = hz > 0 ? (double)s_freq.QuadPart / hz : 0;
+        s_timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+        if (!s_timer)
+            s_timer = CreateWaitableTimerW(NULL, TRUE, NULL);
+        QueryPerformanceCounter(&s_next);
+    }
+    if (s_period == 0)
+        return;
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    s_next.QuadPart += (LONGLONG)s_period;
+    LONGLONG left = s_next.QuadPart - now.QuadPart;
+    if (left <= 0) {
+        if (-left > (LONGLONG)s_period)
+            s_next = now;   // more than a frame late: start again from now
+        return;
+    }
+    LONGLONG spin = s_freq.QuadPart / 1000;   // the last millisecond spins
+    if (left > spin && s_timer) {
+        LARGE_INTEGER due;
+        due.QuadPart = -(LONGLONG)((double)(left - spin) * 1e7 / (double)s_freq.QuadPart);   // 100 ns units, relative
+        if (SetWaitableTimer(s_timer, &due, 0, NULL, NULL, FALSE))
+            WaitForSingleObject(s_timer, 100);
+    }
+    do {
+        YieldProcessor();
+        QueryPerformanceCounter(&now);
+    } while (now.QuadPart < s_next.QuadPart);
+}
+
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
+    PaceFrame();
     gfx::Present();
     g_xd3d.frame++;
     XTextureCacheFrame();

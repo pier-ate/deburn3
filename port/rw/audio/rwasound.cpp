@@ -1,0 +1,215 @@
+// PC port: RenderWare Audio sounds (the game's one-shot voices: src/cg1/audio/audioengine.cpp StartVoice / CVoice)
+// on the port mixer (port/include/port/audio.h). Plain C++ for the port build only.
+//
+// A sound is the game-visible 0x90-byte object below. In the original it is a virtual voice: RenderWare gives it a
+// hardware voice (+0x60) while it plays and the game then also sets parameters on that voice; the port never hands
+// out a hardware voice (+0x60 stays 0), so the game writes the fields only, and the port applies them each frame
+// (AudioEndFrame): +0x78 frequency (Hz), +0x85 volume (0..255), +0x8A bit 2 looped. +0x8A bit 1 is the "playing"
+// flag the game polls (CVoice::IsPlaying); the port clears it when the mixer has played the wave.
+// Not done yet: 3D (position / velocity / distances against the listener), the per-channel mix levels of the
+// voice's output path (the game's front / rear / centre / LFE levels): sounds play centred at their volume.
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <windows.h>
+
+#include "rwaudio.h"
+
+#include <vector>
+
+namespace {
+
+struct RwaSound {
+    unsigned char pad00[0x28];
+    unsigned char stateBlock[0x08];   // +0x28 RenderWare's play-state machine (0x1FC690)
+    float pos[3];                     // +0x30
+    float vel[3];                     // +0x3C
+    unsigned char pad48[0x18];
+    void *voice;                      // +0x60 hardware voice while playing (always 0 in the port)
+    unsigned char *wave;              // +0x64
+    unsigned char pad68[4];
+    unsigned start;                   // +0x6C start offset (samples)
+    unsigned pad70;
+    unsigned startTime;               // +0x74
+    float frequency;                  // +0x78
+    float minDistance;                // +0x7C
+    float maxDistance;                // +0x80
+    unsigned char b84;                // +0x84
+    unsigned char volume;             // +0x85
+    unsigned char b86, b87, b88, b89;
+    unsigned char flags;              // +0x8A bit 1 playing, bit 2 looped, 0x18 creation flags, 0x20 fixed frequency
+    unsigned char b8b;
+    // ---- port
+    paudio::Voice *out;
+    RwaSound *next;
+};
+static_assert(offsetof(RwaSound, voice) == 0x60 && offsetof(RwaSound, frequency) == 0x78 &&
+              offsetof(RwaSound, flags) == 0x8A, "RwaSound layout");
+
+RwaSound *s_live;   // sounds with a mixer voice
+unsigned s_time;    // RW 0x0041B880 (the audio clock the sounds' start times use)
+
+inline unsigned U32(const unsigned char *p, unsigned off) { return *(const unsigned *)(p + off); }
+
+bool Trace()
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("B3_AUDIOLOG") != NULL;
+    return on != 0;
+}
+
+void Unlink(RwaSound *s)
+{
+    for (RwaSound **p = &s_live; *p; p = &(*p)->next) {
+        if (*p == s) {
+            *p = s->next;
+            break;
+        }
+    }
+    s->next = NULL;
+}
+
+void StopVoice(RwaSound *s)
+{
+    if (s->out) {
+        paudio::VoiceDestroy(s->out);
+        s->out = NULL;
+        Unlink(s);
+    }
+    s->flags &= ~0x02;
+}
+
+void Apply(RwaSound *s)
+{
+    unsigned rate = s->wave ? U32(s->wave, 0x2C) : 0;
+    if (rate && s->frequency > 0)
+        paudio::VoiceSetPitch(s->out, s->frequency / rate);
+    paudio::VoiceSetVolume(s->out, s->volume / 255.0f);
+    if (!(s->flags & 0x04))
+        paudio::VoiceStopLoop(s->out);
+}
+
+void Play(RwaSound *s)
+{
+    StopVoice(s);
+    unsigned frames = 0;
+    s->out = RwaWavePlay(s->wave, s->start, (s->flags & 0x04) != 0, &frames);
+    if (!s->out)
+        return;
+    Apply(s);
+    s->flags |= 0x02;
+    s->next = s_live;
+    s_live = s;
+    if (Trace())
+        fprintf(stderr, "audio: sound %p plays '%s' (%u Hz, %u frames, volume %u, freq %.0f%s)\n", (void *)s,
+                (const char *)(size_t)U32(s->wave, 0x04), RwaWaveRate(s->wave), frames, s->volume, s->frequency,
+                (s->flags & 0x04) ? ", looped" : "");
+}
+
+} // namespace
+
+unsigned RwaWaveRate(const unsigned char *w) { return w ? U32(w, 0x2C) : 0; }
+
+paudio::Voice *RwaWavePlay(const unsigned char *w, unsigned startFrame, bool loop, unsigned *framesOut)
+{
+    if (!w || !U32(w, 0x20))
+        return NULL;
+    unsigned rate = U32(w, 0x2C), bytes = U32(w, 0x34);
+    int bits = w[0x38], channels = w[0x39] > 1 ? 2 : 1;
+    const unsigned char *data = (const unsigned char *)(size_t)U32(w, 0x20);
+    std::vector<int16_t> pcm;
+    uint32_t frames;
+    if (bits == 16) {
+        frames = bytes / (2 * channels);
+        pcm.assign((const int16_t *)data, (const int16_t *)data + (size_t)frames * channels);
+    } else if (bits == 8) {
+        frames = bytes / channels;
+        pcm.resize((size_t)frames * channels);
+        for (size_t i = 0; i < pcm.size(); i++)
+            pcm[i] = (int16_t)((data[i] - 128) << 8);
+    } else if (bits == 4) {   // Xbox ADPCM
+        frames = paudio::XboxAdpcmFrames(bytes, channels);
+        pcm.resize((size_t)frames * channels);
+        frames = paudio::XboxAdpcmDecode(data, bytes, channels, pcm.data());
+    } else {
+        static int warned;
+        if (!warned++)
+            fprintf(stderr, "b3port: audio: wave format with %d bits not supported\n", bits);
+        return NULL;
+    }
+    uint32_t skip = startFrame < frames ? startFrame : 0;
+    paudio::Voice *v = paudio::VoiceCreate(channels, rate ? rate : 22050);
+    paudio::VoiceQueue(v, pcm.data() + (size_t)skip * channels, frames - skip, 0, loop);
+    if (framesOut)
+        *framesOut = frames;
+    return v;
+}
+
+extern "C" {
+
+// RW 0x001FAFA0 Rw1FAFA0
+// RwaSoundCreate: a stopped sound with RenderWare's defaults (its constructor 0x1FB000).
+int Rw1FAFA0(int, int, int, int, int)
+{
+    RwaSound *s = (RwaSound *)calloc(1, sizeof(RwaSound));
+    s->b84 = 0x7F;
+    s->b87 = 0x7F;
+    s->b88 = 0x7F;
+    s->flags = 0;
+    s->frequency = 22050.0f;
+    s->volume = 0xFF;
+    s->minDistance = 1.0f;
+    s->maxDistance = 10000.0f;
+    return (int)(size_t)s;
+}
+
+// RW 0x001FB140 RwSoundSetCallback
+// RwaSoundSetWave: the wave the sound plays; its rate becomes the sound's frequency unless the frequency is
+// fixed (0x20).
+void RwSoundSetCallback(void *sound, void *wave)
+{
+    RwaSound *s = (RwaSound *)sound;
+    s->wave = (unsigned char *)wave;
+    if (wave && !(s->flags & 0x20))
+        s->frequency = (float)U32(s->wave, 0x2C);
+}
+
+// RW 0x001FB100 RwSoundStop
+// RwaSoundPlay / Stop: play = 1 starts the sound (RenderWare play state 0), 0 stops it (state 1).
+void RwSoundStop(void *sound, int play)
+{
+    RwaSound *s = (RwaSound *)sound;
+    if (play) {
+        s->startTime = s_time;
+        Play(s);
+    } else {
+        StopVoice(s);
+    }
+}
+
+// RW 0x001F5810 AudioBeginFrame
+void AudioBeginFrame() {}
+
+// RW 0x001F5840 AudioEndFrame
+// Applies the sounds' fields to their voices and retires the finished ones (called once a frame by the game).
+void AudioEndFrame()
+{
+    s_time++;
+    for (RwaSound *s = s_live, *next; s; s = next) {
+        next = s->next;
+        paudio::Done d[4];
+        bool finished = false;
+        while (int n = paudio::VoicePollDone(s->out, d, 4))
+            finished = finished || n > 0;
+        if (finished && !paudio::VoiceQueued(s->out))
+            StopVoice(s);
+        else
+            Apply(s);
+    }
+    RwaVoicesUpdate();
+}
+
+} // extern "C"

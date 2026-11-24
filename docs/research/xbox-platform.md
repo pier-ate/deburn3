@@ -157,3 +157,30 @@ game function:
 - 0x351770 `D3D::BlockOnTime`: inlined `D3DDevice_SetTile` (0x3D500), `D3DVertexBuffer_Lock` (0x3BFB0),
   `D3DDevice_BlockOnFence` or `D3DDevice_BlockUntilIdle`.
 
+## Audio formats on the disc (PC port agent 5, 2026-11-24)
+
+Measured on the USA disc with build/agent_port5/asfinfo.py and awdinfo.py (scratch tools); the port's readers
+are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "Audio").
+- **XACT wave banks (`.xwb`)**, version 3 (`WBND`, version 3): header `{magic, version, 5 x (offset, length)}`
+  = bank data at 0x28 (0x28 bytes: flags, entry count, 16-byte name, entry stride 0x18, ..., alignment 0x800),
+  the entry table at 0x50, (no names), the wave data at 0x800. Entry (0x18 bytes): `{flags/duration, format,
+  offset, length, loop start, loop length}`; format bits = tag (2 bits; 0 PCM, 1 Xbox ADPCM, 2 WMA), channels
+  (3 bits), sample rate (26 bits), bits per sample (top bit). Every bank on the disc is tag 2: each entry is a
+  complete **ASF file with WMA version 2 audio** (format tag 0x161). `_EATrax0/1.xwb` (22 + 21 songs): 44.1 kHz
+  stereo, 160 kbit/s, 7468-byte ASF packets, block align 7431, one payload per packet (`82 00 00 08 5D ..`);
+  `ovid\movie.xwb` (34 movie soundtracks), `E_DJGEN.xwb` / `E_DJUS.xwb` (DJ speech, 48 kHz stereo) the same codec.
+  The game does not use XACT to play them: `CAudioStream` (src/cg1/audio/audiostream.cpp) reads the bank header
+  and entry table itself, streams the entry through a 256 KB ring and decodes it with the XDK's
+  `WmaCreateInMemoryDecoderEx` (WMADEC section) onto a DirectSound stream (16-bit PCM, 32 packets of 8 KB).
+- **RenderWare Audio wave dictionaries (`sound\*.awd`)**: chunk 0x809; header `{id, swap flag, dictionary size
+  (0x1000/0x2000), root offset 0x2C, 0, wave data size, UUID}`; the dictionary is a pointer-relocated object graph
+  (root, list nodes `{prev, next, wave}`, waves of 0x58 bytes with a source and a target format and a data
+  offset), then the wave data. `fe.awd` (51 waves), `generic.awd` (45), `crash.awd`: **16-bit mono PCM** at 32 /
+  24 / 22.05 kHz (not ADPCM: the sizes are not multiples of 36). Codec indices map through the table at 0x3C1584.
+- **RenderWare Audio streams (`.rws`, e.g. `tracks\_femain.rws`, the title-screen music)**: chunk 0x80D with a
+  0x80E header chunk (44100 Hz, 2 channels, segment "Segment0", a codec GUID); played by `CFeStreamVoice` through
+  the RW stream API (0x1F9050..0x1F9670). Not decoded yet.
+- **Xbox ADPCM** (WAVE_FORMAT_XBOX_ADPCM 0x69): 36 bytes per channel per block (int16 first sample, step index,
+  reserved byte, 32 bytes of nibbles interleaved per channel in 4-byte groups, low nibble first), 64 samples per
+  channel: the header sample, then 63 nibbles (the last nibble is unused).
+
