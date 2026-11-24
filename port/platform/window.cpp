@@ -5,9 +5,10 @@
 // Gamepads: SDL's standard layout onto the Xbox pad (south/east/west/north = A/B/X/Y, left / right shoulder =
 // White / Black, the triggers as analog buttons 6 / 7, stick y negated: the Xbox's y points up).
 // Scripted input ($B3_INPUT, for unattended runs, also headless): comma-separated `frame:button[:frames]`, the
-// button held on pad 0 from that frame for `frames` frames (default 6). Buttons: up down left right start back
-// a b x y white black lt rt ls rs, and sleft sright sup sdown (the left stick at full deflection). Example:
-// B3_INPUT=300:start,420:a,900:rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1.
+// button held on pad 0 from that frame for `frames` frames (default 6); `frame:N/button[:frames]` presses it on pad N
+// (local multiplayer; run with $B3_PADS=2..4). Buttons: up down left right start back a b x y white black lt rt ls
+// rs, and sleft sright sup sdown (the left stick at full deflection). Example: B3_INPUT=300:start,420:a,900:rt:600,
+// 900:1/rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1.
 #include <port/window.h>
 
 #include <SDL3/SDL.h>
@@ -33,6 +34,7 @@ struct ScriptPress {
     uint32_t frame, frames;
     int digital;   // bit, or 0
     int analog;    // index, or -1
+    uint32_t port; // `frame:N/name` presses on pad N (default 0)
 };
 ScriptPress s_script[256];
 int s_numScript = -1;
@@ -55,16 +57,22 @@ void ParseScript()
     strncpy(buf, e, sizeof buf - 1);
     buf[sizeof buf - 1] = 0;
     for (char *tok = strtok(buf, ","); tok && s_numScript < 256; tok = strtok(NULL, ",")) {
-        unsigned frame = 0, frames = 6;
+        unsigned frame = 0, frames = 6, port = 0;
         char name[32] = {0};
-        if (sscanf(tok, "%u:%31[a-z]:%u", &frame, name, &frames) < 2) {
+        int got = sscanf(tok, "%u:%u/%31[a-z]:%u", &frame, &port, name, &frames);
+        if (got < 3) {   // no pad prefix
+            port = 0;
+            frames = 6;
+            got = sscanf(tok, "%u:%31[a-z]:%u", &frame, name, &frames) + 1;
+        }
+        if (got < 3 || port > 3) {
             fprintf(stderr, "b3port: B3_INPUT: cannot parse '%s'\n", tok);
             continue;
         }
         bool found = false;
         for (const auto &n : kNames) {
             if (!strcmp(n.name, name)) {
-                s_script[s_numScript++] = {frame, frames, n.digital, n.analog};
+                s_script[s_numScript++] = {frame, frames, n.digital, n.analog, port};
                 found = true;
                 break;
             }
@@ -243,11 +251,11 @@ void PortPadRead(uint32_t port, PortPadState *out)
         *out = s_host[port];
         SDL_UnlockMutex(s_lock);
     }
-    if (port == 0 && s_numScript > 0) {
+    if (s_numScript > 0) {
         uint32_t f = PortFrameNumber();
         for (int i = 0; i < s_numScript; i++) {
             const ScriptPress &s = s_script[i];
-            if (f >= s.frame && f < s.frame + s.frames) {
+            if (s.port == port && f >= s.frame && f < s.frame + s.frames) {
                 out->buttons |= (uint16_t)s.digital;
                 if (s.analog >= 0)
                     out->analog[s.analog] = 255;
