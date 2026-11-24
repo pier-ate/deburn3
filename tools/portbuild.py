@@ -121,6 +121,8 @@ def transformed(src, rel):
 
 IDENT_RANGE = (0x2CC000, 0x76C000)     # the Xbox data range the exe reserves (port/platform/xbedata.cpp)
 ADDR_COMMENT_RE = re.compile(r"//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b")
+# a global named after its address: g_fe_570730, g_44D1BC, g_feScr_559680 (the hex after `_` or a non-hex letter)
+NAME_ADDR_RE = re.compile(r"(?:_|(?<=[g-zG-Z]))0*([0-9A-Fa-f]{6})\s*(?:\[[^\]]*\]\s*)*$")
 GLOBAL_HEAD_RE = re.compile(r"^(?P<spec>(?:__declspec\([^()]*\)\s*)*[A-Za-z_][\w:<>,\s\*&]*?[\s\*&])"
                             r"(?P<ident>[A-Za-z_]\w*)\s*(?P<dims>(?:\[[^\]]*\]\s*)*)$")
 SKIP_HEAD_RE = re.compile(r"^(?:static|extern|typedef|template|namespace|using|inline|struct|class|union|enum|"
@@ -247,6 +249,13 @@ def addressed_globals(text):
         line_no = text.count("\n", 0, s) + 1
         first_line = text[s:text.find("\n", s) if text.find("\n", s) >= 0 else len(text)]
         m = ADDR_COMMENT_RE.search(tail) or ADDR_COMMENT_RE.search(first_line)
+        if not m:
+            # no address comment: an identifier that spells its address (`float g_fe_570730;`). Without this such a
+            # definition was a zero port-side variable while other TUs' externs (with comments) used the XBE's storage:
+            # the front-end title bar's layout floats (C_vt_003AB490.cpp) read 0 and the bar, its caption and the
+            # selection arrows were never drawn.
+            code0 = re.sub(r"//[^\n]*|/\*.*?\*/", " ", stmt, flags=re.S).strip().rstrip(";")
+            m = NAME_ADDR_RE.search(_split_head(code0)[0].strip())
         if not m:
             continue
         addr = int(m.group(1), 16)

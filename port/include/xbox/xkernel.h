@@ -99,6 +99,13 @@ BOOL WINAPI PortDeleteFileA(LPCSTR lpFileName);
 const char *PortMapPath(const char *xboxPath, char *out);
 // The game's clock (port/xd3d/device.cpp): the real counter, or a virtual 59.94 Hz one in unpaced runs.
 BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *lpPerformanceCount);
+// Character conversions that also terminate a counted (non -1) conversion when the buffer has room
+// (port/platform/xapi.cpp): CSaveDevice::FindSave 0x1B45E0 / CreateSave 0x1B47F0 convert a counted name into an
+// uninitialised stack buffer and then use it as a C string.
+int WINAPI PortWideCharToMultiByte(UINT CodePage, DWORD dwFlags, LPCWCH lpWideCharStr, int cchWideChar,
+                                   LPSTR lpMultiByteStr, int cbMultiByte, LPCCH lpDefaultChar, LPBOOL lpUsedDefaultChar);
+int WINAPI PortMultiByteToWideChar(UINT CodePage, DWORD dwFlags, LPCCH lpMultiByteStr, int cbMultiByte,
+                                   LPWSTR lpWideCharStr, int cchWideChar);
 
 }  // extern "C"
 
@@ -120,3 +127,7 @@ BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *lpPerformanceCount);
 #define CreateDirectoryA PortCreateDirectoryA
 #define DeleteFile PortDeleteFileA
 #define DeleteFileA PortDeleteFileA
+#undef WideCharToMultiByte
+#undef MultiByteToWideChar
+#define WideCharToMultiByte PortWideCharToMultiByte
+#define MultiByteToWideChar PortMultiByteToWideChar

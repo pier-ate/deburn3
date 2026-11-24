@@ -97,8 +97,13 @@ HANDLE WINAPI XFindFirstSaveGame(LPCSTR root, PXGAME_FIND_DATA out)
     f->h = h;
     snprintf(f->root, sizeof f->root, "%s", root);
     do {
-        if (FillSave(f, w, out))
+        if (FillSave(f, w, out)) {
+            // The game reads GetLastError() after a successful find and stops unless it is ERROR_SUCCESS
+            // (CSaveDevice::CountSaves 0x1B4520 / FindSave 0x1B45E0); FillSave's failed fopen on "." / ".."
+            // left ERROR_FILE_NOT_FOUND, so a saved profile was never found (the load list showed "Empty").
+            SetLastError(ERROR_SUCCESS);
             return (HANDLE)f;
+        }
     } while (FindNextFileA(h, &w));
     FindClose(h);
     delete f;
@@ -111,8 +116,10 @@ BOOL WINAPI XFindNextSaveGame(HANDLE hf, PXGAME_FIND_DATA out)
     SaveFind *f = (SaveFind *)hf;
     WIN32_FIND_DATAA w;
     while (FindNextFileA(f->h, &w))
-        if (FillSave(f, w, out))
+        if (FillSave(f, w, out)) {
+            SetLastError(ERROR_SUCCESS);
             return TRUE;
+        }
     SetLastError(ERROR_NO_MORE_FILES);
     return FALSE;
 }

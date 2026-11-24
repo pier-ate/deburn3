@@ -425,18 +425,29 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     // $B3_POKE=<frame>:<va>:<byte>:<count>[,..] (va, byte and count in hex): writes count copies of the byte at va after that
     // Swap. A test aid for scripted survey runs, e.g. 8300:44D0CC:1:24 opens every track variant (g_trackOpen) so
     // a fresh profile's Single Event set-up offers Europe and Far East.
-    if (const char *pk = getenv("B3_POKE")) {
-        for (const char *p = pk; *p;) {
-            unsigned long f = strtoul(p, (char **)&p, 10), va = 0, val = 0, n = 1;
+    // <frame>-<last>:.. writes it after every Swap of that range (holds a value; logged at the first frame only).
+    // $B3_POKE32 takes the same entries with a dword value instead of byte:count (<frame>[-<last>]:<va>:<dword>).
+    for (int wide = 0; wide < 2; wide++) {
+        const char *pk = getenv(wide ? "B3_POKE32" : "B3_POKE");
+        for (const char *p = pk; p && *p;) {
+            unsigned long f = strtoul(p, (char **)&p, 10), last, va = 0, val = 0, n = 1;
+            last = f;
+            if (*p == '-')
+                last = strtoul(p + 1, (char **)&p, 10);
             if (*p == ':')
                 va = strtoul(p + 1, (char **)&p, 16);
             if (*p == ':')
                 val = strtoul(p + 1, (char **)&p, 16);
-            if (*p == ':')
+            if (!wide && *p == ':')
                 n = strtoul(p + 1, (char **)&p, 16);
-            if (f == g_xd3d.frame && va >= 0x10000 && n <= 0x1000) {
-                memset((void *)(size_t)va, (int)val, n);
-                fprintf(stderr, "b3port: poke %lu x %02lX at 0x%08lX (frame %lu)\n", n, val, va, f);
+            if (g_xd3d.frame >= f && g_xd3d.frame <= last && va >= 0x10000 && n <= 0x1000) {
+                if (wide)
+                    *(unsigned long *)(size_t)va = val;
+                else
+                    memset((void *)(size_t)va, (int)val, n);
+                if (g_xd3d.frame == f)
+                    fprintf(stderr, "b3port: poke%s %lu x %02lX at 0x%08lX (frames %lu-%lu)\n", wide ? "32" : "", n, val,
+                            va, f, last);
             }
             while (*p && *p != ',')
                 p++;

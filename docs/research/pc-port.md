@@ -1081,7 +1081,90 @@ and the null audio clock follow the blank count instead of the Swap count (`Port
 same count applies there.
 
 **Not checked:** a medal / unlock screen (the scripted cars finish last), a multi-race series event, Road Rage /
-Race Retry (Crash Retry works and shares the menu).
+Race Retry (Crash Retry works and shares the menu). (Medals, unlocks and a series: agent 15 below.)
+
+### World Tour progression (agent 15, 2026-11-25): medals, unlocks, save / load, the menus' title bar and selection bar
+
+Runs: build/agent_port15/run.ps1 (agent 14's runner plus `-hdd <name> -keep`: reuse a saved HDD folder),
+bg.ps1 (copies a saved HDD and runs in the background), crawl.ps1 (Driver Details crawl), saveedit.py (edits and
+re-signs a port save slot); outputs and sheets in build/agent_port15/out_<tag>/. Saved HDDs: hdd_save1 (one gold),
+hdd_win2 (two golds, the 10,000-points car, a bronze Road Rage after elim1).
+
+**Winning in a script (pokes, all from src/).** The player's finishing place is the short at **0x73B8A0**
+(`g_player0Result` = racerPool[0] + 0x16D0, include/game/racers.h: g_raceState 0x73A184, racerPool at +0x4C, 0x27E0
+each): CRacer::Retire 0x18E050 (src/vehicle/vehiclemodel.cpp) copies the racer's progress there and, for a finish,
+stores the finish counter (g_raceState + 8 = 0x73A18C). Func_61FC0 0x61FC0 (src/frontend/loadscreen.cpp) then lays
+the results out from it (Func_61420: place 1/2/3 -> gold/silver/bronze heading and `m_C4`, which
+SelectEventOrVehicle 0x1DFC0 turns into the event's medal level) and CSeries::Score 0x2D6C0 (src/track/gamedata.cpp)
+adds the series points from it. So `B3_POKE=<race start>-<after results>:73B8A0:1:1` (held: written after every Swap
+of the range) makes the player win whatever place the race gives it; nothing else changes (the AI finish order and the
+HUD's live position stay). Other pokes used: g_eventUnlocked **0x44D01F** (73 bytes, include/assets/events.h; 49 = every
+event up to the Far East) opens the Crash Nav events and regions in the live tables, g_carUnlocked **0x44CFC8** (67
+bytes, profile_001.cpp) the cars, the profile's Burnout points total **0x44CB60** (g_profile 0x44CB20 + 0x40,
+AddClamped 0x1B6F0; `B3_POKE32=3700:44CB60:26AC` = 9,900) to cross the 10,000-points car award, and the profile's
+event levels **0x44CEA6 + event** (+0x386, SSelectView in profile_001.cpp; 255 = not played, 1-3 bronze-gold) to
+make the next ApplyProfile unlock events (the "N new events unlocked" banner). Live-table pokes (0x44D01F, 0x44CFC8)
+are overwritten by the next ApplyProfile; poke them after the profile is loaded (frame 3700 in the scripts below).
+build/agent_port15/events.py lists the 73 events (id, kind, rank, profile byte addresses).
+
+**What a scripted player meets, checked from the screenshots** (all Vulkan, unpaced, muted):
+
+| Screen / event | Result | Run |
+|---|---|---|
+| World Tour race won (gold): "Congratulations! You won a gold medal", 1st place, "3 new events unlocked", autosave, Burnout points, takedown breakdown, Crash Nav with the new Downtown events marked NEW | OK | win1, win2 |
+| 10,000 Burnout points: "Target achieved", the "10,000 Burnout points" garage reveal of the awarded car | OK | win2 |
+| Bronze Road Rage (a legitimate 2-takedown run): "Totaled! Nice work! You won a bronze medal", "Advanced takedown achieved" trophy screen | OK | elim1 |
+| Face-Off (Continental Run, a sports car from the poked garage): race, "You won", autosave, points | OK | fo2 |
+| Grand Prix (Silver Lake Compact GP): intro, stage 1, the STANDINGS table, stage 2, stage 3 | OK until the scripted car sticks on a road-works barrier in stage 3 (no end screen) | gp2 |
+| Kings of the Road GP | car stuck against a barrier from the start (script, not port) | gp1 |
+| Eliminator (Silver Lake, muscle car): "Eliminated! 6th place", autosave | OK | elim1 |
+| Burning Lap (Waterfront, the special-series hot rod): medal-time intro, lap timer, target time steps 1:30 -> 1:50 | OK until stuck at a barrier | bl1 |
+| Crash event (Silver Lake "Trailer Trash"): targets, junction, Crashbreaker countdown, crash results with the replay behind them, Crash $ totals, autosave | OK | crash1 |
+| Europe / Far East maps (Winter City, Frozen Peak, Alpine, Continental Run, Island Paradise, Tropical Drive ...) | OK | nav1 |
+| Save / load: quit, restart with the same B3_HDD, Load Profile shows the slot's stats, "Load successful", progress kept (medals, unlocks, garage) | **fixed** (port) | load5 |
+| Every menu's title bar (blue arc, band, right-hand caption: SELECT OPTION, LOAD PROFILE, SELECT REGION / LOCATION / EVENT ...) | **fixed** (port build) | hd1 |
+| Every menu's selection bar (the bracket arrows on the selected item: main menu, profile list, Crash Nav event list ...) | **fixed** (port) | hd2 |
+| Driver Details: Progress (race / crash / total tabs), Rewards (trophies, garage, signature takedowns, special-event postcards, crash headlines), Records (race / crash / team crush), Profile, Settings (gameplay, audio, controllers, EA Trax jukebox), Training, Extras | OK, except the Trophies page below | dd3, set1, trax1 |
+| Driver Details -> Rewards -> Trophies: a solid light-blue 70x110 rectangle over the right end of the title bar | open (not compared with the Xbox) | dd3, tro1 |
+
+**Fixed, port side:**
+- **Saved profiles never loaded** (two bugs, port/platform/xsave.cpp and xapi.cpp). (1) CSaveDevice::CountSaves 0x1B4520
+  and FindSave 0x1B45E0 (src/cg1/fs/savedevice.cpp) read GetLastError() after a successful XFindFirstSaveGame /
+  XFindNextSaveGame and stop unless it is ERROR_SUCCESS; the port's FillSave had failed an fopen on "." / ".." first,
+  so the save was never counted (no Load Profile prompt). The finds now SetLastError(ERROR_SUCCESS) on success.
+  (2) FindSave converts the found name with its counted length (`WideCharToMultiByte(.., len, title, MAX_PATH, ..)`,
+  0x1B4689) into an uninitialised stack buffer and strcmp's it with "Profile 1"; CreateSave 0x1B47F0 does the same the
+  other way into WCHAR[MAX_GAMENAME]. Win32 does not terminate a counted conversion, so the names carried stack
+  garbage and every slot showed "Empty". xkernel.h now maps both onto PortWideCharToMultiByte /
+  PortMultiByteToWideChar (xapi.cpp), which terminate a counted conversion when the buffer has room (the Xbox
+  evidently behaves that way: the game works there).
+- **The title bar of every menu was missing** (the band, its two lines, the blue arc, the right-hand caption and the
+  medal / arrow icons). src/frontend/widgets/C_vt_003AB490.cpp defines its 12 layout floats (`float g_fe_570730;` ..
+  0x5707C0) without address comments, so tools/portbuild.py's addressed-globals transform left them as zero
+  port-side variables while the XBE's storage at 0x570704.. (filled by the replayed .CRT$XCU initialisers) went
+  unread: CFeTitleSprite::SetupFull 0xC7F10 built the backdrop with size (0, 0) (watched: sprite 0x4652C0 size 0,
+  invSize inf). portbuild now also takes the address from an identifier that spells it (`g_fe_570730`,
+  `NAME_ADDR_RE`; 18 definitions: these 12, C_vt_003AB4A0.cpp's 5 (0x571268..), g_4A52B2). build/agent_port15/
+  dupscan.py + dupdefs.py list every src-object data symbol whose name symbols.csv (or the name) places in the Xbox
+  data range: 132 left, all with initialisers equal to the game's (statics with constants) except those the TU
+  initialises itself (s_signStyle, g_scrapeTypes, g_feGlyphUv) and RW's own file statics.
+- **The selection bar was invisible in every menu**: DrawFeBar 0xFB900 (src/net/net_005.cpp) reads the UV table
+  `g_feBarUV` (0x57284C..0x572874, filled at start-up), declared with the address on the comment line above the
+  extern, so tools/portdata.py gave it a zero stand-in and every bar sampled texel (0, 0). port/gamegaps/
+  data_alias.cpp declares `extern float g_feBarUV[12];  // 0x0057284C`, which portdata turns into an absolute
+  symbol. Other unaddressed stand-ins left (build/port/b3port15.map, data__standin_*): g_bfSignStyle[8]
+  (DrawBoostGlow's shadow offsets: the boost pop-up's text shadow may be missing), g_trafficLights (a dummy `this`),
+  the HUD layout `k*` constants (dynamic initialisers, fine).
+
+**Open:** the Trophies page's blue rectangle (draws 368174-368178 of out_tro1: untextured SELECTARG1 quads in
+colour 0xFF365991; one 70x110 lands over the title bar; possibly the trophy picture's backing panel placed by an
+unaddressed layout value, or the Xbox draws it too: needs an xemu screenshot of Driver Details -> Rewards ->
+Trophies). The scripted car gets stuck on road-works barriers on several tracks (Kings of the Road, the Compact GP's
+third stage, Waterfront), so a whole GP or a Burning Lap result was not reached; Preview Lap was not run.
+
+**Debug aids added:** `$B3_POKE` takes `<frame>-<last>:..` (held: written after every Swap of the range);
+`$B3_POKE32=<frame>[-<last>]:<va>:<dword>`. Note: `$B3_SCREENSHOT` keeps only the first 32 frames (the run exits at
+the last of them) and `$B3_INPUT` at most 256 presses / 2047 characters.
 
 ## Movies (agent 9, 2026-11-24)
 

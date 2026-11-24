@@ -16,6 +16,8 @@
 #undef GetDiskFreeSpaceExA
 #undef CreateDirectoryA
 #undef DeleteFileA
+#undef WideCharToMultiByte
+#undef MultiByteToWideChar
 
 static const char *Root(const char *var, const char *def)
 {
@@ -98,6 +100,29 @@ extern "C" BOOL WINAPI PortDeleteFileA(LPCSTR name)
 {
     char path[MAX_PATH];
     return ::DeleteFileA(PortMapPath(name, path));
+}
+
+// ---- character conversions
+// CSaveDevice::FindSave 0x1B45E0 converts the found save's name with its counted length (wcslen) into an uninitialised
+// 260-byte stack buffer and strcmp's it with the slot name; CreateSave 0x1B47F0 does the same the other way (strlen
+// into WCHAR[MAX_GAMENAME], then XCreateSaveGame's wcslen). Win32 does not terminate a counted conversion, so on the
+// PC the names carried stack garbage: the saved "Profile 1" was never matched and the load screen listed every slot
+// as Empty. On the Xbox the game works, so the port terminates a counted conversion when the buffer has room.
+extern "C" int WINAPI PortWideCharToMultiByte(UINT cp, DWORD flags, LPCWCH src, int n, LPSTR dst, int size, LPCCH def,
+                                              LPBOOL usedDef)
+{
+    int r = ::WideCharToMultiByte(cp, flags, src, n, dst, size, def, usedDef);
+    if (n != -1 && dst && r >= 0 && r < size)
+        dst[r] = 0;
+    return r;
+}
+
+extern "C" int WINAPI PortMultiByteToWideChar(UINT cp, DWORD flags, LPCCH src, int n, LPWSTR dst, int size)
+{
+    int r = ::MultiByteToWideChar(cp, flags, src, n, dst, size);
+    if (n != -1 && dst && r >= 0 && r < size)
+        dst[r] = 0;
+    return r;
 }
 
 // ---- memory: XPhysicalAlloc / XPhysicalFree are in contiguous.cpp ----
