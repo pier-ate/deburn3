@@ -775,6 +775,10 @@ def main(argv=None):
                          "cursor steps (0xVA or map symbol; SIZE 1/2/4, default 4); VALUE int (0x ok). The guest is "
                          "halted, the old value logged, VALUE written with the GDB M packet and read back. Repeatable. "
                          "E.g. --poke race+2:0x73B564=1 (the original's player numLaps: a 1-lap race)")
+    ap.add_argument("--poke-repeat", action="append", default=[], metavar="WHEN0-T1/PERIOD:MEM=VALUE",
+                    help="--poke repeated every PERIOD s from WHEN0 ([race+|stepN+]T0) to T1 (same base), e.g. "
+                         "--poke-repeat race+5-1200/1:0x73B8A0/2=1 (the player's finishing place held at 1st, as the "
+                         "port's held B3_POKE)")
     ap.add_argument("--seed-rng", action="append", default=[], metavar="WHEN[=NAME,..]",
                     help="pin every RNG state listed in tools/rng_states.json (original VAs, or our map symbols for a "
                          "map build) to fixed values at WHEN = [race+|stepN+]T, as --poke does (guest halted, old "
@@ -1122,6 +1126,16 @@ def main(argv=None):
             pva, psz = resolve_mem(m.group(4))
             pbase = int(m.group(2)) if m.group(2) else m.group(1)
             pokes.append([pbase, float(m.group(3)), pva, psz, int(m.group(5), 0), False])
+        for p in a.poke_repeat:                     # agent 31: one --poke every PERIOD s from T0 to T1
+            m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+)-([0-9.]+)/([0-9.]+):(.+)=(-?(?:0x[0-9a-fA-F]+|\d+))$", p)
+            if not m or float(m.group(5)) <= 0:
+                raise SystemExit(f"bad --poke-repeat {p!r}: want [race+|stepN+]T0-T1/PERIOD:MEM=VALUE")
+            pva, psz = resolve_mem(m.group(6))
+            pbase = int(m.group(2)) if m.group(2) else m.group(1)
+            t, t1, per = float(m.group(3)), float(m.group(4)), float(m.group(5))
+            while t <= t1 + 1e-6:
+                pokes.append([pbase, t, pva, psz, int(m.group(7), 0), False])
+                t += per
         # --seed-rng WHEN: one 4-byte poke per word of every RNG state in tools/rng_states.json (agent_rng)
         for srng in a.seed_rng:
             m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+)(?:=(.+))?$", srng)

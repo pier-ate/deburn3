@@ -70,6 +70,171 @@ int TagFieldGetString(const char *, char *buf, int size, const char *def)
 }
 }
 
+// ---- agent 31: what XBOX LIVE on the main menu reaches with no network (the original in xemu: SELECT GAMERTAG with
+// only CREATE NEW ACCOUNT). COnlineScreen3ABE34::Func_B44D0 0xB44D0 opens the lobby client (CLobbyClient::Func_1B9480
+// 0x1B9480: a tagged start-up record, LobbyApiCreate, four handlers, five lists, a tracker) whatever the link did,
+// then lists the signed-in users. Offline: a lobby that never connects; handles are zeroed blocks (callers read list
+// counts at +0x14), every query answers "nothing". ----
+struct LobbyApiRefT;
+typedef void (*LobbyCallbackT)(LobbyApiRefT *lobby, int event, void *user);
+static int s_lobbyBlock[0x100];           // the lobby handle
+static int s_lobbyObjs[8][0x40];          // lists / tracker handles (zeroed: count +0x14 = 0)
+static int s_lobbyNext;
+
+static void *LobbyNewObj()
+{
+    int *p = s_lobbyObjs[s_lobbyNext++ & 7];
+    for (int i = 0; i < 0x40; i++)
+        p[i] = 0;
+    return p;
+}
+
+// "TAG=value " appended to a record (the format matters only to a server; offline nothing reads it back)
+static int TagAppend(char *buf, int size, const char *tag, const char *value)
+{
+    if (!buf || size <= 0)
+        return -1;
+    int n = 0;
+    while (n < size && buf[n])
+        n++;
+    if (n >= size)
+        return -1;
+    const char *parts[3] = {tag ? tag : "", "=", value ? value : ""};
+    for (int k = 0; k < 3; k++)
+        for (const char *s = parts[k]; *s && n < size - 2; s++)
+            buf[n++] = *s;
+    buf[n++] = ' ';
+    buf[n] = 0;
+    return n;
+}
+
+extern "C" {
+// PORT 0x00213970 TagFieldSetString
+int TagFieldSetString(char *buf, int size, const char *tag, const char *value) { return TagAppend(buf, size, tag, value); }
+// PORT 0x00213630 TagFieldSetNumber
+int TagFieldSetNumber(char *buf, int size, const char *tag, int value)
+{
+    char t[16];
+    int i = 15;
+    unsigned v = value < 0 ? 0u - (unsigned)value : (unsigned)value;
+    t[i] = 0;
+    do { t[--i] = (char)('0' + v % 10); v /= 10; } while (v && i > 1);
+    if (value < 0)
+        t[--i] = '-';
+    return TagAppend(buf, size, tag, t + i);
+}
+static int TagHex(char *buf, int size, const char *tag, unsigned value)
+{
+    char t[12];
+    int i = 11;
+    t[i] = 0;
+    do { t[--i] = "0123456789abcdef"[value & 15]; value >>= 4; } while (value && i > 1);
+    return TagAppend(buf, size, tag, t + i);
+}
+// PORT 0x00213C50 TagFieldSetFlags
+int TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value) { return TagHex(buf, size, tag, value); }
+// PORT 0x002136E0 TagFieldSetHex
+int TagFieldSetHex(char *buf, int size, const char *tag, unsigned value) { return TagHex(buf, size, tag, value); }
+// PORT 0x002157E0 LobbyGetMachineId
+const char *LobbyGetMachineId() { return "0"; }
+// PORT 0x00216E10 LobbyApiCreate
+LobbyApiRefT *LobbyApiCreate(char *, int, int) { return (LobbyApiRefT *)s_lobbyBlock; }
+// PORT 0x00216290 LobbyApiSetHandler
+void *LobbyApiSetHandler(LobbyApiRefT *, int, LobbyCallbackT, void *) { return 0; }
+// PORT 0x00216330 LobbyListCreate
+void *LobbyListCreate(LobbyApiRefT *, int, int, int) { return LobbyNewObj(); }
+// PORT 0x0021C270 LobbyListSetSort
+void LobbyListSetSort(void *, int, int, int (*)(void *, void *, const char *, const char *)) {}
+// PORT 0x0021C2F0 LobbyListSetMode
+void LobbyListSetMode(void *, int) {}
+// PORT 0x0021C2A0 LobbyListSetFilter
+void LobbyListSetFilter(void *, int, int, int (*)(void *, void *, const int *)) {}
+// PORT 0x0021C310 LobbyListUpdate
+int LobbyListUpdate(void *) { return 0; }
+// PORT 0x0021C230 LobbyListCount
+int LobbyListCount(void *) { return 0; }
+// PORT 0x0021C240 LobbyListGet: 0 when out of range (always)
+void *LobbyListGet(void *, int) { return 0; }
+// PORT 0x0021C2D0 LobbyListAdvance
+int LobbyListAdvance(void *, int) { return 0; }
+// PORT 0x0021C070 LobbyListFlush
+void LobbyListFlush(void *) {}
+// PORT 0x0021BBA0 LobbyTrackerCreate
+void *LobbyTrackerCreate(LobbyApiRefT *, int) { return LobbyNewObj(); }
+// PORT 0x0021BEA0 LobbyTrackerReady
+int LobbyTrackerReady(void *) { return 0; }
+// PORT 0x0021BD40 LobbyTrackerRequest: refused
+int LobbyTrackerRequest(void *, int, const char *) { return -1; }
+// PORT 0x0021BC20 LobbyTrackerReset
+void LobbyTrackerReset(void *) {}
+// PORT 0x0021BE40 LobbyTrackerGetString: no entry
+int LobbyTrackerGetString(void *, int, int, char *buf, int size)
+{
+    if (buf && size > 0)
+        buf[0] = 0;
+    return 0;
+}
+// PORT 0x0021BC50 LobbyTrackerSetKind
+void LobbyTrackerSetKind(void *, const char *) {}
+// PORT 0x00217360 LobbyApiUpdate
+void LobbyApiUpdate(LobbyApiRefT *) {}
+// PORT 0x00216500 LobbyApiSend: refused (no connection)
+int LobbyApiSend(LobbyApiRefT *, int, const char *, LobbyCallbackT, void *) { return -1; }
+// PORT 0x00216460 LobbyApiGetInfo: nothing
+struct LobbyInfoT;
+LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *, int) { return 0; }
+// PORT 0x002163B0 LobbyApiRemove
+void LobbyApiRemove(LobbyApiRefT *, int, void *) {}
+// PORT 0x002162F0 LobbyApiCancelId
+void LobbyApiCancelId(LobbyApiRefT *, int) {}
+// PORT 0x00216EF0 LobbyApiDestroy
+void LobbyApiDestroy(LobbyApiRefT *) {}
+// PORT 0x00216190 LobbyApiLogout
+void LobbyApiLogout(LobbyApiRefT *, int) {}
+// PORT 0x0021B0A0 LobbyApiDestroySession
+void LobbyApiDestroySession(void *) {}
+// PORT 0x0021BC30 LobbyFree4B0
+void LobbyFree4B0(void *) {}
+// PORT 0x0021C550 NetTime
+unsigned NetTime() { return 0; }
+// PORT 0x0021B560 LobbySessionCreate
+void *LobbySessionCreate(LobbyApiRefT *, const char *) { return LobbyNewObj(); }
+// PORT 0x0021B0D0 LobbySessionGetState: not ok
+int LobbySessionGetState(void *, int) { return -1; }
+// PORT 0x0021B7D0 LobbySessionSetHandler
+void LobbySessionSetHandler(void *, int, int, void *) {}
+// PORT 0x0021BE10 LobbyPollOp: failed
+int LobbyPollOp(void *, int) { return -1; }
+// PORT 0x0021B0F0 LobbySessionGetId
+int LobbySessionGetId(void *) { return 0; }
+// PORT 0x0021B100 LobbySessionGetError: no error record
+void LobbySessionGetError(void *, int *out)
+{
+    if (out)
+        for (int i = 0; i < 5; i++)
+            out[i] = 0;
+}
+// PORT 0x0021B5D0 LobbySessionSend: refused
+int LobbySessionSend(void *, int, const char *, void *, void *) { return -1; }
+// LobbyRequestGetId (0x1B35F0, the ICF-folded getter of request+0x18)
+int LobbyRequestGetId(void *request) { return request ? *(int *)((char *)request + 0x18) : 0; }
+}
+
+// PORT 0x00210CC0 SessionHelper_210CC0 (an XlUser call on the exit prompt's default arm)
+void SessionHelper_210CC0(int, int) {}
+// PORT 0x0031AAD1 XOnlineFn_31AAD1 (the exit prompt's log-off arm)
+extern "C" int __stdcall XOnlineFn_31AAD1(int) { return 0; }
+// XNetGetTitleXnAddr (XNET): XNET_GET_XNADDR_NONE, address zeroed (0x24 bytes)
+extern "C" unsigned long __stdcall XNetGetTitleXnAddr(void *pxna)
+{
+    if (pxna)
+        for (int i = 0; i < 0x24; i++)
+            ((unsigned char *)pxna)[i] = 0;
+    return 1;
+}
+// XNetUnregisterKey
+extern "C" int __stdcall XNetUnregisterKey(const void *) { return 0; }
+
 // PORT 0x002423E0 XVoiceFunc_2423E0
 extern "C" void XVoiceFunc_2423E0(int a, int b, int c)
 {

@@ -674,6 +674,19 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     for (DWORD i = 0; i < s_numShots; i++)
         if (s_shots[i] == g_xd3d.frame)
             Screenshot(g_xd3d.frame);
+    // $B3_SHOTEVERY=<n>[:<from>] (agent 31): also a shot every n frames from frame <from> (default n), for long
+    // unattended runs past $B3_SCREENSHOT's 32 frames; it does not end the run (use $B3_FRAMES)
+    static DWORD s_every = (DWORD)-1, s_everyFrom;
+    if (s_every == (DWORD)-1) {
+        s_every = 0;
+        if (const char *ev = getenv("B3_SHOTEVERY")) {
+            char *q;
+            s_every = strtoul(ev, &q, 10);
+            s_everyFrom = *q == ':' ? strtoul(q + 1, NULL, 10) : s_every;
+        }
+    }
+    if (s_every && g_xd3d.frame >= s_everyFrom && (g_xd3d.frame - s_everyFrom) % s_every == 0)
+        Screenshot(g_xd3d.frame);
     if (g_xd3d.shotRequest) {
         g_xd3d.shotRequest = false;
         Screenshot(g_xd3d.frame);

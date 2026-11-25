@@ -2365,3 +2365,89 @@ out_h6600rt); the same shot without B3_SHOTRT, and B3_SHOTRT=all at race frames 
 Runs: run.ps1 (agent 27's runner, `-exe deburn33.exe`, own HDD / cache per tag); xemu on ports 1291-1293 (race.keys:
 agent 27's se0.keys up to the race start, then rt held); xemu logs xemu_r1 / xemu_snap_{a,b,p}.log. Regression: the
 race script exits 0 with no traps (out_regress, frame 16000).
+
+### Unseen screens, the lake soft-lock, reachable traps (agent 31, 2026-11-26): XBOX LIVE crashed the port; fixed
+
+Runs in build/agent_port31/: run.ps1 (agent 27's runner, `deburn31.exe`, the port below-normal priority so xemu beside
+it keeps its timing), sl.sh (World Tour Silver Lake race, fresh profile), gp.sh / ch.py (World Tour progression chain:
+`a` every 700 frames, rt on the race clock, B3_POKE laps = 1 and place = 1 held), sheet.py / xsheet.py; xemu keys
+xl.keys (XBOX LIVE), xsl.keys (NEW PROFILE without save -> World Tour -> Silver Lake race), xpc.keys (Party Crash),
+logs xemu_*.log, memwatch logs build/memwatch/*_p1311 / _p1312. Analysis scripts: traps.py (trap table x src/
+references -> traps.tsv), findref.py (XBE instructions using an absolute address), mapsym.py (exe+offsets to map
+names).
+
+**Fixed (port): main menu > XBOX LIVE aborted the port** (`TRAP: _TagFieldSetString`, out_xl1). The original with no
+network (xemu, xxl_sheet.png): the TV-standard notice, then SELECT GAMERTAG with only CREATE NEW ACCOUNT, its
+"Continuing to the Xbox Dashboard ..." prompt, NO / Back return to the main menu. The path: COnlineScreen3ABE34::Slot0
+0xB31D0 -> Func_B44D0 0xB44D0 -> CNetSession::Func_FC5D0 0xFC5D0 returns true also when the link FAILED (offline.cpp's
+XlUser stubs), so CLobbyClient::Func_1B9480 0x1B9480 opens the lobby (tagged start-up record, LobbyApiCreate, handlers,
+five lists, tracker) and Func_B3340 lists the users, as on the console. port/online/offline.cpp now has the EA lobby
+library offline (44 functions, each with its `// PORT 0x..` address): TagFieldSet{String,Number,Flags,Hex} (real
+`TAG=value ` records), LobbyGetMachineId, LobbyApi{Create,SetHandler,Update,Send,GetInfo,Remove,CancelId,Destroy,
+Logout,DestroySession}, LobbyList*, LobbyTracker*, LobbySession*, LobbyPollOp, LobbyFree4B0, LobbyRequestGetId, NetTime,
+SessionHelper_210CC0, XOnlineFn_31AAD1, XNetGetTitleXnAddr (XNET_GET_XNADDR_NONE), XNetUnregisterKey: a lobby that
+never connects (handles are zeroed blocks: callers read list counts at +0x14). Now the port shows the same screens
+(xl2_sheet.png, xl3_sheet.png); YES at the dashboard prompt calls XLaunchNewImage, which exits the port (xsave.cpp; not run). Traps 180 -> 136.
+
+**Traps left (136), by what reaches them** (traps.tsv; none from offline play):
+
+| Group | n | Reached from | Offline? |
+|---|---|---|---|
+| EA buddy API (Buddy*) | 49 | CBuddyClient (cg1/online_007/008), online screens, CB3OnlineStage::Start 0x1A930, the friends widget C_vt_003AB560, Func_86E70 (presence toggle) | no: the client exists only after a sign-in (BuddyApiCreate is itself a trap; never hit) |
+| RankQuery* (leaderboards) 11, ProtoHttp* (news) 6, LobbyApiSetPlayInfo, TagFieldGetDate, SocketInTextGetAddr, CBuddyClient::GetMessageA | 21 | signed-in online screens | no |
+| Voip* | 8 | CNetComms with m_voip != 0 (0x104770, 0x67B40, 0x863F0) | no: m_voip is set by VoipStartup (a trap, never hit) |
+| net session: Crt_2147A0/214820/214840/214910/2425D0/NullSub20CD0, KeWaitForSingleObject, HandleFD7D0/FE100 | 9 | session set-up 0xFD490/0xFD830, tear-down 0xFC9F0, network message handlers | no: online / system-link sessions only (backing out of XBOX LIVE does not reach 0xFC9F0) |
+| callbacks handed to the (stubbed) lobby: NetSessionLobbyCallbackA/B, LobbyAddDone, LobbyStateCallback, LobbyEventTrace; XlUserDefaultConfig (passed as a value) | 6 | never called | no |
+| GetOnlineMemHooks (= RW's memory-function table getter 0x1E0E00) | 1 | CFeStreamBuffer::Release when `this == g_memHookOwner` | dead: 0x4A1ED8 is only read or cleared in the XBE |
+| screen members by their C++ names: Slot0/1/2/3 of 0x3ABDEC..0x3AC0F0, CB3ChatDisplayComponent::Slot0, C_vt_003ABFA4::Activate, COnlineScreen3ABF84::ApplyIncrease | 42 | the port's own compiled vtables (and two online-only flows: state C_vt_003AC128 = online news, ApplyIncrease from an online Slot3) | no: the live screen objects carry the XBE vtables (watched: g_screenMgr+0x3174 = 0x3ABE4C, the main menu 0x3ABFEC, the results screen 0x3AC0A4), whose slots the code table binds by address |
+
+Multiplayer offers no System Link with one pad (only PARTY CRASH is enabled, as in the original); System Link was not
+reachable on either side.
+
+**Screens, port vs original** (sheets in build/agent_port31/):
+
+| Screen | Port | xemu | Verdict | Sheets |
+|---|---|---|---|---|
+| XBOX LIVE: TV notice, SELECT GAMERTAG, dashboard prompt, back | yes (after the fix) | yes | same | xl2/xl3 vs xxl |
+| Party Crash, one pad: set-up page, car select, Trailer Trash junction, players 1 / 2, ROUND RESULTS, FINAL STANDINGS | yes | yes (to round results) | same | pc1_sheet / xpc_sheet |
+| World Tour first race won: CONGRATULATIONS gold card, RACE RESULTS "3 NEW EVENTS UNLOCKED", Burnout points, Takedown breakdown | yes | yes | same; unlock counters watched in both (0x44D15C events 1 -> 4, 0x44D160 vehicles 1) | r1_sheet, res_cmp.png / xch1_a |
+| EASY / ADVANCED TAKEDOWN ACHIEVED trophy screens | agent 15 (before the FeListUpdate fix 33141712; it drew the blue box there too) | yes | layout same; no current port shot (the scripted port car scored no takedowns) | trophy_cmp.png |
+| Road Rage end: no medal (Continue / Retry -> same event again), bronze "TOTALED! Nice work!" | yes (bronze) | yes (both) | same layout | ch1_0 / xch1_d, xch1_e |
+| SAVE PROFILE prompt after events (profile with autosave off) | - | yes | original behaviour for that profile setting | xch1_a |
+| Face-Off: race, FACE-OFF RESULTS won, "YOU GOT GOLD! a new car has been delivered", Burnout points | yes | lost (Continue / Retry) | car-unlock card port only | ch1_a / xch1_e |
+| Compact Grand Prix: intro, stage 1 won, "RACE 1 OF 3: NEXT RACE / RETRY RACE / RESTART GP / QUIT" | yes | not reached | port only; stage 2 stuck at the road-works barrier (as agent 15) | ch1_a |
+| Signature Takedowns award (PILLAR DRILLER), "2 NEW AWARDS UNLOCKED" | yes | - | port only | ch1_0 |
+| Complete GP standings / final, Burning Lap result, Eliminator end | no | no | not reached (the scripted car sticks or goes off the road; see below) | - |
+
+**No src/ fixes**: every screen seen on both sides matched once state differences were allowed for. An xemu chain run
+first showed "2 new events / 1 new award" after the first race where the port shows "3 new events"; the count is
+c[0xDE] = (events + vehicles unlocked) after ApplyProfile minus before (loadscreen.cpp 0x62327..0x62345, the same as
+the XBE), and a second xemu run watching 0x44D15C / 0x44D160 / 0x44CB60 gave events 1 -> 4 like the port (xemu_ul.log).
+
+**Not done:** a saved, progressed xemu HDD (xsl.keys makes a profile without autosave, so nothing is written; a
+--keep-hdd from a stalled run was deleted), split screen in xemu (one pad), a complete GP / Burning Lap / Eliminator
+end. The progression chain in xemu retries an event until it earns a medal (the place poke every second does not
+always land between CRacer::Retire and the results layout; Road Rage and Face-Off are not decided by the place).
+
+**The Silver Lake soft-lock (agent 29): reproduced in the port, not in the original; no evidence of a port or decomp
+fault.** The port reproduces it from a fresh profile with deterministic aids (sl7 / sl9: B3_DVDSYNC, B3_AUDIO_NULLSYNC,
+B3_FIXEDTIME, agent 29's wt3 inputs; also ch3 with a 90-step reverse): an unstick press turns the car round at node
+~0x3A7-0x3BE, it drives the wrong way along g_roadSegs[7] (0x60EA64) to node 0x317, leaves the road into the lake, and
+from then on each respawn puts it over the water (HUD "Fly boy bonus", Air timer, the tracker on seg 5 nodes 0x317-0x322,
+8-43 mph), or it lies in the water at 0 mph (ch3). Checked:
+- The respawn chain is the original's: Func_18C940 0x18C940 (MATCH) and FindFreeRoadNode 0x18E2F0 compared with the
+  XBE instruction by instruction (walk on m_seg[pointToPoint], search on m_seg[!pointToPoint], node kinds 5 / 7
+  skipped, flags & 0xC0, IsRacerIdFree 0x18E2A0 the same); both tail arms call 0x18E3E0 in the XBE too.
+- Teleport test, same in both (`B3_POKE32` / `--poke race+32`): racer 0's position (racerPool[0] + 0x40 =
+  0x73A210, matrix rows from +0x10) set to the loop's respawn point (4693.56, 141.76, 1460.56) while driving forward:
+  the car falls (y -315 / -470) and the respawn puts it back on the road ahead (port node 0x370, xemu ~0x35D;
+  tp1.txt, xemu_tp1.log): same behaviour.
+- Getting the original into the wrong-way lake run failed in three xemu runs (xemu_sl1-3: the same course and node
+  numbers as the port, but the traffic and the turn-round differ: the car stuck at node 0x387 / 0x3A6 or turned back).
+So whether the console also loops after a wrong-way lake entry is still open; nothing found points at the port.
+A human steers out of the wrong way long before.
+
+**Debug aids added:** port `B3_SHOTEVERY=<n>[:<from>]` (device.cpp: a shot every n frames, beside B3_SCREENSHOT's 32;
+does not end the run: use B3_FRAMES); tools/xemurun.py `--poke-repeat [race+|stepN+]T0-T1/PERIOD:MEM=VALUE` (a --poke
+every PERIOD s, e.g. `race+1-2600/1:0x73B8A0/2=1` = the port's held place poke). Note: `r<step>:` presses repeat in
+every race (the race clock restarts), so one plan drives a whole World Tour chain.
