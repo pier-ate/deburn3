@@ -1,6 +1,8 @@
 // PC port: RenderWare src/bacamera.c -- cameras: the camera module, RwCameraCreate, begin / end update.
 #include "rwport.h"
 
+#include <port/interp.h>
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -361,9 +363,13 @@ extern "C" RwCamera *RwCameraShowRaster(RwCamera *camera, void *dev, RwUInt32 fl
     return RwRasterShowRaster(((RwCameraFull *)camera)->frameBuffer, dev, flags) ? camera : 0;
 }
 // The game's other names for it (src/app/discerror.cpp "RwCameraSetup", src/assets/assets_001.cpp).
+// CB3Game::Update ends its frame here: after the Swap, an interpolated race frame draws its extra frames
+// (port/render/interp.cpp; they come back here with PortInterpExtraFrame set).
 void RwCameraSetup(int camera, int dev, int flags)
 {
     RwCameraShowRaster((RwCamera *)(size_t)camera, (void *)(size_t)dev, (RwUInt32)flags);
+    if (!PortInterpExtraFrame())
+        PortInterpAfterShow(camera, dev, flags);
 }
 
 // RW 0x001E0950 _rwObjectHasFrameReleaseFrame: off its frame's object list

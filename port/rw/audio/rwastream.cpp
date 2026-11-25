@@ -386,6 +386,19 @@ void SetRequested(RwaStream *s, int st)
 
 } // namespace
 
+// $B3_AUDIO_NULLSYNC: the reader thread's work, once per Swap on the game's thread (port/xd3d/device.cpp)
+void PortRwaStreamPump()
+{
+    if (s_thread)
+        return;
+    Lock l;
+    for (RwaStream *s = s_streams; s; s = s->next)
+        if (s->file) {
+            Feed(s);
+            UpdateState(s);
+        }
+}
+
 bool RwaIsStreamVoice(const void *p)
 {
     return p && ((const RwaStreamVoice *)p)->magic == kVoiceMagic;
@@ -447,7 +460,12 @@ int Rw1F9050(int effects, int, int, int, int)
     Lock lk;
     s->next = s_streams;
     s_streams = s;
-    if (!s_thread)
+    // $B3_AUDIO_NULLSYNC (port/audio/mixer.cpp): no reader thread, PortRwaStreamPump feeds the streams from the game's
+    // thread at each Swap, so a scripted run is the same every time
+    static int s_sync = -1;
+    if (s_sync < 0)
+        s_sync = getenv("B3_AUDIO_NULLSYNC") && atoi(getenv("B3_AUDIO_NULLSYNC")) ? 1 : 0;
+    if (!s_thread && !s_sync)
         s_thread = CreateThread(NULL, 0, ReaderThread, NULL, 0, NULL);
     (void)effects;
     return (int)(size_t)s;

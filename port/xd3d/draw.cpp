@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <port/interp.h>
 #include <port/settings.h>
 
 extern unsigned long g_2dVSHandle;   // 0x004A1B94: the 2D library's vertex shader (cg1/render2d/render2d_006.cpp)
@@ -677,6 +678,10 @@ void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indice
 // Fills everything but the vertex data and draws.
 void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indices, int32_t baseVertex)
 {
+    // the game's own frame of an interpolated race frame is not presented (port/render/interp.cpp): it runs for its
+    // state, its draws are dropped (the renderer is CPU bound: this is most of a frame's cost)
+    if (PortInterpHideTrueFrame())
+        return;
     if (prim == 1 && RS(D3DRS_POINTSPRITEENABLE) && !CurrentProgram() && ExpandPointSprites(dc, count, indices, baseVertex))
         return;
     gfx::PipelineState &ps = dc.state;
@@ -1347,6 +1352,8 @@ std::vector<std::pair<DWORD, uint32_t>> s_queryOfIndex;   // game index -> backe
 }
 extern "C" void WINAPI D3DDevice_BeginVisibilityTest()
 {
+    if (PortInterpHideTrueFrame())
+        return;   // no draws in that frame (Submit): the tests keep the last presented frame's queries
     s_openQuerySlot = (int)(s_nextQuerySlot++ % gfx::kMaxQueries);
     gfx::BeginQuery((uint32_t)s_openQuerySlot);
 }

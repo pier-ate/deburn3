@@ -23,7 +23,7 @@ scripted test runs never read or write it.
 ## PC features
 
 All of these are in the **PC SETTINGS** screen (Driver Details > Settings > PC Settings), drawn with the game's own
-menu widgets: a top page of categories (DISPLAY, GRAPHICS, AUDIO, CONTROLS), each opening its own page. Changes
+menu widgets: a top page of categories (DISPLAY, GRAPHICS, AUDIO, CONTROLS, GAMEPLAY), each opening its own page. Changes
 apply live: on a category page A confirms and saves, B cancels that page's changes.
 
 | Feature | Original game | Port | ini key | Env override | pc-port.md section |
@@ -36,6 +36,9 @@ apply live: on a category page A confirms and saves, B cancels that page's chang
 | HUD / menus in widescreen | stretched 33% wide | 4:3 centred (default), Edges (race HUD at the picture's edges, 16:9 or Fill) or Stretched (original) | `[video] hud_layout` | `B3_HUD43` | "HUD and menus at 4:3 in widescreen", "Ultrawide: Widescreen Fill" |
 | VSync | always | on / off | `[video] vsync` | `B3_VSYNC` | "PC settings" |
 | Frame limiter | 59.94 Hz (NTSC) | 59.94 Hz, 60 Hz or off. No unlocked frame rate: the game's speed is tied to the frame rate | `[video] frame_limit` | `B3_FPS` | "PC settings" |
+| Frame rate (high refresh rate) | one frame per 59.94 Hz simulation step | Original (default), Display (the monitor's refresh rate), 120, 144, 165 or 240 Hz: races are presented at that rate, the camera, the race cars and the traffic placed between the last two simulation steps (one step of latency); the simulation, input and audio stay at 59.94 Hz and the race plays out exactly as with Original. Particles, sparks, debris and the HUD still move at 60 Hz; menus, split screen and online races are not interpolated | `[video] frame_rate` (0, -1 = display, Hz) | `B3_REFRESH` | "High refresh rate, 60 Hz crash cameras, metric units" |
+| Crash cameras | crash / takedown / Impact Time cameras, replays, results and split screen run at 30 Hz (two steps a frame) | 30 Hz (default) or 60 Hz: one step a frame, the same physics | `[video] crash_60hz` | `B3_CRASH60` | same |
+| Units | mph / feet / miles in English, metric in the other languages | Original (default) or Metric: km/h, metres and kilometres in every language (the game's own metric texts) | `[gameplay] units` | `B3_UNITS` | same |
 | Anti-aliasing | none (jagged edges, shimmering tree cut-outs) | Off (default), FXAA (a post filter on the picture), SSAA 4x (2x2 supersampling) or SSAA 9x (3x3; lowered to 2x2 while the render targets would exceed 8192 pixels on a side). Supersampling also smooths the alpha-tested trees and fences, which MSAA would not | `[graphics] anti_aliasing` (0-3) | `B3_AA` | "Graphics settings" |
 | Anisotropic filtering | none (bilinear / trilinear) | Off, 2x, 4x, 8x, **16x (default)** on the world's mipmapped textures only (roads, walls); the HUD, menus, fonts and render-target reads keep the game's filtering | `[graphics] anisotropic` (1-16) | `B3_ANISO` | "Graphics settings" |
 | Sharpening | none | contrast-adaptive sharpening (the CAS algorithm) of the final picture, 0-100 % (default 0 = off) | `[graphics] sharpening` | `B3_SHARPEN` | "Graphics settings" |
@@ -62,4 +65,5 @@ apply live: on a category page A confirms and saves, B cancels that page's chang
 - **Graphics defaults:** every GRAPHICS option starts at the original look (no anti-aliasing, no sharpening, full
   bloom and motion blur, original detail distances), except anisotropic filtering at 16x: it only sharpens ground
   textures seen at grazing angles and costs nothing measurable.
-- **No unlocked frame rate:** the simulation steps once per frame, so an uncapped game would run too fast.
+- **No unlocked simulation rate:** the simulation steps once per frame, so an uncapped game would run too fast.
+  FRAME RATE presents races at a higher rate with interpolated frames instead; the simulation stays at 59.94 Hz.

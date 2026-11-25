@@ -39,6 +39,9 @@ const Entry kTable[] = {
     {"video", "hud_layout", "B3_HUD43", K_INT, OFS(hudLayout), 0, HUD_LAYOUT_COUNT - 1, 1.0f},
     {"video", "vsync", "B3_VSYNC", K_BOOL, OFS(vsync), 0, 1, 1.0f},
     {"video", "frame_limit", "B3_FPS", K_FLOAT, OFS(fps), 0.0f, 1000.0f, 1.0f},
+    {"video", "frame_rate", "B3_REFRESH", K_FLOAT, OFS(frameRate), -1.0f, 1000.0f, 1.0f},
+    {"video", "crash_60hz", "B3_CRASH60", K_BOOL, OFS(crash60), 0, 1, 1.0f},
+    {"gameplay", "units", "B3_UNITS", K_INT, OFS(units), 0, UNITS_COUNT - 1, 1.0f},
     {"video", "perf_overlay", "B3_PERF_OVERLAY", K_BOOL, OFS(perfOverlay), 0, 1, 1.0f},
     {"graphics", "anti_aliasing", "B3_AA", K_INT, OFS(antiAlias), 0, AA_COUNT - 1, 1.0f},
     {"graphics", "anisotropic", "B3_ANISO", K_INT, OFS(anisotropy), 1, 16, 1.0f},
@@ -289,6 +292,9 @@ void PortSettingsDefaults(PortSettings *s)
     s->hudLayout = HUD_CENTRED;
     s->vsync = true;
     s->fps = 59.94f;
+    s->frameRate = 0.0f;          // the original: one frame per simulation frame
+    s->crash60 = false;           // the game's 30 Hz moments stay 30 Hz
+    s->units = UNITS_ORIGINAL;    // mph / feet in English, as the NTSC game
     // graphics: the original look, except anisotropic filtering (pc-port.md "Graphics settings": only sharper
     // ground textures at grazing angles, no measurable cost)
     s->antiAlias = AA_OFF;

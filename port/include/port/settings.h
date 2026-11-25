@@ -4,7 +4,7 @@
 // $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
 // override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
 // B3_AUDIO_VOLUME, B3_RUMBLE, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,
-// B3_VEHICLE_DETAIL, B3_SCENERY_DETAIL, B3_PERF_OVERLAY). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
+// B3_VEHICLE_DETAIL, B3_SCENERY_DETAIL, B3_PERF_OVERLAY; B3_REFRESH, B3_CRASH60, B3_UNITS). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
 // file unless $B3_INI names one, so unattended tests behave exactly as before the file existed.
 //
 // The game's own PC SETTINGS screen (port/frontend/pcsettings.cpp) changes them through PortSettingsSet, which applies
@@ -59,6 +59,13 @@ enum PortDetail {
     DETAIL_COUNT
 };
 
+// The units of the speedometer and the distances (pc-port.md "Metric units").
+enum PortUnits {
+    UNITS_ORIGINAL = 0,  // the game's: mph and feet / miles in English (languages 0 and 1), metric otherwise
+    UNITS_METRIC = 1,    // km/h and metres / kilometres in every language
+    UNITS_COUNT
+};
+
 struct PortSettings {
     int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
     int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
@@ -68,6 +75,11 @@ struct PortSettings {
     int hudLayout;       // the 2D (HUD, menus, fonts) with widescreen on: a PortHudLayout (port/xd3d/draw.cpp)
     bool vsync;          // FIFO present (off: immediate / mailbox)
     float fps;           // frame limiter in Hz (59.94 = the Xbox's NTSC rate; 0 = off: VSync or nothing paces)
+    float frameRate;     // presentation rate of races (port/render/interp.cpp): 0 = the original (one frame per
+                         // simulation frame), -1 = the display's refresh rate, else Hz; above 61 Hz the extra frames
+                         // are interpolated between the simulation's 59.94 Hz states
+    bool crash60;        // the game's 30 Hz mode (crash / takedown / replay cameras, results, split screen) at 60 Hz
+    int units;           // a PortUnits: the speed and distance units the game shows
     int antiAlias;       // a PortAntiAlias (port/gfx: FXAA pass / supersampling factor)
     int anisotropy;      // max anisotropic filtering on the world's mipmapped textures: 1 (off), 2, 4, 8, 16
     int sharpen;         // contrast-adaptive sharpening of the final picture, percent (0 = off)

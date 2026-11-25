@@ -1549,6 +1549,9 @@ headless runs never load SDL).
 | HUD / menus with widescreen: 0 stretched, 1 4:3 centred, 2 edges (agent 18) | `[video] hud_layout` | `B3_HUD43` | 1 | live (the draws at once; Edges' HUD rectangles at the HUD's next transition / race) |
 | VSync | `[video] vsync` | `B3_VSYNC` | 1 | live: swapchain re-created at the next Present |
 | Frame limiter (Hz, 0 = off) | `[video] frame_limit` | `B3_FPS` | 59.94 | live (PaceFrame reads it every Swap; a new rate restarts its schedule) |
+| Frame rate of races: 0 Original, -1 the display's refresh, else Hz (agent 28, "High refresh rate") | `[video] frame_rate` | `B3_REFRESH` | 0 | live (read every race frame) |
+| Crash cameras: the 30 Hz mode at 60 Hz (agent 28) | `[video] crash_60hz` | `B3_CRASH60` | 0 | live |
+| Units: 0 the game's (by language), 1 metric (agent 28, "Metric units") | `[gameplay] units` | `B3_UNITS` | 0 | the speedometer's unit text at the next race; the rest live |
 | Master volume (percent) | `[audio] volume` | `B3_AUDIO_VOLUME` (gain, x100) | 100 | live (the mixer's master gain) |
 | Gamepad rumble | `[input] rumble` | `B3_RUMBLE` | 1 | live (switching off stops the motors at the next pump) |
 | Keyboard map (pad 0) | `[keys] up down left right start back a b x y white black lt rt` | none | arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space | live (ReadKeyboard reads the map every pump) |
@@ -1765,6 +1768,163 @@ out_regress); the default picture differs from agent 24's build only by the anis
 
 Not done: SMAA (FXAA and supersampling cover it), MSAA (above), the overlay's GPU time (WORK is the CPU side plus
 Present), Bloom above 100 %.
+
+### High refresh rate, 60 Hz crash cameras, metric units (agent 28, 2026-11-26)
+
+Runs: build/agent_port28/ (run.ps1 = agent 26's runner with `-exe deburn28.exe`; cmp.ps1 off / on comparisons,
+cmpstate.py compares their state logs, vk.ps1 / vkb.ps1 / menu.ps1 Vulkan checks, sheet.py / imgdiff.py pictures).
+Ideas from takedawn (a static recomp of the same game, MIT): presentation above the simulation's rate, the 30 Hz
+crash mode, the unit constants; no code from it.
+
+#### High refresh rate (FRAME RATE): interpolated extra frames between simulation steps
+
+**The split the game gives.** CB3Game::Update 0x165F0 case 5 runs, per Swap: UpdatePreSimulation (the 30 Hz mode's
+render state 0x7F), `frameSteps` simulation steps (input poll, the task's Update: cars, camera, traffic, effects),
+FrameService (sound, the player flows' Tick with `frameDt`), `CFrameTimer::Update` 0x1B58E0 (the next frame's step
+count), then RenderCurrent (the task's Render: CB3OnePlayerStage::Render 0x1A6A0 sets the RenderWare camera from its
+target's placement (CViewCamera::Update 0x1C8A60), draws the world through CB3World::BeginFrame / EntityMgr_Prepare,
+the HUD) and the tail (the 2D pass, front-end sprites, EA Trax panel, `RwCameraSetup` = the Swap). Everything a frame
+draws is read from state the steps left: the camera target (`CViewTarget`: fov +0x10, `CQuatPos` placement +0x20 =
+quaternion + position), each race car's placement matrix (g_world's cars, +0x12B7A8 / count +0x12B79C, matrix at
+car+0x10 with the position at +0x40, an alternate at +0x1930 while +0x19AB: DrawModel 0x18DE00 / DrawModelAtLod
+0x303D0, whose wheels and panels are relative to it), each traffic car's (CB3TrafficSystem g_world+0x4DE0: active
+bitmap +0x362E0 over the 0x180-byte records at +0x127D0, matrix at rec+0x70, position +0xA0; RenderTraffic 0x1A4710).
+
+**Design (port/render/interp.cpp, `[video] frame_rate` / `B3_REFRESH`).** The simulation keeps its schedule and its
+own frames; the port presents frames drawn for the display's times in their place.
+- The hook is `CFrameTimer::Update`: port/src/cg1/timer/timer.cpp renames the original (`#define Update
+  Update_Xbox` around `#include PORT_ORIGINAL_TU`) and interp.cpp defines the member, which calls it through
+  `PortFrameTimerUpdateXbox`. In a race frame (g_game.mode 5, current task = the single-player stage g_game+0x2D430,
+  no local pause, a camera target) it is the point between the steps and the render.
+- It takes S_n (camera target placement + fov, cars, traffic, world clock g_worldTime) and keeps S_n-1. The period
+  [start, end) of this simulation frame is its steps x 1/59.94 s (the frame limiter's rate if set): one step, two in
+  the 30 Hz mode, more when the game's own timer catches up with a late host; on the present clock.
+- Then, before the game's own render, it draws the period's frames through port/src/game/gameobj.cpp's
+  `PortRenderOnlyFrame` (a partial override adding a function: RenderCurrent + the Update tail ending in
+  RwCameraSetup), one per present time t in the period, each with the live objects set to S_n-1 + alpha (S_n -
+  S_n-1), alpha = (t - start) / period: rotation by normalised quaternion lerp (matrices: rows to a quaternion and
+  back, row lengths and position linearly), field of view and world clock linearly. After each, the live objects get
+  S_n back. One period of latency, the usual price of interpolation. A cut (a camera change: other target, a jump
+  over 25 m or 60 degrees; a car or traffic car placed over 25 m away) shows S_n.
+- During an extra frame `g_raceFrameTime` (CB3Game::frameDt, which the spark trails' camera history decays by:
+  Mvp_TrailHistory_38200) is 0 and its Swap is present only (device.cpp: no frame count, no vertical blank, no
+  scripted input step, no screenshot / exit), so the game's clock, the null audio clock, `B3_INPUT` and
+  `B3_SCREENSHOT` still follow the simulation frames. No input poll and no sound service run in an extra frame.
+- After them the render-side state that accumulates from render to render is put back (`kPutBack`: the particle list
+  g_fxListParticles, the effects manager 0x5A9A00..0x60E000, the spark trails' camera history and stamps, the sun
+  flare's fades and quad, the boost blur view, the texture animation ticks, the HUD's boost pips / icon flags, the EA
+  Trax panel's clock, the light volume, the name tags' range). Then the game draws its own frame from exactly the
+  state the option-off game has: S_n, its own render recomputing everything every render derives from the state
+  (views, the cars' light samples and world sections, the streams' visibility). That frame is **not presented** and
+  its draws, clears and visibility tests are dropped (port/xd3d/draw.cpp Submit, device.cpp Clear: the renderer is
+  CPU bound and the D3D translation is most of a frame), so it costs only the game's own render code; a screenshot
+  at a simulation frame shows the last presented picture. If no extra frame fitted in the period (a host too slow
+  for the rate) the game's frame is drawn and presented instead.
+- Pacing: the present clock is the real counter (or, with the virtual game clock of scripted runs, the presents
+  counted at the rate: present p at p / rate, so a scripted run draws the same frames every time). With VSync the
+  presents block at the refresh and t = now + one refresh; without VSync the extra frames wait for the rate's grid
+  and the next steps for the period's end (`PortPresentWaitUntil`). PaceFrame (the 59.94 Hz limiter) is skipped for
+  interpolated frames; outside races (menus, loading, pause) nothing changes.
+- Rate: FRAME RATE = Original (0: off), Display (-1: the window's display's refresh, SDL_GetCurrentDisplayMode,
+  re-read every 0.5 s; 144 in headless / virtual-clock runs), 120, 144, 165, 240. Rates up to 61 Hz mean off.
+- Put back in full first (every changed dword of .data / .bss): a crash in the WMA decoder within 600 frames. The
+  game's DVD I/O thread (DvdIoThread 0x1B3CA0) writes read completions into g_dvdDevice 0x3F9040, the music player
+  and the world streams while the extra frames draw; reverting them broke the music stream. Hence the list.
+  `B3_INTERPDIFF=<frame>` (or 1 = every frame) prints every dword of 0x3B2360..0x759000 the extra frames of that
+  frame changed (build/agent_port28/diffsyms.py names them from config/symbols.csv); that is how the list was made.
+
+**Evidence.**
+- *The simulation is unchanged.* Scripted runs were not reproducible run to run, before any of this: the game's DVD
+  thread completes reads whenever the host gets to it, the null audio thread completes stream packets on its own
+  sleeps, and CAudioEngine's init seeds g_rand4A1BE0 from GetSystemTime. Three test aids make a scripted run exactly
+  repeatable (all off by default, virtual clock only): `B3_DVDSYNC=1` (port/src/cg1/fs/filedevice.cpp: no I/O thread,
+  requests served on the game's thread at each Swap and inside CDvdFile::Update's wait), `B3_AUDIO_NULLSYNC=1`
+  (port/audio/mixer.cpp: the null output mixed on the game's thread at each Swap, and the RenderWare Audio streams'
+  reader thread's work too), `B3_FIXEDTIME=1` (device.cpp `PortGetSystemTime`, via an xkernel.h macro:
+  2004-09-07 12:00 + game time). Input keyed on the race's world clock (`r<step>:button:steps` in `B3_INPUT`,
+  window.cpp) holds the accelerator from race step 120 whatever frame the race starts on. `B3_STATELOG=<n>` prints,
+  every n steps of world time, hashes of the camera placement, the race cars' and the traffic's matrices and car 0's
+  position (`B3_STATELOG_V=1`: every car's).
+- Single Event race, 3 laps, 6 cars, accelerator held, three crashes with Impact Time (cmp.ps1 / vk.ps1):
+  off vs FRAME RATE 144: **all 119 samples identical** over 118 s of world time (headless, out_off_s3 / out_on_s3),
+  and all 35 samples identical over 340 s (Vulkan, frame 30000, lap 3/3, out_vkoff_a / out_vkon_a; that build still
+  presented the game's frame, so its screenshots are the game's frames: 0.7-8 % of pixels differ by at most 28 / 255,
+  mean 0.01-0.23, the render-side feedback of the motion blur / bloom targets and particles the extra frames also
+  feed). Two off runs differ only in the intro fly-by's camera for its first 4 s (the hashes of t 0..4; positions
+  identical): the noise floor; the same 5 samples are the only differences in every pair, also with the final build
+  (out_off_s6 / out_on_s6).
+- *Smoothness* (`B3_INTERPLOG=12000-12008`, out_smooth2): presented frames are 1/144 s apart and each shows its time:
+  world clock 29.53538, 29.54231, 29.54925, 29.55619, 29.56313, 29.57006 ... (steps of 0.00694 s through the 59.94 Hz
+  boundaries); camera z 1425.624, 1426.080, 1426.536, 1426.992, 1427.449, 1427.902, 1428.354, 1428.805, 1429.254,
+  1429.703, 1430.152, 1430.600, 1431.050, 1431.505, 1431.960, 1432.412: 0.448-0.456 per present at 112 mph, where the
+  option-off game moves 1.10 every second or third present at 144 Hz. Car 0 likewise.
+- Pictures: x_sheet_f.png (the presented frames of two periods: complete pictures with HUD, lights and blur).
+- Real clock (out_real144c: Vulkan, 1280x960, VSync off, FRAME RATE 144, frame limiter 59.94, the overlay): the race
+  holds 58-59 simulation frames and 141-143 presents a second, the overlay reads "144 FPS 7.0 MS WORK 6.1 MS". The
+  game's own frame without its draws costs about a third of a presented one; before dropping them this machine
+  managed 118-153 presents and 39-51 simulation frames a second (the game's timer then takes two steps a frame, and
+  the period follows the steps). The renderer is CPU bound: 240 Hz needs a faster CPU than this one.
+
+**Not interpolated** (they move at 60 Hz in the extra frames): particles, sparks, smoke, skid marks, debris and crash
+parts in world space (crash props, detached panels), the wheels' spin and the body's lean, the boost flame, the
+HUD (it shows S_n; its animations are per step), split screen and online races (other tasks: they present at the
+original rate), menus and the front end. The HUD and the 3D are one period apart (HUD S_n, world S_n-1 + alpha).
+
+#### The 30 Hz mode at 60 Hz (CRASH CAMERAS)
+
+Where and why: CB3OnePlayerStage::Update 0x1A130 sets `saverRequest` (g_race2E1ED) while the HUD is hidden
+(g_hudHidden 0x73BACA: the crash / Impact Time / takedown cameras, the replays, the results), CB3TwoPlayerSplitScreen
+Stage's Start for the whole race, CB3OnlineStage::Update likewise; CB3Game::UpdatePreSimulation 0x16EF0 mirrors it
+into `saverOn` (+0x2E1EE) and render state 0x7F (0x80000002 = two vertical blanks per Swap), and Update calls the
+timer with (2, 8): at least two 1/60 s steps per Swap (`frameDt` 1/30). It is how the console kept the heavier crash
+renders (crash props, sparks, the full-screen blur) inside the frame budget; game time is unchanged (two steps a
+Swap). Other readers of saverOn: the stage's own HUD logic (unchanged) and C_vt_003AB5C0::Slot0 0xCBA80 (a front-end
+text-and-arrows widget that doubles its frame time while the flag is set).
+
+`[video] crash_60hz` / `B3_CRASH60`: port/render/interp.cpp's timer hook turns (2, 8) into (1, 4) and device.cpp's
+BlanksPerSwap counts one blank, so those scenes run one step per Swap at 59.94 Hz with `frameDt` 1/60; the flag
+itself stays (the HUD logic keys on it) and port/src/frontend/widgets/C_vt_003AB5C0.cpp makes the widget's doubling
+read `PortWidget30Hz` (the flag and not CRASH CAMERAS). Physics is per step, so identical: off vs 60 Hz over the
+same race (cmp.ps1 s4), every car's position identical in all 102 common samples, the same step count at every
+sample (frames 13613 vs 13946 at t 62: 333 more Swaps over the three crashes); the camera differs for 5 s after the
+third crash (the player flows' Tick integrates the crash camera per Swap with `frameDt`, now in 1/60 s pieces) and
+converges. With FRAME RATE too (c60on) identical to CRASH CAMERAS alone. Split screen and online races run at 60 Hz
+with it as well (twice the renders of the console there).
+
+#### Metric units (UNITS)
+
+The game has both: every place that shows a speed or distance tests `g_language` 0x45B9BC (0 and 1 = English: mph,
+feet, miles; others km/h, metres, km) with the text bank's own unit strings (0x7C2 kph, 0x7C3 mph, 0x7C4 m, 0x7C5 ft,
+0x7C7 km, 0x7C8 miles; 0x7D6 / 0x7D7 in the goal lists). The internal speeds in mph (AI, cameras, audio, scoring:
+m/s x 2.2369363 = g_k38994C) do not depend on it. The display sites: CB3HUDSpeedo::Init 0x59850 (unit text) / Update
+0x59BD0 (x 2.2369 or x 3.6, takedawn's 0x59BF7), CB3HUDEscapeDistance 0x503E0 (x 0.000621 miles or x 0.001 km,
+0x5051A), StepBarWidget 0x57040 (distance left, 0x57910), Func_58F80 0x58F80 (score list distance),
+GetScoreMessageText 0x17A720 (feet x 3.28084 or metres), FormatDistance 0x640B0 (0x640B4), FormatDistanceText
+0x81800. `[gameplay] units` / `B3_UNITS` = 1 (PC SETTINGS > GAMEPLAY > UNITS: Original / Metric): port/hud/units.cpp's
+`PortUnitsLanguage` answers 2 for English, and partial overrides of the seven TUs (port/src/hud/hud_004.cpp,
+hud_012.cpp, hud_013.cpp, hud_014.cpp, port/src/score/score_003.cpp, port/src/frontend/flow/flow_001.cpp,
+port/src/frontend/screens/screens_021.cpp) read g_language through it (`#define g_language (PortUnitsLanguage())`,
+which also turns the headers' `extern int g_language;` into a declaration of the function). Language 2 takes the
+same arms as English apart from the units (no space before the unit, '$' first in FormatMoney, which flow_001 also
+holds). Checked: the race speedometer reads "191 kph" (out_units_f/shot_12500.png; the default run "118 mph"; the
+text bank's KM/H string is "kph"). The speedometer picks its unit text at Init, so a change shows from the next race;
+the distance readouts change at once. Not checked on screen: the escape distance (Road Rage), the score list and
+the goal lists' distances, the score messages with a distance (all through the same test).
+
+#### Settings and screens
+
+PC SETTINGS > DISPLAY gained FRAME RATE (Original (59.94 Hz) / Display (N Hz) / 120 / 144 / 165 / 240 Hz) and CRASH
+CAMERAS (30 Hz (Xbox) / 60 Hz): nine rows, the widget's maximum. A fifth category GAMEPLAY holds UNITS (Original
+(mph, ft) / Metric (km/h, m)). menu_sheet_d.png shows them. Defaults: all three original.
+
+**Regression:** every new option off, the standard race script (agent 26's) exits 0 with no traps (out_reg_f; shots
+at 9000 / 12500 / 13500 as before, reg_sheet_f.png with the Metric run's 191 / 166 kph below), and the off runs above
+show nothing of the new code but the state log.
+
+**Test aids added** (all off by default): `B3_INTERPLOG=<a>-<b>` (a line per present: alpha, world clock, camera,
+car 0), `B3_INTERPDIFF`, `B3_INTERPDEBUG=1` (eligibility and the put-back count every 300 frames), `B3_SHOTEXTRA=<frame>[,..]`
+(the extra frames after those frames as shot_<frame>_<k>.png), `B3_STATELOG[_V]`, `B3_DVDSYNC`, `B3_AUDIO_NULLSYNC`,
+`B3_FIXEDTIME`, `r<step>:` input; the progress line prints presents / s when they differ from frames.
 
 ### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
 

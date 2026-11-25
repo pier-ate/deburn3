@@ -39,8 +39,12 @@ struct ScriptPress {
     int analog;    // index, or -1
     uint32_t port; // `frame:N/name` presses on pad N (default 0)
     int key;       // `frame:key<scancode>`: a keyboard key for the bindings screen's capture (0 = none)
+    bool race;     // `r<step>:..`: keyed on the race's world clock in 1/60 s steps instead of the frame number
 };
 ScriptPress s_script[256];
+}  // namespace
+extern float g_worldTime;   // 0x0060EA20 (debug/entitymgr.h: the world clock)
+namespace {
 int s_numScript = -1;
 
 void ParseScript()
@@ -63,6 +67,9 @@ void ParseScript()
     for (char *tok = strtok(buf, ","); tok && s_numScript < 256; tok = strtok(NULL, ",")) {
         unsigned frame = 0, frames = 6, port = 0, code = 0;
         char name[32] = {0};
+        bool race = *tok == 'r';
+        if (race)
+            tok++;
         if (sscanf(tok, "%u:key%u", &frame, &code) == 2) {   // a key for the bindings capture (SDL scancode)
             s_script[s_numScript++] = {frame, 1, 0, -1, 0, (int)code};
             continue;
@@ -80,7 +87,7 @@ void ParseScript()
         bool found = false;
         for (const auto &n : kNames) {
             if (!strcmp(n.name, name)) {
-                s_script[s_numScript++] = {frame, frames, n.digital, n.analog, port, 0};
+                s_script[s_numScript++] = {frame, frames, n.digital, n.analog, port, 0, race};
                 found = true;
                 break;
             }
@@ -209,6 +216,23 @@ bool PortDesktopSize(int *w, int *h)
     *w = (int)(m->w * m->pixel_density + 0.5f);
     *h = (int)(m->h * m->pixel_density + 0.5f);
     return *w > 0 && *h > 0;
+}
+
+// The refresh rate of the display the window is on (FRAME RATE = Display, port/render/interp.cpp), 0 if unknown.
+// Read again every half second (the window can move to another display).
+float PortDisplayRefreshHz()
+{
+    static float s_hz;
+    static uint64_t s_at;
+    if (!s_window)
+        return 0.0f;
+    uint64_t now = SDL_GetTicks();
+    if (s_at == 0 || now - s_at > 500) {
+        s_at = now;
+        const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(s_window));
+        s_hz = m ? m->refresh_rate : 0.0f;
+    }
+    return s_hz;
 }
 
 // The resolution setting in a window: the client area takes that size (clamped to the desktop), centred
@@ -456,9 +480,21 @@ void PortPadRead(uint32_t port, PortPadState *out)
     }
     if (s_numScript > 0) {
         uint32_t f = PortFrameNumber();
+        // `r<step>` presses: the world clock (g_worldTime, reset when a race starts) in steps, once it has gone back
+        // (before the first race it counts from the boot); for runs whose frames do not line up (pc-port.md "High
+        // refresh rate": the off / on comparison)
+        static float s_lastWorld;
+        static bool s_raceSeen;
+        if (g_worldTime < s_lastWorld)
+            s_raceSeen = true;
+        s_lastWorld = g_worldTime;
+        uint32_t step = s_raceSeen ? (uint32_t)(g_worldTime * 60.0f + 0.5f) : 0xFFFFFFFFu;
         for (int i = 0; i < s_numScript; i++) {
             const ScriptPress &s = s_script[i];
-            if (s.port == port && f >= s.frame && f < s.frame + s.frames) {
+            uint32_t at = s.race ? step : f;
+            if (s.race && at == 0xFFFFFFFFu)
+                continue;
+            if (s.port == port && at >= s.frame && at < s.frame + s.frames) {
                 out->buttons |= (uint16_t)s.digital;
                 if (s.analog >= 0)
                     out->analog[s.analog] = 255;

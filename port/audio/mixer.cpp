@@ -376,6 +376,39 @@ bool GameClockVirtual()
     return v ? atoi(v) != 0 : (f && atof(f) == 0);
 }
 
+// $B3_AUDIO_NULLSYNC=1 (virtual game clock only; agent 28, pc-port.md "High refresh rate"): the null output is mixed
+// on the game's thread instead of NullThread, so a scripted run is the same every time: at each Swap up to the game
+// time (48000 / 59.94 frames per vertical blank), and while the frame counter stands still (a loading loop polling a
+// stream) 256 frames per 64 polls of a voice's completions. NullThread's sleeps let the completions land at frames
+// that differ run to run, which made two runs of one script part ways before a race even started.
+bool s_nullSync;
+uint64_t s_syncMixed;
+double s_syncStalled;
+uint32_t s_syncFrame;
+unsigned s_syncPolls;
+
+void SyncMixTo(uint64_t due)
+{
+    static float buf[4096];
+    while (s_syncMixed < due) {
+        int n = due - s_syncMixed < 2048 ? (int)(due - s_syncMixed) : 2048;
+        Mix(buf, n);
+        s_syncMixed += n;
+    }
+}
+
+void SyncPoll()
+{
+    uint32_t fr = PortFrameNumber();
+    if (fr != s_syncFrame) {
+        s_syncFrame = fr;
+        s_syncPolls = 0;
+    } else if (++s_syncPolls % 64 == 0) {
+        s_syncStalled += 256;
+    }
+    SyncMixTo((uint64_t)(PortVblankNumber() * (OUT_RATE / 59.94) + s_syncStalled));
+}
+
 // The null output consumes the voices at the wall-clock rate, or, when the game's clock is virtual (an unpaced
 // scripted run), at the game's rate: 48000 / 59.94 frames per Swap. A one-shot sound then lasts as many game frames
 // as on the Xbox; at the wall-clock rate an unpaced race at 250 fps held each one 4x longer and CSoundPlayer's
@@ -522,9 +555,12 @@ const char *Start()
         s_kind = "sdl";
     } else {
         s_kind = "null";
-        CreateThread(NULL, 0, NullThread, NULL, 0, NULL);
-        fprintf(stderr, "deburn3: audio: null output (voices consumed in %s time)\n",
-                GameClockVirtual() ? "game" : "real");
+        const char *sync = getenv("B3_AUDIO_NULLSYNC");
+        s_nullSync = sync && atoi(sync) && GameClockVirtual();
+        if (!s_nullSync)
+            CreateThread(NULL, 0, NullThread, NULL, 0, NULL);
+        fprintf(stderr, "deburn3: audio: null output (voices consumed in %s time%s)\n",
+                GameClockVirtual() ? "game" : "real", s_nullSync ? ", mixed on the game's thread" : "");
     }
     if (const char *h = getenv("B3_HANGDUMP")) {
         DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &s_gameThread, 0, FALSE,
@@ -661,6 +697,8 @@ void VoiceStopLoop(Voice *v)
 
 int VoicePollDone(Voice *v, Done *out, int max)
 {
+    if (s_nullSync)
+        SyncPoll();
     Lock l;
     int n = (int)v->done.size() < max ? (int)v->done.size() : max;
     for (int i = 0; i < n; i++)
@@ -776,3 +814,14 @@ uint32_t XboxAdpcmDecode(const uint8_t *src, uint32_t bytes, int channels, int16
 
 // The master volume setting (port/include/port/settings.h), live: the mix reads s_master every block.
 void PortAudioSetMasterVolume(float gain) { paudio::s_master = gain < 0 ? 0 : gain; }
+
+// port/xd3d/device.cpp, after each counted Swap: $B3_AUDIO_NULLSYNC's mix up to the game time, and the RenderWare
+// Audio streams' reads (port/rw/audio/rwastream.cpp, its reader thread's work)
+void PortRwaStreamPump();
+void PortAudioSyncFrame()
+{
+    if (!paudio::s_nullSync)
+        return;
+    PortRwaStreamPump();
+    paudio::SyncPoll();
+}

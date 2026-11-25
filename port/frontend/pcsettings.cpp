@@ -31,6 +31,7 @@
 
 #include "../gfx/gfx.h"
 
+#include <port/interp.h>
 #include <port/pcsettings.h>
 #include <port/settings.h>
 #include <port/window.h>
@@ -48,11 +49,12 @@ typedef unsigned short UChar;
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
 // The top page lists the categories; each opens a page of settings (the widget holds at most 9 rows). CONTROLS'
 // KEYBOARD row opens the first keyboard page, which leads on to the second.
-enum Page { PAGE_TOP, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_AUDIO, PAGE_CONTROLS, PAGE_KEYS1, PAGE_KEYS2, PAGE_COUNT };
+enum Page { PAGE_TOP, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_AUDIO, PAGE_CONTROLS, PAGE_GAMEPLAY, PAGE_KEYS1, PAGE_KEYS2,
+            PAGE_COUNT };
 // What a row shows and changes
 enum RowId {
     ID_OPEN,                            // the top page's rows: open the page in RowDef::action
-    ID_RES, ID_DISPLAY, ID_WIDE, ID_HUD, ID_VSYNC, ID_FPS, ID_OVERLAY,
+    ID_RES, ID_DISPLAY, ID_WIDE, ID_HUD, ID_VSYNC, ID_FPS, ID_OVERLAY, ID_RATE, ID_CRASH60, ID_UNITS,
     ID_AA, ID_ANISO, ID_SHARPEN, ID_BLOOM, ID_MOTION, ID_VEHICLE, ID_SCENERY,
     ID_VOLUME,
     ID_RUMBLE, ID_KEYBOARD,
@@ -78,6 +80,7 @@ const RowDef kTop[] = {
     {"GRAPHICS", T_ACTION, ID_OPEN, PAGE_GRAPHICS},
     {"AUDIO", T_ACTION, ID_OPEN, PAGE_AUDIO},
     {"CONTROLS", T_ACTION, ID_OPEN, PAGE_CONTROLS},
+    {"GAMEPLAY", T_ACTION, ID_OPEN, PAGE_GAMEPLAY},
 };
 const RowDef kDisplay[] = {
     {"RESOLUTION", T_CHOICE, ID_RES, 0},
@@ -86,7 +89,12 @@ const RowDef kDisplay[] = {
     {"HUD / MENUS", T_CHOICE, ID_HUD, 0},
     {"VSYNC", T_CHOICE, ID_VSYNC, 0},
     {"FRAME LIMITER", T_CHOICE, ID_FPS, 0},
+    {"FRAME RATE", T_CHOICE, ID_RATE, 0},
+    {"CRASH CAMERAS", T_CHOICE, ID_CRASH60, 0},
     {"PERFORMANCE OVERLAY", T_CHOICE, ID_OVERLAY, 0},
+};
+const RowDef kGameplay[] = {
+    {"UNITS", T_CHOICE, ID_UNITS, 0},
 };
 const RowDef kGraphics[] = {
     {"ANTI-ALIASING", T_CHOICE, ID_AA, 0},
@@ -131,6 +139,7 @@ const struct { const RowDef *rows; int count; const char *caption; } kPages[PAGE
     {ROWS(kGraphics), "GRAPHICS"},
     {ROWS(kAudio), "AUDIO"},
     {ROWS(kControls), "CONTROLS"},
+    {ROWS(kGameplay), "GAMEPLAY"},
     {ROWS(kKeys1), "KEYBOARD"},
     {ROWS(kKeys2), "KEYBOARD"},
 };
@@ -138,9 +147,11 @@ const struct { const RowDef *rows; int count; const char *caption; } kPages[PAGE
 
 const float kFpsChoices[] = {59.94f, 60.0f, 0.0f};
 const int kAnisoChoices[] = {1, 2, 4, 8, 16};
+// FRAME RATE (port/render/interp.cpp): the original, the display's refresh rate, or a fixed rate
+const float kRateChoices[] = {0.0f, -1.0f, 120.0f, 144.0f, 165.0f, 240.0f};
 
 // A settings page (not the top page, not a keyboard page): A confirms it, B cancels it
-bool IsSettingsPage(int page) { return page >= PAGE_DISPLAY && page <= PAGE_CONTROLS; }
+bool IsSettingsPage(int page) { return page >= PAGE_DISPLAY && page <= PAGE_GAMEPLAY; }
 
 // UTF-16 copies of the ASCII texts (the game's text is UTF-16, `unsigned short`)
 void Widen(UChar *dst, size_t n, const char *src)
@@ -272,6 +283,26 @@ void FormatValue(int page, int row, char *out, size_t n)
             snprintf(out, n, "%g Hz", st.fps);
         break;
     case ID_RUMBLE: snprintf(out, n, "%s", st.rumble ? "On" : "Off"); break;
+    case ID_RATE:
+        if (st.frameRate == 0.0f) {
+            snprintf(out, n, "Original  (59.94 Hz)");
+        } else if (st.frameRate < 0.0f) {
+            double hz = PortInterpRateHz();
+            if (hz > 0.0)
+                snprintf(out, n, "Display  (%.0f Hz)", hz);
+            else
+                snprintf(out, n, "Display  (60 Hz: original)");
+        } else {
+            snprintf(out, n, "%g Hz", st.frameRate);
+        }
+        break;
+    case ID_CRASH60: snprintf(out, n, "%s", st.crash60 ? "60 Hz" : "30 Hz  (Xbox)"); break;
+    case ID_UNITS:
+        if (st.units == UNITS_METRIC)
+            snprintf(out, n, "Metric  (km/h, m)");
+        else
+            snprintf(out, n, "%s", g_language == 0 || g_language == 1 ? "Original  (mph, ft)" : "Original  (km/h, m)");
+        break;
     default: out[0] = 0; break;
     }
 }
@@ -440,6 +471,17 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
         if (st.volume > 100) st.volume = 100;
         break;
     case ID_RUMBLE: st.rumble = !st.rumble; break;
+    case ID_RATE: {
+        int n = (int)(sizeof kRateChoices / sizeof kRateChoices[0]), cur = -1;
+        for (int i = 0; i < n; i++)
+            if (fabsf(st.frameRate - kRateChoices[i]) < 0.001f)
+                cur = i;
+        cur = cur < 0 ? 0 : (cur + dir + n) % n;
+        st.frameRate = kRateChoices[cur];
+        break;
+    }
+    case ID_CRASH60: st.crash60 = !st.crash60; break;
+    case ID_UNITS: st.units = (st.units + dir + UNITS_COUNT) % UNITS_COUNT; break;
     default: return;
     }
     if (!memcmp(&st, &PortSettingsGet(), sizeof st))

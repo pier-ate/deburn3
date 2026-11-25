@@ -99,6 +99,10 @@ BOOL WINAPI PortDeleteFileA(LPCSTR lpFileName);
 const char *PortMapPath(const char *xboxPath, char *out);
 // The game's clock (port/xd3d/device.cpp): the real counter, or a virtual 59.94 Hz one in unpaced runs.
 BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *lpPerformanceCount);
+// The date and time (port/xd3d/device.cpp): the system's, or with $B3_FIXEDTIME=1 and the virtual clock a fixed
+// date plus the game time, so the audio engine's random seed (CAudioEngine init, from the time in seconds) and the
+// save times are the same every scripted run.
+void WINAPI PortGetSystemTime(LPSYSTEMTIME lpSystemTime);
 // Character conversions that also terminate a counted (non -1) conversion when the buffer has room
 // (port/platform/xapi.cpp): CSaveDevice::FindSave 0x1B45E0 / CreateSave 0x1B47F0 convert a counted name into an
 // uninitialised stack buffer and then use it as a C string.
@@ -111,6 +115,8 @@ int WINAPI PortMultiByteToWideChar(UINT CodePage, DWORD dwFlags, LPCCH lpMultiBy
 
 #undef QueryPerformanceCounter
 #define QueryPerformanceCounter PortQueryPerformanceCounter
+#undef GetSystemTime
+#define GetSystemTime PortGetSystemTime
 
 #undef CreateFile
 #undef FindFirstFile

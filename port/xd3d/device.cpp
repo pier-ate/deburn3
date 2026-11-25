@@ -5,6 +5,7 @@
 // directory and exits after the last one ($B3_FRAMES=<n> exits after n frames without a picture).
 #include "xd3d.h"
 
+#include <port/interp.h>
 #include <port/settings.h>
 #include <port/window.h>
 
@@ -14,6 +15,7 @@
 #include <chrono>
 
 #undef QueryPerformanceCounter   // xkernel.h maps the game's calls onto PortQueryPerformanceCounter (below)
+#undef GetSystemTime             // and GetSystemTime onto PortGetSystemTime
 
 XD3DState g_xd3d;
 
@@ -44,6 +46,8 @@ uint32_t PortVblankNumber() { return s_vblanks; }
 
 static unsigned BlanksPerSwap()
 {
+    if (PortKeep60Hz())
+        return 1;   // CRASH CAMERAS 60 Hz: the 30 Hz mode's Swaps wait one blank (its timer takes one step: interp.cpp)
     switch (D3D__RenderState[0x7F] & 0x7FFFFFFF) {   // the interval, without the IMMEDIATE bit
     case 2: return 2;
     case 3: return 3;
@@ -51,6 +55,12 @@ static unsigned BlanksPerSwap()
     default: return 1;   // DEFAULT / ONE / IMMEDIATE
     }
 }
+unsigned PortBlanksPerSwap() { return BlanksPerSwap(); }
+
+// Presents (pc-port.md "High refresh rate"): every Swap that reached the screen, the simulation's and the extra
+// interpolated ones (port/render/interp.cpp).
+static uint32_t s_presents;
+uint32_t PortPresentNumber() { return s_presents; }
 
 float XDepthScale()
 {
@@ -234,6 +244,8 @@ extern "C" void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD 
         flags |= 0xF0;
         color = (D3DCOLOR)strtoul(s_debugClear, NULL, 16);
     }
+    if (PortInterpHideTrueFrame())
+        return;   // the game's own frame of an interpolated race frame: not presented, its draws dropped (interp.cpp)
     uint32_t f = 0;
     if (flags & 0xF0) f |= gfx::CLEAR_COLOR;     // D3DCLEAR_TARGET_R/G/B/A
     if (flags & 0x01) f |= gfx::CLEAR_DEPTH;     // D3DCLEAR_ZBUFFER
@@ -250,13 +262,16 @@ extern "C" void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD 
     }
 }
 
-static void Screenshot(DWORD frame)
+static void Screenshot(DWORD frame, int sub = -1)
 {
     // at the internal resolution (gfx.h RenderScale): the back buffer and render targets are that big
     UINT w = gfx::ScaledW(XWidthOf(&g_xd3d.backBuffer)), h = gfx::ScaledH(XHeightOf(&g_xd3d.backBuffer));
     std::vector<uint8_t> px((size_t)w * h * 4);
     char name[64];
-    snprintf(name, sizeof name, "shot_%lu.png", (unsigned long)frame);
+    if (sub >= 0)   // an extra (interpolated) present after simulation frame `frame` ($B3_SHOTEXTRA)
+        snprintf(name, sizeof name, "shot_%lu_%d.png", (unsigned long)frame, sub);
+    else
+        snprintf(name, sizeof name, "shot_%lu.png", (unsigned long)frame);
     if (gfx::ReadBackBuffer(px.data(), w, h) && gfx::WritePng(name, px.data(), w, h))
         fprintf(stderr, "deburn3: wrote %s\n", name);
     else
@@ -264,7 +279,7 @@ static void Screenshot(DWORD frame)
                 gfx::BackendName());
     // $B3_SHOTOUTPUT=1: also write the window's picture as the player sees it (the fitted image with its black bars,
     // at the output size: pc-port.md "PC settings") as out_<n>.png
-    if (getenv("B3_SHOTOUTPUT")) {
+    if (getenv("B3_SHOTOUTPUT") && sub < 0) {
         uint32_t ow, oh;
         if (gfx::OutputSize(&ow, &oh)) {
             std::vector<uint8_t> op((size_t)ow * oh * 4);
@@ -275,7 +290,7 @@ static void Screenshot(DWORD frame)
     }
     // $B3_SHOTRT=<data>[,<data>..]: also write those render targets (by their Xbox Data address), as rt_<data>_<n>.png;
     // $B3_SHOTRT=all: every colour render target
-    const char *rtEnv = getenv("B3_SHOTRT");
+    const char *rtEnv = sub < 0 ? getenv("B3_SHOTRT") : NULL;
     DWORD all[64];
     size_t numAll = rtEnv && !strcmp(rtEnv, "all") ? XTargetList(all, 64) : 0;
     if (numAll)
@@ -380,6 +395,78 @@ static int VirtualClock()
     }
     return s_on;
 }
+bool PortVirtualClock() { return VirtualClock() != 0; }
+
+// $B3_FIXEDTIME=1 with the virtual clock (a test aid, pc-port.md "High refresh rate"): 2004-09-07 12:00:00 UTC plus
+// the game time, instead of the system's date and time. CAudioEngine's init seeds the sound player's random
+// generator g_rand4A1BE0 from the time in seconds, so two runs of one script differed from the boot on.
+extern "C" void WINAPI PortGetSystemTime(LPSYSTEMTIME out)
+{
+    static int s_fixed = -1;
+    if (s_fixed < 0) {
+        const char *e = getenv("B3_FIXEDTIME");
+        s_fixed = e && atoi(e) && VirtualClock() ? 1 : 0;
+    }
+    if (!s_fixed) {
+        GetSystemTime(out);
+        return;
+    }
+    SYSTEMTIME base = {2004, 9, 2, 7, 12, 0, 0, 0};
+    FILETIME ft;
+    SystemTimeToFileTime(&base, &ft);
+    ULARGE_INTEGER u;
+    u.LowPart = ft.dwLowDateTime;
+    u.HighPart = ft.dwHighDateTime;
+    u.QuadPart += (ULONGLONG)((double)s_vblanks / 59.94 * 1e7);
+    ft.dwLowDateTime = u.LowPart;
+    ft.dwHighDateTime = u.HighPart;
+    FileTimeToSystemTime(&ft, out);
+}
+
+// The interpolation's present clock (port/include/port/interp.h). With the virtual game clock the presents are
+// counted at the interpolation rate: present n is at n / rate seconds (the time of the next present), so a
+// scripted run draws the same extra frames every time; the game's own clock stays on the vertical blanks.
+double PortPresentClock()
+{
+    if (VirtualClock()) {
+        double rate = PortInterpRateHz();
+        return rate > 0.0 ? s_presents / rate : s_vblanks / 59.94;
+    }
+    static LARGE_INTEGER s_freq;
+    if (!s_freq.QuadPart)
+        QueryPerformanceFrequency(&s_freq);
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return (double)now.QuadPart / (double)s_freq.QuadPart;
+}
+
+void PortPresentWaitUntil(double t)
+{
+    if (VirtualClock())
+        return;
+    static HANDLE s_timer;
+    static bool s_made;
+    if (!s_made) {
+        s_made = true;
+        s_timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+        if (!s_timer)
+            s_timer = CreateWaitableTimerW(NULL, TRUE, NULL);
+    }
+    double left = t - PortPresentClock();
+    if (left <= 0.0)
+        return;
+    if (left > 0.1)
+        left = 0.1;   // a bound: nothing waits longer than a tenth of a second
+    double until = PortPresentClock() + left;
+    if (left > 0.001 && s_timer) {   // the last millisecond spins
+        LARGE_INTEGER due;
+        due.QuadPart = -(LONGLONG)((left - 0.001) * 1e7);
+        if (SetWaitableTimer(s_timer, &due, 0, NULL, NULL, FALSE))
+            WaitForSingleObject(s_timer, 100);
+    }
+    while (PortPresentClock() < until)
+        YieldProcessor();
+}
 
 extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 {
@@ -400,6 +487,8 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 }
 
 void PortHudLayoutFrame();   // port/hud/hudlayout.cpp: the race HUD's view rectangles for the Edges layout
+void PortAudioSyncFrame();   // port/audio/mixer.cpp: $B3_AUDIO_NULLSYNC's mix (deterministic scripted runs)
+void PortDvdPump();          // port/src/cg1/fs/filedevice.cpp: $B3_DVDSYNC's disc reads
 
 // The performance overlay (PortSettings::perfOverlay; pc-port.md "Graphics settings"): frames per second and the mean
 // frame time over the last half second, and WORK = the part of each frame not spent waiting in the frame limiter
@@ -444,15 +533,53 @@ static void PerfOverlayBeforePace()
 
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
+    if (PortInterpExtraFrame()) {
+        // an extra, interpolated frame (port/render/interp.cpp): present only. No frame or vertical-blank count, so
+        // the game's clock, the scripted input, the null audio output, screenshots and exits stay on the simulation
+        // frames. $B3_SHOTEXTRA=<frame>[,..]: the extra presents after those simulation frames as shot_<frame>_<k>.png
+        PerfOverlayBeforePace();
+        s_paceEnd = std::chrono::steady_clock::now();
+        gfx::Present();
+        s_presents++;
+        static DWORD s_extraOf, s_extraK;
+        if (s_extraOf != g_xd3d.frame) {
+            s_extraOf = g_xd3d.frame;
+            s_extraK = 0;
+        }
+        s_extraK++;
+        if (const char *e = getenv("B3_SHOTEXTRA")) {
+            for (const char *p = e; *p;) {
+                if (strtoul(p, (char **)&p, 10) == g_xd3d.frame) {
+                    Screenshot(g_xd3d.frame, (int)s_extraK);
+                    break;
+                }
+                while (*p == ',' || *p == ' ')
+                    p++;
+            }
+        }
+        return g_xd3d.frame;
+    }
     XSpriteSelfTest();
     PortHudLayoutFrame();
     unsigned blanks = BlanksPerSwap();
-    PerfOverlayBeforePace();
-    PaceFrame(blanks);
+    // an interpolated race frame (interp.cpp) is paced by its extra frames, which were presented in its place: its
+    // own picture (the state the option-off game shows) stays in the back buffer, for screenshots
+    bool hidden = PortInterpHideTrueFrame();
+    if (!hidden)
+        PerfOverlayBeforePace();
+    if (!PortInterpPacing())
+        PaceFrame(blanks);
+    else if (double at = PortInterpTrueFrameAt())
+        PortPresentWaitUntil(at);   // without VSync: the next steps at the end of the period
     s_paceEnd = std::chrono::steady_clock::now();
-    gfx::Present();
+    if (!hidden) {
+        gfx::Present();
+        s_presents++;
+    }
     g_xd3d.frame++;
     s_vblanks += blanks;
+    PortDvdPump();          // $B3_DVDSYNC: the disc reads of this frame (port/src/cg1/fs/filedevice.cpp)
+    PortAudioSyncFrame();
     XTextureCacheFrame();
     DWORD draws, verts;
     XDrawStats(&draws, &verts);
@@ -474,8 +601,16 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         double fps = s_lastF && secs > 0.0 ? (g_xd3d.frame - s_lastF) / secs : 0.0;
         s_lastT = now;
         s_lastF = g_xd3d.frame;
-        fprintf(stderr, "deburn3: frame %lu (%lu draws, %lu vertices so far; %.0f fps)\n", (unsigned long)g_xd3d.frame,
-                (unsigned long)draws, (unsigned long)verts, fps);
+        // with FRAME RATE above the original, also the presents (simulation + extra frames) per second
+        static uint32_t s_lastP;
+        double pps = s_lastF && secs > 0.0 ? (s_presents - s_lastP) / secs : 0.0;
+        s_lastP = s_presents;
+        if (s_presents != g_xd3d.frame)
+            fprintf(stderr, "deburn3: frame %lu (%lu draws, %lu vertices so far; %.0f fps, %.0f presents/s)\n",
+                    (unsigned long)g_xd3d.frame, (unsigned long)draws, (unsigned long)verts, fps, pps);
+        else
+            fprintf(stderr, "deburn3: frame %lu (%lu draws, %lu vertices so far; %.0f fps)\n",
+                    (unsigned long)g_xd3d.frame, (unsigned long)draws, (unsigned long)verts, fps);
         // $B3_WATCH=<va>[,<va>..]: dwords of game memory to follow (e.g. a task's state)
         const char *w = getenv("B3_WATCH");
         for (const char *p = w; p && *p;) {
