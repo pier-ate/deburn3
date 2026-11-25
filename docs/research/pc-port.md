@@ -1555,6 +1555,42 @@ Not done: the screen is reachable from the front end only (the pause menu's opti
 its own arguments; adding the row there would need the pause menu's screen); gamepad buttons are not remappable
 (SDL's standard layout as before); no "applies on restart" items were needed.
 
+### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
+
+User report: the bodywork never crumples in crashes. **Cause: a src/ bug, not the renderer.** In
+`SpawnDebrisPiece` 0x12FA40 (src/physics/physics_002.cpp), the hand-expanded ClampF stored its result with
+`__asm movss cl, xmm0`, `cl` being the C local. Inline asm reads `cl` as the register CL (number 1), so it
+assembled as `movss xmm1, xmm0` (port exe: `F3 0F 10 C8`): the clamped hit strength never reached the variable, and
+`fx->m_17c` / `m_180` got the stale stack slot (0.0). 0x12E4D0 then returns at its `0.0002 > m_17c` test, so no
+hit that goes through 0x12FA40 (crashed-car contacts from the bank update 0x110AF0 at 0x1110E2, car-car
+0x111FDE / 0x112106, 0x1270D0) moved a
+part: no AddHit queue, damage level (+0x1014) stuck at 0, no panel swings or detaches. Fix: the local renamed
+`clamped` (marked BEHAVIOUR FIX in the source; physics_002 harness 43/58 before and after). It was the only
+register-named C operand of inline asm in src/, include/ and port/ (grep of movss/maxss/.. with al..dl/ax..sp).
+
+How it was found (in order; each step ruled a layer out):
+- Rendering is fine: the damage-skinned draws (`DrawBlurPartsSkinned` 0x31E70, vs handle `g_graphicsManager+0x3D4`
+  = 0xF) translate the NV2A palette correctly (`c[a0 + 167..]`, SHORT2 bone indices x3 and PBYTE4 weights on
+  stream 1, bones 0..7 all referenced), the constants c[164..187] carry the matrices, and vertex data is copied
+  per draw (no stale buffer). `B3_POKE32=12000-12051:73A894:3F800000,12000-12051:73A8D4:3F800000` (partResult[4] /
+  [5] row 3 y = 1.0 on the player's damage block) bends the car visibly.
+- The player's damage block is 0x73A260 (racer 0x73A1D0 + 0x90; its part fx at +0x300 = 0x73A560, partResult
+  +0x500, partInput +0x700, pair poses +0x900, partState +0x4B2, level +0x1014). Per-frame watches showed
+  `m_17c` (0x73A6DC) 0 at every frame and the hit slots (+0x80) never filled, while the crashed car's contact
+  impulse (car 0x667E90 = `*0x73C610`, +0x194) was 100-5000 per contact; the original (xemu, race scrape) has the
+  same partResult shape for a light hit, so the light deformation the port did show came from the other entry
+  points (0x1243DB landing, PlayEffect).
+- The disassembly of the port's `SpawnDebrisPiece` (dumpbin /disasm /range on the exe, address from
+  build/port/b3port22.map) showed the `movss xmm1, xmm0`.
+
+Lesson for drafts: never give a local the name of an x86 register (al, cl, dx, si, bp, ...) if inline asm uses it.
+Whether VC 7.1's inline assembler read it the same way (the MVP build's copy) was not checked.
+
+Result (Crash mode script, frame 12050): before build/agent_port22/out_crash2/shot_12050.png (car intact), after
+build/agent_port22/out_crashfix/shot_12050.png (roof and bonnet crushed, windscreen shattered); traffic cars dent
+too (out_crashfix/shot_12200.png vs out_crash2/shot_12100.png); level 2 after the crash; CRASH $ 16,096 -> 23,082
+in the same script. Regression: the Single Event race script exits 0, no traps (out_race1).
+
 ## Movies (agent 9, 2026-11-24)
 
 **Skipping (2026-11-25):** A, B or Start on any connected pad ends a non-looping movie (the boot logos, the mode

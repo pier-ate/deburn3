@@ -2535,7 +2535,10 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     if (1.0f >= fx->m_024)
         fx->m_024 = 3.0f;
     fx->m_17c = fx->m_17c * 0.0125f;
-    float cl;
+    // BEHAVIOUR FIX (agent 22, 2026-11-25): this local was named `cl`, which inline asm reads as the register CL
+    // (number 1): `movss cl, xmm0` assembled as `movss xmm1, xmm0` and the clamped value never reached the
+    // variable, so m_17c / m_180 got a stale stack slot (0 on the PC) and every hit through here did no damage.
+    float clamped;
 #if defined(_M_IX86)
     // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line
     // (w61c: the _mm_min_ss / _mm_max_ss intrinsic form scores 58 -> 154; w62a: a __forceinline ClampF wrapper 58 -> 158).
@@ -2544,17 +2547,17 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
         __asm movss xmm0, x
         __asm maxss xmm0, lo
         __asm minss xmm0, hi
-        __asm movss cl, xmm0
+        __asm movss clamped, xmm0
     }
 #else
-    cl = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);
+    clamped = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);
 #endif
-    fx->m_17c = cl;
-    fx->m_180 = cl;
+    fx->m_17c = clamped;
+    fx->m_180 = clamped;
     if (!one2) {
         float lim = g_frameTime * g_k3A7950;
-        if (cl > lim) {
-            AddHit(fx->m_150, dyn, &fx->m_140, cl - lim);
+        if (clamped > lim) {
+            AddHit(fx->m_150, dyn, &fx->m_140, clamped - lim);
             fx->m_17c = lim;
         }
     }
