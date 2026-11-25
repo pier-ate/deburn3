@@ -576,6 +576,15 @@ def compile_one(rel, env, compiler):
     if not override:
         src = os.path.join(ROOT, "src", rel)
     src, extra = transformed(src, rel)
+    if override:
+        # a partial override (docs/research/pc-port.md "Port build"): one that names PORT_ORIGINAL_TU gets the src/ TU,
+        # transformed as usual, through `#include PORT_ORIGINAL_TU`, so it replaces single functions (rename the
+        # original with a function-like macro around the include) instead of copying the whole file
+        with open(src, encoding="utf-8", errors="replace") as f:
+            partial = "PORT_ORIGINAL_TU" in f.read()
+        if partial:
+            orig, oextra = transformed(os.path.join(ROOT, "src", rel), rel[:-4] + ".orig.cpp")
+            extra = extra + oextra + ['/DPORT_ORIGINAL_TU="%s"' % orig.replace("\\", "/")]
     obj = os.path.join(OBJ, rel[:-4].replace("/", "__") + ".obj")
     cmd = [compiler, *FLAGS, *SRC_DEFINES, *extra, src, f"/Fo{obj}"]
     if compiler.endswith("clang-cl.exe"):

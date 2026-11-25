@@ -84,6 +84,15 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   define for them to switch on. Port code lives under `port/`: shim headers in `port/include/` now, later
   `port/xd3d/`, `port/platform/`, `port/audio/`, `port/rw/`. A matched TU that cannot build for the PC unchanged gets
   a whole-file replacement at `port/src/<same path>`, which the tool compiles instead.
+  **Partial overrides (2026-11-25):** an override whose text names `PORT_ORIGINAL_TU` gets the src/ TU (transformed
+  as usual, as `build/port/xsrc/<tu>.orig.cpp`) through `#include PORT_ORIGINAL_TU`, so it can replace one function
+  without copying the file: rename the original with a function-like macro around the include
+  (`#define F(a, b) F_Xbox(a, b)`), declare the real name first with a parenthesised declarator (`void (F)(..);`, not
+  a macro call) so address-takes like `draw = F` keep it, then define `void (F)(..)` after `#undef F`. First user:
+  port/src/frontend/widgets/widgets_002.cpp (DrawTallySprite 0xB6F90's text buffer: the game's own `UTF16 buf[4]`
+  holds the tally points 5000/10000/20000, an overrun into the `and esp,-16` frame's padding on the Xbox and a /GS
+  abort at Crash mode's damage tally on the PC). Side effect: the TU's file-scope statics with addresses
+  (s_rowDuration) are port-side copies with the XBE's bytes (portdatacheck SAME) instead of references.
 - **Compiler:** Visual Studio 2022's x86 `cl.exe` (14.44) through vswhere; `/std:c++14 /permissive /Zc:forScope-
   /Zc:wchar_t- /arch:AVX /O1 /Oy-` (AVX since agent 6: unaligned VEX operands, see "Race"; /Oy- for the crash
   report's frame chain), linked /OPT:NOICF. `/Zc:wchar_t-` matters: VC 7.1 had `wchar_t` as `unsigned short` (`UTF16`).
