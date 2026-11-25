@@ -2008,11 +2008,13 @@ index), written for each extra frame (`ApplyExtras`) and put back to S_n after i
   loose ones were not seen to move in these runs and were not traced.
 - The HUD: its widgets' sprites (CFeSprite in the front-end heap layers) are positioned by per-step Update code; a
   generic sprite lerp would also move text and glyph layouts the widgets build at SetText time. It shows S_n, one
-  period ahead of the world, as before.
+  period ahead of the world, as before. *(Superseded: agent 34 interpolates the nodes, with text re-layouts as cuts,
+  and the widgets' own floats; "The HUD and the front end at the display rate" below.)*
 - The front end: mode 4 runs the menu update and draws in one pass with no CFrameTimer::Update call between them, and
   the car-select 3D (FeLoaderSlot3 -> EntityMgrSetLobbyCursor 0x1AE6F0) is drawn from inside the update
   (g_feObject.Func_636D0), so there is no render-only half to repeat; it needs its own hook and a split of that
-  update.
+  update. *(Wrong, agent 34: mode 4 is only the loading arm; the menus run in case 5 as the task g_game+0x2CE68, with
+  CFrameTimer::Update between their steps and FeLoaderSlot3 = the task's Render; see below.)*
 - Online races (CB3OnlineStage): not reachable in the offline port.
 
 **Regression**: FRAME RATE off runs none of the new code (the extra capture runs only with B3_STATELOG). The
@@ -2023,6 +2025,124 @@ of this build (out_vk28, out_vk32, out_vk32b).
 **Test aids added**: `B3_INTERPWHEEL=1`, `B3_INTERPX=0` (agent 28's items only), `B3_INTERPSPLIT=0`; the
 B3_INTERPDEBUG lines also print the item counts (flow cars, parts, skinned models) when they change, and the CPU
 cost.
+
+#### The HUD and the front end at the display rate (agent 34, 2026-11-26)
+
+Runs: build/agent_port34/ (run.ps1 = agent 32's runner with `-exe deburn34.exe`; cmp.ps1 `-mode race|crash|mp|fe|pause`
+off / on pairs with every deterministic aid; cmpstate.py = agent 32's plus the `ui` and `widgets` fields; cmpfe.py
+compares the front end's state lines; dumpcmp.py compares B3_STATEDUMP files; stepsyms.py names B3_INTERPSTEPDIFF
+lines; cropsheet.py tiles one box of consecutive presents). All in port/render/interp.cpp; nothing in src/.
+
+**The front end is a task like a race.** Agent 32's "mode 4" was wrong: CB3Game::Update's case 4 is only the loading
+arm. The menus run in case 5 with g_game.current = the loader task CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C;
+`interp check ... mode 5 ... current +0x2CE68` in every agent 32 log): per step the menu flow's message 4 and
+CFeObject::Func_636D0 0x636D0 (the fade, the current screen's Tick, the widgets' Slot0), the task's Update
+(CB3FrontEnd::Slot2 0x14C80: the movie, sub-objects); then FrameService, **CFrameTimer::Update**, RenderCurrent = the
+task's Render (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass
+EntityMgrSetLobbyCursor 0x1AE6F0) and the Update tail (the front-end sprites, EA Trax, the Swap). So the existing
+hook already sits between the menus' steps and their draw, and PortRenderOnlyFrame is their render half: the front
+end only had to be made eligible (`FrontEndEligible`: mode 5, current = +0x2CE68). The front end's timer is the
+33.3 ms one (StartTask), but Update(1, 4) still gives one step per Swap at 59.94 Hz.
+
+**What moves, and where it lives** (found with `B3_INTERPSTEPDIFF=<frame>`: every dword of .data / .bss the steps of
+that frame changed, with its float value; and `B3_INTERPUIDUMP=<frame>`: every 2D node).
+1. *The 2D nodes.* The HUD (g_hudManager 0x54F900: players[i].view at +0x14 + i * 0x70) and the front end
+   (g_feTexDict 0x557A20, g_feSprites557A50 pool records) draw CSpriteView trees: CGt2dFrame frames (pos, size, colour;
+   SaveRect / Sync 0x1C17A0 / 0x1C1670 resolve them into the saved copy every render) and per pool record sprite nodes
+   (Draw2DPool 0x1C6500: pos +0x00, size +0x08, colour +0x10, draw data +0x20..+0x37, parent frame +0x38, callback
+   +0x3C). Resolved units are the 640x480 layout's pixels (both roots scale by 1 x 0.933). The widgets' per-step code
+   writes these: slide-ins and fades through the widget's root frame (CB3HUDComponent::UpdateTransition), pop-up
+   messages (pos, size and alpha of their text sprite), the menus' list slides.
+2. *The widget objects' own floats*, read by draw callbacks at draw time: the menus' bouncing arrows (a timer in
+   g_widgetMgr, 0x550D58), the screen fade (CFeObject +0x1DC timer / +0x1E0 alpha = 0x557A5C / 0x557A60; g_feObject
+   0x557880 is 0x1A00 bytes and contains g_feTexDict at +0x1A0), HUD bar values and clocks (g_boostBarWidgets
+   0x3FD550.., g_timeWidget ...), screens' phases.
+3. *The game clock* g_timeNow 0x4AE200: the EA Trax panel's slide (CB3EATraxDisplay::Update 0x2EA40, called by its
+   Render: dt = g_timeNow - its last time) and draw-time blinks.
+4. *The car-pick screens' 3D*: no car turns; the lobby camera orbits. The screen's step moves g_viewCamera's target
+   and calls CViewCamera::Update 0x1C8A60 itself (0xC093A), which writes the RenderWare camera frame, view window and
+   m_texProj; the front end's render does not call it.
+
+**Design.**
+- 2D nodes (`CaptureUi`, X_UIFRAME / X_UISPRITE items in agent 32's XList): each frame (tree walk from the view's
+  root) and each sprite of the drawn pool records, paired by address and a guard: the parent; for a sprite also the
+  draw callback and, for text sprites (SetText 0xF68E0: FeTextDrawA / FeTextDrawB), the string pointer, its measured
+  width (1 / width at +0x24) and its flags. Pos, size and colour are interpolated; the draw data (text pointer, uvs,
+  texture, packed colours, 1 / size) stays S_n. A text whose string width changes (a re-layout) is a cut, so a text is
+  never drawn at a place between two layouts; a number whose width stays (the digits are equal width,
+  FontEqualiseDigits) keeps moving with its parent. Text glyphs scale with the node's size (FeTextDrawB: scale = size x
+  the S_n 1 / size), so a growing pop-up stays consistent. A node that moves more than 160 layout pixels in a step is
+  a cut. Restore writes the 56 captured bytes back.
+- Widget floats (`kRanges`: 0x3FD460..0x3FFA60, the HUD widgets; 0x54F900..0x567170, g_hudManager, the HUD statics,
+  g_widgetMgr, g_feObject, g_screenMgr): both ranges are copied at the hook; a dword is interpolated (X_RANGE) when the
+  step changed it, it changed in the step before too (an animation in progress: a one-off change, a new selection's id,
+  a pointer, is never interpolated; an animation's first step is not either), and both values are normal floats of
+  magnitude 1e-6..1e6 or +0. Zero only as +0: 0x80000000 is a flag bit or the 0x80000000 alias base more often than
+  -0, and lerping it to +0 crashed Draw2DTextBoxA in the first version. Restore writes back only the dwords whose value
+  is still what this wrote.
+- g_timeNow is an X_FLOAT (as g_worldTime). The EA Trax panel's sprite view memory (InitSpriteView at 0x45B9E0, 0xF0
+  bytes; info.slide at 0x45BA30) joined kPutBack: with the clock interpolated, the extra frames advance the slide, and
+  agent 28's put-back (0x45BB00..: the clock) did not cover it (found by B3_STATEDUMP: the off run's slide moved 1/60
+  per step, the on run's had run ahead).
+- The front end's camera: Capture keeps g_viewCamera's target in the front end too; when Apply moves it, it saves the
+  CViewCamera (0x98 bytes at 0x4D6200) and calls CViewCamera::Update, and Restore calls it again with S_n and then
+  copies the saved bytes back (TexProjection leaves column 3 of m_texProj unset: stack garbage otherwise differs).
+- The in-race pause menu is eligible too (`B3_INTERPPAUSE=0` turns it off): its steps run the menu and freeze the
+  world; the extra frames redraw the frozen race and the menu's 2D. FE / race switches: another g_game.current is a new
+  start (nothing paired across a load).
+
+**Evidence.**
+- *State unchanged* (B3_STATELOG with every deterministic aid, off vs FRAME RATE 144). The front end got its own state
+  line (`festate`, every n steps of g_frameCount: the current screen g_feCurrentScreen, the menu flow's state, the
+  lobby camera's placement, the 2D nodes' hash, and `widgets` = a hash of all the bytes of both ranges); the race line
+  gained `ui` (the HUD nodes) and `widgets`. fe mode (the race script's menus plus up / down / right / left on the
+  option and car-pick screens, 9650 frames): **962/962 samples identical**, the same 9 screens at the same frames.
+  race: 119/119 identical in every field but agent 28's noise floor (the intro fly-by's camera t 0-4 s, positions
+  identical; one pair had no noise at all); crash: 6 events, 129 samples, all identical; mp (split screen, both HUD
+  views): 222/222 but the same t 0-4 s camera samples; pause (two pauses with menu moves, 14000 frames): 178/178 front
+  end + pause samples and 53/53 race samples identical but the noise floor. Final build (out_*_f): fe 962/962, race 119/119, crash 129/129, mp 222/222 (race
+  and mp but the t 0-4 s camera samples), and the front-end samples of every mode 163-167/163-167; no crash or trap.
+- *Whole data range* (`B3_STATEDUMP=<frames>`: 0x3B2360..0x759000 at the hook, compared with a second off run's dump
+  to remove the runs' own noise of ~800 dwords: heap pointers, the 3D listener): at menu frames 7300 and 9150 **0**
+  dwords differ between off and on beyond that noise; at race frame 12250 553 do (g_streakVerts, g_localSlotA,
+  g_laneEntries, aiDrivers, g_rumbleHead, column 3 of m_texProj), and the same set differs with every agent 34
+  feature off (`B3_INTERPUI=0;B3_INTERPRANGES=0;B3_INTERPCLOCK=0`): agent 32's render scratch.
+- *Menus react to input as before*: the same screens at the same steps (above), and B3_INPUT stays on simulation
+  frames (extra Swaps do not step it).
+- *Consecutive presents* (Vulkan, B3_SHOTEXTRA): vfe2_crop.png (the main menu's list sliding out after A: SINGLE
+  EVENT 40.1, 34.6, 30.7, 29.0, 23.5, 17.9 ... px per present where the steps go 44, 30.7, 17.3), vhud1_crop.png (the
+  speedometer sliding up and fading in at the race start, every present a new place), vcar1_crop.png (the car-pick
+  camera's orbit, camera x 4.1248, 4.1258, 4.1411, 4.1565 per present), vpause_sheet.png (the pause menu over the
+  frozen race), x logs: a HUD pop-up text fading 0.991, 0.964, 0.936, 0.933, 0.908 with its position; the fade alpha
+  0.16667, 0.17266, 0.19000 between steps of 0.04167.
+- *CPU* (real clock, Vulkan 640x480, VSync off, limiter 59.94, FRAME RATE 144, `B3_INTERPDEBUG=1`): menus 60
+  simulation frames and 143-144 presents a second, an extra frame's render 0.55 ms (car-pick screens 1.5-2.8 ms: the
+  cube map, the garage and the car; the two 50 fps windows are the car loads), apply + restore 2-4 us, capture 24 us
+  per simulation frame (most of it the two ranges' copy and compare, ~100 KB); race 59-60 simulation frames and
+  138-144 presents a second, render 2.7-4.4 ms, apply + restore 10-15 us, capture 28 us (agent 32's 9 us + the
+  ranges and nodes).
+
+**Still not smooth**, and why:
+- A widget animation's first step, and one-off jumps (a selection bar moving to the next row is a node move: it is
+  interpolated if under 160 px; a widget float changed once is not).
+- Text content: digits and strings change per step (the speedometer's number, timers), as on the console; a string
+  whose width changes is a cut.
+- What draw callbacks compute from data outside the ranges and the nodes (anything packed: byte colours of text,
+  gradient colours in SetupGradientRect's ints; the HUD's boost pips are render-side and put back as before).
+- The movies (the menu background is decoded per step at the movie's own rate: a 30 fps picture), loading screens
+  (case 4 has no hook), online screens and races.
+- Agent 32's list (the ribbons' newest segments, loose crash props).
+
+**Regression**: FRAME RATE off runs none of the new code (the captures run only when `on`; B3_STATELOG /
+B3_STATEDUMP / B3_INTERPSTEPDIFF only when set). The standard race script exits 0 without traps off and on
+(out_reg_off, out_reg_on); off-mode Vulkan screenshots at 9000 / 12500 / 13500 with the deterministic aids are
+identical to deburn32.exe's (12500: a few pixels, max 19 / 255; out_vk32d / out_vk34d). Without the aids two runs of
+either exe differ by load timing (out_vk32 / out_vk34).
+
+**Test aids added**: `B3_INTERPUI=0` (no 2D nodes), `B3_INTERPRANGES=<mask>` (0 = no widget floats), `B3_INTERPCLOCK=0`,
+`B3_INTERPFE=0` (the front end at 59.94 Hz), `B3_INTERPPAUSE=0`, `B3_INTERPSTEPDIFF=<frame>`, `B3_INTERPUIDUMP=<frame>`,
+`B3_INTERPRANGEDUMP=<frame>` (60 frames of range items), `B3_STATEDUMP=<frame>[,..]`; B3_INTERPLOG prints per present the
+2D node and the widget float that moved most, and the fade alpha.
 
 ### PC SETTINGS in the pause menu (agent 30, 2026-11-26)
 

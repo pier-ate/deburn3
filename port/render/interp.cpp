@@ -28,8 +28,14 @@
 // wheel's spin rate), body panels and damage skins, the flow cars (hit traffic), the traffic cars' wheel spin and
 // steering angles, the detached parts in flight, the effects clock (debris / glass chunks), split screen's second
 // camera. The point sparks and particle trails are drawn from the world clock, so they were smooth already.
-// Not interpolated: the ribbons' newest segments (light streaks, spark streaks, scrapes, skids), the HUD (its own
-// animation is per step), online races, the front end (pc-port.md "High refresh rate: the rest").
+// Agent 34 added the 2D: the HUD's and the front end's sprite-view nodes (frames and sprites: pos, size, colour;
+// CaptureUi), the widget objects' animated floats (kRanges: timers, fades, slides, read at draw time), the game clock
+// g_timeNow, and the front end itself (FrontEndEligible: the menus run as a task in case 5 too, so this hook sits
+// between their steps and their render; the car-pick screens' orbiting lobby camera, CViewCamera::Update rebuilt per
+// extra frame) (pc-port.md "The HUD and the front end at the display rate").
+// Not interpolated: the ribbons' newest segments (light streaks, spark streaks, scrapes, skids), online races, the
+// in-race pause menu, loading screens and the movies' own frames (pc-port.md "High refresh rate: the rest" and
+// agent 34's section).
 #include "core/matrix.h"
 #include "cg1/frametimer.h"
 #include "cg1/raceclock.h"
@@ -92,7 +98,22 @@ enum XKind : unsigned char {
     X_LINEAR,    // a skin matrix (damage deformation): every element linearly
     X_FLOAT,     // a float: linearly while a step changes it by less than `aux`
     X_ANGLE,     // an angle in radians: linearly along the shorter way round
+    // agent 34: the 2D library's scene (the race HUD, the front end's widgets): each node's own rectangle and colour
+    X_UIFRAME,   // a CGt2dFrame (pos, size, colour: 8 floats), the parents of sprites (widget roots, slide-ins)
+    X_UISPRITE,  // a sprite node of a pool record (pos, size, colour + its 6 dwords of draw data at +0x20, kept S_n)
+    X_RANGE,     // a float of a widget object (kRanges) that a step changed: v[1] = S_n-1, v[0] = S_n, v[2] as written
 };
+// The bytes an item holds (and Restore writes back). v[14], v[15] of the UI kinds: the parent frame's saved size at
+// the capture (resolved units per node unit: the jump test).
+size_t KindBytes(unsigned char kind)
+{
+    switch (kind) {
+    case X_FLOAT: case X_ANGLE: case X_RANGE: return 4;
+    case X_UIFRAME: return 32;
+    case X_UISPRITE: return 56;
+    default: return 64;
+    }
+}
 struct XItem {
     char *addr;
     unsigned guard;
@@ -105,6 +126,8 @@ struct XList {
     int n;
     bool full;
     int nFlow, nParts, nSkinned;     // flow cars, detached parts in flight, damage-skinned models (B3_INTERPDEBUG)
+    int nUi;                         // 2D sprite nodes (agent 34)
+    int nRange;                      // widget floats a step changed (agent 34)
     XItem item[6144];
 };
 XList s_xa, s_xb, *s_xPrev = &s_xa, *s_xCur = &s_xb;
@@ -123,7 +146,7 @@ void XAdd(XList &l, char *addr, XKind kind, unsigned guard, float aux = 0.0f, un
     it.guard = guard;
     it.kind = kind;
     it.aux = aux;
-    memcpy(it.v, addr, kind == X_FLOAT || kind == X_ANGLE ? 4 : sizeof(Mat));
+    memcpy(it.v, addr, KindBytes(kind));
 }
 
 // What DrawModelAtLod 0x303D0 draws of a model besides its placement P: the block B (= P + 0x80) holds the wheel
@@ -155,11 +178,154 @@ void XAddModelBlock(XList &l, char *P, char *B, bool wheels)
     }
 }
 
-void CaptureExtras(XList &l)
+// ---- the 2D scene (agent 34; pc-port.md "The HUD and the front end at the display rate") ----
+// A sprite view (CSpriteView, cg1/spriteview.h: root frame +0x14, pool records +0x2C, their count +0x30) draws a
+// tree of frames (CGt2dFrame, cg1/fenode.h: pos, size, colour, then the saved = resolved copy SaveRect / Sync
+// 0x1C17A0 / 0x1C1670 write every render, kids +0x40, parent +0x48) and, per pool record, a list of sprite nodes
+// (Draw2DPool 0x1C6500: node payload pos +0x00, size +0x08, colour +0x10, draw data +0x20..+0x37, parent frame
+// +0x38, draw callback +0x3C), resolved against their parent's saved rectangle at draw time. The widgets' per-step
+// code writes the nodes' own values (slide-ins and fades through their root frame, pop-ups, bars, text placement),
+// so those 8 floats of each node are interpolated like the 3D placements; the draw data (text pointer, uvs,
+// texture, packed colours) stays S_n. A node is paired by address and a guard: its parent and, for a sprite, its
+// draw callback and, for a text sprite (SetText 0xF68E0: FeTextDrawA / B), the string pointer, its width and flags:
+// a re-laid-out text is a cut, so a text never shows S_n's string at a place between two layouts.
+struct CFeSprite;
+void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (src/frontend/render/render_004.cpp)
+void FeTextDrawB(CFeSprite *spr, void *ctx);            // 0xF6DC0
+
+struct UiFrame {             // CGt2dFrame (cg1/fenode.h), as raw data
+    float pos[2], size[2], colour[4];
+    float savedPos[2], savedSize[2], savedColour[4];
+    void *kidsHeap;          // +0x40
+    struct UiBlock *kids;    // +0x44 first child block
+    UiFrame *parent;         // +0x48
+};
+struct UiBlock { UiBlock *next, *prev; };      // CFeBlock: the 8-byte link in front of a node's payload
+struct UiPoolRec { unsigned mode; void *heap; UiBlock *used; int m_0C; };   // CFeHeapLayer
+struct UiView { char pad[0x14]; UiFrame *root; char pad18[0x2C - 0x18]; UiPoolRec *pools; int numPools; };
+
+const int kUiMaxNodes = 2048;   // per view (the HUD's views hold a few hundred, the front end up to ~1000)
+
+bool UiPlausible(const void *p)
+{
+    // a node pointer (the views walked are the ones the frame draws, whose lists the game's own render walks)
+    size_t a = (size_t)p;
+    return a >= 0x10000 && !(a & 3);
+}
+
+void XAddUiFrame(XList &l, UiFrame *f, int depth, int &budget, float cut2)
+{
+    if (!UiPlausible(f) || depth > 24 || --budget < 0)
+        return;
+    XAdd(l, (char *)f, X_UIFRAME, (unsigned)(size_t)f->parent ^ 0x800u, cut2);
+    XItem &it = l.item[l.n - 1];
+    it.v[14] = f->parent ? f->parent->savedSize[0] : 1.0f;
+    it.v[15] = f->parent ? f->parent->savedSize[1] : 1.0f;
+    it.tag = 3;
+    for (UiBlock *k = f->kids; k && UiPlausible(k) && budget > 0; k = k->next)
+        XAddUiFrame(l, (UiFrame *)(k + 1), depth + 1, budget, cut2);
+}
+
+void XAddUiView(XList &l, UiView *v, int poolCount)
+{
+    if (!UiPlausible(v) || !UiPlausible(v->root) || !UiPlausible(v->pools))
+        return;
+    static bool s_debug = getenv("B3_INTERPDEBUG") != NULL;
+    static int s_told;
+    if (s_debug && s_told < 40 && PortFrameNumber() % 600 == 0) {
+        s_told++;
+        int used = 0, inDrawn = 0;
+        for (int i = 0; i < v->numPools && i < 256; i++)
+            for (UiBlock *b = v->pools[i].used; b && used < 100000; b = b->next) {
+                used++;
+                if (i < poolCount)
+                    inDrawn++;
+            }
+        fprintf(stderr, "deburn3: interp 2D view %p: root pos %.4f %.4f size %.6f %.6f saved size %.6f %.6f, %d pools "
+                "(%d drawn), %d sprite nodes (%d in the drawn pools)\n", (void *)v, v->root->pos[0], v->root->pos[1],
+                v->root->size[0], v->root->size[1], v->root->savedSize[0], v->root->savedSize[1], v->numPools,
+                poolCount, used, inDrawn);
+    }
+    // the cut distance: a quarter of the 640-pixel layout in resolved units (the front end's root scales by 1 x 0.93:
+    // its nodes are placed in pixels)
+    float cut2 = 160.0f * 160.0f;
+    int budget = kUiMaxNodes;
+    XAddUiFrame(l, v->root, 0, budget, cut2);
+    int n = poolCount < v->numPools ? poolCount : v->numPools;
+    if (n > 64) n = 64;
+    for (int i = 0; i < n; i++) {
+        int guardCount = 0;
+        for (UiBlock *b = v->pools[i].used; b && UiPlausible(b) && ++guardCount < kUiMaxNodes; b = b->next) {
+            char *s = (char *)(b + 1);
+            UiFrame *parent = *(UiFrame **)(s + 0x38);
+            void *draw = *(void **)(s + 0x3C);
+            unsigned guard = (unsigned)(size_t)parent * 31u ^ (unsigned)(size_t)draw ^ 0x900u;
+            if (draw == (void *)FeTextDrawA || draw == (void *)FeTextDrawB)   // the string, its width, its flags
+                guard ^= (*(unsigned *)(s + 0x20) * 2654435761u) ^ (*(unsigned *)(s + 0x24) * 40503u) ^
+                         ((unsigned)*(unsigned char *)(s + 0x33) << 24);
+            XAdd(l, s, X_UISPRITE, guard, cut2);
+            XItem &it = l.item[l.n - 1];
+            bool pp = UiPlausible(parent);
+            it.v[14] = pp ? parent->savedSize[0] : 1.0f;
+            it.v[15] = pp ? parent->savedSize[1] : 1.0f;
+            it.tag = 4;
+            l.nUi++;
+        }
+    }
+}
+
+// Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
+// 0x54F900: players[i].view at +0x14 + i * 0x70, layoutMode +0x170) and the front end's sprites (the Update tail:
+// g_feTexDict 0x557A20, g_feSprites557A50 pool records, while g_feCurrentScreen 0x557A70 or g_feFlag555D5A).
+void CaptureUi(XList &l, bool race)
+{
+    static int s_ui = getenv("B3_INTERPUI") ? atoi(getenv("B3_INTERPUI")) : 1;   // 0: no 2D interpolation
+    if (!s_ui)
+        return;
+    if (race) {
+        char *hm = (char *)0x54F900;
+        int views = *(int *)(hm + 0x170);
+        for (int i = 0; i < views && i < 2; i++)
+            XAddUiView(l, (UiView *)(hm + i * 0x70 + 0x14), *(int *)(hm + i * 0x70 + 0x44));
+    }
+    XAddUiView(l, (UiView *)0x557A20, *(int *)0x557A50);
+    // $B3_INTERPUIDUMP=<frame>: every 2D node captured at that frame (a test aid)
+    static unsigned long s_dump = getenv("B3_INTERPUIDUMP") ? strtoul(getenv("B3_INTERPUIDUMP"), NULL, 10) : 0;
+    if (s_dump && PortFrameNumber() == s_dump)
+        for (int i = 0; i < l.n; i++) {
+            const XItem &it = l.item[i];
+            if (it.kind != X_UIFRAME && it.kind != X_UISPRITE)
+                continue;
+            const char *a = it.addr;
+            fprintf(stderr, "deburn3: interp ui item %s %p pos %g %g size %g %g colour %g %g %g %g scale %g %g%s\n",
+                    it.kind == X_UIFRAME ? "frame " : "sprite", (const void *)a, it.v[0], it.v[1], it.v[2], it.v[3],
+                    it.v[4], it.v[5], it.v[6], it.v[7], it.v[14], it.v[15],
+                    it.kind == X_UISPRITE ? "" : "");
+            if (it.kind == X_UISPRITE)
+                fprintf(stderr, "deburn3:   data %08X %08X %08X %08X %08X %08X parent %p draw %p\n",
+                        ((const unsigned *)a)[8], ((const unsigned *)a)[9], ((const unsigned *)a)[10],
+                        ((const unsigned *)a)[11], ((const unsigned *)a)[12], ((const unsigned *)a)[13],
+                        *(void *const *)(a + 0x38), *(void *const *)(a + 0x3C));
+        }
+}
+
+void CaptureExtras(XList &l, bool frontEnd = false)
 {
     l.n = 0;
     l.full = false;
-    l.nFlow = l.nParts = l.nSkinned = 0;
+    l.nFlow = l.nParts = l.nSkinned = l.nUi = l.nRange = 0;
+    // the game clock g_timeNow 0x4AE200 (agent 34): the EA Trax panel's slide (CB3EATraxDisplay::Update 0x2EA40, run
+    // by its Render: dt = now - its last time) and the menus' draw-time blinks read it
+    static int s_clock = getenv("B3_INTERPCLOCK") ? atoi(getenv("B3_INTERPCLOCK")) : 1;   // 0: off (a test aid)
+    if (s_clock)
+        XAdd(l, (char *)0x4AE200, X_FLOAT, 0x710, 0.25f);
+    if (frontEnd) {
+        // the front end: the lobby / car-select scene's cars are in State; the effects clock; the 2D
+        XAdd(l, (char *)0x5A9A00 + 0x64578, X_FLOAT, 0x700, 0.25f);
+        CaptureUi(l, false);
+        return;
+    }
+    CaptureUi(l, true);
     char *w = (char *)&g_world;
     // the race cars' wheels, panels and skins (their placements are in State)
     int n = *(int *)(w + 0x12B79C);
@@ -217,6 +383,116 @@ void CaptureExtras(XList &l)
     // the effects manager's clock (g_effectsManager+0x64578): the debris and glass chunks (the four shape-particle
     // pools, DrawShapePool 0x3C390) are drawn at their place at that time
     XAdd(l, (char *)0x5A9A00 + 0x64578, X_FLOAT, 0x700, 0.25f);
+}
+
+// ---- the widgets' own state (agent 34) ----
+// Much of what the HUD and the menus animate is not in the 2D nodes but in the widget objects, read by their draw
+// callbacks at draw time: timers and phases (the menus' bouncing arrows, the screens' fade alpha CFeObject+0x1E0,
+// list scrolls, the car-show phase), bar values, pop-up clocks. The widgets are static objects in three ranges of
+// .data / .bss; a step's change of a float there is interpolated like the rest (the floats only: a dword is taken as
+// a float when both values are normal floats of magnitude 1e-6..1e6 or zero; pointers, small integers, bytes,
+// packed colours and strings fail that), and only the dwords this wrote are put back (a value another writer
+// changed meanwhile is left alone).
+const struct { size_t lo, hi; } kRanges[] = {
+    {0x3FD460, 0x3FFA60},   // the HUD widgets (g_boostBarWidgets 0x3FD550, g_timeWidget, g_crashBreaker0,
+                            // g_strikeWidget0, g_popupBarWidget ...: hud_009's statics)
+    {0x54F900, 0x567170},   // g_hudManager (its views' fades), the HUD's statics, g_widgetMgr 0x54FF30 (the
+                            // front end's widgets), g_feObject 0x557880 (0x1A00 bytes: the fade timer / alpha +0x1DC /
+                            // +0x1E0, the sprite view g_feTexDict +0x1A0 inside it), g_screenMgr 0x559390 (the screens)
+};
+const int kNumRanges = sizeof(kRanges) / sizeof(kRanges[0]);
+unsigned *s_rangeBuf[kNumRanges][2];
+unsigned char *s_rangeMoving[kNumRanges];   // per dword: the last step changed it
+int s_rangeCur;                  // which buffer of each range holds S_n
+bool s_rangeValid;               // the other holds S_n-1
+
+bool FloatOk(float f)
+{
+    // (zero only as +0: 0x80000000 is a flag bit or the base of the Xbox memory's 0x80000000 alias more often than -0)
+    unsigned bits;
+    memcpy(&bits, &f, 4);
+    float a = fabsf(f);
+    return bits == 0 || (a > 1e-6f && a < 1e6f);
+}
+
+// At the timer hook: S_n of every range; with `pair`, a X_RANGE item for each float that changed since S_n-1
+void CaptureRanges(XList &l, bool pair)
+{
+    // $B3_INTERPRANGES: a mask of the ranges interpolated (default all; 0: none; a test aid)
+    static int s_on = getenv("B3_INTERPRANGES") ? atoi(getenv("B3_INTERPRANGES")) : -1;
+    if (!s_on)
+        return;
+    int cur = s_rangeCur ^ 1;
+    for (int r = 0; r < kNumRanges; r++) {
+        size_t n = (kRanges[r].hi - kRanges[r].lo) / 4;
+        for (int k = 0; k < 2; k++)
+            if (!s_rangeBuf[r][k])
+                s_rangeBuf[r][k] = (unsigned *)calloc(n, 4);
+        if (!s_rangeMoving[r])
+            s_rangeMoving[r] = (unsigned char *)calloc(n, 1);
+        if (!s_rangeBuf[r][0] || !s_rangeBuf[r][1] || !s_rangeMoving[r])
+            return;
+        memcpy(s_rangeBuf[r][cur], (const void *)kRanges[r].lo, n * 4);
+    }
+    s_rangeCur = cur;
+    bool valid = s_rangeValid;
+    s_rangeValid = true;
+    if (!pair || !valid) {
+        for (int r = 0; r < kNumRanges; r++)
+            if (s_rangeMoving[r])
+                memset(s_rangeMoving[r], 0, (kRanges[r].hi - kRanges[r].lo) / 4);
+        return;
+    }
+    static unsigned long s_dump = getenv("B3_INTERPRANGEDUMP") ? strtoul(getenv("B3_INTERPRANGEDUMP"), NULL, 10) : 0;
+    for (int r = 0; r < kNumRanges; r++) {
+        if (!(s_on & (1 << r)))
+            continue;
+        const unsigned *a = s_rangeBuf[r][cur ^ 1], *b = s_rangeBuf[r][cur];
+        size_t n = (kRanges[r].hi - kRanges[r].lo) / 4;
+        unsigned char *moving = s_rangeMoving[r];
+        for (size_t i = 0; i < n; i++) {
+            if (a[i] == b[i]) {
+                moving[i] = 0;
+                continue;
+            }
+            // only a value that changed in the step before too: an animation in progress (a one-off change, a new
+            // selection's id, a counter, a pointer, is never interpolated; an animation's first step is not either)
+            bool was = moving[i] != 0;
+            moving[i] = 1;
+            if (!was)
+                continue;
+            float fa, fb;
+            memcpy(&fa, &a[i], 4);
+            memcpy(&fb, &b[i], 4);
+            if (!FloatOk(fa) || !FloatOk(fb))
+                continue;
+            if (s_dump && (PortFrameNumber() >= s_dump && PortFrameNumber() < s_dump + 60))
+                fprintf(stderr, "deburn3: interp range frame %lu 0x%08X %g -> %g\n", (unsigned long)PortFrameNumber(),
+                        (unsigned)(kRanges[r].lo + i * 4), (double)fa, (double)fb);
+            XAdd(l, (char *)(kRanges[r].lo + i * 4), X_RANGE, 0xA00u);
+            if (l.full)
+                return;
+            XItem &it = l.item[l.n - 1];
+            it.v[0] = fb;
+            it.v[1] = fa;
+            it.v[2] = fb;
+            l.nRange++;
+        }
+    }
+}
+
+void ResetRanges() { s_rangeValid = false; }
+
+// FNV hash of the ranges' current contents (the state logs)
+unsigned HashRanges(bool frontEnd)
+{
+    unsigned h = 2166136261u;
+    for (int r = frontEnd ? 1 : 0; r < kNumRanges; r++) {
+        const unsigned char *p = (const unsigned char *)kRanges[r].lo;
+        for (size_t i = 0, n = kRanges[r].hi - kRanges[r].lo; i < n; i++)
+            h = (h ^ p[i]) * 16777619u;
+    }
+    return h;
 }
 
 int XFind(const XList &l, const int *index, char *addr)
@@ -278,8 +554,105 @@ void ParseEnv()
 // an interpolated run must print the same lines as one without (pc-port.md "High refresh rate", the off / on
 // comparison).
 void Capture(State &s);
+bool FrontEnd();
+
+// FNV hash of a list's items, the 2D ones or the others (the w lanes of matrices skipped: they hold whatever the SSE
+// code left there; the 2D items' jump scales v[14], v[15] skipped: render-side)
+unsigned HashItems(const XList &l, bool ui)
+{
+    unsigned hx = 2166136261u;
+    for (int i = 0; i < l.n; i++) {
+        const XItem &it = l.item[i];
+        bool isUi = it.kind == X_UIFRAME || it.kind == X_UISPRITE;
+        if (isUi != ui)
+            continue;
+        int nf = (int)KindBytes(it.kind) / 4;
+        for (int k = 0; k < nf; k++) {
+            if (!isUi && nf == 16 && (k & 3) == 3)
+                continue;
+            unsigned u;
+            memcpy(&u, &it.v[k], 4);
+            hx = (hx ^ u) * 16777619u;
+        }
+        if (isUi) {   // which node: its offset in the view's memory is deterministic, the address too
+            unsigned a = (unsigned)(size_t)it.addr;
+            hx = (hx ^ a) * 16777619u;
+        }
+    }
+    return hx;
+}
+
+// $B3_STATELOG=<n> in the front end (agent 34): every n simulation steps (g_frameCount), the current screen
+// (g_feCurrentScreen 0x557A70), the menu flow's current state (g_menuFlow 0x567170 + 4), the lobby cars'
+// placements and the 2D nodes' hash: an interpolated run must print the same lines, at the same frames, as one
+// without (menus react to the same input at the same steps)
+void StateLogFrontEnd(int every)
+{
+    static int s_slot = -1;
+    int slot = g_frameCount / every;
+    if (slot == s_slot)
+        return;
+    s_slot = slot;
+    static XList s_xlog;
+    CaptureExtras(s_xlog, true);
+    unsigned hc = 2166136261u;
+    char *w = (char *)&g_world;
+    int n = *(int *)(w + 0x12B79C);
+    if (n < 0) n = 0;
+    if (n > kMaxCars) n = kMaxCars;
+    for (int i = 0; i < n; i++)
+        if (char *car = *(char **)(w + 0x12B7A8 + i * 4))
+            for (int r = 0; r < 4; r++)
+                for (int k = 0; k < 3; k++) {
+                    unsigned u;
+                    memcpy(&u, car + 0x10 + r * 16 + k * 4, 4);
+                    hc = (hc ^ u) * 16777619u;
+                }
+    if (CViewTarget *tg = g_viewCamera.m_target) {   // the lobby camera (the car-pick screens move it per step)
+        const unsigned *r = (const unsigned *)&tg->m_placement.rot, *p = (const unsigned *)&tg->m_placement.pos;
+        for (int k = 0; k < 4; k++)
+            hc = (hc ^ r[k]) * 16777619u;
+        for (int k = 0; k < 3; k++)
+            hc = (hc ^ p[k]) * 16777619u;
+    }
+    fprintf(stderr, "deburn3: festate frame %lu steps %d screen %08X flow %08X cars %d %08X ui %08X %d widgets %08X "
+            "time %.5f\n", (unsigned long)PortFrameNumber(), g_frameCount, *(unsigned *)0x557A70,
+            *(unsigned *)(0x567170 + 4), n, hc, HashItems(s_xlog, true), s_xlog.nUi, HashRanges(true),
+            (double)g_worldTime);
+}
+
+// $B3_STATEDUMP=<frame>[,<frame>..] (agent 34): the whole game data range 0x3B2360..0x759000 as it is at the timer
+// hook of those frames (after the steps, before any render), to stdump_<frame>.bin in the working directory: an off
+// and an on run's dumps are compared offline (build/agent_port34/dumpcmp.py)
+void StateDump()
+{
+    static const char *s_list = getenv("B3_STATEDUMP");
+    if (!s_list)
+        return;
+    unsigned long f = PortFrameNumber();
+    for (const char *p = s_list; *p;) {
+        char *end;
+        unsigned long v = strtoul(p, &end, 10);
+        if (end == p)
+            break;
+        if (v == f) {
+            char name[64];
+            snprintf(name, sizeof name, "stdump_%lu.bin", f);
+            if (FILE *fp = fopen(name, "wb")) {
+                fwrite((const void *)0x3B2360, 1, 0x759000 - 0x3B2360, fp);
+                fclose(fp);
+            }
+            return;
+        }
+        p = end;
+        while (*p == ',')
+            p++;
+    }
+}
+
 void StateLog()
 {
+    StateDump();
     static int s_every = -1;
     if (s_every < 0) {
         const char *e = getenv("B3_STATELOG");
@@ -290,6 +663,10 @@ void StateLog()
     static int s_slot = -1;
     if (s_every <= 0)
         return;
+    if (FrontEnd() || g_game.feLocalPlayer != -1) {   // the menus, and the in-race pause menu (world time stops)
+        StateLogFrontEnd(s_every);
+        return;
+    }
     int slot = (int)floorf(g_worldTime * 60.0f / s_every + 1e-4f);
     if (slot == s_slot)
         return;
@@ -312,6 +689,8 @@ void StateLog()
     };
     unsigned extra = 0;   // the extra items (agent 32): wheels, panels, skins, flow cars, traffic wheel angles, parts
     int nExtra = 0;
+    unsigned ui = 0;      // the 2D nodes (agent 34): the HUD's and the front end's sprite views
+    int nUi = 0;
     if (cam) {
         Capture(s);
         mix(&s.camPlacement.rot, 16);
@@ -323,20 +702,10 @@ void StateLog()
         part[0] = h;
         static XList s_xlog;
         CaptureExtras(s_xlog);
-        nExtra = s_xlog.n;
-        unsigned hx = 2166136261u;
-        for (int i = 0; i < s_xlog.n; i++) {
-            const XItem &it = s_xlog.item[i];
-            int nf = it.kind == X_FLOAT || it.kind == X_ANGLE ? 1 : 16;
-            for (int k = 0; k < nf; k++) {
-                if (nf == 16 && (k & 3) == 3)
-                    continue;   // (the w lanes, as below)
-                unsigned u;
-                memcpy(&u, &it.v[k], 4);
-                hx = (hx ^ u) * 16777619u;
-            }
-        }
-        extra = hx;
+        nExtra = s_xlog.n - s_xlog.nUi;
+        nUi = s_xlog.nUi;
+        extra = HashItems(s_xlog, false);
+        ui = HashItems(s_xlog, true);
         for (int i = 0; i < s.numCars; i++)
             if (s.cars[i].car)
                 mixMat(s.cars[i].m);
@@ -348,9 +717,10 @@ void StateLog()
     mix(&g_worldTime, 4);
     const CVec4 *p0 = cam && s.numCars && s.cars[0].car ? (const CVec4 *)(s.cars[0].car + 0x40) : NULL;
     fprintf(stderr, "deburn3: state frame %lu steps %d time %.5f hash %08X cars %d traffic %d parts %08X %08X %08X "
-            "car0 %.4f %.4f %.4f extra %08X %d\n", (unsigned long)PortFrameNumber(), g_frameCount, (double)g_worldTime, h,
-            s.numCars, s.numTraffic, part[0], part[1], part[2],
-            p0 ? (double)p0->x : 0.0, p0 ? (double)p0->y : 0.0, p0 ? (double)p0->z : 0.0, extra, nExtra);
+            "car0 %.4f %.4f %.4f extra %08X %d ui %08X %d widgets %08X\n", (unsigned long)PortFrameNumber(),
+            g_frameCount, (double)g_worldTime, h, s.numCars, s.numTraffic, part[0], part[1], part[2],
+            p0 ? (double)p0->x : 0.0, p0 ? (double)p0->y : 0.0, p0 ? (double)p0->z : 0.0, extra, nExtra, ui, nUi,
+            HashRanges(false));
     static bool s_verbose = getenv("B3_STATELOG_V") != NULL;   // every car's position too
     if (s_verbose && cam)
         for (int i = 0; i < s.numCars; i++)
@@ -370,7 +740,10 @@ bool SplitScreen() { return (char *)g_game.current == (char *)&g_game + 0x2D5F8;
 bool RaceEligible()
 {
     // (CB3Game::loading is set while a race runs: EntityMgr_LoadStep's "loaded" result, despite the name)
-    if (g_game.mode != 5 || g_game.feLocalPlayer != -1)
+    // The in-race pause menu (feLocalPlayer = the pausing player, agent 34): the steps run the menu and freeze the
+    // world, the render draws the frozen race and the menu's sprites; $B3_INTERPPAUSE=0 keeps it at 59.94 Hz
+    static int s_pause = getenv("B3_INTERPPAUSE") ? atoi(getenv("B3_INTERPPAUSE")) : 1;
+    if (g_game.mode != 5 || (g_game.feLocalPlayer != -1 && !s_pause))
         return false;
     if (SplitScreen()) {
         static int s_split = getenv("B3_INTERPSPLIT") ? atoi(getenv("B3_INTERPSPLIT")) : 1;   // 0: as agent 28
@@ -381,12 +754,35 @@ bool RaceEligible()
     return g_viewCamera.m_target != NULL;
 }
 
+// The front end (agent 34): it is a task too, the loader CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C), run by
+// CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeObject::Func_636D0 0x636D0 (the
+// fade, the screen's Tick, the widgets' Slot0), the task's Update (CB3FrontEnd::Slot2 0x14C80: the movie, the
+// sub-objects) while running; then FrameService, CFrameTimer::Update, RenderCurrent = the task's Render
+// (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass EntityMgrSetLobbyCursor
+// 0x1AE6F0) and the tail (the front-end sprites, the EA Trax panel, the Swap). So the timer hook sits between the
+// menus' update and their draw, and PortRenderOnlyFrame is their render half. (Agent 32's "mode 4" was the loading
+// arm; the menus run in mode 5.) Not while a local pause request is pending (feLocalPlayer: the in-race pause).
+bool FrontEnd()
+{
+    return g_game.mode == 5 && (char *)g_game.current == (char *)&g_game + 0x2CE68;
+}
+bool FrontEndEligible()
+{
+    static int s_fe = getenv("B3_INTERPFE") ? atoi(getenv("B3_INTERPFE")) : 1;   // 0: the front end at 59.94 Hz
+    return s_fe && FrontEnd() && g_game.feLocalPlayer == -1;
+}
+
 void Capture(State &s)
 {
     s.valid = true;
+    bool fe = FrontEnd();
+    // (in the front end g_viewCamera follows the car-pick screens' orbiting lobby camera: the screen's step moves its
+    // target and calls CViewCamera::Update 0x1C8A60 itself (0xC093A); elsewhere the target is a race's, unchanged)
     s.camTarget = g_viewCamera.m_target;
-    s.camPlacement = s.camTarget->m_placement;
-    s.camFov = s.camTarget->m_fov;
+    if (s.camTarget) {
+        s.camPlacement = s.camTarget->m_placement;
+        s.camFov = s.camTarget->m_fov;
+    }
     s.cam2Target = SplitScreen() ? g_viewCamera2.m_target : NULL;
     if (s.cam2Target) {
         s.cam2Placement = s.cam2Target->m_placement;
@@ -410,7 +806,7 @@ void Capture(State &s)
     // 32 records a word, 31 from record 0xDE)
     char *tw = w + kWorldTraffic;
     s.numTraffic = 0;
-    if (!*(int *)tw)
+    if (fe || !*(int *)tw)
         return;
     char *rec = tw + 0x127D0;
     unsigned short word = 0;
@@ -540,14 +936,16 @@ const CarState *FindCar(const State &s, char *car)
     return NULL;
 }
 
-void ApplyCamera(CViewTarget *pt, const CQuatPos &pp, float pf, CViewTarget *tg, const CQuatPos &cp, float cf, float t)
+bool ApplyCamera(CViewTarget *pt, const CQuatPos &pp, float pf, CViewTarget *tg, const CQuatPos &cp, float cf, float t)
 {
     if (pt != tg || !tg || Dist2(pp.pos, cp.pos) >= kCut2)
-        return;
+        return false;
+    if (!memcmp(&pp, &cp, sizeof(CQuatPos)) && pf == cf)
+        return false;
     const float *qa = &pp.rot.x, *qb = &cp.rot.x;
     float dot = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3];
     if (fabsf(dot) <= 0.866f)   // under 60 degrees a step; more is a cut
-        return;
+        return false;
     float q[4];
     Nlerp(qa, qb, t, q);
     tg->m_placement.rot.x = q[0];
@@ -558,7 +956,10 @@ void ApplyCamera(CViewTarget *pt, const CQuatPos &pp, float pf, CViewTarget *tg,
     tg->m_placement.pos.y = Lerp(pp.pos.y, cp.pos.y, t);
     tg->m_placement.pos.z = Lerp(pp.pos.z, cp.pos.z, t);
     tg->m_fov = Lerp(pf, cf, t);
+    return true;
 }
+bool s_feCamera;                 // the front end's camera was interpolated: its RenderWare frame rebuilt (Apply / Restore)
+unsigned char s_feCameraSave[0x98];   // g_viewCamera 0x4D6200 (CViewCamera, and the screen's +0x90 it sets after)
 
 // The rotation from a to b in a's own frame (rows normalised; b = d * a): its angle and unit axis
 void RelRotation(const Mat &a, const Mat &b, float &angle, float axis[3])
@@ -618,15 +1019,39 @@ void ApplyWheel(const XItem &p, const XItem &c, int wheel, float t, Mat &out)
     out.row[2].x = cs * r2.x - sn * r1.x; out.row[2].y = cs * r2.y - sn * r1.y; out.row[2].z = cs * r2.z - sn * r1.z;
 }
 
+// (a 2D node that moves more than a quarter of its view in one step is a cut: XItem::aux, XAddUiView)
+const XItem *s_uiLog;            // the 2D node that moved most in this period (B3_INTERPLOG)
+float s_uiMoved;
+unsigned long s_uiApplied;       // 2D nodes written by the last Apply
+const XItem *s_rangeLog;         // the widget float that changed most in this period (B3_INTERPLOG)
+float s_rangeMoved;
+
 void ApplyExtras(float t)
 {
     const XList &cur = *s_xCur, &prev = *s_xPrev;
     s_xApplied = 0;
+    s_uiApplied = 0;
+    s_uiMoved = 0.0f;
+    s_uiLog = NULL;
+    s_rangeMoved = 0.0f;
+    s_rangeLog = NULL;
     static bool s_off = getenv("B3_INTERPX") && atoi(getenv("B3_INTERPX")) == 0;   // a test aid: agent 28's set only
     if (s_off)
         return;
     for (int i = 0; i < cur.n; i++) {
         const XItem &c = cur.item[i];
+        if (c.kind == X_RANGE) {   // both states are in the item
+            float v = Lerp(c.v[1], c.v[0], t);
+            memcpy(c.addr, &v, 4);
+            const_cast<XItem &>(c).v[2] = v;
+            s_xApplied++;
+            float d = fabsf(c.v[0] - c.v[1]);
+            if (d > s_rangeMoved) {   // the widget float that changed most (B3_INTERPLOG)
+                s_rangeMoved = d;
+                s_rangeLog = &c;
+            }
+            continue;
+        }
         int j = XFind(prev, s_xIndex, c.addr);
         if (j < 0)
             continue;
@@ -678,6 +1103,32 @@ void ApplyExtras(float t)
             memcpy(c.addr, &v, 4);
             break;
         }
+        case X_UIFRAME:
+        case X_UISPRITE: {
+            // pos, size, colour; a node placed more than a quarter of the 640x480 layout away from where it was is a
+            // cut (a widget re-placed or a block reused), as is anything not finite
+            if (!memcmp(p.v, c.v, 32))
+                continue;
+            float dx = (c.v[0] - p.v[0]) * c.v[14], dy = (c.v[1] - p.v[1]) * c.v[15];
+            if (!(dx * dx + dy * dy < c.aux))
+                continue;
+            float m[8];
+            bool ok = true;
+            for (int k = 0; k < 8; k++) {
+                m[k] = Lerp(p.v[k], c.v[k], t);
+                ok = ok && fabsf(m[k]) < 1e9f;
+            }
+            if (!ok)
+                continue;
+            memcpy(c.addr, m, sizeof(m));
+            float mv = dx * dx + dy * dy;
+            if (mv > s_uiMoved) {   // the item that moved most (B3_INTERPLOG)
+                s_uiMoved = mv;
+                s_uiLog = &c;
+            }
+            s_uiApplied++;
+            break;
+        }
         }
         s_xApplied++;
     }
@@ -688,7 +1139,12 @@ void RestoreExtras()
     const XList &cur = *s_xCur;
     for (int i = 0; i < cur.n; i++) {
         const XItem &c = cur.item[i];
-        memcpy(c.addr, c.v, c.kind == X_FLOAT || c.kind == X_ANGLE ? 4 : sizeof(Mat));
+        if (c.kind == X_RANGE) {   // only what this wrote (v[2]); another writer's value stays
+            if (!memcmp(c.addr, &c.v[2], 4))
+                memcpy(c.addr, &c.v[0], 4);
+            continue;
+        }
+        memcpy(c.addr, c.v, KindBytes(c.kind));
     }
 }
 
@@ -731,8 +1187,16 @@ void Apply(float t)
     if (s_cur.worldTime >= s_prev.worldTime && s_cur.worldTime - s_prev.worldTime < 0.1f)
         g_worldTime = Lerp(s_prev.worldTime, s_cur.worldTime, t);
     // the camera(s): the target's placement (quaternion and position) and field of view
-    ApplyCamera(s_prev.camTarget, s_prev.camPlacement, s_prev.camFov, s_cur.camTarget, s_cur.camPlacement,
-                s_cur.camFov, t);
+    bool camMoved = ApplyCamera(s_prev.camTarget, s_prev.camPlacement, s_prev.camFov, s_cur.camTarget,
+                                s_cur.camPlacement, s_cur.camFov, t);
+    // the front end's render does not update the view camera from its target (the car-pick screens' step does):
+    // rebuild its RenderWare frame, view window and texture projection here, and again from S_n in Restore
+    if (camMoved && FrontEnd() && g_viewCamera.m_camera) {
+        if (!s_feCamera)   // the object as the step left it (TexProjection leaves column 3 of m_texProj unset)
+            memcpy(s_feCameraSave, (const void *)&g_viewCamera, sizeof(s_feCameraSave));
+        g_viewCamera.Update();
+        s_feCamera = true;
+    }
     if (s_cur.cam2Target)
         ApplyCamera(s_prev.cam2Target, s_prev.cam2Placement, s_prev.cam2Fov, s_cur.cam2Target, s_cur.cam2Placement,
                     s_cur.cam2Fov, t);
@@ -773,6 +1237,11 @@ void Restore()
     if (CViewTarget *tg = s_cur.camTarget) {
         tg->m_placement = s_cur.camPlacement;
         tg->m_fov = s_cur.camFov;
+    }
+    if (s_feCamera) {
+        s_feCamera = false;
+        g_viewCamera.Update();   // S_n's camera frame and view window, as the step left them
+        memcpy((void *)&g_viewCamera, s_feCameraSave, sizeof(s_feCameraSave));
     }
     if (CViewTarget *tg = s_cur.cam2Target) {
         tg->m_placement = s_cur.cam2Placement;
@@ -835,6 +1304,20 @@ void LogPresent(float alpha, bool extra)
             "%.4f fxclock %.5f\n", f, (unsigned long)PortPresentNumber(), fp ? fp[0] : 0.0f, fp ? fp[1] : 0.0f,
             fp ? fp[2] : 0.0f, pp ? pp[0] : 0.0f, pp ? pp[1] : 0.0f, pp ? pp[2] : 0.0f, w0 ? w0[0] : 0.0f,
             w0 ? w0[1] : 0.0f, w0 ? w0[2] : 0.0f, *(const float *)(0x5A9A00 + 0x64578));
+    // the 2D node that moved most in this period, as drawn (its own pos and colour alpha; S_n-1 and S_n)
+    if (const XItem *u = s_uiLog) {
+        const float *live = (const float *)u->addr;
+        int j = XFind(*s_xPrev, s_xIndex, u->addr);
+        const float *pv = j >= 0 ? s_xPrev->item[j].v : u->v;
+        fprintf(stderr, "deburn3: interp frame %lu present %lu ui %s %p pos %.3f %.3f size %.3f %.3f alpha %.3f (S_n-1 "
+                "%.3f %.3f, S_n %.3f %.3f; %lu nodes interpolated)\n", f, (unsigned long)PortPresentNumber(),
+                u->kind == X_UIFRAME ? "frame" : "sprite", (void *)u->addr, live[0], live[1], live[2], live[3],
+                live[7], pv[0], pv[1], u->v[0], u->v[1], s_uiApplied);
+    }
+    if (const XItem *r = s_rangeLog)
+        fprintf(stderr, "deburn3: interp frame %lu present %lu widget float 0x%08X = %.5f (S_n-1 %.5f, S_n %.5f; %d "
+                "changed); fade alpha %.5f\n", f, (unsigned long)PortPresentNumber(), (unsigned)(size_t)r->addr,
+                *(const float *)r->addr, r->v[1], r->v[0], s_xCur->nRange, *(const float *)0x557A60);
 }
 
 // $B3_INTERPDIFF: the dwords of [lo, hi) that differ from `before` (a copy of that range), in runs
@@ -864,6 +1347,38 @@ void DiffReport(const unsigned *before, size_t kDataLo, size_t kDataHi)
             (unsigned)words, (unsigned)runs, (unsigned long)PortFrameNumber());
 }
 
+// $B3_INTERPSTEPDIFF=<frame> (agent 34): what the simulation steps between the capture of the frame before and that
+// frame changed in .data / .bss (0x3B2360..0x759000), a line per dword with its old and new value as a float (the
+// 2D state the steps animate: which widget fields move); at most 600 lines
+void StepDiff()
+{
+    static unsigned long s_frame = getenv("B3_INTERPSTEPDIFF") ? strtoul(getenv("B3_INTERPSTEPDIFF"), NULL, 10) : 0;
+    static unsigned *s_before;
+    if (!s_frame)
+        return;
+    unsigned long f = PortFrameNumber();
+    if (f + 1 == s_frame) {
+        if (!s_before)
+            s_before = (unsigned *)malloc(0x759000 - 0x3B2360);
+        if (s_before)
+            memcpy(s_before, (const void *)0x3B2360, 0x759000 - 0x3B2360);
+        return;
+    }
+    if (f != s_frame || !s_before)
+        return;
+    const unsigned *now = (const unsigned *)0x3B2360;
+    int lines = 0;
+    for (size_t i = 0, n = (0x759000 - 0x3B2360) / 4; i < n && lines < 600; i++)
+        if (now[i] != s_before[i]) {
+            float a, b;
+            memcpy(&a, &s_before[i], 4);
+            memcpy(&b, &now[i], 4);
+            fprintf(stderr, "deburn3: interp stepdiff 0x%08X %08X -> %08X (%g -> %g)\n", (unsigned)(0x3B2360 + i * 4),
+                    s_before[i], now[i], (double)a, (double)b);
+            lines++;
+        }
+}
+
 // What the extra frames' renders change in the game's data and is put back after them (pc-port.md "High refresh
 // rate": B3_INTERPDIFF=1 listed every changed dword of .data / .bss over a race start). Only render-side state that
 // accumulates from one render to the next, so that the game's own render continues from what it left last frame:
@@ -881,7 +1396,11 @@ void DiffReport(const unsigned *before, size_t kDataLo, size_t kDataHi)
 //     the whole range back reverted those and broke the music stream (a crash in the WMA decoder within 600 frames).
 const size_t kSnapLo = 0x3B2360, kSnapHi = 0x759000;
 const struct { size_t lo, hi; } kPutBack[] = {
-    {0x45BB00, 0x45BB20},   // g_eaTraxDisplay: its clock and slide
+    {0x45B9E0, 0x45BAD0},   // the EA Trax panel's sprite view memory (InitSpriteView 0xF0 bytes at 0x45B9E0, 0x15C79):
+                            // its info.slide (+0x50 = 0x45BA30), which CB3EATraxDisplay::Update 0x2EA40 advances by
+                            // g_timeNow - its last time in every render (agent 34: the extra frames see an
+                            // interpolated g_timeNow)
+    {0x45BB00, 0x45BB20},   // g_eaTraxDisplay: its clock (m_lastTime 0x45BB08) and timer
     {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsPassB
     {0x45D4C0, 0x45ED80},   // g_fxListParticles (SFxParticle[], 0x30 each)
     {0x4631D0, 0x463600},   // g_boostPipTex: the HUD's boost pips
@@ -1052,7 +1571,9 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     // CB3Game::Update case 5: the steps of this frame are done, its render follows
     ParseEnv();
     StateLog();
-    bool on = PortInterpRateHz() > 0.0 && RaceEligible();
+    StepDiff();
+    bool fe = FrontEndEligible();
+    bool on = PortInterpRateHz() > 0.0 && (RaceEligible() || fe);
     static bool s_debug = getenv("B3_INTERPDEBUG") != NULL;
     if (s_debug && PortFrameNumber() % 300 == 0)
         fprintf(stderr, "deburn3: interp check frame %lu rate %.1f mode %d state %d loading %d local %d current +0x%X "
@@ -1068,6 +1589,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     if (!on) {
         s_prev.valid = s_cur.valid = false;
         s_xPrev->n = s_xCur->n = 0;
+        ResetRanges();
         s_scheduled = false;
         s_frameActive = false;
         return frames;
@@ -1075,27 +1597,36 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     int steps = g_frameCount - s_lastFrameCount;
     s_lastFrameCount = g_frameCount;
     auto c0 = std::chrono::steady_clock::now();
+    // a switch between the front end and a race passes a loading arm without this hook, so `on` may not go off in
+    // between: another task is a new start (nothing of one is paired with the other)
+    static CLink *s_task;
+    if (g_game.current != s_task) {
+        s_task = g_game.current;
+        s_cur.valid = false;
+    }
     if (steps != 0 && s_cur.valid) {
         s_prev = s_cur;
         Capture(s_cur);
         std::swap(s_xPrev, s_xCur);
-        CaptureExtras(*s_xCur);
+        CaptureExtras(*s_xCur, fe);
+        CaptureRanges(*s_xCur, true);
     } else {
         Capture(s_cur);      // paused or the first frame: no motion
         s_prev = s_cur;
-        CaptureExtras(*s_xCur);
+        CaptureExtras(*s_xCur, fe);
+        CaptureRanges(*s_xCur, false);
         s_xPrev->n = 0;
     }
     XSortPrev();
     s_stepTime = (steps > 0 ? steps : 1) / 60.0;
     if (s_debug) {
         static int s_last = -1;
-        int key = s_xCur->nFlow | s_xCur->nParts << 8 | s_xCur->nSkinned << 16;
+        int key = s_xCur->nFlow | s_xCur->nParts << 8 | s_xCur->nSkinned << 16 | ((s_xCur->nUi / 16) & 0x3F) << 24 | (fe ? 0x40000000 : 0);
         if (key != s_last) {
             s_last = key;
-            fprintf(stderr, "deburn3: interp frame %lu (t %.3f): %d flow cars, %d detached parts in flight, %d skinned "
-                    "models, %d items\n", (unsigned long)PortFrameNumber(), (double)g_worldTime, s_xCur->nFlow,
-                    s_xCur->nParts, s_xCur->nSkinned, s_xCur->n);
+            fprintf(stderr, "deburn3: interp frame %lu (t %.3f)%s: %d flow cars, %d detached parts in flight, %d skinned "
+                    "models, %d 2D sprites, %d items\n", (unsigned long)PortFrameNumber(), (double)g_worldTime,
+                    fe ? " front end" : "", s_xCur->nFlow, s_xCur->nParts, s_xCur->nSkinned, s_xCur->nUi, s_xCur->n);
         }
     }
     s_tCapture += std::chrono::duration<double>(std::chrono::steady_clock::now() - c0).count();
