@@ -41,6 +41,7 @@ const Entry kTable[] = {
     {"video", "frame_limit", "B3_FPS", K_FLOAT, OFS(fps), 0.0f, 1000.0f, 1.0f},
     {"audio", "volume", "B3_AUDIO_VOLUME", K_INT, OFS(volume), 0, 400, 100.0f},
     {"input", "rumble", "B3_RUMBLE", K_BOOL, OFS(rumble), 0, 1, 1.0f},
+    {"input", "skip_movies", "B3_MOVIESKIP", K_BOOL, OFS(skipMovies), 0, 1, 1.0f},
 };
 #undef OFS
 
@@ -271,6 +272,7 @@ void PortSettingsDefaults(PortSettings *s)
     s->fps = 59.94f;
     s->volume = 100;
     s->rumble = true;
+    s->skipMovies = true;
     for (int a = 0; a < PK_COUNT; a++)
         s->keys[a] = kDefaultKeys[a];
 }

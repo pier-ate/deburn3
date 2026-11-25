@@ -27,6 +27,8 @@
 #include <string.h>
 
 #include "../audio/ffmpeg/b3xmv.h"
+#include <port/settings.h>
+#include <port/window.h>
 
 #if defined(_MSC_VER)
 #include <delayimp.h>   // __HrLoadAllImportsForDll: a missing b3xmv.dll leaves the movies black instead of faulting
@@ -90,6 +92,7 @@ struct XMVDecoder {
     unsigned shown, dropped;    // frames handed out / decoded but late
     // placeholder
     unsigned frames;
+    bool skipArmed;             // the skip buttons were seen released since the movie opened
 };
 
 namespace {
@@ -157,6 +160,39 @@ HRESULT PlaceholderFrame(XMVDecoder *d, D3DSurface *surface, XMVRESULT *result, 
     if (time)
         *time = d->frames * 1000 / 30;
     return S_OK;
+}
+
+// Movie skipping (PC setting [input] skip_movies, $B3_MOVIESKIP; pc-port.md "Movies"): A, B or Start on any connected
+// pad ends a non-looping movie, which the game sees as XMV_ENDOFFILE, as when the movie runs out (the mode intros a
+// new save plays once, the boot logos). The looping front-end background is never skipped. The buttons must first be
+// seen released after the movie opens, so the press that started it does not end it. Scripted runs keep the old
+// behaviour (their input scripts are timed against whole or capped movies) unless $B3_MOVIESKIP is set.
+bool SkipPressed(XMVDecoder *d)
+{
+    if ((d->flags & 2) || !PortSettingsGet().skipMovies)
+        return false;
+    static int s_off = -1;
+    if (s_off < 0)
+        s_off = PortRunScripted() && !getenv("B3_MOVIESKIP");
+    if (s_off)
+        return false;
+    bool down = false;
+    uint32_t pads = PortPadsConnected();
+    for (uint32_t p = 0; p < 4; p++) {
+        if (!(pads & (1u << p)))
+            continue;
+        PortPadState st;
+        PortPadRead(p, &st);
+        if ((st.buttons & 0x0010) || st.analog[0] > 0x40 || st.analog[1] > 0x40)   // START, analog A, analog B
+            down = true;
+    }
+    if (!down) {
+        d->skipArmed = true;
+        return false;
+    }
+    if (d->skipArmed && Trace())
+        fprintf(stderr, "xmv: %s skipped\n", d->name);
+    return d->skipArmed;
 }
 
 } // namespace
@@ -230,6 +266,8 @@ extern "C" HRESULT __stdcall XMVDecoder_GetNextFrame(XMVDecoder *d, D3DSurface *
         *result = XMV_FAIL;
         return E_FAIL;
     }
+    if (!d->terminated && SkipPressed(d))
+        d->terminated = true;
     if (!d->dec)
         return PlaceholderFrame(d, surface, result, time);
     // $B3_XMV_FRAMES caps a non-looping movie at that many calls, as the placeholder decoder did; scripted runs

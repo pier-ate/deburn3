@@ -40,6 +40,7 @@ struct PortSettings {
     float fps;           // frame limiter in Hz (59.94 = the Xbox's NTSC rate; 0 = off: VSync or nothing paces)
     int volume;          // master volume in percent (0-100; the environment's gain may go above)
     bool rumble;         // drive the host gamepads' motors
+    bool skipMovies;     // A / B / Start ends a non-looping movie (port/platform/xmv.cpp); ini only, no menu row
     int keys[PK_COUNT];  // SDL scancodes (USB HID usage ids), 0 = none
 };
 

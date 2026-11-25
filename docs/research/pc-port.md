@@ -1467,6 +1467,14 @@ its own arguments; adding the row there would need the pause menu's screen); gam
 
 ## Movies (agent 9, 2026-11-24)
 
+**Skipping (2026-11-25):** A, B or Start on any connected pad ends a non-looping movie (the boot logos, the mode
+intros a new save plays once): port/platform/xmv.cpp SkipPressed makes GetNextFrame return XMV_ENDOFFILE, as when a
+movie runs out or $B3_XMV_FRAMES caps it, so the game's own end-of-movie path runs. The looping front-end background
+(flags 2) is never skipped; the buttons must be seen released after the movie opens first. Setting `[input]
+skip_movies` in b3port.ini (default on, no menu row: the PC SETTINGS page holds 9 rows), `B3_MOVIESKIP` overrides;
+scripted runs keep the old behaviour unless `B3_MOVIESKIP` is set. Checked: englis30 / cri_rw30 / Titles30 skipped
+by scripted presses (build/coord/skip1.err.log with B3_XMVLOG=1), the race regression unchanged.
+
 **Codec:** all 109 `.xmv` files are XMV version 4 with **WMV2 video** and no audio tracks (the boot movies'
 soundtracks are `ovid\movie.xwb` WMA entries; the game never calls XMVDecoder_EnableAudioStream). Container
 layout in xbox-platform.md "XMV movies".
