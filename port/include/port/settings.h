@@ -1,0 +1,55 @@
+// PC port: the player's settings (port/platform/settings.cpp; docs/research/pc-port.md "PC settings").
+//
+// One table of settings, read from b3port.ini in the working directory (the run folder, beside disc/ and hdd/;
+// $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
+// override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
+// B3_AUDIO_VOLUME, B3_RUMBLE). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
+// file unless $B3_INI names one, so unattended tests behave exactly as before the file existed.
+//
+// The game's own PC SETTINGS screen (port/frontend/pcsettings.cpp) changes them through PortSettingsSet, which applies
+// each change live (window mode, swapchain, render targets, mixer gain, rumble, key map) and PortSettingsSave writes
+// the file. Nothing here knows about the game.
+#pragma once
+
+#include <stdint.h>
+
+// The keyboard's pad-0 actions (the Xbox pad's buttons; port/platform/window.cpp).
+enum PortKeyAction {
+    PK_UP, PK_DOWN, PK_LEFT, PK_RIGHT, PK_START, PK_BACK,
+    PK_A, PK_B, PK_X, PK_Y, PK_WHITE, PK_BLACK, PK_LT, PK_RT,
+    PK_COUNT
+};
+
+struct PortSettings {
+    float resScale;      // internal resolution factor (1-8; the menu offers 1-4; the environment may give a fraction)
+    bool fullscreen;     // borderless fullscreen (F11 toggles it too)
+    bool widescreen;     // the Xbox's anamorphic 16:9 (the dashboard flag the game reads)
+    bool vsync;          // FIFO present (off: immediate / mailbox)
+    float fps;           // frame limiter in Hz (59.94 = the Xbox's NTSC rate; 0 = off: VSync or nothing paces)
+    int volume;          // master volume in percent (0-100; the environment's gain may go above)
+    bool rumble;         // drive the host gamepads' motors
+    int keys[PK_COUNT];  // SDL scancodes (USB HID usage ids), 0 = none
+};
+
+// The current settings (loaded on first use).
+const PortSettings &PortSettingsGet();
+// Replaces the settings and applies what changed, live where the subsystem allows it (see pc-port.md).
+void PortSettingsSet(const PortSettings &s);
+// Writes the file (no-op when the run has none). True if written.
+bool PortSettingsSave();
+// The ini file in use, or NULL (scripted runs, $B3_INI=).
+const char *PortSettingsPath();
+// The settings the port starts with when there is no file and no environment (the defaults).
+void PortSettingsDefaults(PortSettings *s);
+// A run with scripted input, screenshots or a frame limit ($B3_INPUT / $B3_SCREENSHOT / $B3_FRAMES).
+bool PortRunScripted();
+// The default keyboard map (arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space).
+int PortDefaultKey(int action);
+// A key's display name (ASCII: "A", "Left Shift", "Keypad 7", ...); "None" for 0.
+const char *PortKeyName(int scancode);
+// The action's name in the ini file ("up", "a", "lt", ...).
+const char *PortKeyActionId(int action);
+
+// Live hooks, called by PortSettingsSet (each owner implements its own):
+void PortWindowApplyFullscreen(bool on);          // port/platform/window.cpp
+void PortAudioSetMasterVolume(float gain);        // port/audio/mixer.cpp

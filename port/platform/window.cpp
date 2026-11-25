@@ -8,7 +8,10 @@
 // button held on pad 0 from that frame for `frames` frames (default 6); `frame:N/button[:frames]` presses it on pad N
 // (local multiplayer; run with $B3_PADS=2..4). Buttons: up down left right start back a b x y white black lt rt ls
 // rs, and sleft sright sup sdown (the left stick at full deflection). Example: B3_INPUT=300:start,420:a,900:rt:600,
-// 900:1/rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1.
+// 900:1/rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1. `frame:key<scancode>` is a keyboard
+// key for the PC SETTINGS bindings screen's capture (e.g. 9000:key9 = F).
+// The keyboard map comes from the settings (port/include/port/settings.h: b3port.ini [keys]).
+#include <port/settings.h>
 #include <port/window.h>
 
 #include <SDL3/SDL.h>
@@ -35,6 +38,7 @@ struct ScriptPress {
     int digital;   // bit, or 0
     int analog;    // index, or -1
     uint32_t port; // `frame:N/name` presses on pad N (default 0)
+    int key;       // `frame:key<scancode>`: a keyboard key for the bindings screen's capture (0 = none)
 };
 ScriptPress s_script[256];
 int s_numScript = -1;
@@ -57,8 +61,12 @@ void ParseScript()
     strncpy(buf, e, sizeof buf - 1);
     buf[sizeof buf - 1] = 0;
     for (char *tok = strtok(buf, ","); tok && s_numScript < 256; tok = strtok(NULL, ",")) {
-        unsigned frame = 0, frames = 6, port = 0;
+        unsigned frame = 0, frames = 6, port = 0, code = 0;
         char name[32] = {0};
+        if (sscanf(tok, "%u:key%u", &frame, &code) == 2) {   // a key for the bindings capture (SDL scancode)
+            s_script[s_numScript++] = {frame, 1, 0, -1, 0, (int)code};
+            continue;
+        }
         int got = sscanf(tok, "%u:%u/%31[a-z]:%u", &frame, &port, name, &frames);
         if (got < 3) {   // no pad prefix
             port = 0;
@@ -72,7 +80,7 @@ void ParseScript()
         bool found = false;
         for (const auto &n : kNames) {
             if (!strcmp(n.name, name)) {
-                s_script[s_numScript++] = {frame, frames, n.digital, n.analog, port};
+                s_script[s_numScript++] = {frame, frames, n.digital, n.analog, port, 0};
                 found = true;
                 break;
             }
@@ -113,23 +121,44 @@ void ReadGamepad(SDL_Gamepad *g, PortPadState *p)
     p->thumbRY = NegAxis(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY));
 }
 
+// Key capture for the bindings screen (PortKeyCaptureBegin): while it waits, the keyboard feeds no pad; afterwards
+// it stays silent until every key is released, so the key just bound does not act at once.
+int s_capture;            // 0 idle, 1 waiting for a key, 2 waiting for every key to be released
+int s_captured = -1;      // the scancode caught (-1 none yet, 0 cancelled with Escape)
+
+// The keyboard on pad 0, through the key map of the settings (b3port.ini [keys]; PC SETTINGS > keys). Enter on the
+// keypad is a second Start and Backspace a second Back while those two keep their default keys.
 void ReadKeyboard(PortPadState *p)
 {
-    const bool *k = SDL_GetKeyboardState(NULL);
-    if (k[SDL_SCANCODE_UP]) p->buttons |= BTN_UP;
-    if (k[SDL_SCANCODE_DOWN]) p->buttons |= BTN_DOWN;
-    if (k[SDL_SCANCODE_LEFT]) { p->buttons |= BTN_LEFT; p->thumbLX = -32768; }
-    if (k[SDL_SCANCODE_RIGHT]) { p->buttons |= BTN_RIGHT; p->thumbLX = 32767; }
-    if (k[SDL_SCANCODE_RETURN] || k[SDL_SCANCODE_KP_ENTER]) p->buttons |= BTN_START;
-    if (k[SDL_SCANCODE_ESCAPE] || k[SDL_SCANCODE_BACKSPACE]) p->buttons |= BTN_BACK;
-    if (k[SDL_SCANCODE_Z]) p->analog[AN_A] = 255;
-    if (k[SDL_SCANCODE_X]) p->analog[AN_B] = 255;
-    if (k[SDL_SCANCODE_C]) p->analog[AN_X] = 255;
-    if (k[SDL_SCANCODE_V]) p->analog[AN_Y] = 255;
-    if (k[SDL_SCANCODE_Q]) p->analog[AN_WHITE] = 255;
-    if (k[SDL_SCANCODE_W]) p->analog[AN_BLACK] = 255;
-    if (k[SDL_SCANCODE_SPACE]) p->analog[AN_RT] = 255;
-    if (k[SDL_SCANCODE_LSHIFT]) p->analog[AN_LT] = 255;
+    int n = 0;
+    const bool *k = SDL_GetKeyboardState(&n);
+    if (s_capture) {
+        if (s_capture == 2) {
+            bool any = false;
+            for (int i = 0; i < n && !any; i++)
+                any = k[i];
+            if (!any)
+                s_capture = 0;
+        }
+        if (s_capture)
+            return;
+    }
+    const int *map = PortSettingsGet().keys;
+    auto down = [&](int action) { int c = map[action]; return c > 0 && c < n && k[c]; };
+    if (down(PK_UP)) p->buttons |= BTN_UP;
+    if (down(PK_DOWN)) p->buttons |= BTN_DOWN;
+    if (down(PK_LEFT)) { p->buttons |= BTN_LEFT; p->thumbLX = -32768; }
+    if (down(PK_RIGHT)) { p->buttons |= BTN_RIGHT; p->thumbLX = 32767; }
+    if (down(PK_START) || (map[PK_START] == SDL_SCANCODE_RETURN && k[SDL_SCANCODE_KP_ENTER])) p->buttons |= BTN_START;
+    if (down(PK_BACK) || (map[PK_BACK] == SDL_SCANCODE_ESCAPE && k[SDL_SCANCODE_BACKSPACE])) p->buttons |= BTN_BACK;
+    if (down(PK_A)) p->analog[AN_A] = 255;
+    if (down(PK_B)) p->analog[AN_B] = 255;
+    if (down(PK_X)) p->analog[AN_X] = 255;
+    if (down(PK_Y)) p->analog[AN_Y] = 255;
+    if (down(PK_WHITE)) p->analog[AN_WHITE] = 255;
+    if (down(PK_BLACK)) p->analog[AN_BLACK] = 255;
+    if (down(PK_RT)) p->analog[AN_RT] = 255;
+    if (down(PK_LT)) p->analog[AN_LT] = 255;
 }
 
 void OpenGamepad(SDL_JoystickID id)
@@ -159,10 +188,10 @@ SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t 
         return NULL;
     }
     s_lock = SDL_CreateMutex();
-    // $B3_FULLSCREEN=1 starts in borderless fullscreen (F11 toggles it while running)
-    const char *fs = getenv("B3_FULLSCREEN");
+    // the fullscreen setting (b3port.ini fullscreen, $B3_FULLSCREEN=1) starts in borderless fullscreen (F11 toggles it
+    // while running, as does PC SETTINGS)
     SDL_WindowFlags flags = (SDL_WindowFlags)(sdlFlags | SDL_WINDOW_RESIZABLE);
-    if (fs && atoi(fs))
+    if (PortSettingsGet().fullscreen)
         flags |= SDL_WINDOW_FULLSCREEN;
     s_window = SDL_CreateWindow(title, width, height, flags);
     if (!s_window) {
@@ -202,9 +231,18 @@ void PortWindowPump()
             fflush(stderr);
             _exit(0);
         case SDL_EVENT_KEY_DOWN:
-            // F11: borderless fullscreen on / off (SDL3's default fullscreen: the desktop mode, no mode change)
-            if (ev.key.key == SDLK_F11 && !ev.key.repeat)
-                SDL_SetWindowFullscreen(s_window, !(SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN));
+            // F11: borderless fullscreen on / off (SDL3's default fullscreen: the desktop mode, no mode change); it is
+            // the fullscreen setting, kept in b3port.ini
+            if (ev.key.key == SDLK_F11 && !ev.key.repeat) {
+                PortSettings st = PortSettingsGet();
+                st.fullscreen = !(SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN);
+                PortSettingsSet(st);
+                PortSettingsSave();
+            } else if (s_capture == 1 && !ev.key.repeat && ev.key.scancode != SDL_SCANCODE_F11) {
+                // the bindings screen waits for a key: Escape cancels
+                s_captured = ev.key.scancode == SDL_SCANCODE_ESCAPE ? 0 : (int)ev.key.scancode;
+                s_capture = 2;
+            }
             break;
         case SDL_EVENT_GAMEPAD_ADDED:
             OpenGamepad(ev.gdevice.which);
@@ -235,18 +273,17 @@ void PortWindowPump()
 }
 
 // Rumble: the Xbox motors run at the last speeds set until changed; SDL rumble has a duration, so the wanted speeds
-// are kept per pad and re-sent from the pump. $B3_RUMBLE=0 turns it off.
+// are kept per pad and re-sent from the pump. The rumble setting (b3port.ini rumble, $B3_RUMBLE=0) turns it off, live:
+// the pump sends 0 while it is off.
 static uint16_t s_rumble[4][2];
 static uint64_t s_rumbleSent[4];
+static bool s_rumbleWasOn = true;
 
 void PortPadRumble(uint32_t port, uint16_t low, uint16_t high)
 {
     if (port >= 4)
         return;
-    static int s_off = -1;
-    if (s_off < 0)
-        s_off = getenv("B3_RUMBLE") && !atoi(getenv("B3_RUMBLE"));
-    if (s_off)
+    if (!PortSettingsGet().rumble)
         low = high = 0;
     if (s_lock)
         SDL_LockMutex(s_lock);
@@ -260,6 +297,16 @@ void PortPadRumble(uint32_t port, uint16_t low, uint16_t high)
 static void PumpRumble()
 {
     uint64_t now = SDL_GetTicks();
+    bool on = PortSettingsGet().rumble;
+    if (on != s_rumbleWasOn) {   // switched off: stop the motors now (on again: the game's next speeds count)
+        s_rumbleWasOn = on;
+        SDL_LockMutex(s_lock);
+        for (int i = 0; i < 4; i++) {
+            s_rumble[i][0] = s_rumble[i][1] = 0;
+            s_rumbleSent[i] = 0;
+        }
+        SDL_UnlockMutex(s_lock);
+    }
     for (int i = 0; i < 4; i++) {
         if (!s_gamepads[i])
             continue;
@@ -272,6 +319,43 @@ static void PumpRumble()
         if (due)
             SDL_RumbleGamepad(s_gamepads[i], lo, hi, (lo || hi) ? 600 : 0);
     }
+}
+
+// The fullscreen setting, live (PortSettingsSet)
+void PortWindowApplyFullscreen(bool on)
+{
+    if (s_window && !!(SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN) != on)
+        SDL_SetWindowFullscreen(s_window, on);
+}
+
+void PortKeyCaptureBegin()
+{
+    s_capture = 1;
+    s_captured = -1;
+}
+
+void PortKeyCaptureCancel()
+{
+    if (s_capture == 1)
+        s_capture = 2;
+}
+
+int PortKeyCapturePoll()
+{
+    if (s_capture == 1 && s_numScript > 0) {   // scripted runs: `frame:key<scancode>` stands for the key press
+        uint32_t f = PortFrameNumber();
+        for (int i = 0; i < s_numScript; i++) {
+            if (s_script[i].key && f >= s_script[i].frame && f < s_script[i].frame + s_script[i].frames) {
+                s_captured = s_script[i].key == SDL_SCANCODE_ESCAPE ? 0 : s_script[i].key;
+                s_capture = 2;
+            }
+        }
+    }
+    if (s_capture == 1)
+        return -1;
+    int c = s_captured;
+    s_captured = -1;
+    return c;
 }
 
 uint32_t PortPadsConnected()

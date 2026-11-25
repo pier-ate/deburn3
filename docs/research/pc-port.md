@@ -287,7 +287,10 @@ and widescreen".)
   Space / Left Shift = triggers, Q / W = White / Black; SDL3 gamepads map directly. The Xbox pads present follow
   the host (2026-11-24): port 0 always (the keyboard), plus one port per connected gamepad, plugged and unplugged
   at run time (XGetDeviceChanges reports both), so local multiplayer works with two controllers; `B3_PADS=n` fixes
-  ports 0..n-1 instead (scripted multiplayer runs). F11 toggles borderless fullscreen; `B3_FULLSCREEN=1` starts in it. Rumble
+  ports 0..n-1 instead (scripted multiplayer runs). (Since agent 17 the keys, fullscreen, VSync, frame limiter,
+  resolution, widescreen, volume and rumble are settings: b3port.ini and Driver Details > Settings > PC Settings,
+  "PC settings" below; the environment variables still override them.) F11 toggles borderless fullscreen;
+  `B3_FULLSCREEN=1` starts in it. Rumble
   (XInputSetState) drives the host gamepad's motors through SDL3, re-sent while held (`B3_RUMBLE=0` off; untested
   with a real pad as of 2026-11-25).
 - **Run aids:** `B3_GFX=vulkan|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
@@ -1250,6 +1253,108 @@ above (x = 320, not 0); the comment-above statics (put each object's own address
 eatos.cpp s_boxPos, C_vt_003AC0B8.cpp kRowChoices0, hud_003.cpp s_boostVerts, eatos.cpp s_monthIds 0x392D28);
 symbols.csv `s_helpAnchor` 0x405188 (512, 96) vs the src comment 0x405180 (64, 304), which the XBE confirms;
 symbols.csv `kPanelX` 0x570E28 is C_vt_003AB5A8.cpp's, C_vt_003AB5C8.cpp's is 0x57119C.
+
+### PC settings (agent 17, 2026-11-25): b3port.ini and the PC SETTINGS screen
+
+Runs: build/agent_port17/run.ps1 (agent 15's runner plus `-ini <path>` = `$B3_INI`), outputs and contact sheets in
+build/agent_port17/out_<tag>/ (pc2-pc4: the screen, ini1: start-up from a file, race1 / race2: the Single Event
+regression). Navigation script to the screen (fresh HDD): `2400:start,2700:a,3000:a,3300:a,3600:up,3800:a` (profile
+without autosave), `4200..4500:down,4700:a` (Driver Details), `5100..5400:down,5600:a` (Settings),
+`6000..6300:down,6500:a` (PC SETTINGS, on screen from ~6900).
+
+**Settings core** (port/include/port/settings.h, port/platform/settings.cpp). One table (`kTable`: ini section and key,
+the environment variable that overrides it, type, clamp, unit) plus the key map. Load order: defaults, then the file,
+then the environment. The file is **b3port.ini in the working directory** (the run folder, beside disc/, hdd/ and
+cache/, whose defaults are relative to it too); `$B3_INI=<path>` names another file, `$B3_INI=` (empty) turns it off.
+**Scripted runs** (`$B3_INPUT`, `$B3_SCREENSHOT` or `$B3_FRAMES` set) **neither read nor write it** unless `$B3_INI`
+is set, so every unattended test behaves as before (defaults + environment, 1x). The file is written only by the
+screen's Confirm and by F11 (`PortSettingsSave`: a `.tmp` then MoveFileEx); an environment override that the menu
+did not change is not written into it (`s_file` keeps the file's values). Keys are stored by name (`up=Up`,
+`a=Z`, `lt=Left Shift`, `Keypad 1`, `F5`, `SC<n>` for others; the port has its own scancode name table because
+headless runs never load SDL).
+
+| Setting | ini (`[section] key`) | Environment | Default | Applies |
+|---|---|---|---|---|
+| Internal resolution 1x-4x (fractions from the file / env) | `[video] resolution_scale` | `B3_RES_SCALE`, `B3_RES_HEIGHT` | 2 (scripted 1) | live: `gfx::SetDisplay` |
+| Borderless fullscreen | `[video] fullscreen` | `B3_FULLSCREEN` | 0 | live (`SDL_SetWindowFullscreen`, as F11, which now updates and saves the setting) |
+| Anamorphic widescreen | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load |
+| VSync | `[video] vsync` | `B3_VSYNC` | 1 | live: swapchain re-created at the next Present |
+| Frame limiter (Hz, 0 = off) | `[video] frame_limit` | `B3_FPS` | 59.94 | live (PaceFrame reads it every Swap; a new rate restarts its schedule) |
+| Master volume (percent) | `[audio] volume` | `B3_AUDIO_VOLUME` (gain, x100) | 100 | live (the mixer's master gain) |
+| Gamepad rumble | `[input] rumble` | `B3_RUMBLE` | 1 | live (switching off stops the motors at the next pump) |
+| Keyboard map (pad 0) | `[keys] up down left right start back a b x y white black lt rt` | none | arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space | live (ReadKeyboard reads the map every pump) |
+
+Nothing needs a restart. Details:
+- **Resolution / widescreen live** (port/gfx/gfx.cpp `SetDisplay`, vk_backend.cpp `RescaleTargetsImpl`): every image
+  remembers the size it was asked for (`Image::base`); a change re-creates each render target and depth buffer at
+  the new scaled size **under the same gfx handle** (so port/xd3d's surface -> texture map stays valid), blits the
+  old colour contents into it (cube faces included; targets the game draws once keep their picture), and retires the
+  old image through the frame's dead list (commands already recorded this frame still use it). Depth starts cleared.
+  Screenshots follow the new size. Checked 1x -> 2x -> widescreen 2x (1707x960) -> 3x -> cancel back to 1707x960 on
+  the menu (out_pc2, out_pc3).
+- **Widescreen in the game**: XGetVideoFlags returns the setting (CGraphicsManager::Construct reads it once at
+  start-up). Live, the screen sets `g_graphicsManager.m_widescreen` and calls `SetView(0)` (0x2F380; the front end
+  load does the same); the races call SetView / SetSplitViews when they load, so a change made in the menu reaches
+  the next race. The game has no in-race path to the screen.
+- **Frame limiter**: the choices are 59.94 Hz (the Xbox's rate, default), 60 Hz and Off. **Unlocked frame rates are
+  not offered**: CFrameTimer::Update(1, 4) simulates at least one 1/60 s step per Swap and never waits, so with the
+  real clock an unpaced game runs as fast as it presents. Off is only right with VSync on a 60 Hz display (on a
+  144 Hz one the game runs 2.4x fast). An unlocked mode would need render interpolation between simulation steps.
+  The virtual clock (`B3_VCLOCK`, `B3_FPS=0` in the environment) is still decided by the environment alone.
+- **Key capture** (port/platform/window.cpp `PortKeyCaptureBegin/Poll/Cancel`): while the screen waits for a key the
+  keyboard feeds no pad, and stays silent afterwards until every key is up (the key just bound does not act at
+  once). Escape cancels (so Escape itself can only be bound by RESET ALL KEYS or the file); F11 is reserved. A key
+  that another action had moves to that action (swap). Scripted runs stand in a key press with `frame:key<scancode>`
+  in `$B3_INPUT` (`9600:key9` = F, `key41` = Escape). Keypad Enter stays a second Start and Backspace a second Back
+  while Start / Back keep their default keys.
+
+**The menu** (port/frontend/pcsettings.cpp; all game-side hooks are port overrides, src/ untouched). Driver Details >
+SETTINGS is screen C_vt_003AC0C8 (g_screenMgr+0x1834, Activate 0x85170: GAMEPLAY / AUDIO / CONTROLLERS / EA GAMES
+TRAX, text ids 0x97D / 0x183 / 0xAE / 0x184, caption 0x1B1 SETTINGS) under flow state C_vt_003AC1AC (g_menuFlow
++0x3C8, OnMessage 0x696D0), which sends items 0-2 to the options flow state C_vt_003AC174 (+0x400, 0x69460) with
+ENTER argument 0 / 1 / 3 (GAMEPLAY C_vt_003AC04C 0x84E20, AUDIO C_vt_003ABFD4 0x828F0, CONTROLLERS C_vt_003AC0D0
+0x82FC0) and item 3 to state +0x3E0. Hooks:
+- port/src/frontend/screens/C_vt_003AC0C8.cpp: a fifth row, PC SETTINGS. The screen object has room for four
+  `CMenuItem`s only (the next screen starts at +0x185C), so the five rows live in a static array
+  (`CB3VSelectComponent::Setup` keeps the pointer it is given).
+- port/src/frontend/flow/C_vt_003AC1AC.cpp: row 4 -> `SetState(kState_400, kPcSettingsFlowArg = 5)`.
+- port/src/frontend/flow/C_vt_003AC174.cpp: ENTER with 5 -> `PcSettingsEnter()`; RESULT codes go to
+  `PcSettingsResult` first (0x70 / 0x71 / 0x72 = a page change, only while the screen is active). The screen leaves
+  with code 1 (Confirm and Cancel), which returns to state +0x3C8 as the game's option screens do (no g_options copy).
+- The screen is a port class deriving `CScreen` (slot 0 = the per-frame tick the front end calls through
+  g_feCurrentScreen, CFeObject::Func_636D0; slot 1 = Release, called by CFeFade::Reset, empty) and is built like
+  GAMEPLAY / AUDIO: `SetCurrentScreen`, `CB3VOptionsSelectComponent::Func_EF170` (g_widgetMgr+0xB9C) with
+  `SMenuBody` rows, `SetItem` per value, the heading `SetText(0xE, caption)`, the fader `m_w0000.Open(0)`, the
+  prompts `m_w0D80.Func_D4700(0x10A, 0xF)` (Cancel / Change / Confirm; 0x105 / 3 Back / Change / Select on the
+  keyboard pages), `m_w0A7C.Refresh()`. The input is the option screens' own (`pads[padOfPlayer[0]].menu.rep[]`:
+  0 left, 1 right, 2 up, 3 down, 4 select, 6 back), the change cue `g_sfx.Func_141400()`, leaving through
+  `g_fe_557A68` + phase 3 / 4 as everywhere. Pages change through the fade too: the screen leaves with its own code,
+  the flow state (still +0x400) hands it to `PcSettingsResult` after `CFeFade::Reset` released the widgets, and the
+  next page opens through the normal fade-in.
+- **Option row types** (CItem4C8 / SMenuBody::kind, `CB3VOptionsSelectComponent::SetItem` 0xEF600): 0 an action (no
+  value box, no arrows), 1 a fixed text at +8 (no arrows: the key rows), 2 the same with arrows, 3 a text from a table
+  of `const UTF16 *` at +8 indexed by the value (the setting rows: a one-entry table whose text the screen rewrites;
+  no text-bank ids needed, so the port's strings never touch the game's bank), 4 a table of text-bank ids (GAMEPLAY's
+  rows), 5 a number, 6 Off / On, 7 / 8 volume bars of 20 steps (`style` +0xC holds the level). Row labels, captions
+  and values are plain UTF-16 pointers. `m_04` is a buffer the widget cuts a too-long text into (with an ellipsis).
+  Rows sit 32 px apart around the given centre and the widget's panel starts 48 px above the first: with 9 rows the
+  screen centres at 272 instead of 240.
+- **The heading's logo** (DRIVER DETAILS, style 14) comes from FeTitleEventTextId 0xC8710, a list of the game's
+  screen objects compared with g_feCurrentScreen; a port screen is in none of them (no logo), so the screen sets
+  g_feCurrentScreen to the GAMEPLAY screen (`&g_screenMgr.m_s18B4`, text id 3) around its `SetText` call only.
+
+Pages: PC SETTINGS (RESOLUTION, DISPLAY MODE, WIDESCREEN, VSYNC, FRAME LIMITER, MASTER VOLUME (bar), GAMEPAD RUMBLE,
+KEYBOARD: D-PAD AND MENU, KEYBOARD: BUTTONS) and two KEYBOARD pages (d-pad / Start / Back + RESET ALL KEYS; A B X Y
+White Black and the triggers). Left / right change a value at once; A confirms and writes the file (A on a keyboard
+row opens that page); B cancels: everything, keys included, goes back to what it was when the screen was entered
+from SETTINGS. Screenshots: out_pc3/shot_8250.png (widescreen 2x, 1707x960), out_pc3/sheet.png (confirm, re-enter,
+cancel), out_pc2/sheet.png (keyboard pages, capture, swap), out_pc4/sheet.png (VSync, limiter, Escape / B cancel,
+reset). Regression: the Single Event race script (agent 11's inputs) exits 0 with the race on screen (out_race1),
+headless start-up (out_hl1), start-up from a file at 3x widescreen (out_ini1: `internal resolution 2560x1440`).
+
+Not done: the screen is reachable from the front end only (the pause menu's options go through state +0x400 with
+its own arguments; adding the row there would need the pause menu's screen); gamepad buttons are not remappable
+(SDL's standard layout as before); no "applies on restart" items were needed.
 
 ## Movies (agent 9, 2026-11-24)
 

@@ -4,6 +4,7 @@
 // X: Y: Z: caches live under $B3_HDD (default "hdd"), one folder per drive. Relative paths are disc paths.
 // Settings: an English, North American, NTSC console with stereo audio (the defaults the game handles best).
 #include <xtl.h>
+#include <port/settings.h>
 
 #include <ctype.h>
 #include <stdio.h>
@@ -131,14 +132,11 @@ extern "C" int WINAPI PortMultiByteToWideChar(UINT cp, DWORD flags, LPCCH src, i
 extern "C" DWORD WINAPI XGetLanguage(VOID) { return XC_LANGUAGE_ENGLISH; }
 extern "C" DWORD WINAPI XGetGameRegion(VOID) { return XC_GAME_REGION_NA; }
 extern "C" DWORD WINAPI XGetVideoStandard(VOID) { return 1; }   // XC_VIDEO_STANDARD_NTSC_M
-// $B3_WIDESCREEN=1: the dashboard's widescreen setting (XC_VIDEO_FLAGS_WIDESCREEN = 1). CGraphicsManager::Construct
-// reads it (m_widescreen) and SetView / SetSplitViews then project 16:9 into the 640x480 buffer; the graphics backend
-// shows that picture at 16:9 (port/gfx/gfx.h WidescreenRequested).
-extern "C" DWORD WINAPI XGetVideoFlags(VOID)
-{
-    const char *e = getenv("B3_WIDESCREEN");
-    return e && atoi(e) != 0 ? 0x00000001 : 0;
-}
+// The widescreen setting (b3port.ini widescreen, $B3_WIDESCREEN=1) is the dashboard's widescreen flag
+// (XC_VIDEO_FLAGS_WIDESCREEN = 1). CGraphicsManager::Construct reads it (m_widescreen) and SetView / SetSplitViews then
+// project 16:9 into the 640x480 buffer; the graphics backend shows that picture at 16:9 (port/gfx/gfx.h
+// WidescreenRequested). The PC SETTINGS screen changes m_widescreen live (port/frontend/pcsettings.cpp).
+extern "C" DWORD WINAPI XGetVideoFlags(VOID) { return PortSettingsGet().widescreen ? 0x00000001 : 0; }
 extern "C" DWORD WINAPI XGetAVPack(VOID) { return 0; }
 extern "C" DWORD WINAPI XGetAudioFlags(VOID) { return XC_AUDIO_FLAGS_STEREO; }
 

@@ -5,6 +5,7 @@
 // directory and exits after the last one ($B3_FRAMES=<n> exits after n frames without a picture).
 #include "xd3d.h"
 
+#include <port/settings.h>
 #include <port/window.h>
 
 #include <stdio.h>
@@ -298,26 +299,33 @@ static void Screenshot(DWORD frame)
 
 // Frame pacing. The game's frame timer (CFrameTimer::Update 0x1B58E0) only catches up when it falls behind: it never
 // waits, because on the Xbox the swap waited for the NTSC vertical blank (59.94 Hz). The PC's present waits for the
-// monitor's refresh (or nothing with $B3_VSYNC=0), so the swap paces itself to the Xbox rate: $B3_FPS=<hz>
-// (default 59.94; 0 = unlimited, for unattended runs). A high-resolution waitable timer sleeps most of the gap, a
-// short spin takes the rest; a frame that runs late resets the schedule instead of rushing to catch up.
+// monitor's refresh (or nothing with VSync off), so the swap paces itself to the Xbox rate: the frame limiter
+// setting (b3port.ini frame_limit, $B3_FPS=<hz>; default 59.94; 0 = unlimited, for unattended runs; read every frame,
+// the PC SETTINGS screen changes it live). A high-resolution waitable timer sleeps most of the gap, a short spin takes
+// the rest; a frame that runs late resets the schedule instead of rushing to catch up.
+// The game simulates at least one 1/60 s step per Swap (CFrameTimer::Update(1, 4) never waits), so with the limiter
+// off and the real clock the game runs as fast as the Swaps: only right with VSync on a 60 Hz display.
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002   // Windows 10 1803+; older systems fall back below
 #endif
 static void PaceFrame(unsigned blanks)
 {
     static double s_period = -1;      // in QPC ticks; 0 = unlimited
+    static float s_hz = -1;
     static LARGE_INTEGER s_freq, s_next;
     static HANDLE s_timer;
     if (s_period < 0) {
-        const char *e = getenv("B3_FPS");
-        double hz = e ? atof(e) : 59.94;
         QueryPerformanceFrequency(&s_freq);
-        s_period = hz > 0 ? (double)s_freq.QuadPart / hz : 0;
         s_timer = CreateWaitableTimerExW(NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
         if (!s_timer)
             s_timer = CreateWaitableTimerW(NULL, TRUE, NULL);
         QueryPerformanceCounter(&s_next);
+    }
+    float hz = PortSettingsGet().fps;
+    if (hz != s_hz) {
+        s_hz = hz;
+        s_period = hz > 0 ? (double)s_freq.QuadPart / hz : 0;
+        QueryPerformanceCounter(&s_next);   // a new rate starts its schedule from now
     }
     if (s_period == 0)
         return;

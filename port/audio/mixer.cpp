@@ -4,6 +4,7 @@
 // by the master gain and soft-limited, on SDL3's audio thread or, with no device, on a thread that follows the wall
 // clock (the game's clock when it is virtual: NullThread); the mix can also be recorded to a WAV file. One lock guards every voice; owners poll for finished buffers.
 #include <port/audio.h>
+#include <port/settings.h>
 #include <port/window.h>   // PortFrameNumber (the hang watchdog)
 
 #include <windows.h>
@@ -487,8 +488,7 @@ const char *Start()
     InitializeCriticalSection(&s_lock);
     for (int b = 0; b < BIN_COUNT; b++)
         s_binHeadroom[b] = 0.5f;   // DSHEADROOM_DEFAULT: 1 bit on every mix bin
-    if (const char *v = getenv("B3_AUDIO_VOLUME"))
-        s_master = (float)atof(v);
+    s_master = (float)PortSettingsGet().volume / 100.0f;   // b3port.ini volume (percent), $B3_AUDIO_VOLUME (gain)
     if (const char *v = getenv("B3_AUDIO_LFE"))
         s_lfeGain = (float)atof(v);
     if (const char *v = getenv("B3_AUDIO_LIMIT"))
@@ -762,3 +762,6 @@ uint32_t XboxAdpcmDecode(const uint8_t *src, uint32_t bytes, int channels, int16
 }
 
 } // namespace paudio
+
+// The master volume setting (port/include/port/settings.h), live: the mix reads s_master every block.
+void PortAudioSetMasterVolume(float gain) { paudio::s_master = gain < 0 ? 0 : gain; }

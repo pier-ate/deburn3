@@ -17,6 +17,7 @@
 
 #include "../gfx.h"
 #include "../shadercache.h"
+#include <port/settings.h>
 #include <port/window.h>
 
 #include <math.h>
@@ -40,6 +41,7 @@ const uint32_t kSetsPerPool = 4096;
 
 struct Image {
     bool live;
+    TextureDesc base;            // as requested (the game's size: RescaleTargetsImpl re-creates targets from it)
     TextureDesc desc;
     VkFormat format;
     VkImageAspectFlags aspect;   // full aspect (depth | stencil for depth/stencil formats)
@@ -337,6 +339,7 @@ Texture CreateTextureImpl(const TextureDesc &dIn)
         d.height = ScaledH(d.height);
     }
     Image im = Image();
+    im.base = dIn;
     im.desc = d;
     if (!im.desc.levels)
         im.desc.levels = 1;
@@ -479,6 +482,22 @@ bool CreateSwapchain()
     s.swapExtent = ext;
     s.swapDirty = false;
     return true;
+}
+
+// VSync on: FIFO (always there); off: immediate, else mailbox, else FIFO
+VkPresentModeKHR PresentModeFor(bool vsync)
+{
+    VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;
+    if (vsync)
+        return mode;
+    uint32_t npm = 0;
+    vkGetPhysicalDeviceSurfacePresentModesKHR(s.phys, s.surface, &npm, NULL);
+    std::vector<VkPresentModeKHR> pm(npm);
+    vkGetPhysicalDeviceSurfacePresentModesKHR(s.phys, s.surface, &npm, pm.data());
+    for (auto m : pm)
+        if (m == VK_PRESENT_MODE_IMMEDIATE_KHR || (m == VK_PRESENT_MODE_MAILBOX_KHR && mode == VK_PRESENT_MODE_FIFO_KHR))
+            mode = m;
+    return mode;
 }
 
 // ---- init ----
@@ -626,17 +645,7 @@ bool InitImpl(const InitDesc &desc)
     for (auto &f : sf)
         if (f.format == VK_FORMAT_B8G8R8A8_UNORM && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
             s.swapFormat = f.format;
-    s.presentMode = VK_PRESENT_MODE_FIFO_KHR;
-    const char *vsync = getenv("B3_VSYNC");
-    if (vsync && !strcmp(vsync, "0")) {
-        uint32_t npm = 0;
-        vkGetPhysicalDeviceSurfacePresentModesKHR(s.phys, s.surface, &npm, NULL);
-        std::vector<VkPresentModeKHR> pm(npm);
-        vkGetPhysicalDeviceSurfacePresentModesKHR(s.phys, s.surface, &npm, pm.data());
-        for (auto m : pm)
-            if (m == VK_PRESENT_MODE_IMMEDIATE_KHR || (m == VK_PRESENT_MODE_MAILBOX_KHR && s.presentMode == VK_PRESENT_MODE_FIFO_KHR))
-                s.presentMode = m;
-    }
+    s.presentMode = PresentModeFor(PortSettingsGet().vsync);   // b3port.ini vsync / $B3_VSYNC
     CreateSwapchain();
 
     // frames
@@ -1436,12 +1445,62 @@ int QueryResultImpl(uint32_t slot, uint64_t *samples)
     return 1;
 }
 
+// VSync changed (PC settings): the next Present re-creates the swapchain with the new mode.
+void SetVsyncImpl(bool on)
+{
+    VkPresentModeKHR m = PresentModeFor(on);
+    if (m != s.presentMode) {
+        s.presentMode = m;
+        s.swapDirty = true;
+    }
+}
+
+// The internal resolution or the widescreen shape changed (gfx::SetDisplay, already holding the new RenderScaleX/Y):
+// every render target and depth buffer is re-created at its new size under the same handle, so port/xd3d's surface
+// -> texture map stays valid. Colour contents are carried over with a linear blit (targets the game renders once,
+// such as a cube or a gradient, keep their picture); depth is left cleared (every frame clears it). Commands already
+// recorded this frame keep using the old images, which are destroyed when the frame slot comes round again.
+void RescaleTargetsImpl()
+{
+    BeginFrameIfNeeded();
+    EndRenderingIfActive();
+    for (uint32_t t = 1; t < (uint32_t)s.images.size(); t++) {
+        if (!s.images[t].live || !(s.images[t].base.flags & (TEX_RENDER_TARGET | TEX_DEPTH)))
+            continue;
+        TextureDesc base = s.images[t].base;
+        if (ScaledW(base.width) == s.images[t].desc.width && ScaledH(base.height) == s.images[t].desc.height)
+            continue;
+        Texture fresh = CreateTextureImpl(base);   // may grow s.images: no references held across it
+        if (!fresh)
+            continue;
+        Image &o = s.images[t], &n = s.images[fresh];
+        bool cube = (base.flags & TEX_CUBE) != 0;
+        if (!(base.flags & TEX_DEPTH) && o.format == n.format) {
+            VkCommandBuffer cmd = s.frames[s.frameIndex].cmd;
+            VkImageBlit blit = {};
+            blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, cube ? 6u : 1u};
+            blit.srcOffsets[1] = {(int32_t)o.desc.width, (int32_t)(cube ? o.desc.width : o.desc.height), 1};
+            blit.dstSubresource = blit.srcSubresource;
+            blit.dstOffsets[1] = {(int32_t)n.desc.width, (int32_t)(cube ? n.desc.width : n.desc.height), 1};
+            vkCmdBlitImage(cmd, o.image, VK_IMAGE_LAYOUT_GENERAL, n.image, VK_IMAGE_LAYOUT_GENERAL, 1, &blit,
+                           VK_FILTER_LINEAR);
+            FullBarrier(cmd);
+        }
+        Image old = o;
+        o = n;          // handle t: the new image
+        n = old;        // handle `fresh`: the old one, retired below
+        s.frames[s.frameIndex].deadImages.push_back(n);
+        n = Image();
+        s.freeImages.push_back(fresh);
+    }
+}
+
 } // namespace
 
 const Backend kVulkanBackend = {
     "vulkan", InitImpl, ShutdownImpl, CreateTextureImpl, DestroyTextureImpl, UploadImpl, BackBufferImpl,
     CreateShaderImpl, SetRenderTargetImpl, ClearImpl, DrawImpl, PresentImpl, ReadBackBufferImpl, ReadTextureImpl,
-    BeginQueryImpl, EndQueryImpl, QueryResultImpl,
+    BeginQueryImpl, EndQueryImpl, QueryResultImpl, SetVsyncImpl, RescaleTargetsImpl,
 };
 
 } // namespace gfx

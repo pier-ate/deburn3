@@ -1,6 +1,8 @@
 // PC port: backend selection and the shared helpers of the graphics interface (port/gfx/gfx.h).
 #include "gfx.h"
 
+#include <port/settings.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,12 +11,9 @@ namespace gfx {
 
 static const Backend *s_backend = &kHeadlessBackend;
 static float s_scaleX = 1.0f, s_scaleY = 1.0f, s_aspect = 4.0f / 3.0f;
+static InitDesc s_desc;
 
-bool WidescreenRequested()
-{
-    const char *e = getenv("B3_WIDESCREEN");
-    return e && atoi(e) != 0;
-}
+bool WidescreenRequested() { return PortSettingsGet().widescreen; }
 
 float RenderScaleX() { return s_scaleX; }
 float RenderScaleY() { return s_scaleY; }
@@ -30,17 +29,15 @@ uint32_t ScaledW(uint32_t n) { return ScaleBy(n, s_scaleX); }
 uint32_t ScaledH(uint32_t n) { return ScaleBy(n, s_scaleY); }
 float DisplayAspect() { return s_aspect; }
 
-// $B3_RES_SCALE / $B3_RES_HEIGHT (gfx.h RenderScaleX)
-static float ScaleFromEnvironment(const InitDesc &desc)
+// The internal resolution factor: the settings (b3port.ini / $B3_RES_SCALE; default 2 when played, 1 in scripted /
+// unattended runs, whose screenshots and the tools that read them stay at the game's 640x480), or $B3_RES_HEIGHT
+// when $B3_RES_SCALE is not set (gfx.h RenderScaleX)
+static float ScaleFromSettings(const InitDesc &desc)
 {
-    // default: 2 when played, 1 in scripted / unattended runs (their screenshots and the tools that read them stay
-    // at the game's 640x480)
-    bool scripted = getenv("B3_INPUT") || getenv("B3_SCREENSHOT") || getenv("B3_FRAMES");
-    float scale = scripted ? 1.0f : 2.0f;
-    if (const char *e = getenv("B3_RES_SCALE"))
-        scale = (float)atof(e);
-    else if (const char *h = getenv("B3_RES_HEIGHT"))
-        scale = desc.height ? (float)atof(h) / (float)desc.height : 1.0f;
+    float scale = PortSettingsGet().resScale;
+    if (!getenv("B3_RES_SCALE"))
+        if (const char *h = getenv("B3_RES_HEIGHT"))
+            scale = desc.height ? (float)atof(h) / (float)desc.height : 1.0f;
     if (!(scale >= 1.0f))
         scale = 1.0f;
     if (scale > 8.0f)
@@ -48,8 +45,44 @@ static float ScaleFromEnvironment(const InitDesc &desc)
     return scale;
 }
 
+// The scale and the shape the picture is shown at, from a factor and the widescreen flag
+static void SetScales(float scale, bool widescreen)
+{
+    s_scaleX = s_scaleY = scale;
+    s_aspect = s_desc.height ? (float)s_desc.width / (float)s_desc.height : 4.0f / 3.0f;
+    // anamorphic widescreen: the game's 640x480 holds a 16:9 picture; widen the images so their pixels are square
+    if (widescreen && s_desc.width * 3 == s_desc.height * 4) {
+        s_aspect = 16.0f / 9.0f;
+        s_scaleX *= 4.0f / 3.0f;
+    }
+}
+
+void SetDisplay(float scale, bool widescreen)
+{
+    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets)
+        return;   // headless keeps 1 x 1 (its pictures are never shown)
+    if (!(scale >= 1.0f))
+        scale = 1.0f;
+    if (scale > 8.0f)
+        scale = 8.0f;
+    float oldX = s_scaleX, oldY = s_scaleY, oldA = s_aspect;
+    SetScales(scale, widescreen);
+    if (oldX == s_scaleX && oldY == s_scaleY && oldA == s_aspect)
+        return;
+    s_backend->rescaleTargets();
+    fprintf(stderr, "b3port: graphics: internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
+            ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY, s_aspect);
+}
+
+void SetVsync(bool on)
+{
+    if (s_backend->setVsync)
+        s_backend->setVsync(on);
+}
+
 bool Init(const InitDesc &desc)
 {
+    s_desc = desc;
     s_scaleX = s_scaleY = 1.0f;
     s_aspect = desc.height ? (float)desc.width / (float)desc.height : 4.0f / 3.0f;
     const char *want = getenv("B3_GFX");
@@ -59,12 +92,7 @@ bool Init(const InitDesc &desc)
         s_backend = &kVulkanBackend;
         if (want && strcmp(want, "vulkan"))
             fprintf(stderr, "b3port: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
-        s_scaleX = s_scaleY = ScaleFromEnvironment(desc);
-        // anamorphic widescreen: the game's 640x480 holds a 16:9 picture; widen the images so their pixels are square
-        if (WidescreenRequested() && desc.width * 3 == desc.height * 4) {
-            s_aspect = 16.0f / 9.0f;
-            s_scaleX *= 4.0f / 3.0f;
-        }
+        SetScales(ScaleFromSettings(desc), WidescreenRequested());
     }
     if (s_backend->init(desc)) {
         fprintf(stderr, "b3port: graphics backend: %s, internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",

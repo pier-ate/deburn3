@@ -153,12 +153,18 @@ bool Init(const InitDesc &desc);
 // asked for, and scales the rectangles it gets (Clear, DrawCall::scissor), which stay in the game's own pixels.
 // Everything else is resolution independent: shaders produce clip space, textures are sampled with normalized
 // coordinates. So the game, port/xd3d included, keeps seeing its native sizes.
-// - $B3_RES_SCALE=<factor> (1-8, fractions allowed) or $B3_RES_HEIGHT=<pixels> (factor = pixels / the back
-//   buffer's height); default 2, or 1 in scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set).
-// - $B3_WIDESCREEN=1: the Xbox's own anamorphic widescreen (XGetVideoFlags reports XC_VIDEO_FLAGS_WIDESCREEN, the
-//   game projects 16:9 into its 640x480 buffer); the backend widens the images by 4/3 (square pixels) and shows
-//   them at 16:9.
+// - the factor: PortSettings::resScale (b3port.ini resolution_scale, $B3_RES_SCALE=<factor>, 1-8, fractions
+//   allowed), or $B3_RES_HEIGHT=<pixels> (factor = pixels / the back buffer's height); default 2, or 1 in scripted
+//   runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set).
+// - PortSettings::widescreen ($B3_WIDESCREEN=1): the Xbox's own anamorphic widescreen (XGetVideoFlags reports
+//   XC_VIDEO_FLAGS_WIDESCREEN, the game projects 16:9 into its 640x480 buffer); the backend widens the images by 4/3
+//   (square pixels) and shows them at 16:9.
 // Headless: always 1 x 1.
+// SetDisplay changes both while running: every render target and depth buffer is re-created at the new size under
+// the same handle (colour contents carried over with a filtered blit), between two frames.
+void SetDisplay(float scale, bool widescreen);
+// VSync on (FIFO) / off (immediate or mailbox): the swapchain is re-created at the next Present.
+void SetVsync(bool on);
 float RenderScaleX();
 float RenderScaleY();
 // A width / height in the game's pixels -> that of the backend's image (rounded to the nearest pixel, at least 1).
@@ -166,7 +172,7 @@ uint32_t ScaledW(uint32_t n);
 uint32_t ScaledH(uint32_t n);
 // The shape the back buffer is shown at in the window: width / height (4:3 or 16:9).
 float DisplayAspect();
-// $B3_WIDESCREEN is set (also read by XGetVideoFlags, port/platform/xapi.cpp, before the device exists).
+// The widescreen setting (also read by XGetVideoFlags, port/platform/xapi.cpp, before the device exists).
 bool WidescreenRequested();
 void Shutdown();
 const char *BackendName();
@@ -227,6 +233,8 @@ struct Backend {
     void (*beginQuery)(uint32_t);                               // optional (0): occlusion queries
     void (*endQuery)(uint32_t);
     int (*queryResult)(uint32_t, uint64_t *);
+    void (*setVsync)(bool);                                     // optional (0)
+    void (*rescaleTargets)();                                   // optional (0): RenderScaleX/Y changed
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;

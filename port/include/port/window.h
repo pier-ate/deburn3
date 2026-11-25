@@ -33,6 +33,13 @@ uint32_t PortPadsConnected();
 // gamepad in that slot; held until changed.
 void PortPadRumble(uint32_t port, uint16_t low, uint16_t high);
 
+// Key capture for the PC SETTINGS key bindings (port/frontend/pcsettings.cpp): Begin starts waiting for the next key
+// press, during which (and until every key is released afterwards) the keyboard feeds no pad. Poll: -1 still waiting,
+// 0 cancelled (Escape), else the SDL scancode. Scripted runs stand in a key with `frame:key<scancode>` in $B3_INPUT.
+void PortKeyCaptureBegin();
+int PortKeyCapturePoll();
+void PortKeyCaptureCancel();
+
 // The frame counter the scripted input follows (port/xd3d: one per Swap).
 uint32_t PortFrameNumber();
 // The vertical blanks the Swaps have waited (port/xd3d/device.cpp): one per Swap, two in the game's 30 Hz mode.
