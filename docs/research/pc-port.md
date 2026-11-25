@@ -1877,3 +1877,57 @@ audio tracks (none exist), XMVDecoder_Play (unused), the 5.1 ADPCM audio sets.
    rasters) into `port/rw/` as plain C, with the Xbox driver's D3D calls going to `port/xd3d`.
 3. A window that clears the screen through `port/xd3d` on Vulkan, driven by the real `CGraphicsManager` start-up.
 4. The front-end loads `Frontend.txd` and draws the 2D layer.
+
+### Side-by-side survey, port vs original (agent 27, 2026-11-26): no new src/ differences on the reachable screens
+
+Runs: build/agent_port27/run.ps1 (agent 23's runner, `-exe b3port27.exe`, own cache per tag; port runs from
+`-hddFrom build/agent_port15/hdd_save1`), outputs out_<tag>/, sheets <tag>_sheet.png (port) and x<tag>_sheet.png
+(xemu). xemu: the original (C:/Tools/b3.xiso, read only) on ports 1271-1273 with fresh copies of
+hdd_macro_base.qcow2, macros build/agent_port27/*.keys (crash.keys' boot steps 1-7, then timed keys); logs
+xemu_<tag>.log. Helpers: sheet.py (contact sheet; crops the xemu window's title bar), xsheet.py (sheet from an
+xemurun log), pair.py (port frame | xemu shot at the matching macro time). Every run muted.
+
+Note on the two save states: the port's save has 210 Burnout points and one gold, the xemu base profile 2,155 points,
+two takedowns and Downtown unlocked, so numbers, NEW tags and lock icons differ by design; the comparison is of layout,
+sizes, colours, layering and text.
+
+| Screen | Port | xemu | Verdict | Sheets |
+|---|---|---|---|---|
+| Driver Details menu + info panel | yes | yes | same | dd_p1.png |
+| Progress: Race / Crash / Total tabs (medal bars on the map) | yes | yes | same | dd_p1-2, xdd2_sheet |
+| Progress: STATS list (scroll, arrows) | yes | yes | same | dd3_sheet / xdd3_sheet |
+| Rewards menu, Trophies list + 4 tabs | yes | yes (agent 23) | same | dd_p2 |
+| Garage, all 7 classes (Compact .. Special, Heavyweights) | yes | Compact (+ the load "noise" frame) | same layout; turntable angle = timing | garage_cmp.png, garage_x.png, dd3_sheet |
+| Signature Takedowns, Special Events, Crash Headlines | yes | yes | same | dd_p2-p3 |
+| Records: Racing / Crash / Team Crush -> region -> tables | yes | yes | same | dd2_sheet, dd_p3-p4 |
+| Profile | yes | yes | same | dd_p4 |
+| Settings: Gameplay, Audio, Controllers, EA Trax | yes | yes | same (PC SETTINGS row port-only) | dd_p5-p6, dd2_sheet |
+| Training, Extras | yes | yes | same | dd_p6-p7 |
+| Main menu, Single Event SELECT MODE, options, car select | yes | yes | same | se0_sheet / xse0_sheet |
+| Crash Nav: region globe, location map with event pins, event list, car select | yes | yes | same (pins: save state) | nav_cmp.png, wt1_sheet / xwt_sheet |
+| Event intro screens (medal targets: Road Rage, Burning Lap), "HAVE YOU PLAYED / DRIVEN" loading screens | yes | yes (Road Rage) | same | wt1, wt3 / xwt, xwt3 |
+| Race HUD (POS, LAP, speed, boost, rival arrows, music banner) | yes | yes | same | hud_cmp1.png |
+| Road Rage HUD (TAKEDOWNS, timer, SCORE, stunt pop-ups, Impact Time captions) | yes | yes | same | se2_sheet, wt2 / xse2, xrr, xwt2 |
+| Time Attack HUD | yes | not run | port only | se1_sheet |
+| Pause menu and its sub-pages | yes | yes | same | se0b_sheet / xse0_sheet |
+| Crash: intro, junction, Crashbreaker, score, CRASH RESULTS (+replay), LOADING card, autosave, Crash $ tally, junction selection | yes | yes | same | cr1_sheet, crres_cmp.png, crload_cmp.png / xcr_sheet, xcr2_sheet |
+| Road Rage end: OUT OF TIME! medal card, ROAD RAGE RESULTS, autosave, Burnout points, Takedown breakdown, back to Crash Nav | yes (no medal) | yes (silver, "2 new events unlocked") | same layout | medal_cmp.png, wt2_sheet / xwt2_sheet |
+| Bronze medal card, "Advanced takedown achieved" | agent 15 (elim1) | - | port only | build/agent_port15/out_elim1 |
+| Burning Lap event | yes (poked unlock) | locked on the base profile | port only | wt3_sheet |
+| Multiplayer SELECT MODE + options, P1 / P2 car select | yes | SELECT MODE only | same | mp1, mp2 / xmp_sheet |
+| Split-screen HUD | agent 24 (mp3440) | not reached (one pad bound in xemurun) | port only | - |
+| Grand Prix standings, Face-Off, Eliminator results | agent 15 | not reached | port only | - |
+
+**Result: no src/ fixes from this survey.** Every screen reached in both looked the same once timing was allowed for
+(movie backgrounds, the garage turntable's angle, replay camera, AI traffic). The "LOADING" card with the record
+panel that the port shows between CRASH RESULTS and the replay is the game's (xemu xcr2_sheet 411/413). The earlier
+agents' fixes hold on these screens (title bars, selection bars, Trophies panel, Crash Nav markers).
+
+**Not compared (one side only), for a later pass:** split screen, Grand Prix / Face-Off / Eliminator / Burning Lap
+end screens, medal unlock and trophy award screens on the original (needs a progressed xemu HDD: the base profile
+has Downtown only; `--poke step8+1.5:0x44D01F/1=0x31` opens the Crash Nav pins but the event list still checks the
+profile's levels, so Burning Lap stayed locked), Crash Party, Road Rage 2P.
+
+xemurun notes: a second xemu started 4 s after another on the next port sometimes stalled before the first anchor
+(`macro incomplete ... step 1/8`); a retry on a third port worked. The base profile plays the crash-training video
+(~128 s) before the first Crash event; key times after SELECT MODE must leave room for it.
