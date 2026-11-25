@@ -1025,6 +1025,16 @@ pixels: 853x480 at 1x, 1707x960 at 2x) and shows them at 16:9 (window and fit). 
 correct 16:9 perspective, the car and the world not stretched, the HUD stretched), menus (out_ws2/shot_9000.png,
 stretched like the console's).
 
+**Widescreen field of view (measured 2026-11-25): partly wider, partly cropped.** The game's 16:9 view is not "same
+vertical view, more at the sides": SetView 0x2F380 sets aspect 1.2 for 16:9 (1.0 for 4:3), where a pure horizontal
+widening would be 4/3 = 1.33. Measured on the same Single Event race frame (build/coord/fov/ws0_shot_13000.png 4:3 vs
+ws1_shot_13000.png 16:9, 1x): the player's car is ~25 % of the width at 4:3 vs ~20.5 % at 16:9 (about 1.2x more view
+at the sides), and ~120 vs ~135 px tall of 480 (the picture zoomed ~1.11x = 1.33/1.2, so about 10 % less view at the top
+and bottom). This is the console's own behaviour, left as is. A "Hor+" option (send 1.33 for 16:9, keeping the 4:3
+vertical view) would be a port-side override of SetView's aspect (split screen: SetSplitViews 0x2F480's 1.62 / 0.55
+pairs likewise); check what else reads SGmView::aspect (LOD, culling, effects) before changing
+it. Not done, by choice (user, 2026-11-25).
+
 Not done: **a 16:9 projection with the HUD and menus kept at 4:3.** What it would take: the 2D draws into the back
 buffer (the 2D library's vertex program 0x3F7B18 with its c95 screen transform, pretransformed XYZRHW draws, the
 font / sprite batches of src/cg1/render2d) would get a horizontal squeeze of 3/4 about x = 320 (one more term in
