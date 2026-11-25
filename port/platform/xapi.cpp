@@ -63,12 +63,12 @@ extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share,
     HANDLE h = ::CreateFileA(path, access, share, sa, disposition, flags, templ);
     static int s_log = getenv("B3_FILELOG") ? 1 : 0;   // $B3_FILELOG=1: every file the game opens
     if (s_log)
-        fprintf(stderr, "b3port: open %s -> %s\n", name, h == INVALID_HANDLE_VALUE ? "missing" : "ok");
+        fprintf(stderr, "deburn3: open %s -> %s\n", name, h == INVALID_HANDLE_VALUE ? "missing" : "ok");
     if (h == INVALID_HANDLE_VALUE) {
         // the files a run misses (the first 64): what to extract from the disc next (tools/xdvdfs.py)
         static int misses;
         if (misses++ < 64)
-            fprintf(stderr, "b3port: file not found: %s (%s)\n", name, path);
+            fprintf(stderr, "deburn3: file not found: %s (%s)\n", name, path);
     }
     return h;
 }
@@ -132,7 +132,7 @@ extern "C" int WINAPI PortMultiByteToWideChar(UINT cp, DWORD flags, LPCCH src, i
 extern "C" DWORD WINAPI XGetLanguage(VOID) { return XC_LANGUAGE_ENGLISH; }
 extern "C" DWORD WINAPI XGetGameRegion(VOID) { return XC_GAME_REGION_NA; }
 extern "C" DWORD WINAPI XGetVideoStandard(VOID) { return 1; }   // XC_VIDEO_STANDARD_NTSC_M
-// The widescreen setting (b3port.ini widescreen, $B3_WIDESCREEN=1) is the dashboard's widescreen flag
+// The widescreen setting (deburn3.ini widescreen, $B3_WIDESCREEN=1) is the dashboard's widescreen flag
 // (XC_VIDEO_FLAGS_WIDESCREEN = 1). CGraphicsManager::Construct reads it (m_widescreen) and SetView / SetSplitViews then
 // project 16:9 into the 640x480 buffer; the graphics backend shows that picture at 16:9 (port/gfx/gfx.h
 // WidescreenRequested). The PC SETTINGS screen changes m_widescreen live (port/frontend/pcsettings.cpp).

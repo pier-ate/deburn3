@@ -84,6 +84,9 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   define for them to switch on. Port code lives under `port/`: shim headers in `port/include/` now, later
   `port/xd3d/`, `port/platform/`, `port/audio/`, `port/rw/`. A matched TU that cannot build for the PC unchanged gets
   a whole-file replacement at `port/src/<same path>`, which the tool compiles instead.
+  **Name (2026-11-25):** the port is **deburn3**: build/port/deburn3.exe (+ .map), deburn3.ini, log prefix
+  `deburn3:`, window title "deburn3" (tools/portrename.py did the bulk rename; numbered agent exes and older notes
+  below still say b3port). An old b3port.ini is read once when deburn3.ini does not exist yet.
   **Partial overrides (2026-11-25):** an override whose text names `PORT_ORIGINAL_TU` gets the src/ TU (transformed
   as usual, as `build/port/xsrc/<tu>.orig.cpp`) through `#include PORT_ORIGINAL_TU`, so it can replace one function
   without copying the file: rename the original with a function-like macro around the include

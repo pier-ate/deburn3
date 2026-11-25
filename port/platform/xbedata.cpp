@@ -115,7 +115,7 @@ extern "C" void __cdecl PortCodeTrap(unsigned va)
             break;
         }
     // the thunk pushed va and called us: (&va)[1] is the thunk caller's return address (the call site)
-    fprintf(stderr, "b3port: TRAP: code 0x%06X (%s) is not ported yet (called from 0x%08X)\n", va,
+    fprintf(stderr, "deburn3: TRAP: code 0x%06X (%s) is not ported yet (called from 0x%08X)\n", va,
             *name ? name : "unnamed", (&va)[1]);
     fflush(stderr);
     abort();
@@ -227,7 +227,7 @@ void *PortXbeAddress(unsigned va)
 static void __cdecl PortDataInit()
 {
     if ((size_t)s_xboxSpace > PORT_IDENT_LO || (size_t)s_xboxSpace + sizeof s_xboxSpace < PORT_IDENT_HI) {
-        fprintf(stderr, "b3port: the .xbox section %p..%p does not cover the Xbox data range %#x..%#x (the port's "
+        fprintf(stderr, "deburn3: the .xbox section %p..%p does not cover the Xbox data range %#x..%#x (the port's "
                 "code outgrew it, or the exe is not based at 0x10000)\n", (void *)s_xboxSpace,
                 (void *)(s_xboxSpace + sizeof s_xboxSpace), PORT_IDENT_LO, PORT_IDENT_HI);
         exit(1);
@@ -238,7 +238,7 @@ static void __cdecl PortDataInit()
         if (!LoadXbe(path)) {
             path = "orig/default.xbe";
             if (!LoadXbe(path)) {
-                fprintf(stderr, "b3port: cannot load default.xbe (set B3_XBE to the game's default.xbe)\n");
+                fprintf(stderr, "deburn3: cannot load default.xbe (set B3_XBE to the game's default.xbe)\n");
                 exit(1);
             }
         }
@@ -291,8 +291,8 @@ static void __cdecl PortDataInit()
     // 4. the XBE's .CRT$XCU initialisers (port/platform/xcu.cpp): constant expressions and the 8 constructors
     unsigned xcuWrites, xcuCtors;
     PortXcuReplay(&xcuWrites, &xcuCtors);
-    fprintf(stderr, "b3port: .CRT$XCU replayed: %u writes, %u constructors\n", xcuWrites, xcuCtors);
-    fprintf(stderr, "b3port: %s: data image at its Xbox addresses; %u port-side globals filled; data pointers: "
+    fprintf(stderr, "deburn3: .CRT$XCU replayed: %u writes, %u constructors\n", xcuWrites, xcuCtors);
+    fprintf(stderr, "deburn3: %s: data image at its Xbox addresses; %u port-side globals filled; data pointers: "
             "%u to port-side globals, %u in place, %u other; code pointers %u: %u to src functions, %u to port "
             "functions, %u to leaves copied from the XBE, traps %u game / %u RenderWare / %u other, %u in the XCU "
             "table, %u left (not pointers)\n",

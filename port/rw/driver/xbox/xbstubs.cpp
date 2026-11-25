@@ -7,7 +7,7 @@
 
 RwBool _rwPortStdTrap(const char *name)
 {
-    fprintf(stderr, "b3port: TRAP: RenderWare %s is not ported yet\n", name);
+    fprintf(stderr, "deburn3: TRAP: RenderWare %s is not ported yet\n", name);
     fflush(stderr);
     abort();
 }

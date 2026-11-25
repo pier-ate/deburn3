@@ -125,7 +125,7 @@ void RwBankOpen(const char *name, void *buffer, int size, int waveData, int wave
     if (l->state != 2)
         l->file = fopen(PortMapPath(name, path), "rb");
     if (!l->file) {
-        fprintf(stderr, "b3port: audio: wave dictionary %s not found\n", name);
+        fprintf(stderr, "deburn3: audio: wave dictionary %s not found\n", name);
         l->state = 2;
         return;
     }
@@ -163,7 +163,7 @@ int RwBankPoll(void *owner)
     unsigned char *h = l->buffer;
     unsigned dictSize = U32(h, 0x08);
     if (h[4]) {
-        fprintf(stderr, "b3port: audio: byte-swapped wave dictionary: not supported\n");
+        fprintf(stderr, "deburn3: audio: byte-swapped wave dictionary: not supported\n");
         l->state = 0x2000;
         return l->state;
     }

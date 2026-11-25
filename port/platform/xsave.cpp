@@ -183,7 +183,7 @@ HANDLE WINAPI XOpenSoundtrackSong(DWORD, BOOL) { return INVALID_HANDLE_VALUE; }
 // ---- launching another image (the dashboard, a reboot): the port ends
 DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA)
 {
-    fprintf(stderr, "b3port: XLaunchNewImage(%s): exiting\n", path ? path : "(dashboard)");
+    fprintf(stderr, "deburn3: XLaunchNewImage(%s): exiting\n", path ? path : "(dashboard)");
     fflush(stderr);
     ExitProcess(0);
     return ERROR_SUCCESS;

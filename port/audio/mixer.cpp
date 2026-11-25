@@ -432,22 +432,22 @@ void CloseWav()
 bool StartSdl()
 {
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-        fprintf(stderr, "b3port: audio: SDL_InitSubSystem: %s\n", SDL_GetError());
+        fprintf(stderr, "deburn3: audio: SDL_InitSubSystem: %s\n", SDL_GetError());
         return false;
     }
     SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, OUT_RATE};
     SDL_AudioStream *s = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, SdlCallback, NULL);
     if (!s) {
-        fprintf(stderr, "b3port: audio: no output device (%s)\n", SDL_GetError());
+        fprintf(stderr, "deburn3: audio: no output device (%s)\n", SDL_GetError());
         return false;
     }
     SDL_ResumeAudioStreamDevice(s);
-    fprintf(stderr, "b3port: audio: SDL3 output '%s', 48 kHz stereo\n", SDL_GetCurrentAudioDriver());
+    fprintf(stderr, "deburn3: audio: SDL3 output '%s', 48 kHz stereo\n", SDL_GetCurrentAudioDriver());
     return true;
 }
 
 // $B3_HANGDUMP=<seconds>: a diagnostic watchdog. When the frame counter has not moved for that long, it prints the
-// game thread's EIP and the return-address-looking words of its stack (map them with build/port/b3port.map).
+// game thread's EIP and the return-address-looking words of its stack (map them with build/port/deburn3.map).
 HANDLE s_gameThread;
 DWORD WINAPI HangWatch(void *arg)
 {
@@ -468,7 +468,7 @@ DWORD WINAPI HangWatch(void *arg)
         CONTEXT c = {};
         c.ContextFlags = CONTEXT_FULL;
         GetThreadContext(s_gameThread, &c);
-        fprintf(stderr, "b3port: HANG at frame %u: eip %08lX esp %08lX ebp %08lX\n", f, c.Eip, c.Esp, c.Ebp);
+        fprintf(stderr, "deburn3: HANG at frame %u: eip %08lX esp %08lX ebp %08lX\n", f, c.Eip, c.Esp, c.Ebp);
         const unsigned char *base = (const unsigned char *)GetModuleHandleA(NULL);
         const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
         DWORD lo = (DWORD)(size_t)base, hi = lo + nt->OptionalHeader.SizeOfImage;
@@ -478,7 +478,7 @@ DWORD WINAPI HangWatch(void *arg)
             if (!ReadProcessMemory(GetCurrentProcess(), sp + i, &w, 4, NULL))
                 break;
             if (w >= lo && w < hi)
-                fprintf(stderr, "b3port:   [esp+%03X] %08lX\n", i * 4, w);
+                fprintf(stderr, "deburn3:   [esp+%03X] %08lX\n", i * 4, w);
         }
         fflush(stderr);
         ResumeThread(s_gameThread);
@@ -499,7 +499,7 @@ const char *Start()
     InitializeCriticalSection(&s_lock);
     for (int b = 0; b < BIN_COUNT; b++)
         s_binHeadroom[b] = 0.5f;   // DSHEADROOM_DEFAULT: 1 bit on every mix bin
-    s_master = (float)PortSettingsGet().volume / 100.0f;   // b3port.ini volume (percent), $B3_AUDIO_VOLUME (gain)
+    s_master = (float)PortSettingsGet().volume / 100.0f;   // deburn3.ini volume (percent), $B3_AUDIO_VOLUME (gain)
     if (const char *v = getenv("B3_AUDIO_LFE"))
         s_lfeGain = (float)atof(v);
     if (const char *v = getenv("B3_AUDIO_LIMIT"))
@@ -510,7 +510,7 @@ const char *Start()
             WavHeader();
             fseek(s_wav, 44, SEEK_SET);
             atexit(CloseWav);
-            fprintf(stderr, "b3port: audio: recording the mix to %s\n", w);
+            fprintf(stderr, "deburn3: audio: recording the mix to %s\n", w);
         }
     }
     // Unattended runs (scripted input, a frame limit or screenshots) are muted: the null output unless B3_AUDIO=sdl
@@ -523,7 +523,7 @@ const char *Start()
     } else {
         s_kind = "null";
         CreateThread(NULL, 0, NullThread, NULL, 0, NULL);
-        fprintf(stderr, "b3port: audio: null output (voices consumed in %s time)\n",
+        fprintf(stderr, "deburn3: audio: null output (voices consumed in %s time)\n",
                 GameClockVirtual() ? "game" : "real");
     }
     if (const char *h = getenv("B3_HANGDUMP")) {

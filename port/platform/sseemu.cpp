@@ -174,7 +174,7 @@ LONG CALLBACK SseFault(EXCEPTION_POINTERS *ep)
         s_log = getenv("B3_SSEEMU_LOG") ? atoi(getenv("B3_SSEEMU_LOG")) : 0;
     if (s_logged < s_log) {
         s_logged++;
-        fprintf(stderr, "b3port: sse-emu: op 0F %02X at exe+0x%lX, operand %08lX\n", op,
+        fprintf(stderr, "deburn3: sse-emu: op 0F %02X at exe+0x%lX, operand %08lX\n", op,
                 (unsigned long)(c->Eip - (DWORD)(size_t)GetModuleHandleA(NULL)), (unsigned long)ea);
     }
     c->Eip += len;

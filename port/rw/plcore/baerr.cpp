@@ -41,7 +41,7 @@ extern "C" RwError *RwErrorSet(RwError *code)
         }
     }
     // port: RenderWare's release build is silent; report errors so start-up failures are visible
-    fprintf(stderr, "b3port: RenderWare error 0x%08X (plugin %d)\n", (unsigned)code->errorCode,
+    fprintf(stderr, "deburn3: RenderWare error 0x%08X (plugin %d)\n", (unsigned)code->errorCode,
             (int)code->pluginID);
     return code;
 }

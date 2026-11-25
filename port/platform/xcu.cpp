@@ -104,7 +104,7 @@ void PortXcuReplay(unsigned *writes, unsigned *ctors)
         const PortXcuWrite &w = g_portXcuWrites[i];
         if (w.size == 0) {
             if (!Construct(w.addr)) {
-                fprintf(stderr, "b3port: TRAP: dynamic initialiser 0x%06X (a constructor) is not ported yet\n", w.addr);
+                fprintf(stderr, "deburn3: TRAP: dynamic initialiser 0x%06X (a constructor) is not ported yet\n", w.addr);
                 fflush(stderr);
                 abort();
             }

@@ -54,7 +54,7 @@ bool LoadDecoder()
         s_ok = 1;
 #endif
         if (!s_ok)
-            fprintf(stderr, "b3port: b3xmv.dll did not load: movies stay black\n");
+            fprintf(stderr, "deburn3: b3xmv.dll did not load: movies stay black\n");
         else if (Trace())
             fprintf(stderr, "xmv: decoder %s\n", b3xmv_version());
     }
@@ -217,7 +217,7 @@ extern "C" HRESULT __stdcall XMVDecoder_CreateDecoderForFile(DWORD flags, LPCSTR
                     (unsigned long)flags, d->info.width, d->info.height, d->info.duration_ms, d->info.fps,
                     d->info.audio_tracks);
     } else {
-        fprintf(stderr, "b3port: XMV movie %s (flags 0x%lX): not decoded (black)\n", file ? file : "?",
+        fprintf(stderr, "deburn3: XMV movie %s (flags 0x%lX): not decoded (black)\n", file ? file : "?",
                 (unsigned long)flags);
     }
     return S_OK;

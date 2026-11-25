@@ -203,7 +203,7 @@ paudio::Voice *RwaWavePlay(const unsigned char *w, unsigned startFrame, bool loo
     } else {
         static int warned;
         if (!warned++)
-            fprintf(stderr, "b3port: audio: wave format with %d bits not supported\n", bits);
+            fprintf(stderr, "deburn3: audio: wave format with %d bits not supported\n", bits);
         return NULL;
     }
     uint32_t skip = startFrame < frames ? startFrame : 0;

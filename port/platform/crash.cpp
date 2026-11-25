@@ -1,6 +1,6 @@
 // PC port: a crash report for the port's own runs. On an unhandled exception it prints the exception, the
 // faulting address and the code addresses found on the stack, as offsets from the executable's base (look them
-// up in the link map: build/port/b3port.map when linked with /MAP), then exits.
+// up in the link map: build/port/deburn3.map when linked with /MAP), then exits.
 #include <windows.h>
 
 #include <signal.h>
@@ -14,7 +14,7 @@ static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
     DWORD base = (DWORD)(size_t)exe, top = base + nt->OptionalHeader.SizeOfImage;
     const CONTEXT *c = ep->ContextRecord;
     const EXCEPTION_RECORD *r = ep->ExceptionRecord;
-    fprintf(stderr, "b3port: CRASH: exception 0x%08lX at 0x%08lX (exe+0x%lX)", r->ExceptionCode, (DWORD)(size_t)r->ExceptionAddress,
+    fprintf(stderr, "deburn3: CRASH: exception 0x%08lX at 0x%08lX (exe+0x%lX)", r->ExceptionCode, (DWORD)(size_t)r->ExceptionAddress,
             (DWORD)(size_t)r->ExceptionAddress - base);
     if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2)
         fprintf(stderr, ", %s 0x%08lX", r->ExceptionInformation[0] ? "writing" : "reading",
@@ -31,7 +31,7 @@ static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
             tlo = base + sec[s].VirtualAddress;
             thi = tlo + sec[s].Misc.VirtualSize;
         }
-    fprintf(stderr, "b3port:   return addresses on the stack (exe+):");
+    fprintf(stderr, "deburn3:   return addresses on the stack (exe+):");
     const DWORD *sp = (const DWORD *)(size_t)c->Esp;
     int shown = 0;
     for (int i = 0; i < 4096 && shown < 32; i++) {
@@ -52,7 +52,7 @@ static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
     }
     fprintf(stderr, "\n");
     // The frame-pointer chain (portbuild compiles with /Oy-): the real call stack, innermost first.
-    fprintf(stderr, "b3port:   call stack (EBP chain, exe+): %lX", c->Eip - base);
+    fprintf(stderr, "deburn3:   call stack (EBP chain, exe+): %lX", c->Eip - base);
     const DWORD *fp = (const DWORD *)(size_t)c->Ebp;
     for (int i = 0; i < 48; i++) {
         MEMORY_BASIC_INFORMATION mbi;
@@ -78,7 +78,7 @@ static LONG WINAPI PortCrashFilter(EXCEPTION_POINTERS *ep)
 // an invalid CRT parameter, abort() itself. Report them the same way, from a captured context.
 static void ReportHere(const char *what)
 {
-    fprintf(stderr, "b3port: CRASH: %s\n", what);
+    fprintf(stderr, "deburn3: CRASH: %s\n", what);
     CONTEXT c;
     RtlCaptureContext(&c);
     EXCEPTION_RECORD r = {};
@@ -103,7 +103,7 @@ extern "C" void __cdecl __report_gsfailure(void);
 static void __cdecl PortGsFailure()
 {
     HMODULE exe = GetModuleHandleA(NULL);
-    fprintf(stderr, "b3port: CRASH: /GS stack cookie overwritten (a local buffer overrun) in the function returning "
+    fprintf(stderr, "deburn3: CRASH: /GS stack cookie overwritten (a local buffer overrun) in the function returning "
             "to exe+0x%lX\n", (DWORD)(size_t)_ReturnAddress() - (DWORD)(size_t)exe);
     ReportHere("stack cookie check");
     ExitProcess(4);

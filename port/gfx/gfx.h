@@ -157,7 +157,7 @@ bool Init(const InitDesc &desc);
 // - The picture's shape: 4:3, or 16:9 with PortSettings::widescreen ($B3_WIDESCREEN=1: the Xbox's own anamorphic
 //   widescreen, XGetVideoFlags reports XC_VIDEO_FLAGS_WIDESCREEN and the game projects 16:9 into its 640x480 buffer).
 // - The size: the picture fitted by its shape into the output resolution (PortSettings::resWidth x resHeight,
-//   b3port.ini resolution; Native = the window's client size, the desktop's in fullscreen, followed live), so a 4:3
+//   deburn3.ini resolution; Native = the window's client size, the desktop's in fullscreen, followed live), so a 4:3
 //   picture on 1920x1080 renders at 1440x1080 and Present shows it pillarboxed; 16:9 on 1600x1200 renders at
 //   1600x900, letterboxed. Scale X and Y are those sizes over the game's.
 // - A fixed factor instead (the old model, for scripted runs): $B3_RES_SCALE=<factor> (1-8, fractions allowed) or

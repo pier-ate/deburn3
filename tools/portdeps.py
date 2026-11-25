@@ -19,7 +19,7 @@ build/port/deps/<name>/. Nothing about the user or the project is sent: a plain 
   reader port/audio/ffmpeg/b3xmv.c into build/port/deps/b3xmv/b3xmv.dll + b3xmv.lib (LGPL 2.1+, its own DLL)
 
 tools/portbuild.py calls ensure() before compiling port/ and uses paths() for include paths, libraries and the
-DLLs it copies next to build/port/b3port.exe.
+DLLs it copies next to build/port/deburn3.exe.
 """
 import hashlib
 import os

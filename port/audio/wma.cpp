@@ -74,7 +74,7 @@ bool LoadDecoder()
         s_ok = 1;
 #endif
         if (!s_ok)
-            fprintf(stderr, "b3port: audio: b3wma.dll did not load: WMA music stays silent\n");
+            fprintf(stderr, "deburn3: audio: b3wma.dll did not load: WMA music stays silent\n");
         else if (Trace())
             fprintf(stderr, "audio: WMA decoder %s\n", b3wma_version());
     }
@@ -389,7 +389,7 @@ private:
     bool Fail(const char *why)
     {
         if (!m_failed)
-            fprintf(stderr, "b3port: audio: WMA decoder: %s\n", why);
+            fprintf(stderr, "deburn3: audio: WMA decoder: %s\n", why);
         m_failed = true;
         m_eof = true;   // report the end so the game moves on instead of waiting
         m_ready = true;

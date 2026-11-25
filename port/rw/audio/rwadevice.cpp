@@ -95,7 +95,7 @@ void *AudioLoadDspImage(int, const void *descp, int, int, int)
         fclose(f);
     }
     if (!ok) {
-        fprintf(stderr, "b3port: audio: cannot load the DSP effects image %s (%s): no effects\n", path, mapped);
+        fprintf(stderr, "deburn3: audio: cannot load the DSP effects image %s (%s): no effects\n", path, mapped);
         return &s_device;
     }
     if (d->reverbOn) {   // 0x20A540's default listener: the reverb silent until the game sets one

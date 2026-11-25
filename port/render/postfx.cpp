@@ -37,7 +37,7 @@ void CGraphicsManager::CompositeView(const float *view)
     if (b != s_logged || view[1] != s_loggedView) {   // once per change: the game's weight and ours
         s_logged = b;
         s_loggedView = view[1];
-        fprintf(stderr, "b3port: bloom %d%%: composite weight %.3f -> %.3f\n", b, view[1] > 2.0f ? 1.0f : view[1] * 0.5f,
+        fprintf(stderr, "deburn3: bloom %d%%: composite weight %.3f -> %.3f\n", b, view[1] > 2.0f ? 1.0f : view[1] * 0.5f,
                 (view[1] > 2.0f ? 1.0f : view[1] * 0.5f) * (b >= 100 ? 1.0f : b <= 0 ? 0.0f : (float)b / 100.0f));
     }
     if (b >= 100) {

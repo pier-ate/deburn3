@@ -155,12 +155,12 @@ extern "C" HRESULT WINAPI D3DDevice_CreateVertexShader(CONST DWORD *decl, CONST 
         PortXbeRestoreWords(function, 4);
         DWORD header = function[0], type = header & 0xFFFF, count = header >> 16;
         if (type != 0x2078 && type != 0x7778 && type != 0x7378)
-            fprintf(stderr, "b3port: xd3d: vertex shader header 0x%08lX not understood\n", (unsigned long)header);
+            fprintf(stderr, "deburn3: xd3d: vertex shader header 0x%08lX not understood\n", (unsigned long)header);
         if (count > XD3D_MAX_PROGRAM)
             count = XD3D_MAX_PROGRAM;
         if (unsigned n = PortXbeRestoreWords(function, 4 + count * 16))
             if (getenv("B3_SHADERLOG"))
-                fprintf(stderr, "b3port: xd3d: vertex program %p: %u words restored\n", (const void *)function, n);
+                fprintf(stderr, "deburn3: xd3d: vertex program %p: %u words restored\n", (const void *)function, n);
         vs.program.assign(function + 1, function + 1 + count * 4);
     }
     g_xd3d.vertexShaders.push_back(vs);

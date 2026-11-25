@@ -135,12 +135,12 @@ extern "C" HRESULT WINAPI Direct3D_CreateDevice(UINT, DWORD, void *, DWORD, D3DP
     D3D__pDevice = (D3DDevice *)s_device;
     XSyncDeviceFields();
     *out = (D3DDevice *)s_device;
-    fprintf(stderr, "b3port: D3D device %ux%u format 0x%X depth 0x%X multisample 0x%X flags 0x%X interval 0x%X\n", w, h,
+    fprintf(stderr, "deburn3: D3D device %ux%u format 0x%X depth 0x%X multisample 0x%X flags 0x%X interval 0x%X\n", w, h,
             (unsigned)pp->BackBufferFormat, (unsigned)zf, (unsigned)pp->MultiSampleType, (unsigned)pp->Flags,
             (unsigned)pp->FullScreen_PresentationInterval);
-    gfx::InitDesc d = {"Burnout 3 (PC port)", w, h};
+    gfx::InitDesc d = {"deburn3", w, h};
     if (!gfx::Init(d)) {
-        fprintf(stderr, "b3port: no graphics backend\n");
+        fprintf(stderr, "deburn3: no graphics backend\n");
         abort();
     }
     return S_OK;
@@ -258,9 +258,9 @@ static void Screenshot(DWORD frame)
     char name[64];
     snprintf(name, sizeof name, "shot_%lu.png", (unsigned long)frame);
     if (gfx::ReadBackBuffer(px.data(), w, h) && gfx::WritePng(name, px.data(), w, h))
-        fprintf(stderr, "b3port: wrote %s\n", name);
+        fprintf(stderr, "deburn3: wrote %s\n", name);
     else
-        fprintf(stderr, "b3port: no screenshot of frame %lu (backend %s)\n", (unsigned long)frame,
+        fprintf(stderr, "deburn3: no screenshot of frame %lu (backend %s)\n", (unsigned long)frame,
                 gfx::BackendName());
     // $B3_SHOTOUTPUT=1: also write the window's picture as the player sees it (the fitted image with its black bars,
     // at the output size: pc-port.md "PC settings") as out_<n>.png
@@ -270,7 +270,7 @@ static void Screenshot(DWORD frame)
             std::vector<uint8_t> op((size_t)ow * oh * 4);
             snprintf(name, sizeof name, "out_%lu.png", (unsigned long)frame);
             if (gfx::ReadOutput(op.data(), ow, oh) && gfx::WritePng(name, op.data(), ow, oh))
-                fprintf(stderr, "b3port: wrote %s (%ux%u)\n", name, ow, oh);
+                fprintf(stderr, "deburn3: wrote %s (%ux%u)\n", name, ow, oh);
         }
     }
     // $B3_SHOTRT=<data>[,<data>..]: also write those render targets (by their Xbox Data address), as rt_<data>_<n>.png;
@@ -290,7 +290,7 @@ static void Screenshot(DWORD frame)
         std::vector<uint8_t> rp((size_t)tw * th * 4);
         snprintf(name, sizeof name, "rt_%08lX_%lu.png", (unsigned long)all[i], (unsigned long)frame);
         if (gfx::ReadTexture(t, rp.data(), tw, th) && gfx::WritePng(name, rp.data(), tw, th))
-            fprintf(stderr, "b3port: wrote %s\n", name);
+            fprintf(stderr, "deburn3: wrote %s\n", name);
     }
     for (const char *p = rtEnv; p && *p;) {
         DWORD data = strtoul(p, (char **)&p, 16), tw, th;
@@ -304,14 +304,14 @@ static void Screenshot(DWORD frame)
         std::vector<uint8_t> rp((size_t)tw * th * 4);
         snprintf(name, sizeof name, "rt_%08lX_%lu.png", (unsigned long)data, (unsigned long)frame);
         if (gfx::ReadTexture(t, rp.data(), tw, th) && gfx::WritePng(name, rp.data(), tw, th))
-            fprintf(stderr, "b3port: wrote %s\n", name);
+            fprintf(stderr, "deburn3: wrote %s\n", name);
     }
 }
 
 // Frame pacing. The game's frame timer (CFrameTimer::Update 0x1B58E0) only catches up when it falls behind: it never
 // waits, because on the Xbox the swap waited for the NTSC vertical blank (59.94 Hz). The PC's present waits for the
 // monitor's refresh (or nothing with VSync off), so the swap paces itself to the Xbox rate: the frame limiter
-// setting (b3port.ini frame_limit, $B3_FPS=<hz>; default 59.94; 0 = unlimited, for unattended runs; read every frame,
+// setting (deburn3.ini frame_limit, $B3_FPS=<hz>; default 59.94; 0 = unlimited, for unattended runs; read every frame,
 // the PC SETTINGS screen changes it live). A high-resolution waitable timer sleeps most of the gap, a short spin takes
 // the rest; a frame that runs late resets the schedule instead of rushing to catch up.
 // The game simulates at least one 1/60 s step per Swap (CFrameTimer::Update(1, 4) never waits), so with the limiter
@@ -376,7 +376,7 @@ static int VirtualClock()
         const char *f = getenv("B3_FPS");
         s_on = v ? atoi(v) != 0 : (f && atof(f) == 0);
         if (s_on)
-            fprintf(stderr, "b3port: virtual game clock (59.94 Hz per Swap)\n");
+            fprintf(stderr, "deburn3: virtual game clock (59.94 Hz per Swap)\n");
     }
     return s_on;
 }
@@ -474,14 +474,14 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         double fps = s_lastF && secs > 0.0 ? (g_xd3d.frame - s_lastF) / secs : 0.0;
         s_lastT = now;
         s_lastF = g_xd3d.frame;
-        fprintf(stderr, "b3port: frame %lu (%lu draws, %lu vertices so far; %.0f fps)\n", (unsigned long)g_xd3d.frame,
+        fprintf(stderr, "deburn3: frame %lu (%lu draws, %lu vertices so far; %.0f fps)\n", (unsigned long)g_xd3d.frame,
                 (unsigned long)draws, (unsigned long)verts, fps);
         // $B3_WATCH=<va>[,<va>..]: dwords of game memory to follow (e.g. a task's state)
         const char *w = getenv("B3_WATCH");
         for (const char *p = w; p && *p;) {
             unsigned long va = strtoul(p, (char **)&p, 16);
             if (va >= 0x10000)
-                fprintf(stderr, "b3port:   [0x%08lX] = 0x%08lX\n", va, *(unsigned long *)(size_t)va);
+                fprintf(stderr, "deburn3:   [0x%08lX] = 0x%08lX\n", va, *(unsigned long *)(size_t)va);
             while (*p == ',' || *p == ' ')
                 p++;
         }
@@ -511,7 +511,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
                 else
                     memset((void *)(size_t)va, (int)val, n);
                 if (g_xd3d.frame == f)
-                    fprintf(stderr, "b3port: poke%s %lu x %02lX at 0x%08lX (frames %lu-%lu)\n", wide ? "32" : "", n, val,
+                    fprintf(stderr, "deburn3: poke%s %lu x %02lX at 0x%08lX (frames %lu-%lu)\n", wide ? "32" : "", n, val,
                             va, f, last);
             }
             while (*p && *p != ',')
@@ -544,7 +544,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         Screenshot(g_xd3d.frame);
     }
     if ((s_numShots && g_xd3d.frame >= s_lastShot) || (s_exitAt && g_xd3d.frame >= s_exitAt)) {
-        fprintf(stderr, "b3port: exiting after frame %lu\n", (unsigned long)g_xd3d.frame);
+        fprintf(stderr, "deburn3: exiting after frame %lu\n", (unsigned long)g_xd3d.frame);
         fflush(stderr);
         gfx::Shutdown();
         _exit(0);

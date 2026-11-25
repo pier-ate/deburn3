@@ -110,7 +110,7 @@ extern "C" DWORD WINAPI XInputGetState(HANDLE h, PXINPUT_STATE state)
         p->state.Gamepad = g;
         p->state.dwPacketNumber++;
         if (getenv("B3_INPUTLOG"))
-            fprintf(stderr, "b3port: pad %u: buttons 0x%04X A %u B %u start %u (frame %u)\n",
+            fprintf(stderr, "deburn3: pad %u: buttons 0x%04X A %u B %u start %u (frame %u)\n",
                     (unsigned)((size_t)h - 0x100), g.wButtons, g.bAnalogButtons[0], g.bAnalogButtons[1],
                     (g.wButtons & XINPUT_GAMEPAD_START) != 0, (unsigned)PortFrameNumber());
     }

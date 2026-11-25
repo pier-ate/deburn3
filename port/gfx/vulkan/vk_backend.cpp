@@ -135,7 +135,7 @@ State s;
 void Check(VkResult r, const char *what)
 {
     if (r != VK_SUCCESS) {
-        fprintf(stderr, "b3port: vulkan: %s failed (%d)\n", what, (int)r);
+        fprintf(stderr, "deburn3: vulkan: %s failed (%d)\n", what, (int)r);
         fflush(stderr);
         abort();
     }
@@ -271,7 +271,7 @@ VkDeviceSize RingAlloc(VkDeviceSize bytes, VkDeviceSize align, uint8_t **ptr)
     VkDeviceSize off = (f->ringOffset + align - 1) & ~(align - 1);
     if (off + bytes > kRingBytes) {
         if (bytes > kRingBytes) {
-            fprintf(stderr, "b3port: vulkan: %llu bytes do not fit the upload ring\n", (unsigned long long)bytes);
+            fprintf(stderr, "deburn3: vulkan: %llu bytes do not fit the upload ring\n", (unsigned long long)bytes);
             abort();
         }
         SubmitAndWait();
@@ -379,7 +379,7 @@ Texture CreateTextureImpl(const TextureDesc &dIn)
         ci.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
     ci.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (vkCreateImage(s.device, &ci, NULL, &im.image) != VK_SUCCESS) {
-        fprintf(stderr, "b3port: vulkan: cannot create a %ux%u image (format %d)\n", d.width, d.height, (int)im.format);
+        fprintf(stderr, "deburn3: vulkan: cannot create a %ux%u image (format %d)\n", d.width, d.height, (int)im.format);
         return 0;
     }
     VkMemoryRequirements req;
@@ -521,7 +521,7 @@ bool InitImpl(const InitDesc &desc)
         return false;
     PFN_vkGetInstanceProcAddr gipa = (PFN_vkGetInstanceProcAddr)SDL_Vulkan_GetVkGetInstanceProcAddr();
     if (!gipa) {
-        fprintf(stderr, "b3port: vulkan: no loader (%s)\n", SDL_GetError());
+        fprintf(stderr, "deburn3: vulkan: no loader (%s)\n", SDL_GetError());
         return false;
     }
     volkInitializeCustom(gipa);
@@ -530,7 +530,7 @@ bool InitImpl(const InitDesc &desc)
     const char *const *sdlExt = SDL_Vulkan_GetInstanceExtensions(&nExt);
     std::vector<const char *> exts(sdlExt, sdlExt + nExt);
     VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO};
-    app.pApplicationName = "b3port";
+    app.pApplicationName = "deburn3";
     app.apiVersion = loaderVersion >= VK_API_VERSION_1_3 ? VK_API_VERSION_1_3 : VK_API_VERSION_1_2;
     VkInstanceCreateInfo ici = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     ici.pApplicationInfo = &app;
@@ -543,12 +543,12 @@ bool InitImpl(const InitDesc &desc)
     }
     VkResult r = vkCreateInstance(&ici, NULL, &s.instance);
     if (r != VK_SUCCESS) {
-        fprintf(stderr, "b3port: vulkan: vkCreateInstance failed (%d)\n", (int)r);
+        fprintf(stderr, "deburn3: vulkan: vkCreateInstance failed (%d)\n", (int)r);
         return false;
     }
     volkLoadInstance(s.instance);
     if (!SDL_Vulkan_CreateSurface(s.window, s.instance, NULL, &s.surface)) {
-        fprintf(stderr, "b3port: vulkan: SDL_Vulkan_CreateSurface: %s\n", SDL_GetError());
+        fprintf(stderr, "deburn3: vulkan: SDL_Vulkan_CreateSurface: %s\n", SDL_GetError());
         return false;
     }
     uint32_t nPhys = 0;
@@ -594,7 +594,7 @@ bool InitImpl(const InitDesc &desc)
         }
     }
     if (!s.phys) {
-        fprintf(stderr, "b3port: vulkan: no device with graphics + present and dynamic rendering\n");
+        fprintf(stderr, "deburn3: vulkan: no device with graphics + present and dynamic rendering\n");
         return false;
     }
     vkGetPhysicalDeviceMemoryProperties(s.phys, &s.memProps);
@@ -631,14 +631,14 @@ bool InitImpl(const InitDesc &desc)
     dci.ppEnabledExtensionNames = dext.data();
     r = vkCreateDevice(s.phys, &dci, NULL, &s.device);
     if (r != VK_SUCCESS) {
-        fprintf(stderr, "b3port: vulkan: vkCreateDevice failed (%d)\n", (int)r);
+        fprintf(stderr, "deburn3: vulkan: vkCreateDevice failed (%d)\n", (int)r);
         return false;
     }
     volkLoadDevice(s.device);
     s.beginRendering = useKhrRendering ? vkCmdBeginRenderingKHR : vkCmdBeginRendering;
     s.endRendering = useKhrRendering ? vkCmdEndRenderingKHR : vkCmdEndRendering;
     vkGetDeviceQueue(s.device, s.queueFamily, 0, &s.queue);
-    fprintf(stderr, "b3port: vulkan: %s (api %u.%u.%u%s), BC %s\n", s.props.deviceName,
+    fprintf(stderr, "deburn3: vulkan: %s (api %u.%u.%u%s), BC %s\n", s.props.deviceName,
             VK_API_VERSION_MAJOR(s.props.apiVersion), VK_API_VERSION_MINOR(s.props.apiVersion),
             VK_API_VERSION_PATCH(s.props.apiVersion), useKhrRendering ? ", KHR dynamic rendering" : "",
             supported.textureCompressionBC ? "yes" : "NO");
@@ -657,7 +657,7 @@ bool InitImpl(const InitDesc &desc)
     for (auto &f : sf)
         if (f.format == VK_FORMAT_B8G8R8A8_UNORM && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
             s.swapFormat = f.format;
-    s.presentMode = PresentModeFor(PortSettingsGet().vsync);   // b3port.ini vsync / $B3_VSYNC
+    s.presentMode = PresentModeFor(PortSettingsGet().vsync);   // deburn3.ini vsync / $B3_VSYNC
     CreateSwapchain();
 
     // frames
@@ -960,7 +960,7 @@ VkFormat SupportedVertexFormat(VkFormat f)
         case VK_FORMAT_R8G8B8_UNORM: out = VK_FORMAT_R8G8B8A8_UNORM; break;
         default: break;
         }
-        fprintf(stderr, "b3port: vulkan: vertex format %d not supported, fetching %d\n", (int)f, (int)out);
+        fprintf(stderr, "deburn3: vulkan: vertex format %d not supported, fetching %d\n", (int)f, (int)out);
     }
     cache[(int)f] = out;
     return out;
@@ -1112,7 +1112,7 @@ VkPipeline GetPipeline(const PipelineState &ps)
     gci.layout = s.pipeLayout;
     VkPipeline p = VK_NULL_HANDLE;
     if (vkCreateGraphicsPipelines(s.device, s.pipeCache, 1, &gci, NULL, &p) != VK_SUCCESS) {
-        fprintf(stderr, "b3port: vulkan: pipeline creation failed\n");
+        fprintf(stderr, "deburn3: vulkan: pipeline creation failed\n");
         p = VK_NULL_HANDLE;
     }
     s.pipelines[key] = p;
@@ -1352,7 +1352,7 @@ bool PostShaders()
     s.overlayPS = CreateShaderImpl(STAGE_PIXEL, kOverlayPS);
     s.postOk = s.postVS && s.postResolve && s.postFxaa && s.postCas && s.overlayVS && s.overlayPS;
     if (!s.postOk)
-        fprintf(stderr, "b3port: vulkan: the post-processing shaders did not compile: anti-aliasing, sharpening and "
+        fprintf(stderr, "deburn3: vulkan: the post-processing shaders did not compile: anti-aliasing, sharpening and "
                         "the overlay are off\n");
     return s.postOk;
 }

@@ -150,7 +150,7 @@ void LogUnknown(DWORD fmt)
     static uint8_t seen[256];
     if (!seen[fmt & 0xFF]) {
         seen[fmt & 0xFF] = 1;
-        fprintf(stderr, "b3port: xd3d: texture format 0x%02lX not converted (magenta)\n", (unsigned long)fmt);
+        fprintf(stderr, "deburn3: xd3d: texture format 0x%02lX not converted (magenta)\n", (unsigned long)fmt);
     }
 }
 
@@ -272,7 +272,7 @@ gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
             fwrite(XMem(t->Data), 1, XFaceBytes(t) * (e.cube ? 6 : 1), f);
             fclose(f);
         }
-        fprintf(stderr, "b3port: xd3d: wrote %s (format 0x%02lX, %lux%lu, %lu levels, cache hash %016llX)\n", name,
+        fprintf(stderr, "deburn3: xd3d: wrote %s (format 0x%02lX, %lux%lu, %lu levels, cache hash %016llX)\n", name,
                 (unsigned long)fmt, (unsigned long)e.w, (unsigned long)e.h, (unsigned long)e.levels,
                 (unsigned long long)e.hash);
     }
@@ -291,7 +291,7 @@ gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
                     fwrite(XMem(t->Data), 1, XLevelBytes(fmt, e.w, e.h), f);
                     fclose(f);
                 }
-                fprintf(stderr, "b3port: xd3d: wrote %s (format 0x%02lX, %lux%lu, palette %p)\n", name,
+                fprintf(stderr, "deburn3: xd3d: wrote %s (format 0x%02lX, %lux%lu, palette %p)\n", name,
                         (unsigned long)fmt, (unsigned long)e.w, (unsigned long)e.h, (void *)palette);
             }
         }
@@ -352,7 +352,7 @@ gfx::Texture XRenderTargetFor(D3DSurface *s, bool depth)
     }
     t.tex = gfx::CreateTexture(d);
     s_targets[s->Data] = t;
-    fprintf(stderr, "b3port: xd3d: render target %lux%lu format 0x%02lX at 0x%08lX%s\n", (unsigned long)w,
+    fprintf(stderr, "deburn3: xd3d: render target %lux%lu format 0x%02lX at 0x%08lX%s\n", (unsigned long)w,
             (unsigned long)h, (unsigned long)fmt, (unsigned long)s->Data, depth ? " (depth)" : "");
     return t.tex;
 }

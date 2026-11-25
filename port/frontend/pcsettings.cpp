@@ -12,7 +12,7 @@
 // through the game's own screen life cycle (fade in, widgets released by CFeFade::Reset).
 //
 // Values change with left / right and apply at once (port/platform/settings.cpp PortSettingsSet). On a category page
-// A confirms (writes b3port.ini) and B cancels (restores the settings the page was entered with, keys included for
+// A confirms (writes deburn3.ini) and B cancels (restores the settings the page was entered with, keys included for
 // CONTROLS); both go back to the top page, whose B leaves the screen. On a key row A waits for a key (Escape or the
 // gamepad's B cancels); a key another action has is swapped onto that action.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -540,7 +540,7 @@ void CPcSettingsScreen::Slot0()
                 s_cursor[PAGE_KEYS1] = 0;
                 OpenPage(PAGE_KEYS1, true);
             } else {
-                PortSettingsSave();        // Confirm: the page's changes stay and go into b3port.ini
+                PortSettingsSave();        // Confirm: the page's changes stay and go into deburn3.ini
                 OpenPage(PAGE_TOP, false); // the game's option screens confirm through phase 4 too
             }
         } else if (def.action == kKeyMore) {

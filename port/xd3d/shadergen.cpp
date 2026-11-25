@@ -252,7 +252,7 @@ gfx::Shader XVertexProgramShader(XVertexShader &vs)
     vs.shader = gfx::CreateShader(gfx::STAGE_VERTEX, s.c_str());
     if (!vs.shader) {
         vs.failed = true;
-        fprintf(stderr, "b3port: xd3d: vertex program (%u instructions) did not translate\n", (unsigned)n);
+        fprintf(stderr, "deburn3: xd3d: vertex program (%u instructions) did not translate\n", (unsigned)n);
     }
     return vs.shader;
 }
@@ -470,7 +470,7 @@ gfx::Shader XFFPixelShader(const XFFPixelKey &key)
     s += "    return cur;\n}\n";
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
     if (!sh)
-        fprintf(stderr, "b3port: xd3d: fixed-function pixel shader did not compile\n");
+        fprintf(stderr, "deburn3: xd3d: fixed-function pixel shader did not compile\n");
     cache[k] = sh;
     return sh;
 }
@@ -677,7 +677,7 @@ gfx::Shader XCombinerPixelShader(const XCombinerKey &key)
     std::string s = CombinerHlsl(key);
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
     if (!sh)
-        fprintf(stderr, "b3port: xd3d: register-combiner pixel shader did not compile\n");
+        fprintf(stderr, "deburn3: xd3d: register-combiner pixel shader did not compile\n");
     cache[k] = sh;
     return sh;
 }

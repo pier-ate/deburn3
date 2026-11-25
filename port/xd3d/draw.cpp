@@ -379,7 +379,7 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
     static int s_reported;
     if (s_reported < 10 && getenv("B3_SHADERLOG")) {
         s_reported++;
-        fprintf(stderr, "b3port: xd3d: frame %lu: %u point sprites, size %g scale %d (%g %g %g) min %g max %g, stage "
+        fprintf(stderr, "deburn3: xd3d: frame %lu: %u point sprites, size %g scale %d (%g %g %g) min %g max %g, stage "
                 "colorops %lu %lu %lu %lu; first at %.0f,%.0f, %.1f px, z %.5f, diffuse %08lX; tex3 %s tci3 %lX "
                 "blend %lu %lX/%lX zfunc %lX ps %lX kill %lu/%lu\n", (unsigned long)g_xd3d.frame,
                 (unsigned)(s_out.size() / 6), size, (int)scale, a, b, c, minSize, maxSize,
@@ -404,7 +404,7 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
             const float *cr = g_xd3d.vsConstants[0x70 + r];
             pc[r] = cr[0] * p0[0] + cr[1] * p0[1] + cr[2] * p0[2] + cr[3];
         }
-        fprintf(stderr, "b3port: xd3d:   point (%.2f %.2f %.2f) eye(view) (%.2f %.2f %.2f) world.t (%.2f %.2f %.2f) "
+        fprintf(stderr, "deburn3: xd3d:   point (%.2f %.2f %.2f) eye(view) (%.2f %.2f %.2f) world.t (%.2f %.2f %.2f) "
                 "viewport %lu,%lu %lux%lu; through c[0x70]: ndc %.3f %.3f w %.3f\n", p0[0], p0[1], p0[2], eye[0], eye[1],
                 eye[2], g_xd3d.transforms[D3DTS_WORLD].m[3][0], g_xd3d.transforms[D3DTS_WORLD].m[3][1],
                 g_xd3d.transforms[D3DTS_WORLD].m[3][2], (unsigned long)vp.X, (unsigned long)vp.Y,
@@ -831,7 +831,7 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     if (!ps.vs || !ps.ps) {
         static int s_noShader;
         if (s_noShader++ < 5)
-            fprintf(stderr, "b3port: xd3d: draw dropped: no %s shader (vs 0x%lX ps 0x%lX)\n", ps.vs ? "pixel" : "vertex",
+            fprintf(stderr, "deburn3: xd3d: draw dropped: no %s shader (vs 0x%lX ps 0x%lX)\n", ps.vs ? "pixel" : "vertex",
                     (unsigned long)g_xd3d.vertexShader, (unsigned long)g_xd3d.pixelShader);
         return;
     }
@@ -1029,7 +1029,7 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     static int s_traced;
     if (s_traceEnv && s_traced < 4 && g_xd3d.textures[0] && g_xd3d.textures[0]->Data == strtoul(s_traceEnv, NULL, 16)) {
         s_traced++;
-        fprintf(stderr, "b3port: xd3d: frame %lu draw with texture %s, colour args %lu/%lu, callers (exe+):",
+        fprintf(stderr, "deburn3: xd3d: frame %lu draw with texture %s, colour args %lu/%lu, callers (exe+):",
                 (unsigned long)g_xd3d.frame, s_traceEnv, (unsigned long)TSS(0, TSS_COLOROP),
                 (unsigned long)TSS(0, TSS_COLORARG1));
         void **fp = (void **)_AddressOfReturnAddress() - 1;
@@ -1275,7 +1275,7 @@ extern "C" void WINAPI D3DDevice_SetVertexDataColor(INT reg, D3DCOLOR color)
 extern "C" DWORD *WINAPI D3DDevice_BeginPush(DWORD count)
 {
     if (count > sizeof(g_xd3d.pushBuffer) / 4) {
-        fprintf(stderr, "b3port: xd3d: BeginPush(%u) is larger than the scratch buffer\n", (unsigned)count);
+        fprintf(stderr, "deburn3: xd3d: BeginPush(%u) is larger than the scratch buffer\n", (unsigned)count);
         abort();
     }
     return g_xd3d.pushBuffer;
@@ -1329,7 +1329,7 @@ extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
             static bool s_warned;
             if (!s_warned) {
                 s_warned = true;
-                fprintf(stderr, "b3port: xd3d: push-buffer method 0x%04lX skipped\n", (unsigned long)method);
+                fprintf(stderr, "deburn3: xd3d: push-buffer method 0x%04lX skipped\n", (unsigned long)method);
             }
         }
     }
@@ -1380,7 +1380,7 @@ extern "C" HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD index, UINT *r
             static int s_logged;
             if (s_logged < 8 && getenv("B3_SHADERLOG") && g_xd3d.frame > 6000 && (g_xd3d.frame % 50) == 0) {
                 s_logged++;
-                fprintf(stderr, "b3port: xd3d: frame %lu: visibility test %lu: %lu samples\n",
+                fprintf(stderr, "deburn3: xd3d: frame %lu: visibility test %lu: %lu samples\n",
                         (unsigned long)g_xd3d.frame, (unsigned long)index, (unsigned long)samples);
             }
             return S_OK;

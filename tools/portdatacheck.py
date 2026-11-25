@@ -438,7 +438,7 @@ def source_of(obj):
 
 
 def default_map():
-    exe = os.environ.get("B3_PORT_EXE", "b3port.exe")
+    exe = os.environ.get("B3_PORT_EXE", "deburn3.exe")
     return os.path.join(ROOT, "build", "port", os.path.splitext(exe)[0] + ".map")
 
 

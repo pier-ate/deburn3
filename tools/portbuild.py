@@ -1,14 +1,14 @@
 """PC-port build census: compile every src/ TU for Win32 x86 with a modern MSVC against port/include shims.
 
 usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-substr ..]
-       --link: link every object into build/port/b3port.exe and tally the unresolved symbols by owner
+       --link: link every object into build/port/deburn3.exe and tally the unresolved symbols by owner
        (game = a function not decompiled yet, xbox-api / renderware / ea-online = port layers to write)
        -> build/reports/portlink.tsv
        --data: also generate the data definitions (tools/portdata.py, from the first link's log) and link again
        (build/port/link2.log; the report then describes the second link)
        Linking fetches the third-party dependencies first (tools/portdeps.py: Vulkan headers, volk, SDL3, DXC into
        build/port/deps/), adds their include paths to port/ sources only, links SDL3.lib delay-loaded, and copies
-       SDL3.dll and dxc.exe (+ its DLLs) next to build/port/b3port.exe. It also builds b3wma.dll (FFmpeg's WMA v2
+       SDL3.dll and dxc.exe (+ its DLLs) next to build/port/deburn3.exe. It also builds b3wma.dll (FFmpeg's WMA v2
        decoder, portdeps.build_wma) and b3xmv.dll (FFmpeg's WMV2 decoder for the XMV movies, portdeps.build_xmv),
        delay-loaded and copied next to the exe the same way.
 
@@ -540,7 +540,7 @@ def write_traps(log, path):
     lines = ["// tools/portbuild.py: traps for every symbol the port does not provide yet (generated; build/ only).",
              "#include <stdio.h>", "#include <stdlib.h>",
              'extern "C" void __cdecl PortTrap(const char *name) {',
-             '    fprintf(stderr, "b3port: TRAP: %s is not ported yet\\n", name);', "    fflush(stderr);",
+             '    fprintf(stderr, "deburn3: TRAP: %s is not ported yet\\n", name);', "    fflush(stderr);",
              "    abort();", "}"]
     nf = nd = 0
     for k, (sym, pretty) in enumerate(sorted(syms.items())):
@@ -708,13 +708,13 @@ def main():
             extra += compile_many([(os.path.join(ROOT, "build", "port", "data", "portdata_abs.asm"),
                                     "data__portdata_abs")], env, compiler, jobs)
             link(env, results, extra, "link2.log")
-            # third link: traps for what is still missing -> a linking executable (build/port/b3port.exe)
+            # third link: traps for what is still missing -> a linking executable (build/port/deburn3.exe)
             traps = os.path.join(ROOT, "build", "port", "data", "porttraps.cpp")
             nf, nd = write_traps(os.path.join(ROOT, "build", "port", "link2.log"), traps)
             extra += compile_many([(traps, "data__porttraps")], env, compiler, jobs)
             ok = link(env, results, extra, "link3.log", report=False)
             print(f"traps: {nf} functions, {nd} data symbols; executable: "
-                  f"{'build/port/' + os.environ.get('B3_PORT_EXE', 'b3port.exe') if ok else 'NOT LINKED (build/port/link3.log)'}")
+                  f"{'build/port/' + os.environ.get('B3_PORT_EXE', 'deburn3.exe') if ok else 'NOT LINKED (build/port/link3.log)'}")
             if ok:
                 # game globals with port-side storage vs the XBE (agent 16): one summary line, the rows in
                 # build/reports/portdatacheck.tsv (a few seconds once the harness references are cached)
@@ -763,7 +763,7 @@ def link(env, results, extra=(), log_name="link.log", report=True):
         f.write("\n".join(f'"{o}"' for o in objs))
     # $B3_PORT_EXE: another file name in build/port/ (beside the DLLs), so a build does not fail on, or replace,
     # an exe that another run is using
-    out = os.path.join(ROOT, "build", "port", os.environ.get("B3_PORT_EXE", "b3port.exe"))
+    out = os.path.join(ROOT, "build", "port", os.environ.get("B3_PORT_EXE", "deburn3.exe"))
     r = subprocess.run([linker, "/nologo", "/SUBSYSTEM:CONSOLE", "/MACHINE:X86", "/SAFESEH:NO", f"/OUT:{out}",
                         f"/MAP:{out[:-4]}.map",
                         # based at 0x10000 with no relocations: the image's .xbox section reserves the Xbox data

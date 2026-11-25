@@ -26,7 +26,7 @@ bool s_ready;
 
 void Fail(const char *what)
 {
-    fprintf(stderr, "b3port: contiguous memory: %s (error %lu)\n", what, GetLastError());
+    fprintf(stderr, "deburn3: contiguous memory: %s (error %lu)\n", what, GetLastError());
     fflush(stderr);
     abort();
 }
@@ -114,7 +114,7 @@ void *PortContiguousAlloc(unsigned long size, unsigned long alignment)
     }
     LeaveCriticalSection(&s_lock);
     if (!result)
-        fprintf(stderr, "b3port: contiguous memory: no room for %lu bytes\n", size);
+        fprintf(stderr, "deburn3: contiguous memory: no room for %lu bytes\n", size);
     return result;
 }
 
@@ -134,7 +134,7 @@ void PortContiguousFree(void *block)
         }
     }
     LeaveCriticalSection(&s_lock);
-    fprintf(stderr, "b3port: contiguous memory: free of an unknown block %p\n", block);
+    fprintf(stderr, "deburn3: contiguous memory: free of an unknown block %p\n", block);
 }
 
 // ---- the XAPI / kernel entry points ----

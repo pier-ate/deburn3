@@ -121,7 +121,7 @@ void Apply()
     for (int i = 0; i < kSlots; i++)
         changed = changed || s_slotK[i] != before[i];
     if (changed && (k != 1.0f || s_lodK != 1.0f))
-        fprintf(stderr, "b3port: Widescreen Fill x%.4f / vehicle detail: views %.3f/%.3f %.3f/%.3f (ratio/scale), LOD x%g\n", k,
+        fprintf(stderr, "deburn3: Widescreen Fill x%.4f / vehicle detail: views %.3f/%.3f %.3f/%.3f (ratio/scale), LOD x%g\n", k,
                 *SlotField(0, 0x74), *SlotField(0, 0x70), *SlotField(1, 0x74), *SlotField(1, 0x70), s_lodK);
 }
 

@@ -148,7 +148,7 @@ static void Recompute()
     s_backend->rescaleTargets();
     uint32_t ow, oh;
     OutputSize(&ow, &oh);
-    fprintf(stderr, "b3port: graphics: internal resolution %ux%u (x%g, x%g%s), shown at %.3f:1 in %ux%u\n",
+    fprintf(stderr, "deburn3: graphics: internal resolution %ux%u (x%g, x%g%s), shown at %.3f:1 in %ux%u\n",
             ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY,
             s_ssaa == 3 ? ", supersampled 3x3" : s_ssaa == 2 ? ", supersampled 2x2" : "", s_aspect, ow, oh);
 }
@@ -208,7 +208,7 @@ bool Init(const InitDesc &descIn)
     } else {
         s_backend = &kVulkanBackend;
         if (want && strcmp(want, "vulkan"))
-            fprintf(stderr, "b3port: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
+            fprintf(stderr, "deburn3: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
         const PortSettings &st = PortSettingsGet();
         s_fixed = FixedScaleFromEnvironment(desc);
         s_wide = st.widescreen;
@@ -231,12 +231,12 @@ bool Init(const InitDesc &descIn)
     }
     if (s_backend->init(desc)) {
         Refit();
-        fprintf(stderr, "b3port: graphics backend: %s, internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
+        fprintf(stderr, "deburn3: graphics backend: %s, internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
                 s_backend->name, ScaledW(desc.width), ScaledH(desc.height), s_scaleX, s_scaleY, s_aspect);
         return true;
     }
     if (s_backend != &kHeadlessBackend) {
-        fprintf(stderr, "b3port: the %s backend did not start; running headless\n", s_backend->name);
+        fprintf(stderr, "deburn3: the %s backend did not start; running headless\n", s_backend->name);
         s_backend = &kHeadlessBackend;
         s_scaleX = s_scaleY = 1.0f;
         return s_backend->init(desc);

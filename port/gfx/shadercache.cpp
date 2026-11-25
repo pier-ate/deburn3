@@ -68,7 +68,7 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
     std::string src = dir + "/" + name + ".hlsl";
     FILE *f = fopen(src.c_str(), "wb");
     if (!f) {
-        fprintf(stderr, "b3port: shader cache: cannot write %s\n", src.c_str());
+        fprintf(stderr, "deburn3: shader cache: cannot write %s\n", src.c_str());
         return false;
     }
     fwrite(hlsl, 1, strlen(hlsl), f);
@@ -94,7 +94,7 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
     args[n] = NULL;
     SDL_Process *p = SDL_CreateProcess(args, false);
     if (!p) {
-        fprintf(stderr, "b3port: cannot run %s: %s\n", dxc.c_str(), SDL_GetError());
+        fprintf(stderr, "deburn3: cannot run %s: %s\n", dxc.c_str(), SDL_GetError());
         return false;
     }
     int code = -1;
@@ -107,11 +107,11 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
     if (!done) {
         SDL_KillProcess(p, true);
         SDL_WaitProcess(p, true, &code);
-        fprintf(stderr, "b3port: dxc timed out on %s\n", src.c_str());
+        fprintf(stderr, "deburn3: dxc timed out on %s\n", src.c_str());
     }
     SDL_DestroyProcess(p);
     if (!done || code != 0) {
-        fprintf(stderr, "b3port: shader %s did not compile (dxc exit %d)\n", src.c_str(), code);
+        fprintf(stderr, "deburn3: shader %s did not compile (dxc exit %d)\n", src.c_str(), code);
         remove(tmp.c_str());
         return false;
     }

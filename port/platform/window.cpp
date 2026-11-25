@@ -10,7 +10,7 @@
 // rs, and sleft sright sup sdown (the left stick at full deflection). Example: B3_INPUT=300:start,420:a,900:rt:600,
 // 900:1/rt:600. A scripted run ignores the host's devices unless $B3_HOSTINPUT=1. `frame:key<scancode>` is a keyboard
 // key for the PC SETTINGS bindings screen's capture (e.g. 9000:key9 = F).
-// The keyboard map comes from the settings (port/include/port/settings.h: b3port.ini [keys]).
+// The keyboard map comes from the settings (port/include/port/settings.h: deburn3.ini [keys]).
 #include <port/settings.h>
 #include <port/window.h>
 
@@ -74,7 +74,7 @@ void ParseScript()
             got = sscanf(tok, "%u:%31[a-z]:%u", &frame, name, &frames) + 1;
         }
         if (got < 3 || port > 3) {
-            fprintf(stderr, "b3port: B3_INPUT: cannot parse '%s'\n", tok);
+            fprintf(stderr, "deburn3: B3_INPUT: cannot parse '%s'\n", tok);
             continue;
         }
         bool found = false;
@@ -86,9 +86,9 @@ void ParseScript()
             }
         }
         if (!found)
-            fprintf(stderr, "b3port: B3_INPUT: unknown button '%s'\n", name);
+            fprintf(stderr, "deburn3: B3_INPUT: unknown button '%s'\n", name);
     }
-    fprintf(stderr, "b3port: scripted input: %d presses\n", s_numScript);
+    fprintf(stderr, "deburn3: scripted input: %d presses\n", s_numScript);
 }
 
 int16_t NegAxis(int16_t v) { return v == -32768 ? 32767 : (int16_t)-v; }
@@ -126,7 +126,7 @@ void ReadGamepad(SDL_Gamepad *g, PortPadState *p)
 int s_capture;            // 0 idle, 1 waiting for a key, 2 waiting for every key to be released
 int s_captured = -1;      // the scancode caught (-1 none yet, 0 cancelled with Escape)
 
-// The keyboard on pad 0, through the key map of the settings (b3port.ini [keys]; PC SETTINGS > keys). Enter on the
+// The keyboard on pad 0, through the key map of the settings (deburn3.ini [keys]; PC SETTINGS > keys). Enter on the
 // keypad is a second Start and Backspace a second Back while those two keep their default keys.
 void ReadKeyboard(PortPadState *p)
 {
@@ -171,7 +171,7 @@ void OpenGamepad(SDL_JoystickID id)
         if (!g) {
             g = SDL_OpenGamepad(id);
             if (g)
-                fprintf(stderr, "b3port: gamepad '%s' connected\n", SDL_GetGamepadName(g));
+                fprintf(stderr, "deburn3: gamepad '%s' connected\n", SDL_GetGamepadName(g));
             return;
         }
     }
@@ -233,11 +233,11 @@ SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t 
     if (s_window)
         return s_window;
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
-        fprintf(stderr, "b3port: SDL_Init: %s\n", SDL_GetError());
+        fprintf(stderr, "deburn3: SDL_Init: %s\n", SDL_GetError());
         return NULL;
     }
     s_lock = SDL_CreateMutex();
-    // the fullscreen setting (b3port.ini fullscreen, $B3_FULLSCREEN=1) starts in borderless fullscreen (F11 toggles it
+    // the fullscreen setting (deburn3.ini fullscreen, $B3_FULLSCREEN=1) starts in borderless fullscreen (F11 toggles it
     // while running, as does PC SETTINGS)
     SDL_WindowFlags flags = (SDL_WindowFlags)(sdlFlags | SDL_WINDOW_RESIZABLE);
     if (PortSettingsGet().fullscreen)
@@ -245,7 +245,7 @@ SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t 
     ClampToDesktop(&width, &height);
     s_window = SDL_CreateWindow(title, width, height, flags);
     if (!s_window) {
-        fprintf(stderr, "b3port: SDL_CreateWindow: %s\n", SDL_GetError());
+        fprintf(stderr, "deburn3: SDL_CreateWindow: %s\n", SDL_GetError());
         return NULL;
     }
     int n = 0;
@@ -277,12 +277,12 @@ void PortWindowPump()
         switch (ev.type) {
         case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-            fprintf(stderr, "b3port: window closed\n");
+            fprintf(stderr, "deburn3: window closed\n");
             fflush(stderr);
             _exit(0);
         case SDL_EVENT_KEY_DOWN:
             // F11: borderless fullscreen on / off (SDL3's default fullscreen: the desktop mode, no mode change); it is
-            // the fullscreen setting, kept in b3port.ini
+            // the fullscreen setting, kept in deburn3.ini
             if (ev.key.key == SDLK_F11 && !ev.key.repeat) {
                 PortSettings st = PortSettingsGet();
                 st.fullscreen = !(SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN);
@@ -318,7 +318,7 @@ void PortWindowPump()
             if (sscanf(p, "%u:%dx%d", &fr, &w, &h) == 3 && fr == f && w > 0 && h > 0) {
                 SDL_SetWindowSize(s_window, w, h);
                 SDL_SyncWindow(s_window);
-                fprintf(stderr, "b3port: window resized to %dx%d (B3_RESIZE)\n", w, h);
+                fprintf(stderr, "deburn3: window resized to %dx%d (B3_RESIZE)\n", w, h);
             }
             p = strchr(p, ',');
             if (p)
@@ -339,7 +339,7 @@ void PortWindowPump()
 }
 
 // Rumble: the Xbox motors run at the last speeds set until changed; SDL rumble has a duration, so the wanted speeds
-// are kept per pad and re-sent from the pump. The rumble setting (b3port.ini rumble, $B3_RUMBLE=0) turns it off, live:
+// are kept per pad and re-sent from the pump. The rumble setting (deburn3.ini rumble, $B3_RUMBLE=0) turns it off, live:
 // the pump sends 0 while it is off.
 static uint16_t s_rumble[4][2];
 static uint64_t s_rumbleSent[4];

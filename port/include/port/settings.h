@@ -1,6 +1,6 @@
 // PC port: the player's settings (port/platform/settings.cpp; docs/research/pc-port.md "PC settings").
 //
-// One table of settings, read from b3port.ini in the working directory (the run folder, beside disc/ and hdd/;
+// One table of settings, read from deburn3.ini in the working directory (the run folder, beside disc/ and hdd/;
 // $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
 // override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
 // B3_AUDIO_VOLUME, B3_RUMBLE, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,

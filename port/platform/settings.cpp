@@ -1,4 +1,4 @@
-// PC port: the player's settings and b3port.ini (port/include/port/settings.h; pc-port.md "PC settings").
+// PC port: the player's settings and deburn3.ini (port/include/port/settings.h; pc-port.md "PC settings").
 //
 // One table (kTable) describes every value setting: its ini section and key, its environment override and how it is
 // parsed. Load order: the defaults, then the file (unless the run has none), then the environment. The file is only
@@ -173,7 +173,7 @@ void Load(const char *path, PortSettings &s)
                     if (code >= 0)
                         s.keys[a] = code;
                     else
-                        fprintf(stderr, "b3port: %s: unknown key '%s' for %s\n", path, val, key);
+                        fprintf(stderr, "deburn3: %s: unknown key '%s' for %s\n", path, val, key);
                 }
             }
             continue;
@@ -191,7 +191,7 @@ void EnsureLoaded()
         return;
     s_loaded = true;
     PortSettingsDefaults(&s_cur);
-    // the file: $B3_INI (empty = none), else b3port.ini in the working directory unless the run is scripted
+    // the file: $B3_INI (empty = none), else deburn3.ini in the working directory unless the run is scripted
     const char *ini = getenv("B3_INI");
     if (ini) {
         s_hasFile = *ini != 0;
@@ -199,18 +199,29 @@ void EnsureLoaded()
             strncpy(s_path, ini, sizeof s_path - 1);
     } else if (!PortRunScripted()) {
         s_hasFile = true;
-        strcpy(s_path, "b3port.ini");
+        strcpy(s_path, "deburn3.ini");
     }
-    if (s_hasFile)
-        Load(s_path, s_cur);
+    bool migrated = false;
+    if (s_hasFile) {
+        // the port was called b3port until 2026-11-25: an old b3port.ini is read once, and the next save writes
+        // deburn3.ini
+        if (!ini && GetFileAttributesA(s_path) == INVALID_FILE_ATTRIBUTES &&
+            GetFileAttributesA("b3port.ini") != INVALID_FILE_ATTRIBUTES) {
+            fprintf(stderr, "deburn3: settings: reading the old b3port.ini (saved as %s from now on)\n", s_path);
+            Load("b3port.ini", s_cur);
+            migrated = true;
+        } else {
+            Load(s_path, s_cur);
+        }
+    }
     s_file = s_cur;
     // the environment wins
     for (const Entry &e : kTable)
         if (const char *v = e.env ? getenv(e.env) : NULL)
             SetFromString(s_cur, e, v, e.envScale);
     // $B3_RES_HEIGHT (pixels) is resolved by the graphics backend, which knows the game's height (gfx.cpp)
-    if (s_hasFile)
-        fprintf(stderr, "b3port: settings: %s%s\n", s_path,
+    if (s_hasFile && !migrated)
+        fprintf(stderr, "deburn3: settings: %s%s\n", s_path,
                 GetFileAttributesA(s_path) == INVALID_FILE_ATTRIBUTES ? " (not there yet: defaults)" : "");
 }
 
@@ -347,7 +358,7 @@ bool PortSettingsSave()
     snprintf(tmp, sizeof tmp, "%s.tmp", s_path);
     FILE *f = fopen(tmp, "w");
     if (!f) {
-        fprintf(stderr, "b3port: settings: cannot write %s\n", tmp);
+        fprintf(stderr, "deburn3: settings: cannot write %s\n", tmp);
         return false;
     }
     fprintf(f, "; Burnout 3 PC port settings (Driver Details > Settings > PC Settings writes this file).\n"
@@ -378,6 +389,6 @@ bool PortSettingsSave()
     fclose(f);
     if (ok)
         ok = MoveFileExA(tmp, s_path, MOVEFILE_REPLACE_EXISTING) != 0;
-    fprintf(stderr, "b3port: settings: %s %s\n", ok ? "saved" : "could not save", s_path);
+    fprintf(stderr, "deburn3: settings: %s %s\n", ok ? "saved" : "could not save", s_path);
     return ok;
 }

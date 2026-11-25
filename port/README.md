@@ -1,6 +1,6 @@
-# Burnout 3 PC port: changes from the original game
+# deburn3: the Burnout 3 PC port, and its changes from the original game
 
-The PC port builds the matched decompilation in `src/` unchanged and adds everything PC-specific under `port/`.
+deburn3 (called b3port until 2026-11-25) builds the matched decompilation in `src/` unchanged and adds everything PC-specific under `port/`.
 This file lists what the port **adds to or changes about the original Xbox game**: PC features, and bugs of the
 original that the port fixes.
 
@@ -14,10 +14,10 @@ the section named.
 ```powershell
 cd D:\Projects\burnout3recomp\build\port\run
 $env:B3_XBE = "D:\Projects\burnout3recomp\orig\default.xbe"
-..\b3port.exe
+..\deburn3.exe
 ```
 
-Settings are saved to `b3port.ini` in the run folder. The `B3_*` environment variables override the file, and
+Settings are saved to `deburn3.ini` in the run folder. The `B3_*` environment variables override the file, and
 scripted test runs never read or write it.
 
 ## PC features
