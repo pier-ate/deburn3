@@ -73,10 +73,22 @@ extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share,
     return h;
 }
 
+// The Xbox closes a find handle with CloseHandle (its FindClose is NtClose); Win32 needs FindClose, and CloseHandle on a
+// Win32 find handle fails and leaks the search's directory handle and buffer. The game's only FindFirstFile,
+// CSaveDevice::FindSave 0x1B45E0 (every save-slot lookup: each autosave, the load list), reads the first entry and
+// calls CloseHandle (soak test, agent 29: one leaked U:\<save> directory handle per lookup, 21 after ~10 crash
+// events). So the search ends here and the caller gets a plain kernel handle for its CloseHandle. FindNextFile on it
+// is not supported (no game caller).
 extern "C" HANDLE WINAPI PortFindFirstFileA(LPCSTR name, LPWIN32_FIND_DATAA data)
 {
     char path[MAX_PATH];
-    return ::FindFirstFileA(PortMapPath(name, path), data);
+    HANDLE find = ::FindFirstFileA(PortMapPath(name, path), data);
+    if (find == INVALID_HANDLE_VALUE)
+        return find;
+    ::FindClose(find);
+    HANDLE token = ::CreateEventA(NULL, TRUE, TRUE, NULL);
+    SetLastError(ERROR_SUCCESS);
+    return token ? token : INVALID_HANDLE_VALUE;
 }
 
 extern "C" BOOL WINAPI PortGetDiskFreeSpaceExA(LPCSTR dir, PULARGE_INTEGER avail, PULARGE_INTEGER total,

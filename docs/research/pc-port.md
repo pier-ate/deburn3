@@ -2091,3 +2091,63 @@ profile's levels, so Burning Lap stayed locked), Crash Party, Road Rage 2P.
 xemurun notes: a second xemu started 4 s after another on the next port sometimes stalled before the first anchor
 (`macro incomplete ... step 1/8`); a retry on a third port worked. The base profile plays the crash-training video
 (~128 s) before the first Crash event; key times after SELECT MODE must leave room for it.
+
+### Soak test (agent 29, 2026-11-26): 15 h of game time, no crash / trap / hang; one handle leak fixed, one soft-lock open
+
+Exe: the committed HEAD (7ac0251d) built in the worktree D:\Projects\deburn3-soak; runs, logs and charts in
+build/agent_port29/: `soak.ps1` (runner: own HDD / cache / output dir, muted, hard timeout, samples working set,
+private bytes, handles, threads, GDI / USER objects every 30 s into out_<tag>/res.csv), `launch.sh` (one segment),
+`gen.py` (input plans), `analyze.py` (failures, events, fps per 30k frames, watches, `<tag>_res.png` charts),
+`handles.ps1` / `hsnap.ps1` (a process's handles by object type, disk File handles by path), `<tag>_a.png` sheets.
+
+**Self-sustaining event loops in 256 presses.** After the fresh-profile menu path, rt is held for the whole run and
+`a` is pressed every 1,500 frames: the results screens, Continue, autosave and the menus' remembered selections lead
+back into the same event (Single Event's Region defaults to Random), so one script plays an event every ~30k frames
+for 300k frames (`gen.py race|rr|crash|ta|mp`). 2P split screen alternates `a` / `1/a` with both pads holding rt.
+`pause`: pause > Restart > YES, later pause > Quit > YES and back in, every 9,000 frames. World Tour needs rt released
+now and then (`wt3`: rt, then lt + a stick side) or the car stays pinned against a fence.
+
+| Mode | Game time (Vulkan / headless) | Events | Runs |
+|---|---|---|---|
+| Single Event race (Random region) | 119 / 84 min | 22 | cal1, s1race, s8race |
+| Road Rage | 84 / 84 min | 25 | s9rr, s2rr |
+| Crash | 84 / 131 min | 61 | s10crash, s3crash, f1crash (fixed exe) |
+| Multiplayer race, 2 pads, split screen | 76 min | 9 | s4mp |
+| Time Attack (one continuous session) | 83 min | 3 | s7ta |
+| World Tour (fresh profile, poked wins in s5wt*) | 114 min | ~8 | s5wt, s5wt2, s5wt3, r1wt-r3wt |
+| Pause > Restart / Quit cycles (10 + 10) | 7 / 31 min | 21 | ptest, s6pause |
+
+~898 min of game time in ~12,400 s of process wall time (up to six runs in parallel; 150-600 fps unpaced).
+
+**Clean:** no TRAP, crash report or B3_HANGDUMP in any run; every run exited 0 or was stopped by me. Private bytes
+plateau (Vulkan ~255-292 MB, headless ~30-36 MB) after the first events and stay flat for the remaining hours;
+threads 15-23 (Vulkan) / 5-8 (headless), GDI 12, USER 22-23, flat. Texture cache entries (texcache.cpp s_textures,
+watched at its map address) cycle 0-300 with the events and never accumulate; contiguous-memory blocks stay at 38
+used / 8 free ranges; the one-shot voice pool's free count (0x40E0C8, B3_AUDIOPOOL's CSoundPlayer) returns to
+130-140 between events (min 61 in a race). Race-phase fps per event is flat over 9 events (s1race_res.png); no
+frame-time creep.
+
+**Fixed (port, main tree port/platform/xapi.cpp): a directory handle leaked per save lookup.** Handles grew ~1 per
+event in every mode that autosaves (s3crash 105 -> 125 over 24 crash events, s10crash 460 -> 477; the pause run,
+which never autosaves, stayed flat at 103). handles.ps1 showed them as File handles on the save's
+`hdd\u\<12 hex>` folder. CSaveDevice::FindSave 0x1B45E0 (src/cg1/fs/savedevice.cpp) calls FindFirstFile on the save
+file and closes the result with CloseHandle, as the Xbox allows (its FindClose is NtClose); on Win32 that CloseHandle
+fails and the search's directory handle and buffer leak. PortFindFirstFileA now ends the search itself and returns
+a plain event handle for the game's CloseHandle (FindNextFile on it is unsupported: no game caller). Verified with
+the same change in a scratch worktree (f1crash: 13 crash events with autosaves, handles flat at 111).
+
+**Open: a World Tour soft-lock in the lake on US C3_V1 (repeats every run, not compared with the original).**
+With the wt3 unstick presses the car turns round and races the wrong way (road node of g_roadSegs[6] 0x60EA5C
+falling 0x3A7 -> 0x318 at 176 mph), leaves the road into the lake, and from then on the event never ends: every
+respawn puts it on g_roadSegs[5] (0x60EA54) nodes 0x31E-0x320, it rolls forward 3-4 nodes at 8-38 mph, drops into
+the water ("Air bonus", "Cut without wings!") and crashes again; 11+ minutes of game time (r1wt, r3wt; watches
+0x73BA94 m_seg / 0x73BA98 m_node / 0x73BA9C progress of racerPool[0]). The placement (Func_18C940 0x18C940 ->
+Func_18E3E0 0x18E3E0, src/vehicle/vehiclemodel.cpp) was checked against the XBE: same branches, same constants
+(0.2 / 0.8 / 0.5 lane, up 1.0), same Lerp operand order. Whether the original also respawns there (segment 5 looks
+like a branch whose next nodes run off into the water) needs the same spot in xemu; until then it is not known to
+be a port or decomp bug. A human player would not normally get there (wrong-way off-road at speed).
+
+Script notes: B3_POKE 0x73B8A0 held for a whole run (agent 15's win poke) writes racer +0x16D0, the result block's
+first short, also during the race; the soft-lock reproduced without it. A WT run with only `a` presses ends pinned
+against a fence (1 mph) because rt is never released; the unpaced port is not deterministic between runs (r1wt and
+r2wt diverge before frame 14000), so frame-timed repros need a few tries.
