@@ -3,7 +3,7 @@
 // One table of settings, read from b3port.ini in the working directory (the run folder, beside disc/ and hdd/;
 // $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
 // override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
-// B3_AUDIO_VOLUME, B3_RUMBLE). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
+// B3_AUDIO_VOLUME, B3_RUMBLE, B3_HUD43). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
 // file unless $B3_INI names one, so unattended tests behave exactly as before the file existed.
 //
 // The game's own PC SETTINGS screen (port/frontend/pcsettings.cpp) changes them through PortSettingsSet, which applies
@@ -20,12 +20,22 @@ enum PortKeyAction {
     PK_COUNT
 };
 
+// The 2D's shape with widescreen on (pc-port.md "HUD and menus at 4:3 in widescreen"): the game draws its HUD and
+// menus for a 4:3 640x480 screen, which the anamorphic 16:9 picture stretches 33 % wide.
+enum PortHudLayout {
+    HUD_STRETCHED = 0,   // the console's look: stretched across the 16:9 picture
+    HUD_CENTRED = 1,     // squeezed to an unstretched 4:3 area in the middle (full-screen passes keep the width)
+    HUD_EDGES = 2,       // the race HUD's corner elements at the 16:9 edges, the rest as HUD_CENTRED
+    HUD_LAYOUT_COUNT
+};
+
 struct PortSettings {
     int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
     int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
                          // it with a fixed factor of the game's 640x480 (port/gfx/gfx.cpp)
     bool fullscreen;     // borderless fullscreen (F11 toggles it too)
     bool widescreen;     // the Xbox's anamorphic 16:9 (the dashboard flag the game reads)
+    int hudLayout;       // the 2D (HUD, menus, fonts) with widescreen on: a PortHudLayout (port/xd3d/draw.cpp)
     bool vsync;          // FIFO present (off: immediate / mailbox)
     float fps;           // frame limiter in Hz (59.94 = the Xbox's NTSC rate; 0 = off: VSync or nothing paces)
     int volume;          // master volume in percent (0-100; the environment's gain may go above)

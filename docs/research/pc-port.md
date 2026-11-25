@@ -13,7 +13,7 @@ build stays the reference; port code sits behind configuration and never changes
 | Platform layer | **SDL3** (window, input, audio output, files, threads) | Portable from day one |
 | Pointer size | **32-bit x86 Windows first**; 64-bit later | Asset loaders read files in place and turn stored 32-bit offsets into pointers (`FixupInline` in `src/render/graphicsmgr.cpp`, the `.bgv` / `streamed.dat` tables). 64-bit needs separate on-disk and in-memory types; it is the real gate for Linux and macOS, not the graphics API. |
 | CPU baseline (2026-11-24) | **`/arch:AVX`** for the whole port build (user accepted) | The matched code reads float[4] / colour data through aligned `CVec4` loads that VC 7.1's frames lined up and the port's do not; VEX encodings take unaligned memory operands, so compiler-generated SSE no longer faults. Needs an AVX CPU (2011+); hand-written legacy-SSE `__asm` in src/ stays emulated by port/platform/sseemu.cpp (Race section). |
-| Resolution / widescreen (2026-11-25) | Render targets scaled **inside the backend** (default 2x when played, 1x scripted); widescreen = the Xbox's own anamorphic mode via XGetVideoFlags | The game and port/xd3d keep their native sizes, so no game code or Xbox-emulation code changes; 4:3 HUD in 16:9 left open ("Internal resolution and widescreen") |
+| Resolution / widescreen (2026-11-25) | Render targets scaled **inside the backend** (default 2x when played, 1x scripted); widescreen = the Xbox's own anamorphic mode via XGetVideoFlags | The game and port/xd3d keep their native sizes, so no game code or Xbox-emulation code changes; the 2D squeezed to 4:3 (or the HUD at the 16:9 edges) on the CPU per draw since agent 18 ("HUD and menus at 4:3 in widescreen") |
 | RenderWare | Decompile it as plain readable C, port build only | Not in the matching scope (the XBE build keeps the extracted code), so no matching constraints. librw would replace the scene graph the game does not use and has no audio. |
 
 Prior art to study: UnleashedRecomp (Xbox 360 recompilation; console shaders translated to HLSL, D3D12 + Vulkan
@@ -1035,15 +1035,72 @@ vertical view) would be a port-side override of SetView's aspect (split screen: 
 pairs likewise); check what else reads SGmView::aspect (LOD, culling, effects) before changing
 it. Not done, by choice (user, 2026-11-25).
 
-Not done: **a 16:9 projection with the HUD and menus kept at 4:3.** What it would take: the 2D draws into the back
-buffer (the 2D library's vertex program 0x3F7B18 with its c95 screen transform, pretransformed XYZRHW draws, the
-font / sprite batches of src/cg1/render2d) would get a horizontal squeeze of 3/4 about x = 320 (one more term in
-ScreenToClip, e.g. xd[0].w as an x scale), while the full-screen passes into the same buffer must keep the full width:
-CompositeView's scene quad (it samples the scene target at gm+0x890), the bloom pass (vs 0x444), fades, the front-end
-movie backgrounds. They can be told apart per draw (a render-target texture on stage 0, or a quad that spans x = 0..640
-in screen space, which needs the transformed positions of the 2D program's vertices on the CPU), and HUD elements
-anchored to the screen edges would then sit at the edges of a centred 4:3 area rather than at the 16:9 edges. A cleaner
-route is per-widget anchoring in the HUD layout code (src/hud), which is a src/ change and so a port override.
+The 16:9 projection with the HUD and menus kept at 4:3 is done since agent 18: "HUD and menus at 4:3 in widescreen"
+below.
+
+### HUD and menus at 4:3 in widescreen (agent 18, 2026-11-25)
+
+Runs: build/agent_port18/run.ps1 (agent 17's runner with its own folders, `-exe b3port18.exe`), outputs in
+build/agent_port18/out_<tag>/, aspect-keeping contact sheets with build/agent_port18/sheet.py (`--w`, `--cols`),
+build/agent_port18/imgdiff.py (same-named shots of two runs). **Parallel Vulkan runs that share one `B3_CACHE` folder
+corrupt each other** (a widescreen race came out white, a 4:3 one smeared): run them one after another or give each
+its own cache.
+
+**Setting:** PC SETTINGS row **HUD / MENUS** (`[video] hud_layout`, `$B3_HUD43` = 0 / 1 / 2): **Stretched (original)**
+(the console's look), **4:3 centred** (default) and **Edges**. Live; it matters only with widescreen on (the row
+says `(widescreen only)` otherwise, and the draws are untouched). Enum `PortHudLayout` in port/include/port/settings.h.
+
+**4:3 centred** (port/xd3d/draw.cpp `Hud43`, called by Submit after the scissor is known). The 2D is squeezed on the CPU
+by 3/4 about x = 320, i.e. the game's 640-wide layout becomes an unstretched 4:3 area in the middle of the 16:9
+picture. Which draws (per draw, then per primitive):
+- the target is the 640x480 back buffer, and the draw is screen space: the 2D library's vertex program (handle
+  `g_2dVSHandle` 0x4A1B94, render2d_006.cpp Present2D; screen x = v0.x + c[191].x, read from the vertex copy and the
+  constant) or XYZRHW fixed-function vertices. Every other program fails this: CompositeView's scene quad (vs 0x33,
+  the scene target on stage 0), the bloom pass (vs 0x444), the world;
+- the vertices are copied and each **primitive** is placed on its own: quads by 4, triangle lists by 6 (a rectangle) or
+  3, strips split at the 2D library's degenerate joins (`.. d d | e e ..`), indexed draws as a whole. A primitive
+  whose x spans the whole screen (<= 1 .. >= 639) is a full-screen layer and keeps the width: the front-end movie
+  background (640x352 texture, x 0..640), the menus' grid / header and prompt strips, the dim overlays, fades and the
+  crash flash (two quads y 16..240 / 240..464), the Impact Time letterbox bars. The rest moves to x' = 0.75 x + 80;
+- a scissor narrower than the screen (scrolling lists, header text clips: `sc 172,16 ..`) is squeezed the same way.
+- 2D-library draws into the **640x480 scene target** are labels at projected 3D points (split screen's "P1 5th" over
+  the other player's car: font quads with the depth test, before CompositeView). Their place is right; each label
+  (primitives within 8 px across and 6 px up / down, merged transitively) is squeezed about its own centre.
+`$B3_DRAWLOG` frames print each 2D draw's decision (`hud moved N full M`, `hud full N`, `hud labels N`) and its first
+six primitives' boxes (`seg a..b x lo..hi y lo..hi`).
+
+**Edges** (port/hud/hudlayout.cpp `PortHudLayoutFrame`, called by D3DDevice_Swap): the same squeeze, plus the race
+HUD's view rectangles widened by 106.7 (= (853.3 - 640) / 2, the extra 16:9 width in squeezed 4:3 units) on their
+screen-edge sides. Every HUD widget sits at an anchor of its player's rectangle (CB3HUD::GetAlignPos 0x53BE0:
+rectMin + g_hudAnchors[anchor] * size, read by CB3HUDComponent::Init 0x4E100 and by every slide-in / slide-out
+transition 0x4E1B0), which CB3HUDManager::SetViews 0x53700 sets to x = 30 .. g_hudSafeRight (610) for each view. So
+the left / right anchored widgets (POS, LAP, speed, boost bar, the EA TRAX box) land at the 16:9 edges with their 30
+px margins, centre-anchored ones (YOU ARE .. BEHIND) stay, and all keep their shapes. The hook widens only sides that
+still hold SetViews' values (a race's SetViews writes them again) and puts them back for the other layouts; the
+widgets created before a change keep their place until their next transition (the menu is only reachable from the
+front end, so a race always starts with the setting in force). Split screen: both views' outer sides (the
+side-by-side layout's inner sides, half +- 30, stay). No src/ change, no override.
+
+**Checked** (Vulkan, 1x, `B3_SHOTOUTPUT=1` = the window, 1707x960):
+- widescreen, 4:3 centred: title, the on-screen keyboard, autosave prompt, save message, SELECT OPTIONS, garage,
+  loading (RACE TRAINING, the event intro), race HUD, pause menu: out_final_c/out_*.png (sheet final_c_sheet.png),
+  out_c1 (race at 12500: correct shapes, HUD in the 4:3 area), out_fe1 / out_fe2 (menus with movie backgrounds, the
+  RACE TRAINING loading screen: backgrounds full width); Crash mode (intro panel, the crash flash, CRASH RESULTS,
+  LOADING): out_crash1, out_crash2; split screen (B3_PADS=2): out_mp1 (both views' HUDs, each in its half's 4:3
+  area), out_mp2 (the "P1 5th" label squeezed in place: label_cmp.png), out_mpres (RACE RESULTS);
+- widescreen, Edges: out_e1 (POS top-left, LAP top-right, speed bottom-right, boost bar and EA TRAX bottom-left at the
+  16:9 edges), out_mpe (split screen);
+- the PC SETTINGS screen: out_pc1 (4:3 centred -> Edges -> Stretched live; the KEYBOARD row, BUTTONS AND TRIGGERS,
+  back);
+- widescreen off: out_new_ws0 vs out_base_ws0 (the unchanged build, b3port18base.exe): the same layout (the runs are
+  not pixel-identical even between two runs of one build: movies and race timing); the race script exits 0, no traps.
+
+Left as is: the frame lines and corner pieces that the 4:3 design runs off the screen's edge (the menus' header
+underline x 0..608 with its corner at 608..640, the title's "A Criterion Games Production" strip at x 76..640) now
+end at the 4:3 area's edge while the full-width strips beside them keep the width; the front-end movie shows a
+32-pixel seam at its right edge in the widescreen picture (the movie is 608 pixels of a 640 texture: not from this
+change). Not handled: other screen-space programs into the back buffer (RenderWare's Im2D shaders) if a screen
+uses them (none seen in the screens above).
 
 **Debug aids added:** `$B3_DUMPTEX` + `$B3_DRAWLOG` (above); the start-up line names the internal resolution
 (`graphics backend: vulkan, internal resolution 1280x960 (x2, x2), shown at 1.333:1`).
@@ -1288,6 +1345,7 @@ headless runs never load SDL).
 | Output resolution: Native or `<w>x<h>` | `[video] resolution` | `B3_RES_SCALE`, `B3_RES_HEIGHT` (a fixed factor instead) | native (scripted without a file: fixed factor 1) | live: window size + `gfx::SetDisplay` |
 | Borderless fullscreen | `[video] fullscreen` | `B3_FULLSCREEN` | 0 | live (`SDL_SetWindowFullscreen`, as F11, which now updates and saves the setting) |
 | Anamorphic widescreen | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load |
+| HUD / menus with widescreen: 0 stretched, 1 4:3 centred, 2 edges (agent 18) | `[video] hud_layout` | `B3_HUD43` | 1 | live (the draws at once; Edges' HUD rectangles at the HUD's next transition / race) |
 | VSync | `[video] vsync` | `B3_VSYNC` | 1 | live: swapchain re-created at the next Present |
 | Frame limiter (Hz, 0 = off) | `[video] frame_limit` | `B3_FPS` | 59.94 | live (PaceFrame reads it every Swap; a new rate restarts its schedule) |
 | Master volume (percent) | `[audio] volume` | `B3_AUDIO_VOLUME` (gain, x100) | 100 | live (the mixer's master gain) |
@@ -1380,9 +1438,11 @@ ENTER argument 0 / 1 / 3 (GAMEPLAY C_vt_003AC04C 0x84E20, AUDIO C_vt_003ABFD4 0x
   screen objects compared with g_feCurrentScreen; a port screen is in none of them (no logo), so the screen sets
   g_feCurrentScreen to the GAMEPLAY screen (`&g_screenMgr.m_s18B4`, text id 3) around its `SetText` call only.
 
-Pages: PC SETTINGS (RESOLUTION (Native (<w> x <h>) / <w> x <h>), DISPLAY MODE, WIDESCREEN, VSYNC, FRAME LIMITER, MASTER VOLUME (bar), GAMEPAD RUMBLE,
-KEYBOARD: D-PAD AND MENU, KEYBOARD: BUTTONS) and two KEYBOARD pages (d-pad / Start / Back + RESET ALL KEYS; A B X Y
-White Black and the triggers). Left / right change a value at once; A confirms and writes the file (A on a keyboard
+Pages: PC SETTINGS (RESOLUTION (Native (<w> x <h>) / <w> x <h>), DISPLAY MODE, WIDESCREEN, HUD / MENUS (agent 18),
+VSYNC, FRAME LIMITER, MASTER VOLUME (bar), GAMEPAD RUMBLE, KEYBOARD) and two KEYBOARD pages (d-pad / Start / Back +
+BUTTONS AND TRIGGERS + RESET ALL KEYS; A B X Y White Black and the triggers, whose Back returns to the first page).
+The widget holds 9 rows, so agent 18 merged the two KEYBOARD rows of the settings page into one (the first page
+leads on to the second). Left / right change a value at once; A confirms and writes the file (A on a keyboard
 row opens that page); B cancels: everything, keys included, goes back to what it was when the screen was entered
 from SETTINGS. Screenshots: out_pc3/shot_8250.png (widescreen 2x, 1707x960), out_pc3/sheet.png (confirm, re-enter,
 cancel), out_pc2/sheet.png (keyboard pages, capture, swap), out_pc4/sheet.png (VSync, limiter, Escape / B cancel,

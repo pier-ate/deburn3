@@ -4,7 +4,8 @@
 // It is drawn like the game's option screens (GAMEPLAY C_vt_003AC04C, AUDIO C_vt_003ABFD4): a CB3VOptionsSelectComponent
 // list (g_widgetMgr.m_w0B9C, up to 9 rows: label, value box and value text or a volume bar), the DRIVER DETAILS heading
 // with the page's caption, the fader and the prompt bar (Cancel / Change / Confirm). Three pages share one screen
-// object: the settings, and two keyboard pages (the keys of the d-pad / Start / Back, and of the buttons and triggers).
+// object: the settings, and two keyboard pages (the keys of the d-pad / Start / Back, and of the buttons and triggers;
+// the settings' KEYBOARD row opens the first, whose BUTTONS AND TRIGGERS row opens the second).
 // A page change leaves the screen with a result code of its own (0x70-0x72), which the options flow state
 // (port/src/frontend/flow/C_vt_003AC174.cpp) hands back to PcSettingsResult once the fade is over, so each page opens
 // through the game's own screen life cycle (fade in, widgets released by CFeFade::Reset).
@@ -44,12 +45,14 @@ typedef unsigned short UChar;
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
 enum Page { PAGE_MAIN, PAGE_KEYS1, PAGE_KEYS2, PAGE_COUNT };
-enum MainRow { R_RES, R_DISPLAY, R_WIDE, R_VSYNC, R_FPS, R_VOLUME, R_RUMBLE, R_KEYS1, R_KEYS2, R_MAIN_COUNT };
+// (the widget has room for 9 rows: one KEYBOARD row opens the first keyboard page, which leads on to the second)
+enum MainRow { R_RES, R_DISPLAY, R_WIDE, R_HUD, R_VSYNC, R_FPS, R_VOLUME, R_RUMBLE, R_KEYS1, R_MAIN_COUNT };
 // CB3VOptionsSelectComponent item types (CItem4C8::type = SMenuBody::kind): 0 an action, 1 a fixed text (no arrows),
 // 3 a text from a table (arrows), 7 a volume bar of 20 steps
 enum { T_ACTION = 0, T_TEXT = 1, T_CHOICE = 3, T_BAR = 7 };
 enum { CODE_DONE = 1, CODE_MAIN = 0x70, CODE_KEYS1 = 0x71, CODE_KEYS2 = 0x72 };
 const int kKeyReset = -2;               // the RESET row of the first keyboard page
+const int kKeyMore = -3;                // the first keyboard page's row to the second
 
 struct RowDef {
     const char *label;
@@ -61,12 +64,12 @@ const RowDef kMain[R_MAIN_COUNT] = {
     {"RESOLUTION", T_CHOICE, -1},
     {"DISPLAY MODE", T_CHOICE, -1},
     {"WIDESCREEN", T_CHOICE, -1},
+    {"HUD / MENUS", T_CHOICE, -1},
     {"VSYNC", T_CHOICE, -1},
     {"FRAME LIMITER", T_CHOICE, -1},
     {"MASTER VOLUME", T_BAR, -1},
     {"GAMEPAD RUMBLE", T_CHOICE, -1},
-    {"KEYBOARD: D-PAD AND MENU", T_ACTION, -1},
-    {"KEYBOARD: BUTTONS", T_ACTION, -1},
+    {"KEYBOARD", T_ACTION, -1},
 };
 const RowDef kKeys1[] = {
     {"D-PAD UP", T_TEXT, PK_UP},
@@ -75,6 +78,7 @@ const RowDef kKeys1[] = {
     {"D-PAD RIGHT / STEER", T_TEXT, PK_RIGHT},
     {"START", T_TEXT, PK_START},
     {"BACK", T_TEXT, PK_BACK},
+    {"BUTTONS AND TRIGGERS", T_ACTION, kKeyMore},
     {"RESET ALL KEYS", T_ACTION, kKeyReset},
 };
 const RowDef kKeys2[] = {
@@ -132,6 +136,7 @@ CPcSettingsScreen s_screen;
 PortSettings s_entry;                   // what Cancel restores
 bool s_active;                          // between PcSettingsEnter and leaving the screen with CODE_DONE
 int s_mainCursor;                       // the main page's row to come back to from a keyboard page
+int s_keysCursor;                       // the first keyboard page's row to come back to from the second
 
 // The game's side of widescreen: CGraphicsManager::m_widescreen (Construct read the dashboard flag once) and the
 // view the front end shows (SetView 0x2F380 gives it the 16:9 ratio); a race re-runs SetView when it loads.
@@ -173,6 +178,13 @@ void FormatValue(int page, int row, char *out, size_t n)
     }
     case R_DISPLAY: snprintf(out, n, "%s", st.fullscreen ? "Fullscreen" : "Windowed"); break;
     case R_WIDE: snprintf(out, n, "%s", st.widescreen ? "On (16:9)" : "Off (4:3)"); break;
+    case R_HUD: {
+        static const char *const kHud[HUD_LAYOUT_COUNT] = {"Stretched (original)", "4:3 centred", "Edges"};
+        const char *v = st.hudLayout >= 0 && st.hudLayout < HUD_LAYOUT_COUNT ? kHud[st.hudLayout] : "?";
+        // only the widescreen picture stretches the 2D: shown greyed in words without it
+        snprintf(out, n, st.widescreen ? "%s" : "%s  (widescreen only)", v);
+        break;
+    }
     case R_VSYNC: snprintf(out, n, "%s", st.vsync ? "On" : "Off"); break;
     case R_FPS:
         if (st.fps <= 0.0f)
@@ -290,6 +302,7 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
     }
     case R_DISPLAY: st.fullscreen = !st.fullscreen; break;
     case R_WIDE: st.widescreen = !st.widescreen; break;
+    case R_HUD: st.hudLayout = (st.hudLayout + dir + HUD_LAYOUT_COUNT) % HUD_LAYOUT_COUNT; break;
     case R_VSYNC: st.vsync = !st.vsync; break;
     case R_FPS: {
         int n = (int)(sizeof kFpsChoices / sizeof kFpsChoices[0]), cur = -1;
@@ -313,8 +326,10 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
     Apply(st);
     g_sfx.Func_141400();                 // the option screens' change cue
     ShowRow(row);
-    if (row == R_WIDE)
+    if (row == R_WIDE) {
         ShowRow(R_RES);                  // the resolution's width follows the shape
+        ShowRow(R_HUD);                  // and the HUD layout applies or not
+    }
 }
 
 // Leaves through the fade with a result code (phase 3 keeps the selected label, as an accept; 4 slides everything)
@@ -388,14 +403,18 @@ void CPcSettingsScreen::Slot0()
     }
     if (pad->menu.rep[MENU_SELECT].pressed) {
         if (m_page == PAGE_MAIN) {
-            if (row == R_KEYS1 || row == R_KEYS2) {
+            if (row == R_KEYS1) {
                 s_mainCursor = row;
-                Leave(row == R_KEYS1 ? CODE_KEYS1 : CODE_KEYS2, true);
+                s_keysCursor = 0;
+                Leave(CODE_KEYS1, true);
             } else {
                 PortSettingsSave();
                 s_active = false;
                 Leave(CODE_DONE, false);   // the game's option screens confirm through phase 4 with code 1 too
             }
+        } else if (def.action == kKeyMore) {
+            s_keysCursor = row;
+            Leave(CODE_KEYS2, true);
         } else if (def.action == kKeyReset) {
             PortSettings st = PortSettingsGet();
             for (int a = 0; a < PK_COUNT; a++)
@@ -417,7 +436,7 @@ void CPcSettingsScreen::Slot0()
             s_active = false;
             Leave(CODE_DONE, false);
         } else {
-            Leave(CODE_MAIN, false);
+            Leave(m_page == PAGE_KEYS2 ? CODE_KEYS1 : CODE_MAIN, false);   // the second page backs up to the first
         }
     }
 }
@@ -446,7 +465,7 @@ bool PcSettingsResult(int code)
         return false;
     switch (code) {
     case CODE_MAIN: s_screen.Open(PAGE_MAIN, s_mainCursor); return true;
-    case CODE_KEYS1: s_screen.Open(PAGE_KEYS1, 0); return true;
+    case CODE_KEYS1: s_screen.Open(PAGE_KEYS1, s_keysCursor); return true;
     case CODE_KEYS2: s_screen.Open(PAGE_KEYS2, 0); return true;
     default: return false;
     }

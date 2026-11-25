@@ -15,6 +15,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <port/settings.h>
+
+extern unsigned long g_2dVSHandle;   // 0x004A1B94: the 2D library's vertex shader (cg1/render2d/render2d_006.cpp)
+
 namespace {
 
 DWORD s_draws, s_vertices;
@@ -440,6 +444,181 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
     return true;
 }
 
+// ---- the 2D at 4:3 with widescreen on (pc-port.md "HUD and menus at 4:3 in widescreen") ----
+// The game draws its HUD, menus and fonts for a 4:3 640x480 screen; with the anamorphic 16:9 picture they come out 33 %
+// wide. HUD_CENTRED squeezes them by 3/4 about x = 320 (an unstretched 4:3 area in the middle of the 16:9 picture),
+// HUD_EDGES is the same squeeze plus wider HUD view rectangles (port/hud/hudlayout.cpp), which put the race HUD's
+// corner widgets at the 16:9 edges. Which draws: screen-space draws into the back buffer, i.e. the 2D library's vertex
+// program (render2d_006.cpp Present2D: screen x = v0.x + c[191].x) and XYZRHW vertices. Within a draw each primitive
+// (a quad, a triangle pair, a strip between degenerate joins) is placed on its own: one that spans the whole 0..640
+// width is a full-screen layer (fades, flashes, letterbox bars, movie and menu backgrounds) and keeps the full width;
+// the rest is moved on the CPU (x' = 3/4 x + 80). CompositeView's scene quad and the bloom pass are other programs
+// reading render targets and never qualify. 2D-library draws into the 640x480 scene target are labels at projected 3D
+// points (split screen's "P1 5th" over the cars): each label keeps its place and is squeezed about its own centre.
+char s_hudNote[48];   // the decision for the draw log
+std::vector<uint8_t> s_hudVerts;
+
+int XHudLayout()
+{
+    const PortSettings &s = PortSettingsGet();
+    return s.widescreen ? s.hudLayout : HUD_STRETCHED;
+}
+
+inline float HudOffset(int anchor) { return anchor == 0 ? 0.0f : anchor == 2 ? 160.0f : 80.0f; }
+
+// Moves the draw's 2D (see above): may point stream 0 at a moved copy and narrow the scissor.
+void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indices)
+{
+    s_hudNote[0] = 0;
+    int layout = XHudLayout();
+    if (layout == HUD_STRETCHED)
+        return;
+    D3DSurface *rt = g_xd3d.renderTarget;
+    if (!rt || s_spriteDraw || XWidthOf(rt) != 640 || XHeightOf(rt) != 480)
+        return;
+    bool screen = rt == &g_xd3d.backBuffer || rt->Data == g_xd3d.backBuffer.Data;
+    float xo, yo;
+    if (CurrentProgram()) {
+        if (g_xd3d.vertexShader != g_2dVSHandle)
+            return;
+        xo = g_xd3d.vsConstants[191][0];
+        yo = g_xd3d.vsConstants[191][1];
+    } else if (screen && (g_xd3d.vertexShader & 0x00E) == 0x004) {
+        xo = yo = 0.0f;
+    } else {
+        return;
+    }
+    const gfx::VertexAttribute &pa = dc.state.attributes[0];
+    uint32_t stride = dc.state.streamStride[0];
+    if (pa.stream != 0 || pa.format < gfx::VF_FLOAT2 || pa.format > gfx::VF_FLOAT4 || !dc.streams[0].data || !stride)
+        return;
+    uint32_t nv = dc.streams[0].bytes / stride;
+    if (!nv)
+        return;
+    s_hudVerts.assign((const uint8_t *)dc.streams[0].data, (const uint8_t *)dc.streams[0].data + (size_t)nv * stride);
+    uint8_t *base = s_hudVerts.data() + pa.offset;
+    auto X = [&](uint32_t i) { float x; memcpy(&x, base + (size_t)i * stride, 4); return x + xo; };
+    auto Same = [&](uint32_t a, uint32_t b) { return !memcmp(base + (size_t)a * stride, base + (size_t)b * stride, 8); };
+    // the primitives: [first, end) vertex ranges
+    static std::vector<std::pair<uint32_t, uint32_t>> segs;
+    segs.clear();
+    uint32_t n = count < nv ? count : nv;
+    if (indices) {
+        segs.push_back(std::make_pair(0u, nv));   // indexed: moved as a whole
+    } else if (prim == 8 || prim == 5) {          // quads: 4 each; triangles: a pair (a rectangle) or one
+        uint32_t k = prim == 8 ? 4 : (n % 6 == 0 ? 6 : 3);
+        for (uint32_t i = 0; i < n; i += k)
+            segs.push_back(std::make_pair(i, i + k < n ? i + k : n));
+    } else if (prim == 6 || prim == 9) {          // strips: split at the degenerate joins (.. d d | e e ..)
+        uint32_t s = 0;
+        for (uint32_t i = 1; i + 2 < n; i++)
+            if (Same(i - 1, i) && Same(i + 1, i + 2) && !Same(i, i + 1)) {
+                segs.push_back(std::make_pair(s, i + 1));
+                s = i + 1;
+            }
+        segs.push_back(std::make_pair(s, n));
+    } else {
+        segs.push_back(std::make_pair(0u, n));
+    }
+    // each primitive's box; a full-width one stays as it is (cluster -1)
+    struct Box { float lo, hi, ylo, yhi; int cluster; };
+    static std::vector<Box> boxes;
+    boxes.clear();
+    int full = 0;
+    bool log = LogThisFrame();
+    for (const auto &sg : segs) {
+        Box b = {1e30f, -1e30f, 1e30f, -1e30f, 0};
+        for (uint32_t i = sg.first; i < sg.second; i++) {
+            float x = X(i), y;
+            memcpy(&y, base + (size_t)i * stride + 4, 4);
+            y += yo;
+            b.lo = x < b.lo ? x : b.lo;
+            b.hi = x > b.hi ? x : b.hi;
+            b.ylo = y < b.ylo ? y : b.ylo;
+            b.yhi = y > b.yhi ? y : b.yhi;
+        }
+        if (log && boxes.size() < 6)
+            fprintf(stderr, "    seg %u..%u x %.1f..%.1f y %.1f..%.1f\n", sg.first, sg.second, b.lo, b.hi, b.ylo, b.yhi);
+        if (b.lo <= 1.0f && b.hi >= 639.0f) {
+            b.cluster = -1;
+            full++;
+        }
+        boxes.push_back(b);
+    }
+    int moved = (int)boxes.size() - full;
+    if (!moved) {
+        snprintf(s_hudNote, sizeof s_hudNote, " hud full %d", full);
+        return;
+    }
+    if (screen) {
+        // the back buffer: the 4:3 layout squeezed about the screen's centre
+        for (size_t k = 0; k < segs.size(); k++) {
+            if (boxes[k].cluster < 0)
+                continue;
+            for (uint32_t i = segs[k].first; i < segs[k].second; i++) {
+                float x = 0.75f * X(i) + HudOffset(1) - xo;
+                memcpy(base + (size_t)i * stride, &x, 4);
+            }
+        }
+    } else {
+        // the scene target: labels placed at projected 3D points (the split-screen racers' "P1 5th" over the cars,
+        // drawn with the depth test before CompositeView). Their place is right already; each label (the primitives
+        // that touch or nearly touch, glyphs of a word, lines of a label) is squeezed about its own centre
+        size_t nb = boxes.size();
+        for (size_t k = 0; k < nb; k++)
+            if (boxes[k].cluster >= 0)
+                boxes[k].cluster = (int)k;
+        for (bool changed = true; changed;) {   // transitive merge by box proximity (a handful of labels per draw)
+            changed = false;
+            for (size_t a = 0; a < nb; a++)
+                for (size_t b = a + 1; b < nb; b++) {
+                    Box &p = boxes[a], &q = boxes[b];
+                    if (p.cluster < 0 || q.cluster < 0 || p.cluster == q.cluster)
+                        continue;
+                    if (p.lo - 8.0f <= q.hi && q.lo - 8.0f <= p.hi && p.ylo - 6.0f <= q.yhi && q.ylo - 6.0f <= p.yhi) {
+                        int from = q.cluster > p.cluster ? q.cluster : p.cluster, to = from == q.cluster ? p.cluster : q.cluster;
+                        for (Box &r : boxes)
+                            if (r.cluster == from)
+                                r.cluster = to;
+                        changed = true;
+                    }
+                }
+        }
+        for (size_t c = 0; c < nb; c++) {
+            float lo = 1e30f, hi = -1e30f;
+            for (const Box &r : boxes)
+                if (r.cluster == (int)c) {
+                    lo = r.lo < lo ? r.lo : lo;
+                    hi = r.hi > hi ? r.hi : hi;
+                }
+            if (lo > hi)
+                continue;
+            float mid = 0.5f * (lo + hi);
+            for (size_t k = 0; k < nb; k++) {
+                if (boxes[k].cluster != (int)c)
+                    continue;
+                for (uint32_t i = segs[k].first; i < segs[k].second; i++) {
+                    float x = mid + 0.75f * (X(i) - mid) - xo;
+                    memcpy(base + (size_t)i * stride, &x, 4);
+                }
+            }
+        }
+        dc.streams[0].data = s_hudVerts.data();
+        snprintf(s_hudNote, sizeof s_hudNote, " hud labels %d full %d", moved, full);
+        return;
+    }
+    dc.streams[0].data = s_hudVerts.data();
+    // a scissor narrower than the screen (list boxes, scrolling panels) follows the 2D it cuts
+    int32_t x0 = dc.scissor.x, x1 = dc.scissor.x + dc.scissor.w;
+    if (x0 > 0 || x1 < 640) {
+        x0 = (int32_t)floorf(0.75f * (float)x0 + HudOffset(1));
+        x1 = (int32_t)ceilf(0.75f * (float)x1 + HudOffset(1));
+        dc.scissor.x = x0;
+        dc.scissor.w = x1 - x0;
+    }
+    snprintf(s_hudNote, sizeof s_hudNote, " hud moved %d full %d", moved, full);
+}
+
 // Fills everything but the vertex data and draws.
 void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indices, int32_t baseVertex)
 {
@@ -695,6 +874,7 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         if (r.y2 < y1) y1 = r.y2;
     }
     dc.scissor = {x0, y0, x1 - x0, y1 - y0};
+    Hud43(dc, prim, count, indices);
 
     uint32_t n = count;
     gfx::Topology topo;
@@ -744,9 +924,9 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         fprintf(stderr, " gfx %u/%u cw %X st %d/%d sc %d,%d %dx%d", (unsigned)ps.vs, (unsigned)ps.ps,
                 ps.colorWriteMask, ps.stencilEnable, ps.stencilEnable ? (int)ps.stencilFunc : 0, dc.scissor.x,
                 dc.scissor.y, dc.scissor.w, dc.scissor.h);
-        fprintf(stderr, " rt %lux%lu@%08lX z@%08lX\n", (unsigned long)rtW, (unsigned long)rtH,
+        fprintf(stderr, " rt %lux%lu@%08lX z@%08lX%s\n", (unsigned long)rtW, (unsigned long)rtH,
                 (unsigned long)(g_xd3d.renderTarget ? g_xd3d.renderTarget->Data : 0),
-                (unsigned long)(g_xd3d.depthStencil ? g_xd3d.depthStencil->Data : 0));
+                (unsigned long)(g_xd3d.depthStencil ? g_xd3d.depthStencil->Data : 0), s_hudNote);
     }
     s_draws++;
     s_vertices += count;

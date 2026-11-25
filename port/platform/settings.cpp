@@ -36,6 +36,7 @@ const Entry kTable[] = {
     {"video", "resolution", NULL, K_RES, OFS(resWidth), 0, 16384, 1.0f},
     {"video", "fullscreen", "B3_FULLSCREEN", K_BOOL, OFS(fullscreen), 0, 1, 1.0f},
     {"video", "widescreen", "B3_WIDESCREEN", K_BOOL, OFS(widescreen), 0, 1, 1.0f},
+    {"video", "hud_layout", "B3_HUD43", K_INT, OFS(hudLayout), 0, HUD_LAYOUT_COUNT - 1, 1.0f},
     {"video", "vsync", "B3_VSYNC", K_BOOL, OFS(vsync), 0, 1, 1.0f},
     {"video", "frame_limit", "B3_FPS", K_FLOAT, OFS(fps), 0.0f, 1000.0f, 1.0f},
     {"audio", "volume", "B3_AUDIO_VOLUME", K_INT, OFS(volume), 0, 400, 100.0f},
@@ -265,6 +266,7 @@ void PortSettingsDefaults(PortSettings *s)
     s->resWidth = s->resHeight = 0;
     s->fullscreen = false;
     s->widescreen = false;
+    s->hudLayout = HUD_CENTRED;
     s->vsync = true;
     s->fps = 59.94f;
     s->volume = 100;

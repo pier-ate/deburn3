@@ -399,9 +399,12 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
     return TRUE;
 }
 
+void PortHudLayoutFrame();   // port/hud/hudlayout.cpp: the race HUD's view rectangles for the Edges layout
+
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     XSpriteSelfTest();
+    PortHudLayoutFrame();
     unsigned blanks = BlanksPerSwap();
     PaceFrame(blanks);
     gfx::Present();
