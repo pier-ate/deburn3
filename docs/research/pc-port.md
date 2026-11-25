@@ -1730,7 +1730,8 @@ B back to SETTINGS).
   doubles it; max 181 / 255 = 0.71 in out_rtall), below RenderBloom's bright-pass threshold 0.75, so +0x8C0 / +0x8D8
   stay black (rt dumps `B3_SHOTRT=02078000,021A4000,021CC000,021D8000`; the data addresses from `B3_WATCH` of gm +
   0x890/0x8A8/0x8C0/0x8D8 + 4). So Bloom 0 vs 100 differs by less than run-to-run noise there; the slider acts where
-  the scene is brighter than 1.5x its stored value (lights, the sun, night tracks). Not compared with xemu.
+  the scene is brighter than 1.5x its stored value (lights, the sun, night tracks). Compared with xemu by agent 33
+  ("Bloom vs the original" below): the original does the same, its bloom targets are black in that race too.
 - **Motion blur**: two effects. (1) the race's per-frame speed blur, FeViewDrawPasses 0x42AD0: FeViewPassA smears the
   back buffer into gm+0x8A8 unblended, FeViewPassB lays it back with SRCALPHA / INVSRCALPHA and alpha = record +0x1C
   (strength) * 255; the override (water.cpp) calls the original at 100 %, skips both passes at 0, else scales the
@@ -2317,3 +2318,50 @@ Script notes: B3_POKE 0x73B8A0 held for a whole run (agent 15's win poke) writes
 first short, also during the race; the soft-lock reproduced without it. A WT run with only `a` presses ends pinned
 against a fence (1 mph) because rt is never released; the unpaced port is not deterministic between runs (r1wt and
 r2wt diverge before frame 14000), so frame-timed repros need a few tries.
+
+### Bloom vs the original (agent 33, 2026-11-26): the half-intensity scene is the game's; no bloom in daylight on the Xbox either
+
+Question (agent 26's finding above): the race's scene target holds the picture at half intensity and RenderBloom's
+bright-pass threshold is 0.75, so the bloom stays black in a daytime Silver Lake race. Is the half scale ours (a
+mistranslated combiner scale, blend or format) or the original's? **Answer: the original's. The original stores the
+scene at half intensity too, its composite doubles it, and its bloom textures are black in the same race. No port
+bug, nothing changed in port/ or src/.**
+
+Evidence (everything in build/agent_port33/):
+- **The shaders, decoded from the XBE** (psdec.py: D3DPIXELSHADERDEF -> text). CompositeView's pixel shader 0x3E9EA8
+  (gm+0x4A4) has one stage, `r0.rgb = (signed t1 * signed c0.a + 1 * signed t0)` with output mapping SHIFTLEFT_1
+  (x2), and the final combiner passes r0 through. The game designs the scene for half intensity: stored 0.5 is white,
+  and stored 0.5..1 is overbright, which the doubling clips. The bright pass 0x3EA068 (gm+0x498) computes
+  `0.5 * max(2(t0 - c), 0) + 0.5 * max(2(t1 - c), 0) + sat(max(t2 - c, 0) + max(t3 - c, 0))` with c = PS constant 1 =
+  0.75 (stages 0/1: `t + c * expand(0)` with x2; FC0 = 0x80808080; final D = v1 + r0 with CLAMP_SUM). So bloom picks up
+  only stored values above 0.75 = 1.5x display white. shadergen.cpp's mapping of these shaders is correct (output
+  mapping `(flags >> 3) & 7`: 2 = x2; input mappings; the final combiner's unsigned inputs).
+- **The original's render targets, read from xemu guest memory at CompositeView's entry** (`--arm-after 0x3E520:N
+  --break 0x3DA90 --snapshot 0x81B10000:0x12C000:..`; the data addresses come from `--peek` of gm+0x890..0x8DC:
+  scene 0x01B10000 640x480 LIN_A8R8G8B8, +0x8A8 0x01AE8000 320x240, +0x8C0 0x01ADC000 / +0x8D8 0x01AD0000 160x120, the
+  three bloom targets **LIN_R5G6B5** (format 0x11); bin2png.py converts them). Scene max channel 223 / 255 at race+7 s
+  (town: 7 pixels above 0.75) and 158 at race+35 s (forest: none). +0x8C0 and +0x8D8 are **all zero** in both.
+  The port's scene target at comparable frames: max 170-207, 0-15 pixels above 0.75; luma means 25-63 vs the original's
+  31-45 (c_scene_targets.png). The final pictures agree too: race town frame luma mean 103 (port) vs 101 (xemu), p50
+  104 / 107 (c_town.png, c_forest.png).
+- **The memory reads are live, checked**: a run with the threshold constant poked to 0.375 (`--poke
+  race+1:0x3A55F8=0x3EC00000`; RenderBloom loads 0.75 from .rdata 0x3A55F8) gives +0x8C0 / +0x8D8 full of blurred
+  road markings and lights in the same memory (c_bloom_targets.png), and the final picture glows heavily
+  (c_final.png, xemu 119.jpg; luma p95 199 -> 254). The unpoked game looks nothing like that.
+- **Where the bloom does act** (port, race script frame 15500): the speed-line sparks reach stored 0.75+ (1346 pixels;
+  +0x8D8 max 108 / 255, c_bloom_targets.png last panel), i.e. it is a highlight effect for sparks, lights and flares,
+  as in the original. Agent 26's Bloom slider therefore acts mostly on those.
+
+Left as is (minor, not visible): the port creates every colour render target as BGRA8 (texcache.cpp
+XRenderTargetFor), the original's bloom targets are R5G6B5, so the port keeps bloom residues of 1-2 / 255 that 5/6-bit
+targets would drop (rt_021D8000 max 1 at frames 12500 / 14500); the bright pass's `v1 + r0` sum uses the raw signed
+registers in shadergen.cpp (unclear on the NV2A; only matters when two taps straddle the threshold). Not checked: a night
+or tunnel scene (none on this route), lens flare and light trails in the original.
+
+Found on the way (debug aid, not fixed: device.cpp has another agent's uncommitted edits): `B3_SHOTRT=all` with a
+screenshot at frame 6600 of the race script (a menu / load frame) hangs the run (HANG watchdog, reproducible:
+out_h6600rt); the same shot without B3_SHOTRT, and B3_SHOTRT=all at race frames 12500-15500, are fine.
+
+Runs: run.ps1 (agent 27's runner, `-exe deburn33.exe`, own HDD / cache per tag); xemu on ports 1291-1293 (race.keys:
+agent 27's se0.keys up to the race start, then rt held); xemu logs xemu_r1 / xemu_snap_{a,b,p}.log. Regression: the
+race script exits 0 with no traps (out_regress, frame 16000).
