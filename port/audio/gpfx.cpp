@@ -26,9 +26,11 @@
 //     SDspFilterSlot::Create / CDspFilter::Commit): in 0x14, out 0x18, then 0x1C omega = 2 pi fc / fs, 0x20
 //     0.25 / Q, 0x24 gain A, 0x28 gain B, 0x2C input gain / 8, 0x34 drive / 8, 0x3C output level. Modelled as
 //     B x the dry input + A x a state-variable low-pass of the input after its gain and a soft-clipping drive
-//     (in a race the curves give fc >= 7.6 kHz (omega saturates at 1.0), Q 1, A 0..0.08, B 1.0, gain 4, drive
-//     ~2: a dry send with a little distortion mixed in). The roles follow from how the game computes the values
-//     and the values it sends; the exact DSP code is not known. Its output reaches only the LFE (pc-port.md).
+//     (in a race the curves give fc >= 7.6 kHz (omega saturates at 1.0), Q 1, A 0..0.08, B 1.0, gain 0 / 4
+//     (off / on throttle), drive 0..2: a dry send with a little distortion mixed in). The roles follow from how the game computes the values
+//     and the values it sends; the exact DSP code is not known. Its output (GP bin 0x11 / 0x12) is what the
+//     FX-in voices play on the front speakers: the player car's audible engine (port/rw/audio/rwavoice.cpp
+//     ApplyFxIn; pc-port.md "The player's engine").
 #include <port/audio.h>
 
 #include <math.h>
@@ -391,6 +393,8 @@ void GpProcess(float *const *vp, float *const *spk, float *const *gp, int frames
             float gin = 8.0f * Frac(e.W(0x2C)), drive = 8.0f * Frac(e.W(0x34)), level = Frac(e.W(0x3C));
             f = f < 0 ? 0 : f > 1.0f ? 1.0f : f;
             q = q < 0.05f ? 0.05f : q > 2.0f ? 2.0f : q;
+            // the input gain feeds the driven branch only: the curves switch it between 0 and 4 with the throttle
+            // (B3_GPLOG), so on the whole signal it would silence the idling engine
             for (int i = 0; i < frames; i++) {
                 float dry = in[i];
                 float x = dry * gin;

@@ -573,6 +573,8 @@ facts are in xbox-platform.md "DirectSound mix levels and the DSP effects image"
   touch of distortion); an FX-in voice (flags 0x1420007: 2D, own headroom 602 mB, DSBCAPS_FXIN reading GP bin
   0x11 / 0x12) plays the result at the player car's gain m_mix into path bin RW 0x15 = FX send 13 -> IIR2 effect
   14 -> **the LFE**. So the engine filters are a subwoofer feed; on a stereo Xbox their output is dropped.
+  **(Superseded, agent 21: wrong. The FX-in voices never use that path; they play on the speakers and carry the
+  player car's only audible engine. See "The player's engine" below.)**
 - **Reverb**: the game calls AudioSetI3DL2Listener every time its room level moves (C_vt_003AD188 0x13EF40):
   decay 10.05 s, HF ratio 0.23, reflections -602 mB at 20 ms, reverb +198 mB at 30 ms, diffusion / density 100,
   room -10000 in the front end, easing (300 mB per frame) to -5000 in a race and -2500 when a local car has flag
@@ -689,6 +691,58 @@ list), sized as on the Xbox; they stay within bounds as long as voices end when 
 restore. RenderWare's own sound objects (Rw1FAFA0) are calloc'd, never failing. The only fixed-size table left is
 rwastream.cpp's 8 layers / 4 segments per stream, checked when the header is parsed (every .rws on the disc has 1-2
 layers, 1 segment); `headless.cpp`'s 256-entry dummy ring is unused.
+
+### The player's engine (agent 21, 2026-11-25): the FX-in voices play on the speakers
+
+**Bug** (user, playing): no engine sound from the player's own car, in Crash mode and in races (other cars' engines,
+the tyres and the music audible). Since agent 10's mix (above) the port routed the two engine-filter FX-in voices
+to their path bin (RW 0x15 = DS bin 0x18 = IIR2 effect 14 = the LFE, dropped in stereo), so nothing of the player's
+engine reached the speakers: `B3_AUDIO_STATS` showed `vp18` (-32 dB) and the LFE, and no front output.
+
+**How the original routes it** (build/decomp_rw/unassigned.c; `B3_AUDIOLOG` now prints each voice handle's
+descriptor):
+- The player car's engine layers (and the rest of its vehicle sound bank) play on CPlayerChannel voice handles
+  (LoadChannelLayer 0x1CA820). Their descriptor's +4 is **the FX-in voice handle** (`desc[1] 0x12DE948` = the FX-in
+  voice reading GP bin 0x11, `0x12DEAD8` = 0x12; 16 handles each). 0x20CA50 keeps it at +0x1B0 and sets flag
+  0x10000, so when a wave is set the hardware voice gets `SetOutputBuffer(the FX-in's buffer)` (in RwSoundDetachHandle
+  0x20BEB0): a source of a post-effects submix (XDK: DSBCAPS_FXIN "the destination of a post-effects submix").
+  CVehicleSoundBank::Play 0x149510 zeroes the layers' speaker levels; the engine update then drives only the send
+  level (the channel's extra path bin, RW 14 / 15 = VP bin 0x11 / 0x12).
+  RW's update 0x20D130 applies a path's speaker levels to a 2D voice only when +0x1B0 is set: these get them (0).
+- GP effect 1 / 2 (Criterion's engine filter) reads VP bin 0x11 / 0x12 and writes GP bin 0x11 / 0x12.
+- The FX-in voice (SDspFilterSlot::Create 0x152800: flags 0x1420007, desc[2] = the GP bin, desc[3] = 0 = no bin
+  list) is created with RW's default 2D list 0x3C36A8 (FL, FR, C, LFE, BL, BR (+ FX send 0 with I3DL2 on), 0 mB). Its
+  path (RW bin 0x15) is **never applied**: 0x20D130's SetMixBins and path-level blocks run only for a voice with a
+  wave (+0xA4), and an FX-in voice has none. The low flag bits (7) make it positional (+0x28 bit 0x20): RW computes
+  the distance gain itself (0x1F7BC0: 1 inside min, `(max - d) / ((d - min) rolloff + max - min)` up to max, 0
+  beyond; min / max 10 / 50 from Create; CEngineDsp::Func_152720 places it at the car every frame) and the speaker
+  volumes (0x20B8F0; stereo = constant-power FL / FR pan, 0.707 each in the centre, C / LFE / rear 0). Volume =
+  the car's m_mix (RwDspSetValue from the curves: ~0.2 idle, ~0.9 on throttle) x the distance gain x its own 602 mB
+  headroom.
+
+**Fix** (port/rw/audio/rwavoice.cpp `ApplyFxIn`): FX-in voices play on FL / FR with RW's distance gain and pan, and
+no longer on their path's bins. Debug aids: `$B3_AUDIO_FXIN=0` mutes them (A/B), `B3_AUDIO_STATS` has an `fxin`
+column (their front-left output), `B3_AUDIO3DLOG` prints `fx-in` lines (gain, placed, distance, pan). The GP's
+engine-filter model is unchanged (B x dry + A x the driven low-pass): its "input gain" (param 0) switches between 0
+and 4 with the throttle (`B3_GPLOG`), so it cannot scale the whole signal (a test with that model silenced the idling
+engine). Brakes / skids of the player's car that come from the same vehicle sound bank go the same way; the tyre
+squeal the user heard is a pool sound (3D), unaffected.
+
+**Measured** (headless, unpaced, `B3_AUDIO=null`, the Single Event race and Crash scripts to frame 16000,
+build/agent_port21/statsum.py over the race part, stats lines 165..; before = the same tree without the fix):
+
+| run | FL (all) | player engine on FL (`fxin`) | LFE send `vp18` |
+| --- | --- | --- | --- |
+| race before (race0) | -21.3 dB | none | -31.9 dB (dropped) |
+| race after (race4) | -20.8 dB | -34.1 median, -31.2 p90 (-33..-31 on throttle) | none |
+| Crash before (crash0) | -30.6 dB | none | -46.9 dB (dropped) |
+| Crash after (crash6) | -30.2 dB | -53 median, -38..-44 while driving | none |
+
+Races were affected exactly like Crash mode (every player car's engine went to the LFE). Regression: both scripts
+exit 0, no `TRAP` lines. **Open:** the absolute level of this path. On the stated gains the player's engine sits
+~13 dB under the rest of the front mix in a race and lower in Crash mode (idle m_mix 0.2, the wreck after the
+crash); the engine filter's DSP code is not readable, and an output gain inside it (the XDK's IIR2 doubles its
+output, `y = 2 (..)`) would lift it 6 dB. If it still sounds too quiet in play, that is the next lever.
 
 ## Race (agent 6, 2026-11-24): from the front end into a race, through the finish
 

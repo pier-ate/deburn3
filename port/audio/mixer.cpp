@@ -69,8 +69,9 @@ float s_spk[6][BLOCK];
 float s_tmpL[BLOCK], s_tmpR[BLOCK];
 
 // $B3_AUDIO_STATS: per-bin sums of squares and peaks over a second
-double s_statSq[BIN_COUNT + 2];
-float s_statPeak[BIN_COUNT + 2];
+double s_statSq[BIN_COUNT + 3];   // + outL, outR, fxin (the FX-in voices' FL output: the player's engine)
+float s_statPeak[BIN_COUNT + 3];
+float s_fxinFL[BLOCK];
 uint64_t s_statFrames, s_limited;
 
 // WAV recording of the mix
@@ -214,6 +215,9 @@ void MixVoice(Voice *v, int frames)
         float *dst = s_vp[b];
         for (int i = 0; i < n; i++)
             dst[i] += src[i] * g;
+        if (s_stats && v->fxin >= 0 && b == BIN_FL)
+            for (int i = 0; i < n; i++)
+                s_fxinFL[i] += src[i] * g;
     }
 }
 
@@ -238,13 +242,19 @@ void Stats(int frames)
             if (fabsf(s) > s_statPeak[b])
                 s_statPeak[b] = fabsf(s);
         }
+    for (int i = 0; i < frames; i++) {
+        float s = s_fxinFL[i] * s_master;
+        s_statSq[BIN_COUNT + 2] += s * s;
+        if (fabsf(s) > s_statPeak[BIN_COUNT + 2])
+            s_statPeak[BIN_COUNT + 2] = fabsf(s);
+    }
     s_statFrames += frames;
     if (s_statFrames < OUT_RATE)
         return;
     static const char *names[6] = {"FL", "FR", "FC", "LFE", "BL", "BR"};
     char line[1024];
     int o = snprintf(line, sizeof line, "audio-stats:");
-    for (int b = 0; b < BIN_COUNT + 2; b++) {
+    for (int b = 0; b < BIN_COUNT + 3; b++) {
         if (s_statPeak[b] <= 0)
             continue;
         double rms = sqrt(s_statSq[b] / s_statFrames);
@@ -254,7 +264,7 @@ void Stats(int frames)
         else if (b < BIN_COUNT)
             snprintf(nm, sizeof nm, "vp%02X", b);
         else
-            snprintf(nm, sizeof nm, "%s", b == BIN_COUNT ? "outL" : "outR");
+            snprintf(nm, sizeof nm, "%s", b == BIN_COUNT ? "outL" : b == BIN_COUNT + 1 ? "outR" : "fxin");
         o += snprintf(line + o, sizeof line - o, " %s %.1f/%.1f", nm, 20 * log10(rms + 1e-9),
                       20 * log10(s_statPeak[b] + 1e-9));
         if (o > (int)sizeof line - 40)
@@ -272,6 +282,7 @@ void MixBlock(float *out, int frames)
     memset(s_vp, 0, sizeof s_vp);
     memset(s_spk, 0, sizeof s_spk);
     memset(s_gpOut, 0, sizeof s_gpOut);
+    memset(s_fxinFL, 0, sizeof s_fxinFL);
     {
         Lock l;
         for (Voice *v = s_voices; v; v = v->next)

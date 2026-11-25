@@ -7,7 +7,8 @@
 // 0x200 pan (+0x58), 0x400 play state changed, 0x800 playing (what RwSoundHandleBusy reports), 0x2000 looped;
 // +0xA4 the wave. The port applies them once a frame (RwaVoicesUpdate, from AudioEndFrame) and clears 0x800 when
 // the mixer has played the wave. 3D: port/rw/audio/rwa3d.cpp; levels and bins: Apply below (pc-port.md "Audio:
-// the Xbox mix"); FX-in voices (CEngineDsp's two filter voices) play a GP output bin.
+// the Xbox mix"); FX-in voices (CEngineDsp's two filter voices) play a GP output bin on the front speakers
+// (ApplyFxIn: the player car's engine).
 #include <float.h>
 #include <math.h>
 #include <stddef.h>
@@ -104,17 +105,63 @@ void Stop(RwaVoiceHandle *h)
 //             configuration); 3D: the port's stereo pan of the position; both scaled by the loudest speaker level
 //             of the voice's output path; plus the path's effect-send bins at their own levels (the engine
 //             layers' DSP-filter send). The mixer adds each bin's 6 dB headroom.
+// An FX-in voice (CEngineDsp's two engine-filter voices: the player car's engine and the other sounds of its
+// vehicle sound bank, whose channels CVehicleSoundBank::Play 0x149510 mutes on the speakers and sends only into the
+// filters) as the original plays it. RW's per-frame update (0x20D130) only applies a path's levels / mix bins to a
+// voice with a wave (+0xA4), so the FX-in voice keeps the bins it was created with (0x20CA50: the 2D list at
+// 0x3C36A8 = FL, FR, C, LFE, BL, BR (+ FX send 0 with I3DL2 on), 0 mB each) and its path (RW bin 0x15 = the LFE
+// send) is never used. Its creation flags' low bits (7) make it positional (+0x28 bit 0x20): RW computes the
+// distance gain itself (0x1F7BC0 bit 0: 1 inside min, (max - d) / ((d - min) rolloff + max - min) up to max, 0
+// beyond; CEngineDsp sets 10 / 50 and Func_152720 places it at the car every frame) and the speaker volumes
+// (0x20B8F0; stereo: a constant-power FL / FR pan from the angle, C / LFE / rear 0; mono: FL = FR = 1). Volume =
+// gain (the car's m_mix) x the distance gain x the 602 mB own headroom.
+void ApplyFxIn(RwaVoiceHandle *h, paudio::Voice *out)
+{
+    Rwa3D s3;
+    float dist = 1.0f;
+    bool positioned = Rwa3DCompute(h->pos, NULL, h->minDistance, h->maxDistance, &s3);
+    float l = 1.0f, r = 1.0f;
+    if (positioned) {
+        float mn = h->minDistance, mx = h->maxDistance, d = s3.distance;
+        float rolloff = RwaListenerRolloff();
+        if (d > mx)
+            dist = 0.0f;
+        else if (d >= mn) {
+            float span = mx - mn, x = (d - mn) * rolloff;
+            if (x < 1e-5f && span < 1e-5f)
+                span = 1e-5f;
+            dist = (span - (d - mn)) / (x + span);
+        }
+        if (RwaSpeakerConfig() != 2) {   // stereo: constant power, 0.707 each in the centre
+            l = s3.left * 0.70710678f;
+            r = s3.right * 0.70710678f;
+        }
+    } else if (RwaSpeakerConfig() != 2) {
+        l = r = 0.70710678f;
+    }
+    static int s_on = -1;   // $B3_AUDIO_FXIN=0 mutes them (A/B measurements of the player's engine)
+    if (s_on < 0) {
+        const char *e = getenv("B3_AUDIO_FXIN");
+        s_on = !(e && *e == '0');
+    }
+    paudio::BinGain bins[2] = {{paudio::BIN_FL, l}, {paudio::BIN_FR, r}};
+    paudio::VoiceSetMixBins(out, bins, 2);
+    paudio::VoiceSetVolume(out, s_on ? h->gain * dist * h->headroom : 0.0f);
+}
+
 void Apply(RwaVoiceHandle *h, paudio::Voice *out)
 {
+    if (out == h->fxin) {
+        ApplyFxIn(h, out);
+        return;
+    }
     Rwa3D s3;
     bool is3d = !(h->create & C_2D) && Rwa3DCompute(h->pos, h->vel, h->minDistance, h->maxDistance, &s3);
     if (!is3d)
         s3.gain = s3.left = s3.right = s3.pitch = 1.0f;
-    if (out != h->fxin) {
-        unsigned rate = RwaWaveRate(h->wave);
-        if (rate && h->frequency > 0)
-            paudio::VoiceSetPitch(out, h->frequency * s3.pitch / rate);
-    }
+    unsigned rate = RwaWaveRate(h->wave);
+    if (rate && h->frequency > 0)
+        paudio::VoiceSetPitch(out, h->frequency * s3.pitch / rate);
     float level = 1.0f;
     paudio::BinGain bins[paudio::BIN_MAX_PER_VOICE];
     int n = 2;
@@ -141,11 +188,9 @@ void Apply(RwaVoiceHandle *h, paudio::Voice *out)
     bins[0].gain = l * level;
     bins[1].bin = paudio::BIN_FR;
     bins[1].gain = r * level;
-    if (out == h->fxin && h->path)   // an FX-in voice plays on its path's bins only (CEngineDsp: send 0x18, the LFE)
-        n = RwaPathVoiceBins((int)(size_t)h->path, bins, paudio::BIN_MAX_PER_VOICE, true);
     paudio::VoiceSetMixBins(out, bins, n);
     paudio::VoiceSetVolume(out, h->gain * s3.gain * h->headroom * (is3d ? kHrtfGain : 1.0f));
-    if (out != h->fxin && !(h->flags & F_LOOPED))
+    if (!(h->flags & F_LOOPED))
         paudio::VoiceStopLoop(out);
 }
 
@@ -156,6 +201,13 @@ void RwaVoicesUpdate()
     static unsigned s_frame;
     if (Rwa3DLog() && ++s_frame % 60 == 0) {   // $B3_AUDIO3DLOG: once a second, every playing channel's 3D values
         for (RwaVoiceHandle *h = s_handles; h; h = h->next) {
+            if (h->fxin) {
+                Rwa3D s3;
+                bool placed = Rwa3DCompute(h->pos, NULL, h->minDistance, h->maxDistance, &s3);
+                fprintf(stderr, "audio3d:   fx-in %p gain %.3f %s d %.1f [%.0f..%.0f] L %.2f R %.2f\n", (void *)h,
+                        h->gain, placed ? "placed" : "unplaced", s3.distance, h->minDistance, h->maxDistance,
+                        s3.left, s3.right);
+            }
             if (!h->out)
                 continue;
             Rwa3D s3;
@@ -238,6 +290,9 @@ int Rw20B450(int, void *descp, int, int, int)
         if (Trace())
             fprintf(stderr, "audio: FX-in voice %p reads GP bin 0x%X (flags 0x%X)\n", (void *)h, desc[2], h->create);
     }
+    if (Trace() && desc)
+        fprintf(stderr, "audio: voice handle %p flags 0x%X desc[1] 0x%X desc[2] 0x%X desc[3] 0x%X\n", (void *)h,
+                desc[0], desc[1], desc[2], desc[3]);
     h->next = s_handles;
     s_handles = h;
     return (int)(size_t)h;

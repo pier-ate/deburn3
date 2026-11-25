@@ -37,6 +37,7 @@ struct Rwa3D {
 };
 bool Rwa3DCompute(const float *pos, const float *vel, float minDistance, float maxDistance, Rwa3D *out);
 void Rwa3DListenerPos(float *pos);
+float RwaListenerRolloff();   // the listener object's rolloff factor (the game's 0.01; 1 until set)
 bool Rwa3DLog();   // $B3_AUDIO3DLOG set
 void RwaStreamVoiceRoute(void *voice, int pathVoice);
 void RwaStreamsUpdate();

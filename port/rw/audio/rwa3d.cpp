@@ -158,6 +158,12 @@ bool Rwa3DCompute(const float *pos, const float *vel, float minD, float maxD, Rw
     return true;
 }
 
+float RwaListenerRolloff()
+{
+    float r = s_obj && (s_obj->flags & 0x10) ? s_obj->rolloff : 1.0f;
+    return r < 0 ? 0 : r > 10 ? 10 : r;
+}
+
 bool Rwa3DLog()
 {
     static int on = -1;
