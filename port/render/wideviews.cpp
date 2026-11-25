@@ -98,6 +98,14 @@ void ApplyLod(float k)
     s_lodK = k;
 }
 
+// The Vehicle detail setting (pc-port.md "Graphics settings"): the same five distances times 1, 2 or 4, on top of
+// Fill's factor
+float VehicleFactor()
+{
+    int d = PortSettingsGet().vehicleDetail;
+    return d == DETAIL_ULTRA ? 4.0f : d == DETAIL_HIGH ? 2.0f : 1.0f;
+}
+
 void Apply()
 {
     float k = FillFactor();
@@ -107,13 +115,13 @@ void Apply()
         ApplySlot(i, k);
     }
     before[kSlots] = s_lodK;
-    ApplyLod(k);
+    ApplyLod(k * VehicleFactor());
     // one line whenever a factor changes (a load, a resize, a settings change)
     bool changed = s_lodK != before[kSlots];
     for (int i = 0; i < kSlots; i++)
         changed = changed || s_slotK[i] != before[i];
-    if (changed && k != 1.0f)
-        fprintf(stderr, "b3port: Widescreen Fill x%.4f: views %.3f/%.3f %.3f/%.3f (ratio/scale), LOD x%g\n", k,
+    if (changed && (k != 1.0f || s_lodK != 1.0f))
+        fprintf(stderr, "b3port: Widescreen Fill x%.4f / vehicle detail: views %.3f/%.3f %.3f/%.3f (ratio/scale), LOD x%g\n", k,
                 *SlotField(0, 0x74), *SlotField(0, 0x70), *SlotField(1, 0x74), *SlotField(1, 0x70), s_lodK);
 }
 

@@ -401,12 +401,55 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 
 void PortHudLayoutFrame();   // port/hud/hudlayout.cpp: the race HUD's view rectangles for the Edges layout
 
+// The performance overlay (PortSettings::perfOverlay; pc-port.md "Graphics settings"): frames per second and the mean
+// frame time over the last half second, and WORK = the part of each frame not spent waiting in the frame limiter
+// (the game's frame, its draws and Present), which shows the headroom while the limiter holds 59.94 Hz.
+static std::chrono::steady_clock::time_point s_paceEnd;   // when the last PaceFrame returned
+static void PerfOverlayBeforePace()
+{
+    static bool s_was;
+    if (!PortSettingsGet().perfOverlay) {
+        if (s_was)
+            gfx::SetOverlayText(NULL);
+        s_was = false;
+        return;
+    }
+    static std::chrono::steady_clock::time_point s_prev, s_window;
+    static int s_frames;
+    static double s_frameSum, s_workSum;
+    std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if (!s_was) {
+        s_prev = s_window = s_paceEnd = now;
+        s_frames = 0;
+        s_frameSum = s_workSum = 0.0;
+        gfx::SetOverlayText("-- FPS");
+        s_was = true;
+        return;
+    }
+    s_frameSum += std::chrono::duration<double, std::milli>(now - s_prev).count();
+    s_workSum += std::chrono::duration<double, std::milli>(now - s_paceEnd).count();
+    s_prev = now;
+    s_frames++;
+    double secs = std::chrono::duration<double>(now - s_window).count();
+    if (secs >= 0.5 && s_frames) {
+        char text[64];
+        snprintf(text, sizeof text, "%.0f FPS  %.1f MS  WORK %.1f MS", s_frames / secs, s_frameSum / s_frames,
+                 s_workSum / s_frames);
+        gfx::SetOverlayText(text);
+        s_window = now;
+        s_frames = 0;
+        s_frameSum = s_workSum = 0.0;
+    }
+}
+
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     XSpriteSelfTest();
     PortHudLayoutFrame();
     unsigned blanks = BlanksPerSwap();
+    PerfOverlayBeforePace();
     PaceFrame(blanks);
+    s_paceEnd = std::chrono::steady_clock::now();
     gfx::Present();
     g_xd3d.frame++;
     s_vblanks += blanks;

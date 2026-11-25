@@ -39,6 +39,14 @@ const Entry kTable[] = {
     {"video", "hud_layout", "B3_HUD43", K_INT, OFS(hudLayout), 0, HUD_LAYOUT_COUNT - 1, 1.0f},
     {"video", "vsync", "B3_VSYNC", K_BOOL, OFS(vsync), 0, 1, 1.0f},
     {"video", "frame_limit", "B3_FPS", K_FLOAT, OFS(fps), 0.0f, 1000.0f, 1.0f},
+    {"video", "perf_overlay", "B3_PERF_OVERLAY", K_BOOL, OFS(perfOverlay), 0, 1, 1.0f},
+    {"graphics", "anti_aliasing", "B3_AA", K_INT, OFS(antiAlias), 0, AA_COUNT - 1, 1.0f},
+    {"graphics", "anisotropic", "B3_ANISO", K_INT, OFS(anisotropy), 1, 16, 1.0f},
+    {"graphics", "sharpening", "B3_SHARPEN", K_INT, OFS(sharpen), 0, 100, 1.0f},
+    {"graphics", "bloom", "B3_BLOOM", K_INT, OFS(bloom), 0, 100, 1.0f},
+    {"graphics", "motion_blur", "B3_MOTIONBLUR", K_INT, OFS(motionBlur), 0, 100, 1.0f},
+    {"graphics", "vehicle_detail", "B3_VEHICLE_DETAIL", K_INT, OFS(vehicleDetail), 0, DETAIL_COUNT - 1, 1.0f},
+    {"graphics", "scenery_detail", "B3_SCENERY_DETAIL", K_INT, OFS(sceneryDetail), 0, DETAIL_COUNT - 1, 1.0f},
     {"audio", "volume", "B3_AUDIO_VOLUME", K_INT, OFS(volume), 0, 400, 100.0f},
     {"input", "rumble", "B3_RUMBLE", K_BOOL, OFS(rumble), 0, 1, 1.0f},
     {"input", "skip_movies", "B3_MOVIESKIP", K_BOOL, OFS(skipMovies), 0, 1, 1.0f},
@@ -270,6 +278,16 @@ void PortSettingsDefaults(PortSettings *s)
     s->hudLayout = HUD_CENTRED;
     s->vsync = true;
     s->fps = 59.94f;
+    // graphics: the original look, except anisotropic filtering (pc-port.md "Graphics settings": only sharper
+    // ground textures at grazing angles, no measurable cost)
+    s->antiAlias = AA_OFF;
+    s->anisotropy = 16;
+    s->sharpen = 0;
+    s->bloom = 100;
+    s->motionBlur = 100;
+    s->vehicleDetail = DETAIL_ORIGINAL;
+    s->sceneryDetail = DETAIL_ORIGINAL;
+    s->perfOverlay = false;
     s->volume = 100;
     s->rumble = true;
     s->skipMovies = true;
@@ -310,6 +328,10 @@ void PortSettingsSet(const PortSettings &n)
         PortWindowApplySize(n.resWidth, n.resHeight);   // windowed: the window takes that client size
     if (resChanged || old.widescreen != n.widescreen)
         gfx::SetDisplay(n.resWidth, n.resHeight, n.widescreen, resChanged);
+    if (old.antiAlias != n.antiAlias)
+        gfx::SetAntiAlias(n.antiAlias);   // supersampling re-sizes the render targets
+    // anisotropy (port/xd3d/draw.cpp), sharpening and the overlay (gfx::Present), bloom / motion blur
+    // (port/render/postfx.cpp) and the detail distances (port/render/wideviews.cpp, postfx.cpp) are read every frame
     if (old.volume != n.volume)
         PortAudioSetMasterVolume((float)n.volume / 100.0f);
     // the frame limiter (port/xd3d/device.cpp PaceFrame), rumble and the key map (port/platform/window.cpp) read the

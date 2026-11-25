@@ -81,8 +81,34 @@ static float FixedScaleFromEnvironment(const InitDesc &desc)
     return scale;
 }
 
-// The scales and the shape the picture is shown at
+// Supersampling (gfx.h SetAntiAlias): the factor asked for, and the one in force after the size limit
+static int s_ssaaWant = 1, s_ssaa = 1;
+static const float kMaxTargetSide = 8192.0f;
+static int SsaaForMode(int mode) { return mode == AA_SSAA9 ? 3 : mode == AA_SSAA4 ? 2 : 1; }
+int SupersampleFactor() { return s_ssaa; }
+
+static char s_overlay[128];
+void SetOverlayText(const char *text)
+{
+    snprintf(s_overlay, sizeof s_overlay, "%s", text ? text : "");
+}
+const char *OverlayText() { return s_overlay; }
+
+static void ComputeScalesFit();
+
+// The scales and the shape the picture is shown at: the fit, times the supersampling factor
 static void ComputeScales()
+{
+    ComputeScalesFit();
+    s_ssaa = s_ssaaWant;
+    while (s_ssaa > 1 && ((float)s_desc.width * s_scaleX * (float)s_ssaa > kMaxTargetSide ||
+                          (float)s_desc.height * s_scaleY * (float)s_ssaa > kMaxTargetSide))
+        s_ssaa--;
+    s_scaleX *= (float)s_ssaa;
+    s_scaleY *= (float)s_ssaa;
+}
+
+static void ComputeScalesFit()
 {
     bool four3 = s_desc.width * 3 == s_desc.height * 4;
     float native = s_desc.height ? (float)s_desc.width / (float)s_desc.height : 4.0f / 3.0f;
@@ -122,8 +148,17 @@ static void Recompute()
     s_backend->rescaleTargets();
     uint32_t ow, oh;
     OutputSize(&ow, &oh);
-    fprintf(stderr, "b3port: graphics: internal resolution %ux%u (x%g, x%g), shown at %.3f:1 in %ux%u\n",
-            ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY, s_aspect, ow, oh);
+    fprintf(stderr, "b3port: graphics: internal resolution %ux%u (x%g, x%g%s), shown at %.3f:1 in %ux%u\n",
+            ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY,
+            s_ssaa == 3 ? ", supersampled 3x3" : s_ssaa == 2 ? ", supersampled 2x2" : "", s_aspect, ow, oh);
+}
+
+void SetAntiAlias(int mode)
+{
+    s_ssaaWant = SsaaForMode(mode);
+    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets)
+        return;
+    Recompute();
 }
 
 void SetDisplay(int resW, int resH, int widescreen, bool resolutionChanged)
@@ -177,6 +212,7 @@ bool Init(const InitDesc &descIn)
         const PortSettings &st = PortSettingsGet();
         s_fixed = FixedScaleFromEnvironment(desc);
         s_wide = st.widescreen;
+        s_ssaaWant = SsaaForMode(st.antiAlias);
         s_resW = st.resWidth > 0 ? st.resWidth : 0;
         s_resH = st.resWidth > 0 ? st.resHeight : 0;
         // the window: the chosen resolution, else (Native, a fixed factor) twice the game's height at the picture's

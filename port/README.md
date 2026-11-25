@@ -23,11 +23,12 @@ scripted test runs never read or write it.
 ## PC features
 
 All of these are in the **PC SETTINGS** screen (Driver Details > Settings > PC Settings), drawn with the game's own
-menu widgets. Changes apply live: A confirms and saves, B cancels.
+menu widgets: a top page of categories (DISPLAY, GRAPHICS, AUDIO, CONTROLS), each opening its own page. Changes
+apply live: on a category page A confirms and saves, B cancels that page's changes.
 
 | Feature | Original game | Port | ini key | Env override | pc-port.md section |
 |---|---|---|---|---|---|
-| PC SETTINGS screen | none | a fifth row in Driver Details > Settings | | | "PC settings" |
+| PC SETTINGS screen | none | a fifth row in Driver Details > Settings; categories DISPLAY / GRAPHICS / AUDIO / CONTROLS | | | "PC settings", "Graphics settings" |
 | Resolution | 640x480 | Native or a standard size (1024x768 to 3840x2160); the picture is fitted by aspect with black bars, render targets at the fitted size | `[video] resolution` | `B3_RES_SCALE`, `B3_RES_HEIGHT` | "PC settings" |
 | Display mode | n/a | windowed or borderless fullscreen; F11 toggles | `[video] fullscreen` | `B3_FULLSCREEN` | "PC settings" |
 | Widescreen | only through the Xbox dashboard, anamorphic (squeezed into 640x480 for a 16:9 TV) | an in-game option: Off (4:3) = 0, On (16:9) = 1, Fill = 2. On is rendered at a true 16:9 size with square pixels; its 3D field of view is the game's own (about 20% more at the sides, 10% less at the top and bottom), kept on purpose | `[video] widescreen` | `B3_WIDESCREEN` | "Widescreen", "Widescreen field of view" |
@@ -35,6 +36,14 @@ menu widgets. Changes apply live: A confirms and saves, B cancels.
 | HUD / menus in widescreen | stretched 33% wide | 4:3 centred (default), Edges (race HUD at the picture's edges, 16:9 or Fill) or Stretched (original) | `[video] hud_layout` | `B3_HUD43` | "HUD and menus at 4:3 in widescreen", "Ultrawide: Widescreen Fill" |
 | VSync | always | on / off | `[video] vsync` | `B3_VSYNC` | "PC settings" |
 | Frame limiter | 59.94 Hz (NTSC) | 59.94 Hz, 60 Hz or off. No unlocked frame rate: the game's speed is tied to the frame rate | `[video] frame_limit` | `B3_FPS` | "PC settings" |
+| Anti-aliasing | none (jagged edges, shimmering tree cut-outs) | Off (default), FXAA (a post filter on the picture), SSAA 4x (2x2 supersampling) or SSAA 9x (3x3; lowered to 2x2 while the render targets would exceed 8192 pixels on a side). Supersampling also smooths the alpha-tested trees and fences, which MSAA would not | `[graphics] anti_aliasing` (0-3) | `B3_AA` | "Graphics settings" |
+| Anisotropic filtering | none (bilinear / trilinear) | Off, 2x, 4x, 8x, **16x (default)** on the world's mipmapped textures only (roads, walls); the HUD, menus, fonts and render-target reads keep the game's filtering | `[graphics] anisotropic` (1-16) | `B3_ANISO` | "Graphics settings" |
+| Sharpening | none | contrast-adaptive sharpening (the CAS algorithm) of the final picture, 0-100 % (default 0 = off) | `[graphics] sharpening` | `B3_SHARPEN` | "Graphics settings" |
+| Bloom | the game's | 0-100 % of the game's bloom weight (default 100 % = original) | `[graphics] bloom` | `B3_BLOOM` | "Graphics settings" |
+| Motion blur | the game's | 0-100 % of the race's speed blur and the boost zoom blur (default 100 % = original; 0 = none) | `[graphics] motion_blur` | `B3_MOTIONBLUR` | "Graphics settings" |
+| Vehicle detail | cars switch to lower-detail models at 15 / 30 / 60 m, traffic at 20 / 80 m | Original (default), High (2x the distances), Ultra (4x); composes with Fill's scaling | `[graphics] vehicle_detail` (0-2) | `B3_VEHICLE_DETAIL` | "Graphics settings" |
+| Scenery detail | trees and roadside objects switch to their far models (cut-outs) at a per-type distance | Original (default), High (2x the distance), Far (the detailed model all the way to the type's draw distance) | `[graphics] scenery_detail` (0-2) | `B3_SCENERY_DETAIL` | "Graphics settings" |
+| Performance overlay | none | frames per second, mean frame time and WORK (the frame time less the frame limiter's wait) in the picture's top-left corner | `[video] perf_overlay` | `B3_PERF_OVERLAY` | "Graphics settings" |
 | Master volume | none | 0-100% | `[audio] volume` | `B3_AUDIO_VOLUME` | "PC settings" |
 | Gamepad rumble | always | on / off | `[input] rumble` | `B3_RUMBLE` | "PC settings" |
 | Keyboard controls | n/a | every pad button remappable ("press a key"), reset to defaults | `[keys]` | | "PC settings" |
@@ -50,4 +59,7 @@ menu widgets. Changes apply live: A confirms and saves, B cancels.
 
 - **Widescreen field of view:** the game's 16:9 view is partly wider and partly cropped, not pure "more at the
   sides", and On keeps it. Fill widens from On's view (Hor+ from 16:9), so on a 16:9 display it is the same.
+- **Graphics defaults:** every GRAPHICS option starts at the original look (no anti-aliasing, no sharpening, full
+  bloom and motion blur, original detail distances), except anisotropic filtering at 16x: it only sharpens ground
+  textures seen at grazing angles and costs nothing measurable.
 - **No unlocked frame rate:** the simulation steps once per frame, so an uncapped game would run too fast.

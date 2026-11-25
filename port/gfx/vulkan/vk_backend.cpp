@@ -38,6 +38,9 @@ namespace {
 const uint32_t kFrames = 2;
 const VkDeviceSize kRingBytes = 48u << 20;
 const uint32_t kSetsPerPool = 4096;
+// The backend's own render targets (the post chain's images): created at the size given, not scaled by RenderScaleX/Y,
+// and left alone by RescaleTargetsImpl
+const uint32_t TEX_NOSCALE = 0x80000000u;
 
 struct Image {
     bool live;
@@ -116,10 +119,16 @@ struct State {
     // occlusion queries: the one open (index into the frame's list, -1 = none), whether it was begun in the current
     // rendering instance and already ended (rendering stopped under it), and the results by gfx slot
     bool queriesPrecise;
+    bool anisotropySupported;
     int openQuery;
     bool openQueryEnded;
     uint64_t queryResults[kMaxQueries];
     uint8_t queryReady[kMaxQueries];   // 0 pending / never, 1 ready
+
+    // the post chain (RunPostChain): two ping-pong images at the presented picture's size and its shaders
+    Texture post[2];
+    bool postTried, postOk;
+    Shader postVS, postResolve, postFxaa, postCas, overlayVS, overlayPS;
 };
 State s;
 
@@ -334,7 +343,7 @@ Texture CreateTextureImpl(const TextureDesc &dIn)
 {
     // render targets and depth buffers at the internal resolution (gfx.h RenderScaleX); desc keeps the image's own size
     TextureDesc d = dIn;
-    if (d.flags & (TEX_RENDER_TARGET | TEX_DEPTH)) {
+    if ((d.flags & (TEX_RENDER_TARGET | TEX_DEPTH)) && !(d.flags & TEX_NOSCALE)) {
         d.width = ScaledW(d.width);
         d.height = ScaledH(d.height);
     }
@@ -601,6 +610,7 @@ bool InitImpl(const InitDesc &desc)
     VkPhysicalDeviceFeatures supported;
     vkGetPhysicalDeviceFeatures(s.phys, &supported);
     feat.features.samplerAnisotropy = supported.samplerAnisotropy;
+    s.anisotropySupported = supported.samplerAnisotropy != VK_FALSE;
     feat.features.textureCompressionBC = supported.textureCompressionBC;
     feat.features.fillModeNonSolid = supported.fillModeNonSolid;
     feat.features.occlusionQueryPrecise = supported.occlusionQueryPrecise;   // the Xbox's tests count samples
@@ -1126,8 +1136,11 @@ VkSampler GetSampler(const SamplerState &ss)
     ci.addressModeV = kAddr[ss.v];
     ci.addressModeW = kAddr[ss.w];
     ci.mipLodBias = ss.lodBias;
-    ci.anisotropyEnable = ss.maxAnisotropy > 1;
-    ci.maxAnisotropy = ss.maxAnisotropy > 1 ? (float)ss.maxAnisotropy : 1.0f;
+    float aniso = ss.maxAnisotropy > 1 && s.anisotropySupported ? (float)ss.maxAnisotropy : 1.0f;
+    if (aniso > s.props.limits.maxSamplerAnisotropy)
+        aniso = s.props.limits.maxSamplerAnisotropy;
+    ci.anisotropyEnable = aniso > 1.0f;
+    ci.maxAnisotropy = aniso > 1.0f ? aniso : 1.0f;
     ci.minLod = 0.0f;
     ci.maxLod = ss.mipEnable ? 16.0f : 0.25f;
     ci.borderColor = (ss.borderColor >> 24) >= 0x80 ? ((ss.borderColor & 0xFFFFFF) == 0 ? VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK
@@ -1254,9 +1267,258 @@ void DrawImpl(const DrawCall &dc)
     }
 }
 
+// ---- the post chain (gfx.h SetAntiAlias; pc-port.md "Graphics settings") ----
+// Runs between the game's last draw and Present's blit, on the picture only: the supersampled back buffer is
+// box-filtered down to the fitted size, then FXAA, then contrast-adaptive sharpening, then the performance overlay,
+// ping-ponging between two images of the presented size. Nothing runs (and Present blits the back buffer as before)
+// when everything is off. The game never sees these images, so its render targets and their read-backs are untouched.
+const char *const kPostVS =
+    "struct VOut { float4 pos : SV_Position; [[vk::location(0)]] float2 uv : TEXCOORD0; };\n"
+    "VOut main(uint id : SV_VertexID) {\n"
+    "    VOut o; float2 p = float2((id << 1) & 2, id & 2);\n"
+    "    o.uv = p; o.pos = float4(p * 2.0 - 1.0, 0.0, 1.0); return o;\n"
+    "}\n";
+const char *const kPostCommon =
+    "[[vk::binding(1, 0)]] cbuffer PSC : register(b1) { float4 p0; float4 p1; };\n"
+    "[[vk::binding(2, 0)]] Texture2D tex0 : register(t0);\n"
+    "[[vk::binding(6, 0)]] SamplerState smp0 : register(s0);\n";
+// p0 = (k, source width - 1, source height - 1): the k x k source texels under each output pixel, averaged
+const char *const kResolvePS =
+    "float4 main(float4 pos : SV_Position) : SV_Target {\n"
+    "    int k = (int)p0.x; int2 base = int2(pos.xy) * k; int2 hi = int2(p0.yz); float4 sum = 0;\n"
+    "    for (int j = 0; j < k; j++) for (int i = 0; i < k; i++) sum += tex0.Load(int3(min(base + int2(i, j), hi), 0));\n"
+    "    return float4(sum.rgb / (float)(k * k), 1.0);\n"
+    "}\n";
+// FXAA (after Timothy Lottes' FXAA, the compact "console" form): flat areas are left alone (local contrast below
+// max(1/32, 1/8 of the brightest neighbour)); on an edge, two or four taps along the edge's direction. p0.xy = 1 / size
+const char *const kFxaaPS =
+    "float Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }\n"
+    "float3 S(float2 uv) { return tex0.SampleLevel(smp0, uv, 0).rgb; }\n"
+    "float4 main(float4 pos : SV_Position, [[vk::location(0)]] float2 uv : TEXCOORD0) : SV_Target {\n"
+    "    float2 r = p0.xy;\n"
+    "    float3 m = S(uv);\n"
+    "    float nw = Luma(S(uv + float2(-1, -1) * r)), ne = Luma(S(uv + float2(1, -1) * r));\n"
+    "    float sw = Luma(S(uv + float2(-1, 1) * r)), se = Luma(S(uv + float2(1, 1) * r)), lm = Luma(m);\n"
+    "    float lo = min(lm, min(min(nw, ne), min(sw, se))), hi = max(lm, max(max(nw, ne), max(sw, se)));\n"
+    "    if (hi - lo < max(0.0312, hi * 0.125)) return float4(m, 1.0);\n"
+    "    float2 dir = float2(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se));\n"
+    "    float reduce = max((nw + ne + sw + se) * (0.25 / 8.0), 1.0 / 128.0);\n"
+    "    float rcpMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduce);\n"
+    "    dir = clamp(dir * rcpMin, -8.0, 8.0) * r;\n"
+    "    float3 a = 0.5 * (S(uv + dir * (1.0 / 3.0 - 0.5)) + S(uv + dir * (2.0 / 3.0 - 0.5)));\n"
+    "    float3 b = a * 0.5 + 0.25 * (S(uv - dir * 0.5) + S(uv + dir * 0.5));\n"
+    "    float lb = Luma(b);\n"
+    "    return float4((lb < lo || lb > hi) ? a : b, 1.0);\n"
+    "}\n";
+// Contrast-adaptive sharpening (the algorithm of AMD FidelityFX CAS, no scaling): a cross-shaped negative lobe whose
+// weight follows the local contrast, so already sharp edges and noise are not over-sharpened. p0.x = sharpness 0..1,
+// p0.yz = size - 1
+const char *const kCasPS =
+    "float3 L(int2 p) { return tex0.Load(int3(clamp(p, int2(0, 0), int2(p0.yz)), 0)).rgb; }\n"
+    "float4 main(float4 pos : SV_Position) : SV_Target {\n"
+    "    int2 q = int2(pos.xy);\n"
+    "    float3 a = L(q + int2(-1, -1)), b = L(q + int2(0, -1)), c = L(q + int2(1, -1));\n"
+    "    float3 d = L(q + int2(-1, 0)), e = L(q), f = L(q + int2(1, 0));\n"
+    "    float3 g = L(q + int2(-1, 1)), h = L(q + int2(0, 1)), i = L(q + int2(1, 1));\n"
+    "    float3 mn = min(min(min(d, e), min(f, b)), h);\n"
+    "    mn += min(mn, min(min(a, c), min(g, i)));\n"
+    "    float3 mx = max(max(max(d, e), max(f, b)), h);\n"
+    "    mx += max(mx, max(max(a, c), max(g, i)));\n"
+    "    float3 amp = saturate(min(mn, 2.0 - mx) / max(mx, 1e-5));\n"
+    "    amp = sqrt(amp);\n"
+    "    float peak = -1.0 / lerp(8.0, 5.0, p0.x);\n"
+    "    float3 w = amp * peak;\n"
+    "    float3 o = saturate(((b + d + f + h) * w + e) / (1.0 + 4.0 * w));\n"
+    "    return float4(o, 1.0);\n"
+    "}\n";
+const char *const kOverlayVS =
+    "struct VIn { [[vk::location(0)]] float4 p : TEXCOORD0; [[vk::location(1)]] float4 c : TEXCOORD1; };\n"
+    "struct VOut { float4 pos : SV_Position; [[vk::location(0)]] float4 c : COLOR0; };\n"
+    "VOut main(VIn i) { VOut o; o.pos = float4(i.p.xy, 0.0, 1.0); o.c = i.c; return o; }\n";
+const char *const kOverlayPS =
+    "float4 main(float4 pos : SV_Position, [[vk::location(0)]] float4 c : COLOR0) : SV_Target { return c; }\n";
+
+bool PostShaders()
+{
+    if (s.postTried)
+        return s.postOk;
+    s.postTried = true;
+    std::string common(kPostCommon);
+    s.postVS = CreateShaderImpl(STAGE_VERTEX, kPostVS);
+    s.postResolve = CreateShaderImpl(STAGE_PIXEL, (common + kResolvePS).c_str());
+    s.postFxaa = CreateShaderImpl(STAGE_PIXEL, (common + kFxaaPS).c_str());
+    s.postCas = CreateShaderImpl(STAGE_PIXEL, (common + kCasPS).c_str());
+    s.overlayVS = CreateShaderImpl(STAGE_VERTEX, kOverlayVS);
+    s.overlayPS = CreateShaderImpl(STAGE_PIXEL, kOverlayPS);
+    s.postOk = s.postVS && s.postResolve && s.postFxaa && s.postCas && s.overlayVS && s.overlayPS;
+    if (!s.postOk)
+        fprintf(stderr, "b3port: vulkan: the post-processing shaders did not compile: anti-aliasing, sharpening and "
+                        "the overlay are off\n");
+    return s.postOk;
+}
+
+// One of the two images of the presented size (re-created when the size changes)
+Texture PostTarget(int i, uint32_t w, uint32_t h)
+{
+    Image *im = Get(s.post[i]);
+    if (im && im->desc.width == w && im->desc.height == h)
+        return s.post[i];
+    if (im)
+        DestroyTextureImpl(s.post[i]);
+    TextureDesc d = {w, h, 1, FMT_BGRA8, TEX_SAMPLED | TEX_RENDER_TARGET | TEX_NOSCALE};
+    s.post[i] = CreateTextureImpl(d);
+    return s.post[i];
+}
+
+void PostState(DrawCall &dc, Shader vs, Shader ps)
+{
+    memset(&dc, 0, sizeof dc);
+    dc.state.vs = vs;
+    dc.state.ps = ps;
+    dc.state.topology = TOPO_TRIANGLES;
+    dc.state.colorWriteMask = 0xF;
+    dc.state.cull = CULL_NONE;
+    dc.state.depthFunc = CMP_ALWAYS;
+    for (int t = 0; t < kMaxTextures; t++) {
+        dc.samplers[t].minFilter = dc.samplers[t].magFilter = FILTER_LINEAR;
+        dc.samplers[t].u = dc.samplers[t].v = dc.samplers[t].w = ADDR_CLAMP;
+    }
+    dc.scissor = {0, 0, 1 << 20, 1 << 20};   // clipped to the target (ClipRect)
+}
+
+// A full-screen pass of `ps` reading `src` into `dst`
+void PostPass(Shader ps, Texture src, Texture dst, const float *p0)
+{
+    DrawCall dc;
+    PostState(dc, s.postVS, ps);
+    dc.vertexCount = 3;
+    float consts[8] = {p0[0], p0[1], p0[2], p0[3], 0, 0, 0, 0};
+    dc.psConstants = consts;
+    dc.psConstantBytes = sizeof consts;
+    dc.textures[0] = src;
+    SetRenderTargetImpl(dst, 0);
+    DrawImpl(dc);
+}
+
+// 5 x 7 glyphs of the overlay's characters (rows top-down, bit 4 = the left column)
+struct Glyph { char c; uint8_t rows[7]; };
+const Glyph kGlyphs[] = {
+    {'0', {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}}, {'1', {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}},
+    {'2', {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}}, {'3', {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E}},
+    {'4', {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}}, {'5', {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E}},
+    {'6', {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}}, {'7', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}},
+    {'8', {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}}, {'9', {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}},
+    {'.', {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C}}, {':', {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x0C, 0x00}},
+    {'/', {0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10}}, {'-', {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00}},
+    {'F', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}}, {'P', {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}},
+    {'S', {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}}, {'M', {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}},
+    {'X', {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}}, {'A', {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
+    {'W', {0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11}}, {'O', {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}},
+    {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}}, {'K', {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11}},
+};
+
+// The overlay's text over a dark box in the top-left corner of `dst` (w x h), each glyph pixel a small quad
+void DrawOverlay(Texture dst, uint32_t w, uint32_t h, const char *text)
+{
+    struct V { float x, y; uint32_t c; };
+    std::vector<V> v;
+    float px = floorf((float)h / 240.0f + 0.5f);   // one glyph pixel: 2 at 480, 4.5 -> 5 at 1080
+    if (px < 1.0f) px = 1.0f;
+    size_t n = strlen(text);
+    float x0 = px * 4.0f, y0 = px * 4.0f;
+    auto quad = [&](float ax, float ay, float bx, float by, uint32_t c) {
+        float l = ax / (float)w * 2.0f - 1.0f, r = bx / (float)w * 2.0f - 1.0f;
+        float t = ay / (float)h * 2.0f - 1.0f, b = by / (float)h * 2.0f - 1.0f;
+        V q[6] = {{l, t, c}, {r, t, c}, {r, b, c}, {l, t, c}, {r, b, c}, {l, b, c}};
+        v.insert(v.end(), q, q + 6);
+    };
+    quad(x0 - px * 2.0f, y0 - px * 2.0f, x0 + (float)n * 6.0f * px + px, y0 + 9.0f * px, 0xA0000000u);
+    for (size_t i = 0; i < n; i++) {
+        char ch = text[i] >= 'a' && text[i] <= 'z' ? (char)(text[i] - 32) : text[i];
+        const Glyph *g = NULL;
+        for (const Glyph &k : kGlyphs)
+            if (k.c == ch)
+                g = &k;
+        if (!g)
+            continue;
+        for (int r = 0; r < 7; r++)
+            for (int c = 0; c < 5; c++)
+                if (g->rows[r] & (0x10 >> c)) {
+                    float gx = x0 + ((float)i * 6.0f + (float)c) * px, gy = y0 + (float)r * px;
+                    quad(gx, gy, gx + px, gy + px, 0xFFFFFF60u);
+                }
+    }
+    DrawCall dc;
+    PostState(dc, s.overlayVS, s.overlayPS);
+    dc.state.blendEnable = 1;
+    dc.state.srcBlend = BF_SRC_ALPHA;
+    dc.state.dstBlend = BF_INV_SRC_ALPHA;
+    dc.state.blendOp = BO_ADD;
+    dc.state.streamStride[0] = sizeof(V);
+    dc.state.attributes[0] = {0, VF_FLOAT2, 0};
+    dc.state.attributes[1] = {0, VF_BGRA8_UNORM, 8};
+    dc.streams[0].data = v.data();
+    dc.streams[0].bytes = (uint32_t)(v.size() * sizeof(V));
+    dc.vertexCount = (uint32_t)v.size();
+    SetRenderTargetImpl(dst, 0);
+    DrawImpl(dc);
+}
+
+// The picture to show: the back buffer, or the chain's last image. *w / *h = its size
+Texture RunPostChain(uint32_t *w, uint32_t *h)
+{
+    Image *bb = Get(s.backBuffer);
+    *w = bb->desc.width;
+    *h = bb->desc.height;
+    const PortSettings &st = PortSettingsGet();
+    int k = SupersampleFactor();
+    bool fxaa = st.antiAlias == AA_FXAA;
+    float sharpen = (float)st.sharpen / 100.0f;
+    const char *text = OverlayText();
+    bool overlay = text && *text;
+    if ((k <= 1 && !fxaa && sharpen <= 0.0f && !overlay) || !PostShaders())
+        return s.backBuffer;
+    Texture savedColor = s.rtColor, savedDepth = s.rtDepth;
+    uint32_t bw = *w, bh = *h;
+    uint32_t pw = k > 1 ? (bw + (uint32_t)k / 2) / (uint32_t)k : bw, ph = k > 1 ? (bh + (uint32_t)k / 2) / (uint32_t)k : bh;
+    Texture src = s.backBuffer;
+    int next = 0;
+    auto dst = [&]() { Texture t = PostTarget(next, pw, ph); next ^= 1; return t; };
+    if (k > 1 || (!fxaa && sharpen <= 0.0f)) {   // the box filter (k = 1: a copy, so the overlay never touches the game's image)
+        float p[4] = {(float)k, (float)bw - 1.0f, (float)bh - 1.0f, 0.0f};
+        Texture t = dst();
+        PostPass(s.postResolve, src, t, p);
+        src = t;
+    }
+    if (fxaa) {
+        float p[4] = {1.0f / (float)pw, 1.0f / (float)ph, 0.0f, 0.0f};
+        Texture t = dst();
+        PostPass(s.postFxaa, src, t, p);
+        src = t;
+    }
+    if (sharpen > 0.0f) {
+        float p[4] = {sharpen > 1.0f ? 1.0f : sharpen, (float)pw - 1.0f, (float)ph - 1.0f, 0.0f};
+        Texture t = dst();
+        PostPass(s.postCas, src, t, p);
+        src = t;
+    }
+    if (overlay)
+        DrawOverlay(src, pw, ph, text);
+    EndRenderingIfActive();
+    s.rtColor = savedColor;
+    s.rtDepth = savedDepth;
+    *w = pw;
+    *h = ph;
+    return src;
+}
+
 void PresentImpl()
 {
     BeginFrameIfNeeded();
+    uint32_t picW = 0, picH = 0;
+    Texture picture = RunPostChain(&picW, &picH);
+    (void)picW;
+    (void)picH;
     EndRenderingIfActive();
     Frame &f = s.frames[s.frameIndex];
     VkCommandBuffer cmd = f.cmd;
@@ -1291,7 +1553,7 @@ void PresentImpl()
         vkCmdClearColorImage(cmd, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &range);
         Transition(cmd, dst, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
-        Image *bb = Get(s.backBuffer);
+        Image *bb = Get(picture);   // the back buffer, or the post chain's result (RunPostChain)
         // aspect-correct fit of the game's picture (4:3, or 16:9 in widescreen: gfx.h DisplayAspect)
         uint32_t sw = s.swapExtent.width, sh = s.swapExtent.height;
         float aspect = DisplayAspect();
@@ -1467,7 +1729,8 @@ void RescaleTargetsImpl()
     BeginFrameIfNeeded();
     EndRenderingIfActive();
     for (uint32_t t = 1; t < (uint32_t)s.images.size(); t++) {
-        if (!s.images[t].live || !(s.images[t].base.flags & (TEX_RENDER_TARGET | TEX_DEPTH)))
+        if (!s.images[t].live || !(s.images[t].base.flags & (TEX_RENDER_TARGET | TEX_DEPTH)) ||
+            (s.images[t].base.flags & TEX_NOSCALE))
             continue;
         TextureDesc base = s.images[t].base;
         if (ScaledW(base.width) == s.images[t].desc.width && ScaledH(base.height) == s.images[t].desc.height)
@@ -1506,8 +1769,10 @@ bool ReadOutputImpl(void *out, uint32_t w, uint32_t h)
     if (!t)
         return false;
     BeginFrameIfNeeded();
+    uint32_t picW = 0, picH = 0;
+    Texture picture = RunPostChain(&picW, &picH);   // what Present shows (anti-aliasing, sharpening, the overlay)
     EndRenderingIfActive();
-    Image *bb = Get(s.backBuffer), *o = Get(t);
+    Image *bb = Get(picture), *o = Get(t);
     float aspect = DisplayAspect();
     uint32_t dw = w, dh = (uint32_t)((float)w / aspect + 0.5f);
     if (dh > h) {

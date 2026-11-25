@@ -1654,6 +1654,115 @@ Not done: the screen is reachable from the front end only (the pause menu's opti
 its own arguments; adding the row there would need the pause menu's screen); gamepad buttons are not remappable
 (SDL's standard layout as before); no "applies on restart" items were needed.
 
+### Graphics settings (agent 26, 2026-11-25): categories, anti-aliasing, anisotropy, sharpening, bloom, motion blur, detail distances, overlay
+
+Runs: build/agent_port26/run.ps1 (agent 24's runner, `-exe b3port26.exe`, clears the new B3_* variables first),
+batch1-3.ps1, fps.ps1 (frame rates, one run at a time), img.py (diff / sheet / crop / pair), outputs out_<tag>/.
+
+**The screen in categories** (port/frontend/pcsettings.cpp). PC SETTINGS is now a top page (DISPLAY, GRAPHICS, AUDIO,
+CONTROLS) whose rows open a page each: DISPLAY = resolution, display mode, widescreen, HUD / menus, VSync, frame
+limiter, performance overlay; GRAPHICS = anti-aliasing, anisotropic filtering, sharpening, bloom, motion blur (the
+three sliders are the volume bar, 20 steps of 5 %), vehicle detail, scenery detail; AUDIO = master volume; CONTROLS =
+gamepad rumble, KEYBOARD (the two keyboard pages as before). Rows carry a RowId, pages are tables; a page change is
+result code 0x70 + page (PcSettingsResult opens any page; each page remembers its cursor). Semantics: on a category
+page left / right apply at once, **A confirms** (b3port.ini written) and **B cancels** (the settings as they were when
+the page was opened from the top page, keys included for CONTROLS); both return to the top page, whose B returns to
+SETTINGS. Keyboard pages back up without cancelling (CONTROLS' Cancel undoes them). Prompts: Cancel / Change / Confirm
+on category pages, Back / Change / Select on the top and keyboard pages. Checked: out_pc (pc_sheet.png: top page,
+GRAPHICS changed then cancelled = restored, changed then confirmed = `anti_aliasing=1` in the file, DISPLAY, AUDIO,
+B back to SETTINGS).
+
+**Settings** (port/include/port/settings.h; `[graphics]` section unless noted). All live.
+
+| Setting | ini | Env | Default | Where |
+|---|---|---|---|---|
+| Anti-aliasing 0 Off / 1 FXAA / 2 SSAA 4x (2x2) / 3 SSAA 9x (3x3) | `anti_aliasing` | `B3_AA` | 0 | port/gfx/gfx.cpp (factor), vk_backend.cpp RunPostChain |
+| Anisotropic filtering 1 / 2 / 4 / 8 / 16 | `anisotropic` | `B3_ANISO` | 16 | port/xd3d/draw.cpp Submit, vk_backend.cpp GetSampler |
+| Sharpening 0-100 % | `sharpening` | `B3_SHARPEN` | 0 | vk_backend.cpp (CAS pass) |
+| Bloom 0-100 % | `bloom` | `B3_BLOOM` | 100 | port/render/postfx.cpp + port/src/render/water.cpp |
+| Motion blur 0-100 % | `motion_blur` | `B3_MOTIONBLUR` | 100 | port/src/render/water.cpp, render_023.cpp |
+| Vehicle detail 0 / 1 2x / 2 4x | `vehicle_detail` | `B3_VEHICLE_DETAIL` | 0 | port/render/wideviews.cpp |
+| Scenery detail 0 / 1 2x / 2 Far | `scenery_detail` | `B3_SCENERY_DETAIL` | 0 | port/render/postfx.cpp + port/src/render/render_009.cpp |
+| Performance overlay | `[video] perf_overlay` | `B3_PERF_OVERLAY` | 0 | port/xd3d/device.cpp (text), vk_backend.cpp (drawn) |
+
+- **Anti-aliasing: why supersampling and FXAA, not MSAA.** The Vulkan backend keeps every image in GENERAL and ends
+  rendering at every upload or target switch; the game samples, blits and copies its render targets mid-frame (the
+  scene target into CompositeView, the blur / bloom chains, the reflection and cube faces, the back buffer into the
+  speed blur), and one depth buffer serves several targets. MSAA would need a multisampled twin of every target and
+  depth buffer, a resolve at every rendering break before any of those reads, and pipelines keyed by sample count; it
+  would also leave the alpha-tested foliage and fences (the game's most visible aliasing) jagged. Supersampling reuses
+  the internal-resolution machinery (gfx.h "Internal resolution"): ComputeScales multiplies both scales by k (2 or 3;
+  lowered while the back buffer would pass 8192 pixels on a side; the menu then shows `(2x2 here)`), every render target
+  is re-created at that size live (RescaleTargetsImpl), and Present box-filters k x k back buffer texels per output
+  pixel (a Load-based shader, exact). The renderer is CPU / submission bound, so 2x2 at 1080p (3840x2160 internally)
+  costs nothing measurable here. FXAA (the compact console form of Lottes' FXAA with an early-out on low local contrast)
+  runs on the fitted picture. Both run on the final picture, so the HUD's text is smoothed too (FXAA only where the
+  contrast test fires). Known side effect of supersampling, as of any higher internal resolution: 1-pixel lines and
+  native-texel post offsets are relatively thinner.
+- **The post chain** (vk_backend.cpp RunPostChain, between the game's last draw and Present's blit, and in ReadOutput
+  so `out_<n>.png` shows it): box filter (or a copy when only the overlay is on) -> FXAA -> CAS -> overlay, ping-pong
+  between two backend-owned images of the presented size (TEX_NOSCALE: not scaled, not rescaled). Each pass is a
+  DrawImpl with a full-screen triangle (SV_VertexID; huge scissor clipped by ClipRect); the render target the game had
+  set is restored. With everything off nothing runs and Present blits the back buffer as before. `shot_<n>.png`
+  (ReadBackBuffer) stays the raw game image (k times larger with supersampling), which makes on / off comparisons of
+  the post effects exact: shot_ vs out_ of the same frame.
+- **Anisotropic filtering** applies to a stage only when the texture is a swizzled 2D texture with more than one mip
+  level, sampled with linear minification and mipmapping, in a 3D draw (not XYZRHW, not the 2D library's program);
+  render-target reads (linear formats), cube maps, point-sampled and unmipmapped textures (fonts, HUD, menus) keep the
+  game's state; the game's own D3DTSS_MAXANISOTROPY wins when larger. GetSampler now clamps to the device's
+  maxSamplerAnisotropy and turns it off when the feature is missing (it was enabled unconditionally before). Default
+  16x: crosswalks and road markings at grazing angles are visibly sharper (c_aniso.png: out_a1 vs out_a16 at the
+  deterministic pre-race frame 11200), nothing else changes.
+- **Sharpening**: the CAS algorithm (AMD FidelityFX CAS, no-scaling path, written from the published algorithm):
+  peak = -1 / lerp(8, 5, sharpness), weight from the 3x3 min / max. c_sharp.png (shop signs at 80 %).
+- **Bloom**: CompositeView 0x3DA90 adds the bloom texture (+0x8D8) with weight min(view[1] / 2, 1) (view record
+  g_currentView2 + 0x50; 1.0 in the Silver Lake race, i.e. weight 0.5). The member is renamed by a partial override
+  of water.cpp and port/render/postfx.cpp defines it: view[1] (clamped at 2 first) times the setting. RenderBloom
+  itself is unchanged. Log: `bloom N%: composite weight a -> b` per change. **Finding:** in the daytime Single Event
+  race the bloom contributes nothing at all: the off-screen scene target is drawn at half intensity (the composite
+  doubles it; max 181 / 255 = 0.71 in out_rtall), below RenderBloom's bright-pass threshold 0.75, so +0x8C0 / +0x8D8
+  stay black (rt dumps `B3_SHOTRT=02078000,021A4000,021CC000,021D8000`; the data addresses from `B3_WATCH` of gm +
+  0x890/0x8A8/0x8C0/0x8D8 + 4). So Bloom 0 vs 100 differs by less than run-to-run noise there; the slider acts where
+  the scene is brighter than 1.5x its stored value (lights, the sun, night tracks). Not compared with xemu.
+- **Motion blur**: two effects. (1) the race's per-frame speed blur, FeViewDrawPasses 0x42AD0: FeViewPassA smears the
+  back buffer into gm+0x8A8 unblended, FeViewPassB lays it back with SRCALPHA / INVSRCALPHA and alpha = record +0x1C
+  (strength) * 255; the override (water.cpp) calls the original at 100 %, skips both passes at 0, else scales the
+  strength around pass B only, so the visible blend follows the slider linearly. (2) the boost zoom blur: BlurSetup
+  0x459C0 fills g_currentView2 + 0x60; DrawScreenBlur2 0x474D0 lays the zoomed copy back with alpha p[8] (+0x20); the
+  render_023.cpp override passes a copy with p[8] scaled (0: skipped). out_noblur/out_13000.png vs out_a16: the edge
+  streaks are gone.
+- **Vehicle detail**: wideviews.cpp's LOD pass now writes g_lodSwitchDistances (gm+0x68: car 15 / 30 / 60 m, traffic
+  20 / 80 m) times Fill's factor times 1 / 2 / 4. Log `Widescreen Fill x.. / vehicle detail: .. LOD x4`.
+- **Scenery detail**: the address takedawn's notes name (0x1ADE86 / 0x1AE00F) is RenderStreamDecals 0x1ADD60 reading
+  the instanced-scenery type record's +0x64 (switch distance) and +0x68 (draw distance) for CLightVolume::Setup
+  0x3A740; DrawInstanceBlock 0x3A840 draws mode 1 (the detailed model of a type that has a far model) within the
+  switch distance, mode 2 (the far model) beyond it, nothing beyond the draw distance (lightvolume.h's comment on
+  rangeMode has the two modes the wrong way round; render_010.cpp is right). Setup is renamed by a partial override of
+  render_009.cpp; the real member (postfx.cpp) multiplies nearSq by 4 (High: 2x distance) or sets it to farSq (Far),
+  never beyond farSq, for modes 1 and 2 only. The draw distance is unchanged. Effect in the race: +18 % vertices
+  (out_detail vs out_a16, 10800-11100: 44.4 M vs 37.7 M).
+- **Performance overlay**: device.cpp measures, per Swap, the frame interval and WORK = the interval less PaceFrame's
+  wait, averaged over 0.5 s -> `166 FPS  6.0 MS  WORK 6.0 MS`; the backend draws it with a built-in 5x7 font (digits,
+  a few letters, quads per glyph pixel, glyph pixel = picture height / 240) over a dark box at the picture's top-left.
+  c_overlay.png.
+
+**Frame rates** (fps.ps1: 1920x1080 16:9 from a file, everything off, one option per run, unpaced, mean of the
+progress lines 11100-13500; i7-13700K + RX 9060 XT): off 218, anisotropic 16x 221, FXAA 200 (the first two reports
+include the post shaders' first compile; 190 after), SSAA 4x 221 (3840x2160 internally), SSAA 9x 219 (5760x3240),
+sharpening 222, overlay 219, vehicle + scenery Ultra / Far 212, everything at once 215. The renderer is CPU bound:
+none of the GPU options costs anything measurable on this machine; the detail distances cost ~3 %.
+
+**Checked** (screenshots, build/agent_port26): pc_sheet.png (menus); s11200.png / c_aniso.png / c_aa1.png (FXAA) /
+c_aa2.png (SSAA) at the deterministic pre-race frame; s_b.png (sharpening + overlay, bloom 0, motion blur 0);
+c_detail.png; crash_sheet.png (Crash mode with SSAA 4x, sharpening 50, bloom 50, overlay: crash, CRASH RESULTS);
+fill_sheet.png (Widescreen Fill at 2560x1080 with SSAA = 5120x2160 internally, motion blur 50, Ultra detail, overlay:
+menus, pre-race, race). Regression: default settings, the Single Event race script exits 0 with no traps (out_def,
+out_regress); the default picture differs from agent 24's build only by the anisotropic filtering (out_aniso1 with
+`B3_ANISO=1` vs out_base: run-to-run drift only).
+
+Not done: SMAA (FXAA and supersampling cover it), MSAA (above), the overlay's GPU time (WORK is the CPU side plus
+Present), Bloom above 100 %.
+
 ### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
 
 User report: the bodywork never crumples in crashes. **Cause: a src/ bug, not the renderer.** In

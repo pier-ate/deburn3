@@ -691,6 +691,11 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
     XPSConstants pc;
     memset(&pc, 0, sizeof pc);
     bool program = CurrentProgram() != NULL;
+    // a screen-space 2D draw (Hud43's test): no anisotropic filtering
+    bool draw2D = program ? g_xd3d.vertexShader == g_2dVSHandle : (g_xd3d.vertexShader & 0x00E) == 0x004;
+    int anisoSetting = PortSettingsGet().anisotropy;
+    if (anisoSetting > 16)
+        anisoSetting = 16;
     XPixelShader *combiner = NULL;
     if (g_xd3d.pixelShader) {
         DWORD i = g_xd3d.pixelShader >> 1;
@@ -725,6 +730,13 @@ void Submit(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indic
         ss.v = kAddr[av < 6 ? av : 0];
         ss.w = kAddr[aw < 6 ? aw : 0];
         ss.maxAnisotropy = (min == 3 || mag == 3) ? (uint8_t)TSS(st, TSS_MAXANISOTROPY) : 0;
+        // the PC setting (pc-port.md "Graphics settings"): the world's own textures only, i.e. swizzled 2D textures
+        // with a mip chain, sampled with linear minification and mipmapping in a 3D draw. Render-target reads
+        // (linear), cubes, point-sampled and unmipmapped textures (fonts, the HUD, menus) and the 2D (XYZRHW vertices,
+        // the 2D library's program) keep the game's state
+        if (t && !cube && !k.linear && ss.mipEnable && ss.minFilter == gfx::FILTER_LINEAR && XLevelsOf(xt) > 1 &&
+            anisoSetting > ss.maxAnisotropy && !draw2D)
+            ss.maxAnisotropy = (uint8_t)anisoSetting;
         ss.borderColor = TSS(st, TSS_BORDERCOLOR);
         float bias;
         DWORD b = TSS(st, TSS_MIPMAPLODBIAS);

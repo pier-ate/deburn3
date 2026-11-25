@@ -185,6 +185,18 @@ uint32_t PictureH();
 float FixedScale();
 // VSync on (FIFO) / off (immediate or mailbox): the swapchain is re-created at the next Present.
 void SetVsync(bool on);
+// Anti-aliasing (a PortAntiAlias; pc-port.md "Graphics settings"). Supersampling multiplies both render scales by k
+// (2 or 3; lowered while the back buffer would exceed 8192 pixels on a side) and Present box-filters the k x k
+// samples back to the fitted picture before anything else; FXAA and sharpening ($B3_SHARPEN / PortSettings) are
+// passes on that picture, the performance overlay is drawn last. All of them run in Present / ReadOutput only, so the
+// game's own render targets, screenshots of the back buffer (shot_<n>.png) and every draw are as before.
+void SetAntiAlias(int mode);
+// The supersampling factor in force (1 = none).
+int SupersampleFactor();
+// The performance overlay's text (ASCII: digits, letters, '.', ':', '/', ' '), drawn by Present in the picture's
+// top-left corner; NULL or "" = none.
+void SetOverlayText(const char *text);
+const char *OverlayText();
 float RenderScaleX();
 float RenderScaleY();
 // A width / height in the game's pixels -> that of the backend's image (rounded to the nearest pixel, at least 1).

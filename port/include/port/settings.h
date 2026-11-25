@@ -3,7 +3,8 @@
 // One table of settings, read from b3port.ini in the working directory (the run folder, beside disc/ and hdd/;
 // $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
 // override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
-// B3_AUDIO_VOLUME, B3_RUMBLE, B3_HUD43). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
+// B3_AUDIO_VOLUME, B3_RUMBLE, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,
+// B3_VEHICLE_DETAIL, B3_SCENERY_DETAIL, B3_PERF_OVERLAY). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
 // file unless $B3_INI names one, so unattended tests behave exactly as before the file existed.
 //
 // The game's own PC SETTINGS screen (port/frontend/pcsettings.cpp) changes them through PortSettingsSet, which applies
@@ -39,6 +40,25 @@ enum PortWidescreen {
     WIDE_COUNT
 };
 
+// Anti-aliasing (pc-port.md "Graphics settings"): a post filter on the final picture and / or supersampling (every
+// render target at k x k the size, box-filtered down at Present).
+enum PortAntiAlias {
+    AA_OFF = 0,
+    AA_FXAA = 1,         // FXAA on the final picture
+    AA_SSAA4 = 2,        // 2 x 2 supersampling
+    AA_SSAA9 = 3,        // 3 x 3 supersampling (limited by the device's image size)
+    AA_COUNT
+};
+
+// Level-of-detail distance multipliers (pc-port.md "Graphics settings": vehicle = the car and traffic LOD switch
+// distances, scenery = the instanced scenery's near-model distance).
+enum PortDetail {
+    DETAIL_ORIGINAL = 0, // the console's distances
+    DETAIL_HIGH = 1,     // 2x
+    DETAIL_ULTRA = 2,    // vehicles 4x; scenery: the detailed model all the way to the type's draw distance
+    DETAIL_COUNT
+};
+
 struct PortSettings {
     int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
     int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
@@ -48,7 +68,15 @@ struct PortSettings {
     int hudLayout;       // the 2D (HUD, menus, fonts) with widescreen on: a PortHudLayout (port/xd3d/draw.cpp)
     bool vsync;          // FIFO present (off: immediate / mailbox)
     float fps;           // frame limiter in Hz (59.94 = the Xbox's NTSC rate; 0 = off: VSync or nothing paces)
-    int volume;          // master volume in percent (0-100; the environment's gain may go above)
+    int antiAlias;       // a PortAntiAlias (port/gfx: FXAA pass / supersampling factor)
+    int anisotropy;      // max anisotropic filtering on the world's mipmapped textures: 1 (off), 2, 4, 8, 16
+    int sharpen;         // contrast-adaptive sharpening of the final picture, percent (0 = off)
+    int bloom;           // the bloom's strength, percent of the game's (100 = the original)
+    int motionBlur;      // the speed blur and the boost zoom blur, percent of the game's (100 = the original)
+    int vehicleDetail;   // a PortDetail: the car / traffic LOD switch distances (composes with Fill's scaling)
+    int sceneryDetail;   // a PortDetail: the instanced scenery's (trees, roadside objects) detailed-model distance
+    bool perfOverlay;    // frame rate and frame time in the top-left corner
+    int volume;         // master volume in percent (0-100; the environment's gain may go above)
     bool rumble;         // drive the host gamepads' motors
     bool skipMovies;     // A / B / Start ends a non-looping movie (port/platform/xmv.cpp); ini only, no menu row
     int keys[PK_COUNT];  // SDL scancodes (USB HID usage ids), 0 = none
