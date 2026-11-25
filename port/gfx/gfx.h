@@ -143,6 +143,7 @@ struct DrawCall {
 struct InitDesc {
     const char *title;
     uint32_t width, height;   // the game's resolution (the back buffer); the window scales it
+    uint32_t windowW, windowH;   // the window's client size to ask for (filled by gfx::Init; 0 = the backend's choice)
 };
 
 // Picks the backend ($B3_GFX = vulkan (default) | headless). False if the backend cannot start.
@@ -153,16 +154,30 @@ bool Init(const InitDesc &desc);
 // asked for, and scales the rectangles it gets (Clear, DrawCall::scissor), which stay in the game's own pixels.
 // Everything else is resolution independent: shaders produce clip space, textures are sampled with normalized
 // coordinates. So the game, port/xd3d included, keeps seeing its native sizes.
-// - the factor: PortSettings::resScale (b3port.ini resolution_scale, $B3_RES_SCALE=<factor>, 1-8, fractions
-//   allowed), or $B3_RES_HEIGHT=<pixels> (factor = pixels / the back buffer's height); default 2, or 1 in scripted
-//   runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set).
-// - PortSettings::widescreen ($B3_WIDESCREEN=1): the Xbox's own anamorphic widescreen (XGetVideoFlags reports
-//   XC_VIDEO_FLAGS_WIDESCREEN, the game projects 16:9 into its 640x480 buffer); the backend widens the images by 4/3
-//   (square pixels) and shows them at 16:9.
+// - The picture's shape: 4:3, or 16:9 with PortSettings::widescreen ($B3_WIDESCREEN=1: the Xbox's own anamorphic
+//   widescreen, XGetVideoFlags reports XC_VIDEO_FLAGS_WIDESCREEN and the game projects 16:9 into its 640x480 buffer).
+// - The size: the picture fitted by its shape into the output resolution (PortSettings::resWidth x resHeight,
+//   b3port.ini resolution; Native = the window's client size, the desktop's in fullscreen, followed live), so a 4:3
+//   picture on 1920x1080 renders at 1440x1080 and Present shows it pillarboxed; 16:9 on 1600x1200 renders at
+//   1600x900, letterboxed. Scale X and Y are those sizes over the game's.
+// - A fixed factor instead (the old model, for scripted runs): $B3_RES_SCALE=<factor> (1-8, fractions allowed) or
+//   $B3_RES_HEIGHT=<pixels> (factor = pixels / the back buffer's height), and 1 in scripted runs ($B3_INPUT,
+//   $B3_SCREENSHOT or $B3_FRAMES set) that have no settings file; widescreen then widens X by 4/3.
 // Headless: always 1 x 1.
-// SetDisplay changes both while running: every render target and depth buffer is re-created at the new size under
-// the same handle (colour contents carried over with a filtered blit), between two frames.
-void SetDisplay(float scale, bool widescreen);
+// SetDisplay changes them while running (a resolution chosen in the menu also ends a fixed factor): every render
+// target and depth buffer is re-created at the new size under the same handle (colour contents carried over with a
+// filtered blit), between two frames. Present re-fits after a window resize or a fullscreen toggle (Native).
+void SetDisplay(int resWidth, int resHeight, bool widescreen, bool resolutionChanged);
+// The output's size in pixels now (the window's client area / the swapchain); false if none (headless, minimised).
+bool OutputSize(uint32_t *w, uint32_t *h);
+// The window's picture as Present shows it (the fitted image and its black bars) at OutputSize, top-down BGRA8 rows;
+// false if not supported (headless).
+bool ReadOutput(void *out, uint32_t w, uint32_t h);
+// The picture's size in pixels (the back buffer as the backend holds it).
+uint32_t PictureW();
+uint32_t PictureH();
+// A fixed factor is in force ($B3_RES_SCALE / $B3_RES_HEIGHT / a scripted run without a file): its value, else 0.
+float FixedScale();
 // VSync on (FIFO) / off (immediate or mailbox): the swapchain is re-created at the next Present.
 void SetVsync(bool on);
 float RenderScaleX();
@@ -235,6 +250,8 @@ struct Backend {
     int (*queryResult)(uint32_t, uint64_t *);
     void (*setVsync)(bool);                                     // optional (0)
     void (*rescaleTargets)();                                   // optional (0): RenderScaleX/Y changed
+    bool (*outputSize)(uint32_t *, uint32_t *);                 // optional (0)
+    bool (*readOutput)(void *, uint32_t, uint32_t);             // optional (0)
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;

@@ -19,7 +19,7 @@
 
 namespace {
 
-enum Kind { K_FLOAT, K_BOOL, K_INT };
+enum Kind { K_FLOAT, K_BOOL, K_INT, K_RES };   // K_RES: two ints, "native" or "<w>x<h>" in the file
 
 struct Entry {
     const char *section, *key;
@@ -32,7 +32,8 @@ struct Entry {
 
 #define OFS(f) offsetof(PortSettings, f)
 const Entry kTable[] = {
-    {"video", "resolution_scale", "B3_RES_SCALE", K_FLOAT, OFS(resScale), 1.0f, 8.0f, 1.0f},
+    // (an older file's resolution_scale is ignored; $B3_RES_SCALE / $B3_RES_HEIGHT are read by port/gfx/gfx.cpp)
+    {"video", "resolution", NULL, K_RES, OFS(resWidth), 0, 16384, 1.0f},
     {"video", "fullscreen", "B3_FULLSCREEN", K_BOOL, OFS(fullscreen), 0, 1, 1.0f},
     {"video", "widescreen", "B3_WIDESCREEN", K_BOOL, OFS(widescreen), 0, 1, 1.0f},
     {"video", "vsync", "B3_VSYNC", K_BOOL, OFS(vsync), 0, 1, 1.0f},
@@ -71,6 +72,14 @@ bool EnvTrue(const char *v) { return v && atoi(v) != 0; }
 void SetFromString(PortSettings &s, const Entry &e, const char *v, float scale)
 {
     char *p = (char *)&s + e.offset;
+    if (e.kind == K_RES) {
+        int w = 0, h = 0;
+        if (_stricmp(v, "native") && (sscanf(v, "%dx%d", &w, &h) != 2 || w < 320 || h < 240 || w > 16384 || h > 16384))
+            return;   // unreadable: keep the default
+        ((int *)p)[0] = w;
+        ((int *)p)[1] = h;
+        return;
+    }
     float f = (float)atof(v) * scale;
     if (e.kind != K_BOOL) {
         if (f < e.lo) f = e.lo;
@@ -80,8 +89,11 @@ void SetFromString(PortSettings &s, const Entry &e, const char *v, float scale)
     case K_FLOAT: *(float *)p = f; break;
     case K_BOOL: *(bool *)p = atoi(v) != 0; break;
     case K_INT: *(int *)p = (int)floorf(f + 0.5f); break;
+    default: break;
     }
 }
+
+size_t SizeOf(Kind k) { return k == K_FLOAT ? sizeof(float) : k == K_BOOL ? sizeof(bool) : k == K_RES ? 2 * sizeof(int) : sizeof(int); }
 
 void Trim(char *s)
 {
@@ -184,7 +196,7 @@ void EnsureLoaded()
     s_file = s_cur;
     // the environment wins
     for (const Entry &e : kTable)
-        if (const char *v = getenv(e.env))
+        if (const char *v = e.env ? getenv(e.env) : NULL)
             SetFromString(s_cur, e, v, e.envScale);
     // $B3_RES_HEIGHT (pixels) is resolved by the graphics backend, which knows the game's height (gfx.cpp)
     if (s_hasFile)
@@ -193,6 +205,27 @@ void EnsureLoaded()
 }
 
 } // namespace
+
+int PortResolutionChoices(int (*out)[2], int max)
+{
+    static const int kSizes[][2] = {
+        {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900}, {1600, 1200},
+        {1920, 1080}, {2560, 1440}, {3840, 2160},
+    };
+    int dw = 0, dh = 0, n = 0;
+    bool known = PortDesktopSize(&dw, &dh);
+    if (n < max) {
+        out[n][0] = out[n][1] = 0;   // Native
+        n++;
+    }
+    for (const auto &s : kSizes)
+        if (n < max && (!known || (s[0] <= dw && s[1] <= dh))) {
+            out[n][0] = s[0];
+            out[n][1] = s[1];
+            n++;
+        }
+    return n;
+}
 
 bool PortRunScripted() { return getenv("B3_INPUT") || getenv("B3_SCREENSHOT") || getenv("B3_FRAMES"); }
 
@@ -227,7 +260,9 @@ void PortSettingsDefaults(PortSettings *s)
 {
     memset(s, 0, sizeof *s);
     // 2x when played, 1x in scripted runs (their screenshots and the tools that read them stay 640x480)
-    s->resScale = PortRunScripted() ? 1.0f : 2.0f;
+    // Native (0 x 0): the window's size, the desktop's in fullscreen. Scripted runs without a file keep the game's
+    // 640x480 through port/gfx/gfx.cpp's fixed factor 1 instead
+    s->resWidth = s->resHeight = 0;
     s->fullscreen = false;
     s->widescreen = false;
     s->vsync = true;
@@ -257,7 +292,7 @@ void PortSettingsSet(const PortSettings &n)
     s_cur = n;
     // the file keeps what was changed (an environment override that was not touched stays out of it)
     for (const Entry &e : kTable) {
-        size_t size = e.kind == K_FLOAT ? sizeof(float) : e.kind == K_BOOL ? sizeof(bool) : sizeof(int);
+        size_t size = SizeOf(e.kind);
         if (memcmp((const char *)&old + e.offset, (const char *)&n + e.offset, size))
             memcpy((char *)&s_file + e.offset, (const char *)&n + e.offset, size);
     }
@@ -266,8 +301,11 @@ void PortSettingsSet(const PortSettings &n)
         PortWindowApplyFullscreen(n.fullscreen);
     if (old.vsync != n.vsync)
         gfx::SetVsync(n.vsync);
-    if (old.resScale != n.resScale || old.widescreen != n.widescreen)
-        gfx::SetDisplay(n.resScale, n.widescreen);
+    bool resChanged = old.resWidth != n.resWidth || old.resHeight != n.resHeight;
+    if (resChanged && n.resWidth > 0 && !n.fullscreen)
+        PortWindowApplySize(n.resWidth, n.resHeight);   // windowed: the window takes that client size
+    if (resChanged || old.widescreen != n.widescreen)
+        gfx::SetDisplay(n.resWidth, n.resHeight, n.widescreen, resChanged);
     if (old.volume != n.volume)
         PortAudioSetMasterVolume((float)n.volume / 100.0f);
     // the frame limiter (port/xd3d/device.cpp PaceFrame), rumble and the key map (port/platform/window.cpp) read the
@@ -299,6 +337,12 @@ bool PortSettingsSave()
         case K_FLOAT: fprintf(f, "%s=%g\n", e.key, *(const float *)p); break;
         case K_BOOL: fprintf(f, "%s=%d\n", e.key, *(const bool *)p ? 1 : 0); break;
         case K_INT: fprintf(f, "%s=%d\n", e.key, *(const int *)p); break;
+        case K_RES:
+            if (((const int *)p)[0] > 0)
+                fprintf(f, "%s=%dx%d\n", e.key, ((const int *)p)[0], ((const int *)p)[1]);
+            else
+                fprintf(f, "%s=native\n", e.key);
+            break;
         }
     }
     fprintf(f, "\n[keys]\n");

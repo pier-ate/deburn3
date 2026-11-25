@@ -26,6 +26,8 @@
 #include "audio/sfxplayer.h"
 #include "render/graphicsmgr.h"
 
+#include "../gfx/gfx.h"
+
 #include <port/pcsettings.h>
 #include <port/settings.h>
 #include <port/window.h>
@@ -123,6 +125,7 @@ public:
     int m_page;
     int m_capture;                      // the row waiting for a key, -1 = none
     bool m_fullscreenShown;             // the DISPLAY MODE value on screen (F11 can change it meanwhile)
+    uint32_t m_outShownW, m_outShownH;  // the output size the RESOLUTION row last showed
 };
 
 CPcSettingsScreen s_screen;
@@ -156,12 +159,16 @@ void FormatValue(int page, int row, char *out, size_t n)
     }
     switch (row) {
     case R_RES: {
-        float k = st.resScale;
-        int w = (int)floorf(640.0f * k * (st.widescreen ? 4.0f / 3.0f : 1.0f) + 0.5f), h = (int)floorf(480.0f * k + 0.5f);
-        if (k == floorf(k))
-            snprintf(out, n, "%dx  (%d x %d)", (int)k, w, h);
+        uint32_t ow = 0, oh = 0;
+        float fixed = gfx::FixedScale();
+        if (fixed > 0.0f)
+            snprintf(out, n, "x%g  (B3_RES_SCALE / scripted)", fixed);
+        else if (st.resWidth > 0)
+            snprintf(out, n, "%d x %d", st.resWidth, st.resHeight);
+        else if (gfx::OutputSize(&ow, &oh))
+            snprintf(out, n, "Native  (%u x %u)", ow, oh);
         else
-            snprintf(out, n, "%.2gx  (%d x %d)", k, w, h);
+            snprintf(out, n, "Native");
         break;
     }
     case R_DISPLAY: snprintf(out, n, "%s", st.fullscreen ? "Fullscreen" : "Windowed"); break;
@@ -209,6 +216,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
     m_page = page;
     m_capture = -1;
     m_fullscreenShown = PortSettingsGet().fullscreen;
+    m_outShownW = m_outShownH = 0;
     const RowDef *rows = kPages[page].rows;
     int count = kPages[page].count;
     m_list.pos = (unsigned short)(cursor < count ? cursor : 0);
@@ -255,11 +263,29 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
     PortSettings st = PortSettingsGet();
     switch (row) {
     case R_RES: {
-        float k = st.resScale;
-        float next = dir > 0 ? floorf(k) + 1.0f : ceilf(k) - 1.0f;
-        if (next < 1.0f) next = 1.0f;
-        if (next > 4.0f) next = 4.0f;
-        st.resScale = next;
+        // Native, then the standard sizes up to the desktop's; a size from the file that is not in the list steps to
+        // its neighbour by area
+        int choices[16][2];
+        int n = PortResolutionChoices(choices, 16), cur = -1;
+        long long area = (long long)st.resWidth * st.resHeight;
+        for (int i = 0; i < n; i++)
+            if (choices[i][0] == st.resWidth && choices[i][1] == st.resHeight)
+                cur = i;
+        int next;
+        if (cur >= 0) {
+            next = cur + dir;
+        } else {   // between two list entries
+            next = dir > 0 ? n : 0;
+            for (int i = 1; i < n; i++) {
+                long long a = (long long)choices[i][0] * choices[i][1];
+                if (dir > 0 && a > area) { next = i; break; }
+                if (dir < 0 && a < area) next = i;
+            }
+        }
+        if (next < 0 || next >= n || (gfx::FixedScale() == 0.0f && next == cur))
+            return;
+        st.resWidth = choices[next][0];
+        st.resHeight = choices[next][1];
         break;
     }
     case R_DISPLAY: st.fullscreen = !st.fullscreen; break;
@@ -312,6 +338,12 @@ void CPcSettingsScreen::Slot0()
     if (m_page == PAGE_MAIN && m_fullscreenShown != PortSettingsGet().fullscreen) {
         m_fullscreenShown = PortSettingsGet().fullscreen;   // F11 toggled it while the page is open
         ShowRow(R_DISPLAY);
+    }
+    uint32_t ow = 0, oh = 0;
+    if (m_page == PAGE_MAIN && gfx::OutputSize(&ow, &oh) && (ow != m_outShownW || oh != m_outShownH)) {
+        m_outShownW = ow;                                    // Native shows the window's size, which can change
+        m_outShownH = oh;
+        ShowRow(R_RES);
     }
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (m_capture >= 0) {

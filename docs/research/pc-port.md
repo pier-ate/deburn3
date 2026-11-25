@@ -1275,7 +1275,7 @@ headless runs never load SDL).
 
 | Setting | ini (`[section] key`) | Environment | Default | Applies |
 |---|---|---|---|---|
-| Internal resolution 1x-4x (fractions from the file / env) | `[video] resolution_scale` | `B3_RES_SCALE`, `B3_RES_HEIGHT` | 2 (scripted 1) | live: `gfx::SetDisplay` |
+| Output resolution: Native or `<w>x<h>` | `[video] resolution` | `B3_RES_SCALE`, `B3_RES_HEIGHT` (a fixed factor instead) | native (scripted without a file: fixed factor 1) | live: window size + `gfx::SetDisplay` |
 | Borderless fullscreen | `[video] fullscreen` | `B3_FULLSCREEN` | 0 | live (`SDL_SetWindowFullscreen`, as F11, which now updates and saves the setting) |
 | Anamorphic widescreen | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load |
 | VSync | `[video] vsync` | `B3_VSYNC` | 1 | live: swapchain re-created at the next Present |
@@ -1285,13 +1285,40 @@ headless runs never load SDL).
 | Keyboard map (pad 0) | `[keys] up down left right start back a b x y white black lt rt` | none | arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space | live (ReadKeyboard reads the map every pump) |
 
 Nothing needs a restart. Details:
+- **Resolution (reworked, 2026-11-25 follow-up).** A PC-game output resolution instead of a 1x-4x factor. Choices
+  (`PortResolutionChoices`): Native, then 1024x768, 1280x720, 1280x960, 1366x768, 1600x900, 1600x1200, 1920x1080,
+  2560x1440, 3840x2160, without those larger than the desktop (`PortDesktopSize`: SDL's desktop mode x pixel
+  density). A size from the file that is not in the list is kept and left / right step to its neighbours by area.
+  Windowed: the window's client area takes that size (`PortWindowApplySize`, clamped to the desktop's usable area
+  less room for the frame, centred); Native follows the window (whatever size the player drags it to; the start-up
+  window is 1280x960 at the picture's shape, as before). Fullscreen stays borderless: the picture renders at the
+  chosen size and Present scales it to the display (Native = the desktop's size).
+  **The fit** (port/gfx/gfx.cpp `ComputeScales`): the picture's shape is 4:3, or 16:9 with widescreen; its size is
+  that shape fitted into the output (full height, or full width when the output is narrower), and every render
+  target is sized from it (scale X = fitted width / 640, scale Y = fitted height / 480). Present's existing
+  aspect-correct blit then shows it with black bars, 1:1 in Native and windowed sizes. Examples (out_r1080,
+  out_r1080w, out_r1200w, out_race4, `out_<n>.png` = the window as the player sees it): 1920x1080 widescreen off ->
+  1440x1080 picture, pillarboxed; widescreen on -> 1920x1080, full; 1600x1200 widescreen on -> 1600x900,
+  letterboxed; 1600x900 window, 4:3 -> 1200x900. After every Present `gfx::Refit` compares the output size with
+  the last one and, in Native, re-fits (a window resize or a fullscreen toggle re-sizes the render targets at once;
+  out_res1: `B3_RESIZE=3000:1600x900` -> `internal resolution 1200x900`). A fixed size does not follow the window
+  (a dragged window shows the chosen picture scaled).
+  **Fixed factor** (`gfx::FixedScale`): `$B3_RES_SCALE`, else `$B3_RES_HEIGHT`, else 1 in a scripted run without a
+  settings file: the old model (scale X = Y = the factor, X x 4/3 with widescreen; window = twice the game's height
+  at the picture's shape). So unattended runs and their screenshots are unchanged (640x480). A resolution chosen in
+  the menu ends it for the session. The menu shows `x<k> (B3_RES_SCALE / scripted)` while it is in force.
+  **Old files**: `resolution_scale` is ignored (unknown keys are skipped; such a file starts in Native).
+  **Test aids**: `$B3_SHOTOUTPUT=1` also writes `out_<n>.png` beside each `shot_<n>.png`: the window's picture as
+  Present composes it, bars included, at the output size (`gfx::ReadOutput`); `$B3_RESIZE=<frame>:<w>x<h>[,..]` sets
+  the window's client size at that frame, as a drag would.
 - **Resolution / widescreen live** (port/gfx/gfx.cpp `SetDisplay`, vk_backend.cpp `RescaleTargetsImpl`): every image
   remembers the size it was asked for (`Image::base`); a change re-creates each render target and depth buffer at
   the new scaled size **under the same gfx handle** (so port/xd3d's surface -> texture map stays valid), blits the
   old colour contents into it (cube faces included; targets the game draws once keep their picture), and retires the
   old image through the frame's dead list (commands already recorded this frame still use it). Depth starts cleared.
-  Screenshots follow the new size. Checked 1x -> 2x -> widescreen 2x (1707x960) -> 3x -> cancel back to 1707x960 on
-  the menu (out_pc2, out_pc3).
+  Screenshots follow the new size. Checked with the first (1x-4x) version: 1x -> 2x -> widescreen 2x (1707x960) -> 3x
+  -> cancel back on the menu (out_pc2, out_pc3); with the resolutions: Native -> 1024x768 -> ... -> 1920x1080 ->
+  widescreen on, all re-sizing the window and the targets live (out_res1).
 - **Widescreen in the game**: XGetVideoFlags returns the setting (CGraphicsManager::Construct reads it once at
   start-up). Live, the screen sets `g_graphicsManager.m_widescreen` and calls `SetView(0)` (0x2F380; the front end
   load does the same); the races call SetView / SetSplitViews when they load, so a change made in the menu reaches
@@ -1343,14 +1370,17 @@ ENTER argument 0 / 1 / 3 (GAMEPLAY C_vt_003AC04C 0x84E20, AUDIO C_vt_003ABFD4 0x
   screen objects compared with g_feCurrentScreen; a port screen is in none of them (no logo), so the screen sets
   g_feCurrentScreen to the GAMEPLAY screen (`&g_screenMgr.m_s18B4`, text id 3) around its `SetText` call only.
 
-Pages: PC SETTINGS (RESOLUTION, DISPLAY MODE, WIDESCREEN, VSYNC, FRAME LIMITER, MASTER VOLUME (bar), GAMEPAD RUMBLE,
+Pages: PC SETTINGS (RESOLUTION (Native (<w> x <h>) / <w> x <h>), DISPLAY MODE, WIDESCREEN, VSYNC, FRAME LIMITER, MASTER VOLUME (bar), GAMEPAD RUMBLE,
 KEYBOARD: D-PAD AND MENU, KEYBOARD: BUTTONS) and two KEYBOARD pages (d-pad / Start / Back + RESET ALL KEYS; A B X Y
 White Black and the triggers). Left / right change a value at once; A confirms and writes the file (A on a keyboard
 row opens that page); B cancels: everything, keys included, goes back to what it was when the screen was entered
 from SETTINGS. Screenshots: out_pc3/shot_8250.png (widescreen 2x, 1707x960), out_pc3/sheet.png (confirm, re-enter,
 cancel), out_pc2/sheet.png (keyboard pages, capture, swap), out_pc4/sheet.png (VSync, limiter, Escape / B cancel,
 reset). Regression: the Single Event race script (agent 11's inputs) exits 0 with the race on screen (out_race1),
-headless start-up (out_hl1), start-up from a file at 3x widescreen (out_ini1: `internal resolution 2560x1440`).
+headless start-up (out_hl1), start-up from a file at 3x widescreen (out_ini1: `internal resolution 2560x1440`); after
+the resolution rework again: race (out_race3, 640x480 as before), a 1080p race pillarboxed (out_race4/out_13000.png),
+headless (out_hl2). Not run in a test: toggling fullscreen (a scripted run would cover the desktop; same SDL call as
+F11, and Native re-fits through the same Refit path as a window resize).
 
 Not done: the screen is reachable from the front end only (the pause menu's options go through state +0x400 with
 its own arguments; adding the row there would need the pause menu's screen); gamepad buttons are not remappable

@@ -177,7 +177,56 @@ void OpenGamepad(SDL_JoystickID id)
     }
 }
 
+// A windowed client size that fits the desktop's usable area (less room for the title bar and borders), keeping its
+// shape
+void ClampToDesktop(int *w, int *h)
+{
+    SDL_Rect r;
+    SDL_DisplayID d = s_window ? SDL_GetDisplayForWindow(s_window) : SDL_GetPrimaryDisplay();
+    if (!d || !SDL_GetDisplayUsableBounds(d, &r) || r.w <= 0 || r.h <= 0)
+        return;
+    int maxW = r.w - 16, maxH = r.h - 48;
+    if (*w > maxW) {
+        *h = (int)((long long)*h * maxW / *w);
+        *w = maxW;
+    }
+    if (*h > maxH) {
+        *w = (int)((long long)*w * maxH / *h);
+        *h = maxH;
+    }
+}
+
 } // namespace
+
+bool PortDesktopSize(int *w, int *h)
+{
+    if (!s_window)
+        return false;
+    const SDL_DisplayMode *m = SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(s_window));
+    if (!m)
+        return false;
+    // the mode is in points; on a scaled desktop the pixels are pixel_density times that
+    *w = (int)(m->w * m->pixel_density + 0.5f);
+    *h = (int)(m->h * m->pixel_density + 0.5f);
+    return *w > 0 && *h > 0;
+}
+
+// The resolution setting in a window: the client area takes that size (clamped to the desktop), centred
+void PortWindowApplySize(int w, int h)
+{
+    if (!s_window || (SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN))
+        return;
+    ClampToDesktop(&w, &h);
+    // SDL sizes are in points: on a scaled desktop, divide the pixels by the density
+    float density = SDL_GetWindowPixelDensity(s_window);
+    if (density > 0.0f && density != 1.0f) {
+        w = (int)(w / density + 0.5f);
+        h = (int)(h / density + 0.5f);
+    }
+    SDL_SetWindowSize(s_window, w, h);
+    SDL_SetWindowPosition(s_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    SDL_SyncWindow(s_window);
+}
 
 SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t sdlFlags)
 {
@@ -193,6 +242,7 @@ SDL_Window *PortWindowCreate(const char *title, int width, int height, uint64_t 
     SDL_WindowFlags flags = (SDL_WindowFlags)(sdlFlags | SDL_WINDOW_RESIZABLE);
     if (PortSettingsGet().fullscreen)
         flags |= SDL_WINDOW_FULLSCREEN;
+    ClampToDesktop(&width, &height);
     s_window = SDL_CreateWindow(title, width, height, flags);
     if (!s_window) {
         fprintf(stderr, "b3port: SDL_CreateWindow: %s\n", SDL_GetError());
@@ -257,6 +307,22 @@ void PortWindowPump()
             break;
         default:
             break;
+        }
+    }
+    // $B3_RESIZE=<frame>:<w>x<h>[,..]: a test aid, the window's client size set at that frame (as a user's drag would)
+    if (const char *rs = getenv("B3_RESIZE")) {
+        uint32_t f = PortFrameNumber();
+        for (const char *p = rs; p && *p;) {
+            unsigned fr = 0;
+            int w = 0, h = 0;
+            if (sscanf(p, "%u:%dx%d", &fr, &w, &h) == 3 && fr == f && w > 0 && h > 0) {
+                SDL_SetWindowSize(s_window, w, h);
+                SDL_SyncWindow(s_window);
+                fprintf(stderr, "b3port: window resized to %dx%d (B3_RESIZE)\n", w, h);
+            }
+            p = strchr(p, ',');
+            if (p)
+                p++;
         }
     }
     PortPadState pads[4];

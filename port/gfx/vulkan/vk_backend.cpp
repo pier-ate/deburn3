@@ -503,8 +503,10 @@ VkPresentModeKHR PresentModeFor(bool vsync)
 // ---- init ----
 bool InitImpl(const InitDesc &desc)
 {
-    // twice the game's height, at the shape the picture is shown at (gfx.h DisplayAspect: 4:3, or 16:9 widescreen)
-    int winH = (int)desc.height * 2, winW = (int)((float)winH * DisplayAspect() + 0.5f);
+    // the size gfx::Init asks for (the resolution setting, or twice the game's height at the shape the picture is
+    // shown at); PortWindowCreate clamps it to the desktop
+    int winH = desc.windowH ? (int)desc.windowH : (int)desc.height * 2;
+    int winW = desc.windowW ? (int)desc.windowW : (int)((float)winH * DisplayAspect() + 0.5f);
     s.window = PortWindowCreate(desc.title, winW, winH, SDL_WINDOW_VULKAN);
     if (!s.window)
         return false;
@@ -1495,12 +1497,57 @@ void RescaleTargetsImpl()
     }
 }
 
+// The window's picture as Present composes it (the game's image fitted by DisplayAspect, black bars), read into a
+// `w` x `h` BGRA8 buffer: screenshots of what the player sees ($B3_SHOTOUTPUT, port/xd3d/device.cpp)
+bool ReadOutputImpl(void *out, uint32_t w, uint32_t h)
+{
+    TextureDesc d = {w, h, 1, FMT_BGRA8, TEX_SAMPLED};
+    Texture t = CreateTextureImpl(d);   // cleared to black
+    if (!t)
+        return false;
+    BeginFrameIfNeeded();
+    EndRenderingIfActive();
+    Image *bb = Get(s.backBuffer), *o = Get(t);
+    float aspect = DisplayAspect();
+    uint32_t dw = w, dh = (uint32_t)((float)w / aspect + 0.5f);
+    if (dh > h) {
+        dh = h;
+        dw = (uint32_t)((float)h * aspect + 0.5f);
+    }
+    int32_t dx = (int32_t)(w - dw) / 2, dy = (int32_t)(h - dh) / 2;
+    VkImageBlit blit = {};
+    blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    blit.srcOffsets[1] = {(int32_t)bb->desc.width, (int32_t)bb->desc.height, 1};
+    blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    blit.dstOffsets[0] = {dx, dy, 0};
+    blit.dstOffsets[1] = {dx + (int32_t)dw, dy + (int32_t)dh, 1};
+    VkCommandBuffer cmd = s.frames[s.frameIndex].cmd;
+    vkCmdBlitImage(cmd, bb->image, VK_IMAGE_LAYOUT_GENERAL, o->image, VK_IMAGE_LAYOUT_GENERAL, 1, &blit,
+                   VK_FILTER_LINEAR);
+    FullBarrier(cmd);
+    bool ok = ReadImage(Get(t), out, w, h);
+    DestroyTextureImpl(t);
+    return ok;
+}
+
+// The output's size: the window's client area in pixels (what the swapchain follows)
+bool OutputSizeImpl(uint32_t *w, uint32_t *h)
+{
+    int ww = 0, wh = 0;
+    if (!s.window || !SDL_GetWindowSizeInPixels(s.window, &ww, &wh) || ww <= 0 || wh <= 0)
+        return false;
+    *w = (uint32_t)ww;
+    *h = (uint32_t)wh;
+    return true;
+}
+
 } // namespace
 
 const Backend kVulkanBackend = {
     "vulkan", InitImpl, ShutdownImpl, CreateTextureImpl, DestroyTextureImpl, UploadImpl, BackBufferImpl,
     CreateShaderImpl, SetRenderTargetImpl, ClearImpl, DrawImpl, PresentImpl, ReadBackBufferImpl, ReadTextureImpl,
-    BeginQueryImpl, EndQueryImpl, QueryResultImpl, SetVsyncImpl, RescaleTargetsImpl,
+    BeginQueryImpl, EndQueryImpl, QueryResultImpl, SetVsyncImpl, RescaleTargetsImpl, OutputSizeImpl,
+    ReadOutputImpl,
 };
 
 } // namespace gfx

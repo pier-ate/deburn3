@@ -3,6 +3,7 @@
 
 #include <port/settings.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,15 +30,39 @@ uint32_t ScaledW(uint32_t n) { return ScaleBy(n, s_scaleX); }
 uint32_t ScaledH(uint32_t n) { return ScaleBy(n, s_scaleY); }
 float DisplayAspect() { return s_aspect; }
 
-// The internal resolution factor: the settings (b3port.ini / $B3_RES_SCALE; default 2 when played, 1 in scripted /
-// unattended runs, whose screenshots and the tools that read them stay at the game's 640x480), or $B3_RES_HEIGHT
-// when $B3_RES_SCALE is not set (gfx.h RenderScaleX)
-static float ScaleFromSettings(const InitDesc &desc)
+// gfx.h "Internal resolution and widescreen": the output resolution (0 x 0 = Native: follow the output), the last
+// output size seen, a fixed factor in force (0 = none) and the widescreen flag
+static int s_resW, s_resH;
+static uint32_t s_outW, s_outH;
+static float s_fixed;
+static bool s_wide;
+
+float FixedScale() { return s_fixed; }
+uint32_t PictureW() { return ScaledW(s_desc.width); }
+uint32_t PictureH() { return ScaledH(s_desc.height); }
+
+bool ReadOutput(void *out, uint32_t w, uint32_t h)
 {
-    float scale = PortSettingsGet().resScale;
-    if (!getenv("B3_RES_SCALE"))
-        if (const char *h = getenv("B3_RES_HEIGHT"))
-            scale = desc.height ? (float)atof(h) / (float)desc.height : 1.0f;
+    return s_backend->readOutput && s_backend->readOutput(out, w, h);
+}
+
+bool OutputSize(uint32_t *w, uint32_t *h)
+{
+    *w = *h = 0;
+    return s_backend->outputSize && s_backend->outputSize(w, h) && *w && *h;
+}
+
+// $B3_RES_SCALE, else $B3_RES_HEIGHT (pixels / the game's height), else 1 in a scripted run without a settings file
+// (unattended screenshots and the tools that read them stay at 640x480), else 0: the resolution setting decides
+static float FixedScaleFromEnvironment(const InitDesc &desc)
+{
+    float scale;
+    if (const char *e = getenv("B3_RES_SCALE"))
+        scale = (float)atof(e);
+    else if (const char *h = getenv("B3_RES_HEIGHT"))
+        scale = desc.height ? (float)atof(h) / (float)desc.height : 1.0f;
+    else
+        return PortRunScripted() && !PortSettingsPath() ? 1.0f : 0.0f;
     if (!(scale >= 1.0f))
         scale = 1.0f;
     if (scale > 8.0f)
@@ -45,33 +70,74 @@ static float ScaleFromSettings(const InitDesc &desc)
     return scale;
 }
 
-// The scale and the shape the picture is shown at, from a factor and the widescreen flag
-static void SetScales(float scale, bool widescreen)
+// The scales and the shape the picture is shown at
+static void ComputeScales()
 {
-    s_scaleX = s_scaleY = scale;
+    bool four3 = s_desc.width * 3 == s_desc.height * 4;
     s_aspect = s_desc.height ? (float)s_desc.width / (float)s_desc.height : 4.0f / 3.0f;
-    // anamorphic widescreen: the game's 640x480 holds a 16:9 picture; widen the images so their pixels are square
-    if (widescreen && s_desc.width * 3 == s_desc.height * 4) {
-        s_aspect = 16.0f / 9.0f;
-        s_scaleX *= 4.0f / 3.0f;
+    if (s_wide && four3)
+        s_aspect = 16.0f / 9.0f;   // anamorphic widescreen: the game's 640x480 holds a 16:9 picture
+    if (s_fixed > 0.0f) {
+        s_scaleX = s_scaleY = s_fixed;
+        if (s_wide && four3)
+            s_scaleX *= 4.0f / 3.0f;   // square pixels
+        return;
     }
+    // the picture fitted by its shape into the output: full height, or full width with bars above and below
+    uint32_t ow = s_resW > 0 ? (uint32_t)s_resW : s_outW, oh = s_resW > 0 ? (uint32_t)s_resH : s_outH;
+    if (!ow || !oh) {
+        ow = s_desc.width * 2;
+        oh = s_desc.height * 2;
+    }
+    float fh = (float)oh, fw = floorf(fh * s_aspect + 0.5f);
+    if (fw > (float)ow) {
+        fw = (float)ow;
+        fh = floorf(fw / s_aspect + 0.5f);
+    }
+    s_scaleX = fw / (float)s_desc.width;
+    s_scaleY = fh / (float)s_desc.height;
+    if (s_scaleX < 0.25f) s_scaleX = 0.25f;
+    if (s_scaleY < 0.25f) s_scaleY = 0.25f;
 }
 
-void SetDisplay(float scale, bool widescreen)
+// Re-sizes the render targets if the scales or the shape changed
+static void Recompute()
 {
-    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets)
-        return;   // headless keeps 1 x 1 (its pictures are never shown)
-    if (!(scale >= 1.0f))
-        scale = 1.0f;
-    if (scale > 8.0f)
-        scale = 8.0f;
     float oldX = s_scaleX, oldY = s_scaleY, oldA = s_aspect;
-    SetScales(scale, widescreen);
+    ComputeScales();
     if (oldX == s_scaleX && oldY == s_scaleY && oldA == s_aspect)
         return;
     s_backend->rescaleTargets();
-    fprintf(stderr, "b3port: graphics: internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
-            ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY, s_aspect);
+    uint32_t ow, oh;
+    OutputSize(&ow, &oh);
+    fprintf(stderr, "b3port: graphics: internal resolution %ux%u (x%g, x%g), shown at %.3f:1 in %ux%u\n",
+            ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY, s_aspect, ow, oh);
+}
+
+void SetDisplay(int resW, int resH, bool widescreen, bool resolutionChanged)
+{
+    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets)
+        return;   // headless keeps 1 x 1 (its pictures are never shown)
+    if (resolutionChanged)
+        s_fixed = 0.0f;   // a resolution chosen in the menu ends $B3_RES_SCALE's fixed factor
+    s_resW = resW > 0 ? resW : 0;
+    s_resH = resW > 0 ? resH : 0;
+    s_wide = widescreen;
+    OutputSize(&s_outW, &s_outH);
+    Recompute();
+}
+
+// After each Present: in Native, a window resize or a fullscreen toggle re-fits the picture to the new output
+static void Refit()
+{
+    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets || s_fixed > 0.0f || s_resW > 0)
+        return;
+    uint32_t w, h;
+    if (!OutputSize(&w, &h) || (w == s_outW && h == s_outH))
+        return;
+    s_outW = w;
+    s_outH = h;
+    Recompute();
 }
 
 void SetVsync(bool on)
@@ -80,8 +146,9 @@ void SetVsync(bool on)
         s_backend->setVsync(on);
 }
 
-bool Init(const InitDesc &desc)
+bool Init(const InitDesc &descIn)
 {
+    InitDesc desc = descIn;
     s_desc = desc;
     s_scaleX = s_scaleY = 1.0f;
     s_aspect = desc.height ? (float)desc.width / (float)desc.height : 4.0f / 3.0f;
@@ -92,9 +159,27 @@ bool Init(const InitDesc &desc)
         s_backend = &kVulkanBackend;
         if (want && strcmp(want, "vulkan"))
             fprintf(stderr, "b3port: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
-        SetScales(ScaleFromSettings(desc), WidescreenRequested());
+        const PortSettings &st = PortSettingsGet();
+        s_fixed = FixedScaleFromEnvironment(desc);
+        s_wide = st.widescreen;
+        s_resW = st.resWidth > 0 ? st.resWidth : 0;
+        s_resH = st.resWidth > 0 ? st.resHeight : 0;
+        // the window: the chosen resolution, else (Native, a fixed factor) twice the game's height at the picture's
+        // shape, as before (the window code clamps it to the desktop); Native then follows what the window became
+        ComputeScales();
+        if (s_resW > 0 && s_fixed == 0.0f) {
+            desc.windowW = (uint32_t)s_resW;
+            desc.windowH = (uint32_t)s_resH;
+        } else {
+            desc.windowH = desc.height * 2;
+            desc.windowW = (uint32_t)((float)desc.windowH * s_aspect + 0.5f);
+        }
+        s_outW = desc.windowW;
+        s_outH = desc.windowH;
+        ComputeScales();
     }
     if (s_backend->init(desc)) {
+        Refit();
         fprintf(stderr, "b3port: graphics backend: %s, internal resolution %ux%u (x%g, x%g), shown at %.3f:1\n",
                 s_backend->name, ScaledW(desc.width), ScaledH(desc.height), s_scaleX, s_scaleY, s_aspect);
         return true;
@@ -141,7 +226,11 @@ void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t
     s_backend->clear(flags, rect, argb, depth, stencil);
 }
 void Draw(const DrawCall &call) { s_backend->draw(call); }
-void Present() { s_backend->present(); }
+void Present()
+{
+    s_backend->present();
+    Refit();
+}
 bool ReadBackBuffer(void *out, uint32_t w, uint32_t h) { return s_backend->readBackBuffer(out, w, h); }
 bool ReadTexture(Texture t, void *out, uint32_t w, uint32_t h)
 {

@@ -262,6 +262,17 @@ static void Screenshot(DWORD frame)
     else
         fprintf(stderr, "b3port: no screenshot of frame %lu (backend %s)\n", (unsigned long)frame,
                 gfx::BackendName());
+    // $B3_SHOTOUTPUT=1: also write the window's picture as the player sees it (the fitted image with its black bars,
+    // at the output size: pc-port.md "PC settings") as out_<n>.png
+    if (getenv("B3_SHOTOUTPUT")) {
+        uint32_t ow, oh;
+        if (gfx::OutputSize(&ow, &oh)) {
+            std::vector<uint8_t> op((size_t)ow * oh * 4);
+            snprintf(name, sizeof name, "out_%lu.png", (unsigned long)frame);
+            if (gfx::ReadOutput(op.data(), ow, oh) && gfx::WritePng(name, op.data(), ow, oh))
+                fprintf(stderr, "b3port: wrote %s (%ux%u)\n", name, ow, oh);
+        }
+    }
     // $B3_SHOTRT=<data>[,<data>..]: also write those render targets (by their Xbox Data address), as rt_<data>_<n>.png;
     // $B3_SHOTRT=all: every colour render target
     const char *rtEnv = getenv("B3_SHOTRT");

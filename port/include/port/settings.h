@@ -21,7 +21,9 @@ enum PortKeyAction {
 };
 
 struct PortSettings {
-    float resScale;      // internal resolution factor (1-8; the menu offers 1-4; the environment may give a fraction)
+    int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
+    int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
+                         // it with a fixed factor of the game's 640x480 (port/gfx/gfx.cpp)
     bool fullscreen;     // borderless fullscreen (F11 toggles it too)
     bool widescreen;     // the Xbox's anamorphic 16:9 (the dashboard flag the game reads)
     bool vsync;          // FIFO present (off: immediate / mailbox)
@@ -43,6 +45,8 @@ const char *PortSettingsPath();
 void PortSettingsDefaults(PortSettings *s);
 // A run with scripted input, screenshots or a frame limit ($B3_INPUT / $B3_SCREENSHOT / $B3_FRAMES).
 bool PortRunScripted();
+// The desktop's size in pixels (false when there is no window system: headless).
+bool PortDesktopSize(int *w, int *h);             // port/platform/window.cpp
 // The default keyboard map (arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space).
 int PortDefaultKey(int action);
 // A key's display name (ASCII: "A", "Left Shift", "Keypad 7", ...); "None" for 0.
@@ -50,6 +54,10 @@ const char *PortKeyName(int scancode);
 // The action's name in the ini file ("up", "a", "lt", ...).
 const char *PortKeyActionId(int action);
 
+// The resolutions the menu offers (Native first, as 0 x 0), without those larger than the desktop when it is known.
+int PortResolutionChoices(int (*out)[2], int max);
+
 // Live hooks, called by PortSettingsSet (each owner implements its own):
 void PortWindowApplyFullscreen(bool on);          // port/platform/window.cpp
+void PortWindowApplySize(int w, int h);           // port/platform/window.cpp: a windowed client size (clamped)
 void PortAudioSetMasterVolume(float gain);        // port/audio/mixer.cpp
