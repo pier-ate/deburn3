@@ -290,7 +290,8 @@ extern "C" DWORD WINAPI XGSetSurfaceHeader(UINT w, UINT h, D3DFORMAT fmt, D3DSur
 {
     XSetPixelHeader(s, D3DCOMMON_TYPE_SURFACE, w, h, 1, fmt, data, pitch);
     s->Parent = 0;
-    return sizeof(D3DSurface);
+    // the XDK returns the size of the pixel data (callers lay buffers out with it), not of the header
+    return XIsLinear(XFormatOf(s)) ? XPitchOf(s) * h : XFaceBytes(s);
 }
 extern "C" VOID WINAPI XGSetPaletteHeader(DWORD size, D3DPalette *p, UINT data)
 {
@@ -301,5 +302,8 @@ extern "C" DWORD WINAPI XGSetTextureHeader(UINT w, UINT h, UINT levels, DWORD, D
                                            D3DTexture *t, UINT data, UINT pitch)
 {
     XSetPixelHeader(t, D3DCOMMON_TYPE_TEXTURE, w, h, levels, fmt, data, pitch);
-    return sizeof(D3DTexture);
+    // the XDK returns the size of the texture data, not of the header: CMovieFrame::Create 0x1C9200 places the
+    // movie's second frame buffer after the first with it (with sizeof(D3DTexture) the two overlapped 0x80 apart
+    // and the menu movie jumped 32 pixels left/right every frame)
+    return XIsLinear(XFormatOf(t)) ? XPitchOf(t) * h : XFaceBytes(t);
 }
