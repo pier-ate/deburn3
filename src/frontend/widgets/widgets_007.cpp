@@ -188,17 +188,20 @@ void C_vt_003AB520::Select(int index)
         s->colour = *(const CVec4 *)g_feCameraTarget;
         s->draw = draw;
     }
-    CVec2 top;
+    // The list panel: top-left at (selected bar's right end, the first row's top), the height of the rows. The
+    // game passes this size in ECX and the anchor in ESI (SetupPanelEx 0xFAD30: ESI = anchor, EDX = pivot, ECX =
+    // size); an earlier draft had them crossed, which put the panel's top at y = 232 (the third row).
+    CVec2 size;
     if (Raw<int>(0x108) != 0) {
-        top.x = g_fe_571BD0;
-        top.y = (float)(Raw<int>(0x60) - 1) * 18.0f + (float)Raw<int>(0x60) * 32.0f - 1.9f;
+        size.x = g_fe_571BD0;
+        size.y = (float)(Raw<int>(0x60) - 1) * 18.0f + (float)Raw<int>(0x60) * 32.0f - 1.9f;
     } else {
-        top.x = g_fe_571BD0;
-        top.y = g_fe_571BD4;
+        size.x = g_fe_571BD0;
+        size.y = g_fe_571BD4;
     }
     CVec2 zero(0.0f, 0.0f);
-    CVec2 size2(x, 120.95f);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x30))->SetupPanelEx(&top, &zero, &size2, 0x36, 1);
+    CVec2 anchor(x, 120.95f);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x30))->SetupPanelEx(&anchor, &zero, &size, 0x36, 1);
     Raw<int>(0x64) = index;
     Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feColourSelected;
     CallFeListScroll(this, Raw<int>(0x64));
@@ -436,7 +439,7 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         for (int i = 0; i < Raw<int>(0x60); i++) {
             CGt2dFrame *owner = Raw<int>(0x64) == i ? second : Raw<CGt2dFrame *>(0xD0);
             (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)owner, m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)owner, m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)owner, m_layer + 1);   // labels one layer up (`inc eax`, 0xE9F79)
             labels[i] = g_textBank->strings[kPlayText1[i]];
         }
         Raw<CGt2dFrame *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
@@ -445,7 +448,7 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
             (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
         }
         labels[0] = g_textBank->strings[0xA4C / 4];
         labels[1] = g_textBank->strings[0xA48 / 4];
@@ -456,7 +459,7 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<int>(0x60) = 1;
         for (int i = 0; i < Raw<int>(0x60); i++) {
             (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
         }
         labels[0] = g_textBank->strings[0x27AC / 4];
         break;
@@ -464,7 +467,7 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<int>(0x60) = 1;
         for (int i = 0; i < Raw<int>(0x60); i++) {
             (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CGt2dFrame *>(0xD0), m_layer + 1);
         }
         labels[0] = g_textBank->strings[0x27AC / 4];
         break;

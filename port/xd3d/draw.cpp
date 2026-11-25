@@ -616,6 +616,27 @@ void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indice
         dc.scissor.x = x0;
         dc.scissor.w = x1 - x0;
     }
+    // 4:3 centred: the console's screen edge (x 0 / 640) is the 4:3 area's edge (80 / 560) after the squeeze, so 2D
+    // laid out past the screen (Crash Nav's map tiles, x 0..1231, and its zoom; the event screen's sign at x -140..217)
+    // stays cut there instead of showing in the side areas. A draw of moved primitives only takes the scissor; in a
+    // draw that also holds a full-width layer, a moved primitive wholly off the console's screen is dropped (made
+    // degenerate). Edges keeps the whole picture: its race HUD lives out there on purpose.
+    if (layout == HUD_CENTRED) {
+        if (!full) {
+            int32_t a = dc.scissor.x, b = dc.scissor.x + dc.scissor.w;
+            a = a < 80 ? 80 : a;
+            b = b > 560 ? 560 : b;
+            dc.scissor.x = a;
+            dc.scissor.w = b > a ? b - a : 0;
+        } else {
+            for (size_t k = 0; k < segs.size(); k++) {
+                if (boxes[k].cluster < 0 || (boxes[k].hi > 0.0f && boxes[k].lo < 640.0f))
+                    continue;
+                for (uint32_t i = segs[k].first; i < segs[k].second; i++)
+                    memcpy(base + (size_t)i * stride, base + (size_t)segs[k].first * stride, 8);
+            }
+        }
+    }
     snprintf(s_hudNote, sizeof s_hudNote, " hud moved %d full %d", moved, full);
 }
 

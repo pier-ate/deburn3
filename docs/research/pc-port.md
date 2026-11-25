@@ -1168,6 +1168,42 @@ uses them (none seen in the screens above).
 **Debug aids added:** `$B3_DUMPTEX` + `$B3_DRAWLOG` (above); the start-up line names the internal resolution
 (`graphics backend: vulkan, internal resolution 1280x960 (x2, x2), shown at 1.333:1`).
 
+### Takedown trophies list and Crash Nav (agent 23, 2026-11-25): five src/ draft bugs, the 4:3 clip
+
+Runs: build/agent_port23/run.ps1 (agent 22's runner plus `-hddFrom <dir>`), outputs out_<tag>/, sheets <tag>_sheet.png;
+ground truth from the original in xemu (build/agent_port23/trophies.keys, nav.keys: crash.keys' boot steps, then
+Driver Details -> Rewards -> Trophies / World Tour -> Crash Nav; runs build/xemurun/runs/20261125_222545_b3_mvp,
+20261125_223156_b3_mvp). Scripted routes: Trophies = `-hddFrom build/agent_port15/hdd_save1` with
+`2400:start,2700:a,3100:a,3500:a,3900:down,4000:down,4100:down,4200:down,4500:a,5000:down,5250:a,5950:a` (tabs: down
+at 7000 / 7500 / 8000); it is the same list widget (C_vt_003AB520, mode 4 with the goal slot) as the "... TAKEDOWN
+ACHIEVED" award screen. Crash Nav crash junctions (fresh HDD): `B3_POKE=3900-4400:44D01F:1:49` and
+`2400:start,2700:a,3000:a,3300:a,3600:up,3700:a,4100:a,4500:a,4900:left,5300:a` (Silver Lake, Trailer Trash).
+
+src/ fixes (all behaviour, from the disassembly; tuscore before/after, 0 lost):
+- **C_vt_003AB520::Select 0xEAA10** (widgets_007.cpp, 109 -> 103): SetupPanelEx 0xFAD30 takes anchor = ESI, pivot =
+  EDX, size = ECX; the draft passed the list panel's size (308, 232 / the m_108 height) as its anchor, so the frame's
+  top sat at y = 232 (the third row). Now anchor (selected bar's right end, 120.95), size as the game.
+- **C_vt_003AB520::Setup 0xE9DA0** (263 -> 217): the tab labels are allocated on layer `m_layer + 1` (`inc eax` before
+  each second Alloc, 0xE9F79 ..); the draft used `m_layer`, so the half-transparent tab bars were drawn over the labels:
+  every tab text came out at half brightness (selected (107,117,129) instead of (228,240,255) in xemu).
+- **CB3SatNavComponent::Func_DB4E0 0xDB4E0** (C_vt_003AB4D0.cpp, 872 -> 843): FeSetPulseRect 0xD7E00 (anchor = EDX,
+  size = ECX) and CFeFlashSprite::Init 0xD7610 (anchor = EDI, pivot = ESI, size = ECX) had anchor and size crossed at
+  all six call sites of the function (0xDB762, 0xDBDA0, 0xDBDF9, 0xDC0B9, 0xDC2FF, 0xDC3AB): the event markers on the
+  Crash Nav map (the orange crash-junction sign, the start flag) were drawn map-point-sized (300-500 px) over the top
+  left corner instead of ~25 px at their junctions. And the junction preview (the movie panel, g_fe4A1D58) ends its zoom
+  at scale 1.0 (0x3B168C, 0xDBC2E), not (0, 0): it vanished the moment it reached full size.
+
+Port (port/xd3d/draw.cpp `Hud43`, 4:3 centred only): the console's screen edge becomes the 4:3 area's edge. A draw
+whose primitives are all moved gets its scissor clipped to x 80..560; in a draw that also holds a full-width layer, a
+moved primitive wholly outside 0..640 is made degenerate. Crash Nav's map tiles (x 0..1231) and its zoom no longer show
+in the side areas. Edges keeps the whole picture (its race HUD lives there), so the Crash Nav map still spills there.
+Checked: Trophies (out_tro3 vs xemu 113.jpg), Crash Nav event lists (out_nav4, out_cr5: preview stays), widescreen
+menus with movie backgrounds and the race HUD (out_race1), the race script exits 0 (out_race0, out_race1).
+
+Lead for the matching project: the harness does not see crossed pointer arguments of one frame (stack-slot rows) nor a
+wrong layer constant in a NONMATCHING function; SetupPanelEx has ~40 call sites, CFeTexDict::Alloc ~380 (`inc eax`
+layer + 1 vs src `m_layer`) that were not audited here.
+
 ### Game flow at the end of events (agent 14, 2026-11-25): the results screen's Continue, the 30 Hz mode
 
 Runs: build/agent_port14/run.ps1 (agent 12's runner plus `-pads`), outputs and contact sheets in

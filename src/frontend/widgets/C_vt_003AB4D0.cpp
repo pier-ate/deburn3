@@ -3375,7 +3375,9 @@ void CB3SatNavComponent::Func_DB4E0()
                 Raw<SUiPanel *>(0x22C)->m_color = c;
             }
             FeBlend(g_fe4A1D64 - 0.5f, 0);
-            FePulseRect((CFeFlashSprite *)g_fe4A1D50, &unit, (const CVec2 *)&g_fe57173C_4, 1.0f - tt / T);
+            // FeSetPulseRect(spr, anchor = EDX, size = ECX): the game passes the event's point 0x571740 as the anchor
+            // (0xDB759) and `unit` as the size; an earlier draft had them crossed (a map-sized marker off the screen)
+            FePulseRect((CFeFlashSprite *)g_fe4A1D50, (const CVec2 *)&g_fe57173C_4, &unit, 1.0f - tt / T);
             CVec2 sc;
             if (tt < 0.5f) {
                 sc = CVec2(1.0f, 1.0f);
@@ -3428,7 +3430,9 @@ void CB3SatNavComponent::Func_DB4E0()
             } else if (tt < g_fe_571688) {
                 sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0));
             } else {
-                sc = CVec2(0.0f, 0.0f);
+                // the preview stays at full size: the game stores 1.0 (0x3B168C) here (0xDBC2E); an earlier draft had
+                // (0, 0), which made the preview vanish as soon as its zoom finished
+                sc = CVec2(1.0f, 1.0f);
             }
             CVec2 sz = sc * g_fe4131C0 / Raw<CVec2>(0x18);
             CVec2 half(0.5f, 0.5f);
@@ -3443,11 +3447,14 @@ void CB3SatNavComponent::Func_DB4E0()
             return;
         CVec2 half(0.5f, 0.5f);
         CVec2 s8 = CVec2(g_fe408128, g_fe40812C) * g_k3A69B4;
-        ((CFeFlashSprite *)g_fe4A1D50)->Init(&s8, &half, &unit, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
+        // Init(anchor = EDI, pivot = ESI, size = ECX): the game's size is s8 (0xDBD84), the anchor `unit`; and the
+        // pulse rect's anchor is the event's point pt2 (EDX, 0xDBDE6), its size `unit`. Earlier drafts had both
+        // crossed: the Crash Nav event screen drew this marker 300-500 px wide over the top-left corner.
+        ((CFeFlashSprite *)g_fe4A1D50)->Init(&unit, &half, &s8, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
                                              0xFF);
         float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
         CVec2 pt2((float)((short *)pl)[0], (float)((short *)pl)[1]);
-        FePulseRect((CFeFlashSprite *)g_fe4A1D50, &unit, &pt2, tt2);
+        FePulseRect((CFeFlashSprite *)g_fe4A1D50, &pt2, &unit, tt2);
         if (Raw<char>(0x290)) {
             SUiItemList *list = &Raw<SUiItemList>(0x294);
             list->m_items = pl->items;
@@ -3499,7 +3506,8 @@ void CB3SatNavComponent::Func_DB4E0()
                     float f30 = GetTrackValue(track) + 90.0f;
                     CVec2 half(0.5f, 0.5f);
                     CVec2 zero(0.0f, 0.0f);
-                    Raw<CFeFlashSprite *>(0x1F0)->Init(&zero, &half, &unit, (const CVec4 *)g_feCameraTarget, f30, id,
+                    // anchor `unit` (EDI), size zero (ECX, 0xDC095: xmm6 = 0); was crossed
+                    Raw<CFeFlashSprite *>(0x1F0)->Init(&unit, &half, &zero, (const CVec4 *)g_feCameraTarget, f30, id,
                                                        0x37, 0x8F, -1);
                     Raw<CFeFlashSprite *>(0x1F0)->SetPhase(0.0f, 0.0f);
                     Raw<char>(0x290) = 1;
@@ -3540,7 +3548,7 @@ void CB3SatNavComponent::Func_DB4E0()
         for (int n = 5; n != 0; n--, slot++, row++) {
             if (*slot) {
                 CVec2 sz = CVec2(g_fe408128, g_fe40812C) * 0.6f / ext;
-                FePulseRect(*slot, &sz, row, t64 * 2.0f);
+                FePulseRect(*slot, row, &sz, t64 * 2.0f);   // anchor = the junction's point (EDX = EBX), size sz (ECX)
                 CFeFlashParams *fp = &(*slot)->p;
                 fp->m_24 = 0.0f;
                 fp->m_28 = 1.0f;
@@ -3550,7 +3558,7 @@ void CB3SatNavComponent::Func_DB4E0()
         for (int n = 5; n != 0; n--, slot++, row++) {
             if (*slot) {
                 CVec2 sz = CVec2(g_fe408128, g_fe40812C) * 0.6f / ext;
-                FePulseRect(*slot, &sz, row, 1.0f);
+                FePulseRect(*slot, row, &sz, 1.0f);
                 CFeFlashParams *fp = &(*slot)->p;
                 fp->m_24 = 0.0f;
                 fp->m_28 = 1.0f;
