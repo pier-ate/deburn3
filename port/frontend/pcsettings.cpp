@@ -15,6 +15,11 @@
 // A confirms (writes deburn3.ini) and B cancels (restores the settings the page was entered with, keys included for
 // CONTROLS); both go back to the top page, whose B leaves the screen. On a key row A waits for a key (Escape or the
 // gamepad's B cancels); a key another action has is swapped onto that action.
+//
+// The race's pause menu opens the same pages (port/frontend/pausemenu.cpp, PcSettingsEnter(true); pc-port.md "PC
+// SETTINGS in the pause menu"): drawn as the pause menu's own AUDIO page (heading style 5, the translucent fader over
+// the race, the in-race prompts), read from the pad of the player who paused, Start resumes the race (code 6), and a
+// widescreen change re-shapes the race's views in place instead of SetView(0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -22,6 +27,8 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/menudesc.h"
 #include "frontend/felist.h"
+#include "frontend/feheap.h"
+#include "frontend/screenmgr.h"
 #include "frontend/C_vt_003AB4C8.h"
 #include "net/netsession_min.h"
 #include "game/savegame.h"
@@ -41,6 +48,7 @@
 #include <string.h>
 
 extern float g_fe_572104[];             // 0x00572104 the value column x per item type
+void PortWideViewsFrame();              // port/render/wideviews.cpp
 
 namespace {
 
@@ -191,17 +199,49 @@ public:
 CPcSettingsScreen s_screen;
 PortSettings s_entry;                   // what a category page's Cancel restores (taken when it is opened from the top)
 bool s_active;                          // between PcSettingsEnter and leaving the screen with CODE_DONE
+bool s_inRace;                          // entered from the pause menu (pc-port.md "PC SETTINGS in the pause menu")
 int s_cursor[PAGE_COUNT];               // each page's row to come back to
 
+// The view slots' shapes (ratio +0x74, view-window scale +0x70 of g_graphicsManager + 0x90 + n * 0xA0) that SetView
+// 0x2F380 / SetSplitViews 0x2F480 write: full screen, split top / bottom, split side by side; 4:3 and 16:9
+struct ViewShape { float ratio, scale; };
+const ViewShape kShape43[] = {{4.0f / 3.0f, 1.0f}, {2.6666667f, 1.35f}, {0.6666667f, 0.55f}};
+const ViewShape kShape169[] = {{16.0f / 9.0f, 1.2f}, {3.5555556f, 1.62f}, {0.8888889f, 0.75f}};
+
+// In a race the views keep their layout (one player, split screen, the split-screen results' winner view) and only
+// change shape: each slot holding one of the game's pairs of the other shape gets its counterpart, as the race's own
+// SetView / SetSplitViews would have written it. Fill's widening is undone first and re-applied after
+// (port/render/wideviews.cpp recognises its own values).
+void SwapRaceViewShapes(bool on)
+{
+    PortWideViewsFrame();
+    const ViewShape *from = on ? kShape43 : kShape169, *to = on ? kShape169 : kShape43;
+    for (int slot = 0; slot < 2; slot++) {
+        float *scale = (float *)((char *)&g_graphicsManager + 0x90 + slot * 0xA0 + 0x70);
+        float *ratio = scale + 1;
+        for (int i = 0; i < 3; i++)
+            if (*ratio == from[i].ratio && *scale == from[i].scale) {
+                *ratio = to[i].ratio;
+                *scale = to[i].scale;
+                break;
+            }
+    }
+    PortWideViewsFrame();
+}
+
 // The game's side of widescreen: CGraphicsManager::m_widescreen (Construct read the dashboard flag once) and the
-// view the front end shows (SetView 0x2F380 gives it the 16:9 ratio); a race re-runs SetView when it loads. On and
-// Fill both set the flag; Fill's wider views follow at once through port/render/wideviews.cpp (its per-frame pass).
+// view the front end shows (SetView 0x2F380 gives it the 16:9 ratio); a race re-runs SetView when it loads, and from
+// the pause menu the race's views change shape at once (SwapRaceViewShapes). On and Fill both set the flag; Fill's
+// wider views follow at once through port/render/wideviews.cpp (its per-frame pass).
 void ApplyWidescreenToGame(int mode)
 {
     bool on = mode != WIDE_OFF;
     if (g_graphicsManager.m_widescreen != on) {
         g_graphicsManager.m_widescreen = on;
-        g_graphicsManager.SetView(0);
+        if (s_inRace)
+            SwapRaceViewShapes(on);
+        else
+            g_graphicsManager.SetView(0);
     }
 }
 
@@ -383,19 +423,38 @@ void CPcSettingsScreen::Open(int page, int cursor)
     for (int i = 0; i < count; i++)
         ShowRow(i);
     Widen(m_caption, 24, kPages[page].caption);
-    // the heading's left-hand logo (style 14) comes from FeTitleEventTextId 0xC8710, which looks the current screen up
-    // in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
-    void *self = g_feCurrentScreen;
-    g_feCurrentScreen = &g_screenMgr.m_s18B4;
-    g_widgetMgr.m_w0A98.SetText(0xE, m_caption);
-    g_feCurrentScreen = self;
-    g_widgetMgr.m_w0000.Open(0);
+    if (s_inRace) {
+        // from the pause menu: as the AUDIO screen opened from there (C_vt_003ABFD4::Func_828F0 0x828F0, modes 1 / 2):
+        // the pause menu's heading (style 5, no logo), the translucent fader over the race (style 7, the fader layers'
+        // modes 16 / 8, as the pause menu's FeFaderBegin) and the in-race prompt set (0x80 on top of the front end's)
+        g_widgetMgr.m_w0A98.SetText(5, m_caption);
+        CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
+        int lo = fader.m_layer + 1, hi = fader.m_layer + 2;
+        fader.m_64 = g_feFlag_55927D;
+        fader.m_active = true;
+        fader.m_0B = false;
+        fader.m_style = 7;
+        fader.m_fade = -1.0f;
+        fader.m_fadeTime = -1.0f;
+        fader.m_68 = false;
+        g_feTexDict.m_layers[hi].mode = 16;
+        g_feTexDict.m_layers[lo].mode = 8;
+    } else {
+        // the heading's left-hand logo (style 14) comes from FeTitleEventTextId 0xC8710, which looks the current screen
+        // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
+        void *self = g_feCurrentScreen;
+        g_feCurrentScreen = &g_screenMgr.m_s18B4;
+        g_widgetMgr.m_w0A98.SetText(0xE, m_caption);
+        g_feCurrentScreen = self;
+        g_widgetMgr.m_w0000.Open(0);
+    }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the
     // top and keyboard pages (B goes back, A picks a row), as the SETTINGS menu
+    unsigned race = s_inRace ? 0x80 : 0;
     if (IsSettingsPage(page))
-        g_widgetMgr.m_w0D80.Func_D4700(0x10A, 0xF);
+        g_widgetMgr.m_w0D80.Func_D4700(0x10A | race, 0xF);
     else
-        g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x105 | race, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 }
 
@@ -531,7 +590,9 @@ void CPcSettingsScreen::Slot0()
         ShowId(ID_RES);
         ShowId(ID_AA);                                       // and so can the supersampling factor in force
     }
-    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
+    // the pad of the player who paused (the AUDIO screen's Slot0 0x82BB0 in a race), else player 0's
+    char who = s_inRace && g_game.feLocalPlayer >= 0 ? (char)g_game.feLocalPlayer : 0;
+    CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[who]];
     if (m_capture >= 0) {
         // waiting for a key: the keyboard feeds no pad meanwhile; Escape or the gamepad's B cancels
         int row = m_capture, code = PortKeyCapturePoll();
@@ -555,6 +616,19 @@ void CPcSettingsScreen::Slot0()
         }
         for (int i = 0; i < m_list.count; i++)
             ShowRow(i);
+        return;
+    }
+    if (s_inRace && (char)pad->Button12(true)) {
+        // Start resumes the race from any page, as from the pause menu's AUDIO screen (C_vt_003ABFD4::Slot0 0x82BB0:
+        // code 6 with the slide-out, which the options flow state turns into the race state +0x30). The settings stay
+        // as they are now (every change is already live) and are saved, as a Confirm would.
+        PortSettingsSave();
+        s_active = false;
+        g_fe_557A68 = 6;
+        g_feFlag_55927F = true;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
         return;
     }
     if (pad->menu.rep[MENU_UP].pressed && m_list.pos) {
@@ -627,10 +701,11 @@ const unsigned short *PcSettingsMenuLabel()
     return s_label;
 }
 
-void PcSettingsEnter()
+void PcSettingsEnter(bool fromPause)
 {
     s_entry = PortSettingsGet();
     s_active = true;
+    s_inRace = fromPause;
     memset(s_cursor, 0, sizeof s_cursor);
     s_screen.Open(PAGE_TOP, 0);
 }

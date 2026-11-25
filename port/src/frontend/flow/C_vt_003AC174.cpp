@@ -2,6 +2,10 @@
 // state also runs the PC SETTINGS screen (port/frontend/pcsettings.cpp): entered with kPcSettingsFlowArg, and the
 // screen's page changes come back here as result codes PcSettingsResult takes. Its Confirm / Cancel leave with code 1,
 // which returns to the SETTINGS menu as the game's own option screens do. Everything else is the src/ code as it is.
+// The pause menu's PC SETTINGS row (port/frontend/pausemenu.cpp) enters with AUDIO's argument 1; ENTER tells them apart
+// by the pause menu's cursor, and code 1 then returns to the pause state +0x90. (`m_fromMain` is set when the state was
+// entered from +0x90, which is the in-race pause state C_vt_003AC118, not the main menu: the AUDIO screen gets it as
+// its in-race flag.)
 //
 // Menu-flow state C_vt_003AC174 (g_menuFlow+0x400) (config/tu_split.csv tu 146, 0x69460-0x69660,
 // .CRT$XCU segment 139: headers H1 H2 H3 H5 H4 H6 H7). The options screen flow: on entry it
@@ -79,13 +83,17 @@ void C_vt_003AC174::OnMessage(int msg, int a, int b, int c)
             g_screenMgr.m_s22C0.Func_82FC0(s->m_fromMain);
             break;
         case 1:
-            g_screenMgr.m_s185C.Func_828F0(s->m_fromMain);
+            // the pause menu's PC SETTINGS row shares AUDIO's action (port/frontend/pausemenu.cpp)
+            if (s->m_fromMain && PortPausePcSettingsChosen())
+                PcSettingsEnter(true);
+            else
+                g_screenMgr.m_s185C.Func_828F0(s->m_fromMain);
             break;
         case 0:
             g_screenMgr.m_s18B4.Func_84E20();
             break;
         case kPcSettingsFlowArg:
-            PcSettingsEnter();
+            PcSettingsEnter(false);
             break;
         }
         break;

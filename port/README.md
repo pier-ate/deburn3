@@ -24,11 +24,14 @@ scripted test runs never read or write it.
 
 All of these are in the **PC SETTINGS** screen (Driver Details > Settings > PC Settings), drawn with the game's own
 menu widgets: a top page of categories (DISPLAY, GRAPHICS, AUDIO, CONTROLS, GAMEPLAY), each opening its own page. Changes
-apply live: on a category page A confirms and saves, B cancels that page's changes.
+apply live: on a category page A confirms and saves, B cancels that page's changes. The same pages are in the race's
+**pause menu** (Start > PC SETTINGS), where every setting applies to the race in progress; Start there resumes the race
+keeping (and saving) the settings.
 
 | Feature | Original game | Port | ini key | Env override | pc-port.md section |
 |---|---|---|---|---|---|
-| PC SETTINGS screen | none | a fifth row in Driver Details > Settings; categories DISPLAY / GRAPHICS / AUDIO / CONTROLS | | | "PC settings", "Graphics settings" |
+| PC SETTINGS screen | none | a fifth row in Driver Details > Settings; categories DISPLAY / GRAPHICS / AUDIO / CONTROLS / GAMEPLAY | | | "PC settings", "Graphics settings" |
+| PC SETTINGS in the pause menu | the pause menu has AUDIO and CONTROLLERS only | a PC SETTINGS row before QUIT, the same pages drawn as the pause menu's own sub-pages; widescreen, resolution, HUD layout, frame rate, crash cameras, units and the graphics options all change the race in progress (the HUD layout when the HUD slides back in on resume, the speedometer's unit at its next reading) | | | "PC SETTINGS in the pause menu" |
 | Resolution | 640x480 | Native or a standard size (1024x768 to 3840x2160); the picture is fitted by aspect with black bars, render targets at the fitted size | `[video] resolution` | `B3_RES_SCALE`, `B3_RES_HEIGHT` | "PC settings" |
 | Display mode | n/a | windowed or borderless fullscreen; F11 toggles | `[video] fullscreen` | `B3_FULLSCREEN` | "PC settings" |
 | Widescreen | only through the Xbox dashboard, anamorphic (squeezed into 640x480 for a 16:9 TV) | an in-game option: Off (4:3) = 0, On (16:9) = 1, Fill = 2. On is rendered at a true 16:9 size with square pixels; its 3D field of view is the game's own (about 20% more at the sides, 10% less at the top and bottom), kept on purpose | `[video] widescreen` | `B3_WIDESCREEN` | "Widescreen", "Widescreen field of view" |

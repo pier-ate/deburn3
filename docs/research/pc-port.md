@@ -1545,13 +1545,13 @@ headless runs never load SDL).
 |---|---|---|---|---|
 | Output resolution: Native or `<w>x<h>` | `[video] resolution` | `B3_RES_SCALE`, `B3_RES_HEIGHT` (a fixed factor instead) | native (scripted without a file: fixed factor 1) | live: window size + `gfx::SetDisplay` |
 | Borderless fullscreen | `[video] fullscreen` | `B3_FULLSCREEN` | 0 | live (`SDL_SetWindowFullscreen`, as F11, which now updates and saves the setting) |
-| Widescreen: 0 Off (4:3), 1 On (the Xbox's anamorphic 16:9), 2 Fill (the display's aspect; agent 24, "Ultrawide: Widescreen Fill") | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load (Fill's widening of the views: at once) |
+| Widescreen: 0 Off (4:3), 1 On (the Xbox's anamorphic 16:9), 2 Fill (the display's aspect; agent 24, "Ultrawide: Widescreen Fill") | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load (Fill's widening of the views: at once; changed from the pause menu: the race's views at once) |
 | HUD / menus with widescreen: 0 stretched, 1 4:3 centred, 2 edges (agent 18) | `[video] hud_layout` | `B3_HUD43` | 1 | live (the draws at once; Edges' HUD rectangles at the HUD's next transition / race) |
 | VSync | `[video] vsync` | `B3_VSYNC` | 1 | live: swapchain re-created at the next Present |
 | Frame limiter (Hz, 0 = off) | `[video] frame_limit` | `B3_FPS` | 59.94 | live (PaceFrame reads it every Swap; a new rate restarts its schedule) |
 | Frame rate of races: 0 Original, -1 the display's refresh, else Hz (agent 28, "High refresh rate") | `[video] frame_rate` | `B3_REFRESH` | 0 | live (read every race frame) |
 | Crash cameras: the 30 Hz mode at 60 Hz (agent 28) | `[video] crash_60hz` | `B3_CRASH60` | 0 | live |
-| Units: 0 the game's (by language), 1 metric (agent 28, "Metric units") | `[gameplay] units` | `B3_UNITS` | 0 | the speedometer's unit text at the next race; the rest live |
+| Units: 0 the game's (by language), 1 metric (agent 28, "Metric units") | `[gameplay] units` | `B3_UNITS` | 0 | live (the speedometer's unit text at its next reading since agent 30; before: at the next race) |
 | Master volume (percent) | `[audio] volume` | `B3_AUDIO_VOLUME` (gain, x100) | 100 | live (the mixer's master gain) |
 | Gamepad rumble | `[input] rumble` | `B3_RUMBLE` | 1 | live (switching off stops the motors at the next pump) |
 | Keyboard map (pad 0) | `[keys] up down left right start back a b x y white black lt rt` | none | arrows, Enter, Esc, Z X C V, Q W, Left Shift, Space | live (ReadKeyboard reads the map every pump) |
@@ -1594,7 +1594,8 @@ Nothing needs a restart. Details:
 - **Widescreen in the game**: XGetVideoFlags returns the setting (CGraphicsManager::Construct reads it once at
   start-up). Live, the screen sets `g_graphicsManager.m_widescreen` and calls `SetView(0)` (0x2F380; the front end
   load does the same); the races call SetView / SetSplitViews when they load, so a change made in the menu reaches
-  the next race. The game has no in-race path to the screen.
+  the next race. From the pause menu (agent 30) the race's views change shape at once ("PC SETTINGS in the pause
+  menu").
 - **Frame limiter**: the choices are 59.94 Hz (the Xbox's rate, default), 60 Hz and Off. **Unlocked frame rates are
   not offered**: CFrameTimer::Update(1, 4) simulates at least one 1/60 s step per Swap and never waits, so with the
   real clock an unpaced game runs as fast as it presents. Off is only right with VSync on a 60 Hz display (on a
@@ -1656,8 +1657,8 @@ the resolution rework again: race (out_race3, 640x480 as before), a 1080p race p
 headless (out_hl2). Not run in a test: toggling fullscreen (a scripted run would cover the desktop; same SDL call as
 F11, and Native re-fits through the same Refit path as a window resize).
 
-Not done: the screen is reachable from the front end only (the pause menu's options go through state +0x400 with
-its own arguments; adding the row there would need the pause menu's screen); gamepad buttons are not remappable
+Not done: the screen is reachable from the front end only (since agent 30 also from the pause menu: "PC SETTINGS in
+the pause menu"); gamepad buttons are not remappable
 (SDL's standard layout as before); no "applies on restart" items were needed.
 
 ### Graphics settings (agent 26, 2026-11-25): categories, anti-aliasing, anisotropy, sharpening, bloom, motion blur, detail distances, overlay
@@ -1907,8 +1908,9 @@ port/src/frontend/screens/screens_021.cpp) read g_language through it (`#define 
 which also turns the headers' `extern int g_language;` into a declaration of the function). Language 2 takes the
 same arms as English apart from the units (no space before the unit, '$' first in FormatMoney, which flow_001 also
 holds). Checked: the race speedometer reads "191 kph" (out_units_f/shot_12500.png; the default run "118 mph"; the
-text bank's KM/H string is "kph"). The speedometer picks its unit text at Init, so a change shows from the next race;
-the distance readouts change at once. Not checked on screen: the escape distance (Road Rage), the score list and
+text bank's KM/H string is "kph"). The speedometer picks its unit text at Init; since agent 30 ("PC SETTINGS in the
+pause menu") hud_014.cpp's override re-sets it when the setting changes, so a change made in the pause menu shows at
+once; the distance readouts change at once. Not checked on screen: the escape distance (Road Rage), the score list and
 the goal lists' distances, the score messages with a distance (all through the same test).
 
 #### Settings and screens
@@ -1925,6 +1927,75 @@ show nothing of the new code but the state log.
 car 0), `B3_INTERPDIFF`, `B3_INTERPDEBUG=1` (eligibility and the put-back count every 300 frames), `B3_SHOTEXTRA=<frame>[,..]`
 (the extra frames after those frames as shot_<frame>_<k>.png), `B3_STATELOG[_V]`, `B3_DVDSYNC`, `B3_AUDIO_NULLSYNC`,
 `B3_FIXEDTIME`, `r<step>:` input; the progress line prints presents / s when they differ from frames.
+
+### PC SETTINGS in the pause menu (agent 30, 2026-11-26)
+
+Runs: build/agent_port30/ (run.ps1 = agent 28's runner with `-exe deburn30.exe`), outputs out_<tag>/, contact sheets
+p1_sheet.png .. p4_sheet.png, menu_sheet.png.
+
+**The pause menu.** Start in a race enters the menu-flow state C_vt_003AC118 (g_menuFlow+0x90, OnMessage 0x6B5B0 in
+src/frontend/flow/flow_014.cpp), whose ENTER calls `g_screenMgr.m_s0054.Activate(false, instant)`: screen
+C_vt_003ABEEC (g_screenMgr+0x54), Activate 0x85F70. For a race (a = false) it lists RESUME (text 0x468), RESTART
+(0x474, unless the mode's slot 38 says it cannot), RESTART EVENT (0x2720, a series past its first stage), AUDIO (0x60C),
+CONTROLLERS (0x2B8) and QUIT (0x47C / 0x480 / 0x470 by session), with an action per row at +0x44 (0 resume, 1 / 2 the
+restart prompts, 3 AUDIO, 4 CONTROLLERS, 5 QUIT's prompt) that Func_863F0 0x863F0 dispatches on A. AUDIO and CONTROLLERS
+leave the screen with result 0x4C / 0x4D, which C_vt_003AC118 turns into the options state C_vt_003AC174 (+0x400,
+0x69460) with argument 1 / 3; that state's `m_fromMain` (+0x58) is set when it was entered from +0x90, i.e. **from the
+pause menu** (the name is the draft's), and it gives the AUDIO screen (Func_828F0 0x828F0) its in-race flag. Its code 1
+returns to +0x90, which re-opens the pause menu with the cursor kept (ENTER from +0x400: not `instant`); code 6 resumes
+the race (state +0x30). The same screen object with a = true is the online lobby's seven-row menu, so it has room for
+seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at most.
+
+**Hooks** (port code only, src/ untouched):
+- port/src/frontend/screens/C_vt_003ABEEC.cpp, a partial override: `#define Activate Activate_Xbox` around the
+  original TU (nothing else in it calls an Activate), plus `PortPauseActivateXbox`. The real
+  `C_vt_003ABEEC::Activate` is port/frontend/pausemenu.cpp's: it runs the original (with the cursor parked at 0 so the
+  original's list never holds a cursor beyond its own rows), then for a = false moves QUIT down one and puts PC
+  SETTINGS (`PcSettingsMenuLabel`) in its place with **action 3, AUDIO's**, and lays the list out again
+  (`m_w0AC4.Release()` + `Setup(84, 240, 30, 40, ..)`, as Func_86D90 does for the lobby's voice row). Rows: RESUME /
+  RESTART / AUDIO / CONTROLLERS / PC SETTINGS / QUIT.
+- port/src/frontend/flow/C_vt_003AC174.cpp: ENTER with argument 1 from the pause menu opens PC SETTINGS instead of
+  AUDIO when the pause menu's cursor is on that row (`PortPausePcSettingsChosen`: the cursor at +0x04 survives the
+  screen's release). Sharing AUDIO's action means Func_863F0 and C_vt_003AC118 stay the original code. The front end's
+  path (argument kPcSettingsFlowArg) is unchanged.
+- port/frontend/pcsettings.cpp, `PcSettingsEnter(bool fromPause)`. In the race the pages are drawn as the pause menu's
+  AUDIO page (Func_828F0 modes 1 / 2): heading `SetText(5, caption)` (the pause style, no DRIVER DETAILS logo, so no
+  g_feCurrentScreen trick), the fader in style 7 with the fader layers' modes 16 / 8 (the translucent panel over the
+  race, as the pause menu's FeFaderBegin), prompts with 0x80 added (0x18A on category pages as AUDIO's in-race
+  prompts, 0x185 on the top / keyboard pages: the Start Resume hint appears). The pad is the pausing player's
+  (`padOfPlayer[g_game.feLocalPlayer]`, as the AUDIO screen's Slot0). **Start resumes** from any page (code 6 with the
+  slide-out, as AUDIO's Start, CPad::Button12 0x20D40): the settings stay as they are (all already live) and are saved
+  as a Confirm would. B on the top page returns to the pause menu (code 1).
+
+**What applies mid-race.** Everything is live; none needed a "next race" mark.
+
+| Setting | In the race | How |
+|---|---|---|
+| Widescreen Off / On / Fill | at once | `SwapRaceViewShapes`: each view slot (g_graphicsManager + 0x90 + n * 0xA0) holding one of SetView / SetSplitViews' 4:3 pairs (ratio, scale) gets its 16:9 counterpart or back: full screen (4/3, 1.0) / (16/9, 1.2), split top / bottom (8/3, 1.35) / (32/9, 1.62), side by side (2/3, 0.55) / (8/9, 0.75); the views' layout (one player, split, the split results' winner view) is kept, which SetView(0) would not. Fill's widening is undone before and re-applied after (PortWideViewsFrame recognises its own values). The backend's targets re-size live as in the front end |
+| Resolution, display mode, AA, anisotropy, sharpening, bloom, motion blur, overlay, VSync, limiter | at once | the existing live paths (RescaleTargetsImpl etc.) |
+| HUD / menus (incl. Edges) | when the HUD slides back in on resume | the pause hides the race HUD; its slide-in re-reads the anchors of the rectangles port/hud/hudlayout.cpp re-widens every frame |
+| Frame rate, crash cameras | from the next race frame / 30 Hz scene | read every frame; interpolation is off while paused (feLocalPlayer != -1) and starts fresh on resume |
+| Units | the speedometer at its next reading (every frame while moving); distances at once | port/src/hud/hud_014.cpp: the TU's headers are included first, then `#define g_language (PortSpeedoLanguage(this))` reaches only CB3HUDSpeedo::Init / Update; the helper remembers per speedometer (statics 0x3FDD48 / 0x3FEE98) the unit class it shows and, when the setting's class differs, re-runs Init's SetText of the unit sprite with Init's arguments (CFeSprite::SetText 0xF68E0 only writes the sprite's fields, no allocation) |
+| Vehicle / scenery detail, volume, rumble, keys | at once | per-frame / per-use reads as before |
+
+**Checked** (Vulkan, the Single Event race script, pause at frame 13000):
+- p1_sheet.png (out_p1): pause menu with the new row (13200), PC SETTINGS top page in the pause style (13800), DISPLAY
+  (14200), widescreen On mid-race (14800: `internal resolution 853x480`), resolution 1024x768 mid-race (15300:
+  `1024x576 .. in 1024x768`), back to the top, back to the pause menu with the cursor on PC SETTINGS (16100), RESUME:
+  the race continues at 16:9 1024x576 (17000, 18500: the HUD 4:3 centred, the game's own 16:9 strips at the top and
+  bottom as in a race started in widescreen, out_ws1).
+- p2_sheet.png (out_p2): HUD Edges + GAMEPLAY > UNITS Metric, then Start on the GAMEPLAY page: the race resumes, the
+  speedometer reads kph at once (16700 "127 kph", 19000 "208 kph"), the HUD at the edges (same layout as a race started
+  with Edges, out_ws2).
+- p3_sheet.png (out_p3): FRAME RATE Display (144), CRASH CAMERAS 60 Hz, overlay, SSAA 4x mid-race (`1707x960 ..
+  supersampled 2x2`); after RESUME `interp on at frame 18051`, 300 presents / s, the HUD in Edges immediately after
+  resume (18060), a crash at 60 Hz (18200), the race goes on to 22500.
+- p4_sheet.png (out_p4): Fill then B (Cancel) on DISPLAY mid-race: back to 640x480 4:3, the race resumes normally.
+- Regression: the race script without pausing (headless, out_reg1) exits 0, no traps; the front end's PC SETTINGS
+  pages (agent 28's menu script, out_menu, menu_sheet.png) unchanged.
+
+Not tested: split-screen pause (the view swap handles the split shapes; the pad is the pausing player's), the series'
+RESTART EVENT row (seven rows, the maximum), real-clock / VSync runs mid-race.
 
 ### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
 

@@ -15,7 +15,8 @@
 // game's own values (a race's SetViews writes them again) or the widening it applied last (the aspect can change with
 // Fill when the window is resized), or puts them back when the setting is not Edges. A race sets its rectangles at
 // load, and the widgets slide in later, so the whole HUD of a race follows. Widgets created before a change keep their
-// place until their next transition; the setting is only reachable from the front end.
+// place until their next transition; a change made in the pause menu (pc-port.md "PC SETTINGS in the pause menu") shows
+// when the HUD slides back in on resume.
 //
 // The same per-frame pass gives Widescreen Fill's views their shape (port/render/wideviews.cpp).
 #include "hud/hudwidget.h"
