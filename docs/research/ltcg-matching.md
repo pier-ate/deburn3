@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-25; 151 sections, 443 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-25; 152 sections, 449 KB
 
 | # | Section | File |
 |---|---|---|
@@ -577,6 +577,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 559 | r1: `[pointer + stepped offset]`: a source offset inside the zero-trip guard; register-pair order is history (2026-11-21) | this file |
 | 560 | w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21) | this file |
 | 561 | switchcheck.py: switch tables the harness cannot see (2026-11-25) | this file |
+| 562 | argroles.py: crossed call arguments the harness cannot see (2026-11-25) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5434,4 +5435,77 @@ First tree-wide run, 2026-11-25: 286 MATCH functions and 146 NONMATCHING functio
 Rule: run switchcheck.py before a play build, and after changing a switch in a harness-MATCH function. When
 two arms swap with the same callees (ARMORDER), reorder the case bodies in the source. The table order follows
 the case values, and the block order follows the source.
+
+## argroles.py: crossed call arguments the harness cannot see (2026-11-25)
+
+Several front-end drafts passed arguments in the wrong roles and still scored as MATCH or near misses. SetupPanelEx
+0xFAD30 got the panel's size as its anchor (C_vt_003AB520::Select 0xEAA10). FeSetPulseRect / CFeFlashSprite::Init
+had anchor and size crossed at six sites of 0xDB4E0. FeListUpdate 0xEC2E0 pushed every bar's position as its
+size, and C_vt_003AB520::Setup 0xE9DA0 allocated the tab labels on `m_layer` where the game has `m_layer + 1`
+(`inc eax` before CFeTexDict::Alloc). The harness cannot see any of this. It masks addresses, so it does not
+see which global a vector was built from. Two CVec2 locals passed by address differ only in the stack slot each
+register points at. When the slots' contents were swapped together with the names, the code is identical.
+
+`python tools/argroles.py [--tu S ..] [--va 0x..] [--callee 0x..] [--all]` works from the last harness builds, with
+no compile, in about 55 s for the whole tree (4230 functions, 17689 paired call sites). It writes
+build/reports/argroles.tsv. Every argument of every direct call is described by where its value comes from, on
+both sides:
+- `I:` integer immediate, `F:` float constant (compared by value), `A:0x..` a global (ours via the harness map
+  and symbols.csv / `// 0x` comments, as fieldcheck.py --abs), `M+d` field load, `L+d` field address,
+  `in:reg` entry register, `arg+d` incoming stack argument, `ret` a call result, `+k` an add / inc / dec,
+  `op:` arithmetic.
+- The address of a local is described by what the function stored at +0 / +4 before the call: `S0:` / `S4:`
+  tokens. Esp is tracked linearly through pushes, `sub`/`add esp`, callee-pop calls, `and esp` and ebp frames.
+  A pushed argument is a store to its slot, so `push` and `mov [esp+k]` set-ups compare alike. Stores made
+  after the `lea` / `push` count; SUiPanel::Init's origin at 0xDBE9A is stored after its address is pushed.
+
+The roles are the callee's convention (tools/convprobe.py): its argument registers, XMM argument registers and
+stack slots. Sites pair per callee, in order when both sides call it equally often, else greedily by
+similarity. The tool reports three kinds of row:
+- CROSS: two roles exchanged. Game r1 ~ ours r2 and game r2 ~ ours r1 (Jaccard >= 0.34 each and clearly better
+  than the straight assignment; `hi` when both >= 0.6). Or one way exact while neither straight pair shares a
+  token (0xDC0B9's zero vector came from xmm6 = 0 of an earlier block).
+- ADJ: the same tokens but for an add / inc / dec (the layer bug).
+- DIFF (`--all` only): nothing shared.
+
+The conv column reads SAME/DIFF (the register sets), `callee-MATCH`, and `body` or `standin`. `body` means our
+DLL's callee has the game callee's mnemonic shape (ratio >= 0.9). Only with `body` does a register mean the same
+parameter on both sides. A driver stand-in may assign registers in another order. Stack positions follow the
+declaration in either case.
+
+Validation: the pre-fix sources of 8cc2acb8 and 33141712, built into scratch harness dirs (`--dir
+build/harness/<dir> --file <copy.cpp>`), give the known bugs:
+- Select's SetupPanelEx: CROSS hi;
+- all four Alloc layer sites of 0xE9DA0: ADJ;
+- 6 of FeListUpdate's 8 CFeBarSprite::Setup sites;
+- 5 of 0xDB4E0's 6 FeSetPulseRect / Init sites.
+
+The current tree gives no ADJ row: all 382 Alloc sites agree. The helpers' paired sites are SetupPanelEx 41,
+SetupPanel 3, SetupBar 11, CFeBarSprite::Setup 14, CFeTallySprite::Setup 4, CFeFlashSprite::Init 3,
+FeSetPulseRect 4, SetupRect 8, SetupAnchoredRect 11, SetupScaledRect 1 and SetupGradientRect 3. All are clean.
+
+Three new behaviour bugs were found, all NONMATCHING. They are fixed, and tuscore lost nothing:
+- **DrawFadeQuads 0x5DD40** sites 0x5B63F (PromptDrawA 0x5AC20, 709 -> 700), 0x5BFCA and 0x5C334 (PromptDrawB
+  0x5B670, 724 -> 720). The game passes the caller's `span` (0, h) in EAX, the body's `dir`, and `dir` (w, 0) in
+  ECX. DrawGradientQuads 0x5CA10 takes them the other way round (dir = EAX = (w, 0)). The draft passed them as
+  for DrawGradientQuads, so the strike-colour fade (prompt styles 4/5) ran across the text instead of along it.
+- **CSprite::SetScale 0xF31B0** in CB3GlobeComponent::Slot0 0xC6720, sites 0xC7828 (the end of states 5/6) and
+  0xC7AA2 (state 7): the game pushes `1.0f` first and EDI (= 0) last, which is SetScale(0, 1). The draft had
+  (1, 0), as at the function's other nine sites. 851 -> 839.
+- **CB3TableComponent::Func_ECB60 0xECB60** in BoardShow 0x8BD20 (screens_030.cpp), site 0x8BFC3: anchor c (s+8)
+  = (x0, y0) and pivot d (s+12) = (0, 0). The draft passed them crossed. 86 -> 82.
+
+Known false-positive classes (read the disassembly before changing anything):
+- `standin` register pairs: the driver stand-in's registers are in another order (PickEventCar, LeaveSubState,
+  RenderWater, C_vt_003AB5D8::Init, Func_ECB60's eax/ecx, SpawnDebrisPiece, MakeBasis).
+- Output pointers: their slots hold stale values (CalcRiskOfPosition / GetChannelRisk's a/b/c floats, 0x16AAC0).
+- A parameter home reused as a local reads as `arg+d` on one side only (WStrCopy 0xEFB62's `[ebp+0x10]`,
+  FeTallySetMode 0xB6793's mode).
+- Callees whose register sets agree while ours maps them differently (CStreak::AddSegment 0x182072).
+- Commutative callees (CVec4::Dot).
+- Values the linear def search cannot resolve (`in:esi` vs a field address: 0x1769AC).
+
+Rule: run argroles.py before a play build, and after writing or changing calls to helpers that take two or
+more same-typed pointers (CVec2 anchor / pivot / size, CVec4 colours) or a layer. For a CROSS row, check the
+game's register / push order against the callee's own entry code: which register it loads `.x` from first.
 

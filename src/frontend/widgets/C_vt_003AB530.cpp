@@ -598,7 +598,8 @@ void CB3GlobeComponent::Slot0(int arg)
             POS = kGlobeCamB;
             COPY_POS();
             GS->b34 = 0;
-            GS->Sp()->SetScale(1.0f, 0.0f);
+            // BEHAVIOUR FIX (0xC7828): the game pushes (x = 0 (EDI), y = 1.0f) here, not (1, 0)
+            GS->Sp()->SetScale(0.0f, 1.0f);
             return;
         }
         float a = 1.0f;
@@ -637,7 +638,7 @@ void CB3GlobeComponent::Slot0(int arg)
         GS->b34 = 0;
         GS->b35 = 0xff;
         SET_B3637(0xff, 0);
-        GS->Sp()->SetScale(1.0f, 0.0f);
+        GS->Sp()->SetScale(0.0f, 1.0f);   // BEHAVIOUR FIX (0xC7AA2): (0, 1) as at 0xC7828, not (1, 0)
         return;
     default:
         m_60 = 0.0f;

@@ -115,7 +115,9 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
     RawAt<CVec2>(screen, 8) = CVec2(x0, y0);
     RawAt<CVec2>(screen, 0x10) = CVec2(0.0f, 0.0f);
     RawAt<CVec2>(screen, 0x18) = CVec2(x2, y2);
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner1, &corner2, &corner0, false, g_fe_56D810, g_fe_467738);
+    // BEHAVIOUR FIX (0x8BFC3): anchor c = (x0, y0) ([esp+0x38] -> s+8), pivot d = (0, 0) (s+12), size b = (x2, y2)
+    // (ECX), as RawAt 8 / 0x10 / 0x18 above; the draft passed the zero pivot as the anchor and (x0, y0) as the pivot
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner0, &corner2, &corner1, false, g_fe_56D810, g_fe_467738);
     g_widgetMgr.m_w49D0.Func_ED6C0();
     SBoardFlag on;
     on.on = 1;

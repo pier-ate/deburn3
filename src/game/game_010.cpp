@@ -670,7 +670,9 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
             from.v = g_strikeColours[0].v;
             to.v = g_strikeColours[1].v;
         }
-        DrawFadeQuads(&spr->colour, &span, &dir, &from, &to, &pos, g_2dCorners, g_2dUVs, count,
+        // BEHAVIOUR FIX (0x5B63F): the game passes dir as DrawFadeQuads' span (ECX) and span as its dir (EAX)
+        // (DrawGradientQuads above takes them the other way round): the fade runs along the text, not across it
+        DrawFadeQuads(&spr->colour, &dir, &span, &from, &to, &pos, g_2dCorners, g_2dUVs, count,
                       (float)view->m_12 * 0.003921569f);
         return;
     }
@@ -819,7 +821,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         if (view->m_10 > 3 && view->m_10 <= 5) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
-            DrawFadeQuads(&spr->colour, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+            // BEHAVIOUR FIX (0x5BFCA): dir and span exchanged, as PromptDrawA's call (0x5B63F)
+            DrawFadeQuads(&spr->colour, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
                           (float)view->m_12 * 0.003921569f);
         }
     } else {
@@ -845,7 +848,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         if (view->m_10 > 3 && view->m_10 <= 5) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
-            DrawFadeQuads(&ghost, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+            // BEHAVIOUR FIX (0x5C334): dir and span exchanged, as above
+            DrawFadeQuads(&ghost, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
                           (float)view->m_12 * 0.003921569f);
         }
     } else {
