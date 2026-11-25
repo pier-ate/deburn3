@@ -1866,10 +1866,12 @@ own frames; the port presents frames drawn for the display's times in their plac
   managed 118-153 presents and 39-51 simulation frames a second (the game's timer then takes two steps a frame, and
   the period follows the steps). The renderer is CPU bound: 240 Hz needs a faster CPU than this one.
 
-**Not interpolated** (they move at 60 Hz in the extra frames): particles, sparks, smoke, skid marks, debris and crash
-parts in world space (crash props, detached panels), the wheels' spin and the body's lean, the boost flame, the
-HUD (it shows S_n; its animations are per step), split screen and online races (other tasks: they present at the
-original rate), menus and the front end. The HUD and the 3D are one period apart (HUD S_n, world S_n-1 + alpha).
+**Not interpolated** (agent 28's list; superseded by "High refresh rate: the rest (agent 32)" below, which adds
+wheels, panels, skins, hit traffic, detached parts, debris and split screen, and finds the point sparks already
+smooth): particles, sparks, smoke, skid marks, debris and crash parts in world space (crash props, detached
+panels), the wheels' spin and the body's lean, the boost flame, the HUD (it shows S_n; its animations are per step),
+split screen and online races (other tasks: they present at the original rate), menus and the front end. The HUD
+and the 3D are one period apart (HUD S_n, world S_n-1 + alpha).
 
 #### The 30 Hz mode at 60 Hz (CRASH CAMERAS)
 
@@ -1927,6 +1929,99 @@ show nothing of the new code but the state log.
 car 0), `B3_INTERPDIFF`, `B3_INTERPDEBUG=1` (eligibility and the put-back count every 300 frames), `B3_SHOTEXTRA=<frame>[,..]`
 (the extra frames after those frames as shot_<frame>_<k>.png), `B3_STATELOG[_V]`, `B3_DVDSYNC`, `B3_AUDIO_NULLSYNC`,
 `B3_FIXEDTIME`, `r<step>:` input; the progress line prints presents / s when they differ from frames.
+
+#### High refresh rate: the rest (agent 32, 2026-11-26)
+
+Runs: build/agent_port32/ (run.ps1 = agent 28's runner with `-exe deburn32.exe`, `-vclock 0` for real-clock runs;
+cmp.ps1 `-mode race|crash|mp` off / on pairs; cmpstate.py = agent 28's plus the `extra` hash). All in
+port/render/interp.cpp; nothing in src/.
+
+**What the extra frames draw that agent 28's did not.** A second list next to agent 28's `State`: `XList` items, each
+a matrix or a float at an address, captured at the timer hook (`CaptureExtras`), paired between S_n-1 and S_n by
+address, kind and a **guard** (a value whose change is a cut: a wheel's or panel's state byte, a part's owner and
+index), written for each extra frame (`ApplyExtras`) and put back to S_n after it (`RestoreExtras`). Kinds: X_RIGID
+(quaternion + linear, agent 28's `MatBetween` with its 25 m cut), X_WHEEL, X_LINEAR (every element: skins), X_FLOAT
+(linear while a step changes it less than a limit), X_ANGLE (the shorter way round).
+- **Models** (what DrawModelAtLod 0x303D0 reads, placement P and block B = P + 0x80): the wheels B + i * 0x40
+  (model+0xD of them; car-relative, world space in state B+0x4AC+i = 3: knocked off), the body panels B + 0x180 + i *
+  0x40 (model+0xC; world space from state B+0x4B2+i >= 3), and for damage-skinned models (B+0x101B) the eight skin
+  matrices B + 0x500 and each skinned panel's two at B + 0x900 + i * 0x80. For the race cars (P = car+0x10) and the
+  **flow cars** (g_flowCars 0x731E90 / g_hudCarCount 0x731F9C: traffic cars that were hit, now physics bodies,
+  drawn by RenderTraffic 0x1A4710 from P = car+0x1360, B = car+0x13E0, whose placements are interpolated too).
+  The body's lean is in the placement itself (DrawModel 0x18DE00 resets the tilt pair P+0x44..0x50 to 0 / 1 every
+  draw), and the suspension in the wheel matrices, so both now follow.
+- **Wheel spin** (X_WHEEL): `B3_INTERPWHEEL=1` logged car 0's wheels: the spin rate B+0x4E8+i * 4 is rad/s, one
+  step turns a wheel by rate x 1/60 s to 0.1 degree (174.65 degrees at 182.9 rad/s, 112 mph), about +x for the even
+  (left) wheels and -x for the odd ones (RenderTraffic's spinA / spinB = -angle likewise), and reaches 175-390
+  degrees a step at speed, where the shorter way round turns the wheel backwards. When the rate predicts more than
+  135 degrees a step, the full turns that bring the shorter rotation nearest the predicted one are added about the
+  axle; a rate that did not change over the step is not trusted (the crash physics leaves it frozen while the wheel
+  tumbles: 122.457 rad/s for 30 steps with turns of 6-20 degrees). Checked over 14,000 wheel steps (out_w2): at
+  185 degrees a step the half-way picture is 92.5 degrees the spin's way.
+- **Traffic wheels**: RenderTraffic builds them per draw from the record's spin angle rec+0x128 (X_ANGLE) and
+  steering rec+0x130 (X_FLOAT).
+- **Detached parts in flight**: the car manager's part pool g_carMgr+0xD3380 (64 x 0x4E0, in-use bits +0xE9C98),
+  state 2, the matrix at *(entry+0x204), guard = owner block and part index.
+- **Debris and glass chunks**: the four shape-particle pools are analytic (DrawShapePool 0x3C390: p + v t + g t^2
+  at the effects clock g_effectsManager+0x64578), so the clock is interpolated (X_FLOAT).
+- **Already smooth since agent 28** (no change needed): the point sparks (DrawSparkList 0x44170: pos + vel dt +
+  gravity at g_worldTime, which agent 28 interpolates), the particle light trails (CTrail, birth times + camera
+  history), the glow sprites and car lights (queued at draw time from the interpolated car matrices: FxSub187C70,
+  Func_1871E0), the flash quad.
+- **Split screen** (CB3TwoPlayerSplitScreenStage, g_game+0x2D5F8): eligible now; its Render 0x20B30 updates both
+  cameras, so g_viewCamera2's target is interpolated like the first (`State::cam2*`). Put back in addition (found
+  with `B3_INTERPDIFF=1` in a split race): g_boostEffectView2 0x4D63E0, the second view's trail camera history
+  (g_trailCamHist[1], range now 0x5492B0..0x549DF0), g_compositeParity 0x7547A0. `B3_INTERPSPLIT=0` turns split
+  screen back off (a test aid). Split screen steps two 1/60 s steps per Swap (the 30 Hz mode), so at 144 Hz each
+  simulation frame now gets 4-5 presents.
+- Left over in the diff (crash mode, split screen), not put back because every render rewrites them: traffic records'
+  light samples / visibility (rec+0xCA..0xCC+), RenderTraffic's wheel scratch block g_world+0x3B1A0 (`g_649B9E`+2
+  in symbols.csv), the race cars' light samples (g_racers+0x6C), the view cameras, the render caches.
+
+**Evidence.**
+- *State unchanged* (headless, B3_STATELOG=60 with the deterministic aids, off vs FRAME RATE 144; the state line has
+  a new `extra <hash> <n>` field over every item above): Single Event race 119/119 samples identical in all parts
+  and in `extra` (61-127 items) apart from agent 28's noise floor (the intro fly-by's camera, t 0-4 s; positions
+  identical); **Crash mode** (the crash and its four replays) 117/117 identical in every part, up to 450 items (15
+  flow cars, 20 detached parts, 14 skinned models); **2-player split screen** 289 samples over 288 s, identical
+  but for the same t 0-4 s camera samples, which two off runs also differ in (out_mp_off_a / out_mp_offb_a). Agent
+  28's off and on runs (out_off_s6 / out_on_s6) against this build's: identical (same frames, same hashes but the
+  noise floor).
+- *Consecutive presents*: `B3_INTERPLOG` now prints per present the first flow car, the first detached part, car 0's
+  wheel 0 and the effects clock (out_xl1: flow car z 1619.0703, 1619.0372, 1619.0026, 1618.9679, 1618.9331 ...;
+  part y 149.3874, 149.3672, 149.3460, 149.3248 ...; clock in steps of 0.00694 s). x2_sheet.png: nine consecutive
+  presents of a Crash mode crash, on (top) vs `B3_INTERPX=0` (agent 28's set only, bottom): the flying wheel and the
+  hit car move every present on top, hold for five and jump below. x1_sheet.png (Impact Time), mpx_sheet.png (split
+  screen: 15 consecutive presents, both halves complete, wall-scrape sparks moving).
+- *CPU*: `B3_INTERPDEBUG=1` prints per 300 frames the time per extra frame. Real clock, Vulkan 640x480, VSync off,
+  limiter 59.94, race (out_real2): 57-59 simulation frames and 138-143 presents a second; an extra frame's render
+  4.4-6.2 ms, the interpolation itself (Apply + Restore, agent 28's and the new items) 16-19 us, the capture 9 us per
+  simulation frame. Headless, Crash mode with 450 items: at most 51 us per extra frame and 37 us of capture, against
+  a 3.1 ms render (1.6 %).
+
+**Still not interpolated**, and why:
+- The ribbons' newest segments: light streaks (CStreak), the spark streaks the fire sparks lay (UpdateSparks
+  0x18AF90 -> SpawnSparksAlongLine), scrapes and skids add a point per step at the S_n position; the older points
+  are fixed in the world and fade by the interpolated clock, so only the head is one step ahead of the car.
+- Crash props knocked loose (lamp posts, signs): SCrashPropTable::Draw 0x1ACE00 draws only the standing ones; the
+  loose ones were not seen to move in these runs and were not traced.
+- The HUD: its widgets' sprites (CFeSprite in the front-end heap layers) are positioned by per-step Update code; a
+  generic sprite lerp would also move text and glyph layouts the widgets build at SetText time. It shows S_n, one
+  period ahead of the world, as before.
+- The front end: mode 4 runs the menu update and draws in one pass with no CFrameTimer::Update call between them, and
+  the car-select 3D (FeLoaderSlot3 -> EntityMgrSetLobbyCursor 0x1AE6F0) is drawn from inside the update
+  (g_feObject.Func_636D0), so there is no render-only half to repeat; it needs its own hook and a split of that
+  update.
+- Online races (CB3OnlineStage): not reachable in the offline port.
+
+**Regression**: FRAME RATE off runs none of the new code (the extra capture runs only with B3_STATELOG). The
+standard race script exits 0 without traps, off (out_reg1) and on (out_regon1); off-mode Vulkan screenshots at
+9000 / 12500 / 13500 equal deburn28.exe's apart from a 4x3-pixel spot at 12500 that also differs between two runs
+of this build (out_vk28, out_vk32, out_vk32b).
+
+**Test aids added**: `B3_INTERPWHEEL=1`, `B3_INTERPX=0` (agent 28's items only), `B3_INTERPSPLIT=0`; the
+B3_INTERPDEBUG lines also print the item counts (flow cars, parts, skinned models) when they change, and the CPU
+cost.
 
 ### PC SETTINGS in the pause menu (agent 30, 2026-11-26)
 

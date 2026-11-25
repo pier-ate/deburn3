@@ -3,7 +3,8 @@
 //
 // The game simulates once per Swap at 59.94 Hz (two 1/60 s steps per Swap in its 30 Hz mode). With FRAME RATE set to
 // a display rate, the simulation keeps exactly that schedule and its own Swap; between two simulation frames the
-// port draws extra frames of the race (camera, race cars and traffic placed between the last two simulated states)
+// port draws extra frames of the race (cameras, race cars, traffic, flow cars, wheels, panels, detached parts and
+// debris placed between the last two simulated states; single-player and split-screen races)
 // through the game's own render path, without running a simulation step. Off (the default) changes nothing.
 #pragma once
 
