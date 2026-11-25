@@ -452,7 +452,8 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
 // program (render2d_006.cpp Present2D: screen x = v0.x + c[191].x) and XYZRHW vertices. Within a draw each primitive
 // (a quad, a triangle pair, a strip between degenerate joins) is placed on its own: one that spans the whole 0..640
 // width is a full-screen layer (fades, flashes, letterbox bars, movie and menu backgrounds) and keeps the full width;
-// the rest is moved on the CPU (x' = 3/4 x + 80). CompositeView's scene quad and the bloom pass are other programs
+// the rest is moved on the CPU (x' = 3/4 x + 80; with Widescreen Fill x' = s x + 320 (1 - s), s = (4/3) / aspect,
+// and the 4:3 clip at 320 (1 - s) .. 640 - that). CompositeView's scene quad and the bloom pass are other programs
 // reading render targets and never qualify. 2D-library draws into the 640x480 scene target are labels at projected 3D
 // points (split screen's "P1 5th" over the cars): each label keeps its place and is squeezed about its own centre.
 char s_hudNote[48];   // the decision for the draw log
@@ -464,7 +465,11 @@ int XHudLayout()
     return s.widescreen ? s.hudLayout : HUD_STRETCHED;
 }
 
-inline float HudOffset(int anchor) { return anchor == 0 ? 0.0f : anchor == 2 ? 160.0f : 80.0f; }
+// The squeeze: an unstretched 4:3 area in a picture of gfx::DisplayAspect (3/4 at 16:9, (4/3) / aspect with
+// Widescreen Fill: pc-port.md "Ultrawide: Widescreen Fill"), and where the 4:3 area's left edge lands for an anchor
+// (0 left, 1 centred, 2 right)
+inline float HudSqueeze() { return (4.0f / 3.0f) / gfx::DisplayAspect(); }
+inline float HudOffset(int anchor) { return (float)anchor * 320.0f * (1.0f - HudSqueeze()); }
 
 // Moves the draw's 2D (see above): may point stream 0 at a moved copy and narrow the scissor.
 void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indices)
@@ -545,18 +550,46 @@ void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indice
         }
         boxes.push_back(b);
     }
+    // Widescreen Fill (pc-port.md "Ultrawide: Widescreen Fill"): a tall full-width layer of the 2D library (the menus'
+    // movie background 640x352, the grid backdrop) keeps the whole width, and its texture is cropped top and bottom
+    // by the aspect over 16:9 so the picture keeps On's proportions instead of stretching further (thin strips,
+    // fades and bars are left as they are: flat colours, or borders a crop would cut)
+    int cropped = 0;
+    float crop = gfx::DisplayAspect() / (16.0f / 9.0f);
+    if (screen && crop > 1.001f && CurrentProgram() && pa.offset + 16 <= stride) {
+        for (size_t k = 0; k < segs.size(); k++) {
+            if (boxes[k].cluster >= 0 || boxes[k].yhi - boxes[k].ylo < 300.0f)
+                continue;
+            float vlo = 1e30f, vhi = -1e30f, v;
+            for (uint32_t i = segs[k].first; i < segs[k].second; i++) {
+                memcpy(&v, base + (size_t)i * stride + 12, 4);
+                vlo = v < vlo ? v : vlo;
+                vhi = v > vhi ? v : vhi;
+            }
+            float mid = 0.5f * (vlo + vhi);
+            for (uint32_t i = segs[k].first; i < segs[k].second; i++) {
+                memcpy(&v, base + (size_t)i * stride + 12, 4);
+                v = mid + (v - mid) / crop;
+                memcpy(base + (size_t)i * stride + 12, &v, 4);
+            }
+            cropped++;
+        }
+        if (cropped)
+            dc.streams[0].data = s_hudVerts.data();
+    }
     int moved = (int)boxes.size() - full;
     if (!moved) {
-        snprintf(s_hudNote, sizeof s_hudNote, " hud full %d", full);
+        snprintf(s_hudNote, sizeof s_hudNote, cropped ? " hud full %d cropped %d" : " hud full %d", full, cropped);
         return;
     }
+    const float sq = HudSqueeze(), off = HudOffset(1);
     if (screen) {
         // the back buffer: the 4:3 layout squeezed about the screen's centre
         for (size_t k = 0; k < segs.size(); k++) {
             if (boxes[k].cluster < 0)
                 continue;
             for (uint32_t i = segs[k].first; i < segs[k].second; i++) {
-                float x = 0.75f * X(i) + HudOffset(1) - xo;
+                float x = sq * X(i) + off - xo;
                 memcpy(base + (size_t)i * stride, &x, 4);
             }
         }
@@ -598,7 +631,7 @@ void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indice
                 if (boxes[k].cluster != (int)c)
                     continue;
                 for (uint32_t i = segs[k].first; i < segs[k].second; i++) {
-                    float x = mid + 0.75f * (X(i) - mid) - xo;
+                    float x = mid + sq * (X(i) - mid) - xo;
                     memcpy(base + (size_t)i * stride, &x, 4);
                 }
             }
@@ -611,8 +644,8 @@ void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indice
     // a scissor narrower than the screen (list boxes, scrolling panels) follows the 2D it cuts
     int32_t x0 = dc.scissor.x, x1 = dc.scissor.x + dc.scissor.w;
     if (x0 > 0 || x1 < 640) {
-        x0 = (int32_t)floorf(0.75f * (float)x0 + HudOffset(1));
-        x1 = (int32_t)ceilf(0.75f * (float)x1 + HudOffset(1));
+        x0 = (int32_t)floorf(sq * (float)x0 + off);
+        x1 = (int32_t)ceilf(sq * (float)x1 + off);
         dc.scissor.x = x0;
         dc.scissor.w = x1 - x0;
     }
@@ -624,8 +657,9 @@ void Hud43(gfx::DrawCall &dc, DWORD prim, uint32_t count, const uint16_t *indice
     if (layout == HUD_CENTRED) {
         if (!full) {
             int32_t a = dc.scissor.x, b = dc.scissor.x + dc.scissor.w;
-            a = a < 80 ? 80 : a;
-            b = b > 560 ? 560 : b;
+            int32_t lo = (int32_t)floorf(off + 0.5f), hi = 640 - lo;   // 80 .. 560 at 16:9
+            a = a < lo ? lo : a;
+            b = b > hi ? hi : b;
             dc.scissor.x = a;
             dc.scissor.w = b > a ? b - a : 0;
         } else {

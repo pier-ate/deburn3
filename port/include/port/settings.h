@@ -29,12 +29,22 @@ enum PortHudLayout {
     HUD_LAYOUT_COUNT
 };
 
+// The picture's shape (pc-port.md "Ultrawide: Widescreen Fill"). On is the Xbox's anamorphic 16:9 (the dashboard flag
+// the game reads); Fill is the same flag with the output's real aspect (at least 16:9, at most 4:1): the views are
+// widened from the 16:9 ones (Hor+, port/render/wideviews.cpp) and the 2D squeeze follows the aspect.
+enum PortWidescreen {
+    WIDE_OFF = 0,        // 4:3
+    WIDE_ON = 1,         // 16:9, exactly as the console
+    WIDE_FILL = 2,       // the display's aspect (16:9 displays: the same as On)
+    WIDE_COUNT
+};
+
 struct PortSettings {
     int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
     int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
                          // it with a fixed factor of the game's 640x480 (port/gfx/gfx.cpp)
     bool fullscreen;     // borderless fullscreen (F11 toggles it too)
-    bool widescreen;     // the Xbox's anamorphic 16:9 (the dashboard flag the game reads)
+    int widescreen;      // a PortWidescreen: 0 4:3, 1 the Xbox's anamorphic 16:9 (the dashboard flag), 2 Fill
     int hudLayout;       // the 2D (HUD, menus, fonts) with widescreen on: a PortHudLayout (port/xd3d/draw.cpp)
     bool vsync;          // FIFO present (off: immediate / mailbox)
     float fps;           // frame limiter in Hz (59.94 = the Xbox's NTSC rate; 0 = off: VSync or nothing paces)

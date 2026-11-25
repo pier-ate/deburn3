@@ -1096,7 +1096,8 @@ at the sides), and ~120 vs ~135 px tall of 480 (the picture zoomed ~1.11x = 1.33
 and bottom). This is the console's own behaviour, left as is. A "Hor+" option (send 1.33 for 16:9, keeping the 4:3
 vertical view) would be a port-side override of SetView's aspect (split screen: SetSplitViews 0x2F480's 1.62 / 0.55
 pairs likewise); check what else reads SGmView::aspect (LOD, culling, effects) before changing
-it. Not done, by choice (user, 2026-11-25).
+it. Not done for On, by choice (user, 2026-11-25); Widescreen Fill widens from On's view (Hor+ from 16:9) and
+documents those readers: "Ultrawide: Widescreen Fill" below.
 
 The 16:9 projection with the HUD and menus kept at 4:3 is done since agent 18: "HUD and menus at 4:3 in widescreen"
 below.
@@ -1203,6 +1204,104 @@ menus with movie backgrounds and the race HUD (out_race1), the race script exits
 Lead for the matching project: the harness does not see crossed pointer arguments of one frame (stack-slot rows) nor a
 wrong layer constant in a NONMATCHING function; SetupPanelEx has ~40 call sites, CFeTexDict::Alloc ~380 (`inc eax`
 layer + 1 vs src `m_layer`) that were not audited here.
+
+### Ultrawide: Widescreen Fill (agent 24, 2026-11-25)
+
+Runs: build/agent_port24/run.ps1 (agent 23's runner, `-exe b3port24.exe`, own cache per tag), batch1-4.ps1 (parallel
+scenarios), ini_*.ini (the settings each run uses through `-ini`), outputs out_<tag>/, sheets <tag>_sheet.png.
+
+**Setting.** WIDESCREEN has a third value: **Off (4:3)** / **On (16:9)** / **Fill** (`[video] widescreen=0/1/2`,
+`$B3_WIDESCREEN=2`; enum `PortWidescreen` in port/include/port/settings.h). Fill is the dashboard flag (m_widescreen,
+as On) plus the output's real aspect, clamped to 16:9 .. 4:1: the chosen resolution's, else the window's / the
+desktop's in fullscreen (port/gfx/gfx.cpp `FillAspect`). On a 16:9 output Fill is On exactly; a narrower output gets
+the 16:9 picture letterboxed. The menu row reads `Fill (2.39:1)` with the shape in force. Live like the rest: the
+backend re-sizes at once, the views and the 2D follow at the next frame. In Native it follows window resizes, and
+also under a fixed factor (`$B3_RES_SCALE` / scripted runs: scale X = factor x aspect / (4/3)), so a scripted run can
+test any shape with `B3_WIDESCREEN=2;B3_RESIZE=<frame>:<w>x<h>` (out_fixfill: 1707x960 -> 2580x1080 = 3440x1440's
+2.389, `internal resolution 1147x480`). A fixed resolution in a window larger than the desktop is clamped by
+PortWindowApplySize keeping its shape (3440x1440 on the 3440x1440 desktop became a 3211x1344 window, 2.389:1).
+
+**Render targets.** Nothing new: the back buffer stays 640x480 for the game and holds the picture anamorphically
+(like On, X widened by aspect / (4/3) in the backend), so every render target, the scene target, the blur chain and
+every full-screen pass (CompositeView, bloom, fades, the crash flash, the Impact Time bars, the radial blur) already
+covers the full width (out_crashb/out_12950.png: the crash flash over the whole 21:9 picture).
+
+**3D (Hor+ from On).** The views' shape is written by SetView 0x2F380 / SetSplitViews 0x2F480 into each view slot
+(g_graphicsManager + 0x90 + n x 0xA0, CViewCamera 0x4D6200 / 0x4D62A0): +0x74 the ratio (CViewCamera::m_aspect) and
++0x70 the view-window scale (m_windowScale). CViewCamera::Update 0x1C8A60 makes the RenderWare view window from them
+every frame: x = tan(fov / 2) x scale, y = x / ratio. The game's pairs: 4:3 (4/3, 1.0); 16:9 (16/9, 1.2); split
+top / bottom (8/3, 1.35) and (32/9, 1.62); side by side (2/3, 0.55) and (8/9, 0.75 = g_k3A55F8). (The SGmView names in
+radialblur.cpp, `aspect` at +0x70 and `ratio` at +0x74, are the scale and the ratio.) Fill multiplies both by k =
+aspect / (16/9): y is unchanged (On's vertical view), x widens to the display (each split half too: top / bottom
+halves become 2 x aspect wide). I chose Hor+ from On rather than from 4:3 so that Fill equals On on a 16:9 display and
+nothing changes for 16:9 players; the difference from a 4:3-based vertical view is On's own 10 % crop (the "Widescreen
+field of view" note). Done in port/render/wideviews.cpp: the real CGraphicsManager::SetView / SetSplitViews call the
+originals (renamed `SetView_Xbox` / `SetSplitViews_Xbox` by function-like macros in the partial override
+port/src/render/radialblur.cpp; a member cannot be redefined after the class, so the members live in a second port
+file and the override only exports two forwarders) and then apply Fill; a per-frame pass (PortWideViewsFrame, from
+PortHudLayoutFrame in D3DDevice_Swap) re-applies it after a resize or a settings change and restores the game's pair
+when Fill is left. Values are recognised by what they hold (one of the game's three 16:9 pairs, or what the pass
+wrote), so InitBlurEffects' internal SetView(0) and any other writer are caught too. Log line (once per change):
+`Widescreen Fill x1.3438: views 2.389/1.613 ... LOD x1.34375`.
+
+What reads the views' shape, and how it fares:
+- RenderWare's frustum (culling) comes from the view window (RwCameraSetViewWindow), so it widens with the picture;
+  no pop-in seen at the 21:9 edges (signs, fences and buildings run to the edges in out_race3440, out_fe3440). The
+  world stream's other frustum, g_graphicsManager+0x680 (FrustumTest 0x1B23F0, SphereInFrustum), is built by
+  BuildFrustumPlanes 0x1AF280 only for the cube-map faces and the reflection (callers 0x3FC28, 0x400CC) and the replay
+  camera's shot choice (0x166311 .. 0x166E53, ratio from its context +0x74): none is the main view.
+- The level of detail does NOT follow the picture: the views' +0x90 (g_invViewWidth 0x4D6290 / g_invViewWidth2 0x4D6330
+  = 1 / view-window x, written after each Update by worldtime.cpp, boottask.cpp, C_vt_003A939C.cpp, carstats.cpp)
+  multiplies g_lodSwitchDistances 0x4D61D8 (15 / 30 / 60 m, DrawModel 0x18DE00's car LOD) and 0x4D61E4 / E8 (20 / 80
+  m, the traffic models). A wider window would drop cars to lower detail k times nearer although they cover the same
+  pixels. Fill multiplies the five distances by k (they are written as constants by gameobj.cpp's race set-up and
+  InitBlurEffects' SetBlurTimes; the per-frame pass recognises them). On's own 1 / 1.2 stays as the console has it.
+- Projections through the view window: the sun flare, the speed streaks (render_007, cam->viewWindowX / Y), the
+  front end's 3D (fe3d, g_currentView->m_viewWindow), the texture projection (TexProjection from m_invWindow, the
+  reflections): consistent by construction.
+- The boost blur (ComputeBoostFx 0x179C90) scales its x extent by 1 / scale and its y by ratio / scale x 0.75: in
+  screen fractions, so the same blur in pixels; y is unchanged by Fill.
+- The radial blur, the crash flash and fades are screen-space full-width passes: full width.
+
+**2D.** Hud43 (port/xd3d/draw.cpp) is generalised to the picture's aspect: squeeze s = (4/3) / aspect about x = 320
+(x' = s x + 320 (1 - s); 0.75 and +80 at 16:9, 0.5581 and +141.4 at 2.389:1), scissors likewise, and 4:3 centred's
+console-edge clip at 320 (1 - s) .. 640 - that (80 .. 560 at 16:9). Edges (port/hud/hudlayout.cpp): the HUD
+rectangles' outer sides widen by 320 x (aspect / (4/3) - 1) (106.7 at 16:9, 253.3 at 21.5:9); the hook now remembers
+the widening it applied, so a change of aspect re-widens. Stretched stretches the 640-wide 2D over the whole picture
+(as asked: the original's look, now 79 % wide at 21:9).
+
+**Menu backgrounds: fill with crop.** The full-width layers keep the whole width (fades, dims and bars are flat, the
+grid strips tile). A full-width primitive at least 300 game pixels tall from the 2D library (the front end's movie
+background, 640x352; loading pictures) would come out k x more stretched than On's already 33 % stretched picture, so
+Hud43 crops its texture's v range about its centre by k: the picture keeps On's proportions and loses ~13 % at the
+top and at the bottom at 21:9 (the menu movies are blurred backdrops; nothing of the layout is cut). 16:9 with bars
+was the other option: the menus would look like On pillarboxed, but the bars would also frame the fades and every
+screen that mixes the movie with the front end's 3D, and the black sides look like a fault on an ultrawide display.
+The 300-pixel limit keeps the crash flash's two halves (224 tall), strips and bars uncropped. Draw log: `hud full N
+cropped M`.
+
+**Checked** (Vulkan, `B3_SHOTOUTPUT=1`; Fill at 3440x1440's shape = the clamped 3211x1344 window, internal 3440x1440,
+and at 2560x1080; out_<tag>/out_<frame>.png):
+- race, 4:3 centred: out_race3440 / out_race2560, cmp_fill_on_12500.png (Fill above, On 1920x1080 below at the same
+  frame: same vertical view, the car the same size, more at the sides; HUD in the central 4:3 area); Edges:
+  out_edges2560 (POS / LAP / speed / boost at the 21:9 edges, the same margins as On's Edges);
+- front end: fe3440_sheet.png (title, on-screen keyboard, autosave / save prompts, SELECT OPTION with the movie, Single
+  Event options, race HUD, the radial blur full width);
+- Crash mode (crashb_sheet.png: the event loading screen, intro, the crash flash full width, CRASH RESULTS);
+- split screen (`B3_PADS=2`, mp3440_sheet.png): both halves at 4.78:1, correct shapes, each HUD in its half's 4:3
+  area, the "P1 5th" label in place;
+- PC SETTINGS (pc_sheet.png): On -> Fill (2.37:1) -> Off (4:3) -> On -> Fill, live; HUD / MENUS shows `(widescreen
+  only)` with Off;
+- 1920x1080 On unchanged: out_on2 vs agent 23's build b3port23.exe (out_onbase), on_base_vs_new_9000.png /
+  _12500.png: same layout and projection (differences are movie frames and run-to-run race drift); the squeeze is
+  exactly 0.75 / +80 in float at 16:9;
+- regression: the Single Event race script exits 0 with default settings (out_regress: 640x480 as before) and in
+  every Fill run; no traps.
+
+Left as is: the frame lines that the 4:3 design runs to the console's edge end at the 4:3 area's edge (agent 18's
+note) with a wider gap to the full-width strips at 21:9; Stretched at 21:9 is very wide (by definition). Not checked
+in a run: real borderless fullscreen at 3440x1440 (the same path as a Native window of that shape), Impact Time's
+letterbox bars (flat full-width quads, full width as in On), the side-by-side split layout.
 
 ### Game flow at the end of events (agent 14, 2026-11-25): the results screen's Continue, the 30 Hz mode
 
@@ -1443,7 +1542,7 @@ headless runs never load SDL).
 |---|---|---|---|---|
 | Output resolution: Native or `<w>x<h>` | `[video] resolution` | `B3_RES_SCALE`, `B3_RES_HEIGHT` (a fixed factor instead) | native (scripted without a file: fixed factor 1) | live: window size + `gfx::SetDisplay` |
 | Borderless fullscreen | `[video] fullscreen` | `B3_FULLSCREEN` | 0 | live (`SDL_SetWindowFullscreen`, as F11, which now updates and saves the setting) |
-| Anamorphic widescreen | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load |
+| Widescreen: 0 Off (4:3), 1 On (the Xbox's anamorphic 16:9), 2 Fill (the display's aspect; agent 24, "Ultrawide: Widescreen Fill") | `[video] widescreen` | `B3_WIDESCREEN` | 0 | live: backend at once; the front end's view at once (`SetView(0)`); a race at its next load (Fill's widening of the views: at once) |
 | HUD / menus with widescreen: 0 stretched, 1 4:3 centred, 2 edges (agent 18) | `[video] hud_layout` | `B3_HUD43` | 1 | live (the draws at once; Edges' HUD rectangles at the HUD's next transition / race) |
 | VSync | `[video] vsync` | `B3_VSYNC` | 1 | live: swapchain re-created at the next Present |
 | Frame limiter (Hz, 0 = off) | `[video] frame_limit` | `B3_FPS` | 59.94 | live (PaceFrame reads it every Swap; a new rate restarts its schedule) |

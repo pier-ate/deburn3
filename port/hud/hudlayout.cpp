@@ -1,50 +1,57 @@
-// PC port: the race HUD at the 16:9 edges (PC SETTINGS "HUD / MENUS" = Edges; docs/research/pc-port.md "HUD and
-// menus at 4:3 in widescreen").
+// PC port: the race HUD at the widescreen edges (PC SETTINGS "HUD / MENUS" = Edges; docs/research/pc-port.md "HUD and
+// menus at 4:3 in widescreen", "Ultrawide: Widescreen Fill").
 //
-// With widescreen on, port/xd3d/draw.cpp squeezes the 2D by 3/4 about the screen's centre, so the game's 640-wide
-// layout becomes an unstretched 4:3 area in the middle of the 16:9 picture. In that squeezed space the 16:9 picture
-// spans x = -106.7 .. 746.7. The HUD places every widget at an anchor of its player's view rectangle
-// (CB3HUD::GetAlignPos 0x53BE0: rectMin + g_hudAnchors[anchor] * (rectMax - rectMin), read by CB3HUDComponent::Init
-// and by the slide-in / slide-out transition, which ends on that point), and CB3HUDManager::SetViews 0x53700 sets the
-// rectangles to x = 30 .. g_hudSafeRight (610). Widening a rectangle's screen-edge sides by 106.7 moves the left /
-// right anchored widgets (POS, LAP, speed, boost bar) to the 16:9 edges with their 30-pixel margins and leaves the
-// centre-anchored ones where they are; the widgets keep their shapes because the squeeze applies to them too.
+// With widescreen on, port/xd3d/draw.cpp squeezes the 2D by (4/3) / aspect about the screen's centre (3/4 at 16:9), so
+// the game's 640-wide layout becomes an unstretched 4:3 area in the middle of the picture. In that squeezed space the
+// picture spans x = -w .. 640 + w with w = 320 * (aspect / (4/3) - 1): 106.7 at 16:9, 253.3 at 21.5:9 (3440x1440). The
+// HUD places every widget at an anchor of its player's view rectangle (CB3HUD::GetAlignPos 0x53BE0: rectMin +
+// g_hudAnchors[anchor] * (rectMax - rectMin), read by CB3HUDComponent::Init and by the slide-in / slide-out
+// transition, which ends on that point), and CB3HUDManager::SetViews 0x53700 sets the rectangles to x = 30 ..
+// g_hudSafeRight (610). Widening a rectangle's screen-edge sides by w moves the left / right anchored widgets (POS,
+// LAP, speed, boost bar) to the picture's edges with their 30-pixel margins and leaves the centre-anchored ones where
+// they are; the widgets keep their shapes because the squeeze applies to them too.
 //
 // The rectangles are game data: this runs once per frame (D3DDevice_Swap) and widens the sides that still hold the
-// game's own values (a race's SetViews writes them again), or puts them back when the setting is not Edges. A race
-// sets its rectangles at load, and the widgets slide in later, so the whole HUD of a race follows. Widgets created
-// before a change keep their place until their next transition; the setting is only reachable from the front end.
+// game's own values (a race's SetViews writes them again) or the widening it applied last (the aspect can change with
+// Fill when the window is resized), or puts them back when the setting is not Edges. A race sets its rectangles at
+// load, and the widgets slide in later, so the whole HUD of a race follows. Widgets created before a change keep their
+// place until their next transition; the setting is only reachable from the front end.
+//
+// The same per-frame pass gives Widescreen Fill's views their shape (port/render/wideviews.cpp).
 #include "hud/hudwidget.h"
 
 #include <port/settings.h>
 
+#include "../gfx/gfx.h"
+
+void PortWideViewsFrame();   // port/render/wideviews.cpp
+
 namespace {
 
-const float kLeft = 30.0f;                       // SetViews' left margin (0x3A7964)
-const float kWiden = 640.0f * (16.0f / 9.0f) / (4.0f / 3.0f) / 2.0f - 320.0f;   // 106.67: half the extra 16:9 width
+const float kLeft = 30.0f;   // SetViews' left margin (0x3A7964)
+float s_applied;             // the widening the rectangles hold (0 = the game's own)
 
 } // namespace
 
 void PortHudLayoutFrame()
 {
+    PortWideViewsFrame();
     const PortSettings &st = PortSettingsGet();
-    bool edges = st.widescreen && st.hudLayout == HUD_EDGES;
+    bool edges = st.widescreen != WIDE_OFF && st.hudLayout == HUD_EDGES;
+    // half the picture's extra width in squeezed 4:3 units: 106.67 at 16:9
+    float widen = edges ? 320.0f * (gfx::DisplayAspect() / (4.0f / 3.0f) - 1.0f) : 0.0f;
+    if (widen < 0.0f)
+        widen = 0.0f;
     int n = g_hudManager.layoutMode;
     if (n < 1 || n > 2)
         return;
+    float right = g_hudSafeRight;
     for (int i = 0; i < n; i++) {
         CB3HUD &p = g_hudManager.players[i];
-        float right = g_hudSafeRight;
-        if (edges) {
-            if (p.rectMin.x == kLeft)
-                p.rectMin.x = kLeft - kWiden;
-            if (p.rectMax.x == right)
-                p.rectMax.x = right + kWiden;
-        } else {
-            if (p.rectMin.x == kLeft - kWiden)
-                p.rectMin.x = kLeft;
-            if (p.rectMax.x == right + kWiden)
-                p.rectMax.x = right;
-        }
+        if (p.rectMin.x == kLeft || p.rectMin.x == kLeft - s_applied)
+            p.rectMin.x = kLeft - widen;
+        if (p.rectMax.x == right || p.rectMax.x == right + s_applied)
+            p.rectMax.x = right + widen;
     }
+    s_applied = widen;
 }

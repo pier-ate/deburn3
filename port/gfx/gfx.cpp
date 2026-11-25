@@ -14,7 +14,7 @@ static const Backend *s_backend = &kHeadlessBackend;
 static float s_scaleX = 1.0f, s_scaleY = 1.0f, s_aspect = 4.0f / 3.0f;
 static InitDesc s_desc;
 
-bool WidescreenRequested() { return PortSettingsGet().widescreen; }
+bool WidescreenRequested() { return PortSettingsGet().widescreen != WIDE_OFF; }
 
 float RenderScaleX() { return s_scaleX; }
 float RenderScaleY() { return s_scaleY; }
@@ -35,7 +35,18 @@ float DisplayAspect() { return s_aspect; }
 static int s_resW, s_resH;
 static uint32_t s_outW, s_outH;
 static float s_fixed;
-static bool s_wide;
+static int s_wide;   // a PortWidescreen
+
+int WidescreenMode() { return s_wide; }
+
+// Widescreen Fill's picture shape: the output's (the chosen resolution, else the window / the desktop in fullscreen),
+// never narrower than 16:9 (a narrower output gets the 16:9 picture letterboxed, as On) nor wider than 4:1
+static const float kFillMin = 16.0f / 9.0f, kFillMax = 4.0f;
+static float FillAspect(uint32_t ow, uint32_t oh)
+{
+    float a = ow && oh ? (float)ow / (float)oh : kFillMin;
+    return a < kFillMin ? kFillMin : a > kFillMax ? kFillMax : a;
+}
 
 float FixedScale() { return s_fixed; }
 uint32_t PictureW() { return ScaledW(s_desc.width); }
@@ -74,17 +85,18 @@ static float FixedScaleFromEnvironment(const InitDesc &desc)
 static void ComputeScales()
 {
     bool four3 = s_desc.width * 3 == s_desc.height * 4;
-    s_aspect = s_desc.height ? (float)s_desc.width / (float)s_desc.height : 4.0f / 3.0f;
+    float native = s_desc.height ? (float)s_desc.width / (float)s_desc.height : 4.0f / 3.0f;
+    uint32_t ow = s_resW > 0 ? (uint32_t)s_resW : s_outW, oh = s_resW > 0 ? (uint32_t)s_resH : s_outH;
+    s_aspect = native;
     if (s_wide && four3)
-        s_aspect = 16.0f / 9.0f;   // anamorphic widescreen: the game's 640x480 holds a 16:9 picture
+        // anamorphic widescreen: the game's 640x480 holds a 16:9 picture, or (Fill) one of the output's shape
+        s_aspect = s_wide == WIDE_FILL ? FillAspect(ow, oh) : 16.0f / 9.0f;
     if (s_fixed > 0.0f) {
         s_scaleX = s_scaleY = s_fixed;
-        if (s_wide && four3)
-            s_scaleX *= 4.0f / 3.0f;   // square pixels
+        s_scaleX *= s_aspect / native;   // square pixels
         return;
     }
     // the picture fitted by its shape into the output: full height, or full width with bars above and below
-    uint32_t ow = s_resW > 0 ? (uint32_t)s_resW : s_outW, oh = s_resW > 0 ? (uint32_t)s_resH : s_outH;
     if (!ow || !oh) {
         ow = s_desc.width * 2;
         oh = s_desc.height * 2;
@@ -114,7 +126,7 @@ static void Recompute()
             ScaledW(s_desc.width), ScaledH(s_desc.height), s_scaleX, s_scaleY, s_aspect, ow, oh);
 }
 
-void SetDisplay(int resW, int resH, bool widescreen, bool resolutionChanged)
+void SetDisplay(int resW, int resH, int widescreen, bool resolutionChanged)
 {
     if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets)
         return;   // headless keeps 1 x 1 (its pictures are never shown)
@@ -127,10 +139,13 @@ void SetDisplay(int resW, int resH, bool widescreen, bool resolutionChanged)
     Recompute();
 }
 
-// After each Present: in Native, a window resize or a fullscreen toggle re-fits the picture to the new output
+// After each Present: in Native, a window resize or a fullscreen toggle re-fits the picture to the new output; with
+// Widescreen Fill under a fixed factor the picture's shape still follows the window's
 static void Refit()
 {
-    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets || s_fixed > 0.0f || s_resW > 0)
+    if (s_backend == &kHeadlessBackend || !s_backend->rescaleTargets || s_resW > 0)
+        return;
+    if (s_fixed > 0.0f && s_wide != WIDE_FILL)
         return;
     uint32_t w, h;
     if (!OutputSize(&w, &h) || (w == s_outW && h == s_outH))

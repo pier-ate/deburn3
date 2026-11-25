@@ -35,7 +35,7 @@ const Entry kTable[] = {
     // (an older file's resolution_scale is ignored; $B3_RES_SCALE / $B3_RES_HEIGHT are read by port/gfx/gfx.cpp)
     {"video", "resolution", NULL, K_RES, OFS(resWidth), 0, 16384, 1.0f},
     {"video", "fullscreen", "B3_FULLSCREEN", K_BOOL, OFS(fullscreen), 0, 1, 1.0f},
-    {"video", "widescreen", "B3_WIDESCREEN", K_BOOL, OFS(widescreen), 0, 1, 1.0f},
+    {"video", "widescreen", "B3_WIDESCREEN", K_INT, OFS(widescreen), 0, WIDE_COUNT - 1, 1.0f},
     {"video", "hud_layout", "B3_HUD43", K_INT, OFS(hudLayout), 0, HUD_LAYOUT_COUNT - 1, 1.0f},
     {"video", "vsync", "B3_VSYNC", K_BOOL, OFS(vsync), 0, 1, 1.0f},
     {"video", "frame_limit", "B3_FPS", K_FLOAT, OFS(fps), 0.0f, 1000.0f, 1.0f},
@@ -266,7 +266,7 @@ void PortSettingsDefaults(PortSettings *s)
     // 640x480 through port/gfx/gfx.cpp's fixed factor 1 instead
     s->resWidth = s->resHeight = 0;
     s->fullscreen = false;
-    s->widescreen = false;
+    s->widescreen = WIDE_OFF;
     s->hudLayout = HUD_CENTRED;
     s->vsync = true;
     s->fps = 59.94f;

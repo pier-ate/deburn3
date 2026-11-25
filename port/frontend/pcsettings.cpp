@@ -139,9 +139,11 @@ int s_mainCursor;                       // the main page's row to come back to f
 int s_keysCursor;                       // the first keyboard page's row to come back to from the second
 
 // The game's side of widescreen: CGraphicsManager::m_widescreen (Construct read the dashboard flag once) and the
-// view the front end shows (SetView 0x2F380 gives it the 16:9 ratio); a race re-runs SetView when it loads.
-void ApplyWidescreenToGame(bool on)
+// view the front end shows (SetView 0x2F380 gives it the 16:9 ratio); a race re-runs SetView when it loads. On and
+// Fill both set the flag; Fill's wider views follow at once through port/render/wideviews.cpp (its per-frame pass).
+void ApplyWidescreenToGame(int mode)
 {
+    bool on = mode != WIDE_OFF;
     if (g_graphicsManager.m_widescreen != on) {
         g_graphicsManager.m_widescreen = on;
         g_graphicsManager.SetView(0);
@@ -177,7 +179,14 @@ void FormatValue(int page, int row, char *out, size_t n)
         break;
     }
     case R_DISPLAY: snprintf(out, n, "%s", st.fullscreen ? "Fullscreen" : "Windowed"); break;
-    case R_WIDE: snprintf(out, n, "%s", st.widescreen ? "On (16:9)" : "Off (4:3)"); break;
+    case R_WIDE: {
+        static const char *const kWide[WIDE_COUNT] = {"Off (4:3)", "On (16:9)", "Fill"};
+        if (st.widescreen == WIDE_FILL)   // the shape in force: the display's, at least 16:9
+            snprintf(out, n, "Fill (%.2f:1)", gfx::DisplayAspect());
+        else
+            snprintf(out, n, "%s", st.widescreen >= 0 && st.widescreen < WIDE_COUNT ? kWide[st.widescreen] : "?");
+        break;
+    }
     case R_HUD: {
         static const char *const kHud[HUD_LAYOUT_COUNT] = {"Stretched (original)", "4:3 centred", "Edges"};
         const char *v = st.hudLayout >= 0 && st.hudLayout < HUD_LAYOUT_COUNT ? kHud[st.hudLayout] : "?";
@@ -301,7 +310,7 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
         break;
     }
     case R_DISPLAY: st.fullscreen = !st.fullscreen; break;
-    case R_WIDE: st.widescreen = !st.widescreen; break;
+    case R_WIDE: st.widescreen = (st.widescreen + dir + WIDE_COUNT) % WIDE_COUNT; break;
     case R_HUD: st.hudLayout = (st.hudLayout + dir + HUD_LAYOUT_COUNT) % HUD_LAYOUT_COUNT; break;
     case R_VSYNC: st.vsync = !st.vsync; break;
     case R_FPS: {

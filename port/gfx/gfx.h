@@ -167,7 +167,12 @@ bool Init(const InitDesc &desc);
 // SetDisplay changes them while running (a resolution chosen in the menu also ends a fixed factor): every render
 // target and depth buffer is re-created at the new size under the same handle (colour contents carried over with a
 // filtered blit), between two frames. Present re-fits after a window resize or a fullscreen toggle (Native).
-void SetDisplay(int resWidth, int resHeight, bool widescreen, bool resolutionChanged);
+// Widescreen (a PortWidescreen): Fill gives the picture the output's shape (>= 16:9, <= 4:1; the back buffer stays
+// 640x480 and holds it anamorphically, X widened by aspect / (4/3)); it follows the output live, also under a fixed
+// factor (pc-port.md "Ultrawide: Widescreen Fill").
+void SetDisplay(int resWidth, int resHeight, int widescreen, bool resolutionChanged);
+// The widescreen mode in force in the backend (a PortWidescreen).
+int WidescreenMode();
 // The output's size in pixels now (the window's client area / the swapchain); false if none (headless, minimised).
 bool OutputSize(uint32_t *w, uint32_t *h);
 // The window's picture as Present shows it (the fitted image and its black bars) at OutputSize, top-down BGRA8 rows;
@@ -185,7 +190,7 @@ float RenderScaleY();
 // A width / height in the game's pixels -> that of the backend's image (rounded to the nearest pixel, at least 1).
 uint32_t ScaledW(uint32_t n);
 uint32_t ScaledH(uint32_t n);
-// The shape the back buffer is shown at in the window: width / height (4:3 or 16:9).
+// The shape the back buffer is shown at in the window: width / height (4:3, 16:9, or Fill's output aspect).
 float DisplayAspect();
 // The widescreen setting (also read by XGetVideoFlags, port/platform/xapi.cpp, before the device exists).
 bool WidescreenRequested();
