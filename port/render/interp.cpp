@@ -1467,8 +1467,11 @@ void PutBack()
 // state the option-off game draws) is then drawn but not presented (device.cpp), unless no extra frame fitted in the
 // period (a host too slow for the rate): then it is presented as the period's one frame.
 //   virtual clock: present p is on screen from p / rate: one at each such time in the period;
-//   real clock, VSync: a present appears at the next refresh: t = now + 1 / rate while that is in the period;
-//   real clock, no VSync: the rate's grid from the period's start (waits for each time).
+//   real clock: the rate's grid from the period's start, run on across periods (rate / 60 frames per period, the
+//   fraction carried: 144 Hz = 2, 3, 2, 3, 2 ...). Without VSync it waits for each grid time; with VSync it does
+//   not: FIFO presentation paces the frames, one per refresh. (Until 2026-11-26 VSync used t = now + 1 / rate: but
+//   the CPU renders a period's frames in a burst of ~2 ms into the swapchain's queue, so their alphas bunched
+//   (0.33, 0.36, 0.40), the display showed one picture three times then a jump, and 180 Hz looked like 60.)
 void DrawExtras()
 {
     s_extrasThisFrame = 0;
@@ -1477,16 +1480,16 @@ void DrawExtras()
         return;
     double slot = 1.0 / rate;
     bool virt = PortVirtualClock(), vsync = PortSettingsGet().vsync;
+    // VSync at the display's own rate: the swapchain's FIFO is the pacing (a lower FRAME RATE with VSync still
+    // waits for its grid times, then presents at the next refresh)
+    double disp = vsync ? PortDisplayRefreshHz() : 0.0;
+    bool fifoPaced = vsync && disp > 0.0 && fabs(rate - disp) < 1.0;
     bool snapped = false;
     for (int k = 0; k < 64; k++) {
         double t;
         if (virt) {
             t = PortPresentClock();
             if (t >= s_simEnd - 1e-9)
-                break;
-        } else if (vsync) {
-            t = PortPresentClock() + slot;
-            if (t >= s_simEnd)
                 break;
         } else {
             // the rate's grid runs on across periods (restarted after a stall)
@@ -1495,7 +1498,8 @@ void DrawExtras()
             t = s_gridNext;
             if (t >= s_simEnd - 0.1 * slot)
                 break;
-            PortPresentWaitUntil(t);
+            if (!fifoPaced)
+                PortPresentWaitUntil(t);
             s_gridNext += slot;
         }
         s_extrasThisFrame++;

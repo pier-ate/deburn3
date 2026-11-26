@@ -3028,3 +3028,19 @@ Regression: the race script exits 0 with no TRAP; deterministic runs (`B3_AUDIO_
 everything off (`B3_VK_PREWARM=0 B3_VK_PIPECACHE=0 B3_DXC_INPROC=0`, R1) and on (R2) give identical screenshots at
 frames 3000-16400 (mean 0, max 0) except 10050, the race intro's camera cut, which varies run to run: a second
 run with everything on (R3, the final exe) matches R1 there exactly and R2 everywhere else.
+
+### High refresh rate with VSync: extra frames bunched (2026-11-26)
+
+User report: at 180 Hz the overlay showed 60 fps / 180 presents/s, but motion looked like 60 Hz. Cause
+(port/render/interp.cpp DrawExtras): with VSync each extra frame's time was `now + 1 / rate`, the CPU clock. The CPU
+renders a period's extra frames in a burst of ~2 ms into the swapchain's FIFO queue (`porttest.py timing --real
+--refresh 180`: p50 3.4 ms, p95 18.4 ms between presents, a ~20 ms wait for the next simulation step every few
+presents), so the three frames got alphas a few hundredths apart: the display showed nearly one picture three times,
+then jumped. The virtual-clock tests never saw it (their present clock is the present count).
+
+Fix: VSync at the display's own rate uses the same rate grid as no-VSync, run on across periods, without waiting
+(FIFO presentation paces one frame per refresh); a FRAME RATE that differs from the display's rate with VSync still
+waits for its grid times. `B3_INTERPLOG=1000-1030` on the real-clock run: alphas 0.289, 0.622, 0.955 per period, a
+third apart. `porttest.py timing` takes `--env NAME=VALUE` for such logs now (run_port strips the caller's B3_*).
+Full suite: 8/8 PASS (71 EXACT, 18 CLOSE, 10 KNOWN). Also: the progress line's vertex total is 64-bit (it wrapped at
+2^32 after about an hour of play).

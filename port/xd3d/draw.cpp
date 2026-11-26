@@ -22,7 +22,8 @@ extern unsigned long g_2dVSHandle;   // 0x004A1B94: the 2D library's vertex shad
 
 namespace {
 
-DWORD s_draws, s_vertices;
+DWORD s_draws;
+unsigned long long s_vertices;   // 64-bit: a few hours of play pass 2^32
 
 // ---- render-state values (the Xbox's, mostly the OpenGL enums) ----
 enum {
@@ -1195,7 +1196,7 @@ void XSpriteSelfTest()
     }
 }
 
-void XDrawStats(DWORD *draws, DWORD *vertices)
+void XDrawStats(DWORD *draws, unsigned long long *vertices)
 {
     *draws = s_draws;
     *vertices = s_vertices;

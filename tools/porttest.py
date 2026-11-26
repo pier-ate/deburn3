@@ -1000,6 +1000,9 @@ def cmd_timing(cfg, a):
         env.update({"B3_FPS": a.fps})
     if a.refresh:
         env["B3_REFRESH"] = a.refresh
+    for kv in a.env:
+        k, _, v = kv.partition("=")
+        env[k] = v
     r = run_port(cfg, scene, os.path.join(base, name), exe, a.gfx, extra_env=env, real_clock=a.real)
     say(f"timing run: {r['status']} ({r['seconds']} s)")
     rows = []
@@ -1210,6 +1213,8 @@ def main():
     ap.add_argument("--fps", default="59.94")
     ap.add_argument("--refresh", default="", help="timing: B3_REFRESH (FRAME RATE)")
     ap.add_argument("--from", dest="from_mark", default="")
+    ap.add_argument("--env", action="append", default=[],
+                    help="timing: an extra B3_* variable for the run, NAME=VALUE (e.g. B3_INTERPLOG=1000-1040)")
     ap.add_argument("--config", default=CONFIG)
     a = ap.parse_args()
     if a.port == 1250:

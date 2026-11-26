@@ -614,7 +614,8 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     PortDvdPump();          // $B3_DVDSYNC: the disc reads of this frame (port/src/cg1/fs/filedevice.cpp)
     PortAudioSyncFrame();
     XTextureCacheFrame();
-    DWORD draws, verts;
+    DWORD draws;
+    unsigned long long verts;
     XDrawStats(&draws, &verts);
     // progress for unattended runs: the first frames, then every 300th, with what was drawn since the last report
     // $B3_WATCHFRAMES=<first>-<last>: report (and print the watches) every frame in that range
@@ -639,11 +640,11 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         double pps = s_lastF && secs > 0.0 ? (s_presents - s_lastP) / secs : 0.0;
         s_lastP = s_presents;
         if (s_presents != g_xd3d.frame)
-            fprintf(stderr, "deburn3: frame %lu (%lu draws, %lu vertices so far; %.0f fps, %.0f presents/s)\n",
-                    (unsigned long)g_xd3d.frame, (unsigned long)draws, (unsigned long)verts, fps, pps);
+            fprintf(stderr, "deburn3: frame %lu (%lu draws, %llu vertices so far; %.0f fps, %.0f presents/s)\n",
+                    (unsigned long)g_xd3d.frame, (unsigned long)draws, verts, fps, pps);
         else
-            fprintf(stderr, "deburn3: frame %lu (%lu draws, %lu vertices so far; %.0f fps)\n",
-                    (unsigned long)g_xd3d.frame, (unsigned long)draws, (unsigned long)verts, fps);
+            fprintf(stderr, "deburn3: frame %lu (%lu draws, %llu vertices so far; %.0f fps)\n",
+                    (unsigned long)g_xd3d.frame, (unsigned long)draws, verts, fps);
         // $B3_WATCH=<va>[,<va>..]: dwords of game memory to follow (e.g. a task's state)
         const char *w = getenv("B3_WATCH");
         for (const char *p = w; p && *p;) {
