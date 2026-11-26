@@ -1893,6 +1893,8 @@ renders (crash props, sparks, the full-screen blur) inside the frame budget; gam
 Swap). Other readers of saverOn: the stage's own HUD logic (unchanged) and C_vt_003AB5C0::Slot0 0xCBA80 (a front-end
 text-and-arrows widget that doubles its frame time while the flag is set).
 
+(Superseded on 2026-11-27 by "60 Hz crash cameras: per-Swap code (agent 48)": the game now keeps (2, 8) and two
+blanks, and the port presents an interpolated frame between its Swaps. The original design:)
 `[video] crash_60hz` / `B3_CRASH60`: port/render/interp.cpp's timer hook turns (2, 8) into (1, 4) and device.cpp's
 BlanksPerSwap counts one blank, so those scenes run one step per Swap at 59.94 Hz with `frameDt` 1/60; the flag
 itself stays (the HUD logic keys on it) and port/src/frontend/widgets/C_vt_003AB5C0.cpp makes the widget's doubling
@@ -3279,3 +3281,105 @@ main checkout when the worktree has none (read only; `baseline` / `xemu` write t
 **Suite** (deburn47.exe, `run --full --against both`, references of the main checkout): 8/8 PASS, 69 EXACT, 18 CLOSE, 12 KNOWN, 0 FAIL, as on main; twice, the
 second with every scene prewarmed from the seed the first one grew (122 pipelines, 71 shaders, prewarm 18-57 ms per
 run): the same verdicts, 64 s each.
+
+### 60 Hz crash cameras: per-Swap code (agent 48, 2026-11-27)
+
+The gap (agents 28 / 36, "The 30 Hz mode at 60 Hz" above): CRASH CAMERAS 60 Hz turned the game timer's (2, 8) into
+(1, 4) and BlanksPerSwap 2 into 1, so the 30 Hz scenes ran one step per Swap. Everything the game runs once per Swap
+instead of once per step then ran twice as often: positions and the score stayed equal, but the random generators,
+the particle pools and the audio did not.
+
+**Finding it.** New test aid `B3_RNGLOG=1` (interp.cpp `RngLog`, `=<a>-<b>` for a step range): at every timer hook a
+line with the step count, the world clock and the state of 15 global generators in 16 columns (CRandom {a, b}:
+g_feRandom, g_aiRandom, g_audioRandom, g_scrapeRandom, g_trafficRandom, g_musicRandom, g_random64ACE8 / 478A38 /
+478A40 / 40FBB8, g_rand47A078, g_rand4A1BE0, g_fxRng, g_trailRng, g_slotRand, and `race`, the race object's
+CRandomGen at g_game + 0x2AE38, which turned out to be g_feRandom itself). `python tools/rnglogcmp.py A/err.log B/err.log [--all]` pairs two runs by step count (the 30 Hz mode logs
+every second step) and prints each generator's first differing step. The race scene (Impact Time at t 27-30 s and a
+second crash at t 36-38 s), old option vs off (build/a48/before_race_rng.txt):
+- **First divergence: step 11519, the 30 Hz mode's first Swap (frame 11537 off / 11538 on, t 27.283)**, three
+  generators at once:
+  - g_game + 0x2AE38 = **0x4D1FD8** (the same object as g_feRandom): CB3Game::Update **0x165F0** steps it once per
+    call, i.e. once per Swap (src/game/gameobj.cpp:798, `idLo = (idLo << 16) + ...`). Its other users are the front
+    end's random picks (PickEventCar 0x5EC40, CEventCars::PickRandomCars 0x5FFD0, PickRandomTrackA 0x79BF0 /
+    PickRandomTrackB 0x9AC40, PickRandomUnlocked 0x8D630, SetupSingleRace, the loading hints Func_EDDC0): with the
+    old option every event car / track / hint picked after a crash camera differed from the original's.
+  - g_rand47A078: CDspFilter::Commit **0x152CC0** (a filter wobble every m_5c-th call, period 15 + rand % 10), called
+    from g_soundMgr.Service in CB3Game::FrameService **0x170B0** (once per Swap).
+  - g_rand4A1BE0: the sound player's (AccumulateVoiceJitter 0x149150, VehicleSlotEngineStep 0x149270,
+    CSfxPlayer::Func_1401F0), also from the per-Swap sound service.
+- Then g_audioRandom (step 11597), g_random64ACE8 (14063, after the second crash), g_fxRng (one sample at 13771)
+  and g_trafficRandom (14290, t 44.95: the traffic picks after the second crash); 2500+ of 13827 samples differ.
+- The rest of the per-Swap code: FrameService's player flows' Tick(frameDt) (the crash cameras, agent 28's camera
+  difference), the render (the effects manager, the particle and streak pools, the sun flare), the DSP filters'
+  real-time period (half as long), C_vt_003AB5C0::Slot0's fade (agent 36's port override).
+
+**The fix (port/render/interp.cpp `DrawKeep30`, device.cpp).** The game keeps its 30 Hz mode exactly: the timer's
+(2, 8), two steps and two vertical blanks a Swap, so every per-Swap piece runs as on the console, and the port
+presents one extra frame in the Swap's first blank. The extra frame is FRAME RATE's machinery (agent 28's extra
+frames: Snapshot, Apply, PortRenderOnlyFrame, Restore, PutBack) at alpha 0.5: the last two simulated states S_n-1
+and S_n are two steps apart, so S_n-1 + 0.5 (S_n - S_n-1) is the state one step later. Then the game's own frame
+(S_n, the option-off picture) is presented in the second blank, not hidden as with FRAME RATE. So the screen shows
+S_n-1+1/2, S_n, S_n+1/2, S_n+1 .. at 59.94 Hz, one blank (16.7 ms) later than the option off shows S_n.
+- Keyed on the Swap's blanks (render state 0x7F = 2, `PortBlanksPerSwap`), with FRAME RATE off; FRAME RATE above
+  60 Hz interpolates the 30 Hz mode anyway (agent 36: SimPeriod = the Swap's blanks), so CRASH CAMERAS changes
+  nothing there now. Eligibility as FRAME RATE's (RaceEligible / FrontEndEligible: single-player and split-screen
+  races); the online stage stays at 30 Hz.
+- Pacing: the virtual clock does not wait. The real clock: the extra frame's Swap waits for the period's start
+  after its render (`PortInterpExtraAt`, device.cpp), the game's frame for start + one blank
+  (`PortInterpTrueFrameAt`), unless VSync runs at the limiter's rate (FIFO paces both). A period whose steps end
+  more than half a blank late gets no extra frame (the original's one present; counted in the `interp on/off` log
+  lines as "30 Hz periods without theirs"; 0 in the runs below).
+- **A clock bug found on the way (device.cpp `PortPresentClock`)**: the real present clock was
+  `(double)QPC / (double)freq` of the raw counter, and came out in steps of exactly 1/32 s on this machine (5.3 days
+  of uptime, 461968.7 s: a float's resolution there; consistent with the 32-bit build dividing the converted 64-bit
+  integers on the x87 with its precision control at 24 bits, not verified further). Every real-clock wait on it landed on a
+  32 ms grid: the first real-clock CRASH CAMERAS run presented its two frames 2-27 ms apart in a sawtooth, and FRAME
+  RATE without VSync waited the same way (the pacing check runs with VSync, FIFO-paced: it never waits on this
+  clock). Now seconds since the first call from whole seconds and the remainder as 32-bit integers.
+- The sun flare's visibility-test ring follows the presented frames (agent 43): it is kept as the extra frame left
+  it, so the game's own (presented) frame continues from it; everything else is put back before the game's frame.
+- Reverted: the timer's (1, 4), BlanksPerSwap 1, the widget override port/src/frontend/widgets/C_vt_003AB5C0.cpp
+  and `PortWidget30Hz` (the widget sees the original flag again). The LOADING card before Crash Results is back at
+  the original's 4.2 s (two blanks a Swap; it is the loading arm, no timer hook, so no extra frame: a still card).
+- kPutBack gained three ranges the extra frames wrote and the game's own render did not always rewrite (found by
+  B3_STATEDUMP below and `B3_INTERPDIFF=1`): g_playerFlows 0x4CFB20..0x4D13C0 (the w lanes of the flow cameras'
+  matrices: NaN after an extra frame, 0 without), g_streakVerts 0x4D9430..0x4E1430 (the light streaks' vertex
+  scratch; declared [256] in render_007.cpp but used past it, to 0x4DD9A0 at least) and g_raceState
+  0x73A184..0x74A7C0 (a 36-byte block at +0x68 of the racers and AI drivers in view, which every render writes:
+  0x73A238, 0x73F1F8, 0x743AD8). Positions never depended on them; FRAME RATE gets the same put-back.
+
+**Evidence** (deburn48, virtual clock, deterministic aids, headless unless noted; build/a48/):
+- Race scene, off vs on (grace_0 / grace_1): the same 14076 frames (before: 14076 / 14317), the RNG log equal for
+  all 16 columns at all 13827 step counts (after_race_rng.txt; before: 9 of 16 differ), all 236 state lines
+  equal but two: the pause menu's PC SETTINGS DISPLAY page (`ui`: it shows the option's own value); the intro
+  fly-by's known noise did not even show in this pair (5 lines between the two off runs). The steplog equal (timer
+  requests, blanks, camera and car hashes). B3_STATEDUMP of the whole data range 0x3B2360..0x759000 at frames 11600,
+  11640, 13700 (inside the two crash cameras), a second off run as the noise filter: left only the streak scratch
+  past 0x4DB430 (fixed by the wider range after this run), three w lanes of g_viewCamera's matrix 0x4D620C /
+  0x4D621C / 0x4D622C (the game's own render's SSE garbage: putting 0x4D6200..0x4D6240 back changed nothing) and,
+  at 13700, g_flareFrame (the flare ring follows the presents, by design). Before the put-back additions also
+  g_playerFlows (2 w lanes) and the g_raceState blocks (8 dwords).
+- Crash scene (gcrash_0 / gcrash_1, Vulkan): the same 10214 frames, the RNG log equal at all 9831 step counts, all
+  168 state lines equal (the whole Crash event: impact, Impact Time, Crashbreaker, the wreck tour, Crash Results
+  and its replay; the 30 Hz mode from frame 9107 to 9968, 735 extra frames), the steplog identical. Screenshots
+  (`porttest.py compare`, the game's own frames): junction, crash_intro, crash_drive, crash_results2,
+  se_mode_crash, title EXACT; crash_results CLOSE (MAD 0.00) and crash_score (the score over the crash, a 30 Hz
+  scene) CLOSE at MAD 0.024, 0.06 % of pixels, worst tile 1.2: render-side state that follows the presented
+  frames (the sun flare's ring and fade, the blur's feedback targets). Two off runs: all EXACT.
+- Real clock (`porttest.py timing --scene crash --real --gfx headless --from crash_wait --env B3_CRASH60=1`, paced
+  at 59.94 without VSync): in the 30 Hz mode 1597 presents for 862 simulation frames (735 extra; the other 127
+  are the LOADING card, no extra frame), consecutive presents 16.68 ms apart (p10 16.68, p50 16.68, p90 16.70; p99
+  33.37 = the card), 0 periods without their extra frame, 30.1 simulation frames a second as off (off: one present
+  every 33.37 ms). Before the clock fix: 4-27 ms gaps in a sawtooth. Vulkan real-clock runs on this machine stall
+  ~900 ms per present when the window is not attended (option off as well: the control timed out at 9.6 frames a
+  second), so the pacing was measured headless.
+
+**Suite** (deburn48.exe, references of the main checkout): `options` 7/7 EXACT (CRASH CAMERAS and CRASH CAMERAS +
+FRAME RATE included; the race scene's 14076 frames in every run, where the old option took 14317). `pacing` 2/2
+PASS (180 Hz 3590 / 3598 steps on the grid, 120 Hz 2392 / 2397, 0 repeats). `run --full --against both`: 11/11 runs
+PASS, 79 EXACT / 29 CLOSE / 19 KNOWN / 1 SKIP and 6 FAIL, all six world_tour vs baseline: agent 49 re-recorded that
+baseline in the main checkout at 00:49 with an uncommitted scene change (World Tour from build/porttest/hdd/unlocked
+instead of saved1), which this worktree's scenes.toml does not have; nothing of this change runs with the option off
+(the present clock, the put-back and DrawKeep30 serve the interpolation only; the widget TU is the original's
+with the flag as before).
+

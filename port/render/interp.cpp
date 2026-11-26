@@ -532,6 +532,7 @@ bool s_scheduled;
 float s_frameDt;                 // g_raceFrameTime around an extra frame
 unsigned long s_extraCount;      // extra frames drawn (the interp on / off log lines)
 int s_extrasThisFrame;           // extra frames presented in this simulation period
+bool s_keep30;                   // this frame is the 30 Hz mode kept at 60 Hz by one extra frame (DrawKeep30)
 double s_gridNext;               // real clock without VSync: the next present time on the rate's grid
 double s_tRender, s_tApply, s_tCapture;   // B3_INTERPDEBUG: CPU seconds since the last report
 unsigned long s_nTimed;
@@ -1264,7 +1265,7 @@ void Restore()
 }
 
 // The time this frame is on screen: the vertical blanks its Swap waits at the console's rate (59.94 Hz, or the frame
-// limiter's): one, two in the 30 Hz mode (without CRASH CAMERAS 60 Hz). Not its step count (agent 36): when the
+// limiter's): one, two in the 30 Hz mode (also with CRASH CAMERAS 60 Hz since agent 48). Not its step count (agent 36): when the
 // game's timer catches up with a late host (CFrameTimer mode 1, which the stage sets after the first crash camera,
 // 0x1A130: Crash Results and its replay, the rest of a race) it gives a frame 2-4 steps that stand for time that has
 // already passed, and the original shows them in one Swap. Presenting them over 2-4 step periods made every such
@@ -1296,7 +1297,7 @@ void LogPresent(float alpha, bool extra)
     const char *car0 = s_cur.numCars ? s_cur.cars[0].car : NULL;
     const CVec4 *cpos = car0 ? (const CVec4 *)(car0 + 0x40) : NULL;
     fprintf(stderr, "deburn3: interp frame %lu present %lu %s alpha %.4f t %.5f cam %.4f %.4f %.4f car0 %.4f %.4f %.4f\n",
-            f, (unsigned long)PortPresentNumber(), extra ? "extra" : s_extrasThisFrame ? "game (not presented)" : "game",
+            f, (unsigned long)PortPresentNumber(), extra ? "extra" : s_extrasThisFrame && !s_keep30 ? "game (not presented)" : "game",
             alpha, (double)g_worldTime,
             (double)cp.pos.x, (double)cp.pos.y, (double)cp.pos.z, cpos ? (double)cpos->x : 0.0,
             cpos ? (double)cpos->y : 0.0, cpos ? (double)cpos->z : 0.0);
@@ -1417,14 +1418,24 @@ const struct { size_t lo, hi; } kPutBack[] = {
     {0x45D4C0, 0x45ED80},   // g_fxListParticles (SFxParticle[], 0x30 each)
     {0x4631D0, 0x463600},   // g_boostPipTex: the HUD's boost pips
     {0x466E70, 0x466F40},   // g_feIconFlags
+    // (agent 48: the next three the game's own render rewrites in most frames, but not always: with them put back
+    // the data range at the timer hook equals the option-off run's, apart from the flare ring above, the streaks'
+    // vertex scratch past 0x4E1430 if ever used, and three w lanes of g_viewCamera's matrix 0x4D620C.. (the game's
+    // own render leaves SSE garbage there); pc-port.md "60 Hz crash cameras: per-Swap code")
+    {0x4CFB20, 0x4D13C0},   // g_playerFlows (two CPlayerFlow, 0xC50 each): the w lanes of the flow cameras'
+                            // matrices, which the extra frames' camera writes leave as NaN
     {0x4D6340, 0x4D63D0},   // g_boostEffectView (g_graphicsManager+0x1D0)
     {0x4D63E0, 0x4D6470},   // g_boostEffectView2 (split screen's second view)
     {0x4D6850, 0x4D69C0},   // g_texAnimTick ..
     {0x4D9190, 0x4D9410},   // g_flareQuad, g_flareSunA / B, g_flareProjX
+    {0x4D9430, 0x4E1430},   // g_streakVerts (render_007.cpp: the light streaks' vertex scratch, 0x20 a vertex;
+                            // declared [256], used past it: up to 0x4DD9A0 seen; nothing named up to 0x549280)
     {0x5492B0, 0x549DF0},   // g_trailCamHist (both views: split screen's second at 0x549850), g_fxStamps
     {0x549E50, 0x549F30},   // g_lightVolume
     {0x5A9A00, 0x60E000},   // g_effectsManager (timer, pools)
     {0x60E680, 0x60E6B0},   // g_tagRangeB
+    {0x73A184, 0x74A7C0},   // g_raceState (g_racers, the AI drivers): a 36-byte block at +0x68 of the racers and
+                            // drivers in view, which every render writes (0x73A238, 0x73F1F8, 0x743AD8 ..)
     {0x7547A0, 0x7547A4},   // g_compositeParity (flips per render in split screen)
 };
 unsigned *s_snap;
@@ -1514,6 +1525,70 @@ void PutBack()
 //   not: FIFO presentation paces the frames, one per refresh. (Until 2026-11-26 VSync used t = now + 1 / rate: but
 //   the CPU renders a period's frames in a burst of ~2 ms into the swapchain's queue, so their alphas bunched
 //   (0.33, 0.36, 0.40), the display showed one picture three times then a jump, and 180 Hz looked like 60.)
+// One extra frame, drawn and put back like the others (Snapshot / Apply / PortRenderOnlyFrame / Restore / PutBack)
+void DrawOneExtra(float alpha)
+{
+    Apply(alpha);
+    s_frameDt = g_game.frameDt;
+    g_game.frameDt = 0.0f;   // the render-side histories (spark trails) decay by the frame time once a frame
+    s_extra = true;
+    s_extraCount++;
+    LogPresent(alpha, true);
+    PortRenderOnlyFrame();
+    s_extra = false;
+    g_game.frameDt = s_frameDt;
+    Restore();
+}
+
+// CRASH CAMERAS 60 Hz without FRAME RATE (agent 48, pc-port.md "60 Hz crash cameras: per-Swap code"): the game keeps
+// its 30 Hz mode exactly (the timer's (2, 8), two steps and two blanks a Swap), so everything it runs once a Swap
+// (CB3Game::Update's generator step, FrameService: the sound manager, the player flows' Tick; the render) runs as on
+// the console. The period's first blank shows one extra frame halfway between the last two simulated states (S_n-1
+// + 0.5 (S_n - S_n-1): one step's worth of motion), the second the game's own frame (S_n, the option-off picture).
+// The extra frame's render-side state is put back before the game's frame as with FRAME RATE, except the sun flare's
+// visibility-test ring, which follows the presented frames (agent 43; FlareRing).
+double s_trueAt;                 // the real clock without FIFO pacing: when the game's own frame is presented
+double s_extraAt;                // .. and when its extra frame is
+unsigned long s_keep30Skipped;   // periods without their extra frame (the host was late; B3_INTERPDEBUG)
+void DrawKeep30()
+{
+    double hz = PortSettingsGet().fps;
+    if (hz <= 0.0 || PortVirtualClock())
+        hz = 59.94;
+    bool virt = PortVirtualClock(), vsync = PortSettingsGet().vsync;
+    double disp = vsync ? PortDisplayRefreshHz() : 0.0;
+    bool fifoPaced = vsync && disp > 0.0 && fabs(hz - disp) < 1.0;
+    // the real clock: the extra frame at the period's start, the game's own one blank later (device.cpp waits for
+    // PortInterpTrueFrameAt); with VSync at the display's rate the swapchain's FIFO paces both
+    s_trueAt = 0.0;
+    if (!virt && !fifoPaced)
+        s_trueAt = s_simStart + 1.0 / hz;
+    unsigned long f = PortFrameNumber();
+    if (f >= s_log0 && f <= s_log1)   // $B3_INTERPLOG: the schedule
+        fprintf(stderr, "deburn3: interp frame %lu keep30 now %.3f start %.3f end %.3f true %.3f (ms)\n", f,
+                PortPresentClock() * 1e3, s_simStart * 1e3, s_simEnd * 1e3, s_trueAt * 1e3);
+    // a host too slow for it: when the two steps already took the extra frame's blank (heavy crash scenes, where a
+    // step can cost 10 ms), the period shows the game's frame only, as the original (the extra frame would be on
+    // screen for a few ms, and its render would make the next period later still)
+    if (!virt && PortPresentClock() > s_simStart + 0.5 / hz) {
+        s_extrasThisFrame = 0;
+        s_keep30Skipped++;
+        return;
+    }
+    // the extra frame's Swap waits for the period's start after its render (device.cpp, PortInterpExtraAt), so the
+    // two presents are one blank apart whatever the render costs
+    s_extraAt = !virt && !fifoPaced ? s_simStart : 0.0;
+    s_extrasThisFrame = 1;
+    Snapshot();
+    DrawOneExtra(0.5f);
+    bool carry = FlareRingCarry();
+    if (carry)
+        FlareRingSave();
+    PutBack();
+    if (carry)
+        FlareRingLoad();   // the ring as the extra frame left it: the game's own frame (presented) continues from it
+}
+
 void DrawExtras()
 {
     s_extrasThisFrame = 0;
@@ -1617,9 +1692,6 @@ double PortInterpRateHz()
 
 bool PortKeep60Hz() { return PortSettingsGet().crash60; }
 
-// port/src/frontend/widgets/C_vt_003AB5C0.cpp: the 30 Hz mode's flag as that widget's frame-time doubling sees it
-bool PortWidget30Hz() { return g_race2E1EE && !PortKeep60Hz(); }
-
 // $B3_STEPLOG=1 (agent 36): a line whenever the game timer's request, its answer, the 30 Hz mode's flags or the
 // Swap's blanks change (and every frame of $B3_STEPLOG=<a>-<b>), with the world clock and a hash of the camera
 // target's placement: where a scene steps or presents at half rate
@@ -1677,8 +1749,55 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     }
 }
 
+// $B3_RNGLOG=1 (agent 48): at every timer hook (after the frame's steps and FrameService, before its render) a line
+// with the step count, the world clock and the state of each of the game's global random generators (CRandom {a, b},
+// include/core/random.h; the addresses from config/symbols.csv). Two runs are compared at their common step counts
+// (tools/rnglogcmp.py): where the per-Swap code of one draws more often than the other's.
+// $B3_RNGLOG=<a>-<b>: only those step counts.
+static void RngLog()
+{
+    static int s_mode = -1;
+    static long s_a, s_b;
+    if (s_mode < 0) {
+        const char *e = getenv("B3_RNGLOG");
+        s_mode = e ? 1 : 0;
+        if (e && sscanf(e, "%ld-%ld", &s_a, &s_b) != 2)
+            s_a = s_b = 0;
+    }
+    if (!s_mode || (s_b && (g_frameCount < s_a || g_frameCount > s_b)))
+        return;
+    static const struct { unsigned addr; const char *name; } kRng[] = {
+        {0x4D1FD8, "fe"},        // g_feRandom
+        {0x47A138, "ai"},        // g_aiRandom
+        {0x40F790, "audio"},     // g_audioRandom
+        {0x460768, "scrape"},    // g_scrapeRandom
+        {0x649B28, "traffic"},   // g_trafficRandom
+        {0x47A080, "music"},     // g_musicRandom
+        {0x64ACE8, "r64ACE8"},   // g_random64ACE8
+        {0x478A38, "r478A38"},   // g_random478A38
+        {0x478A40, "r478A40"},   // g_random478A40
+        {0x40FBB8, "r40FBB8"},   // g_random40FBB8 (in g_soundMgr)
+        {0x47A078, "r47A078"},   // g_rand47A078 (the DSP filters)
+        {0x4A1BE0, "r4A1BE0"},   // g_rand4A1BE0 (the music shuffle, the sound player)
+        {0x60E2F0, "fx"},        // g_fxRng (the effects)
+        {0x45D1A0, "trail"},     // g_trailRng (the particle trails)
+        {0x478A10, "slot"},      // g_slotRand
+    };
+    char line[1024];
+    int n = snprintf(line, sizeof line, "deburn3: rng frame %lu steps %d time %.5f", (unsigned long)PortFrameNumber(),
+                     g_frameCount, (double)g_worldTime);
+    for (const auto &r : kRng) {
+        const unsigned *p = (const unsigned *)(size_t)r.addr;
+        n += snprintf(line + n, sizeof line - n, " %s %08X%08X", r.name, p[0], p[1]);
+    }
+    const unsigned *g = (const unsigned *)((char *)&g_game + 0x2AE38);   // the race's CRandomGen (CRandomGen::Next 0x15510)
+    snprintf(line + n, sizeof line - n, " race %08X%08X\n", g[0], g[1]);
+    fputs(line, stderr);
+}
+
 bool PortInterpPacing() { return s_frameActive; }
 bool PortInterpExtraFrame() { return s_extra; }
+double PortInterpExtraAt() { return s_extra && s_keep30 ? s_extraAt : 0.0; }
 
 // The real CFrameTimer::Update (the original is CFrameTimer::Update_Xbox, port/src/cg1/timer/timer.cpp).
 int CFrameTimer::Update(int minFrames, int maxFrames)
@@ -1686,20 +1805,24 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     CFrameTimer *gameTimer = (CFrameTimer *)((char *)&g_game + 0x2E198);
     if (this != gameTimer)
         return PortFrameTimerUpdateXbox(this, minFrames, maxFrames);
-    // the 30 Hz mode kept at 60 Hz: the next frame takes one step (the mode's (2, 8) is the same timer at half rate)
-    int reqMin = minFrames, reqMax = maxFrames;
-    if (PortKeep60Hz() && minFrames == 2 && maxFrames == 8) {
-        minFrames = 1;
-        maxFrames = 4;
-    }
     int frames = PortFrameTimerUpdateXbox(this, minFrames, maxFrames);
-    StepLog(reqMin, reqMax, frames);
+    StepLog(minFrames, maxFrames, frames);
+    RngLog();
     // CB3Game::Update case 5: the steps of this frame are done, its render follows
     ParseEnv();
     StateLog();
     StepDiff();
     bool fe = FrontEndEligible();
-    bool on = PortInterpRateHz() > 0.0 && (RaceEligible() || fe);
+    // the 30 Hz mode (CB3Game::saverOn: the timer's (2, 8), render state 0x7F = two blanks a Swap) kept at 60 Hz by
+    // an extra frame per Swap (DrawKeep30; until agent 48 the timer was asked for (1, 4) instead: one step a Swap,
+    // which ran the game's per-Swap code twice as often). Keyed on the Swap's blanks, which the presentation follows:
+    // the mode's first frame already asks (2, 8) but still waits one blank, its last asks (1, 4) and waits two. With
+    // FRAME RATE above 60 Hz the extra frames do this anyway.
+    double rate = PortInterpRateHz();
+    s_keep30 = rate <= 0.0 && PortKeep60Hz() && PortBlanksPerSwap() == 2;
+    bool on = (rate > 0.0 || s_keep30) && (RaceEligible() || fe);
+    if (!on)
+        s_keep30 = false;
     static bool s_debug = getenv("B3_INTERPDEBUG") != NULL;
     if (s_debug && PortFrameNumber() % 300 == 0)
         fprintf(stderr, "deburn3: interp check frame %lu rate %.1f mode %d state %d loading %d local %d current +0x%X "
@@ -1709,8 +1832,9 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     static bool s_wasOn;
     if (on != s_wasOn) {
         s_wasOn = on;
-        fprintf(stderr, "deburn3: interp %s at frame %lu (%.1f Hz; %lu extra frames so far)\n", on ? "on" : "off",
-                (unsigned long)PortFrameNumber(), PortInterpRateHz(), (unsigned long)s_extraCount);
+        fprintf(stderr, "deburn3: interp %s at frame %lu (%.1f Hz%s; %lu extra frames so far, %lu 30 Hz periods "
+                "without theirs)\n", on ? "on" : "off", (unsigned long)PortFrameNumber(), PortInterpRateHz(),
+                s_keep30 ? ": the 30 Hz mode at 60 Hz" : "", (unsigned long)s_extraCount, s_keep30Skipped);
     }
     if (!on) {
         s_prev.valid = s_cur.valid = false;
@@ -1765,7 +1889,10 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     s_simEnd = s_simStart + period;
     s_scheduled = true;
     s_frameActive = true;
-    DrawExtras();
+    if (s_keep30)
+        DrawKeep30();
+    else
+        DrawExtras();
     return frames;
 }
 
@@ -1785,11 +1912,15 @@ void PortInterpAfterShow(int camera, int dev, int flags)
 // end of its simulation period, so the next steps start on time; 0 = at once)
 double PortInterpTrueFrameAt()
 {
-    if (!s_frameActive || PortVirtualClock() || PortSettingsGet().vsync)
+    if (!s_frameActive)
+        return 0.0;
+    if (s_keep30)
+        return s_trueAt;   // one blank after the extra frame (DrawKeep30)
+    if (PortVirtualClock() || PortSettingsGet().vsync)
         return 0.0;
     return s_simEnd;
 }
 
 // device.cpp: the game's own frame of an interpolated race frame is drawn but not presented (its period's extra
-// frames were)
-bool PortInterpHideTrueFrame() { return s_frameActive && s_extrasThisFrame > 0 && !s_extra; }
+// frames were); in the 30 Hz mode kept at 60 Hz it is presented after its one extra frame (DrawKeep30)
+bool PortInterpHideTrueFrame() { return s_frameActive && s_extrasThisFrame > 0 && !s_extra && !s_keep30; }

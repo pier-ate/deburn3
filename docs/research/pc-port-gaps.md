@@ -119,9 +119,12 @@ formats and open modes (port/rw/audio).
   compared with the original in xemu (port-testing.md "Unlocks and forced results"). ~~Still never reached: a
   Face-Off result in a scripted scene~~ **`face_off` since agent 49** (LAKESIDE GETAWAY FACE-OFF 1, YOU WON, FACE OFF
   RESULTS; CLOSE against the original).
-- 60 Hz crash cameras run some per-Swap code twice as often: particle pools, a few random generators
+- ~~60 Hz crash cameras run some per-Swap code twice as often: particle pools, a few random generators
   (g_rand4A1BE0, g_random40FBB8, g_random47A078, g_feRandom). Positions and scores match; later gameplay use of
-  those generators has not been traced (agent 36).
+  those generators has not been traced (agent 36).~~ **Fixed (agent 48, 2026-11-27)**: the game keeps its 30 Hz mode
+  and the port presents an interpolated frame between its Swaps; all 15 global generators logged, the state log and the
+  data range match the option off (pc-port.md "60 Hz crash cameras: per-Swap code"). g_feRandom fed the front end's
+  random event cars / tracks / hints, so with the old option those differed after any crash camera.
 
 ## Testing: what we have, and ideas from takedawn's testing.md
 

@@ -45,10 +45,9 @@ uint32_t PortFrameNumber() { return g_xd3d.frame; }
 static uint32_t s_vblanks;
 uint32_t PortVblankNumber() { return s_vblanks; }
 
+// (CRASH CAMERAS 60 Hz keeps these two blanks: interp.cpp presents an extra frame in the first, agent 48)
 static unsigned BlanksPerSwap()
 {
-    if (PortKeep60Hz())
-        return 1;   // CRASH CAMERAS 60 Hz: the 30 Hz mode's Swaps wait one blank (its timer takes one step: interp.cpp)
     switch (D3D__RenderState[0x7F] & 0x7FFFFFFF) {   // the interval, without the IMMEDIATE bit
     case 2: return 2;
     case 3: return 3;
@@ -463,12 +462,23 @@ double PortPresentClock()
         double rate = PortInterpRateHz();
         return rate > 0.0 ? s_presents / rate : s_vblanks / 59.94;
     }
-    static LARGE_INTEGER s_freq;
-    if (!s_freq.QuadPart)
+    // Seconds since the first call, from whole seconds and the remainder as 32-bit integers (agent 48): the plain
+    // `(double)now / (double)freq` of the raw counter came out in steps of 1/32 s (461968.7 s of uptime: a float's
+    // resolution there; the 32-bit build converts and divides 64-bit integers on the x87, whose precision the game
+    // side may leave at 24 bits), so every real-clock wait on this clock (FRAME RATE without VSync, CRASH CAMERAS
+    // 60 Hz) landed on a 32 ms grid.
+    static LARGE_INTEGER s_freq, s_base;
+    if (!s_freq.QuadPart) {
         QueryPerformanceFrequency(&s_freq);
+        QueryPerformanceCounter(&s_base);
+    }
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
-    return (double)now.QuadPart / (double)s_freq.QuadPart;
+    LONGLONG t = now.QuadPart - s_base.QuadPart;
+    if (s_freq.QuadPart > 0x7FFFFFFF)   // (not on current Windows: 10 MHz)
+        return (double)t / (double)s_freq.QuadPart;
+    int secs = (int)(t / s_freq.QuadPart), rem = (int)(t % s_freq.QuadPart);
+    return (double)secs + (double)rem / (double)(int)s_freq.QuadPart;
 }
 
 void PortPresentWaitUntil(double t)
@@ -568,6 +578,8 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         // an extra, interpolated frame (port/render/interp.cpp): present only. No frame or vertical-blank count, so
         // the game's clock, the scripted input, the null audio output, screenshots and exits stay on the simulation
         // frames. $B3_SHOTEXTRA=<frame>[,..]: the extra presents after those simulation frames as shot_<frame>_<k>.png
+        if (double at = PortInterpExtraAt())
+            PortPresentWaitUntil(at);
         PerfOverlayBeforePace();
         s_paceEnd = std::chrono::steady_clock::now();
         gfx::Present();

@@ -23,11 +23,15 @@ bool PortInterpHideTrueFrame();
 // The current Swap presents an extra (interpolated) frame: present only, no frame / vertical-blank count, no
 // scripted input, screenshots or exits (device.cpp).
 bool PortInterpExtraFrame();
+// When the current extra frame is presented (present clock; 0 = at once): CRASH CAMERAS 60 Hz on the real clock
+// without FIFO pacing waits for the period's start after the extra frame's render (device.cpp).
+double PortInterpExtraAt();
 // Called by RwCameraSetup (port/rw/bacamera.cpp) after the game's Swap at the end of CB3Game::Update: the race
 // frame is over.
 void PortInterpAfterShow(int camera, int dev, int flags);
 
-// The game's 30 Hz mode kept at 60 Hz (PortSettings::crash60): one 1/60 s step and one vertical blank per Swap.
+// The game's 30 Hz mode kept at 60 Hz (PortSettings::crash60): the game keeps its two steps and two vertical blanks
+// per Swap; interp.cpp presents an extra frame halfway between the last two states in the first blank (agent 48).
 bool PortKeep60Hz();
 
 // port/xd3d/device.cpp: the clock the interpolation schedules presents on, in seconds: the real counter, or with
@@ -37,5 +41,5 @@ double PortPresentClock();
 uint32_t PortPresentNumber();
 // device.cpp: waits until the present clock reaches `t` (real clock only; the virtual clock does not wait).
 void PortPresentWaitUntil(double t);
-// device.cpp: the vertical blanks the game asked the current Swap to wait (render state 0x7F; 1 with PortKeep60Hz).
+// device.cpp: the vertical blanks the game asked the current Swap to wait (render state 0x7F).
 unsigned PortBlanksPerSwap();
