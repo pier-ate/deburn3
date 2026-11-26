@@ -112,4 +112,4 @@ seen in agent 29's 15-hour soak test, where scripted inputs drove the wrong way.
 before.
 
 **Not fixed, on purpose:** it is faithful. A PC-only rescue (notice the car respawning with no ground under it and
-put it on the road ahead) is possible as an option, but has not been asked for.
+put it on the road ahead) was considered and declined (2026-11-26): the loop stays.
