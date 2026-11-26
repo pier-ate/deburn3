@@ -127,8 +127,20 @@ What we already have:
   advantage.
 - The soak runner (build/agent_port29) and the static checkers.
 
-What is missing is mostly **packaging**: every agent builds its own runner and scripts under build/agent_portNN/,
-so nothing re-runs automatically. Ideas worth adopting from takedawn:
+**Done (agent 41, 2026-11-26): `tools/porttest.py`, docs/research/port-testing.md.** Items 1, 2, 3 and 5 below and
+most of 4 are in it: event-anchored scene scripts in the port (`$B3_TESTSCRIPT`, port/platform/testscript.cpp: waits
+on the current screen, the task, the race clock, the HUD flag, files, memory; press-until-accepted; menu cursors;
+named shot windows; `$B3_EVENTS` logs), eight scenes (boot, Driver Details pages, Single Event race with pause and
+the PC SETTINGS pages, front-end PC SETTINGS, Crash to CRASH RESULTS, Road Rage, split screen, World Tour from a
+save), a port baseline and xemu references (build/porttest/refs/, outside git) with EXACT / CLOSE / FAIL / KNOWN /
+SKIP verdicts, masks and neighbouring-frame windows, a determinism mode, options on vs off (state hashes), movies
+against FFmpeg, `$B3_FRAMETIME` statistics, and headless unit tests (settings round trip, b3port.ini migration, key
+map, mixer category routing). The full suite runs in about 45 s. Still open: save safety (4), the release smoke
+test (6), the bug-report bundle (7), the change-report rule (8); xemu references for split screen and a progressed
+World Tour.
+
+The original list (the packaging was missing: every agent built its own runner under build/agent_portNN/). Ideas
+worth adopting from takedawn:
 
 1. **A golden-screenshot suite** (a tools/portgolden.py):
    - named scenes (title, main menu, garage, race start, race HUD, pause, Crash results, split screen, each PC

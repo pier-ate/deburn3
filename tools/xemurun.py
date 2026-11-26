@@ -500,6 +500,12 @@ def screenshot(pid, path):
         from PIL import Image
         Image.frombuffer("RGB", (w, h), raw, "raw", "BGRX", 0, 1).save(path, quality=85)
         return path
+    try:                                        # PNG through PIL when it is there (--shot-at: lossless, fast)
+        from PIL import Image
+        Image.frombuffer("RGB", (w, h), raw, "raw", "BGRX", 0, 1).save(path)
+        return path
+    except ImportError:
+        pass
     rows = b"".join(b"\0" + bytes(px for i in range(0, w * 4, 4) for px in (raw[y * w * 4 + i + 2], raw[y * w * 4 + i + 1], raw[y * w * 4 + i]))
                     for y in range(h))
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + \
@@ -790,6 +796,12 @@ def main(argv=None):
                     help="log N dwords (default 4) of guest memory at WHEN = [race+|stepN+]T, the guest halted. ADDR is "
                          "0xVA[+0xN] or a map symbol; a leading * reads the dword there as the address first (a "
                          "pointer), @0xOFF is added after. E.g. --peek step12+30:*0x73A1A8@0x40:12 (racer 0)")
+    ap.add_argument("--shot-at", action="append", default=[], metavar="WHEN[/N/EVERY]:NAME",
+                    help="(tools/porttest.py) a lossless PNG of the window named NAME.png in the run directory at "
+                         "WHEN = [race+|stepN+]T; /N/EVERY takes N shots EVERY s apart as NAME.0.png .. (a window of "
+                         "neighbouring frames); logged as 'NAMED SHOT NAME path'")
+    ap.add_argument("--stop-after-shots", action="store_true",
+                    help="end the run once every --shot-at shot is taken")
     ap.add_argument("--mem-watch", action="append", default=[], metavar="SPEC",
                     help="live memory watch (tools/memwatch.py): EXPR[:TYPE[:LABEL]], e.g. 0x54FFA0+0x8E4:byte:state "
                          "or *0x4D532C+0xC. Every 1/--mem-watch-hz s the guest is halted, all watches are read in that "
@@ -1162,6 +1174,14 @@ def main(argv=None):
                 raise SystemExit(f"bad --peek {p!r}: want [race+|stepN+]T:[*]ADDR[@0xOFF][:N]")
             peeks.append([int(m.group(2)) if m.group(2) else m.group(1), float(m.group(3)), m.group(4),
                           int(m.group(5) or 4), False])
+        # --shot-at WHEN[/N/EVERY]:NAME (porttest.py): [base, T, name, n, every, taken]
+        named_shots = []
+        for p in a.shot_at:
+            m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+)(?:/(\d+)/([0-9.]+))?:([\w.-]+)$", p)
+            if not m:
+                raise SystemExit(f"bad --shot-at {p!r}: want [race+|stepN+]T[/N/EVERY]:NAME")
+            named_shots.append([int(m.group(2)) if m.group(2) else m.group(1), float(m.group(3)), m.group(6),
+                                int(m.group(4) or 1), float(m.group(5) or 0), 0])
 
         def poke_base(p):
             """Seconds since t0 that a --poke's T counts from, or None while that point isn't reached yet."""
@@ -1425,6 +1445,17 @@ def main(argv=None):
                 g.resume(r["eip"], bps)
                 memw.record(res, (time.perf_counter() - ts) * 1000)
                 continue
+            sdue = next((s for s in named_shots if s[5] < s[3] and poke_base(s) is not None
+                         and time.time() - t0 >= s[1] + s[4] * s[5] + poke_base(s)), None)
+            if sdue is not None:                # --shot-at: no guest stop (PrintWindow of the window, as --shots)
+                nm = sdue[2] if sdue[3] == 1 else f"{sdue[2]}.{sdue[5]}"
+                sp = screenshot(proc.pid, os.path.join(rundir, nm + ".png"))
+                sdue[5] += 1
+                report(f"NAMED SHOT {nm} {os.path.relpath(sp, ROOT) if sp else 'FAILED'}", shot=False)
+                if a.stop_after_shots and all(s[5] >= s[3] for s in named_shots):
+                    report("all named shots taken: --stop-after-shots", shot=False)
+                    break
+                continue
             kdue = next((p for p in peeks if not p[4] and poke_base(p) is not None
                          and time.time() - t0 >= p[1] + poke_base(p)), None)
             if kdue is not None:                # --peek: the guest halted as for --poke; log dwords, resume
@@ -1488,6 +1519,9 @@ def main(argv=None):
             for p in peeks:
                 if not p[4] and poke_base(p) is not None:
                     wait = min(wait, p[1] + poke_base(p) - (time.time() - t0))
+            for s in named_shots:
+                if s[5] < s[3] and poke_base(s) is not None:
+                    wait = min(wait, s[1] + s[4] * s[5] + poke_base(s) - (time.time() - t0))
             if memw is not None:
                 wait = min(wait, memw.wait())
             if rec:

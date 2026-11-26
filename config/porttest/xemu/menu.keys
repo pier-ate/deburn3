@@ -1,0 +1,21 @@
+# tools/porttest.py reference macro (from agent 31's xsl.keys): the original, intro skipped, title, NEW PROFILE
+# without saving (autosave disabled: YES), main menu. Anchors: steps 1-2 the intro movies, 3 the title (BuildTitle
+# 0xEE710), 4 the SELECT OPTION box (0xD0890), 5 the name keyboard (0xCE2B0), 6-7 the save / autosave questions,
+# 8 the main menu (screen g_screenMgr+0x0).
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box (load / new): down = NEW PROFILE
++1.20:down*0.10
++2.40:start*0.10
+@0xce2b0:1    # step 5: name keyboard: Done
++12.00:a*0.30
+@0xd0890:1    # step 6: save question: NO
++8.00:a*0.30
+@0xd0890:1    # step 7: autosave question: YES
++8.00:up*0.15
++14.00:a*0.30
+@screen=0x559390+0x0:1    # step 8: main menu C_vt_003ABFEC

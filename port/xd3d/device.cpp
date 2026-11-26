@@ -7,6 +7,7 @@
 
 #include <port/interp.h>
 #include <port/settings.h>
+#include <port/testscript.h>
 #include <port/window.h>
 
 #include <stdio.h>
@@ -323,6 +324,36 @@ static void Screenshot(DWORD frame, int sub = -1)
     }
 }
 
+// A named shot for $B3_TESTSCRIPT's `shot` (port/platform/testscript.cpp): shot_<name>.png, and out_<name>.png with
+// $B3_SHOTOUTPUT
+void PortScreenshotNamed(const char *tag)
+{
+    UINT w = gfx::ScaledW(XWidthOf(&g_xd3d.backBuffer)), h = gfx::ScaledH(XHeightOf(&g_xd3d.backBuffer));
+    std::vector<uint8_t> px((size_t)w * h * 4);
+    char name[200];
+    snprintf(name, sizeof name, "shot_%s.png", tag);
+    if (gfx::ReadBackBuffer(px.data(), w, h) && gfx::WritePng(name, px.data(), w, h))
+        fprintf(stderr, "deburn3: wrote %s frame %lu\n", name, (unsigned long)g_xd3d.frame);
+    else
+        fprintf(stderr, "deburn3: no screenshot %s (backend %s)\n", name, gfx::BackendName());
+    uint32_t ow, oh;
+    if (getenv("B3_SHOTOUTPUT") && gfx::OutputSize(&ow, &oh)) {
+        std::vector<uint8_t> op((size_t)ow * oh * 4);
+        snprintf(name, sizeof name, "out_%s.png", tag);
+        if (gfx::ReadOutput(op.data(), ow, oh) && gfx::WritePng(name, op.data(), ow, oh))
+            fprintf(stderr, "deburn3: wrote %s (%ux%u)\n", name, ow, oh);
+    }
+}
+
+void PortExitRun(int code)
+{
+    fprintf(stderr, "deburn3: exiting after frame %lu (code %d)\n", (unsigned long)g_xd3d.frame, code);
+    fflush(stderr);
+    PortFrameTimeFlush();
+    gfx::Shutdown();
+    _exit(code);
+}
+
 // Frame pacing. The game's frame timer (CFrameTimer::Update 0x1B58E0) only catches up when it falls behind: it never
 // waits, because on the Xbox the swap waited for the NTSC vertical blank (59.94 Hz). The PC's present waits for the
 // monitor's refresh (or nothing with VSync off), so the swap paces itself to the Xbox rate: the frame limiter
@@ -541,6 +572,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         s_paceEnd = std::chrono::steady_clock::now();
         gfx::Present();
         s_presents++;
+        PortFrameTimePresent(true);   // $B3_FRAMETIME (port/platform/testscript.cpp)
         static DWORD s_extraOf, s_extraK;
         if (s_extraOf != g_xd3d.frame) {
             s_extraOf = g_xd3d.frame;
@@ -575,6 +607,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     if (!hidden) {
         gfx::Present();
         s_presents++;
+        PortFrameTimePresent(false);   // $B3_FRAMETIME (port/platform/testscript.cpp)
     }
     g_xd3d.frame++;
     s_vblanks += blanks;
@@ -691,6 +724,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
         g_xd3d.shotRequest = false;
         Screenshot(g_xd3d.frame);
     }
+    PortTestScriptFrame();   // $B3_TESTSCRIPT / $B3_EVENTS (port/platform/testscript.cpp)
     if ((s_numShots && g_xd3d.frame >= s_lastShot) || (s_exitAt && g_xd3d.frame >= s_exitAt)) {
         fprintf(stderr, "deburn3: exiting after frame %lu\n", (unsigned long)g_xd3d.frame);
         fflush(stderr);

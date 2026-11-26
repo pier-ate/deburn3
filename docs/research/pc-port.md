@@ -310,6 +310,8 @@ and widescreen".)
 - **Run aids:** `B3_GFX=vulkan|headless`, `B3_RES_SCALE` / `B3_RES_HEIGHT` / `B3_WIDESCREEN` (agent 13, "Internal
   resolution and widescreen"), `B3_SCREENSHOT=n[,m]` (writes `shot_<n>.png` and exits after the last),
   `B3_FRAMES=n`, `B3_INPUT=frame:[pad/]button[:frames],..` (scripted pads, also headless; `900:1/a` = pad 1),
+  `B3_TESTSCRIPT=<file>` / `B3_EVENTS=1|2` / `B3_FRAMETIME=<csv>` (agent 41: event-anchored scene scripts, game
+  event lines, per-present times; port/platform/testscript.cpp, docs/research/port-testing.md),
   `B3_INPUTLOG=1`,
   `B3_DRAWLOG=<frames>`, `B3_WATCH=va,..`, `B3_VSYNC=0`, `B3_VK_VALIDATION=1`, `B3_CACHE`, `B3_DXC`.
 - **Deps** (`tools/portdeps.py`, pinned with SHA-256 in `tools/portdeps.lock`, into `build/port/deps/`): Vulkan-Headers

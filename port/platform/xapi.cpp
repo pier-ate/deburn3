@@ -5,6 +5,7 @@
 // Settings: an English, North American, NTSC console with stereo audio (the defaults the game handles best).
 #include <xtl.h>
 #include <port/settings.h>
+#include <port/testscript.h>
 
 #include <ctype.h>
 #include <stdio.h>
@@ -64,6 +65,7 @@ extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share,
     static int s_log = getenv("B3_FILELOG") ? 1 : 0;   // $B3_FILELOG=1: every file the game opens
     if (s_log)
         fprintf(stderr, "deburn3: open %s -> %s\n", name, h == INVALID_HANDLE_VALUE ? "missing" : "ok");
+    PortTestScriptFileOpened(name);   // `file:` conditions of $B3_TESTSCRIPT (port/platform/testscript.cpp)
     if (h == INVALID_HANDLE_VALUE) {
         // the files a run misses (the first 64): what to extract from the disc next (tools/xdvdfs.py)
         static int misses;

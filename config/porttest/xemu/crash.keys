@@ -1,0 +1,40 @@
+# tools/porttest.py reference macro: menu.keys (NEW PROFILE without saving), then SINGLE EVENT > CRASH > junction >
+# car > (the crash-training video, ~128 s: --macro-timeout 200) > the junction's intro card > the crash > the score >
+# CRASH RESULTS.
+# Steps: 1-8 as menu.keys, 9 the main-menu cursor, 10 SELECT MODE, 11 its cursor (3 = CRASH), 12 JUNCTION SELECTION,
+# 13 SELECT CAR, 14 the intro card (g_screenMgr+0xC14), 15 the crash (+0xC0C), 16 the score (+0xD90), 17 CRASH
+# RESULTS (+0xD28).
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box (load / new): down = NEW PROFILE
++1.20:down*0.10
++2.40:start*0.10
+@0xce2b0:1    # step 5: name keyboard: Done
++12.00:a*0.30
+@0xd0890:1    # step 6: save question: NO
++8.00:a*0.30
+@0xd0890:1    # step 7: autosave question: YES
++8.00:up*0.15
++14.00:a*0.30
+@screen=0x559390+0x0:1    # step 8: main menu C_vt_003ABFEC
+~2.50:screen=0x559390+0x0@0x14/2==1:down*0.10    # step 9: main-menu cursor 1 = SINGLE EVENT
++1.00:a*0.10
+@screen=0x559390+0x214:1    # step 10: SELECT MODE C_vt_003ABE1C
+~2.00:0x5595F2/2==3:down*0.10    # step 11: SELECT MODE's cursor (word +0x4E) 3 = CRASH
++1.50:a*0.10
+@screen=0x559390+0x3304:1    # step 12: JUNCTION SELECTION C_vt_003ABEBC
++3.50:a*0.10
+@screen=0x559390+0x2b8:1    # step 13: SELECT CAR C_vt_003AC044
++3.50:a*0.10
+@screen=0x559390+0xc14:1    # step 14: the junction's intro card C_vt_003AC00C
++3.00:a*0.10
+@screen=0x559390+0xc0c:1    # step 15: the crash C_vt_003AC054
++1.00:a*0.10
++2.00:rt*25
+@screen=0x559390+0xd90:1    # step 16: the score over the crash C_vt_003AC0A4
++4.00:a*0.10
+@screen=0x559390+0xd28:1    # step 17: CRASH RESULTS C_vt_003ABE3C

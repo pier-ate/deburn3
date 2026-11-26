@@ -1,0 +1,4 @@
+# tools/porttest.py reference macro: the boot movies, not skipped: shots from the first write of the movie screen
+# g_screenMgr+0x37F8 (the EA logo, englis30.xmv, then the Criterion logo, cri_rw30.xmv), for the movie geometry /
+# colour check (the original vs the port vs FFmpeg's decode).
+@screen=0x559390+0x37f8:1    # step 1: the intro movies

@@ -12,6 +12,7 @@
 // key for the PC SETTINGS bindings screen's capture (e.g. 9000:key9 = F).
 // The keyboard map comes from the settings (port/include/port/settings.h: deburn3.ini [keys]).
 #include <port/settings.h>
+#include <port/testscript.h>
 #include <port/window.h>
 
 #include <SDL3/SDL.h>
@@ -453,7 +454,8 @@ uint32_t PortPadsConnected()
     if (s_numScript < 0)
         ParseScript();
     uint32_t mask = 1;   // port 0: the keyboard (and the scripted input) is always there
-    bool host = s_numScript == 0 || (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
+    bool host = (s_numScript == 0 && !PortTestScriptActive()) ||
+                (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
     if (s_window && host)
         for (int i = 0; i < 4; i++)
             if (s_gamepads[i])
@@ -472,12 +474,14 @@ void PortPadRead(uint32_t port, PortPadState *out)
     // run) unless $B3_HOSTINPUT=1.
     static int s_host_ok = -1;
     if (s_host_ok < 0)
-        s_host_ok = s_numScript == 0 || (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
+        s_host_ok = (s_numScript == 0 && !PortTestScriptActive()) ||
+                    (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
     if (s_window && s_host_ok) {
         SDL_LockMutex(s_lock);
         *out = s_host[port];
         SDL_UnlockMutex(s_lock);
     }
+    PortTestScriptPad(port, out);   // $B3_TESTSCRIPT's presses (port/platform/testscript.cpp)
     if (s_numScript > 0) {
         uint32_t f = PortFrameNumber();
         // `r<step>` presses: the world clock (g_worldTime, reset when a race starts) in steps, once it has gone back

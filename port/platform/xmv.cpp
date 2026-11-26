@@ -28,6 +28,7 @@
 
 #include "../audio/ffmpeg/b3xmv.h"
 #include <port/settings.h>
+#include <port/testscript.h>
 #include <port/window.h>
 
 #if defined(_MSC_VER)
@@ -204,6 +205,7 @@ extern "C" HRESULT __stdcall XMVDecoder_CreateDecoderForFile(DWORD flags, LPCSTR
     d->start = -1;
     strncpy(d->name, file ? file : "?", sizeof d->name - 1);
     *out = d;
+    PortTestScriptFileOpened(file);   // `file:` conditions / B3_EVENTS=2 (port/platform/testscript.cpp; porttest movies)
     char path[MAX_PATH];
     const char *off = getenv("B3_XMV");
     if (file && !(off && *off == '0') && LoadDecoder())

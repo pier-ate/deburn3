@@ -1,0 +1,932 @@
+# tools/porttest.py scenes (docs/research/port-testing.md).
+#
+# Each [[scene]] is one run of the port from a fresh HDD copy with its own `script` (the $B3_TESTSCRIPT language of
+# port/platform/testscript.cpp; `use <macro>` pulls in a [macros] entry). Screens are named by their offset in
+# g_screenMgr 0x559390 (`screen=+0x31E4`), as xemurun's `screen=0x559390+0x31e4` anchors on the original.
+# `shot NAME N EVERY` takes N shots EVERY frames apart (a window: the best-matching pair counts).
+# [scene.xemu]: the original's macro (tools/xemurun.py --keys-file) and its shots (--shot-at WHEN/N/EVERY: NAME);
+# references in build/porttest/refs/xemu/<scene>/ (never in git: game imagery).
+# masks: {shot = [[x, y, w, h], ..]} in 640x480 pixels, zeroed on both sides ("*" = every shot of the scene);
+# xemu_masks add to them for the comparison with the original. known / xemu_known: {shot = "why"}: a FAIL there is
+# reported as KNOWN.
+
+[settings]
+frame_cap = 40000        # B3_FRAMES: the port ends the run there whatever the script does
+timeout_s = 420          # wall clock per run
+hang_s = 60              # no new log line for this long = HANG (the port prints a line every 300 frames)
+hangdump_s = 20          # B3_HANGDUMP: the port's own watchdog
+statelog = 60            # B3_STATELOG: a state line every 60 steps (race: world time; front end: g_frameCount)
+xmv_frames = 0           # B3_XMV_FRAMES: 0 = movies at their real length (the scripts skip the intro with A, as
+                         # the xemu macros do), so menu backdrops show the same movie frames as the original
+timing_scene = "race"    # porttest.py timing: the scene, measured from its timing_from mark
+
+[settings.hdd_sources]   # `porttest.py init`: pinned saves for the scenes, copied outside git
+"build/porttest/hdd/saved1" = "build/agent_port15/hdd_save1"
+
+# ------------------------------------------------------------------------------------------- compare settings
+# mad: mean absolute difference per channel (0-255); over: share of pixels whose largest channel difference is
+# above tol; tile: the worst 64x64 tile's mean difference. All three within limits = CLOSE; identical = EXACT.
+[compare.baseline]       # the port against its own earlier run: deterministic, so nearly exact
+mad = 0.5
+over = 0.005
+tile = 4.0
+tol = 16
+# state fields not compared against a baseline made by another build: `widgets` hashes the raw bytes of the HUD /
+# front-end widget ranges (interp.cpp kRanges: 0x3FD460.., 0x54F900..) and `ui` mixes in the 2D nodes' addresses;
+# both hold values that move with a relink (port-side pointers / allocations: on 2026-11-26 a rebuild with other
+# agents' port changes made every `widgets` sample and the `ui` hash on the PC SETTINGS rows / pause menu differ while
+# every picture stayed EXACT). "ui:count" keeps the node count. determinism (one exe) compares everything.
+state_exclude = ["widgets", "ui:count"]
+
+[compare.determinism]
+mad = 0.5
+over = 0.005
+tile = 4.0
+tol = 16
+
+[compare.xemu]           # the port against the original: another renderer, a window capture, timing noise
+mad = 14.0
+over = 0.30
+tile = 45.0
+tol = 40
+
+# ------------------------------------------------------------------------------------------- state noise
+# Known state differences (porttest options / determinism / check): race `state` lines of the intro fly-by.
+[[known_state]]
+kind = "race"
+fields = ["cam", "cars", "traffic"]    # cumulative hashes: cars includes the camera, traffic includes both
+max_time = 4.1
+why = "the race intro fly-by's first 4 s differ run to run (pc-port.md 'High refresh rate': the noise floor)"
+
+# ------------------------------------------------------------------------------------------- options (on vs off)
+# Compared: the race lines (keyed on world time) of the options suite's scenes. Front-end lines (keyed on
+# g_frameCount) are left out by default (kinds): an option that changes the frames per step (CRASH CAMERAS) moves
+# every later frame-counted script step, and the PC SETTINGS pages show the option's own value. `fields` limits the
+# compared fields (units: the HUD's text changes by design).
+[options.frame_rate]
+env = { B3_REFRESH = "144" }
+desc = "FRAME RATE 144 (interpolated extra frames): game state must not change"
+[options.crash_cameras]
+env = { B3_CRASH60 = "1" }
+desc = "CRASH CAMERAS 60 Hz"
+[options.crash_cameras_frame_rate]
+env = { B3_CRASH60 = "1", B3_REFRESH = "144" }
+desc = "CRASH CAMERAS + FRAME RATE 144"
+[options.aa]
+env = { B3_AA = "4" }
+desc = "anti-aliasing 4x"
+[options.widescreen]
+env = { B3_WIDESCREEN = "1" }
+desc = "widescreen"
+# the crash / Impact Time camera (race t 28-31 s) is placed differently: PlaceAt 0x162A90 (cameratuning.cpp)
+# casts the view frustum's corners using the lens aspect, which the widescreen flag changes, so the camera stops at
+# another surface. Car 0's position and the extra items stay equal (the cars / traffic hashes include the camera).
+[[options.widescreen.known_state]]
+kind = "race"
+fields = ["cam", "cars", "traffic"]
+why = "the game's camera collision uses the lens aspect (PlaceAt 0x162A90, src/camera/cameratuning.cpp): game behaviour"
+[options.hud43]
+env = { B3_HUD43 = "1" }
+desc = "HUD at 4:3"
+[options.units]
+env = { B3_UNITS = "1" }
+desc = "metric units"
+fields = ["cam", "cars", "traffic", "pos", "extra"]   # the 2D (ui / widgets) shows kph by design
+
+# ------------------------------------------------------------------------------------------- movies
+[movies]                 # porttest.py movies: the boot movies played whole (no skipping), a shot every `every` frames
+fps = 60.0               # FFmpeg resamples the decode to this rate by the frames' time stamps (frame j at j / fps s)
+mad = 14.0               # worst best-match MAD allowed per shot (pictures compared at compare_size). FFmpeg's
+                         # YUV -> RGB differs from the Xbox's in saturated blues: englis30 (the EA logo) is ~7 MAD
+                         # from FFmpeg's decode in the port AND in the original (xemu vs port: 1.9), cri_rw30 ~1
+compare_size = [160, 120]   # small pictures: the comparison is about which frame shows when, not detail
+jump = 3                 # an offset change of more than this many 60 Hz frames between shots is a jump
+tie = 0.25               # decoded frames within this MAD of the best make the offset ambiguous (still frames)
+full_screen = ["englis30", "cri_rw30"]   # movies shown full screen at boot (Titles30 is the title's backdrop)
+every = 7
+frame_cap = 2400
+script = """
+timeout 2300
+wait screen=+0x37F8
+frames 2000
+"""
+
+# ------------------------------------------------------------------------------------------- units (headless)
+[units]
+# DRIVER DETAILS > SETTINGS > PC SETTINGS > GRAPHICS: anti-aliasing one step right (Off -> FXAA), A = Confirm (the
+# settings file is written)
+confirm_script = """
+use newprofile
+cursor 0x5593A4/2 4 up down
+press a until screen=+0x2F0 every 120
+wait phase=5
+cursor 0x559684 4 up down
+press a until screenchanged every 120
+wait phase=5
+frames 30
+press down
+frames 20
+press down
+frames 20
+press down
+frames 20
+press down
+frames 30
+press a until screenchanged every 120
+frames 90
+press down
+frames 30
+press a
+frames 90
+press right
+frames 30
+press a
+frames 90
+"""
+# the main menu with its music, then a Single Event race's first seconds (engines, crashes: the game category)
+audio_script = """
+use newprofile
+frames 600
+use single_event
+press a until screen=+0x2340 every 120
+wait phase=5
+press a until screen=+0x2B8 every 120
+wait phase=5
+frames 60
+use race_start
+wait racestep>=120
+hold rt 0
+wait racestep>=900
+"""
+[units.mutate]           # values the round trip must keep (written as the port writes them)
+"graphics.anisotropic" = "4"
+"graphics.sharpening" = "35"
+"graphics.bloom" = "60"
+"graphics.motion_blur" = "40"
+"graphics.vehicle_detail" = "1"
+"gameplay.units" = "1"
+"audio.music_volume" = "70"
+"audio.announcer_volume" = "55"
+"keys.a" = "F"
+"keys.start" = "Tab"
+
+# ------------------------------------------------------------------------------------------- macros
+[macros]
+# boot to the title, then NEW PROFILE without saving (autosave disabled), as agent 31's xsl.keys does on the
+# original: both sides then play a fresh profile.
+newprofile = """
+timeout 3000
+wait screen=+0x37F8                 # the intro movies (C_vt_003AC06C): A skips them, as the xemu macro does
+press a until screen=+0x31E4 every 75 tries 12
+wait screen=+0x31E4                 # the title (C_vt_003ABF14)
+mark title
+frames 180
+shot title 3 24
+press start until screen=+0x3184 every 120
+wait phase=5
+press a until screen=+0x1810 every 120     # DRIVER DETAILS / NEW PROFILE: the name keyboard
+wait phase=5
+frames 120
+press a until mem:0x55682A/2==1 every 120  # Done -> 'Would you like to save your profile?' (the box: g_widgetMgr+0x68F0)
+frames 90
+press a                             # NO -> 'Autosave will be disabled. Are you sure?'
+frames 150
+cursor 0x55682C/2 0 up down         # the box's cursor (0 = YES)
+frames 20
+press a until screen=+0x0 every 150        # the main menu (C_vt_003ABFEC)
+wait phase=5
+mark mainmenu
+"""
+
+# main menu -> SINGLE EVENT: SELECT MODE (cursor on RACE)
+single_event = """
+cursor 0x5593A4/2 1 up down         # the main menu's cursor (g_screenMgr +0x14): 1 = SINGLE EVENT
+press a until screen=+0x214 every 120      # SELECT MODE (C_vt_003ABE1C)
+wait phase=5
+frames 180
+shot se_mode 3 24
+"""
+single_event_mode2 = """
+cursor 0x5593A4/2 1 up down
+press a until screen=+0x214 every 120
+wait phase=5
+cursor 0x5595F2/2 2 up down         # SELECT MODE's cursor (the screen's word +0x4E): 2 = ROAD RAGE
+frames 30
+"""
+single_event_mode3 = """
+cursor 0x5593A4/2 1 up down
+press a until screen=+0x214 every 120
+wait phase=5
+cursor 0x5595F2/2 3 up down         # 3 = CRASH
+frames 60
+shot se_mode_crash 1
+"""
+
+# car select -> the race: the press, the race-training video of a fresh profile (unskippable), the race clock
+race_start = """
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+mark race
+wait racestep>=60
+shot race_intro 3 2
+"""
+race_drive = """
+wait racestep>=120
+hold rt 0                           # the accelerator from race step 120 (as agent 32's r120:rt)
+wait racestep>=1800
+wait hud                            # not inside a crash / Impact Time camera (g_hudHidden)
+frames 90
+mark race_hud
+shot race_hud 3 2
+release all
+"""
+
+# DRIVER DETAILS row k: the row's info panel, then its page (b back)
+dd_page0 = """
+cursor 0x559684 0 up down
+frames 72
+shot dd_0_menu 3 12
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot dd_0_page 3 12
+press b until screen=+0x2F0 every 120
+wait phase=5
+"""
+dd_page1 = """
+cursor 0x559684 1 up down
+frames 72
+shot dd_1_menu 3 12
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot dd_1_page 3 12
+press b until screen=+0x2F0 every 120
+wait phase=5
+"""
+dd_page2 = """
+cursor 0x559684 2 up down
+frames 72
+shot dd_2_menu 3 12
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot dd_2_page 3 12
+press b until screen=+0x2F0 every 120
+wait phase=5
+"""
+dd_page3 = """
+cursor 0x559684 3 up down
+frames 72
+shot dd_3_menu 3 12
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot dd_3_page 3 12
+press b until screen=+0x2F0 every 120
+wait phase=5
+"""
+dd_page4 = """
+cursor 0x559684 4 up down
+frames 72
+shot dd_4_menu 3 12
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot dd_4_page 3 12
+press b until screen=+0x2F0 every 120
+wait phase=5
+"""
+
+# PC SETTINGS top page (cursor on DISPLAY) -> each category page, B back (B cancels: nothing changes)
+pc_pages = """
+press a
+frames 90
+shot pc_display 1
+press b
+frames 90
+press down
+frames 30
+press a
+frames 90
+shot pc_graphics 1
+press b
+frames 90
+press down
+frames 30
+press a
+frames 90
+shot pc_audio 1
+press b
+frames 90
+press down
+frames 30
+press a
+frames 90
+shot pc_controls 1
+press b
+frames 90
+press down
+frames 30
+press a
+frames 90
+shot pc_gameplay 1
+press b
+frames 90
+"""
+
+# ------------------------------------------------------------------------------------------- scenes
+[[scene]]
+name = "boot"
+desc = "boot movies, the title, a fresh profile, the main menu"
+suite = ["quick", "full"]
+script = """
+use newprofile
+frames 180
+shot menu 3 24
+"""
+[scene.masks]
+menu = [[0, 380, 400, 92], [0, 370, 640, 22]]     # the EA Trax box (its clock) and the scrolling attract line
+[scene.xemu_known]
+title = "the title's backdrop movie is at another frame in the original's capture (movie start vs. the screen's build)"
+[scene.xemu]
+keys = "config/porttest/xemu/menu.keys"
+shots = { title = "step3+3.0/3/0.4", menu = "step8+3.0/3/0.4" }
+
+[[scene]]
+name = "driver_details"
+desc = "DRIVER DETAILS: the menu with each row's info panel, and the PROGRESS / REWARDS / RECORDS / PROFILE / SETTINGS pages"
+suite = ["quick", "full"]
+script = """
+use newprofile
+cursor 0x5593A4/2 4 up down
+press a until screen=+0x2F0 every 120       # DRIVER DETAILS (C_vt_003ABEE4); its cursor: the screen's dword +4
+wait phase=5
+use dd_page0
+use dd_page1
+use dd_page2
+use dd_page3
+use dd_page4
+cursor 0x559684 5 up down
+frames 72
+shot dd_5_menu 3 12
+cursor 0x559684 6 up down
+frames 72
+shot dd_6_menu 3 12
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92], [0, 362, 640, 26]]    # the EA Trax box; the scrolling 'BURNOUT 3 DRIVER DETAILS' ticker
+[scene.xemu_known]
+dd_4_page = "the port's SETTINGS page has the PC SETTINGS row (by design), so the list is laid out one row taller"
+[scene.xemu]
+keys = "config/porttest/xemu/driver_details.keys"
+timeout_s = 400
+[scene.xemu.shots]
+dd_0_menu = "step11+1.2/3/0.2"
+dd_0_page = "step12+2.0/3/0.2"
+dd_1_menu = "step14+1.2/3/0.2"
+dd_1_page = "step15+2.0/3/0.2"
+dd_2_menu = "step17+1.2/3/0.2"
+dd_2_page = "step18+2.0/3/0.2"
+dd_3_menu = "step20+1.2/3/0.2"
+dd_3_page = "step21+2.0/3/0.2"
+dd_4_menu = "step23+1.2/3/0.2"
+dd_4_page = "step24+2.0/3/0.2"
+dd_5_menu = "step26+1.2/3/0.2"
+dd_6_menu = "step27+1.2/3/0.2"
+
+[[scene]]
+name = "pc_settings_fe"
+desc = "front end: DRIVER DETAILS > SETTINGS > PC SETTINGS and its five pages (port only)"
+suite = ["full"]
+script = """
+use newprofile
+cursor 0x5593A4/2 4 up down
+press a until screen=+0x2F0 every 120
+wait phase=5
+cursor 0x559684 4 up down
+press a until screenchanged every 120       # SETTINGS
+wait phase=5
+frames 60
+shot settings 1
+press down
+frames 20
+press down
+frames 20
+press down
+frames 20
+press down
+frames 30
+shot settings_pc 1
+press a until screenchanged every 120       # PC SETTINGS
+frames 90
+shot pc_top 1
+use pc_pages
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+
+[[scene]]
+name = "race"
+desc = "Single Event race: SELECT MODE / OPTIONS / car select, the race intro, the HUD at 30 s, pause, PC SETTINGS in the pause menu, resume"
+suite = ["quick", "full", "options"]
+timing_from = "race_hud"
+# options compare only the part whose inputs are keyed on the race clock (from the race start to the HUD shot);
+# after it the pause / resume presses are frame-counted, which CRASH CAMERAS' extra Swaps shift
+option_marks = ["race"]
+script = """
+use newprofile
+use single_event
+press a until screen=+0x2340 every 120      # SELECT OPTIONS (C_vt_003ABF1C)
+wait phase=5
+frames 180
+shot se_options 3 24
+press a until screen=+0x2B8 every 120       # SELECT CAR (C_vt_003AC044)
+wait phase=5
+frames 180
+shot car_select 3 24
+use race_start
+use race_drive
+press start until pause every 60
+wait phase=5
+frames 120
+shot pause 3 24
+cursor 0x5593E8/2 4 up down                 # the pause menu's cursor (g_screenMgr+0x54 +4): PC SETTINGS (port row)
+frames 30
+shot pause_pc_row 1
+press a until screenchanged every 120
+frames 90
+shot pause_pc_top 1
+use pc_pages
+press start until nopause every 120         # Start resumes from any page
+hold rt 0
+wait racestep>=2700 timeout 6000
+mark race_resumed
+shot race_resumed 3 2
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.known]
+race_intro = "the intro fly-by is not repeatable run to run (state noise in its first 4 s: [[known_state]])"
+[scene.xemu_known]
+car_select = "the turntable's angle and the title's slide-in follow the clock (agent 27: 'turntable angle = timing')"
+race_intro = "the intro fly-by camera is clock-driven: another moment than the port's frame"
+race_hud = "a different moment of the race (xemu keys run on the wall clock): traffic, rivals and the car's place differ"
+pause = "the port's pause menu has the PC SETTINGS row (by design) and the race behind it is at another moment"
+[scene.xemu]
+keys = "config/porttest/xemu/race.keys"
+timeout_s = 420
+args = ["--macro-timeout", "200"]
+[scene.xemu.shots]
+se_mode = "step10+3.0/3/0.4"
+se_options = "step11+3.0/3/0.4"
+car_select = "step12+3.0/3/0.4"
+race_intro = "step13+1.0/3/0.05"
+race_hud = "step13+30.0/3/0.05"
+pause = "step13+34.0/3/0.4"
+
+[[scene]]
+name = "crash"
+desc = "Crash mode: SELECT MODE, junction, car, the crash intro, the crash, CRASH RESULTS"
+suite = ["full"]
+script = """
+use newprofile
+use single_event_mode3
+press a until screen=+0x3304 every 120      # JUNCTION SELECTION (C_vt_003ABEBC)
+wait phase=5
+frames 180
+shot junction 3 24
+press a until screen=+0x2B8 every 120
+wait phase=5
+frames 120
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race                              # after the CRASH TRAINING video (a fresh profile's first crash)
+timeout 6000
+wait screen=+0xC14                          # the junction's intro card (C_vt_003AC00C)
+frames 120
+shot crash_intro 3 24
+press a until screen!=+0xC14 every 120
+wait screen=+0xC0C
+mark crash
+frames 30
+press a until racestep>=30 every 120
+hold rt 0
+wait racestep>=600
+shot crash_drive 3 2
+mark crash_wait
+wait hudhidden
+wait screen=+0xD90 timeout 8000              # the results screen (C_vt_003AC0A4): the score over the crash
+release all
+frames 120
+shot crash_score 3 24
+press a until screenchanged every 150
+frames 150
+shot crash_results 3 24
+press a until screenchanged every 150
+frames 150
+shot crash_results2 1
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.xemu_known]
+se_mode_crash = "the backdrop movie behind SELECT MODE is at another frame (the menu text matches)"
+crash_drive = "not captured on the original"
+crash_score = "the score tally and the replay camera run on the clock: another moment / another crash"
+crash_results = "the crash's result differs (another crash on the original: the inputs run on the wall clock)"
+[scene.xemu]
+keys = "config/porttest/xemu/crash.keys"
+timeout_s = 480
+args = ["--macro-timeout", "200"]
+[scene.xemu.shots]
+se_mode_crash = "step11+1.0/1/0"
+junction = "step12+3.0/3/0.4"
+crash_intro = "step14+2.0/3/0.4"
+crash_score = "step16+2.0/3/0.4"
+crash_results = "step17+2.5/3/0.4"
+
+[[scene]]
+name = "road_rage"
+desc = "Single Event Road Rage: intro card, the HUD (TAKEDOWNS, timer) at 30 s"
+suite = ["full"]
+script = """
+use newprofile
+use single_event_mode2
+press a until screenchanged every 120
+wait phase=5
+frames 120
+press a until screenchanged every 120
+wait phase=5
+frames 120
+press a until screenchanged every 120
+timeout 12000
+wait task=race
+timeout 6000
+frames 300
+shot rr_card 1
+press a until racestep>=30 every 150 tries 6   # the intro card (medal targets), if it waits
+mark road_rage
+wait racestep>=60
+shot rr_intro 3 2
+wait racestep>=120
+hold rt 0
+wait racestep>=1800
+shot rr_hud 3 2
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.known]
+rr_card = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
+rr_intro = "the intro fly-by is not repeatable run to run (state noise in its first 4 s)"
+[scene.xemu_known]
+rr_hud = "another moment of the event (the original's inputs run on the wall clock): traffic and takedowns differ"
+rr_intro = "the intro camera is clock-driven"
+[scene.xemu]
+keys = "config/porttest/xemu/road_rage.keys"
+timeout_s = 420
+args = ["--macro-timeout", "200"]
+[scene.xemu.shots]
+rr_intro = "step14+1.0/3/0.05"
+rr_hud = "step14+36.0/3/0.05"
+
+[[scene]]
+name = "split"
+desc = "Multiplayer race, two pads (B3_PADS=2): SELECT MODE, P1 / P2 car select, split-screen race HUD"
+suite = ["full"]
+pads = 2
+script = """
+use newprofile
+cursor 0x5593A4/2 2 up down
+press a until screenchanged every 120       # MULTIPLAYER: SELECT MODE
+wait phase=5
+frames 120
+shot mp_mode 1
+press a until screenchanged every 120       # RACE options
+wait phase=5
+frames 60
+press a until screen=+0x2B8 every 120       # P1 SELECT CAR
+wait phase=5
+frames 120
+shot mp_p1car 1
+press a
+frames 120
+shot mp_p2car 1
+press a pad 1
+frames 120
+press a pad 1
+frames 120
+press a
+frames 120
+press a pad 1
+frames 120
+press a
+timeout 12000
+wait task=split
+timeout 6000
+mark split
+wait racestep>=120
+hold rt 0
+hold rt pad 1 0
+wait racestep>=1200
+shot split_hud 3 2
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+
+[[scene]]
+name = "world_tour"
+desc = "World Tour from a saved profile (build/porttest/hdd/saved1): LOAD PROFILE, Crash Nav, an event's intro, its HUD"
+suite = ["full"]
+hdd = "build/porttest/hdd/saved1"
+script = """
+timeout 3000
+wait screen=+0x37F8
+press a until screen=+0x31E4 every 75 tries 12
+frames 180
+press start until screenchanged every 120   # SELECT OPTION: LOAD PROFILE
+frames 90
+shot select_option 1
+press a until screenchanged every 120       # LOAD PROFILE
+wait phase=5
+frames 90
+shot load_profile 1
+press a until mem:0x55682C/4==0x10000 every 120   # the slot loads: 'Load successful' (one row)
+frames 60
+shot load_ok 1
+press a until screen=+0x0 every 120
+wait phase=5
+frames 120
+cursor 0x5593A4/2 0 up down
+press a until screenchanged every 120       # CRASH NAV: the globe
+wait phase=5
+frames 90
+shot nav_globe 1
+press a
+frames 150
+shot nav_map 1
+press a
+frames 150
+shot nav_events 1
+press a
+frames 150
+shot wt_car 1
+press a
+timeout 12000
+wait task=race                              # the 'HAVE YOU PLAYED' loading card
+timeout 6000
+frames 300
+press a until racestep>=30 every 150 tries 6   # the event's intro card (medal targets)
+mark wt_event
+wait racestep>=120
+hold rt 0
+wait racestep>=1200
+shot wt_hud 3 2
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+
+[[scene]]
+name = "x_crash"
+suite = ["explore"]
+script = """
+use newprofile
+cursor 0x5593A4/2 1 up down
+press a until screen=+0x214 every 120
+wait phase=5
+frames 60
+dump m0
+press down
+frames 30
+dump m1
+press down
+frames 30
+press down
+frames 30
+dump m3
+shot e0
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e1
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e2
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e3
+timeout 12000
+wait task=race
+timeout 6000
+wait racestep>=60
+shot e5
+wait racestep>=120
+hold rt 0
+wait racestep>=900
+shot e6
+wait racestep>=1800
+shot e7
+wait racestep>=2700
+shot e8
+wait racestep>=3600
+shot e9
+wait racestep>=4500
+shot e10
+wait racestep>=5400
+shot e11
+frames 600
+shot e12
+frames 600
+shot e13
+"""
+
+[[scene]]
+name = "x_mp"
+suite = ["explore"]
+pads = 2
+script = """
+use newprofile
+cursor 0x5593A4/2 2 up down
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e0
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e1
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e2
+press a
+frames 120
+shot e3
+press a pad 1
+frames 120
+shot e4
+press a pad 1
+frames 120
+shot e5
+press a
+frames 120
+shot e6
+press a pad 1
+frames 120
+shot e7
+press a
+frames 120
+shot e8
+timeout 12000
+wait task=split
+timeout 6000
+wait racestep>=60
+shot e9
+wait racestep>=120
+hold rt 0
+hold rt pad 1 0
+wait racestep>=1200
+shot e10
+"""
+
+[[scene]]
+name = "x_wt"
+suite = ["explore"]
+hdd = "build/porttest/hdd/saved1"
+script = """
+timeout 3000
+wait screen=+0x37F8
+press a until screen=+0x31E4 every 75 tries 12
+frames 180
+shot e0
+press start until screenchanged every 120
+frames 60
+shot e1
+frames 120
+shot e2
+press a
+frames 120
+shot e3
+press a
+frames 120
+shot e4
+press a
+frames 120
+shot e5
+wait screen=+0x0 phase=5
+cursor 0x5593A4/2 0 up down
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot e6
+press a
+frames 150
+shot e7
+press a
+frames 150
+shot e8
+press a
+frames 150
+shot e9
+press a
+frames 150
+shot e10
+press a
+frames 150
+shot e11
+press a
+frames 150
+shot e12
+timeout 12000
+wait task=race
+timeout 6000
+wait racestep>=60
+shot e13
+wait racestep>=120
+hold rt 0
+wait racestep>=1200
+shot e14
+"""
+
+[[scene]]
+name = "x_dd"
+suite = ["explore"]
+script = """
+use newprofile
+cursor 0x5593A4/2 4 up down
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e0
+dump d0
+press down
+frames 40
+shot e1
+dump d1
+press down
+frames 40
+dump d2
+press up
+frames 40
+press a until screenchanged every 120
+wait phase=5
+frames 60
+shot e2
+press b until screenchanged every 120
+wait phase=5
+frames 60
+shot e3
+"""
+
+[[scene]]
+name = "x_se"
+suite = ["explore"]
+script = """
+use newprofile
+cursor 0x5593A4/2 1 up down
+press a until screen=+0x214 every 120
+wait phase=5
+frames 60
+shot e0
+press a until screen=+0x2340 every 120
+wait phase=5
+frames 60
+shot e1
+press a until screen=+0x2B8 every 120
+wait phase=5
+frames 120
+shot e2
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait racestep>=60
+shot e3
+wait racestep>=120
+hold rt 0
+wait racestep>=600
+shot e4
+wait racestep>=1800 timeout 6000
+shot e5
+press start until pause every 60
+wait phase=5
+frames 60
+shot e6
+dump p0
+press down
+frames 30
+dump p1
+press down
+frames 30
+press down
+frames 30
+press down
+frames 30
+shot e7
+press a until screenchanged every 120
+frames 90
+shot e8
+"""

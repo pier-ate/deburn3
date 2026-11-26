@@ -1,0 +1,34 @@
+# tools/porttest.py reference macro: menu.keys (NEW PROFILE without saving), then SINGLE EVENT > ROAD RAGE >
+# options > car > the event (race start anchor 0x1674B0; --macro-timeout 200 for a training video), A for the
+# intro card, RT from +2 s.
+# Steps: 1-8 as menu.keys, 9 the main-menu cursor, 10 SELECT MODE, 11 its cursor (2 = ROAD RAGE), 12 SELECT OPTIONS,
+# 13 SELECT CAR, 14 race start.
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box (load / new): down = NEW PROFILE
++1.20:down*0.10
++2.40:start*0.10
+@0xce2b0:1    # step 5: name keyboard: Done
++12.00:a*0.30
+@0xd0890:1    # step 6: save question: NO
++8.00:a*0.30
+@0xd0890:1    # step 7: autosave question: YES
++8.00:up*0.15
++14.00:a*0.30
+@screen=0x559390+0x0:1    # step 8: main menu C_vt_003ABFEC
+~2.50:screen=0x559390+0x0@0x14/2==1:down*0.10    # step 9: main-menu cursor 1 = SINGLE EVENT
++1.00:a*0.10
+@screen=0x559390+0x214:1    # step 10: SELECT MODE C_vt_003ABE1C
+~2.00:0x5595F2/2==2:down*0.10    # step 11: SELECT MODE's cursor 2 = ROAD RAGE
++1.50:a*0.10
+@screen=0x559390+0x2340:1    # step 12: SELECT OPTIONS
++3.50:a*0.10
+@screen=0x559390+0x2b8:1    # step 13: SELECT CAR
++3.50:a*0.10
+@0x1674b0:1    # step 14: the event starts
++5.00:a*0.10
++7.00:rt*40
