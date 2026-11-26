@@ -1417,36 +1417,57 @@ const Glyph kGlyphs[] = {
     {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}}, {'K', {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11}},
 };
 
-// The overlay's text over a dark box in the top-left corner of `dst` (w x h), each glyph pixel a small quad
+// The overlay's text in the top-right corner of `dst` (w x h; pc-port.md "Performance overlay levels"), each glyph
+// pixel a small quad. Kept quiet on purpose: a glyph pixel of 1/360 of the picture's height (7-pixel-high text at
+// 480 lines, 21 at 1080), right-aligned in the picture's top-right corner inside the game's own black top band
+// (above the race HUD's LAP panel in every widescreen / Fill / HUD layout), soft grey figures with dimmer units, a
+// one-pixel shadow for bright skies, on a faint dark plate. Drawn after supersampling's box filter, at the size
+// presented, so it is equally crisp with SSAA.
 void DrawOverlay(Texture dst, uint32_t w, uint32_t h, const char *text)
 {
     struct V { float x, y; uint32_t c; };
     std::vector<V> v;
-    float px = floorf((float)h / 240.0f + 0.5f);   // one glyph pixel: 2 at 480, 4.5 -> 5 at 1080
+    float px = floorf((float)h / 360.0f + 0.5f);   // one glyph pixel: 1 at 480, 2 at 720, 3 at 1080, 6 at 2160
     if (px < 1.0f) px = 1.0f;
     size_t n = strlen(text);
-    float x0 = px * 4.0f, y0 = px * 4.0f;
+    const uint32_t kPlate = 0x50000000u;      // 0xAARRGGBB: black at 31 %
+    const uint32_t kShadow = 0x90000000u;
+    const uint32_t kFigure = 0xE0DCE0E4u;     // light grey, faintly cool
+    const uint32_t kUnit = 0xD0939AA3u;       // the units and labels, dimmer
+    float textW = ((float)n * 6.0f - 1.0f) * px;
+    // centred in the black band the game itself keeps at the top of its picture (16 of 480 lines: h / 30, in every
+    // race and menu screen), so the plate never straddles the band's edge; the right margin a little wider
+    float pad = px;
+    float plateH = 7.0f * px + 2.0f * pad;
+    float top = floorf(((float)h / 30.0f - plateH) * 0.5f);
+    if (top < 1.0f) top = 1.0f;
+    float x0 = (float)w - (top + 2.0f * px) - pad - textW, y0 = top + pad;
     auto quad = [&](float ax, float ay, float bx, float by, uint32_t c) {
         float l = ax / (float)w * 2.0f - 1.0f, r = bx / (float)w * 2.0f - 1.0f;
         float t = ay / (float)h * 2.0f - 1.0f, b = by / (float)h * 2.0f - 1.0f;
         V q[6] = {{l, t, c}, {r, t, c}, {r, b, c}, {l, t, c}, {r, b, c}, {l, b, c}};
         v.insert(v.end(), q, q + 6);
     };
-    quad(x0 - px * 2.0f, y0 - px * 2.0f, x0 + (float)n * 6.0f * px + px, y0 + 9.0f * px, 0xA0000000u);
-    for (size_t i = 0; i < n; i++) {
-        char ch = text[i] >= 'a' && text[i] <= 'z' ? (char)(text[i] - 32) : text[i];
-        const Glyph *g = NULL;
-        for (const Glyph &k : kGlyphs)
-            if (k.c == ch)
-                g = &k;
-        if (!g)
-            continue;
-        for (int r = 0; r < 7; r++)
-            for (int c = 0; c < 5; c++)
-                if (g->rows[r] & (0x10 >> c)) {
-                    float gx = x0 + ((float)i * 6.0f + (float)c) * px, gy = y0 + (float)r * px;
-                    quad(gx, gy, gx + px, gy + px, 0xFFFFFF60u);
-                }
+    quad(x0 - pad, y0 - pad, x0 + textW + pad, y0 + 7.0f * px + pad, kPlate);
+    for (int pass = 0; pass < 2; pass++) {   // the shadow, then the text
+        float off = pass ? 0.0f : px;
+        for (size_t i = 0; i < n; i++) {
+            char ch = text[i] >= 'a' && text[i] <= 'z' ? (char)(text[i] - 32) : text[i];
+            const Glyph *g = NULL;
+            for (const Glyph &k : kGlyphs)
+                if (k.c == ch)
+                    g = &k;
+            if (!g)
+                continue;
+            bool figure = (ch >= '0' && ch <= '9') || ch == '.' || ch == '-';
+            uint32_t col = pass ? (figure ? kFigure : kUnit) : kShadow;
+            for (int r = 0; r < 7; r++)
+                for (int c = 0; c < 5; c++)
+                    if (g->rows[r] & (0x10 >> c)) {
+                        float gx = x0 + ((float)i * 6.0f + (float)c) * px + off, gy = y0 + (float)r * px + off;
+                        quad(gx, gy, gx + px, gy + px, col);
+                    }
+        }
     }
     DrawCall dc;
     PostState(dc, s.overlayVS, s.overlayPS);

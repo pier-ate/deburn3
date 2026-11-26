@@ -3,7 +3,7 @@
 // One table of settings, read from deburn3.ini in the working directory (the run folder, beside disc/ and hdd/;
 // $B3_INI=<path> names another file, $B3_INI= (empty) turns the file off). The B3_* environment variables still
 // override what the file says (B3_RES_SCALE / B3_RES_HEIGHT, B3_FULLSCREEN, B3_WIDESCREEN, B3_VSYNC, B3_FPS,
-// B3_AUDIO_VOLUME, B3_RUMBLE, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,
+// B3_AUDIO_VOLUME, B3_AUDIO_GAME, B3_AUDIO_MUSIC, B3_AUDIO_ANNOUNCER, B3_RUMBLE, B3_HUD43; the graphics: B3_AA, B3_ANISO, B3_SHARPEN, B3_BLOOM, B3_MOTIONBLUR,
 // B3_VEHICLE_DETAIL, B3_SCENERY_DETAIL, B3_PERF_OVERLAY; B3_REFRESH, B3_CRASH60, B3_UNITS). Scripted runs ($B3_INPUT, $B3_SCREENSHOT or $B3_FRAMES set) never read or write the
 // file unless $B3_INI names one, so unattended tests behave exactly as before the file existed.
 //
@@ -66,6 +66,14 @@ enum PortUnits {
     UNITS_COUNT
 };
 
+// The performance overlay (pc-port.md "Performance overlay levels"). An older file's perf_overlay=1 is FPS.
+enum PortPerfOverlay {
+    PERF_OFF = 0,
+    PERF_FPS = 1,        // frames per second
+    PERF_FULL = 2,       // frames per second, the mean frame time and WORK (the frame less the limiter's wait)
+    PERF_COUNT
+};
+
 struct PortSettings {
     int resWidth;        // output resolution (the window's client size / what fullscreen renders at); 0 x 0 = Native
     int resHeight;       // (follows the window, the desktop in fullscreen). $B3_RES_SCALE / $B3_RES_HEIGHT override
@@ -87,8 +95,13 @@ struct PortSettings {
     int motionBlur;      // the speed blur and the boost zoom blur, percent of the game's (100 = the original)
     int vehicleDetail;   // a PortDetail: the car / traffic LOD switch distances (composes with Fill's scaling)
     int sceneryDetail;   // a PortDetail: the instanced scenery's (trees, roadside objects) detailed-model distance
-    bool perfOverlay;    // frame rate and frame time in the top-left corner
+    int perfOverlay;     // a PortPerfOverlay: the frame rate (and frame time) in the picture's top-right corner
     int volume;         // master volume in percent (0-100; the environment's gain may go above)
+    // the volume dials under the master (port/audio/mixer.cpp categories; pc-port.md "Separate volumes"), percent,
+    // on top of the game's own EFFECTS / MUSIC sliders
+    int gameVolume;      // engines, crashes, tyres, effects, ambience, menu cues
+    int musicVolume;     // EA Trax, the title and crash music, movie soundtracks
+    int announcerVolume; // the Crash FM DJ and the station idents
     bool rumble;         // drive the host gamepads' motors
     bool skipMovies;     // A / B / Start ends a non-looping movie (port/platform/xmv.cpp); ini only, no menu row
     int keys[PK_COUNT];  // SDL scancodes (USB HID usage ids), 0 = none
@@ -122,3 +135,4 @@ int PortResolutionChoices(int (*out)[2], int max);
 void PortWindowApplyFullscreen(bool on);          // port/platform/window.cpp
 void PortWindowApplySize(int w, int h);           // port/platform/window.cpp: a windowed client size (clamped)
 void PortAudioSetMasterVolume(float gain);        // port/audio/mixer.cpp
+void PortAudioSetCategoryVolume(int category, float gain);   // port/audio/mixer.cpp (a paudio::Category)

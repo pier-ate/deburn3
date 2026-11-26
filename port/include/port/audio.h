@@ -18,7 +18,8 @@
 //   $B3_AUDIO=null: no device; a thread consumes the voices at the real-time rate, so streams keep their pace.
 //   $B3_AUDIO_WAV=<path>: also records the mix (16-bit stereo 48 kHz WAV; the header is kept valid while it grows).
 //   $B3_AUDIO_VOLUME=<0..>: master gain (default 1). $B3_AUDIO_LIMIT=0: no limiter (measurements).
-//   $B3_AUDIO_STATS=1: once a second, the RMS / peak of every active bin and of the output (stderr).
+//   $B3_AUDIO_STATS=1: once a second, the RMS / peak of every active bin and of the output (stderr), and of each
+//     volume category's share of the speakers (game / music / speech, after the dials, before the master gain).
 // Buffers are copied when queued; each one is reported done (played or flushed) to the owner, which polls for it on
 // its own thread (the mixer never calls back into game code).
 #pragma once
@@ -46,6 +47,18 @@ struct BinGain {
 };
 
 struct Voice;
+
+// The PC volume dials' categories (pc-port.md "Separate volumes"): each voice is in one, and the mix scales it by
+// that category's gain (on top of the game's own levels, under the master gain). New voices are CAT_GAME.
+enum Category {
+    CAT_GAME = 0,   // engines, crashes, tyres, effects, ambience, the menus' cues (RW voices and pool sounds)
+    CAT_MUSIC,      // EA Trax, the title / crash .rws music, movie soundtracks (DirectSound and RW streams)
+    CAT_SPEECH,     // the Crash FM DJ (CAudioStream group 14) and the station idents (sound\IdentN.awd)
+    CAT_COUNT
+};
+void VoiceSetCategory(Voice *v, int category);
+// A category's gain (linear, 0..1), live.
+void SetCategoryGain(int category, float gain);
 
 struct Done {
     uint32_t token;

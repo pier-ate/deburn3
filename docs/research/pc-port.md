@@ -2213,6 +2213,100 @@ seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at mos
 Not tested: split-screen pause (the view swap handles the split shapes; the pad is the pausing player's), the series'
 RESTART EVENT row (seven rows, the maximum), real-clock / VSync runs mid-race.
 
+### Separate volumes and the performance overlay levels (agent 37, 2026-11-26)
+
+Runs: build/agent_port37/ (run.ps1 = agent 34's runner with `-exe deburn37.exe`; wavsplit.py; crop.py crops / sheets;
+pc.ini, fill.ini, old.ini; outputs out_<tag>/).
+
+#### Separate volumes: GAME AUDIO / MUSIC / ANNOUNCER under MASTER
+
+**Where each kind of sound comes from** (B3_AUDIOLOG, B3_FILELOG and B3_WATCH traces of g_musicPlayer 0x4115E8):
+- **Music** = every DirectSound stream except the DJ's, and every RenderWare Audio stream. The EA Trax songs
+  (`tracks\_EATrax0/1.xwb`, WMA) play on a pool `CAudioStream` (g_audioStreamPool 0x40B318, two streams) with
+  `m_group` (+0x2E) = 13 (CMusicPlayerImpl::Func_152F30 0x152F30); the front end's movie soundtracks
+  (`ovid\movie.xwb`, CFeLoadTask) on a pool stream with group 0; user soundtracks on CMusicStream (0x155720, its own
+  stream). Every `.rws` on the disc is music: `tracks\_femain.rws` (title), `crash1..20.rws` and the tracks'
+  CRASH1-3.RWS (crash cameras, Crash mode) on the RW stream voices (port/rw/audio/rwastream.cpp).
+- **Announcer** = the Crash FM DJ. The game has no in-race commentary; the spoken voice is the DJ's lines, XACT
+  wave banks of WMA entries: `tracks\E_DJGEN.xwb`, `E_DJWWW.xwb`, `E_DJUS/EU/AS.xwb` (regions), `E_DJM*.xwb` (one per
+  event kind: djmfo, djmgp, djmra, djmel, djmrr, djmbl, djmcr; Func_1551E0 0x1551E0) and each track's
+  `<track>\E_DJRACE.xwb` (LoadTrackBank 0x1550B0); `E_` = g_bankLanguage[g_language]. They do **not** share the music
+  stream: the player plays them on its second pool stream, `m_streamObj2` (+0x5E0), with `m_group` = 14 (menus:
+  Func_1544C0 0x1544C0, PickTrackBank 0x155630; races: Func_154A70 0x154A70 steps 3-8, Func_1554A0 0x1554A0 picks
+  the bank; mode 4 Func_154800 0x154800), while the game itself ducks the music stream (-8 dB measured below).
+  Before each DJ line and each new song the player plays a station ident, `sound\Ident0..9.awd` (one 16 kHz wave
+  named `ident`, loaded by Func_1543B0 0x1543B0, played by Func_154270 0x154270 on a pool voice / two channel
+  handles): put with the DJ on the ANNOUNCER dial.
+- **Game audio** = everything else: the RW voice handles (the player car's channels and FX-in engine voices, menu
+  cues) and the pool sounds (3D: AI engines, tyres, scrapes, impacts, ambience).
+
+**The game's own sliders** (Driver Details > Settings > AUDIO, C_vt_003ABFD4 0x82BB0): row 0 = g_audioVolumeB
+0x4AE1D4 (effects, percent), row 1 = g_audioVolumeA 0x4AE1D5 (music, percent). The music player scales
+the EA Trax stream, the DJ stream and the ident by A (Func_153BE0 0x153BE0: +0x620 = g_sfxScaleA x A / 100, +0x628
+= g_sfxScaleB x A / 100), the movie soundtracks by the louder of A and B (feloadtask.cpp). So on the Xbox the DJ
+follows the MUSIC slider. They keep working: the port's dials multiply on top at the mixer.
+
+**Port.** port/audio/mixer.cpp: every voice has a category (`paudio::Category`: CAT_GAME default, CAT_MUSIC,
+CAT_SPEECH, `VoiceSetCategory`); MixVoice multiplies its bin gains by the category's dial (`SetCategoryGain`, read
+every 256-frame block). A voice at 0 still plays on (position, buffers, completions), as a silent voice always has
+(agent 12), so the game's pools behave the same at any dial. FX-in voices are not scaled again (their sources were).
+Tagging: dsstream.cpp `UpdateCategory` at every call into a stream (the game polls GetStatus each frame): a stream
+whose callback is `StreamPacketDone` (0x1CE260) and whose context (the CAudioStream) has m_group 14 is speech, any
+other DirectSound stream music (the two pool streams take turns, so it is re-read each time); rwastream.cpp: every
+layer voice music; rwasound.cpp `RwaWavePlay`: a wave named `ident` speech, others game. Settings (`[audio]`,
+percent in the file, gains like B3_AUDIO_VOLUME in the environment, default 100): `game_volume` / `B3_AUDIO_GAME`,
+`music_volume` / `B3_AUDIO_MUSIC`, `announcer_volume` / `B3_AUDIO_ANNOUNCER`; live through
+`PortAudioSetCategoryVolume`. PC SETTINGS > AUDIO: MASTER VOLUME, GAME AUDIO VOLUME, MUSIC VOLUME, ANNOUNCER VOLUME
+(volume bars, 5 % steps; four rows). `B3_AUDIO_STATS` adds an `audio-cats:` line per second: each category's share of
+the speakers (downmixed as the output, after its dial, before the master; -180 = silent), the dials and the master.
+
+**Measured** (build/agent_port37/wavsplit.py, wavsplit.txt). Four headless runs of the race script with the
+accelerator held to frame 17000 (`11400:rt:20000`), made deterministic with `B3_AUDIO_NULLSYNC=1 B3_DVDSYNC=1
+B3_FIXEDTIME=1`, recorded with B3_AUDIO_WAV (B3_AUDIO=null, nothing played aloud): def (all 100), g0 / m0 / a0
+(B3_AUDIO_GAME / MUSIC / ANNOUNCER = 0). A DJ line does not come on its own within a scripted race (the race step
+only reaches it when a song's countdown runs out mid-song and a crash resets it), so the runs poke the player's race
+step to 3 at frame 15600 (`B3_POKE32=15600:411BDC:3`): the game then plays an ident, opens
+`tracks\US\C3_V1\E_djrace.xwb` and speaks for ~11 s. Mixing is linear, so def - g0 = game, def - m0 = music,
+def - a0 = speech:
+
+| window (s of the mix) | def | game (def - g0) | music (def - m0) | speech (def - a0) | game + music + speech - def |
+|---|---|---|---|---|---|
+| menus 60-160 | -26.1 | -54.8 (menu cues) | -26.1 | silent | -108.5 |
+| race 225-244 | -16.0 | -27.7 | -16.3 | silent | -80.0 |
+| ident 221-224 | -19.6 | -30.1 | -20.3 | -32.2 | -96.3 |
+| DJ line 267-275 | -16.9 | -37.6 | -25.5 (ducked by the game) | -17.6 | -92.7 |
+| after the DJ 279-287 | -22.1 | -34.7 | -22.3 | silent | -96.3 |
+
+dB RMS; the residual is 16-bit rounding (and the soft limiter's knee in the race window: 0 clipped samples). In the
+stats every dial at 0 shows its category at -180 in all 285 seconds while the other two are identical to def's,
+second by second. Live: the menu run (out_pcaudio, `pc.ini`) changed the dials on the AUDIO page and the stats
+followed at once (`dial 90%` / `85%` / `95%`), Confirm wrote `game_volume=90`, `music_volume=85`,
+`announcer_volume=95`. Screenshots: out_pcaudio/shot_8300.png (the page), shot_9800.png (after the changes).
+
+#### Performance overlay levels and its look
+
+`[video] perf_overlay` / `B3_PERF_OVERLAY` is now 0 Off, 1 FPS, 2 FPS + FRAME TIME (`PortPerfOverlay`; an older
+file's `perf_overlay=1` is FPS). DISPLAY > PERFORMANCE OVERLAY cycles Off / FPS / FPS + Frame Time. port/xd3d/device.cpp
+still measures and sets the full reading (untouched); gfx.cpp `OverlayText` formats it by level: `60 FPS`, or
+`60 FPS  16.7 MS  WORK 6.1`. The look (vk_backend.cpp DrawOverlay), replacing agent 26's yellow text on a black box at
+the top left:
+- smaller: one glyph pixel = picture height / 360 (rounded; 7-pixel text at 480 lines, 21 at 1080, 42 at 2160)
+  instead of / 240;
+- top-right, right-aligned, inside the black band the game keeps at the top of its picture (h / 30: 16 of 480 lines,
+  measured in races and menus), centred in it: it never covers the picture nor the race HUD's LAP panel, in 4:3,
+  16:9, Fill and every HUD layout;
+- muted: figures light grey (0xDCE0E4 at 88 %), units and WORK dimmer (0x939AA3 at 82 %), a one-pixel shadow and a
+  31 % black plate (invisible on the band, there for screens without one);
+- drawn after supersampling's box filter at the presented size, so it is as crisp with SSAA as without.
+
+Screenshots (`out_<n>.png` = the window's picture): overlay_sheet.png (crops: FPS race / menu at 1x, FPS + FRAME TIME
+race with FRAME RATE 144 / menu at 1x, at 3x (B3_RES_SCALE=3), Widescreen Fill 2560x1080 with SSAA 4x race / menu);
+full frames out_ov1/out_12500.png, out_ov2/out_12500.png, out_ovfill/out_12500.png; c_oldini.png (old file: FPS).
+
+**Regression**: every run above exits 0 with no TRAP lines; defaults (all dials 100, overlay off) mix exactly as
+before (the dials multiply by 1; the category stats are only with B3_AUDIO_STATS) and draw no overlay; old.ini
+(`volume=50`, `perf_overlay=1`, no new keys) starts with master 50 %, dials 100 %, the FPS overlay.
+
 ### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
 
 User report: the bodywork never crumples in crashes. **Cause: a src/ bug, not the renderer.** In

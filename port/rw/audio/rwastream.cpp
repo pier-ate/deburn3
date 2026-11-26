@@ -231,6 +231,9 @@ void StartVoices(RwaStream *s)
     for (int l = 0; l < s->layerCount; l++) {
         Layer &L = s->layer[l];
         L.out = paudio::VoiceCreate((int)L.channels, (int)L.rate);
+        // every .rws on the disc is music (tracks\_femain.rws, crash1..20.rws, the tracks' CRASH1-3.RWS / MUSIC.RWS):
+        // the MUSIC dial (pc-port.md "Separate volumes")
+        paudio::VoiceSetCategory(L.out, paudio::CAT_MUSIC);
         paudio::VoiceSetPaused(L.out, true);
         unsigned n = L.frames();
         L.startFrame = n ? s->startFrame % n : 0;

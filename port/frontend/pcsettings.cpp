@@ -64,7 +64,7 @@ enum RowId {
     ID_OPEN,                            // the top page's rows: open the page in RowDef::action
     ID_RES, ID_DISPLAY, ID_WIDE, ID_HUD, ID_VSYNC, ID_FPS, ID_OVERLAY, ID_RATE, ID_CRASH60, ID_UNITS,
     ID_AA, ID_ANISO, ID_SHARPEN, ID_BLOOM, ID_MOTION, ID_VEHICLE, ID_SCENERY,
-    ID_VOLUME,
+    ID_VOLUME, ID_VOL_GAME, ID_VOL_MUSIC, ID_VOL_ANNOUNCER,
     ID_RUMBLE, ID_KEYBOARD,
     ID_KEY,                             // a keyboard page's rows (RowDef::action: a PortKeyAction, kKeyReset, kKeyMore)
 };
@@ -115,6 +115,10 @@ const RowDef kGraphics[] = {
 };
 const RowDef kAudio[] = {
     {"MASTER VOLUME", T_BAR, ID_VOLUME, 0},
+    // the dials under the master (pc-port.md "Separate volumes"), on top of the game's own EFFECTS / MUSIC sliders
+    {"GAME AUDIO VOLUME", T_BAR, ID_VOL_GAME, 0},
+    {"MUSIC VOLUME", T_BAR, ID_VOL_MUSIC, 0},
+    {"ANNOUNCER VOLUME", T_BAR, ID_VOL_ANNOUNCER, 0},
 };
 const RowDef kControls[] = {
     {"GAMEPAD RUMBLE", T_CHOICE, ID_RUMBLE, 0},
@@ -283,7 +287,10 @@ void FormatValue(int page, int row, char *out, size_t n)
     case ID_SCENERY:
         snprintf(out, n, "%s", st.sceneryDetail >= 0 && st.sceneryDetail < DETAIL_COUNT ? kScenery[st.sceneryDetail] : "?");
         break;
-    case ID_OVERLAY: snprintf(out, n, "%s", st.perfOverlay ? "On" : "Off"); break;
+    case ID_OVERLAY:
+        snprintf(out, n, "%s", st.perfOverlay == PERF_FULL ? "FPS + Frame Time" : st.perfOverlay == PERF_FPS ? "FPS"
+                                                                                                           : "Off");
+        break;
     case ID_RES: {
         uint32_t ow = 0, oh = 0;
         float fixed = gfx::FixedScale();
@@ -355,6 +362,9 @@ int BarValue(int id)
     case ID_SHARPEN: return st.sharpen;
     case ID_BLOOM: return st.bloom;
     case ID_MOTION: return st.motionBlur;
+    case ID_VOL_GAME: return st.gameVolume;
+    case ID_VOL_MUSIC: return st.musicVolume;
+    case ID_VOL_ANNOUNCER: return st.announcerVolume;
     default: return st.volume;
     }
 }
@@ -493,7 +503,7 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
     case ID_WIDE: st.widescreen = (st.widescreen + dir + WIDE_COUNT) % WIDE_COUNT; break;
     case ID_HUD: st.hudLayout = (st.hudLayout + dir + HUD_LAYOUT_COUNT) % HUD_LAYOUT_COUNT; break;
     case ID_VSYNC: st.vsync = !st.vsync; break;
-    case ID_OVERLAY: st.perfOverlay = !st.perfOverlay; break;
+    case ID_OVERLAY: st.perfOverlay = (st.perfOverlay + dir + PERF_COUNT) % PERF_COUNT; break;
     case ID_AA: st.antiAlias = (st.antiAlias + dir + AA_COUNT) % AA_COUNT; break;
     case ID_ANISO: {
         int n = (int)(sizeof kAnisoChoices / sizeof kAnisoChoices[0]), cur = 0;
@@ -525,10 +535,16 @@ void CPcSettingsScreen::ChangeValue(int row, int dir)
         break;
     }
     case ID_VOLUME:
-        st.volume += dir * 5;
-        if (st.volume < 0) st.volume = 0;
-        if (st.volume > 100) st.volume = 100;
+    case ID_VOL_GAME:
+    case ID_VOL_MUSIC:
+    case ID_VOL_ANNOUNCER: {
+        int *v = id == ID_VOL_GAME ? &st.gameVolume : id == ID_VOL_MUSIC ? &st.musicVolume
+                 : id == ID_VOL_ANNOUNCER ? &st.announcerVolume : &st.volume;
+        *v += dir * 5;
+        if (*v < 0) *v = 0;
+        if (*v > 100) *v = 100;
         break;
+    }
     case ID_RUMBLE: st.rumble = !st.rumble; break;
     case ID_RATE: {
         int n = (int)(sizeof kRateChoices / sizeof kRateChoices[0]), cur = -1;

@@ -87,12 +87,28 @@ static const float kMaxTargetSide = 8192.0f;
 static int SsaaForMode(int mode) { return mode == AA_SSAA9 ? 3 : mode == AA_SSAA4 ? 2 : 1; }
 int SupersampleFactor() { return s_ssaa; }
 
-static char s_overlay[128];
+// The performance overlay's text (pc-port.md "Performance overlay levels"). port/xd3d/device.cpp measures and sets
+// the full reading, "<fps> FPS  <ms> MS  WORK <ms> MS" (or "-- FPS" before the first half second); what is shown
+// follows the setting: PERF_FPS the frame rate alone, PERF_FULL the rate, the mean frame time and WORK.
+static char s_overlay[128], s_overlayShown[128];
 void SetOverlayText(const char *text)
 {
     snprintf(s_overlay, sizeof s_overlay, "%s", text ? text : "");
 }
-const char *OverlayText() { return s_overlay; }
+const char *OverlayText()
+{
+    int level = PortSettingsGet().perfOverlay;
+    float fps, ms, work;
+    if (!s_overlay[0] || level == PERF_OFF)
+        return "";
+    if (sscanf(s_overlay, "%f FPS %f MS WORK %f", &fps, &ms, &work) != 3)
+        return level == PERF_FPS ? "-- FPS" : s_overlay;
+    if (level == PERF_FPS)
+        snprintf(s_overlayShown, sizeof s_overlayShown, "%.0f FPS", fps);
+    else
+        snprintf(s_overlayShown, sizeof s_overlayShown, "%.0f FPS  %.1f MS  WORK %.1f", fps, ms, work);
+    return s_overlayShown;
+}
 
 static void ComputeScalesFit();
 

@@ -44,6 +44,7 @@ struct Voice {
     int nbins = 2;
     BinGain bins[BIN_MAX_PER_VOICE] = {{BIN_FL, 1.0f}, {BIN_FR, 1.0f}};
     int fxin = -1;              // GP output bin this voice plays (VoiceCreateFxIn), -1 = PCM
+    int category = CAT_GAME;    // the volume dial that scales it (an FX-in voice's sources were scaled already)
     uint64_t played = 0;
     Voice *next = nullptr, *prev = nullptr;
 };
@@ -55,6 +56,7 @@ bool s_started;
 const char *s_kind = "null";
 Voice *s_voices;
 float s_master = 1.0f;
+float s_catGain[CAT_COUNT] = {1.0f, 1.0f, 1.0f};   // the GAME AUDIO / MUSIC / ANNOUNCER dials
 float s_lfeGain = 0.0f;         // $B3_AUDIO_LFE
 bool s_limit = true;            // $B3_AUDIO_LIMIT=0 turns the limiter off
 bool s_stats;                   // $B3_AUDIO_STATS
@@ -72,6 +74,10 @@ float s_tmpL[BLOCK], s_tmpR[BLOCK];
 double s_statSq[BIN_COUNT + 3];   // + outL, outR, fxin (the FX-in voices' FL output: the player's engine)
 float s_statPeak[BIN_COUNT + 3];
 float s_fxinFL[BLOCK];
+// each category's share of the speakers, downmixed to stereo as the output is (after its dial, before the master)
+float s_catOut[CAT_COUNT][2][BLOCK];
+double s_catSq[CAT_COUNT];
+float s_catPeak[CAT_COUNT];
 uint64_t s_statFrames, s_limited;
 
 // WAV recording of the mix
@@ -187,7 +193,10 @@ void MixVoice(Voice *v, int frames)
 {
     if (v->paused)
         return;
-    bool silent = v->volume <= 0 || !v->nbins;
+    // the category's dial (pc-port.md "Separate volumes"); an FX-in voice plays what its source voices sent to the
+    // GP, which their own dial scaled already
+    float cat = v->fxin >= 0 ? 1.0f : s_catGain[v->category];
+    bool silent = v->volume <= 0 || !v->nbins || cat <= 0;
     const float *l = s_tmpL, *r = s_tmpR;
     int n;
     if (v->fxin >= 0) {
@@ -208,7 +217,7 @@ void MixVoice(Voice *v, int frames)
     }
     for (int k = 0; k < v->nbins; k++) {
         int b = v->bins[k].bin;
-        float g = v->volume * v->bins[k].gain * s_binHeadroom[b];
+        float g = v->volume * cat * v->bins[k].gain * s_binHeadroom[b];
         if (g <= 0)
             continue;
         const float *src = (k & 1) ? r : l;
@@ -218,6 +227,16 @@ void MixVoice(Voice *v, int frames)
         if (s_stats && v->fxin >= 0 && b == BIN_FL)
             for (int i = 0; i < n; i++)
                 s_fxinFL[i] += src[i] * g;
+        if (s_stats && b < 6 && b != BIN_LFE) {   // the category's share, downmixed as MixBlock does
+            const float k2 = 0.70710678f;
+            float wl = b == BIN_FL ? 1.0f : b == BIN_FC || b == BIN_BL ? k2 : 0.0f;
+            float wr = b == BIN_FR ? 1.0f : b == BIN_FC || b == BIN_BR ? k2 : 0.0f;
+            float *cl = s_catOut[v->category][0], *cr = s_catOut[v->category][1];
+            for (int i = 0; i < n; i++) {
+                cl[i] += src[i] * g * wl;
+                cr[i] += src[i] * g * wr;
+            }
+        }
     }
 }
 
@@ -248,6 +267,14 @@ void Stats(int frames)
         if (fabsf(s) > s_statPeak[BIN_COUNT + 2])
             s_statPeak[BIN_COUNT + 2] = fabsf(s);
     }
+    for (int c = 0; c < CAT_COUNT; c++)
+        for (int i = 0; i < frames; i++) {
+            float l = s_catOut[c][0][i], r = s_catOut[c][1][i];
+            s_catSq[c] += 0.5 * ((double)l * l + (double)r * r);
+            float p = fabsf(l) > fabsf(r) ? fabsf(l) : fabsf(r);
+            if (p > s_catPeak[c])
+                s_catPeak[c] = p;
+        }
     s_statFrames += frames;
     if (s_statFrames < OUT_RATE)
         return;
@@ -271,6 +298,16 @@ void Stats(int frames)
             break;
     }
     fprintf(stderr, "%s dB rms/peak, limited %llu\n", line, (unsigned long long)s_limited);
+    // the volume categories: always printed (-180 = silent), so a dial at 0 shows as its category's silence
+    static const char *catNames[CAT_COUNT] = {"game", "music", "speech"};
+    o = snprintf(line, sizeof line, "audio-cats:");
+    for (int c = 0; c < CAT_COUNT; c++)
+        o += snprintf(line + o, sizeof line - o, " %s %.1f/%.1f (dial %.0f%%)", catNames[c],
+                      s_catPeak[c] > 0 ? 10 * log10(s_catSq[c] / s_statFrames + 1e-18) : -180.0,
+                      s_catPeak[c] > 0 ? 20 * log10(s_catPeak[c]) : -180.0, s_catGain[c] * 100.0f);
+    fprintf(stderr, "%s dB rms/peak, master %.0f%%\n", line, s_master * 100.0f);
+    memset(s_catSq, 0, sizeof s_catSq);
+    memset(s_catPeak, 0, sizeof s_catPeak);
     memset(s_statSq, 0, sizeof s_statSq);
     memset(s_statPeak, 0, sizeof s_statPeak);
     s_statFrames = 0;
@@ -283,6 +320,8 @@ void MixBlock(float *out, int frames)
     memset(s_spk, 0, sizeof s_spk);
     memset(s_gpOut, 0, sizeof s_gpOut);
     memset(s_fxinFL, 0, sizeof s_fxinFL);
+    if (s_stats)
+        memset(s_catOut, 0, sizeof s_catOut);
     {
         Lock l;
         for (Voice *v = s_voices; v; v = v->next)
@@ -533,6 +572,10 @@ const char *Start()
     for (int b = 0; b < BIN_COUNT; b++)
         s_binHeadroom[b] = 0.5f;   // DSHEADROOM_DEFAULT: 1 bit on every mix bin
     s_master = (float)PortSettingsGet().volume / 100.0f;   // deburn3.ini volume (percent), $B3_AUDIO_VOLUME (gain)
+    // the dials: [audio] game_volume / music_volume / announcer_volume, $B3_AUDIO_GAME / _MUSIC / _ANNOUNCER (gains)
+    s_catGain[CAT_GAME] = (float)PortSettingsGet().gameVolume / 100.0f;
+    s_catGain[CAT_MUSIC] = (float)PortSettingsGet().musicVolume / 100.0f;
+    s_catGain[CAT_SPEECH] = (float)PortSettingsGet().announcerVolume / 100.0f;
     if (const char *v = getenv("B3_AUDIO_LFE"))
         s_lfeGain = (float)atof(v);
     if (const char *v = getenv("B3_AUDIO_LIMIT"))
@@ -734,6 +777,21 @@ void VoiceSetGains(Voice *v, float left, float right)
     VoiceSetMixBins(v, b, 2);
 }
 
+void VoiceSetCategory(Voice *v, int category)
+{
+    if (!v || category < 0 || category >= CAT_COUNT)
+        return;
+    Lock l;
+    v->category = category;
+}
+
+void SetCategoryGain(int category, float gain)
+{
+    if (category < 0 || category >= CAT_COUNT)
+        return;
+    s_catGain[category] = gain < 0 ? 0 : gain;   // read every block; a float store needs no lock
+}
+
 void VoiceSetPitch(Voice *v, float ratio)
 {
     Lock l;
@@ -814,6 +872,8 @@ uint32_t XboxAdpcmDecode(const uint8_t *src, uint32_t bytes, int channels, int16
 
 // The master volume setting (port/include/port/settings.h), live: the mix reads s_master every block.
 void PortAudioSetMasterVolume(float gain) { paudio::s_master = gain < 0 ? 0 : gain; }
+// The GAME AUDIO / MUSIC / ANNOUNCER dials (a paudio::Category), live.
+void PortAudioSetCategoryVolume(int category, float gain) { paudio::SetCategoryGain(category, gain); }
 
 // port/xd3d/device.cpp, after each counted Swap: $B3_AUDIO_NULLSYNC's mix up to the game time, and the RenderWare
 // Audio streams' reads (port/rw/audio/rwastream.cpp, its reader thread's work)

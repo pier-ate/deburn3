@@ -41,6 +41,7 @@ struct Stream : IDirectSoundStream {
     DWORD bin[8];
     LONG binVolume[8];
     std::vector<int16_t> scratch;
+    int category = -1;                  // the paudio::Category the voice is in (UpdateCategory)
 };
 
 void Complete(Stream *s, const XMEDIAPACKET &p, DWORD status)
@@ -55,8 +56,40 @@ void Complete(Stream *s, const XMEDIAPACKET &p, DWORD status)
         SetEvent(p.hCompletionEvent);
 }
 
+} // namespace
+
+// The game's CAudioStream (include/cg1/audiostream.h): its streams are created with this callback and the
+// CAudioStream as the context; m_group (+0x2E) picks the engine's group volume (g_streamGroupVolumes 0x4A1BEC):
+// 13 = the EA Trax music (CMusicPlayerImpl::Func_152F30 0x152F30), 14 = the Crash FM DJ's lines (the second stream,
+// m_streamObj2: Func_1544C0 0x1544C0 in the menus, Func_154800 0x154800 / Func_154A70 0x154A70 in races), 0 = the
+// front end's movie soundtracks (CFeLoadTask, ovid\movie.xwb).
+void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status);   // 0x1CE260
+
+namespace {
+
+const unsigned kAudioStreamGroup = 0x2E;   // CAudioStream::m_group
+const unsigned char kGroupDj = 14;
+
+// The volume dial of the stream (pc-port.md "Separate volumes"): the DJ's stream is the announcer, every other
+// DirectSound stream music (EA Trax, movie soundtracks, user soundtracks: CMusicStream 0x155720). Re-read at every
+// call into the stream: the game's two pool streams take turns as the music and the DJ stream.
+void UpdateCategory(Stream *s)
+{
+    int cat = paudio::CAT_MUSIC;
+    if (s->desc.lpfnCallback == StreamPacketDone && s->desc.lpvContext &&
+        ((const unsigned char *)s->desc.lpvContext)[kAudioStreamGroup] == kGroupDj)
+        cat = paudio::CAT_SPEECH;
+    if (cat != s->category) {
+        s->category = cat;
+        paudio::VoiceSetCategory(s->voice, cat);
+        if (Trace())
+            fprintf(stderr, "audio: stream %p is %s\n", (void *)s, cat == paudio::CAT_SPEECH ? "speech" : "music");
+    }
+}
+
 void Service(Stream *s)
 {
+    UpdateCategory(s);
     paudio::Done done[64];
     int n;
     while ((n = paudio::VoicePollDone(s->voice, done, 64)) > 0) {
@@ -145,6 +178,7 @@ HRESULT WINAPI DirectSoundCreateStream(LPCDSSTREAMDESC d, LPDIRECTSOUNDSTREAM *o
     AssignBins(s, d->lpMixBins);
     s->nextToken = s->firstToken = 0;
     ApplyGain(s);
+    UpdateCategory(s);
     if (Trace())
         fprintf(stderr, "audio: DirectSoundCreateStream %p: tag 0x%x %d ch %lu Hz, %lu packets\n", (void *)s,
                 s->fmt.wFormatTag, s->fmt.nChannels, (unsigned long)s->fmt.nSamplesPerSec,

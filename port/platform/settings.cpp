@@ -42,7 +42,7 @@ const Entry kTable[] = {
     {"video", "frame_rate", "B3_REFRESH", K_FLOAT, OFS(frameRate), -1.0f, 1000.0f, 1.0f},
     {"video", "crash_60hz", "B3_CRASH60", K_BOOL, OFS(crash60), 0, 1, 1.0f},
     {"gameplay", "units", "B3_UNITS", K_INT, OFS(units), 0, UNITS_COUNT - 1, 1.0f},
-    {"video", "perf_overlay", "B3_PERF_OVERLAY", K_BOOL, OFS(perfOverlay), 0, 1, 1.0f},
+    {"video", "perf_overlay", "B3_PERF_OVERLAY", K_INT, OFS(perfOverlay), 0, PERF_COUNT - 1, 1.0f},
     {"graphics", "anti_aliasing", "B3_AA", K_INT, OFS(antiAlias), 0, AA_COUNT - 1, 1.0f},
     {"graphics", "anisotropic", "B3_ANISO", K_INT, OFS(anisotropy), 1, 16, 1.0f},
     {"graphics", "sharpening", "B3_SHARPEN", K_INT, OFS(sharpen), 0, 100, 1.0f},
@@ -51,6 +51,10 @@ const Entry kTable[] = {
     {"graphics", "vehicle_detail", "B3_VEHICLE_DETAIL", K_INT, OFS(vehicleDetail), 0, DETAIL_COUNT - 1, 1.0f},
     {"graphics", "scenery_detail", "B3_SCENERY_DETAIL", K_INT, OFS(sceneryDetail), 0, DETAIL_COUNT - 1, 1.0f},
     {"audio", "volume", "B3_AUDIO_VOLUME", K_INT, OFS(volume), 0, 400, 100.0f},
+    // the dials under the master: percent in the file, gains (0..1) in the environment like B3_AUDIO_VOLUME
+    {"audio", "game_volume", "B3_AUDIO_GAME", K_INT, OFS(gameVolume), 0, 100, 100.0f},
+    {"audio", "music_volume", "B3_AUDIO_MUSIC", K_INT, OFS(musicVolume), 0, 100, 100.0f},
+    {"audio", "announcer_volume", "B3_AUDIO_ANNOUNCER", K_INT, OFS(announcerVolume), 0, 100, 100.0f},
     {"input", "rumble", "B3_RUMBLE", K_BOOL, OFS(rumble), 0, 1, 1.0f},
     {"input", "skip_movies", "B3_MOVIESKIP", K_BOOL, OFS(skipMovies), 0, 1, 1.0f},
 };
@@ -304,8 +308,9 @@ void PortSettingsDefaults(PortSettings *s)
     s->motionBlur = 100;
     s->vehicleDetail = DETAIL_ORIGINAL;
     s->sceneryDetail = DETAIL_ORIGINAL;
-    s->perfOverlay = false;
+    s->perfOverlay = PERF_OFF;
     s->volume = 100;
+    s->gameVolume = s->musicVolume = s->announcerVolume = 100;
     s->rumble = true;
     s->skipMovies = true;
     for (int a = 0; a < PK_COUNT; a++)
@@ -351,6 +356,12 @@ void PortSettingsSet(const PortSettings &n)
     // (port/render/postfx.cpp) and the detail distances (port/render/wideviews.cpp, postfx.cpp) are read every frame
     if (old.volume != n.volume)
         PortAudioSetMasterVolume((float)n.volume / 100.0f);
+    if (old.gameVolume != n.gameVolume)
+        PortAudioSetCategoryVolume(0, (float)n.gameVolume / 100.0f);       // paudio::CAT_GAME
+    if (old.musicVolume != n.musicVolume)
+        PortAudioSetCategoryVolume(1, (float)n.musicVolume / 100.0f);      // paudio::CAT_MUSIC
+    if (old.announcerVolume != n.announcerVolume)
+        PortAudioSetCategoryVolume(2, (float)n.announcerVolume / 100.0f);  // paudio::CAT_SPEECH
     // the frame limiter (port/xd3d/device.cpp PaceFrame), rumble and the key map (port/platform/window.cpp) read the
     // settings every frame
 }
