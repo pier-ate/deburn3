@@ -198,6 +198,131 @@ wait phase=5
 mark mainmenu
 """
 
+# The unlocked profile's values (port-testing.md "Unlocks and forced results"), written into the live profile record
+# g_profile 0x44CB20 (SProfileRecord, include/game/savegame.h): Burnout points +0x40 = 20,000,000; the event levels
+# +0x386 (0x44CEA6, one byte per event: 255 not played, 1-3 bronze-gold) = gold for events 0-69 (70-72 stay
+# unplayed: unlock_rest); the garage carOwned[67] +0x451 (0x44CF71) = 1. The next result's ApplyProfile unlocks
+# everything from them and its autosave writes them (unlock_gen).
+unlock_pokes = """
+poke 0x44CB60/4 20000000
+poke 0x44CEA6/4 0x03030303
+poke 0x44CEAA/4 0x03030303
+poke 0x44CEAE/4 0x03030303
+poke 0x44CEB2/4 0x03030303
+poke 0x44CEB6/4 0x03030303
+poke 0x44CEBA/4 0x03030303
+poke 0x44CEBE/4 0x03030303
+poke 0x44CEC2/4 0x03030303
+poke 0x44CEC6/4 0x03030303
+poke 0x44CECA/4 0x03030303
+poke 0x44CECE/4 0x03030303
+poke 0x44CED2/4 0x03030303
+poke 0x44CED6/4 0x03030303
+poke 0x44CEDA/4 0x03030303
+poke 0x44CEDE/4 0x03030303
+poke 0x44CEE2/4 0x03030303
+poke 0x44CEE6/4 0x03030303
+poke 0x44CEEA/2 0x0303
+poke 0x44CF71/4 0x01010101
+poke 0x44CF75/4 0x01010101
+poke 0x44CF79/4 0x01010101
+poke 0x44CF7D/4 0x01010101
+poke 0x44CF81/4 0x01010101
+poke 0x44CF85/4 0x01010101
+poke 0x44CF89/4 0x01010101
+poke 0x44CF8D/4 0x01010101
+poke 0x44CF91/4 0x01010101
+poke 0x44CF95/4 0x01010101
+poke 0x44CF99/4 0x01010101
+poke 0x44CF9D/4 0x01010101
+poke 0x44CFA1/4 0x01010101
+poke 0x44CFA5/4 0x01010101
+poke 0x44CFA9/4 0x01010101
+poke 0x44CFAD/4 0x01010101
+poke 0x44CFB1/1 1
+poke 0x44CFB2/1 1
+poke 0x44CFB3/1 1
+"""
+
+# the three events unlock_pokes leaves unplayed (70-72): with them every event is gold (x_tour_complete)
+unlock_rest = """
+poke 0x44CEEC/1 3
+poke 0x44CEED/1 3
+poke 0x44CEEE/1 3
+"""
+
+# Forced finish, 1st (port-testing.md "Unlocks and forced results"): racer 0's lap gate (CRaceProgress +0x294,
+# 0x73B534) points at a gate built in the unused CHEATS screen (g_screenMgr+0xC0 = 0x559450.., never activated in
+# retail): a sphere at (-1e6, 0, -1e6) with radius 1e7 facing (1, 0, 1), which every move "crosses"
+# (CrossedGate 0x19A9E0); the split counters (+0x2DC / +0x2E0) at 0 so ScoreUpdate 0x1935F0 checks that gate every
+# frame of the race; laps (+0x2C4) 1. The first racing frame runs ScoreLapEvent 0x194600 -> CRacer::Retire(1)
+# 0x18E050: finished, place = ++g_raceState+8 = 1st. Pinned (written after every Swap; in xemu every 0.5 s) because
+# the race set-up writes the racer's fields; harmless before GO (state 0 never checks the gate).
+force_finish = """
+pin 0x559560 0xC9742400
+pin 0x559564 0
+pin 0x559568 0xC9742400
+pin 0x55956C 0x4B189680
+pin 0x559570 0x3F800000
+pin 0x559574 0
+pin 0x559578 0x3F800000
+pin 0x55957C 0
+pin 0x559580 0x559560
+pin 0x559584 0
+pin 0x73B534 0x559580
+pin 0x73B57C 0
+pin 0x73B580 0
+pin 0x73B564 1
+"""
+
+# boot with the unlocked profile on the HDD (build/porttest/hdd/unlocked, `porttest.py unlock`): SELECT OPTION >
+# LOAD PROFILE > PROFILE 1 > 'Load successful' > the main menu
+load_unlocked = """
+timeout 3000
+wait screen=+0x37F8
+press a until screen=+0x31E4 every 75 tries 12
+frames 180
+press start until screenchanged every 120   # SELECT OPTION: LOAD PROFILE
+frames 90
+press a until screenchanged every 120       # LOAD PROFILE
+wait phase=5
+frames 90
+press a until mem:0x55682C/4==0x10000 every 120   # the slot loads: 'Load successful' (one row)
+frames 60
+press a until screen=+0x0 every 120
+wait phase=5
+mark mainmenu
+"""
+
+# main menu -> WORLD TOUR: CRASH NAV globe (USA), map (Silver Lake), its event list (cursor word 0x5501F0:
+# 0 RACE, 1 COMPACT GRAND PRIX, 2 ELIMINATOR, 3 SPECIAL EVENT)
+wt_silver_lake = """
+cursor 0x5593A4/2 0 up down
+press a until screenchanged every 120
+wait phase=5
+frames 90
+press a
+frames 150
+press a
+frames 150
+"""
+
+# Eliminator: racer 0's lap (progress +0x14, 0x73B2B4) held at -5, so the player is the field's unique last when the
+# first lap ends and the mode eliminates it (C_vt_003A9D50::V26 0x24E30, src/gamemodes/gamemodes_007.cpp)
+eliminated = """
+pin 0x73B2B4 0xFFFFFFFB
+"""
+
+# the race is running: force the player's finish (force_finish), RT held, until the finish card (+0xD10)
+win_race = """
+use force_finish
+hold rt 0
+wait screen=+0xD10 timeout 1800
+unpin all
+release all
+frames 120
+"""
+
 # main menu -> SINGLE EVENT: SELECT MODE (cursor on RACE)
 single_event = """
 cursor 0x5593A4/2 1 up down         # the main menu's cursor (g_screenMgr +0x14): 1 = SINGLE EVENT
@@ -686,6 +811,311 @@ shot wt_hud 3 2
 """
 [scene.masks]
 "*" = [[0, 380, 400, 92]]
+
+[[scene]]
+name = "unlock_gen"
+desc = "generator (porttest.py unlock): NEW PROFILE saved, the unlock pokes, a forced Single Event win, the autosave"
+suite = ["gen"]
+script = """
+timeout 3000
+wait screen=+0x37F8
+press a until screen=+0x31E4 every 75 tries 12
+wait screen=+0x31E4
+frames 180
+press start until screen=+0x3184 every 120
+wait phase=5
+press a until screen=+0x1810 every 120     # NEW PROFILE: the name keyboard
+wait phase=5
+frames 120
+press a until mem:0x55682A/2==1 every 120  # Done -> 'Would you like to save your profile?'
+frames 90
+cursor 0x55682C/2 0 up down         # YES
+frames 20
+press a                             # the slot list
+frames 240
+press a                             # PROFILE 1 -> 'Save successful' (the creation save resets the record)
+frames 120
+shot created
+press a until screen=+0x0 every 150
+wait phase=5
+mark unlock
+use unlock_pokes                    # the live profile record: event levels, garage, points
+use single_event
+press a until screen=+0x2340 every 120
+wait phase=5
+press a until screen=+0x2B8 every 120
+wait phase=5
+frames 60
+use race_start
+use force_finish
+hold rt 0
+wait mem:0x73B8A0/2==1 timeout 600  # the finish (CRacer::Retire's result block: 1st)
+unpin all
+release all
+frames 200
+press a until screen=+0xD28 every 150      # the finish card -> RACE RESULTS ('N new events unlocked')
+frames 150
+shot unlocked
+press a until screen=+0x3174 every 150     # CONTINUE -> the autosave (C_vt_003ABE4C): CSaveGame::Save of the record
+wait mem:0x55682A/2==1 timeout 1200        # the 'Autosaving' box
+frames 300
+shot autosaved                      # 'Autosave successful'
+"""
+[scene.xemu]                        # porttest.py unlock --against xemu: the same pokes, --keep-hdd
+keys = "config/porttest/xemu/unlock_gen.keys"
+timeout_s = 480
+args = ["--macro-timeout", "200"]
+pokes = [{ when = "step7+2", macro = "unlock_pokes" }, { when = "step12+0.5-40/0.5", macro = "force_finish" }]
+[scene.xemu.shots]
+created = "step7+1.0"
+unlocked = "step14+2.0"
+autosaved = "step15+8.0"
+
+[[scene]]
+name = "grand_prix"
+desc = "World Tour, unlocked profile: Silver Lake COMPACT GRAND PRIX, three races won by a forced finish, STANDINGS after each, the final standings"
+suite = ["full"]
+hdd = "build/porttest/hdd/unlocked"
+script = """
+use load_unlocked
+use wt_silver_lake
+cursor 0x5501F0/2 1 up down         # the event list's cursor: 1 = COMPACT GRAND PRIX
+frames 60
+shot gp_event 1
+press a until screen=+0x2B8 every 150       # SELECT A COMPACT
+wait phase=5
+frames 120
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait screen=+0xC0C                          # race 1's intro card (the GP's medal targets)
+frames 120
+shot gp1_intro 1
+press a until screen!=+0xC0C every 150
+mark gp1
+use win_race
+shot gp1_finish 3 12
+press a until screen=+0xD28 every 150       # STANDINGS
+frames 150
+shot gp1_standings 3 12
+press a until screen=+0xBFC every 150       # loading race 2
+wait screen=+0xC0C
+frames 120
+press a until screen!=+0xC0C every 150
+mark gp2
+use win_race
+press a until screen=+0xD28 every 150
+frames 150
+shot gp2_standings 3 12
+press a until screen=+0xBFC every 150
+wait screen=+0xC0C
+frames 120
+press a until screen!=+0xC0C every 150
+mark gp3
+use win_race
+shot gp3_finish 3 12
+press a until screen=+0xD28 every 150       # FINAL STANDINGS
+frames 300
+shot gp_final 3 12
+press a until screen=+0x3174 every 150      # the autosave
+wait mem:0x55682A/2==1 timeout 1200
+frames 300
+shot gp_autosave 1
+press a until screenchanged every 150       # BURNOUT POINTS
+frames 150
+shot gp_points 1
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.known]
+gp1_intro = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
+[scene.xemu_known]
+gp1_intro = "the intro fly-by behind the card is clock-driven: another moment"
+[scene.xemu]
+keys = "config/porttest/xemu/grand_prix.keys"
+hdd = "build/porttest/hdd/unlocked_xemu.qcow2"
+timeout_s = 480
+pokes = [{ when = "step12+0.5-40/0.5", macro = "force_finish" }, { when = "step15+0.5-40/0.5", macro = "force_finish" },
+         { when = "step18+0.5-40/0.5", macro = "force_finish" }]
+[scene.xemu.shots]
+gp_event = "step10+1.0"
+gp1_intro = "step12+2.0"
+gp1_finish = "step13+2.0/3/0.2"
+gp1_standings = "step14+2.5/3/0.2"
+gp2_standings = "step17+2.5/3/0.2"
+gp3_finish = "step19+2.0/3/0.2"
+gp_final = "step20+5.0/3/0.2"
+gp_autosave = "step21+5.0"
+gp_points = "step22+2.5"
+
+[[scene]]
+name = "eliminator"
+desc = "World Tour, unlocked profile: Silver Lake ELIMINATOR, the player's lap pinned behind the field until the first elimination: ELIMINATED, ELIMINATOR RESULTS"
+suite = ["full"]
+hdd = "build/porttest/hdd/unlocked"
+script = """
+use load_unlocked
+use wt_silver_lake
+cursor 0x5501F0/2 2 up down         # 2 = ELIMINATOR
+frames 60
+press a until screen=+0x2B8 every 150
+wait phase=5
+frames 120
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait screen=+0xC0C                          # the intro card
+frames 120
+shot el_intro 1
+press a until screen!=+0xC0C every 150
+mark eliminator
+wait racestep>=240
+use eliminated
+hold rt 0
+wait screen=+0xD10 timeout 12000            # the first lap ends: the player is eliminated
+unpin all
+release all
+frames 120
+shot el_finish 3 12
+press a until screen=+0xD28 every 150       # ELIMINATOR RESULTS
+frames 150
+shot el_results 3 12
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.known]
+el_intro = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
+[scene.xemu_known]
+el_intro = "the intro fly-by behind the card is clock-driven: another moment"
+el_finish = "the card is laid over the track where the player was eliminated: ~100 s of driving on the wall clock end elsewhere (longest oncoming, takedowns differ)"
+el_results = "the same: another place on the track, other points and takedowns from the driving"
+[scene.xemu]
+keys = "config/porttest/xemu/eliminator.keys"
+hdd = "build/porttest/hdd/unlocked_xemu.qcow2"
+timeout_s = 420
+pokes = [{ when = "step12+1-200/0.5", macro = "eliminated" }]
+[scene.xemu.shots]
+el_intro = "step12+2.0"
+el_finish = "step13+2.0/3/0.2"
+el_results = "step14+2.5/3/0.2"
+
+[[scene]]
+name = "burning_lap"
+desc = "World Tour, unlocked profile: Silver Lake SPECIAL EVENT (BURNING LAP), a forced finish: the medal card and the results"
+suite = ["full"]
+hdd = "build/porttest/hdd/unlocked"
+script = """
+use load_unlocked
+use wt_silver_lake
+cursor 0x5501F0/2 3 up down         # 3 = SPECIAL EVENT: BURNING LAP
+frames 60
+shot bl_event 1
+press a until screen=+0x2B8 every 150
+wait phase=5
+frames 120
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait screen=+0xC0C                          # 'Beat the medal time on a single lap!'
+frames 120
+shot bl_intro 1
+press a until screen!=+0xC0C every 150
+mark burning_lap
+use win_race
+shot bl_finish 3 12
+press a until screen=+0xD28 every 150       # the results
+frames 150
+shot bl_results 3 12
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.known]
+bl_intro = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
+[scene.xemu_known]
+bl_intro = "the intro fly-by behind the card is clock-driven: another moment"
+[scene.xemu]
+keys = "config/porttest/xemu/burning_lap.keys"
+hdd = "build/porttest/hdd/unlocked_xemu.qcow2"
+timeout_s = 300
+pokes = [{ when = "step12+0.5-40/0.5", macro = "force_finish" }]
+[scene.xemu.shots]
+bl_event = "step10+1.0"
+bl_intro = "step12+2.0"
+bl_finish = "step13+2.0/3/0.2"
+bl_results = "step14+2.5/3/0.2"
+
+[[scene]]
+name = "x_tour_complete"
+desc = "repro (agent 46): every event gold, a Crash event, NO at SAVE PROFILE, A through the WORLD TOUR completion trophy: the port hangs at frame 10710 (CCarUnlockScreen::Show's stream loop)"
+suite = ["explore"]
+# Diagnosis (port-testing.md "A hang that was the test aids'"): add env B3_HANGMEM = "40B33C:8,40B55C:4,40B5A8:8,
+# 55CB60:16" (stream pool g_audioStreamPool 0x40B318: two CAudioStream of 0x26C, m_state +0x24, m_file +0x244; the
+# car-unlock screen g_screenMgr+0x37D0: m_stream4 +4, m_stream8 +8) to see the stream waiting in STREAM_OPENING.
+timeout_s = 100
+script = """
+use newprofile
+use unlock_pokes
+use unlock_rest
+use single_event_mode3
+press a until screen=+0x3304 every 120
+wait phase=5
+frames 120
+press a until screen=+0x2B8 every 120
+wait phase=5
+frames 120
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait screen=+0xC14
+frames 60
+press a until screen!=+0xC14 every 120
+wait screen=+0xC0C
+frames 30
+press a until racestep>=30 every 120
+hold rt 0
+wait racestep>=600
+wait hudhidden
+wait screen=+0xD90 timeout 8000
+release all
+frames 120
+press a until screenchanged every 150
+frames 150
+press a until screenchanged every 150
+frames 150
+shot g0
+press a
+frames 150
+shot g1
+press a
+frames 150
+shot g2
+press a
+frames 150
+shot g3
+press a
+frames 150
+shot g4
+press a
+frames 150
+shot g5
+"""
+[scene.xemu]                        # the same on the original: crash.keys, the same pokes, A every 3 s after CRASH RESULTS
+keys = "config/porttest/xemu/crash.keys"
+timeout_s = 480
+args = ["--macro-timeout", "200", "--macro-then-keys", "+4:a*0.1,+8:a*0.1,+11:a*0.1,+14:a*0.1,+17:a*0.1,+20:a*0.1,+23:a*0.1",
+        "--mem-watch", "0x4A1EB4:dword:frames", "--mem-watch-hz", "1"]
+pokes = [{ when = "step8+1", macro = "unlock_pokes" }, { when = "step8+1", macro = "unlock_rest" }]
+[scene.xemu.shots]
+g0 = "step17+6.0"
+g1 = "step17+10.0"
+g2 = "step17+13.0"
+g3 = "step17+16.0"
+g4 = "step17+19.0"
+g5 = "step17+40.0"
 
 [[scene]]
 name = "x_crash"

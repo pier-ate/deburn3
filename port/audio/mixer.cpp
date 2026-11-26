@@ -552,6 +552,25 @@ DWORD WINAPI HangWatch(void *arg)
             if (w >= lo && w < hi)
                 fprintf(stderr, "deburn3:   [esp+%03X] %08lX\n", i * 4, w);
         }
+        // $B3_HANGMEM=<va>:<bytes>[,<va>:<bytes>..] (hex va): those game-data ranges too, as dwords (the state a
+        // polling loop waits on; agent 46: the stream pool behind CCarUnlockScreen::Show's loop)
+        if (const char *m = getenv("B3_HANGMEM")) {
+            for (const char *p = m; *p;) {
+                char *e;
+                DWORD va = strtoul(p, &e, 16), len = 0;
+                if (*e == ':')
+                    len = strtoul(e + 1, &e, 0);
+                for (DWORD o = 0; o < len; o += 4) {
+                    DWORD w = 0;
+                    if (!ReadProcessMemory(GetCurrentProcess(), (const void *)(size_t)(va + o), &w, 4, NULL))
+                        break;
+                    fprintf(stderr, "deburn3:   mem %08lX = %08lX\n", va + o, w);
+                }
+                p = *e == ',' ? e + 1 : e;
+                if (e == p && *p != ',')
+                    break;
+            }
+        }
         fflush(stderr);
         ResumeThread(s_gameThread);
         since = GetTickCount();

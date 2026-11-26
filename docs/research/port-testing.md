@@ -22,6 +22,7 @@ Files:
 ```sh
 python tools/porttest.py list                                  # scenes, suites, shots
 python tools/porttest.py init                                  # copy the pinned saves (build/porttest/hdd/saved1)
+python tools/porttest.py unlock --against both --exe ...       # the unlocked profiles, port + original ("Unlocks and forced results")
 python tools/porttest.py baseline --full --exe build/port/deburnNN.exe     # the port's own references
 python tools/porttest.py check --full --exe build/port/deburnNN.exe        # = run --against baseline (regressions)
 python tools/porttest.py run --full --against both --exe ...   # baseline + the original; --quick = 3 scenes
@@ -73,6 +74,8 @@ The full command list is in the file's header comment; the useful ones:
 - `shot <name> [N [EVERY]]`: `shot_<name>.png`, or a window of N shots EVERY frames apart (`shot_<name>.<i>.png`);
   comparisons take the best-matching pair.
 - `mark <name>`: splits the run into named parts (state lines are compared per mark).
+- `pin <va>[/size] <value>` / `unpin <va>|all` (agent 46): a write repeated after every Swap until unpinned (the
+  forced results; `unpin` logs on how many Swaps the game had changed the value).
 - `hold <button> [pad N] <frames>` / `release`, `poke`, `hash <name> <va>:<len>,..`, `dump <name>` (the data range
   0x3B2360..0x759000, for finding cursors: diff two dumps), `exit`.
 
@@ -266,13 +269,154 @@ stays, game and music both sound by default (-13.7 / -15.7 dB rms), `B3_AUDIO_MU
    relink. Against a baseline, `widgets` is not compared, `ui` only by its node count (`state_exclude`), and a
    heap screen is "heap"; determinism (one exe) still compares everything.
 
+## Unlocks and forced results (agent 46, 2026-11-27)
+
+Test "cheats", as takedawn's suite has them (ideas only): a profile with everything unlocked, made by the game's own
+save code on both sides, and race results forced by memory writes that behave the same in the port and in the
+original. Together they reach end screens the scripted driving never reached (a whole Grand Prix, the Eliminator
+end, a Burning Lap result).
+
+### The unlocked profile: `porttest.py unlock`
+
+```sh
+python tools/porttest.py unlock --exe build/port/deburnNN.exe               # the port's: build/porttest/hdd/unlocked
+python tools/porttest.py unlock --against xemu --port 1341                  # the original's: build/porttest/hdd/unlocked_xemu.qcow2
+python tools/porttest.py unlock --against both --exe ...                    # both (~20 s + ~4.5 min)
+```
+
+Both run the scene `unlock_gen` (its port script, and its `[scene.xemu]` macro config/porttest/xemu/unlock_gen.keys):
+1. NEW PROFILE, saved (YES, PROFILE 1 on the port; PROFILE 2 in xemu, whose base HDD's PROFILE 1 holds another
+   profile). The creation save resets the record (the NEW PROFILE screen calls `CSaveJob::StartSlot(slot, name, 1)`,
+   resetProfile = 1: src/frontend/screens/screens_017.cpp), so the unlock writes come after it.
+2. The macro `unlock_pokes` writes the live profile record (g_profile 0x44CB20, SProfileRecord in
+   include/game/savegame.h): Burnout points +0x40 (0x44CB60) = 20,000,000; the event levels +0x386 (0x44CEA6, one
+   byte per event of the 73: 255 not played, 1-3 bronze-gold) = 3 for events 0-69; the garage carOwned[67] +0x451
+   (0x44CF71) = 1. Events 70-72 (the Far East GP, the last two special series) stay unplayed: with all 73 gold the
+   next result runs the "CONGRATULATIONS, YOU HAVE COMPLETED THE BURNOUT WORLD TOUR" trophy and the series-unlock
+   movies before anything else (and skipping that trophy hit the port bug below).
+3. A Single Event race won with `force_finish` (below). RACE RESULTS: "64 NEW CARS UNLOCKED, 70 NEW EVENTS UNLOCKED,
+   9 NEW AWARDS UNLOCKED" on both sides (ApplyProfile 0x1BE60 re-derives the live tables from the record).
+4. The autosave (C_vt_003ABE4C, `StartSlot(slot, 0, 0)`: CSaveGame::Save 0x18300 copies `*g_profile`, sums it and
+   signs it with XCalculateSignature). So each file is valid for its own build: the port's signature is its FNV
+   stand-in (port/platform/xsave.cpp), the original's the console-keyed NON_ROAMABLE one, and the files are not
+   interchangeable; each side writes its own from the same writes.
+
+porttest checks the port's slot (version 0x10, the levels, the garage, the points) before copying the HDD folder;
+the xemu image is kept with xemurun's `--keep-hdd` (xemu killed after the autosave: the image was consistent in every
+run). **The original accepts its save**: LOAD PROFILE > PROFILE 2 > 'Load successful', Crash Nav shows Silver Lake
+"ALL EVENTS COMPLETE", and the new scenes below run from it. Neither file is in git (generated under build/).
+
+Not the way: DRIVER DETAILS > PROFILE > SAVE PROFILE ignores A on the slot list for a profile made without saving,
+in the port and in the original alike (xemu probe build/agent_port46/xsave.keys: three A presses, the list stays),
+so the generator saves through the creation + the autosave instead.
+
+### Forced results
+
+Racer 0's race progress is CRaceProgress at **0x73B2A0** (g_raceState 0x73A184 + racerPool +0x4C + 0x10D0,
+include/game/racers.h). The fields used (addresses for racer 0):
+
+| Field | Address | Use |
+|---|---|---|
+| lap (+0x14) | 0x73B2B4 | Eliminator: held at -5 |
+| start-gate ref (+0x290) | 0x73B530 | (0x735348: the gate refs are static, the gates heap) |
+| lap-gate ref (+0x294) | 0x73B534 | -> the built gate |
+| numLaps (+0x2C4) | 0x73B564 | 1 |
+| split count / lap slots (+0x2DC / +0x2E0) | 0x73B57C / 0x73B580 | 0 / 0 |
+| the result block's place (racer + 0x16D0) | 0x73B8A0 | read: 1 = 1st |
+| the finish counter (g_raceState + 8) | 0x73A18C | read |
+
+**`force_finish`: a finish line everywhere.** ScoreUpdate 0x1935F0 (src/score/score.cpp) checks the lap gate
+(`ScoreGateCheckA` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (score_008.cpp) is a
+sphere test plus a facing test; ScoreLapEvent 0x194600 advances the lap and, at numLaps, calls
+CRacer::Retire(1) 0x18E050: finished, place = ++finish counter. The macro builds a gate in memory that never runs
+in retail, the CHEATS screen g_screenMgr+0xC0 (0x559450..0x5595A4; its menu flow state C_vt_003AC100 has no
+caller): at 0x559560 a sphere at (-1e6, 0, -1e6) with radius 1e7 and direction (1, 0, 1) (every position inside
+it, every position "past" it), at 0x559580 a CScoreGateRef to it; then points racer 0's lap gate at it, sets the
+split counters to 0 and numLaps to 1. The first racing frame after GO finishes the race for the player, first:
+the finish card "CONGRATULATIONS! You finished 1st", BEST LAP 0:00.03 (a Burning Lap gold, a GP race's 6 GP
+points), 0x73B8A0 = 1, 0x73A18C = 1. The AI field is placed by its progress at that moment.
+
+**`eliminated`:** Eliminator ends a lap by removing the field's unique last racer by lap count
+(C_vt_003A9D50::V26 0x24E30, src/gamemodes/gamemodes_007.cpp); racer 0's lap held at -5 makes the player that
+racer when the first AI lap ends (~100 s of game time; RT held): "ELIMINATED! You didn't win a medal", 6th place.
+(force_finish does not end an Eliminator: the lap event fires, but the mode does not retire the player.)
+
+**One mechanism, both builds.** The writes are pinned: the race set-up writes the racer's fields, so they are
+written again after every Swap in the port (the script commands `pin <va>[/size] <value>` / `unpin <va>|all`,
+port/platform/testscript.cpp, inert without `$B3_TESTSCRIPT`) and every 0.5 s in xemu (`[scene.xemu] pokes =
+[{when = "step12+0.5-40/0.5", macro = "force_finish"}]`: porttest turns the macro's `pin` lines into xemurun
+`--poke-repeat`, its `poke` lines into one `--poke`). Before GO the writes change nothing (the countdown state
+never checks the gate), so the wall-clock timing of the original's writes does not matter. The original gives the
+same results: the same unlock counts after the generator's race, the same Burning Lap gold with BEST LAP 0:00.03,
+the same GP standings (BURNOUT 18, DRIVER5 16, DRIVER4 14, DRIVER3 9, DRIVER1 3, DRIVER2 0).
+
+### The new scenes
+
+All three load the port's unlocked profile (`hdd = "build/porttest/hdd/unlocked"`; xemu: `hdd =
+"build/porttest/hdd/unlocked_xemu.qcow2"`), WORLD TOUR > USA > Silver Lake (macros `load_unlocked`,
+`wt_silver_lake`), and pick the event with the event list's cursor, **word 0x5501F0** (0 RACE, 1 COMPACT GRAND
+PRIX, 2 ELIMINATOR, 3 SPECIAL EVENT = Burning Lap; found by `dump` + diff). Screens: +0xC0C the event's intro card,
++0xD10 the finish card (C_vt_003ABE6C), +0xD28 STANDINGS / RESULTS (C_vt_003ABE3C), +0x3174 the autosave, +0x37E0
+BURNOUT POINTS, +0xCE0 CRASH NAV.
+
+| Scene | Suites | Anchors and shots |
+|---|---|---|
+| grand_prix | full | gp_event (the list), gp1_intro (RACE GRAND PRIX targets), each race: `win_race` (force_finish, RT, until +0xD10), gp1_finish, gp1_standings, gp2_standings, gp3_finish, gp_final (FINAL STANDINGS), gp_autosave, gp_points |
+| eliminator | full | el_intro, `eliminated` from race step 240, el_finish (ELIMINATED, 6th), el_results (ELIMINATOR RESULTS) |
+| burning_lap | full | bl_event, bl_intro (medal times), bl_finish (gold, 0:00.03), bl_results |
+| unlock_gen | gen | the generator (`porttest.py unlock`); shots created / unlocked / autosaved |
+
+`porttest.py init` does not make the unlocked HDDs: run `porttest.py unlock` (both sides) once before these scenes;
+a missing image makes the xemu capture NO-HDD.
+
+**Results (deburn46 = HEAD 80554387 + these changes; `run --full --against both`, build/porttest/runs/
+20261127_003108_a46full):** 11/11 runs PASS, 86 EXACT / 29 CLOSE / 19 KNOWN, 0 FAIL. The old eight scenes are
+unchanged (69 / 18 / 12). The new three: every shot and state EXACT against their baseline except the intro cards
+(KNOWN: the fly-by noise); against the original CLOSE for the event list (mad 6.4-6.7), the GP finish cards, both
+STANDINGS, FINAL STANDINGS (mad 7.3-10.3; the same points: 18 / 16 / 14 / 9 / 3 / 0), the autosave (3.4), BURNOUT
+POINTS (7.5), the Burning Lap gold card and results (8.3 / 8.6); KNOWN the intro cards and the Eliminator's
+ELIMINATED / RESULTS (another place on the track after ~100 s of wall-clock driving; the layout is the same).
+`determinism` on the three: 18 EXACT + gp1_intro KNOWN. Runtimes: port 7-34 s per scene (the full suite now
+~71 s at --jobs 4); xemu 133 s (burning_lap), 202 s (eliminator), 319 s (grand_prix); `unlock` 17 s (port) /
+260 s (xemu: the race-training video). The xemu macros need the map's zoom before the event list (A at +3 / +8 s,
+the cursor from +12 s); three captures at once stalled once at that cursor, the rerun alone passed.
+
+Not done: Face-Off. The Silver Lake list has none; the USA map's cursor (other locations) was not found in the time.
+
+### A hang that was the test aids' (fixed): the WORLD TOUR completion's car unlock
+
+With every one of the 73 events gold (`unlock_pokes` + `unlock_rest`), a Crash event's results run the WORLD TOUR
+completion: "CONGRATULATIONS, YOU HAVE COMPLETED THE BURNOUT WORLD TOUR" (the trophy, C_vt_003ABEFC +0x37E4), then
+the car unlock "ALL CRASH GOLDS: CUSTOM COUPE ULTIMATE UNLOCKED" (CCarUnlockScreen +0x37D0). Skipping the trophy
+with A, every scripted port run stopped at frame 10710 (`HANG at frame 10710`, B3_HANGDUMP), repeatably, with or
+without B3_AUDIO_NULLSYNC; the original in xemu with the same pokes and presses goes on to the car unlock (the scene
+`x_tour_complete`, explore suite, with an xemu side; g_frameCount watched at 1 Hz: 55 frames / s throughout).
+- Where: the hang dump's stack (build/port/deburn46.map) is CB3Game::Update > CFeObject::Func_636D0 >
+  C_vt_003AC15C::OnMessage > FlowStepC 0x65BF0 > CCarUnlockScreen::Show 0x71000 > CSoundMgr::Service: Show's
+  `do { g_soundMgr.Service(); } while (!m_stream4->Play(movie.xwb, 1, 0));` (src/frontend/screens/moviegains.cpp).
+- Why (`B3_HANGMEM`, a new watchdog aid: dwords of game data printed with each hang dump): m_stream4 is stream 0 of
+  g_audioStreamPool 0x40B318, in STREAM_OPENING (m_state +0x24 = 1, m_file +0x244 set): its bank open is a pending
+  disc request. With `$B3_DVDSYNC` (porttest's deterministic disc) requests are served only at a Swap or inside a
+  blocking wait; this loop polls `CDvdFile::Poll` (m_state) with neither, so the open never completed. With
+  `B3_DVDSYNC=0` the same script reaches the car unlock at frame 10725. Not a port or game bug: a test-aid bug.
+- Fix (port/src/cg1/fs/filedevice.cpp): in DVDSYNC mode a watcher thread serves the pending requests when the
+  frame counter has stood still for 3 s (then every 0.1 s), as the original's I/O thread would at once (the code is
+  written for a second thread; Pump is now under a critical section). The scene then reaches the car unlock at frame
+  10711. Ordinary frames are far shorter than 3 s, so other runs keep their timing (the full suite below is EXACT
+  against the baseline made before the change).
+
+Found on the way, not a bug: DRIVER DETAILS > PROFILE > SAVE PROFILE ignoring A (above) is the original's behaviour
+too.
+
 ## What is left
 
 - xemu references for split screen (xemurun binds one keyboard pad) and World Tour from a progressed profile (a
-  saved, progressed xemu HDD: none exists; see pc-port.md agent 31 "Not done").
+  saved, progressed xemu HDD: none exists; see pc-port.md agent 31 "Not done"). (Since agent 46 a progressed,
+  unlocked xemu HDD exists: `porttest.py unlock --against xemu`.)
 - The original's inputs run on the wall clock, so race / crash moments never line up with the port's; those shots
   are KNOWN. Pinning the original to game time (keys on g_worldTime through `--poke`-style halts, `--seed-rng`) would
   make race HUD comparisons meaningful.
 - Save safety (kill at each step of a save), a release smoke test with the save / settings folders byte-checked, a
   `--bug-report` bundle (pc-port-gaps.md "Testing" 4, 6, 7).
-- More scenes: Time Attack, Grand Prix / Face-Off / Eliminator ends, Burning Lap, Crash Party, XBOX LIVE (agent 31).
+- More scenes: Time Attack, Face-Off, Crash Party, XBOX LIVE (agent 31). (Grand Prix, Eliminator and Burning Lap
+  ends: agent 46, above.)

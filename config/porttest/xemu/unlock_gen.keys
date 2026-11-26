@@ -1,0 +1,41 @@
+# tools/porttest.py unlock: the original's side of the unlocked profile (docs/research/port-testing.md "Unlocks and
+# forced results"). NEW PROFILE saved to PROFILE 2 (the base HDD's PROFILE 1 holds another profile), the main menu
+# (porttest pokes the unlock values into the profile record at step8+), SINGLE EVENT > RACE > options > car > the
+# race (after the race-training video, ~128 s; the forced finish pokes at step13+), the finish card, RACE RESULTS,
+# the autosave (CSaveGame::Save of the poked record, signed by the original's XCalculateSignature).
+# Steps: 1-5 as menu.keys, 6 the save question: YES, PROFILE 2, 'Save successful', 7 the main menu, 8 its cursor,
+# 9 SELECT MODE, 10 SELECT OPTIONS, 11 SELECT CAR, 12 race start, 13 the finish card, 14 RACE RESULTS, 15 the autosave.
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box (load / new): down = NEW PROFILE
++1.20:down*0.10
++2.40:start*0.10
+@0xce2b0:1    # step 5: name keyboard: Done
++12.00:a*0.30
+@0xd0890:1    # step 6: save question: YES, then the slot list: PROFILE 2, then 'Save successful': CONTINUE
++8.00:up*0.15
++10.00:a*0.30
++16.00:down*0.15
++18.00:a*0.30
++26.00:a*0.30
+@screen=0x559390+0x0:1    # step 7: main menu C_vt_003ABFEC
+~4.00:screen=0x559390+0x0@0x14/2==1:down*0.10    # step 8: main-menu cursor 1 = SINGLE EVENT
++1.00:a*0.10
+@screen=0x559390+0x214:1    # step 9: SELECT MODE C_vt_003ABE1C (RACE)
++3.50:a*0.10
+@screen=0x559390+0x2340:1    # step 10: SELECT OPTIONS C_vt_003ABF1C
++3.50:a*0.10
+@screen=0x559390+0x2b8:1    # step 11: SELECT CAR C_vt_003AC044
++3.50:a*0.10
+@0x1674b0:1    # step 12: race start (player-flow reset), after the race-training video
++2.00:rt*25
+@screen=0x559390+0xd10:1    # step 13: the finish card C_vt_003ABE6C
++4.00:a*0.10
+@screen=0x559390+0xd28:1    # step 14: RACE RESULTS C_vt_003ABE3C ('N new events unlocked')
++4.00:a*0.10
+@screen=0x559390+0x3174:1    # step 15: the autosave C_vt_003ABE4C
++10.00:a*0.10

@@ -16,6 +16,8 @@
 //                                       (24 frames between taps, 12 taps at most), done after two equal reads
 //   shot <name> [<n> [<every>]]         shot_<name>.png (n > 1: shot_<name>.<i>.png every `every` frames, default 2)
 //   poke <va>[/size] <value>            write memory (size 1, 2 or 4; default 4)
+//   pin <va>[/size] <value>             write memory now and again after every Swap until `unpin <va>|all`
+//                                       (forced race results: port-testing.md "Unlocks and forced results")
 //   hash <name> <va>:<len>[,<va>:<len>..]   log `deburn3: script hash <name> <fnv32>` of those bytes
 //   dump <name>                         the game's data 0x3B2360..0x759000 to dump_<name>.bin (finding cursors etc.)
 //   log <text..>   timeout <frames>   stay (do not exit at the end)   exit [<code>]
@@ -123,7 +125,16 @@ struct Atom {
 };
 
 enum CmdKind { C_MARK, C_WAIT, C_FRAMES, C_PRESS, C_HOLD, C_RELEASE, C_CURSOR, C_SHOT, C_POKE, C_HASH, C_LOG,
-               C_TIMEOUT, C_STAY, C_EXIT, C_DUMP };
+               C_TIMEOUT, C_STAY, C_EXIT, C_DUMP, C_PIN, C_UNPIN };
+
+// `pin`: memory written again after every Swap until `unpin` (forced race results, docs/research/port-testing.md
+// "Unlocks and forced results"), like $B3_POKE's held ranges but started and stopped by the script
+struct Pin {
+    unsigned va, value;
+    int size;
+    uint32_t rewrites;   // Swaps on which the game had changed the value since the last write
+};
+std::vector<Pin> s_pins;
 struct Cmd {
     CmdKind kind;
     int line = 0;
@@ -348,6 +359,16 @@ bool ParseScript(const char *path)
             c.kind = C_POKE;
             bad |= !ParseVaSize(t[1], &c.va, &c.size);
             c.value = ParseNum(t[2].c_str());
+        } else if (k == "pin" && t.size() == 3) {
+            c.kind = C_PIN;
+            bad |= !ParseVaSize(t[1], &c.va, &c.size);
+            c.value = ParseNum(t[2].c_str());
+        } else if (k == "unpin" && t.size() == 2) {
+            c.kind = C_UNPIN;
+            if (t[1] == "all")
+                c.va = 0;
+            else
+                bad |= !ParseVaSize(t[1], &c.va, &c.size);
         } else if (k == "hash" && t.size() == 3) { c.kind = C_HASH; c.name = t[1]; c.text = t[2]; }
         else if (k == "log") { c.kind = C_LOG; c.name = c.text.size() > 4 ? c.text.substr(4) : ""; }
         else if (k == "dump" && t.size() == 2) { c.kind = C_DUMP; c.name = t[1]; }
@@ -538,6 +559,31 @@ bool Step()
                 Fail(c, "poke faulted");
             fprintf(stderr, "deburn3: script poke %08X/%d = %X\n", c.va, c.size, c.value);
             break;
+        case C_PIN: {
+            unsigned old = 0;
+            ReadMem(c.va, c.size, &old);
+            if (!WriteMem(c.va, c.size, c.value))
+                Fail(c, "pin faulted");
+            size_t i = 0;
+            while (i < s_pins.size() && s_pins[i].va != c.va)
+                i++;
+            if (i == s_pins.size())
+                s_pins.push_back({c.va, c.value, c.size, 0});
+            else
+                s_pins[i] = {c.va, c.value, c.size, 0};
+            fprintf(stderr, "deburn3: script pin %08X/%d = %X (was %X)\n", c.va, c.size, c.value, old);
+            break;
+        }
+        case C_UNPIN:
+            for (size_t i = 0; i < s_pins.size();)
+                if (!c.va || s_pins[i].va == c.va) {
+                    fprintf(stderr, "deburn3: script unpin %08X (the game changed it on %u Swaps)\n", s_pins[i].va,
+                            s_pins[i].rewrites);
+                    s_pins.erase(s_pins.begin() + i);
+                } else {
+                    i++;
+                }
+            break;
         case C_HASH: {
             unsigned h = 2166136261u;
             for (const char *p = c.text.c_str(); *p;) {
@@ -677,7 +723,15 @@ void PortTestScriptFrame()
         s_events = e ? atoi(e) : (getenv("B3_TESTSCRIPT") ? 1 : 0);
     }
     LogEvents();
-    if (!PortTestScriptActive() || s_state != 1)
+    if (!PortTestScriptActive())
+        return;
+    for (Pin &p : s_pins) {   // held pokes: the game's own writes since the last Swap are overwritten
+        unsigned cur = 0;
+        if (ReadMem(p.va, p.size, &cur) && cur != (p.size == 4 ? p.value : p.value & ((1u << (8 * p.size)) - 1)))
+            p.rewrites++;
+        WriteMem(p.va, p.size, p.value);
+    }
+    if (s_state != 1)
         return;
     uint32_t f = PortFrameNumber();
     for (size_t i = 0; i < s_holds.size();)   // expired presses

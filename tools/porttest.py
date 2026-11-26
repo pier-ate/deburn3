@@ -15,6 +15,7 @@ usage:
   python tools/porttest.py movies [--movie NAME ..] [--exe E]   # the port's XMV playback vs FFmpeg's decode
   python tools/porttest.py timing [--scene S] [--real] [--exe E]   # frame-time statistics ($B3_FRAMETIME)
   python tools/porttest.py compare DIR_A DIR_B       # two finished scene run directories (shots + state)
+  python tools/porttest.py unlock [--against none|xemu|both] [--exe E]   # the unlocked profile (port / original)
 
 Every run: muted (B3_AUDIO=null), a fresh copy of its HDD, its own B3_CACHE, the virtual clock and the
 deterministic aids (B3_DVDSYNC, B3_AUDIO_NULLSYNC, B3_FIXEDTIME), a frame cap, a hard wall-clock timeout and a
@@ -31,6 +32,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -546,16 +548,48 @@ def load_ref_result(kind, scene):
 
 # ---------------------------------------------------------------------------------------------------- xemu
 
-def xemu_capture(cfg, scene, port, outdir):
+def xemu_poke_args(cfg, x):
+    """[scene.xemu] pokes = [{when = "step12+0.5-40/0.5", macro = "force_finish"}, ..]: the macro's `poke` and `pin`
+    lines (the port script's own, so both builds get the same writes) as tools/xemurun.py --poke / --poke-repeat.
+    `when` is xemurun's [race+|stepN+]T; with -T1/PERIOD a `pin` is repeated every PERIOD s up to T1 (the original
+    has no per-frame hook: a held write is a write every PERIOD s), a `poke` is written once at T."""
+    out = []
+    for p in x.get("pokes", []):
+        m = re.match(r"^((?:race\+|step\d+\+)?)([0-9.]+)(?:-([0-9.]+)/([0-9.]+))?$", p["when"])
+        if not m:
+            raise SystemExit(f"scenes.toml: bad xemu poke time {p['when']!r}")
+        for line in expand_script(cfg["macros"][p["macro"]], cfg["macros"]):
+            t = line.split("#", 1)[0].split()
+            if len(t) != 3 or t[0] not in ("poke", "pin"):
+                continue
+            va, _, size = t[1].partition("/")
+            mem = f"{int(va, 16):#x}/{size or 4}"
+            val = int(t[2], 0)
+            if t[0] == "pin" and m.group(3):
+                out += ["--poke-repeat", f"{m.group(1)}{m.group(2)}-{m.group(3)}/{m.group(4)}:{mem}={val:#x}"]
+            else:
+                out += ["--poke", f"{m.group(1)}{m.group(2)}:{mem}={val:#x}"]
+    return out
+
+
+def xemu_capture(cfg, scene, port, outdir, keep_hdd=None):
     x = scene.get("xemu")
     if not x:
         return {"scene": scene["name"], "status": "NO-MACRO"}
     keys = os.path.join(ROOT, x["keys"])
-    args = [sys.executable, XEMURUN, XISO, "--keys-file", keys, "--hdd", x.get("hdd", "C:/Tools/xemu/hdd_macro_base.qcow2"),
+    hdd = x.get("hdd", "C:/Tools/xemu/hdd_macro_base.qcow2")
+    if not os.path.isabs(hdd):
+        hdd = os.path.join(ROOT, hdd)
+    if not os.path.exists(hdd):
+        return {"scene": scene["name"], "status": "NO-HDD", "why": f"{hdd} missing (porttest.py unlock --against xemu)"}
+    args = [sys.executable, XEMURUN, XISO, "--keys-file", keys, "--hdd", hdd,
             "--port", str(port), "--timeout", str(x.get("timeout_s", 300)), "--no-key-shots", "--sample", "100000",
-            "--stop-after-shots"]
+            "--stop-after-shots" if not keep_hdd else "--macro-then-stop"]
     for name, when in x["shots"].items():
         args += ["--shot-at", f"{when}:{name}"]
+    args += xemu_poke_args(cfg, x)
+    if keep_hdd:
+        args += ["--keep-hdd", keep_hdd]
     for extra in x.get("args", []):
         args.append(extra)
     os.makedirs(outdir, exist_ok=True)
@@ -1190,10 +1224,68 @@ def cmd_init(cfg, a):
     return 0
 
 
+UNLOCK_PORT_HDD = "build/porttest/hdd/unlocked"            # the port's unlocked profile (a B3_HDD folder)
+UNLOCK_XEMU_HDD = "build/porttest/hdd/unlocked_xemu.qcow2"  # the original's (an xemu HDD image)
+PROFILE_OFF = 0xE374                                        # SSaveSlot::profile (include/game/savegame.h)
+
+
+def check_unlocked_slot(data):
+    """The unlock_pokes values in a save slot's profile record: event levels (+0x386), garage (+0x451), points."""
+    if len(data) < 0xEA00 or struct.unpack_from("<i", data, 0)[0] != 0x10:
+        return "not a version-0x10 save slot"
+    lv = data[PROFILE_OFF + 0x386:PROFILE_OFF + 0x386 + 73]
+    cars = data[PROFILE_OFF + 0x451:PROFILE_OFF + 0x451 + 67]
+    pts = struct.unpack_from("<i", data, PROFILE_OFF + 0x40)[0]
+    if list(lv[:70]) != [3] * 70 or any(c != 1 for c in cars) or pts < 20000000:
+        return f"profile not unlocked (levels {list(lv[:8])}.., cars {sum(cars)}/67, points {pts})"
+    return None
+
+
+def cmd_unlock(cfg, a):
+    """The unlocked profile (port-testing.md "Unlocks and forced results"): the unlock_gen scene on the port (the
+    game's own save code writes it), copied to UNLOCK_PORT_HDD; with --against xemu|both also on the original in
+    xemu (--keep-hdd), kept as UNLOCK_XEMU_HDD. Generated files stay under build/ (never in git)."""
+    scene = next(s for s in cfg["scene"] if s["name"] == "unlock_gen")
+    rc = 0
+    if a.against in ("baseline", "both", "none"):
+        exe = exe_path(a)
+        rundir = os.path.join(RUNS, stamp(a.tag or "unlock"), "unlock_gen")
+        r = run_port(cfg, scene, rundir, exe, a.gfx)
+        saves = [os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(rundir, "hdd")) for f in fs
+                 if f.startswith("Profile")]
+        why = r["status"] if r["status"] != "PASS" else (
+            "no save written" if not saves else check_unlocked_slot(open(saves[0], "rb").read()))
+        if why:
+            say(f"unlock (port): FAIL: {why} ({rel(rundir)})")
+            rc = 1
+        else:
+            dst = os.path.join(ROOT, UNLOCK_PORT_HDD)
+            if os.path.exists(dst):
+                shutil.rmtree(dst)
+            shutil.copytree(os.path.join(rundir, "hdd"), dst)
+            say(f"unlock (port): {rel(saves[0])} -> {UNLOCK_PORT_HDD} ({r['seconds']} s)")
+    if a.against in ("xemu", "both"):
+        dst = os.path.join(ROOT, UNLOCK_XEMU_HDD)
+        tmp = dst + ".new"
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        r = xemu_capture(cfg, scene, a.port, os.path.join(OUT, "xemu_runs", stamp(a.tag or "unlock"), "unlock_gen"),
+                         keep_hdd=tmp)
+        log = open(os.path.join(ROOT, r["log"]), encoding="utf-8", errors="replace").read() if r.get("log") else ""
+        done = "macro step 15/15" in log
+        if not done or not os.path.exists(tmp):
+            say(f"unlock (xemu): FAIL: {r['status']}, the macro did not reach the autosave ({r.get('log')})")
+            rc = 1
+        else:
+            os.replace(tmp, dst)
+            say(f"unlock (xemu): {UNLOCK_XEMU_HDD} ({r['seconds']} s; load it with the scenes to check it)")
+    return rc
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["list", "run", "baseline", "check", "xemu", "determinism", "options",
-                                        "movies", "timing", "compare", "init", "units", "rescore"])
+                                        "movies", "timing", "compare", "init", "units", "rescore", "unlock"])
     ap.add_argument("dirs", nargs="*")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--full", action="store_true")
@@ -1247,6 +1339,8 @@ def main():
         return cmd_units(cfg, a)
     if a.command == "rescore":
         return cmd_rescore(cfg, a)
+    if a.command == "unlock":
+        return cmd_unlock(cfg, a)
     return 2
 
 
