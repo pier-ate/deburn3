@@ -72,3 +72,44 @@ keeping (and saving) the settings.
   textures seen at grazing angles and costs nothing measurable.
 - **No unlocked simulation rate:** the simulation steps once per frame, so an uncapped game would run too fast.
   FRAME RATE presents races at a higher rate with interpolated frames instead; the simulation stays at 59.94 Hz.
+
+## Quirks of the original game
+
+Odd behaviour that looks like a port bug but is the original's own, proven against the Xbox game running in xemu.
+The port keeps them.
+
+### The Silver Lake "Fly Boy" loop: drive backwards far enough and the world forgets you
+
+**What you see:** in a race on Silver Lake (USA, track `C3_V1`), turn round and drive a long way the wrong way. Past
+the lake the car drops through the road into the water. The game respawns it, it falls again, and so on, every 4-7
+seconds, forever:
+- the HUD keeps awarding "FLY BOY BONUS" and running the air timer;
+- the camera sits underwater.
+
+The race never recovers. Only quitting gets you out.
+
+**Why:** the game never has the whole track in memory. It streams the world in blocks, and keeps a ring of loaded
+blocks around the car (CWorldStream::Follow 0x19CF20). The ring only moves forward:
+- the car's stream section (its slot +0x216) says which block it is in;
+- when no loaded block contains the car, that section is -1, and the stream keeps its old place (m_curB) rather than
+  going back.
+
+The ground is part of those blocks, so once the car has driven out of the back of the ring there is nothing under it
+and it falls. The respawn (0x18C940 / FindFreeRoadNode 0x18E2F0) picks a road node near where the road tracker last
+was. The tracker follows the falling car, so the node is the same stretch of road by the lake, also outside the ring.
+The car falls again, and the loop is closed.
+
+Keep enough forward speed while falling and the tracker moves on to a node ahead, inside the ring, and the game
+recovers. A car that has stopped, like one that has just respawned, never does.
+
+**Proof:** the same car position, road node and zero speed, written into memory at the same moment of the same
+race, loops in both deburn3 and the original Xbox game in xemu:
+- the respawns land at the same nodes (seg 5, nodes 0x312-0x322);
+- the original fell and respawned about 25 times in 140 seconds.
+
+The full write-up is docs/research/pc-port.md "Silver Lake soft-lock against the original (agent 44)"; it was first
+seen in agent 29's 15-hour soak test, where scripted inputs drove the wrong way. A human player turns round long
+before.
+
+**Not fixed, on purpose:** it is faithful. A PC-only rescue (notice the car respawning with no ground under it and
+put it on the road ahead) is possible as an option, but has not been asked for.

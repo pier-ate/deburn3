@@ -243,3 +243,21 @@ registrations whose names are not literal strings in the XBE. Output: `build/rep
 contains game data).
 
     python tools/vdbnames.py
+
+## World streaming and respawn
+
+The track is not all in memory. CWorldStream::Follow 0x19CF20 (src/world/worldstream.cpp) keeps a ring of loaded
+blocks around the player car's stream section:
+- the section is RacerSection 0x18CAF0, the slot car's byte at +0x216;
+- the ring's place is m_curB 0x7397CC;
+- the ring advances only when the section is ahead of m_curB by at most 8;
+- when no loaded block contains the car (section -1 / 0xFF), Follow keeps m_curB, so the ring never moves back.
+
+The road surface the car collides with comes from these blocks. A respawn (Func_18C940 0x18C940, FindFreeRoadNode
+0x18E2F0 with IsRacerIdFree 0x18E2A0) starts from the racer's road tracker (for racer 0: the segment
+pointer at 0x73BA94, the node at 0x73BA98), which follows the car's x/z.
+
+Consequence, proven against the original in xemu: drive far the wrong way and the car leaves the ring, falls
+through the world, and respawns forever over the same unloaded road. On Silver Lake (US C3_V1) it is seg 5,
+nodes 0x312-0x322, by the lake, with "FLY BOY BONUS" on every fall. See port/README.md "Quirks of the original game"
+and pc-port.md "Silver Lake soft-lock against the original (agent 44)".
