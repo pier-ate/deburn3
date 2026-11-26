@@ -6,7 +6,7 @@ Reads the last port build's generated files (build/port/data/portcode.asm, portc
 `python tools/portbuild.py --data` first) plus src/ and port/:
   1. link traps: functions the code references that nothing defines (porttraps.cpp), grouped
   2. code-pointer traps: XBE code addresses the game's data points at with no port function (portcode kinds 3/4/5)
-  3. XBE leaves: small x86 functions copied out of default.xbe at start-up and run as they are (kind 6)
+  3. XBE leaves: small x86 functions the data points at; kind 6 = no C version yet (port/xbeleaves has the rest)
   4. inline assembly in src/ and include/ (`__asm`), per file
   5. port/gamegaps stand-in definitions
 --list prints every entry instead of a summary."""
@@ -78,11 +78,15 @@ def main():
     for va in vas if LIST else [v for v in vas if region(v) == "game"]:
         print(f"      0x{va:06X} {region(va):15s} {syms.get(va, '')}")
 
-    copies = [(int(v, 16), int(s)) for v, s in re.findall(r"\{0x([0-9a-f]+)u, (\d+)u\}", alt[alt.find("g_portCodeCopies"):])]
-    print(f"\n3. XBE leaves run as x86: {len(copies)} functions, {sum(s for _, s in copies)} bytes; by region "
-          f"{dict(collections.Counter(region(v) for v, _ in copies))}")
-    for va, size in sorted(copies, key=lambda c: -c[1])[: None if LIST else 10]:
-        print(f"      0x{va:06X} {size:4d} B {syms.get(va, '')}")
+    # kind 6 = an XBE leaf without a C version (port/xbeleaves): start-up refuses to run
+    k6 = {int(v, 16) for v, _ in re.findall(r"DD 0*([0-9A-Fa-f]+)h, (\S+), 6\b", asm)}
+    leaves = [(int(v, 16), int(s)) for v, s in
+              re.findall(r"\{0x([0-9a-f]+)u, (\d+)u, \d+u, \{", alt[alt.find("g_portCodeLeaves"):])]
+    nc = [(va, s) for va, s in leaves if va not in k6]
+    print(f"\n3. XBE leaves run as x86: {len(k6)} (no C version); {len(nc)} leaves ({sum(s for _, s in nc)} bytes) "
+          f"have C versions in port/xbeleaves")
+    for va, size in sorted(((va, s) for va, s in leaves if va in k6 or LIST), key=lambda c: -c[1]):
+        print(f"      0x{va:06X} {size:4d} B {'NO C VERSION ' if va in k6 else ''}{syms.get(va, '')}")
 
     grep = subprocess.run(["git", "grep", "-c", "__asm", "--", "src", "include"], cwd=ROOT, capture_output=True,
                           text=True).stdout.split()

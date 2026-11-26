@@ -15,8 +15,16 @@ Output (build/port/data/, never committed; addresses only, no game data):
 - portcode.asm: `g_portCodeTable` {xbox va, port address, kind} sorted by va, `g_portCodeCount`, the trap thunks;
 - portcode_alt.cpp: `/alternatename` from every referenced symbol to its address's trap thunk (a bound name the
   compiler did not emit, e.g. an unused inline, links to the trap), and the trap names (config/symbols.csv).
-Kinds: 1 src function, 2 port function, 3 trap (game), 4 trap (RenderWare), 5 trap (other code).
+Kinds: 1 src function, 2 port function, 3 trap (game), 4 trap (RenderWare), 5 trap (other code), 6 a leaf with no
+C version (start-up refuses to run: every leaf has one in port/xbeleaves since agent 39).
 Statics cannot be referenced from another object: they are reported (kind static) and trapped.
+
+- config/portcode_notptr.csv: high-confidence DIR32 sites whose values only look like code addresses (ctype tables,
+  DSP and shader words, numeric records): left out of the table and emitted as `g_portCodeNotPtr`, which start-up
+  leaves as they are.
+- `g_portCodeLeaves`: every target that is a self-contained leaf (copyable_leaf) and is bound to a port/xbeleaves
+  function or to none, with what the differential check (B3_LEAFCHECK=1, port/xbeleaves/leafcheck.cpp) needs:
+  its size, flags (LEAF_* below) and the data globals it touches.
 """
 import argparse
 import collections
@@ -105,6 +113,58 @@ def copyable_leaf(read, va, limit=96):
     return 0
 
 
+LEAF_EAX, LEAF_TSC, LEAF_ECX, LEAF_X87 = 1, 2, 4, 8
+RDATA = (0x36B7C0, 0x3B2360)          # .rdata: constants the check leaves as they are
+
+
+def leaf_info(read, va, n):
+    """(flags, [(address, size, randomise)]) of a copyable leaf: LEAF_EAX = some instruction writes EAX (the check
+    compares it; else the leaf returns nothing), LEAF_TSC = reads the time-stamp counter, LEAF_ECX = reads ECX
+    before writing it (thiscall / fastcall), LEAF_X87; the absolute data addresses it reads or writes (lea too)."""
+    import capstone
+    from capstone import x86
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    flags, glob, ecx_written = 0, [], False
+    eax_regs = {x86.X86_REG_EAX, x86.X86_REG_AX, x86.X86_REG_AL, x86.X86_REG_AH}
+    ecx_regs = {x86.X86_REG_ECX, x86.X86_REG_CX, x86.X86_REG_CL, x86.X86_REG_CH}
+    for ins in md.disasm(read(va, n), va):
+        rd, wr = ins.regs_access()
+        zero = ins.mnemonic in ("xor", "sub") and len(ins.operands) == 2 and \
+            ins.operands[0].type == x86.X86_OP_REG and ins.operands[0].reg == getattr(ins.operands[1], "reg", None)
+        if not ecx_written and not zero and set(rd) & ecx_regs:
+            flags |= LEAF_ECX
+        if set(wr) & ecx_regs:
+            ecx_written = True
+        if set(wr) & eax_regs:
+            flags |= LEAF_EAX
+        if ins.mnemonic == "rdtsc":
+            flags |= LEAF_TSC
+        if ins.mnemonic.startswith("f"):
+            flags |= LEAF_X87
+        for op in ins.operands:
+            if op.type == x86.X86_OP_MEM and op.mem.base == 0 and op.mem.index == 0:
+                a = op.mem.disp & 0xFFFFFFFF
+                size = 8 if ins.mnemonic == "lea" else op.size
+                if (a, size) not in [(g[0], g[1]) for g in glob]:
+                    glob.append((a, size, not RDATA[0] <= a < RDATA[1]))
+    return flags, glob
+
+
+def not_pointers():
+    """{site} and {target} of config/portcode_notptr.csv (site `*` = every site of that target)."""
+    sites, targets = set(), set()
+    p = os.path.join(ROOT, "config", "portcode_notptr.csv")
+    if os.path.exists(p):
+        with open(p, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if r["site"].strip() == "*":
+                    targets.add(int(r["target"], 16))
+                else:
+                    sites.add(int(r["site"], 16))
+    return sites, targets
+
+
 def dumpbin():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import portbuild
@@ -163,11 +223,13 @@ def obj_symbols(objs):
         return dict(ex.map(one, objs))
 
 
-def code_targets():
-    """{target va: slot count} of the code pointers in initialised data (outside the .CRT$XCU table)."""
+def code_targets(notptr=None):
+    """{target va: slot count} of the code pointers in initialised data (outside the .CRT$XCU table); with
+    `notptr` (a list), the sites config/portcode_notptr.csv rules out are appended to it instead."""
     out = collections.Counter()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import repo_paths                            # build/map/ of the main checkout from a worktree too
+    bad_sites, bad_targets = not_pointers()
     with open(repo_paths.build_map("relocs.csv"), newline="") as fh:
         for r in csv.DictReader(fh):
             # low confidence = a value that only looks like a code address (all 2,401 of them: shader microcode
@@ -176,6 +238,10 @@ def code_targets():
                 continue
             s, t = int(r["site_va"], 16), int(r["target_va"], 16)
             if IDENT[0] <= s < IDENT[1] and CODE[0] <= t < CODE[1] and not XCU_TABLE[0] <= s < XCU_TABLE[1]:
+                if s in bad_sites or t in bad_targets:
+                    if notptr is not None:
+                        notptr.append(s)
+                    continue
                 out[t] += 1
     return out
 
@@ -218,8 +284,9 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
-    targets = code_targets()
-    objs = [o for o in glob.glob(os.path.join(a.obj, "*.obj"))
+    notptr = []
+    targets = code_targets(notptr)
+    objs =[o for o in glob.glob(os.path.join(a.obj, "*.obj"))
             if not os.path.basename(o).lower().startswith(("data__", "agent"))]
     syms = obj_symbols(objs)
     by_name = collections.defaultdict(list)    # qualified name -> [(obj, sym, storage)]
@@ -228,6 +295,7 @@ def main():
             by_name[q].append((obj, sym, st))
 
     bound = {}                                  # va -> (sym, kind)
+    leafc = set()                               # va bound to a port/xbeleaves function (C versions of XBE leaves)
     why = collections.Counter()
     statics = []
     ambiguous = []
@@ -240,6 +308,8 @@ def main():
         ext = sorted({c[1] for c in pick if c[2] == "External"})
         if len(ext) == 1:
             bound[va] = (ext[0], kind)
+            if obj.startswith("port__xbeleaves__"):
+                leafc.add(va)
         elif len(ext) > 1:
             ambiguous.append((va, name, ext))
             why["ambiguous"] += 1
@@ -254,17 +324,20 @@ def main():
 
     rows = []                                   # (va, symbol, kind)
     traps = []
-    copies = []                                 # (va, length): leaves the port runs as copies of the XBE's bytes
+    leaves = []                                 # (va, length, flags, globals): XBE leaves (C version or kind 6)
     read = xbe_reader()
     for va in sorted(targets):
         if va in bound:
             sym, kind = bound[va]
             rows.append((va, sym, kind))
+            n = copyable_leaf(read, va) if read and va in leafc else 0
+            if n:
+                leaves.append((va, n) + leaf_info(read, va, n))
         else:
             n = copyable_leaf(read, va) if read else 0
             if n:
-                kind = 6      # the start-up copies the bytes (port/platform/xbedata.cpp); the thunk is the fallback
-                copies.append((va, n))
+                kind = 6      # a leaf without a C version: start-up refuses to run (port/platform/xbedata.cpp)
+                leaves.append((va, n) + leaf_info(read, va, n))
             else:
                 kind = 4 if RW[0] <= va < RW[1] else 3 if va < RW[0] else 5
             traps.append(va)
@@ -298,21 +371,33 @@ def main():
         nm = names.get(va, "").replace("\\", "\\\\").replace('"', '\\"')
         cl.append(f'    {{{va:#x}u, "{nm}"}},')
     cl += ["    {0u, 0}", "};"]
-    # kind 6: (va, length) of the self-contained leaves start-up copies out of the user's XBE (no bytes here)
-    cl.append("struct PortCodeCopy { unsigned va, size; };")
-    cl.append('extern "C" const PortCodeCopy g_portCodeCopies[] = {')
-    cl += [f"    {{{va:#x}u, {n}u}}," for va, n in copies]
-    cl += ["    {0u, 0u}", "};"]
+    # the XBE leaves (C versions in port/xbeleaves, or kind 6): {va, size, flags, globals {address | size << 24 |
+    # randomise << 31} x 4}; addresses and lengths only, no bytes (B3_LEAFCHECK copies them from the user's XBE)
+    cl.append("struct PortCodeLeaf { unsigned va, size, flags, globals[4]; };")
+    cl.append('extern "C" const PortCodeLeaf g_portCodeLeaves[] = {')
+    for va, n, flags, gl in leaves:
+        g = [a | (min(s, 0x7F) << 24) | (0x80000000 if rnd else 0) for a, s, rnd in gl[:4]] + [0] * 4
+        cl.append(f"    {{{va:#x}u, {n}u, {flags}u, {{{', '.join(f'{x:#x}u' for x in g[:4])}}}}},")
+    cl += ["    {0u, 0u, 0u, {0u, 0u, 0u, 0u}}", "};"]
+    # config/portcode_notptr.csv: sites start-up leaves as they are (sorted)
+    cl.append('extern "C" const unsigned g_portCodeNotPtr[] = {')
+    cl += [f"    {s:#x}u," for s in sorted(set(notptr))]
+    cl += ["    0u", "};"]
     with open(os.path.join(a.out, "portcode_alt.cpp"), "w") as fh:
         fh.write("\n".join(cl) + "\n")
 
     slots = collections.Counter()
     for va, _, kind in rows:
         slots[kind] += targets[va]
-    kinds = {1: "src", 2: "port", 3: "trap-game", 4: "trap-rw", 5: "trap-other", 6: "xbe-copy"}
+    kinds = {1: "src", 2: "port", 3: "trap-game", 4: "trap-rw", 5: "trap-other", 6: "leaf-without-C"}
     print("portcode: %d code targets (%d slots): " % (len(rows), sum(targets.values())) +
           ", ".join(f"{kinds[k]} {sum(1 for r in rows if r[2] == k)} ({slots[k]} slots)" for k in kinds) +
+          f"; XBE leaves with a C version {len(leafc)}; not pointers {len(set(notptr))} sites"
           "; unbound annotations: " + ", ".join(f"{k} {n}" for k, n in why.items()))
+    left = [r[0] for r in rows if r[2] == 6]
+    if left:
+        print(f"portcode: WARNING: {len(left)} XBE leaves have no C version (start-up will refuse to run): " +
+              " ".join(f"{va:#x}" for va in left))
     with open(os.path.join(a.out, "portcode_report.tsv"), "w") as fh:
         for va, name, obj in statics:
             fh.write(f"static\t{va:#x}\t{name}\t{obj}\n")

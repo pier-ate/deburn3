@@ -1,0 +1,11 @@
+site,target,note
+*,0x00200020,CRT ctype / wctype word tables (0x0020 0x0020 = _CONTROL pairs: 0x374368.., 0x38E8A8, 0x38FFBC.., 0x39668C.., 0x3C20D0); 0x200020 is not a function start
+*,0x00200000,the ctype table 0x374568 and the 16-byte numeric records 0x3CCADC / 0x3D330C ({0xFFFF0000 0x55555555 lo hi}); 0x200000 is not a function start
+*,0x002A002A,halfword ramp tables 0x3753A0.. and 0x3C20F0.. (0x0029002A ..); 0x2A002A is not a function start
+0x0037E420,0x00290040,halfword table 0x37E410.. (0x00520038 0x0085006B ..); 0x290040 is a .CRT$XCU initialiser body
+0x00374464,0x00200010,the ctype word table 0x374360.. (0x00100010 0x00200010)
+0x0076BD9C,0x00200010,DOLBY DSP image (DSP code words, not x86 pointers)
+0x0076BC68,0x00219A00,DOLBY DSP image (DSP code words, not x86 pointers)
+0x003EA370,0x002C8000,vertex shader microcode g_vs3EA338+0x38 (`mov r12.z c[100].x`); 0x2C8000 is a .CRT$XCU initialiser body
+0x003A8294,0x00040310,NV2A push-buffer method words g_pushWords3A8280 (0x00040310 = one word to method 0x310)
+0x003CCAD8,0x0021B100,16-byte numeric records 0x3CCA80.. ({0xFFFF0000 0x55555555 lo hi}); 0x21B100 is only called directly

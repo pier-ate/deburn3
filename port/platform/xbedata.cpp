@@ -45,7 +45,8 @@ extern const unsigned g_portRelocSiteCount;
 struct PortCodeEntry {
     unsigned va;
     const void *fn;
-    unsigned kind;   // 1 src function, 2 port function, 3 trap (game), 4 trap (RenderWare), 5 trap (other)
+    unsigned kind;   // 1 src function, 2 port function, 3 trap (game), 4 trap (RenderWare), 5 trap (other),
+                     // 6 an XBE leaf without a C version (start-up refuses to run)
 };
 struct PortCodeName {
     unsigned va;
@@ -54,27 +55,41 @@ struct PortCodeName {
 extern "C" const PortCodeEntry g_portCodeTable[];
 extern "C" const unsigned g_portCodeCount;
 extern "C" const PortCodeName g_portCodeNames[];
-// kind 6 (tools/portcode.py copyable_leaf): self-contained leaf functions no src / port function names (mostly
-// ICF-folded tiny bodies such as 0x1E8760 `mov eax,1; ret`, which serves game and RenderWare tables alike). Start-up
-// copies their bytes out of the user's XBE into executable memory and points the slots there; relative branches
-// stay inside the copy and absolute operands are data addresses, which the port keeps at their Xbox values.
-struct PortCodeCopy {
-    unsigned va, size;
-};
-extern "C" const PortCodeCopy g_portCodeCopies[];
+// tools/portcode.py copyable_leaf: the self-contained leaf functions the XBE's data points at (mostly ICF-folded
+// tiny bodies such as 0x1E8760 `mov eax,1; ret`, RenderWare Audio property accessors, XDK interface stubs). Each has
+// a C version in port/xbeleaves (kind 2), so the port runs no XBE code. The XBE's bytes are copied into executable
+// memory only for the diagnostics: B3_LEAFCHECK=1 (port/xbeleaves/leafcheck.cpp runs both on generated inputs and
+// compares) and B3_LEAFCOPY=1 (the slots get the copies instead of the C: an A/B run against the old behaviour).
+// Relative branches stay inside a copy and absolute operands are data addresses, kept at their Xbox values.
+#include "../xbeleaves/leafcheck.h"
+// config/portcode_notptr.csv: DIR32 sites whose values only look like code addresses; sorted, 0-terminated
+extern "C" const unsigned g_portCodeNotPtr[];
 static std::vector<std::pair<unsigned, void *>> s_copies;   // va -> the copy, sorted by va
+static int s_leafMode;                                       // 0 C only, 1 B3_LEAFCOPY, 2 B3_LEAFCHECK
+static std::vector<unsigned> s_leafOnly;                     // B3_LEAFCOPY=<va list>: copies for these only
 
-static void *CopyFor(unsigned va)
+void *PortLeafCopy(unsigned va)
 {
+    if (!s_leafOnly.empty() && std::find(s_leafOnly.begin(), s_leafOnly.end(), va) == s_leafOnly.end())
+        return 0;
     auto it = std::lower_bound(s_copies.begin(), s_copies.end(), std::make_pair(va, (void *)0));
     return it != s_copies.end() && it->first == va ? it->second : 0;
 }
+static void *CopyFor(unsigned va) { return PortLeafCopy(va); }
 
-// Copies the kind-6 leaves out of the XBE file image `d` (section headers already parsed by the caller).
+static bool NotPointer(unsigned site)
+{
+    unsigned n = 0;
+    while (g_portCodeNotPtr[n])
+        n++;
+    return std::binary_search(g_portCodeNotPtr, g_portCodeNotPtr + n, site);
+}
+
+// Copies the leaves out of the XBE file image `d` (diagnostic modes only).
 static void CopyLeaves(const std::vector<unsigned char> &d, unsigned base)
 {
     unsigned total = 0;
-    for (const PortCodeCopy *c = g_portCodeCopies; c->va; c++)
+    for (const PortCodeLeaf *c = g_portCodeLeaves; c->va; c++)
         total += (c->size + 15) & ~15u;
     if (!total)
         return;
@@ -82,7 +97,7 @@ static void CopyLeaves(const std::vector<unsigned char> &d, unsigned base)
     if (!mem)
         return;
     unsigned count = *(const unsigned *)&d[0x11C], hdrs = *(const unsigned *)&d[0x120] - base, at = 0;
-    for (const PortCodeCopy *c = g_portCodeCopies; c->va; c++) {
+    for (const PortCodeLeaf *c = g_portCodeLeaves; c->va; c++) {
         for (unsigned i = 0; i < count; i++) {
             const unsigned char *h = &d[hdrs + i * 56];
             unsigned va = *(const unsigned *)(h + 4), raw = *(const unsigned *)(h + 12), rsize = *(const unsigned *)(h + 16);
@@ -134,6 +149,14 @@ static const PortCodeEntry *CodeFor(unsigned va)
     return lo < g_portCodeCount && g_portCodeTable[lo].va == va ? &g_portCodeTable[lo] : 0;
 }
 
+const void *PortCodeFunction(unsigned va, unsigned *kind)
+{
+    const PortCodeEntry *c = CodeFor(va);
+    if (kind)
+        *kind = c ? c->kind : 0;
+    return c ? c->fn : 0;
+}
+
 void PortXcuReplay(unsigned *writes, unsigned *ctors);   // port/platform/xcu.cpp
 
 static unsigned s_base;
@@ -175,7 +198,8 @@ static bool LoadXbe(const char *path)
         if (lo < hi && raw + rsize <= (unsigned)n)
             memcpy((void *)(size_t)lo, &d[raw + (lo - va)], hi - lo);
     }
-    CopyLeaves(d, s_base);
+    if (s_leafMode)
+        CopyLeaves(d, s_base);
     return true;
 }
 
@@ -232,6 +256,20 @@ static void __cdecl PortDataInit()
                 (void *)(s_xboxSpace + sizeof s_xboxSpace), PORT_IDENT_LO, PORT_IDENT_HI);
         exit(1);
     }
+    {
+        const char *check = getenv("B3_LEAFCHECK"), *copy = getenv("B3_LEAFCOPY");
+        s_leafMode = check && *check && *check != '0' ? 2 : copy && *copy && *copy != '0' ? 1 : 0;
+        // B3_LEAFCOPY=0x1E8760,0x1F30D0,..: only those leaves get their XBE copies (bisecting an A/B difference)
+        if (s_leafMode == 1 && strchr(copy, 'x'))
+            for (const char *p = copy; *p;) {
+                char *end;
+                unsigned long v = strtoul(p, &end, 16);
+                if (end == p)
+                    break;
+                s_leafOnly.push_back((unsigned)v);
+                p = *end ? end + 1 : end;
+            }
+    }
     const char *path = getenv("B3_XBE");
     if (!path || !LoadXbe(path)) {
         path = "default.xbe";
@@ -250,6 +288,7 @@ static void __cdecl PortDataInit()
               [](const PortDataEntry &a, const PortDataEntry &b) { return a.va < b.va; });
     s_stats.entries = (unsigned)s_entries.size();
 
+    std::vector<unsigned> noC;   // kind 6: XBE leaves without a C version
     for (unsigned i = 0; i < g_portRelocSiteCount; i++) {
         unsigned site = g_portRelocSites[i];
         if (!InIdent(site) || !InIdent(site + 3))
@@ -259,8 +298,13 @@ static void __cdecl PortDataInit()
         if (v >= s_base && v < PORT_IDENT_LO) {
             if (site >= PORT_XCU_LO && site < PORT_XCU_HI) {
                 s_stats.codeXcu++;             // the initialiser table: port/platform/xcu.cpp replays it
+            } else if (NotPointer(site)) {
+                s_stats.codeNotPtr++;          // a number that looks like a code address: left as it is
             } else if (const PortCodeEntry *c = CodeFor(v)) {
-                void *copy = c->kind == 6 ? CopyFor(v) : 0;
+                // B3_LEAFCOPY=1: the XBE's own bytes behind every leaf slot (A/B diagnostics against the C)
+                void *copy = s_leafMode == 1 ? CopyFor(v) : 0;
+                if (c->kind == 6 && !copy && std::find(noC.begin(), noC.end(), v) == noC.end())
+                    noC.push_back(v);
                 unsigned w = (unsigned)(size_t)(copy ? copy : c->fn);
                 memcpy(p, &w, 4);
                 s_codeFixups.push_back(std::make_pair(site, v));
@@ -282,6 +326,15 @@ static void __cdecl PortDataInit()
         }
     }
     std::sort(s_codeFixups.begin(), s_codeFixups.end());
+    if (!noC.empty() && s_leafMode != 2) {
+        // the port runs no XBE code: a leaf tools/portcode.py found with no port/xbeleaves function is a build gap
+        fprintf(stderr, "deburn3: %u XBE leaf function(s) the data points at have no C version (port/xbeleaves; "
+                "tools/portcode.py kind 6):", (unsigned)noC.size());
+        for (unsigned va : noC)
+            fprintf(stderr, " 0x%06X", va);
+        fprintf(stderr, "\n");
+        exit(1);
+    }
     for (const PortDataEntry &e : s_entries) {
         if (InIdent(e.va) && e.va + e.size <= PORT_IDENT_HI) {
             memcpy(e.dst, (void *)(size_t)e.va, e.size);
@@ -295,11 +348,18 @@ static void __cdecl PortDataInit()
     fprintf(stderr, "deburn3: %s: data image at its Xbox addresses; %u port-side globals filled; data pointers: "
             "%u to port-side globals, %u in place, %u other; code pointers %u: %u to src functions, %u to port "
             "functions, %u to leaves copied from the XBE, traps %u game / %u RenderWare / %u other, %u in the XCU "
-            "table, %u left (not pointers)\n",
+            "table, %u left (not pointers), %u listed as not pointers\n",
             path, s_stats.filled, s_stats.relocsData, s_stats.relocsImage, s_stats.relocsOther, s_stats.relocsCode,
             s_stats.codeKind[1], s_stats.codeKind[2], s_stats.codeKind[6], s_stats.codeKind[3], s_stats.codeKind[4],
             s_stats.codeKind[5],
-            s_stats.codeXcu, s_stats.codeLeft);
+            s_stats.codeXcu, s_stats.codeLeft, s_stats.codeNotPtr);
+    if (s_leafMode == 2) {
+        // B3_LEAFCHECK=1: every leaf's XBE copy against its C version, then exit (0 = all equivalent)
+        int bad = PortLeafCheck();
+        fflush(stdout);
+        fflush(stderr);
+        exit(bad ? 1 : 0);
+    }
 }
 
 #pragma section(".CRT$XCB", long, read)

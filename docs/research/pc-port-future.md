@@ -10,8 +10,9 @@ Ideas for the PC port that are planned but not under way. When work starts on on
   (the `.xbox` section, 0x2CC000-0x76C000). A 64-bit build would mean rewriting every pointer field in src/.
 - src/ has hand-written x86 assembly in 48 files (195 lines; e.g. SpawnDebrisPiece's clamp) and SSE intrinsics in
   about 100 files.
-- At start-up the port copies 191 small x86 leaf functions out of default.xbe and runs them as they are. A
-  non-x86 target needs C versions of these.
+- No XBE code runs any more (agent 39): the 134 small leaf functions the data points at have C versions in
+  port/xbeleaves (pc-port.md "XBE leaves in C"); the two RenderWare timer hooks use `__rdtsc`, which another CPU
+  must replace with its own counter.
 - Only about 20 of the ~135 port files use Win32 directly: file I/O, waitable timers, VirtualAlloc, the crash
   handler.
 - tools/portbuild.py, portcode.py, portxcu.py and portdata.py rely on MSVC specifics: map-file mangled names,
@@ -38,8 +39,8 @@ macOS has run no 32-bit processes since Catalina, and Apple Silicon is ARM64.
 - **Native through WebAssembly:** compile src/ for **wasm32**, which keeps pointers at 32 bits on any CPU, then
   turn it into native C ahead of time with **wasm2c**. That gives ARM64 Mac, Linux, and possibly one build route
   for every platform. It needs:
-  - C replacements for the inline assembly and the 191 XBE leaf functions, as port overrides, so src/ stays
-    unchanged;
+  - C replacements for the inline assembly, as port overrides, so src/ stays unchanged (the XBE leaf functions are
+    done: port/xbeleaves);
   - SSE intrinsics mapped to WebAssembly SIMD;
   - the data image at fixed addresses in linear memory.
 
@@ -65,8 +66,8 @@ This follows from a wasm32 build:
 ### Suggested order
 
 1. A wasm32 feasibility study: a handful of src/ files plus the platform layer, and a list of blockers.
-2. Replace the XBE leaf functions and the inline assembly with C. This helps the Mac, ARM and browser routes
-   alike.
+2. Replace the inline assembly with C (the XBE leaf functions are done, agent 39). This helps the Mac, ARM and
+   browser routes alike.
 3. A full wasm32 build run natively through wasm2c (the Mac build).
 4. The browser shell: the WebGPU backend, the Worker and OffscreenCanvas, loading the user's disc.
 5. Linux: try Proton first; a native i686 build only if that is not good enough.

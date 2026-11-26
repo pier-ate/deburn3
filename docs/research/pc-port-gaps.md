@@ -23,22 +23,37 @@ that stops the game with "TRAP: ... is not ported yet".
 Classification and evidence: agent 31 in pc-port.md (build/agent_port31/traps.tsv). The 15 h soak test (agent 29)
 hit none.
 
-## 2. Code-pointer traps: 237 distinct XBE code addresses (game 12 / RenderWare 153 / other 72)
+## 2. Code-pointer traps: 234 distinct XBE code addresses (game 12 / RenderWare 151 / other 71), none reachable
 
 The XBE's own data still points at these: vtables, RenderWare plugin and callback tables, CRT tables. There is no
-port function behind them, so tools/portcode.py points each slot at a thunk that traps when called. They are mostly
-RenderWare plugin callbacks (stream read/write, copy, destroy for plugins the game never uses), CRT helpers and XDK
-pieces. Only one, 0x1D189F, sits in the game's address range. None fired in the soak test. They matter for
-completeness and for any non-x86 build, where nothing may point at XBE code.
+port function behind them, so tools/portcode.py points each slot at a thunk that traps when called. None fired in
+the soak test. Agent 39 classified them by the table each slot sits in (build/agent_port39/trapclass.py; pc-port.md
+"XBE leaves in C"):
 
-## 3. XBE x86 code run as is: 139 leaf functions, 3,728 bytes (all CRT / RenderWare)
+| Table | Targets | Why the port never calls them |
+|---|---|---|
+| RenderWare Audio (.data 0x3C1078..0x3C3F74: the OS / driver function tables, stream-graph node types, class property tables) | 136 | port/rw/audio reimplements RenderWare Audio and never walks these tables |
+| SEH scope tables ({-1, filter, handler} in .rdata) of the CRT, XAPI and XDK | 37 | only the XBE's own exception dispatch reads them; the port runs no XBE code and uses MSVC's CRT |
+| XHV voice mode vtables (0x374DE8.., 0x374E60..) | 24 | voice chat needs a sign-in |
+| RenderWare core (.data 0x3C0AD4..0x3C0FE8: plugin / engine tables) | 15 | port/rw implements the engine it uses directly |
+| CRT data hooks and init / term tables (0x3BFDB4.., 0x3C6118.., 0x36C270..) | 18 | MSVC's CRT replaces the XBE's |
+| XVoice codec (0x3C5F0C..) | 3 | voice chat |
+| XOnline (0x373FF8) | 1 | online |
 
-Start-up (port/platform/xbedata.cpp CopyLeaves, kind 6 from tools/portcode.py copyable_leaf) copies small
-self-contained leaf functions out of the user's default.xbe into executable memory and points the data slots at
-the copies. They are mostly ICF-folded one-liners shared by many tables (0x1E8760 `mov eax,1; ret`) and small
-RenderWare helpers (the largest are 85-92 bytes at 0x1F7310-0x1F8130). On x86 Windows they work; on any other CPU
-(ARM Mac, wasm, browser) they cannot run. Each needs a C version, given to tools/portcode.py as a port function
-(kind 2) so the slot points at compiled code.
+The one "game" address, 0x1D189F, is XAPI's: the __except handler of XOpenSoundtrackSong's scope table (0x36BD40).
+No C versions were needed. Three former targets (0x200000, 0x200020, 0x219A00) were never pointers: see 3.
+
+## 3. XBE x86 code run as is: none (was 139 leaf functions, 3,728 bytes; agent 39)
+
+Every leaf tools/portcode.py's copyable_leaf finds now has a C version in port/xbeleaves (134 functions: RenderWare
+Audio's property accessors, ICF-folded constant returns, two RenderWare OS timer hooks, the voice codec's two SSE
+helpers, XHV / XOnline interface stubs), bound with `// PORT 0x<va> Name` (kind 2). Start-up copies no XBE code:
+a leaf without a C version is kind 6 and start-up refuses to run, naming it. The other 5 of the 139 (0x200010,
+0x21B100, 0x290040, 0x2A002A, 0x2C8000) were not code pointers at all: their "slots" are numbers in ctype tables,
+halfword tables, numeric records, DSP code and vertex microcode, which start-up used to overwrite with code
+addresses; config/portcode_notptr.csv now lists those 67 sites and start-up leaves them alone. B3_LEAFCHECK=1 runs
+each C version against a copy of the XBE's bytes on generated inputs (134 of 134 pass, 2000 runs each);
+B3_LEAFCOPY=1 runs the game on the copies for A/B comparisons.
 
 ## 4. Inline assembly in src/ and include/: 48 files, 195 `__asm` lines
 

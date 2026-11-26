@@ -792,7 +792,8 @@ B3_FPS=0 (virtual clock) B3_HDD=<empty dir> B3_AUDIO=null B3_FRAMES=30000 B3_SCR
   code target without a port function: a self-contained leaf (ends in ret within 96 bytes, no call, no outward or
   indirect jump, no operand naming a code address) is kind 6, "xbe-copy": start-up copies its bytes out of the user's
   XBE into executable memory and points the slots there (no game code in the exe or in build/). 139 targets / 191
-  slots; the trap thunks remain the fallback.
+  slots; the trap thunks remain the fallback. *(Superseded by agent 39, "XBE leaves in C": every one has a C version
+  in port/xbeleaves; kind 6 now means "no C version" and start-up refuses to run.)*
 - **Empty widget virtuals** (port/gamegaps/widgetnops.cpp): 11 `Slot0(int)` = CB3GameMode::NopArg 0x249B0 (`ret 4`)
   and C_vt_003ABFFC_2's two `ret` slots (the race-intro loading screen's hint panel hit one). Found with
   build/agent_port6/nopslots.py (trap table x XBE vtables). The remaining trapped `Slot0()` names of 0x3ABDEC..0x3AC0F0
@@ -2713,3 +2714,109 @@ A human steers out of the wrong way long before.
 does not end the run: use B3_FRAMES); tools/xemurun.py `--poke-repeat [race+|stepN+]T0-T1/PERIOD:MEM=VALUE` (a --poke
 every PERIOD s, e.g. `race+1-2600/1:0x73B8A0/2=1` = the port's held place poke). Note: `r<step>:` presses repeat in
 every race (the race clock restarts), so one plan drives a whole World Tour chain.
+
+### XBE leaves in C (agent 39, 2026-11-26): no x86 code from the XBE runs in the port
+
+Until now start-up copied 139 small leaf functions (3,728 bytes) out of default.xbe and pointed the data slots at the
+copies (kind 6, agent 6's "ICF-folded leaves"). Now every one has a C version and start-up copies nothing
+(pc-port-gaps.md items 2 and 3).
+
+**What the 139 were** (build/agent_port39/leafdis.txt: each body with its slots; leafdis.py):
+- **RenderWare Audio property accessors** (99, RW 0x1F7290..0x20E9B0): RenderWare Audio keeps a GUID-keyed property
+  table per class in .data (rows `{GUID *, 0, 0, type GUID *, 1, accessor}`: the listener 0x3C1150.., the listener
+  object 0x3C127C.., the stream 0x3C14BC.., the sound 0x3C1764.., the device's I3DL2 listener 0x3C36DC.., the 3D voice
+  0x3C38A4..0x3C3D84, graph nodes 0x3C302C.. / 0x3C3204.. / 0x3C3F14..). All cdecl `void *f(object, int, value)`
+  returning the object: a setter copies 1, 3 or 12 words in and ORs the field's dirty bit (+0x6C listener, +0x70
+  listener object, +0x28 voice, +0x68 device), a getter copies out. Variants: a direction stored with x negated
+  (x87 `fchs`; the voice's +0xC4 / +0xD0 / +0xE4), a byte as a 0..1 float (`fild; fmul 1/255`, sound +0x84..+0x87;
+  signed +0x8B / 127), flag bits as bools, the front / top setters that recompute right = front x top with x87
+  products (listener 0x1F73C0 / 0x1F7440, listener object 0x1F80B0 / 0x1F8130), an indexed read (0x1F9820), an owner's
+  entry lookup (0x208280: 0x218-byte records). The linker folded identical bodies across classes (0x1FB290 `get the
+  3 words at +0x30` serves the listener and the sound), so names say what the body does (RwaGetVec30).
+- **ICF-folded constant returns** (7): 0x1E8760 `mov eax,1; ret` (RenderWare's p2 attach hook, game mode vtables
+  0x3A92AC.., race mode slot 10 HudLayout), 0x1F30D0 `mov eax,4; ret` (game mode vtables 0x3A90D8.., CXNetLink::GetType
+  0x3AC7F0), XHV's 0 / 1 / 1 / 2 and an empty `ret` (also two CRT .data hooks 0x3C611C / 0x3C6120).
+- **RenderWare** (3): 0x1EBE60 (a registry callback storing `*arg2` into 0x41B210, returns 1) and the Xbox OS timer
+  hooks 0x1FC960 (`rdtsc` into 0x41B960, returns 1) / 0x1FC980 (returns `rdtsc` in EDX:EAX), table 0x3C10F0.
+- **XVOICE codec** (2): 0x22DB88 / 0x22FBB8, SSE sum / difference of float pairs in an aligned (`and esp,-16`) frame.
+- **XDK** (23): XOnline 0x241FE0 (a 3-argument stdcall notification sink) and three E_NOTIMPL stubs (`ret 0x10 /
+  0x14 / 8`); XHV CBaseMode / CVoiceChatMode members: E_FAIL with 1..5 stack arguments, `ret 4`, S_OK `ret 0xC`,
+  CVoiceChatMode::GetRemoteTalkers 0x24E61D and SetMaxPlaybackStreamsCount 0x24E716 (thiscall: read ECX), a member
+  returning the XHV engine's +0x24 (0x24FB2D).
+- **Not code pointers at all** (5): 0x200010, 0x21B100, 0x290040, 0x2A002A and 0x2C8000 only looked like targets:
+  their slots are numbers that equal a function address. 0x00200020 / 0x00200010 / 0x00200000 are CRT ctype word
+  pairs (0x374360..), 0x002A002A / 0x00290040 halfword ramp tables (0x3753A0.., 0x3C20F0.., 0x37E410..), 0x0021B100
+  and 0x00200000 parts of 16-byte numeric records ({0xFFFF0000, 0x55555555, lo, hi} at 0x3CCA80.., 0x3D3300..),
+  0x002C8000 vertex microcode (agent 34's water bug), 0x00219A00 / 0x00200010 DOLBY DSP words, and 0x00040310 an
+  NV2A push-buffer method word in g_pushWords3A8280 that start-up had been overwriting with BuildTexProjMatrix's port
+  address. Start-up rewrote all of them with code addresses (the ctype tables got trap-thunk addresses).
+  **config/portcode_notptr.csv** lists them (site, or `*` for every site of a value; 67 sites) and start-up leaves
+  them as they are (`g_portCodeNotPtr`; start-up line "67 listed as not pointers"). Found with
+  build/agent_port39/fakescan*.py: the neighbours of every redirected slot (a pointer table's neighbours are relocated
+  pointers or small integers; a number table's neighbours look like code addresses nobody relocated).
+
+**The C versions** (port/xbeleaves: xbeleaves.h helpers, rwaprops.cpp, misc.cpp; config/symbols.csv names them,
+source port39). Each `// PORT 0x<va> Name` line binds the function after it (tools/portcode.py kind 2; two
+addresses may name one function: XhvReturn1 = 0x24D545 and 0x24EC61). Rules, so a caller cannot tell the
+difference:
+- *Convention per body, not per slot:* an ICF body serves cdecl, thiscall and fastcall slots alike, so the body's own
+  register and stack use decides. `ret` with no ECX read = cdecl (ECX / EDX are scratch in every convention);
+  `ret N` without ECX = `__stdcall` with N/4 arguments; a body that reads ECX = `__fastcall` with an unused EDX (the
+  same stack clean-up as thiscall).
+- *EAX as the original leaves it:* the property accessors return the object, the XHV stubs their HRESULTs, the codec
+  helpers their first argument; bodies that never write EAX are void.
+- *Memory in the original's order:* words are copied with integer moves one at a time in ascending order (overlapping
+  arguments behave the same), fields re-read where the original re-reads them (GetRemoteTalkers' count and list).
+- *x87 arithmetic in double:* `fld a; fmul b; fld c; fmul d; fsubp` = `(float)((double)a*b - (double)c*d)` (the float
+  products are exact in double, so one rounding to double and one to float match the x87 at its default 53-bit
+  precision); `fild byte; fmul k` = `(float)((double)b * k)`; `fchs` = unary minus. Constants are literals with the
+  .rdata values (1/255 = 0x3B808081 at 0x3B16AC, 1/127 = 0x3C010204 at 0x3B1700).
+- *Data globals* through `XbeGlobal<T>(va)` (the identity image): 0x41B210, 0x41B960, 0x420674.
+- The timer hooks use `__rdtsc()` (x86; another CPU needs its own cycle counter).
+
+**tools/portcode.py:** `leaf_info` adds per leaf the flags (LEAF_EAX writes EAX, LEAF_TSC, LEAF_ECX, LEAF_X87) and the
+absolute data addresses it touches; `g_portCodeLeaves` (portcode_alt.cpp) lists every copyable leaf bound to a
+port/xbeleaves function or to none (kind 6); `g_portCodeNotPtr` the not-pointer sites. The summary line reads
+`leaf-without-C 0 (0 slots); XBE leaves with a C version 134; not pointers 67 sites` and warns if a leaf has none.
+tools/portgaps.py section 3 reads `g_portCodeLeaves`.
+
+**port/platform/xbedata.cpp:** no copies by default; a kind-6 slot makes start-up print `N XBE leaf function(s) the
+data points at have no C version` with the addresses and exit 1. Diagnostics: `B3_LEAFCOPY=1` gives every leaf slot
+its XBE copy instead of the C (an A/B run of the old behaviour; `B3_LEAFCOPY=0x1E8760,0x1F30D0` only those, for
+bisecting), `B3_LEAFCHECK=1` the differential check, then exit.
+
+**The differential check** (port/xbeleaves/leafcheck.cpp, `B3_LEAFCHECK=1`, optional `B3_LEAFCHECK_RUNS` (2000),
+`B3_LEAFCHECK_SEED`, `B3_LEAFCHECK_SHIFT=1`): per leaf, until 2000 runs pass (at most 80,000 attempts): a 64 KB arena of
+four 16 KB buffers between inaccessible pages is filled with generated words (30 % pointers into the arena, a quarter
+of them next to an earlier pointer so arguments overlap; 0, 1, small integers, plain floats, random words without
+NaN / infinity patterns and never an address of committed memory outside the arena); EAX..EDI, eight stack arguments
+and the leaf's data globals (except .rdata constants) get such words; the XBE copy runs, then the C version from the
+same state, both through one inline-asm trampoline. Compared: EAX (if the leaf writes it), the bytes the callee pops,
+EBX / ESI / EDI / EBP kept, the x87 stack depth, the whole arena and the globals. An input that makes the XBE copy
+fault (not a valid object) is skipped and counted; the C version faulting where the copy did not is a failure.
+Not compared: ECX / EDX, flags, and the caller's argument slots (0x1FB1F0's family uses its first argument slot as
+scratch). Time-stamp results must be equal or later (< 2^40 cycles). Result (build/agent_port39/out_leafcheck2):
+**134 leaves (3,606 bytes of XBE code), 134 passed, 0 failed**, ~2.2 min (all 2000 runs except GetRemoteTalkers,
+924: its count field must be small and its talker list valid). Negative control `B3_LEAFCHECK_SHIFT=1` (each copy
+against the next leaf's C version, out_leafshift): 133 of 134 fail; the one pass is the empty `ret` 0x24FC8C against
+XbeReturn1, which behaves alike as far as a void caller can see. Two harness bugs on the way: callee-saved
+registers are compared against the call's own inputs (the trampoline's frame EBP differs between call sites), and a
+copy loop must not be turned into memcpy (CopyWords is a plain loop; /O1 does not vectorise).
+
+**Proof nothing is copied:** the start-up line now reads `code pointers 18954: 1869 to src functions, 184 to port
+functions, 0 to leaves copied from the XBE, traps 12 game / 200 RenderWare / 82 other, ..., 67 listed as not
+pointers` (before: 1870 / 0 / 191 / 12 / 258 / 83); `g_portCodeTable` has no kind-6 row, and CopyLeaves runs only
+under B3_LEAFCHECK / B3_LEAFCOPY.
+
+**Regression** (headless, B3_DVDSYNC=1 B3_AUDIO_NULLSYNC=1 B3_FIXEDTIME=1 B3_STATELOG=60, build/agent_port39/run.ps1
++ stcmp.py, which compares state samples keyed by step):
+- Single Event race script (16200 frames): C (race_new) vs the same exe with B3_LEAFCOPY=1 (race_copy) vs the exe
+  before this work (race_base, deburn39_base.exe): exit 0, no TRAP; copy = base in all 271 samples; C vs copy: all
+  163 front-end samples and 103 of 108 race samples identical, car positions identical throughout. The 5 that differ
+  are the camera hash in the race's first 4 s (time 0..4), and they differ just as much between two runs of the same
+  mode (race_copy vs race_copy2; race_new vs race_new2): a pre-existing run-to-run variation of the race-start
+  camera, not the leaves: race_tsc (copies for the two timer hooks only, the other 132 leaves in C) and race_game
+  (copies for the two game-vtable constant returns only) match race_copy in every sample, while race_copy2 (all
+  copies) does not. The final exe (out_final_race) behaves the same.
+- Crash mode script (8200:down x3 before 8400:a; one car): C vs copy, 274 of 274 samples identical, exit 0, no TRAP.
+- Menu navigation script (9000 frames, four screens): C vs copy, 150 of 150 front-end samples identical.
