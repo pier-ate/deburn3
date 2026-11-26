@@ -1,0 +1,35 @@
+# tools/porttest.py reference macro: the unlocked profile (PROFILE 2 of build/porttest/hdd/unlocked_xemu.qcow2)
+# loaded, WORLD TOUR > USA > the map cursor (dword 0x55021C: 1 Silver Lake, 2 Lakeside Getaway) to LAKESIDE
+# GETAWAY > FACE-OFF 1 (event cursor 0x5501F0 = 0) > SELECT A COMPACT, the race ended by the force_finish pokes,
+# the finish card (YOU WON), FACE OFF RESULTS.
+# Steps: 1-8 as burning_lap.keys, 9 CRASH NAV (globe; A: the USA map), 10 the map cursor (2 = Lakeside Getaway),
+# 11 the event cursor (0 = FACE-OFF 1), 12 SELECT A COMPACT, 13 the intro card, 14 the finish card, 15 the results.
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box: LOAD PROFILE
++2.40:a*0.10
+@screen=0x559390+0x17d8:1    # step 5: the slot list
+~2.00:0x55682C/2==1:down*0.10    # step 6: the box cursor: PROFILE 2
++1.50:a*0.10
++6.00:a*0.10
+@screen=0x559390+0x0:1    # step 7: main menu ('Load successful' dismissed)
+~2.50:screen=0x559390+0x0@0x14/2==0:up*0.10    # step 8: main-menu cursor 0 = WORLD TOUR
++1.00:a*0.10
+@screen=0x559390+0xce0:1    # step 9: CRASH NAV: A zooms from the globe to the USA map
++3.00:a*0.10
+~8.00:0x55021C/4==2:right*0.10    # step 10: the map's location cursor: 2 = LAKESIDE GETAWAY
++2.00:a*0.10
+~4.00:0x5501F0/2==0:down*0.10    # step 11: the event list's cursor: 0 = FACE-OFF 1
++2.00:a*0.10
+@screen=0x559390+0x2b8:1    # step 12: SELECT A COMPACT C_vt_003AC044
++3.50:a*0.10
+@screen=0x559390+0xc0c:1    # step 13: the intro card
++3.00:a*0.10
++5.00:rt*60
+@screen=0x559390+0xd10:1    # step 14: the finish card (YOU WON)
++4.00:a*0.10
+@screen=0x559390+0xd28:1    # step 15: FACE OFF RESULTS

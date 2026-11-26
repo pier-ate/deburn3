@@ -116,8 +116,9 @@ formats and open modes (port/rw/audio).
 - ~~Never reached in a test: a full Grand Prix, the Eliminator end screen, a Burning Lap result.~~ **Scenes since
   agent 46 (2026-11-27)**: `grand_prix` (three races, STANDINGS, FINAL STANDINGS, autosave, points), `eliminator`
   (ELIMINATED, ELIMINATOR RESULTS), `burning_lap` (gold card, results), from an unlocked profile with forced results,
-  compared with the original in xemu (port-testing.md "Unlocks and forced results"). Still never reached: a
-  Face-Off result in a scripted scene (the user and agent 15 saw one in play).
+  compared with the original in xemu (port-testing.md "Unlocks and forced results"). ~~Still never reached: a
+  Face-Off result in a scripted scene~~ **`face_off` since agent 49** (LAKESIDE GETAWAY FACE-OFF 1, YOU WON, FACE OFF
+  RESULTS; CLOSE against the original).
 - 60 Hz crash cameras run some per-Swap code twice as often: particle pools, a few random generators
   (g_rand4A1BE0, g_random40FBB8, g_random47A078, g_feRandom). Positions and scores match; later gameplay use of
   those generators has not been traced (agent 36).
@@ -144,6 +145,17 @@ against FFmpeg, `$B3_FRAMETIME` statistics, and headless unit tests (settings ro
 map, mixer category routing). The full suite runs in about 45 s. Still open: save safety (4), the release smoke
 test (6), the bug-report bundle (7), the change-report rule (8); xemu references for split screen and a progressed
 World Tour.
+
+**Agent 46 / 49 (2026-11-27):** an unlocked profile made by the game's own save code on both sides and forced
+results (agent 46: grand_prix, eliminator, burning_lap); agent 49: xemu references for **split screen** (a second
+controller made inside the original by memory writes: CInput's port 1 marked inserted with a stand-in handle that
+XInputGetState / XInputSetState refuse, buttons written into its XINPUT_STATE), **World Tour** (now from the unlocked
+profile with a forced RACE win: LOAD PROFILE, CRASH NAV, finish card, RACE RESULTS) and a new **face_off** scene (the
+USA map's location cursor is dword 0x55021C); and part of item 4, **`porttest.py saves`**: save, quit, reload (the
+profile record and progress hash as saved, the file untouched by the load), and a flipped byte / a truncated slot
+file listed as 'Unusable Burnout 3 Profile' without a crash. 12 scenes, 93 EXACT / 39 CLOSE / 29 KNOWN, 0 FAIL
+(port-testing.md "Split screen, World Tour, Face-Off and save safety"). Still open: killing the process during a save
+(atomic writes), 6, 7, 8.
 
 The original list (the packaging was missing: every agent built its own runner under build/agent_portNN/). Ideas
 worth adopting from takedawn:

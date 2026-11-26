@@ -18,6 +18,7 @@ usage:
                                      # (--no-seed on any command: runs neither read nor grow build/port/cache_seed)
   python tools/porttest.py compare DIR_A DIR_B       # two finished scene run directories (shots + state)
   python tools/porttest.py unlock [--against none|xemu|both] [--exe E]   # the unlocked profile (port / original)
+  python tools/porttest.py saves [--exe E]            # save safety: save, quit, reload; damaged slot files refused
 
 Every run: muted (B3_AUDIO=null), a fresh copy of its HDD, its own B3_CACHE, the virtual clock and the
 deterministic aids (B3_DVDSYNC, B3_AUDIO_NULLSYNC, B3_FIXEDTIME), a frame cap, a hard wall-clock timeout and a
@@ -1564,11 +1565,93 @@ def cmd_unlock(cfg, a):
     return rc
 
 
+SAVE_POINTS_OFF = 0xE374 + 0x40     # SSaveSlot.profile (+0xE374) . Burnout points (+0x40): the byte save_corrupt flips
+
+
+def slot_files(hdd):
+    return sorted(os.path.join(dp, f) for dp, _, fs in os.walk(hdd) for f in fs if f.startswith("Profile"))
+
+
+def cmd_saves(cfg, a):
+    """Save safety (port only; port-testing.md "Save safety"): save_write changes the unlocked profile (a won race)
+    and quits after the autosave; save_reload loads that HDD: the profile state must hash as it did when saved, and
+    the load must not rewrite the file. save_corrupt / save_truncated load a damaged copy of the slot (one byte of
+    the record flipped / the file cut to 4 KB): the run must end its script (the refusal acknowledged, the main menu
+    reached through NEW PROFILE's path), no crash. Exit 1 on any failed check."""
+    exe = exe_path(a)
+    scenes = {s["name"]: s for s in cfg["scene"]}
+    base = os.path.join(RUNS, stamp(a.tag or "saves"))
+    os.makedirs(base, exist_ok=True)
+    checks = []
+
+    def ok(name, cond, detail):
+        checks.append((name, bool(cond), detail))
+        say(f"  {'PASS' if cond else 'FAIL'}  {name}: {detail}")
+
+    def run(name, hdd=None):
+        s = dict(scenes[name])
+        if hdd is not None:
+            s["hdd"] = hdd
+        r = run_port(cfg, s, os.path.join(base, name), exe, a.gfx)
+        say(f"  [port] {name}: {r['status']} ({r['seconds']} s, {r['frames']} frames)" +
+            (f" {r['script_fail'] or r['crash'] or ''}" if r["status"] != "PASS" else ""))
+        return r
+
+    say(f"porttest saves: {rel(exe)} -> {rel(base)}")
+    src_slots = slot_files(hdd_source(scenes["save_write"]["hdd"]))
+    w = run("save_write")
+    ok("save_write runs", w["status"] == "PASS", w["status"])
+    if w["status"] != "PASS":
+        return 1
+    whdd = os.path.join(w["dir"], "hdd")
+    wslots = slot_files(whdd)
+    before, saved = w["hashes"].get("unlock:before") or w["hashes"].get("mainmenu:before"), w["hashes"].get("saved:profile")
+    ok("the race changed the profile", before and saved and before != saved, f"hash {before} -> {saved}")
+    ok("the autosave rewrote the slot file", len(wslots) == 1 and len(src_slots) == 1 and
+       open(wslots[0], "rb").read() != open(src_slots[0], "rb").read(), rel(wslots[0]) if wslots else "no slot file")
+    wbytes = open(wslots[0], "rb").read() if wslots else b""
+    ok("the slot file is whole", len(wbytes) == 0xEA00 and wbytes[:4] == b"\x10\0\0\0",
+       f"{len(wbytes)} bytes, version {wbytes[:4].hex()}")
+
+    r = run("save_reload", whdd)
+    loaded = r["hashes"].get("loaded:profile")
+    ok("save_reload runs", r["status"] == "PASS", r["status"])
+    ok("reloaded = saved", loaded == saved, f"saved {saved}, reloaded {loaded}")
+    rslots = slot_files(os.path.join(r["dir"], "hdd"))
+    ok("the load left the file alone", rslots and open(rslots[0], "rb").read() == wbytes, "byte-equal" if rslots and
+       open(rslots[0], "rb").read() == wbytes else "differs")
+
+    for name, damage in (("save_corrupt", "flip"), ("save_truncated", "truncate")):
+        if name not in scenes:
+            continue
+        chdd = os.path.join(base, f"{name}_hdd")
+        if os.path.exists(chdd):
+            shutil.rmtree(chdd)
+        shutil.copytree(whdd, chdd)
+        f = slot_files(chdd)[0]
+        data = bytearray(open(f, "rb").read())
+        if damage == "flip":
+            data[SAVE_POINTS_OFF] ^= 0x01
+        else:
+            data = data[:0x1000]
+        with open(f, "wb") as fh:     # test data under build/ (the damaged copy)
+            fh.write(bytes(data))
+        c = run(name, chdd)
+        ok(f"{name} runs (refused, no crash)", c["status"] == "PASS", c["status"] + (f": {c['crash']}" if c["crash"] else ""))
+        h = c["hashes"].get("menu:profile")
+        ok(f"{name}: the damaged profile was not loaded", h is not None and h != saved, f"live {h}, saved {saved}")
+    bad = [n for n, good, _ in checks if not good]
+    say(f"saves: {len(checks) - len(bad)}/{len(checks)} checks PASS" + (f" (FAIL: {', '.join(bad)})" if bad else ""))
+    with open(os.path.join(base, "saves.json"), "w", encoding="utf-8") as fh:
+        json.dump([{"check": n, "pass": g, "detail": d} for n, g, d in checks], fh, indent=1)
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["list", "run", "baseline", "check", "xemu", "determinism", "options",
                                         "movies", "timing", "compare", "init", "units", "rescore", "unlock",
-                                        "pacing"])
+                                        "pacing", "saves"])
     ap.add_argument("dirs", nargs="*")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--full", action="store_true")
@@ -1633,6 +1716,8 @@ def main():
         return cmd_rescore(cfg, a)
     if a.command == "unlock":
         return cmd_unlock(cfg, a)
+    if a.command == "saves":
+        return cmd_saves(cfg, a)
     return 2
 
 

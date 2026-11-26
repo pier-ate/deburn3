@@ -33,6 +33,7 @@ python tools/porttest.py movies                                # XMV playback vs
 python tools/porttest.py timing [--real] [--refresh 144]       # frame-time statistics ($B3_FRAMETIME) + hitch list
 python tools/porttest.py pacing [--selftest] [--rates 180,120] # real clock + VSync: FRAME RATE alphas on the rate grid
 python tools/porttest.py units                                 # settings round trip, b3port.ini migration, key map, mixer
+python tools/porttest.py saves --exe ...                       # save safety: save, quit, reload; damaged slot files ("Save safety")
 python tools/porttest.py compare DIR_A DIR_B                   # two finished scene directories
 python tools/porttest.py rescore build/porttest/runs/<stamp>_<tag> [--against both]   # compare a finished run again
                                                                # (after changing masks / thresholds / KNOWN)
@@ -102,7 +103,7 @@ prompt.
 
 ## Scenes (config/porttest/scenes.toml)
 
-All but world_tour start from an empty HDD: NEW PROFILE without saving (autosave disabled), as agent 31's xsl.keys
+The first seven start from an empty HDD (world_tour, face_off and agent 46's scenes load the unlocked profile): NEW PROFILE without saving (autosave disabled), as agent 31's xsl.keys
 does on the original, so both sides play a fresh profile (a fresh profile sees the race / crash training videos;
 the scripts wait them out with `wait task=race timeout 12000`).
 
@@ -114,13 +115,14 @@ the scripts wait them out with `wait task=race timeout 12000`).
 | pc_settings_fe | full | DRIVER DETAILS > SETTINGS > PC SETTINGS and its five pages (port only) |
 | crash | full | SELECT MODE cursor 3, JUNCTION SELECTION (`+0x3304`), car, `task=race`, the intro card (`+0xC14`), A until `+0xC0C`, A until `racestep>=30`, RT, `hudhidden`, the score (`+0xD90`), A to CRASH RESULTS, A to SAVE PROFILE |
 | road_rage | full | SELECT MODE cursor 2, options, car, `task=race`, the intro card, HUD at step 1800 |
-| split | full | `B3_PADS=2`: MULTIPLAYER, RACE, P1 / P2 SELECT CAR (A on pad 0 / pad 1), `task=split`, both pads on RT, split HUD at step 1200 |
-| world_tour | full | `hdd = build/porttest/hdd/saved1` (agent 15's save: 210 points, one gold): SELECT OPTION, LOAD PROFILE, 'Load successful' (`mem:0x55682C/4==0x10000`: one row), CRASH NAV globe / map / event list, the car, the event's intro card (A until `racestep>=30`), HUD at step 1200 |
+| split | full | `B3_PADS=2`: MULTIPLAYER, RACE, P1 / P2 SELECT CAR (A on pad 0 / pad 1), `task=split`, both pads on RT, split HUD at step 1200 (xemu: pad 2 by memory writes, agent 49 below) |
+| world_tour | full | (agent 49) `hdd = build/porttest/hdd/unlocked`: SELECT OPTION, LOAD PROFILE, 'Load successful' (`mem:0x55682C/4==0x10000`: one row), CRASH NAV globe / map / Silver Lake's events, SELECT A COMPACT (RACE), the intro card, `win_race`, the finish card, RACE RESULTS. Was agent 15's save `saved1` and a HUD shot (the pacing scene still uses saved1) |
+| face_off | full | (agent 49) the unlocked profile, the USA map's location cursor to LAKESIDE GETAWAY, FACE-OFF 1, `win_race`: YOU WON, FACE OFF RESULTS |
 | x_* | explore | discovery scripts (dumps, many shots); not part of a suite |
 
 The xemu macros (config/porttest/xemu): menu.keys (boot), driver_details.keys, race.keys, crash.keys,
-road_rage.keys; split screen (xemurun binds one pad) and world_tour (the xemu base HDD holds another profile) have
-none. Their shots are `--shot-at stepN+T/3/EVERY:<name>` (a tools/xemurun.py option added for this: lossless PNGs
+road_rage.keys, split.keys, world_tour.keys, face_off.keys (and agent 46's unlock_gen, grand_prix, eliminator,
+burning_lap). Their shots are `--shot-at stepN+T/3/EVERY:<name>` (a tools/xemurun.py option added for this: lossless PNGs
 named in the run directory, `--stop-after-shots` ends the run). porttest crops the window capture to the guest
 picture (the Windows 11 frame: 8 px sides, 31 px title bar; the 4:3 picture fitted in the client) and scales it to
 640x480 before saving it as the reference.
@@ -466,15 +468,103 @@ without B3_AUDIO_NULLSYNC; the original in xemu with the same pokes and presses 
 Found on the way, not a bug: DRIVER DETAILS > PROFILE > SAVE PROFILE ignoring A (above) is the original's behaviour
 too.
 
+## Split screen, World Tour, Face-Off and save safety (agent 49, 2026-11-27)
+
+### A second controller on the original (`split`)
+
+xemu binds controller port 1 to the keyboard (`input.bindings.port1 = 'keyboard'`); its keyboard can be bound to one
+port only, and the machine has no virtual-gamepad driver (ViGEmBus / vJoy), so the second pad is made inside the
+guest, with xemurun's existing `--poke` / `--poke-repeat` (tools/ only; the user's xemu setup is untouched):
+- CInput 0x4AE20C starts with four SPadPort (include/cg1/xinputpad.h, stride 0x20: m_state +0, m_handle +4,
+  m_input +8). CInput::PollDevices 0x1B57E0 only opens a port on an insertion bit and only reads one with a handle;
+  CXInputPad::Update 0x1B5180 treats a port as connected when m_state == 2 and reads m_input.
+- So port 1 (0x4AE22C) gets m_state 2 and a stand-in handle whose device pointer (handle +0xA3) points at a block
+  with flags byte (+0x28) = 0x30. XInputGetState 0x363C86 tests flag 0x10 and XInputSetState 0x363CF9 flag 0x20
+  first and return ERROR_INVALID_PARAMETER at once, without touching m_input or the rumble block (a NULL handle
+  would make rumble's XInputSetState read address 0xA3). The pointer and the flags sit in port 3's unused slot
+  (handle 0x4AE1C9: +0xA3 = 0x4AE26C; block 0x4AE24C: +0x28 = 0x4AE274; port 3's m_state reads 0x4AE24C, not 2).
+- The buttons are then plain writes: A = bAnalogButtons[0] 0x4AE23A = 255 then 0, the right trigger
+  0x4AE241 = 255. scenes.toml macros `xemu_pad2_connect` (pins, repeated every 1 s from the main menu),
+  `xemu_pad2_a_down` / `_up`, `xemu_pad2_rt`; `[scene.xemu] pokes` places them on the macro's steps
+  (config/porttest/xemu/split.keys: P2's A at step12+7 s, RT at step13+2 s).
+The original accepted it at once: MULTIPLAYER, P2 SELECT CAR on pad 2's A, and the split-screen race with both cars
+driving (P2's car crashing on the first corner with RT held). The capture takes 108 s.
+
+Results: mp_mode CLOSE (mad 9.6); P1 / P2 SELECT CAR KNOWN (the turntable's angle follows the clock, as
+race/car_select; the screens are otherwise the same); split_hud KNOWN (another moment of the race: wall-clock keys).
+Not compared: the port's own P2 inputs (B3_PADS=2) against these writes beyond the screens.
+
+### World Tour (`world_tour`, reworked)
+
+The old scene loaded agent 15's port save (`saved1`), which has no xemu twin (each build's signature is its own),
+and shot the HUD at race step 1200, which the original's wall-clock keys cannot hit. It now loads the unlocked
+profile both sides have (`porttest.py unlock`), shows SELECT OPTION, LOAD PROFILE, 'Load successful', the CRASH NAV
+globe, the USA map, Silver Lake's event list, SELECT A COMPACT, the RACE's intro card, then `win_race`
+(force_finish): the finish card and RACE RESULTS (config/porttest/xemu/world_tour.keys). The pacing scene keeps
+`saved1`.
+
+Results: nav_globe, nav_map, nav_events, wt_finish, wt_results CLOSE (mad 6.9-9.3); KNOWN select_option, load_profile,
+load_ok (the title's backdrop movie behind the boxes is at another frame, as boot/title; the original's slot list
+also has the xemu base HDD's PROFILE 1 above the unlocked PROFILE 2), wt_car (turntable), wt_intro (fly-by). The
+xemu shot times matter on the CRASH NAV screens: at +1.5 s the globe's USA / EUROPE / FAR EAST list was not up yet and
+2.5 s after the zoom A the map was still at its low-resolution stage (the original streams it from the disc more
+slowly), so the shots are at +2.4 s and +7.2 s (A at +3 s and +8 s).
+
+### Face-Off (`face_off`) and the USA map's cursor
+
+The map's location cursor is **dword 0x55021C** (0x2C after the event list's word 0x5501F0, the same CRASH NAV data):
+1 SILVER LAKE, 2 LAKESIDE GETAWAY, 3 WATERFRONT; found with the explore scene `x_map` (`dump` after each d-pad press,
+diffed: 0x550218 / 0x55021C followed the presses). Right / left step through nearby locations only (a cursor command
+from 3 to 4 did not reach it in 12 taps: the order is spatial), so scenes use 2 or 3. Event lists: LAKESIDE GETAWAY
+0 FACE-OFF 1, 1 RACE, 2 FACE-OFF 2, 3 SPECIAL EVENT (locked); WATERFRONT 0 BURNING LAP, 1 FACE-OFF, 2 MUSCLE GRAND
+PRIX, 3 PREVIEW LAP.
+
+The scene: the unlocked profile, CRASH NAV, the cursor to 2, FACE-OFF 1, SELECT A COMPACT, the intro card,
+`win_race` (force_finish works for a Face-Off: "CONGRATULATIONS! YOU WON", BEST LAP 0:00.03), FACE OFF RESULTS
+(200 BURNOUT POINTS, 0 TAKEDOWNS). config/porttest/xemu/face_off.keys uses a cursor step on 0x55021C. On the
+original the finish card ignored the A at +4 s once and took the macro's retry (58 s later); the shots were not
+affected.
+
+Results: fo_map, fo_event, fo_finish, fo_results CLOSE against the original (mad 9.4 / 7.9 / 6.4 / 5.5); fo_intro
+KNOWN (fly-by). `determinism` on face_off and world_tour: 15 EXACT, the two intro cards KNOWN.
+
+### Save safety (`porttest.py saves`, port only)
+
+Scenes `save_write`, `save_reload`, `save_corrupt`, `save_truncated` (suite `saves`, run by the command, not by
+`run`), about 20 s in all:
+1. save_write: the unlocked profile loaded (hash of the profile record g_profile 0x44CB20 + 0x49C and the progress
+   g_progress 0x44D680 + 0xE330, both copied into the slot by CSaveGame::Save 0x18300), a Silver Lake RACE won by
+   force_finish, RACE RESULTS, the autosave ('Autosave successful'), the same hash, then the script ends: the process
+   quits.
+2. Checks: the race changed the hash; the slot file differs from the unlocked one, is 0xEA00 bytes, version 0x10.
+3. save_reload boots from save_write's HDD and loads the profile: the hash equals the saved one, and the slot file is
+   byte-equal afterwards (a load writes nothing).
+4. save_corrupt (one bit of the saved Burnout points flipped in the file, offset 0xE3B4 = profile +0xE374, +0x40) and
+   save_truncated (the file cut to 4 KB): LOAD PROFILE lists the slot as **'Unusable Burnout 3 Profile'**
+   (CSaveGame::Validate 0x18510 returns 2 on a checksum / signature mismatch and the block is cleared), A on it does
+   nothing, B goes back to SELECT OPTION; the live profile stays the boot default (hash differs from the saved one);
+   no crash. The truncated file is read short by the port's XAPI file layer and refused the same way.
+
+First run (deburn49 = deburn3 of 2026-11-27 00:36): 11/11 checks PASS. Not covered: the original's behaviour with a
+damaged file (the code path is the game's own Validate, shared by both builds; no FATX writer for the xemu image),
+and killing the process during a save (pc-port-gaps.md "Testing" 4: atomic writes).
+
+### Full suite (agent 49)
+
+`run --full --against both --exe build/port/deburn49.exe --jobs 4` (build/porttest/runs/20261127_005549_a49full):
+**12/12 runs PASS, 93 EXACT / 39 CLOSE / 29 KNOWN, 0 FAIL**, 80 s. No port bug showed in the new screens (no trap,
+crash or wrong picture against the original).
+
 ## What is left
 
-- xemu references for split screen (xemurun binds one keyboard pad) and World Tour from a progressed profile (a
-  saved, progressed xemu HDD: none exists; see pc-port.md agent 31 "Not done"). (Since agent 46 a progressed,
-  unlocked xemu HDD exists: `porttest.py unlock --against xemu`.)
+- ~~xemu references for split screen (xemurun binds one keyboard pad) and World Tour from a progressed profile~~
+  (agent 49: split by in-guest pad-2 writes; World Tour from the unlocked profile.)
 - The original's inputs run on the wall clock, so race / crash moments never line up with the port's; those shots
   are KNOWN. Pinning the original to game time (keys on g_worldTime through `--poke`-style halts, `--seed-rng`) would
   make race HUD comparisons meaningful.
-- Save safety (kill at each step of a save), a release smoke test with the save / settings folders byte-checked, a
-  `--bug-report` bundle (pc-port-gaps.md "Testing" 4, 6, 7).
-- More scenes: Time Attack, Face-Off, Crash Party, XBOX LIVE (agent 31). (Grand Prix, Eliminator and Burning Lap
-  ends: agent 46, above.)
+- Save safety: killing the process at each step of a save (the round trip and damaged files: agent 49, `saves`), a
+  release smoke test with the save / settings folders byte-checked, a `--bug-report` bundle (pc-port-gaps.md
+  "Testing" 4, 6, 7).
+- More scenes: Time Attack, Crash Party, XBOX LIVE (agent 31). (Grand Prix, Eliminator and Burning Lap ends: agent
+  46; Face-Off: agent 49, above.) Split screen's later moments (P2's inputs are memory writes in xemu: a P2 pause or
+  result screen needs more `xemu_pad2_*` macros).

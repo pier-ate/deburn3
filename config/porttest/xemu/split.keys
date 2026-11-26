@@ -1,0 +1,34 @@
+# tools/porttest.py reference macro: menu.keys (NEW PROFILE without saving), then MULTIPLAYER > RACE > options >
+# P1 SELECT CAR (pad 1, the keyboard) > P2 SELECT CAR (pad 2: memory writes, scenes.toml macros pad2_connect /
+# pad2_a_down / pad2_a_up / pad2_rt, porttest-split [scene.xemu] pokes; xemu binds only one keyboard pad) > the
+# split-screen race: the intro card dismissed with A, RT on both pads.
+# Steps: 1-8 as menu.keys, 9 the main-menu cursor (2 = MULTIPLAYER), 10 SELECT MODE (C_vt_003ABE2C), 11 the race
+# options (C_vt_003AC0F8), 12 SELECT CAR (P1, then P2 on the same screen), 13 the race's intro card (+0xC0C).
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box (load / new): down = NEW PROFILE
++1.20:down*0.10
++2.40:start*0.10
+@0xce2b0:1    # step 5: name keyboard: Done
++12.00:a*0.30
+@0xd0890:1    # step 6: save question: NO
++8.00:a*0.30
+@0xd0890:1    # step 7: autosave question: YES
++8.00:up*0.15
++14.00:a*0.30
+@screen=0x559390+0x0:1    # step 8: main menu C_vt_003ABFEC
+~2.50:screen=0x559390+0x0@0x14/2==2:down*0.10    # step 9: main-menu cursor 2 = MULTIPLAYER
++1.00:a*0.10
+@screen=0x559390+0x30d0:1    # step 10: MULTIPLAYER SELECT MODE (RACE)
++3.50:a*0.10
+@screen=0x559390+0x2a08:1    # step 11: the race options
++3.50:a*0.10
+@screen=0x559390+0x2b8:1    # step 12: P1 SELECT CAR; A (P1); P2's A is the pad2_a pokes at +7.0
++3.50:a*0.10
+@screen=0x559390+0xc0c:1    # step 13: the race's intro card: RT from +2 s, A at +2.9 s (as the port's frame 2317)
++2.00:rt*30
++2.90:a*0.10

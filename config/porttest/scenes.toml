@@ -313,6 +313,53 @@ eliminated = """
 pin 0x73B2B4 0xFFFFFFFB
 """
 
+# porttest.py saves: LOAD PROFILE with a damaged slot file. The game lists it as 'Unusable Burnout 3 Profile'
+# (CSaveGame::Validate 0x18510 = 2: the block is cleared) and ignores A on it; B goes back to SELECT OPTION.
+save_refused = """
+timeout 3000
+wait screen=+0x37F8
+press a until screen=+0x31E4 every 75 tries 12
+frames 180
+press start until screenchanged every 120   # SELECT OPTION: LOAD PROFILE
+frames 90
+press a until screenchanged every 120       # LOAD PROFILE (+0x17D8)
+wait phase=5
+frames 90
+shot unusable 1
+press a                                     # ignored on an unusable slot
+frames 240
+wait screen=+0x17D8
+mark menu
+hash profile 0x44CB20:0x49C,0x44D680:0xE330
+press b until screenchanged every 120       # back: still responsive
+frames 90
+shot back 1
+"""
+
+# A second controller on the ORIGINAL (xemu binds one keyboard pad; port-testing.md "Split screen"). The xemu side
+# only (the port has B3_PADS=2). CInput 0x4AE20C's port table (SPadPort, include/cg1/xinputpad.h; stride 0x20):
+# port 1 = 0x4AE22C (m_state +0, m_handle +4, m_input +8: wButtons +0xC, bAnalogButtons +0xE: A 0x4AE23A, right
+# trigger 0x4AE241). m_state 2 = inserted, so CXInputPad::Update 0x1B5180 reads m_input. m_handle is a stand-in
+# whose device pointer (handle +0xA3) points at a block whose flags byte (+0x28) has 0x10 | 0x20: XInputGetState
+# 0x363C86 and XInputSetState 0x363CF9 then return ERROR_INVALID_PARAMETER at once, without writing m_input (rumble
+# included), so the A / RT values written here stay. Stand-in handle 0x4AE1C9: +0xA3 = 0x4AE26C (port 3's m_state,
+# unused); device 0x4AE24C: +0x28 = 0x4AE274 (port 3's packet number). Port 3 reads "not inserted" (0x4AE24C != 2).
+xemu_pad2_connect = """
+pin 0x4AE26C 0x4AE24C
+pin 0x4AE274 0x30
+pin 0x4AE230 0x4AE1C9
+pin 0x4AE22C 2
+"""
+xemu_pad2_a_down = """
+poke 0x4AE23A/1 255
+"""
+xemu_pad2_a_up = """
+poke 0x4AE23A/1 0
+"""
+xemu_pad2_rt = """
+poke 0x4AE241/1 255
+"""
+
 # the race is running: force the player's finish (force_finish), RT held, until the finish card (+0xD10)
 win_race = """
 use force_finish
@@ -759,12 +806,30 @@ shot split_hud 3 2
 """
 [scene.masks]
 "*" = [[0, 380, 400, 92]]
+[scene.xemu_known]
+mp_p1car = "the turntable's angle follows the clock (as race/car_select): the same screen, the car at another angle"
+mp_p2car = "the same: P2 SELECT CAR's turntable at another angle"
+split_hud = "a different moment of the race (xemu keys run on the wall clock; P2's RT is a memory write): places, traffic and crashes differ"
+[scene.xemu]
+keys = "config/porttest/xemu/split.keys"
+timeout_s = 300
+pokes = [{ when = "step8+0.5-200/1", macro = "xemu_pad2_connect" },
+         { when = "step12+7.0", macro = "xemu_pad2_a_down" }, { when = "step12+7.3", macro = "xemu_pad2_a_up" },
+         { when = "step13+2.0", macro = "xemu_pad2_rt" }]
+[scene.xemu.shots]
+mp_mode = "step10+2.0"
+mp_p1car = "step12+2.0"
+mp_p2car = "step12+5.5"
+split_hud = "step13+20.0/3/0.05"
 
 [[scene]]
 name = "world_tour"
-desc = "World Tour from a saved profile (build/porttest/hdd/saved1): LOAD PROFILE, Crash Nav, an event's intro, its HUD"
+desc = "World Tour from the unlocked profile: LOAD PROFILE, Crash Nav (globe, map, Silver Lake's events), SELECT A COMPACT, a RACE won by a forced finish, RACE RESULTS"
 suite = ["full"]
-hdd = "build/porttest/hdd/saved1"
+# agent 49: was agent 15's save build/porttest/hdd/saved1 (210 points, one gold; the pacing scene still uses it) and a
+# HUD shot at race step 1200, which the original could not reproduce (no such save in xemu; the HUD moment follows
+# the wall clock there). Now the unlocked profile both sides have (`porttest.py unlock`) and a forced result.
+hdd = "build/porttest/hdd/unlocked"
 script = """
 timeout 3000
 wait screen=+0x37F8
@@ -794,23 +859,51 @@ shot nav_map 1
 press a
 frames 150
 shot nav_events 1
-press a
-frames 150
+press a until screen=+0x2B8 every 150       # SELECT A COMPACT (event cursor 0x5501F0 = 0: RACE)
+wait phase=5
+frames 120
 shot wt_car 1
-press a
+press a until screen!=+0x2B8 every 150
 timeout 12000
-wait task=race                              # the 'HAVE YOU PLAYED' loading card
+wait task=race
 timeout 6000
-frames 300
-press a until racestep>=30 every 150 tries 6   # the event's intro card (medal targets)
+wait screen=+0xC0C                          # the event's intro card (medal targets)
+frames 120
+shot wt_intro 1
+press a until screen!=+0xC0C every 150
 mark wt_event
-wait racestep>=120
-hold rt 0
-wait racestep>=1200
-shot wt_hud 3 2
+use win_race
+shot wt_finish 3 12
+press a until screen=+0xD28 every 150       # RACE RESULTS
+frames 150
+shot wt_results 3 12
 """
 [scene.masks]
 "*" = [[0, 380, 400, 92]]
+[scene.known]
+wt_intro = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
+[scene.xemu_known]
+select_option = "the title's backdrop movie behind the box is at another frame (as boot/title: movie start vs. the screen's build)"
+load_profile = "the backdrop movie at another frame, and the original's slot list has PROFILE 1 (the xemu base HDD's own profile) above the unlocked PROFILE 2"
+load_ok = "the backdrop movie behind 'Load successful' is at another frame"
+wt_car = "the turntable's angle follows the clock (as race/car_select)"
+wt_intro = "the intro fly-by behind the card is clock-driven: another moment"
+[scene.xemu]
+keys = "config/porttest/xemu/world_tour.keys"
+hdd = "build/porttest/hdd/unlocked_xemu.qcow2"
+timeout_s = 300
+pokes = [{ when = "step12+0.5-40/0.5", macro = "force_finish" }]
+[scene.xemu.shots]
+select_option = "step4+1.5"
+load_profile = "step5+1.5"
+load_ok = "step6+4.5"
+nav_globe = "step9+2.4"
+nav_map = "step9+7.2"
+nav_events = "step9+10.5"
+wt_car = "step11+2.0"
+wt_intro = "step12+2.0"
+wt_finish = "step13+2.0/3/0.2"
+wt_results = "step14+2.5/3/0.2"
 
 [[scene]]
 name = "unlock_gen"
@@ -1046,6 +1139,134 @@ bl_event = "step10+1.0"
 bl_intro = "step12+2.0"
 bl_finish = "step13+2.0/3/0.2"
 bl_results = "step14+2.5/3/0.2"
+
+[[scene]]
+name = "face_off"
+desc = "World Tour, unlocked profile: the USA map's location cursor to LAKESIDE GETAWAY, FACE-OFF 1, a forced finish: YOU WON, FACE OFF RESULTS"
+suite = ["full"]
+hdd = "build/porttest/hdd/unlocked"
+script = """
+use load_unlocked
+cursor 0x5593A4/2 0 up down
+press a until screenchanged every 120       # CRASH NAV: the globe
+wait phase=5
+frames 90
+press a                                     # the USA map
+frames 150
+cursor 0x55021C/4 2 left right              # the map's location cursor (dword): 1 SILVER LAKE, 2 LAKESIDE GETAWAY
+frames 60
+shot fo_map 1
+press a
+frames 150
+cursor 0x5501F0/2 0 up down                 # the event list: 0 = FACE-OFF 1 (1 RACE, 2 FACE-OFF 2, 3 SPECIAL EVENT)
+frames 60
+shot fo_event 1
+press a until screen=+0x2B8 every 150       # SELECT A COMPACT
+wait phase=5
+frames 120
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait screen=+0xC0C                          # the intro card
+frames 120
+shot fo_intro 1
+press a until screen!=+0xC0C every 150
+mark face_off
+use win_race
+shot fo_finish 3 12
+press a until screen=+0xD28 every 150       # FACE OFF RESULTS
+frames 150
+shot fo_results 3 12
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92]]
+[scene.known]
+fo_intro = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
+[scene.xemu_known]
+fo_intro = "the intro fly-by behind the card is clock-driven: another moment"
+[scene.xemu]
+keys = "config/porttest/xemu/face_off.keys"
+hdd = "build/porttest/hdd/unlocked_xemu.qcow2"
+timeout_s = 300
+pokes = [{ when = "step13+0.5-40/0.5", macro = "force_finish" }]
+[scene.xemu.shots]
+fo_map = "step10+1.0"
+fo_event = "step11+1.0"
+fo_intro = "step13+2.0"
+fo_finish = "step14+2.0/3/0.2"
+fo_results = "step15+2.5/3/0.2"
+
+# ------------------------------------------------------------------------------------------- save safety
+# porttest.py saves (port only; port-testing.md "Save safety"): save_write changes the unlocked profile by a won race
+# and quits right after its autosave; save_reload boots from that HDD and loads it: the live profile state must hash
+# as it did when saved. save_corrupt / save_truncated boot from a copy of that HDD whose slot file is damaged (a
+# byte of the profile record flipped / the file cut short): the load must be refused with the game's message, no
+# crash, and the main menu still reachable. Hashed: the profile record g_profile 0x44CB20 (0x49C) and the progress
+# g_progress 0x44D680 (SGameProgress, 0xE330), both copied into the slot by CSaveGame::Save 0x18300.
+[[scene]]
+name = "save_write"
+desc = "saves: the unlocked profile loaded, Silver Lake RACE won (forced finish), the autosave, quit"
+suite = ["saves"]
+hdd = "build/porttest/hdd/unlocked"
+script = """
+use load_unlocked
+frames 60
+hash before 0x44CB20:0x49C,0x44D680:0xE330
+use wt_silver_lake
+cursor 0x5501F0/2 0 up down
+frames 60
+press a until screen=+0x2B8 every 150
+wait phase=5
+frames 60
+press a until screen!=+0x2B8 every 150
+timeout 12000
+wait task=race
+timeout 6000
+wait screen=+0xC0C
+frames 60
+press a until screen!=+0xC0C every 150
+use win_race
+press a until screen=+0xD28 every 150
+frames 60
+press a until screen=+0x3174 every 150     # the autosave
+wait mem:0x55682A/2==1 timeout 1200
+frames 300
+shot saved 1
+mark saved
+hash profile 0x44CB20:0x49C,0x44D680:0xE330
+"""
+
+[[scene]]
+name = "save_reload"
+desc = "saves: boot from save_write's HDD, LOAD PROFILE: the profile hashes as saved"
+suite = ["saves"]
+hdd = ""                                   # porttest.py saves: save_write's HDD
+script = """
+use load_unlocked
+frames 60
+shot loaded 1
+mark loaded
+hash profile 0x44CB20:0x49C,0x44D680:0xE330
+"""
+
+[[scene]]
+name = "save_corrupt"
+desc = "saves: boot with a damaged slot file (porttest.py saves writes it): LOAD PROFILE reports it, no crash"
+suite = ["saves"]
+hdd = ""                                   # porttest.py saves: save_write's HDD with the slot file damaged
+script = """
+use save_refused
+"""
+
+[[scene]]
+name = "save_truncated"
+desc = "saves: boot with the slot file cut to 4 KB (porttest.py saves writes it): LOAD PROFILE reports it, no crash"
+suite = ["saves"]
+hdd = ""
+script = """
+use save_refused
+"""
 
 [[scene]]
 name = "x_tour_complete"
@@ -1324,6 +1545,39 @@ wait racestep>=120
 hold rt 0
 wait racestep>=1200
 shot e14
+"""
+
+[[scene]]
+name = "x_map"
+suite = ["explore"]
+hdd = "build/porttest/hdd/unlocked"
+script = """
+use load_unlocked
+cursor 0x5593A4/2 0 up down
+press a until screenchanged every 120
+wait phase=5
+frames 90
+shot e0
+press a
+frames 150
+shot e1
+dump m0
+press right
+frames 60
+shot e2
+dump m1
+press right
+frames 60
+shot e3
+dump m2
+press down
+frames 60
+shot e4
+dump m3
+press left
+frames 60
+shot e5
+dump m4
 """
 
 [[scene]]
