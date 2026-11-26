@@ -113,7 +113,8 @@ formats and open modes (port/rw/audio).
   too.** One teleport behind the world-streaming ring puts both the port and the original in xemu into the same
   endless fall-and-respawn loop on seg 5 nodes 0x312-0x322. The cause is the game's forward-only streaming ring,
   not the port. See pc-port.md "Silver Lake soft-lock against the original (agent 44, 2026-11-26)".
-- Never reached in a test: a full Grand Prix, a Burning Lap result, the Eliminator end screen.
+- Never reached in a test: a full Grand Prix, the Eliminator end screen. (A Burning Lap result screen was reached
+  by the user in play on 2026-11-26 and worked; still no scripted scene.)
 - 60 Hz crash cameras run some per-Swap code twice as often: particle pools, a few random generators
   (g_rand4A1BE0, g_random40FBB8, g_random47A078, g_feRandom). Positions and scores match; later gameplay use of
   those generators has not been traced (agent 36).
