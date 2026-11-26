@@ -109,8 +109,10 @@ formats and open modes (port/rw/audio).
 
 ## 8. Open behaviour questions
 
-- The World Tour lake respawn loop on US\C3_V1 (agents 29 and 31): the respawn code matches the XBE, but the
-  original has not been driven into the same state.
+- ~~The World Tour lake respawn loop on US\C3_V1 (agents 29 and 31)~~ **Settled (agent 44): the original loops
+  too.** One teleport behind the world-streaming ring puts both the port and the original in xemu into the same
+  endless fall-and-respawn loop on seg 5 nodes 0x312-0x322. The cause is the game's forward-only streaming ring,
+  not the port. See pc-port.md "Silver Lake soft-lock against the original (agent 44, 2026-11-26)".
 - Never reached in a test: a full Grand Prix, a Burning Lap result, the Eliminator end screen.
 - 60 Hz crash cameras run some per-Swap code twice as often: particle pools, a few random generators
   (g_rand4A1BE0, g_random40FBB8, g_random47A078, g_feRandom). Positions and scores match; later gameplay use of

@@ -2715,6 +2715,7 @@ from then on each respawn puts it over the water (HUD "Fly boy bonus", Air timer
 - Getting the original into the wrong-way lake run failed in three xemu runs (xemu_sl1-3: the same course and node
   numbers as the port, but the traffic and the turn-round differ: the car stuck at node 0x387 / 0x3A6 or turned back).
 So whether the console also loops after a wrong-way lake entry is still open; nothing found points at the port.
+(Settled by agent 44 below: the original loops too.)
 A human steers out of the wrong way long before.
 
 **Debug aids added:** port `B3_SHOTEVERY=<n>[:<from>]` (device.cpp: a shot every n frames, beside B3_SCREENSHOT's 32;
@@ -3094,3 +3095,62 @@ hidden / shown frame, index, ok / incomplete, count, the sun rectangle's area es
 `B3_VISRAW=1` (unscaled counts), `B3_INTERPFLARE=0` (the old put-back of the ring).
 Full suite (deburn43.exe, `--full --against both`): 8/8 PASS, 71 EXACT, 18 CLOSE, 10 KNOWN, 0 FAIL, as before. The
 suite's scenes run at scale 1 with FRAME RATE off, so they show no change; the runs above are the proof of the fix.
+
+### Silver Lake soft-lock against the original (agent 44, 2026-11-26)
+
+**Verdict: the original loops too. The soft-lock is the game's own behaviour, not a port or decomp fault. Nothing
+was changed in src/ or port/.** One teleport puts the port and the original (xemu) into the same endless loop. The
+cause is the forward-only world-streaming ring: the car's collision comes from the streamed blocks.
+
+**Mechanism.** CWorldStream::Follow 0x19CF20 (src/world/worldstream.cpp) keeps a ring of streamed blocks around
+the racer's stream section. The section is RacerSection 0x18CAF0, the slot car's word at +0x216: car 0x667E90 in
+both builds, so 0x6680A6. The ring advances only when the section is ahead of m_curB (0x7397CC) by at most 8.
+When no loaded block holds the car, the section is -1 (0xFF), and Follow then uses m_curB, so the ring never moves
+back. The ground the car drives on is in those blocks, so a car outside the ring falls through the world.
+Each respawn (Func_18C940 0x18C940 / FindFreeRoadNode 0x18E2F0) starts from the road tracker, which follows the
+falling car's x/z. So the respawn lands near the same nodes (seg 5 = 0x60EA54, nodes 0x312-0x322). Those nodes
+are outside the ring too, so the car falls again, every 4-7 s. A wrong-way drive leaves the ring
+behind, which is how agent 29/31's script got there.
+
+**Experiment: the same pokes in both** (port `B3_POKE32`, xemu `--poke race+T:`). Racer 0 is set to the loop's
+first respawn point: 0x73A210/14/18 = 0x4594CBE9 / 0x4314C5F4 / 0x44BBFC52 (4761.5, 148.8, 1503.9). Its tracker
+is set to seg 5 node 0x316 (0x73BA94 = 0x60EA54, 0x73BA98 = 0x316), and the car's linear and angular velocity
+(0x667F40..0x667F58) to 0. The race is Silver Lake from a fresh profile with rt held.
+- Control, port s0 (poke at frame 12000, the car just before the lake, stream section 0xD): the point is the
+  section 0xE road. The car stays at y 149.1 and drives on.
+- Port s1 (poke at frame 13800, the car past the lake, section 2, ring at 2): section 0xFF, the car falls (y down
+  to about -150, "Fly boy bonus"). It respawns at seg 5 nodes 0x312, 0x316, 0x31A, 0x31D, 0x320, 0x31D, 0x31C,
+  0x31F, 0x322, 0x31E, 0x321, ... at y 144-149, falling every time, until the run ends (3,200 frames). The ring
+  stays at 2.
+- Original, xemu s1 (port 1341, poke at race+60, the car at node 0x3C6, section 2, ring at 2; the car pointer
+  0x64B38C = 0x667E90 there too): section 0xFF at once, and the same loop. It respawns at seg 5 nodes 0x312,
+  0x315, 0x318, 0x31B, 0x31E, 0x321, 0x31D, 0x320, 0x31D, 0x31C, ... at y 141-148 and falls to -100..-165 each
+  time, for 140 s (race+61 to race+200, about 25 respawns, the end of the run). The ring stays at 2.
+- Agent 31's teleport tp1 repeated with the underground point and tracker seg 7 node 0x316 (t1: port poke 12000,
+  xemu race+12): in both, the falling car carries its forward speed, the tracker moves on to 0x32A-0x32C, and the
+  respawn lands on the road ahead (port seg 5 0x32C at y 149.6, xemu seg 5 0x325 at y 149.2). Both recover in the
+  same way.
+- The original wrong-way run, reproduced in the port (w27: agent 29's wt3 inputs, `gen.py wt3 11400 2700`,
+  B3_DVDSYNC / B3_AUDIO_NULLSYNC / B3_FIXEDTIME): it turns round at node 0x3C7 (frame 13800-16600) and drives the
+  wrong way to 0x315 on seg 7. It falls at (4613, 145, 1449) (frame 18422), and the first respawn is at frame 18756
+  on seg 5 node 0x316 (4761.5, 148.8, 1503.9). The loop that follows is the one above.
+
+Proof in build/agent_port44/proof/:
+- xemu_s1_race67_respawn.jpg and xemu_s1_race130.jpg: the original, respawned over the lake, "FLY BOY BONUS",
+  underwater camera.
+- port_s1_14400.png and port_w27_19200.png: the same picture in the port.
+- xemu_s1_table.txt / xemu_s1_memwatch.log: the original, 1 s table and raw memwatch.
+- port_s1_table.txt, port_s0_table.txt, port_w27_table.txt: the port, per frame.
+- xemu_t1_memwatch.log.
+
+Scripts in build/agent_port44/:
+- pr.sh: port run, World Tour Silver Lake from a fresh profile, `INP=` to override the inputs.
+- run.ps1: the runner.
+- xr.sh: xemu run on agent 31's xsl.keys.
+- pos.py: the port's watch table.
+- mw.py: memwatch log -> table.
+
+Not a port bug, so no fix in port/ or src/. A PC-only option could detect the state and respawn the car on the
+ring's road (section -1 for more than one respawn: place it at the tracker node of the ring's current section).
+That would change the original's behaviour, so it would need a port/README.md row and a setting; not done. A human
+player gets there only by driving far the wrong way.
