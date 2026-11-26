@@ -190,9 +190,12 @@ void XAddModelBlock(XList &l, char *P, char *B, bool wheels)
 // texture, packed colours) stays S_n. A node is paired by address and a guard: its parent and, for a sprite, its
 // draw callback and, for a text sprite (SetText 0xF68E0: FeTextDrawA / B), the string pointer, its width and flags:
 // a re-laid-out text is a cut, so a text never shows S_n's string at a place between two layouts.
+} // namespace
+// outside the anonymous namespace: the real functions (render_004.cpp), not trap stubs of an anonymous copy
 struct CFeSprite;
 void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (src/frontend/render/render_004.cpp)
 void FeTextDrawB(CFeSprite *spr, void *ctx);            // 0xF6DC0
+namespace {
 
 struct UiFrame {             // CGt2dFrame (cg1/fenode.h), as raw data
     float pos[2], size[2], colour[4];
