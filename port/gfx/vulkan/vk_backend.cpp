@@ -25,7 +25,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <atomic>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -72,6 +74,9 @@ struct Frame {
     uint32_t numQueries;
     uint32_t querySlot[kMaxQueries];
     bool queryBegun[kMaxQueries];
+    // $B3_FRAMETRACE: GPU time of the frame (timestamps at the start of its command buffer and before the present)
+    VkQueryPool timestamps;
+    bool tsPending;   // both written in the frame last recorded in this slot: read when the slot comes round
 };
 
 struct State {
@@ -103,7 +108,12 @@ struct State {
     VkDescriptorSetLayout setLayout;
     VkPipelineLayout pipeLayout;
     VkPipelineCache pipeCache;
+    std::string pipeCachePath;   // LoadPipelineCache: the driver's pipeline cache on disk ("" = not kept)
+    double pipeNewAt;            // PerfNowMs of the last new pipeline not yet saved (< 0 = all saved)
     std::unordered_map<std::string, VkPipeline> pipelines;
+    std::unordered_map<std::string, Shader> shaderByName;   // ShaderCacheName -> handle (one module per source)
+    std::vector<std::string> shaderNames;                   // index = Shader handle
+    std::unordered_map<std::string, bool> pipeListed;       // RecordPipeline: lines already in vk_pipelist.txt
     std::unordered_map<uint64_t, VkSampler> samplers;
     std::vector<VkShaderModule> shaders;   // index = Shader handle
     std::vector<Image> images;             // index = Texture handle
@@ -128,6 +138,7 @@ struct State {
     // the post chain (RunPostChain): two ping-pong images at the presented picture's size and its shaders
     Texture post[2];
     bool postTried, postOk;
+    bool midFrame, tsStarted;   // Frame::timestamps: SubmitAndWait inside a frame; the frame's start was written
     Shader postVS, postResolve, postFxaa, postCas, overlayVS, overlayPS;
 };
 State s;
@@ -139,6 +150,83 @@ void Check(VkResult r, const char *what)
         fflush(stderr);
         abort();
     }
+}
+
+// ---- the driver's pipeline cache on disk (pc-port.md "Stutter between menus and 3D scenes") ----
+// <cache>/vk_pipelines_<vendor>_<device>.bin: vkGetPipelineCacheData's bytes, whose Vulkan header (length, version 1,
+// vendor, device, pipelineCacheUUID) must name this GPU and driver, else the file is ignored and rewritten. The
+// standard practice for drivers that rely on it; measured on an RX 9060 XT (2026-11-26) it saves nothing: AMD's
+// driver keeps its own disk cache per executable, and with a new executable name the pipelines compile again
+// (~15-20 ms each) whatever this file holds (the file then grows by another copy; past 64 MB it starts again).
+// The pipeline list below is what avoids those compiles. $B3_VK_PIPECACHE=0 turns it off.
+void LoadPipelineCache()
+{
+    const char *off = getenv("B3_VK_PIPECACHE");
+    std::vector<uint8_t> data;
+    if (!(off && *off == '0')) {
+        char name[64];
+        snprintf(name, sizeof name, "/vk_pipelines_%04x_%04x.bin", s.props.vendorID, s.props.deviceID);
+        s.pipeCachePath = ShaderCacheDir() + name;
+        if (FILE *f = fopen(s.pipeCachePath.c_str(), "rb")) {
+            fseek(f, 0, SEEK_END);
+            long n = ftell(f);
+            fseek(f, 0, SEEK_SET);
+            if (n > 32) {
+                data.resize((size_t)n);
+                if (fread(data.data(), 1, data.size(), f) != data.size())
+                    data.clear();
+            }
+            fclose(f);
+        }
+        uint32_t hdr[4] = {};
+        if (data.size() > 32)
+            memcpy(hdr, data.data(), sizeof hdr);
+        bool ok = data.size() > 32 && hdr[0] >= 32 && hdr[0] <= data.size() &&
+                  hdr[1] == VK_PIPELINE_CACHE_HEADER_VERSION_ONE && hdr[2] == s.props.vendorID &&
+                  hdr[3] == s.props.deviceID && memcmp(data.data() + 16, s.props.pipelineCacheUUID, VK_UUID_SIZE) == 0;
+        if (!ok && !data.empty())
+            fprintf(stderr, "deburn3: vulkan: %s is for another GPU or driver; rebuilt\n", s.pipeCachePath.c_str());
+        if (data.size() > (64u << 20))   // AMD's grows by each new executable's copy of the pipelines: start again
+            ok = false;
+        if (!ok)
+            data.clear();
+    }
+    VkPipelineCacheCreateInfo pcci = {VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
+    pcci.initialDataSize = data.size();
+    pcci.pInitialData = data.empty() ? NULL : data.data();
+    if (vkCreatePipelineCache(s.device, &pcci, NULL, &s.pipeCache) != VK_SUCCESS && !data.empty()) {
+        pcci.initialDataSize = 0;
+        pcci.pInitialData = NULL;
+        vkCreatePipelineCache(s.device, &pcci, NULL, &s.pipeCache);
+    }
+    s.pipeNewAt = -1.0;
+}
+
+void SavePipelineCache()
+{
+    s.pipeNewAt = -1.0;
+    if (s.pipeCachePath.empty() || !s.pipeCache)
+        return;
+    size_t n = 0;
+    if (vkGetPipelineCacheData(s.device, s.pipeCache, &n, NULL) != VK_SUCCESS || !n)
+        return;
+    std::vector<uint8_t> data(n);
+    if (vkGetPipelineCacheData(s.device, s.pipeCache, &n, data.data()) != VK_SUCCESS)
+        return;
+    char suffix[32];
+    snprintf(suffix, sizeof suffix, ".%lu.tmp", (unsigned long)SDL_GetCurrentThreadID());
+    std::string tmp = s.pipeCachePath + suffix;
+    FILE *f = fopen(tmp.c_str(), "wb");
+    if (!f)
+        return;
+    bool ok = fwrite(data.data(), 1, n, f) == n;
+    ok = fclose(f) == 0 && ok;
+    if (ok) {
+        remove(s.pipeCachePath.c_str());   // rename does not replace on Windows; a reader meanwhile finds no file
+        ok = rename(tmp.c_str(), s.pipeCachePath.c_str()) == 0;
+    }
+    if (!ok)
+        remove(tmp.c_str());
 }
 
 uint32_t MemoryType(uint32_t bits, VkMemoryPropertyFlags want)
@@ -167,6 +255,9 @@ bool IsBlock(Format f) { return f == FMT_BC1 || f == FMT_BC2 || f == FMT_BC3; }
 
 // ---- command recording ----
 void BeginFrameIfNeeded();
+Shader AddShaderModule(const std::string &name, VkShaderModule m);
+void RecordPipeline(const PipelineState &ps, VkFormat cf, VkFormat df, bool stencil);
+void PrewarmPipelines();
 
 void EndRenderingIfActive()
 {
@@ -244,6 +335,18 @@ void BeginFrameIfNeeded()
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     Check(vkBeginCommandBuffer(f.cmd, &bi), "vkBeginCommandBuffer");
     vkCmdResetQueryPool(f.cmd, f.queries, 0, kMaxQueries);
+    if (f.timestamps && !s.midFrame) {
+        if (f.tsPending) {
+            uint64_t ts[2] = {};
+            if (vkGetQueryPoolResults(s.device, f.timestamps, 0, 2, sizeof ts, ts, sizeof ts[0],
+                                      VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && ts[1] >= ts[0])
+                PerfGpuFrame((double)(ts[1] - ts[0]) * s.props.limits.timestampPeriod * 1e-6);
+            f.tsPending = false;
+        }
+        vkCmdResetQueryPool(f.cmd, f.timestamps, 0, 2);
+        vkCmdWriteTimestamp(f.cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, f.timestamps, 0);
+        s.tsStarted = true;
+    }
     s.recording = true;
 }
 
@@ -260,7 +363,9 @@ void SubmitAndWait()
     si.pCommandBuffers = &f.cmd;
     Check(vkQueueSubmit(s.queue, 1, &si, f.fence), "vkQueueSubmit");
     s.recording = false;
+    s.midFrame = true;   // the frame goes on: its start timestamp stays
     BeginFrameIfNeeded();
+    s.midFrame = false;
 }
 
 // Ring space for this frame; submits and waits when the ring is full.
@@ -694,6 +799,13 @@ bool InitImpl(const InitDesc &desc)
         qpci.queryCount = kMaxQueries;
         Check(vkCreateQueryPool(s.device, &qpci, NULL, &f.queries), "vkCreateQueryPool");
         f.numQueries = 0;
+        if (PerfEnabled() && s.props.limits.timestampPeriod > 0.0f) {
+            VkQueryPoolCreateInfo tpci = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+            tpci.queryType = VK_QUERY_TYPE_TIMESTAMP;
+            tpci.queryCount = 2;
+            if (vkCreateQueryPool(s.device, &tpci, NULL, &f.timestamps) != VK_SUCCESS)
+                f.timestamps = VK_NULL_HANDLE;
+        }
     }
     s.openQuery = -1;
     VkCommandPoolCreateInfo opci = {VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
@@ -718,11 +830,11 @@ bool InitImpl(const InitDesc &desc)
     plci.setLayoutCount = 1;
     plci.pSetLayouts = &s.setLayout;
     Check(vkCreatePipelineLayout(s.device, &plci, NULL, &s.pipeLayout), "vkCreatePipelineLayout");
-    VkPipelineCacheCreateInfo pcci = {VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
-    vkCreatePipelineCache(s.device, &pcci, NULL, &s.pipeCache);
+    LoadPipelineCache();
 
     s.images.resize(1);    // handle 0 = none
     s.shaders.resize(1);
+    s.shaderNames.resize(1);
     TextureDesc bb = {desc.width, desc.height, 1, FMT_BGRA8, TEX_SAMPLED | TEX_RENDER_TARGET};
     s.backBuffer = CreateTextureImpl(bb);
     TextureDesc w = {1, 1, 1, FMT_BGRA8, TEX_SAMPLED};
@@ -734,6 +846,7 @@ bool InitImpl(const InitDesc &desc)
     for (uint32_t f = 0; f < 6; f++)
         UploadImpl(s.whiteCube, 0, f, white, 4);
     s.rtColor = s.backBuffer;
+    PrewarmPipelines();
     return true;
 }
 
@@ -768,8 +881,11 @@ namespace {
 
 void ShutdownImpl()
 {
-    if (s.device)
+    if (s.device) {
         vkDeviceWaitIdle(s.device);
+        if (s.pipeNewAt >= 0.0)
+            SavePipelineCache();
+    }
 }
 
 void DestroyTextureImpl(Texture t)
@@ -791,6 +907,10 @@ Texture BackBufferImpl() { return s.backBuffer; }
 
 Shader CreateShaderImpl(ShaderStage stage, const char *hlsl)
 {
+    std::string name = ShaderCacheName(stage, hlsl, true);
+    auto known = s.shaderByName.find(name);
+    if (known != s.shaderByName.end())
+        return known->second;
     std::vector<uint8_t> spv;
     if (!CompileHlsl(stage, hlsl, true, spv))
         return 0;
@@ -800,8 +920,7 @@ Shader CreateShaderImpl(ShaderStage stage, const char *hlsl)
     VkShaderModule m;
     if (vkCreateShaderModule(s.device, &ci, NULL, &m) != VK_SUCCESS)
         return 0;
-    s.shaders.push_back(m);
-    return (Shader)(s.shaders.size() - 1);
+    return AddShaderModule(name, m);
 }
 
 void SetRenderTargetImpl(Texture color, Texture depth)
@@ -991,19 +1110,20 @@ const VkPrimitiveTopology kTopology[] = {VK_PRIMITIVE_TOPOLOGY_POINT_LIST, VK_PR
                                          VK_PRIMITIVE_TOPOLOGY_LINE_STRIP, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
                                          VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN};
 
-VkPipeline GetPipeline(const PipelineState &ps)
+std::string PipelineKey(const PipelineState &ps, VkFormat cf, VkFormat df)
 {
-    Image *c = Get(s.renderingColor), *d = Get(s.renderingDepth);
-    VkFormat cf = c ? c->format : VK_FORMAT_UNDEFINED, df = d ? d->format : VK_FORMAT_UNDEFINED;
     std::string key((const char *)&ps, sizeof ps);
     key.append((const char *)&cf, sizeof cf);
     key.append((const char *)&df, sizeof df);
-    auto it = s.pipelines.find(key);
-    if (it != s.pipelines.end())
-        return it->second;
-    if (ps.vs >= s.shaders.size() || ps.ps >= s.shaders.size() || !s.shaders[ps.vs] || !s.shaders[ps.ps])
-        return VK_NULL_HANDLE;
+    return key;
+}
 
+// A pipeline for `ps` drawing into colour format `cf` / depth format `df` (UNDEFINED = no such attachment; `stencil`:
+// the depth image has a stencil aspect). Reads only s.shaders, the device and the pipeline cache (internally
+// synchronised): the prewarm threads call it too (SupportedVertexFormat's answers resolved beforehand).
+VkPipeline CreatePipeline(const PipelineState &ps, VkFormat cf, VkFormat df, bool stencil)
+{
+    bool c = cf != VK_FORMAT_UNDEFINED, d = df != VK_FORMAT_UNDEFINED;
     VkPipelineShaderStageCreateInfo st[2] = {{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO},
                                              {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO}};
     st[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
@@ -1063,7 +1183,7 @@ VkPipeline GetPipeline(const PipelineState &ps)
         ds.depthTestEnable = ps.depthTest;
         ds.depthWriteEnable = ps.depthWrite;
         ds.depthCompareOp = (VkCompareOp)ps.depthFunc;
-        if (ps.stencilEnable && (d->aspect & VK_IMAGE_ASPECT_STENCIL_BIT)) {
+        if (ps.stencilEnable && stencil) {
             ds.stencilTestEnable = VK_TRUE;
             VkStencilOpState so = {};
             so.failOp = kStencilOp[ps.stencilFail];
@@ -1096,7 +1216,7 @@ VkPipeline GetPipeline(const PipelineState &ps)
     pri.colorAttachmentCount = c ? 1 : 0;
     pri.pColorAttachmentFormats = &cf;
     pri.depthAttachmentFormat = df;
-    pri.stencilAttachmentFormat = d && (d->aspect & VK_IMAGE_ASPECT_STENCIL_BIT) ? df : VK_FORMAT_UNDEFINED;
+    pri.stencilAttachmentFormat = d && stencil ? df : VK_FORMAT_UNDEFINED;
     VkGraphicsPipelineCreateInfo gci = {VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
     gci.pNext = &pri;
     gci.stageCount = 2;
@@ -1115,8 +1235,190 @@ VkPipeline GetPipeline(const PipelineState &ps)
         fprintf(stderr, "deburn3: vulkan: pipeline creation failed\n");
         p = VK_NULL_HANDLE;
     }
-    s.pipelines[key] = p;
     return p;
+}
+
+VkPipeline GetPipeline(const PipelineState &ps)
+{
+    Image *c = Get(s.renderingColor), *d = Get(s.renderingDepth);
+    VkFormat cf = c ? c->format : VK_FORMAT_UNDEFINED, df = d ? d->format : VK_FORMAT_UNDEFINED;
+    std::string key = PipelineKey(ps, cf, df);
+    auto it = s.pipelines.find(key);
+    if (it != s.pipelines.end())
+        return it->second;
+    if (ps.vs >= s.shaders.size() || ps.ps >= s.shaders.size() || !s.shaders[ps.vs] || !s.shaders[ps.ps])
+        return VK_NULL_HANDLE;
+    PerfScope perf(PERF_PIPELINE);   // gfx.h "frame trace"
+    bool stencil = d && (d->aspect & VK_IMAGE_ASPECT_STENCIL_BIT);
+    VkPipeline p = CreatePipeline(ps, cf, df, stencil);
+    s.pipeNewAt = PerfNowMs();   // saved by PresentImpl once no new ones come for a while
+    s.pipelines[key] = p;
+    RecordPipeline(ps, cf, df, stencil);
+    return p;
+}
+
+Shader AddShaderModule(const std::string &name, VkShaderModule m)
+{
+    s.shaders.push_back(m);
+    s.shaderNames.push_back(name);
+    Shader h = (Shader)(s.shaders.size() - 1);
+    s.shaderByName[name] = h;
+    return h;
+}
+
+// ---- the pipeline list and its prewarm (pc-port.md "Stutter between menus and 3D scenes") ----
+// <cache>/vk_pipelist.txt: one line per pipeline any run created, `p1 <sizeof PipelineState> <vs> <ps> <colour
+// format> <depth format> <stencil> <PipelineState in hex, shader handles 0>`, the shaders by their cache names
+// (<name>.spv beside it). At start-up PrewarmPipelines creates every listed pipeline whose shaders are cached, on
+// worker threads, before the first frame: after a driver update (the pipeline cache no longer applies) or with a new
+// executable the scenes the game reaches later then cost nothing; with a valid pipeline cache this takes ~0.1 ms a
+// pipeline. Appended by every run (lines are unique within a run; duplicates across runs are dropped when read);
+// shaders a newer build no longer generates stay listed and are built in vain, so a new cache folder resets it.
+// $B3_VK_PREWARM=0 turns the prewarm off (the list is still written).
+std::string PipelineListPath() { return ShaderCacheDir() + "/vk_pipelist.txt"; }
+
+void RecordPipeline(const PipelineState &psIn, VkFormat cf, VkFormat df, bool stencil)
+{
+    if (psIn.vs >= s.shaderNames.size() || psIn.ps >= s.shaderNames.size())
+        return;
+    PipelineState ps = psIn;
+    ps.vs = ps.ps = 0;
+    std::string line = "p1 " + std::to_string(sizeof ps) + " " + s.shaderNames[psIn.vs] + " " +
+                       s.shaderNames[psIn.ps] + " " + std::to_string((int)cf) + " " + std::to_string((int)df) + " " +
+                       (stencil ? "1 " : "0 ");
+    static const char kHex[] = "0123456789abcdef";
+    const uint8_t *b = (const uint8_t *)&ps;
+    for (size_t i = 0; i < sizeof ps; i++) {
+        line += kHex[b[i] >> 4];
+        line += kHex[b[i] & 15];
+    }
+    if (s.pipeListed.count(line))
+        return;
+    s.pipeListed[line] = true;
+    line += '\n';
+    if (FILE *f = fopen(PipelineListPath().c_str(), "ab")) {   // one write per line: runs sharing a folder interleave
+        fwrite(line.data(), 1, line.size(), f);                 // whole lines
+        fclose(f);
+    }
+}
+
+void PrewarmPipelines()
+{
+    const char *off = getenv("B3_VK_PREWARM");
+    if (off && *off == '0')
+        return;
+    double t0 = PerfNowMs();
+    FILE *f = fopen(PipelineListPath().c_str(), "rb");
+    if (!f)
+        return;
+    struct Job {
+        PipelineState ps;
+        VkFormat cf, df;
+        bool stencil;
+        std::string key;
+        VkPipeline p;
+    };
+    std::vector<Job> jobs;
+    std::string dir = ShaderCacheDir();
+    uint32_t newShaders = 0;
+    char buf[4096];
+    while (fgets(buf, sizeof buf, f)) {
+        char vs[64], psn[64], hex[2048];
+        unsigned size = 0;
+        int cf = 0, df = 0, st = 0;
+        if (sscanf(buf, "p1 %u %63s %63s %d %d %d %2047s", &size, vs, psn, &cf, &df, &st, hex) != 7 ||
+            size != sizeof(PipelineState) || strlen(hex) != 2 * sizeof(PipelineState))
+            continue;
+        std::string line(buf);
+        while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
+            line.pop_back();
+        if (s.pipeListed.count(line))
+            continue;
+        s.pipeListed[line] = true;
+        Shader h[2] = {0, 0};
+        const char *names[2] = {vs, psn};
+        for (int k = 0; k < 2; k++) {
+            auto it = s.shaderByName.find(names[k]);
+            if (it != s.shaderByName.end()) {
+                h[k] = it->second;
+                continue;
+            }
+            std::string path = dir + "/" + names[k] + ".spv";
+            FILE *sf = fopen(path.c_str(), "rb");
+            if (!sf)
+                break;
+            std::vector<uint8_t> spv;
+            fseek(sf, 0, SEEK_END);
+            long n = ftell(sf);
+            fseek(sf, 0, SEEK_SET);
+            if (n > 0 && (n & 3) == 0) {
+                spv.resize((size_t)n);
+                if (fread(spv.data(), 1, spv.size(), sf) != spv.size())
+                    spv.clear();
+            }
+            fclose(sf);
+            if (spv.empty())
+                break;
+            VkShaderModuleCreateInfo ci = {VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+            ci.codeSize = spv.size();
+            ci.pCode = (const uint32_t *)spv.data();
+            VkShaderModule m;
+            if (vkCreateShaderModule(s.device, &ci, NULL, &m) != VK_SUCCESS)
+                break;
+            h[k] = AddShaderModule(names[k], m);
+            newShaders++;
+        }
+        if (!h[0] || !h[1])
+            continue;
+        Job j;
+        uint8_t *b = (uint8_t *)&j.ps;
+        for (size_t i = 0; i < sizeof j.ps; i++) {
+            auto nib = [](char c) { return c <= '9' ? c - '0' : c - 'a' + 10; };
+            b[i] = (uint8_t)(nib(hex[2 * i]) << 4 | nib(hex[2 * i + 1]));
+        }
+        j.ps.vs = h[0];
+        j.ps.ps = h[1];
+        j.cf = (VkFormat)cf;
+        j.df = (VkFormat)df;
+        j.stencil = st != 0;
+        j.key = PipelineKey(j.ps, j.cf, j.df);
+        j.p = VK_NULL_HANDLE;
+        if (s.pipelines.count(j.key))
+            continue;
+        for (uint32_t i = 0; i < kMaxAttributes; i++)   // SupportedVertexFormat's cache is filled here, read there
+            if (j.ps.attributes[i].format != VF_NONE && j.ps.attributes[i].stream < kMaxStreams)
+                SupportedVertexFormat(VertexFormatOf(j.ps.attributes[i].format));
+        jobs.push_back(j);
+    }
+    fclose(f);
+    if (jobs.empty())
+        return;
+    unsigned hw = std::thread::hardware_concurrency();
+    unsigned n = hw > 2 ? hw - 1 : 1;
+    if (n > 8)
+        n = 8;
+    if (n > jobs.size())
+        n = (unsigned)jobs.size();
+    std::atomic<size_t> next(0);
+    auto work = [&]() {
+        for (size_t i; (i = next++) < jobs.size();)
+            jobs[i].p = CreatePipeline(jobs[i].ps, jobs[i].cf, jobs[i].df, jobs[i].stencil);
+    };
+    std::vector<std::thread> threads;
+    for (unsigned i = 1; i < n; i++)
+        threads.emplace_back(work);
+    work();
+    for (std::thread &t : threads)
+        t.join();
+    uint32_t made = 0;
+    for (Job &j : jobs)
+        if (j.p) {
+            s.pipelines[j.key] = j.p;
+            made++;
+        }
+    s.pipeNewAt = PerfNowMs();
+    fprintf(stderr, "deburn3: vulkan: prewarmed %u pipelines (%u shaders) on %u threads in %.0f ms\n", made,
+            newShaders, n, PerfNowMs() - t0);
 }
 
 VkSampler GetSampler(const SamplerState &ss)
@@ -1535,6 +1837,8 @@ Texture RunPostChain(uint32_t *w, uint32_t *h)
 
 void PresentImpl()
 {
+    if (s.pipeNewAt >= 0.0 && PerfNowMs() - s.pipeNewAt > 5000.0)   // 5 s without a new pipeline: keep them on disk
+        SavePipelineCache();
     BeginFrameIfNeeded();
     uint32_t picW = 0, picH = 0;
     Texture picture = RunPostChain(&picW, &picH);
@@ -1594,6 +1898,11 @@ void PresentImpl()
                        VK_FILTER_LINEAR);
         Transition(cmd, dst, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                    VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_TRANSFER_WRITE_BIT, 0);
+    }
+    if (f2.timestamps && s.tsStarted) {
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, f2.timestamps, 1);
+        f2.tsPending = true;
+        s.tsStarted = false;
     }
     Check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
     VkSubmitInfo si = {VK_STRUCTURE_TYPE_SUBMIT_INFO};

@@ -3,6 +3,7 @@
 
 #include <port/settings.h>
 
+#include <chrono>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -263,7 +264,11 @@ bool Init(const InitDesc &descIn)
 void Shutdown() { s_backend->shutdown(); }
 const char *BackendName() { return s_backend->name; }
 bool IsHeadless() { return s_backend == &kHeadlessBackend; }
-Texture CreateTexture(const TextureDesc &d) { return s_backend->createTexture(d); }
+Texture CreateTexture(const TextureDesc &d)
+{
+    PerfScope ps(PERF_TEX_CREATE);
+    return s_backend->createTexture(d);
+}
 void DestroyTexture(Texture t) { if (t) s_backend->destroyTexture(t); }
 void UploadTexture(Texture t, uint32_t level, uint32_t layer, const void *data, uint32_t rowBytes)
 {
@@ -293,10 +298,102 @@ void Clear(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uint8_t
     s_backend->clear(flags, rect, argb, depth, stencil);
 }
 void Draw(const DrawCall &call) { s_backend->draw(call); }
+// ---- frame trace ----
+static const char *kPerfNames[PERF_COUNT] = {"shader_compile", "shader_load", "pipeline", "tex_create",
+                                             "tex_upload", "tex_hash", "present"};
+static int s_perfOn = -1;   // -1 = not decided yet
+static FILE *s_perfFile;
+static double s_perfMs[PERF_COUNT], s_perfLast, s_hitchMs = 50.0;
+static uint32_t s_perfN[PERF_COUNT], s_perfPresents;
+static uint64_t s_perfBytes[PERF_COUNT];
+
+double PerfNowMs()
+{
+    using namespace std::chrono;
+    static const steady_clock::time_point t0 = steady_clock::now();
+    return duration<double, std::milli>(steady_clock::now() - t0).count();
+}
+
+bool PerfEnabled()
+{
+    if (s_perfOn < 0) {
+        const char *path = getenv("B3_FRAMETRACE");
+        s_perfOn = 0;
+        if (path && *path && (s_perfFile = fopen(path, "w")) != NULL) {
+            s_perfOn = 1;
+            if (const char *h = getenv("B3_HITCHMS"))
+                s_hitchMs = atof(h);
+            fprintf(s_perfFile, "present,t_ms,dt_ms,other_ms");
+            for (int i = 0; i < PERF_COUNT; i++)
+                fprintf(s_perfFile, ",%s_ms,%s_n", kPerfNames[i], kPerfNames[i]);
+            fprintf(s_perfFile, ",tex_upload_kb,gpu_ms\n");
+            s_perfLast = PerfNowMs();
+        }
+    }
+    return s_perfOn > 0;
+}
+
+static double s_gpuMs = -1.0;
+void PerfGpuFrame(double ms) { s_gpuMs = ms; }
+
+static double s_perfScoped;   // total time of every finished scope (nesting: an outer scope subtracts its inner ones)
+
+PerfScope::PerfScope(PerfCounter counter, uint64_t b) : c(counter), t0(-1.0), child0(0.0), bytes(b)
+{
+    if (PerfEnabled()) {
+        t0 = PerfNowMs();
+        child0 = s_perfScoped;
+    }
+}
+
+PerfScope::~PerfScope()
+{
+    if (t0 < 0.0)
+        return;
+    double all = PerfNowMs() - t0, inner = s_perfScoped - child0;
+    s_perfMs[c] += all - inner;
+    s_perfN[c]++;
+    s_perfBytes[c] += bytes;
+    s_perfScoped = child0 + all;
+}
+
+// One row per present: the time since the previous present's end, split into the counters and the rest (the game's
+// update and draw submission, its own file loading included).
+static void PerfPresentDone()
+{
+    double now = PerfNowMs(), dt = now - s_perfLast, sum = 0.0;
+    s_perfLast = now;
+    for (int i = 0; i < PERF_COUNT; i++)   // the scopes do not nest
+        sum += s_perfMs[i];
+    fprintf(s_perfFile, "%u,%.2f,%.2f,%.2f", s_perfPresents, now, dt, dt - sum);
+    for (int i = 0; i < PERF_COUNT; i++)
+        fprintf(s_perfFile, ",%.2f,%u", s_perfMs[i], s_perfN[i]);
+    fprintf(s_perfFile, ",%llu,%.2f\n", (unsigned long long)(s_perfBytes[PERF_TEX_UPLOAD] / 1024), s_gpuMs);
+    s_gpuMs = -1.0;
+    if (dt >= s_hitchMs && s_perfPresents > 0) {
+        fprintf(stderr, "deburn3: hitch: present %u took %.1f ms:", s_perfPresents, dt);
+        for (int i = 0; i < PERF_COUNT; i++)
+            if (s_perfMs[i] >= 0.5)
+                fprintf(stderr, " %s %.1f ms (%u)", kPerfNames[i], s_perfMs[i], s_perfN[i]);
+        fprintf(stderr, ", rest %.1f ms\n", dt - sum);
+    }
+    if ((s_perfPresents & 63) == 0)
+        fflush(s_perfFile);
+    s_perfPresents++;
+    memset(s_perfMs, 0, sizeof s_perfMs);
+    memset(s_perfN, 0, sizeof s_perfN);
+    memset(s_perfBytes, 0, sizeof s_perfBytes);
+}
+
 void Present()
 {
-    s_backend->present();
+    {
+        PerfScope ps(PERF_PRESENT);
+        s_backend->present();
+    }
     Refit();
+    if (PerfEnabled())
+        PerfPresentDone();
 }
 bool ReadBackBuffer(void *out, uint32_t w, uint32_t h) { return s_backend->readBackBuffer(out, w, h); }
 bool ReadTexture(Texture t, void *out, uint32_t w, uint32_t h)

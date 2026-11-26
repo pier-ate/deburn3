@@ -163,6 +163,7 @@ void Upload(Entry &e, const D3DPixelContainer *t, const D3DPalette *pal)
 {
     DWORD fmt = e.fmt;
     bool linear = XIsLinear(fmt);
+    gfx::PerfScope perf(gfx::PERF_TEX_UPLOAD, (uint64_t)XFaceBytes(t) * (e.cube ? 6 : 1));   // gfx.h "frame trace"
     const uint8_t *base = XMem(t->Data);
     uint32_t palette[256];
     const uint32_t *pp = NULL;
@@ -198,6 +199,7 @@ void Upload(Entry &e, const D3DPixelContainer *t, const D3DPalette *pal)
 
 uint64_t ContentHash(const Entry &e, const D3DPixelContainer *t, const D3DPalette *pal)
 {
+    gfx::PerfScope perf(gfx::PERF_TEX_HASH);   // gfx.h "frame trace"
     DWORD bytes;
     if (XIsLinear(e.fmt))
         bytes = XPitchOf(t) * e.h;

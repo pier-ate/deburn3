@@ -1116,7 +1116,8 @@ Runs: build/agent_port18/run.ps1 (agent 17's runner with its own folders, `-exe 
 build/agent_port18/out_<tag>/, aspect-keeping contact sheets with build/agent_port18/sheet.py (`--w`, `--cols`),
 build/agent_port18/imgdiff.py (same-named shots of two runs). **Parallel Vulkan runs that share one `B3_CACHE` folder
 corrupt each other** (a widescreen race came out white, a 4:3 one smeared): run them one after another or give each
-its own cache.
+its own cache. (Fixed by agent 42: cache files are written per process and renamed, "Stutter between menus and 3D
+scenes"; a shared folder is now safe and saves every run's shader compiles.)
 
 **Setting:** PC SETTINGS row **HUD / MENUS** (`[video] hud_layout`, `$B3_HUD43` = 0 / 1 / 2): **Stretched (original)**
 (the console's look), **4:3 centred** (default) and **Edges**. Live; it matters only with widescreen on (the row
@@ -2947,3 +2948,83 @@ inlining (code layout) the layout-dependent effects above follow.
 - Smaller: `cannot use 'throw' with exceptions disabled` (5 TUs, MSVC headers), a few overload / lvalue errors
   (discerror.cpp, savedevice.cpp, screens_021.cpp, C_vt_003AC094.cpp) that MSVC's /permissive accepts.
 - 89 TUs are already clean on 32-bit ARM, 46 on wasm32.
+
+### Stutter between menus and 3D scenes (agent 42, 2026-11-26): shader compiles and driver pipeline compiles
+
+The user saw a "big stutter between menus and 3D scenes" in other agents' test windows, which each run with a fresh,
+empty `B3_CACHE`. Measured cause: **first-use compiles on the render thread**. Every new HLSL shader ran a
+`dxc.exe` process (~27 ms each, the wait polled in 10 ms steps), and every new pipeline state cost the AMD driver
+~14-16 ms. The car select screen (the first 3D car) needs ~24 shaders and ~35 pipelines in its first frames, the race
+start ~19 and ~27, the first crash ~2 and ~11. Not the cause, measured: texture uploads and hashing (texcache hashes
+each used texture once per frame, ~0.9 ms a frame in total, steady), render-target creation, the game's own loading
+(the `other` column stays at 3-12 ms in those frames), the swapchain, and the GPU's clocks (below).
+
+**Frame trace** (`$B3_FRAMETRACE=<csv>`, gfx.h "frame trace"; works in any run): one row per present with the time
+since the previous present and the part of it spent in each one-off renderer job: `shader_compile` (a cache miss),
+`shader_load` (a cached SPIR-V file and its module), `pipeline` (a new pipeline), `tex_create`, `tex_upload`,
+`tex_hash`, `present`; `other` = the rest (the game's update and draw submission, its own loading); `gpu_ms` = Vulkan
+timestamps around a frame's command buffer (a frame or two late). Every present over `$B3_HITCHMS` (default 50) is
+named on stderr as `deburn3: hitch: present N took X ms: shader_compile .. (n) pipeline .. (n) .., rest ..`. Off, it
+costs two `getenv`-cached branches per scope. It sits beside agent 41's `$B3_FRAMETIME` (testscript.cpp: present
+times only, for porttest.py), which it does not replace.
+
+**Fixes** (pictures unchanged: the same SPIR-V byte for byte, the same pipelines):
+- `port/gfx/shadercache.cpp`: DXC **in process**: the 32-bit `dxcompiler.dll` of the same DXC release (portdeps
+  `dxc32`, copied by portbuild to `build/port/dxc32/`; the 64-bit one beside the exe belongs to dxc.exe) through
+  `IDxcCompiler3`, one compiler per thread: **~9 ms a shader instead of ~27**; all 64 SPIR-V files of the race
+  script byte-identical to dxc.exe's. The DLL's first load costs 25 ms from the file cache, ~700 ms from a cold disk
+  (once, at the first new shader of a run: the boot logo). `$B3_DXC=<dxc.exe>` or `$B3_DXC_INPROC=0` = the process
+  as before; `$B3_DXC_DLL=<path>` another DLL. Cache files are written through `<name>.<pid>.tmp` + a rename, so runs
+  that **share one cache folder** no longer corrupt each other (the "white / smeared race" of agent 18's parallel
+  runs was two dxc processes writing the same `<hash>.spv.tmp`).
+- `port/gfx/vulkan/vk_backend.cpp`: the **pipeline list** `<cache>/vk_pipelist.txt` (one line per pipeline any run
+  created: the shaders' cache names, the attachment formats, the `PipelineState` bytes with the handles zeroed; no
+  game data beyond what the cache folder already holds) and **PrewarmPipelines** at start-up: every listed pipeline
+  whose shaders are cached is created on up to 8 threads before the first frame (shader modules from the `.spv`
+  files; `CreateShaderImpl` now returns one handle per source, so the game's own shaders find them). 105 pipelines:
+  **~13 ms when the driver has them, ~265 ms when it does not** (a driver update, or a new executable name: AMD's
+  driver keeps its disk cache per executable), instead of ~1.6 s spread over the first visits of the scenes.
+  `$B3_VK_PREWARM=0` = off (the list is still written). Shaders a newer build no longer generates stay listed and
+  are built in vain at start-up (cheap); a new cache folder resets it.
+- The driver's **VkPipelineCache** is now kept on disk (`<cache>/vk_pipelines_<vendor>_<device>.bin`, header checked
+  against the GPU's vendor / device / pipelineCacheUUID, saved 5 s after the last new pipeline and at shutdown).
+  On the RX 9060 XT it saves nothing measurable (a new executable recompiles whatever the file holds, and the file
+  grows by a copy; past 64 MB it starts again); kept as the standard practice for other drivers.
+  `$B3_VK_PIPECACHE=0` = off.
+
+What a cold cache still costs is the driver's pipeline compiles of the scenes not seen before (~0.45 s at the car
+select and the race start each), plus ~9 ms a new shader. Doing those asynchronously would mean drawing without
+them (a different picture for a frame or two) or deferring command recording; not done. Shipping a pipeline list
+(takedawn's approach) would need a list generated from game data: not in git. For test runners: give parallel runs
+one shared `B3_CACHE` folder (now safe) instead of a fresh one each, and they start warm.
+
+**Hitch tables** (presents over 50 ms; race script `2400:start .. 11400:rt:4600`, 16400 frames, Vulkan 640x480, `B3_FPS=0`
+virtual clock, RX 9060 XT; build/agent_port42/, runner run.ps1 there, traces `<tag>.trace.csv`):
+
+| Case | Build | Boot | Car select (3D car) | Race start | First crash | Others | Shaders compiled | Pipelines compiled |
+|---|---|---|---|---|---|---|---|---|
+| cold: empty cache, new exe name (a first launch) | before (cold1) | 125 | 843 + 377 | 1011 + 58 | 272 + 63 + 85 | 66, 58, 78, 71, 79 | 65 = 1.77 s | 118 = 1.64 s |
+| cold | after (cold3) | 85 | 602 + 256 | 661 + 51 | 252 + 74 | - | 63 = 0.58 s | 105 = 1.72 s |
+| cached shaders, new exe name (driver update / new build name) | after, prewarm (B, C) | prewarm 260-270 ms before the first picture | - | - | - | - | 0 | 1 |
+| same, no prewarm (`B3_VK_PREWARM=0`, = before) | estimated from cold3's pipeline column | | ~590 | ~440 | ~215 | | 0 | ~105 = ~1.7 s |
+| warm (later launches) | before (warm1) | | - | - (max 41: 93 textures created, 25 ms) | - | - | 0 | 0 |
+| warm | after (R2, R3) | prewarm 13 ms | - | - | - | - | 0 | 0 |
+
+So a player with the persistent cache (`build/port/run/cache`) saw ~1.2 s / ~1.1 s / ~0.4 s stalls at the first car
+select, race start and crash of the very first launch and no hitch over 50 ms after that; now ~0.86 / ~0.71 /
+~0.33 s on the first launch, nothing later, and nothing after a driver update either.
+
+**GPU clock ramp-up** (the GPU BOOST idea from another Burnout 3 PC project): measured with a warm cache, real clock
+(`B3_FPS=60 B3_VCLOCK=0 B3_VSYNC=1`), `gpu_ms` per frame. At 1920x1440 (P1): menus 0.2 ms, car select first frame
+1.33 ms then 0.85, race first frame 2.35 then 0.8; at 5760x4320 with SSAA (P2): menus 1.9-2.0 ms, car select first
+5.86 then ~5.0, race first 5.89 then 4.3-4.6. One frame ~1.3x, no multi-frame ramp, all far inside 16.7 ms: on this
+GPU there is nothing for a "keep the clocks up" load to fix, and it would cost idle power, so no such option was
+added. A slower or laptop GPU at a high internal resolution may differ: the frame trace's `gpu_ms` shows it. The only
+over-budget frame left in the paced warm run is the race start's present (29.9 ms: 74 textures created at
+~0.28 ms each, one `vkAllocateMemory` per image; a sub-allocator would remove it) and, in the menus, a few 20-46 ms
+frames whose time is all `other` (the game's side, e.g. its own disc reads), not the renderer.
+
+Regression: the race script exits 0 with no TRAP; deterministic runs (`B3_AUDIO_NULLSYNC=1 B3_DVDSYNC=1`) with
+everything off (`B3_VK_PREWARM=0 B3_VK_PIPECACHE=0 B3_DXC_INPROC=0`, R1) and on (R2) give identical screenshots at
+frames 3000-16400 (mean 0, max 0) except 10050, the race intro's camera cut, which varies run to run: a second
+run with everything on (R3, the final exe) matches R1 there exactly and R2 everywhere else.

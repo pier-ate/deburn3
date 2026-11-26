@@ -243,6 +243,34 @@ void BeginQuery(uint32_t slot);
 void EndQuery(uint32_t slot);
 int QueryResult(uint32_t slot, uint64_t *samples);
 
+// ---- frame trace ($B3_FRAMETRACE=<csv>; pc-port.md "Stutter between menus and 3D scenes") ----
+// Time spent per present in the renderer's one-off work, so a long frame can be told apart from the game's own
+// loading: each PerfScope adds its wall time (and one event, plus `bytes`) to a counter; Present writes one CSV row
+// per present (since the previous one) and, with $B3_HITCHMS (default 50), names on stderr every present that took
+// longer. No cost beyond two clock reads per scope when the trace is off.
+enum PerfCounter {
+    PERF_SHADER_COMPILE,   // HLSL -> SPIR-V by the compiler (a cache miss)
+    PERF_SHADER_LOAD,      // a cached SPIR-V read + its module created (a cache hit)
+    PERF_PIPELINE,         // a new graphics pipeline
+    PERF_TEX_CREATE,       // a texture / render target created
+    PERF_TEX_UPLOAD,       // texture contents converted and copied (texcache Upload)
+    PERF_TEX_HASH,         // texture contents hashed (texcache: once per texture per frame)
+    PERF_PRESENT,          // gfx::Present itself (post passes, the swapchain, the wait for a frame in flight)
+    PERF_COUNT
+};
+bool PerfEnabled();
+double PerfNowMs();
+// The backend's GPU time of a finished frame (Vulkan timestamps; it arrives a frame or two late): column gpu_ms.
+void PerfGpuFrame(double ms);
+// A scope nested in another one counts as its own (the outer one's time excludes it).
+struct PerfScope {
+    PerfCounter c;
+    double t0, child0;
+    uint64_t bytes;
+    explicit PerfScope(PerfCounter counter, uint64_t b = 0);
+    ~PerfScope();
+};
+
 // Shared helper: write top-down BGRA8 pixels as a PNG (no compression).
 bool WritePng(const char *path, const void *bgra, uint32_t width, uint32_t height);
 

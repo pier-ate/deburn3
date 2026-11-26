@@ -8,6 +8,14 @@
 #include <string.h>
 #include <string>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <unknwn.h>
+#include <dxcapi.h>
+#endif
+
 namespace gfx {
 
 uint64_t HashBytes(const void *data, size_t n, uint64_t h)
@@ -20,12 +28,15 @@ uint64_t HashBytes(const void *data, size_t n, uint64_t h)
     return h;
 }
 
-static std::string CacheDir()
+std::string ShaderCacheDir()
 {
-    const char *e = getenv("B3_CACHE");
-    std::string dir = e && *e ? e : "cache";
-    SDL_CreateDirectory(dir.c_str());
-    return dir;
+    static std::string s_dir;
+    if (s_dir.empty()) {
+        const char *e = getenv("B3_CACHE");
+        s_dir = e && *e ? e : "cache";
+        SDL_CreateDirectory(s_dir.c_str());
+    }
+    return s_dir;
 }
 
 static std::string DxcPath()
@@ -51,29 +62,141 @@ static bool ReadFile(const std::string &path, std::vector<uint8_t> &out)
     return ok;
 }
 
-bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<uint8_t> &out)
+// Writes `data` to `path` through a file of this process's own (`path`.<pid>.tmp) and a rename, so runs that share
+// one cache folder never see each other's half-written files (two of them compiling one shader write the same bytes).
+static bool WriteFileAtomic(const std::string &path, const void *data, size_t n)
 {
-    const char *profile = stage == STAGE_VERTEX ? "vs_6_0" : "ps_6_0";
-    const char *kVersion = "b3shader-1";   // bump when the compile options change
-    uint64_t h = HashBytes(kVersion, strlen(kVersion));
-    h = HashBytes(profile, strlen(profile), h);
-    h = HashBytes(spirv ? "spv" : "dxil", spirv ? 3 : 4, h);
-    h = HashBytes(hlsl, strlen(hlsl), h);
-    char name[32];
-    snprintf(name, sizeof name, "%016llx", (unsigned long long)h);
-    std::string dir = CacheDir();
-    std::string bin = dir + "/" + name + (spirv ? ".spv" : ".dxil");
-    if (ReadFile(bin, out))
-        return true;
-    std::string src = dir + "/" + name + ".hlsl";
-    FILE *f = fopen(src.c_str(), "wb");
-    if (!f) {
-        fprintf(stderr, "deburn3: shader cache: cannot write %s\n", src.c_str());
+    char suffix[32];
+    snprintf(suffix, sizeof suffix, ".%lu.tmp", (unsigned long)
+#ifdef _WIN32
+                                                    GetCurrentProcessId()
+#else
+                                                    0
+#endif
+    );
+    std::string tmp = path + suffix;
+    FILE *f = fopen(tmp.c_str(), "wb");
+    if (!f)
+        return false;
+    bool ok = fwrite(data, 1, n, f) == n;
+    ok = fclose(f) == 0 && ok;
+    if (ok) {
+#ifdef _WIN32
+        ok = MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+#else
+        ok = rename(tmp.c_str(), path.c_str()) == 0;
+#endif
+    }
+    if (!ok)
+        remove(tmp.c_str());
+    return ok;
+}
+
+#ifdef _WIN32
+// ---- DXC in process ----
+// The 32-bit dxcompiler.dll (tools/portbuild.py copies it to dxc32/ next to the executable, beside the 64-bit dxc.exe
+// and its own dxcompiler.dll). A compile costs a few ms instead of the ~25-50 ms of a dxc.exe process; the SPIR-V is
+// the same release's, byte for byte. $B3_DXC (a dxc.exe) or $B3_DXC_INPROC=0 keeps the process.
+static DxcCreateInstanceProc DxcCreate()
+{
+    static int s_state;   // 0 = not tried, 1 = loaded, -1 = not available
+    static DxcCreateInstanceProc s_create;
+    if (s_state)
+        return s_create;
+    s_state = -1;
+    const char *inproc = getenv("B3_DXC_INPROC");
+    const char *exe = getenv("B3_DXC");
+    if ((inproc && *inproc == '0') || (exe && *exe))
+        return NULL;
+    const char *dll = getenv("B3_DXC_DLL");
+    std::string path;
+    if (dll && *dll) {
+        path = dll;
+    } else {
+        const char *base = SDL_GetBasePath();
+        path = std::string(base ? base : "") + "dxc32\\dxcompiler.dll";
+    }
+    HMODULE m = LoadLibraryExA(path.c_str(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+    if (!m) {
+        fprintf(stderr, "deburn3: shader cache: %s not loaded (error %lu); dxc.exe compiles out of process\n",
+                path.c_str(), (unsigned long)GetLastError());
+        return NULL;
+    }
+    s_create = (DxcCreateInstanceProc)GetProcAddress(m, "DxcCreateInstance");
+    if (s_create)
+        s_state = 1;
+    return s_create;
+}
+
+// One compiler per thread (DXC's objects are not thread-safe); false = not available, use the process.
+static bool CompileInProcess(const char *profile, const char *hlsl, bool spirv, std::vector<uint8_t> &out,
+                             bool *compiled)
+{
+    DxcCreateInstanceProc create = DxcCreate();
+    if (!create)
+        return false;
+    static thread_local IDxcCompiler3 *s_compiler;
+    if (!s_compiler && FAILED(create(CLSID_DxcCompiler, __uuidof(IDxcCompiler3), (void **)&s_compiler))) {
+        s_compiler = NULL;
         return false;
     }
-    fwrite(hlsl, 1, strlen(hlsl), f);
-    fclose(f);
-    std::string dxc = DxcPath(), tmp = bin + ".tmp";
+    wchar_t wprofile[16];
+    for (int i = 0; i < 15; i++)
+        if (!(wprofile[i] = (wchar_t)profile[i]))
+            break;
+    wprofile[15] = 0;
+    const wchar_t *args[16];
+    UINT32 n = 0;
+    if (spirv) {
+        args[n++] = L"-spirv";
+        args[n++] = L"-fspv-target-env=vulkan1.1";
+        args[n++] = L"-fvk-use-dx-layout";
+    }
+    args[n++] = L"-T";
+    args[n++] = wprofile;
+    args[n++] = L"-E";
+    args[n++] = L"main";
+    args[n++] = L"-O3";
+    DxcBuffer src = {hlsl, strlen(hlsl), DXC_CP_UTF8};
+    IDxcResult *res = NULL;
+    *compiled = false;
+    if (FAILED(s_compiler->Compile(&src, args, n, NULL, __uuidof(IDxcResult), (void **)&res)) || !res)
+        return true;   // a compiler failure, reported as a failed compile
+    HRESULT status = E_FAIL;
+    res->GetStatus(&status);
+    IDxcBlobUtf8 *errors = NULL;
+    if (SUCCEEDED(res->GetOutput(DXC_OUT_ERRORS, __uuidof(IDxcBlobUtf8), (void **)&errors, NULL)) && errors) {
+        if (errors->GetStringLength())
+            fprintf(stderr, "%s\n", errors->GetStringPointer());
+        errors->Release();
+    }
+    IDxcBlob *obj = NULL;
+    if (SUCCEEDED(status) && SUCCEEDED(res->GetOutput(DXC_OUT_OBJECT, __uuidof(IDxcBlob), (void **)&obj, NULL)) &&
+        obj && obj->GetBufferSize()) {
+        const uint8_t *p = (const uint8_t *)obj->GetBufferPointer();
+        out.assign(p, p + obj->GetBufferSize());
+        *compiled = true;
+    }
+    if (obj)
+        obj->Release();
+    res->Release();
+    return true;
+}
+#endif
+
+// dxc.exe in a process: `src` -> `bin`
+static bool CompileWithProcess(const char *profile, bool spirv, const std::string &src, const std::string &bin,
+                               std::vector<uint8_t> &out)
+{
+    char suffix[32];
+    snprintf(suffix, sizeof suffix, ".%lu.tmp", (unsigned long)
+#ifdef _WIN32
+                                                    GetCurrentProcessId()
+#else
+                                                    0
+#endif
+    );
+    std::string dxc = DxcPath(), tmp = bin + suffix;
     const char *args[16];
     int n = 0;
     args[n++] = dxc.c_str();
@@ -99,10 +222,10 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
     }
     int code = -1;
     bool done = false;
-    for (int i = 0; i < 6000 && !done; i++) {   // 60 s at most
+    for (int i = 0; i < 60000 && !done; i++) {   // 60 s at most
         done = SDL_WaitProcess(p, false, &code);
         if (!done)
-            SDL_Delay(10);
+            SDL_Delay(1);
     }
     if (!done) {
         SDL_KillProcess(p, true);
@@ -115,10 +238,59 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
         remove(tmp.c_str());
         return false;
     }
-    remove(bin.c_str());
-    if (rename(tmp.c_str(), bin.c_str()) != 0)
-        return ReadFile(tmp, out);
-    return ReadFile(bin, out);
+    bool ok = ReadFile(tmp, out);
+    if (ok) {
+#ifdef _WIN32
+        MoveFileExA(tmp.c_str(), bin.c_str(), MOVEFILE_REPLACE_EXISTING);
+#else
+        rename(tmp.c_str(), bin.c_str());
+#endif
+    }
+    remove(tmp.c_str());
+    return ok;
+}
+
+std::string ShaderCacheName(ShaderStage stage, const char *hlsl, bool spirv)
+{
+    const char *profile = stage == STAGE_VERTEX ? "vs_6_0" : "ps_6_0";
+    const char *kVersion = "b3shader-1";   // bump when the compile options change
+    uint64_t h = HashBytes(kVersion, strlen(kVersion));
+    h = HashBytes(profile, strlen(profile), h);
+    h = HashBytes(spirv ? "spv" : "dxil", spirv ? 3 : 4, h);
+    h = HashBytes(hlsl, strlen(hlsl), h);
+    char name[32];
+    snprintf(name, sizeof name, "%016llx", (unsigned long long)h);
+    return name;
+}
+
+bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<uint8_t> &out)
+{
+    const char *profile = stage == STAGE_VERTEX ? "vs_6_0" : "ps_6_0";
+    std::string dir = ShaderCacheDir(), name = ShaderCacheName(stage, hlsl, spirv);
+    std::string bin = dir + "/" + name + (spirv ? ".spv" : ".dxil");
+    {
+        PerfScope load(PERF_SHADER_LOAD);
+        if (ReadFile(bin, out))
+            return true;
+    }
+    PerfScope compile(PERF_SHADER_COMPILE);
+    std::string src = dir + "/" + name + ".hlsl";
+    if (!WriteFileAtomic(src, hlsl, strlen(hlsl))) {
+        fprintf(stderr, "deburn3: shader cache: cannot write %s\n", src.c_str());
+        return false;
+    }
+#ifdef _WIN32
+    bool compiled = false;
+    if (CompileInProcess(profile, hlsl, spirv, out, &compiled)) {
+        if (!compiled) {
+            fprintf(stderr, "deburn3: shader %s did not compile (in process)\n", src.c_str());
+            return false;
+        }
+        WriteFileAtomic(bin, out.data(), out.size());
+        return true;
+    }
+#endif
+    return CompileWithProcess(profile, spirv, src, bin, out);
 }
 
 } // namespace gfx

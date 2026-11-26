@@ -843,6 +843,13 @@ def link(env, results, extra=(), log_name="link.log", report=True):
             dst = os.path.join(os.path.dirname(out), os.path.basename(p))
             if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(p):
                 shutil.copy2(p, dst)
+        # the 32-bit dxcompiler.dll, loaded in process (port/gfx/shadercache.cpp), in dxc32/ (dxc.exe's own
+        # dxcompiler.dll beside the exe is the 64-bit one)
+        for p in portdeps.paths()["dxc32"]:
+            dst = os.path.join(os.path.dirname(out), "dxc32", os.path.basename(p))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(p):
+                shutil.copy2(p, dst)
     if not report:
         for line in text.splitlines():
             if " error " in line:

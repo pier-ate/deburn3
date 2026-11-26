@@ -351,13 +351,15 @@ def paths():
     """Include dirs, libraries and run-time files (copied next to the exe) of the dependencies."""
     return {
         "include": [os.path.join(DEPS, "vulkan-headers", "include"), os.path.join(DEPS, "volk"),
-                    os.path.join(DEPS, "sdl3", "include")],
+                    os.path.join(DEPS, "sdl3", "include"), os.path.join(DEPS, "dxc", "inc")],
         "libs": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.lib"), os.path.join(DEPS, "b3wma", "b3wma.lib"),
                  os.path.join(DEPS, "b3xmv", "b3xmv.lib")],
         "volk_c": os.path.join(DEPS, "volk", "volk.c"),
         "runtime": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.dll"), os.path.join(DEPS, "b3wma", "b3wma.dll"),
                     os.path.join(DEPS, "b3xmv", "b3xmv.dll")],
         "dxc": [os.path.join(DEPS, "dxc", "bin", "x64", n) for n in ("dxc.exe", "dxcompiler.dll", "dxil.dll")],
+        # the 32-bit compiler the port loads in process (port/gfx/shadercache.cpp), copied to dxc32/ next to the exe
+        "dxc32": [os.path.join(DEPS, "dxc", "bin", "x86", "dxcompiler.dll")],
     }
 
 
