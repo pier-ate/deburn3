@@ -1346,16 +1346,25 @@ extern "C" void WINAPI D3DDevice_EndPush(DWORD *end)
 // Xbox's "no result yet", until then or without a backend that counts (headless). The sun flare
 // (render/render_006.cpp, a 10-entry ring) reads its results that late: before they arrive it draws at full
 // strength with depth testing, its own fallback.
+// The count is in the game's pixels (agent 43): the backend renders every target at the internal resolution
+// (gfx.h RenderScaleX x RenderScaleY, supersampling included), so a test covers scaleX x scaleY times the samples
+// the Xbox counted at 640x480, and the flare divides the count by its rectangle's area in the game's pixels
+// (FlushFlareA 0x33130). Unscaled, 3440x1440 Fill (x 5.375 x 3) gave g_flareFade ~16 for a visible sun: FlushFlareC
+// 0x33740 packs fade x colour and fade x 255 into bytes without a clamp, so the colour and alpha wrapped and jumped
+// with every small change of the count (the sun flare flickering, most of all while the boost moves the view).
+// $B3_VISRAW=1 (a test aid) gives the backend's raw count.
 namespace {
 uint32_t s_nextQuerySlot;
 int s_openQuerySlot = -1;
 std::vector<std::pair<DWORD, uint32_t>> s_queryOfIndex;   // game index -> backend slot (the latest test)
+float s_queryScale[gfx::kMaxQueries];                     // per backend slot: samples per game pixel when it ran
 }
 extern "C" void WINAPI D3DDevice_BeginVisibilityTest()
 {
     if (PortInterpHideTrueFrame())
         return;   // no draws in that frame (Submit): the tests keep the last presented frame's queries
     s_openQuerySlot = (int)(s_nextQuerySlot++ % gfx::kMaxQueries);
+    s_queryScale[s_openQuerySlot] = gfx::RenderScaleX() * gfx::RenderScaleY();
     gfx::BeginQuery((uint32_t)s_openQuerySlot);
 }
 extern "C" HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD index)
@@ -1374,7 +1383,36 @@ extern "C" HRESULT WINAPI D3DDevice_EndVisibilityTest(DWORD index)
     s_openQuerySlot = -1;
     return S_OK;
 }
+uint32_t PortPresentNumber();   // device.cpp
+static HRESULT D3DDevice_GetVisibilityTestResultImpl(DWORD index, UINT *result, ULONGLONG *stamp);
+// $B3_VISLOG=<a>-<b> (agent 43): a line per GetVisibilityTestResult in simulation frames a..b: present number, the
+// kind of frame (extra / hidden game frame / presented game frame), the game's index, the answer
+static void VisLog(DWORD index, HRESULT hr, UINT samples)
+{
+    static int s_on = -1;
+    static unsigned long s_a, s_b;
+    if (s_on < 0) {
+        const char *e = getenv("B3_VISLOG");
+        s_on = e && sscanf(e, "%lu-%lu", &s_a, &s_b) == 2;
+    }
+    if (!s_on || g_xd3d.frame < s_a || g_xd3d.frame > s_b)
+        return;
+    // the sun's test rectangle in the game's pixels (FlushFlareA 0x33130: half width g_flareSizeY 0x45D134, half
+    // height g_flareAspect 0x45D178 x that)
+    float hw = *(const float *)0x45D134, hh = *(const float *)0x45D178 * hw;
+    fprintf(stderr, "deburn3: vislog frame %lu present %u %s index %lu %s %u (rect ~%.0f, scale %.3f x %.3f)\n",
+            (unsigned long)g_xd3d.frame, PortPresentNumber(),
+            PortInterpExtraFrame() ? "extra" : PortInterpHideTrueFrame() ? "hidden" : "shown", (unsigned long)index,
+            hr == S_OK ? "ok" : "incomplete", samples, (double)(4.0f * hw * hh), (double)gfx::RenderScaleX(),
+            (double)gfx::RenderScaleY());
+}
 extern "C" HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD index, UINT *result, ULONGLONG *stamp)
+{
+    HRESULT hr = D3DDevice_GetVisibilityTestResultImpl(index, result, stamp);
+    VisLog(index, hr, result ? *result : 0);
+    return hr;
+}
+static HRESULT D3DDevice_GetVisibilityTestResultImpl(DWORD index, UINT *result, ULONGLONG *stamp)
 {
     if (result)
         *result = 0;
@@ -1383,6 +1421,10 @@ extern "C" HRESULT WINAPI D3DDevice_GetVisibilityTestResult(DWORD index, UINT *r
     for (auto &q : s_queryOfIndex) {
         uint64_t samples;
         if (q.first == index && gfx::QueryResult(q.second, &samples) == 1) {
+            static bool s_raw = getenv("B3_VISRAW") != NULL;
+            float k = s_queryScale[q.second];
+            if (!s_raw && k > 0.0f && k != 1.0f)
+                samples = (uint64_t)((double)samples / k + 0.5);
             if (result)
                 *result = (UINT)samples;
             static int s_logged;

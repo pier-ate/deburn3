@@ -932,7 +932,9 @@ with the first draw after BeginVisibilityTest (after that draw's uploads, which 
 EndVisibilityTest or when rendering ends, and its count is read back when the frame slot comes round again (2 frames
 later). GetVisibilityTestResult returns D3DERR_TESTINCOMPLETE until then (the flare's own fallback) and on the
 headless backend. In a race run the flare's tests come back with real counts (frames 7500-9200: 0, 11, 21, 22, 75,
-155, 406 samples), so the flare fades with its visible fraction (render_006.cpp, a 10-entry ring).
+155, 406 samples), so the flare fades with its visible fraction (render_006.cpp, a 10-entry ring). *(Agent 43: the
+counts are now divided by the internal resolution's scale, and the ring follows the presented frames with FRAME RATE;
+"Sun flare flicker when boosting" at the end.)*
 
 **White 0x100 panels** (coordinator report: the pause menu's Quit confirmation and the on-screen keyboard drew as
 solid white rounded panels): the DrawFePanelEx draft 0xFAE00 (src/net/net_004.cpp, built with B3_FINAL_DRAFTS) kept
@@ -3044,3 +3046,51 @@ waits for its grid times. `B3_INTERPLOG=1000-1030` on the real-clock run: alphas
 third apart. `porttest.py timing` takes `--env NAME=VALUE` for such logs now (run_port strips the caller's B3_*).
 Full suite: 8/8 PASS (71 EXACT, 18 CLOSE, 10 KNOWN). Also: the progress line's vertex total is 64-bit (it wrapped at
 2^32 after about an hour of play).
+
+### Sun flare flicker when boosting (agent 43, 2026-11-26)
+
+User report: "the sunburst was flickering when boosting during a race" (3440x1440 Fill, 180 Hz, VSync, FRAME RATE
+Display). The sunburst is the sun flare: FlushFlareA 0x33130 draws the sun's screen rectangle inside a visibility
+test and turns an earlier test's count into `g_flareFade` 0x45D180 = count / the rectangle's area in the game's
+pixels (`g_flareNoZ` 0x45D188 = a result was in); FlushFlareC 0x33740 draws the sun quad and the 12 lens ghosts with
+it. On D3DERR_TESTINCOMPLETE the fade is 1.0 with depth test on (the game's fallback). Tests go round a ring:
+render k opens test `g_flareFrame` 0x45D18C % 10 and reads `g_flareQueryIdx` 0x45D174 % 10, which moves on only when
+that result is in. Two port bugs, both port-only (the Xbox ran at 640x480 without multisampling,
+graphicsmgr.cpp `multiSample = 0x11` D3DMULTISAMPLE_NONE, so its counts are at most the area):
+
+1. **Counts at the internal resolution** (port/xd3d/draw.cpp). The backend renders every target at RenderScaleX x
+   RenderScaleY (gfx.h), so the occlusion query counted that many times the Xbox's samples: `B3_RES_SCALE=3`, a
+   rectangle of ~282 game pixels came back as 2344-2391 samples (fade ~8.5; at the user's 3440x1440 Fill x 5.375 x 3
+   it is ~16). FlushFlareC packs `fade x colour` and `fade x 255` into bytes without a clamp, so colour and alpha wrap
+   and jump with every small change of the count: when the boost shakes and widens the view the count changes every
+   frame and the flare flickers; at 60 Hz too. Fix: each backend slot records `RenderScaleX x RenderScaleY` when its
+   test opens, GetVisibilityTestResult divides the count by it (same run, fixed: 261-270 for the same rectangle).
+2. **The ring with FRAME RATE** (port/render/interp.cpp `FlareRing`). The ring's variables are in the put-back range
+   (0x45D120..0x45D1A0), so every period's extra frames started from S_n's ring, which the hidden game frame had
+   moved on (its tests are dropped, but it read and advanced the read index). The extra frame that reached the
+   index opened one present earlier got TESTINCOMPLETE: one present in three at 180 Hz drew the flare at full
+   strength with depth test, the others at the real fade (B3_VISLOG, virtual clock, 180 Hz: 35 incomplete of 102
+   extra-frame reads; each index also read twice, so the fade lagged). Fix: after a period's extra frames the ring
+   (query index, fade, NoZ, frame) as the last presented frame left it is saved, PutBack runs as before, and after
+   the hidden game frame's Swap (PortInterpAfterShow) the saved ring is written back, so the ring advances once per
+   presented frame, like the option-off game per Swap. A period whose game frame is presented (no extra fitted)
+   keeps that frame's advance. Fixed: 2 incomplete of 102 (the first two after the sun comes into view, as
+   option-off), the index one per present.
+
+**Evidence** (build/agent_port43: run.py = a race with RT from step 120 and A (boost) held from step 1500; the sun
+is on screen at frames 10932-10940 and 11405-11430, during the boost; flaremeasure.py = mean luminance per present
+of the box 430,310,170,110 of 640x480 where the biggest ghost sits; proof/):
+- 180 Hz, `B3_RES_SCALE=3`, extra presents after frames 11400-11425 (78 presents): before (`B3_VISRAW=1
+  B3_INTERPFLARE=0`) box mean 71.5, mean |delta| between consecutive presents 9.63, max 45.75, 38 of 76 sign flips
+  (a 1-in-3 pattern: 81.7, 80.0, 97.9, 99.1, 81.2, 105.1, 103.3, 82.5, 103.9 ..); after: mean 61.1, |delta| 2.23,
+  max 9.27 (the scene moving). proof/flare_180hz_before_after.png: six consecutive presents, ghosts on / off / on
+  before, steady after.
+- 60 Hz (FRAME RATE off), frames 11400-11431: scale 1 (the original's counts) mean 58.26; scale 3 unscaled 70.99
+  with jumps of up to 42.7 (11415-11420: 45.8, 76.2, 76.9, 56.0, 61.5, 87.6); scale 3 fixed 58.54, every frame
+  within 0.7 of scale 1 (proof/flare_60hz_scale_s1_old_new.png).
+
+**Test aids**: `B3_VISLOG=<a>-<b>` (a line per GetVisibilityTestResult in simulation frames a..b: present, extra /
+hidden / shown frame, index, ok / incomplete, count, the sun rectangle's area estimate and the render scale),
+`B3_VISRAW=1` (unscaled counts), `B3_INTERPFLARE=0` (the old put-back of the ring).
+Full suite (deburn43.exe, `--full --against both`): 8/8 PASS, 71 EXACT, 18 CLOSE, 10 KNOWN, 0 FAIL, as before. The
+suite's scenes run at scale 1 with FRAME RATE off, so they show no change; the runs above are the proof of the fix.

@@ -1412,7 +1412,8 @@ const struct { size_t lo, hi; } kPutBack[] = {
                             // g_timeNow - its last time in every render (agent 34: the extra frames see an
                             // interpolated g_timeNow)
     {0x45BB00, 0x45BB20},   // g_eaTraxDisplay: its clock (m_lastTime 0x45BB08) and timer
-    {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsPassB
+    {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsPassB (its test ring
+                            // is set again after the hidden game frame: FlareRing below)
     {0x45D4C0, 0x45ED80},   // g_fxListParticles (SFxParticle[], 0x30 each)
     {0x4631D0, 0x463600},   // g_boostPipTex: the HUD's boost pips
     {0x466E70, 0x466F40},   // g_feIconFlags
@@ -1428,6 +1429,47 @@ const struct { size_t lo, hi; } kPutBack[] = {
 };
 unsigned *s_snap;
 size_t s_restored;               // dwords put back after the last frame's extra frames
+
+// The sun flare's visibility-test ring (agent 43; FlushFlareA 0x33130, src/render/render_006.cpp): each render
+// opens test g_flareFrame % 10 and reads test g_flareQueryIdx % 10, which moves on only when that result is in, so
+// the read index settles where results are ready (two presents behind on Vulkan). The ring follows the PRESENTED
+// frames: put back to S_n with the rest, the extra frames each period started from the index the hidden game frame
+// had moved on (its own tests are dropped, but it read and advanced the index), and the extra frame that reached the
+// test opened one present earlier got D3DERR_TESTINCOMPLETE: the flare's fallback, full strength with depth test
+// (one present in three at 180 Hz: B3_VISLOG). Now the ring as the last extra frame left it is kept for the next
+// period and the hidden frame's reads do not count. $B3_INTERPFLARE=0 (a test aid) = the old put-back.
+struct FlareRing { int queryIdx; float fade; unsigned char noZ; int frame; };
+int *const kFlareQueryIdx = (int *)0x45D174;          // g_flareQueryIdx
+float *const kFlareFade = (float *)0x45D180;           // g_flareFade
+unsigned char *const kFlareNoZ = (unsigned char *)0x45D188;   // g_flareNoZ
+int *const kFlareFrame = (int *)0x45D18C;              // g_flareFrame
+FlareRing s_flareRing;
+bool s_flareRingKept;            // s_flareRing holds the presented frames' ring, to restore after the hidden frame
+bool FlareRingCarry()
+{
+    static int s_on = -1;
+    if (s_on < 0) {
+        const char *e = getenv("B3_INTERPFLARE");
+        s_on = !(e && e[0] == '0');
+    }
+    return s_on != 0;
+}
+void FlareRingSave()
+{
+    s_flareRing.queryIdx = *kFlareQueryIdx;
+    s_flareRing.fade = *kFlareFade;
+    s_flareRing.noZ = *kFlareNoZ;
+    s_flareRing.frame = *kFlareFrame;
+    s_flareRingKept = true;
+}
+void FlareRingLoad()
+{
+    *kFlareQueryIdx = s_flareRing.queryIdx;
+    *kFlareFade = s_flareRing.fade;
+    *kFlareNoZ = s_flareRing.noZ;
+    *kFlareFrame = s_flareRing.frame;
+    s_flareRingKept = false;
+}
 
 void Snapshot()
 {
@@ -1531,8 +1573,11 @@ void DrawExtras()
         s_nTimed++;
     }
     static bool s_noPutBack = getenv("B3_INTERPNOPUTBACK") != NULL;   // a test aid
-    if (snapped && !s_noPutBack)
+    if (snapped && !s_noPutBack) {
+        if (FlareRingCarry())
+            FlareRingSave();   // restored after the hidden game frame (PortInterpAfterShow)
         PutBack();
+    }
     static bool s_debug = getenv("B3_INTERPDEBUG") != NULL;
     if (s_debug && PortFrameNumber() % 300 == 0) {
         fprintf(stderr, "deburn3: interp frame %lu: %u dwords of game data put back after the extra frames; %d items "
@@ -1721,6 +1766,8 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
 void PortInterpAfterShow(int camera, int dev, int flags)
 {
     (void)camera; (void)dev; (void)flags;
+    if (s_flareRingKept)
+        FlareRingLoad();   // the hidden game frame is over: the flare's ring continues from the presented frames
     if (!s_frameActive)
         return;
     LogPresent(1.0f, false);
