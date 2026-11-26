@@ -233,6 +233,10 @@ void Present();
 bool ReadBackBuffer(void *out, uint32_t width, uint32_t height);
 // The same for any BGRA8 colour texture (a render target): debugging render-to-texture; false if not supported.
 bool ReadTexture(Texture t, void *out, uint32_t width, uint32_t height);
+// Copies level 0 of the colour texture `src` (a render target) into layer `layer` of `dst` (a cube face), with a
+// linear filter when the sizes differ: render-to-cube (port/xd3d/texcache.cpp assembles a cube texture from the six
+// face targets the game draws into). Recorded in order with the draws; a no-op where the backend lacks it.
+void CopyToLayer(Texture src, Texture dst, uint32_t layer);
 
 // Occlusion queries (the Xbox's visibility tests): the samples that pass the depth / stencil tests in the draws
 // between BeginQuery and EndQuery, counted by the GPU and read back a frame or two later. `slot` < kMaxQueries; a
@@ -297,6 +301,7 @@ struct Backend {
     void (*rescaleTargets)();                                   // optional (0): RenderScaleX/Y changed
     bool (*outputSize)(uint32_t *, uint32_t *);                 // optional (0)
     bool (*readOutput)(void *, uint32_t, uint32_t);             // optional (0)
+    void (*copyToLayer)(Texture, Texture, uint32_t);            // optional (0)
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;

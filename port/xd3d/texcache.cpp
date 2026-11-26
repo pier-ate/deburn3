@@ -6,7 +6,8 @@
 // larger dimension's bits continuing alone), 16-bit / 8-bit / palettized formats converted to BGRA8, DXT1/3/5
 // uploaded as BC1/2/3 (the Xbox stores them as linear 4x4 blocks). Cube maps: six faces, each 128-byte aligned.
 // Render targets: one backend texture per surface Data (the back buffer is the backend's own); a texture whose
-// Data is a render target's samples that target directly (render to texture).
+// Data is a render target's samples that target directly (render to texture); a cube whose faces are render
+// targets is assembled from them into a backend cube (CubeFromFaces: the car's environment cube).
 #include "xd3d.h"
 
 #include <stdio.h>
@@ -29,10 +30,22 @@ struct Target {
     gfx::Texture tex;
     DWORD w, h, fmt;
     bool depth;
+    uint32_t gen;   // bumped each time a draw or clear goes to it (XRenderTargetFor): CubeFromFaces copies on change
+};
+
+// A cube texture whose faces are render targets (the environment-cube probe, InitCubeProbe 0x40B90: the game draws
+// each face through GetCubeMapSurface2, whose surfaces get their own 2D targets here, keyed by the face's Data =
+// the cube's Data + face * XFaceBytes). Sampled as a cube, the six targets are copied into the layers of one backend
+// cube when any of them was drawn to since the last copy.
+struct CubeTarget {
+    gfx::Texture tex;
+    DWORD w;
+    uint32_t gens[6];
 };
 
 std::unordered_map<uint64_t, Entry> s_textures;   // key: Data, Format, Size, palette Data
 std::unordered_map<DWORD, Target> s_targets;      // key: surface Data (physical)
+std::unordered_map<DWORD, CubeTarget> s_cubes;    // key: the cube's Data (= face 0's target)
 
 uint64_t KeyOf(const D3DPixelContainer *t, const D3DPalette *pal)
 {
@@ -217,6 +230,36 @@ const Target *TargetAt(DWORD data)
     return it == s_targets.end() ? NULL : &it->second;
 }
 
+gfx::Texture CubeFromFaces(const D3DPixelContainer *t)
+{
+    DWORD w = XWidthOf(t), faceBytes = XFaceBytes(t);
+    CubeTarget &c = s_cubes[t->Data];
+    if (c.tex && c.w != w) {
+        gfx::DestroyTexture(c.tex);
+        c.tex = 0;
+    }
+    if (!c.tex) {
+        gfx::TextureDesc d;
+        d.width = d.height = w;
+        d.levels = 1;
+        d.format = gfx::FMT_BGRA8;
+        // a render target for the backend: created at the internal resolution and re-created with it (gfx.h
+        // RenderScaleX), like the face targets it is copied from
+        d.flags = gfx::TEX_SAMPLED | gfx::TEX_RENDER_TARGET | gfx::TEX_CUBE;
+        c.tex = gfx::CreateTexture(d);
+        c.w = w;
+        memset(c.gens, 0, sizeof c.gens);
+    }
+    for (DWORD face = 0; face < 6; face++) {
+        const Target *f = TargetAt(t->Data + face * faceBytes);
+        if (f && !f->depth && f->gen != c.gens[face]) {
+            gfx::CopyToLayer(f->tex, c.tex, face);
+            c.gens[face] = f->gen;
+        }
+    }
+    return c.tex;
+}
+
 } // namespace
 
 gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
@@ -229,8 +272,17 @@ gfx::Texture XTextureFor(D3DBaseTexture *t, D3DPalette *palette, bool *cube)
         return 0;
     if (t->Data == g_xd3d.backBuffer.Data)
         return gfx::BackBuffer();
-    if (const Target *rt = TargetAt(t->Data))
-        return rt->depth ? 0 : rt->tex;
+    if (const Target *rt = TargetAt(t->Data)) {
+        if (rt->depth)
+            return 0;
+        // a cube drawn into face by face: its faces assembled into a backend cube (before this, face 0 alone was
+        // sampled as a 2D texture at the reflection vector's xy: cars reflected the +X face, ground and bodywork)
+        if (XIsCube(t) && type == D3DCOMMON_TYPE_TEXTURE) {
+            *cube = true;
+            return CubeFromFaces(t);
+        }
+        return rt->tex;
+    }
     DWORD fmt = XFormatOf(t);
     if (XIsDepth(fmt))
         return 0;
@@ -331,8 +383,10 @@ gfx::Texture XRenderTargetFor(D3DSurface *s, bool depth)
     auto it = s_targets.find(s->Data);
     if (it != s_targets.end()) {
         Target &t = it->second;
-        if (t.w == w && t.h == h && t.fmt == fmt && t.depth == depth)
+        if (t.w == w && t.h == h && t.fmt == fmt && t.depth == depth) {
+            t.gen++;
             return t.tex;
+        }
         gfx::DestroyTexture(t.tex);
         s_targets.erase(it);
     }
@@ -341,6 +395,7 @@ gfx::Texture XRenderTargetFor(D3DSurface *s, bool depth)
     t.h = h;
     t.fmt = fmt;
     t.depth = depth;
+    t.gen = 1;
     gfx::TextureDesc d;
     d.width = w;
     d.height = h;

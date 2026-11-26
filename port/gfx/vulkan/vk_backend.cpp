@@ -2125,6 +2125,39 @@ bool ReadOutputImpl(void *out, uint32_t w, uint32_t h)
     return ok;
 }
 
+// Render-to-cube (gfx.h CopyToLayer): one face target into one layer of a cube. A copy at equal sizes, else a linear
+// blit (an anamorphic widescreen Fill makes the face targets wider than tall; the cube is square). Both images live in
+// GENERAL; the barrier orders it after the face's draws and before the draws that sample the cube.
+void CopyToLayerImpl(Texture src, Texture dst, uint32_t layer)
+{
+    Image *a = Get(src), *b = Get(dst);
+    if (!a || !b || a->format != b->format || a->aspect != VK_IMAGE_ASPECT_COLOR_BIT)
+        return;
+    bool cube = (b->desc.flags & TEX_CUBE) != 0;
+    if (layer >= (cube ? 6u : 1u))
+        return;
+    uint32_t dw = b->desc.width, dh = cube ? b->desc.width : b->desc.height;
+    BeginFrameIfNeeded();
+    EndRenderingIfActive();
+    VkCommandBuffer cmd = s.frames[s.frameIndex].cmd;
+    if (a->desc.width == dw && a->desc.height == dh) {
+        VkImageCopy c = {};
+        c.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        c.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, layer, 1};
+        c.extent = {dw, dh, 1};
+        vkCmdCopyImage(cmd, a->image, VK_IMAGE_LAYOUT_GENERAL, b->image, VK_IMAGE_LAYOUT_GENERAL, 1, &c);
+    } else {
+        VkImageBlit blit = {};
+        blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        blit.srcOffsets[1] = {(int32_t)a->desc.width, (int32_t)a->desc.height, 1};
+        blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, layer, 1};
+        blit.dstOffsets[1] = {(int32_t)dw, (int32_t)dh, 1};
+        vkCmdBlitImage(cmd, a->image, VK_IMAGE_LAYOUT_GENERAL, b->image, VK_IMAGE_LAYOUT_GENERAL, 1, &blit,
+                       VK_FILTER_LINEAR);
+    }
+    FullBarrier(cmd);
+}
+
 // The output's size: the window's client area in pixels (what the swapchain follows)
 bool OutputSizeImpl(uint32_t *w, uint32_t *h)
 {
@@ -2142,7 +2175,7 @@ const Backend kVulkanBackend = {
     "vulkan", InitImpl, ShutdownImpl, CreateTextureImpl, DestroyTextureImpl, UploadImpl, BackBufferImpl,
     CreateShaderImpl, SetRenderTargetImpl, ClearImpl, DrawImpl, PresentImpl, ReadBackBufferImpl, ReadTextureImpl,
     BeginQueryImpl, EndQueryImpl, QueryResultImpl, SetVsyncImpl, RescaleTargetsImpl, OutputSizeImpl,
-    ReadOutputImpl,
+    ReadOutputImpl, CopyToLayerImpl,
 };
 
 } // namespace gfx

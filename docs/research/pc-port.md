@@ -3154,3 +3154,63 @@ Not a port bug, so no fix in port/ or src/. A PC-only option could detect the st
 ring's road (section -1 for more than one respawn: place it at the tracker node of the ring's current section).
 That would change the original's behaviour, so it would need a port/README.md row and a setting; not done. A human
 player gets there only by driving far the wrong way.
+
+### Car reflections (agent 45, 2026-11-26)
+
+**Symptom** (user, 3440x1440 Fill): the player car's rear window reflected the ground or its own red bodywork, "at
+an impossible angle". The original reflects sky, trees and buildings there. Compare the xemu refs
+(build/porttest/refs/xemu/race/shot_race_hud.*: the rear window is grey-blue sky) with the old port baseline
+(race_hud: green grass swirls in the window; crash_drive: red bodywork in the window).
+
+**How the reflection is drawn:**
+- The environment cube is the probe at g_graphicsManager+0x9D0: InitCubeProbe 0x40B90 creates a 128x128 A8R8G8B8
+  cube with one level and gets its six face surfaces with GetCubeMapSurface2. RenderEnvCube 0x3FA20 (and
+  RenderLobbyCube 0x3FEE0 in the garage) draws the world into each face, after SetCubeFaceView 0x40CF0 (the D3D face
+  bases).
+- The car (vs 0xD, gfx shaders 22 / 23-26) samples the cube at stage 1 with the world-space reflection vector
+  `oT1 = 2 (N.E) N - E`.
+
+**Root cause:** port/xd3d gives every render-target surface its own 2D backend texture, keyed by the surface's Data.
+The six faces sit at cube Data + face * XFaceBytes, and face 0's Data is the cube's own Data. So XTextureFor
+(texcache.cpp) found face 0's target under the cube's Data and returned it as a plain **2D** texture. The cube flag
+was false, so texType was 1. The combiner then sampled the +X face alone with `t1.xy / t1.w`, i.e. the reflection
+vector's x and y. An upward reflection (y > 0) lands in the lower half of the +X face, which holds the ground. A
+backward one lands on whatever that face shows, here the car's own bodywork. Faces 1-5 were never sampled.
+
+The face images themselves were right (rt dumps: +Y sky, -Y ground, upright, D3D orientation). This was not a Y-flip
+or face-order problem in the Vulkan backend.
+
+**Fix:**
+- texcache.cpp: a texture with the cube bit whose Data is a colour render target is assembled into a backend cube
+  (CubeFromFaces). That cube is a TEX_SAMPLED | TEX_RENDER_TARGET | TEX_CUBE texture, so it is scaled with the
+  internal resolution and re-created by RescaleTargets. Each face target carries a generation that XRenderTargetFor
+  bumps on every draw or clear into it. A face is copied into its layer only when its generation changed since the
+  last copy: once per frame after the six faces are drawn, then nothing for the remaining car draws.
+- New gfx call `CopyToLayer(src, dst, layer)` (gfx.h, optional backend entry `copyToLayer`). In Vulkan
+  (CopyToLayerImpl) it is a vkCmdCopyImage at equal sizes. Otherwise it is a linear vkCmdBlitImage: under widescreen
+  Fill the face targets are anamorphic (3440x1440: 688x384), and the cube is square at ScaledW. A FullBarrier
+  follows it. Headless: a no-op.
+
+**Proof** (build/agent_port45/proof/):
+- cmp_hud0.png: race_hud, xemu / before / after. The rear window now shows sky with clouds instead of grass.
+- faces_11746.png: the six faces at race_hud.
+- cmp_rr_hud.png: road_rage, xemu / before / after.
+- diffs_sheet.png: baseline diffs, confined to the player car. crash_drive's window shows sky instead of the red
+  bodywork, matching the user's report.
+- ws_crop.png: B3_WIDESCREEN=1 with B3_RES_SCALE=2, which takes the blit path.
+
+**Nothing else changed:**
+- The lake reflection, the sky gradient, the blur / bloom chains and the HUD are 2D targets. They are untouched (only
+  the generation counter is new there).
+- Static cube textures still go through the upload path.
+- The suite's baseline diffs before the rebaseline were all on the player car.
+
+**Suite:**
+- Before (deburn45b = the tree without the fix): 71 EXACT / 18 CLOSE / 10 KNOWN.
+- With the fix, against the old baseline: 20 FAIL, every one a car shot (vs xemu: the same verdicts, metrics within
+  noise).
+- Rebaselined (`porttest.py baseline --full --exe build/port/deburn45.exe`) because the change is deliberate and
+  closer to the original. Logs: build/agent_port45/suite_before.log, suite1.log, suite2.log. Then `run --full --against both`: 8/8 PASS, 69 EXACT /
+  18 CLOSE / 12 KNOWN, 0 FAIL. rr_card / rr_intro are now KNOWN by their existing reason (the intro fly-by is not
+  repeatable run to run).
+- `determinism --scene race`: 15 EXACT + race_intro KNOWN.

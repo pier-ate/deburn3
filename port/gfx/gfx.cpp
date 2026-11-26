@@ -400,6 +400,11 @@ bool ReadTexture(Texture t, void *out, uint32_t w, uint32_t h)
 {
     return s_backend->readTexture && s_backend->readTexture(t, out, w, h);
 }
+void CopyToLayer(Texture src, Texture dst, uint32_t layer)
+{
+    if (s_backend->copyToLayer && src && dst)
+        s_backend->copyToLayer(src, dst, layer);
+}
 void BeginQuery(uint32_t slot)
 {
     if (s_backend->beginQuery && slot < kMaxQueries)
