@@ -94,6 +94,11 @@ def main():
     print(f"\n4. inline assembly: {len(counts)} files, {sum(c for _, c in counts)} `__asm` lines")
     for f, c in counts[: None if LIST else 12]:
         print(f"      {c:4d} {f}")
+    # the no-asm configuration (agent 40): what tools/portnoasm.py's transform leaves (0 = portbuild --noasm is asm-free)
+    import portnoasm
+    nfiles, norig, live, _odd = portnoasm.scan()
+    print(f"   (comment mentions included; {norig} live lines in {nfiles} files; after the no-asm transform "
+          f"(portbuild.py --noasm): {len(live)})")
 
     gg = os.path.join(ROOT, "port", "gamegaps")
     print("\n5. port/gamegaps stand-ins:")

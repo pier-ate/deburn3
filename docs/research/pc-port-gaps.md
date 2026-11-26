@@ -55,16 +55,23 @@ addresses; config/portcode_notptr.csv now lists those 67 sites and start-up leav
 each C version against a copy of the XBE's bytes on generated inputs (134 of 134 pass, 2000 runs each);
 B3_LEAFCOPY=1 runs the game on the copies for A/B comparisons.
 
-## 4. Inline assembly in src/ and include/: 48 files, 195 `__asm` lines
+## 4. Inline assembly in src/ and include/: a no-asm build exists (agent 40); the default x86 build keeps the asm
 
-The heaviest are include/core/maths.h (36: the x87 `fcos` / `fsin` / `fsqrt` helpers such as Cos, and clamps),
-src/physics/physics_002.cpp (31), src/vehicle/vehicle_004.cpp (29), src/cg1/math/math_001.cpp (9),
-src/physics/corona.cpp (7), include/core/conv.h (6), include/core/matrix.h (5), src/render/render_007.cpp (5),
-include/audio/dspfilter.h (4), include/core/vec4.h (4), src/race/race_001.cpp (4) and
-src/vehicle/playercarrumble.cpp (4). These are the matching forms: hand asm where VC 7.1 would not otherwise emit the
-original's instructions. They are fine on 32-bit x86, and blockers elsewhere. The car-damage bug (a local named `cl`
-read as the CL register) lived in one of them. src/ must keep them (matching), so the port needs C equivalents:
-port-side header overrides for the shared helpers, and partial overrides (PORT_ORIGINAL_TU) for function bodies.
+src/ and include/ keep their asm (the matching forms: 152 live `__asm` lines in 32 files; portgaps' 195 / 48 also
+counts comments). `python tools/portbuild.py --noasm --link` (after a default `--data` build) builds the port with
+every site replaced by C: tools/portnoasm.py turns the 72 `#if defined(_M_IX86)` guards off (the matching project's
+own C `#else` bodies) and applies a table of exact-text substitutions where those bodies were not exactly the asm's
+result (x87 extended precision, fist's integer indefinite, denormals under the game's SSE DAZ / FTZ that the x87
+ignores, maxss / minps operand order for NaN and -0.0, movmskps' sign bit, `__forceinline` so float results never
+come back through ST0), plus traffic_001's one unguarded block. Proofs: 0 project `__asm` tokens in the preprocessed
+no-asm build (MSVC /E, every src/ TU and port/ source); 0 inline-asm errors from clang-cl for 32-bit ARM, aarch64 and
+wasm32 over every src/ TU; a differential test of all 69 helpers / regions from the real source text, bit-identical
+over 2M inputs each (also in the game's FP environment) except fptan of |x| >= 2^63 and NaN payloads; race, Crash
+mode and the race script run with the same state hashes and car positions as the default exe (the remaining
+differences are layout-dependent and appear between two default builds too). Detail, the site list and the non-x86
+inventory (SSE intrinsics in 434 TUs, windows.h through xtl.h in 369, 32-bit layout checks): pc-port.md
+"No-asm build". Left: agent 39's port/xbeleaves/leafcheck.cpp (B3_LEAFCHECK's trampoline into XBE x86 copies) is
+x86-only test code; a non-x86 build leaves it out.
 
 ## 5. Decompiled but not byte-identical: about 690 of 4,253 functions
 

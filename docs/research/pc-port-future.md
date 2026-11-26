@@ -9,7 +9,8 @@ Ideas for the PC port that are planned but not under way. When work starts on on
 - The game code keeps 4-byte pointers inside its structures and keeps its data image at the Xbox's own addresses
   (the `.xbox` section, 0x2CC000-0x76C000). A 64-bit build would mean rewriting every pointer field in src/.
 - src/ has hand-written x86 assembly in 48 files (195 lines; e.g. SpawnDebrisPiece's clamp) and SSE intrinsics in
-  about 100 files.
+  about 100 files. The asm has proven-identical C replacements in the port's no-asm configuration (agent 40,
+  pc-port.md "No-asm build"); the SSE intrinsics remain (434 TUs include xmmintrin.h).
 - No XBE code runs any more (agent 39): the 134 small leaf functions the data points at have C versions in
   port/xbeleaves (pc-port.md "XBE leaves in C"); the two RenderWare timer hooks use `__rdtsc`, which another CPU
   must replace with its own counter.
@@ -66,8 +67,9 @@ This follows from a wasm32 build:
 ### Suggested order
 
 1. A wasm32 feasibility study: a handful of src/ files plus the platform layer, and a list of blockers.
-2. Replace the inline assembly with C (the XBE leaf functions are done, agent 39). This helps the Mac, ARM and
-   browser routes alike.
+2. Replace the inline assembly with C (the XBE leaf functions are done, agent 39; the inline asm too, agent 40:
+   `portbuild.py --noasm`, pc-port.md "No-asm build", with the non-x86 to-do list from clang: SSE intrinsics,
+   windows.h through xtl.h, the 32-bit layout, DAZ / FTZ). This helps the Mac, ARM and browser routes alike.
 3. A full wasm32 build run natively through wasm2c (the Mac build).
 4. The browser shell: the WebGPU backend, the Worker and OffscreenCanvas, loading the user's disc.
 5. Linux: try Proton first; a native i686 build only if that is not good enough.

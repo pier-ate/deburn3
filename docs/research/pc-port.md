@@ -96,6 +96,8 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   holds the tally points 5000/10000/20000, an overrun into the `and esp,-16` frame's padding on the Xbox and a /GS
   abort at Crash mode's damage tally on the PC). Side effect: the TU's file-scope statics with addresses
   (s_rowDuration) are port-side copies with the XBE's bytes (portdatacheck SAME) instead of references.
+- **No-asm configuration (2026-11-26):** `--noasm` builds the port with every inline-asm site replaced by C
+  (tools/portnoasm.py transforms; build/port/obj_noasm/), see "No-asm build (agent 40)" below.
 - **Compiler:** Visual Studio 2022's x86 `cl.exe` (14.44) through vswhere; `/std:c++14 /permissive /Zc:forScope-
   /Zc:wchar_t- /arch:AVX /O1 /Oy-` (AVX since agent 6: unaligned VEX operands, see "Race"; /Oy- for the crash
   report's frame chain), linked /OPT:NOICF. `/Zc:wchar_t-` matters: VC 7.1 had `wchar_t` as `unsigned short` (`UTF16`).
@@ -2820,3 +2822,126 @@ under B3_LEAFCHECK / B3_LEAFCOPY.
   copies) does not. The final exe (out_final_race) behaves the same.
 - Crash mode script (8200:down x3 before 8400:a; one car): C vs copy, 274 of 274 samples identical, exit 0, no TRAP.
 - Menu navigation script (9000 frames, four screens): C vs copy, 150 of 150 front-end samples identical.
+
+### No-asm build (agent 40, 2026-11-26): the port without inline assembly
+
+```sh
+python tools/portbuild.py --jobs 10 --data                 # the default build first (it generates build/port/data)
+python tools/portbuild.py --jobs 10 --noasm --link         # -> build/port/deburn3_noasm.exe (or $B3_PORT_EXE)
+python tools/portnoasm.py --check                          # 0 live asm lines after the transform (exit 1 otherwise)
+python tools/portnoasm.py --pp | --clang arm|arm64|wasm32  # completeness proofs (below)
+python tools/portnoasm.py --diff 2000000 [--game-fpenv]    # asm vs C, bit for bit, per helper
+```
+
+**Mechanism.** src/ and include/ keep their asm. `--noasm` (or `B3_PORT_NOASM=1`) is a second configuration of
+tools/portbuild.py, additive to the default one: tools/portnoasm.py's `noasm_text` transforms every src/ and include/
+file it compiles, in copies under build/port/ (headers in `build/port/xinc_noasm/`, put before include/ on the include
+path; TUs in `build/port/xsrc_noasm/`, objects in `build/port/obj_noasm/`, reports `portbuild_noasm*.tsv`). The link
+reuses the default build's generated `build/port/data` (data definitions, code-pointer table, traps: the asm sites
+change no symbol) and compiles those sources and port/ again (port/ includes the game headers). Two mechanical rules:
+1. `#if defined(_M_IX86)` -> `#if 0` and `#if !defined(_M_IX86)` -> `#if 1`. The matching project already wrote a C
+   `#else` body for almost every asm site (72 guards in 31 files; only these two guard forms occur, --scan checks).
+   So nothing about the x86 build is special: on a non-x86 compiler `_M_IX86` is undefined and the same bodies apply.
+2. `SUBST`: exact text -> replacement, per file (a block that no longer occurs is an error; line numbers are kept).
+   Used for the one unguarded site and for `#else` bodies that were not exactly the asm's result (below).
+
+**Every asm site and its replacement** (152 live `__asm` lines in 32 files; portgaps' 195 / 48 also counts comments):
+- *Shared helpers (8 headers).* core/maths.h: Min / Max / Clamp (MMX pcmpgtd select), Abs, AbsInt, Sin, Cos, Tan,
+  ATan2 (x87), MinF / MaxF / ClampF / Sqrt (SSE through memory), Floor (fist / fisub); core/vec4.h: operator-, Lerp,
+  LerpCall; core/matrix.h: operator*, operator*=, TransformPoint, TransformPointsInline, TransformDirection;
+  core/conv.h: CONV_STACK_THIS / CONV_STACK_ASM / CONV_EXPOSE / CONV_EXPOSE_BYTE (dead `if (0) { __asm .. }` that
+  only shapes LTCG conventions; empty); core/ftoi.h FloatToInt and audio/dspfilter.h TruncSS (`cvttss2si eax` ->
+  `(int)`), dspfilter MinSS, render/radialblur.h CosF, vehicle/collisionhull.h Vec4Min / Vec4Max. Replacement: the
+  `#else` bodies (SSE intrinsics / plain C), with the SUBSTs below.
+- *TU-local copies of those helpers* (forceinline twins kept for matching): LerpDirect (math_001, game_010,
+  C_vt_003AB368, sparks), LerpSpillA (game_010, C_vt_003AB500), LerpAB (game_010), LerpVecAsm (trafficmodels);
+  AbsVec (C_vt_003AC6E8), AbsVec4 (math_001), AbsOf (C_vt_003B1108), AbsOfQ (playercarrumble), AbsOfV (vehicle_004);
+  MaxZeroVec4 / MaxF3 (math_001), FxMaxF3 (corona), StreakMin3 (render_007), MinForced / MaxForced (trafficmodels),
+  MinU (render2d_006, `cmova`), FeVec4Min (frontend/render/render_004), FeVec4Equal (C_vt_003AB5A8, `cmovne`),
+  ClampVec (C_vt_003AC6E8), ClampToBounds (physics_002), ClampInto (race_001), Dot4 (C_vt_003AA0C4), AbsIntCopy
+  (worldstream). Replacement: their `#else` bodies.
+- *Transforms and whole functions:* FxTransformPointExpand / FxTransformDirectionExpand (corona),
+  TransformDirectionsInline and the TRANSFORM_POINTS_ASM macro (vehicle_004: CollideHulls' inline copy ->
+  TransformPointsSSE), TransformPointsSSE (render_008), TransformVec3Array (render_006), TagTransformPoint
+  (vehicle_012), NormaliseLook (water), CBoxCorners::Build and FrustumTest (math_001; naked asm, scalar C `#else`).
+- *Statements inside long functions:* physics_002 (GetBoxFrom's corner min / max blocks, Func_1298B0's two ClampF
+  expansions, the Vec4Min / Vec4Max and MaxF expansions after it, two ClampF expansions in the pose code, the
+  damage clamp of `fx->m_17c` where the `cl` bug was) and traffic_001's written-out Abs (the only unguarded block).
+
+**SUBST list (where the `#else` was not exact):**
+- maths.h Sin / Cos / Tan / ATan2: `(float)sin((double)x)` etc. instead of `sinf` (x87 computes in extended
+  precision and rounds once at the fstp); fsin / fcos leave |x| >= 2^63 unchanged (PortX87Range). The game runs with
+  SSE **DAZ + FTZ** (assets_001.cpp `_controlfp(_DN_FLUSH)`, xbdevice.cpp `_mm_setcsr(| 0x8000)`) and the x87 ignores
+  both, so the C forms widen / narrow with PortF2D / PortD2F (denormals built and rounded in integer / double
+  arithmetic the SSE unit never sees as denormals). Abs: bit and (fabsf flushed a denormal under DAZ).
+- maths.h Floor: exact fist semantics: (float)(int)floorf(x); -0.0 -> +0.0; NaN / |x| >= 2^31 -> -2^31, or 2^31 - 1
+  for negative x and negative NaNs (the remainder's borrow); negative denormal -> -1 (fist 0, remainder < 0).
+- **__forceinline on every float-returning helper** (maths.h, MinSS, CosF, Dot4). Found by the whole-game test: an
+  out-of-line float function returns in ST0, and MSVC then does x87 arithmetic on it (`fmul [k]`), which ignores DAZ /
+  FTZ; values near the denormal range came out unflushed and physics_002's part physics (the detached parts in the
+  state log's `extra` hash, race t = 15-16 s, every Crash attempt from the impact on) diverged. The asm forms leave
+  their result in memory for SSE code. Bisection: mixed links of default / no-asm objects -> physics_002.obj alone;
+  -> its headers, not its own asm statements; each helper alone matched, the set did not, and the no-asm object at
+  /O2 gave a third result: inlining-dependent, the ST0 signature. With __forceinline the object matches at /O1 and /O2.
+- physics_002: `c = c2 = t < 0 ? 0 : (t > 1 ? 1 : t)`, `m = a; if (m < b) m = b` and the m_17c clamp -> ClampF /
+  MaxF (maxss / minss keep the second operand for NaN and equal zeros: -0.0 -> +0.0, NaN -> 0).
+- C_vt_003AC6E8 ClampVec: `_mm_min_ps(max, hi)` operand order (minps t, [hi]).
+- math_001 FrustumTest: the `< 0.0f` plane test -> the sign bit (movmskps counts -0.0 and negative NaNs).
+- vehicle_004: the C TRANSFORM_POINTS_ASM needs a `;` (the asm macro was a statement).
+- traffic_001: the unguarded `fld / fabs / fstp ad` -> a bit and.
+
+**Completeness proofs** (build/reports/portnoasm_*.tsv):
+- x86, the configuration itself: every src/ TU and port/ source preprocessed with MSVC `/E` in the no-asm
+  configuration: **0 `__asm` tokens from project files in 523 src/ TUs** and the port/ sources (the default
+  configuration: 17,597 in 453 of 605 files). Not counted: winnt.h's x86 inline functions (MemoryBarrier & co., a Windows SDK
+  header on x86 only). One port file has asm: agent 39's port/xbeleaves/leafcheck.cpp (the B3_LEAFCHECK trampoline
+  that calls XBE x86 copies, x86-only test code by nature).
+- Non-x86: clang-cl 19 `--target=thumbv7-pc-windows-msvc` (32-bit ARM: 32-bit pointers like the port, Windows
+  headers work) syntax-checks every src/ TU: **0 "MS-style inline assembly" errors** in the no-asm configuration;
+  the default configuration has 1 (traffic_001's unguarded block: the detection works, and the rest of the tree
+  was already asm-free off x86 thanks to the guards). Same on aarch64 and wasm32 (0).
+- The differential test (`--diff`, tools/portnoasm_diff/): kernels.inc takes each helper / region from the real
+  src/ and include/ text (`@FUNC`, `@GUARD`, `@BLOCK` directives), builds it twice (asm and no-asm transform, same
+  compiler and flags as the port) and compares 69 kernels over 2M (scalar) / 500k (vector) inputs, with specials (±0,
+  denormals, ±inf, NaNs, 2^31, 2^63, FLT_MAX, equal operands). **Result: bit-identical everywhere**, default and game
+  FP environment, except (a) Tan for |x| >= 2^63 (fptan leaves the stack in an undefined state; no game angle) and
+  (b) NaN payload / sign when both sides are NaN: vector adds with two NaN operands pick either (MatMul, transforms,
+  BoxCornersBuild) and fld quiets a signalling NaN in Abs. The CRT's sin / cos / tan / atan2 rounded to float equal
+  the x87 in every sample (|x| up to 1e18 tested; the x87's own pi reduction does not show at float precision).
+
+**Whole game** (worktree D:\Projects\deburn40-wt at 8815298a + this change, so the other agents' work in progress did
+not enter; build/agent_port40/run.ps1 / cmp.ps1 / cmpstate40.py, headless, B3_DVDSYNC B3_AUDIO_NULLSYNC
+B3_FIXEDTIME B3_STATELOG=60 V; cmpstate40.py also compares festate lines and every car's position):
+- Single Event race (accelerator held from race step 120, 17000 frames): front end 163 / 163 samples identical;
+  race 114 of 119 identical, every car position identical; the 5 that differ are the race start's camera hash
+  (t 0-4 s), which differs between two runs of one exe too (agent 39's note).
+- Crash mode (8 attempts, 20000 frames): all 194 race samples identical. The junction-selection menu's `ui` hash
+  (steps 8460-9000) differs; it differs the same way for the *default* objects linked in another order
+  (mixlink ROTATE): the ui hash includes node addresses, and ~40-80 glyph-edge pixels of that menu's list text
+  move with the code layout (Vulkan shots: default vs rotated default 80 pixels, default vs no-asm 44). In Crash
+  frames 12100 / 12300 2-7 pixels differ by 1-4 levels, likewise in both comparisons. Nothing visible otherwise.
+- The given race script (11400:rt:4600, 16500 frames): exit 0, no TRAP, 108 of 113 race samples (the same t 0-4
+  camera noise) and every front-end sample identical.
+- Data dumps (B3_STATEDUMP, dumpcmp40.py: exe pointers mapped through each exe's .map, heap offsets, run-to-run noise
+  removed) show the other differences between any two builds: NaN signs in w lanes (both NaN), and stack garbage in
+  CB3EffectsManager's skid / scrape records (stack addresses, return addresses into FxSub180EE0) and showroom /
+  AI-slot scratch: fields read uninitialised, which take whatever the build's stack held. Leads, not no-asm issues.
+
+**Recommendation:** keep the asm in the default x86 build (bit-identical to before: deburn40.exe vs one linked by the
+unchanged tool, `.text` / `.data` byte-identical, `.rdata` differs only in the export / import directories that hold
+the exe's name), and use the no-asm configuration as the portable baseline for the ARM / wasm32 work. The C forms are
+now proven identical, so switching the default over would be safe too; it gains nothing on x86 and moves the
+inlining (code layout) the layout-dependent effects above follow.
+
+**Non-x86 inventory** (from the clang runs; what a non-x86 build needs next, besides the asm):
+- SSE intrinsics: 434 of 523 TUs include xmmintrin.h (through core/vec4.h / maths.h); clang's x86 headers refuse
+  other targets. A port header (SIMDe, sse2neon or a small set of `_mm_*` in C / wasm SIMD) is the next step.
+- Windows headers: 369 TUs reach windows.h through port/include's xtl.h shim; fine on Windows ARM, missing on wasm32
+  (`No Target Architecture`): the shim needs a non-Windows path.
+- 64-bit pointers (aarch64): 401 TUs fail the static size checks (array of negative size) and 52 more have arrays
+  sized from pointer arithmetic: the 32-bit layout is load-bearing (pc-port-future.md "The constraint").
+- The SSE DAZ / FTZ mode the game sets (x86 MXCSR) has no wasm equivalent (wasm floats keep denormals): results at
+  the denormal boundary would differ from the PC build; ARM has FZ but no separate DAZ.
+- Smaller: `cannot use 'throw' with exceptions disabled` (5 TUs, MSVC headers), a few overload / lvalue errors
+  (discerror.cpp, savedevice.cpp, screens_021.cpp, C_vt_003AC094.cpp) that MSVC's /permissive accepts.
+- 89 TUs are already clean on 32-bit ARM, 46 on wasm32.

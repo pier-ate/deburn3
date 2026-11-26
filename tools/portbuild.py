@@ -11,6 +11,10 @@ usage: python tools/portbuild.py [--jobs 8] [--cl clang|msvc] [--link] [filter-s
        SDL3.dll and dxc.exe (+ its DLLs) next to build/port/deburn3.exe. It also builds b3wma.dll (FFmpeg's WMA v2
        decoder, portdeps.build_wma) and b3xmv.dll (FFmpeg's WMV2 decoder for the XMV movies, portdeps.build_xmv),
        delay-loaded and copied next to the exe the same way.
+       --noasm (or B3_PORT_NOASM=1): the no-asm configuration (tools/portnoasm.py; pc-port.md "No-asm build"):
+       every inline-asm site replaced by C, headers from build/port/xinc_noasm/, objects in build/port/obj_noasm/,
+       reports portbuild_noasm*.tsv; with --link / --data it links build/port/deburn3_noasm.exe (or $B3_PORT_EXE)
+       from the default build's generated build/port/data (run a default --data build of the same tree first).
 
 - Compiler: Visual Studio 2022's x86 cl.exe (default) or clang-cl -m32, found through vswhere. Never the XDK's.
 - Include order: port/include (Xbox shim headers: xtl.h, xgraphics.h, xgmath.h, d3dx8math.h, xmv.h, winsockx.h),
@@ -34,10 +38,15 @@ import subprocess
 import sys
 
 import portdeps
+import portnoasm
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "build", "port", "obj")
 OUT = os.path.join(ROOT, "build", "reports")
+# The no-asm configuration (--noasm or B3_PORT_NOASM=1; docs/research/pc-port.md "No-asm build"): every inline-asm
+# site replaced by C (tools/portnoasm.py), headers from build/port/xinc_noasm/, its own xsrc / obj folders, and a
+# link that reuses the default build's generated data sources (build/port/data). Set in main().
+NOASM = False
 
 FLAGS = ["/nologo", "/c", "/TP", "/std:c++14", "/permissive", "/Zc:forScope-", "/Zc:wchar_t-", "/W0", "/O1", "/Oy-", "/arch:AVX",
          "/EHs-c-", "/bigobj", "/diagnostics:classic", "/errorReport:none",
@@ -64,8 +73,9 @@ def find_vs():
     kits = r"C:\Program Files (x86)\Windows Kits\10"
     kver = sorted(os.listdir(os.path.join(kits, "Include")))[-1]
     env = dict(os.environ)
-    env["INCLUDE"] = ";".join([os.path.join(ROOT, "port", "include"), os.path.join(ROOT, "include"),
-                               os.path.join(msvc, "include")] +
+    env["INCLUDE"] = ";".join([os.path.join(ROOT, "port", "include")] +
+                              ([portnoasm.XINC] if NOASM else []) +
+                              [os.path.join(ROOT, "include"), os.path.join(msvc, "include")] +
                               [os.path.join(kits, "Include", kver, d) for d in ("ucrt", "um", "shared")])
     env["PATH"] = ";".join([os.path.join(msvc, "bin", "Hostx64", "x86"), os.path.join(msvc, "bin", "Hostx64", "x64"),
                             env.get("PATH", "")])
@@ -100,6 +110,9 @@ def transformed(src, rel):
     with open(src, encoding="utf-8", errors="replace") as f:
         text = f.read()
     new = EXTERN_INLINE_RE.sub(r"/*extern inline*/", text)
+    if NOASM:
+        # the no-asm configuration (tools/portnoasm.py): `defined(_M_IX86)` guards off, SUBST blocks replaced
+        new = portnoasm.noasm_text(new, os.path.relpath(src, ROOT).replace("\\", "/"))
     new, made, skipped, statics = addressed_globals(new, rel.replace("\\", "/"))
     manifest = os.path.join(XSRC, rel + ".addressed")
     if made or skipped or statics:
@@ -613,6 +626,36 @@ def compile_one(rel, env, compiler):
     return rel, st + ("(port/src)" if override else ""), errs
 
 
+def set_noasm():
+    """Switch this module to the no-asm configuration (also used by tools/portnoasm.py)."""
+    global NOASM, OBJ, XSRC
+    NOASM = True
+    OBJ = os.path.join(ROOT, "build", "port", "obj_noasm")
+    XSRC = os.path.join(ROOT, "build", "port", "xsrc_noasm")
+
+
+def link_noasm(env, results, compiler, jobs):
+    """The no-asm executable: this configuration's src/ objects, port/ sources compiled again (they include the game
+    headers), and the default build's generated data sources (build/port/data: data definitions, the code-pointer
+    table, the traps) compiled again into obj_noasm. Nothing under build/port/data is regenerated, so a default
+    `--data` build of the same tree must come first (the asm sites change no symbol, so its tables fit)."""
+    d = os.path.join(ROOT, "build", "port", "data")
+    need = [os.path.join(d, n) for n in ("portcode.asm", "portdata_abs.asm", "porttraps.cpp", "portcode_alt.cpp")]
+    if not all(os.path.exists(p) for p in need):
+        print("no-asm link: build/port/data is incomplete; run a default `portbuild.py --data` first")
+        return False
+    if not portdeps.ensure():
+        print("portdeps: dependencies not ready (python tools/portdeps.py)")
+        return False
+    items = [(p, "data__" + os.path.splitext(os.path.basename(p))[0])
+             for p in sorted(glob.glob(os.path.join(d, "*.cpp")) + glob.glob(os.path.join(d, "*.asm")))]
+    extra = compile_many(port_sources(), env, compiler, jobs) + compile_many(items, env, compiler, jobs)
+    os.environ.setdefault("B3_PORT_EXE", "deburn3_noasm.exe")
+    ok = link(env, results, extra, "link_noasm.log", report=False)
+    print(f"no-asm executable: {'build/port/' + os.environ['B3_PORT_EXE'] if ok else 'NOT LINKED (build/port/link_noasm.log)'}")
+    return ok
+
+
 def main():
     args = sys.argv[1:]
     jobs = 8
@@ -629,8 +672,14 @@ def main():
             do_link = True; i += 1
         elif args[i] == "--data":
             do_data = True; i += 1
+        elif args[i] == "--noasm":
+            os.environ["B3_PORT_NOASM"] = "1"; i += 1
         else:
             filters.append(args[i]); i += 1
+    if os.environ.get("B3_PORT_NOASM") == "1":
+        set_noasm()
+        print(f"no-asm configuration: {portnoasm.write_headers()} headers in build/port/xinc_noasm/, objects in "
+              f"build/port/obj_noasm/")
     env, cl, clang = find_vs()
     compiler = clang if compiler_kind == "clang" else cl
     os.makedirs(OBJ, exist_ok=True)
@@ -643,7 +692,8 @@ def main():
 
     idents = collections.defaultdict(lambda: [set(), 0])  # (kind, name) -> tus, hits
     codes = collections.Counter()
-    with open(os.path.join(OUT, "portbuild.tsv"), "w", newline="") as f:
+    sfx = "_noasm" if NOASM else ""
+    with open(os.path.join(OUT, f"portbuild{sfx}.tsv"), "w", newline="") as f:
         w = csv.writer(f, delimiter="\t")
         w.writerow(["tu", "status", "errors", "first_error"])
         for rel, st, errs in results:
@@ -661,7 +711,7 @@ def main():
                         idents[key][0].add(rel)
                         idents[key][1] += 1
                         break
-    with open(os.path.join(OUT, "portbuild_idents.tsv"), "w", newline="") as f:
+    with open(os.path.join(OUT, f"portbuild_idents{sfx}.tsv"), "w", newline="") as f:
         w = csv.writer(f, delimiter="\t")
         w.writerow(["kind", "name", "tus", "hits", "example_tu"])
         for (kind, name), (ts, hits) in sorted(idents.items(), key=lambda kv: (-len(kv[1][0]), -kv[1][1])):
@@ -680,6 +730,8 @@ def main():
     print("top identifiers (TUs):")
     for (kind, name), (ts, hits) in sorted(idents.items(), key=lambda kv: -len(kv[1][0]))[:25]:
         print(f"  {len(ts):4d} {kind:10s} {name}")
+    if NOASM and (do_link or do_data):
+        return 0 if link_noasm(env, results, compiler, jobs) else 1
     if do_link or do_data:
         if not portdeps.ensure():
             print("portdeps: dependencies not ready (python tools/portdeps.py)")
@@ -758,7 +810,7 @@ def link(env, results, extra=(), log_name="link.log", report=True):
                            os.path.join(kits, "Lib", kver, "um", "x86")])
     objs = [os.path.join(OBJ, rel[:-4].replace("/", "__") + ".obj") for rel, st, _ in results if st.startswith("ok")]
     objs += [os.path.join(OBJ, name + ".obj") for name, st, _ in extra if st == "ok"]
-    rsp = os.path.join(ROOT, "build", "port", "link.rsp")
+    rsp = os.path.join(ROOT, "build", "port", "link_noasm.rsp" if NOASM else "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(f'"{o}"' for o in objs))
     # $B3_PORT_EXE: another file name in build/port/ (beside the DLLs), so a build does not fail on, or replace,
