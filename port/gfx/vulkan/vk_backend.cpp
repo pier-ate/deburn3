@@ -51,7 +51,9 @@ struct Image {
     VkFormat format;
     VkImageAspectFlags aspect;   // full aspect (depth | stencil for depth/stencil formats)
     VkImage image;
-    VkDeviceMemory memory;
+    VkDeviceMemory memory;       // its own allocation (render targets, big images), else VK_NULL_HANDLE and:
+    uint32_t block;              // 1 + the index of the MemBlock it is placed in (0 = none)
+    VkDeviceSize memOffset, memSize;
     VkImageView sampledView;
     VkImageView attachView;
 };
@@ -77,6 +79,17 @@ struct Frame {
     // $B3_FRAMETRACE: GPU time of the frame (timestamps at the start of its command buffer and before the present)
     VkQueryPool timestamps;
     bool tsPending;   // both written in the frame last recorded in this slot: read when the slot comes round
+};
+
+// Device memory the textures share (ImageMemAlloc): one vkAllocateMemory per 64 MB instead of one per texture (that
+// call is ~0.3 ms on the RX 9060 XT: 95 % of a texture's creation; the race start creates ~80 in one frame). Free
+// ranges sorted by offset, neighbours merged. Only optimal-tiling images live in these blocks, so
+// bufferImageGranularity does not apply. pc-port.md "Pacing check, fresh-cache hitches, race-start frame".
+struct MemBlock {
+    VkDeviceMemory memory;
+    uint32_t type;
+    VkDeviceSize size;
+    std::vector<std::pair<VkDeviceSize, VkDeviceSize>> free;   // (offset, size)
 };
 
 struct State {
@@ -118,6 +131,7 @@ struct State {
     std::vector<VkShaderModule> shaders;   // index = Shader handle
     std::vector<Image> images;             // index = Texture handle
     std::vector<uint32_t> freeImages;
+    std::vector<MemBlock> memBlocks;       // ImageMemAlloc
 
     Texture backBuffer, white2D, whiteCube;
     Texture rtColor, rtDepth;              // requested
@@ -289,12 +303,82 @@ void FullBarrier(VkCommandBuffer cmd)
                          NULL, 0, NULL);
 }
 
+const VkDeviceSize kMemBlockSize = 64ull << 20;
+
+// A range of a shared block for an image (MemBlock): false if it should have its own allocation (too big, the
+// blocks off with $B3_VK_SUBALLOC=0, or no new block could be allocated).
+bool ImageMemAlloc(const VkMemoryRequirements &req, uint32_t type, Image &im)
+{
+    static bool s_off = getenv("B3_VK_SUBALLOC") && *getenv("B3_VK_SUBALLOC") == '0';
+    if (s_off || req.size > kMemBlockSize / 4 || type == 0xFFFFFFFFu)
+        return false;
+    VkDeviceSize align = req.alignment ? req.alignment : 1;
+    for (int pass = 0; pass < 2; pass++) {
+        for (size_t b = 0; b < s.memBlocks.size(); b++) {
+            MemBlock &mb = s.memBlocks[b];
+            if (mb.type != type)
+                continue;
+            for (size_t i = 0; i < mb.free.size(); i++) {
+                VkDeviceSize off = mb.free[i].first, len = mb.free[i].second;
+                VkDeviceSize at = (off + align - 1) / align * align;
+                if (at + req.size > off + len)
+                    continue;
+                VkDeviceSize tail = off + len - (at + req.size);
+                mb.free.erase(mb.free.begin() + i);
+                if (tail)
+                    mb.free.insert(mb.free.begin() + i, {at + req.size, tail});
+                if (at > off)
+                    mb.free.insert(mb.free.begin() + i, {off, at - off});
+                im.block = (uint32_t)b + 1;
+                im.memOffset = at;
+                im.memSize = req.size;
+                return true;
+            }
+        }
+        if (pass)
+            break;
+        MemBlock nb = {};
+        VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+        ai.allocationSize = kMemBlockSize;
+        ai.memoryTypeIndex = type;
+        if (vkAllocateMemory(s.device, &ai, NULL, &nb.memory) != VK_SUCCESS)
+            return false;
+        nb.type = type;
+        nb.size = kMemBlockSize;
+        nb.free.push_back({0, kMemBlockSize});
+        s.memBlocks.push_back(nb);
+    }
+    return false;
+}
+
+void ImageMemFree(Image &im)
+{
+    if (!im.block || im.block > s.memBlocks.size())
+        return;
+    auto &fr = s.memBlocks[im.block - 1].free;
+    VkDeviceSize off = im.memOffset, len = im.memSize;
+    size_t i = 0;
+    while (i < fr.size() && fr[i].first < off)
+        i++;
+    fr.insert(fr.begin() + i, {off, len});
+    if (i + 1 < fr.size() && fr[i].first + fr[i].second == fr[i + 1].first) {   // merge with the next range
+        fr[i].second += fr[i + 1].second;
+        fr.erase(fr.begin() + i + 1);
+    }
+    if (i > 0 && fr[i - 1].first + fr[i - 1].second == fr[i].first) {          // and with the previous one
+        fr[i - 1].second += fr[i].second;
+        fr.erase(fr.begin() + i);
+    }
+    im.block = 0;
+}
+
 void DestroyImageNow(Image &im)
 {
     if (im.sampledView) vkDestroyImageView(s.device, im.sampledView, NULL);
     if (im.attachView) vkDestroyImageView(s.device, im.attachView, NULL);
     if (im.image) vkDestroyImage(s.device, im.image, NULL);
     if (im.memory) vkFreeMemory(s.device, im.memory, NULL);
+    ImageMemFree(im);
     im = Image();
 }
 
@@ -492,8 +576,14 @@ Texture CreateTextureImpl(const TextureDesc &dIn)
     VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
     ai.allocationSize = req.size;
     ai.memoryTypeIndex = MemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    Check(vkAllocateMemory(s.device, &ai, NULL, &im.memory), "vkAllocateMemory (image)");
-    Check(vkBindImageMemory(s.device, im.image, im.memory, 0), "vkBindImageMemory");
+    // textures share 64 MB blocks (MemBlock); render targets and depth buffers keep their own allocations
+    if ((d.flags & (TEX_RENDER_TARGET | TEX_DEPTH)) || !ImageMemAlloc(req, ai.memoryTypeIndex, im))
+        Check(vkAllocateMemory(s.device, &ai, NULL, &im.memory), "vkAllocateMemory (image)");
+    if (im.block)
+        Check(vkBindImageMemory(s.device, im.image, s.memBlocks[im.block - 1].memory, im.memOffset),
+              "vkBindImageMemory");
+    else
+        Check(vkBindImageMemory(s.device, im.image, im.memory, 0), "vkBindImageMemory");
     VkImageViewCreateInfo vi = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     vi.image = im.image;
     vi.viewType = cube ? VK_IMAGE_VIEW_TYPE_CUBE : VK_IMAGE_VIEW_TYPE_2D;
@@ -1308,9 +1398,6 @@ void PrewarmPipelines()
     if (off && *off == '0')
         return;
     double t0 = PerfNowMs();
-    FILE *f = fopen(PipelineListPath().c_str(), "rb");
-    if (!f)
-        return;
     struct Job {
         PipelineState ps;
         VkFormat cf, df;
@@ -1319,9 +1406,15 @@ void PrewarmPipelines()
         VkPipeline p;
     };
     std::vector<Job> jobs;
-    std::string dir = ShaderCacheDir();
-    uint32_t newShaders = 0;
+    // the cache's own list, then the seed's (shadercache.h ShaderSeedDir: binaries looked up in the cache, then there)
+    std::string dir = ShaderCacheDir(), seed = ShaderSeedDir();
+    uint32_t newShaders = 0, seeded = 0;
     char buf[4096];
+    for (int pass = 0; pass < 2; pass++) {
+    FILE *f = fopen((pass == 0 ? PipelineListPath() : seed.empty() ? std::string() : seed + "/vk_pipelist.txt").c_str(),
+                    "rb");
+    if (!f)
+        continue;
     while (fgets(buf, sizeof buf, f)) {
         char vs[64], psn[64], hex[2048];
         unsigned size = 0;
@@ -1345,6 +1438,8 @@ void PrewarmPipelines()
             }
             std::string path = dir + "/" + names[k] + ".spv";
             FILE *sf = fopen(path.c_str(), "rb");
+            if (!sf && !seed.empty())
+                sf = fopen((seed + "/" + names[k] + ".spv").c_str(), "rb");
             if (!sf)
                 break;
             std::vector<uint8_t> spv;
@@ -1389,8 +1484,10 @@ void PrewarmPipelines()
             if (j.ps.attributes[i].format != VF_NONE && j.ps.attributes[i].stream < kMaxStreams)
                 SupportedVertexFormat(VertexFormatOf(j.ps.attributes[i].format));
         jobs.push_back(j);
+        seeded += pass;
     }
     fclose(f);
+    }
     if (jobs.empty())
         return;
     unsigned hw = std::thread::hardware_concurrency();
@@ -1417,8 +1514,8 @@ void PrewarmPipelines()
             made++;
         }
     s.pipeNewAt = PerfNowMs();
-    fprintf(stderr, "deburn3: vulkan: prewarmed %u pipelines (%u shaders) on %u threads in %.0f ms\n", made,
-            newShaders, n, PerfNowMs() - t0);
+    fprintf(stderr, "deburn3: vulkan: prewarmed %u pipelines (%u shaders; %u from the seed) on %u threads in %.0f ms\n",
+            made, newShaders, seeded, n, PerfNowMs() - t0);
 }
 
 VkSampler GetSampler(const SamplerState &ss)

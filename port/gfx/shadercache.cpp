@@ -39,6 +39,29 @@ std::string ShaderCacheDir()
     return s_dir;
 }
 
+std::string ShaderSeedDir()
+{
+    static bool s_done;
+    static std::string s_dir;
+    if (!s_done) {
+        s_done = true;
+        const char *e = getenv("B3_CACHE_SEED");
+        if (e) {
+            if (*e && strcmp(e, "0") != 0)
+                s_dir = e;
+        } else {
+            const char *base = SDL_GetBasePath();   // the executable's folder, with a trailing separator
+            std::string d = std::string(base ? base : "") + "cache_seed";
+            SDL_PathInfo info;
+            if (SDL_GetPathInfo(d.c_str(), &info) && info.type == SDL_PATHTYPE_DIRECTORY)
+                s_dir = d;
+        }
+        if (!s_dir.empty())
+            fprintf(stderr, "deburn3: shader cache seed %s\n", s_dir.c_str());
+    }
+    return s_dir;
+}
+
 static std::string DxcPath()
 {
     const char *e = getenv("B3_DXC");
@@ -271,6 +294,9 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
     {
         PerfScope load(PERF_SHADER_LOAD);
         if (ReadFile(bin, out))
+            return true;
+        std::string seed = ShaderSeedDir();
+        if (!seed.empty() && ReadFile(seed + "/" + name + (spirv ? ".spv" : ".dxil"), out))
             return true;
     }
     PerfScope compile(PERF_SHADER_COMPILE);

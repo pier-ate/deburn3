@@ -1118,6 +1118,51 @@ g4 = "step17+19.0"
 g5 = "step17+40.0"
 
 [[scene]]
+name = "pacing"
+desc = "porttest.py pacing: World Tour from the saved profile (no training video) to a race, 20 s of driving (real clock)"
+suite = ["pacing"]
+hdd = "build/porttest/hdd/saved1"
+timeout_s = 300
+script = """
+timeout 3000
+wait screen=+0x37F8
+press a until screen=+0x31E4 every 75 tries 12
+frames 180
+press start until screenchanged every 120   # SELECT OPTION: LOAD PROFILE
+frames 90
+press a until screenchanged every 120       # LOAD PROFILE
+wait phase=5
+frames 90
+press a until mem:0x55682C/4==0x10000 every 120
+frames 60
+press a until screen=+0x0 every 120
+wait phase=5
+frames 120
+cursor 0x5593A4/2 0 up down
+press a until screenchanged every 120       # CRASH NAV: the globe, the map, the events, the car
+wait phase=5
+frames 90
+press a
+frames 150
+press a
+frames 150
+press a
+frames 150
+press a
+timeout 12000
+wait task=race
+timeout 6000
+frames 300
+press a until racestep>=30 every 150 tries 6
+wait racestep>=120
+hold rt 0
+wait racestep>=300
+mark pacing
+wait racestep>=1500
+mark pacing_end
+"""
+
+[[scene]]
 name = "x_crash"
 suite = ["explore"]
 script = """

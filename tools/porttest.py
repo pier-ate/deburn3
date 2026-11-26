@@ -13,7 +13,9 @@ usage:
   python tools/porttest.py determinism [--scene S ..]  # each scene twice, same build: shots + state must agree
   python tools/porttest.py options [--scene S ..] [--option NAME ..]   # option off vs on: game state must agree
   python tools/porttest.py movies [--movie NAME ..] [--exe E]   # the port's XMV playback vs FFmpeg's decode
-  python tools/porttest.py timing [--scene S] [--real] [--exe E]   # frame-time statistics ($B3_FRAMETIME)
+  python tools/porttest.py timing [--scene S] [--real] [--exe E]   # frame-time statistics ($B3_FRAMETIME) + hitches
+  python tools/porttest.py pacing [--selftest] [--rates R,..]   # real clock + VSync: FRAME RATE alphas on the grid
+                                     # (--no-seed on any command: runs neither read nor grow build/port/cache_seed)
   python tools/porttest.py compare DIR_A DIR_B       # two finished scene run directories (shots + state)
   python tools/porttest.py unlock [--against none|xemu|both] [--exe E]   # the unlocked profile (port / original)
 
@@ -44,12 +46,25 @@ import repo_paths  # noqa: E402
 
 ROOT = repo_paths.ROOT
 CONFIG = os.path.join(ROOT, "config", "porttest", "scenes.toml")
+
+
+def input_dir(*p):
+    """A run input under build/ (the extracted disc, the pinned saves, the references): this tree's own, else the
+    main checkout's (a git worktree reads them there, read-only; repo_paths.INPUT_ROOT)."""
+    own = os.path.join(ROOT, *p)
+    if os.path.exists(own):
+        return own
+    main = os.path.join(repo_paths.INPUT_ROOT, *p)
+    return main if os.path.exists(main) else own
+
+
 OUT = os.path.join(ROOT, "build", "porttest")
 RUNS = os.path.join(OUT, "runs")
-REFS = os.path.join(OUT, "refs")
+REFS_OWN = os.path.join(OUT, "refs")                    # `baseline` writes here (never into another checkout)
+REFS = input_dir("build", "porttest", "refs")           # comparisons read here
 REPORT = os.path.join(OUT, "report")
 PORT_DIR = os.path.join(ROOT, "build", "port")
-DISC = os.path.join(PORT_DIR, "run", "disc")
+DISC = input_dir("build", "port", "run", "disc")
 DEFAULT_EXE = os.path.join(PORT_DIR, "deburn3.exe")
 XEMURUN = os.path.join(ROOT, "tools", "xemurun.py")
 XISO = "C:/Tools/b3.xiso"
@@ -142,7 +157,7 @@ def script_shots(lines):
 def hdd_source(spec):
     if not spec:
         return None
-    p = spec if os.path.isabs(spec) else os.path.join(ROOT, spec)
+    p = spec if os.path.isabs(spec) else input_dir(*spec.split("/"))
     if not os.path.isdir(p):
         raise SystemExit(f"HDD source {spec} not found (see port-testing.md: `porttest.py init` copies the saves)")
     return p
@@ -181,9 +196,59 @@ def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
             env.pop(k, None)
         else:
             env[k] = str(v)
+    if not SEED["on"]:
+        env["B3_CACHE_SEED"] = "0"
     if env.get("B3_XMV_FRAMES") in ("", "0", "none"):
         env.pop("B3_XMV_FRAMES", None)
     return env
+
+
+SEED = {"on": True}          # --no-seed: runs neither read nor grow the exe's cache_seed
+SEED_LOCK = threading.Lock()
+
+
+def merge_seed(cache, seed):
+    """A passing run's new pipelines into the cache seed next to the executable (shadercache.h ShaderSeedDir): the
+    vk_pipelist.txt lines whose two shaders' .spv exist, and those .spv files. Later runs (and a first launch) on a
+    fresh cache then prewarm them at start-up instead of compiling shaders and pipelines in the scenes' first frames.
+    Returns the number of lines added. Delete the folder to reset it (lines of shaders a newer build no longer makes
+    are only built in vain at start-up)."""
+    lst = os.path.join(cache, "vk_pipelist.txt")
+    if not os.path.exists(lst):
+        return 0
+    with SEED_LOCK:
+        os.makedirs(seed, exist_ok=True)
+        slst = os.path.join(seed, "vk_pipelist.txt")
+        have = set()
+        if os.path.exists(slst):
+            with open(slst, encoding="ascii", errors="replace") as f:
+                have = {ln.rstrip("\r\n") for ln in f}
+        new = []
+        with open(lst, encoding="ascii", errors="replace") as f:
+            for line in f:
+                line = line.rstrip("\r\n")
+                parts = line.split()
+                if len(parts) < 8 or parts[0] != "p1" or line in have:
+                    continue
+                ok = True
+                for name in parts[2:4]:
+                    dst = os.path.join(seed, name + ".spv")
+                    src = os.path.join(cache, name + ".spv")
+                    if os.path.exists(dst):
+                        continue
+                    if not os.path.exists(src):
+                        ok = False
+                        break
+                    tmp = f"{dst}.{os.getpid()}.tmp"
+                    shutil.copyfile(src, tmp)
+                    os.replace(tmp, dst)
+                if ok:
+                    new.append(line)
+                    have.add(line)
+        if new:
+            with open(slst, "a", encoding="ascii", newline="\n") as f:
+                f.write("".join(ln + "\n" for ln in new))
+    return len(new)
 
 
 def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=False, script_extra=None, files=None):
@@ -253,6 +318,8 @@ def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=F
         else:
             status = f"EXIT-{p.returncode & 0xFFFFFFFF:X}"
     res["status"] = status
+    if status == "PASS" and gfx == "vulkan" and SEED["on"]:
+        res["seeded"] = merge_seed(os.path.join(rundir, "cache"), os.path.join(os.path.dirname(exe), "cache_seed"))
     shutil.rmtree(os.path.join(rundir, "cache"), ignore_errors=True)   # shader cache: big, rebuilt per run
     with open(os.path.join(rundir, "result.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, indent=1)
@@ -522,7 +589,7 @@ def ref_dir(kind, scene):
 
 
 def save_baseline(res):
-    d = ref_dir("baseline", res["scene"])
+    d = os.path.join(REFS_OWN, "baseline", res["scene"])
     if os.path.exists(d):
         shutil.rmtree(d)
     os.makedirs(d)
@@ -605,7 +672,7 @@ def xemu_capture(cfg, scene, port, outdir, keep_hdd=None):
     got = {}
     for m in re.finditer(r"NAMED SHOT (\S+) (\S+\.png)", text):
         got[m.group(1)] = os.path.join(ROOT, m.group(2))
-    d = ref_dir("xemu", scene["name"])
+    d = os.path.join(REFS_OWN, "xemu", scene["name"])
     if os.path.exists(d):
         shutil.rmtree(d)
     os.makedirs(d)
@@ -765,7 +832,7 @@ def cmd_run(cfg, a, record_baseline=False):
         for r in results.values():
             if r["status"] == "PASS":
                 save_baseline(r)
-        say(f"baseline: {sum(r['status'] == 'PASS' for r in results.values())} scenes recorded under {rel(REFS)}/baseline")
+        say(f"baseline: {sum(r['status'] == 'PASS' for r in results.values())} scenes recorded under {rel(REFS_OWN)}/baseline")
     against = [] if record_baseline else (["baseline", "xemu"] if a.against == "both" else
                                           [] if a.against == "none" else [a.against])
     for ag in against:
@@ -1022,14 +1089,47 @@ def pct(v, q):
     return s[min(len(s) - 1, int(q * (len(s) - 1) + 0.5))]
 
 
+def frametrace_hitches(trace, ft_rows, marks, over_ms):
+    """Presents over `over_ms` in a $B3_FRAMETRACE csv (gfx.h "frame trace"), with the script mark they fall in
+    (the present -> frame map from the $B3_FRAMETIME rows) and their renderer parts."""
+    if not os.path.exists(trace):
+        return []
+    frame_of = {x[0] - 1: x[1] for x in ft_rows}      # FRAMETIME counts presents from 1, the trace from 0
+    out = []
+    with open(trace, encoding="utf-8") as f:
+        head = next(f).strip().split(",")
+        for line in f:
+            p = line.strip().split(",")
+            if len(p) != len(head):
+                continue
+            row = dict(zip(head, p))
+            ms = float(row["dt_ms"])
+            if ms <= over_ms:
+                continue
+            pr = int(row["present"])
+            fr = frame_of.get(pr, -1)
+            mark = "start"
+            for m, mf in marks:
+                if mf <= fr:
+                    mark = m
+            parts = []
+            for k in ("shader_compile", "shader_load", "pipeline", "tex_create", "tex_upload", "tex_hash", "present"):
+                if float(row.get(k + "_ms", 0)) >= 0.5:
+                    parts.append(f"{k} {float(row[k + '_ms']):.1f} ({row[k + '_n']})")
+            parts.append(f"other {float(row['other_ms']):.1f}")
+            out.append({"present": pr, "frame": fr, "mark": mark, "ms": ms, "parts": ", ".join(parts)})
+    return out
+
+
 def cmd_timing(cfg, a):
     exe = exe_path(a)
     name = a.scene[0] if a.scene else cfg["settings"].get("timing_scene", "race_hud")
     scene = next(s for s in cfg["scene"] if s["name"] == name)
     base = os.path.join(RUNS, stamp(a.tag or "timing"))
     csv = os.path.join(base, "frametime.csv")
+    trace = os.path.join(base, "frametrace.csv")
     os.makedirs(base, exist_ok=True)
-    env = {"B3_FRAMETIME": csv}
+    env = {"B3_FRAMETIME": csv, "B3_FRAMETRACE": trace}
     if a.real:
         env.update({"B3_FPS": a.fps})
     if a.refresh:
@@ -1067,10 +1167,192 @@ def cmd_timing(cfg, a):
            "blanks2_share": round(sum(x[6] >= 2 for x in w[1:]) / len(dts), 4),
            "late_share": round(sum(x[5] > x[6] * 1000 / 59.94 + 4 for x in w[1:] if not x[3]) / len(dts), 4),
            "clock": "real" if a.real else "virtual (unpaced: measures how fast the host runs the game)"}
-    say(json.dumps(out, indent=1))
+    out["hitches"] = frametrace_hitches(trace, rows, r["marks"], a.hitch_ms)
+    say(json.dumps({k: v for k, v in out.items() if k != "hitches"}, indent=1))
+    h = out["hitches"]
+    say(f"hitches over {a.hitch_ms} ms in the whole run (B3_FRAMETRACE, fresh cache): {len(h)}, "
+        f"{sum(x['ms'] for x in h):.0f} ms in total")
+    for x in h:
+        say(f"  present {x['present']} frame {x['frame']} ({x['mark']}): {x['ms']:.1f} ms: {x['parts']}")
     with open(os.path.join(base, "timing.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1)
     return 0
+
+
+def display_refresh_hz():
+    """The primary display's refresh rate (Windows EnumDisplaySettingsW, ENUM_CURRENT_SETTINGS), 0 if unknown."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class DEVMODEW(ctypes.Structure):
+            _fields_ = [("name", ctypes.c_wchar * 32), ("ver", wintypes.WORD * 2), ("size", wintypes.WORD),
+                        ("extra", wintypes.WORD), ("fields", wintypes.DWORD), ("u", ctypes.c_byte * 16),
+                        ("c", ctypes.c_short * 5), ("form", ctypes.c_wchar * 32), ("lp", wintypes.WORD),
+                        ("bpp", wintypes.DWORD), ("w", wintypes.DWORD), ("h", wintypes.DWORD),
+                        ("flags", wintypes.DWORD), ("hz", wintypes.DWORD)]
+        d = DEVMODEW()
+        d.size = ctypes.sizeof(DEVMODEW)
+        if ctypes.windll.user32.EnumDisplaySettingsW(None, -1, ctypes.byref(d)):
+            return int(d.hz)
+    except Exception:
+        pass
+    return 0
+
+
+RX_INTERP = re.compile(r"deburn3: interp frame (\d+) present (\d+) (extra|game \(not presented\)|game) alpha ([\d.]+)")
+
+
+def pacing_analyse(err_log, csv, rate, start, end, fps=59.94, tol=0.25):
+    """The FRAME RATE extra frames' alphas between the frames `start` and `end` (B3_INTERPLOG lines) against the rate
+    grid: consecutive presents must be 1 / rate apart in present time, i.e. their alphas (t - period start) / period
+    must step by (1 / rate) / (blanks / fps), across period boundaries too (alpha + 1); interp.cpp SimPeriod: a period
+    is the Swap's vertical blanks (2 in the game's 30 Hz mode), whatever the steps. A step outside expected +- tol x
+    expected FAILs ("uneven"), as does a near-repeat (a step under tol x expected: the same picture twice)."""
+    blanks = {}
+    pres_t = []
+    with open(csv, encoding="utf-8") as f:
+        next(f)
+        for line in f:
+            p = line.strip().split(",")
+            if len(p) >= 6:
+                fr = int(p[1])
+                blanks.setdefault(fr, int(p[6]) if len(p) > 6 else 1)
+                if start <= fr < end:
+                    pres_t.append(float(p[4]))
+    ex = []          # (frame, present, alpha) of the presented extra frames
+    fallback = 0     # game frames presented because no extra fitted (a host too slow for the rate)
+    with open(err_log, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = RX_INTERP.search(line)
+            if not m:
+                continue
+            fr = int(m.group(1))
+            if not start <= fr < end:
+                continue
+            if m.group(3) == "extra":
+                ex.append((fr, int(m.group(2)), float(m.group(4))))
+            elif m.group(3) == "game":
+                fallback += 1
+    good, uneven, repeat, skipped = 0, 0, 0, 0
+    worst = []
+    for (f1, p1, a1), (f2, p2, a2) in zip(ex, ex[1:]):
+        if p2 != p1 + 1:
+            skipped += 1               # a present between them that is not an extra (a fallback / a menu frame)
+            continue
+        s1, s2 = blanks.get(f1, 0), blanks.get(f2, 0)
+        if f2 == f1:
+            d = a2 - a1
+        elif f2 == f1 + 1 and s1 == s2:
+            d = a2 + 1.0 - a1
+        else:
+            skipped += 1               # a new schedule (paused / late) or a period of another length
+            continue
+        if s2 <= 0:
+            skipped += 1
+            continue
+        want = fps / rate / s2
+        if abs(d - want) <= tol * want:
+            good += 1
+        else:
+            if d < tol * want:
+                repeat += 1
+            else:
+                uneven += 1
+            if len(worst) < 8:
+                worst.append(f"frame {f1}->{f2} present {p1}->{p2}: alpha {a1:.4f} -> {a2:.4f} (step {d:.4f}, "
+                             f"expected {want:.4f})")
+    n = good + uneven + repeat
+    secs = (pres_t[-1] - pres_t[0]) / 1000.0 if len(pres_t) > 1 else 0.0
+    out = {"rate": rate, "frames": [start, end], "extras": len(ex), "pairs": n, "good": good, "uneven": uneven,
+           "repeat": repeat, "skipped": skipped, "fallback_presents": fallback,
+           "good_share": round(good / n, 4) if n else 0.0,
+           "presents_per_s": round(len(pres_t) / secs, 1) if secs else 0.0,
+           "alphas_sample": [round(x[2], 4) for x in ex[len(ex) // 2: len(ex) // 2 + 9]], "worst": worst}
+    out["verdict"] = "PASS" if n >= 100 and good / n >= 0.95 and repeat <= 0.01 * n else "FAIL"
+    if n < 100:
+        out["why"] = f"too few extra-frame pairs ({n}): FRAME RATE did not run?"
+    elif out["verdict"] == "FAIL":
+        out["why"] = f"{uneven} uneven + {repeat} repeated alpha steps of {n}"
+    if out["presents_per_s"] and out["presents_per_s"] < 0.9 * rate:
+        out["warn"] = f"presents {out['presents_per_s']} / s, under 90 % of {rate} (a host too slow, or the window hidden)"
+    return out
+
+
+def cmd_pacing(cfg, a):
+    """Real-clock FRAME RATE pacing with VSync: the extra frames' alphas must sit on the rate's grid (port-testing.md
+    "Pacing check"). The virtual-clock suite cannot see this class of bug (its present clock is the present count)."""
+    if a.dirs:   # re-analyse a finished pacing run: build/porttest/runs/<stamp>_pacing
+        bad = 0
+        for d in sorted(glob.glob(os.path.join(a.dirs[0], "*hz*"))):
+            if not os.path.isdir(d):
+                continue
+            tag = os.path.basename(d)
+            r = parse_port_log(os.path.join(d, "err.log"))
+            marks = dict((m, f) for m, f in r["marks"])
+            if "pacing" not in marks:
+                continue
+            res = pacing_analyse(os.path.join(d, "err.log"), os.path.join(a.dirs[0], f"{tag}.frametime.csv"),
+                                 float(tag.split("hz")[0]), marks["pacing"], marks.get("pacing_end", 1 << 31),
+                                 fps=float(a.fps))
+            ok = (res["verdict"] == "FAIL") if tag.endswith("_old") else (res["verdict"] == "PASS")
+            bad += not ok
+            say(f"  {'PASS' if ok else 'FAIL':5} {tag}: {res['good']}/{res['pairs']} on the grid, {res['uneven']} uneven, "
+                f"{res['repeat']} repeated" + (" (the old timing: must FAIL)" if tag.endswith("_old") else ""))
+            for w in res["worst"][:4]:
+                say(f"        {w}")
+        return 1 if bad else 0
+    exe = exe_path(a)
+    scene = next(s for s in cfg["scene"] if s["name"] == (a.scene[0] if a.scene else "pacing"))
+    disp = display_refresh_hz()
+    if a.rates:
+        rates = [float(x) for x in a.rates.split(",")]
+    else:
+        if disp <= 61:
+            say(f"pacing: display refresh {disp} Hz: nothing to interpolate (give --rates)")
+            return 2
+        below = 120 if disp > 130 else disp / 2
+        rates = [float(disp)] + ([float(below)] if below > 61 else [])
+    base = os.path.join(RUNS, stamp(a.tag or "pacing"))
+    os.makedirs(base, exist_ok=True)
+    runs = [(r, False) for r in rates] + ([(rates[0], True)] if a.selftest else [])
+    say(f"pacing: display {disp} Hz, rates {rates}{', + the old VSync timing (selftest)' if a.selftest else ''}, "
+        f"{rel(exe)} -> {rel(base)}")
+    results = []
+    for rate, old in runs:
+        tag = f"{int(rate)}hz" + ("_old" if old else "")
+        csv = os.path.join(base, f"{tag}.frametime.csv")
+        env = {"B3_FRAMETIME": csv, "B3_FPS": a.fps, "B3_REFRESH": f"{rate:g}", "B3_VSYNC": "1",
+               "B3_INTERPLOG": "1-4000000000"}
+        if old:
+            env["B3_INTERPVSYNCNOW"] = "1"
+        for kv in a.env:
+            k, _, v = kv.partition("=")
+            env[k] = v
+        r = run_port(cfg, scene, os.path.join(base, tag), exe, a.gfx, extra_env=env, real_clock=True)
+        marks = dict((m, f) for m, f in r["marks"])
+        if r["status"] != "PASS" or "pacing" not in marks or not os.path.exists(csv):
+            say(f"  {tag}: run {r['status']} {r.get('script_fail') or ''} (marks {list(marks)})")
+            results.append({"run": tag, "verdict": "ERROR", "status": r["status"]})
+            continue
+        res = pacing_analyse(os.path.join(r["dir"], "err.log"), csv, rate, marks["pacing"],
+                             marks.get("pacing_end", 1 << 31), fps=float(a.fps))
+        res["run"] = tag
+        if old:   # the negative control: the old timing must be caught
+            res["selftest"] = "PASS (the old timing FAILs)" if res["verdict"] == "FAIL" else "FAIL (not caught)"
+            res["verdict"] = "PASS" if res["verdict"] == "FAIL" else "FAIL"
+        results.append(res)
+        say(f"  {res['verdict']:5} {tag}: {res['good']}/{res['pairs']} alpha steps on the grid, {res['uneven']} uneven, "
+            f"{res['repeat']} repeated, {res['fallback_presents']} fallback presents, {res['presents_per_s']} presents/s; "
+            f"alphas {res['alphas_sample']}" + (f"; {res['why']}" if res.get("why") else "")
+            + (f"; WARN {res['warn']}" if res.get("warn") else "") + (f"; selftest {res['selftest']}" if old else ""))
+        for w in res["worst"][:4]:
+            say(f"        {w}")
+    with open(os.path.join(base, "pacing.json"), "w", encoding="utf-8") as f:
+        json.dump({"display_hz": disp, "results": results}, f, indent=1)
+    bad = [x for x in results if x["verdict"] != "PASS"]
+    say(f"pacing: {len(results) - len(bad)}/{len(results)} PASS ({rel(base)})")
+    return 1 if bad else 0
 
 
 def cmd_compare(cfg, a):
@@ -1285,7 +1567,8 @@ def cmd_unlock(cfg, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["list", "run", "baseline", "check", "xemu", "determinism", "options",
-                                        "movies", "timing", "compare", "init", "units", "rescore", "unlock"])
+                                        "movies", "timing", "compare", "init", "units", "rescore", "unlock",
+                                        "pacing"])
     ap.add_argument("dirs", nargs="*")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--full", action="store_true")
@@ -1307,11 +1590,18 @@ def main():
     ap.add_argument("--from", dest="from_mark", default="")
     ap.add_argument("--env", action="append", default=[],
                     help="timing: an extra B3_* variable for the run, NAME=VALUE (e.g. B3_INTERPLOG=1000-1040)")
+    ap.add_argument("--hitch-ms", type=float, default=25.0, help="timing: list presents longer than this")
+    ap.add_argument("--no-seed", action="store_true",
+                    help="runs neither read nor grow the cache seed next to the exe (a cold first launch)")
+    ap.add_argument("--rates", default="", help="pacing: FRAME RATEs to test (default: the display's, and 120 or half)")
+    ap.add_argument("--selftest", action="store_true",
+                    help="pacing: also run the old VSync timing (B3_INTERPVSYNCNOW=1), which must be caught")
     ap.add_argument("--config", default=CONFIG)
     a = ap.parse_args()
     if a.port == 1250:
         raise SystemExit("port 1250 is the user's own xemu")
     cfg = load_config(a.config)
+    SEED["on"] = not a.no_seed
     if a.command == "list":
         return cmd_list(cfg, a)
     if a.command == "init":
@@ -1335,6 +1625,8 @@ def main():
         return cmd_timing(cfg, a)
     if a.command == "compare":
         return cmd_compare(cfg, a)
+    if a.command == "pacing":
+        return cmd_pacing(cfg, a)
     if a.command == "units":
         return cmd_units(cfg, a)
     if a.command == "rescore":

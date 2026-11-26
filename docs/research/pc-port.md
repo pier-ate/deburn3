@@ -3214,3 +3214,68 @@ or face-order problem in the Vulkan backend.
   18 CLOSE / 12 KNOWN, 0 FAIL. rr_card / rr_intro are now KNOWN by their existing reason (the intro fly-by is not
   repeatable run to run).
 - `determinism --scene race`: 15 EXACT + race_intro KNOWN.
+
+### Pacing check, fresh-cache hitches, race-start frame (agent 47, 2026-11-27)
+
+**1. A real-clock pacing check in the suite** (`porttest.py pacing [--selftest]`, port-testing.md "Pacing check").
+The virtual-clock tests could not see the bunched-alpha bug above (their present clock is the present count). The
+new mode runs a scene (`pacing`: World Tour from the pinned save, no training video, RT held, race steps 300-1500
+measured) on the real clock with VSync at the display's refresh and at a rate below it (120 Hz, or half the display's),
+logs every present's alpha with `B3_INTERPLOG`, and FAILs unless 95 % of consecutive presented extra frames step by
+one rate slot `(1 / rate) / (blanks / 59.94)` (+- 25 %, across period boundaries too) and at most 1 % repeat an alpha.
+Proof: a test aid `B3_INTERPVSYNCNOW=1` (interp.cpp DrawExtras) brings back the pre-fix VSync timing `t = now +
+1 / rate`; `--selftest` runs it and requires a FAIL. 180 Hz display: HEAD 3588 / 3598 steps on the grid (10 off: grid
+restarts after a late frame and the 30 Hz mode switching), 0 repeats, 177.5 presents / s; 120 Hz 2385 / 2399, 7
+repeats; the old timing **0 / 2765**, 2543 repeats (the same alpha 4-5 presents running, then a jump). ~1 min per
+rate, attended only (window visible), never in parallel.
+
+**2. First-use hitches on a fresh cache: the cache seed.** Measured with `porttest.py timing --scene race` (virtual
+clock, every run its own empty `B3_CACHE`; `timing` now writes `$B3_FRAMETRACE` and lists every present over
+`--hitch-ms`, 25, with its script mark). What the empty cache costs is the shader compiles (~9 ms each, 65 in the
+race scene) and, with a cold driver cache (a new executable name: AMD keys its disk cache by it), the pipelines
+(~15 ms each, ~107). The prewarm of agent 42 only helps a cache that already has them. Fix: a read-only **seed**,
+`cache_seed/` next to the executable (shadercache.cpp `ShaderSeedDir`; `$B3_CACHE_SEED=<dir>`, `0` = none):
+`CompileHlsl` reads `<seed>/<name>.spv` on a cache miss (counted as `shader_load`), and `PrewarmPipelines` reads the
+seed's `vk_pipelist.txt` after the cache's own, so its pipelines are built on 8 threads before the first frame.
+porttest grows build/port/cache_seed from every passing Vulkan run (`merge_seed`: the run's new list lines whose two
+`.spv` exist, and those files; `--no-seed` = neither). The seed is build output (shaders made from the game's), not in
+git; a release folder would ship it beside the exe. Same pictures (the same SPIR-V by name, a hash of the HLSL):
+full suite below.
+
+| Race scene, empty B3_CACHE | presents over 25 ms | total | car select (first 3D car) | race start | worst |
+|---|---|---|---|---|---|
+| cold driver (new exe name), before (`--no-seed`) | 23 | 2287 ms | 619 + 247 ms | 460 + 74 ms, then 15 more 25-185 ms in the race | 619 ms |
+| warm driver, before | 8 | 618 ms | 170 + 82 ms | 209 + 27 + 45 ms | 209 ms |
+| cold driver, seed (107 pipelines, 65 shaders) | 1 (the prewarm, before the first picture) | 270 ms | - | - | 270 ms (start) |
+| warm driver, seed | 0 in the scenes (start 29 ms: prewarm 15 ms) | 29 ms | - | - | 29 ms (start) |
+
+(The seed was filled by one passing race run; the full suite then adds the other scenes' pipelines.) Left: the very
+first run of a new build without a seed still compiles in the scenes, and new shaders (a renderer change) compile at
+first use as before; asynchronous pipeline creation was not attempted (it would draw a frame without them or need
+deferred command recording).
+
+**3. The race-start frame: a texture sub-allocator** (vk_backend.cpp `MemBlock`, `ImageMemAlloc` / `ImageMemFree`).
+Measured inside CreateTextureImpl (a temporary profile over 550 textures): vkAllocateMemory 191 ms, vkCreateImage
+3.7, the views 1.5, the clears 1.7, binding 0.4: **one allocation per texture was 95 % of a texture's creation**
+(~0.33 ms each on the RX 9060 XT), and the race start creates ~91 textures in one frame. Textures now take ranges of
+64 MB DEVICE_LOCAL blocks per memory type (first fit at the image's alignment, sorted free ranges merged on free, the
+free deferred with the image as before; only optimal-tiling images live there, so bufferImageGranularity does not
+apply); render targets, depth buffers and images over 16 MB keep their own allocation. `$B3_VK_SUBALLOC=0` = one
+allocation per texture as before. Real clock, paced at 59.94, seed-warm cache (`timing --real`, build/porttest/runs/
+*_real_nosub / *_real_sub):
+
+| | race-start frame | its tex_create (91 textures) | car-select frame's tex_create (38) |
+|---|---|---|---|
+| before (`B3_VK_SUBALLOC=0`) | 33.97 ms (a missed refresh) | 23.0 ms | 10.8 ms |
+| after | 16.67 ms (on time) | 0.45 ms | 3.9 ms |
+
+Virtual clock (unpaced, warm): race-start frame 29.8 ms of tex_create -> 0.43 ms, the frame 11.2 ms. The
+remaining over-period presents of the real-clock race run are the game's own (the 30 Hz mode's 33 ms Swaps,
+`blanks2_share` 5.2 %, and loading-screen frames whose time is all `other`); `late_share` 0.17 % / 0.21 %, the same.
+
+**Also:** porttest runs from a git worktree: the extracted disc, the pinned saves and the references come from the
+main checkout when the worktree has none (read only; `baseline` / `xemu` write the tree's own refs).
+
+**Suite** (deburn47.exe, `run --full --against both`, references of the main checkout): 8/8 PASS, 69 EXACT, 18 CLOSE, 12 KNOWN, 0 FAIL, as on main; twice, the
+second with every scene prewarmed from the seed the first one grew (122 pipelines, 71 shaders, prewarm 18-57 ms per
+run): the same verdicts, 64 s each.

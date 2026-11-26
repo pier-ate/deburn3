@@ -30,7 +30,8 @@ python tools/porttest.py xemu --full --jobs 2 --port 1341      # the original's 
 python tools/porttest.py determinism --scene race              # the same scene twice: shots + state must agree
 python tools/porttest.py options [--scene race] [--option frame_rate ..]  # option off vs on: game state must agree
 python tools/porttest.py movies                                # XMV playback vs FFmpeg's decode of the same file
-python tools/porttest.py timing [--real] [--refresh 144]       # frame-time statistics ($B3_FRAMETIME)
+python tools/porttest.py timing [--real] [--refresh 144]       # frame-time statistics ($B3_FRAMETIME) + hitch list
+python tools/porttest.py pacing [--selftest] [--rates 180,120] # real clock + VSync: FRAME RATE alphas on the rate grid
 python tools/porttest.py units                                 # settings round trip, b3port.ini migration, key map, mixer
 python tools/porttest.py compare DIR_A DIR_B                   # two finished scene directories
 python tools/porttest.py rescore build/porttest/runs/<stamp>_<tag> [--against both]   # compare a finished run again
@@ -182,6 +183,63 @@ than its own period, blanks x 16.68 ms, + 4 ms), from the scene's `timing_from` 
   meaningful with the window visible and the display awake: an unfocused or occluded window, or a sleeping display,
   throttles presents on this machine (the "slow while the display sleeps" of agent 36). Run it attended, nothing
   else heavy running (no xemu, no build), and compare runs made the same way.
+
+`timing` also writes `$B3_FRAMETRACE` (frametrace.csv beside frametime.csv) and lists every present of the whole
+run longer than `--hitch-ms` (25) with the script mark it falls in and its renderer parts (shader_compile, pipeline,
+tex_create, ..., other), into timing.json too. Each run has a fresh `B3_CACHE`, so this is the first-use hitch list
+of an empty cache; `--no-seed` makes it a cold first launch (see "The cache seed"), and a copy of the exe under a new
+file name gives a cold driver cache too (AMD keeps its disk cache per executable name).
+
+## Pacing check (`porttest.py pacing`, agent 47)
+
+The virtual-clock suite cannot see FRAME RATE pacing bugs: its present clock is the present count. The 180 Hz
+"looks like 60" bug of 2026-11-26 (pc-port.md "High refresh rate with VSync: extra frames bunched") computed the
+extra frames' times from the CPU clock, which with VSync bursts a period's frames into the swapchain queue. `pacing`
+runs the `pacing` scene (scenes.toml, suite `pacing`: World Tour from the pinned save, so no training video; RT held;
+the window is the marks `pacing` .. `pacing_end` = race steps 300-1500, 20 s) on the **real clock with VSync**
+(`B3_VSYNC=1`, `B3_FPS=59.94`, no virtual clock / sync aids), once per rate: the display's refresh (Windows
+EnumDisplaySettings) and a rate below it (120 when the display is faster than 130 Hz, else half the display's, if
+above 61). `--rates 144,120` overrides. Each run logs every present with `B3_INTERPLOG=1-4000000000` and
+`$B3_FRAMETIME`.
+
+Check (`pacing_analyse`): consecutive presented extra frames must be one rate slot apart in present time, i.e. their
+alphas `(t - period start) / period` step by `(1 / rate) / (blanks / 59.94)`, across period boundaries too
+(`alpha' + 1 - alpha`; a period is the Swap's vertical blanks, interp.cpp SimPeriod). A step within +- 25 % of that is
+on the grid; a smaller one is a **repeat** (nearly the same picture twice), a larger one **uneven**. PASS needs at
+least 100 pairs, 95 % on the grid and at most 1 % repeats. It also reports presents / s from the CSV (a WARN under
+90 % of the rate: a host too slow, or the window hidden: pacing runs only mean something attended, with the window
+visible and nothing heavy running, like `timing --real`). Runs one after another (never in parallel), ~1 min each.
+
+`--selftest` adds a run with `B3_INTERPVSYNCNOW=1` (interp.cpp: the pre-fix VSync timing `t = now + 1 / rate`, a
+test aid) at the display's rate, which must FAIL: the negative control. `porttest.py pacing <run dir>` re-analyses a
+finished run (the `_old` run must FAIL there).
+
+First result (deburn47, 180 Hz display, RX 9060 XT; build/porttest/runs/20261126_232721_p1):
+
+| Run | on the grid | uneven | repeated | presents / s | alphas (a sample) |
+|---|---|---|---|---|---|
+| 180 Hz | 3588 / 3598 | 10 | 0 | 177.5 | 0.104, 0.271, 0.437, 0.604, 0.770, 0.937, 0.103 |
+| 120 Hz (waits for its grid, VSync) | 2385 / 2399 | 7 | 7 | 119.2 | 0.188, 0.438, 0.688, 0.938, 0.187 |
+| 180 Hz, old timing (selftest) | 0 / 2765 | 222 | 2543 | 179.8 | 0.989, 0.989, 0.989, 0.989, 0.926, 0.926 .. |
+
+The off-grid steps on HEAD are rare and expected: a new schedule after a late game frame (`alpha -> 0.0000`, the grid
+restarted) and a period whose blanks changed (the 30 Hz mode switching). The old timing showed the same alpha four
+or five times running, then a jump: 2543 repeats in 20 s.
+
+## The cache seed (agent 47)
+
+Every porttest run starts with an empty `B3_CACHE`, so each one used to compile ~65 shaders (~9 ms each) and, with a
+cold driver, ~110 pipelines (~15 ms each) in the frames that first need them. Now a passing Vulkan run merges its
+cache's new pipelines (vk_pipelist.txt lines whose two `.spv` exist, and those `.spv`) into `cache_seed/` next to the
+executable (build/port/cache_seed: build output, never in git: the shaders are made from the game's), and the port
+reads that seed on a cache miss and prewarms its pipelines at start-up (shadercache.h ShaderSeedDir). The pictures
+are the same (the same SPIR-V by name = a hash of the HLSL). `--no-seed` runs without it (`B3_CACHE_SEED=0`) and
+does not grow it; delete the folder to start it again (lines of shaders a newer build no longer makes are only built
+in vain at start-up). Numbers: pc-port.md "Pacing check, fresh-cache hitches, race-start frame".
+
+Worktrees: porttest reads the extracted disc, the pinned saves (`build/porttest/hdd/..`) and the references from the
+main checkout when the worktree has none (`input_dir`: repo_paths.INPUT_ROOT, read only); `baseline` and `xemu`
+always write the tree's own build/porttest/refs.
 
 ## Unit tests (`porttest.py units`)
 

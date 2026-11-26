@@ -1526,12 +1526,19 @@ void DrawExtras()
     // waits for its grid times, then presents at the next refresh)
     double disp = vsync ? PortDisplayRefreshHz() : 0.0;
     bool fifoPaced = vsync && disp > 0.0 && fabs(rate - disp) < 1.0;
+    // $B3_INTERPVSYNCNOW=1, a test aid: the pre-2026-11-26 VSync timing (t = now + 1 / rate, bunched alphas), the
+    // negative control of `porttest.py pacing --selftest`
+    static bool s_vsyncNow = getenv("B3_INTERPVSYNCNOW") != NULL;
     bool snapped = false;
     for (int k = 0; k < 64; k++) {
         double t;
         if (virt) {
             t = PortPresentClock();
             if (t >= s_simEnd - 1e-9)
+                break;
+        } else if (vsync && s_vsyncNow) {
+            t = PortPresentClock() + slot;
+            if (t >= s_simEnd)
                 break;
         } else {
             // the rate's grid runs on across periods (restarted after a stall)

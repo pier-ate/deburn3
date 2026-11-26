@@ -22,6 +22,13 @@ bool CompileHlsl(ShaderStage stage, const char *hlsl, bool spirv, std::vector<ui
 std::string ShaderCacheDir();
 std::string ShaderCacheName(ShaderStage stage, const char *hlsl, bool spirv);
 
+// The read-only seed folder, "" if none: $B3_CACHE_SEED (0 = none), else `cache_seed` next to the executable if it
+// exists. It holds shader binaries and a vk_pipelist.txt of earlier runs (tools/porttest.py merges every passing
+// run's cache into build/port/cache_seed); a cache miss reads the binary there before compiling, and the Vulkan
+// prewarm creates the seed's pipelines too, so a fresh cache (a first launch, a test run) starts warm.
+// pc-port.md "Pacing check, fresh-cache hitches, race-start frame".
+std::string ShaderSeedDir();
+
 uint64_t HashBytes(const void *data, size_t n, uint64_t seed = 0xcbf29ce484222325ull);
 
 } // namespace gfx
