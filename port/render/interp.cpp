@@ -62,6 +62,7 @@ int PortFrameTimerUpdateXbox(CFrameTimer *timer, int minFrames, int maxFrames); 
 void PortRenderOnlyFrame();                                                        // port/src/game/gameobj.cpp
 bool PortVirtualClock();                                                           // port/xd3d/device.cpp
 float PortDisplayRefreshHz();                                                      // port/platform/window.cpp
+extern "C" unsigned long D3D__RenderState[];                                       // port/include/xbox/xd3d8.h
 
 namespace {
 
@@ -1259,14 +1260,21 @@ void Restore()
         memcpy(s_cur.traffic[i].rec + 0x70, &s_cur.traffic[i].m, sizeof(Mat));
 }
 
-// The time this frame's steps stand for: a step per vertical blank at the console's rate (59.94 Hz, or the frame
-// limiter's): one, two in the 30 Hz mode, more when the game's timer catches up with a late host
+// The time this frame is on screen: the vertical blanks its Swap waits at the console's rate (59.94 Hz, or the frame
+// limiter's): one, two in the 30 Hz mode (without CRASH CAMERAS 60 Hz). Not its step count (agent 36): when the
+// game's timer catches up with a late host (CFrameTimer mode 1, which the stage sets after the first crash camera,
+// 0x1A130: Crash Results and its replay, the rest of a race) it gives a frame 2-4 steps that stand for time that has
+// already passed, and the original shows them in one Swap. Presenting them over 2-4 step periods made every such
+// frame last as long as its steps, so the timer never caught up: from the first hitch on (the LOADING card before
+// Crash Results) the game stayed at 2-4 steps a frame (4, 2, 4, 2 ..: 20 Hz simulation frames) until the next crash
+// camera put the timer back in mode 0.
 double SimPeriod(int steps)
 {
+    (void)steps;
     double hz = PortSettingsGet().fps;
     if (hz <= 0.0 || PortVirtualClock())
         hz = 59.94;
-    return (steps > 0 ? steps : (int)PortBlanksPerSwap()) / hz;
+    return (int)PortBlanksPerSwap() / hz;
 }
 
 float AlphaAt(double now)
@@ -1553,6 +1561,63 @@ bool PortKeep60Hz() { return PortSettingsGet().crash60; }
 // port/src/frontend/widgets/C_vt_003AB5C0.cpp: the 30 Hz mode's flag as that widget's frame-time doubling sees it
 bool PortWidget30Hz() { return g_race2E1EE && !PortKeep60Hz(); }
 
+// $B3_STEPLOG=1 (agent 36): a line whenever the game timer's request, its answer, the 30 Hz mode's flags or the
+// Swap's blanks change (and every frame of $B3_STEPLOG=<a>-<b>), with the world clock and a hash of the camera
+// target's placement: where a scene steps or presents at half rate
+static void StepLog(int minFrames, int maxFrames, int frames)
+{
+    static int s_mode = -1;
+    static unsigned long s_a, s_b;
+    if (s_mode < 0) {
+        const char *e = getenv("B3_STEPLOG");
+        s_mode = e ? 1 : 0;
+        if (e && sscanf(e, "%lu-%lu", &s_a, &s_b) != 2)
+            s_a = s_b = 0;
+    }
+    if (!s_mode)
+        return;
+    unsigned hc = 2166136261u;
+    if (CViewTarget *tg = g_viewCamera.m_target) {
+        const unsigned *r = (const unsigned *)&tg->m_placement.rot, *p = (const unsigned *)&tg->m_placement.pos;
+        for (int k = 0; k < 4; k++)
+            hc = (hc ^ r[k]) * 16777619u;
+        for (int k = 0; k < 3; k++)
+            hc = (hc ^ p[k]) * 16777619u;
+    }
+    unsigned hm = 2166136261u;   // car 0's drawn placement (car+0x10)
+    {
+        char *w = (char *)&g_world;
+        if (*(int *)(w + 0x12B79C) > 0)
+            if (char *car = *(char **)(w + 0x12B7A8))
+                for (int k = 0; k < 16; k++)
+                    if ((k & 3) != 3)
+                        hm = (hm ^ ((unsigned *)(car + 0x10))[k]) * 16777619u;
+    }
+    static unsigned s_lastHm;
+    bool carSame = hm == s_lastHm;
+    s_lastHm = hm;
+    static unsigned s_lastHc;
+    static int s_key = -1;
+    static unsigned long s_since;
+    int key = minFrames | maxFrames << 4 | frames << 8 | (g_race2E1ED ? 1 << 12 : 0) | (g_race2E1EE ? 1 << 13 : 0) |
+              (g_hudHidden ? 1 << 14 : 0) | (int)(PortBlanksPerSwap() & 7) << 16 | ((int)g_game.mode & 15) << 20 |
+              (*(int *)((char *)&g_game + 0x2E198) & 7) << 24;
+    unsigned long f = PortFrameNumber();
+    bool camSame = hc == s_lastHc;
+    s_lastHc = hc;
+    if (key != s_key || (f >= s_a && f <= s_b && s_b)) {
+        fprintf(stderr, "deburn3: steplog frame %lu (after %lu) timer(%d,%d)->%d req %d saver %d hud-hidden %d blanks %u "
+                "rs7f %08X mode %d steps %d time %.5f cam %08X%s car %08X%s tmode %d current +0x%X\n", f, f - s_since,
+                minFrames, maxFrames, frames, (int)g_race2E1ED, (int)g_race2E1EE, (int)g_hudHidden, PortBlanksPerSwap(),
+                (unsigned)D3D__RenderState[0x7F], (int)g_game.mode, g_frameCount, (double)g_worldTime, hc,
+                camSame ? " same" : "", hm, carSame ? " same" : "", *(int *)((char *)&g_game + 0x2E198),
+                (unsigned)((char *)g_game.current - (char *)&g_game));
+        if (key != s_key)
+            s_since = f;
+        s_key = key;
+    }
+}
+
 bool PortInterpPacing() { return s_frameActive; }
 bool PortInterpExtraFrame() { return s_extra; }
 
@@ -1563,11 +1628,13 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     if (this != gameTimer)
         return PortFrameTimerUpdateXbox(this, minFrames, maxFrames);
     // the 30 Hz mode kept at 60 Hz: the next frame takes one step (the mode's (2, 8) is the same timer at half rate)
+    int reqMin = minFrames, reqMax = maxFrames;
     if (PortKeep60Hz() && minFrames == 2 && maxFrames == 8) {
         minFrames = 1;
         maxFrames = 4;
     }
     int frames = PortFrameTimerUpdateXbox(this, minFrames, maxFrames);
+    StepLog(reqMin, reqMax, frames);
     // CB3Game::Update case 5: the steps of this frame are done, its render follows
     ParseEnv();
     StateLog();

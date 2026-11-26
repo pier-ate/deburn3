@@ -1895,6 +1895,54 @@ third crash (the player flows' Tick integrates the crash camera per Swap with `f
 converges. With FRAME RATE too (c60on) identical to CRASH CAMERAS alone. Split screen and online races run at 60 Hz
 with it as well (twice the renders of the console there).
 
+**Crash mode (agent 36, 2026-11-26).** Reported: Crash mode events still at 30 Hz after the first impact with CRASH
+CAMERAS 60 Hz. Runs: build/agent_port36/ (run.ps1 = agent 34's runner with `-exe deburn36.exe`; carpos.py = every
+car's placement per state sample; framediff.py = consecutive screenshots' pixel difference; rangediff.py = the widget
+ranges of two B3_STATEDUMPs; sheet.py). New test aid `B3_STEPLOG=1` (interp.cpp `StepLog`): a line whenever the game
+timer's request, its answer, CFrameTimer's mode (+0x2E198 = stepSaver 0x4D5390), saverRequest / saverOn, g_hudHidden,
+render state 0x7F or BlanksPerSwap change; `B3_STEPLOG=<a>-<b>` adds every frame of that range with the world clock and
+hashes of the camera target's and car 0's placement (`same` = unchanged since the last frame).
+- The whole event is one 30 Hz request site, CB3OnePlayerStage::Update 0x1A130 (g_hudHidden from the impact through
+  Impact Time, Crashbreaker, the impact stills, the tour of the wrecks that adds up the score, to the LOADING card
+  before Crash Results, and again for every crash in the Crash Results replay loop). Its other effect is CFrameTimer's
+  mode: 0 (minFrames every frame) at the stage's start and while the HUD is hidden, 1 (steps counted from the real
+  clock, catch-up up to maxFrames) from the end of the first crash camera on. CB3OnlineStage::Update 0x1AC30 is the
+  online stage (vtable 0x3A9E5C), not reachable offline; the modes 0x3A9280 / 0x3A9EA0 / 0x3AA240 / 0x3A9528 that set
+  stepper mode 2 and render state 0x7F = 0x80000001 are online too. The LOADING card is the loading arm (no timer
+  call, one step a Swap); with the option it waits one blank a Swap instead of two (BlanksPerSwap), so it takes 2.1 s
+  instead of 4.2 s.
+- Measured (virtual clock, deterministic aids, Crash event 1, script `..,8200:down,8250:down,8300:down,..,r120:rt:7000`
+  plus `13900:b` for the Replay): off, the crash cameras from frame 11599 to 12553 are 955 Swaps of 2 steps (1908
+  steps, blanks 2); with the option 1947 Swaps of 1 step (blanks 1); the Crash Results replay's crash 666 Swaps / 1206
+  steps off, 1207 / 1207 on. `B3_STEPLOG=11590-14500`: the camera target and car 0 change every Swap in every moving
+  phase (the impact stills and the Crashbreaker prompt hold still by design, both modes); consecutive Vulkan
+  screenshots during Impact Time differ by a mean of 8-30 / 255 per frame (no duplicates). The Replay chosen from
+  Crash Results (rp_on) is the same stage, one step a Swap. Real clock, Vulkan, VSync on, limiter 59.94 (vsync_on,
+  and hi_on at 1440 lines with SSAA 4x): 59-61 frames a second in every 100-frame window from the impact to Crash
+  Results. The play build in D:\Projects\b3port-clean likewise (headless, B3_STATELOG: 60 frames per second of world
+  time through the crash cameras). So CRASH CAMERAS covers the whole Crash event.
+- **What did drop to 20-30 Hz, with FRAME RATE on:** SimPeriod presented a frame over as many 1/59.94 s periods as it
+  had steps. In timer mode 1 a frame gets 2-4 steps only to catch up with time that has passed, and the original shows
+  them in one Swap; presenting them over 2-4 periods made each such frame last as long as its steps, so the timer never
+  caught up. One hitch (the LOADING card before Crash Results: the timer is not called during the loading arm) and the
+  game stayed at 4, 2, 4, 2 .. steps a frame (out_real144: Vulkan, real clock, 144 Hz: frames 13673-13923 = the whole
+  Crash Results replay, 32 simulation frames a second) until the next crash camera put the timer back in mode 0; in
+  a race, any hitch after the first crash would do the same. Fixed: SimPeriod is the Swap's blanks (1, or 2 in the 30
+  Hz mode without the option) over the limiter's rate, whatever the step count, as PaceFrame does without FRAME RATE
+  (out_real144b: 3, 2, then one step a frame from frame 13675; 59-60 simulation frames and 141-144 presents a second
+  in every window but the one holding the LOADING card). Under the virtual clock nothing changes (presentation only).
+- *State* (same build, headless, B3_STATELOG=60 V): CRASH CAMERAS vs CRASH CAMERAS + FRAME RATE 144 (c_on3 /
+  c_on144): every part of all 135 samples identical. Off vs CRASH CAMERAS (c_off3 / c_on3): every car's position in
+  every sample identical (carpos.py: 0.0000), Crash $ 100,300 and 13 vehicles totalled in both (rp_off / rp_on
+  screenshots, the CRASH $ screen too); the crash's cars / traffic / camera hashes differ at one sample (t 13, the
+  render-side tilt pair, as agent 28 found), in the Crash Results replay loop the camera / cars / traffic hashes at 3
+of 30 samples and the extra / widgets hashes at every sample (positions still identical). B3_STATEDUMP at
+  t 20 (inside the crash cameras): the per-Swap code runs twice as often with the option, so the particle and
+  streak pools (g_effectsManager, g_streakVerts, g_scrapeVerts), the player flows' cameras, the shared random
+  generators they draw from (g_rand4A1BE0, g_random40FBB8, g_random47A078, g_feRandom) and the results screen's
+  clock (0x550C8C, 0x5563F4: 222.4 vs 223.0 s) differ; positions and score do not. Off runs of two builds also
+  differ in the widgets hash (other work in the tree), so compare the widgets field within one build only.
+
 #### Metric units (UNITS)
 
 The game has both: every place that shows a speed or distance tests `g_language` 0x45B9BC (0 and 1 = English: mph,
