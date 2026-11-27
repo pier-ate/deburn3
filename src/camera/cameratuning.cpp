@@ -1520,7 +1520,7 @@ extern inline __declspec(noinline) CVec4 TransformVec4(const CMatrix *m, const f
 float g_fovMin = 25.0f;                                  // 0x003f7220
 // ==== end datadefs ====
 
-// FUNCTION: 0x001637c0 AddPoint
+// FUNCTION: 0x001637c0 ?AddPoint@@YAXPAUCCamPathObj@@PBUCVec4@@@Z
 // (formerly NONMATCHING score 16, EAX/ECX swapped: fixed by storing m_960 in each arm and indexing keys + (m_964 - 1), as ddc)
 // Appends a key at p; the previous key's segment time is its distance to p, and the path length
 // grows by the previous segment time.
@@ -1761,7 +1761,30 @@ void CCamPathObj::BuildTangents()
     SmoothTangents(this);
 }
 
-// FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING w49ah: still 179; the two splat-constant loads sit in the guard block in the game (before `mov ecx,1`, with the tail reloading them in swapped registers) and in the preheader after the `jle` in ours; the same loop as `int i = 1; while (i < n - 1) {..; i++}` 179; ours also enters the loop with `jmp head; pad` (the jmp over the pad: see 0x17F360); older: prologue, Tangent call and loop body now track the game (`prev = k->Tangent(0)` as a plain assignment, `* 3.0f` per fa/fb, `* 0.5f` then `* dt`); the 3.0/0.5 splat constants are hoisted above the loop guard in the game (xmm0/xmm2 loaded before `mov ecx,1`) but loaded inside the loop in ours, and the splat registers come out in another order; tried: prev copy-init vs assign vs temp, sum-first, b-before-a, scale-then-dt, named consts, count local, dt locals, tail ordering; suspect: the game hoists the two constants to the function head (a source shape that keeps them live across the guard); best score 183; esc413 183 -> 179: the two tail stores index k[path->m_964 - 1] / k[path->m_964 - 2] (the game re-reads m_964 for the last store and rebuilds n*48 for the first); tried esc413: non-const `float three/half` locals before the loop (183, propagated), `int n1 = m_964 - 1` for last (179, same); left: the game's tail stores 3.0 into the splat slot and loads last[-1].tan/dt BEFORE the subtract (like an inlined helper's arguments), and the head constants are live across the guard and reloaded after the loop = one value flowing to the tail; esc543: the three estimates through one forceinline helper `(Vec4Sub(p1, p0) * 3 / dt - tan) * 0.5` (179, same; the constants still load after the guard))
+// One-sided Hermite tangent estimate ((p1 - p0) * 3 / dt - tan) * 0.5 in CKey::Tangent's statement form
+// (0x163D60: `d *= 3.0f; q = d; r = DivSplat(q, dt);`, then the named 0.5 splat).
+static __forceinline CVec4 TanEst(const CVec4 &p1, const CVec4 &p0, float dt, const CVec4 &tan)
+{
+    CVec4 d = Vec4Sub(p1, p0);
+    d *= 3.0f;
+    CVec4 q = d;
+    CVec4 r;
+    r = DivSplat(q, dt);
+    float h = 0.5f;
+    __m128 hv = _mm_load1_ps(&h);
+    r = Vec4Sub(r, tan);
+    r.v = _mm_mul_ps(r.v, hv);
+    return r;
+}
+
+// FUNCTION: 0x00163a90 ?SmoothTangents@@
+// f43a 179 -> MATCH: every estimate is CKey::Tangent's MATCHing statement form (0x163D60; BuildTangents' end
+// keys use it too): the tail written that way with the `int j` index (179 -> 119: the 3.0 / 0.5 loads now sit
+// above the loop guard and are reloaded behind the loop), the two loop estimates through the forceinline
+// TanEst (51; the same statements written out in the loop body 91, by-value __m128 parameters 152), and the
+// sum splat as its own `__m128 sv = _mm_load1_ps(&sum)` ahead of the prev store with the add inside the
+// divide (51 -> MATCH; DivSplat(ab, sum) adds before the splat).
+// (history: w49ah: still 179; the two splat-constant loads sit in the guard block in the game (before `mov ecx,1`, with the tail reloading them in swapped registers) and in the preheader after the `jle` in ours; the same loop as `int i = 1; while (i < n - 1) {..; i++}` 179; ours also enters the loop with `jmp head; pad` (the jmp over the pad: see 0x17F360); older: prologue, Tangent call and loop body now track the game (`prev = k->Tangent(0)` as a plain assignment, `* 3.0f` per fa/fb, `* 0.5f` then `* dt`); the 3.0/0.5 splat constants are hoisted above the loop guard in the game (xmm0/xmm2 loaded before `mov ecx,1`) but loaded inside the loop in ours, and the splat registers come out in another order; tried: prev copy-init vs assign vs temp, sum-first, b-before-a, scale-then-dt, named consts, count local, dt locals, tail ordering; suspect: the game hoists the two constants to the function head (a source shape that keeps them live across the guard); best score 183; esc413 183 -> 179: the two tail stores index k[path->m_964 - 1] / k[path->m_964 - 2] (the game re-reads m_964 for the last store and rebuilds n*48 for the first); tried esc413: non-const `float three/half` locals before the loop (183, propagated), `int n1 = m_964 - 1` for last (179, same); left: the game's tail stores 3.0 into the splat slot and loads last[-1].tan/dt BEFORE the subtract (like an inlined helper's arguments), and the head constants are live across the guard and reloaded after the loop = one value flowing to the tail; esc543: the three estimates through one forceinline helper `(Vec4Sub(p1, p0) * 3 / dt - tan) * 0.5` (179, same; the constants still load after the guard))
 // One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
 // estimates; the new tangent of key i-1 is stored one step late.
 void SmoothTangents(CCamPathObj *path)
@@ -1770,22 +1793,26 @@ void SmoothTangents(CCamPathObj *path)
     CVec4 prev;
     prev = k->Tangent(0);
     for (int i = 1; i < path->m_964 - 1; i++) {
-        CVec4 fa = Vec4Sub(k[i + 1].pos, k[i].pos) * 3.0f;
-        CVec4 qa = DivSplat(fa, k[i].dt);
-        CVec4 a = (Vec4Sub(qa, k[i + 1].tan) * 0.5f) * k[i - 1].dt;
-        CVec4 fb = Vec4Sub(k[i].pos, k[i - 1].pos) * 3.0f;
-        CVec4 qb = DivSplat(fb, k[i - 1].dt);
-        CVec4 b = (Vec4Sub(qb, k[i - 1].tan) * 0.5f) * k[i].dt;
+        CVec4 a = TanEst(k[i + 1].pos, k[i].pos, k[i].dt, k[i + 1].tan) * k[i - 1].dt;
+        CVec4 b = TanEst(k[i].pos, k[i - 1].pos, k[i - 1].dt, k[i - 1].tan) * k[i].dt;
         float sum = k[i].dt + k[i - 1].dt;
+        __m128 sv = _mm_load1_ps(&sum);
         k[i - 1].tan = prev;
-        CVec4 ab = Vec4Add(b, a);
-        prev = DivSplat(ab, sum);
+        prev.v = _mm_div_ps(_mm_add_ps(b.v, a.v), sv);
     }
-    CKey *last = &k[path->m_964 - 1];
-    CVec4 h = Vec4Sub(last[0].pos, last[-1].pos) * 3.0f;
-    CVec4 r = DivSplat(h, last[-1].dt);
-    CVec4 q = Vec4Sub(r, last[-1].tan);
-    k[path->m_964 - 1].tan = q * 0.5f;
+    {
+        int j = path->m_964 - 1;
+        CVec4 d = Vec4Sub(k[j].pos, k[j - 1].pos);
+        d *= 3.0f;
+        CVec4 q = d;
+        CVec4 r;
+        r = DivSplat(q, k[j - 1].dt);
+        float h = 0.5f;
+        __m128 hv = _mm_load1_ps(&h);
+        r = Vec4Sub(r, k[j - 1].tan);
+        r.v = _mm_mul_ps(r.v, hv);
+        k[path->m_964 - 1].tan = r;
+    }
     k[path->m_964 - 2].tan = prev;
 }
 

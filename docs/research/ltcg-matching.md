@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 163 sections, 494 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 164 sections, 498 KB
 
 | # | Section | File |
 |---|---|---|
@@ -589,6 +589,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 571 | f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28) | this file |
 | 572 | f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28) | this file |
 | 573 | f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28) | this file |
+| 574 | f43a: a MATCHing sibling's statement form for the same maths; splat constants above a loop guard (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6011,4 +6012,49 @@ Batch report: docs/research/batches/f42k.md. Scratch: build/agent_f42k/ (sweep*.
 5. g_musicFlowTarget 0x4CFB24 was g_playerFlows[0].m_current under a second name (esc644's alias class);
    CMusicPlayerImpl::Func_154A70 0x154A70 reads the member now (28, the same code), the harness defines
    raw g_playerFlows storage.
+
+## f43a: a MATCHing sibling's statement form for the same maths; splat constants above a loop guard (2026-11-28)
+
+SmoothTangents 0x163A90 (camera/cameratuning.cpp) 179 -> MATCH. Nine earlier attempts had stopped at one
+symptom: the game loads the 3.0 / 0.5 splat constants ABOVE the loop guard (`movss xmm0,[3.0]; movss
+xmm2,[0.5]; mov ecx,1; dec eax; cmp eax,ecx; jle tail`), keeps them in registers on the skip path, reloads
+them on the loop-exit edge and stores them into the tail's splat slot first thing; ours loaded them in the
+preheader behind the `jle` and again late in the tail. No loop form (for / while / do-while behind an
+explicit guard / for-break), no float local or helper parameter for the constants and no expression form
+moved it (all the same 179).
+
+1. **The lever is the form of the code BEHIND the loop.** The function's tail is the last key's one-sided
+   estimate, the same maths as CKey::Tangent 0x163D60 and BuildTangents 0x163870's end keys, which MATCH
+   with one statement form: `CVec4 d = Vec4Sub(p1, p0); d *= 3.0f; CVec4 q = d; CVec4 r; r = DivSplat(q,
+   dt); float h = 0.5f; __m128 hv = _mm_load1_ps(&h); r = Vec4Sub(r, tan); r.v = _mm_mul_ps(r.v, hv);`
+   (the last key through `int j = m_964 - 1`, stored through `k[m_964 - 1]`). Writing the tail that way
+   (the loop untouched) moves both constant loads above the guard: 179 -> 119. The constant's use in the
+   tail must be the tail's FIRST statement-level use of a register value (`d *= 3.0f` right after the
+   subtract, the named `h` splat) for VC to hoist the load over the branch that both paths share; the
+   expression form `Vec4Sub(..) * 3.0f` + `q * 0.5f` builds the temporaries late and the loads stay local.
+2. **The same form through a forceinline helper in the loop.** The two loop estimates as
+   `TanEst(p1, p0, dt, tan) * weight` with the helper body in that statement form: 119 -> 51 (tangent
+   loads early in XMM7, the fourth splat in memory, as the game). The same statements written out twice in
+   the loop body are worse (91: the weight multiply of `a` sinks behind `b`'s divide); by-value `__m128`
+   parameters 152; the weight as a helper parameter 133; `a *= w` as its own statement 104; no `q` copy 109.
+3. **A splat built before an unrelated store, the add inside the divide.** The game builds the sum's splat
+   (`movss [t],xmm2; movss xmm2,[edx]`), stores the previous tangent, steps the loop counter, and only
+   then `shufps; addps b,a; divps`. `DivSplat(Vec4Add(b, a), sum)` adds first and splats behind it;
+   `__m128 sv = _mm_load1_ps(&sum); k[i - 1].tan = prev; prev.v = _mm_div_ps(_mm_add_ps(b.v, a.v), sv);`
+   is the game's order: 51 -> MATCH (a named `ab` in front of the divide 51, `sum = a; sum += b` 25-63).
+4. **Working rule.** Before tuning a maths function's expressions, look for a MATCHing function in the same
+   TU (or its out-of-line twin) that computes the same thing, and write every occurrence in that function's
+   statement form; `tools/lookalike.py` does not find these (SmoothTangents has no look-alike: the shape
+   differs, only the maths is shared). The note's own sentence "like an inlined helper's arguments" was
+   the lead.
+5. Negatives of the batch. Draw2DTextOutlineA 0x1C2210: its game listing is HudDrawFontText 0x1C5330's
+   row for row (lookalike 0.992), but 0x1C5330's MATCHing source scores 85 here against the old draft's 53
+   (seven forms): an identical game listing does not make the twin's source transfer when the callee
+   differs (Draw2DTexturedStrip for Draw2DRects). TexProjection 0x1C8870 (121, 14 forms): `/ -2.0f` is
+   folded to `* -0.5f` before CSE, so it does not give the game's twice-read memory operand.
+   CVehicleSoundBank::Set 0x149730: all twelve orders / groupings of a three-factor float product emit one
+   of two load orders, neither the game's. DrawFeCellTextXformA 0x1C3DB0: a local for the EDI register
+   argument that overlaps the pivot pointer's live range does not move the pivot to EBX (107 for 102).
+   Statement sweeps (tools/stmtsweep.py) of 0x1A6680, 0x1645A0, 0x3FEE0, 0x105340, 0x132950: nothing
+   better; 0x1C8F70 111 -> 106 and 0x122270 148 -> 142 (not landed, position effects).
 
