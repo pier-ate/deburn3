@@ -2280,4 +2280,43 @@ Report: docs/research/batches/f41e.md. Scratch: build/agent_f41e/.
   MATCH in the link); the game's copy calls Utf8ToUnicode and Func_C1ED0 misaligned. Lead: esc160's ALIGN_TAKE (an
   address taken in aligned code), i.e. the alignment context of one of the two Open functions.
 
+## f42m: virtual roots are visited in the wrong order (0x8A730), an alias of a g_soundMgr field (0x74C60) (2026-11-28)
+
+Snapshot build/ltcgfull_f42 + HEAD copies of the 32 changed src TUs and of the two target TUs (null relink
+f42m_null). Report: docs/research/batches/f42m.md. Scratch: build/agent_f42m/ (relink.sh, v/, t/). Nothing landed.
+
+- **UpdateOnlineScreen 0x8A730 (harness MATCH, link 80: an `and esp,-8; push ecx` provider frame only in ours).**
+  Its two callers are virtuals with no direct caller: C_vt_003ABEA4::Slot0 0x88CC0 (plain, `push edi; call`) and
+  COnlineScreen3ABF84::Slot0 0x96A90 (the game's `and esp,-8` provider). Eight relinks against f42m_null:
+  - the marker in the target (`CONV_ALIGN_NEED()`, f41e's placement), `CONV_ALIGN_OBJ()` in 0x96A90's esc682
+    wrapper, or 0x96A90 calling it directly: 0x8A730 stays 80 (the direct call also loses 24: WStrFormat
+    0x1B2FF0's EBX, esc682);
+  - `CONV_ALIGN_NEED()` in 0x88CC0, or in a forceinline wrapper around its call: 0x8A730 MATCH, 0x88CC0 0 -> 30
+    (it takes the frame). Zero-sum: the first function on the path that is not entered aligned realigns;
+  - **no source change**, one extra object linked right after the first object, whose exported function calls
+    `s->COnlineScreen3ABF84::Slot0()` (build/agent_f42m/v/root_r9.cpp, relink f42m_r11): 0x8A730 MATCH, 0x88CC0
+    and 0x96A90 still MATCH, 0 lost (the link-order flipper SetupMultiRace 0x5F4A0 is gained too).
+  So esc698's first-visitor rule decides here, and the game's first visitor of 0x8A730 was the aligned 0x96A90,
+  although 0x88CC0 has the lower address. In ltcgfull every virtual is kept by an /EXPORT and is a root in link
+  order; in the game a virtual is reached through its vtable's references. Recipe lead: give the walk the game's
+  order for such pairs (an early object that references the provider first, generated from a config list like
+  config/ltcgfull_native_refs.txt, or real vtable references from the constructors), then re-check the esc568 /
+  esc682 wrappers: each of them hides the same kind of wrong first visitor (the game calls those paths directly
+  from aligned code and keeps the register; with the early root and no wrapper WStrFormat's EBX is still lost,
+  f42m_r10, so WStrFormat's own first visitor is another such pair).
+- **C_vt_003AC0D8::Slot0 0x74C60 (harness MATCH, link 85).** Two independent differences.
+  - `mov [edi+0xc],ebx` three rows late: our link hoists the `g_fe_411BE4` load above the member store. The TU
+    declares the music mode as `extern int g_fe_411BE4` (0x411BE4 = g_soundMgr+0x68D4); in the link that alias is
+    its own object and nothing escapes it, while the game's field belongs to an object whose address is taken
+    everywhere (the harness driver escapes the alias by hand, esc326). Read through g_soundMgr
+    (`*(int *)((char *)&g_soundMgr + 0x68D4)`; +0x6905 for g_fe_411C15) the store is in the game's place: 85 -> 77
+    (relink f42m_r1). Held back: no MATCH gained, and the relink flipped CXNetLink::UpdateUsers 0x1B64E0. The
+    faithful form is two CSoundMgr members in include/audio/soundmgr.h (m_pad63A8 split at +0x68D4 / +0x6905).
+  - the game re-reads `m_08` after the IsRegionAvailable 0x158920 loops (`cmp esi,[edi+8]`), ours keeps it in
+    EBX. The callee tree is the game's code (scores 0 / 6 address-only), so the same compiler must have seen a
+    writing callee there. Micro-tests (build/agent_f42m/t/) rule out: writes to own locals through a sub-callee's
+    pointer parameter, `__aulldvrm` (unresolved or native), another call site with a global or unknown buffer
+    (also relink f42m_r2 with the real CgsIDToString), definition order, COMDAT at any level, an unused
+    pointer-to-local parameter (LTCG drops the argument and the caller's store). Open.
+
 
