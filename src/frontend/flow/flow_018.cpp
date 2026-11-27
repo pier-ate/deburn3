@@ -306,6 +306,14 @@ void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
 // (build/agent_f38l/s6c410_c.py k1; a twin with another body: instructions agree, 2). So the game most likely had two
 // identical step functions folded at 0x6C720 (its only two callers are in this function). Not applied: a second
 // definition for one address needs the coordinator's decision.
+// f42l (17, source unchanged; the twin form is ready in build/agent_f42l/flow_018_twin.cpp): f38l's twin has two
+// landed precedents in the sibling flow TUs (FlowState130_PromptResult2 0x6F0C0, FlowState164_Mode4 0x6EBA0). With
+// FlowStepDEnter (FlowStepD's body written a second time) called from ENTER and `return` after result 0's call the
+// harness scores 17 -> MATCH with 0 lost in the TU, and the link 17 -> 2 (`orig 0x6C720 -> two of ours` without
+// /OPT:ICF, the precedents' state). Not landed: every relink with it (twin after FlowStepD, in front of it, last
+// in the TU) flips CXNetLink::UpdateUsers 0x1B64E0 (cg1/online, lowprio; two independent loads swapped, the known
+// link-order flipper of esc73 / f41b), which the batch's "relink loses 0" rule does not allow. A shared
+// `static __forceinline` body under two wrappers also matches in the harness but leaves a third copy in the link.
 // State at g_menuFlow+0x100 (the four/five-item mode menu): entering it refills the menu (or
 // goes on at once when c is 3); results come from the menu and the name-entry keyboard.
 void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)

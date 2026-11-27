@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 161 sections, 484 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 163 sections, 494 KB
 
 | # | Section | File |
 |---|---|---|
@@ -587,6 +587,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 569 | f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28) | this file |
 | 570 | f42i: per-arm loads, per-arm tail calls, int flag arguments, CVec2 globals (2026-11-28) | this file |
 | 571 | f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28) | this file |
+| 572 | f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28) | this file |
+| 573 | f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5897,4 +5899,116 @@ Batch report: docs/research/batches/f42j.md.
    check helpers, check + read helpers (127), inverted arms (147) or a goto to a label in the first arm.
    0x166C90 (race_001, 63): the game loads both key indices before the first point; index locals in a
    copy of the inline reach 59 only, not landed.
+
+## f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28)
+
+Batch report: docs/research/batches/f42l.md.
+
+1. **A harness MATCH that misses the link by a store's position is a source-order problem.**
+   C_vt_003AC0D0::Slot0 0x83270 matched in its harness since f42i but scored 26 in the whole-program link:
+   in the select arm ours stored the timer (`movss [0x557A5C],xmm0`) right after its load, the game four
+   rows later (behind the m_accepted and g_fe_557A6C stores and the hoisted sound-flag load); in the
+   Button12 arm ours had `load; phase store; timer store; mov eax,[esi+0x58]; test`, the game
+   `mov eax,[esi+0x58]; load; test eax,eax; mov al,[flag]; phase store; timer store; jne`. Cause: the
+   harness's globals do not escape, so VC orders the stores as it likes there (w51j's "statement order
+   inside an arm changes nothing"), and f42i's order matched by luck. In the link the stores go to escaped
+   globals and stay in SOURCE order; only loads are hoisted (g_fe_557838 and g_sfx have their
+   config/data_noescape.csv rows since esc14). Fix: the select arm's stores in the game's emitted order
+   (m_accepted, g_fe_557A6C, timer, phase, g_fe_557A68, flag), and the Button12 arm's phase / timer stores
+   written inside EACH mode arm (stores between a `test` and its `jcc`, behind the hoisted member load,
+   were hoisted out of both arms). Relink f42l_a1 against f42l_null: +0x83270, 0 lost; harness unchanged
+   (MATCH both ways). No escape row was needed: try `tools/relink.py --replace` with a reordered scratch
+   copy and `dllcmp.py --game --mask` before an `escblame.py` relink (1 minute against 5.5).
+
+2. **Twins folded by the game's linker, as a cause of an unmerged call.** `tools/fullwhy.py` reports
+   C_vt_003AC130::OnMessage 0x6EEE0 and C_vt_003AC164::OnMessage 0x6E730 as `instructions agree but
+   addresses map inconsistently: orig 0x6F0C0 -> new X and Y`: each calls two of our functions where the
+   game has one address, the landed twins FlowState130_PromptResult2 and FlowState164_Mode4 (ltcgfull
+   links without /OPT:ICF by default; `B3_LTCGFULL_ICF=1` folds them). The same shape explains
+   C_vt_003AC1D4::OnMessage 0x6C410 (17 since esc254): ours tail-merged all three FlowStepD 0x6C720 calls,
+   the game keeps ENTER's apart from the result 0 / result 3 pair, because ENTER's callee was another
+   symbol at compile time (f38l's experiment). With FlowStepDEnter (FlowStepD's body written a second
+   time) called from ENTER and `return` after result 0's call: harness 17 -> MATCH, FlowStepD still MATCH.
+   Form: the body written twice. A `static __forceinline` body shared by two one-line wrappers gave the
+   same harness MATCH but the link kept a third out-of-line copy of the body (map symbol FlowStepDBody)
+   and moved a neighbour (0x6BC40 133 -> 113 in the harness, 93 in the link): not used.
+   NOT landed in f42l: the three relinks with the twin (after FlowStepD, in front of it, last in the TU;
+   f42l_a3, f42l_b_before, f42l_b_end against f42l_null2) each gain nothing new in the link (0x6C410
+   17 -> 2) and flip CXNetLink::UpdateUsers 0x1B64E0 (cg1/online, lowprio: two independent loads swapped,
+   the link-order flipper of esc73 / f41b), which the batch's "relink loses 0" rule forbids. The ready
+   source is build/agent_f42l/flow_018_twin.cpp; flow_018.cpp carries the note.
+   Relink scoring caveat: replacing a TU whose function names also exist in another TU (FlowStepA / B / C in
+   flow_003 and flow_018) reports them `lost` (tuscore `? (2 symbols)`: the replaced object's name no longer
+   disambiguates); put the HEAD copy of that TU in the null relink and compare against it.
+
+3. **A dead byte load in AL in front of a call = an empty object passed by value (lead).** Func_77DC0
+   0x77DC0 has `mov al,[0x57BD1E]` (the only read of that byte in the XBE) between the SetHelp call and
+   Func_D4700's pushes; a MATCH_VOLATILE read always lands in CL and renames the text chains (f9d). An
+   empty class object passed by value does land there: `struct T {}; extern T g;` and
+   `((X *)&w)->F(0x104, 3, g)` to a non-inlined callee emits `xor eax,eax; mov al,[g]; push eax` at the
+   game's position. As a register parameter only the `mov al` would remain (0xD4700 never reads AL, and
+   its other 173 callers load nothing: a default-constructed temporary needs no load). Not reproducible
+   inside the caller: forceinline helpers taking the object by value, by reference + copy, or returning
+   it, and dead local copies / assignments emit nothing; a forceinline wrapper around Func_D4700 with the
+   extra parameter loses the realigned frame (161). Open: Func_D4700's signature.
+
+4. **Negative: a return type is read from the callee, not from its callers' tests.** f42i proposed
+   `bool CPad::Button12` (both callers `test al,al`). The body at 0x20DA2 / 0x20DAA is `mov eax,1` /
+   `xor eax,eax`: an int result, and the function is a MATCH as written; the callers' `(char)` cast is
+   their own truncation.
+
+5. Link-only leads not worked: C_vt_003AC0D8::Slot0 0x74C60 (harness MATCH, link 85) keeps m_cursor
+   `[edi+8]` in EBX across IsRegionAvailable 0x158920 where the game re-reads it: in our link the callee
+   is seen as not writing memory (esc370's read-only shape; the callee is src/camera/camera_004.cpp),
+   and one `mov [edi+0xc],ebx` store sits three rows late (rule 1's shape).
+   UpdateOnlineScreen 0x8A730 (link 80) has a realigned frame in the link only.
+
+## f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28)
+
+Batch report: docs/research/batches/f42k.md. Scratch: build/agent_f42k/ (sweep*.sh, *.py variant specs).
+
+1. **tools/stmtsweep.py pays off above its old score cap.** Its only tree-wide run (2026-11-18, `--near
+   --max-score 12`) found nothing; run per function on 23 gameplay near misses of score 32-176 it gave two
+   large drops and one small one in about 3 minutes each, unattended (`--jobs 4 --time 480`):
+   - DrawBoostFlames 0x4AE40 71 -> 29: `frame--` (a local decrement with no reader until after the block)
+     moved from the end of a corner / uv store run to its start. The note had filed the difference as
+     "loads spr->size.x before the corners[0].x store" and "uv constant schedule": a counter update's source
+     position decides where the block's first loads go.
+   - DrawBoostSprite 0x49E40 94 -> 51: four independent float stores into a local CVec2[2] in the order
+     [1].x, [0].y, [0].x, [1].y, and the `c.w = a` restore in front of them. The lead was in the note
+     ("ours computes corners[0] before the grow chain, the game after it"): the statement that uses the
+     result of a long chain goes FIRST after the chain; a statement written first that needs only loads is
+     scheduled above the chain.
+   - InitBlurEffects 0x2EF90 45 -> 37: one of four `= 1.0f` global stores written two statements earlier;
+     the emitted store order does not change (w8b's rule), the constant registers of the stores before it
+     alternate as the game's.
+   A second pass from the first pass's best gave at most 3 more points (0x49E40 54 -> 51), so one pass
+   plus a hand-made permutation of the moved group is enough.
+   Per function the sweep is a cheap first step for any NONMATCHING function whose diff is `!o` rows or
+   constant-register rows inside one store run; `--list` prints the variant count first (useful range
+   20-400).
+2. **Judge a sweep result by the emitted order, not only the score.** CPlayerCar::Func_104E20 0x104E20
+   scored 167 -> 150 with `car->m_1404 = 0.0f` moved after `car->m_1400 = cur->m_out`, but the game's tail
+   stores are in the ORIGINAL source order (0x1404, 0x1400, 0x1414; the value through XMM0) and ours then
+   emit 0x1400, 0x1414, 0x1404: the gain is a side effect elsewhere in the function, the statement order is
+   wrong. Not landed. A move is kept when the stores it touches still come out in the game's order
+   (0x2EF90) or come out in the game's order because of it (0x4AE40, 0x49E40).
+   Moves of 1-3 points with no change in the rows they touch were left alone (0x110420 73 -> 70,
+   0x1B24A0 82 -> 80, 0x15B320 82 -> 80, 0x121560 38 -> 37, 0x2F650 78 -> 76, 0x159750 55 -> 52).
+3. **An indexed loop over a base pointer, third case (f42b's rule).** C_vt_003A93BC::V02 0x159750
+   55 -> 36: `SReplayCamKey *keys = base + 0x994; for (int i = 0; (keys[i].flags & F) == F; i++)` for a
+   `while (..) { ..; k++; }` walk. The signature in the game: the guard test reads through the BASE
+   register (`mov ecx,[eax+0x9a4]`), the walk register is set up behind the guard with a bias that is not
+   a member the source would point at (`lea edi,[eax+0x998]` = &keys[i].y, flags read at [edi+0x2c] before
+   `add edi,0x20`). The array as a MEMBER of a view struct over the base (`kv->keys[i]`) is worse (45): the
+   pointer local is the form. Left: ours adds 0x994 before the guard and biases to +0.
+4. Negatives. 0x2F650's rule quads: the game multiplies a copy of sy by y (y stays live), ours y in
+   place; 16 forms of the helper (operand order, `*=`, element order, y by reference, locals for the
+   scale) give the same code, forms that scale on assignment are far worse. 0x49FD0 (w51j's XMM-parameter
+   reference count): writing the y expression out a second time does not raise y's count (CSE first).
+   0x4AE40's unit / y slot exchange does not follow declaration order, the small-arm statement order or a
+   y read ahead of the replay test.
+5. g_musicFlowTarget 0x4CFB24 was g_playerFlows[0].m_current under a second name (esc644's alias class);
+   CMusicPlayerImpl::Func_154A70 0x154A70 reads the member now (28, the same code), the harness defines
+   raw g_playerFlows storage.
 

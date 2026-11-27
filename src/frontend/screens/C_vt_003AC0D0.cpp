@@ -20,6 +20,11 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 // Button12's int result (`test al,al`, as 0x82C30 in C_vt_003ABFD4.cpp); (3) SetItem's int overload with
 // `(int)!padSwitch[slot]` (`xor ebx,ebx; test dl,dl; sete bl; push ebx`): the forceinline bool overload converts
 // the bool afterwards (`sete dl; movzx edx,dl; push edx`) and its early push also crossed the OnMessage registers.
+// f42l (whole-program link 26 -> MATCH, harness unchanged): the arm's stores in the GAME's emitted order (select:
+// m_accepted, 557A6C, timer, phase, 557A68) and the Button12 arm's phase / timer stores inside each mode arm (the
+// game emits them between `test eax,eax` and the `jne`: hoisted from both arms, with the m_mode load in front). The
+// harness reorders these stores freely (its globals do not escape); the link keeps the source order of stores to
+// escaped globals and only hoists the loads.
 // History: w51j 290 -> 83: (1) `slot = !m_b3b[player] ? (char)-1 : padIndex;` (both ternary arms char: the
 // pad index now stays a byte in BL (`mov bl,[..]; movsx ecx,bl`) instead of `movsx edi,[..]`, which also stops the constant 1
 // being hoisted into EBX: 290 -> 224; `!c ? -1 : pad` is the game's arm order: 83); (2) PlayFeBackSound() inside each of the
@@ -66,23 +71,25 @@ void C_vt_003AC0D0::Slot0()
         return;
     }
     if (pad->menu.rep[MENU_SELECT].pressed) {
-        g_feScreenTimer = g_fe_557838;
         m_accepted = true;
         g_fe_557A6C = g_game.input.m_b38;
+        g_feScreenTimer = g_fe_557838;
         g_feScreenPhase = 4;
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         PlayFeBackSound();
     } else if ((char)pad->Button12(true)) {
-        g_feScreenPhase = 4;
-        g_feScreenTimer = g_fe_557838;
         // the sound in each mode arm (see the note: the arms join the select arm's tail at different points)
         if (m_mode == 0) {
+            g_feScreenPhase = 4;
+            g_feScreenTimer = g_fe_557838;
             g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             PlayFeBackSound();
         } else {
+            g_feScreenPhase = 4;
+            g_feScreenTimer = g_fe_557838;
             g_fe_557A68 = 6;
             g_feFlag_55927F = true;
             PlayFeBackSound();

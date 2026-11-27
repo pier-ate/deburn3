@@ -4360,7 +4360,7 @@ address,name,kind,convention,confidence,source,notes
 0x00404EB0,g_fe_404EB0,data,,guess,p243_fe,"CVec2 (64,112) panel anchor"
 0x00404EB8,g_fe_404EB8,data,,guess,p243_fe,"CVec2 (513,113) panel size"
 0x0056E574,g_fe_56E574,data,,guess,p243_fe,"float text box height read by Activate2"
-0x004D4960,g_fe_4D4960,data,,guess,p243_fe,"int[2] shown by 0xCD5E0 (g_crashSetup2P+0x1C8)"
+0x004D4960,g_game.crashSetup2P.m_tally.m_numbers,data,int[2],likely,include/game/teamcrashtally.h,"TeamCrashTally().m_numbers: int[2] shown by 0xCD5E0 (g_game.crashSetup2P+0x1C8; was g_fe_4D4960, f42h)"
 0x000A8F80,COnlineScreen3ABDF4::Func_A8F80,function,thiscall-eax,high,p244_fe,state 7 add-buddy prompt result
 0x000A8BA0,Func_A8BA0,function,cdecl,high,p244_fe,help box layout after RestoreState (NONMATCHING)
 0x000CA200,CB3HelpBarComponent::Func_CA200,function,thiscall-esi-ret4,high,p244_fe,one-line prompt box (NONMATCHING)
@@ -4843,8 +4843,8 @@ address,name,kind,convention,confidence,source,notes
 0x00571AD4,g_fe_571AD4,data,float,low,p348_fron,Select selected-bar right edge
 0x00571B44,g_fe_571B44,data,float,low,p348_fron,Select bar left
 0x00571AEC,g_fe_571AEC,data,float,low,p348_fron,Select row pitch
-0x00571BD0,g_fe_571BD0,data,float,low,p348_fron,Select panel x
-0x00571BD4,g_fe_571BD4,data,float,low,p348_fron,Select panel y (no-scroll case)
+0x00571BD0,g_fe_571BD0,data,CVec2,likely,src/frontend/widgets/widgets_007.cpp,list panel size of C_vt_003AB520::Select 0xEAA10 (copied whole at 0xEABDD; f42i)
+0x00571BD4,g_fe_571BD0.y,data,float,likely,src/frontend/widgets/widgets_007.cpp,the .y of the CVec2 at 0x571BD0 (no-scroll case; was g_fe_571BD4)
 0x000A52F0,OnlineTermsShow,func,stdcall screen+3 stack ret 0x10,likely,p346_fron,sets up the terms-of-service screen at g_screenMgr+0x6C3C; callers 0x6E0C0 0x6E4C0
 0x000A5AA0,COnlineScreen3AC0C0::PollTermsText,func,this=eax,likely,p346_fron,state 10 poll of the terms screen (not decompiled)
 0x00463BE0,g_tourTracks,data,CgsID[],low,p347_fron,vehicle picked per tour round (indexed by C_vt_003AC16C m_index); 8-byte entries
@@ -5964,7 +5964,7 @@ address,name,kind,convention,confidence,source,notes
 0x003EBF78,g_crashPartSpinKeep,data,,low,f39d,float 0.98 crash-part spin kept per step (Func_126520)
 0x003EBF7C,g_crashPartSwing,data,,low,f39d,float 0.05 broken-part swing rate (Func_126D40 0x126D40)
 0x003EBF80,g_crashPartKnockOff,data,,low,f39d,float 300.0 broken-part knock-off impulse (Func_126D40)
-0x004084B0,g_fe_4084B0,data,float,low,f39d,256.0 unselected bar width of C_vt_003AB520::Select 0xEAA10 (40.0 follows at +4)
+0x004084B0,g_fe_4084B0,data,CVec2,likely,src/frontend/widgets/widgets_007.cpp,".data CVec2 {256.0, 40.0}: x = the unselected bar width of C_vt_003AB520::Select 0xEAA10 (f42i)"
 0x001E8760,XbeReturn1,func,cdecl,likely,port39,XBE leaf the data points at; C version port/xbeleaves/misc.cpp (agent 39)
 0x001F30D0,XbeReturn4,func,cdecl,likely,port39,XBE leaf the data points at; C version port/xbeleaves/misc.cpp (agent 39)
 0x0024B2C3,XhvReturn0,func,cdecl,likely,port39,XBE leaf the data points at; C version port/xbeleaves/misc.cpp (agent 39)

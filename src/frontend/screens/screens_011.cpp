@@ -26,6 +26,13 @@ struct SMainMenuView
     const unsigned short *help[5];      // +0x40 (a CFeHelpText view: text, then the list)
 };
 
+// f42l (23, source unchanged): the dead `mov al,[0x57BD1E]` has the shape of an EMPTY class object passed by value:
+// `struct T {}; extern T g; obj->F(flags, c, g)` to a non-inlined callee gives `xor eax,eax; mov al,[g]; push eax`
+// at exactly the game's position (after the SetHelp call, in front of `push 0`), in AL without a volatile; as a
+// register parameter only the `mov al` would be left. Not reproduced inside this TU: a forceinline helper taking the
+// object by value / by reference + copy / returning it, a dead local copy or assignment all emit nothing (23); a
+// forceinline wrapper around Func_D4700 with the extra by-value parameter drops the realigned frame (161). Next
+// step: Func_D4700 0xD4700 (174 call sites) with a trailing empty-class parameter the other callers default.
 // FUNCTION: 0x00077dc0 (NONMATCHING draft from the disassembly (mvploop9); harness-visible p552; esc377 96 -> 83:
 // the list fields written through a `CFeListPos *list` local (the game stores pos and count through EDI = the
 // Setup argument). Left: the text-bank load chains reuse one register in the game (esi, then edx for the help
