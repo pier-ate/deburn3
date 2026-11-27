@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-25; 152 sections, 449 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 153 sections, 453 KB
 
 | # | Section | File |
 |---|---|---|
@@ -578,6 +578,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 560 | w48i: a CVec4 helper that returns by value leaves a second slot; write it through a reference (2026-11-21) | this file |
 | 561 | switchcheck.py: switch tables the harness cannot see (2026-11-25) | this file |
 | 562 | argroles.py: crossed call arguments the harness cannot see (2026-11-25) | this file |
+| 563 | f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5508,4 +5509,46 @@ Known false-positive classes (read the disassembly before changing anything):
 Rule: run argroles.py before a play build, and after writing or changing calls to helpers that take two or
 more same-typed pointers (CVec2 anchor / pivot / size, CVec4 colours) or a layer. For a CROSS row, check the
 game's register / push order against the callee's own entry code: which register it loads `.x` from first.
+
+## f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27)
+
+Report: docs/research/batches/f41a.md. Snapshot build/ltcgfull_f41 (3533), relink f41a_final 3536, 0 lost.
+
+1. **A link-only frame pad of 4 can come from a NONMATCHING callee's vector type.** DetectAndScoreNearMiss 0x194EE0
+   matched in its harness and differed in the link by 17 stack-slot rows (`sub esp,0x10`, every local 4 higher; the
+   game `sub esp,0xc`). Its callee DetectNormalNearMiss 0x195DD0 (a NONMATCHING draft, link score 707) built its 2D
+   vectors with core/vec2.h's CVec2 (`__declspec(align(8))`), so the callee was W / NEED (ltcg-conventions.md R7b)
+   and the caller padded for it. With a TU-local 2-float struct without the alignment (`SNearVec2`, same members
+   and operators) the callee's code is the same instruction for instruction (707 both ways: its `and esp,-16` comes
+   from the CVec4 difference) and the caller's pad is gone: 0x194EE0 link 17 -> 0. The harness never showed it: the
+   driver's stand-in for 0x195DD0 holds no aligned object.
+   Rule: for a harness-MATCH function whose only link rows are `!s` with a frame 4 bigger, list its direct callees'
+   bodies in src/ and look for CVec2 / double / CONV_ALIGN_NEED in the ones that do NOT match; the game's callee is
+   not W when the game's caller does not pad. The reverse (a pad the game has and ours lacks) is the same check.
+2. **Eager `add esp,N` after every cdecl call, deferred in the game, is the same kind of context difference.**
+   ShowDiscError 0x214B0 (link 63): ours cleans the stack after each wsprintfW / RwObjectRelease, the game defers.
+   Callee-removal relinks on scratch copies (one call removed each): without D3DDevice_Clear 0x34C2E0 the deferral
+   is back, without the two DrawFontString 0x1C1250 calls too; removing RenderWater, HudBeginBatch, Set2DMode,
+   Flush2D, HudEndBatch or HudFontTextWidth changes nothing. So the eager clean-up needs BOTH d3d8ltcg's Clear and
+   DrawFontString among the callees. Open: which of the two our link treats differently from the game's (Clear is
+   library code; DrawFontString scores 0 in the link). Not a source form of ShowDiscError.
+3. **Negative, 0x14170 DrawDebugString's pad** (g19 / f38ab's open case): not the `(double)` sprintf arguments of
+   its caller AppCallback14470 0x14470. With the three sprintf calls written without the cast, and with them
+   removed altogether (relinks f41a_x2 / x3), the pad stays.
+4. **Negative, 0x2AEA0 ReceiveSnapshot's memcpy operand loads** (link 2: the game loads the source pointer, then
+   the destination; ours the reverse): `src` in a local, and size / src / dst all in locals in the game's order:
+   same rows. An unrelated object added early on the link line that only reads g_snapshotInData did not move the
+   two loads and flipped the function's OTHER load pair (base / size: 2 -> 7). The order follows the link's symbol
+   numbering, not the source: a layout flipper (f38a), leave it.
+5. **D3D::BlockOnTime 0x351770** (root of 0x3BFB0, 0x3D500, 0x1C8DA0: game time=EAX + one push, ours two pushes):
+   the body is the same code with `time` loaded from the stack into EDI. Our link holds the game's four game-code
+   callers (0x322F3 BuildEffectDome, 0x3C029, 0x3D57C, 0x3D5FD: the inlined Lock2 / LockRect bodies) and the same
+   library callers, plus library functions nobody calls (D3DDevice_Reset, _PersistDisplay, _SetTile, ..:
+   `/OPT:NOREF`). A relink with `/OPT:REF` (`B3_LTCGFULL_LINKFLAGS=-OPT:REF`) drops those dead callers and
+   BlockOnTime still takes `time` on the stack: the dead library callers are not the cause. `/OPT:REF` as a whole is
+   +3 (the ICF twins 0x6E730, 0x6EEE0, 0x1B3190) -6 (0x2D4B0, 0xFC3D0, 0x16C370, 0x16C390, 0x1A9930, 0x1AD5E0).
+   Open; BuildEffectDome 0x32020 is the one game-code caller that does not match (354).
+6. **tools/ltcgfull.py "ambiguous"** = the annotation's symbol substring matches two symbols in the whole-program
+   map. 0x115C0 `??XCVec4@@` and 0x11610 `??DCVec4@@` also matched the CVec4-operand overloads; with the float
+   overloads' full decoration (`??XCVec4@@QAE?AU0@M@Z`, `??DCVec4@@QBE?AU0@M@Z`) both score 0 in the link.
 

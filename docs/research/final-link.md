@@ -2081,5 +2081,56 @@ Merge items (src, not done: declaration mismatches that keep a second mangling u
   build/esc698_ltcgfull_libs.json (3369). `--order file:config/ltcgfull_order.txt` is an opt-in experiment.
 - (w5d) config/ltcgfull_native_pins.cpp pins library-internal conventions the game's native callers fix (D3D::MakeRequestedSpace 0x3518E0 stays stdcall with two pushes): RenderBloom 1211 -> 969, CompositeView 1204 -> 1028, DrawLightTrails 651 -> 461, count unchanged (3373). `$B3_LTCGFULL_LINKFLAGS` adds link flags for experiments. RenderBloom's remaining gap: the game calls D3DDevice_End at all three sites where ours inlines it (a per-site inliner decision; global -inlT <= 52 fixes it but loses 200+), SetRenderTargetFast's EBX param lost through 0x1AE6F0's CVec4 (docs/research/batches/w5d.md).
 - Details: ltcg-matching.md "esc692: one cut inside the hub's forwarder; unread params as one-member PODs; the 2D callback tables; dead-asm stack pins (2026-11-17)".
+- (f41a) A link-only 4-byte frame pad can be a NONMATCHING callee draft's CVec2 (0x195DD0 -> caller 0x194EE0 17 -> 0
+  with an unaligned 2-float struct); 0x214B0's eager `add esp` needs both D3DDevice_Clear and DrawFontString among its
+  callees; D3D::BlockOnTime's all-stack convention is not caused by the dead library callers `/OPT:NOREF` keeps;
+  0x115C0 / 0x11610 "ambiguous" was the annotation name. ltcg-matching.md "f41a: a callee draft's CVec2 pads its
+  caller in the whole-program link (2026-11-27)".
+
+## f41b: library functions by their library names; what flips D3D::BlockOnTime (2026-11-27)
+
+Snapshot build/ltcgfull_f41 (3533). Report: docs/research/batches/f41b.md. Scratch tools: build/agent_f41b/.
+
+- **A CIL-library function called under a stand-in name is an opaque cdecl call in the whole-program link.**
+  `void D3D_DestroyResource(D3DResource *)` (render2d_006.cpp, radialblur.cpp, render_006.cpp) is unresolved there:
+  `push eax; call; add esp,4` where the game has `call 0x34C750` with the resource in EDI. Declared by the library
+  name, `namespace D3D { void __stdcall DestroyResource(D3DResource *res); }`
+  (`?DestroyResource@D3D@@YGXPAUD3DResource@@@Z`, d3d8ltcg:resource.obj), the call binds to the library's CIL
+  function and gets its LTCG convention: Present2D 0x1C6B30 link 46 -> 0 (relink f41b_r2, 0 lost), and the same
+  edit in a scratch copy of radialblur.cpp gives ResetBlurDeviceState 0x31800 (relink f41b_r3). The harness stand-in
+  takes the same name. Check: build/agent_f41b/unreslib.py lists unresolved function symbols of link.log whose
+  symbols.csv address lies in the D3D / XGRPH sections (1 row left: D3D_DestroyResource from render/).
+- **The convroots `ebx(fwd ..CgsIDToString)` roots are a tool artefact.** CgsIDToString 0x1AECC0 reads EBX after
+  `call __aulldvrm` 0x24B1E0, which returns the remainder's high half there. In our link the helper is unresolved
+  (0x10000000), so convprobe sees EBX read before any write and reports an EBX parameter, and every forwarder above
+  it (GetTrackPath 0x1574F0, CTrackAudio::Func_1513E0, CgsIDToTrimmedString 0x1AED30) inherits it. All four score 0
+  against the game. convroots.py should treat `__aulldvrm` / `__alldvrm` as writing EBX (merge item).
+- **ICF-only rows**: 0x6E730, 0x6EEE0 (esc692) and InstallRwFileSystem 0x1B3190 (DvdFGets / DvdFFlush both fold
+  into the game's 0x24B90 `xor eax,eax; ret`) agree instruction for instruction; only `B3_LTCGFULL_ICF=1` matches
+  them. 0x7A030 is a scorer artefact: the loop end `&g_fe_4D4960[2]` is g_onlineSetup's address 0x4D4968 in the
+  game and lands on g_fe_570D40 in our data layout.
+- **D3D::BlockOnTime 0x351770 (time in EAX in the game, both arguments pushed in our link; root of
+  CPackedTexture::Unfixup 0x1C8DA0, CreateTiledSurface 0x3D500, CreateShape 0x3BFB0 through D3D::BlockOnResource
+  0x351B50 ECX vs EAX) depends on which library members the link pulls.** BlockOnTime -> SetFence 0x351490 ->
+  MakeRequestedSpace 0x3518E0 -> BlockOnTime is a recursive cycle (R1: one member keeps the declared convention).
+  Sublinks of cg1__movie__movie_003.obj + the CIL libraries (build/agent_f41b/sub.py; ebxhunt's sublinks carry no
+  d3d8ltcg.lib):
+  - no native objects: BlockOnTime takes EAX, MakeRequestedSpace stays stdcall, Unfixup scores 0: the game's state,
+    with no pin at all;
+  - nativerefs.obj present: BlockOnTime stdcall, Unfixup 2. Each of the 60 table rows alone leaves the game's state
+    except `_D3DDevice_Swap@4`, `_XGSetTextureHeader@36` and `_XGSetPaletteHeader@12`: the rows that pull library
+    members the sublink does not otherwise have (present.obj / pshader.obj / shadersnapshot.obj; xgraphicsltcg
+    header.obj). A member that has nothing to do with BlockOnTime (header.obj) flips it, so the cause is the
+    module set or order LTCG walks, not a caller of the cycle;
+  - with Swap referenced and no pin, MakeRequestedSpace turns custom (first size in EAX): w5d's pin
+    (config/ltcgfull_native_pins.cpp) repairs a symptom of the same flip;
+  - did not restore the game's state with Swap referenced: the native object first / before the libraries, the
+    libraries first on the command line, the table reversed (the member order in the image does change: it follows
+    the order of first references), a pin on D3D::SetFence, a CIL root calling D3DDevice_BeginPush before or after
+    the libraries.
+  The game's member order by address is clear, resource, d3dbase, .., drawprim, present, texture, pusher,
+  dxgcreate, .., state, .., lazy. Next step: extract d3d8ltcg.lib's members and link them as explicit objects in
+  that order (tools/relink.py link line), then drop the MakeRequestedSpace pin; expected to move 0x1C8DA0, 0x3D500,
+  0x3BFB0 and the D3D section's size together.
 
 

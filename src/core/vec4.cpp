@@ -37,10 +37,13 @@ HEADER_INLINE(void CVec4::SetY(float a))
 // FUNCTION: 0x00011570 ??GCVec4@@
 HEADER_INLINE(CVec4 CVec4::operator-() const)
 
-// FUNCTION: 0x000115c0 ??XCVec4@@
+// f41a: the names carry the float overload's signature (`@M@Z`): the whole-program link also holds the CVec4
+// overloads (??XCVec4@@QAE?AU0@ABU0@@Z in radialblur's object, ??DCVec4@@QBE?AU0@ABU0@@Z), which made the short
+// names "ambiguous" in tools/ltcgfull.py.
+// FUNCTION: 0x000115c0 ??XCVec4@@QAE?AU0@M@Z
 HEADER_INLINE(CVec4 CVec4::operator*=(float s))
 
-// FUNCTION: 0x00011610 ??DCVec4@@
+// FUNCTION: 0x00011610 ??DCVec4@@QBE?AU0@M@Z
 HEADER_INLINE(CVec4 CVec4::operator*(float s) const)
 
 // FUNCTION: 0x00011640 ?Normalise@CVec4@@

@@ -2497,9 +2497,24 @@ static __forceinline void MvpScorePoints(char *p, int pts)
     }
 }
 
+// f41a: the near-miss test's 2D vector, WITHOUT core/vec2.h's 8-byte alignment. With the aligned class the
+// whole-program link made 0x195DD0 a NEED callee and its caller DetectAndScoreNearMiss 0x194EE0 padded its frame by
+// 4 (`sub esp,0x10`; the game `sub esp,0xc`: link score 17 -> 0, relink f41a_x1). 0x195DD0's own code is the same
+// with either type (707 in the link both ways; its `and esp,-16` comes from the CVec4 difference).
+struct SNearVec2
+{
+    float x, y;
+
+    SNearVec2() {}
+    SNearVec2(float ax, float ay) : x(ax), y(ay) {}
+    SNearVec2 operator+(const SNearVec2 &o) const { SNearVec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
+    SNearVec2 operator-(const SNearVec2 &o) const { SNearVec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+    SNearVec2 operator*(float s) const { SNearVec2 r; r.x = x * s; r.y = y * s; return r; }
+};
+
 // FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al;
 // esc467 1165 -> 707: rewritten in the game's forms: the height test on a CVec4 difference (subps, .y from the
-// stack), every box half/centre/axis/corner/edge vector a CVec2 operator temporary (copied out through integer
+// stack), every box half/centre/axis/corner/edge vector a SNearVec2 operator temporary (copied out through integer
 // registers), the margin re-read for the final test, the edge-test arms in the game's order. Left: the game copies
 // `centre` into its own slot pair ([esp+0x18]) and reads it from memory in the transforms; ours keeps it in XMM and
 // uses ESI for one copy-out (push esi); frame 0x4c vs 0x50. w18d, no change (707): the game's order is half.x first
@@ -2510,7 +2525,6 @@ static __forceinline void MvpScorePoints(char *p, int pts)
 // shape, 7 of the 8 jumps agree.)
 // 2D (x/z) test of the racer's model box against the traffic car's: within +-4 m of height, and the closest
 // corner/edge distance under g_nearTrafficMargin.
-#include "core/vec2.h"
 #define NM_F(b, o) (*(const float *)((b) + (o)))
 bool DetectNormalNearMiss(char *p, char *tc)
 {
@@ -2519,20 +2533,20 @@ bool DetectNormalNearMiss(char *p, char *tc)
     if (d4.y > 4.0f || -4.0f > d4.y)
         return false;
     const char *mb = *(char **)(r + 0x50);                     // the racer's model: box max +0xE80, min +0xE90
-    CVec2 half = (CVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - CVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98))) * 0.5f;
-    CVec2 centre = half + CVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
-    CVec2 own(centre.x * NM_F(r, 0x10) + centre.y * NM_F(r, 0x30) + NM_F(r, 0x40),
+    SNearVec2 half = (SNearVec2(NM_F(mb, 0xE80), NM_F(mb, 0xE88)) - SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98))) * 0.5f;
+    SNearVec2 centre = half + SNearVec2(NM_F(mb, 0xE90), NM_F(mb, 0xE98));
+    SNearVec2 own(centre.x * NM_F(r, 0x10) + centre.y * NM_F(r, 0x30) + NM_F(r, 0x40),
               centre.y * NM_F(r, 0x38) + NM_F(r, 0x18) * centre.x + NM_F(r, 0x48));
-    CVec2 B(half.y * NM_F(r, 0x30), NM_F(r, 0x38) * half.y);  // own half axes (row 2, row 0)
-    CVec2 A(NM_F(r, 0x10) * half.x, NM_F(r, 0x18) * half.x);
+    SNearVec2 B(half.y * NM_F(r, 0x30), NM_F(r, 0x38) * half.y);  // own half axes (row 2, row 0)
+    SNearVec2 A(NM_F(r, 0x10) * half.x, NM_F(r, 0x18) * half.x);
     const char *tb = *(char **)(tc + 0xB0);
-    CVec2 thalf = (CVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - CVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98))) * 0.5f;
-    CVec2 tcentre = thalf + CVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
-    CVec2 C(NM_F(tc, 0x70) * thalf.x, NM_F(tc, 0x78) * thalf.x);   // traffic half axes
-    CVec2 D(thalf.y * NM_F(tc, 0x90), NM_F(tc, 0x98) * thalf.y);
-    CVec2 tw(NM_F(tc, 0x70) * tcentre.x + tcentre.y * NM_F(tc, 0x90) + NM_F(tc, 0xA0),
+    SNearVec2 thalf = (SNearVec2(NM_F(tb, 0xE80), NM_F(tb, 0xE88)) - SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98))) * 0.5f;
+    SNearVec2 tcentre = thalf + SNearVec2(NM_F(tb, 0xE90), NM_F(tb, 0xE98));
+    SNearVec2 C(NM_F(tc, 0x70) * thalf.x, NM_F(tc, 0x78) * thalf.x);   // traffic half axes
+    SNearVec2 D(thalf.y * NM_F(tc, 0x90), NM_F(tc, 0x98) * thalf.y);
+    SNearVec2 tw(NM_F(tc, 0x70) * tcentre.x + tcentre.y * NM_F(tc, 0x90) + NM_F(tc, 0xA0),
              NM_F(tc, 0x98) * tcentre.y + NM_F(tc, 0x78) * tcentre.x + NM_F(tc, 0xA8));
-    CVec2 d = tw - own;
+    SNearVec2 d = tw - own;
     if (Sqrt(thalf.x * thalf.x + thalf.y * thalf.y) + Sqrt(half.x * half.x + half.y * half.y) + g_nearTrafficMargin <
         Sqrt(d.x * d.x + d.y * d.y))
         return false;
@@ -2540,25 +2554,25 @@ bool DetectNormalNearMiss(char *p, char *tc)
     if (0.0f > d.x * B.x + d.y * B.y) { B.x *= -1.0f; B.y *= -1.0f; }
     if (d.x * C.x + d.y * C.y >= 0.0f) { C.y *= -1.0f; C.x *= -1.0f; }   // its axes towards us
     if (d.x * D.x + d.y * D.y >= 0.0f) { D.x *= -1.0f; D.y *= -1.0f; }
-    CVec2 v = ((D + C) - (B + A)) + d;                         // nearest corner to nearest corner
+    SNearVec2 v = ((D + C) - (B + A)) + d;                         // nearest corner to nearest corner
     float best = v.x * v.x + v.y * v.y;
     float e = v.x * D.x + v.y * D.y;
     if (e >= 0.0f) {
         e = e / (D.x * D.x + D.y * D.y);
-        CVec2 w = v - D * e;
+        SNearVec2 w = v - D * e;
         float d2 = w.y * w.y + w.x * w.x;
         if (best > d2) best = d2;
     } else {
         float f = v.x * C.x + v.y * C.y;
         if (f >= 0.0f) {
             f = f / (C.x * C.x + C.y * C.y);
-            CVec2 w = v - C * f;
+            SNearVec2 w = v - C * f;
             float d2 = w.y * w.y + w.x * w.x;
             if (best > d2) best = d2;
         }
     }
     {
-        CVec2 w;
+        SNearVec2 w;
         float g = v.x * B.x + v.y * B.y;
         if (0.0f > g) {
             g = g / (B.x * B.x + B.y * B.y);
