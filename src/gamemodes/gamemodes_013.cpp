@@ -1751,6 +1751,7 @@ void SyncSnapshotToSession()
     int numRemote = g_snapshot.hdr.numRemote;
     int numLocal = g_snapshot.hdr.numLocal;
     bool changed = false;
+    CONV_EXPOSE(changed);          // f43k: the game keeps changed in the byte [esp+0xb] (stores 0x2AF36 / 0x2AF4F / 0x2AF8A)
     if (s->numLocal != numLocal || s->numRemote != numRemote || 0 != s->fB0) {
         changed = true;
         s->numLocal = numLocal;
@@ -2145,6 +2146,7 @@ bool __stdcall Func_2A180(CModeCOnline *mode)
     }
     g_netSession.Func_FCE80(1);
     int numPlayers = g_netSession.m_numPlayers;
+    CONV_EXPOSE(numPlayers);            // f43k: numPlayers lives in [esp+0x10] (stored 0x2A235, reloaded 0x2A32E; the note above)
     int self = g_netSession.m_localPlayerId;
     if (g_5A376C) {
         mode->m_58 = g_5A3764;

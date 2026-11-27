@@ -133,7 +133,7 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING w27a 178 -> 134: SResultStyle's +0x10/+0x18/+0x2C pairs are CVec2 and +0x24
+// FUNCTION: 0x000759f0 (NONMATCHING f43k 134 -> 79: CONV_EXPOSE(score), the score lives in [esp+0x18] (the memory-resident form the notes below describe); w27a 178 -> 134: SResultStyle's +0x10/+0x18/+0x2C pairs are CVec2 and +0x24
 // an int (the game copies them as dwords, +0x20 as a float, and builds +0x10 through a CVec2 temporary; the
 // frame is the game's 0x24 now), the name arm stores text before the pivot and the callbacks a, c, b; g_session
 // read into a local before the score (game: EDI, loaded at 0x75A75); BEHAVIOUR FIX: Func_ECB60 gets
@@ -183,6 +183,7 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     void *session = g_session;
     {
         int score = SessionInt(mode, 0xF8);
+        CONV_EXPOSE(score);             // f43k: the game keeps the score only in [esp+0x18] (0x75B37 store, 0x75B3E reload for the compare)
         if (score < SessionInt(session, 0x18))
             score = SessionInt(mode, 0xF8);
         else if (g_onlineBoard[0].m_used)

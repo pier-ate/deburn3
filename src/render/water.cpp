@@ -1184,6 +1184,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
     char *cam = gm + 0xA50;
     char *texProj = gm + 0x620;
     int face = 0;
+    CONV_EXPOSE(face);                  // f43k: the game counts faces in [esp+0x18] (0x401F1 inc / 0x401F9 store)
     do {
         SetCubeFaceView(probe, eye, face);
         memcpy(view, faceView, 0x40);

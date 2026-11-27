@@ -4,6 +4,7 @@
 #include "assets/skeldebug.h"
 
 // FUNCTION: 0x00116e30  (NONMATCHING: k kept in a register in the first inner loop where the game spills it to [esp+0x2c], so every slot sits 4 higher; esc403: score 145; esc509: 96 = the pending triangle indexed straight off tris[slot] (a `CDebugTriList &list` local stopped VC folding v's +0x30 into the index: 145 -> 119) and the g/a stores inside an `if (i < numTriCars)` guard over a do-while (the game stores them after the jbe guard; 119 -> 96); a for loop under an if guard: 160; k declared once per car: no change)
+// f43k (96, nothing kept): CONV_EXPOSE(q) in the first loop gives 66 but only by parking q (stored 0x2c) in the slot where the game keeps k (edx after the div, 0x116F5F); a coincidence, not the game's variable.
 // f10a (96, nothing kept): the k spill is not reached by the loop's spelling: k stepped in the for increment,
 // a `next` local copied into k at the top, unsigned j, q before p, `k++; k %= 3`, `k = (j + 2) % 3`: 96 each;
 // k stepped before Draw: 143.

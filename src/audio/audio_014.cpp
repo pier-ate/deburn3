@@ -1912,7 +1912,7 @@ static __forceinline float AmbSlotCarSpeed(int slot)
     return p.Length();
 }
 
-// FUNCTION: 0x00146fa0 (NONMATCHING w19c 121 -> 91 (53 with the volatile dead byte of (2), not kept: volatile only where it is the one matching form): (1) the speed helper takes the SLOT and reads `g_slotCars[slot].car->velocity` itself: the game's
+// FUNCTION: 0x00146fa0 (NONMATCHING f43k 91 -> 71: CONV_EXPOSE(k), the game stores k to [esp+0x2c] and reloads it into xmm1 (0x14726B/71; w stays in a register); w19c 121 -> 91 (53 with the volatile dead byte of (2), not kept: volatile only where it is the one matching form): (1) the speed helper takes the SLOT and reads `g_slotCars[slot].car->velocity` itself: the game's
 // reload of [car+0xB0] for the speed test (121 -> 91; passing `car` or a non-const car was CSE'd to a second store of vel's load at
 // entry, 121); (2) tried: the game's dead byte at [esp+0x17] as `MATCH_VOLATILE bool ahead = false; if (toward > 0) ahead = true;` before
 // UpdateParamsC (-> 67 as `= toward > 0`, 53 as the if form with the game's `mov byte,0 / jbe / mov byte,1`). Left: the speed test's
@@ -1991,6 +1991,7 @@ void CAmbientSlot::UpdateSlot(float level)
         } else {
             if (AmbSlotCarSpeed(r->slot) > 15.0f) {
                 float k = ClampF((100.0f - dist) * 0.01f, 0.0f, 1.0f);
+                CONV_EXPOSE(k);         // f43k: the game stores k to [esp+0x2c] and reloads it (0x14726B)
                 float w = k * k;
                 if (level > 0.5f)
                     w = w * w;
