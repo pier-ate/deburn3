@@ -938,10 +938,8 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
 {
     CONV_ALIGN16_OBJ();
     rec.m_00.v = tmpl.m_00.v;
-    *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
-    *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
-    *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
-    *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+    *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
+    *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
     rec.m_20.v = tmpl.m_20.v;
     *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
     *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
@@ -953,7 +951,7 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
     rec.m_4c = tmpl.m_4c;
 }
 
-// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING w49q 353 -> 130: (1) the header blocks store `rec.m_text = strings[..]` BEFORE the centre ints m_30/m_34 and test `rec.m_text` afterwards: the game reloads the text from memory after the two intervening stores (353 -> 142); (2) the rank rows indexed (`g_fe_56C850[i][0]`, `kBoardRankIds[i - 1]`, do-while on the separate counter n) instead of walked row/step/id pointers: stores to indexed globals keep the template loads in registers (142 -> 136); (3) the three Func_ECB60 CVec2 locals declared size, zero2, anchor (emit order is the reverse of declaration; 136 -> 130). Left: the loop's pointer bases (game row+0x18 / step->c, ours row+0x14 / step->b) and the register/schedule of the loop's template loads (game reloads edi/ebx at the back edge), a=EAX/b=ECX swapped at the ECB60 call. Older: esc474 401 -> 353: the tail's screen-rect/ECB60 locals in their own block (frame 0x24 now equal: function-scope locals never share slots with the loop's), the template's m_40 copied as a float (the game's `movss xmm3,[0x56d890]`, kept in XMM3 across all four copies; the header's int m_40 is right for operator= 0x75950); fieldcheck's [eax+8] vs [eax+0xc] at +0x4b1 is NOT a wrong field: the game's loop pointer is row+0x18, ours row+0x14, every offset is shifted by 4 (m_20 both); ALIGN_NEED in the three callee stand-ins changed nothing (the function is entered aligned, so the provider rule does not apply; the dead CONV_ALIGN16_OBJ stays); left: which template fields are held in registers (game esi/edi/ebx = +0x10/+0x14/+0x18 and ecx = +0x38, ours +0x10/+0x14/+0x1c/+0x38) and the copy schedule; earlier notes: ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; was frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
+// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING f43d 130 -> 119: the rank loop's bases are the game's now: CopyCellRecordNA copies m_10 / m_18 as CVec2 pairs (record base row + 0x18, f42h's rule), `step->c = (int)row` is the LAST step store in the source (base step->c; the store is still emitted before a / b), and the ids are walked by a pointer stepped as the body's last statement (the game's `mov edx,[esp+0x18]; add edx,4; mov [esp+0x18],edx`; `*id++` in the index 123, `id++` after the m_30 store 127); tried and worse: `(int)g_fe_56C850[i]` for c (125), the template's m_40 copied last (208), f43b's sweep best `step->b` above the colour store (127 on the old body); left: the register-held template stores m_00 / m_18 / m_10 / m_20 sit right after the m_1c store in the game, ours behind the whole EDI chain with m_00 through the `lea edx` row pointer; the count in EDX (ours EAX). w49q 353 -> 130: (1) the header blocks store `rec.m_text = strings[..]` BEFORE the centre ints m_30/m_34 and test `rec.m_text` afterwards: the game reloads the text from memory after the two intervening stores (353 -> 142); (2) the rank rows indexed (`g_fe_56C850[i][0]`, `kBoardRankIds[i - 1]`, do-while on the separate counter n) instead of walked row/step/id pointers: stores to indexed globals keep the template loads in registers (142 -> 136); (3) the three Func_ECB60 CVec2 locals declared size, zero2, anchor (emit order is the reverse of declaration; 136 -> 130). Left: the loop's pointer bases (game row+0x18 / step->c, ours row+0x14 / step->b) and the register/schedule of the loop's template loads (game reloads edi/ebx at the back edge), a=EAX/b=ECX swapped at the ECB60 call. Older: esc474 401 -> 353: the tail's screen-rect/ECB60 locals in their own block (frame 0x24 now equal: function-scope locals never share slots with the loop's), the template's m_40 copied as a float (the game's `movss xmm3,[0x56d890]`, kept in XMM3 across all four copies; the header's int m_40 is right for operator= 0x75950); fieldcheck's [eax+8] vs [eax+0xc] at +0x4b1 is NOT a wrong field: the game's loop pointer is row+0x18, ours row+0x14, every offset is shifted by 4 (m_20 both); ALIGN_NEED in the three callee stand-ins changed nothing (the function is entered aligned, so the provider rule does not apply; the dead CONV_ALIGN16_OBJ stays); left: which template fields are held in registers (game esi/edi/ebx = +0x10/+0x14/+0x18 and ecx = +0x38, ours +0x10/+0x14/+0x1c/+0x38) and the copy schedule; earlier notes: ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; was frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
 // Lays the leaderboard screen's widgets out: the cell sizes, the header row (four prompts, the
 // rank labels in column 0 of the rows below) and the panel (Func_ECB60 + Func_ED6C0).
 void __stdcall Func_89330(C_vt_003ABEA4 *screen)
@@ -1029,21 +1027,24 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
     if (count > 1) {
         // Rows indexed (not walked by pointers): VC then knows the stores go to g_fe_56C850 / g_fe_467760 and keeps
         // the template loads of the four header blocks (w49q: 142 -> 136; the game keeps them in registers).
+        // The ids are a walked pointer stepped last, and step->c is the last step store (f43d: the game's bases).
         CVec2 zero(0.0f, 0.0f);
         int n = count - 1;
         int i = 1;
+        const int *id = kBoardRankIds;
         do {
             CFeTextRecord *row = &g_fe_56C850[i][0];
             SFeStep *step = &g_fe_467760[i][0];
             CopyCellRecordNA(*row, g_fe_56D850);
-            row->m_text = (const char *)g_textBank->strings[kBoardRankIds[i - 1]];
+            row->m_text = (const char *)g_textBank->strings[*id];
             *(int *)&row->m_30 = *(const int *)&zero.x;
             *(int *)&row->m_34 = *(const int *)&zero.y;
-            step->c = (int)row;
             *(float *)&row->m_40 = 35.0f;
             row->m_20.v = g_feCaptionColour.v;
             step->a = (int)DrawFeCellFitA;
             step->b = (int)FeDrawCellTextA;
+            step->c = (int)row;
+            id++;
             i++;
         } while (--n);
     }

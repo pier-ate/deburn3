@@ -45,12 +45,29 @@ public:
     // class two layouts: the whole-program link keeps one and both callers lost the forwarding.
     __forceinline void SetModeForwarded(int mode) { SetModeAs<int>(mode); }
 
+    // (f43d) The copy that reads the mode twice before the store: `old` is set after `restarted` and the
+    // "no change" test reads the member again (`if (m_mode == mode) return;`, as the out-of-line 0x154110
+    // does with its `cmp eax,[esi+0x5F8]`), both as plain int reads, so they are one load whose value is
+    // copied into old's register: `mov eax,[m_mode]; cmp eax,edi; mov byte [restarted],0; mov esi,eax` ..
+    // `lea eax,[esi-1]` for the switch (0x871D0 SetMode(0), 0x787C0 SetMode(3)). SetMode's single read gives
+    // `dec eax` and no copy (0x14860, 0x14D80, 0x67880, 0x6C280, 0x8D790 MATCH with it). The later tests
+    // stay volatile reads.
+    __forceinline void SetModeReread(int mode) { SetModeAs2<MATCH_VOLATILE int, 1>(mode); }
+
     // TMode = how the body reads and writes m_mode (MATCH_VOLATILE int, or int).
-    template <typename TMode> __forceinline void SetModeAs(int mode)
+    template <typename TMode> __forceinline void SetModeAs(int mode) { SetModeAs2<TMode, 0>(mode); }
+
+    // kReread = 1: SetModeReread's two plain reads (the conditions on it fold in the front end, so the
+    // kReread = 0 body is the old single-read one).
+    template <typename TMode, int kReread> __forceinline void SetModeAs2(int mode)
     {
         TMode &m_mode = (TMode &)this->m_mode;
-        int old = m_mode;
+        int old;
+        if (!kReread)
+            old = m_mode;
         bool restarted = false;
+        if (kReread)
+            old = *(int *)&this->m_mode;
         bool stopB = true;
         bool stopA = stopB;
         float fade;
@@ -66,7 +83,7 @@ public:
         }
         m_fade = fade;
         g_musicFlag_40FBAE = (mode == 5 || mode == 6);
-        if (old == mode)
+        if (kReread ? *(int *)&this->m_mode == mode : old == mode)
             return;
 
         m_mode = mode;

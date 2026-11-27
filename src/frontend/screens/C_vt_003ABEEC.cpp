@@ -100,6 +100,9 @@ static __forceinline int ActivateMax(int a, int b)
 // match row for row (only the first Slot38 site and the jump offsets it shifts differ). Two more forms of that site, both
 // 73: the call through the unused ActivateSessionBool(mode, 0x98) helper, and `bool slot38 = g_session && mode &&
 // mode->Slot38(); if (!slot38)`.
+// f43d (73, unchanged): f42j's named session local (`void *session = g_session;`) with the mode read twice through it is
+// esc533's 71 form (ECX load, then `mov eax,ecx` for the vtable read: not the game's single read); with the mode
+// assigned inside the condition (`(mode = ..) != 0 && mode->Slot38()`) 73 again (EAX reused, `mov ecx,eax`).
 // Makes the screen current and builds its menu: the local mode lists seven fixed captions, the other
 // mode builds the action table (the third row only in a running series, the last caption by session
 // state), captions the title (in the two-player crash setup with the local player's number), lays the list
