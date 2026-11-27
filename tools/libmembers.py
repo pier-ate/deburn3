@@ -84,7 +84,10 @@ def extract(rows=None, cache=None):
 
 
 def is_member_line(line):
-    return os.path.normcase(CACHE) in os.path.normcase(line.strip().strip('"'))
+    # any checkout's build/libmembers/ cache, not only this one's: a snapshot linked in another worktree (e.g. a
+    # clean-HEAD run) names its own copies, and a relink must not add a second set (f42b: LNK1179 in xgmath.obj)
+    p = os.path.normcase(line.strip().strip('"')).replace("\\", "/")
+    return "/build/libmembers/" in p or p.startswith("build/libmembers/")
 
 
 def expand_lines(lines, objs_by_lib):
