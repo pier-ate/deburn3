@@ -487,7 +487,13 @@ def _imm_at(b, sec_va, i, value):
 def _pick(syms, objof, name, src):
     cand = [s for s in syms if name in s]
     if len(cand) > 1:   # same name in several TUs (overloads, header inlines): prefer this TU's own copy
-        own = [s for s in cand if objof.get(s) == os.path.basename(_obj_path(src))]
+        mine = os.path.basename(_obj_path(src))
+
+        def is_own(o):
+            # relink.py renames a replaced / added object rep_<stem>__<obj> / add_<stem>__<obj> (f43a / f43b: a
+            # name-only annotation went "ambiguous" once its TU was replaced)
+            return o == mine or (o is not None and o.startswith(("rep_", "add_")) and o.endswith("__" + mine))
+        own = [s for s in cand if is_own(objof.get(s))]
         cand = own or cand
     return cand
 
