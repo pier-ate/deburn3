@@ -42,7 +42,8 @@ t5: config/data_native.csv (name,address,note) lists globals defined in a NATIVE
 data stand-in (data_standins: datadefs.standin writes native_*.cpp, compiled without /GL, linked last; never exported).
 LTCG then cannot see the definition, as in the game for a global only loaded by compiled code and written by native /
 undecompiled code: g_vehicleDb 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
-f41d: B3_LTCGFULL_LIB_MEMBERS=1 (opt-in; another baseline) links the CIL-library members of
+f41d: B3_LTCGFULL_LIB_MEMBERS (default 1 since 2026-11-27, baseline build/ltcgfull_f42 3542; =0 is the old recipe,
+another baseline) links the CIL-library members of
 config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
 globals.obj last: the CIL module order that gives D3D::BlockOnTime 0x351770 the game's time-in-EAX convention
 (+0x1C8DA0 +0x3BFB0 +0x3D500, 0 lost; final-link.md "f41d"). A member still pulled from a library is reported.
@@ -488,7 +489,7 @@ def link(objs, exports):
     # match. $B3_LTCGFULL_NATIVE_REFS=0 turns the exports off.
     libs = os.environ.get("B3_LTCGFULL_LIBS", DEFAULT_LIBS).split()
     extra_libs = "".join(f'"{lib}"\n' for lib in libs)
-    # (f41d) $B3_LTCGFULL_LIB_MEMBERS=1 (opt-in, another baseline): the CIL libraries' members the game holds
+    # (f41d) $B3_LTCGFULL_LIB_MEMBERS (default 1; =0 the old recipe, another baseline): the CIL libraries' members the game holds
     # (config/ltcgfull_lib_members.txt) are extracted and linked as explicit objects in front of their library.
     # Pulled from the library while references are resolved, the members give D3D::BlockOnTime 0x351770 the
     # declared stdcall instead of the game's time-in-EAX (its cycle with SetFence / MakeRequestedSpace is entered

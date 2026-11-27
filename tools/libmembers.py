@@ -34,7 +34,9 @@ CACHE = os.path.join(ROOT, "build", "libmembers")
 
 
 def enabled():
-    return os.environ.get("B3_LTCGFULL_LIB_MEMBERS", "0") == "1"
+    # default on since 2026-11-27 (build/ltcgfull_f42, 3542: the baseline); B3_LTCGFULL_LIB_MEMBERS=0 = the old
+    # recipe (members pulled from the libraries), another baseline
+    return os.environ.get("B3_LTCGFULL_LIB_MEMBERS", "1") == "1"
 
 
 def read_config(path=None):

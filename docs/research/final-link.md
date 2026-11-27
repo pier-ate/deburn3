@@ -2202,7 +2202,8 @@ library functions a sublink's game code calls, mkrefs.py = nativerefs subsets).
   compiler (which member of the BlockOnTime -> SetFence 0x351490 -> MakeRequestedSpace cycle keeps the declared
   convention) was not opened further; the good state is the one where MakeRequestedSpace is the member that stays
   declared, the bad one where BlockOnTime is.
-- **Recipe (opt-in, `B3_LTCGFULL_LIB_MEMBERS=1`; tools/libmembers.py, config/ltcgfull_lib_members.txt).** The
+- **Recipe (`B3_LTCGFULL_LIB_MEMBERS=1`, the default since 2026-11-27 with baseline build/ltcgfull_f42 = 3542 on a
+  clean HEAD; `=0` = the old recipe; tools/libmembers.py, config/ltcgfull_lib_members.txt).** The
   members the game's image holds (28 d3d8ltcg code members in the game's address order: clear, resource, d3dbase,
   pshader, vshader, surface, buffer, drawprim, present, texture, pusher, d3ddev, floatmath, pixeljar, math,
   dxgcreate, state, mp*, lazy, shadersnapshot, pushres, debug, combiner, enum; xgraphicsltcg header), xgmath, then
