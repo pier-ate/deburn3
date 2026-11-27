@@ -175,17 +175,8 @@ void BlurSlotSet(int slot, int id, int value)
     g_blurSlotValue[slot + id * 4] = value;
 }
 // 0x34C750: res=EDI (kept across the call: the game reads [res], calls out, then 0x34C700 with res again).
-static volatile unsigned g_destroySink, g_destroyKeep;
-void D3D_DestroyResource(D3DResource *res)
-{
-    unsigned keep = g_destroyKeep;      // more uses than res: takes ESI, so res is homed in EDI (keep-value form)
-    g_destroySink = *(volatile unsigned *)res + keep;
-    g_fp();
-    g_destroySink = (unsigned)res;
-    g_destroyKeep = keep + 1;
-    g_destroyKeep = keep + 2;
-    g_destroySink = keep;
-}
+// (f41c) The TU declares it by its library name D3D::DestroyResource; this link's d3d8ltcg.lib defines it (the
+// stand-in that stood here is gone).
 // esc336: g_flareNoZ, g_flareFade, g_rwXbStageTexture1 escaped again (esc305 had removed them; see g_d3dEscape).
 void *volatile harness_escape_c[] = { &g_flareFade, &g_flareAlpha, &g_flareNoZ, g_flareSunVerts, &g_rwXbStageTexture1, &g_pD3DDevice };
 // ---- 0x38200 (Mvp_TrailHistory) data: the game's globals it reads, with their real types ----

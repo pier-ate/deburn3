@@ -2133,4 +2133,35 @@ Snapshot build/ltcgfull_f41 (3533). Report: docs/research/batches/f41b.md. Scrat
   that order (tools/relink.py link line), then drop the MakeRequestedSpace pin; expected to move 0x1C8DA0, 0x3D500,
   0x3BFB0 and the D3D section's size together.
 
+## f41c: library names in render/, and what does not explain the mod/ref class (2026-11-27)
+
+Snapshot build/ltcgfull_f41 + HEAD's f41a / f41b files (null relink f41c_null2). Report: docs/research/batches/f41c.md.
+
+- **D3D::DestroyResource in render/ (landed).** f41b's rule applied to src/render/radialblur.cpp and
+  src/render/render_006.cpp: ResetBlurDeviceState 0x31800 link 69 -> 0 (relink f41c_r1 vs f41c_null2: +0x31800, 0
+  lost; f41b_r3's -0x1B64E0 did not happen with both render files in). A harness that links d3d8ltcg.lib
+  (`HARNESS-LINK: d3d8ltcg.lib`) must DROP its stand-in for the function: with the library name the stand-in is a
+  duplicate definition (LNK1169), and the real body gives the same score (radialblur 23/28, render_006 5/11, 0
+  changed).
+- **Other stand-in names still unresolved in the link** (list: `grep "unresolved external symbol" link.log`, the
+  `@@Y` rows): `D3D_SetVSConstNotInlineFast` 0x34F9A0 = `@D3DDevice_SetVertexShaderConstantNotInlineFast@12`
+  (render2d_006.cpp x3, fe3d.cpp, render/C_vt_003AB368.cpp; fastcall on both sides, every caller that harness-matches
+  also link-matches, so no MATCH to gain: tidy-up only), `SetScreenSpaceOffsetCall` 0x34E4E0 (water.cpp
+  RenderEnvCube, NONMATCHING), `Vec4LengthPlain` / `Vec4NegPlain` 0x13C10 (camera/C_vt_003AA0C4.cpp CFlowTimer::Update,
+  NONMATCHING: the real CVec4::Length exists, the stand-in name hides it in the link).
+- **Mod/ref class (0x15BEF0 Retarget after 0x13E50, 0x74C60 after 0x158920): three more refutations.**
+  (1) Store-to-load forwarding across the visible call is by type class, not by spelling: the m_68 read as
+  `*(unsigned *)&c->m_68`, the store as `*(void **)&c->m_68 = (void *)slot` or as a 4-byte struct assignment all keep
+  `slot` cached in EBX (45 / 45 / 48); only a float-typed store (`movss`) breaks the forwarding and gives the game's
+  re-read (34, wrong store instruction). So no integer spelling of the store or the load explains the re-read.
+  (2) CQuatPos::ToMatrix as an `extern inline` COMDAT defined in BOTH app_001 and camera/players (the caller's own
+  copy discarded by the linker): still cached (45). src/app/app_001.cpp's own header says 0x13B80-0x13EB0 are header
+  inlines placed at the head of the first module, so 0x13E50 probably is one, but a duplicate COMDAT does not hide
+  its summary. (3) g4's seven callee forms stand. Open: only a call the link cannot see reproduces it.
+- **0x14170 DrawDebugString pad:** `CONV_ALIGN16_OBJ()` (a dead CVec4) in the function gives `and esp,-16` (link
+  6 -> 31): esc651's "dead CVec4 switches alignment mode off" does not apply here. Reading of the game: the only
+  caller 0x14470 has an `and esp,-16` frame whose 16-aligned object is the live colour (four floats at [esp]), and
+  DrawFontString 0x1C1250 is an aligned-entry EBP frame (CVec2 locals); the game's DrawDebugString is simply not in
+  alignment mode (no pad, DrawFontString entered 0 mod 8), ours inherits alignment mode from 0x14470.
+
 

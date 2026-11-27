@@ -279,7 +279,9 @@ extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 extern void *g_pD3DDevice;              // 0x0035FB48
-void D3D_DestroyResource(D3DResource *res);    // 0x0034C750 (resource in EDI)
+// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
+// its library name so that the whole-program link binds it (f41b / f41c).
+namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
@@ -419,7 +421,7 @@ void FlushFlareC()
         unsigned int cnt = *r2 - 0x80000;
         *r2 = cnt;
         if ((cnt & 0x78ffff) == 0)
-            D3D_DestroyResource((D3DResource *)r2);
+            D3D::DestroyResource((D3DResource *)r2);
     }
     *(unsigned int *)(dev + 0xf98) = 0;
 }

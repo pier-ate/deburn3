@@ -823,7 +823,10 @@ void BlurSlotSet(int slot, int id, int value)
 }
 
 extern void *g_pD3DDevice;              // 0x0035FB48
-void D3D_DestroyResource(D3DResource *res);    // 0x0034C750 (resource in EDI)
+// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource in EDI under LTCG), declared by
+// its library name so that the whole-program link binds it (f41b / f41c: a plain `D3D_DestroyResource` stays
+// unresolved there, an opaque cdecl call).
+namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // FUNCTION: 0x00031800
 // Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
@@ -838,7 +841,7 @@ void ResetBlurDeviceState()
         indexBuffer[2] = *(unsigned int *)(device + 0x2c);
         unsigned int *boundBuffer = *(unsigned int **)(device + 0xf98);
         if (((*boundBuffer -= 0x80000) & 0x78ffff) == 0)
-            D3D_DestroyResource((D3DResource *)boundBuffer);
+            D3D::DestroyResource((D3DResource *)boundBuffer);
     }
     *(unsigned int *)(device + 0xf98) = 0;
     D3DDevice_SetStreamSource(0, NULL, 0);
