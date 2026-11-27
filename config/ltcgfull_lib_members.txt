@@ -1,0 +1,39 @@
+# (f41d) XDK CIL-library members linked as explicit objects when $B3_LTCGFULL_LIB_MEMBERS=1
+# (tools/libmembers.py; tools/ltcgfull.py and tools/relink.py read it). `<lib> <member as lib /list prints it>`.
+# The code members the game's image holds, in the game's address order (D3D section 0x34C2E0.., XGRPH 0x360A60..;
+# `python tools/libmembers.py --game-order <ltcgfull dir>`), plus xgmath.obj (our source calls XGMatrixMultiply /
+# XGMatrixRotationAxis out of line), then d3d8ltcg's globals.obj LAST. The order of the code members was neutral
+# in every sublink; the rule is that globals.obj is the last CIL module: an xgraphicsltcg member or a game object
+# after it gives D3D::BlockOnTime 0x351770 stdcall instead of the game's time-in-EAX (final-link.md "f41d").
+# Keep globals.obj the last row; add a member here when `python tools/libmembers.py --pulled <dir>` lists one.
+d3d8ltcg.lib obj\i386\clear.obj
+d3d8ltcg.lib obj\i386\resource.obj
+d3d8ltcg.lib obj\i386\d3dbase.obj
+d3d8ltcg.lib obj\i386\pshader.obj
+d3d8ltcg.lib obj\i386\vshader.obj
+d3d8ltcg.lib obj\i386\surface.obj
+d3d8ltcg.lib obj\i386\buffer.obj
+d3d8ltcg.lib obj\i386\drawprim.obj
+d3d8ltcg.lib obj\i386\present.obj
+d3d8ltcg.lib obj\i386\texture.obj
+d3d8ltcg.lib obj\i386\pusher.obj
+d3d8ltcg.lib obj\i386\d3ddev.obj
+d3d8ltcg.lib obj\i386\floatmath.obj
+d3d8ltcg.lib obj\i386\pixeljar.obj
+d3d8ltcg.lib obj\i386\math.obj
+d3d8ltcg.lib obj\i386\dxgcreate.obj
+d3d8ltcg.lib obj\i386\state.obj
+d3d8ltcg.lib obj\i386\mpcore.obj
+d3d8ltcg.lib obj\i386\mpintr.obj
+d3d8ltcg.lib obj\i386\mpdac.obj
+d3d8ltcg.lib obj\i386\mpmode.obj
+d3d8ltcg.lib obj\i386\mphal.obj
+d3d8ltcg.lib obj\i386\lazy.obj
+d3d8ltcg.lib obj\i386\shadersnapshot.obj
+d3d8ltcg.lib obj\i386\pushres.obj
+d3d8ltcg.lib obj\i386\debug.obj
+d3d8ltcg.lib obj\i386\combiner.obj
+d3d8ltcg.lib obj\i386\enum.obj
+xgraphicsltcg.lib obj\i386\header.obj
+xgraphicsltcg.lib obj\i386\xgmath.obj
+d3d8ltcg.lib obj\i386\globals.obj

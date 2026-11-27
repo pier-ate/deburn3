@@ -2164,4 +2164,70 @@ Snapshot build/ltcgfull_f41 + HEAD's f41a / f41b files (null relink f41c_null2).
   DrawFontString 0x1C1250 is an aligned-entry EBP frame (CVec2 locals); the game's DrawDebugString is simply not in
   alignment mode (no pad, DrawFontString entered 0 mod 8), ours inherits alignment mode from 0x14470.
 
+## f41d: the CIL module order decides D3D::BlockOnTime; library members as explicit link inputs (2026-11-27)
+
+Snapshot build/ltcgfull_f41 (3533). Report: docs/research/batches/f41d.md. Scratch: build/agent_f41d/ (sub.py =
+sublink with explicit members, runb.py = parallel variants, cyc.py = the cycle's entry shapes, libcalls.py =
+library functions a sublink's game code calls, mkrefs.py = nativerefs subsets).
+
+- **Rule: D3D::BlockOnTime 0x351770 has the game's convention (time in EAX, `ret 4`; MakeRequestedSpace 0x3518E0
+  stdcall `ret 8` with NO pin) exactly when d3d8ltcg's `globals.obj` is the last CIL module of the link that
+  matters.** A game object, xgraphicsltcg `header.obj` or `xgmath.obj` after it gives the other state (BlockOnTime
+  stdcall `ret 8`; MakeRequestedSpace first size in EAX unless pinned). The order of the modules in front of
+  globals.obj is neutral. The linker appends library members in the order it pulls them, so with the libraries on
+  the line the module order followed the order of first references: that is all of f41b's "member set" effect.
+- Evidence, sublinks of cg1__movie__movie_003.obj + all 60 nativerefs rows, no pin (G = the 28 d3d8ltcg code
+  members; good = the game's state):
+
+  | link inputs after the game object | state |
+  |---|---|
+  | libraries only, nativerefs (f41b's case; pulled: .., globals, .., header) | bad |
+  | libraries only, no native object (no header.obj pulled) | good |
+  | G explicit in the game's address order, header pulled from the library (lands after globals) | bad |
+  | G + header explicit, globals pulled (lands last): game order / alphabetical / reversed / our old pull order / members in front of the game object | good (5 of 5) |
+  | G, header, xgmath explicit, globals pulled | good |
+  | G, header, globals explicit in that order (t2) | good |
+  | globals, G, header (t3) / G, globals, header (t4) / G, header, globals, xgmath (t8) | bad |
+  | G without enum, header, globals, enum (t10: a d3d8ltcg member after globals) | good |
+  | G, header, globals explicit, then the GAME object (t13) | bad |
+  | globals.obj as the very last line of link.rsp, members pulled from the libraries (pulled members land after every command-line input) | bad |
+
+  Each of render/radialblur, render_004, render_010, render_014, water, shadow alone turned the "G + header
+  explicit" sublink bad: they call `_XGMatrixMultiply@12` / `_XGMatrixRotationAxis@12` out of line (libcalls.py),
+  which pulls xgmath.obj after globals.obj. That is why the first full relink with 29 explicit members changed
+  nothing, and why the nativerefs rows `_XGSetTextureHeader@36` / `_XGSetPaletteHeader@12` (header.obj) and
+  `_D3DDevice_Swap@4` (present.obj -> texture -> header) each flipped f41b's sublink.
+- The game agrees with the rule as far as its image shows: D3D__TextureState 0x35D498 / D3D__DirtyFlags 0x35FB50
+  (globals.obj) are the end of the D3D section, after every d3d8ltcg code member. The mechanism inside the
+  compiler (which member of the BlockOnTime -> SetFence 0x351490 -> MakeRequestedSpace cycle keeps the declared
+  convention) was not opened further; the good state is the one where MakeRequestedSpace is the member that stays
+  declared, the bad one where BlockOnTime is.
+- **Recipe (opt-in, `B3_LTCGFULL_LIB_MEMBERS=1`; tools/libmembers.py, config/ltcgfull_lib_members.txt).** The
+  members the game's image holds (28 d3d8ltcg code members in the game's address order: clear, resource, d3dbase,
+  pshader, vshader, surface, buffer, drawprim, present, texture, pusher, d3ddev, floatmath, pixeljar, math,
+  dxgcreate, state, mp*, lazy, shadersnapshot, pushres, debug, combiner, enum; xgraphicsltcg header), xgmath, then
+  globals.obj last, are extracted with `lib /extract` (cache build/libmembers/) and written into link.rsp as one
+  block in front of `d3d8ltcg.lib`; the libraries stay on the line. ltcgfull.py warns when the map still shows a
+  member pulled from a library (`python tools/libmembers.py --pulled <dir>`): add it to the list before
+  globals.obj. tools/relink.py applies the same switch to a snapshot (`=0` removes the block), and
+  `B3_LTCGFULL_NATIVE_PINS=0` drops nativepins.obj there.
+- Results. Relinks of build/ltcgfull_f41 against a null relink made alongside (3535 with the tree's annotations):
+  f41d_final (recipe) +0x1C8DA0 CPackedTexture::Unfixup, +0x3BFB0 CreateShape, +0x3D500 CreateTiledSurface, 0
+  lost; f41d_final_nopin (recipe, no MakeRequestedSpace pin) the same +3, 0 lost: w5d's pin is no longer needed.
+  Wrong variants: 29 members without xgmath = 0 gained (xgmath pulled last); globals explicit in front of the
+  xgraphics members and no pin = -0x3DA90 (MakeRequestedSpace takes EAX). Full run build/ltcgfull_f41d on the
+  tree of 2026-11-27 (f41a / f41b landed, f41c's radialblur edit in the tree): 3541, against
+  build/f41_ltcgfull_libs.json +8 (0x115C0, 0x11610, 0x194EE0 = f41a; 0x1C6B30 = f41b; 0x31800 = f41c; 0x1C8DA0,
+  0x3BFB0, 0x3D500 = the recipe), 0 lost. Control: the same objects relinked with the old recipe
+  (`B3_LTCGFULL_LIB_MEMBERS=0 relink.py f41d_ctl --dir build/ltcgfull_f41d`) 3538: exactly those three, 0 gained.
+  Baselines: build/f41d_ltcgfull_libs_members.json (recipe, 3541), build/f41d_ltcgfull_libs.json (old recipe on
+  the same objects, 3538).
+- **convroots.py: callee-saved inputs hidden by an unresolved leaf.** A function whose convention differs from the
+  game's only by extra EBX/ESI/EDI/EBP inputs is counted as same when the game function (or a source function it
+  calls, 3 levels) calls a LEAF outside our source that writes that register without pushing it: `__aulldvrm`
+  0x24B1E0 returns in EBX, and in our link the call goes to the image base. On build/ltcgfull_f41: 40 functions
+  (CgsIDToString 0x1AECC0 and every forwarder: GetTrackPath 0x1574F0, 0x1513E0, CgsIDToTrimmedString 0x1AED30,
+  GetVehicleClass 0x157300, ..); convroots reports 3 roots where it reported the EBX family before. The CRT's SEH
+  prolog helpers (0x243215: they push EBX/EBP for their caller) are excluded by the "never pushes it" test.
+
 

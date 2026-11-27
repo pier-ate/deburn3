@@ -258,6 +258,14 @@ def main(argv=None):
         lines = apply_edits(lines, edits, ROOT)
     except LookupError as e:
         sys.exit(str(e))
+    # (f41d) link-recipe switches applied to the snapshot's lines, so a recipe can be tried without a full run:
+    # $B3_LTCGFULL_LIB_MEMBERS=1 = the CIL-library members as explicit objects (tools/libmembers.py; "0" removes
+    # them from a snapshot made with them), $B3_LTCGFULL_NATIVE_PINS=0 = without nativepins.obj.
+    import libmembers
+    if "B3_LTCGFULL_LIB_MEMBERS" in os.environ:
+        lines = libmembers.expand_lines(lines, libmembers.extract() if libmembers.enabled() else {})
+    if os.environ.get("B3_LTCGFULL_NATIVE_PINS", "1") == "0":
+        lines = [l for l in lines if line_base(l).lower() != "nativepins.obj"]
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")

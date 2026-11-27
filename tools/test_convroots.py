@@ -35,5 +35,36 @@ class BaseVirtual(unittest.TestCase):
         self.assertEqual(convroots.base_virtual("regs[ecx] stack[-] ret", [0x900], slots), "")
 
 
+class HelperArtefact(unittest.TestCase):
+    """f41d: an EBX input only our link shows, where a game callee (__aulldvrm 0x24B1E0) writes EBX."""
+
+    @staticmethod
+    def conv(regs, stack=(4, 8), ret=None):
+        return dict(reg_in=list(regs), xmm_in=[], stack=list(stack), ret=ret, maybe=[], why={}, tail=False)
+
+    def test_extra_ebx_with_writer(self):
+        g, o = self.conv(["edi"]), self.conv(["ebx", "edi"])
+        self.assertTrue(convroots.helper_artefact(g, o, {"ebx"}))
+        self.assertFalse(convroots.helper_artefact(g, o, set()))            # no game callee writes EBX: real
+        self.assertFalse(convroots.helper_artefact(g, o, {"esi"}))
+
+    def test_other_differences_stay(self):
+        g = self.conv(["edi"])
+        self.assertFalse(convroots.helper_artefact(g, self.conv(["ebx", "esi"]), {"ebx"}))     # EDI lost as well
+        self.assertFalse(convroots.helper_artefact(g, self.conv(["ebx", "edi"], ret=8), {"ebx"}))
+        self.assertFalse(convroots.helper_artefact(g, self.conv(["edi"]), {"ebx"}))            # nothing extra
+        self.assertFalse(convroots.helper_artefact(g, self.conv(["eax", "edi"]), {"ebx"}))     # EAX is not saved
+
+    def test_game_writer_scan(self):
+        import convprobe as cp
+        try:
+            gimg = cp.xbe_image()
+        except Exception:  # noqa: BLE001
+            self.skipTest("no orig/default.xbe")
+        self.assertIn("ebx", convroots.saved_reg_writers(gimg, 0x1AECC0))    # CgsIDToString -> __aulldvrm
+        self.assertIn("ebx", convroots.saved_reg_writers(gimg, 0x1574F0))    # GetTrackPath forwards to it
+        self.assertEqual(convroots.saved_reg_writers(gimg, 0x24B1E0), set())  # the helper itself calls nothing
+
+
 if __name__ == "__main__":
     unittest.main()

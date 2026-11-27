@@ -74,6 +74,56 @@ def base_virtual(game_conv, callers, slots):
     return f"slot{s} {n}/{len(callers)}" if n >= 2 else ""
 
 
+def saved_reg_writers(gimg, va, depth=3, _seen=None, src=None):
+    """Callee-saved registers (EBX/ESI/EDI/EBP) that a direct callee of the game function `va`, or of the
+    functions it calls down to `depth`, leaves changed: __aulldvrm 0x24B1E0 / __alldvrm return the remainder's high
+    half in EBX. With `src` (the VAs our source defines) only callees OUTSIDE it count and only source functions are
+    followed. In our whole-program link those CRT helpers are unresolved (a call to the image base), so
+    convprobe cannot see the write and reads the caller's use of EBX after the call as an EBX parameter (f41b:
+    CgsIDToString 0x1AECC0 and its forwarders GetTrackPath 0x1574F0, 0x1513E0, CgsIDToTrimmedString 0x1AED30)."""
+    seen = _seen if _seen is not None else set()
+    out = set()
+    if va in seen or depth < 0:
+        return out
+    seen.add(va)
+    try:
+        ins = gimg.func(va)
+    except Exception:  # noqa: BLE001
+        return out
+    for i in ins:
+        if i.mnemonic != "call" or not i.operands or i.operands[0].type != cp.x86.X86_OP_IMM:
+            continue
+        t = i.operands[0].imm
+        if not gimg.lo <= t < gimg.hi or t == va:
+            continue
+        if src is not None and t in src:
+            # a function of our source: our link holds its body, convprobe sees its writes there; only follow it
+            out |= saved_reg_writers(gimg, t, depth - 1, seen, src)
+            continue
+        try:
+            # not in our link: an unresolved call hides this write. Only a LEAF that never pushes the register
+            # counts (__aulldvrm: `mov ebx,[esp+..]`, no save); the CRT's SEH prolog helpers push EBX/EBP for
+            # their caller and are no writers
+            body = gimg.func(t)
+            if not any(x.mnemonic == "call" for x in body):
+                out |= (cp.clobbers(gimg, t) & cp.SAVED) - {x.op_str for x in body if x.mnemonic == "push"}
+        except Exception:  # noqa: BLE001
+            pass
+        if src is None:
+            out |= saved_reg_writers(gimg, t, depth - 1, seen, src)
+    return out
+
+
+def helper_artefact(g, o, writers):
+    """True if our convention `o` differs from the game's `g` only by extra callee-saved GPR inputs that a game
+    callee writes (`writers` = saved_reg_writers): the unresolved-CRT-helper artefact, not a real difference.
+    Pure (tests)."""
+    extra = set(o["reg_in"]) - set(g["reg_in"])
+    if not extra or set(g["reg_in"]) - set(o["reg_in"]) or not extra <= set(writers):
+        return False
+    return cp.same_conv(g, dict(o, reg_in=[r for r in o["reg_in"] if r not in extra]))
+
+
 def group(diff, losers, callees):
     """Pure core (tests): diff = set of vas whose convention differs, losers = set of loser vas,
     callees = {va: iterable of callee vas}. Returns ({root: set(losers)}, {root: set(sole losers)},
@@ -102,6 +152,8 @@ def main(argv=None):
     ctx = fullgap.Ctx(a.json)
     low = lowprio()
     conv = {}
+    artefacts = 0
+    srcset = set(ctx.src_va)
     for va, name in ctx.src_va.items():
         try:
             g = cp.analyse(ctx.gimg, va)
@@ -109,7 +161,11 @@ def main(argv=None):
         except Exception:  # noqa: BLE001
             continue
         if g and o:
-            conv[va] = (cp.same_conv(g, o), cp.fmt_conv(g), cp.fmt_conv(o))
+            same = cp.same_conv(g, o)
+            if not same and set(o["reg_in"]) - set(g["reg_in"]) and \
+                    helper_artefact(g, o, saved_reg_writers(ctx.gimg, va, src=srcset)):
+                same, artefacts = True, artefacts + 1      # f41d: unresolved __aulldvrm (EBX) and the like
+            conv[va] = (same, cp.fmt_conv(g), cp.fmt_conv(o))
     diff = {v for v, c in conv.items() if not c[0]}
     losers = {v for v, (_f, s) in ctx.fst.items() if s == "differs" and ctx.hst.get(v) == "MATCH" and v in ctx.src_va}
     by_root, sole, per = group(diff, losers, ctx.cg)
@@ -158,6 +214,9 @@ def main(argv=None):
     print(f"{len(losers)} harness-MATCH losers; {len(diff)} of {len(conv)} probed functions have another convention; "
           f"{len(roots)} roots explain {len(expl)} losers ({sum(len(s) for s in sole.values())} sole), "
           f"{none} have no convention lead -> {a.out}, {lout}")
+    if artefacts:
+        print(f"{artefacts} functions counted as same: extra callee-saved inputs a game callee writes "
+              f"(unresolved CRT helper, e.g. __aulldvrm's EBX)")
     want = {int(v, 16) for v in a.va} if a.va else None
     print("sole losers self lp harness      root")
     for r in order[:a.top] if not want else [r for r in order if r in want]:

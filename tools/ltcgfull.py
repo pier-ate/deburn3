@@ -42,6 +42,10 @@ t5: config/data_native.csv (name,address,note) lists globals defined in a NATIVE
 data stand-in (data_standins: datadefs.standin writes native_*.cpp, compiled without /GL, linked last; never exported).
 LTCG then cannot see the definition, as in the game for a global only loaded by compiled code and written by native /
 undecompiled code: g_vehicleDb 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
+f41d: B3_LTCGFULL_LIB_MEMBERS=1 (opt-in; another baseline) links the CIL-library members of
+config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
+globals.obj last: the CIL module order that gives D3D::BlockOnTime 0x351770 the game's time-in-EAX convention
+(+0x1C8DA0 +0x3BFB0 +0x3D500, 0 lost; final-link.md "f41d"). A member still pulled from a library is reported.
 
 Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else addr):
     addr  (default since esc697) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
@@ -484,7 +488,16 @@ def link(objs, exports):
     # match. $B3_LTCGFULL_NATIVE_REFS=0 turns the exports off.
     libs = os.environ.get("B3_LTCGFULL_LIBS", DEFAULT_LIBS).split()
     extra_libs = "".join(f'"{lib}"\n' for lib in libs)
-    native = os.environ.get("B3_LTCGFULL_NATIVE_REFS", "1")     # "0" = off, "1" = the config list, else a list file
+    # (f41d) $B3_LTCGFULL_LIB_MEMBERS=1 (opt-in, another baseline): the CIL libraries' members the game holds
+    # (config/ltcgfull_lib_members.txt) are extracted and linked as explicit objects in front of their library.
+    # Pulled from the library while references are resolved, the members give D3D::BlockOnTime 0x351770 the
+    # declared stdcall instead of the game's time-in-EAX (its cycle with SetFence / MakeRequestedSpace is entered
+    # elsewhere); as link inputs they reproduce the game's state in any order, without config's pin.
+    if libs:
+        import libmembers
+        if libmembers.enabled():
+            extra_libs = "\n".join(libmembers.expand_lines(extra_libs.splitlines(), libmembers.extract())) + "\n"
+    native =os.environ.get("B3_LTCGFULL_NATIVE_REFS", "1")     # "0" = off, "1" = the config list, else a list file
     if libs and native != "0":
         # A NATIVE object (no /GL) that takes the functions' addresses, as RenderWare's objects do in the game.
         # (/EXPORT of the library names ends in LNK1000 "Internal error during BuildImage".) Only the stdcall C
@@ -539,6 +552,11 @@ def link(objs, exports):
     open(os.path.join(OUT, "link.log"), "w").write(r.stdout + r.stderr)
     if not os.path.exists(dll):
         sys.exit("link failed:\n" +(r.stdout + r.stderr)[-3000:])
+    if libs and libmembers.enabled():
+        late = libmembers.pulled(mapf)
+        if late:    # a code member pulled from the library lands after globals.obj (final-link.md "f41d")
+            print("warning: CIL members still pulled from the libraries (add them to "
+                  "config/ltcgfull_lib_members.txt before globals.obj): " + " ".join(late), flush=True)
 
 
 def compare_all(a, objs, failed):
