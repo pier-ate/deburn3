@@ -637,12 +637,15 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
 }
 
 // FUNCTION: 0x000d1440 ?Release@CB3MessageBoxComponent@@UAEXXZ
-// esc160: the entry push edi needs an aligned entry: CFeTexDict::Free 0x1C68C0 is W (ALIGN_NEED in its stand-in)
-// and the driver calls Release from an aligned helper, as the game's padding callers do.
+// esc160 / f41e: the entry `push edi` is the pad of an aligned-entry NEED function (it keeps the three Free calls
+// 8-aligned). Release itself held a deleted 8-aligned object: all 29 game callers call it aligned and 8 pad for
+// it, while CFeTexDict::Free 0x1C68C0 is not W (a dead double there costs 14 link MATCHes, relink f41e_r1).
+// CONV_ALIGN_NEED here: whole-program link 19 -> MATCH, 0 lost (relink f41e_r2).
 // Slot 1: gives the box's sprites back to the layer heaps. The three pointer fields at +0x88/+0x8C/+0x4C
 // go through the out-of-line FeFree; the item sprites (+0x38..+0x48) are freed by its inlined copy.
 void CB3MessageBoxComponent::Release()
 {
+    CONV_ALIGN_NEED();
     m_active = false;
     g_feTexDict.Free(m_layer, Raw<void *>(0x88));
     if (Raw<char>(0x90) != 5)

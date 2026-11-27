@@ -2230,4 +2230,53 @@ library functions a sublink's game code calls, mkrefs.py = nativerefs subsets).
   GetVehicleClass 0x157300, ..); convroots reports 3 roots where it reported the EBX family before. The CRT's SEH
   prolog helpers (0x243215: they push EBX/EBP for their caller) are excluded by the "never pushes it" test.
 
+## f41e: the NEED marker belongs in the function the game's callers pad for, not in a callee stand-in (2026-11-27)
+
+Snapshot build/ltcgfull_f41 + HEAD's f41a / f41b / f41c files (null relink f41e_null: 3,538, gained 5, lost 0).
+Report: docs/research/batches/f41e.md. Scratch: build/agent_f41e/.
+
+- **Rule (0xD1440 CB3MessageBoxComponent::Release, link 19 -> MATCH).** The game pushes EDI at entry, before the
+  first `call 0x1C68C0`, where our link pushed it three calls later (shrink-wrapped): with `push ebx; push esi;
+  push edi` the three one-argument calls to CFeTexDict::Free are entered 8-aligned, so the early push is the pad of
+  an aligned-entry NEED function. The harness reproduced it since esc160 with `ALIGN_NEED()` in the driver's Free
+  stand-in, which esc676 already flagged UNBACKED (the game's 0x1C68C0 has no aligned frame and an early `pop esi`).
+  Two relinks decide which function holds the deleted aligned object:
+  - f41e_r1, `CONV_ALIGN_NEED()` in the real CFeTexDict::Free (render2d_006.cpp): +0xD1440, but 15 lost (Free
+    itself: its `pop esi` moves to the two exits; 14 callers, among them the game's MIS callers 0x561A0, 0xA8D70,
+    0xBBB10, 0xC2ED0, which now pad). Free is not W.
+  - f41e_r2 / r3, `CONV_ALIGN_NEED()` in Release itself: +0xD1440, 0 lost. Evidence on the game side:
+    `alignscan.py 0xD1440 --callers`: all 29 calling functions enter Release 8-aligned and 8 of them pad for it
+    (0x64580, 0x68980, 0x70400, 0x70ED0, 0x7B8D0, 0x7CD40, 0x7E0D0, 0x7F040); 0xED140, the sibling with the same
+    Free calls and no padding callers, pushes EDI late in the game.
+  The harness stand-in's `ALIGN_NEED()` is gone (harness 8/13, 0 changed). General form: when a harness MATCH needs
+  an UNBACKED `ALIGN_NEED()` in a callee stand-in (`tools/alignneed.py`) and the game's callers of the TARGET pad
+  for it, the dead aligned object is the target's own: `CONV_ALIGN_NEED()` in the src function (R7b recipe 4), and
+  the stand-in marker goes. A relink that puts the marker in the real callee shows the cost of the wrong choice.
+  Cross-check of the 44 UNBACKED stand-ins against the gap list (build/agent_f41e/cross.py): 0xD1440 was the only
+  harness-MATCH / link-differs function of that kind (0x1A99F0, 0x1AABD0, 0x1AA990 in debug/entitymgr and 0x2AEA0
+  are other classes: 0x2AEA0 is two adjacent loads in the other order).
+- **relink.py --score with a scratch path:** a `--replace build/..scratch.cpp=<obj>` run counts the scratch file's
+  functions as an extra TU, so the `matched A -> B` totals are inflated (3538 -> 3552 with 1 gained / 15 lost);
+  only the gained / lost lists are right. The final relink used the real src path (3538 -> 3539).
+- **BuildLangDir 0x1CC130 (root of 0x14B600), still 22.** New refutations (build/agent_f41e/mk.py, tags e1-e3, d1,
+  d2, g1, g2, s1, v1): the copy loop written out with the game's three values (offset first / pointer first / a
+  biased destination pointer) 26 / 22 / 22, same registers; two more declaration orders 22 / 23; the digit written
+  into the index parameter itself (`Hex(name[at], &a)`, the else arm gone) 96-97: the parameter is loaded into DL
+  at entry; the index as a one-byte struct by value 62 (still enregistered, MakeSoundPath unchanged). A 4-minute
+  permuter run (6,305 variants) found only a `volatile` constant form (14, not usable). What the game's code says:
+  the index parameter is never enregistered (two separate reads of its home: `movzx edi, byte [esp+0x14]` at entry,
+  `mov dl, [esp+0x14]` in the invalid-digit arm) and no non-volatile spelling keeps it in memory; the copy loop's
+  values take difference EAX / pointer ECX / byte BL, i.e. the byte is the last of the three to get a register,
+  where every build of ours gives the byte AL first (35 of the game's 55 inline strcpy loops are pointer EAX / byte
+  CL / difference EDX: build/agent_f41e/scpy.py). name's ESI follows from that: it arrives directly in whichever
+  callee-saved register the body never writes.
+- **0x74C60 Slot0 (mod/ref class):** IsRegionAvailable 0x158920 has three game call sites, all in this TU (the
+  other two in the source are under `#if 0`); the callee tree's only calls outside our source are the compiler
+  helpers `__allmul` 0x244750 (CgsIDFromString) and `__aulldvrm` (CgsIDToString), unresolved in our link and native
+  in the game: not a visible difference. No experiment run.
+- **0x9F790 OnPlayerName (lowprio):** ours `sub esp,0x104`, the game `sub esp,0x100`: ours is in alignment mode.
+  The function is only address-taken (CB3OnlineLobbyPage::Open 0x9EA20 and COnlineScreen3ABDF4::Open 0xA6EE0, both
+  MATCH in the link); the game's copy calls Utf8ToUnicode and Func_C1ED0 misaligned. Lead: esc160's ALIGN_TAKE (an
+  address taken in aligned code), i.e. the alignment context of one of the two Open functions.
+
 

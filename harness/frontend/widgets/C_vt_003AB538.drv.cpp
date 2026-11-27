@@ -39,7 +39,7 @@ void *volatile g_esc538[] = { &g_feFade, g_feCameraTarget, &g_saveGame, &g_textB
 void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
-    ALIGN_NEED();   // esc676: the game's 0x1C68C0 shows no aligned frame, but Release 0xD1440 needs a W callee (0 -> 19 without)
+    // f41e: no ALIGN_NEED here (the game's 0x1C68C0 is not W); Release 0xD1440 carries CONV_ALIGN_NEED itself.
     CFeBlock *block = (CFeBlock *)mem - 1;
     CFeBlockList *list = &(*(CFeHeapLayer **)((char *)this + 0x2C))[layer].blocks;
     if (block->next)
