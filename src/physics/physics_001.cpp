@@ -27,7 +27,7 @@ CgsID CarOwnerId(const CCarEntity *car)
 // 0x12FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one piece.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2);
+                                float dist, bool one2);
 
 // Aligned 3-vector local: the original frame is realigned (and esp,-16).
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };

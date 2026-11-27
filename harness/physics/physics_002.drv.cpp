@@ -203,7 +203,7 @@ static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 }
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2);
+                                float dist, bool one2);
 CVec4 g_debrisScaleA = CVec4(_mm_set_ps(1, 1, 1, 1));       // 0x0040AF40
 CVec4 g_debrisScaleB = CVec4(_mm_set_ps(1, 1, 1, 1));       // 0x0040AF50
 // 0x12de9 (in 0x12ac0): ecx = 0xc (type), eax = damage, then the stack tail

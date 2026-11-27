@@ -48,7 +48,7 @@ inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 static CgsID g_p406id;
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2)
+                                float dist, bool one2)
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
     CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);

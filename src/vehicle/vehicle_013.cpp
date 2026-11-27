@@ -63,6 +63,9 @@ static __forceinline void StreamSeek(CMemStream *s, int pos)
 // f11c (all 64, same code): Write(&pkt) through a helper taking the packet by reference, PackFull's argument through
 // a by-reference address helper, a `full8` pointer local for the Write, the full check as `!(left >= 8)` and as
 // `if (left >= 8) Read; else return false;`.
+// f42j: a bool-returning check + Read helper (`if (!TryRead(s, &pkt, 8)) return false;`, either body order, or
+// through a `got` flag) 127; a bool CanRead(s, n) helper 64 (same code); the basic arm as `if (>= 3) Read; else
+// return false;` 147; one `fail:` label in the full arm with a goto from the basic arm 64 (same code).
 // Older note: frame/branch shape match; stream remaining-bytes check hoists m_cur (esi) in the original vs m_base here, and the original rewinds as m_cur = (m_base - m_base) + m_cur - N; tried: size-cur+base, size+(base-cur), cur local, split full/basic paths; esc421: Tell/Seek inline helpers (kept as the readable form, same 200), unsigned Tell/Seek (200), a StreamLeft helper (200), ReadN/Back helpers (229), explicit `(int)base - (int)base + (int)cur - n` int arithmetic (200: cl folds base - base in every form, so the game's unfolded `mov ecx,edx; sub ecx,edx` is not source arithmetic; suspect two separately loaded m_base reads merged after reassociation))
 bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {

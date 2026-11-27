@@ -370,7 +370,7 @@ extern CVec4 g_bootAxisX, g_bootAxisY;  // 0x003F7F70, 0x003F7F80 (unit axes, .d
 // 0x12FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one debris piece.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2);
+                                float dist, bool one2);
 
 // What Update reaches through the task's two link objects (+0x1B8 / +0x1BC): slot 2 / slot 4 of their vtables.
 struct SBootModeView

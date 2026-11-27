@@ -2796,7 +2796,7 @@ static __forceinline bool SlotKindPlain(unsigned char t)
 // 0x0012FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one piece.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2);
+                                float dist, bool one2);
 extern CgsID g_trafficCarIds[];         // 0x00647B70
 
 // The object the session keeps at +0x1B8; slot 42 (+0xA8) tells whether the replay is a network one.
@@ -2978,7 +2978,7 @@ struct CCarView;
 struct CCarDef;
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2);     // 0x12FA40
+                                float dist, bool one2);     // 0x12FA40
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);     // 0x114610
 void InitCrashSlot(CEntitySlot *slot);                                  // 0x114270
 

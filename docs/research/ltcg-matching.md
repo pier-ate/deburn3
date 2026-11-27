@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 159 sections, 476 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 161 sections, 484 KB
 
 | # | Section | File |
 |---|---|---|
@@ -585,6 +585,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 567 | f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27) | this file |
 | 568 | f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28) | this file |
 | 569 | f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28) | this file |
+| 570 | f42i: per-arm loads, per-arm tail calls, int flag arguments, CVec2 globals (2026-11-28) | this file |
+| 571 | f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5805,4 +5807,94 @@ blocks" into a tools/variants.py file; several regions with `|||`, file-scope li
    into the build/ltcgfull_f42 snapshot loses 0x12F9B0 even with the body unchanged from HEAD (relinks f42g_r1
    with the byte test, f42g_r2 without: the same single loss), so a relink that replaces this TU cannot judge a
    change to it until the next full ltcgfull run; the cause (a header changed since the snapshot?) is open.
+
+## f42i: per-arm loads, per-arm tail calls, int flag arguments, CVec2 globals (2026-11-28)
+
+Front-end near misses, harness scores 31-150 (docs/research/batches/f42i.md). Two MATCHes and one large drop,
+each from reading where the game LOADS a value, not from allocation levers.
+
+1. **A value the game loads inside each arm is not a local.** Func_720B0 0x720B0 (frontend/screens/
+   C_vt_003AC044.cpp, 106 -> MATCH). The game picks the cursor entry's flag with `mov edx,[0x556334]` (the
+   lobby's m_pos) inside BOTH arms of the entriesB / entriesA test (0x72209, 0x7221B): EntryFlag 0xBEAE0
+   expanded with the member as its argument, the argument substituted into each arm. Our `int sel = m_pos;`
+   above the test gave one load in front of the `jne` (a single `!>` row), held ECX across both arms, moved
+   the 64-bit m_id pair from ECX:EDI to EDX:EBX and left `flags` (five `or`s) on the stack with a 0x14 frame
+   for the game's 0xc. esc506 and two earlier passes read that as an allocation problem ("flags spilled") and
+   tried declaration orders; the cause was eleven instructions further down. `m_entriesX[w.m_pos].flag` in
+   each arm, or a TU-local forceinline copy of EntryFlag called with the member: both MATCH. Signature to look
+   for: the game has MORE absolute-address loads than ours, the extra ones being repeats.
+2. **Arms that enter another arm's tail at different points each end in their own copy of the tail.**
+   C_vt_003AC0D0::Slot0 0x83270 (83 -> 29 with this). The select arm ends `[557A68] = 1; [55927F] = 0; test
+   al,al` (AL = the sound's started flag, loaded early in the arm); Button12's mode-0 arm jumps to the first
+   of those stores (0x83343), its other arm to the test (0x83354), the back arm to the second store. With
+   `PlayFeBackSound()` once after Button12's if / else the flag load belongs to the joined block and stays
+   below the stores, and the arms merge at IL level into bigger tails than the game's. With the call in each
+   mode arm every arm is one block, the scheduler lifts the loads to its top and the cross-jump then merges
+   exactly the game's tails. Explicit `float timer = ..; bool started = ..;` locals at the arm tops do
+   nothing (82-83): the call placement is the lever, not the load order.
+3. **`xor r,r; test b,b; sete rl; push r` is an int argument computed as an int.** Same function, 28 ->
+   MATCH. include/frontend/C_vt_003AB4C8.h has `SetItem(int, int, float)` and a forceinline bool overload
+   that forwards `(int)on`; `SetItem(m_cursor, !padSwitch[slot], k)` picks the overload and compiles to
+   `sete dl; movzx edx,dl; push edx` with the push ahead of the scale load. `(int)!padSwitch[slot]` (or `x ?
+   0 : 1`, `(int)(x == 0)`, an int local) calls the int function directly: the game's `xor ebx,ebx; test
+   dl,dl; sete bl; .. push ebx`. The early push had also crossed the vtable / context registers of the
+   OnMessage call two calls later, which three source forms of that call could not fix. `(char)` on
+   CPad::Button12's int result gives the game's `test al,al` (the header should say bool: merge item).
+4. **Adjacent float globals copied by two dword moves are one CVec2; a .data float re-loaded in a loop is a
+   struct member.** C_vt_003AB520::Select 0xEAA10 (103 -> 55). The panel size's else arm is `mov eax,
+   [0x571BD0]; mov ecx,[0x571BD4]` + two stores, the if arm `movss xmm0,[0x571BD0]`: `size = g_fe_571BD0`
+   and `size.x = g_fe_571BD0.x` on one CVec2 (two float externs: one float load hoisted above the branch).
+   The unselected bar width 0x4084B0 is followed by 40.0 at +4: declared `CVec2 g_fe_4084B0` and read as
+   `.x` it stays a load inside the row loop as in the game; as a plain float ours hoisted it into XMM6 and
+   the 120.0 literal the game hoists stayed a memory operand. Left there: the game keeps FeDrawListBar's
+   address in ESI for the `s->draw` store (ours stores the immediate), which spills `index` around the body.
+5. **Lead scan.** `python build/agent_f42i/loadscan.py <tu-substr>` (scratch, ~20 s, no compile) compares,
+   per NONMATCHING function of the last harness builds, the absolute-address loads (LOADS = the game has
+   more, or more repeated ones: rule 1 and rule 4 candidates), setcc + movzx pairs (BOOLARG = ours has more:
+   rule 3) and call counts (CALLS: rule 2). Front end on 2026-11-28: 16 rows in the 20-200 band; 0xEAA10 and
+   0x79590 (the known dead g_profile spill) were both real. Worth promoting to tools/ with the game address
+   of each extra load.
+6. **Negative results.** headdu 0x776D0's `mov ebx,1` is not f42d's assignment-value argument (19 variants,
+   57): chained assignments, a Poll argument, the sound's loop flag, helper parameters and a switch on
+   m_chosen all leave the constant immediate. 0xE7A70: an int-width copy of a stack parameter always folds
+   away; the copy-free form has the game's entry but another home choice for value / text / gained (118), so
+   the `short` copy stays (41). 0xD29C0: the unrolled fill loop is needed (explicit statements 134-141), no
+   loop form gives the game's ascending loads. 0x87600: one ECX / EDX exchange, nine forms, no change.
+
+## f42j: a hoisted local must be read through the pointer its stores go through (2026-11-28)
+
+Batch report: docs/research/batches/f42j.md.
+
+1. **Access path of a "read first" local.** SlamImpl 0x1989A0 (score/score.cpp) was left by f42g at one
+   moved row: the game loads the victim's race time (`mov ecx,[esi+0xC]`, pM + 0xC) right after the tally
+   count and before the `addss` of the total, ours right before its store. The tally (+0x4C0 count, total,
+   time, flag) is written through an `SSlamTally *tally = (SSlamTally *)(pM + 0x4C0)` (f42g's fix for the
+   sinking stores). Harness results, same function, one statement changed:
+   - `tally->when = RawAt<float>(pM, 0xC);` in place: 8 (the load sits at its store).
+   - `float t = RawAt<float>(pM, 0xC);` ahead of the stores, `tally->when = t;`: 56. The local is read
+     through the `char *` and crosses stores through the struct pointer; VC does not forward the copy past
+     them, so `t` is a real float variable: `movss xmm1,[esi+0xC]` .. `movss [esi+0x4C8],xmm1`, and the
+     0.0 `xorps xmm1,xmm1` of the later block moves down.
+   - the same as an `int` local (bit copy): 46 (GPR, but the count / time loads swap and the `addss`
+     takes the spilled pts as its memory operand).
+   - `float t = RawAt<float>(tally, 0xC - 0x4C0);` (the same address, through the tally pointer): MATCH.
+     Base and stores share one pointer, the copy is forwarded into its store (a GPR `mov` pair) and only
+     the load keeps its early place. With a `float total` local before or after it: MATCH as well.
+   - one view struct over all of pM (time and tally members): 28.
+   None of the forms is a CSE with the later `+0x5F0 = pM+0xC` read (f42g's guess): every build reloads
+   it. Rule: when f42g's "locals read first" form sends a float through XMM, check which pointer the local
+   is read through and which the crossed stores use; make them the same.
+2. **A global through a named local, per site.** Func_25CC0 0x25CC0 (gamemodes_007): the game reads
+   `g_session` into one register and the mode (+0x1B8) into another at its three ScoreFlags() sites; ours
+   reused ECX at two. `void *session = g_session;` at the second site only: 35 -> 31; at the third 37; at
+   the first no change; all three or one shared variable 33. An inline accessor, a typed view member and
+   a local for the mode are the same code as the in-place read.
+3. **Negative results.** 0x154A70 (audio_020, 28): eight source forms of the flow-target id test (helper
+   around the whole test, id by value, reference, pointer, 64-bit switch, re-read global, two-dword
+   struct) give the same 13 rows; the pointer's EAX / ECX choice is decided outside the test. 0x135900
+   (vehicleaudioai, 40): f42g's plain-loop rule does not apply to a zero-register tie (8 loop forms).
+   0x18FFB0 (vehicle_013, 64): the tail-merged `return false` block stays at the last source site with
+   check helpers, check + read helpers (127), inverted arms (147) or a goto to a label in the first arm.
+   0x166C90 (race_001, 63): the game loads both key indices before the first point; index locals in a
+   copy of the inline reach 59 only, not landed.
 

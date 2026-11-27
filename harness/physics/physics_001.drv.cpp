@@ -21,7 +21,7 @@ const CVec4 *g_piecePos;
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, int one2)
+                                float dist, bool one2)
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
     CONV_STACK(one); CONV_STACK(dist); CONV_STACK(one2);
