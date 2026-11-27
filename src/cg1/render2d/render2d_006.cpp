@@ -767,7 +767,10 @@ extern int g_2dModeTab2[];              // 0x004A1B00
 extern int g_2dModeTab3[];              // 0x004A1B34
 extern unsigned long g_2dVSHandle;      // 0x004A1B94
 extern unsigned char g_d3dDirtyFlags;   // 0x0035D6A8
-void D3D_DestroyResource(D3DResource *res);   // 0x0034C750 (D3D::DestroyResource, resource=EDI)
+// 0x0034C750 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z` in d3d8ltcg.lib (resource=EDI under LTCG). Declared by
+// its library name (f41b): a plain `D3D_DestroyResource` is unresolved in the whole-program link, an opaque cdecl
+// call (`push eax; call; add esp,4`, Present2D link 46 -> 0).
+namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // FUNCTION: 0x001c6b30
 // Puts the device into the 2D library's state: the 2D vertex shader and no pixel shader, the index
@@ -784,7 +787,7 @@ void Present2D()
         ((DWORD *)res)[2] = *(DWORD *)(dev + 0x2C);
         res = *(D3DResource **)(dev + 0xF98);
         if (!((res->Common -= 0x80000) & 0x78FFFF))
-            D3D_DestroyResource(res);
+            D3D::DestroyResource(res);
     }
     *(D3DResource **)(dev + 0xF98) = NULL;
     // MATCH_VOLATILE: plain read differs (0x1C6B30); only form found
