@@ -327,7 +327,7 @@ void C_vt_003AC044::Slot1()
 #include "frontend/flowscreens.h"
 #include "assets/idlist.h"
 #include "frontend/feheap.h"
-extern int g_fe_411BE4;                 // 0x00411BE4 (set to 4 when a car screen opens)
+#include "audio/soundmgr.h"             // g_soundMgr.m_musicMode 0x00411BE4 (set to 4 when a car screen opens; f42o)
 
 // esc59 (esc44 wrapper): OpenCarShow holds an aligned object, and a direct call from it into
 // FeSetScreenHeader 0x71F30 took EBX away as a parameter register below it (R11/esc57), moving WStrFormat
@@ -389,7 +389,7 @@ struct CCarShowState
 // references alias, so VC re-read cls / owner after every store; members let it forward: 180 -> 120); the owner tests read
 // the stored member (s->m_owner, the game's [ebx+0x10]) not the parameter (318 -> 299); the cls != 9 arm before the cls == 9
 // arm (299 -> 226); flags stored as two constants (`if (one) flags = 0x4000001; else ..`) then `|=` in an if/else (not `?:`: the
-// game's hoisted `mov esi,4` is reused by the final g_fe_411BE4 test); `notOwner` = false in the owner arm, true in the others
+// game's hoisted `mov esi,4` is reused by the final g_soundMgr.m_musicMode test); `notOwner` = false in the owner arm, true in the others
 // (the game's `xor cl,cl` / `mov cl,1`, no test/sete). Left (118): register homes in the prologue (the game reads owner.hi
 // into ESI first and keeps shade in EDI, ours reads `one` first); the helpMode zero store (game imm, ours the shared zero
 // register); the Func_BD5E0 argument loads (the game loads cls after the shownIndex store, ours hoists it); FeVehicleIndexInClass(owner)
@@ -485,6 +485,6 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
     if (shade == 9 || owner == 0)
         s->m_flags |= 0x100;
     g_widgetMgr.m_w0D80.Func_D4700(PromptMask(s->m_flags, 0), helpMode);
-    if (g_fe_411BE4 != 4)
-        g_fe_411BE4 = 4;
+    if (g_soundMgr.m_musicMode != 4)
+        g_soundMgr.m_musicMode = 4;
 }

@@ -17,6 +17,7 @@
 #include "frontend/screenmgr.h"
 #include "audio/sfxplayer.h"
 #include "audio/musicplayer.h"
+#include "audio/soundmgr.h"
 #include "game/savegame.h"
 #include "frontend/flow.h"
 #include "frontend/menuflow.h"
@@ -160,8 +161,8 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
 // Slot0 is compiled only into the MVP link: the harness driver (harness/frontend/screens/C_vt_003AC0D8.*) has a
 // Slot0 stand-in and none of the ~25 callees below (input, sfx, widgets), so enabling it needs those
 // stand-ins first; the body has not been compared yet either (see the NONMATCHING note).
-extern int  g_fe_411BE4;               // 0x00411BE4 (g_soundMgr+0x68D4: the music mode)
-extern char g_fe_411C15;                // 0x00411C15 (g_soundMgr+0x6905)
+// (f42o) The music mode 0x411BE4 and the flag 0x411C15 are CSoundMgr members (+0x68D4 / +0x6905): as externs of
+// their own nothing escaped them in the whole-program link and the load was hoisted over the m_0C store (f42m).
 
 // Starts the fade-out to the next screen: `code` goes to g_fe_557A68, the confirming pad is remembered
 // when `pad` is set (Slot0's exits).
@@ -197,7 +198,7 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 // FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ
 // (history: esc251 decompdecomp's live body (Func_74750's first argument inverted at every call site vs the first
 // transcription, exits written with PlayFeBackSound/PlayFeStartSound, g_profile stored to a MATCH_VOLATILE slot) and its
-// Slot0 callee stand-ins (harness .slot0.cpp, SS_F0EA0); esc326 MATCH, three fixes: g_fe_411BE4 (g_soundMgr+0x68D4)
+// Slot0 callee stand-ins (harness .slot0.cpp, SS_F0EA0); esc326 MATCH, three fixes: g_soundMgr.m_musicMode (g_soundMgr+0x68D4)
 // escaped again in the driver (esc305 had un-escaped it: 11 -> 19), FeFaderBegin writes the fader through a reference
 // local with the layers read from g_widgetMgr.m_w0000 (the `add ecx,2` right after the lea, as 0x8B210), and the
 // three widget Release stand-ins defined (unresolved, they shared one address: the last 4))
@@ -214,9 +215,9 @@ void C_vt_003AC0D8::Slot0()
     case 0:
         if (g_fe_4A1D46 && g_widgetMgr.m_w0000.Open(0))
             g_fe_4A1D46 = false;
-        if (g_fe_411BE4 != 1) {
-            g_fe_411C15 = 0;
-            g_fe_411BE4 = 1;
+        if (g_soundMgr.m_musicMode != 1) {
+            g_soundMgr.m_6905 = 0;
+            g_soundMgr.m_musicMode = 1;
         }
         switch (g_widgetMgr.m_w5D60.m_54) {
         case 1:
@@ -309,9 +310,9 @@ void C_vt_003AC0D8::Slot0()
             g_widgetMgr.m_w0000.Update();
             g_fe_4A1D46 = false;
         }
-        if (g_fe_411BE4 != 2) {
-            g_fe_411C15 = 0;
-            g_fe_411BE4 = 2;
+        if (g_soundMgr.m_musicMode != 2) {
+            g_soundMgr.m_6905 = 0;
+            g_soundMgr.m_musicMode = 2;
         }
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
@@ -400,8 +401,8 @@ void C_vt_003AC0D8::Slot0()
                     g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, picker);
             }
             m_0C = picker;
-            if (g_fe_411BE4 != 3)
-                g_fe_411BE4 = 3;
+            if (g_soundMgr.m_musicMode != 3)
+                g_soundMgr.m_musicMode = 3;
             if (*(signed char *)&g_widgetMgr.m_w0070.m_8e4 != 3)
                 return;
         }
@@ -458,9 +459,9 @@ void C_vt_003AC0D8::Slot0()
     case 0:
         if (g_fe_4A1D46 && g_widgetMgr.m_w0000.Open(0))
             g_fe_4A1D46 = false;
-        if (g_fe_411BE4 != 1) {
-            g_fe_411C15 = 0;
-            g_fe_411BE4 = 1;
+        if (g_soundMgr.m_musicMode != 1) {
+            g_soundMgr.m_6905 = 0;
+            g_soundMgr.m_musicMode = 1;
         }
         switch (g_widgetMgr.m_w5D60.m_54) {
         case 1:
@@ -553,9 +554,9 @@ void C_vt_003AC0D8::Slot0()
             g_widgetMgr.m_w0000.Update();
             g_fe_4A1D46 = false;
         }
-        if (g_fe_411BE4 != 2) {
-            g_fe_411C15 = 0;
-            g_fe_411BE4 = 2;
+        if (g_soundMgr.m_musicMode != 2) {
+            g_soundMgr.m_6905 = 0;
+            g_soundMgr.m_musicMode = 2;
         }
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
@@ -669,8 +670,8 @@ void C_vt_003AC0D8::Slot0()
             if (picker == 3 && m_0C != 3)
                 g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(g_widgetMgr.m_w0070.IsSelectedLocked() ? 0x101 : 0x105, 8), 3);
             m_0C = picker;
-            if (g_fe_411BE4 != 3)
-                g_fe_411BE4 = 3;
+            if (g_soundMgr.m_musicMode != 3)
+                g_soundMgr.m_musicMode = 3;
             if (*(signed char *)&g_widgetMgr.m_w0070.m_8e4 != 3)
                 return;
         }

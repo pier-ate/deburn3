@@ -2319,4 +2319,73 @@ f42m_null). Report: docs/research/batches/f42m.md. Scratch: build/agent_f42m/ (r
     (also relink f42m_r2 with the real CgsIDToString), definition order, COMDAT at any level, an unused
     pointer-to-local parameter (LTCG drops the argument and the caller's store). Open.
 
+## f42o: the game's root order is neither address order nor its reverse; an opt-in root-order object (2026-11-28)
+
+Snapshot build/ltcgfull_f42 + HEAD copies of 38 src TUs (null relink f42o_null). Report:
+docs/research/batches/f42o.md. Scratch: build/agent_f42o/ (toy/ = the walk toys, models.py = order models on the
+game's call graph, relink.sh, list_*.txt). Tool: tools/rootorder.py, config/ltcgfull_root_order.txt.
+
+- **What moves a root (toys, build/agent_f42o/toy; C = provider-capable callee, PA = `and esp` provider, U = plain
+  virtual; verdict = C realigns or not).** Only the position of the function's DEFINITION and a real call edge:
+
+  | toy | variation | result |
+  |---|---|---|
+  | b1 / b2 | objects ku,ka / ka,ku | the earlier definition visits first (esc698) |
+  | m1-m5 | the constructors (first vtable reference) in an object in front, behind, in either order, reached from an exported entry point | no effect: a virtual is a root at its definition |
+  | i1-i5, i3a-e | U defined in the class body (COMDAT): one copy, two copies, copies in front of and behind PA's object | the FIRST object that emits the copy holds it, for the layout and for the walk alike; inside its object the inline copy is laid out and visited in front of the non-inline functions |
+  | q1-q8 | PA calls the base's virtual with a qualified call (0x96A90 expands 0x88CC0's body in the game), base in the vtable only, exported, or both; base defined in the class body | no effect: an address-taken function is a root at its own position although it is called (esc698's v4b holds for vtables too) |
+  | r1 / r4 | an object in front whose function reaches PA through a linker `/alternatename` (compiled /GL or native) | no effect: no call edge in the compiler's graph |
+  | r2 / r3 | an object in front that calls PA through a FAKE class of the same name (same decorated name) | PA visits first (r2); behind U's object it does not (r3) |
+
+  So layout order and walk order cannot be told apart by anything a source file does: every lever tested moves
+  both or neither.
+- **The game contradicts address order in three places and reversed order in two** (models.py: preorder walk of
+  the game's direct call graph, roots = functions without a direct caller; callees that trust their entry
+  (alignscan: no `and esp`, mode ALIGNED, >= 4 call sites that need alignment) and are first reached along a chain
+  with no realigning function although another caller's chain realigns):
+
+  | order | contradictions | decided right |
+  |---|---|---|
+  | address | 0x61FC0 (first chain 0x24BB0 -> 0x26D30, a misaligned call; realigning callers 0x23BD0 0x26050 0x26C20 0x76270), 0x8A730 (0x88CC0; 0x96A90), 0xAA2F0 (0xA9A90, a misaligned call; 0xAA4D0 `and esp,-16`) | 8 |
+  | reversed address | 0x95430, 0x141D20 | 9 |
+
+  In all three address-order cases the realigning caller lies BEHIND the plain one. No whole-program order of
+  the surviving functions reproduces the image, so the original walk had visitors the image no longer shows
+  (functions the link removed, or calls that were folded away after the walk), or the per-callee test is finer
+  than esc698's toy rule. Not resolved; the three are facts to reproduce, not a model.
+- **Recipe (opt-in): `B3_LTCGFULL_ROOT_ORDER=1` (or a list file) for tools/ltcgfull.py and tools/relink.py.**
+  tools/rootorder.py writes one /GL object, linked as the SECOND object, whose exported function calls the
+  functions of config/ltcgfull_root_order.txt in file order. The object knows them by decorated name only, taken
+  from the first link's map, and declares each again in a fake class of the same name (a small decorated-name
+  reader: members, statics, free functions, scalars / pointers / references, back references; class values,
+  enums, nested scopes and special members are reported and skipped). `python tools/rootorder.py --candidates`
+  lists the game's contradictions above as leads (build/reports/rootorder.tsv). Relinks against f42o_null:
+
+  | relink | list | gained | lost |
+  |---|---|---|---|
+  | f42o_r1 | 0x96A90, object first on the line | 0x8A730 | 0x1B64E0 (lowprio flipper: one `mov` swapped) |
+  | f42o_r2 / r4 / r5 | 0x96A90, object second (with a data symbol / without / without `inline_depth(0)`) | 0x8A730 | 0x1B64E0 |
+  | f42o_r3 | 0x96A90, 0xAA4D0, 0x26050 (all three candidates) | 0x8A730 | 0x1B64E0 (the two extra rows are neutral: 0xAA2F0 and 0x61FC0 already match) |
+  | f42o_ctl | 0x11000 only (the object present, no order change) | 0 | 0 |
+  | f42o_rw1 | 0x1B2FF0, 0x96A90 + 0x96A90 calling UpdateOnlineScreen without esc682's BoardUpdate wrapper | 0x8A730 | 23 (WStrFormat 0x1B2FF0's EBX and its callers, as f42m_r10) |
+
+  The control shows the flip of CXNetLink::UpdateUsers 0x1B64E0 comes from the changed walk, not from the extra
+  object; f42m_r11's hand-written root (real headers) gained the other flipper 0x5F4A0 instead. Both are
+  load-order ties (esc593). esc682's wrapper is NOT a first-visitor patch: with WStrFormat visited first from
+  the unaligned root object and no wrapper, the same 23 functions are lost, so the wrappers stay.
+- **Full run** (clean HEAD 2c7f779e in the junction-free worktree, `B3_SRC_ROOT`, about 6 minutes at --jobs 8):
+  build/ltcgfull_f42o with the recipe 3551 / 4253; the same objects relinked with `B3_LTCGFULL_ROOT_ORDER=0`
+  (f42o_full_ctl) 3550: exactly -0x8A730; a null relink of the run 0 / 0. 0x1B64E0 does not move there, so
+  the flip is a property of the f42 snapshot's relinks. Baselines build/f42o_ltcgfull_rootorder.json (3551) and
+  build/f42o_ltcgfull.json (3550). The switch stays opt-in: the list is a set of first-visitor facts, not a
+  model of the original link.
+- **g_soundMgr.m_musicMode (+0x68D4, 0x411BE4) and m_6905 (+0x6905, 0x411C15)** replace the externs g_fe_411BE4 /
+  g_fe_411C15 in C_vt_003AC0D8.cpp and C_vt_003AC044.cpp (f42m's merge item 1): C_vt_003AC0D8::Slot0 0x74C60
+  link 85 -> 77, harness MATCH kept. In the harness the driver backs g_soundMgr with raw storage through
+  /alternatename; the escape array must name `&g_soundMgr` itself (the storage alone: 0 -> 8, the m_0C store
+  late again, because the alias target is another object for LTCG). Relinks: f42 snapshot, AC0D8 alone in the
+  raw-offset form (f42o_t2a) 0 / 0; both TUs in the member form (f42o_t2b) 0 gained, -0x1B64E0 (the flipper);
+  the same two TUs on the clean full run's objects (f42o_t2full, default recipe, base build/f42o_ltcgfull.json)
+  0 / 0. So the flipper's move is again snapshot-specific.
+
 

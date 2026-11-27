@@ -176,7 +176,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, cons
 // 0x717B0 OpenCarShow (stdcall, called from the flow code like flow_019's call sites); its callees are
 // left unresolved (/FORCE:UNRESOLVED): only the function itself is compared.
 #include "frontend/flowscreens.h"
-int g_fe_411BE4;
+// (f42o) the music mode 0x411BE4 is g_soundMgr.m_musicMode (+0x68D4); raw storage (the class has virtuals)
+extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[41]; }   // w49t: both halves (stack +4,+8)
 // 0xD3AF0: this=EDI (w49t: a second value live across the call takes ESI, so this lands in EDI; screens_015.drv.cpp form).
 bool C_vt_003AB4A0::Refresh()

@@ -5,6 +5,7 @@
 #include "frontend/menuflow.h"
 #include "app/feloader.h"
 #include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"
 #include "game/input.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -14,8 +15,10 @@ static void (*volatile g_s0Clob)();
 static void (*volatile g_s0Clob2)();
 static volatile int g_s0Sink[48];
 
-int  g_fe_411BE4;                       // 0x411BE4
-char g_fe_411C15;                       // 0x411C15
+// (f42o) the music mode 0x411BE4 / flag 0x411C15 are g_soundMgr.m_musicMode / m_6905 (+0x68D4 / +0x6905)
+extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
+char g_soundMgrStorage[0x6B68];
+#pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
@@ -25,7 +28,8 @@ char g_frontEndStorage[0x400];
 // esc329: re-escaped g_fe_411C15 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc326: g_fe_411BE4 is g_soundMgr+0x68D4, a field of an object the game passes by address (esc310 rule): escaped
 // again (the game stores m_0C before loading it: 19 -> ?).
-void *volatile g_s0Escape[] = { &g_fe_411BE4, &g_fe_411C15 };
+// (f42o) the object itself escapes, under its own name (the alias target alone does not count for LTCG)
+void *volatile g_s0Escape[] = { &g_soundMgr };
 
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out, returns AL.
 bool CInput::MenuAccept(char player)

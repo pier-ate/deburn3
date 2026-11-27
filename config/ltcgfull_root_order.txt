@@ -1,0 +1,15 @@
+# Root order for the whole-program link (f42o; OPT-IN: B3_LTCGFULL_ROOT_ORDER=1 python tools/ltcgfull.py / relink.py).
+#
+# LTCG's stack-alignment walk visits the call graph preorder from the roots in link order, and the first visitor of a
+# provider-capable function decides whether it is entered aligned (ltcg-matching.md "esc698"). ltcgfull's roots are
+# our TUs in game address order. The functions below are called, in file order, from a generated object in front of
+# every other object (tools/rootorder.py), so the walk reaches them first.
+#
+# A row is a fact read from the game's image, not a model of its link: the callee named in the comment trusts its
+# entry alignment although the walk in address order reaches it first from a caller that does not align
+# (`python tools/rootorder.py --candidates`). What visited it first in the original link is unknown: address order
+# and reversed address order both contradict the image (final-link.md "f42o"). Keep a row only for a relink that
+# gains with nothing lost.
+#
+#   0x<va of the function to visit first>   # callee it decides, evidence
+0x96A90   # COnlineScreen3ABF84::Slot0 (`and esp,-8` provider): UpdateOnlineScreen 0x8A730 has no frame in the game; in address order the plain virtual 0x88CC0 reaches it first and ours realigns (link 80 -> MATCH, relinks f42m_r11 / f42o_r1)

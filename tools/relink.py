@@ -148,6 +148,14 @@ def rebase_line(line, snap_dir):
     return line
 
 
+def apply_root_order(lines, root_obj):
+    """(f42o) link.rsp lines without any rootorder.obj line and, when root_obj is given, with it as the SECOND line
+    (LTCG's alignment walk takes roots in link order: tools/rootorder.py; the first TU of the game has no function
+    the list could name, and as the very first object it flipped the load-order flipper 0x1B64E0: f42o_r1)."""
+    out = [l for l in lines if not (is_obj_line(l) and line_base(l).lower() == "rootorder.obj")]
+    return out[:1] + (['"%s"' % root_obj] if root_obj else []) + out[1:]
+
+
 # ---------------------------------------------------------------- the link
 def snapshot_dir(arg=None):
     d = arg or os.environ.get("B3_LTCGFULL_OUT") or os.path.join(ROOT, "build", "ltcgfull")
@@ -266,6 +274,16 @@ def main(argv=None):
         lines = libmembers.expand_lines(lines, libmembers.extract() if libmembers.enabled() else {})
     if os.environ.get("B3_LTCGFULL_NATIVE_PINS", "1") == "0":
         lines = [l for l in lines if line_base(l).lower() != "nativepins.obj"]
+    # (f42o) $B3_LTCGFULL_ROOT_ORDER, when set: "0" removes a snapshot's root-order object, "1" / a list file puts
+    # a freshly generated one (tools/rootorder.py) in front of every object; unset = the snapshot's lines as they are
+    if "B3_LTCGFULL_ROOT_ORDER" in os.environ:
+        import json
+        lines = apply_root_order(lines, None)
+        snap_srcs = [os.path.join(ROOT, rel.replace("/", os.sep))
+                     for rel in json.load(open(os.path.join(snap, "ltcgfull.json")))["files"]]
+        root = ltcgfull.root_order_obj([s for s in snap_srcs if os.path.exists(s)], os.path.join(out, "obj"),
+                                       os.path.join(snap, "game.map"))
+        lines = apply_root_order(lines, root)
     rsp = os.path.join(out, "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join(lines) + "\n")

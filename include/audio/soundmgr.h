@@ -171,7 +171,11 @@ public:
     void         *m_musicStream;        // +0x6370 its CMusicStream::m_stream (IDirectSoundStream)
     char          m_pad6374[0x63A4 - 0x6374];
     unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10: stopped)
-    char          m_pad63A8[0x6B38 - 0x63A8];
+    char          m_pad63A8[0x68D4 - 0x63A8];
+    int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens (was g_fe_411BE4)
+    char          m_pad68D8[0x6905 - 0x68D8];
+    char          m_6905;               // +0x6905 (0x00411C15) cleared when m_musicMode changes (was g_fe_411C15)
+    char          m_pad6906[0x6B38 - 0x6906];
     void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
     char          m_pad6B3C[0x6B50 - 0x6B3C];
     void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)

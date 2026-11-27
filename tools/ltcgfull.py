@@ -254,8 +254,36 @@ def main():
                 print(f", {len(data)} address-taken data symbols exported", end="")
                 exports += data
             print()
-            link(objs + extra_objs, exports)
+            # (f42o) $B3_LTCGFULL_ROOT_ORDER (opt-in): the functions of config/ltcgfull_root_order.txt are called
+            # from a generated first object, so LTCG's alignment walk visits them before our address-ordered roots
+            root = root_order_obj([s for s, _ in objs], OUT)
+            # (second on the line, as relink.apply_root_order: in front of everything it flipped 0x1B64E0, f42o_r1)
+            link(objs[:1] + ([(None, root)] if root else []) + objs[1:] + extra_objs, exports)
     compare_all(a, objs, failed)
+
+
+def root_order_obj(srcs, out_dir, mapf=None):
+    """(f42o, tools/rootorder.py) The root-order object for $B3_LTCGFULL_ROOT_ORDER, or None when the switch is off:
+    the listed addresses are resolved to decorated names through the FUNCTION annotations of `srcs` and the map of
+    a finished link (default OUT/game.map), then rootorder.build() writes and compiles out_dir/rootorder.cpp."""
+    import rootorder
+    path = rootorder.setting()
+    if not path:
+        return None
+    want = rootorder.read_list(path)
+    mapf = mapf or os.path.join(OUT, "game.map")
+    syms, objof, found = harness.map_symbols(mapf), map_objects(mapf), {}
+    for src in srcs:
+        for va_s, name in harness.find_targets([src]):
+            if int(va_s, 16) in want:
+                cand = _pick(syms, objof, name, src)
+                if len(cand) == 1:
+                    found[int(va_s, 16)] = cand[0]
+    obj, skipped = rootorder.build(out_dir, [found[v] for v in want if v in found], shlex.split(FLAGS), xdk.run)
+    missing = [f"{v:#x}" for v in want if v not in found] + [f"{s} ({why})" for s, why in skipped]
+    print(f"  root order ({os.path.relpath(path, ROOT)}): {len(found) - len(skipped)} of {len(want)} functions called "
+          f"from the first object" + (f"; not declared: {', '.join(missing)}" if missing else ""), flush=True)
+    return obj
 
 
 NATIVE_CALLED = {0x156400}      # main (esc694, see export_names)
@@ -608,7 +636,8 @@ def compare_all(a, objs, failed):
             order = json.load(open(jpath)).get("order", order)
         except ValueError:
             pass
-    json.dump(dict(files=per_file, matched=matched, total=total, order=order), open(jpath, "w"), indent=1)
+    json.dump(dict(files=per_file, matched=matched, total=total, order=order,
+                   root_order=os.environ.get("B3_LTCGFULL_ROOT_ORDER", "0")), open(jpath, "w"), indent=1)
 
 
 def _quiet_compare(o, n, orig_img, new_img, unresolved):
