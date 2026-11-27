@@ -971,7 +971,11 @@ void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManage
     }
 }
 
-// FUNCTION: 0x000315c0 (NONMATCHING the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57; now 54 (drift); esc341 tried: CMatrix by value into a scaling inline (C2719: aligned parameter), inline with a CMatrix copy and row *= (148, rep movsd), __m128 r[4] loops (87, array stays in memory); class: our single-use row loads are forward-substituted to their multiplies, the game's are not)
+// FUNCTION: 0x000315c0
+// (f42b 54 -> MATCH: the result is first copied into a second CMatrix `t = *p` (four loads whose stores to t die
+// later, which pins the loads ascending and ahead of every multiply), the rows are scaled 3..0 into CVec4 values
+// with the by-value `operator*(float)` (not `*=` in place: 34) and written to m row by row at the end. History:
+// the game loads all four rows of the 0x313E0 result into XMM0-3 before any scale and stores them back ascending; ours copies and scales row by row (store after each load); scale is re-stored per use to a temp in both; tried: CMatrix-returning stand-in (slot pushed), pointer stand-in with m=*p / in-place p->row, descending row order (77), copy into temp t then m=t (98), CVec4 row locals (223), ascending row order after m=*p (57, best); suspect: copy-assign scheduling of the CMatrix operator=; best score 57; now 54 (drift); esc341 tried: CMatrix by value into a scaling inline (C2719: aligned parameter), inline with a CMatrix copy and row *= (148, rep movsd), __m128 r[4] loops (87, array stays in memory); class: our single-use row loads are forward-substituted to their multiplies, the game's are not)
 // Sets up the blur geometry: the shader constant block at c0x60 is the source's matrix scaled by
 // `scale`, and the object's two vertex buffers are bound to streams 0 and 1.
 void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale)
@@ -979,19 +983,16 @@ void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, 
     CMatrix m;
     g_blurConst = constant;
     const CMatrix *p = BuildBlurMatrix(&m, 0x5C + (const char *) src);
-    __m128 r0 = p->row[0].v, r1 = p->row[1].v, r2 = p->row[2].v, r3 = p->row[3].v;
-    float s3 = scale;
-    r3 = _mm_mul_ps(r3, _mm_load1_ps(&s3));
-    float s2 = scale;
-    r2 = _mm_mul_ps(r2, _mm_load1_ps(&s2));
-    float s1 = scale;
-    r1 = _mm_mul_ps(r1, _mm_load1_ps(&s1));
-    float s0 = scale;
-    r0 = _mm_mul_ps(r0, _mm_load1_ps(&s0));
-    m.row[0].v = r0;
-    m.row[1].v = r1;
-    m.row[2].v = r2;
-    m.row[3].v = r3;
+    CMatrix t;
+    t = *p;
+    CVec4 r3 = t.row[3] * scale;
+    CVec4 r2 = t.row[2] * scale;
+    CVec4 r1 = t.row[1] * scale;
+    CVec4 r0 = t.row[0] * scale;
+    m.row[0].v = r0.v;
+    m.row[1].v = r1.v;
+    m.row[2].v = r2.v;
+    m.row[3].v = r3.v;
     D3DDevice_SetVertexShaderConstant4(0x60, &m);
     D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)((char *) geo + 0x48), 0x18);
     D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)((char *) geo + 0x54), 8);

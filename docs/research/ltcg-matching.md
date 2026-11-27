@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 154 sections, 455 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 155 sections, 459 KB
 
 | # | Section | File |
 |---|---|---|
@@ -580,6 +580,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 562 | argroles.py: crossed call arguments the harness cannot see (2026-11-25) | this file |
 | 563 | f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27) | this file |
 | 564 | f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27) | this file |
+| 565 | f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5581,4 +5582,42 @@ The findings are mostly negative and are here so the same leads are not followed
    the link's code (only cg1/render2d/render2d_005 moves the sublink score, 1783 -> 1547): a multi-object context.
 6. **VC normalises a shared switch arm's place** (0x5FD30): a backward goto, a loop-back and a `goto done` exit all
    give the same layout (the shared arm after the later case); the game keeps it in the earlier case.
+
+## f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27)
+
+Batch docs/research/batches/f42b.md. Eight functions looked at, two MATCH (ClipPolyPlane 0x1B0C80 51 -> 0,
+SetBlurGeometry 0x315C0 54 -> 0), both from reading where the game's loads sit rather than from more variants of
+the form already in the file.
+
+1. **A walk register initialised AFTER the loop guard is the compiler's own induction variable** (0x1B0C80). The
+   game's loop walks `src` in EDI and `dst` in EDX, but `mov edx,[ebp+0xc]` (dst) sits behind the `n - 1 > 0` jle,
+   in the loop preheader, the output step is `mov ecx,edx; inc eax; add edx,0x10` (pointer taken, count bumped,
+   pointer stepped), and the code after the loop indexes again (`mov edx,[esp+0x2c]; shl edx,4; movaps
+   xmm0,[edx+edi]` for `src[i]`, `dst[count]` through a fresh `mov esi,[ebp+0xc]`). An explicit `CVec4 *out = dst`
+   / `const CVec4 *s = src` before the loop is a real variable: it is initialised before the guard, it is spilled
+   at the guard and it competes with `i` for a register (ours gave `i` EDI and reloaded the walk pointer from its
+   slot at the loop top: 51). Written indexed, `cur = src[i]` and `dst[count++] = ..`, strength reduction creates
+   both pointers itself, in the preheader, and `i` disappears into the count-down: 6, all four rows the order of
+   the three carry statements at the loop end (`inPrev = inCur; dPrev = dCur; prev = cur`: 0). The earlier note
+   had "plain loop with dst[count++]" as tried: it was tried with the explicit `s++` walk next to it, never with
+   both indexed. Signature to look for: a pointer load or `lea` between the guard's jcc and the loop head that the
+   source initialises before the loop, plus index arithmetic (`shl r,4` / `[r+r]`) on the same array after the loop.
+2. **Row loads that all come first and ascending, multiplies in another order, stores ascending at the end =
+   a whole-matrix copy into a second local that later dies** (0x315C0). The game loads the four rows of the
+   BuildBlurMatrix result into XMM0-3, then scales rows 3, 2, 1, 0, then stores rows 0-3. With `__m128` or CVec4
+   row locals VC sinks each single-use load to its multiply (the old note's "forward-substituted" class, 54-223).
+   `CMatrix t; t = *p;` gives four load/store pairs; the stores to `t` are removed late (nothing reads `t` from
+   memory), after the loads have been placed, so the loads stay ascending and ahead of everything. The rows are
+   then scaled into values, `CVec4 r3 = t.row[3] * scale;` .. `r0`, and written `m.row[i].v = ri.v`: MATCH.
+   Scaling `t` in place with `*=` and then `m = t` scores 34 (the products are stored and reloaded in another
+   order), and the same in place on `m` 78: the by-value `operator*(float)` matters as much as the copy.
+3. Negative results, so they are not repeated: 0x16A3E0 (the game keeps the behaviour in ESI and reloads
+   m_target / m_owner after the asm Abs; every form that re-reads them, 11 variants incl. forceinline speed
+   helpers, reuse of the parameter variable for the tail and int slot locals, keeps `this` in ECX across the asm
+   block: 111 against the file's 73); 0x181610 (the game loads `this->def` twice with no store between, EAX for the
+   matrix copy and EDX for the steam list: the second load is what pushes the steam block into ESI and the count
+   into AL; no source form found that keeps VC from merging the two loads, and esc369's 49 form still costs
+   FxUpdatePoints 0x181900 its MATCH); 0x15D7C0 (`*pos += (*vel += acc) * dt` and a named copy of the returned
+   value 88, the damped term as a named local first 104, one sum expression 137: the game's `movaps [eax],xmm1;
+   movaps xmm1,[eax]` reload is not the by-value return of operator+=); 0x19B1E0 and 0x36250 read only.
 

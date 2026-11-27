@@ -1401,21 +1401,24 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 
 // Clips the polygon src (n corners) against the plane (xyz normal, w offset); keeps dot(p) <= w.
 // One polygon edge prev -> cur: the crossing point (if the edge crosses the plane), then cur if it is inside.
-static __forceinline void ClipEdge(CVec4 *&out, int &count, const CVec4 &prev, const CVec4 &cur, float dPrev, float dCur,
+static __forceinline void ClipEdge(CVec4 *dst, int &count, const CVec4 &prev, const CVec4 &cur, float dPrev, float dCur,
                                    float w, int inPrev, int inCur)
 {
     if (inPrev != inCur) {
         float t = (w - dPrev) / (dCur - dPrev);
-        count++;
-        *out++ = Lerp(prev, cur, t);
+        dst[count++] = Lerp(prev, cur, t);
     }
     if (inCur == 1) {
-        count++;
-        *out++ = cur;
+        dst[count++] = cur;
     }
 }
 
-// FUNCTION: 0x001b0c80 (NONMATCHING esc394 123 -> 51: the tail reads src[i] with the loop's own i (the game falls into it with i = 0 from `xor edx,edx` when n <= 1 and reloads n-1 from [esp+0x2c] otherwise), written out with dst[count++] instead of a second ClipEdge; inside/outside as `(d > w) ? 0 : 1` (the game's fallthrough is the 0 arm); src walked by an explicit `s++` pointer (76 -> 51); left: the walk pointer and inLast swap slots ([esp+0x10]/[esp+0x14]), ours spills the walk pointer before the jle and reloads it at the loop top (the game keeps EDI in the loop and spills at the bottom), i-exit EDI vs the game's EDX; tried esc394: inLast declared before dLast (76), s declared before out (81); earlier: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
+// FUNCTION: 0x001b0c80
+// (f42b 51 -> MATCH: the loop is indexed, `cur = src[i]` and `dst[count++] = ..`, not walked by explicit pointers:
+// the game's walk registers are the compiler's own strength-reduced induction variables, set up in the loop
+// preheader AFTER the `n - 1 > 0` guard (`mov edx,[ebp+0xc]` behind the jle), which an explicit `out = dst` /
+// `s = src` before the loop can never give (51 -> 6); then the carry statements in the game's order inPrev, dPrev,
+// prev (6 -> 0). History: esc394 123 -> 51: the tail reads src[i] with the loop's own i (the game falls into it with i = 0 from `xor edx,edx` when n <= 1 and reloads n-1 from [esp+0x2c] otherwise), written out with dst[count++] instead of a second ClipEdge; inside/outside as `(d > w) ? 0 : 1` (the game's fallthrough is the 0 arm); src walked by an explicit `s++` pointer (76 -> 51); left: the walk pointer and inLast swap slots ([esp+0x10]/[esp+0x14]), ours spills the walk pointer before the jle and reloads it at the loop top (the game keeps EDI in the loop and spills at the bottom), i-exit EDI vs the game's EDX; tried esc394: inLast declared before dLast (76), s declared before out (81); earlier: plain loop with dst[count++], ClipEdge returning count, pl copy of plane, cur declared outside the loop, pointer walking loop, tail with dst[count++])
 int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
 {
     float w = plane->w;
@@ -1430,16 +1433,14 @@ int ClipPolyPlane(const CVec4 *plane, int n, const CVec4 *src, CVec4 *dst)
     int count = 0;
     CVec4 cur;
     int i;
-    CVec4 *out = dst;
-    const CVec4 *s = src;
-    for (i = 0; i < n - 1; i++, s++) {
-        cur = *s;
+    for (i = 0; i < n - 1; i++) {
+        cur = src[i];
         float dCur = pl.Dot(cur);
         int inCur = (dCur > w) ? 0 : 1;
-        ClipEdge(out, count, prev, cur, dPrev, dCur, w, inPrev, inCur);
-        prev = cur;
-        dPrev = dCur;
+        ClipEdge(dst, count, prev, cur, dPrev, dCur, w, inPrev, inCur);
         inPrev = inCur;
+        dPrev = dCur;
+        prev = cur;
     }
     cur = src[i];
     if (inPrev != inLast) {

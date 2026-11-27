@@ -276,6 +276,9 @@ bool CFlowTimer::Apply(const CCamOut *out)
 }
 
 // FUNCTION: 0x0015d7c0 (NONMATCHING: convention, pose copies and both vcalls match; the spring maths schedules differently: the game computes goal-pos with goal first, stores the gain/len splat temps early but multiplies d*gain*len after -vel*damp, ours multiplies d*gain first; goal is the game's uninitialised aligned local at [esp+0x30]; m27: `s = d * gain; s *= len` (scaled in place) 70 -> 47 diff lines, the multiplies now come after -vel*damp as in the game; left: dt is hoisted into XMM5 (game reads [ebp+0xc] twice, late) and the final adds pair differently; tried: sub intrinsic vs d=goal;d-=*pos, d scaled in place, -vel*damp first as a named local (57-58); f10b (score 74): the game also RELOADS *vel right after storing it (`movaps [eax],xmm1; movaps xmm1,[eax]`) and puts both dt splats in one slot [esp+0x1c]; `*vel += acc * dt` 73 (same rows, not kept), a `CVec4 step = *vel; step *= dt` copy 88 (dword copy)) ?TrackPose@CFlowTimer@@
+// f42b (74 holds): `*pos += (*vel += acc) * dt` 88, a named copy of operator+='s returned value 88, *vel read
+// through a second access path 89, the damped term as a named local before the gain term 104 (also with d scaled
+// in place), one sum expression 137. The reload after the *vel store is not the by-value return of operator+=.
 // Refreshes the pose records at +0xB0 and +0x100 (copied from +0x10 / +0x60 while their flags are set,
 // otherwise asked from the flow's states 0x178 / 0x17C), then damps *pos towards `goal` as a spring
 // with the velocity at +0x150 (goal is read uninitialised in the original).
