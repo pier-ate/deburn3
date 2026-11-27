@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 164 sections, 498 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 165 sections, 502 KB
 
 | # | Section | File |
 |---|---|---|
@@ -590,6 +590,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 572 | f42l: store order is source order in the link; folded twins; an empty object passed by value (2026-11-28) | this file |
 | 573 | f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28) | this file |
 | 574 | f43a: a MATCHing sibling's statement form for the same maths; splat constants above a loop guard (2026-11-28) | this file |
+| 575 | f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6057,4 +6058,50 @@ moved it (all the same 179).
    argument that overlaps the pivot pointer's live range does not move the pivot to EBX (107 for 102).
    Statement sweeps (tools/stmtsweep.py) of 0x1A6680, 0x1645A0, 0x3FEE0, 0x105340, 0x132950: nothing
    better; 0x1C8F70 111 -> 106 and 0x122270 148 -> 142 (not landed, position effects).
+
+## f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28)
+
+Front-end near misses (docs/research/batches/f43b.md). Evidence: harness builds of the named functions.
+
+1. **A pick written out per arm, the known arm without its tests.** C_vt_003AB5A0::SetPromptTexts 0xCBE40
+   saves the overlay widget's parameters when it is open (`cmp byte [0x550CBA],bl`) or zeroes its three
+   saved fields, then re-opens the overlay by row count (`Func_D4700(0x104, 3)` / `(4, 0)` / `(0, 0)`),
+   releasing it first when it is open. The game's open arm stores the three values, re-reads the flag
+   (`cmp eax,1; mov al,[0x550CBA]; jle`) and tests it in each row arm; its closed arm (0xCC03F) is
+   `cmp eax,1`, the three zero stores, `jg 0xCC005; push ebx; je 0xCC026`: no flag test, jumps into the
+   open arm's call tails behind their Release blocks. With one shared pick after the if / else, ours joins
+   the arms and re-tests the flag on both paths (88). The pick copied into both arms WITH the tests is 145:
+   VC does not thread the closed arm's tests away, the three stores sit between the flag test and them.
+   A `bool open` local read once is 110-116 (the open arm's re-read is lost). Written the way the game's
+   code reads, the closed arm calls Func_D4700 directly per row count: 31 (160 instructions = the game's).
+   Signature: one arm of a flag test has the following selection with fewer tests than its sibling and
+   jumps into the sibling's tails. Not f42i's "own copy of the tail call" (there the copies are equal).
+2. **A sum through a reference local.** C_vt_003ABEF4::Slot0 0x7CF30 adds g_timeStep to the screen's timer
+   in states 6 and 7; the game loads the global first (`movss xmm0,[g_timeStep]; addss xmm0,[esi+0x20]`).
+   The function reads the timer through `float &timer = *(float *)((char *)this + 0x20)` everywhere;
+   through the reference ours loads the member first for `timer = g_timeStep + timer`, `timer += ..`, a
+   float local of the member, a `float *` local and a dt local (91). The same sum written on the member
+   expression (`*(float *)((char *)this + 0x20) = g_timeStep + *(float *)(..)`, or its `+=`) loads the
+   global first (79). tools/sumorder.py's lever list gains: "not through a reference local".
+3. **char[16] and the frame.** C_vt_003ABF1C::Start 0x8C920 expands a region helper twice, each with a
+   name buffer for CgsIDToString (13 bytes written). Frame by buffer size, one build each: [8] 0x18,
+   [12] 0x18, [13] 0x18, [16] 0x20, [20] 0x20; with 0x20 the loop counter and the region local sit one
+   slot higher and 4 bytes are dead on each side of the buffer. The game's frame is 0x18. `char name[13]`
+   keeps the 2026-11-24 overrun fix and scores 85 (16: 101, 8: 89). It is not a general rule: Func_78DD0
+   0x78DD0 (0x30 for 0x28) and DrawFeIconBox 0xED280 (0xD4 for 0xC4) do not move with [13].
+   `python build/agent_f43b/buf16.py` lists the 16-byte-or-larger char locals of NONMATCHING functions.
+4. **Label blocks.** VC lays a block that is reached only by gotos at the site of its last goto, whatever
+   the branch sense: FeFindRowSprite 0xE5B90's `fail40:` sits in front of `a = res[0x94]` for both
+   `else goto fail40;` and `if (!recA) goto fail40;`, while the game has it behind the function's kind
+   return. Replacing `return RowText(0x9CC)` copies by `goto notext` lowers the score (165 -> 140) by
+   removing return copies the game HAS (457 instructions for 473): check the instruction count before
+   keeping a tail rewrite. FormatGoalText 0x81BB0: the game splits a shared goto block (head in case 19,
+   tail behind case 22's jump); a forceinline helper at one, two or three of the sites is worse (112-130).
+5. Negatives. Func_CCC90 0xCCC90's zero register (EDI in the game) does not follow the tail's form: with
+   the saved count read in the re-open arm (the game's rows, 159 -> 154) the zero stays in EBX. BoardShow
+   0x8BD20: the order of the member copies does not pick which two template fields the row loop hoists
+   (eight orders, 82-89). Start 0x8C920's third loop: the list count is re-read at the loop top in the
+   game and carried in ECX in ours for every loop spelling. Statement sweeps of 0xBC4F0, 0xC4690, 0xDAED0,
+   0xEB5E0: nothing; 0x769F0 100 -> 94 and 0x89330 130 -> 127 (build/stmtsweep/<va>/best.cpp, not landed:
+   store order not checked against the game).
 

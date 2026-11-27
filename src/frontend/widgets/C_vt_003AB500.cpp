@@ -1787,7 +1787,7 @@ extern float g_fe_571A7C;               // 0x00571A7C (length of the pulse intro
 extern float g_fe_571A50;               // 0x00571A50
 extern float g_fe_571A38;               // 0x00571A38
 
-// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING; tried: dt as t / separate t, nested
+// FUNCTION: 0x000e84e0 ?Func_E84E0@CB3PostEventComponent@@QAEXM@Z (NONMATCHING f43b: read only (134): the game's frame is 0x1C for our 0x14 (two more float slots: the fcos results of the two blocks at +0x14 / +0x18 and the horizon at +0x10, ours shares them) and its first cosine block is laid out after the m_134 block; not a statement-order case; tried earlier: dt as t / separate t, nested
 // tail-call placement, volatile first clock store (kept), split 360 and pi/180 multiplies, function-scope c,
 // prog=0 init, volatile horizon (228), volatile dt param (242), no volatile clock store (235), dropping the unused
 // ClampF ct (223; the game keeps that clamp: 334 insns vs ours 319); suspect: the game keeps horizon in a stack
@@ -2702,7 +2702,7 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z (NONMATCHING f43b 165 unchanged, 16 variants: two causes. (1) recB's zero / pointer lives in EBP and the two-player id in EBX in the game, the other way round in ours (regwebs: same webs, homes swapped; declaration order of recB / result / net, one function-scope id: no change). (2) The game keeps THREE full `return RowText(0x9CC)` copies (case 0x40's !res arm at 0xE5FA0, its fail block at 0xE5FFA laid out AFTER the kind return, case 0x100's !recB arm) and jumps to the shared notext block from cases 4 / 0x80 / 0x100's second test; ours puts the fail block at its last goto (in front of `a = res[0x94]`) and merges case 0x100's two tag stores. `if (!recA) goto fail40;` keeps the block there with the branch inverted (178); `goto notext` in the fail block and the !res arm scores 140 but removes the game's return copies (457 instructions for 473: further from the game's shape, not kept); goto notext everywhere 221. Before: draft from the disassembly, mvp_loop55; esc607 169 -> 165: BreakerKind called through the (unused until now) esc44 RowBreakerKind wrapper takes state=EDX as the game (was a, b in EAX/ECX and state on the stack); esc202: 1064 -> 1047, index now arrives in EAX (the `int t = index*2 + 0xEC` short index; the pointer form `(short *)w + 0xEC + index*2` put index in EDX) which fixed 0xE6200's call set-up; the body itself is not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's

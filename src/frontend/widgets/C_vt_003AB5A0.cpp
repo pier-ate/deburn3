@@ -169,7 +169,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
                              v->textBuf, 0x67, 0);
 }
 
-// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
+// FUNCTION: 0x000cbe40 ?SetPromptTexts@C_vt_003AB5A0@@QAE_NHPBG00H_N@Z (NONMATCHING f43b 96 -> 31: (1) the +0x60 flag store written after m_active / m_0B (stmtsweep; the game still emits it first): 88; (2) the rows pick written out in each arm of the overlay.m_active if / else, the closed arm without Release tests (the game's 0xCC03F block never tests m_active; one shared pick re-tests it on both paths, the tests copied into the closed arm 145, a bool local 110-116): 31. Left: the game interleaves the first LayoutPrompt's pushes with the +0x74 .. +0x44 stores, ours pushes first (a second sweep of 15 moves: no change). Before, w27b 126 -> 96: the overlap test is one `||` chain `a.y > b.y || (first && b.bottom > first->y) || (!first && b.bottom > a.bottom)` (the game's second `cmp edx,ebx` at 0xCBF49 is the third operand's `!first`, entered from the second's fall-through; `je` for first == 0 jumps past it); swapping the overlay arms (`!m_active` first) 98. Left: the game threads the known `m_active == 0` into the zero arm (no Release test, direct `jg` into the shared push block) and tail-duplicates the `rows` dispatch into both arms; LayoutPrompt's constant pushes interleave with the +0x20..+0x44 stores. Older: esc618 181 -> 126:+0x68
 // through a named CVec2 pointer (164), `first` read in the else arm of the first overlap test (159), the rows arms in
 // the game's order (151), declared bool / returns true: the game ends `mov al,1` (126; widgetmgr.h + 5 stand-ins);
 // left: the LayoutPrompt pushes interleave with the +0x20..+0x44 zero stores in the game, the overlap compare loads.
@@ -185,9 +185,9 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     CONV_STACK(button1);
     CONV_STACK(button2);
     CONV_STACK(style);
-    Raw<bool>(0x60) = flag;
     m_active = true;
     m_0B = false;
+    Raw<bool>(0x60) = flag;
     int tex = g_feTexDict.m_textureId;
     Raw<char>(0x94) = (char)prompt;
     Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(tex, m_layer);
@@ -232,27 +232,36 @@ bool C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     if (!Raw<bool>(0x60)) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
         CFeWidget *overlayBase = &overlay;
+        // f43b: the rows pick is written out in each arm. The open arm re-reads m_active after the three stores
+        // (`mov al,[0x550CBA]` behind `cmp eax,1`) and tests it per row arm; the closed arm (0xCC03F) has no
+        // Release test at all and jumps into the open arm's D4700 tails.
         if (overlay.m_active) {
             Raw<int>(0x88) = overlay.Raw<int>(0x10);
             Raw<int>(0x8C) = overlay.Raw<int>(0x14);
             Raw<int>(0x90) = overlay.Raw<int>(0x18);
+            if (rows > 1) {
+                if (overlay.m_active)
+                    overlayBase->Release();
+                overlay.Func_D4700(0x104, 3);
+            } else if (rows == 1) {
+                if (overlay.m_active)
+                    overlayBase->Release();
+                overlay.Func_D4700(4, 0);
+            } else {
+                if (overlay.m_active)
+                    overlayBase->Release();
+                overlay.Func_D4700(0, 0);
+            }
         } else {
             Raw<int>(0x88) = 0;
             Raw<int>(0x8C) = 0;
             Raw<int>(0x90) = 0;
-        }
-        if (rows > 1) {
-            if (overlay.m_active)
-                overlayBase->Release();
-            overlay.Func_D4700(0x104, 3);
-        } else if (rows == 1) {
-            if (overlay.m_active)
-                overlayBase->Release();
-            overlay.Func_D4700(4, 0);
-        } else {
-            if (overlay.m_active)
-                overlayBase->Release();
-            overlay.Func_D4700(0, 0);
+            if (rows > 1)
+                overlay.Func_D4700(0x104, 3);
+            else if (rows == 1)
+                overlay.Func_D4700(4, 0);
+            else
+                overlay.Func_D4700(0, 0);
         }
     }
     return true;
@@ -426,7 +435,7 @@ void C_vt_003AB5A0::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING w20d 159: root cause is the register of the constant zero, not the statements: the game's zero web sits in EDI (xor edi,edi just before the first pointer test) because it has NO byte use (m_active = 0 is `mov byte [esi+0xa],0`, the 0x60 and overlay tests are `mov al,[m]; test al,al`, the same default form as 0xD5DA0), so its temp is EBX and nothing is saved in EBP; ours has byte uses of the zero (`mov [esi+0xa],bl`, `cmp byte,bl`) which restrict the web to EBX and push the tail's three values into EBP; the matched twins 0xD1440/0xB8A10 do use bl for the same byte store (the zero web is shared with the pointer zero there); w20d tried (all 159, tail-form identical): `bool`/`unsigned char` 0x60 test in place of the char local, overlay.m_active tested directly, Func_D5DA0 for the else arm (177); open question: what source makes the byte stores/tests leave the pointer-zero web; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
+// FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING f43b 159 -> 154: the saved count is tested in memory and read into `c` only in the re-open arm, as the game (`cmp [esi+0x90],edi`, then `mov esi,[esi+0x90]` at the arm's head); the zero register is unchanged (with it in EDI the game keeps the flags pair in EAX:ECX for the test and copies it to EDI:EBX in the arm); the flags re-read in each place 172, direct byte tests 161. w20d 159: root cause is the register of the constant zero, not the statements: the game's zero web sits in EDI (xor edi,edi just before the first pointer test) because it has NO byte use (m_active = 0 is `mov byte [esi+0xa],0`, the 0x60 and overlay tests are `mov al,[m]; test al,al`, the same default form as 0xD5DA0), so its temp is EBX and nothing is saved in EBP; ours has byte uses of the zero (`mov [esi+0xa],bl`, `cmp byte,bl`) which restrict the web to EBX and push the tail's three values into EBP; the matched twins 0xD1440/0xB8A10 do use bl for the same byte store (the zero web is shared with the pointer zero there); w20d tried (all 159, tail-form identical): `bool`/`unsigned char` 0x60 test in place of the char local, overlay.m_active tested directly, Func_D5DA0 for the else arm (177); open question: what source makes the byte stores/tests leave the pointer-zero web; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified CB3PromptsComponent::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
 // Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
 // widget with the saved parameters (or releases it when they are all zero).
 void C_vt_003AB5A0::Func_CCC90()
@@ -463,13 +472,13 @@ void C_vt_003AB5A0::Func_CCC90()
     char locked = Raw<char>(0x60);
     if (!locked && g_feScreenPhase == 5) {
         unsigned __int64 flags = Raw<unsigned __int64>(0x88);
-        int c = Raw<int>(0x90);
         CB3PromptsComponent &overlay = g_widgetMgr.m_w0D80;
-        if (flags == 0 && c == 0) {
+        if (flags == 0 && Raw<int>(0x90) == 0) {
             char active = overlay.m_active;
             if (active)
                 overlay.CB3PromptsComponent::Release();
         } else {
+            int c = Raw<int>(0x90);
             CFeWidget *overlayBase = &overlay;
             char active = overlay.m_active;
             if (active)

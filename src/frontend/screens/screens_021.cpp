@@ -187,7 +187,11 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 // 19/22 sharing through a label in 19, a label in 22, or a `haveCar` label after each case's own FindCarIndex call
 // (121 each, same code: 315 instructions as the game, but VC lays the shared block out in case 22 and keeps the
 // L"---" copy in case 25). Open: which source makes VC keep the shared head in the EARLIER case.
-// FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING esc540 136 -> 106: cases 22 and 25 jump into case 19's
+// FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING f43b 106 unchanged: the game keeps the carText head (pushes,
+// FindCarIndex, the table load) in case 19 and lays the text tail (the 0x4EA arm, the strings load, the copy and the
+// "---" fallback) out behind case 22's `jmp`; ours moves the whole carText block behind case 22. A forceinline
+// GoalCarText(out, id) at all three sites 130, at cases 22 + 25 128, at 22 only 112, at 25 only 121; the ?: as an
+// if / else 106. esc540 136 -> 106: cases 22 and 25 jump into case 19's
 // FindCarIndex/text tail (game 0x81E3E `jmp 0x81DCC`; one `mov eax,0x4ea` arm at 0x81E40): one function-scope
 // `CgsID id` + `goto carText`; left: ours lays the shared carText block out last (game: inside case 19) and
 // case 20's L"---" copy is not merged; esc281 and older notes follow. Prologue, switch table, cases 0-10, 12-29 match; the game keeps case 11's sign handling as its own full copy (dx temp) while ours merges its minus-sign arm into the shared case 1..10 tail (ax temp); tried: per-case returns, break to a tail after the switch, goto into case 10 (tail laid out there), reordered case-11 statements, case 13 own copy; esc281: FormatSigned negates before the minus-sign store (the game's `neg` fills the load-use gap; NegB form, build/agent_esc281/e1.cpp), 197 -> 136, the remaining diff is the extra `mov eax,0x4ea` arm near +0x234)
