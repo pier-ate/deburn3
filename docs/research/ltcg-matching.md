@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 155 sections, 459 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 156 sections, 464 KB
 
 | # | Section | File |
 |---|---|---|
@@ -581,6 +581,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 563 | f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27) | this file |
 | 564 | f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27) | this file |
 | 565 | f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27) | this file |
+| 566 | f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5620,4 +5621,49 @@ the form already in the file.
    FxUpdatePoints 0x181900 its MATCH); 0x15D7C0 (`*pos += (*vel += acc) * dt` and a named copy of the returned
    value 88, the damped term as a named local first 104, one sum expression 137: the game's `movaps [eax],xmm1;
    movaps xmm1,[eax]` reload is not the by-value return of operator+=); 0x19B1E0 and 0x36250 read only.
+
+## f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27)
+
+Batch docs/research/batches/f42c.md. Seven functions looked at: one MATCH (CTrailPool::Init 0x36250 55 -> 0),
+one large drop (DetectAndScoreTailgating 0x1959A0 47 -> 25), five unchanged.
+
+1. **An allocation cursor is the global itself, inside an inlined allocator.** CTrailPool::Init 0x36250 carves
+   four blocks out of g_trailMemory. The draft kept the cursor in a local (`int used = (g_trailMemoryUsed + 15) &
+   ~15; ring[0].groups = g_trailMemory + used; used = (used + n0 + 15) & ~15; ..; g_trailMemoryUsed = used;`): 55.
+   Its signature against the game: the global is loaded EARLY (ours before ring[2]'s count is computed, the game
+   after ring[3]'s life load, with `push ebx; push esi` there), the size sums take another register
+   (`lea eax,[eax+eax*8]` for the game's EDX) and the last block's address is rematerialised at the end
+   (`lea ecx,[esi+g_trailMemory]` after the life copies) where the game keeps it in EBX across `add esi,eax`.
+   The matching source is a `static __forceinline` allocator that works on the global and takes the size:
+   `g_trailMemoryUsed = (g_trailMemoryUsed + 15) & ~15; p = g_trailMemory + g_trailMemoryUsed;
+   g_trailMemoryUsed += bytes; return p;`, called as `ring[i].groups = AllocTrailGroups(ring[i].count / 4 *
+   sizeof (CTrailGroup));` four times. LTCG keeps the global in ESI across the four copies because its address
+   is never taken (image references: one load, three stores). Measured (tools/variants.py, build/agent_f42c/
+   v_36250.txt): the helper with the size argument MATCH; the same three statements written in line on the
+   global, or a helper that takes the ring and reads its count inside, 69; f42b's store-order lead on the local
+   form (ring[3].groups first, then life[0], then the global) 74-78.
+   The whole-program link needs the same fact: ltcgfull /EXPORTs every data stand-in, so the global is reloaded
+   and stored per allocation there (relink f42c_r1: 0 gained). With the row `0x003F7318,g_trailMemoryUsed` in
+   config/data_noescape.csv the function matches (escblame relink `--deny 0x3F7318` on a build/ltcgfull_f42
+   snapshot with the three new objects: 3542 -> 3545, +3 -0 = f42b's two and 0x36250).
+2. **A dead `mov dword [slot],0` into a spill slot is an address-exposed int local of that block.**
+   DetectAndScoreTailgating 0x1959A0: the game stores an int zero into the slot that holds the `dist` spill, at
+   the head of the target-switch branch, and never reads it. The store is an INT store (`mov dword [esp+0x1c],0`);
+   a float `dist = 0.0f` with dist exposed gives `xorps; movss` (50). `int unusedZero = 0;
+   CONV_EXPOSE(unusedZero);` INSIDE the branch's block gives the game's instruction in the game's slot: 47 -> 25.
+   This corrects esc419's note that an exposed local always gets a slot of its own: a block-scoped exposed local
+   shares a slot with a spill whose lifetime does not overlap; the same local declared at function scope does not
+   (40). A constant bound to a `const float &` parameter of a forceinline helper leaves no store (47, same code).
+   What the original variable was is not known (nothing reads it); the 25 left are EAX/ECX/EDX names in the two
+   inlined tracker-close copies (permuter 300 s: 23).
+3. Negative results. CVehicleSoundBank::Stop 0x149B30 (52): the game's dead per-entry counter is a plain
+   in-memory `inc dword [esp+0x18]`; a one-int struct, a one-element array, `(void)&n`, an unused `int *` to it
+   and a counter class with `operator++` are all deleted like the plain int (104); `CONV_EXPOSE(dspCount)` gives
+   the `inc [mem]` but moves the zero register into EBX across the loop (`push ebx`, `sub ecx,ebx`, re-zeroed
+   after FindSound) and the stream walker into EBP: 167-172, so MATCH_VOLATILE (52) stays. CWorldStream::Follow
+   0x19CF20 (62): the game's unfolded `mov eax,ebx; mov [g],eax; cmp eax,ebx` does not come from a conditional
+   expression (`g == -1 ? (g = owner) : g`, same code) nor from AssignRef on the global (70, and costs
+   CWorldStream::Start its MATCH). CalcCatchupSpeed 0x1734C0 (76): the switch is canonicalised (case order,
+   `goto chase` with one `return speed`, same code each), `speed + 45` as a named local before the m_9dc store is
+   the same code, `level * K + K` folds to `(level + 1) * K` (80).
 

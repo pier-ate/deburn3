@@ -2105,6 +2105,12 @@ static __forceinline void ScoreTrackerClose(char *t)
 
 // FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING esc622 53 -> 47: the flash time +0x1BC0 stored before
 // the pattern +0x1BC4 (as SlamImpl 0x1989A0 writes them); a slot on +0x1BC4 no effect. History: the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)), dist declared in the loop (no change), `dist = 0.0f` re-set inside the switch branch (LTCG deletes it as dead, no change); suspect: the game's dist slot escapes or is read later, which LTCG keeps; best score 53)
+// f42c 47 -> 25: that dead store is an INT zero (`mov dword`, not `xorps; movss`) = an address-exposed int local
+// of the switch block (`int unusedZero = 0; CONV_EXPOSE(unusedZero);`, it shares the dist spill slot); the same
+// local at function scope 40, `dist = 0.0f` in the branch with dist exposed 50, a `const float &` zero argument of
+// a forceinline close helper 47 (deleted). Left: EAX/ECX/EDX names in the two inlined ScoreTrackerClose copies
+// (game first copy value=EAX flag=CL clock=EDX, second ECX/DL/EAX; ours ECX/DL/EAX and EDX/AL/ECX) and the
+// m_5B4 index in EDX before the racer load; permuter 300 s: 23.
 // (comparisons written `!(limit >= x)` for the game's `movss xmm1,[limit]; comiss xmm1,x; jb`)
 // The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
 // the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater flashes its lights (the
@@ -2138,6 +2144,12 @@ void DetectAndScoreTailgating(CRaceProgress *p)
     int cur = TG_(int, 0x5B4);
     if (cur != best) {
         if (p->time > TG_(float, 0x59C) + 0.3f) {
+            // f42c (47 -> 25): the game stores an int 0 into the dist spill slot here and never reads it
+            // (`mov dword [esp+0x1c],0` between `cmp cur,-1` and its je): an address-exposed int local of
+            // this block (a block-scoped exposed local shares a spill slot; at function scope 40, as a
+            // float `dist = 0` with dist exposed 50: `xorps; movss`).
+            int unusedZero = 0;
+            CONV_EXPOSE(unusedZero);
             if (cur != -1)
                 (((char **)g_racerSlots73A1A8)[cur])[0x1688] = 0;
             if (TG_(bool, 0x5A8))

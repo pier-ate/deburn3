@@ -776,14 +776,25 @@ bool CPlayerFlow::TestFlag(int bit) const
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
 
-// FUNCTION: 0x00036250  (NONMATCHING: order of the four lifetimes in the sum and the scheduling of the count/groups stores)
+// The trail memory's bump allocator (16-byte aligned start), inlined four times into CTrailPool::Init.
+// It works on the global itself, not on a local cursor: g_trailMemoryUsed's address is never taken, so
+// LTCG keeps it in a register across the four calls (f42c).
+static __forceinline CTrailGroup *AllocTrailGroups(int bytes)
+{
+    g_trailMemoryUsed = (g_trailMemoryUsed + 15) & ~15;
+    CTrailGroup *groups = (CTrailGroup *)(g_trailMemory + g_trailMemoryUsed);
+    g_trailMemoryUsed += bytes;
+    return groups;
+}
+
+// FUNCTION: 0x00036250
 // The game sums life[3]+life[1]+life[0]+life[2] whatever order the source uses (24 permutations
 // and three bracketings tried) and loads life before multiplying for rings 0, 1, 3 but not 2; the
 // operand order of `scale * life` has no effect. A loop form is not unrolled.
-// esc628 (56 -> 55): the game's `add esi,eax` (used += n in place) with `last` kept in EBX means `last`
-// lives past the add in its source; ours rematerialises `lea [esi+g_trailMemory]` at the end instead
-// (ring[3].groups last, 55). Not the esc624 bump-allocator class: no copy-add, the cursor is a local.
-// g store after life[0] 68, ring[3].groups mid-run 76, int* slot on ring[3].count 105.
+// f42c (55 -> MATCH): the allocation is an inlined bump allocator on the global, the size its
+// argument (AllocTrailGroups above). A local cursor (`used`) loads the global early, takes EAX for
+// the size sums and rematerialises the last block's lea; with the helper the global's load sinks
+// below ring[3]'s life load and the last block stays in EBX across `add esi,eax`.
 // Splits the def's point budget over the four rings by weight (rounded up to whole groups) and
 // carves each ring's groups out of the shared trail memory, 16-byte aligned.
 void CTrailPool::Init(bool big, const CTrailDef *def)
@@ -803,21 +814,14 @@ void CTrailPool::Init(bool big, const CTrailDef *def)
     ring[1].count = ((int)(def->life[1] * scale) + 3) & ~3;
     ring[2].count = ((int)(scale * def->life[2]) + 3) & ~3;
     ring[3].count = ((int)(def->life[3] * scale) + 3) & ~3;
-    int used = (g_trailMemoryUsed + 15) & ~15;
-    ring[0].groups = (CTrailGroup *)(g_trailMemory + used);
-    used = (used + ring[0].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
-    ring[1].groups = (CTrailGroup *)(g_trailMemory + used);
-    used = (used + ring[1].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
-    ring[2].groups = (CTrailGroup *)(g_trailMemory + used);
-    used = (used + ring[2].count / 4 * sizeof (CTrailGroup) + 15) & ~15;
-    CTrailGroup *last = (CTrailGroup *)(g_trailMemory + used);
-    used += ring[3].count / 4 * sizeof (CTrailGroup);
-    g_trailMemoryUsed = used;
+    ring[0].groups = AllocTrailGroups(ring[0].count / 4 * sizeof (CTrailGroup));
+    ring[1].groups = AllocTrailGroups(ring[1].count / 4 * sizeof (CTrailGroup));
+    ring[2].groups = AllocTrailGroups(ring[2].count / 4 * sizeof (CTrailGroup));
+    ring[3].groups = AllocTrailGroups(ring[3].count / 4 * sizeof (CTrailGroup));
     ring[0].life = def->life[0];
     ring[1].life = def->life[1];
     ring[2].life = def->life[2];
     ring[3].life = def->life[3];
-    ring[3].groups = last;
 }
 
 // FUNCTION: 0x000363c0

@@ -108,3 +108,4 @@ address,name,evidence
 0x003EC07C,g_vehicleAudioPlayerMark,g23: not address-taken (read and written only by 0x137f50); the game hoists `cmp [0x3EC07C],-1` above four stack stores; escblame relink H (the three marks) gains 0x137f50 (+1 -0)
 0x003EC068,g_vehicleAudioAIMark,g23: 0x137f50 (relink H; same once-only mark as 0x3EC07C)
 0x003EC0DC,g_vehicleAudioRowMark,g23: 0x137f50 (relink H; the game hoists `cmp [0x3EC0DC],-1` above the surface-row byte stores)
+0x003F7318,g_trailMemoryUsed,f42c: not address-taken (four references in the image: load 0x362EE and store 0x36396 in CTrailPool::Init; stores 0x17E8A5 and 0x17EDEB); the game keeps it in ESI across the four inlined AllocTrailGroups of 0x36250 (escaped: reloaded and stored per allocation); escblame relink deny1 on a build/ltcgfull_f42 snapshot gains 0x36250 (+1 -0 on top of f42b's two)
