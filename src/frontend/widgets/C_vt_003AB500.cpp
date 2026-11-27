@@ -2514,7 +2514,7 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
     return false;
 }
 
-// FUNCTION: 0x000e4e10 FeFindRowSource (NONMATCHING w30b 30 -> 4: the final `switch (flag)` has its `default: return 0;`
+// FUNCTION: 0x000e4e10 FeFindRowSource (f43i MATCH 4 -> 0: `CONV_EXPOSE(flag)` as the first statement (mode / found equally; the dead `lea` of a stack parameter is what the f18a / f38e lists were missing: the track pointer then takes EBX); history: NONMATCHING w30b 30 -> 4: the final `switch (flag)` has its `default: return 0;`
 // arm FIRST (before `case 0x20`): VC then keeps the shared `return 0` block after case 0x20's `mode` test (the game's
 // `cmp eax,0x20; jne ret0; test mode; je body; ret0: ...; body:`) instead of right after the dispatch (30 -> 4, 0 lost);
 // left: the track pointer (`track`) sits in EBP, the game's EBX (it shares EBX with recB, which is dead there; ours
@@ -2541,6 +2541,7 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
 // values come from the net result records. Null when the row has no value.
 CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 {
+    CONV_EXPOSE(flag);                  // f43i: 4 -> MATCH (flag / mode / found each give it): the stack parameters are read from their slots
     unsigned short *result = 0;
     bool net = g_fe_5A3759;
     char *res;

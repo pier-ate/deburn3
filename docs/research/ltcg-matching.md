@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 170 sections, 519 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 171 sections, 521 KB
 
 | # | Section | File |
 |---|---|---|
@@ -596,6 +596,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 578 | f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28) | this file |
 | 579 | f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28) | this file |
 | 580 | f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28) | this file |
+| 581 | f43i: the exposure sweep over the front end and fx; exposed CVec2 locals (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6296,4 +6297,32 @@ Batch report: docs/research/batches/f43g.md.
    global behind every group of stores to CVec2 locals): the same mechanism from the other side. If those
    CVec2 locals are really exposed (`CONV_EXPOSE(ts)`, .., not only passed to inlined operators), their stores
    kill the parameter's and the global's values. Not tried here (frontend TU of another batch).
+
+## f43i: the exposure sweep over the front end and fx; exposed CVec2 locals (2026-11-28)
+
+Scripts: build/agent_f43i/exposesweep.py (f43g's, filter `frontend|fx`, not frontend/online, not the three
+off-limits TUs: 22 NONMATCHING functions with loops, 50 pins), paramsweep.py (79 functions, 138 unpinned
+parameters), mkvar.py (inserts `CONV_EXPOSE(var);` after an anchor line, any local). Logs expose_A/B.log,
+param_0..2.log. Scores.tsv is stale for many rows: a hit counts only against the function's current score
+(tools/tuscore.py).
+
+1. **Hits kept** (each checked in the game's code, harness 0 lost):
+   - FeFindRowSource 0xE4E10 (widgets/C_vt_003AB500) 4 -> MATCH: `CONV_EXPOSE(flag)` as the first statement
+     (`mode` or `found` give the identical result). f18a / f38e tried ~120 variants without it; the dead
+     `lea` of a stack parameter is the missing piece (the track pointer takes EBX).
+   - LayoutPrompt 0xCC080 173 -> 151: `CONV_EXPOSE(style)` for the dead CONV_STACK pin (the game reloads
+     [ebp+0x20] at 0xCC113 and 0xCC13C).
+   - Setup 0xE9DA0 217 -> 205 (`useHeap`, read once from [ebp+0x1C] at 0xE9E78), FeListScroll 0xEAC60 435 ->
+     396 (`cur`: the game parks spills in its slot [ebp+8]: stores at 0xEAE67, 0xEAF7E, 0xEB07A, 0xEB1CD).
+2. **An exposed CVec2 local** (f43h's open point, via f43g's lever): `CONV_EXPOSE(pos)` after `CVec2 pos =
+   spr->pos;` in BuildFeTextRects 0xF6B40 154 -> 149 (the game keeps pos in [ebp-0x10], copied by dwords).
+   Exposing ts 168, scale 158, ts+scale+pos 163, off / tl / ext in the loop 154, n 167, x 245, y 166, w 157,
+   kern 229, corner 240, pos+y+n 177 (all with pos exposed: 149 is the best). The twin 0x1C4FA0 (FeTextRectsB,
+   149): ts 167, scale 181, ts+scale 183, n 150, w 170, x 189, y 167, x+y 198: no gain. So the reloads of the
+   address-taken parameter and g_font are still not explained: exposing the locals moves the frame (0x4C vs the
+   game's 0x44) but not the re-reads.
+3. **Not kept** (no game evidence, or too small): 0x8C670 BoardIconStrip `origin` 73 -> 71; 0x782F0 was a stale
+   score (48 is the current one; exposing a / b gives 48 / 53); 0xCBE40 stays 31 (every pin the same).
+4. Every other variant of the two sweeps (about 170) is the same or worse; the front end has fewer loop
+   functions with pins than gameplay, and the other CONV_STACK pins there are neutral or harmful.
 
