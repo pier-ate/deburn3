@@ -268,7 +268,9 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
     FontEqualiseDigits(*slot);
 }
 
-// FUNCTION: 0x0002ef90 (NONMATCHING esc638 56 -> 45: AssignRef on the v1c.x/v1c.y zero stores (54 single/pair
+// FUNCTION: 0x0002ef90 (NONMATCHING f42k 45 -> 37: `g_blurTune.f18 = 1.0f` written after f10 (tools/stmtsweep.py; 27 of
+// 83 moves of the tune stores give the same 37): the emitted store order is unchanged, the 0.96 / 0.816 loads
+// alternate XMM2 / XMM1 as the game's; a second pass (c0[3] stored first) 35, not kept. esc638 56 -> 45: AssignRef on the v1c.x/v1c.y zero stores (54 single/pair
 // variants over the head stores; only the pair moved it), c0 stored one by one; left: the xorps still after the c0
 // stores (game first after the call), the font-slot loads (below); AssignRef on c0/0x3B0/b0c/v28/v30 on top: 45-80. Older: structure, frame, registers and the font blocks match; only scheduling differs: the game loads the font-table dict/font pointers (esi/edx/ecx) early between the first stores, ecx from [3E7B98] after the tune stores and eax=[3E7BA4] after the -1 stores, ours loads them right before the font stores; tried: CONV_STACK(gm), pad24, slot pointer reload per font, unescaped font table with dynamic init, hoisted locals for dict0/font0..2; esc370: dict0 + font2 locals at the font0 line (70), before v30 (83), before the +0x3B0 store (91), dict0 alone (56); c0[0..3] stored one by one (56: the game stores +0x38 first, ours +0x3C); escaping g_fontSlots (56), escaping the font-name pointers (64), giving them a dynamic initialiser (56); SetBlurTimes t68[3] now reads g_k3A7950 like the game (neutral); in ours g_globalFontName is the early load and the slot loads come late, in the game the reverse; best score 56)
 // Sets up the manager's blur effects: the debug vertex shader, the effect render targets, the view
@@ -302,9 +304,9 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     CFont *font0 = g_fontSlots[0].font;
     g_blurTune.f00 = 0.039943766f;
     g_blurTune.f10 = 0.18357098f;
+    g_blurTune.f18 = 1.0f;              // f42k: source position only (the emitted store order stays f00, f10, f04, f14, f18..)
     g_blurTune.f04 = 0.96005625f;
     g_blurTune.f14 = 0.816429f;
-    g_blurTune.f18 = 1.0f;
     g_blurTune.f1c = 1.0f;
     g_blurTune.f0c = 1.0f;
     g_blurTune.f08 = 1.0f;
@@ -1399,7 +1401,11 @@ static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *
 
 // FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING 96.4%: frame, statics (guard bits of 0x754C30),
 // colours and the bar quads match. Left: the two Draw2DFlatRects calls set ECX (colour) before EAX (rects), the game
-// EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place)
+// EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place.
+// f42k (78 holds): the rule helper with its loop operands swapped, `*=`, y by reference, q[1] / q[3] first, the y
+// components first, the scale in locals, Set(): same code; scaled on assignment without a loop 219, interleaved
+// per element 273, a named y + 2 179, y scaled first in the loop 166, a do-while walk 482; stmtsweep (374 moves)
+// best 76. Draw2DFlatRects' set-up order is mixed over the game's 8 sites (argorder.py): not a declaration order)
 void __stdcall RenderLoadingFrame(float progress)
 {
     CVec4 tint;

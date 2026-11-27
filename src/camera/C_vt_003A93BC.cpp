@@ -25,7 +25,12 @@ struct SReplayCamData
     CVec4 pts[1];
 };
 
-// FUNCTION: 0x00159750 (NONMATCHING f10b 73 -> 55: the position is row 3 of the matrix `q` that GetQuat reads
+// FUNCTION: 0x00159750 (NONMATCHING f42k 55 -> 36: the replay-key loop indexed over a `keys` pointer (f42b's
+// rule; it was a `k++` walk): the loop pointer is set up behind the guard, copy registers and store order agree.
+// Left: the game biases it to &keys[i].y (`lea edi,[eax+0x998]`, guard through the base), ours adds 0x994 before
+// the guard. Same code (36): an explicit guard + do-while, a while form, a key reference, an unsigned index;
+// worse: the array as a member of a view struct over the base (45), other t component orders (38-59), `p`
+// assigned or by fields (85 / 118), `!= 0` (73), stmtsweep's 31 moves (37+). f10b 73 -> 55: the position is row 3 of the matrix `q` that GetQuat reads
 // (the game's pos slot [esp+0x70] is row 3 of the matrix at [esp+0x40]; frame 0xF4 now), and the scan start is
 // a `start` local stored to *lo and divided (the game does not reload *lo after the m_speed store). Left: the
 // replay-key loop pointer bias (+4), m_scan loaded into EAX with m_path before the pushes (named scan / flow
@@ -48,15 +53,14 @@ bool C_vt_003A93BC::V02(CCamOut *out)
     path->m_964 = 0;
     path->m_960 = 0.0f;
     if (m_fixed) {
-        SReplayCamKey *k = (SReplayCamKey *)(g_replayCameraBase + 0x994);
-        while ((k->flags & 0x80000000) == 0x80000000) {
+        SReplayCamKey *keys = (SReplayCamKey *)(g_replayCameraBase + 0x994);
+        for (int i = 0; (keys[i].flags & 0x80000000) == 0x80000000; i++) {
             CVec4 t;
-            t.x = k->x;
-            t.y = k->y;
-            t.z = k->z;
+            t.x = keys[i].x;
+            t.y = keys[i].y;
+            t.z = keys[i].z;
             CVec4 p = t;
             AddPoint(m_path, &p);
-            k++;
         }
     } else {
         SReplayCamData *base = (SReplayCamData *)g_replayCameraBase;

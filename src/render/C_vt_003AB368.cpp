@@ -391,7 +391,7 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v);                        
 extern const float g_k388380;   // 0x00388380  0.130859375f (.rdata object, not the LTCG pool; defined in the .vctor.nogl.cpp)
 extern const float g_k388384;   // 0x00388384  0.244140625f
 
-// FUNCTION: 0x0004ae40 (NONMATCHING esc386 106 -> 71: the call to BoostFlameEdge 0x48C00 now passes x in XMM2 with three pushes as the game, after BoostFlameEdge's body uses x in its first statement (`float x6 = x * 6.0f`; before, LTCG pushed x as a 4th stack arg; costs 0x48C00 956 -> 971); the two iterator calls now agree (push 0x1A9C40); uv v0/v1 read the .rdata objects g_k388380/4 as the game (neutral). Left: unit/y slots swapped ([ebp-0xc]/[ebp-8]: game unit at -0xc), the case-2 corner block loads spr->size.x into XMM3 before the corners[0].x store (ours unit*size.x after it) and the uv constant schedule; tried (esc386): unit declared after y (130) / before glow (113), `unit * spr->size.x` (106), a c0 local (106); older: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
+// FUNCTION: 0x0004ae40 (NONMATCHING f42k 71 -> 29: `frame--` right after `x -= unit` in the t < 0.3 arm (tools/stmtsweep.py; it sat in front of the Draw2DRects call): the corner block's size.x load and the uv constant schedule are the game's now. Left: unit / y slots ([ebp-0xc] / [ebp-8]) and their XMM0 / XMM1 reload roles exchanged, the BoostFlameSide2 call (0x49FD0's own convention: y in XMM5). Tried f42k: y read ahead of the replay test and tested as `y == 0.0f` (77-96), `unit *= 0.5f`, `unit > y`, the blend operands swapped (29, same code), unit / y statement or declaration positions (33-68), a second sweep pass (nothing). esc386 106 -> 71: the call to BoostFlameEdge 0x48C00 now passes x in XMM2 with three pushes as the game, after BoostFlameEdge's body uses x in its first statement (`float x6 = x * 6.0f`; before, LTCG pushed x as a 4th stack arg; costs 0x48C00 956 -> 971); the two iterator calls now agree (push 0x1A9C40); uv v0/v1 read the .rdata objects g_k388380/4 as the game (neutral). Left: unit/y slots swapped ([ebp-0xc]/[ebp-8]: game unit at -0xc), the case-2 corner block loads spr->size.x into XMM3 before the corners[0].x store (ours unit*size.x after it) and the uv constant schedule; tried (esc386): unit declared after y (130) / before glow (113), `unit * spr->size.x` (106), a c0 local (106); older: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
 void DrawBoostFlames(CHudSprite *spr, void *ctx)
 {
     CBoostFlames *f = *(CBoostFlames * *) ctx;
@@ -422,6 +422,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
             float t = f->m_500[5];
             if (t < 0.3f) {
                 x -= unit;
+                frame--;
                 corners[0].x = ((0.3f - t) * 4.444444f + x) * spr->size.x;
                 corners[0].y = 0.0f;
                 corners[1].x = spr->size.x * unit + corners[0].x;
@@ -430,7 +431,6 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
                 uvs[0].y = g_k388380;           // .rdata objects, not the LTCG pool (esc386)
                 uvs[1].x = unit * 6.0f;
                 uvs[1].y = g_k388384;
-                frame--;
                 Draw2DRects((const C2DColour *) &spr->colour, (const CVec2 *) spr, corners, 1, uvs);
             } else if (t < 0.63f) {
                 glow = (0.63f - t) * 3.030303f;
@@ -595,7 +595,13 @@ extern float       g_spriteTuneA;       // 0x0054F444
 extern float       g_spriteTuneB;       // 0x0054F45C
 extern float       g_spriteTuneC;       // 0x0054F3D8
 
-// FUNCTION: 0x00049e40 (NONMATCHING esc384 104 -> 94: `alpha * 0.5f + 0.5f` in one expression compiles to
+// FUNCTION: 0x00049e40 (NONMATCHING f42k 94 -> 51: the corner statements in the order [1].x, [0].y, [0].x, [1].y
+// with `c.w = a` in front of them (tools/stmtsweep.py, two passes + 12 orders: [1].x first alone 63, the other
+// orders 54-64, uvs before the corners 81): the statement that uses the grow chain's result goes first after it.
+// Left: the colour store / reload two rows late, k's 0.5 in XMM0 for XMM2, the size.x products in XMM1 / XMM2
+// exchanged, tuneA loaded early and 0.22 late (game: the reverse); no change (51) from 9 forms of the grow
+// expression (operand orders, two statements with `*=` / `+=`, a span local, one expression); tuneA local 58.
+// esc384 104 -> 94: `alpha * 0.5f + 0.5f` in one expression compiles to
 // (alpha + 1.0) * 0.5; two statements keep the game's mul/add on one 0.5 register. Left: ours computes corners[0]
 // before the grow chain, the game after it (reusing the tuneA register of 0.22 - tuneA); tried: tuneA local (94),
 // CVec2 ctor corners (135), k next to grow (94/104), 0.5f + a*0.5f (104), 3-step grow (94), corners after uvs (worse); f10b: `spr->size * CVec2(tuneA, tuneB)` corners 116.
@@ -621,15 +627,15 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     g = g + 0.94f;
     float grow = g * k;
     grow = grow * (0.22f - g_spriteTuneA) + g_spriteTuneA;
-    corners[0].x = spr->size.x * g_spriteTuneA;
-    corners[0].y = spr->size.y * g_spriteTuneB;
+    c.w = a;
     corners[1].x = spr->size.x * grow;
+    corners[0].y = spr->size.y * g_spriteTuneB;
+    corners[0].x = spr->size.x * g_spriteTuneA;
     corners[1].y = spr->size.y * g_spriteTuneC;
     uvs[0].x = 0.0f;
     uvs[0].y = 0.0f;
     uvs[1].x = 1.0f;
     uvs[1].y = 1.0f;
-    c.w = a;
     Set2DTexture(g_boostSpriteTex);
     Draw2DRects((const C2DColour *)&c, &spr->pos, corners, 1, uvs);
 }
@@ -688,7 +694,7 @@ extern float g_bf478;  // 0x0054F478
 extern float g_bf488;  // 0x0054F488
 extern float g_bf4C0;  // 0x0054F4C0
 extern float g_bf4CC;  // 0x0054F4CC
-// FUNCTION: 0x00049fd0 (NONMATCHING w51j 305 unchanged; CORRECTION to the older text below: the conv line shows the XMM param is v4, not y: ours takes v4 in XMM7 with v0 at [ebp+0xc] and y at [ebp+0x10] on the stack (first use `addss xmm0,[ebp+0x10]`); the game takes y in XMM5 with v4 [ebp+0xc] / v0 [ebp+0x10] on the stack and reuses v4's slot as the spill of `curve`. Probe: with v4 used twice instead of three times (l2c without v4, diagnostic only) y takes XMM7 and v4 goes to the stack, i.e. the one XMM param goes to the float param with the most references (3 v4 vs 2 y; a tie goes to y), so the game's IL has v4 referenced at most twice. No change with: `float stretch = v4` copy (folded), `curve = y * curve`, declaring y first (the stack offsets move: 304), a `const float &` helper for the v4 products (reference eliminated: 305). Fix the convention first: find the construct that makes v4 count <= 2 (the game loads it once into XMM0 and copies it to XMM2 for the 0.15 product), then re-tune the register homes. Older text:) (the older text, wrongly attributing the register to y: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
+// FUNCTION: 0x00049fd0 (NONMATCHING f42k 305 unchanged: for the reference-count lead below, the p1 expression written out again for x and / or inv1 (310-318), a y local (329), a named y sum or `curve * y * size.y` in one statement (305, same code): y's count does not rise (CSE first). w51j 305 unchanged; CORRECTION to the older text below: the conv line shows the XMM param is v4, not y: ours takes v4 in XMM7 with v0 at [ebp+0xc] and y at [ebp+0x10] on the stack (first use `addss xmm0,[ebp+0x10]`); the game takes y in XMM5 with v4 [ebp+0xc] / v0 [ebp+0x10] on the stack and reuses v4's slot as the spill of `curve`. Probe: with v4 used twice instead of three times (l2c without v4, diagnostic only) y takes XMM7 and v4 goes to the stack, i.e. the one XMM param goes to the float param with the most references (3 v4 vs 2 y; a tie goes to y), so the game's IL has v4 referenced at most twice. No change with: `float stretch = v4` copy (folded), `curve = y * curve`, declaring y first (the stack offsets move: 304), a `const float &` helper for the v4 products (reference eliminated: 305). Fix the convention first: find the construct that makes v4 count <= 2 (the game loads it once into XMM0 and copies it to XMM2 for the 0.15 product), then re-tune the register homes. Older text:) (the older text, wrongly attributing the register to y: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
 // The flame's side strip, drawn as two triangle strips of five segment pairs from the flame's edge `y`
 // outwards, repeated with the textures of g_boostFlameTexTable until the strip's length is used up.
 // spr on the stack, v4/v0 on the stack, y in XMM5.

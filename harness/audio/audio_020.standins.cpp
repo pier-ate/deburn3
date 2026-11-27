@@ -297,6 +297,9 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 }
 float g_frameTime;                      // 0x60EA1C
 bool g_hudHidden;                       // 0x73BACA (+ i * 0x27E0)
-struct SMusicFlowTarget;
-SMusicFlowTarget *g_musicFlowTarget;    // 0x4CFB24
-void *volatile harness_escape_154a70[] = {&g_hudHidden, &g_musicFlowTarget};
+// g_playerFlows 0x4CFB20 holds polymorphic objects: raw storage under the symbol (f42k: 0x154A70 reads
+// g_playerFlows[0].m_current, 0x4CFB24, the old g_musicFlowTarget).
+extern "C" char g_playerFlowsStorage[0xC50 * 2];
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+void *volatile harness_escape_154a70[] = {&g_hudHidden, g_playerFlowsStorage};

@@ -22,6 +22,7 @@
 #include "vehicle/netsnapshot.h"
 #include "render/eatrax.h"
 #include "core/textbank.h"
+#include "race/playerflow.h"            // g_playerFlows (0x154A70)
 
 // TU-local copy of a pooled constant (initialised by 0x2BE780).
 static float kSongSizeScale = 46.439910888671875f;
@@ -1269,15 +1270,12 @@ void CMusicPlayerImpl::Func_154800()
 extern float g_frameTime;               // 0x0060EA1C
 extern bool  g_hudHidden;               // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
 
-// The record 0x004CFB24 points to (the first player flow's +4): its id at +8 selects the two tracks
-// whose music is stopped like a replay (ids 0x9CC11F7F:BA38E82B and 0x878337FF:BA38E7C8).
-struct SMusicFlowTarget { char pad00[8]; unsigned __int64 id; };
-extern SMusicFlowTarget *g_musicFlowTarget;     // 0x004CFB24
-
-// The two flow targets (64-bit ids) during which the race soundtrack stays quiet.
-static __forceinline bool IsQuietFlowTarget(const SMusicFlowTarget *t)
+// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24; f42k: was a
+// separate g_musicFlowTarget pointer) during which the race soundtrack stays quiet, stopped like a
+// replay (ids 0x9CC11F7F:BA38E82B and 0x878337FF:BA38E7C8).
+static __forceinline bool IsQuietFlowState(const CState *s)
 {
-    return t->id == 0xBA38E82B9CC11F7Fui64 || t->id == 0xBA38E7C8878337FFui64;
+    return s->m_id == 0xBA38E82B9CC11F7Fui64 || s->m_id == 0xBA38E7C8878337FFui64;
 }
 
 // FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING f42g 74 -> 28: the HUD loop is a plain `for (i < g_numLocalRacers)` with `shutdown = all` after it, no `shutdown = true; if (n > 0) {..}` guard around it (all starts true, so an empty loop gives the same value): the count now takes ECX and the byte pointer EAX as the game. Left (8 regalloc rows + the 1-byte shift): g_musicFlowTarget in EAX where the game has ECX (id low half EAX, high half ECX). No change for that (28): the target read as g_game + 0x28984, an id local declared at the top or in the block, a pointer local declared at the top, signed __int64 compares, the `!=` form, nested ifs, `quiet = t && ..`, a ternary; 34: stopped declared before all; 38: lo / hi from `id` and `id >> 32`; 71: lo / hi locals read through an unsigned pointer; 22 but the wrong shape (the high half compared from memory, never in a register): the halves compared through `const unsigned *w`, not kept. The IsLoading 0x1CED70 stand-in is now the game's leaf body (rocallee READONLY-WRITES): neutral. Before, esc495 192 -> 74:the quiet test is a flag (`quiet = false; if (t && IsQuiet(t)) quiet = true; if (!quiet) {..} else {stopped}`: both id tests now `je` forward to the stopped block placed after the shutdown block, 103), `stopped == true` (cmp al,1), a stream local in case 5 + unsigned CountKind1 (the game's mov edi / mov eax,edi), byte `& 0x80` tests for js/jns (the shutdown one `& (signed char)0x80`, else 0x80 is CSE'd into EBX with the `|= 0x80`), the pick added in the 0x600 store (lea), Func_1554A0 declared (path, b, a) for the game's EDX-before-ECX set-up (0x1554A0 stays MATCH); left: g_musicFlowTarget and the HUD-loop count take EAX where the game has ECX (12 regalloc rows; the 1-byte shorter `mov eax,[abs]` shifts every later jump by one: the 46 operand rows); tried for that: member IsQuiet (this=ECX), a 64-bit id local, a pointer + count-down loop, `__asm mov ecx,this` instead of CONV_STACK_THIS (all no change); esc484 205 -> 192: case 7 calls HandleActive() like cases 1/0xC (the game's three calls of 0x154350 are all here, 0x154DF9/0x154F73/0x154FE1; the draft had it expanded); esc424 212 -> 205: the flow-target id is one 64-bit compare (the game loads both halves before the first cmp), m_useStream arms in the game's order (0x564 arm first). Left: the game places the flow-target "stopped" block AFTER the shutdown block, right before the switch (both id tests `je` forward to it), ours keeps it first; tried: negated condition with the shutdown block in the if (same code), goto to a label after the shutdown block (same), IsQuietFlowTarget helper (kept, same); `(signed char)m_flags618 >= 0` gives jl where the game has js, `!(m_flags618 & 0x80)` CSEs 0x80 into EBX (worse); the 0x154350 conv DIFF line pairs our CSoundHandle::IsActive with the game's HandleActive wrapper)
@@ -1285,6 +1283,8 @@ static __forceinline bool IsQuietFlowTarget(const SMusicFlowTarget *t)
 // test in one helper, the id by value into a helper, a `const unsigned __int64 &` / pointer to the id, a 64-bit
 // switch, g_musicFlowTarget re-read in place, a two-dword id struct with operator==. The target pointer takes EAX
 // whatever the form (game ECX, id low half EAX); the cause is outside the test (0x4CFB24 is g_playerFlows[0] + 4).
+// f42k: the target IS g_playerFlows[0].m_current (one name per address; g_musicFlowTarget is gone from src and
+// harness): 28, the same code, also through a `CStateMachine *flow` local or re-read at each use.
 // Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update, this on the
 // stack. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
 // HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
@@ -1306,9 +1306,9 @@ void CMusicPlayerImpl::Func_154A70()
             MP_RAW(unsigned, 0xCC) |= 8;
         stopped = true;
     }
-    SMusicFlowTarget *t = g_musicFlowTarget;
+    CState *t = g_playerFlows[0].m_current;
     bool quiet = false;
-    if (t && IsQuietFlowTarget(t))
+    if (t && IsQuietFlowState(t))
         quiet = true;
     if (!quiet) {
         for (int i = 0; i < g_numLocalRacers; i++)
