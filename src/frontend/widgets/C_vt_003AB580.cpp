@@ -113,7 +113,24 @@ void C_vt_003AB580::Release()
 }
 
 extern UTF16  g_playerNames[][18];      // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
-extern int    g_fe_4D4960[2];           // 0x004D4960 (g_game.crashSetup2P+0x1C8) the two numbers shown
+// The two numbers shown (0x004D4960, `g_fe_4D4960` in other TUs) are a member of g_game.crashSetup2P, past the
+// CRaceSetup part. f42d: they must be read as a member of the g_game object (symbol + offset + 4i), not as a
+// stand-alone `int g[2]`: only then does the strength reducer hang the read off the `this`-relative walker
+// (`mov eax,0x4D4928; sub eax,this` .. `[eax+edi]`).
+// The member offset must also split as the game's does: the game's constant is 0x4D4928 (= the numbers - 0x38),
+// i.e. the innermost object starts at crashSetup2P + 0x190 and holds the numbers at +0x38, the same offset as
+// CTallyTextView::numbers, so both reads share the `0x38 + 4i` induction value (one member at +0x1C8: 23, the
+// walker starts at m_sprites instead). What the +0x190 object is, is not known (TODO(header): raceobj.h).
+struct STeamCrashTally                  // g_game.crashSetup2P + 0x190 (0x004D4928)
+{
+    char pad00[0x38];
+    int  m_numbers[2];                  // +0x38 (0x004D4960)
+};
+struct CTeamCrashSetupView              // a view of g_game.crashSetup2P (0x004D4798)
+{
+    char            pad000[0x190];
+    STeamCrashTally m_tally;            // +0x190
+};
 extern CVec4  g_feColourSelected;       // 0x00557890
 extern CVec4  g_feCaptionColour;        // 0x00557A00 (g_feFade+0x180)
 extern CVec2  g_fe_407880;              // 0x00407880 (1.2, 1.2)
@@ -125,7 +142,7 @@ static __forceinline UTF16 *IntToWStrFwd(UTF16 *dst, unsigned value)
     return IntToWStr(dst, value, 0, 0);
 }
 
-// FUNCTION: 0x000cd5e0 (NONMATCHING 79, f10d: the game has three induction values: the s_columns pointer in [ebp+8] (also the exit test, cmp 0x397280), the name walker in [ebp-8] and the numbers walker `this+0x38+4i` in EDI, with g_fe_4D4960[i] read as [EDI + (0x4D4928 - this)] (i*4 rewritten on the numbers walker), which gives that walker one more use than `this` and so EDI (this EBX); ours gives g_fe_4D4960 its own pointer in [ebp+8] (walker EBX, this EDI). s_columns[i] indexed again: 125 (one i*4 counter for s_columns and g_fe_4D4960, numbers walker apart). Next: a form where only g_fe_4D4960 hangs off the numbers walker. esc510 143 -> 79:the IntToWStr stand-in clobbers XMM0-7 (the game spills x around the call and loads 0.7/1.2/2.0 per iteration: 116), IntToWStrFwd forceinline forwarder (dst=EAX/value=ECX, conv SAME), s_columns walked by a pointer (85), yB before the pivots (79). Left: callee-saved homes swapped (game this=EBX pushed first and loaded at once, m_sprites walk in EDI; ours this=EDI, walk EBX, all three pushed at entry) and the g_fe_4D4960 offset IV (game `0x4D4928 - this` in [ebp-0xc]). Older note: the body's calls and structure agree, but the game takes `this` from [ebp+8] into EBX (ret 4) and reuses that slot as the table pointer, with only 0.5/1.0 hoisted; ours has this in EDI (as a member with an aligned caller), hoists 0.55/2.0/0.7/1.2 into XMM5-7 and walks the arrays by index; tried: CVec2 aligned caller, CVec4 caller (adds and esp,-8), index loop)
+// FUNCTION: 0x000cd5e0 (f42d 79 -> MATCH: (1) the two numbers read as a nested member of g_game.crashSetup2P whose innermost offset is 0x38 (see STeamCrashTally above): 79 -> 12, with every array indexed (s_columns too; a stand-alone `int g_fe_4D4960[2]` gets its own pointer, in any loop form: 79-167); (2) `float c = s_columns[i]; x = c * v->width + ..` loads the column first (12 -> 6; both orders of the one-line product load the width first); (3) the text scales as `g_fe_407880 / spr->size` (CVec2 operator/) not CVec2(a.x / b.x, a.y / b.y): the last scheduling row (6 -> 0). Older notes: f10d: the game has three induction values:the s_columns pointer in [ebp+8] (also the exit test, cmp 0x397280), the name walker in [ebp-8] and the numbers walker `this+0x38+4i` in EDI, with g_fe_4D4960[i] read as [EDI + (0x4D4928 - this)] (i*4 rewritten on the numbers walker), which gives that walker one more use than `this` and so EDI (this EBX); ours gives g_fe_4D4960 its own pointer in [ebp+8] (walker EBX, this EDI). s_columns[i] indexed again: 125 (one i*4 counter for s_columns and g_fe_4D4960, numbers walker apart). Next: a form where only g_fe_4D4960 hangs off the numbers walker. esc510 143 -> 79:the IntToWStr stand-in clobbers XMM0-7 (the game spills x around the call and loads 0.7/1.2/2.0 per iteration: 116), IntToWStrFwd forceinline forwarder (dst=EAX/value=ECX, conv SAME), s_columns walked by a pointer (85), yB before the pivots (79). Left: callee-saved homes swapped (game this=EBX pushed first and loaded at once, m_sprites walk in EDI; ours this=EDI, walk EBX, all three pushed at entry) and the g_fe_4D4960 offset IV (game `0x4D4928 - this` in [ebp-0xc]). Older note: the body's calls and structure agree, but the game takes `this` from [ebp+8] into EBX (ret 4) and reuses that slot as the table pointer, with only 0.5/1.0 hoisted; ours has this in EDI (as a member with an aligned caller), hoists 0.55/2.0/0.7/1.2 into XMM5-7 and walks the arrays by index; tried: CVec2 aligned caller, CVec4 caller (adds and esp,-8), index loop)
 // Writes the number under each column's player name (the name above, the number below).
 void C_vt_003AB580::LayoutTexts()
 {
@@ -134,21 +151,21 @@ void C_vt_003AB580::LayoutTexts()
     float yB = v->height * 0.5f + v->top;
     CVec2 pivotA(0.5f, 1.0f);
     CVec2 pivotB(0.5f, 0.5f);
-    const float *col = s_columns;
-    for (int i = 0; i < 2; i++, col++) {
-        float x = *col * v->width + v->left;
-        IntToWStrFwd(v->numbers[i], g_fe_4D4960[i]);
+    for (int i = 0; i < 2; i++) {
+        float c = s_columns[i];
+        float x = c * v->width + v->left;
+        IntToWStrFwd(v->numbers[i], ((CTeamCrashSetupView *)&g_game.crashSetup2P)->m_tally.m_numbers[i]);
         CVec2 posA(x, v->top - 2.0f);
         CFeSpriteDef *name = m_sprites[1 + i];
         name->SetupFontText(g_font, &posA, &pivotA, &g_feColourSelected, g_playerNames[i], g_2dTextDraw[2],
                             v->height * 0.7f);
-        CVec2 tsA(g_fe_407880.x / name->size.x, g_fe_407880.y / name->size.y);
+        CVec2 tsA = g_fe_407880 / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
         num->SetupFontText(g_font, &posB, &pivotB, &g_feCaptionColour, v->numbers[i], g_2dTextDraw[2],
                            v->height * 1.2f);
-        CVec2 tsB(g_fe_407880.x / num->size.x, g_fe_407880.y / num->size.y);
+        CVec2 tsB = g_fe_407880 / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }
 }

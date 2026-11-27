@@ -557,6 +557,13 @@ void CB3CarouselComponent::Release()
 // `index -= pos` is 59; an Ease helper taking `const float &` 46, by value 109; s1/s locals 46; `t * 2` as its own
 // statement 46. Left as before: 3.0 is loaded early into XMM1 (game: into XMM0 after y, once baseY is dead), which
 // swaps x / 2.0 (XMM4/XMM5) and costs a final `movaps xmm0,xmm1`.
+// f42d 46 -> 38: the `== 1` test RE-READS the mode member (`w->Raw<int>(0x230) == 1`): with the `mode` local the
+// compiler threads the `mode == 0` arm past the test (`cmp edx,1` lands inside the else arm, above its two loads);
+// the re-read is merged with the local only after that, which gives the game's test at the join. Re-reading in all
+// three tests: the same code (38). Still left: 3.0 in XMM1 (its range overlaps baseY's; the game defines it after
+// y, in XMM0) and x / 2.0 in XMM5 / XMM4. No change (38): `t * 2` as a statement before y, `2.0f * t`, 3.0 as a
+// named local with -=/*= steps, s1 in a block; worse: y after the first or second smoothstep (62 / 66), `!mode`
+// (same), a switch for the step arms (71), `x = mode ? 144 : 100` (88), y through out->y (69).
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
@@ -572,7 +579,7 @@ CVec2 *Func_BDD90(CVec2 *out, CB3CarouselComponent *w, int index)
         step = 105.0f;
         slide = g_fe_56FFCC;
     }
-    if (mode == 1 && w->m_234 == 2)
+    if (w->Raw<int>(0x230) == 1 && w->m_234 == 2)
         baseY = 231.902344f;                // 0x4367E700 at 0x3B18A0 (esc208: was 231.902f)
     float x = 100.0f;
     if (mode != 0)

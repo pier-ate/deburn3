@@ -5,17 +5,18 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/leafclob.h"
+#include "game/raceobj.h"
 
 static void (*volatile g_lyClob)();
 static volatile int g_lySink[8];
 
 UTF16 g_playerNames[4][18];
-int   g_fe_4D4960[2];
+CB3Game g_game;                         // 0x004A71A0 (f42d: the two numbers are g_game.crashSetup2P + 0x1C8)
 CVec4 g_feColourSelected;
 CVec4 g_feCaptionColour;
 CVec2 g_fe_407880 = CVec2(1.2f, 1.2f);
 CFont *g_font;
-void *volatile g_lyEscape[] = { g_playerNames, g_fe_4D4960, &g_feColourSelected, &g_feCaptionColour, &g_font };
+void *volatile g_lyEscape[] = { g_playerNames, &g_game, &g_feColourSelected, &g_feCaptionColour, &g_font };
 
 static void DrawA(CFeSpriteDef *spr, void *ctx) { g_lySink[0] = (int)spr; }
 static void DrawB(CFeSpriteDef *spr, void *ctx) { g_lySink[1] = (int)spr; }

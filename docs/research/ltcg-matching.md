@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 156 sections, 464 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 157 sections, 468 KB
 
 | # | Section | File |
 |---|---|---|
@@ -582,6 +582,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 564 | f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27) | this file |
 | 565 | f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27) | this file |
 | 566 | f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27) | this file |
+| 567 | f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5666,4 +5667,46 @@ one large drop (DetectAndScoreTailgating 0x1959A0 47 -> 25), five unchanged.
    CWorldStream::Start its MATCH). CalcCatchupSpeed 0x1734C0 (76): the switch is canonicalised (case order,
    `goto chase` with one `return speed`, same code each), `speed + 45` as a named local before the m_9dc store is
    the same code, `level * K + K` folds to `(level + 1) * K` (80).
+
+## f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27)
+
+Batch f42d (front-end near misses 31-80; docs/research/batches/f42d.md). Three findings, all measured with
+tools/variants.py (build/agent_f42d/v_*.txt).
+
+1. **How a global is DECLARED decides the loop's induction values.** C_vt_003AB580::LayoutTexts 0xCD5E0 reads
+   `this->numbers[i]` (+0x38) and the two ints at 0x4D4960 in a 2-pass loop. The game has ONE walker
+   `edi = this + 0x38 + 4i` and reads the global as `[eax + edi]` with the loop-invariant `eax = 0x4D4928 - this`
+   (`mov eax,0x4D4928; sub eax,ebx` in the preheader). 0x4D4928 is not the array's address: it is the address
+   minus 0x38. The strength reducer keeps a member access as base + member offset + 4i and shares the
+   `0x38 + 4i` induction value between two bases whose innermost member offset is the same.
+   - `extern int g_fe_4D4960[2]` (a stand-alone array): the global gets its own pointer in a stack slot, in every
+     loop form (explicit walkers, indexed, pointer difference, local pointer, unsigned index): 79-167.
+   - a member of a struct global / of a cast object, one level, offset 0x1C8 (`((T *)&g_game.crashSetup2P)->
+     m_numbers[i]`): the difference form appears but the walker starts at `m_sprites` (+0x10): 23.
+   - a NESTED member whose innermost offset is 0x38 (`((View *)&g_game.crashSetup2P)->m_tally.m_numbers[i]`,
+     m_tally at +0x190, m_numbers at +0x38): the game's code, 12 (then two unrelated rows, below). The front end
+     does not fold the two member offsets before the optimizer sees them; a local pointer to the +0x190 object
+     is 17, an inline getter on it 12, a separate extern object at 0x4D4928 12.
+   So a `mov r,<address>; sub r,<pointer>` pair in front of a loop, with `[r + walker]` inside, says: the global
+   is a member, and `<address>` is its enclosing object's address when the walker's own displacement is the
+   member offset. build/agent_f42d/diffiv.py lists the NONMATCHING functions with that pair (2026-11-27:
+   0x9D580 online, 0x5F0A0 game/eventrecords, 0xEAC60 widgets_007 twice). The same reasoning may explain
+   w59d's "IV base = the member with the most references" (0x88CF0: the game's base is row + 0x34 / rec + 0x18).
+   The other two rows of 0xCD5E0: `float c = s_columns[i]; x = c * v->width + v->left` loads the column first
+   (both operand orders of the one-line product load the width first), and `CVec2 ts = g_fe_407880 / spr->size`
+   (operator/) instead of `CVec2(a.x / b.x, a.y / b.y)` moves one int reload behind the second divide.
+2. **A member re-read in a later test is merged with the local only after jump threading.** Func_BDD90 0xBDD90:
+   `int mode = w->m_230; if (mode == 0) {..} else {..} if (mode == 1 && ..)` threads the `mode == 0` arm past the
+   second test (`cmp edx,1` lands inside the else arm); `if (w->m_230 == 1 && ..)` keeps the test at the join and
+   still compares the register (46 -> 38). The same in the on-screen keyboard: `CFeIdPair *p = &m_page;
+   if (p->type == 2 && p->index == 0xB)` after `m_page.index = (m_page.index + 1) % 15` re-reads the type and
+   stops the fold of the second `(index + 1) % 15` to the constant 12 (Func_CE140 0xCE140, with item 3: 80 -> 50;
+   Func_CE080 0xCE080 83 -> 76; the MATCHing siblings 0xCE200 / 0xCE250 already used it).
+3. **A constant kept in a register from the top of a function (`mov edx,0xc`, then `cmp ecx,edx`, `push edx`,
+   `mov [m],edx`) is the value of an assignment used as a call argument**: `Func(true, m_page.type,
+   m_page.index = 12)` in the two arms that store 12 makes the 12 one register value, which VC then also uses
+   for the `< 12` compares; `m_page.index = 12; Func(.., m_page)` stores the immediate and reloads it
+   (`mov [m],0xc; mov ecx,[m]; push ecx`), which is what the game does in the arm that stores 8. Not yet
+   explained: the game re-reads the type before the pushes of the 12 body and cross-jumps the second 12 arm into
+   it (ours keeps two bodies: 50), and Func_CE080's `mov eax,1` at the top, shared by AL = true and the int 1.
 

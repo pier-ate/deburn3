@@ -292,7 +292,7 @@ static __forceinline void ShowPage(CB3OnScreenKeyboardComponent *k, bool on, CFe
     k->Func_CF0D0(on, page.type, page.index);
 }
 
-// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
+// FUNCTION: 0x000ce080 ?Func_CE080@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING f42d 83 -> 76: the else arm's skip test through a pointer local, as Func_CE200 (the type is re-read after the index store); `Func_CF0D0(true, m_page.type, m_page.index = 1)` in the third arm on top 77, without the pointer 84; esc537 96 -> 83: the per-arm calls take m_page BY VALUE through the forceinline ShowPage (the game stores the constant index, then reloads index AND type from memory for the pushes: a struct copy after the store); left: the game keeps the constant 1 in EAX from the top (mov eax,1 after cmp ecx,3) and uses it for AL, the arm-3 store and `cmp [esi+0x14],eax`, ours emits immediates and `mov al,1` per call; ShowPage in Func_CE140's single call: 80, same; older: same family as Func_CE200: orig caches the type in ECX, keeps the constant 1 in EAX from the top and reloads index from memory after each constant store (no fold); mine folds the stores into the pushes; tried: volatile store, int* store, struct copy of m_page; esc376: the game's third arm forwards the 1 from EAX (`mov edx,eax`, the store sunk after the pushes) while arms 1/2 store the immediate and reload it, i.e. the forwarded value must be in a register; assignment-expression arguments `Func_CF0D0(yes, m_page.type, m_page.index = 8)` build identically (96); best score 96)
 // Step the page back one: type 3 / 4 sub-pages jump to their group starts, otherwise the index
 // decrements (skipping 0xB on type 2) and wraps to 0xE.
 void CB3OnScreenKeyboardComponent::Func_CE080()
@@ -309,7 +309,8 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
         ShowPage(this, true, m_page);
     } else {
         --m_page.index;
-        if (m_page.type == 2 && m_page.index == 0xB)
+        CFeIdPair *p = &m_page;         // f42d 83 -> 76: the skip test through a pointer local, as Func_CE200
+        if (p->type == 2 && p->index == 0xB)
             --m_page.index;
         if (m_page.index < 1)
             m_page.index = 0xE;
@@ -318,26 +319,38 @@ void CB3OnScreenKeyboardComponent::Func_CE080()
 }
 
 // FUNCTION: 0x000ce140 ?Func_CE140@CB3OnScreenKeyboardComponent@@QAEXXZ (NONMATCHING same as Func_CE080: orig reloads index after each constant store and caches the type; not retried beyond the CE080 variants; esc369: the game keeps type in EAX (re-read from memory at every later use: +2b, +5f, `cmp [esi+0x10],2`, +ad), index in ECX, the constant 12 in EDX (`cmp ecx,edx` twice, stored from EDX, pushed as edx), a call in each arm with the two "= 12" arms cross-jumped into one body (+4b jl +0x2b), and `mov ecx,0xF; idiv ecx` (ours EBX, because ours keeps type live in ECX); tried: calls per arm with `bool yes` (CE080 form), the two 12 arms as one || condition, CFeIdPair *p for the tests / for everything, type/index locals, call-per-arm only for the 8 arm: none better than 80; suspect: why ours caches type in ECX (the game rematerialises it from memory); best score 80)
+// f42d 80 -> 50: (1) a call in each arm; the 8 arm and the else arm pass m_page by value (ShowPage: both fields
+// re-read after the store), the two 12 arms pass the assignment's value (`Func_CF0D0(true, m_page.type,
+// m_page.index = 12)`): the 12 becomes a register value shared with the two `< 12` compares (the game's
+// `mov edx,0xc` at the top, `cmp ecx,edx`, `push edx`, `mov [esi+0x14],edx`); (2) the skip test through a pointer
+// local as Func_CE200 / Func_CE250 (`p->type == 2 && p->index == 0xB`): the type is re-read after the index store
+// and the second `(index + 1) % 15` is no longer folded to 12 (the game computes it: lea / cdq / idiv). With (1)
+// and (2) the type sits in EAX, index in ECX, 15 in ECX for idiv, as the game. Left (50): the game re-reads the
+// type (`mov eax,[esi+0x10]`) before the pushes of the 12 body and cross-jumps the second 12 arm into the first;
+// ours pushes the cached EAX and keeps two copies of the body (the arms know type == 3 / == 4, so the two bodies
+// differ before allocation). Tried on top: `int v = m_page.index = 12` + (type, v) 50, store then (type, 12) 50,
+// the two arms as one `||` 68, goto into one body 68 / 76, type through a pointer local 79, the store through a
+// pointer local 70, a by-value copy with its index set 86, ShowPage in the 12 arms 70 (the index is reloaded).
 // Step the page forward one: the counterpart of Func_CE080 (wraps modulo 15 to 1).
 void CB3OnScreenKeyboardComponent::Func_CE140()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     if (m_page.type == 3 && m_page.index >= 9 && m_page.index < 12) {
-        m_page.index = 12;
+        Func_CF0D0(true, m_page.type, m_page.index = 12);
     } else if (m_page.type == 4 && m_page.index >= 8 && m_page.index < 12) {
-        m_page.index = 12;
+        Func_CF0D0(true, m_page.type, m_page.index = 12);
     } else if (m_page.type == 4 && m_page.index >= 2 && m_page.index < 8) {
         m_page.index = 8;
+        ShowPage(this, true, m_page);
     } else {
         m_page.index = (m_page.index + 1) % 15;
-        if (m_page.type == 2 && m_page.index == 0xB) {
+        CFeIdPair *p = &m_page;
+        if (p->type == 2 && p->index == 0xB)
             m_page.index = (m_page.index + 1) % 15;
-        }
-        if (m_page.index == 0) {
+        if (m_page.index == 0)
             m_page.index = 1;
-        }
+        ShowPage(this, true, m_page);
     }
-    Func_CF0D0(true, m_page.type, m_page.index);
 }
 
 // FUNCTION: 0x000ce200 ?Func_CE200@CB3OnScreenKeyboardComponent@@QAEXXZ
