@@ -57,5 +57,5 @@ bool FeLobbyCursorHasVariants();                    // 0xBDF90 (p120_fe)
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl; p124_fe): position among the class's (enabled) vehicles, -1 if absent
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
-CVec2 *Func_BDD90(CVec2 *out, CB3CarouselComponent *w, int index);   // 0xBDD90 (out=EAX, w=ECX, index=EDX; p192_fe)
+CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index);   // 0xBDD90 (out=EAX, w=ECX, index=EDX; p192_fe)
 #endif

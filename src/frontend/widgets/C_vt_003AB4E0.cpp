@@ -567,7 +567,7 @@ void CB3CarouselComponent::Release()
 // Position of list row `index` in the sliding list: rows are spaced by a mode-dependent step
 // below a base y, and while the cursor is moving (states 1-4) the whole list eases (a double
 // smoothstep of the state time) one step or slides sideways.
-CVec2 *Func_BDD90(CVec2 *out, CB3CarouselComponent *w, int index)
+CVec2 *Func_BDD90(CB3CarouselComponent *w, CVec2 *out, int index)
 {
     int mode = w->Raw<int>(0x230);
     float baseY = 232.0f;
@@ -1018,7 +1018,7 @@ extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 // the game.
 static __forceinline CVec2 *EntryPos(CVec2 *out, CB3CarouselComponent *w, int index)
 {
-    return Func_BDD90(out, w, index);
+    return Func_BDD90(w, out, index);
 }
 static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
                                          const CVec2 *size, bool flag)
@@ -1030,7 +1030,15 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
 // forceinline wrappers, SFeCarEntry view, count-down k loop, lock slot pointer with lock[-4] as the icon slot,
 // the locked tint by memcpy (a CVec4 assignment 142), the palette byte passed as is: 374 -> 56; left: ESI/EDI
 // swapped for the entry pointer / idx through the loop; esc340: only regalloc + 2 scheduling rows left (52);
-// tried: lock as an explicit pointer IV `lock++` (58), declared before idx (67))
+// tried: lock as an explicit pointer IV `lock++` (58), declared before idx (67); f43j 52 -> 16: CONV_EXPOSE(id)
+// (found by the local-exposure sweep; the game keeps the vehicle id in [esp+0x3c], stored at 0xBCCA3 and
+// reloaded for SetupVehicleIcon's EBX: with id out of the registers the entry pointer / idx get the game's
+// EDI / ESI) 28, then Func_BDD90 declared (w, out, index): the game sets up EDX (index), EAX (out), ECX (w) at
+// both call sites = right to left over that order (16; 0xBDD90 itself unchanged at 38). Left, 7 rows: the id
+// store two rows later in the game (after the h store), `push 0` before the `lea eax,[colour]` of SetupIcon's
+// arguments, `mov eax,esi` before `mov ecx,edi` there; no change from id declared after h / after glyph, pos
+// before size, a colour pointer local; worse: glyph before h 22, the EntryPos result in a local 40,
+// CONV_EXPOSE(kind) 101, size built after EntryPos 121, m_234 re-read in the call 153)
 // Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
@@ -1060,6 +1068,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
         int kind = w->m_234;
         if (kind == 4) {
             int id = it->idx;
+            CONV_EXPOSE(id);            // the game keeps id in memory ([esp+0x3c], stored at 0xBCCA3)
             float h = 120.0f;           // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0
             float glyph = 60.0f;
             if (w->m_state == 0 && w->m_pos == idx && it->f6) {

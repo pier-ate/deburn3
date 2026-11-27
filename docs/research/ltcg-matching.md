@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 171 sections, 521 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 172 sections, 526 KB
 
 | # | Section | File |
 |---|---|---|
@@ -597,6 +597,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 579 | f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28) | this file |
 | 580 | f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28) | this file |
 | 581 | f43i: the exposure sweep over the front end and fx; exposed CVec2 locals (2026-11-28) | this file |
+| 582 | f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6325,4 +6326,54 @@ param_0..2.log. Scores.tsv is stale for many rows: a hit counts only against the
    score (48 is the current one; exposing a / b gives 48 / 53); 0xCBE40 stays 31 (every pin the same).
 4. Every other variant of the two sweeps (about 170) is the same or worse; the front end has fewer loop
    functions with pins than gameplay, and the other CONV_STACK pins there are neutral or harmful.
+
+## f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28)
+
+Batch report: docs/research/batches/f43j.md. Scripts: build/agent_f43j/localsweep.py (one variant per simple
+local declaration of a NONMATCHING function, `CONV_EXPOSE(name);` after the declaration line; `--min / --max`
+score window, `--run k/M` slices by TU), hits.py (rows below the base score), selfcopy.py (game scan below).
+
+1. **Locals, not only pins and parameters.** f43g / f43i exposed CONV_STACK pins and stack parameters. The same
+   one-line variant on every scalar / pointer / CVec local of the 116 non-lowprio functions scoring 30-80 (1,053
+   variants, about 50 minutes in four slices): 13 functions have a variant below their base, 3 were kept after
+   checking the game's slot use, the rest are small (2-7 points) or have no memory home in the game.
+   - Func_BCBA0 0xBCBA0 (carousel entries) 52 -> 28: `CONV_EXPOSE(id)`. The game keeps the vehicle id in
+     [esp+0x3c] (store at 0xBCCA3, reloaded for SetupVehicleIcon's EBX) because EBX / ESI / EDI hold w, idx and
+     the entry pointer; ours kept id in a callee-saved register, which exchanged ESI / EDI through the whole loop.
+     The note had read the diff as "ESI/EDI swapped" for two escalations: a swap of two callee-saved homes can be
+     a THIRD value that the game keeps in memory.
+   - TradingPaintImpl 0x1987A0 55 -> 37: `CONV_EXPOSE(points)` (stored at 0x1987F9, reloaded at 0x198811); the
+     frame becomes the game's `sub esp,8` and `kind` gets its `mov [slot],4 / 3` stores without being exposed
+     itself (kind alone 38, both 42). In the game points is a spill (not stored back after the bonus add): the
+     exposure is the nearest source form, not the cause, which is rb loaded early into ECX.
+   - CTrafficAxle::Follow 0x19DFD0 67 -> 53: `CONV_EXPOSE(along)` on the result of an out-of-line Dot call: the
+     later `pos - tgt` and the `*target` load no longer rise above the call (esc629's open point: an `extern
+     inline` Dot copy did not stop the hoist) and the frame is the game's 0x48.
+   - C_vt_003AB4B8::CreateEntry 0xC2FC0 88 -> 45 (second pass, scores 81-150, stopped after 39 functions / 425
+     variants): `CONV_EXPOSE(height)`; the game stores height to [esp+0x40] in the entry block (0xC2FE6) and
+     reloads it into XMM6 at the SetupTextBox call. The frame (0x38 for the game's 0x48) had been read as a
+     slot-packing question since esc678 / f11b; it was one float kept in a register.
+   - Not kept: DrawBoostSprite 0x49E40 `grow` 51 -> 35 (the game never stores grow), NearestParts 0x128A20 `rb`
+     70 -> 53 (f43g's function; not checked against the game: a lead), carstats 0xC0230 `ext` 71 -> 62 (the frame
+     grows to the game's 0xF8 but the game's extra 16-byte slot is not ext's), HandleCrashedPair 0x113890 `objA`
+     40 -> 37, 0x76FD0 `i` 76 -> 69, 0x1073E0 `v` 72 -> 67, 0x15F0A0 `r2` 63 -> 58, 0x5A010 `nx` 64 -> 60.
+   - A compile failure looks like "1 built in 0s" with unchanged scores in progress.py: the TU must include
+     core/conv.h (world_010 did not).
+2. **`T v; v = f();` with only the first row read: the row is copied onto the return slot.** CModelFx1::Update
+   0x17CBB0 35 -> 29: the game has `call ToMatrix; movaps xmm0,[eax]; movaps [esp+0x110],xmm0` where 0x110 is
+   the slot whose address was pushed as the return slot. `CMatrix m; m = qp->ToMatrix(); const CVec4 &right =
+   m.row[0];` builds it: the assignment (CMatrix::operator=, four row copies through the returned pointer) keeps
+   the copy of the row that is read later and drops the other three as dead stores, and the compiler uses m
+   itself as the call's return slot. `CMatrix m = f();` (initialised) reads the slot without a copy; a CVec4 copy
+   of the row (`right.v = m.row[0].v`), the temporary's row, a by-value helper or a const reference to the
+   temporary's row all give the row its own 16-byte slot (52-101). The signature is exact: a copy through EAX
+   onto the pushed return slot. build/agent_f43j/selfcopy.py lists the game's `call; movaps xmm0,[eax]; movaps
+   [esp+X],xmm0` sites (122); with the slot arithmetic checked by hand only 0x17CBB0 has this form among the
+   NONMATCHING functions (0x121202 in 0x120F30 is `v = -v` through CVec4::operator- 0x11570, another shape).
+3. **Register argument set-up order = right to left over the declaration** (R9 / esc99 again): Func_BDD90
+   0xBDD90 (out=EAX, w=ECX, index=EDX) is set up EDX, EAX, ECX at both sites of 0xBCBA0, so the declaration is
+   (w, out, index), not (out, w, index): 0xBCBA0 28 -> 16, 0xBDD90 itself unchanged (38, same convention). The
+   same reading does NOT hold for SetupIcon 0xF9240 at 0xBCE6E (`mov eax,esi` before `mov ecx,edi`): its other
+   site (0xD659C) already agrees with the current declaration, so that pair is a scheduling tie (argorder.py
+   --callee 0xF9240).
 

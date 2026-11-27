@@ -2010,7 +2010,15 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING esc688 62 -> 55 and the game's convention in the whole-program link (a, b, arg,
+// FUNCTION: 0x001987a0 (NONMATCHING 37; f43j 55 -> 37: CONV_EXPOSE(points) (local-exposure sweep): the game keeps
+// points at [esp+0x10] (stored at 0x1987F9, reloaded at 0x198811) and kind at [esp+0x14]; with points in memory
+// the frame is the game's `sub esp,8` and kind gets its `mov [slot],4 / 3` stores by itself. Left: the game
+// loads points (EDX) and rb (ECX) right after Func_197F90, before head is formed, and never stores points back
+// after the bonus add (a spill, not a memory variable): ours loads rb at its push and re-stores points. kind
+// exposed alone 38, both 42, + combo 50, + boost 53, rb exposed 66-70; declaration / statement orders of
+// points / rb / combo / kind no change; a forceinline (combo, kind, rb, points) helper with the bonus test inside
+// (arguments right to left = the game's load order) 74-78, with kind / points exposed in it 61-70.
+// esc688 62 -> 55 and the game's convention in the whole-program link (a, b, arg,
 // flag all pushed): arg and the never-read flag are one-member PODs passed by value (SMeetArg / SMeetFlag,
 // score/scoreprogress.h); with `int arg, bool flag` LTCG took arg in EAX and dropped flag, which cost
 // RegisterNetworkTradingPaint 0x1976D0 and Func_197D20 0x197D20 their call set-up there. Tried: points/kind as one
@@ -2032,6 +2040,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     CRaceProgress *pb = &RawAt<CRacer *>(b, 0x13F4)->progress;
     bool head = Func_197F90((CCarEntity *)a, (CCarEntity *)b, m) == 1;
     int points = g_tradePoints;
+    CONV_EXPOSE(points);
     CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
     char *combo = (char *)pa + 0x124;
     int kind = 4;

@@ -4,6 +4,7 @@
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
 #include "core/hconst/h4.h"
+#include "core/conv.h"
 #include "world/trafficaxle.h"
 
 // v / s with the scale copied before its address is taken (vec4.h's operator*(float) form).
@@ -23,7 +24,14 @@ static __forceinline float FollowDot(const CVec4 &a, const CVec4 &b) { return a.
 static __forceinline float FollowLength(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
-// FUNCTION: 0x0019dfd0 (NONMATCHING w60g: the per-call depth toggles are now one wrapper region (FollowNormalise / FollowDot / FollowLength), identical score 67; esc629: the extra 0x10 is the post-subtraction `pos` getting its own slot because
+// FUNCTION: 0x0019dfd0 (NONMATCHING 53; f43j 67 -> 53: CONV_EXPOSE(along) (local-exposure sweep): with the Dot
+// result in an exposed variable (the game stores it at [esp+0xc] at 0x19E0B5 and reads it back for the splat)
+// `pos - tgt` and the *target load stay below the Dot call and the frame is the game's 0x48. Left: the slots are
+// permuted (game pos 0x40 / near 0x20 / rel + tgt 0x30, ours 0x20 / 0x30 / 0x40), the game reloads pos from its
+// slot for the subtraction and stores the two 2.0 splat copies to [esp+8] / [esp+0xc] before the first divide
+// (ours one slot). No change (53): the splat copy exposed in Div2Splat (near, far, both), both divides in one
+// expression, `pos.v = _mm_sub_ps(..)`, pos declared first, pos / near_ exposed; worse: function-scope hf / hn
+// floats passed by reference 66, far_ before near_ 83. w60g: the per-call depth toggles are now one wrapper region (FollowNormalise / FollowDot / FollowLength), identical score 67; esc629: the extra 0x10 is the post-subtraction `pos` getting its own slot because
 // ours schedules `pos - tgt` (and the *target load) above the Dot call; the game keeps one pos slot and stores tgt into
 // rel's slot after the call. No change (67, same code) from: pos through a CVec4 pointer, rel in a block with a raw
 // _mm_sub_ps, `#define tgt (*target)`, `const CVec4 &tgt`, an `extern inline` copy of Dot (still hoisted, so LTCG keeps
@@ -57,6 +65,7 @@ void CTrafficAxle::Follow(const CVec4 *target)
     pos.v = m_pos.v;
     CVec4 rel = Vec4Sub(pos, near_);
     float along = FollowDot(dir, rel);
+    CONV_EXPOSE(along);
     CVec4 tgt;
     tgt.v = target->v;
     pos = Vec4Sub(pos, tgt);

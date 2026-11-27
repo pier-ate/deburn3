@@ -292,7 +292,14 @@ struct SModelFxVert                     // 0x20 bytes
 // The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
 struct SModelFxData { const CVec4 *m_pos; int m_04; bool m_disabled; char m_09[3]; void *m_texture; };
 
-// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING esc194 254 -> 35: CONV_STACK(player) loaded the
+// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING 29; f43j 35 -> 29: the matrix is ASSIGNED
+// (`CMatrix m; m = qp->ToMatrix();`), not initialised, and row 0 is read through a reference: the call's return
+// slot is m itself, operator= copies through the returned pointer and only row 0's copy survives (rows 1-3 are
+// dead stores) = the game's `movaps xmm0,[eax]; movaps [esp+0x110],xmm0`; a CVec4 copy of the row (`right.v =
+// m.row[0].v` 52, init 52), a temporary's row (52), by-value helpers (68-101), a const reference to the
+// temporary's row (68) all give `right` its own slot. Left: the 1.4f store before the lo store and the right load
+// after it (xmm3/xmm4): hi/lo/left/rgt statement orders 37-86, a k local, Vec4Add/Sub for hi/lo, initialised
+// CVec4s, an `off = right * 1.4f` local (68) all 29 or worse. esc194 254 -> 35: CONV_STACK(player) loaded the
 // parameter in the entry block (the game reads it at its use; it is on the stack anyway, ret 4); centre/right as `.v`
 // copies (movaps); `right * 1.4f` (CVec4::operator*, the `float t` store + load1) instead of _mm_set1_ps; the UV
 // pairs are 8-byte structs (the game copies them with integer moves); the ToMatrix result in a named CMatrix; vertex
@@ -308,9 +315,9 @@ void CModelFx1::Update(int player)
     CVec4 centre;
     centre.v = fx->m_pos->v;
     CQuatPos *qp = (CQuatPos *)((char *)&g_playerFlows[player] + 0x270);
-    CMatrix m = qp->ToMatrix();
-    CVec4 right;
-    right.v = m.row[0].v;
+    CMatrix m;
+    m = qp->ToMatrix();
+    const CVec4 &right = m.row[0];
     SModelFxVert v[6];
     for (int i = 0; i < 6; i++)
         v[i].colour.Set(g_fxModelColour);
