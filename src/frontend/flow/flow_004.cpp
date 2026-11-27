@@ -100,6 +100,8 @@ static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
 // edx/ecx in the ENTER arm's Func_74940 set-up: ours never uses EAX there although nothing of ours lives in it);
 // f5d (read only, 34): the three sites are not one rotation (id2's halves game ECX,EDX / ours EAX,ECX; the online
 // arm's sel + mode game ECX,EAX / ours EDX,ECX; the +0x1C compare and +0x18 reload game EDX,EAX / ours EAX,ECX);
+// f42a (read only, 34): fullscore's FULL-BETTER 20 is the same 12 rows scored by the whole-program scorer
+// (dllcmp --game --mask on build/ltcgfull_f41 lists the identical register rows): not a harness-context gap.
 // older: draft from the disassembly (mvploop14b); harness-visible since p563; esc480: arms in jump-table order (NOTIFY first, ENTER last; table 0x67254: 2, 0, 3, 0x49), the online flag re-read per use, g_eventRequest+0x118 re-read in the track loop, EventKindOf a 64-bit switch, FindState called in the id1==0 / id2==0 arms and inline in the online arm with ONE shared EnterState tail, while the both-ids arm has its own full ChangeState (the game's duplicate tail with `mov ecx,ebx`, 0x67026), callee stand-ins with the game's conventions (harness/frontend/flow/flow_004.callees.cpp): 1232 -> 53; left: ENTER has profile/sel in EDI/EBX vs the game's EBX/EDI (the Func_1E5C0 stand-in takes record in EBX, the game's in EAX copied to EBX: R3f, needs a Func_1E3D0 stand-in with record=EBX), the ER_(0x3C)=2 store reuses the 2 of `+8 = 2`, CgsIDToString arg regs; best score 53)
 // The event-select state (g_menuFlow+0x1A8, screen g_screenMgr+0xCE0). ENTER: puts the profile name on view slot 0
 // and shows the event list (its mode depends on the state it came from). No UPDATE arm. Results: 0 = an event was

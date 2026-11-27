@@ -613,11 +613,20 @@ void CStreak::Init(int defIndex)
 // f38m (23 holds, 16 forms): max in its own block with the copy (also with d declared at its use) 23: VC still
 // merges max with limit; `limit.v = max.v` 23, `_mm_load_ps(&max.x)` 30, copy-init 54, a member-wise copy 55, an
 // __m128 limit 171, max declared first / limit last 23; the Dir stores as three statements 33 with every one.
+// f42a 23 -> 19 (36 forms): `limit` and the colour statements in a block scope: the entry `push esi / push edi`
+// and the max.w store schedule as the game's; left 15 slot rows + the d.y reload. The game's frame: limit alone at
+// +0x20; max, Vec4Min's two `r` locals and d share +0x30. Ours now packs max, limit AND d at +0x20 (r at +0x30).
+// Same 19: limit as the local of a `static __forceinline` colour helper taking max by reference, max / d
+// declaration orders, d declared after the block or in a second block, max inside the block's parent block;
+// 23: max / limit / d declared at first use with no block; 27: one scratch variable for max and the direction
+// (limit +0x30, r +0x40, frame 0x44); 43-47: a clamp-only helper, copy-initialised limit in the helper. The d.y
+// reload did not come back with the Dir stores as statements, through `const float *n = &d.x`, through a
+// `CVec4 *pd = &d` used for Normalise and the reads, or with Dir() re-read for [2] (19 each; `c0[2] = d.y` 28).
+// By-value CVec4 parameters do not compile (C2719).
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
-    CVec4 limit;
     CVec4 d;
     CVec4 max;
     max.w = 1.0f;       // the game's store at entry (the ddc body set .w on a dead copy: max.w was garbage)
@@ -630,13 +639,16 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
         max.y = 1.0f;
         max.z = 1.0f;
     }
-    limit = max;
-    ColourA() = colour * Style()->scaleA;
-    ColourB() = colour * Style()->scaleB;
-    ColourA().w = 1.0f;
-    ColourB().w = 1.0f;
-    ColourA() = Vec4Min(ColourA(), limit);
-    ColourB() = Vec4Min(ColourB(), limit);
+    {
+        CVec4 limit;    // f42a: block scope (23 -> 19: the entry pushes schedule as the game's)
+        limit = max;
+        ColourA() = colour * Style()->scaleA;
+        ColourB() = colour * Style()->scaleB;
+        ColourA().w = 1.0f;
+        ColourB().w = 1.0f;
+        ColourA() = Vec4Min(ColourA(), limit);
+        ColourB() = Vec4Min(ColourB(), limit);
+    }
     d = dir;
     d.x = dir.x;
     d.y = Style()->dirY * dir.y;

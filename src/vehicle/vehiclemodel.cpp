@@ -914,6 +914,8 @@ static __forceinline void ZeroModelDir(CModelSlot1View *v)
 // local: no change; the local before Func_10A960 74, `(int)byte != 0` 21, the m_27d4 store after GetPlayerCar 35.
 // Diagnostic: without the Func_10A960 call the byte load is scheduled above `mov edi,eax` and takes ECX because
 // EAX holds the car; with the call it stays ECX. The game's 0x10A960 keeps EAX and writes ECX, as the stand-in does.
+// f42a (15): the Func_10A960 stand-in as `extern inline __declspec(noinline)` (COMDAT = clobber-all, RULES f1d):
+// no change in any function of the TU, so the ECX pick is not the callee's clobber set.
 void CB3PlayerCar::Slot1()
 {
     CModelStateView *s = (CModelStateView *)this;

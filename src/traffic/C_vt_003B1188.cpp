@@ -779,6 +779,11 @@ float g_crashKickScale = 10.0f;         // 0x0041A504
 // statement. Worse: +0x20E before the time store / the kick stores 21, the compare before the kick stores 35, an
 // if-set bool 23, a masked dword test 14, scale's address into _mm_load1_ps 118. The x1.2 update through an inline
 // `float &` helper or a `float *` (scale made address-taken, to keep its reload behind the +0xFFC store): 13.
+// f42a (13, diagnostics only, build/agent_f42a/gen_125100.py): the byte load stays split from its compare with
+// the +0x20E store removed (17), the +0xFFC store removed (23), a literal scale (26) and an int-wide +0x20E store
+// (16), so neither store nor the scale push is what separates them. ptrescape's ESCAPES-OURS rows for ApplyForce /
+// Func_151490 are not the cause either (the rows are in the last 6 instructions, after both pointers are dead).
+// 0x120F30 has the same field pair as `m_20E = (m_216 == -1)` (cmp byte [esi+0x216],0xff; sete dl; store).
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
 // x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its

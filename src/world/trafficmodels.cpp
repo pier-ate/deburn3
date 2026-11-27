@@ -1409,6 +1409,9 @@ extern char g_corona[];  // 0x005A9A00
 // f39f (25 holds, 8 more forms): `model->points[i].up` in the product with pt declared after up 45-46, the pos
 // sum before up 50-55, diff before up 52, __m128 copies or pointers of origin / racer taken where the game loads
 // the two parameters 29-41.
+// f42a (25 holds): the game's add is pos-first (`movaps xmm0,[pt]; movaps xmm1,[origin]; addps xmm0,xmm1`), but
+// every pos-first form still scores 29: _mm_add_ps(pt->pos.v, origin->v), a `.v` copy then add, `pos += *origin`,
+// an `__m128 o = origin->v` local, the add nested in the sub's argument (build/agent_f42a/gen_1a55d0.py).
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
     float t = (-1.0f);

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 153 sections, 453 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 154 sections, 455 KB
 
 | # | Section | File |
 |---|---|---|
@@ -579,6 +579,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 561 | switchcheck.py: switch tables the harness cannot see (2026-11-25) | this file |
 | 562 | argroles.py: crossed call arguments the harness cannot see (2026-11-25) | this file |
 | 563 | f41a: a callee draft's CVec2 pads its caller in the whole-program link (2026-11-27) | this file |
+| 564 | f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5551,4 +5552,33 @@ Report: docs/research/batches/f41a.md. Snapshot build/ltcgfull_f41 (3533), relin
 6. **tools/ltcgfull.py "ambiguous"** = the annotation's symbol substring matches two symbols in the whole-program
    map. 0x115C0 `??XCVec4@@` and 0x11610 `??DCVec4@@` also matched the CVec4-operand overloads; with the float
    overloads' full decoration (`??XCVec4@@QAE?AU0@M@Z`, `??DCVec4@@QBE?AU0@M@Z`) both score 0 in the link.
+
+## f42a: near misses with few attempts: what the audits did and did not explain (2026-11-27)
+
+Batch docs/research/batches/f42a.md. Nine functions, no MATCH; one score gain (CStreak::Update 0x35A80 23 -> 19).
+The findings are mostly negative and are here so the same leads are not followed again.
+
+1. **Stack packing follows scope, and a copy does not keep two locals apart** (0x35A80). The game's frame has
+   `limit` alone at +0x20 while `max`, the `r` locals of the two inlined Vec4Min and `d` share +0x30. With all
+   three CVec4 at function scope VC packs `max` with `limit` (the `limit = max` copy stays as a load and a store of
+   one slot). `limit` in a block scope with the statements that use it changes the packing (max, limit and d in
+   one slot, `r` in the other) and puts the entry `push esi / push edi` where the game has them (23 -> 19); a
+   `static __forceinline` helper holding `limit` as its own local is the same code. `max` in its own block (f38m)
+   and one scratch variable for max and the direction (limit +0x30, r +0x40, frame 0x44) do not give the game's
+   packing. Open: what keeps `max` out of `limit`'s slot in the game.
+2. **ptrescape ESCAPES-OURS rows are not a lever when the diff sits after the pointers are dead** (0x17FFF0 with
+   CTrail::AddPoint 0x365D0, 0x125100 with ApplyForce / Func_151490): a read-through stand-in left 0x17FFF0 at 8
+   and moved 0x182920 158 -> 164. Third negative after esc673.
+3. **A register pick after a leaf call is not always the callee's clobber set** (0x18C510: game `xor eax,eax;
+   mov al,[0x73A19A]` after Func_10A960 0x10A960, ours ECX): the stand-in as `extern inline __declspec(noinline)`
+   (COMDAT, clobber-all) changes nothing in vehicle/vehiclemodel.
+4. **`cmp byte ptr [m],imm` + setcc split into `mov r8,[m]; cmp r8,imm`** (0x125100): the split survives removing
+   every store around it and the stack argument next to it, so it is not an aliasing barrier. 0x120F30 uses the
+   same car fields as `m_20E = (m_216 == -1)` and keeps the compare whole.
+5. **fullscore FULL-BETTER can be a scorer difference**: 0x66C40 (harness 34, link 20) has the same 12 register
+   rows in both builds (`dllcmp.py --game --mask`). Check the rows before treating such a row as a harness gap.
+   0xDE220 (FULL-MATCH 33 -> 0): `subscan.py` over core, cg1 and frontend finds no single object that reproduces
+   the link's code (only cg1/render2d/render2d_005 moves the sublink score, 1783 -> 1547): a multi-object context.
+6. **VC normalises a shared switch arm's place** (0x5FD30): a backward goto, a loop-back and a `goto done` exit all
+   give the same layout (the shared arm after the later case); the game keeps it in the earlier case.
 

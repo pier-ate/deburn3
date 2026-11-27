@@ -126,6 +126,12 @@ unsigned PackQuat(const CQuat *q)
 }
 
 // FUNCTION: 0x00117520 UnpackQuat (NONMATCHING esc292: variable re-use forms all 17 (zz written into ww, cos/sin results into a/b, q.w assigned directly), r *= ca for y 34; ~12 SSE ops:x*sin/y*cos multiply order and temp regs for x*x/y*y (orig xmm7 temps, y copy after comiss), ww squared as mulss xmm3,xmm3; tried: named q.xyzw fields, ka split, k2 hoist, ww forms, x/y source order, x/y float locals (41), ww=q.w*q.w, zz as if/else or -= steps, by-value inline square helper for w/x/y (all 17); esc124: sb*r/ca*r operand order, ww = q.w*w (17), ww first in zz (51); suspect: XMM interference tie, not source shape; esc580: permuter --gen mix 600 s (465 variants) 17; left: the game multiplies r*sb before r*ca, squares w as `mulss xmm3,xmm3` and builds x*x/y*y in XMM7; best score 17)
+// f42a (17, 30 forms, build/agent_f42a/gen_117520.py, gen2_117520.py): reading: the game's y product stays in XMM0
+// (r's register) until `movaps xmm5,xmm0` after the comiss, so x*x / y*y need XMM7; ours copies y to XMM5 at once
+// and squares in XMM0. x / y as float locals with q.x / q.y stored after zz, before zz, or y only / x only
+// (27-57), `r *= ca` with q.y = r before or after zz (34-41), y's statement first (27-37), `sb * r` / `ca * r`,
+// zz as `-=` steps, named xx / yy squares (17, same code); w forms: q.w assigned first and re-read, ww before
+// the q.w store, `ww = w * w` (17), one variable for w and ww (32). Leave out of near-miss pools.
 // Unit quaternion from a 32-bit packed rotation (the packed word arrives in EDI, the return slot in
 // EAX): the top 18 bits hold two angles (a square-root grid), the low 10 bits |w|, bits 10..13 the
 // signs of x, y, z, w.

@@ -685,6 +685,10 @@ static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest
 // or bool), `default:` first, `switch (int)`, and one arm written out with a different IL type (unsigned
 // subtraction, unsigned lvalue or read, the track as __int64, the event through a local; either arm): all 16.
 // Both arms written out with different signedness 18; the mode stored last 71; one arm's stores reordered 60-64.
+// f42a (16, 5 forms, build/agent_f42a/gen_5fd30.py): a backward `goto` from case 1 into case 0's arm, a
+// `for (;;) { arm; break; case 1: mode = ..; }` loop-back, case 0 leaving through a `goto done` past the switch:
+// all 16 (VC lays the shared arm after the later case every time); case 1 as the LAST case (goto or its own
+// copy) 74-84.
 // The online set-up (mode 3): the local car first, the other players' cars from slot 7.
 CRaceSetup *SetupOnlineRace(CEventRequest *request)
 {
