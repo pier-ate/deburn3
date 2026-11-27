@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-27; 157 sections, 468 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 158 sections, 471 KB
 
 | # | Section | File |
 |---|---|---|
@@ -583,6 +583,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 565 | f42b: induction variables set up behind the loop guard; row loads pinned by a dead matrix copy (2026-11-27) | this file |
 | 566 | f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27) | this file |
 | 567 | f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27) | this file |
+| 568 | f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5709,4 +5710,41 @@ tools/variants.py (build/agent_f42d/v_*.txt).
    (`mov [m],0xc; mov ecx,[m]; push ecx`), which is what the game does in the arm that stores 8. Not yet
    explained: the game re-reads the type before the pushes of the 12 body and cross-jumps the second 12 arm into
    it (ours keeps two bodies: 50), and Func_CE080's `mov eax,1` at the top, shared by AL = true and the int 1.
+
+## f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28)
+
+Batch f42h (f42d's follow-ups in the front end; docs/research/batches/f42h.md). No new MATCH; four measured
+facts, each from a 2 s `tools/progress.py --no-map <tu>.cpp` + `tools/tuscore.py --cmp` build.
+
+1. **The same field stored twice in a row (template value, then the real value) = scalar stores followed by an
+   AGGREGATE store.** Slot2 0x88CF0 loop 1 copies the template record into the board record and then sets the
+   centre: the game stores [rec+0x30] at 0x88E4C and again at 0x88E86 (and +0x34 twice). VC's dead-store
+   removal kills a store only when the later one has the same shape: `int` member copies followed by
+   `*(CVec2 *)&rec.m_30 = centre` keep both (the game's code); a CVec2 member copied as an aggregate and
+   assigned again: one store (score 523); two scalar stores after two scalar stores (the old int-punned
+   form): one store; `float` members: movss copies (543). The reverse sign: where the game has ONE store (loops
+   2-4 of the same function, the colour at +0x20 everywhere) the value was written to the template first and
+   the copy forwarded it (`tmpl.m_20 = colour; rec = tmpl`: `movaps [rec+0x20],xmm0` with no template load).
+2. **The induction base of a record array is set by its aggregate members.** With m_10 / m_18 declared CVec2 and
+   copied whole (`rec.m_10 = tmpl.m_10`), the walker is rec + 0x18 as in the game (`mov [esi-8]` ..
+   `lea eax,[esi-0x18]`); with four int-punned scalar copies it was rec + 0x14 in every order tried (w59d).
+   The 12-byte step record's base follows its LAST store: `.a = draw; .c = &rec` gives the game's base `.c`
+   (`mov [ebx],eax; mov [ebx-8],..`), `.c` first gives `.a`. The board row's base (game row + 0x34, ours
+   row + 0) is still open; tools/diffiv.py finds no `global - pointer` pair in this function on either side,
+   so f42d's nested-member rule is not the cause there.
+3. **A loop-invariant local declared INSIDE the loop is initialised behind the loop's guard**: `CVec2 c(0.0f,
+   0.5f)` in loop 1's body puts the two stores after the `jle` (the game: jle at 0x88D52, the stores from 0x88D58); declared before the loop
+   they sit in front of the compare and the frame grows by 8.
+4. **`default: local = (T)param` in a switch homes the parameter in a callee-saved register from the entry**
+   (FeListScroll 0xEAC60: `mov ebx,[ebp+8]` at +0x11 and a reload inside the first loop); with the arm deleted
+   the parameter stays on the stack, its slot is reused by the loop counter as in the game and the score goes
+   435 -> 394. The game still loads the parameter there (`mov edi,[ebp+8]` at 0xEB30F, a second memory read
+   right after the switch's own), so the arm cannot simply go: not landed. The game never enregisters `cur`
+   (two loads 0x61 bytes apart); what keeps it in memory is open (`rec = *(char **)&cur`: no change; the loop
+   counter written as `cur` itself: 450).
+
+Refactor: the two tally numbers at 0x004D4960 have ONE declaration now, include/game/teamcrashtally.h
+(`TeamCrashTally().m_numbers[i]`, the nested view f42d found); the stand-alone `extern int g_fe_4D4960[2]`
+(screens_012, C_vt_003AB500) and the raw `(char *)&g_game + 0x2D7C0` (C_vt_003AC12C, loadscreen.cpp) are gone.
+Every user compiles the same code as before (harness scores unchanged in the five TUs).
 

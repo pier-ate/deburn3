@@ -45,7 +45,7 @@ CVec2 g_feRowEndPad(40.0f, 8.0f);
 CVec4 g_feColourSelected, g_feCaptionColour;
 CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
 int g_44D14C;
-int g_fe_4D4960[2];
+// f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 SProfileRecord *g_profile;
 float g_hudGridRight, g_hudGridLeft, g_fe_571A14, g_fe_5719C8;
 struct CHudSprite;
@@ -70,7 +70,7 @@ CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
 // esc567 (tools/escprune.py): &g_hudGridRight and &g_hudGridLeft dropped from the escape array: 0xE5570 378 -> 370,
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
-void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTexDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, &g_profile, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 bool g_fe_463D4E;                       // 0x00463D4E (written by the session code)
 void *volatile g_escape463D4E = &g_fe_463D4E;

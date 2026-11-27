@@ -11,6 +11,7 @@
 #include "core/textbank.h"
 #include <float.h>
 #include "core/conv.h"
+#include "game/teamcrashtally.h"
 
 // The widget's layout block past the sprites (m_24): the column rectangle and the text buffers.
 struct CTallyTextView
@@ -113,24 +114,14 @@ void C_vt_003AB580::Release()
 }
 
 extern UTF16  g_playerNames[][18];      // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
-// The two numbers shown (0x004D4960, `g_fe_4D4960` in other TUs) are a member of g_game.crashSetup2P, past the
-// CRaceSetup part. f42d: they must be read as a member of the g_game object (symbol + offset + 4i), not as a
-// stand-alone `int g[2]`: only then does the strength reducer hang the read off the `this`-relative walker
-// (`mov eax,0x4D4928; sub eax,this` .. `[eax+edi]`).
+// The two numbers shown (0x004D4960) are a member of g_game.crashSetup2P, past the CRaceSetup part
+// (game/teamcrashtally.h, f42h: the view moved there). f42d: they must be read as a member of the g_game object
+// (symbol + offset + 4i), not as a stand-alone `int g[2]`: only then does the strength reducer hang the read off
+// the `this`-relative walker (`mov eax,0x4D4928; sub eax,this` .. `[eax+edi]`).
 // The member offset must also split as the game's does: the game's constant is 0x4D4928 (= the numbers - 0x38),
 // i.e. the innermost object starts at crashSetup2P + 0x190 and holds the numbers at +0x38, the same offset as
 // CTallyTextView::numbers, so both reads share the `0x38 + 4i` induction value (one member at +0x1C8: 23, the
-// walker starts at m_sprites instead). What the +0x190 object is, is not known (TODO(header): raceobj.h).
-struct STeamCrashTally                  // g_game.crashSetup2P + 0x190 (0x004D4928)
-{
-    char pad00[0x38];
-    int  m_numbers[2];                  // +0x38 (0x004D4960)
-};
-struct CTeamCrashSetupView              // a view of g_game.crashSetup2P (0x004D4798)
-{
-    char            pad000[0x190];
-    STeamCrashTally m_tally;            // +0x190
-};
+// walker starts at m_sprites instead).
 extern CVec4  g_feColourSelected;       // 0x00557890
 extern CVec4  g_feCaptionColour;        // 0x00557A00 (g_feFade+0x180)
 extern CVec2  g_fe_407880;              // 0x00407880 (1.2, 1.2)
@@ -154,7 +145,7 @@ void C_vt_003AB580::LayoutTexts()
     for (int i = 0; i < 2; i++) {
         float c = s_columns[i];
         float x = c * v->width + v->left;
-        IntToWStrFwd(v->numbers[i], ((CTeamCrashSetupView *)&g_game.crashSetup2P)->m_tally.m_numbers[i]);
+        IntToWStrFwd(v->numbers[i], TeamCrashTally().m_numbers[i]);
         CVec2 posA(x, v->top - 2.0f);
         CFeSpriteDef *name = m_sprites[1 + i];
         name->SetupFontText(g_font, &posA, &pivotA, &g_feColourSelected, g_playerNames[i], g_2dTextDraw[2],

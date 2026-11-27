@@ -14,7 +14,7 @@
 // g_fe_56B1D4: defined in src/frontend/screens/screens_012.cpp (tools/datadefs.py)
 CVec2f g_fe_407888;
 CVec2f g_fe_570D40;
-int    g_fe_4D4960[2] = { 0, 1 };      // in .data, so its end address (0x4D4968) isn't another global's
+// f42h: the two tally numbers (0x4D4960) are read through game/teamcrashtally.h's view of g_game.crashSetup2P.
 volatile int g_drvSink;
 // The game takes the addresses of the SetCurrentScreen globals elsewhere (screens_001's driver).
 void *volatile g_drvEscape[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D, &g_textBank };

@@ -5,11 +5,12 @@
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
+#include "game/teamcrashtally.h"
 
 extern float  g_fe_56B1D4;              // 0x0056B1D4 the menu width (0 here)
 extern CVec2f g_fe_407888;              // 0x00407888 (0, 32)
 extern CVec2f g_fe_570D40;              // 0x00570D40 (0, 0)
-extern int    g_fe_4D4960[2];           // 0x004D4960
+// The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h (f42h: was `extern int g_fe_4D4960[2]`).
 
 // FUNCTION: 0x0007a030
 // (esc244, ddc body: the item pointer and the list-position locals; the driver's SS_CD350_SCRATCH stand-in,
@@ -44,7 +45,7 @@ bool C_vt_003ABE2C::Activate()
     g_widgetMgr.m_w0D80.Func_D4700(0x80000105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 2; i++) {
-        if (g_fe_4D4960[i] > 0) {
+        if (TeamCrashTally().m_numbers[i] > 0) {
             g_widgetMgr.m_w6828.Setup(&g_fe_570D40, &g_fe_407888);   // origin (0,0), extent (0,32)
             return true;
         }

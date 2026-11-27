@@ -2189,7 +2189,7 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
     spr->SetPromptText(g_font, (const wchar_t *) text, &pos, &pivot, (const CVec4 *) g_feCameraTarget, 1, 1, 0, 36.0f, 0, FLT_MAX);
 }
 
-extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by the crash-breaker screen)
+#include "game/teamcrashtally.h"        // the two numbers shown by the crash-breaker screen (0x004D4960; f42h: was `extern int g_fe_4D4960[2]`)
 
 // FUNCTION: 0x000e68f0 ?Func_E68F0@CB3PostEventComponent@@QAEXHMM@Z (NONMATCHING esc613 82 -> 75: the invSize
 // pointer stores after the pivot/anchor locals; kx before ky, plain invSize stores 82; a pos temp before invSize 98;
@@ -2197,7 +2197,7 @@ extern int g_fe_4D4960[2];              // 0x004D4960 (the two numbers shown by 
 // anchor, not into a `centre` local at the top (ours hoisted it into XMM3 across the calls; the game loads it at 0xE6A33);
 // left: item->m_00 store and the invSize stores scheduled later in the game (moving them in source: 112, 136); esc367 145 -> 120: FeAddChildRow's six stores are literal 1.0f, not the opaque g_k3B168C[0]; esc202: 166 -> 130 with SetRowType's new bar set-up form (sz first, literal 30, ky/kx, CVec2 operators); structure/stores/branches right (SetRowType(n,4,4) inlined + two signed-figure labels); the float constants are scheduled differently (game hoists 30.0/0.5/1.0 into XMM4/XMM1/XMM3 early, same unsolved SetRowType 0xE3F20 issue); IntToWStr stand-in dst goes to the stack here (aligned caller) not EAX, and FeRowSetLabel 0xE4340 (NONMATCHING callee) takes its string on the stack; tried: one attempt only, SetRowType body open-coded; esc347: esc242's imported body dropped the 38/19 factors of invSize (behaviour bug, fixed); 130 was measured with the old pushed-dst IntToWStr stand-in, the faithful dst=EAX one (esc242) gives 145 with this form (ddc's head + factors 152))
 // Adds the two-figure row at `n`: SetRowType(n, 4, 4) inlined (a centre node and a bar of the kind-4
-// width), then the two signed figures g_fe_4D4960[1] and [0] as labels at offsets `b` and `a`.
+// width), then the two signed figures TeamCrashTally().m_numbers[1] and [0] as labels at offsets `b` and `a`.
 void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
 {
     int layer = m_layer + 1;
@@ -2232,7 +2232,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
         UTF16 *text = g_feTextHeap;
         dst_0 = text;
         g_feTextHeap += 0x10;
-        int v = g_fe_4D4960[1];
+        int v = TeamCrashTally().m_numbers[1];
         if (v < 0) {
             v = -v;
             *dst_0++ = g_minusSign;
@@ -2244,7 +2244,7 @@ void CB3PostEventComponent::Func_E68F0(int n, float b, float a)
         UTF16 *text = g_feTextHeap;
         g_feTextHeap += 0x10;
         UTF16 *dst = text;
-        int v = g_fe_4D4960[0];
+        int v = TeamCrashTally().m_numbers[0];
         if (v < 0) {
             *dst++ = g_minusSign;
             v = -v;
