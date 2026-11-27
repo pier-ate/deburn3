@@ -125,6 +125,11 @@ static __forceinline void NoticeAcceptCue()
 }
 
 // FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@UAEXXZ (f43d 43 -> MATCH: the inlined music-mode change is CMusicPlayer::SetModeReread (musicplayer.h: `old` set after `restarted`, the no-change test reads the member again; one load, copied to ESI: the game's `mov esi,eax` .. `lea eax,[esi-1]`). History: MVP draft from the disassembly; this=ECX; esc504: NoticeAccept wrapper, ButtonAPressed conv SAME, 57 -> 43; left: the inlined SetMode(0) copies the old mode (game `mov esi,eax` ... `lea eax,[esi-1]`, ours `dec eax`; 0x787C0 has the same, the matched SetMode(0) users 0x14860/0x14D80/0x67880/0x6C280/0x8D790 use `dec eax`), the rest are jump offsets from those 4 bytes)
+// f43f (whole-program link 8 -> MATCH, harness MATCH kept): the close arm's four leave stores (flag, phase, 557A60,
+// timer) are written inside EACH result arm, not once in front of the `step == 3` test: the game emits them between
+// `cmp [ebx+4],esi` and its `jne` (hoisted out of both arms; f42l's rule), the link keeps a store in front of the
+// test in front of the compare. In the arms the flag is written first: VC emits the hoisted pair as phase, flag (with
+// phase first in the source the byte store comes out first, 6, in the harness and the link alike).
 // f9d: the out-of-line SetMode 0x154110 compares with `cmp eax,[esi+0x5F8]` (m_mode re-read although `old` is in
 // ECX), but `if (m_mode == mode)` in the header's inline is worse here (a second load of the mode into ECX and `cmp ecx,edi`, still `dec eax`): reverted.
 // esc209: CFeCamera::Setup re-declared (out, anchor, colour, pivot, size), stand-in added in the driver (it was
@@ -192,14 +197,18 @@ void C_vt_003AC06C::Slot0()
         g_frontEnd.Func_154A0();
         g_frontEnd.StopMovie();
         w->Open(3);
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_fe_557A60 = 0.0f;
-        g_feScreenTimer = 0.0f;
         if (s->step == 3) {
+            g_feFlag_55927F = false;
+            g_feScreenPhase = 3;
+            g_fe_557A60 = 0.0f;
+            g_feScreenTimer = 0.0f;
             g_fe_557A68 = 2;
             g_fe_557A6C = g_fe_4AED44;
         } else {
+            g_feFlag_55927F = false;
+            g_feScreenPhase = 3;
+            g_fe_557A60 = 0.0f;
+            g_feScreenTimer = 0.0f;
             g_fe_557A68 = 0;
             g_fe_557A6C = g_fe_4AED44;
         }

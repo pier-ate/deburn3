@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 167 sections, 510 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 168 sections, 512 KB
 
 | # | Section | File |
 |---|---|---|
@@ -593,6 +593,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 575 | f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28) | this file |
 | 576 | f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28) | this file |
 | 577 | f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28) | this file |
+| 578 | f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6196,4 +6197,28 @@ Batch report: docs/research/batches/f43d.md. Front-end near misses; two new harn
    behind +0x84; the game stores it after item04): rejected, as f42k's condition requires. Its lead for 0x89330
    (127) is superseded by rule 3. f42j's named session local does not give C_vt_003ABEEC::Activate 0x85F70 its
    straight ECX load (71 / 73): the session is not read again there.
+
+## f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28)
+
+Batch report: docs/research/batches/f43f.md; the link side is in final-link.md "f43f".
+
+1. **Stores between a compare and its jump = the head of both arms.** C_vt_003AC06C::Slot0 0x871D0 and
+   C_vt_003ABEFC::Slot0 0x787C0 end their close arm with `cmp [ebx+4],esi; xorps; four global stores; jne`. Written
+   as four stores in front of `if (step == 3)` the harness matched by lifting the member load (link score 8: the
+   compare behind the stores). Written at the head of each arm, VC hoists the common run above the `jne` and
+   leaves the compare in front, in the harness and the link alike. The hoisted run's order is not the source
+   order: phase, flag in the arms emits flag, phase (6); flag, phase emits the game's phase, flag (MATCH).
+2. **A pushed pointer reloaded from the slot under an address-taken int = one record.** CMovieScreen::Play
+   0x782F0 case 5: `mov [esp+0x28],eax` (the format text) .. `mov eax,[esp+0x28]; push eax; push esi;
+   lea eax,[esp+0x34]` (&v at +0x2C) `; call 0x589E0`. FormatInt takes a va_list-style pointer in EAX (its cdecl
+   wrapper FormatCountText 0x817D0 passes `&dst + 1`), so the text and the value are the argument block of one
+   formatted print: a local `struct { const UTF16 *text; int value; } fmt` with `int &v = fmt.value` for the
+   other cases. 81 -> 48: frame `sub esp,0x24` and all slots as the game. Not solved: the game stores the text
+   straight from EAX and reloads it behind the two length loops; ours keeps it in EDX and pushes the register
+   (named loads first, a union array, the value through `int *`: all 48).
+3. **Counter slot stored before an earlier local's stores.** C_vt_003AB5C8::LayoutMeters 0xD2D50: `mov
+   [ebp-0x14],edi` (i = 0) in front of the pivot's two stores = `int i = 0;` declared above `CVec2 pivot`
+   (70 -> 63). Its rest getter stays: all nine game arms leave b in EDX and c in ECX and share
+   `sub eax,edx; sub eax,ecx`; a whole-cell copy (289) and a three-value getter (r = d - a, b, c: 228) both
+   re-register the whole function.
 

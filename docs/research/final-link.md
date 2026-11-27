@@ -2388,4 +2388,29 @@ game's call graph, relink.sh, list_*.txt). Tool: tools/rootorder.py, config/ltcg
   the same two TUs on the clean full run's objects (f42o_t2full, default recipe, base build/f42o_ltcgfull.json)
   0 / 0. So the flipper's move is again snapshot-specific.
 
+## f43f: a compare three rows early in the game = the stores behind it belong to both arms (2026-11-28)
+
+Batch report: docs/research/batches/f43f.md. Base build/ltcgfull_f42o (`B3_LTCGFULL_ROOT_ORDER=1`), null
+build/relink/f43f_null (HEAD 8c87a727's copies of the 22 src TUs changed since 2c7f779e: 3948, +0x163A90 /
+-0x160080 against the snapshot, f43c's open cameratuning pair).
+
+- **Evidence.** C_vt_003AC06C::Slot0 0x871D0 and C_vt_003ABEFC::Slot0 0x787C0 (harness MATCH since f43d) scored
+  8 each in the link: the game emits `cmp [ebx+4],esi` (the `step == 3` test of the close arm), then `xorps`, the
+  four leave stores (g_feScreenPhase, g_feFlag_55927F, g_fe_557A60, g_feScreenTimer), then the `jne`; our link put
+  the compare behind the stores. The source had the four stores once, in front of the `if`. The harness moved the
+  member load above them (its globals do not escape); the link cannot (a store to an escaped global may write
+  `this->step`), so it keeps the compare where the source has it.
+- **Fix.** f42l's rule 1 applied to a compare: the four stores are written at the head of EACH arm
+  (`if (step == 3) { flag; phase; 557A60; timer; 557A68 = 2; .. } else { the same; 557A68 = 0; .. }`). VC hoists
+  the common head of both arms above the `jne`, behind the compare. The hoisted run is not emitted in source
+  order: with phase, flag in the arms the byte store came out first (score 6, harness and link alike); with the
+  FLAG first in both arms the game's phase, flag. Relink f43f_r2 (the two TUs) against f43f_null: gained
+  0x787C0, 0x871D0, lost 0; f43f_r3 (plus the two NONMATCHING edits of this batch) the same.
+- **Reading the diff.** A `cmp [this+d],reg` (or `test`) that sits N rows EARLY in the game, in front of a run of
+  global stores that ends in its `jcc`, is this case; a store that sits late behind a hoisted load is f42l's or
+  f42m's (alias of a field). Here the harness MATCH with the single copy of the stores was luck, and the
+  both-arms form matches in the harness too, so the harness check stays meaningful after the fix.
+- `tools/fullwhy.py build/relink/f43f_r2`: the non-online front end has three link-only differences left, all
+  known: 0x6EEE0 / 0x6E730 (the folded flow twins, f42l) and 0x74C60 (f42m).
+
 

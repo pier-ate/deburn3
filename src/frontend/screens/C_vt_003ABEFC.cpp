@@ -41,7 +41,9 @@ static __forceinline void MovieFaderFrame()
 // FUNCTION: 0x000787c0 ?Slot0@C_vt_003ABEFC@@UAEXXZ (f43d 67 -> MATCH: (a) the inlined SetMode(3) is CMusicPlayer::SetModeReread
 // (musicplayer.h; 67 -> 19); (b) the camera vectors are the sibling 0x871D0's three CVec2 locals declared size, pivot, anchor
 // (the game's slots anchor +0x18, size +0x20, pivot +0x28 and its store order), not an align(16) CFeRect + offset; the
-// `and esp,-16` frame comes from MovieFaderFrame's deleted 16-byte object. History: w25d 103 -> 67: (1) the driver's CB3BackgroundComponent::Close stand-in was `m_active = false;
+// `and esp,-16` frame comes from MovieFaderFrame's deleted 16-byte object. f43f (whole-program link 8 -> MATCH, harness
+// MATCH kept): the four leave stores of the close arm sit inside EACH result arm with the flag first, as in the sibling
+// 0x871D0 (the game's `cmp [ebx+4],edi` in front of the hoisted stores; f42l's rule). History: w25d 103 -> 67: (1) the driver's CB3BackgroundComponent::Close stand-in was `m_active = false;
 // m_handle = 0`, which made the caller's `m_active = false` before it a dead store (and put the later zero stores through a
 // `xor dl,dl` register); the real 0xBA990 reads +8 and writes +0x65..+0x67 only, so the stand-in is opaque (reads m_layer, calls
 // g_efOp) and the game's immediate `mov byte [m_active], 0` before the call is back (103 -> 75); (2) the camera rect set up as
@@ -137,14 +139,19 @@ void C_vt_003ABEFC::Slot0()
         g_feTexDict.m_layers[lo].mode = 8;
         fader.Start(0);
         fader.Update();
-        g_feScreenPhase = 3;
-        g_feFlag_55927F = false;
-        g_fe_557A60 = 0.0f;
-        g_feScreenTimer = 0.0f;
+        // f43f: the four leave stores inside each arm, the flag first (see the note above the function)
         if (m_phase == 3) {
+            g_feFlag_55927F = false;
+            g_feScreenPhase = 3;
+            g_fe_557A60 = 0.0f;
+            g_feScreenTimer = 0.0f;
             g_fe_557A68 = 2;
             g_fe_557A6C = g_game.input.m_b38;
         } else {
+            g_feFlag_55927F = false;
+            g_feScreenPhase = 3;
+            g_fe_557A60 = 0.0f;
+            g_feScreenTimer = 0.0f;
             g_fe_557A68 = 0;    // first (esc281: the game stores it between the m_b38 load and its store)
             g_fe_557A6C = g_game.input.m_b38;
         }

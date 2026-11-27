@@ -334,13 +334,14 @@ static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, con
     s->SetupMeter(anchor, pivot, a, b, c, d);
 }
 
-// FUNCTION: 0x000d2d50 ?LayoutMeters@C_vt_003AB5C8@@ (NONMATCHING w50c 350 -> 70: the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
+// FUNCTION: 0x000d2d50 ?LayoutMeters@C_vt_003AB5C8@@ (NONMATCHING f43f 70 -> 63: the counter is declared and zeroed BEFORE the pivot (`int i = 0; CVec2 pivot(..); for (; i < 3; i++)`: the game stores i at [ebp-0x14] in front of the two pivot stores). The rest getter again: all nine game arms leave b in EDX and c in ECX and share `sub eax,edx; sub eax,ecx` (0xD2FE9), ours shares only `sub eax,ecx`; tried: one switch copying the whole CSettingCell to a local and `d - a - b - c` behind it (289), a rest getter whose arms set r = d - a and two out-values b, c with `return v - b - c` and `default: return 0` (228; both change the registers of the whole function); kept CellRestm. Before: w50c 350 -> 70:the four getters are Open's per-row merged forms (CellCm / CellBm / CellAm / CellRestm: each row's column switch yields one value, the arms jump to one store), not the per-arm-return CellC..CellRest; frame 0x30, counter spill, conv (SetupMeter d in EBX) and every row up to the d - a - b - c getter now agree (the earlier note's "d on the stack" was the old getters' frame). Left: the rest getter's row-0 arms. The game's 9 arms all load d, a, b, c, subtract a in the arm (row 0 reuses the a the a-getter preloaded into EBX/EDX/ECX) and share one tail `sub eax,edx; sub eax,ecx` (b in EDX, c in ECX in every arm); ours folds b as a memory operand / swaps ECX and EDX in the row-0 arms, so the tail is only `sub eax,ecx` and those arms subtract everything themselves (+8 instructions, 5 regalloc rows); tried: plain per-arm-return CellRest for d (320), d - a / b / c as three merged out-values x - y - z (420, VC folds the nine arms to 222 instructions), SEL_REST as Restm (70, kept))
 // // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
 void C_vt_003AB5C8::LayoutMeters()
 {
     int root = g_feTexDict.m_textureId;
+    int i = 0;
     CVec2 pivot(0.0f, 0.0f);
-    for (int i = 0; i < 3; i++) {
+    for (; i < 3; i++) {
         int c = CellCm(i, m_current);
         int b = CellBm(i, m_current);
         int a = CellAm(i, m_current);
