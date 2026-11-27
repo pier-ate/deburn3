@@ -68,6 +68,10 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 // push ecx alignment pad, and the item pointer is biased to +0xC (game +0xD))
 // Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest+0x24 bits 1, 2,
 // 4 and 8: one list entry each) and re-lays out the vertical menu (the help bar decides its place).
+// f42i (55, no change; 9 variants): one ECX / EDX exchange through the whole function (count EDX in the game), the
+// tail's pos / count store order follows it. No change: the tail stores swapped, a `row` local for the switch,
+// `for (count = 0, bit = 1; ..)`, an unsigned short local for the count store, unsigned count (55); `bit = 1,
+// count = 0` 60, an `if == 0 continue` in front of the switch 76, count++ in the for header 163.
 void CMaskScreenView::Func_87600(bool flag)
 {
     if (!m_4b)

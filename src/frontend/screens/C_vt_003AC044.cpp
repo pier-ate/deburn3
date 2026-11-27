@@ -239,7 +239,12 @@ void C_vt_003AC044::Slot0()
     }
 }
 
-// FUNCTION: 0x000720b0 (NONMATCHING structure written from the disassembly but not matching: ours receives this on the stack and caches m_state/m_pos in EBX/EBP across the Release/SetHelpOne calls where the game reloads them (this stays in EDI); tried: g_feLobby vs g_widgetMgr.m_w61C0 views, escaping g_widgetMgr/g_feLobby in the driver, call through a pointer variable; esc506 114 -> 106: the 0x100 bit test written `flags == 0` first and the compare `mask == next` (the game's branch layout and cmp operand order); left: the game keeps flags in EBP and mask.lo in EBX (frame 0xc: old and mask.hi spilled), ours spills flags (frame 0x14); tried esc506: flags declared before mask (105), old before mask, a state local (106))
+// FUNCTION: 0x000720b0
+// f42i 106 -> MATCH: the cursor entry's flag is read as `m_entriesX[m_w61C0.m_pos]` in EACH arm (the game loads
+// m_pos inside both arms, `mov edx,[0x556334]` twice: EntryFlag 0xBEAE0 expanded with the member as its argument),
+// not through a `sel` local loaded once above the test. The one hoisted load held ECX across the arms, which moved
+// the m_id pair to EDX:EBX and cost `flags` its register (it sat on the stack, frame 0x14 for the game's 0xc);
+// esc506's "flags spilled" was this. Earlier: the 0x100 bit test as `flags == 0` first, the compare `mask == next`.
 // Refreshes the prompt-button overlay (g_widgetMgr+0xD80) for the lobby list cursor: the arrow, page and
 // accept bits of its flag mask and the help text under the cursor; nothing while the lobby is busy.
 void C_vt_003AC044::Func_720B0()
@@ -282,12 +287,12 @@ void C_vt_003AC044::Func_720B0()
     else
         next &= ~0x4000000ui64;
     if (m_id == 0) {
-        int sel = g_widgetMgr.m_w61C0.m_pos;
+        // EntryFlag(m_pos) expanded: m_pos is read in each arm (no `sel` local: see the note above)
         unsigned char flag;
         if (g_widgetMgr.m_w61C0.m_234 == 4 && (g_widgetMgr.m_w61C0.m_state == 3 || g_widgetMgr.m_w61C0.m_state == 4))
-            flag = g_widgetMgr.m_w61C0.m_entriesB[sel].flag;
+            flag = g_widgetMgr.m_w61C0.m_entriesB[g_widgetMgr.m_w61C0.m_pos].flag;
         else
-            flag = g_widgetMgr.m_w61C0.m_entriesA[sel].flag;
+            flag = g_widgetMgr.m_w61C0.m_entriesA[g_widgetMgr.m_w61C0.m_pos].flag;
         if (!flag) {
             next &= ~0x14ui64;
             goto flagsDone;

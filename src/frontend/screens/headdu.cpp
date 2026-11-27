@@ -134,6 +134,11 @@ bool C_vt_003AC034::Activate()
 // in the test pins EBX but changes the test itself: `m_chosen != true` / `< 1` / `!(>= 1)` 16 (`cmp al,bl; je`),
 // `(m_chosen & 1) == 0` 13 (`test bl,al`), `== false` 57, `^ true` 81, `1 - m_chosen` 71, Poll(0, !m_chosen) 57.
 // None kept: the game's test is `test al,al`.
+// f42i (57, no change; 19 variants): f42d's "assignment value as an argument" forms do not give the register:
+// `g_fe_557A68 = g_fe_463C66 = true` (both directions), `Poll(0, accept = true)` + `m_chosen = accept`, the sound's
+// `loop = m_started = true` (57) / `Play(.., m_started = true, ..)` (60); the exit block as a forceinline helper
+// with an int / bool result parameter, the sound taking the same bool, one bool / int local feeding all six uses
+// (57); the test as a switch on m_chosen (57-65), `m_chosen = !chosen` on a copy, a goto (57).
 void C_vt_003AC034::Slot0()
 {
     const char *globalName;

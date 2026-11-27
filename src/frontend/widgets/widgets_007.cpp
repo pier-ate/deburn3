@@ -143,10 +143,9 @@ extern CVec4 g_fe_5578B0;               // 0x005578B0 (unselected row colour)
 extern CVec4 g_feColourSelected;        // 0x00557890
 extern float g_fe_571AD4;               // 0x00571AD4 (selected bar width + left)
 extern float g_fe_571B44;               // 0x00571B44 (bar left)
-extern float g_fe_4084B0;               // 0x004084B0 (.data, 256.0: unselected bar width; 40.0 follows at +4)
+extern CVec2 g_fe_4084B0;               // 0x004084B0 (.data, {256.0, 40.0}: x = the unselected bar width)
 extern float g_fe_571AEC;               // 0x00571AEC (row pitch)
-extern float g_fe_571BD0;               // 0x00571BD0
-extern float g_fe_571BD4;               // 0x00571BD4
+extern CVec2 g_fe_571BD0;               // 0x00571BD0 (the list panel's size; y at 0x571BD4 was g_fe_571BD4): copied whole at 0xEABDD
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850 (not decompiled)
 void __stdcall FeListUpdate(C_vt_003AB520 *w, int index);   // 0x000EC2E0 (not decompiled)
 
@@ -157,6 +156,15 @@ static __forceinline void CallFeListScroll(C_vt_003AB520 *w, int cur) { w->FeLis
 // FUNCTION: 0x000eaa10?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING f39d 123 -> 109: the unselected bar width is the .data float 0x4084B0 (g_fe_4084B0, 256.0), loaded at 0xEAB06, not a literal; esc571 136 -> 123:both invSize flag stores through a named `int *` local (esc569's punned-store form; the first alone: 131). Before: structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; esc399: the harness convention verdict says FeListScroll 0xEAC60 (this TU) comes out this+cur on the stack (ret 8) where the game has this=ESI, cur on the stack (ret 4; the game's only caller does `mov esi,edi; call`): fix 0xEAC60's convention first, it changes this function's tail and register pressure; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver; esc541: left/pitch/120/32 as locals before the loop 150 (hoisted, but before the count guard: the game's are loop-invariant hoists after it, and ours does not hoist even the 120.0 literal), the three globals file-static 137)
 // Clamps `index`, un-highlights the old row, re-lays every bar sprite (the selected one at its own width,
 // the rest 256 wide), repositions the scroll panel and highlights the new row.
+// f42i 103 -> 55: (1) the panel size's else arm is ONE CVec2 copy of the pair at 0x571BD0 (the game's `mov eax,[g];
+// mov ecx,[g+4]` + two stores), the if arm reads its .x: g_fe_571BD0 is a CVec2 now, not two floats (103 -> 60);
+// (2) the 256.0 at 0x4084B0 is the .x of a .data CVec2 {256, 40}: read as a struct member it stays a load inside
+// the loop as in the game (a plain float was hoisted and took the register of the 120.0 literal): 60 -> 55.
+// Left: the game keeps FeDrawListBar's address in ESI (ours stores the immediate), so `index` is spilled to [ebp+8]
+// around the body's dword copies (EBX scratch, ours ESI), and x / 32.0 sit in XMM7 / XMM6 with the pitch / 120.0 in
+// XMM4 / XMM5 (ours 5 / 4 and 6 / 7). No change: `s->draw = FeDrawListBar` without the local, draw declared before
+// x or assigned separately, no CONV_STACK, a `sel` copy of index (55); the draw store in each arm or before the
+// colour 58.
 void C_vt_003AB520::Select(int index)
 {
     CONV_STACK(index);
@@ -179,7 +187,7 @@ void C_vt_003AB520::Select(int index)
             s->pos = anchor - zero * size;
             s->size = size;
         } else {
-            CVec2 size(g_fe_4084B0, 32.0f);
+            CVec2 size(g_fe_4084B0.x, 32.0f);
             int *selected = (int *)&s->invSize;
             *selected = 1;
             s->pos = anchor - zero * size;
@@ -193,11 +201,10 @@ void C_vt_003AB520::Select(int index)
     // size); an earlier draft had them crossed, which put the panel's top at y = 232 (the third row).
     CVec2 size;
     if (Raw<int>(0x108) != 0) {
-        size.x = g_fe_571BD0;
+        size.x = g_fe_571BD0.x;
         size.y = (float)(Raw<int>(0x60) - 1) * 18.0f + (float)Raw<int>(0x60) * 32.0f - 1.9f;
     } else {
-        size.x = g_fe_571BD0;
-        size.y = g_fe_571BD4;
+        size = g_fe_571BD0;             // f42i: one CVec2 copy (the game's two dword moves), not two float members
     }
     CVec2 zero(0.0f, 0.0f);
     CVec2 anchor(x, 120.95f);

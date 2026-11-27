@@ -731,6 +731,13 @@ static __forceinline void PostDigits(UTF16 *p, unsigned n, UTF16 sep)
 // Row count-up: the displayed amount of item `index` is (m_1a0 - m_180) scaled by (1 - t) (all of it when t
 // is ~0); formats the gained part as "+n" into the item's second buffer (mode 1) and the remaining value
 // (money for modes 2 and 6) into the first, plays the tick cue while 0 < t < 1 and more than 1 was gained.
+// f42i (41, no change; 17 variants): the copy-free form (118) has the game's entry (`mov ebx,[esp+0x1c]`) but
+// another three-way home choice: game value EBP, text ESI (spilled around the cue call, whose `this` is ESI),
+// gained ECX + spill slot; copy-free: value ESI, gained EBP, text on the stack. The short copy is what tips ours
+// to the game's choice. Every int-width copy folds to the same 118 (unsigned / long / const int, `*(int *)&index`,
+// copy + `index = 0`, the body as a forceinline helper in either parameter order); copy-free with text or gained
+// declared first, a `raw` local, the clamp in one statement 118, `value -= gained` after the text load 127, a
+// `rest` local 112.
 void CB3PostEventComponent::Func_E7A70(float t, int index)
 {
     short index_0 = index;

@@ -12,7 +12,15 @@ extern float g_fe_572104[];             // 0x00572104 per item type
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 5, MENU_BACK = 6 };
 
-// FUNCTION: 0x00083270  (NONMATCHING w51j 290 -> 83: (1) `slot = !m_b3b[player] ? (char)-1 : padIndex;` (both ternary arms char: the
+// FUNCTION: 0x00083270
+// f42i 83 -> MATCH: (1) the Button12 arm calls PlayFeBackSound() in EACH mode arm, not once after the if / else: the
+// game's two mode arms jump into the select arm's tail at different points (`jmp +0xd3` in front of the 557A68 store,
+// `jmp +0xe4` at the sound test), which needs every arm to end in its own copy of the sound; with one shared call the
+// sound-flag load stays in the joined block and cannot rise above the arm's stores (83 -> 29); (2) `(char)` on
+// Button12's int result (`test al,al`, as 0x82C30 in C_vt_003ABFD4.cpp); (3) SetItem's int overload with
+// `(int)!padSwitch[slot]` (`xor ebx,ebx; test dl,dl; sete bl; push ebx`): the forceinline bool overload converts
+// the bool afterwards (`sete dl; movzx edx,dl; push edx`) and its early push also crossed the OnMessage registers.
+// History: w51j 290 -> 83: (1) `slot = !m_b3b[player] ? (char)-1 : padIndex;` (both ternary arms char: the
 // pad index now stays a byte in BL (`mov bl,[..]; movsx ecx,bl`) instead of `movsx edi,[..]`, which also stops the constant 1
 // being hoisted into EBX: 290 -> 224; `!c ? -1 : pad` is the game's arm order: 83); (2) PlayFeBackSound() inside each of the
 // three arms (select, Button12, back) instead of once after the chain: the game's arms each load the sound flag, VC merges
@@ -22,7 +30,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 // esc523 389 -> 321: the pad index is a named char local reused by the toggle's
 // `m_b3b[player] ? padIndex : -1` (char result, `or al,0xff; movsx`), the toggle and SetItem flag re-read padSwitch[slot]
 // (the game forwards DL: `sete dl` .. `test dl,dl; sete bl`); left: ours hoists the constant 1 into EBX (the game keeps
-// padIndex there) and has this in EDI (game ESI, pad in ECX). Earlier: draft. Register allocation differs throughout (the game keeps this in ESI and the pad in ECX, reloads player for the toggle); the 0xEF600 stand-in (scale in XMM5) is unverified)
+// padIndex there) and has this in EDI (game ESI, pad in ECX). Earlier: draft. Register allocation differs throughout (the game keeps this in ESI and the pad in ECX, reloads player for the toggle); the 0xEF600 stand-in (scale in XMM5) is unverified.
 void C_vt_003AC0D0::Slot0()
 {
     char player = 0;
@@ -51,7 +59,7 @@ void C_vt_003AC0D0::Slot0()
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
         unsigned char type = ((unsigned char *)g_widgetMgr.m_w0B9C.m_10)[m_cursor * 0x14 + 0xD];
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_cursor, !g_game.padSwitch[slot], g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(m_cursor, (int)!g_game.padSwitch[slot], g_fe_572104[type]);
         g_sfx.Func_141400();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);
@@ -65,18 +73,20 @@ void C_vt_003AC0D0::Slot0()
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
         PlayFeBackSound();
-    } else if (pad->Button12(true)) {
+    } else if ((char)pad->Button12(true)) {
         g_feScreenPhase = 4;
         g_feScreenTimer = g_fe_557838;
+        // the sound in each mode arm (see the note: the arms join the select arm's tail at different points)
         if (m_mode == 0) {
             g_fe_557A6C = g_game.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
+            PlayFeBackSound();
         } else {
             g_fe_557A68 = 6;
             g_feFlag_55927F = true;
+            PlayFeBackSound();
         }
-        PlayFeBackSound();
     } else if (pad->menu.rep[MENU_BACK].pressed) {
         m_accepted = true;
         g_menuFlow.Notify(0x4A, 0);

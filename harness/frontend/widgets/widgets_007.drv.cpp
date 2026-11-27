@@ -91,8 +91,9 @@ PIN_METHOD(CB3TableComponent, Func_ED140, PFN_ED140);
 // Stand-ins for the callees of 0xEAA10 C_vt_003AB520::Select (now defined in src).
 char g_feCameraTarget[16];
 CVec4 g_fe_5578B0, g_feColourSelected;
-float g_fe_571AD4, g_fe_571B44, g_fe_571AEC, g_fe_571BD0, g_fe_571BD4;
-float g_fe_4084B0 = 256.0f;             // 0x004084B0
+float g_fe_571AD4, g_fe_571B44, g_fe_571AEC;
+CVec2 g_fe_571BD0;                      // 0x00571BD0 (f42i: one CVec2, was two floats)
+CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was one float)
 void *volatile g_selEscape[] = { g_feCameraTarget, &g_fe_5578B0, &g_feColourSelected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
 // 0xEAC60 FeListScroll is now real source (src/frontend/widgets/widgets_007.cpp); its callees and data follow.

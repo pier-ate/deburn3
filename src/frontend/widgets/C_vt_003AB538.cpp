@@ -594,6 +594,10 @@ CVec2 CB3MessageBoxComponent::Func_D1E10(const unsigned short *text, int n)
 // FUNCTION: 0x000d29c0 ?NewestSaveSlot@@ (NONMATCHING esc412 170 -> 104: the `if (empty[0])` arm first (the game's fall-through after `test dl,dl; je` is the slot-0-empty case; ours had `if (!empty[0])` first: 110), stamp stored before empty in the fill loop (104; two loops 108); left: the game places the shared `stamp[0] < stamp[2] ? 2 : 0` tail in the middle (after the empty[1] arm) and the !empty[1] arm's `ja` jumps back into it (esc33 late cross-jump): writing that arm as `if (!empty[2] && stamp[2] > stamp[1]) return <same>; return stamp[0] < stamp[1];` gives the game's block order but the two copies differ by register (ours `cmp esi,[esp+0x14]` vs `cmp esi,eax`), so they do not merge (112); and register homes of the unrolled fill loop (game: empty[0] DL, stamp[0] EAX, stamp[1] ECX, empty[2] BL (EBX pushed), empty[1]/empty[2]/stamp[2] at [esp+1]/[esp+2]/[esp+0xc]; ours pushes EDI instead of EBX and keeps empty[1] in CL); earlier: the game spills the slot 1/2 empty flags and slot 2 timestamp to the stack and tests slot 0 first; ours reads all three first and orders blocks differently; tried: bool locals, arrays, struct array, Ghidra shape, three find-newest loops)
 // Which of the three save slots holds the newest profile (0 when none is in use): flags are
 // "slot empty", the timestamps break ties towards the lower slot.
+// f42i (104, no change; 26 variants): the game's fill loads ascend (empty0, empty1, stamp0, stamp1, empty2, stamp2)
+// and keep stamp0 / stamp1 / empty0 in EAX / ECX / DL, the rest in memory; ours loads stamp2 first. The loop is
+// needed (six explicit statements, any order: 134-141); counted down 126-131, do/while 164, unsigned index, a slot
+// walker, a slot pointer in the body, char flags, output pointers 104, empty stored first 110, two loops 108.
 int NewestSaveSlot()
 {
     bool     empty[kNumSaveSlots];
