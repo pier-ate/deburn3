@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 168 sections, 512 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 170 sections, 519 KB
 
 | # | Section | File |
 |---|---|---|
@@ -594,6 +594,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 576 | f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28) | this file |
 | 577 | f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28) | this file |
 | 578 | f43f: stores at the head of both arms behind a compare; a format-argument record; a counter declared first (2026-11-28) | this file |
+| 579 | f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28) | this file |
+| 580 | f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6221,4 +6223,77 @@ Batch report: docs/research/batches/f43f.md; the link side is in final-link.md "
    (70 -> 63). Its rest getter stays: all nine game arms leave b in EDX and c in ECX and share
    `sub eax,edx; sub eax,ecx`; a whole-cell copy (289) and a three-value getter (r = d - a, b, c: 228) both
    re-register the whole function.
+
+## f43h: one int character variable for two lookups; a spill in the wrong parameter slot; stores to locals that kill memory values (2026-11-28)
+
+Batch report: docs/research/batches/f43h.md. Pair: BuildFeTextRects 0xF6B40 (render_004) and its twin
+FeTextRectsB 0x1C4FA0 (render2d_005).
+
+1. **One character variable.** 0xF6B40's loop reads the next character with `movzx edi,word [edi]`, tests
+   `di` and hands EDI to the inlined FeFindGlyphInt. With `if (!*text) return n; .. Find(g_font,
+   *text)` ours loads `di`, tests it and zero-extends behind the test. The source is one int variable used at
+   both lookups: `int ch = *text;` in front of the first Find and `ch = *text; if (!(unsigned short)ch)` in the
+   loop (163 -> 156). Declared inside the loop instead (`int ch = *text;` at the read) the loop rows also agree
+   but two commutative float operands of the body flip (`movaps xmm6,xmm0; mulss xmm6,[ecx+8]`, `uvSize.x +
+   uv.x`): 168. The game's body has uv.x + uvSize.x for x and uvSize.y + uv.y for y from one `g->uv +
+   g->uvSize`, so that order is not a source matter either.
+2. **A spill in the wrong parameter slot.** The game parks the text in spr's home [ebp+8] (spr itself lives in
+   EBX from the entry) and never writes tail's home; ours parked it in tail's [ebp+0xc] although tail is pinned
+   with CONV_STACK (the pin is dead code, so the slot is free for a spill once tail is in a register).
+   CONV_EXPOSE(tail) (an `if (0) __asm lea`) makes the slot tail's own: 156 -> 154. The twin gets worse with the
+   same change (149 -> 156: frame 0x4C, n parked in spr's slot), so it is not landed there.
+3. **Open: the reloads.** In 0xF6B40 the game reloads g_font between the two texSize dword copies (0xF6B7D,
+   0xF6B92) and tail from [ebp+0xc] at 0xF6BBD and 0xF6BDA. The twin 0x1C4FA0 has the font as a local
+   (`ctx->font`) in EDI and does NOT reload it between the copies, but re-reads ctx from [ebp+0xc] behind the
+   scale stores. So the reloads follow the stores to the CVec2 locals (ts, product, scale, pos): after each
+   group everything that lives in memory and could be hit by an indirect store (an address-taken parameter, a
+   global) is read again; values that cannot be (spr, a local font) stay in registers. Tried without effect:
+   a member-wise user copy through a derived CVec2 constructor (the floats are forwarded, 185), field-wise
+   stores and the constructor-argument form (w49ad, 248 / 236). A volatile view of tail gives its rows alone
+   (199). The source form that makes VC treat stores to these locals as indirect is not found.
+4. **Negative, CMovieScreen::Play 0x782F0.** FormatInt 0x589E0's two-value sites (0x57496, 0x575E5) keep only
+   the value in a slot and push the text from the text bank, so they do not show the text slot's form. Reading
+   the text back through the argument pointer (`((const UTF16 **)ap)[-1]`) compiles to the same code as the
+   member read (48).
+
+## f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28)
+
+Batch report: docs/research/batches/f43g.md.
+
+1. **The signature.** A game loop that re-reads `p->member` through a parameter (`mov edx,[esp+0x1c]; mov
+   eax,[edx+4]`) at several places, with no visible store through a pointer between the reads, while ONE
+   explicit pre-loop local of the same chain stays hoisted in a slot (and is reloaded on a split latch, `jbe
+   exit; mov edx,[esp+0x14]; jmp head`), and a parameter or local that is updated in the loop lives in its
+   home slot (`mov [esp+0x28],eax` for `--count`, `sub [esp+0x24],ecx` for `node -= n`). Ours hoists the
+   member load into a second slot and uses it everywhere.
+2. **The cause.** For c2 a store to an address-exposed variable is a store that may hit anything an indirect
+   load reads, so `seg->m_track` is not available on the back edge and is re-read at each use inside the loop.
+   `CONV_STACK(x)` does not expose x for the optimiser: its `const void *pin = &x` is dead and is removed before
+   the alias information is built (it only pins the convention). `CONV_EXPOSE(x)` (`if (0) { __asm lea eax, x
+   }`) does. RoadLinkReaches 0x178630 (ai_016): `CONV_EXPOSE(count)` for `CONV_STACK(count)` 120 -> 72, every
+   re-read, both slots and the latch as the game; nothing else in the source changed for that step.
+3. **It replaces the walker-variable workaround where both apply.** f43c's reassigned-walker form (one `s0`
+   for both walks, set from seg in front of the loop) moved 0x178630 from 120 to 102 / 89 and still hoisted the
+   track; with count exposed it adds nothing (73) and was dropped. Try the exposure first when the function has
+   pinned parameters that are stored in the loop.
+4. **Which variable.** Per function, one at a time: count 72, node as well 82, target as well 65 -> 65 (same
+   code), no pins at all 74 with the wrong convention (seg arrives in EAX, `ret 0xc`). The asm reference cannot
+   name a parameter called `seg`, `offset`, `ptr`, `type`, `size`, .. (C2400).
+5. **A second use: a parameter the game never enregisters.** FxBurst1834E0 0x1834E0 (corona): the note's open
+   point was "ours homes `start` in ESI where the game homes `pos`". `CONV_EXPOSE(start)` keeps start in its
+   slot ([ebp+0x10] reloaded at each use, as the game), pos gets ESI: 279 -> 229.
+6. **Check the game's register use before keeping a sweep hit.** A sweep of every CONV_STACK pin of the
+   gameplay TUs' NONMATCHING functions with loops (61 functions, 189 variants, build/agent_f43g/exposesweep.py)
+   and of every unpinned parameter of this batch's pool (40 functions, 83 variants, paramsweep.py) found, besides
+   the two above, SpawnDebrisPiece 0x12FA40 35 -> 28 (`one`) and NearestParts 0x128A20 70 -> 61 (`nearA`). Both
+   are rejected: the game keeps that parameter in a register (`mov edi,[ebp+0x20]` .. `cmp edi,2`; nearA in
+   ESI), so the lower score is the allocator moving other rows, not the cause. 102 of the 189 pin variants and
+   54 of the 83 parameter variants are worse, 71 / 24 the same.
+7. **Negative.** AILanePoint 0x175390 keeps next (a word store at [esp+0x14]), pt and link in memory homes in
+   the game, but exposing them in any combination is 73-77 (73 before), node 137, and f43c's form stays the
+   best one there.
+8. **Lead for f43h's open point** (0xF6B40 / 0x1C4FA0: the game re-reads an address-taken parameter and a
+   global behind every group of stores to CVec2 locals): the same mechanism from the other side. If those
+   CVec2 locals are really exposed (`CONV_EXPOSE(ts)`, .., not only passed to inlined operators), their stores
+   kill the parameter's and the global's values. Not tried here (frontend TU of another batch).
 
