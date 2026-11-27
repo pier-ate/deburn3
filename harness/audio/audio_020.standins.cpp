@@ -284,7 +284,12 @@ bool CAudioStream::IsNotPlaying()
 }
 // r93: callees and globals of CMusicPlayerImpl::Func_154A70 (0x154A70).
 // 0x1CED70: this=EAX, returns AL.
-bool CAudioStream::IsLoading() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
+bool CAudioStream::IsLoading()
+{
+    if (m_state <= 9 && m_state != 0)
+        return true;
+    return false;
+}
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real leaf body
 {

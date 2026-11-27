@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 158 sections, 471 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 159 sections, 476 KB
 
 | # | Section | File |
 |---|---|---|
@@ -584,6 +584,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 566 | f42c: a bump allocator inlined on its global; a dead int store is an exposed block local (2026-11-27) | this file |
 | 567 | f42d: a global read as a nested member shares an induction value; a re-read member is not threaded (2026-11-27) | this file |
 | 568 | f42h: a double store to one field, a record's IV base, and an unset local that homes a parameter (2026-11-28) | this file |
+| 569 | f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -5747,4 +5748,61 @@ Refactor: the two tally numbers at 0x004D4960 have ONE declaration now, include/
 (`TeamCrashTally().m_numbers[i]`, the nested view f42d found); the stand-alone `extern int g_fe_4D4960[2]`
 (screens_012, C_vt_003AB500) and the raw `(char *)&g_game + 0x2D7C0` (C_vt_003AC12C, loadscreen.cpp) are gone.
 Every user compiles the same code as before (harness scores unchanged in the five TUs).
+
+## f42g: loads ahead of a store group are locals; a guard around a loop moves its count; audit leads that were not causes (2026-11-28)
+
+Batch report: docs/research/batches/f42g.md. Scratch: build/agent_f42g/ (mkvar.py turns "old text / replacement
+blocks" into a tools/variants.py file; several regions with `|||`, file-scope lines with `@@top`).
+
+1. **A run of "read, modify, store" statements where the game does all the loads first is a set of locals read
+   before the first store.** SlamImpl 0x1989A0 (score/score.cpp), the attacker's group: the game loads +0x1174,
+   `+0x1588 + pts`, +0x10DC and the flag, then stores +0x1174, +0x1588, +0x158C, +0x159C (0x198B91-0x198BCA).
+   `x += 1; y += pts; z = w; f = flag;` keeps each load next to its store; `int given = x; float total = y + pts;
+   float when = w;` followed by the four stores gives the game's order: 30 -> 8. The float copied as a value
+   (`when`) still travels through a GPR. The same idea fails for a float that is read AGAIN later in the block
+   without a call between (pM+0xC, stored to +0x4C8 and later to +0x5F0): the local is CSE'd with the later read,
+   moves to XMM and costs 48 (a float local) or 38 (an int-bits local). storescan `moved` rows whose stores are
+   all behind their loads are candidates.
+2. **Adjacent fields written through one struct pointer keep their store order.** Same function, the victim's
+   tally (pM+0x4C0 count, +0x4C4 total, +0x4C8 time, +0x4CC flag): four `RawAt<T>(pM, off)` stores let c2 sink
+   the count store below the time store and hoist the next statement's byte test above it; a local
+   `SSlamTally *tally = (SSlamTally *)(pM + 0x4C0)` with member stores keeps the source order: 39 -> 30. This is
+   esc612 / esc613's sub-object pointer on a raw-offset record. It did NOT help on the attacker's group
+   (non-adjacent fields, 38 vs 30): there the locals of rule 1 are the form.
+3. **A `flag = true; if (n > 0) { loop; flag = acc; }` guard around a counted loop is a second test of the
+   count, and it moves the count's register.** CMusicPlayerImpl::Func_154A70 0x154A70 (audio/audio_020.cpp):
+   the game has `mov ecx,[n]; test ecx,ecx; jle; mov eax,<array>; loop: .. dec ecx; jne` (count ECX, pointer
+   EAX). With the draft's guard the count took EAX and the pointer ECX (the 1-byte shorter `mov eax,[abs]` then
+   shifts every later jump: 46 operand rows). A plain `for (i = 0; i < n; i++) all = all && x[i]; shutdown =
+   all;` with `all` initialised true gives the game's registers: 74 -> 28. When a decompiler shows a guard plus
+   a loop over the same count and the accumulator's start value already equals the guarded default, drop the
+   guard.
+4. **A product the game finishes behind a call, with only its scalar stored in front of it, is a pure `__m128`
+   temporary.** CFlowTimer::Update 0x15D340: the game stores CVec4::Length's result straight into operator*'s
+   `float t = s` slot before the Neg call and does shufps / mulps after it. `float len = Length(d)` + `pull *
+   len` copies len slot -> t slot after the call; `__m128 pl = (pull * Length(d)).v;` before the call
+   reproduces the game's store and the sunk multiply (the pure expression is forward-substituted to its use,
+   the address-taken scalar store stays). Not landed: every sum form around the temporary pulls dt's load up
+   to the call return (39-130 vs the 37 base). The mechanism is the reusable part.
+5. **Audit rows that were not causes** (each tested with a build):
+   - ptrescape ESCAPES-OURS where the game callee is NATIVE (non-/GL) code: AudioSetI3DL2Listener 0x20A200 is
+     XDK code the game's compiler could not see into, so the opaque stand-in that keeps the pointer is the
+     faithful one (0x13EF40). The verdict only means something for /GL callees.
+   - ptrescape on a nested stand-in (Query 0x1AF980 inside the QueryB 0x19D360 stand-in keeping `a`): reading
+     through the pointer instead moved no row of 0x155FD0.
+   - rocallee READONLY-WRITES on CVec4::Length 0x13C10 in camera/C_vt_003AA0C4: esc541's deliberate sink store
+     (it keeps the call ahead of an opaque call); on CAudioStream::IsLoading 0x1CED70 the stand-in was simply
+     an old opaque form: replaced by the 0x12-byte leaf body, neutral for 0x154A70.
+   - ptrescape on NormaliseLook 0x40AE0 in physics_002: the real 0xAB-byte `extern inline` body in the stand-in
+     file is neutral for 0x12FA40 (kept, it is the faithful callee).
+   - diffiv MISSING on 0x194A80 (`mov ecx,0x739C80; sub ecx,esi`): a struct view at `&g_raceState - 0x504`
+     with the racers at +0x528 compiles to the same code as `g_raceState.racers[i]` (the constant folds into
+     the symbol's displacement); f42d's nested member worked because its symbol was another one. What is left
+     to try is a real object at 0x739C80 for the whole TU.
+6. **SpawnDebrisPiece 0x12FA40's last parameter is a bool in the game** (`mov al,[ebp+0x30]; test al,al`);
+   `if (!(char)one2)` in the body alone scores 37 -> 35 in the harness. Not landed: the type has to change in
+   all 10 declarations (5 TUs) together. Relink caveat found on the way: recompiling src/physics/physics_002.cpp
+   into the build/ltcgfull_f42 snapshot loses 0x12F9B0 even with the body unchanged from HEAD (relinks f42g_r1
+   with the byte test, f42g_r2 without: the same single loss), so a relink that replaces this TU cannot judge a
+   change to it until the next full ltcgfull run; the cause (a header changed since the snapshot?) is open.
 

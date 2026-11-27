@@ -130,5 +130,39 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
 // 0x127340 PartBoxFit: the real body is in src/physics/physics_002.cpp (p568).
 // 0x40AE0 NormaliseLook (ret 4, aligned frame): used by 0x12FA40.
 #include "render/water.h"
-static void *volatile g_normEscape408;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape408 = m; g_fp(); }
+// f42g: the real body (src/render/water.cpp, an `extern inline` COMDAT with hand asm), not a stand-in that
+// keeps the pointer (ptrescape ESCAPES-OURS): the game's callee only reads and writes through m.
+extern inline void __stdcall NormaliseLook(CMatrix *m)
+{
+    CMatrix t = *m;
+    __asm {
+        mov     esi, m
+        lea     edi, t
+        mov     eax, [edi + 0x10]
+        mov     ecx, [edi + 0x20]
+        mov     [esi + 4], eax
+        mov     [esi + 8], ecx
+        mov     eax, [edi + 4]
+        mov     ecx, [edi + 0x24]
+        mov     [esi + 0x10], eax
+        mov     [esi + 0x18], ecx
+        mov     eax, [edi + 8]
+        mov     ecx, [edi + 0x18]
+        mov     [esi + 0x20], eax
+        mov     [esi + 0x24], ecx
+        movss   xmm0, [esi + 0x30]
+        movss   xmm1, [esi + 0x34]
+        movss   xmm2, [esi + 0x38]
+        shufps  xmm0, xmm0, 0
+        shufps  xmm1, xmm1, 0
+        shufps  xmm2, xmm2, 0
+        mulps   xmm0, [esi]
+        mulps   xmm1, [esi + 0x10]
+        mulps   xmm2, [esi + 0x20]
+        addps   xmm0, xmm1
+        addps   xmm0, xmm2
+        movaps  [esi + 0x30], xmm0
+    }
+    m->row[3] = -m->row[3];
+}
+void (__stdcall *volatile g_normLookRef408)(CMatrix *) = &NormaliseLook;   // keeps the COMDAT out of line

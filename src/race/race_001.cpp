@@ -1690,6 +1690,9 @@ static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *s
 // f9a (42 holds, no build spent): read the diff against the esc345/esc671/esc672 notes; nothing new. The first
 // row is also a name rotation: the game converts m_19BC in the register that held the driver pointer
 // (`movsx eax,[eax+0x19BC]`), ours takes a fresh one, and the FlowShotSetup pushes inherit the shift.
+// f42g (42 holds, no build spent): the ptrcopy MISSING row at +0x157 is the esc671 / esc672 copy. +0x88 / +0x84
+// are BuildFrustumPlanes' two by-value floats pushed through GPRs (far first), both loaded through the copy
+// before the CVec2 window temporary, +0x74 through the original register after it; no form beyond the notes.
 float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 {
     CONV_STACK(part);
