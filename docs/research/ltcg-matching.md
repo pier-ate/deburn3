@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 165 sections, 502 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 167 sections, 510 KB
 
 | # | Section | File |
 |---|---|---|
@@ -591,6 +591,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 573 | f42k: statement-position sweeps on mid-score functions; an indexed loop over a keys pointer (2026-11-28) | this file |
 | 574 | f43a: a MATCHing sibling's statement form for the same maths; splat constants above a loop guard (2026-11-28) | this file |
 | 575 | f43b: an arm that knows a flag has no test in the source; sums through a reference local; a 16-byte char buffer and the frame (2026-11-28) | this file |
+| 576 | f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28) | this file |
+| 577 | f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6104,4 +6106,94 @@ Front-end near misses (docs/research/batches/f43b.md). Evidence: harness builds 
    game and carried in ECX in ours for every loop spelling. Statement sweeps of 0xBC4F0, 0xC4690, 0xDAED0,
    0xEB5E0: nothing; 0x769F0 100 -> 94 and 0x89330 130 -> 127 (build/stmtsweep/<va>/best.cpp, not landed:
    store order not checked against the game).
+
+## f43c: a walk whose variable is the outer object (the reassigned pointer parameter), not the member it reads (2026-11-28)
+
+Batch report: docs/research/batches/f43c.md. One landed case, AILanePoint 0x175390 (ai/ai_016, 108 -> 73).
+
+1. **Reloads of `p->member` with no store between = `p` itself is the loop variable.** The game's listing
+   reads `lane->m_track` three separate times at entry (`mov edx,[ecx+4]` in each side arm, again in front
+   of the loop), reloads `g_roadSegs[id].m_track` right behind the inlined ClearAhead loop
+   (`mov ecx,[edx+0x60ea30]`, the track sat in EBX during it) and once more in each arm
+   (`mov edx,[edx+0x60ea30]; mov ecx,[edx+8]`). The old draft walked a `CRoadTrack *t` local
+   (`t = g_roadSegs[id].m_track` at the end of the body): one load, kept in a register, 108. Earlier
+   escalations read the reloads as aliasing (pt / link as memory: esc506, volatile pointers 128). The
+   form that gives all of them is the SEGMENT as the walk variable, the `lane` parameter reassigned in
+   the body and every use written `lane->m_track->..`:
+
+       for (;;) {
+           unsigned char id = lane->m_track->m_nodes[node].m_seg[link];
+           unsigned short next = lane->m_track->m_nodes[node].m_next[link];
+           if (id == 0xFF) break;
+           if (!ClearAheadInline(g_roadSegs[id].m_track, next, 1)) break;
+           lane = &g_roadSegs[id];
+           if (side == 1) pt = lane->m_track->m_points[next].m_a; else pt = ..m_b;
+           node = next;
+       }
+
+   c2 does not CSE `lane->m_track` across the assignment to `lane` (even though the new value's member
+   was loaded a few instructions earlier under another spelling), and a load inside the loop is not merged
+   with the two in the entry arms. Position matters: the assignment before the ClearAhead call 118, after
+   the arms (arms through `g_roadSegs[id]`) 127, in each arm 88, a separate `CRoadSeg *s` local 118. A
+   `nodes` pointer variable (set before the loop and at the end of the body or in each arm) lets the entry
+   loads be hoisted into one (95-98); without the `lane` assignment 151.
+2. **Still open there (73):** the game's loop is unrotated, its latch (link reload, pt store, nodes load of
+   the new segment) duplicated into both side arms, each ending in a `jmp` to the head BEHIND the head's
+   own nodes load; ours rotates (head test duplicated at the bottom). 26 forms give the same 73 or worse:
+   continue / do-while(true) / while(true), the link read duplicated in front and at the latch
+   (`while (id != 0xFF && Clear(..))`), `||` or nested exits, declaration orders, CONV_EXPOSE / CONV_STACK
+   on pt; esc164's `do {..} while (id != 0xFF)` and esc169's done flag are unrotated with a `jmp` per arm
+   but turn the walk pointer into `&lane->m_track` and `next` into a dword (107); the walk through a
+   forceinline copy of the MATCHing CRoadSeg::StepLink 0x175020 (the same step as a function: f43a's
+   lever) 109-129, with a null test and a `lea` the game does not have; both exits as returns inside the
+   loop 114.
+3. **Negative, the lever is per function.** AILaneLength 0x1742F0 (same TU, the same walk twice, same
+   reload signature in the game): a segment walker in while or for(;;) form 189-216 against 178.
+   Func_18E3E0 0x18E3E0 (vehicle/vehiclemodel; the game repeats the m_seg / m_track / m_node reads behind a
+   switch): a store through a pointer between the reads (the factor written through `float *out` of a
+   forceinline helper, or `*tp = ..` in the arms) does not stop the CSE: same code, 153.
+4. **Pool note.** Of the 95 gameplay near misses of scores 30-250 not in an f42 / f43a table,
+   `tools/lookalike.py --floor 0.6` finds a MATCHing look-alike for four, all with the twin's form already
+   in their notes; 12 statement sweeps (tools/stmtsweep.py) found no move (most have under five movable
+   statements). What moved a score was a note's "the game reloads X" line read as "X's owner is the
+   variable".
+
+## f43d: a dead register copy before `lea r,[copy-1]` is a second read of the member; record bases and a walked id pointer (2026-11-28)
+
+Batch report: docs/research/batches/f43d.md. Front-end near misses; two new harness MATCHes.
+
+1. **`mov esi,eax` .. `lea eax,[esi-1]` where ours has `dec eax` = the value was read twice in the source.**
+   C_vt_003AC06C::Slot0 0x871D0 (43) and C_vt_003ABEFC::Slot0 0x787C0 (67) inline CMusicPlayer::SetMode with
+   a constant mode. The game: `mov eax,[m_mode]; cmp eax,edi; mov byte [restarted],0; mov esi,eax` .. stores ..
+   `je end; lea eax,[esi-1]; cmp eax,4; ja ..; jmp [eax*4+table]`. Our SetMode read the member once into `old`
+   (`dec eax`, no copy). The copy is common-subexpression elimination of TWO plain reads: `int old = m_mode;`
+   and the no-change test `if (m_mode == mode) return;` (the out-of-line copy 0x154110 shows the second read as
+   `cmp eax,[esi+0x5F8]`). The first read's register feeds the compare; `old` is a variable of its own and gets a
+   copy. Declaration order decides where the copy sits: `old` after `bool restarted = false` gives the game's
+   order (with `old` first: 6, two rows swapped). The earlier attempt (f9d) re-read the member through its
+   MATCH_VOLATILE type: two loads, worse. Form: `CMusicPlayer::SetModeReread` (include/audio/musicplayer.h), the
+   shared body with a constant switch; the later `m_mode != 3` / `m_mode == 4` tests stay volatile reads.
+   0x871D0 43 -> MATCH, 0x787C0 67 -> 19. `build/agent_f43d/modescan.py` lists every inlined copy in the game by
+   form: 23 `dec eax` sites, 2 `lea` sites (these two), so no other caller wants it.
+   General reading: a register copy that looks dead, followed by arithmetic on the copy (`lea r,[copy+k]`), is a
+   second variable holding a value the compiler proved equal to a first read; write the second read.
+2. **A sibling that just matched carries the rest.** 0x787C0's last 19 rows were the three camera vectors:
+   the sibling 0x871D0 has `CVec2 size(g, 352.0f); CVec2 pivot(0.0f, 0.0f); CVec2 anchor(0.0f, 64.0f);`
+   (game slots anchor +0x18, size +0x20, pivot +0x28; locals are laid out in reverse declaration order). The
+   draft's `__declspec(align(16)) CFeRect` + CVec2f offset had been chosen for its `and esp,-16` side effect and
+   put the offset below the rect. With the sibling's locals the frame was `and esp,-8`; the deleted 16-byte
+   object in a call-free forceinline helper (CONV_ALIGN16_OBJ, esc311 / esc424) gives the game's frame -> MATCH.
+   A type picked for a frame side effect (align(16) struct) hides the slot order: use the plain locals and get
+   the alignment from the documented lever.
+3. **Record loop bases, applied (Func_89330 0x89330, 130 -> 119).** f42h's rules, found on 0x88CF0, hold for its
+   sibling: (a) the record's m_10 / m_14 and m_18 / m_1c copied as CVec2 pairs move the induction base from
+   rec + 0x14 to the game's rec + 0x18; (b) the step record's base is its LAST stored member in the source
+   (`step->c = (int)row` written last: `mov [ecx],edx`, a at -8, b at -4) while the store is still emitted
+   first; (c) an id table read at the top and stepped by a pointer whose increment is the LAST statement of the
+   body gives the game's `mov edx,[slot]; add edx,4; mov [slot],edx` spread through the body's tail; `*id++` in
+   the index expression gives `add dword [slot],4`, an indexed `ids[i - 1]` a register walker.
+4. **Negative.** f43b's stmtsweep lead for 0x769F0 (94) moves a store out of the game's order (+0x24 emitted
+   behind +0x84; the game stores it after item04): rejected, as f42k's condition requires. Its lead for 0x89330
+   (127) is superseded by rule 3. f42j's named session local does not give C_vt_003ABEEC::Activate 0x85F70 its
+   straight ECX load (71 / 73): the session is not read again there.
 
