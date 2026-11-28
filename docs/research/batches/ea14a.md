@@ -1,0 +1,61 @@
+# ea14a: EA SDK protossl (Sonnet, partial)
+
+protossl 6/7 -> 10/15 matching (4 new MATCH, 0 lost; tuscore --cmp: 4 gained). tagfield (TagFieldSetRaw 0x213280,
+TagFieldDecode7 0x213230, TagFieldGetStruct 0x2142B0) was not attempted: the tool budget went into protossl.
+
+## Results
+
+| va | name | status | note |
+|---|---|---|---|
+| 0x224240 | SslConnect(pSsl, iSecure, pHost, iAddr, iPort) | MATCH | iAddr unsigned and shifted in place (`>>= 8` between byte stores); a separate `iNum` for the port that is read after the ':' atoi; the else branch writes `aAddr[2]` before `iNum = iPort`; `i` unsigned |
+| 0x2243E0 | SslDisconnect | MATCH | `SslReset(p, p->pRec != 0)` |
+| 0x224B40 | SslRecv | MATCH | |
+| 0x224C50 | SslControl | MATCH | three separate `if (type == ..) return` tests |
+| 0x223070 | SslRecBuild (static) | NONMATCHING 228 | the game passes pSsl in EAX and pData / iLen on the stack; ours puts pSsl / pData in ECX / EDX whatever the parameter order (all 6 swept, identical). The pad count is stored back into the iLen parameter slot (`iLen = (blk - iLen % blk) % blk`), which gives the game's `[esp+0x7c]` slot |
+| 0x223240 | SslRecParse (static) | NONMATCHING 41 | register allocation; the game computes `lea edi,[ebx+0x4018]` before the `0x7F` compare and adds 3 - (a > 0x7F) afterwards. Tried if/else (41), `3 - (a > 0x7F)` (67), ternary (60) |
+| 0x2234B0 | SslOidFind | NONMATCHING 18 | register allocation only (game ebx = index, ebp = iLen, edx = entry). The table is 0x18-byte entries {id, len, oid bytes[16]}, ends with id 0 |
+| 0x224AC0 | SslSend | NONMATCHING 77 | the diff is the RecBuild convention plus the game hoisting `pRec` |
+
+## Facts (SslRecT, protossl.h updated)
+
+- +0 iOutPos / +4 iOutEnd: start / end of the built record inside aOut (+8); iOutEnd != 0 = a record is pending.
+- Record out: 2 byte big-endian length (`iEnd - 4`, high bit 0x80 set when there is no padding) at the front, the pad
+  count byte at aOut[3] when padded, the 16 byte MD5 MAC at aOut+4 when `iCipherLen > 0`, then the payload
+  (header size 0x14 with a cipher, 4 without). MAC = MD5(key[iCipherLen], payload+pad, 4 byte big-endian counter).
+- +0x4008 iRecords = outgoing counter; +0x8018 iSeqIn = incoming counter; +0x81B0 iBlockLen (cipher block size, 0 =
+  stream); +0x86BC aStream = incoming ARC4 state, +0x87BE aStreamOut = outgoing (EaArc4T is 0x102 bytes).
+- +0x801C pRdBuf = payload pointer of the record parsed by 0x223240 (checks the 16 byte MD5 MAC in front of the
+  payload; on success iRdEnd = iRdPos = payload length); 0x224B40 hands it out in pieces through iRdUsed.
+- SslT.iType: 1 = lookup in progress, 2 = address known, 0x10 = ssl, 0x14 = plain socket; SslConnect(pSsl, iSecure,
+  pHost, iAddr, iPort): `a.b.c.d[:port]` text, else iAddr; port default 443 when a record exists else 80.
+- 0x224C50 `'stat'` (0x73746174) returns 0 unless the socket answered > 0 for an ssl / plain link.
+
+## Rules
+
+- A static helper whose parameter the body overwrites (here the pad count into `iLen`) keeps that parameter on the
+  stack with the game's slot; the rewrite is `iLen = ...`, not a new local.
+- `iAddr >>= 8` between byte stores gives the game's `shr eax,8` chain (a signed int gives `sar` and parallel temps).
+- A port / count copied out of a parameter into a second local (`iNum`) keeps the parameter in its stack slot and the
+  default store `iPort = ...` in memory.
+
+## Merge items
+
+- include/eaonline/protossl.h: SslRecT fields renamed (iSeqOut -> iOutPos, iEnd -> iOutEnd, iRdBuf -> pRdBuf pointer, aPad3 -> iBlockLen, aPad4 -> aStreamOut); added SslOidFind, SslConnect, SslDisconnect, SslSend, SslRecv, SslControl.
+- harness/eaonline/protossl.standins.nogl.cpp / protossl.drv.cpp: stand-ins for BuddySockCreate / Send / Recv / Control, BuddyLookupCreate, atoi, SocketTextToAddr, g_lobbyRequestData, g_aSslOid (0x370B78 table stand-in).
+
+## Proposed symbols.csv rows
+
+0x00223070,SslRecBuild,func,register,medium,ea14a,builds one outgoing record (header / MD5 MAC / pad) in SslRecT.aOut
+0x00223240,SslRecParse,func,register,medium,ea14a,decrypts and MAC-checks the received record: payload pointer or 0
+0x002234B0,SslOidFind,func,cdecl,medium,ea14a,looks the data up in the OID table at 0x370B78
+0x00224240,SslConnect,func,cdecl,medium,ea14a,reset + socket + address (text or iAddr) for an ssl / plain connection
+0x002243E0,SslDisconnect,func,cdecl,medium,ea14a,SslReset keeping the record when one exists
+0x00224AC0,SslSend,func,cdecl,medium,ea14a,builds a record (ssl) or sends on the socket (plain)
+0x00224B40,SslRecv,func,cdecl,medium,ea14a,hands out the parsed record payload or reads the plain socket
+0x00224C50,SslControl,func,cdecl,medium,ea14a,socket control query; 'stat' is zeroed unless connected
+
+## Not done
+
+- tagfield 0x213280 / 0x213230 / 0x2142B0 (no work started; the stand-in for TagFieldSetRaw stays).
+- 0x2233D0 / 0x223440 / 0x223500 / 0x224400 skipped as instructed.
+- The context pack for this batch was generated by hand (build/batch_ea14a.json); it had no src file for the TUs ("src: MISSING") although they exist.

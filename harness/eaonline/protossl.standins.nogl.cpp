@@ -61,5 +61,51 @@ void CryptMd5Final(CryptMd5T *pCtx, char *pOut, int iLen)                       
 {
     s_iSink += (int)pCtx + (int)pOut + iLen + 9;
 }
+int BuddySockCreate(int iFamily, int iType, int iProto)                              // 0x220900
+{
+    s_iSink += iFamily + iType + iProto + 10;
+    return s_iSink;
+}
+int BuddySockSend(int iSock, const void *pData, int iLen, int iA, int iB, int iC)    // 0x220B90
+{
+    s_iSink += iSock + (int)pData + iLen + iA + iB + iC + 11;
+    return s_iSink;
+}
+int BuddySockRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC)          // 0x220C70
+{
+    s_iSink += iSock + (int)pData + iLen + iA + iB + iC + 12;
+    *(char *)pData = 1;
+    return s_iSink;
+}
+int BuddySockControl(int iSock, int iSelect, int iValue, void *pValue)               // 0x220DF0
+{
+    s_iSink += iSock + iSelect + iValue + (int)pValue + 13;
+    *(int *)pValue = 2;
+    return s_iSink;
+}
+void *BuddyLookupCreate(const char *pName, int iTimeout)                             // 0x221050
+{
+    s_iSink += (int)pName + iTimeout + 14;
+    *(int *)pName = 3;
+    return (void *)&s_iSink;
+}
+int atoi(const char *pText)                                                          // 0x243A41
+{
+    s_iSink += (int)pText + 15;
+    return s_iSink;
+}
+int SocketTextToAddr(void *pAddr, const char *pText)                                 // 0x214A30
+{
+    s_iSink += (int)pAddr + (int)pText + 16;
+    *(int *)pAddr = 4;
+    return s_iSink;
+}
+extern const char g_lobbyRequestData[] = "request";                                         // 0x3830E0
+
+typedef struct SslOidT { int iId; int iLen; unsigned char aData[16]; } SslOidT;
+extern const SslOidT g_aSslOid[] = {                                                 // 0x370B78
+    { 1, 3, { 0x55, 0x04, 0x03 } },
+    { 2, 3, { 0x55, 0x04, 0x0A } },
+    { 0, 0, { 0 } } };
 
 }

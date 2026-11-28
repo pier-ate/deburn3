@@ -23,16 +23,16 @@ typedef struct SslObjT
 
 typedef struct SslRecT
 {
-    int iSeqOut;                    // +0x0000
-    int iEnd;                       // +0x0004
-    unsigned char aOut[0x4000];     // +0x0008
-    int iRecords;                   // +0x4008 (+0x4018: record header bytes follow at 0x4008..)
+    int iOutPos;                    // +0x0000 start of the built record in aOut (0x223070)
+    int iOutEnd;                    // +0x0004 end of the built record in aOut (0 = nothing pending)
+    unsigned char aOut[0x4000];     // +0x0008 record header, MAC (aOut+4), payload
+    int iRecords;                   // +0x4008 outgoing record counter (MAC input, big endian)
     int iRdPos;                     // +0x400C
-    int iRdEnd;                     // +0x4010
-    int iRdUsed;                    // +0x4014
+    int iRdEnd;                     // +0x4010 payload length of the parsed record
+    int iRdUsed;                    // +0x4014 payload bytes already handed out
     unsigned char aIn[0x4000];      // +0x4018
-    int iSeqIn;                     // +0x8018
-    int iRdBuf;                     // +0x801C
+    int iSeqIn;                     // +0x8018 incoming record counter
+    unsigned char *pRdBuf;          // +0x801C payload of the parsed record (0x223240)
     unsigned char aPad1[4];         // +0x8020
     int iRdState;                   // +0x8024
     unsigned char aPad2[0x80];      // +0x8028
@@ -40,11 +40,11 @@ typedef struct SslRecT
     unsigned char aMacSecret[0x80]; // +0x80AC
     int iCipherLen;                 // +0x812C
     unsigned char aCipherKey[0x80]; // +0x8130
-    unsigned char aPad3[4];         // +0x81B0
+    int iBlockLen;                  // +0x81B0 cipher block size (0 = stream)
     int iIdLen;                     // +0x81B4
     unsigned char aId[0x504];       // +0x81B8
-    EaArc4T aStream;                // +0x86BC
-    unsigned char aPad4[0x88C0 - 0x87BE];
+    EaArc4T aStream;                // +0x86BC incoming cipher state
+    EaArc4T aStreamOut;             // +0x87BE outgoing cipher state
 } SslRecT;                          // 0x88C0 bytes
 
 typedef struct SslT
@@ -65,6 +65,12 @@ void EaSha1Hash(const unsigned char *pData, int iLen, unsigned char *pOut);  // 
 SslT *SslNew(void);                                                          // 0x224160
 void SslDestroy(SslT *pSsl);                                                 // 0x224190
 SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen); // 0x2241B0
+int  SslOidFind(const unsigned char *pData, int iLen);                       // 0x2234B0 (ea14a: id of the OID table entry the data starts with)
+int  SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, int iPort);   // 0x224240 (ea14a)
+int  SslDisconnect(SslT *pSsl);                                              // 0x2243E0 (ea14a)
+int  SslSend(SslT *pSsl, const char *pData, int iLen);                       // 0x224AC0 (ea14a)
+int  SslRecv(SslT *pSsl, char *pBuf, int iLen);                              // 0x224B40 (ea14a)
+int  SslControl(SslT *pSsl, int iSelect, int iValue, void *pValue);          // 0x224C50 (ea14a)
 
 #ifdef __cplusplus
 }
