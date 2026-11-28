@@ -9,4 +9,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     LobbyListSetUser(&g_eaList, (void *)5);
     LobbyListGetUser(&g_eaList);
     NetTimeGetSeconds();
+    NetTime();
+    NetMd5Digest("1:2", 3, (char *)&g_eaList, 4);
 }

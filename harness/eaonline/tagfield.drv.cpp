@@ -22,4 +22,11 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     TagFieldSetText(g_eaTagBuf, 64, "T", g_eaTagBuf);
     TagFieldSetMulti(g_eaTagBuf, 64, "a=b");
     TagFieldGetDate(g_eaTagBuf, 0, 0, 0, 0, 0, 0, 0);
+    TagFieldSetAddress(g_eaTagBuf, 64, "A", 0x7F000001);
+    TagFieldSetString(g_eaTagBuf, 64, "S", "v");
+    TagFieldSetHex(g_eaTagBuf, 64, "H", g_eaTagBuf, 4);
+    TagFieldSetCrypt(g_eaTagBuf, 64, "C", "K", "v");
+    TagFieldGetListItem(g_eaTagBuf, g_eaTagBuf, 64, "d", 1, ',');
+    TagFieldGetString(g_eaTagBuf, g_eaTagBuf, 64, "d");
+    TagFieldGetHex(g_eaTagBuf, (unsigned char *)g_eaTagBuf, 64);
 }

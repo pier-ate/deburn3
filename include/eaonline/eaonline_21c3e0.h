@@ -11,6 +11,9 @@ extern "C" {
 #endif
 
 long NetTimeGetSeconds(void);                                      // 0x21C540 (CRT time(0))
+unsigned int NetTime(void);                                        // 0x21C550 (ea12b: local time zone offset, cached)
+// 0x21C440 (ea12b): MD5 of pText, of the memory ranges "start:end," it names, and of pText again
+void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen);
 
 #ifdef __cplusplus
 }

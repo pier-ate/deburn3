@@ -5,6 +5,7 @@
 // see it; nothing here uses C++.
 #include "eaonline/tagfield.h"
 #include <stdio.h>
+#include <string.h>
 
 extern "C" {
 
@@ -685,6 +686,526 @@ int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *p
         *pSec = pTm->iSec;
     }
     return 0;
+}
+
+// ---- ea12b: hex / escaped / address writers and the getters ------------------------------------------------------
+
+// 0x36F850: the hex digit characters of a byte, high nibble (lower case); 0x36F950: low nibble
+#define TF_ROW16(c) c, c, c, c, c, c, c, c, c, c, c, c, c, c, c, c
+#define TF_DIGITS16 '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'
+static const char _TagField_aHexHi[256] =
+{
+    TF_ROW16('0'), TF_ROW16('1'), TF_ROW16('2'), TF_ROW16('3'), TF_ROW16('4'), TF_ROW16('5'), TF_ROW16('6'),
+    TF_ROW16('7'), TF_ROW16('8'), TF_ROW16('9'), TF_ROW16('a'), TF_ROW16('b'), TF_ROW16('c'), TF_ROW16('d'),
+    TF_ROW16('e'), TF_ROW16('f'),
+};
+static const char _TagField_aHexLo[256] =
+{
+    TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16,
+    TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16, TF_DIGITS16,
+};
+
+// 0x36FA50: the hex digit value shifted into the high nibble ('0'-'9', 'A'-'F', 'a'-'f'); every other byte 0
+#define TF_ZERO16 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+static const unsigned char _TagField_aHexHiVal[256] =
+{
+    TF_ZERO16, TF_ZERO16, TF_ZERO16,
+    0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90, 0, 0, 0, 0, 0, 0,
+    0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    TF_ZERO16,
+    0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+// the quote character a value starts with ('"' is skipped, else 0): the SDK's inlined getter
+static __inline char _TagField_QuoteChar(const char **ppValue)
+{
+    if (**ppValue == '"')
+    {
+        ++*ppValue;
+        return '"';
+    }
+    return 0;
+}
+
+// 0x213230: decode the 7-bit packed bytes ('^' values, characters >= 0x80, 7 bits each) into pDst, at most iCount
+// bytes; returns the number written
+static int _TagField_Decode7(const unsigned char *pSrc, unsigned char *pDst, int iCount)
+{
+    unsigned char *pOut = pDst;
+    unsigned int uAcc = 0;
+    int iBits = 0;
+
+    while ((*pSrc >= 0x80) && (iCount > 0))
+    {
+        uAcc |= (unsigned int)(*pSrc & 0x7F) << iBits;
+        iBits += 7;
+        ++pSrc;
+        if (iBits >= 8)
+        {
+            *pOut++ = (unsigned char)uAcc;
+            uAcc >>= 8;
+            iBits -= 8;
+            --iCount;
+        }
+    }
+    return (int)(pOut - pDst);
+}
+
+// FUNCTION: 0x00213770 _TagFieldSetAddress (NONMATCHING not tuned: the game spills the low byte to the stack and keeps the other three in registers with idiv by 100/10, the frame is 0x124; tried: macro-unrolled digits only; best score 180)
+// the field pName as the dotted decimal form of uAddr (most significant byte first)
+int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
+{
+    char aField[0x120];
+    char *pOut = aField;
+    unsigned char uB0 = (unsigned char)uAddr;
+    unsigned char uB1 = (unsigned char)(uAddr >> 8);
+    unsigned char uB2 = (unsigned char)(uAddr >> 16);
+    unsigned char uB3 = (unsigned char)(uAddr >> 24);
+
+    TAGFIELD_NAME(pOut, pRecord, pName)
+#define TF_BYTE(b)                          \
+    if ((b) > 9)                            \
+    {                                       \
+        if ((b) > 99)                       \
+        {                                   \
+            *pOut++ = (char)((b) / 100 + '0'); \
+            (b) = (unsigned char)((b) % 100);  \
+        }                                   \
+        *pOut++ = (char)((b) / 10 + '0');   \
+        (b) = (unsigned char)((b) % 10);    \
+    }                                       \
+    *pOut = (char)((b) + '0');
+    TF_BYTE(uB3)
+    *++pOut = '.';
+    ++pOut;
+    TF_BYTE(uB2)
+    *++pOut = '.';
+    ++pOut;
+    TF_BYTE(uB1)
+    *++pOut = '.';
+    ++pOut;
+    TF_BYTE(uB0)
+#undef TF_BYTE
+    pOut[1] = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213970 _TagFieldSetString (NONMATCHING register allocation and block order: the game keeps pValue in EDI and its copy in EBP, first char in BL, pushes EBX late; tried: one build, strlen-less quote scan; best score 179)
+// the field pName = pValue with the characters the record syntax reserves written as %xx; a value with a space is
+// quoted; a null pValue deletes the field. -1 when the text does not fit
+int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue)
+{
+    char aField[0x1200];
+    char *pOut = aField;
+    const char *pChar;
+    const char *pEnd;
+    int iRoom;
+
+    if (pValue == 0)
+    {
+        TagFieldDelete(pRecord, pName);
+        return 0;
+    }
+    pChar = pValue;
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    iRoom = (int)(aField + sizeof(aField) - pOut);
+    for (pEnd = pValue; (*pEnd != '\0') && (*pEnd != ' '); ++pEnd)
+    {
+    }
+    if (*pEnd == ' ')
+    {
+        *pOut++ = '"';
+        --iRoom;
+    }
+    while (*pChar != '\0')
+    {
+        unsigned char c;
+
+        if (iRoom <= 0)
+        {
+            return -1;
+        }
+        c = (unsigned char)*pChar;
+        if ((c < 0x20) || (c == 0x7F) || (c == '=') || (c == '"') || (c == ':') || (c == '%') || (c == '^'))
+        {
+            if (iRoom >= 3)
+            {
+                *pOut++ = '%';
+                *pOut++ = _TagField_aHexHi[c];
+                *pOut++ = _TagField_aHexLo[c];
+            }
+            iRoom -= 3;
+        }
+        else
+        {
+            *pOut++ = (char)c;
+            --iRoom;
+        }
+        ++pChar;
+    }
+    if (iRoom <= 0)
+    {
+        return -1;
+    }
+    if (*pEnd == ' ')
+    {
+        *pOut++ = '"';
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213AB0 _TagFieldSetHex
+// the field pName = "$" + the iDataLen bytes of pData as lower case hex; -1 when they do not fit
+int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen)
+{
+    char aField[0x2100];
+    char *pOut = aField;
+    const unsigned char *pByte = (const unsigned char *)pData;
+
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    *pOut++ = '$';
+    if ((unsigned int)(iDataLen * 2 + 1) > (unsigned int)(aField + sizeof(aField) - pOut))
+    {
+        return -1;
+    }
+    for (; iDataLen > 0; --iDataLen)
+    {
+        *pOut++ = _TagField_aHexHi[*pByte];
+        *pOut++ = _TagField_aHexLo[*pByte];
+        ++pByte;
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213B70 _TagFieldSetCrypt
+// the field pName = "$" + pValue enciphered with the repeating key pKey ("GS" when none) as lower case hex: each
+// byte is rotated left by 3 after xor with the previous cipher byte, then xor with the key
+int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue)
+{
+    char aField[0x2100];
+    char *pOut;
+    const char *pChar = pValue;
+    const char *pKeyText = pKey;
+    const char *pKeyChar;
+    char *pHex;
+    unsigned char uPrev;
+
+    if ((pKey == 0) || (*pKey == '\0'))
+    {
+        pKeyText = "GS";
+    }
+    pOut = aField;
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    *pOut = '$';
+    pHex = pOut + 1;
+    pKeyChar = pKeyText;
+    uPrev = 0;
+    if (*pChar != '\0')
+    {
+        do
+        {
+            unsigned char uMix = (unsigned char)(*pChar ^ uPrev);
+
+            uMix = (unsigned char)((uMix << 3) | (uMix >> 5));
+            uPrev = (unsigned char)(uMix ^ *pKeyChar);
+            ++pKeyChar;
+            if (*pKeyChar == '\0')
+            {
+                pKeyChar = pKeyText;
+            }
+            *pHex++ = _TagField_aHexHi[uPrev];
+            *pHex++ = _TagField_aHexLo[uPrev];
+            ++pChar;
+        } while (*pChar != '\0');
+    }
+    *pHex = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213EC0 _TagFieldGetListItem (NONMATCHING the game keeps the quote char in DL / [esp+0x14] and places the three early `return -1` / default copies in its own order; tried: strlen for the default length, _TagField_QuoteChar static __inline getter; best score 154)
+// item iIndex of the pData list (separated by iDelim, optionally quoted) into pBuf (at most iLength - 1 characters,
+// %xx decoded); pDefault when there is no such item. pBuf 0: the length only. -1 when there is nothing to return
+int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim)
+{
+    const char *pItem = pData;
+    char cQuote = 0;
+    int iCount;
+
+    if (pItem != 0)
+    {
+        cQuote = _TagField_QuoteChar(&pItem);
+        while (iIndex > 0)
+        {
+            while ((*pItem != cQuote) && ((unsigned char)*pItem >= 0x20) && ((unsigned char)*pItem != iDelim))
+            {
+                ++pItem;
+            }
+            if (*pItem != iDelim)
+            {
+                pItem = 0;
+                break;
+            }
+            ++pItem;
+            --iIndex;
+        }
+    }
+    if (pItem == 0)
+    {
+        if (pDefault == 0)
+        {
+            return -1;
+        }
+        if (pBuf == 0)
+        {
+            return (int)strlen(pDefault);
+        }
+        for (iCount = 1; (iCount < iLength) && (*pDefault != '\0'); ++iCount)
+        {
+            *pBuf++ = *pDefault++;
+        }
+        *pBuf = '\0';
+        return iCount - 1;
+    }
+    if (pBuf == 0)
+    {
+        iCount = 0;
+        while (*pItem != cQuote)
+        {
+            if ((unsigned char)*pItem < 0x20)
+            {
+                break;
+            }
+            if ((unsigned char)*pItem == iDelim)
+            {
+                break;
+            }
+            if ((*pItem == '%') && ((unsigned char)pItem[1] >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
+            {
+                pItem += 2;
+            }
+            ++iCount;
+            ++pItem;
+        }
+        return iCount;
+    }
+    if (iLength < 1)
+    {
+        return -1;
+    }
+    for (iCount = 1; iCount < iLength; ++iCount)
+    {
+        char c = *pItem;
+
+        if (c == cQuote)
+        {
+            break;
+        }
+        if ((unsigned char)c < 0x20)
+        {
+            break;
+        }
+        if ((unsigned char)c == iDelim)
+        {
+            break;
+        }
+        if (c == '%')
+        {
+            char c1 = pItem[1];
+
+            if (c1 == c)
+            {
+                *pBuf++ = c;
+                pItem += 2;
+            }
+            else if (((unsigned char)c1 >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
+            {
+                *pBuf++ = (char)(_TagField_aHexVal[(unsigned char)pItem[2]] | _TagField_aHexHiVal[(unsigned char)c1]);
+                pItem += 3;
+            }
+            else
+            {
+                *pBuf++ = c;
+                ++pItem;
+            }
+        }
+        else
+        {
+            *pBuf++ = c;
+            ++pItem;
+        }
+    }
+    *pBuf = '\0';
+    return iCount - 1;
+}
+
+// FUNCTION: 0x00214040 _TagFieldGetString (NONMATCHING block order and registers: the game pushes EBX only on the non-default paths and keeps `return -1` inline after the pDefault test; tried: strlen for the default length; best score 176)
+// the value pData into pBuf (at most iLength - 1 characters, %xx decoded; "^" values are 7-bit packed bytes);
+// pDefault when pData is 0. pBuf 0: the length only. -1 when there is nothing to return
+int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault)
+{
+    const char *pItem = pData;
+    char cQuote;
+    int iCount;
+
+    if (pItem == 0)
+    {
+        if (pDefault == 0)
+        {
+            return -1;
+        }
+        if (pBuf == 0)
+        {
+            return (int)strlen(pDefault);
+        }
+        for (iCount = 1; (iCount < iLength) && (*pDefault != '\0'); ++iCount)
+        {
+            *pBuf++ = *pDefault++;
+        }
+        *pBuf = '\0';
+        return iCount - 1;
+    }
+    if (*pItem == '^')
+    {
+        if (pBuf == 0)
+        {
+            const char *pEnd = pItem + 1;
+
+            while ((unsigned char)*pEnd >= 0x80)
+            {
+                ++pEnd;
+            }
+            return (int)(pEnd - pItem - 1) * 7 / 8;
+        }
+        if (iLength < 1)
+        {
+            return -1;
+        }
+        iCount = _TagField_Decode7((const unsigned char *)pItem + 1, (unsigned char *)pBuf, iLength - 1);
+        pBuf[iCount] = '\0';
+        return iCount;
+    }
+    cQuote = _TagField_QuoteChar(&pItem);
+    if (pBuf == 0)
+    {
+        iCount = 0;
+        while (*pItem != cQuote)
+        {
+            if ((unsigned char)*pItem < 0x20)
+            {
+                break;
+            }
+            if ((*pItem == '%') && ((unsigned char)pItem[1] >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
+            {
+                pItem += 2;
+            }
+            ++iCount;
+            ++pItem;
+        }
+        return iCount;
+    }
+    if (iLength < 1)
+    {
+        return -1;
+    }
+    for (iCount = 1; iCount < iLength; ++iCount)
+    {
+        char c = *pItem;
+
+        if (c == cQuote)
+        {
+            break;
+        }
+        if ((unsigned char)c < 0x20)
+        {
+            break;
+        }
+        if (c == '%')
+        {
+            char c1 = pItem[1];
+
+            if (c1 == c)
+            {
+                *pBuf++ = c;
+                pItem += 2;
+            }
+            else if (((unsigned char)c1 >= 0x20) && ((unsigned char)pItem[2] >= 0x20))
+            {
+                *pBuf++ = (char)(_TagField_aHexVal[(unsigned char)pItem[2]] | _TagField_aHexHiVal[(unsigned char)c1]);
+                pItem += 3;
+            }
+            else
+            {
+                *pBuf++ = c;
+                ++pItem;
+            }
+        }
+        else
+        {
+            *pBuf++ = c;
+            ++pItem;
+        }
+    }
+    *pBuf = '\0';
+    return iCount - 1;
+}
+
+// FUNCTION: 0x002141D0 _TagFieldGetHex (NONMATCHING register allocation: the game holds pData in ECX and the kind char in DL, ours EDX/CL; tried: kind local, nested vs early returns, pointer cast; best score 57)
+// the bytes of a "$hex" or "^" (7-bit packed) value into pOut, at most iBytes; the count. pOut 0: the byte count only.
+// -1 when pData is neither
+int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
+{
+    unsigned char *pOut = (unsigned char *)pBytes;
+    const unsigned char *pChar = (const unsigned char *)pData;
+    int iCount;
+
+    if (pChar != 0)
+    {
+        if ((*pChar == '$') || (*pChar == '^'))
+        {
+            if (pOut == 0)
+            {
+                iCount = 0;
+                if (*pChar == '$')
+                {
+                    ++pChar;
+                    while ((pChar[0] >= '0') && (pChar[1] >= '0'))
+                    {
+                        ++iCount;
+                        pChar += 2;
+                    }
+                    return iCount;
+                }
+                {
+                    const unsigned char *pEnd = pChar + 1;
+
+                    while (*pEnd >= 0x80)
+                    {
+                        ++pEnd;
+                    }
+                    return (int)(pEnd - pChar - 1) * 7 / 8;
+                }
+            }
+            if (iBytes < 1)
+            {
+                return -1;
+            }
+            iCount = 0;
+            if (*pChar == '$')
+            {
+                ++pChar;
+                while ((iCount < iBytes) && (pChar[0] >= '0') && (pChar[1] >= '0'))
+                {
+                    pOut[iCount++] = (unsigned char)(_TagField_aHexVal[pChar[1]] | _TagField_aHexHiVal[pChar[0]]);
+                    pChar += 2;
+                }
+                return iCount;
+            }
+            return _TagField_Decode7(pChar + 1, pOut, iBytes);
+        }
+    }
+    return -1;
 }
 
 }

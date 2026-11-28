@@ -44,6 +44,11 @@ int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken);
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields);                              // 0x213D40 (ea9a)
 int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim); // 0x213EC0
 
+// ea12b
+int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr);              // 0x213770
+int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue); // 0x213B70
+int TagFieldGetHex(const char *pData, void *pOut, int iBytes);                                 // 0x2141D0
+
 #ifdef __cplusplus
 }
 #endif
