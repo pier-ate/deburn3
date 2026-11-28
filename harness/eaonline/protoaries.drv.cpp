@@ -10,7 +10,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     unsigned int uKind;
     unsigned int uType;
 
-    ProtoAriesCreate();
+    ProtoAriesCreate(0x8000);
     ProtoAriesDestroy(&g_eaAries);
     ProtoAriesStatus(&g_eaAries, 'stat');
     ProtoAriesDisconnect(&g_eaAries);

@@ -70,7 +70,7 @@ static int ProtoAriesBufReserve(ProtoAriesT *pAries, int iNeed, int iExtra)
 }
 
 // FUNCTION: 0x00221420 _ProtoAriesCreate
-ProtoAriesT *ProtoAriesCreate(void)
+ProtoAriesT *ProtoAriesCreate(int iBufSize)
 {
     ProtoAriesT *pAries;
 

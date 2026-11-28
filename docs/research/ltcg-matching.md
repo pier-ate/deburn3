@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 175 sections, 535 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 176 sections, 538 KB
 
 | # | Section | File |
 |---|---|---|
@@ -601,6 +601,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 583 | f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28) | this file |
 | 584 | ea1: the EA online SDK is non-/GL code | this file |
 | 585 | ea3e: static helpers in non-/GL code get register conventions | this file |
+| 586 | ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6490,4 +6491,41 @@ score with /GL, 6 / 9 without). Fixed: the permuter picks the flags from its sou
 pass the new `harness.py --nogl-tu` (compile the first case without /GL). A 240-s permuter run matched XlUserUpdate
 0x2107B0 (48 -> 0) in 1 s; NetConnStartup 0x2151D0 stayed at 18 for 240 s (the cause was the parameter order above,
 which the permuter does not mutate).
+
+## ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly
+
+**Result.** src/eaonline/lobbyapi.cpp went from 6 to 27 / 30 MATCH in one pass by writing ALL of the module's
+functions together, the twelve register-convention statics and their callers (tuscore --cmp: 21 gained, 0 lost;
+LobbyApiUpdate 0x217360, 2199 instructions, score 10). Of the 24 new functions, 17 matched on the first build. The
+statics got the game's conventions with no help once every caller was in the TU: api in EBX (0x215A30, 0x215AC0,
+0x215BB0, 0x215C60), EDI = the event (0x215C20), ESI (0x215CD0, 0x216000's record), EAX (0x215EF0), EDX + ECX + EAX
+(0x215F10), ECX + EDX (0x216DB0), and EBX as a non-api pointer argument (0x215B20: the address, or (char *)-1).
+The first build, with 0x215B20's condition as a `?:`, also changed 0x215CD0 (its only caller) from MATCH to 99: a
+static's body sets its convention, and that convention moves its callers (ea3e).
+
+**Rules.**
+- In a loop over an array of structs, write `p->aOpp[i].field` for each access. VC then strength-reduces to a pointer at
+  the first member whose ADDRESS the body passes (0x216810: EBX = &aOpp[i].aName, iId at [ebx-4]). Through a local
+  `pOpp = &p->aOpp[i]` it picks another member as the base (EBX = &aOpp[i].uAddr, 45 regalloc rows, score 88), and
+  changing one loop to direct indexing moved the other loop's base too (score 19 -> 0 once both loops index directly).
+- Unlinking a node: `pNext = *pp; *pp = pReq; pReq->pNext = pNext;` gives the game's store order (`mov eax,[ecx];
+  mov [ecx],esi; mov [esi+0x58],eax`, 0x215A30). `pReq->pNext = *pp; *pp = pReq;` stores pNext first (score 9).
+- A two-way test with a shared success block (0x215B20): `if (a != K) { if (test1) continue; } else if (test2)
+  continue;` keeps the game's layout (test1 inline, test2 out of line). A `?:` condition reorders the blocks (45).
+- Allocation failure: `p = alloc(); if (p != 0) { ..; return x; } return -1;` puts the fail block at the end
+  (0x216D50). An early `if (p == 0) return -1;` puts it inline.
+- Stores of two arguments to adjacent fields follow the source order even when both are scheduled together
+  (0x216E10: `+0x1290 = a2; +0x1294 = a3` in that order. The reverse loads the two argument slots crossed: `!s` rows).
+- memset(p, 0, 0x1C) of a malloc'd row gives the game's `xor ecx,ecx; mov edx,ebp` + seven stores (LobbyApiUpdate
+  '+usm'), as ea2b found for 20 bytes. Seven explicit zero stores do not.
+- Inline copies are written as such. LobbyApiUpdate's four kind-4 dispatch loops ('uset', 'stat', 'budd', '$') and
+  its 30-s ping start are open-coded copies of LobbyApiDispatch 0x215C20 / LobbyApiPingStart 0x215EF0 (no kind-range
+  test, `Event.iKind` reloaded each iteration because &Event escapes), while seven other sites call the statics.
+  With /Ob1 nothing is inlined that is not marked inline, so write the loop out at those sites.
+
+**Open (two cases of one shape).** An indexed address `[edi+ecx]` / `lea esi,[edi+eax]` (pointer register printed
+first) comes out as `[ecx+edi]` / `[eax+edi]` in ours with the same registers: LobbyApiUpdate's '+rom' strcpy
+(`sub edi,ecx; mov dl,[ecx]; mov [edi+ecx],dl`) and protoaries 0x221320's memcpy source (score 1). Neither
+`p + i`, `i + p`, `&p[i]` nor another destination expression changed it. In LobbyApiIdle 0x215CD0 the same strcpy
+shape matches (`[edx+eax]`); its destination is `pUser + 0x18`, its source a local array.
 

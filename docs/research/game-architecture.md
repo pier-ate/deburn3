@@ -311,3 +311,62 @@ ea1-2): 0x2136E0 is TagFieldSetFlags (bits -> the letters "@ABC...0123", the inv
 not "TagFieldSetHex"; 0x213C50 formats "%d.%d.%d %d:%02d:%02d" and is TagFieldSetDate, not TagFieldSetFlags.
 First structures (include/eaonline/): LobbyListT (+0x14 count, +0x18 entries, +0x2C/+0x28/+0x30 sort keys and
 callback, +0x40 entry table) and XlUserRefT (+0x17A0 user table of 16-byte entries, +0x17A8 state, +0x17AC error).
+
+### LobbyApi: the lobby connection and its message pump (ea8e)
+
+src/eaonline/lobbyapi.cpp (27 / 30 MATCH; LobbyApiUpdate 0x217360 score 10 of 2199 instructions, so its control
+flow below is the game's). `LobbyApiT` (include/eaonline/lobbyapi.h, 0x15F8 bytes, LobbyApiCreate 0x216E10) owns a
+ProtoAries transport (+0), the shared address cache used for pings (+4), a 4cc state (+8), sixteen list slots
+(+0xF60: an EaTable keyed by IDENT or name + a LobbyList + an optional change callback), 32 event handlers (+0x1108,
+LobbyApiSetHandler: kind, callback, user; id | 0x1000) and a list of pending requests (+0x1288, 0x5C-byte records).
+
+**Events.** Everything reaches the title as `callback(api, LobbyApiEventT *, user)` with {request id, kind, 4cc,
+argument, data}. Handlers register for a *kind*: 0 = a reply to a request (the 4cc is the packet kind, the
+argument its type/error code, data the tag record), 1 = chat ('chat' / 'cast' if F bit 2 / 'priv' if F bit 16),
+2 = a list slot changed (sent by LobbyApiListPoll 0x215C60 to the slot's own callback, not to the handlers),
+3 = connection ('conn' after the 'news' reply, 'disc' with the logout reason or 'down' + the redirector's DOWN text),
+4 = lobby notifications ('move' room changed, 'user' our record, 'play' +ses, 'game' +mgm, 'uset', 'stat', 'budd',
+and any '$...' packet kind passed through as is), 5 = idle (once per LobbyApiUpdate, at its end).
+LobbyApiOnce 0x216D50 registers a handler that fires once and unregisters (LobbyApiConnect uses it for kind 3).
+LobbyApiRequest 0x216500 (states 'idle'/'auth'/'acct'/'skey' only) queues a request record (in front of any 'ping'),
+sends the packet and returns the request id; the reply is matched to the OLDEST pending request of the same kind
+(LobbyApiReqPop 0x215AC0, 'DQUE' matches any), whose callback gets the kind-0 event after the handlers.
+LobbyApiCancel 0x217010 drops a request's callback (-1 = all). 'auth'/'acct'/'pass' requests get the VERS fields and
+the password: ciphered with CryptArc4Text and the key from the 'skey' reply (`~` prefix), else TagFieldSetCrypt with
+the redirector's MASK and SESS as MASK. 'snap' clears channel slot CHAN (6..9) first; 'move' by NAME looks the room
+up in slot 0 and adds its IDENT.
+
+**State machine** (LobbyApiUpdate). 'init' (LobbyApiConnect 0x216F50: host name, a leading '*' = secure, port + 1 when
+the transport has no 'cryp' yet) -> connect to the redirector, 'rdir'. In 'rdir': on connect (kind -1, type -1)
+send '@tic' "RC4+MD5-V2" and '@dir' with the VERS record; '@tic' installs the certificate; '@dir' gives ADDR/PORT of
+the lobby server (or DIRECT), SESS, MASK, and the local address ('ladr'): with an address -> disconnect, start the
+server ping (EaCacheStart, LobbyApiPingDone 0x215EB0 keeps the result in +0x18, retries 3 times, re-pings every 30 s),
+connect to the server, state 'conn' and leave the pump for this frame; without one -> kind-3 'disc' 'down'. A failed
+secure connect (type 0xFEFEFEFE with 'cryp') drops the certificate and goes back to 'init'. In 'conn', on connect:
+send 'addr' (ADDR + PORT 'lprt'), 'skey' (SKEY = "Public Key"), state 'skey', and a 'news' request ("NAME=7") whose
+reply handler LobbyApiOnConnect 0x216120 keeps 'new7' text in the 'conf' record and raises kind-3 'conn'. The 'skey'
+or 'sele' reply (type 0) moves 'skey' -> 'idle' (SKEY = the 16-byte password key). A server disconnect (type
+0xFEFEFEFE outside 'conn') logs out with 'serv'; any reply typed 'auth' logs out with 'auth'; 'auth' (type 0) ->
+state 'auth' + our name (+0xD44) + our address as the server sees it; 'acct' -> 'acct'. LobbyApiLogout 0x216190
+(state 'offl', kind-3 'disc' with the reason, drops the transport, all list rows and requests); 'term' at destroy.
+
+**Timeouts and clock.** Every packet moves the deadline (+0xC) to now + 60 s (+0x28); a pending request older than
+30 s (+0x2C) or a passed deadline logs out with 'time'; a gap of more than 5 s between updates (paused title)
+pushes the deadline by the gap. The server clock (+0x129C, seconds) is set from '~png' REF and advanced by the tick
+(+0x12A0/+0x12A4); '~png' is echoed with TIME = our last ping result. LobbyApiIdle 0x215CD0 (every update) times out
+'ping' requests (kind-0 'ping' event, argument -1) and touches one user of slot 1 per update in the address cache,
+writing its ping ("%d") into the user row.
+
+**Lobby records** (by packet kind; rows are added, updated in place with LobbyListNotify, or removed when the
+name field is missing): '+who' our user record (LobbyApiUserDecode 0x217070 -> 'self' +0xD58; RI/RT/RM/RF = our
+room: LobbyApiMoved 0x215F10, kind-4 'move', clears slots 1 and 5); '+rom' room list (slot 0, LobbyApiRoomInfoT
+0x10C bytes: I N H D F A T L C P; a measured ping is kept), '+pop' room populations (Z = "room,count,..."), '+usr'
+users of our room (slot 1, LobbyApiUserT; F bit 21 = ourselves, copied to 'self'; T = room count), '+uss' (slot 10,
+LobbyApiServT by N), '+ust' four stat rows at +0x12A8 by I (kind-4 'uset'), '+usm' member rows of slots 11..14
+(S = slot - 11; I N F G, 0x1C bytes), '+rnk' ranks (slot 2, by N; D = -2 clears, A < 1 removes), '+snp' snapshot rows
+of channel slot CHAN from the last 'snap' reply (LobbyApiRankT; flag 1 = ourselves, 4 = O), '+agm' / '+gam' games
+(slots 5 / 4, LobbyApiRoomT 0x4E0 bytes from LobbyApiRoomDecode 0x216810: IDENT NAME HOST PARAMS ROOM flags sizes
+SEED WHEN AUTH, OPIDn.. per opponent, PARTSIZEn.., SESS or "<opp0>-<opp1>-<when>"), '+sst' server statistics
+(UIL UIR UIG GIP GCR GCM, kind-4 'stat'), 'sele' (MORE, SLOTS, STATS), 'pers' (PERS name; 'perd' record), 'move' /
+'room' replies (LIDENT/LCOUNT = the room left, IDENT/COUNT/NAME/FLAGS = the room entered), '+bud' (kind-4 'budd').
+After the packets: LobbyApiListPoll (slot callbacks), the 30-s server ping, the kind-5 idle event.

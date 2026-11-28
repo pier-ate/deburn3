@@ -2,19 +2,19 @@
 #ifndef EAONLINE_2262E0_H
 #define EAONLINE_2262E0_H
 
+#include "eaonline/cryptrsa.h"   // EaArc4T (0x102 bytes), EaArc4Init 0x226970 / EaArc4Apply 0x226AD0 (ea8e: were EaCipher*)
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct EaCipherT { unsigned char aState[0x102]; } EaCipherT;   // stream cipher state (0x226970)
 
 // per-connection packet security: flag +0, "keys exchanged" +4, two cipher states
 typedef struct EaSecT
 {
     int bSecure;            // +0x00 a key was given
     int bReady;             // +0x04 set once a packet went through EaSecEncrypt
-    EaCipherT cipherIn;     // +0x08 (offset +8: key bytes 16..31)
-    EaCipherT cipherOut;    // +0x10A (key bytes 0..15)
+    EaArc4T cipherIn;     // +0x08 (offset +8: key bytes 16..31)
+    EaArc4T cipherOut;    // +0x10A (key bytes 0..15)
 } EaSecT;
 
 typedef struct EaSecretHalfAT { unsigned int aWord[8]; } EaSecretHalfAT;     // 0x20 bytes

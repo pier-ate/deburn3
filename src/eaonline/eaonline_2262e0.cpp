@@ -9,8 +9,6 @@
 extern "C" {
 
 // stream cipher at 0x226970 (init) / 0x226AD0 (apply): another copy of the CryptArc4 pair (0x222820 / 0x222920)
-void EaCipherInit(EaCipherT *pState, const unsigned char *pKey, int iKeyLen, int iIter);   // 0x226970
-void EaCipherApply(EaCipherT *pState, unsigned char *pData, int iLen);                     // 0x226AD0
 void *BuddyLookupCreate(int iA, int iB);                                                   // 0x221050
 
 // FUNCTION: 0x002262E0 _EaLookupCreate
@@ -37,8 +35,8 @@ int EaSecInit(EaSecT *pSec, const unsigned char *pKey)
     {
         pSec->bSecure = 1;
         pSec->bReady = 0;
-        EaCipherInit(&pSec->cipherOut, pKey, 16, -1);
-        EaCipherInit(&pSec->cipherIn, pKey + 16, 16, -1);
+        EaArc4Init(&pSec->cipherOut, pKey, 16, -1);
+        EaArc4Init(&pSec->cipherIn, pKey + 16, 16, -1);
     }
     return pSec->bSecure;
 }
@@ -48,7 +46,7 @@ void EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen)
 {
     if (pSec->bSecure)
     {
-        EaCipherApply(&pSec->cipherIn, pData, iLen);
+        EaArc4Apply(&pSec->cipherIn, pData, iLen);
         pSec->bReady = 1;
     }
 }
@@ -108,7 +106,7 @@ int EaSecSign(EaSecT *pSec, unsigned char *pData, int iLen)
 void EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen)
 {
     if (pSec->bSecure)
-        EaCipherApply(&pSec->cipherOut, pData, iLen);
+        EaArc4Apply(&pSec->cipherOut, pData, iLen);
 }
 
 }

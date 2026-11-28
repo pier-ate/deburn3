@@ -43,7 +43,7 @@ typedef struct ProtoAriesT
     char aCrypt[0x2F0 - 0xE4];      // +0xE4 stream cipher / packet size state (0x226xxx helpers)
 } ProtoAriesT;                      // 0x2F0 bytes
 
-ProtoAriesT *ProtoAriesCreate(void);                                                        // 0x221420
+ProtoAriesT *ProtoAriesCreate(int iBufSize);                                                // 0x221420 (ea8e: LobbyApiCreate passes 0x8000; unused)
 void ProtoAriesDestroy(ProtoAriesT *pAries);                                                // 0x221470
 int  ProtoAriesStatus(ProtoAriesT *pAries, int iSelect);                                    // 0x2214B0
 int  ProtoAriesDisconnect(ProtoAriesT *pAries);                                             // 0x221570
