@@ -665,7 +665,7 @@ void BuddyApiFreeEntries(BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00210DE0 _BuddyApiEventCode (NONMATCHING block order: the game tests 'send' first and 'brdc' jumps back to the first `mov eax,7; ret`, ours puts a shared 7 at the end; tried: `||` form, two separate ifs; best score 15)
+// FUNCTION: 0x00210DE0 _BuddyApiEventCode (ea21e: the last return in an `else` gives the game's layout, 'brdc' jumping back to the first `mov eax,7; ret`; 15 -> MATCH, found by the permuter)
 int BuddyApiEventCode(int iCmd)
 {
     if (iCmd == 0x73656E64)
@@ -700,7 +700,10 @@ int BuddyApiEventCode(int iCmd)
     {
         return 9;
     }
-    return (iCmd != 0x67696E76) + 9;
+    else
+    {
+        return (iCmd != 0x67696E76) + 9;
+    }
 }
 
 // FUNCTION: 0x002123D0 _BuddyApiCanRequest
@@ -900,7 +903,7 @@ void BuddyApiRemoveAll(BuddyApiT *pApi)
     }
 }
 
-// FUNCTION: 0x00211500 _BuddyRosterSetMark (NONMATCHING 16 regalloc: the game has ebx = owner, ebp = node, esi = index, edi = entry; ours has the entry in ebp and the node in edi (16 rows, all register names); ea11e wrote the removal as the inline BuddyEntryDropMsg (23 -> 16); best score 16)
+// FUNCTION: 0x00211500 _BuddyRosterSetMark (ea21e: 16 -> MATCH with the message list read into a local for the LobbyListGet call, the ea17e BuddyRosterFreeMsg lever; found by the permuter's introduce_temp; ea11e wrote the removal as the inline BuddyEntryDropMsg)
 void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark)
 {
     int iIndex;
@@ -910,7 +913,8 @@ void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark)
     {
         for (iIndex = BuddyListCount(pEntry->pMsgs) - 1; iIndex >= 0; iIndex--)
         {
-            pMsg = (BuddyMsgT *)LobbyListGet(pEntry->pMsgs, iIndex);
+            void *pList = pEntry->pMsgs;
+            pMsg = (BuddyMsgT *)LobbyListGet(pList, iIndex);
             if (pMsg != 0 && (iMark == 0 || (pMsg->uFlags & 1) != 0))
             {
                 BuddyEntryDropMsg(pEntry, iIndex);
@@ -1048,7 +1052,7 @@ BuddyEntryT *BuddyApiApply(BuddyApiT *pApi, BuddyRecT tOld, BuddyRecT tNew)
     return BuddyApiMakeEntry(pApi, pRec);
 }
 
-// FUNCTION: 0x00211150 _BuddyRosterOldestMsg (NONMATCHING 53 (ea11e): the loop body matches; the game has two *pTime tails (store uBest / store *pTime back) with `jae` to the second, ours one `jb` tail; tried: both ternary orders, index zeroed before the count call (61 -> 53); best score 53)
+// FUNCTION: 0x00211150 _BuddyRosterOldestMsg (ea21e: 53 -> 26 with the list read into a local for LobbyListGet, then MATCH with the `uBest < max ? uBest : *pTime` ternary order; ea11e had tried both orders without the local)
 // index of the entry's oldest queued message (bReadOnly: only read ones), its time in *pTime; -1 if none
 int BuddyRosterOldestMsg(BuddyEntryT *pEntry, int bReadOnly, unsigned int *pTime)
 {
@@ -1066,14 +1070,15 @@ int BuddyRosterOldestMsg(BuddyEntryT *pEntry, int bReadOnly, unsigned int *pTime
     iCount = BuddyListCount(pEntry->pMsgs);
     for (; iIndex < iCount; iIndex++)
     {
-        pMsg = (BuddyMsgT *)LobbyListGet(pEntry->pMsgs, iIndex);
+        void *pList = pEntry->pMsgs;
+        pMsg = (BuddyMsgT *)LobbyListGet(pList, iIndex);
         if (pMsg != 0 && (bReadOnly == 0 || (pMsg->uFlags & 1) != 0) && pMsg->uTime < uBest)
         {
             uBest = pMsg->uTime;
             iBest = iIndex;
         }
     }
-    *pTime = (uBest >= 0xFFFFFFFF) ? *pTime : uBest;
+    *pTime = (uBest < 0xFFFFFFFF) ? uBest : *pTime;
     return iBest;
 }
 

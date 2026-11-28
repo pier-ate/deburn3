@@ -9,8 +9,10 @@
 extern "C" {
 
 // the result of the last NetConn state when an XlUser was destroyed (.bss 0x41CD30: state, 0x41CD34: tag)
-unsigned int g_XlUserLastTag;
-int g_XlUserLastState;
+// file statics (ea21e): VC then knows no pointer store aliases them, and XlUserDestroy loads both fields before
+// storing either, as in the game (extern globals: a reload after each store, score 8)
+static int g_XlUserLastState;
+static unsigned int g_XlUserLastTag;
 
 // FUNCTION: 0x00210710 _XlUserFn_210710 (static: plain /O2 passes the config in EDI and the ref in ESI, ea3e)
 static void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
@@ -147,8 +149,7 @@ XlUserRefT *XlUserCreate(XlUserEntryT *pUsers)
     return pRef;
 }
 
-// FUNCTION: 0x002109B0 _XlUserDestroy (NONMATCHING the game loads both fields, then pushes the free argument, then stores;
-// ours stores between; tried: locals for both fields, global order; best score 8)
+// FUNCTION: 0x002109B0 _XlUserDestroy (ea21e: 8 -> MATCH with the two globals file-static)
 void XlUserDestroy(XlUserRefT *pRef)
 {
     NetConnIdleDel((NetConnIdleProcT *)XlUserUpdate, pRef);

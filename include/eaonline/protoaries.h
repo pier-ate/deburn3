@@ -19,7 +19,7 @@ extern "C" {
 
 typedef struct ProtoAriesT
 {
-    void *pSsl;                     // +0x00 ProtoSSL ref (0x224160) of the live connection, 0 = none
+    struct SslT *pSsl;              // +0x00 ProtoSSL ref (SslNew 0x224160) of the live connection, 0 = none
     unsigned short uFamily;         // +0x04 sockaddr_in shaped remote address: 2 (AF_INET)
     unsigned short uPort;           // +0x06 port, network order
     unsigned int uAddr;             // +0x08 IPv4 address, network order

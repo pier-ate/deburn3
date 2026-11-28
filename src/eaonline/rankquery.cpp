@@ -51,7 +51,7 @@ typedef struct RankColT
     int iWidth;                 // +0x80 COLWIDTHn (default 0x38)
 } RankColT;
 
-// FUNCTION: 0x00219F10 _RankQueryListDone (NONMATCHING only the status switch layout: the game compares all four 4ccs (time, iper, strt, ulst) in a tree, with the -7 default as its own block after the -8 arm, ours merges ulst/default into the -7 block (6 missing, rest are jump offsets); tried: merged / separate default, default with goto notify, case 0 inside the switch; suspect: switch source form; best score 48; the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE, DESC, CC, FC, COLn..) and notifies)
+// FUNCTION: 0x00219F10 _RankQueryListDone (NONMATCHING only the status switch layout: the game compares all four 4ccs (time, iper, strt, ulst) in a tree, with the -7 default as its own block after the -8 arm, ours merges ulst/default into the -7 block (6 missing, rest are jump offsets); tried: merged / separate default, default with goto notify, case 0 inside the switch; ea21e: every arm `goto notify`, the -7 after the switch instead of a default, the switch in a `static __inline` returning the status (51), the default through `((RankQueryT *)pUser)`, permuter 300 s: all 48 (ours also sends iper / ulst to the CHAN < 0 block: a late pass merges equal `store -7; jmp notify` blocks reached from one compare, the game's doesn't); suspect: switch source form; best score 48; the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE, DESC, CC, FC, COLn..) and notifies)
 void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     RankQueryT *pQuery = (RankQueryT *)pUser;

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "eaonline/protoaries.h"
+#include "eaonline/protossl.h"
 
 extern "C" {
 
@@ -89,14 +90,12 @@ ProtoAriesT *ProtoAriesCreate(int iBufSize)
     return pAries;
 }
 
-void ProtoSslDestroy(void *pSsl);                           // 0x224190
-
 // FUNCTION: 0x00221470 _ProtoAriesDestroy
 void ProtoAriesDestroy(ProtoAriesT *pAries)
 {
     if (pAries->pSsl != 0)
     {
-        ProtoSslDestroy(pAries->pSsl);
+        SslDestroy(pAries->pSsl);
     }
     if (pAries->pRecv != 0)
     {
@@ -159,7 +158,7 @@ int ProtoAriesDisconnect(ProtoAriesT *pAries)
 {
     if (pAries->pSsl != 0)
     {
-        ProtoSslDestroy(pAries->pSsl);
+        SslDestroy(pAries->pSsl);
         pAries->pSsl = 0;
     }
     if (pAries->pBuf != 0)
@@ -196,13 +195,6 @@ void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
     EaSecInit(pAries->aCrypt, 0);
 }
 
-void *ProtoSslCreate(void);                                          // 0x224160
-void *SslAccept(void *pListen, int iFlags, void *pAddr, int *pAddrLen);   // 0x2241B0
-int  SslConnect(void *pSsl, int iSecure, const char *pHost, unsigned int uAddr, int iPort);   // 0x224240
-void SslUpdate(void *pSsl);                                          // 0x224400
-int  SslControl(void *pSsl, int iSelect, int iValue, void *pValue);  // 0x224C50
-int  SslSend(void *pSsl, const char *pData, int iLen);               // 0x224AC0
-int  SslRecv(void *pSsl, char *pBuf, int iLen);                      // 0x224B40
 void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (stream cipher over the data)
 int  EaSecCheck(void *pCrypt, unsigned char *pData, int iLen);       // 0x2263B0 (checks the packet's trailing hash, < 0 = bad)
 int  EaSecFn226430(void *pCrypt, int iSize);                         // 0x226430 (the next packet size state)
@@ -245,7 +237,7 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
         char aZero[8];
     } Sock;
     int iSockLen;
-    void *pNew;
+    SslT *pNew;
     int iResult;
 
     if (pAries->iState == 3 && pAries->pSsl == 0)
@@ -266,7 +258,7 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
         {
             return 0;
         }
-        ProtoSslDestroy(pAries->pSsl);
+        SslDestroy(pAries->pSsl);
         pAries->pSsl = pNew;
         pAries->iState = 3;
         pAries->iBufPos = 0;
@@ -278,9 +270,9 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
         {
             if (pAries->pSsl != 0)
             {
-                ProtoSslDestroy(pAries->pSsl);
+                SslDestroy(pAries->pSsl);
             }
-            pAries->pSsl = ProtoSslCreate();
+            pAries->pSsl = SslNew();
             if (pAries->pSsl == 0)
             {
                 return 0;
@@ -326,7 +318,7 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
         iResult = SslSend(pAries->pSsl, (const char *)pAries->pBuf + pAries->iBufPos, pAries->iBufLen - pAries->iBufPos);
         if (iResult < 0)
         {
-            ProtoSslDestroy(pAries->pSsl);
+            SslDestroy(pAries->pSsl);
             pAries->pSsl = 0;
             return 0;
         }
@@ -350,7 +342,7 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
         iResult = SslRecv(pAries->pSsl, (char *)pAries + 0x80 + pAries->iRecvGot, pAries->iRecvTotal - pAries->iRecvGot);
         if (iResult < 0)
         {
-            ProtoSslDestroy(pAries->pSsl);
+            SslDestroy(pAries->pSsl);
             pAries->pSsl = 0;
             return 0;
         }
@@ -366,14 +358,14 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
             pAries->iRecvTotal = ARIES_GET32(pHead + 8);
             if (pAries->iRecvTotal < 12 || pAries->iRecvTotal > 0x8000)
             {
-                ProtoSslDestroy(pAries->pSsl);
+                SslDestroy(pAries->pSsl);
                 pAries->pSsl = 0;
                 return 0;
             }
             pAries->pRecv = (unsigned char *)malloc(pAries->iRecvTotal + 1);
             if (pAries->pRecv == 0)
             {
-                ProtoSslDestroy(pAries->pSsl);
+                SslDestroy(pAries->pSsl);
                 pAries->pSsl = 0;
                 return 0;
             }
@@ -390,7 +382,7 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
         iResult = SslRecv(pAries->pSsl, (char *)pAries->pRecv + pAries->iRecvGot, pAries->iRecvTotal - pAries->iRecvGot);
         if (iResult < 0)
         {
-            ProtoSslDestroy(pAries->pSsl);
+            SslDestroy(pAries->pSsl);
             pAries->pSsl = 0;
             return 0;
         }
@@ -403,7 +395,7 @@ int ProtoAriesUpdate(ProtoAriesT *pAries)
             EaSecEncrypt(pAries->aCrypt, pAries->pRecv + 12, pAries->iRecvGot - 12);
             if (EaSecCheck(pAries->aCrypt, pAries->pRecv, pAries->iRecvTotal) < 0)
             {
-                ProtoSslDestroy(pAries->pSsl);
+                SslDestroy(pAries->pSsl);
                 pAries->pSsl = 0;
                 return 0;
             }

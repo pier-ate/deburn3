@@ -2,33 +2,26 @@
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include <string.h>
 #include "eaonline/protohttp.h"
+#include "eaonline/protossl.h"
 
 extern "C" {
 
-void *ProtoSslCreate(void);                     // 0x224160
-void ProtoSslDestroy(void *pSsl);               // 0x224190
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void OnlineFree(void *pMem);                  // 0x1FEDC0
-void SslUpdate(void *pSsl);                                          // 0x224400
-int  SslControl(void *pSsl, int iSelect, int iValue, void *pValue);  // 0x224C50
-int  SslSend(void *pSsl, const char *pData, int iLen);               // 0x224AC0
-int  SslRecv(void *pSsl, char *pBuf, int iLen);                      // 0x224B40
-int  SslDisconnect(void *pSsl);                                      // 0x2243E0
-int  SslConnect(void *pSsl, int iSecure, const char *pHost, unsigned int uAddr, int iPort);   // 0x224240
 int  sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215
 
-// FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs; suspect: use order of the two pointers; best score 9)
+// FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs, `if (pBuf) { if (pHttp) .. }`, the failure branch first (ea21e, all 9); the permuter's MATCH needs a duplicated `pBuf != 0` test and `if (pBuf) return pHttp; else return pHttp;` (dead code, not applied): the game gives pBuf more weight than ours; best score 9)
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
 {
     ProtoHttpT *pHttp;
     char *pBuf;
-    void *pSsl;
+    SslT *pSsl;
 
     if (iBufSize < 0x800)
     {
         iBufSize = 0x800;
     }
-    pSsl = ProtoSslCreate();
+    pSsl = SslNew();
     pBuf = (char *)DirtyMemAlloc(iBufSize);
     pHttp = (ProtoHttpT *)DirtyMemAlloc(sizeof(ProtoHttpT));
     if (pSsl != 0)
@@ -42,7 +35,7 @@ ProtoHttpT *ProtoHttpCreate(int iBufSize)
             pHttp->iBufSize = iBufSize;
             return pHttp;
         }
-        ProtoSslDestroy(pSsl);
+        SslDestroy(pSsl);
     }
     if (pBuf != 0)
     {
@@ -54,7 +47,7 @@ ProtoHttpT *ProtoHttpCreate(int iBufSize)
 // FUNCTION: 0x002190B0 _ProtoHttpDestroy
 void ProtoHttpDestroy(ProtoHttpT *pHttp)
 {
-    ProtoSslDestroy(pHttp->pSsl);
+    SslDestroy(pHttp->pSsl);
     OnlineFree(pHttp->pBuf);
     OnlineFree(pHttp);
 }

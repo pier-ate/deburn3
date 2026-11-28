@@ -9,7 +9,7 @@ extern "C" {
 
 typedef struct ProtoHttpT
 {
-    void *pSsl;                 // +0x000 ProtoSsl connection (0x224160 / 0x224190)
+    struct SslT *pSsl;          // +0x000 ProtoSsl connection (SslNew 0x224160 / SslDestroy 0x224190)
     char aHost[0x100];          // +0x004 host of the open connection (ProtoHttpRequest)
     int iSecure;                // +0x104 1 = https
     int iState;                 // +0x108 5 = receiving header/body, 6 = body complete, 7 = failed

@@ -16,9 +16,9 @@ void EaSecSign(void *pCrypt, unsigned char *pPacket, int iSize) { g_eaSink += (i
 void EaSecDecrypt(void *pCrypt, unsigned char *pPacket, int iSize) { g_eaSink += (int)(long)pCrypt + (int)(long)pPacket + iSize + 6; }
 unsigned short __stdcall XdkNtohs(unsigned short uPort) { g_eaSink += uPort + 7; return (unsigned short)g_eaSink; }
 unsigned int __stdcall XdkNtohl(unsigned int uAddr) { g_eaSink += uAddr + 8; return g_eaSink; }
-void ProtoSslDestroy(void *pSsl) { g_eaSink += (int)(long)pSsl + 9; }
+void SslDestroy(void *pSsl) { g_eaSink += (int)(long)pSsl + 9; }
 // ProtoAriesUpdate 0x221630 is written in src/eaonline/protoaries.cpp (ea16a)
-void *ProtoSslCreate(void) { g_eaSink += 14; return &g_eaSink; }   // 0x224160
+void *SslNew(void) { g_eaSink += 14; return &g_eaSink; }   // 0x224160
 void *SslAccept(void *pListen, int iFlags, void *pAddr, int *pAddrLen) { g_eaSink += (int)(long)pListen + iFlags + (int)(long)pAddr + (int)(long)pAddrLen + 15; return &g_eaSink; }   // 0x2241B0
 int SslConnect(void *pSsl, int iSecure, const char *pHost, unsigned int uAddr, int iPort) { g_eaSink += (int)(long)pSsl + iSecure + (int)(long)pHost + uAddr + iPort + 16; return g_eaSink; }   // 0x224240
 void SslUpdate(void *pSsl) { g_eaSink += (int)(long)pSsl + 17; }   // 0x224400

@@ -53,10 +53,12 @@ static int s_aReqTags[] = { 'addu', 'delu', 'send', 'user', 0, 0, 0, 0 };   // 0
 static char s_aHexDigits[] = "0123456789abcdef";    // 0x3C5EBC
 int g_iBuddyMode0 = 0x49;                           // 0x3C5EB0
 int g_iBuddyMode2 = 0x4E;                           // 0x3C5EB8
-BuddySockT *g_pBuddySocks;                          // 0x41CFE4
-BuddySockT *g_pBuddyFreeSocks;                      // 0x41CFE8
-int g_iBuddyXmap;                                   // 0x41CFEC
-int g_iBuddyXdns;                                   // 0x41CFF0
+// file statics (ea21e, as XlUser's 0x41CD30): no pointer store can alias them, so VC may move their loads and
+// stores across stores through pointers (BuddySockClose 0x2209B0 6 -> MATCH)
+static BuddySockT *g_pBuddySocks;                   // 0x41CFE4
+static BuddySockT *g_pBuddyFreeSocks;               // 0x41CFE8
+static int g_iBuddyXmap;                            // 0x41CFEC
+static int g_iBuddyXdns;                            // 0x41CFF0
 
 // FUNCTION: 0x0021C9A0 _BuddyAttrBits (a handler: (client, event by value); ATTR flag bits 20 -> 24, 18-19)
 unsigned int BuddyAttrBits(BuddyClientT *pClient, BuddyEventT ev)
@@ -715,7 +717,7 @@ BuddySockT *BuddySockCreate(int iFamily, int iType, int iProto)
     return pSock;
 }
 
-// FUNCTION: 0x002209B0 _BuddySockClose (NONMATCHING score 6: the game stores pNextFree after `push 0` of EaUnlock(0), ours before it; tried a named pointer for the member store, a for(;;) unlink; best score 6) (unlinks the node, shuts the socket down, recycles the node on the free chain)
+// FUNCTION: 0x002209B0 _BuddySockClose (ea21e: 6 -> MATCH once the socket lists are file statics) (unlinks the node, shuts the socket down, recycles the node on the free chain)
 int BuddySockClose(BuddySockT *pSock)
 {
     BuddySockT **ppLink;
@@ -1000,6 +1002,24 @@ typedef struct BuddyInetAddrT
     unsigned char aZero[8];
 } BuddyInetAddrT;
 
+// the same address as DirtySock's generic `struct sockaddr` (family + 14 signed data bytes) and its accessor macros
+// (ea21e: BuddyLocalIp 0x221290 matches only through these: the port's high byte stored explicitly after the memset,
+// the address bytes written last to first, and the bytes read back as `(unsigned char)sa_data[n]`)
+typedef struct BuddySockaddrT
+{
+    short sa_family;
+    char sa_data[14];
+} BuddySockaddrT;
+
+#define BUDDY_SOCKADDR_SET_PORT(pAddr, uPort) \
+    ((pAddr)->sa_data[0] = (unsigned char)((uPort) >> 8), (pAddr)->sa_data[1] = (unsigned char)(uPort))
+#define BUDDY_SOCKADDR_SET_ADDR(pAddr, uAddr) \
+    ((pAddr)->sa_data[5] = (unsigned char)(uAddr), (pAddr)->sa_data[4] = (unsigned char)((uAddr) >> 8), \
+     (pAddr)->sa_data[3] = (unsigned char)((uAddr) >> 16), (pAddr)->sa_data[2] = (unsigned char)((uAddr) >> 24))
+#define BUDDY_SOCKADDR_GET_ADDR(pAddr) \
+    ((((((unsigned int)(unsigned char)(pAddr)->sa_data[2] << 8) | (unsigned char)(pAddr)->sa_data[3]) << 8 \
+      | (unsigned char)(pAddr)->sa_data[4]) << 8) | (unsigned char)(pAddr)->sa_data[5])
+
 // FUNCTION: 0x00221190 _BuddyAddrLocalize (copies an AF_INET address and replaces its IP with the console's own, XNetGetTitleXnAddr; -1 length mismatch, -2 no address yet, -3 not AF_INET)
 int BuddyAddrLocalize(BuddyInetAddrT *pOut, unsigned int uOutLen, const BuddyInetAddrT *pIn, unsigned int uInLen)
 {
@@ -1035,22 +1055,19 @@ int BuddyAddrLocalize(BuddyInetAddrT *pOut, unsigned int uOutLen, const BuddyIne
     return -3;
 }
 
-// FUNCTION: 0x00221290 _BuddyLocalIp (NONMATCHING the game zeroes with xor/dword stores, sets port[0] explicitly and reads the result IP as one dword (cl/ch) then bytes 2,3; ours byte loads; tried: memset, aggregate initialisers (worse, 29 -> larger), explicit aPort[0]=0 (29); suspect: a byte-order macro over a dword; best score 22) (the console's own IPv4 address, host order, found by localizing 192.168.1.1:79)
+// FUNCTION: 0x00221290 _BuddyLocalIp (the console's own IPv4 address, host order, found by localizing 192.168.1.1:79; ea21e: written with DirtySock's sockaddr macros, 22 -> MATCH)
 unsigned int BuddyLocalIp(void)
 {
-    BuddyInetAddrT addrIn;
-    BuddyInetAddrT addrOut;
+    BuddySockaddrT addrIn;
+    BuddySockaddrT addrOut;
 
     memset(&addrIn, 0, sizeof(addrIn));
+    addrIn.sa_family = 2;
+    BUDDY_SOCKADDR_SET_PORT(&addrIn, 79);
+    BUDDY_SOCKADDR_SET_ADDR(&addrIn, 0xC0A80101);
     memset(&addrOut, 0, sizeof(addrOut));
-    addrIn.sFamily = 2;
-    addrIn.aPort[1] = 79;
-    addrIn.aIp[0] = 192;
-    addrIn.aIp[1] = 168;
-    addrIn.aIp[2] = 1;
-    addrIn.aIp[3] = 1;
-    BuddyAddrLocalize(&addrOut, 16, &addrIn, 16);
-    return (((((unsigned int)addrOut.aIp[0] << 8) | addrOut.aIp[1]) << 8 | addrOut.aIp[2]) << 8) | addrOut.aIp[3];
+    BuddyAddrLocalize((BuddyInetAddrT *)&addrOut, 16, (const BuddyInetAddrT *)&addrIn, 16);
+    return BUDDY_SOCKADDR_GET_ADDR(&addrOut);
 }
 
 // ---- ea12a: presence / request / lookup functions ----
