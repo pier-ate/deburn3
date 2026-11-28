@@ -1,0 +1,71 @@
+// Stand-ins for the callees of src/eaonline/buddyclient.cpp (non-/GL, opaque calls with distinct bodies).
+#include "eaonline/tagfield.h"
+#include "eaonline/lobbylist.h"
+#include "eaonline/buddyapi.h"
+#include "eaonline/buddyclient.h"
+
+int g_eaSink;
+
+extern "C" {
+
+void *DirtyMemAlloc(int iSize) { g_eaSink += iSize + 1; return &g_eaSink; }                                // 0x1B9070
+void EaFree1FEDC0(void *pMem) { g_eaSink += (int)(long)pMem + 2; }
+void EaLock(int iWhich) { g_eaSink += iWhich + 3; }                                                         // 0x21C5C0
+void EaUnlock(int iWhich) { g_eaSink += iWhich + 4; }                                                       // 0x21C650
+void EaNetSync(void) { g_eaSink += 5; }                                                                     // 0x21C710
+void EaNetHookRemove(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 6; }  // 0x21C680
+void EaNetClose(int iArg) { g_eaSink += iArg + 7; }                                                         // 0x21C870
+void *EaTableCreate(int iA, int iB) { g_eaSink += iA + iB + 8; return &g_eaSink; }                          // 0x2222B0
+void *EaTableFind(void *pTable, const void *pKey) { g_eaSink += (int)(long)pTable + (int)(long)pKey + 9; return &g_eaSink; }   // 0x222080
+void EaTableInsert(void *pTable, const void *pKey, void *pNode) { g_eaSink += (int)(long)pTable + (int)(long)pKey + (int)(long)pNode + 10; }   // 0x222010
+void EaTableRemove(void *pTable, const void *pKey) { g_eaSink += (int)(long)pTable + (int)(long)pKey + 11; }   // 0x2220D0
+int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, int iA, int iB, int iC, int iD)                     // 0x21D780
+{
+    g_eaSink += (int)(long)pClient + iTag + iA + iB + iC + iD + 12;
+    return g_eaSink;
+}
+void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long)pXbox + (int)(long)pRec + iMode + 13; }   // 0x225BD0
+void BuddyXboxCommand(void *pXbox, int iMode, int iArg) { g_eaSink += (int)(long)pXbox + iMode + iArg + 14; }              // 0x225D20
+void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg) { g_eaSink += (int)(long)pXbox + (int)(long)pFn + (int)(long)pArg + 15; }   // 0x225FB0
+void BuddyClientFn21E590(void) { g_eaSink += 16; }
+int BuddyClientFn21EFA0(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC)
+{
+    g_eaSink += (int)(long)pClient + (int)(long)pRec + iA + iB + iC + 17;
+    return g_eaSink;
+}
+void BuddyClientFn220830(void) { g_eaSink += 18; }
+
+int __stdcall XnetSocket(int iFamily, int iType, int iProto) { g_eaSink += iFamily + iType + iProto + 19; return g_eaSink; }
+int __stdcall XnetIoctl(int iSock, unsigned int uCmd, int *pArg) { g_eaSink += iSock + (int)uCmd + (int)(long)pArg + 20; return g_eaSink; }
+int __stdcall XnetSetOpt(int iSock, int iLevel, int iOpt, const void *pVal, int iLen)
+{
+    g_eaSink += iSock + iLevel + iOpt + (int)(long)pVal + iLen + 21;
+    return g_eaSink;
+}
+int __stdcall XnetShutdown(int iSock, int iHow) { g_eaSink += iSock + iHow + 22; return g_eaSink; }
+int __stdcall XnetClose(int iSock) { g_eaSink += iSock + 23; return g_eaSink; }
+int __stdcall XnetCleanup(void) { g_eaSink += 24; return g_eaSink; }
+int __stdcall XnetFn3392ED(void *pHandle) { g_eaSink += (int)(long)pHandle + 36; return g_eaSink; }
+int __stdcall XnetFn3398D6(int iTask) { g_eaSink += iTask + 37; return g_eaSink; }
+void EaNetHookB(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 38; }
+void EaNetFn21C900(void) { g_eaSink += 39; }
+
+int sprintf(char *pDst, const char *pFmt, ...) { g_eaSink += (int)(long)pDst + (int)(long)pFmt + 25; return g_eaSink; }      // 0x243215
+char *strchr(const char *pStr, int iChar) { g_eaSink += (int)(long)pStr + iChar + 26; return (char *)&g_eaSink; }            // 0x243AD0
+
+// the other EA TUs' functions this one calls (their harness stand-ins; the real bodies live in their TUs)
+int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc) { g_eaSink += (int)(long)pDst + iLength + (int)(long)pSrc + 27; return g_eaSink; }
+const char *TagFieldFind(const char *pRecord, const char *pName) { g_eaSink += (int)(long)pRecord + (int)(long)pName + 28; return pRecord; }
+int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue)
+{
+    g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pValue + 29;
+    return g_eaSink;
+}
+int TagFieldGetNumber(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 30; return g_eaSink; }
+int TagFieldGetFlags(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 31; return g_eaSink; }
+LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB) { g_eaSink += iInitial + iGrowA + iGrowB + 32; return (LobbyListT *)&g_eaSink; }
+void **LobbyListAdd(LobbyListT *pList, void *pData) { g_eaSink += (int)(long)pList + (int)(long)pData + 33; return (void **)&g_eaSink; }
+void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 34; return &g_eaSink; }
+void *LobbyListRemove(LobbyListT *pList, void **pNode) { g_eaSink += (int)(long)pList + (int)(long)pNode + 35; return &g_eaSink; }
+
+}

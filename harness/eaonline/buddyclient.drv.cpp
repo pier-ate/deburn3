@@ -1,0 +1,73 @@
+// Driver for src/eaonline/buddyclient.cpp (non-/GL EA online SDK, tools/srcsets.py): keeps every function referenced.
+#include "eaonline/buddyclient.h"
+#include "eaonline/buddyapi.h"
+
+extern "C" {
+unsigned int BuddyAttrBits(BuddyClientT *pClient, int iA, int iB, int iC, int iD, int iE, const char *pRec);
+void BuddyClientInitLists(BuddyClientT *pClient);
+void BuddyClientReply(BuddyClientT *pClient, BuddyEventT ev, int iSlot);
+BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec);
+unsigned int BuddyClientClearFlags(BuddyClientT *pClient, const char *pName, unsigned int uMask);
+char *BuddyClientGetBuf(BuddyClientT *pClient);
+void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb);
+int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLocale, int iAllowDots, int iUnk);
+int BuddyClientCheckName(const BuddyClientT *pClient, const char *pName);
+BuddyRecT *BuddyClientFind(BuddyClientT *pClient, const char *pName);
+const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex);
+void BuddyClientResetLogin(BuddyClientT *pClient);
+void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName);
+void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale);
+void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence);
+int BuddyClientSend(BuddyClientT *pClient, int iA, int iB, int iC, int iD);
+void BuddyClientSet8D0(BuddyClientT *pClient, int iA, int iB);
+void BuddyClientSet8E8(BuddyClientT *pClient, int iA, int iB);
+int BuddyClientFn21F210(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC);
+int BuddyClientFn21F320(BuddyClientT *pClient, int iArg);
+int BuddyClientFn21F290(BuddyClientT *pClient, BuddyRecT *pRec);
+int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);
+int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);
+void BuddyClientNetStop(int iArg);
+BuddySockT *BuddySockCreate(int iFamily, int iType, int iProto);
+int BuddySockClose(BuddySockT *pSock);
+int BuddyXboxControl(int iTag, int iA, int iB);
+void BuddyLookupFree(BuddyLookupT *pLookup);
+int BuddyNetShutdown(void);
+}
+
+BuddyClientT g_eaClient;
+BuddyRecT g_eaRec;
+__int64 g_eaValue;
+char g_eaText[0x40];
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    BuddyAttrBits(&g_eaClient, 1, 2, 3, 4, 5, g_eaText);
+    BuddyClientInitLists(&g_eaClient);
+    BuddyEventT ev = { 1, 2, 3, 4, 5, g_eaText };
+    BuddyClientReply(&g_eaClient, ev, 2);
+    BuddyClientAddRec(&g_eaClient, &g_eaRec);
+    BuddyClientClearFlags(&g_eaClient, g_eaText, 0x10);
+    BuddyClientGetBuf(&g_eaClient);
+    BuddyClientSetDebug(&g_eaClient, 1, 0);
+    BuddyClientSetProduct(&g_eaClient, "a", 1, "enus", 1, 2);
+    BuddyClientCheckName(&g_eaClient, g_eaText);
+    BuddyClientFind(&g_eaClient, g_eaText);
+    BuddyClientNameAt(&g_eaClient, 1);
+    BuddyClientResetLogin(&g_eaClient);
+    BuddyClientSetUnk(&g_eaClient, g_eaText);
+    BuddyClientLogin(&g_eaClient, "a", "en");
+    BuddyClientSetPresence(&g_eaClient, 1);
+    BuddyClientSend(&g_eaClient, 1, 2, 3, 4);
+    BuddyClientSet8D0(&g_eaClient, 1, 2);
+    BuddyClientSet8E8(&g_eaClient, 1, 2);
+    BuddyClientFn21F210(&g_eaClient, &g_eaRec, 1, 2, 3);
+    BuddyClientFn21F320(&g_eaClient, 1);
+    BuddyClientFn21F290(&g_eaClient, &g_eaRec);
+    BuddyHexParse(&g_eaValue, 9, (const unsigned char *)g_eaText);
+    BuddyHexFormat(g_eaText, (const unsigned __int64 *)&g_eaValue);
+    BuddyClientNetStop(1);
+    BuddySockClose(BuddySockCreate(2, 1, 0));
+    BuddyXboxControl(1, 2, 3);
+    BuddyLookupFree((BuddyLookupT *)&g_eaClient);
+    BuddyNetShutdown();
+}
