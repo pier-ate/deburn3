@@ -24,4 +24,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     EaCacheDestroy(&g_eaCache);
     EaCacheTouch(&g_eaCache, &g_eaKey, 1, 2);
     EaCacheStart(&g_eaCache, 3, 4, 5);
+    EaCacheUpdate(&g_eaCache);
 }

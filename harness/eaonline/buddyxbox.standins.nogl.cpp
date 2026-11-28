@@ -12,10 +12,7 @@ int _stricmp(const char *pA, const char *pB) { g_eaSinkBx += (int)(long)pA + (in
 
 extern "C" {
 
-void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pNew, BuddyXboxListT *pOld, void *pOut)                                              // 0x225FD0
-{
-    g_eaSinkBx += (int)(long)pX + (int)(long)pNew + (int)(long)pOld + (int)(long)pOut + 4;
-}
+char *strncpy(char *pDst, const char *pSrc, size_t uCount) { g_eaSinkBx += (int)(long)pDst + (int)(long)pSrc + (int)uCount + 31; return pDst; }   // 0x243880
 int __stdcall XOnlineTaskContinue(int hTask) { g_eaSinkBx += hTask + 5; return g_eaSinkBx; }                                              // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask) { g_eaSinkBx += hTask + 6; return g_eaSinkBx; }                                                 // 0x31AA8B
 int __stdcall XOnlineFn31AADC(unsigned int dwTitleId) { g_eaSinkBx += (int)dwTitleId + 7; return g_eaSinkBx; }

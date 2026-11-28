@@ -190,6 +190,172 @@ static unsigned int TagFieldMkTime(const TagFieldTmT *pTm)
     return (iDiff != 0) ? 0 : uMid;
 }
 
+// name character classes (.rdata 0x36FD50): upper-cased letters, digits and '_' as themselves, ':' and '=' = 1, else 0
+static const unsigned char _TagField_aClass[256] =
+{
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 1, 0, 0, 1, 0, 0,
+    0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 95,
+    0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+char g_cTagDelim = '\n';    // 0x3C5DA0: the character that ends a field in a record
+
+// FUNCTION: 0x00213280 _TagFieldSetRaw (NONMATCHING first draft: structure follows the game (separate '~' branch with its own delimiter append, class-table name compare, memcmp / two memmoves, memcpy), but the game's registers and loop shapes differ (game: pRecord in EDX, pField char in BL, the pRecord / pField failures return -1 separately); the shrink memmove is the game's literal (dst = field start, src = start - delta); tried: single flag instead of two branches (401 -> 423 with the macro), nested pField test (446); best score 423)
+// set the field pField ("NAME=value", at most one line) in pRecord: replaces the field of that name, else appends
+// it; a pField starting with '~' only appends the field separator. Returns the length written, or -1
+int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
+{
+    char *pDst;
+    char *pTail;
+    char *pEnd;
+    int iNew;
+    int iDelta;
+    int iOff;
+    unsigned char cNew;
+    unsigned char cOld;
+
+    if (pRecord == 0)
+    {
+        return -1;
+    }
+    if ((pField == 0) || ((unsigned char)*pField <= ' '))
+    {
+        return -1;
+    }
+    pDst = pRecord;
+#define TAGFIELD_APPEND_DELIM()                                                             \
+    if (pDst != pRecord)                                                                    \
+    {                                                                                       \
+        if (((unsigned char)pDst[-1] >= ' ') && ((unsigned char)pDst[-1] != g_cTagDelim)    \
+            && (pDst < pRecord + iLength - 1))                                              \
+        {                                                                                   \
+            *pDst++ = g_cTagDelim;                                                          \
+            *pDst = '\0';                                                                   \
+        }                                                                                   \
+    }
+    if (*pField == '~')
+    {
+        while (*pDst != '\0')
+        {
+            ++pDst;
+        }
+        TAGFIELD_APPEND_DELIM()
+        pTail = pDst;
+    }
+    else
+    {
+        while (*pDst != '\0')
+        {
+            if ((unsigned char)*pDst <= ' ')
+            {
+                ++pDst;
+                continue;
+            }
+            if (_TagField_aClass[(unsigned char)*pDst] == 1)
+            {
+                pTail = pDst;
+                goto Replace;
+            }
+            cOld = _TagField_aClass[(unsigned char)*pDst];
+            cNew = _TagField_aClass[(unsigned char)*pField];
+            if (cOld == cNew)
+            {
+                iOff = 0;
+                while (cOld >= 2)
+                {
+                    cOld = _TagField_aClass[(unsigned char)pDst[iOff + 1]];
+                    cNew = _TagField_aClass[(unsigned char)pField[iOff + 1]];
+                    ++iOff;
+                    if (cOld != cNew)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (cOld + cNew == 2)
+            {
+                pTail = pDst;
+                while ((unsigned char)*pTail >= ' ')
+                {
+                    ++pTail;
+                }
+                if (*pTail != '\0')
+                {
+                    ++pTail;
+                }
+                goto Replace;
+            }
+            do
+            {
+                ++pDst;
+            } while ((unsigned char)*pDst >= ' ');
+        }
+        TAGFIELD_APPEND_DELIM()
+        pTail = pDst;
+    }
+#undef TAGFIELD_APPEND_DELIM
+Replace:
+    for (iNew = 0; (unsigned char)pField[iNew] >= ' '; ++iNew)
+    {
+    }
+    ++iNew;
+    iDelta = iNew - (int)(pTail - pDst);
+    pEnd = pTail;
+    while (*pEnd != '\0')
+    {
+        ++pEnd;
+    }
+    ++pEnd;
+    if (iDelta > 0)
+    {
+        if (pRecord + iLength - pEnd < iDelta)
+        {
+            return -1;
+        }
+    }
+    if (iDelta == 0)
+    {
+        if (memcmp(pDst, pField, iNew) == 0)
+        {
+            return 0;
+        }
+    }
+    else
+    {
+        if (iDelta > 0)
+        {
+            memmove(pTail + iDelta, pTail, pEnd - pTail);
+        }
+        if (iDelta < 0)
+        {
+            memmove(pDst, pDst - iDelta, iDelta - (pDst - pEnd));
+        }
+    }
+    memcpy(pDst, pField, iNew);
+    if ((pDst[iNew] == '\0') && (g_cTagDelim != '\n'))
+    {
+        pDst[iNew - 1] = '\0';
+    }
+    else
+    {
+        pDst[iNew - 1] = g_cTagDelim;
+    }
+    return iNew - 1;
+}
+
 // FUNCTION: 0x002134B0 _TagFieldFind NONMATCHING (ea1: score 2, the two movzx table indices of the fold compare
 // sit in edx/ebx swapped; `aUpper[*pRec] != aUpper[*pTag]` (the game's operand order) gives score 4 with every
 // role swapped, `*(const unsigned char *)` casts change nothing)
@@ -1206,6 +1372,155 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
         }
     }
     return -1;
+}
+
+extern const char g_lobbyRequestData[];    // 0x3830E0 (the empty default text)
+
+// FUNCTION: 0x002142B0 _TagFieldGetStruct (NONMATCHING first draft, not tuned: the game keeps the output cursor and the data / format pointers in stack slots and registers differently; best score 370)
+// Unpack the comma separated text pData into the struct pOut (iSize bytes; iSize < 0 = 64 KB, pOut 0 = a scratch
+// buffer) following pFormat: per item an optional repeat count and one of a (skip count bytes), b / w / l (hex
+// byte / word / dword, '-' = negative) or s (count characters, % escapes decoded, zero padded); a leading
+// "#name=" is skipped and a trailing '*' repeats the last item. Returns the number of bytes written
+int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFormat)
+{
+    char aScratch[0x3F8];
+    char *pStart = (char *)pOut;
+    char *pCur = (char *)pOut;
+    char *pEnd;
+    int iCount;
+    int iDigits;
+    int iVal;
+    int iNeg;
+    int iLen;
+    char cType;
+
+    pEnd = pStart + ((iSize < 0) ? 0xFFFF : iSize);
+    if (pData == 0)
+    {
+        pData = g_lobbyRequestData;
+    }
+    if (pOut == 0)
+    {
+        pStart = pCur = aScratch;
+        pOut = aScratch;
+    }
+    if (*pFormat == '\0')
+    {
+        return (int)(pCur - pStart);
+    }
+    do
+    {
+        if (*pFormat == '#')
+        {
+            ++pFormat;
+            while (*pFormat != '\0')
+            {
+                if (*pFormat++ == '=')
+                {
+                    break;
+                }
+            }
+        }
+        iCount = 0;
+        while ((*pFormat >= '0') && (*pFormat <= '9'))
+        {
+            iCount = iCount * 10 + (*pFormat & 0xF);
+            ++pFormat;
+        }
+        cType = *pFormat;
+        iDigits = 0;
+        if (cType == 'a')
+        {
+            pCur += (iCount != 0) ? iCount : 1;
+        }
+        if (cType == 'b')
+        {
+            iDigits = 2;
+        }
+        if (cType == 'w')
+        {
+            iDigits = 4;
+        }
+        if (cType == 'l')
+        {
+            iDigits = 8;
+        }
+        if (iDigits > 0)
+        {
+            iNeg = (*pData == '-');
+            if (iNeg)
+            {
+                ++pData;
+            }
+            for (iVal = 0; (unsigned char)*pData >= '0'; --iDigits)
+            {
+                iVal = (iVal << 4) | _TagField_aHexVal[(unsigned char)*pData];
+                ++pData;
+                if (iDigits <= 1)
+                {
+                    break;
+                }
+            }
+            if ((iDigits > 0) && (*pData == ','))
+            {
+                ++pData;
+            }
+            if (iNeg)
+            {
+                iVal = -iVal;
+            }
+            if (*pFormat == 'b')
+            {
+                *pCur = (char)iVal;
+                pCur += 1;
+            }
+            if (*pFormat == 'w')
+            {
+                *(short *)pCur = (short)iVal;
+                pCur += 2;
+            }
+            if (*pFormat == 'l')
+            {
+                *(int *)pCur = iVal;
+                pCur += 4;
+            }
+        }
+        if ((*pFormat == 's') && (iCount > 0))
+        {
+            for (iLen = 0; ((*pData >= '0') || (*pData == '%')) && (iLen + 1 < iCount); ++iLen)
+            {
+                if (*pData == '%')
+                {
+                    pCur[iLen] = (char)(_TagField_aHexHiVal[(int)pData[1]] | _TagField_aHexVal[(int)pData[2]]);
+                    pData += 3;
+                }
+                else
+                {
+                    pCur[iLen] = *pData++;
+                }
+            }
+            if (iLen < iCount)
+            {
+                memset(pCur + iLen, 0, iCount - iLen);
+                iLen = iCount;
+            }
+            pCur += iLen;
+            if (*pData == ',')
+            {
+                ++pData;
+            }
+        }
+        if (pCur >= pEnd)
+        {
+            break;
+        }
+        ++pFormat;
+        if (*pFormat == '*')
+        {
+            --pFormat;
+        }
+    } while (*pFormat != '\0');
+    return (int)(pCur - pStart);
 }
 
 }

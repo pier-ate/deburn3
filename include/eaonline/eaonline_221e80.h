@@ -78,6 +78,7 @@ EaCacheT *EaCacheCreate(int iEntries);                                       // 
 void EaCacheDestroy(EaCacheT *pCache);                                       // 0x222410
 int  EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1); // 0x222710
 int  EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18);       // 0x2227F0
+void EaCacheUpdate(EaCacheT *pCache);                                        // 0x222450 (ea15a)
 
 #ifdef __cplusplus
 }

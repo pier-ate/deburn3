@@ -1,6 +1,7 @@
 // EA online SDK: CryptArc4, an RC4 variant whose key schedule is mixed with a CRC-32 table
 // (.text 0x222820-0x222EB0, config/tu_split_eaonline.csv ea17). Non-/GL C compiled as C++ with C linkage
 // (tools/srcsets.py). 0x222AE0 (886 bytes) is not done.
+#include <string.h>
 #include "eaonline/cryptarc4.h"
 
 extern "C" {
@@ -155,6 +156,175 @@ int CryptStrCmpI(const char *pA, const char *pB)
         }
     } while (a != 0);
     return 0;
+}
+
+void *DirtyMemAlloc(int iSize);                 // 0x1B9070
+void DirtyMemFree(void *pMem);                  // 0x1B9050
+
+// FUNCTION: 0x00222AE0 _EaSortCtx (NONMATCHING first draft, best score 366 (frame 0x365 vs 0x376 bytes; the game's stack arrays are one 0x1C28 frame): a natural merge sort over a pointer array (runs of already ordered elements, merged pairwise between two pointer arrays), then the elements are moved into place along the permutation cycles)
+// qsort with a context pointer: the comparator gets pCtx first; at most 512 elements and 1 KB per element are
+// sorted on the stack, more through DirtyMemAlloc
+void EaSortCtx(void *pCtx, void *pBase, int iCount, int iSize, int (*pCmp)(void *, void *, void *))
+{
+    int aRunsStack[0x200 + 2];
+    char *aPtrStackA[0x200];
+    char *aPtrStackB[0x200];
+    char aTmpStack[0x400];
+    int *aRuns;
+    char **aBuf[2];
+    char *pTmp;
+    char **pSrc;
+    char **pDst;
+    char **pLeft;
+    char **pRight;
+    char **pLeftEnd;
+    char **pRightEnd;
+    char **pOut;
+    int *pRunIn;
+    int *pRunOut;
+    int iPass;
+    int nLeft;
+    int nRight;
+    int iPos;
+    int iCur;
+    int iNext;
+    int i;
+
+    if (iCount < 2)
+    {
+        return;
+    }
+    if (iCount < 0x200)
+    {
+        aRuns = aRunsStack;
+        aBuf[0] = (char **)aPtrStackA;
+        aBuf[1] = (char **)aPtrStackB;
+    }
+    else
+    {
+        aRuns = (int *)DirtyMemAlloc(iCount * 4);
+        aBuf[0] = (char **)DirtyMemAlloc(iCount * 4);
+        aBuf[1] = (char **)DirtyMemAlloc(iCount * 4);
+    }
+    pTmp = (iSize > 0x400) ? (char *)DirtyMemAlloc(iSize) : aTmpStack;
+
+    // the initial runs of ordered elements
+    {
+        char *pElem = (char *)pBase;
+        char *pEnd = pElem + iCount * iSize;
+        int *pRun = aRuns;
+        char **pPtr = aBuf[0];
+
+        *pPtr = pElem;
+        pElem += iSize;
+        *pRun = 1;
+        while (pElem != pEnd)
+        {
+            if (pCmp(pCtx, *pPtr, pElem) > 0)
+            {
+                ++pRun;
+                *pRun = 1;
+            }
+            else
+            {
+                ++*pRun;
+            }
+            ++pPtr;
+            *pPtr = pElem;
+            pElem += iSize;
+        }
+        ++pRun;
+        pRun[0] = 0;
+        pRun[1] = 0;
+    }
+
+    // merge the runs pairwise until one is left
+    iPass = 0;
+    if (aRuns[1] != 0)
+    {
+        do
+        {
+            pSrc = aBuf[iPass & 1];
+            pDst = aBuf[~iPass & 1];
+            pRunIn = aRuns;
+            pRunOut = aRuns;
+            pLeft = pSrc;
+            pOut = pDst;
+            while (*pRunIn != 0)
+            {
+                nLeft = pRunIn[0];
+                nRight = pRunIn[1];
+                pRunIn += 2;
+                pLeftEnd = pLeft + nLeft;
+                pRight = pLeftEnd;
+                pRightEnd = pRight + nRight;
+                for (;;)
+                {
+                    if (pLeft == pLeftEnd)
+                    {
+                        if (pRight == pRightEnd)
+                        {
+                            break;
+                        }
+                        *pOut++ = *pRight++;
+                    }
+                    else if (pRight == pRightEnd)
+                    {
+                        *pOut++ = *pLeft++;
+                    }
+                    else if (pCmp(pCtx, *pLeft, *pRight) > 0)
+                    {
+                        *pOut++ = *pRight++;
+                    }
+                    else
+                    {
+                        *pOut++ = *pLeft++;
+                    }
+                }
+                *pRunOut++ = nLeft + nRight;
+                pLeft = pRightEnd;
+            }
+            pRunOut[0] = 0;
+            pRunOut[1] = 0;
+            ++iPass;
+        } while (aRuns[1] != 0);
+    }
+
+    // move the elements into place: follow every cycle of the permutation
+    if (iPass != 0)
+    {
+        pSrc = aBuf[iPass & 1];
+        for (iPos = 0; iPos < iCount; iPos++)
+        {
+            if (pSrc[iPos] == 0)
+            {
+                continue;
+            }
+            memcpy(pTmp, pSrc[iPos], iSize);
+            iCur = iPos;
+            iNext = (int)(pSrc[iCur] - (char *)pBase) / iSize;
+            while (iNext != iPos)
+            {
+                memcpy(pSrc[iCur], pSrc[iNext], iSize);
+                pSrc[iCur] = 0;
+                iCur = iNext;
+                iNext = (int)(pSrc[iCur] - (char *)pBase) / iSize;
+            }
+            memcpy(pSrc[iCur], pTmp, iSize);
+            pSrc[iCur] = 0;
+        }
+    }
+    if (aRuns != aRunsStack)
+    {
+        DirtyMemFree(aRuns);
+        DirtyMemFree(aBuf[0]);
+        DirtyMemFree(aBuf[1]);
+    }
+    if (pTmp != aTmpStack)
+    {
+        DirtyMemFree(pTmp);
+    }
+    (void)i;
 }
 
 }

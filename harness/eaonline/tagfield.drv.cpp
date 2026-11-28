@@ -29,4 +29,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     TagFieldGetListItem(g_eaTagBuf, g_eaTagBuf, 64, "d", 1, ',');
     TagFieldGetString(g_eaTagBuf, g_eaTagBuf, 64, "d");
     TagFieldGetHex(g_eaTagBuf, (unsigned char *)g_eaTagBuf, 64);
+    TagFieldSetRaw(g_eaTagBuf, 64, "N=1");
+    TagFieldGetStruct(g_eaTagBuf, g_eaTagBuf, 64, "l*");
 }

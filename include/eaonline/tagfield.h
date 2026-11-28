@@ -48,6 +48,7 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr);              // 0x213770
 int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue); // 0x213B70
 int TagFieldGetHex(const char *pData, void *pOut, int iBytes);                                 // 0x2141D0
+int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFormat);          // 0x2142B0 (ea15a)
 
 #ifdef __cplusplus
 }
