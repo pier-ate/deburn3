@@ -9,6 +9,13 @@ void *ProtoSslCreate(void);                     // 0x224160
 void ProtoSslDestroy(void *pSsl);               // 0x224190
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void OnlineFree(void *pMem);                  // 0x1FEDC0
+void SslUpdate(void *pSsl);                                          // 0x224400
+int  SslControl(void *pSsl, int iSelect, int iValue, void *pValue);  // 0x224C50
+int  SslSend(void *pSsl, const char *pData, int iLen);               // 0x224AC0
+int  SslRecv(void *pSsl, char *pBuf, int iLen);                      // 0x224B40
+int  SslDisconnect(void *pSsl);                                      // 0x2243E0
+int  SslConnect(void *pSsl, int iSecure, const char *pHost, unsigned int uAddr, int iPort);   // 0x224240
+int  sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215
 
 // FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs; suspect: use order of the two pointers; best score 9)
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
@@ -50,6 +57,308 @@ void ProtoHttpDestroy(ProtoHttpT *pHttp)
     ProtoSslDestroy(pHttp->pSsl);
     OnlineFree(pHttp->pBuf);
     OnlineFree(pHttp);
+}
+
+// case-insensitive compare (the game expands it inline: tolower by xor 0x20 on 'A'..'Z')
+static int ProtoHttpStrICmp(const char *pA, const char *pB)
+{
+    int iDiff;
+    char a;
+    char b;
+
+    do
+    {
+        a = *pA++;
+        if (a >= 'A' && a <= 'Z')
+        {
+            a ^= 0x20;
+        }
+        b = *pB++;
+        if (b >= 'A' && b <= 'Z')
+        {
+            b ^= 0x20;
+        }
+        iDiff = a - b;
+    } while (a != 0 && iDiff == 0);
+    return iDiff;
+}
+
+// FUNCTION: 0x00219570 _ProtoHttpRequest (NONMATCHING first pass, parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0"; tried: `char aScheme[0x40] = ""` (memset form 464 -> 404); suspect: the game inlines strlen/strcpy/strcat as loops and rep movs, unrolls the host copy 4x, stricmp as a local static; best score 404)
+int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
+{
+    char aScheme[0x40] = "";
+    char aHost[0x100];
+    char aTail[0x100];
+    const char *pText;
+    const char *pScan;
+    int iSecure;
+    int i;
+
+    pText = pUrl;
+    while (*pText != 0 && *pText <= ' ')
+    {
+        pText++;
+    }
+    for (pScan = pText; *pScan >= 'a' && *pScan <= 'z'; pScan++)
+    {
+    }
+    if (*pScan == ':' && pScan - pText < 0x40)
+    {
+        for (i = 0; *pText != ':'; i++, pText++)
+        {
+            aScheme[i] = *pText;
+        }
+        aScheme[i] = 0;
+        pText += 1;
+    }
+    while (*pText != 0 && *pText <= ' ')
+    {
+        pText++;
+    }
+    if (pText[0] == '/' && pText[1] == '/')
+    {
+        pText += 2;
+    }
+    for (i = 0; i < 0xFF; i++)
+    {
+        if (*pText <= ' ' || *pText == '/' || *pText == '?')
+        {
+            break;
+        }
+        aHost[i] = *pText++;
+    }
+    aHost[i] = 0;
+    while (*pText != 0 && *pText <= ' ')
+    {
+        pText++;
+    }
+    if (aHost[0] == 0)
+    {
+        pHttp->iState = 7;
+        return -1;
+    }
+    if (ProtoHttpStrICmp(aHost, pHttp->aHost) != 0)
+    {
+        SslDisconnect(pHttp->pSsl);
+        pHttp->iState = 0;
+    }
+    if (pHttp->iState != 6 || pHttp->iUnk118 != 0 || pHttp->pSsl == 0)
+    {
+        SslDisconnect(pHttp->pSsl);
+        pHttp->iState = 0;
+    }
+    sprintf(aTail, " HTTP/1.0\r\nAccept: */*\r\n%sContent-Length: 0\r\nUser-Agent: Custom/1.0\r\n\r\n",
+            pHttp->iReqCount > 1 ? "Connection: Keep-Alive\r\n" : "");
+    if (strlen(pText) + strlen(aTail) + 0x20 > (unsigned int)pHttp->iBufSize)
+    {
+        return -2;
+    }
+    strcpy(pHttp->pBuf, iMode == 1 ? "HEAD " : "GET ");
+    strcat(pHttp->pBuf, pText);
+    strcat(pHttp->pBuf, aTail);
+    pHttp->iReqCount++;
+    pHttp->iMode = iMode;
+    iSecure = strcmp(aScheme, "https") == 0;
+    if (pHttp->iState == 6 && ProtoHttpStrICmp(aHost, pHttp->aHost) == 0 && iSecure == pHttp->iSecure)
+    {
+        pHttp->iState = 2;
+    }
+    else
+    {
+        strcpy(pHttp->aHost, aHost);
+        SslConnect(pHttp->pSsl, iSecure, aHost, 0, 0);
+        pHttp->iState = 1;
+    }
+    ProtoHttpUpdate(pHttp);
+    return 0;
+}
+
+// FUNCTION: 0x002190E0 _ProtoHttpUpdate (NONMATCHING first pass: states 1-4 agree in structure, the header parse and body loop differ in register homes / order (44 moved, 42 operand, 23 regalloc, 10 missing); tried: one form; suspect: the inlined number / strstr loops, ebx=2 / ebp=3 constants kept in registers; best score 266; the state machine: 1 connecting, 2 send the request, 3 first byte, 4 header, 5 body, 6 done, 7 failed)
+void ProtoHttpUpdate(ProtoHttpT *pHttp)
+{
+    char aTemp[0x100];
+    char *pHead;
+    char *pEnd;
+    const char *pText;
+    char c;
+    int iResult;
+
+    SslUpdate(pHttp->pSsl);
+    if (pHttp->iState == 1)
+    {
+        iResult = SslControl(pHttp->pSsl, 'stat', 0, 0);
+        if (iResult > 0)
+        {
+            pHttp->iState = 2;
+        }
+        if (iResult < 0)
+        {
+            pHttp->iState = 7;
+        }
+    }
+    if (pHttp->iState == 2)
+    {
+        SslSend(pHttp->pSsl, pHttp->pBuf, (int)strlen(pHttp->pBuf));
+        pHttp->iState = 3;
+    }
+    if (pHttp->iState == 3)
+    {
+        iResult = SslRecv(pHttp->pSsl, aTemp, 1);
+        if (iResult > 0)
+        {
+            pHttp->pBuf[0] = aTemp[0];
+            pHttp->iBufEnd = 1;
+            pHttp->iState = 4;
+        }
+        if (iResult < 0)
+        {
+            pHttp->iState = 7;
+        }
+    }
+    if (pHttp->iState == 4)
+    {
+        iResult = SslRecv(pHttp->pSsl, pHttp->pBuf + pHttp->iBufEnd, pHttp->iBufSize - pHttp->iBufEnd);
+        if (iResult > 0)
+        {
+            pHttp->iBufEnd += iResult;
+        }
+        if (iResult < 0)
+        {
+            pHttp->iState = 7;
+        }
+        if (pHttp->iState == 4 && pHttp->iBufEnd > 4)
+        {
+            pEnd = pHttp->pBuf + pHttp->iBufEnd - 3;
+            for (pHead = pHttp->pBuf; pHead != pEnd; pHead++)
+            {
+                if (pHead[0] == '\r' && pHead[1] == '\n' && pHead[2] == '\r' && pHead[3] == '\n')
+                {
+                    break;
+                }
+            }
+            if (pHead == pEnd)
+            {
+                return;
+            }
+            pHttp->iHeadSize = pHead - pHttp->pBuf + 4;
+            pHead[3] = 0;
+            pHead[2] = 0;
+            if (pHttp->iMode != 2)
+            {
+                pHttp->iBufRead = pHttp->iHeadSize;
+                pHttp->iBodyRecv = pHttp->iBufEnd - pHttp->iHeadSize;
+            }
+            pText = pHttp->pBuf;
+            if (pText[0] != 'H' || pText[1] != 'T' || pText[2] != 'T' || pText[3] != 'P')
+            {
+                pHttp->iState = 7;
+                return;
+            }
+            while (*pText > ' ')
+            {
+                pText++;
+            }
+            while (*pText != 0 && *pText <= ' ')
+            {
+                pText++;
+            }
+            pHttp->iCode = 0;
+            while (*pText >= '0' && *pText <= '9')
+            {
+                pHttp->iCode = pHttp->iCode * 10 + (*pText++ & 0xF);
+            }
+            pHttp->iBodySize = -1;
+            pText = strstr(pHttp->pBuf, "\nContent-Length:");
+            if (pText != 0)
+            {
+                c = *++pText;
+                while (c >= ' ')
+                {
+                    if (c >= '0' && c <= '9')
+                    {
+                        break;
+                    }
+                    c = *++pText;
+                }
+                pHttp->iBodySize = 0;
+                while (*pText >= '0' && *pText <= '9')
+                {
+                    pHttp->iBodySize = pHttp->iBodySize * 10 + (*pText++ & 0xF);
+                }
+            }
+            pHttp->iDate = 0;
+            pHttp->iUnk118 = strstr(pHttp->pBuf, "\nConnection: close") != 0;
+            pHttp->pBuf[pHttp->iHeadSize - 2] = '\r';
+            pHttp->pBuf[pHttp->iHeadSize - 1] = '\n';
+            if (pHttp->iMode == 1 || (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize))
+            {
+                pHttp->iState = 6;
+            }
+            else
+            {
+                pHttp->iState = 5;
+            }
+        }
+    }
+    if (pHttp->iState == 5)
+    {
+        do
+        {
+            if (pHttp->iBufEnd > 0 && pHttp->iBufRead == pHttp->iBufEnd)
+            {
+                pHttp->iBufEnd = 0;
+                pHttp->iBufRead = 0;
+            }
+            if (pHttp->iBufSize - pHttp->iBufEnd > 0)
+            {
+                iResult = SslRecv(pHttp->pSsl, pHttp->pBuf + pHttp->iBufEnd, pHttp->iBufSize - pHttp->iBufEnd);
+                if (iResult == 0)
+                {
+                    break;
+                }
+                if (iResult == -1)
+                {
+                    if (pHttp->iBodySize != -1 && pHttp->iBodySize != pHttp->iBodyRecv)
+                    {
+                        pHttp->iState = 7;
+                        break;
+                    }
+                    pHttp->iBodySize = pHttp->iBodyRecv;
+                    SslDisconnect(pHttp->pSsl);
+                    pHttp->iState = 6;
+                    break;
+                }
+                if (iResult < 0)
+                {
+                    pHttp->iState = 7;
+                    break;
+                }
+                pHttp->iBufEnd += iResult;
+                pHttp->iBodyRecv += iResult;
+                if (pHttp->iBodySize >= 0 && pHttp->iBodyRecv >= pHttp->iBodySize)
+                {
+                    pHttp->iState = 6;
+                }
+            }
+            else
+            {
+                if (pHttp->iMode == 4)
+                {
+                    while (SslRecv(pHttp->pSsl, aTemp, sizeof(aTemp)) > 0)
+                    {
+                    }
+                }
+                break;
+            }
+        } while (pHttp->iState == 5);
+    }
+    if (pHttp->iState == 7)
+    {
+        if (SslControl(pHttp->pSsl, 'stat', 0, 0) >= 0)
+        {
+            SslDisconnect(pHttp->pSsl);
+        }
+    }
 }
 
 // FUNCTION: 0x00219930 _ProtoHttpStatus

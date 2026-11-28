@@ -68,6 +68,11 @@ int  RankQueryCount(RankQueryT *pQuery);                                        
 int  RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel);              // 0x21AD80
 void RankQueryDestroy(RankQueryT *pQuery);                                      // 0x21ADF0
 int  RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser);   // 0x21A5D0 (ea13a)
+struct LobbyApiT;
+struct LobbyApiEventT;
+void RankQueryListDone(struct LobbyApiT *pApi, struct LobbyApiEventT *pEvent, void *pUser);     // 0x219F10 (ea16a)
+int  RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
+                      RankNotifyT pfNotify, void *pUser);                      // 0x21A8B0 (ea16a)
 int  RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry);   // 0x21A770 (ea13a)
 char *RankQueryGetField(RankQueryT *pQuery, int iUnused, int iField, char *pOut, int iSize);   // 0x21ACA0 (ea13a)
 

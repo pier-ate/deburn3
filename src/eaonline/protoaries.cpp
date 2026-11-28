@@ -196,6 +196,229 @@ void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
     EaSecInit(pAries->aCrypt, 0);
 }
 
+void *ProtoSslCreate(void);                                          // 0x224160
+void *SslAccept(void *pListen, int iFlags, void *pAddr, int *pAddrLen);   // 0x2241B0
+int  SslConnect(void *pSsl, int iSecure, const char *pHost, unsigned int uAddr, int iPort);   // 0x224240
+void SslUpdate(void *pSsl);                                          // 0x224400
+int  SslControl(void *pSsl, int iSelect, int iValue, void *pValue);  // 0x224C50
+int  SslSend(void *pSsl, const char *pData, int iLen);               // 0x224AC0
+int  SslRecv(void *pSsl, char *pBuf, int iLen);                      // 0x224B40
+void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (stream cipher over the data)
+int  EaSecCheck(void *pCrypt, unsigned char *pData, int iLen);       // 0x2263B0 (checks the packet's trailing hash, < 0 = bad)
+int  EaSecFn226430(void *pCrypt, int iSize);                         // 0x226430 (the next packet size state)
+
+// the receive buffer of a fresh packet: a 12-byte header (0xFF.. kind, type, size = 12) in a 13-byte block
+static __inline void ProtoAriesNewRecv(ProtoAriesT *pAries, unsigned char ucType)
+{
+    unsigned char *pHead;
+
+    if (pAries->pRecv != 0)
+    {
+        free(pAries->pRecv);
+    }
+    pAries->iRecvTotal = 12;
+    pAries->iRecvGot = 12;
+    pHead = (unsigned char *)malloc(13);
+    pAries->pRecv = pHead;
+    pHead[3] = 0xFF;
+    pHead[2] = 0xFF;
+    pHead[1] = 0xFF;
+    pHead[0] = 0xFF;
+    pHead[7] = ucType;
+    pHead[6] = ucType;
+    pHead[5] = ucType;
+    pHead[4] = ucType;
+    pHead[10] = 0;
+    pHead[9] = 0;
+    pHead[8] = 0;
+    pHead[11] = 12;
+}
+
+// FUNCTION: 0x00221630 _ProtoAriesUpdate (NONMATCHING first pass: connection state machine (1 accepting, 2 connecting, 3 listening/ready, 4 pending send), send buffer flush and the two-stage packet receive; the game keeps bl=0xFF / cl=0xFE / esi=4,0xC constants in registers across the three inline packet-reset blocks and ours does not (374 vs 441 insns); tried: static helper, static __inline helper (417); suspect: the reset block is written out by hand each time with shared locals; best score 417)
+int ProtoAriesUpdate(ProtoAriesT *pAries)
+{
+    struct
+    {
+        unsigned short uFamily;
+        unsigned short uPort;
+        unsigned int uAddr;
+        char aZero[8];
+    } Sock;
+    int iSockLen;
+    void *pNew;
+    int iResult;
+
+    if (pAries->iState == 3 && pAries->pSsl == 0)
+    {
+        ProtoAriesNewRecv(pAries, 0xFE);
+        pAries->iState = 4;
+    }
+    if (pAries->iState == 4 && pAries->pBuf != 0)
+    {
+        pAries->iState = 2;
+        pAries->iUnk60 = 0;
+    }
+    if (pAries->iState == 1)
+    {
+        iSockLen = 0x10;
+        pNew = SslAccept(pAries->pSsl, 0, &Sock, &iSockLen);
+        if (pNew == 0)
+        {
+            return 0;
+        }
+        ProtoSslDestroy(pAries->pSsl);
+        pAries->pSsl = pNew;
+        pAries->iState = 3;
+        pAries->iBufPos = 0;
+        ProtoAriesNewRecv(pAries, 0xFF);
+    }
+    if (pAries->iState == 2)
+    {
+        if ((unsigned int)EaFn1D2238() > (unsigned int)pAries->iUnk60)
+        {
+            if (pAries->pSsl != 0)
+            {
+                ProtoSslDestroy(pAries->pSsl);
+            }
+            pAries->pSsl = ProtoSslCreate();
+            if (pAries->pSsl == 0)
+            {
+                return 0;
+            }
+            iResult = SslConnect(pAries->pSsl, pAries->sSecure != 0, pAries->acName, XdkNtohl(pAries->uAddr),
+                                 XdkNtohs(pAries->uPort));
+            if (iResult < 0)
+            {
+                return 0;
+            }
+            pAries->iUnk60 = EaFn1D2238() + 30000;
+            EaSecInit(pAries->aCrypt, 0);
+        }
+        if (pAries->pSsl == 0)
+        {
+            return 0;
+        }
+        SslUpdate(pAries->pSsl);
+        if (SslControl(pAries->pSsl, 'stat', 0, 0) <= 0)
+        {
+            return 0;
+        }
+        if (pAries->uAddr == 0)
+        {
+            SslControl(pAries->pSsl, 'peer', 0x10, &pAries->uFamily);
+        }
+        if (SslControl(pAries->pSsl, 'bind', 0x10, &Sock) == 0)
+        {
+            pAries->iLocalAddr = XdkNtohl(Sock.uAddr);
+            pAries->iLocalPort = XdkNtohs(Sock.uPort);
+        }
+        pAries->iState = 3;
+        pAries->iBufPos = 0;
+        ProtoAriesNewRecv(pAries, 0xFF);
+    }
+    if (pAries->pSsl == 0)
+    {
+        return 0;
+    }
+    SslUpdate(pAries->pSsl);
+    if (pAries->pBuf != 0 && pAries->iBufPos != pAries->iBufLen)
+    {
+        iResult = SslSend(pAries->pSsl, (const char *)pAries->pBuf + pAries->iBufPos, pAries->iBufLen - pAries->iBufPos);
+        if (iResult < 0)
+        {
+            ProtoSslDestroy(pAries->pSsl);
+            pAries->pSsl = 0;
+            return 0;
+        }
+        if (iResult > 0)
+        {
+            pAries->iBufPos += iResult;
+        }
+        if (pAries->iBufPos == pAries->iBufLen)
+        {
+            free(pAries->pBuf);
+            pAries->pBuf = 0;
+        }
+    }
+    if (pAries->pRecv == 0)
+    {
+        if (pAries->iRecvTotal == pAries->iRecvGot)
+        {
+            pAries->iRecvTotal = 12;
+            pAries->iRecvGot = 0;
+        }
+        iResult = SslRecv(pAries->pSsl, (char *)pAries + 0x80 + pAries->iRecvGot, pAries->iRecvTotal - pAries->iRecvGot);
+        if (iResult < 0)
+        {
+            ProtoSslDestroy(pAries->pSsl);
+            pAries->pSsl = 0;
+            return 0;
+        }
+        if (iResult > 0)
+        {
+            pAries->iRecvGot += iResult;
+        }
+        if (pAries->iRecvGot == pAries->iRecvTotal)
+        {
+            unsigned char *pHead = (unsigned char *)pAries + 0x80;
+
+            EaSecEncrypt(pAries->aCrypt, pHead, 12);
+            pAries->iRecvTotal = ARIES_GET32(pHead + 8);
+            if (pAries->iRecvTotal < 12 || pAries->iRecvTotal > 0x8000)
+            {
+                ProtoSslDestroy(pAries->pSsl);
+                pAries->pSsl = 0;
+                return 0;
+            }
+            pAries->pRecv = (unsigned char *)malloc(pAries->iRecvTotal + 1);
+            if (pAries->pRecv == 0)
+            {
+                ProtoSslDestroy(pAries->pSsl);
+                pAries->pSsl = 0;
+                return 0;
+            }
+            memcpy(pAries->pRecv, pHead, pAries->iRecvGot);
+            if (pAries->iRecvGot == pAries->iRecvTotal && pAries->pBuf != 0 && pAries->iBufPos == pAries->iBufLen)
+            {
+                free(pAries->pBuf);
+                pAries->pBuf = 0;
+            }
+        }
+    }
+    if (pAries->pRecv != 0 && pAries->iRecvGot < pAries->iRecvTotal)
+    {
+        iResult = SslRecv(pAries->pSsl, (char *)pAries->pRecv + pAries->iRecvGot, pAries->iRecvTotal - pAries->iRecvGot);
+        if (iResult < 0)
+        {
+            ProtoSslDestroy(pAries->pSsl);
+            pAries->pSsl = 0;
+            return 0;
+        }
+        if (iResult > 0)
+        {
+            pAries->iRecvGot += iResult;
+        }
+        if (pAries->iRecvGot == pAries->iRecvTotal)
+        {
+            EaSecEncrypt(pAries->aCrypt, pAries->pRecv + 12, pAries->iRecvGot - 12);
+            if (EaSecCheck(pAries->aCrypt, pAries->pRecv, pAries->iRecvTotal) < 0)
+            {
+                ProtoSslDestroy(pAries->pSsl);
+                pAries->pSsl = 0;
+                return 0;
+            }
+            pAries->iRecvTotal = EaSecFn226430(pAries->aCrypt, pAries->iRecvTotal);
+            pAries->iRecvGot = pAries->iRecvTotal;
+        }
+        if (pAries->iRecvGot == pAries->iRecvTotal && pAries->pBuf != 0 && pAries->iBufPos == pAries->iBufLen)
+        {
+            free(pAries->pBuf);
+            pAries->pBuf = 0;
+        }
+    }
+    return 0;
+}
+
 // FUNCTION: 0x00221B40 _ProtoAriesSend
 int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize)
 {

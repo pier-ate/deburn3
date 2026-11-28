@@ -42,6 +42,130 @@ void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
     }
 }
 
+// one column of a view's result table (RankSlotT::pData, uCount entries of 0x84 bytes)
+typedef struct RankColT
+{
+    char aName[0x20];           // +0x00 COLNAMEn
+    char aDesc[0x40];           // +0x20 COLDESCn
+    char aParam[0x20];          // +0x60 COLPARAMn
+    int iWidth;                 // +0x80 COLWIDTHn (default 0x38)
+} RankColT;
+
+// FUNCTION: 0x00219F10 _RankQueryListDone (NONMATCHING only the status switch layout: the game compares all four 4ccs (time, iper, strt, ulst) in a tree, with the -7 default as its own block after the -8 arm, ours merges ulst/default into the -7 block (6 missing, rest are jump offsets); tried: merged / separate default, default with goto notify, case 0 inside the switch; suspect: switch source form; best score 48; the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE, DESC, CC, FC, COLn..) and notifies)
+void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
+{
+    RankQueryT *pQuery = (RankQueryT *)pUser;
+    RankSlotT *pSlot;
+    RankColT *pCol;
+#define pRec ((const char *)pEvent->pData)
+    int iIndex;
+    int iStatus;
+    int i;
+    char aTag[16];
+
+    (void)pApi;
+    pQuery->pPending = 0;
+    if (pQuery->iState == 2)
+    {
+        pQuery->iState = 0;
+        if (pEvent->iArg != 0)
+        {
+            switch (pEvent->iArg)
+            {
+            case 'iper':
+            case 'strt':
+            case 'ulst':
+                pQuery->iStatus = -7;
+                break;
+            case 'time':
+                pQuery->iStatus = -8;
+                break;
+            default:
+                pQuery->iStatus = -7;
+                goto notify;
+            }
+        }
+        else
+        {
+            iIndex = TagFieldGetNumber(TagFieldFind(pRec, "CHAN"), -1);
+            if (iIndex < 0)
+            {
+                pQuery->iStatus = -7;
+                goto notify;
+            }
+            iIndex -= 6;
+            if ((unsigned int)iIndex >= (unsigned int)pQuery->iSlots)
+            {
+                pQuery->iStatus = -7;
+                goto notify;
+            }
+            pSlot = &pQuery->pSlots[iIndex];
+            if (TagFieldGetNumber(TagFieldFind(pRec, "SEQN"), -1) != pSlot->iState)
+            {
+                return;
+            }
+            pSlot->uSeq = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "RANGE"), 0);
+            TagFieldGetString(TagFieldFind(pRec, "DESC"), (char *)pSlot + 4, 0x20, g_lobbyRequestData);
+            pSlot->uCount = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "CC"), 0);
+            pSlot->uMax = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "FC"), 0);
+            if (pSlot->pList != 0)
+            {
+                LobbyApiCloseList((LobbyApiT *)pQuery->pApi, iIndex + 6, (LobbyListT *)pSlot->pList);
+                pSlot->pList = 0;
+            }
+            if (pSlot->pList == 0)
+            {
+                pSlot->pList = LobbyApiOpenList((LobbyApiT *)pQuery->pApi, iIndex + 6, (int)RankQueryNotify, (int)pSlot);
+                if (pSlot->pList == 0)
+                {
+                    pQuery->iStatus = -7;
+                    goto notify;
+                }
+            }
+            if (pSlot->pData != 0)
+            {
+                DirtyMemFree(pSlot->pData);
+                pSlot->pData = 0;
+            }
+            if (pSlot->pData == 0)
+            {
+                pSlot->pData = DirtyMemAlloc(pSlot->uCount * sizeof(RankColT));
+                if (pSlot->pData == 0)
+                {
+                    pQuery->iStatus = -7;
+                    goto notify;
+                }
+                for (i = 0; i != pSlot->uCount; i++)
+                {
+                    pCol = (RankColT *)pSlot->pData + i;
+                    _snprintf(aTag, sizeof(aTag), "COLNAME%d", i);
+                    TagFieldGetString(TagFieldFind(pRec, aTag), pCol->aName, sizeof(pCol->aName), g_lobbyRequestData);
+                    _snprintf(aTag, sizeof(aTag), "COLDESC%d", i);
+                    TagFieldGetString(TagFieldFind(pRec, aTag), pCol->aDesc, sizeof(pCol->aDesc), g_lobbyRequestData);
+                    _snprintf(aTag, sizeof(aTag), "COLPARAM%d", i);
+                    TagFieldGetString(TagFieldFind(pRec, aTag), pCol->aParam, sizeof(pCol->aParam), g_lobbyRequestData);
+                    _snprintf(aTag, sizeof(aTag), "COLWIDTH%d", i);
+                    pCol->iWidth = TagFieldGetNumber(TagFieldFind(pRec, aTag), 0x38);
+                }
+            }
+            pQuery->iStatus = 0;
+            if (pSlot->uSeq != 0)
+            {
+                return;
+            }
+            pSlot->iState = -1;
+        }
+    notify:
+        if (pQuery->pfNotify != 0)
+        {
+            pEvent->iCmd = 0x6C697374; // 'list'
+            iStatus = pQuery->iStatus;
+            pEvent->iArg = iStatus;
+            pQuery->pfNotify(pQuery, (int *)pEvent, pQuery->pUser);
+        }
+    }
+}
+
 // FUNCTION: 0x0021A280 _RankHashStr (static: hash in EAX, string in EDX)
 static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
 {
@@ -410,6 +534,109 @@ void RankQueryReset(RankQueryT *pQuery, int iAll)
             RankQueryFreeSlot(pQuery, pQuery->iKey3);
         }
     }
+}
+
+// FUNCTION: 0x0021A8B0 _RankQueryRequest (first pass; requests a range of the selected view's list: 0 (already held or sent), -6 not open, -9 names too long, -10 request failed)
+int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
+                     RankNotifyT pfNotify, void *pUser)
+{
+    RankSlotT *pSlot;
+    unsigned int uIndex;
+    int aEvent[5];
+    char aRecord[0x720];
+    char *pOut;
+    const char *pName;
+    int iRemain;
+    int iLen;
+    int i;
+
+    (void)iUnused;
+    if (!(pQuery->uFlags & 2))
+    {
+        return -6;
+    }
+    uIndex = (unsigned int)pQuery->iKey3 % pQuery->iSlots;
+    pSlot = &pQuery->pSlots[uIndex];
+    aRecord[0] = 0;
+    if (RankQueryMatch(pQuery, pSlot, iFirst, iLast, apNames, iNames))
+    {
+        if (pfNotify != 0)
+        {
+            aEvent[3] = 0;
+            aEvent[4] = 0;
+            aEvent[2] = 0x6C697374; // 'list'
+            pfNotify(pQuery, aEvent, pUser);
+        }
+        return 0;
+    }
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "CHAN", uIndex + 6);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "CI", pQuery->iKey0);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "II", pQuery->iKey1);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "VI", pQuery->iKey2);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "SEQN", ++pQuery->iUnk40);
+    TagFieldSetNumber(aRecord, sizeof(aRecord), "COLS", 1);
+    pSlot->iState = pQuery->iUnk40;
+    if (iNames == 1 && (iFirst == -93 || iLast == iNames))
+    {
+        pName = *apNames;
+        if (*pName == 0)
+        {
+            pName = "$";
+        }
+        TagFieldSetString(aRecord, sizeof(aRecord), "FIND", pName);
+        if (iLast >= 0)
+        {
+            TagFieldSetNumber(aRecord, sizeof(aRecord), "RANGE", iLast);
+        }
+    }
+    else if (iNames > 0)
+    {
+        TagFieldSetString(aRecord, sizeof(aRecord), "BUDDIES", g_lobbyRequestData);
+        pOut = (char *)TagFieldFind(aRecord, "BUDDIES");
+        iRemain = aRecord + sizeof(aRecord) - pOut;
+        for (i = 0; i != iNames; i++)
+        {
+            pName = apNames[i];
+            iLen = strlen(pName);
+            if (iLen == 0)
+            {
+                pName = "$";
+                iLen = 1;
+            }
+            if (iLen + 2 > iRemain)
+            {
+                return -9;
+            }
+            if (i > 0)
+            {
+                *pOut++ = ',';
+                iRemain--;
+            }
+            strncpy(pOut, pName, iLen);
+            pOut += iLen;
+            iRemain -= iLen;
+        }
+        *pOut = 0;
+    }
+    else
+    {
+        if (iLast >= 0)
+        {
+            TagFieldSetNumber(aRecord, sizeof(aRecord), "RANGE", iLast);
+        }
+        TagFieldSetNumber(aRecord, sizeof(aRecord), "START", iFirst);
+    }
+    RankQuerySet(pQuery, pSlot, iFirst, iLast, apNames, iNames);
+    pQuery->pfNotify = pfNotify;
+    pQuery->pUser = pUser;
+    pQuery->iState = 2;
+    pQuery->pPending = (void *)LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'snap', aRecord, RankQueryListDone, pQuery);
+    if ((int)pQuery->pPending < 0)
+    {
+        pQuery->iState = 0;
+        return -10;
+    }
+    return 0;
 }
 
 // FUNCTION: 0x0021ABF0 _RankQueryGetFlags

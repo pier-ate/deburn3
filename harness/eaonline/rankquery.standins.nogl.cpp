@@ -17,6 +17,11 @@ void RankQueryViewDone(void *pApi, void *pEvent, void *pUser) { g_eaSink += (int
 int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim) { g_eaSink += (int)(long)pData + (int)(long)pBuf + iLength + (int)(long)pDefault + iIndex + iDelim + 10; return g_eaSink; }   // 0x213EC0
 int _snprintf(char *pBuf, unsigned int uCount, const char *pFormat, ...) { g_eaSink += (int)(long)pBuf + uCount + (int)(long)pFormat + 11; return g_eaSink; }   // 0x243816
 char *strncpy(char *pDst, const char *pSrc, unsigned int uCount) { g_eaSink += (int)(long)pDst + (int)(long)pSrc + uCount + 12; return pDst; }   // 0x243880
+void *LobbyApiOpenList(void *pApi, int iSlot, int iArg0, int iArg1) { g_eaSink += (int)(long)pApi + iSlot + iArg0 + iArg1 + 13; return &g_eaSink; }   // 0x216330
+const char *TagFieldFind(const char *pRecord, const char *pName) { g_eaSink += (int)(long)pRecord + (int)(long)pName + 14; return pRecord; }   // 0x2134B0
+int TagFieldGetNumber(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 15; return g_eaSink; }   // 0x213DA0
+int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault) { g_eaSink += (int)(long)pData + (int)(long)pBuf + iLength + (int)(long)pDefault + 16; return g_eaSink; }   // 0x214040
+int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iValue + 17; return g_eaSink; }   // 0x213630
 extern const char g_lobbyRequestData[4]; const char g_lobbyRequestData[4] = { 0 };   // 0x3830E0
 
 }

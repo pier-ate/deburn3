@@ -7,6 +7,6 @@ extern "C" {
 
 const char *g_pcMd5Hex = "0123456789abcdef";
 
-void CryptMd5Transform(CryptMd5T *pCtx) { g_eaSink += (int)(long)pCtx + 1; }
+// CryptMd5Transform 0x224CA0 is written in src/eaonline/cryptmd5.cpp (ea16a)
 
 }
