@@ -235,7 +235,9 @@ static const unsigned int _XlUser_aTags[8] =
 };
 
 // FUNCTION: 0x00210BB0 _XlUserFn_210BB0 (NONMATCHING the tag-table loop: the game reloads uTag into EDX each iteration,
-// ours compares against a hoisted register; tried: while-with-break; best score 7)
+// ours compares against a hoisted register; tried: while-with-break; ea23e: int-cast lvalue, a one-case switch on
+// the tag, the -svc test inside the loop condition (12), table-first compare (8), a pointer to the table, a
+// volatile table, three static __inline helper splits, permuter 300 s: all 7; best score 7)
 XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
 {
     XlUserEntryT *pEntry = 0;
@@ -364,26 +366,28 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
     }
 }
 
-// FUNCTION: 0x00210D80 _XlUserGetName (NONMATCHING the game keeps a zero in ESI (xor esi,esi before the call; `mov eax,esi` for the result==1 return) so ours lacks push/pop esi and has `xor eax,eax`; tried: local iNone = 0, buffer 0x98/0x9C; best score 29)
+// FUNCTION: 0x00210D80 _XlUserGetName (ea23e: 29 -> MATCH; a result local zeroed at its declaration and set on
+// both arms (the game's `xor esi,esi` before the call), and the name starts at +0x35, after its length byte at
+// +0x34 (the old +0x39 was a behaviour bug))
 // the signed-in user's gamertag into pOut (when there is room); 1 when it is there, else 0 / the error
 int XlUserGetName(char *pOut, unsigned int uSize)
 {
     unsigned char aInfo[0x9C];
-    int iResult;
-    int iNone = 0;
+    int iErr;
+    int iResult = 0;
 
-    iResult = XOnlineFn_31ABF3(aInfo);
-    if (iResult == 0)
+    iErr = XOnlineFn_31ABF3(aInfo);
+    if (iErr == 0)
     {
         if ((pOut != 0) && (uSize >= 1))
         {
-            EaFn_243880(pOut, aInfo + 0x39, aInfo[0x34]);
+            EaFn_243880(pOut, aInfo + 0x35, aInfo[0x34]);
         }
-        return 1;
+        iResult = 1;
     }
-    if (iResult == 1)
+    else if (iErr != 1)
     {
-        iResult = iNone;
+        iResult = iErr;
     }
     return iResult;
 }

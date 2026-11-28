@@ -49,7 +49,7 @@ int  ProtoAriesStatus(ProtoAriesT *pAries, int iSelect);                        
 int  ProtoAriesDisconnect(ProtoAriesT *pAries);                                             // 0x221570
 void ProtoAriesControl(ProtoAriesT *pAries, int iSelect);                                   // 0x2215B0
 void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize);                  // 0x2215D0
-int  ProtoAriesUpdate(ProtoAriesT *pAries);                                                 // 0x221630 (not done)
+void ProtoAriesUpdate(ProtoAriesT *pAries);                                                 // 0x221630 (returns nothing: ea23e)
 int  ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize); // 0x221B40
 int  ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, char **ppData); // 0x221C60
 int  ProtoAriesRecv(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, void *pBuf, int iBufSize); // 0x221D20

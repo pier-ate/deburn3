@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 184 sections, 568 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 185 sections, 572 KB
 
 | # | Section | File |
 |---|---|---|
@@ -610,6 +610,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 592 | ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields | this file |
 | 593 | ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer | this file |
 | 594 | ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test | this file |
+| 595 | ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6867,4 +6868,48 @@ Batch ea22e (2026-11-29, docs/research/batches/ea22e.md), src/eaonline (plain `/
 memcpy count, a pCipher local, a 300-s permuter run: all 4). NetMd5Digest 9 (pText / pNext ESI-EBP swap; permuter
 300 s: 9). SocketLookupNew 0x2147A0 45 (`__int64` / XNKID / `= {0}` zero keys 45-52). EaNetPoll 0x21C750 43 (an
 inline try-lock helper, a lock pointer, `++` forms: all 43).
+
+## ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles
+
+Batch ea23e (2026-11-29, docs/research/batches/ea23e.md), src/eaonline (plain `/O2 /Ob1`): 5 new MATCH, 0 lost
+(tuscore --cmp per TU): rankquery 11 -> 15 / 18, xluserxbox 11 -> 12 / 13; ProtoAriesUpdate 0x221630 417 -> 17.
+
+- **`static __inline` is not enough for a helper that calls malloc / free.** ProtoAriesNewRecv (free the old
+  receive buffer, malloc 13 bytes, write a 12-byte header) stayed out of line at all three of ProtoAriesUpdate's
+  sites under /Ob1 (ours 374 instructions, the game 441, and a `mov esi,ebp; call` where the game has the stores):
+  `static __forceinline` -> 417 to 86, and the bl=0xFF / esi=4 / edi=2 registers the old note blamed appeared by
+  themselves. Compare the instruction counts first: a large deficit plus a call to a TU-local helper is this.
+- **Exits that never set EAX mean `void`.** Every ProtoAriesUpdate exit is `pop; ret` after SslDestroy / a store;
+  `int` with `return 0;` put `xor eax,eax` on each.
+- **A call result written to a stack slot that is never read is an address-taken variable reused.** The game
+  stores the SslSend / SslRecv results to [esp+0x24], the slot it passed to SslAccept as the address length: one
+  `int iResult` for both (`iResult = 0x10; pNew = SslAccept(.., &Sock, &iResult);`); the SslConnect result the game
+  does not store was tested directly (`if (SslConnect(..) < 0)`). `a = b = f()` stores b first (the game's
+  iRecvGot +0x78 before iRecvTotal +0x74: `iRecvTotal = iRecvGot = EaSecFn226430(..)`).
+- **Argument roles come from the push order, not from a forwarder's MATCH.** SslControl 0x224C50 matched with
+  (pSsl, iSelect, int iValue, void *pValue) because it only forwards them; the game's callers push `0x10` first and
+  the pointer second, and BuddySockControl 0x220DF0 memsets its argument 3 by argument 4, so the real prototype is
+  (pSsl, iSelect, void *pBuf, int iLen). With that order (checked with casts) ProtoAriesUpdate MATCHes: a merge
+  item for protossl.h / protossl.cpp.
+- **A selector switch whose compare tree falls straight into the default is written default first.**
+  RankQueryFunc_21AD80 0x21AD80 (`cmp -0x62; je; cmp -0x5c; je; sete`-tail for -91 / -7): `switch (iSel) {
+  default: return -7; case -91: return 0; case -92: ..; case -98: .. }` -> MATCH (15); an if chain, a result
+  variable and a ternary tail scored 30-48. The same layout in RankQueryGetField 0x21ACA0 (99) did not move: its
+  difference is iField kept in EDI across the call.
+- **A static called out of line at one site and expanded at another needs a `static __inline` copy (ea14e) even
+  when the expansion is written out by hand**: RankQuerySet 0x21A460's written-out double loop put the hash in ESI
+  and pSlot in a scratch register; `uHash = RankHashStrInline(uHash, apNames[i]);` (a copy of RankHashStr 0x21A280)
+  gives the game's EDX sum and EDI pSlot: 53 -> MATCH. Declaring the sum at its declaration (`= 0`) instead: 12.
+- **Every use through the pointer local.** RankQueryCreate 0x21A500: `pSlots = pQuery->aSlot; pQuery->pSlots =
+  pSlots; memset(pSlots, ..); pSlots[i].f = ..` keeps the base in EBX (44 -> MATCH); the local for the memset alone
+  with the loop on `pQuery->aSlot[i]` scored 43.
+- **Read the immediates before a form search.** RankQueryStatus 0x21A6E0 ("block layout", 12) returned 0 where the
+  game returns -6 (`mov eax,0xfffffffa`); XlUserGetName 0x210D80 (29) copied the gamertag from +0x39 where the
+  game reads +0x35 (length byte at +0x34). Both behaviour bugs; XlUserGetName also needed `int iResult = 0;` set on
+  both arms of an else-if (the game's `xor esi,esi` before the call).
+
+**Open.** XlUserFn_210BB0 0x210BB0 7: the game reloads `pRef->uTag` in the tag-table loop after testing it once;
+casts, a one-case switch, a volatile table, inline helpers and a 300-s permuter run all keep it in EDX (7).
+ProtoHttpCreate 0x219020 9 and RankQueryMatch 0x21A3C0 20: pure EBX/EBP swaps (pBuf/pSsl, pSlot/apNames).
+LobbyTrackerOnView 0x21B860 51: all 120 orders of the switch arms give 51 or worse.
 

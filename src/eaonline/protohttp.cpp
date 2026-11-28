@@ -10,7 +10,9 @@ void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 void OnlineFree(void *pMem);                  // 0x1FEDC0
 int  sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215
 
-// FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs, `if (pBuf) { if (pHttp) .. }`, the failure branch first (ea21e, all 9); the permuter's MATCH needs a duplicated `pBuf != 0` test and `if (pBuf) return pHttp; else return pHttp;` (dead code, not applied): the game gives pBuf more weight than ours; best score 9)
+// FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs, `if (pBuf) { if (pHttp) .. }`, the failure branch first (ea21e, all 9); the permuter's MATCH needs a duplicated `pBuf != 0` test and `if (pBuf) return pHttp; else return pHttp;` (dead code, not applied): the game gives pBuf more weight than ours; ea23e: goto fail / nossl, an else arm, one
+// `pSsl && pBuf && pHttp` test with separate cleanup ifs (VC threads it to the same code), ternary clamp, nulling
+// the freed locals, reordered stores and declarations: all 9; best score 9)
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
 {
     ProtoHttpT *pHttp;

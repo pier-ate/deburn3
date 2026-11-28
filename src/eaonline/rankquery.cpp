@@ -181,6 +181,22 @@ static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
     return uHash;
 }
 
+// the same hash expanded inline (RankQuerySet; ea14e: a static called at one site and expanded at another is a
+// plain static plus a `static __inline` copy)
+static __inline unsigned int RankHashStrInline(unsigned int uHash, const char *pStr)
+{
+    char c;
+
+    for (c = *pStr; c != 0; c = *++pStr)
+    {
+        if (c > ' ')
+        {
+            uHash = uHash * 0x83 + (c & 0x5F);
+        }
+    }
+    return uHash;
+}
+
 // FUNCTION: 0x0021A2B0 _RankQuerySelect
 int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
 {
@@ -257,7 +273,9 @@ void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
     pSlot->sRange2 = -1;
 }
 
-// FUNCTION: 0x0021A3C0 _RankQueryMatch (NONMATCHING pure EBX/EBP swap: the game keeps pSlot in EBP and apNames in EBX; tried: || chain, nested ifs, separate ifs (the layout now agrees), permuter 4 min stuck at 17; suspect: declaration order of locals; best score 20; does the slot already hold this request?)
+// FUNCTION: 0x0021A3C0 _RankQueryMatch (NONMATCHING pure EBX/EBP swap: the game keeps pSlot in EBP and apNames in EBX; tried: || chain, nested ifs, separate ifs (the layout now agrees), permuter 4 min stuck at 17; suspect: declaration order of locals; ea23e: the hash loop in a static __inline helper (with and without a
+// uHash local), a pSlot local copy: 20, `if (..) iResult = 1` 54; best score 20; does the slot already hold this
+// request?)
 int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
 {
     unsigned int uHash;
@@ -301,12 +319,12 @@ int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, 
     return iResult;
 }
 
-// FUNCTION: 0x0021A460 _RankQuerySet (NONMATCHING the game loads pQuery into EAX first and pSlot into EDI after three pushes, ours loads pSlot first; tried: one form (inline hash loop; the static helper is only called by Match); suspect: store/load order in the key copy; best score 53; store a request in the slot)
+// FUNCTION: 0x0021A460 _RankQuerySet (ea23e: 53 -> MATCH; the per-name hash is RankHashStrInline, not the loop written
+// out: the helper's own hash variable lets pSlot keep EDI and the sum sit in EDX)
+// store a request in the slot
 void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
 {
     unsigned int uHash;
-    const char *pStr;
-    char c;
     int i;
 
     pSlot->uKey0 = (unsigned short)pQuery->iKey0;
@@ -319,21 +337,17 @@ void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, c
     uHash = 0;
     for (i = 0; i != iNames; i++)
     {
-        for (pStr = apNames[i]; (c = *pStr) != 0; pStr++)
-        {
-            if (c > ' ')
-            {
-                uHash = uHash * 0x83 + (c & 0x5F);
-            }
-        }
+        uHash = RankHashStrInline(uHash, apNames[i]);
     }
     pSlot->uHash = uHash;
 }
 
-// FUNCTION: 0x0021A500 _RankQueryCreate (NONMATCHING EDX/ECX/EBX register homes: the game keeps the query in EDX, a zero in ECX and the slot base in EBX across the memsets and the slot loop; tried: indexed loop on aSlot, pSlot++ loop over pQuery->pSlots, a local slot base (86); suspect: a different zeroing source form; best score 44)
+// FUNCTION: 0x0021A500 _RankQueryCreate (ea23e: 44 -> MATCH; the slot array in a local pSlots, stored to
+// pQuery->pSlots, cleared and indexed `pSlots[i].f` through it: the game's EBX base)
 RankQueryT *RankQueryCreate(void *pApi)
 {
     RankQueryT *pQuery;
+    RankSlotT *pSlots;
     int i;
 
     pQuery = (RankQueryT *)DirtyMemAlloc(sizeof(RankQueryT));
@@ -352,19 +366,20 @@ RankQueryT *RankQueryCreate(void *pApi)
     pQuery->iKey1 = 0;
     pQuery->iKey2 = 0;
     pQuery->iUnk40 = 0;
-    pQuery->pSlots = pQuery->aSlot;
+    pSlots = pQuery->aSlot;
+    pQuery->pSlots = pSlots;
     memset(pQuery->aProduct, 0, sizeof(pQuery->aProduct));
-    memset(pQuery->pSlots, 0, pQuery->iSlots * sizeof(RankSlotT));
+    memset(pSlots, 0, pQuery->iSlots * sizeof(RankSlotT));
     for (i = 0; i != pQuery->iSlots; i++)
     {
-        pQuery->aSlot[i].pQuery = pQuery;
-        pQuery->aSlot[i].uKey3 = 0xFFFF;
-        pQuery->aSlot[i].uKey0 = 0xFFFF;
-        pQuery->aSlot[i].uKey1 = 0xFFFF;
-        pQuery->aSlot[i].uKey2 = 0xFFFF;
-        pQuery->aSlot[i].sRange0 = -1;
-        pQuery->aSlot[i].sRange1 = -1;
-        pQuery->aSlot[i].sRange2 = -1;
+        pSlots[i].pQuery = pQuery;
+        pSlots[i].uKey3 = 0xFFFF;
+        pSlots[i].uKey0 = 0xFFFF;
+        pSlots[i].uKey1 = 0xFFFF;
+        pSlots[i].uKey2 = 0xFFFF;
+        pSlots[i].sRange0 = -1;
+        pSlots[i].sRange1 = -1;
+        pSlots[i].sRange2 = -1;
     }
     return pQuery;
 }
@@ -411,7 +426,8 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
     return 0;
 }
 
-// FUNCTION: 0x0021A6E0 _RankQueryStatus (NONMATCHING block layout: the game returns 0 for a null list inline with pop esi and has the no-open path as its own epilogue; tried: if chain, switch with 'list' first, separate ifs for pList/iState; suspect: a different return structure; best score 27)
+// FUNCTION: 0x0021A6E0 _RankQueryStatus (ea23e: 12 -> MATCH; the 'list' query without flag 2 returns -6, not 0: a
+// behaviour bug the "block layout" note hid)
 int RankQueryStatus(RankQueryT *pQuery, int iTag)
 {
     RankSlotT *pSlot;
@@ -432,7 +448,7 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
             }
             return pSlot->uSeq >= (unsigned int)DirtyGetCount(pSlot->pList);
         }
-        return 0;
+        return -6;
     case 0x63617465: // 'cate'
         if (pQuery->uFlags & 1)
         {
@@ -692,7 +708,8 @@ int RankQueryCount(RankQueryT *pQuery)
     return DirtyGetCount(pSlot->pList);
 }
 
-// FUNCTION: 0x0021ACA0 _RankQueryGetField (NONMATCHING ours keeps iField in EDI across the LobbyListGet call, the game reloads it from [esp+0xc] each time and returns 0 inline for a null entry; tried: if chain (162), switch (99); best score 99)
+// FUNCTION: 0x0021ACA0 _RankQueryGetField (NONMATCHING ours keeps iField in EDI across the LobbyListGet call, the game reloads it from [esp+0xc] each time and returns 0 inline for a null entry; tried: if chain (162), switch (99); ea23e: default-first switch in either case order (the game's body order is
+// default, -1, -2, -3), the switch in a static __inline helper (225), the list read in a helper: 99; best score 99)
 // one field of the selected entry into pOut (-3 name, -2 rank, -1 score, else a list item); pOut, or 0
 char *RankQueryGetField(RankQueryT *pQuery, int iUnused, int iField, char *pOut, int iSize)
 {
@@ -731,7 +748,8 @@ char *RankQueryGetField(RankQueryT *pQuery, int iUnused, int iField, char *pOut,
     }
 }
 
-// FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80 (NONMATCHING the -6 return block sits after `test al,dl; jne` in the game and after the state compare in ours; tried: || chain, separate ifs (matches Count/GetFlags), switch for the selector (arms now agree); best score 15)
+// FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80 (ea23e: 15 -> MATCH with the switch written default first, then the
+// cases in reverse; the selector switch's shape decided where the earlier -6 block went)
 int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
 {
     RankSlotT *pSlot;
@@ -747,18 +765,19 @@ int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
     pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
     switch (iSel)
     {
+    default:
+        return -7;
+    case -91:
+        return 0;
+    case -92:
+        return pSlot->uMax;
     case -98:
         if (iArg != 0)
         {
             return pSlot->uSeq;
         }
         return pSlot->uCount;
-    case -92:
-        return pSlot->uMax;
-    case -91:
-        return 0;
     }
-    return -7;
 }
 
 // FUNCTION: 0x0021ADF0 _RankQueryDestroy

@@ -32,7 +32,8 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
 // source had one more case with the -1 body below 'over' (dropped after the tree was built): `case 'busy':` on the
 // 'over' body gives the game's root and upper half, but then ours lays the main path, not the -1 default, right
 // after the `test eax,eax` leaf (jne default vs the game's je main): 69; default-first, main inside `case 0`, a
-// negative extra value, 7 distinct-but-equal 'over' bodies all 51-79)
+// negative extra value, 7 distinct-but-equal 'over' bodies all 51-79; ea23e: all 120 orders of the five arms
+// (0, 'time', 'uviw', 'over', default, build/ea23e/gen_21B860.py): 51 or worse)
 void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
 {
     LobbyTrackerNameT *pCol;
