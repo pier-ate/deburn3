@@ -13,4 +13,12 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     LobbyListSetFilter(&g_eaList, 0, 0, 0);
     LobbyListAdvance(&g_eaList, 1);
     LobbyListSetMode(&g_eaList, 1);
+    LobbyListCompare(&g_eaList, 0, 0);
+    LobbyListDestroy(LobbyListCreate(4, 2, 3));
+    LobbyListClear(&g_eaList);
+    LobbyListAdd(&g_eaList, &g_eaHandle);
+    LobbyListNotify(&g_eaList, (int *)&g_eaHandle, 1);
+    LobbyListRemoveAt(&g_eaList, 0);
+    LobbyListRemove(&g_eaList, &g_eaHandle);
+    LobbyListUpdate(&g_eaList);
 }

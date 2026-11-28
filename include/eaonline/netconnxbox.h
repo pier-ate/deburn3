@@ -1,0 +1,48 @@
+// EA online SDK (DirtySock family): NetConn, the Xbox network connection module (.text 0x2151D0-0x215A30,
+// config/tu_split_eaonline.csv). Non-/GL C (tools/srcsets.py); the game declares a subset in include/cg1/netconn.h.
+#ifndef EAONLINE_NETCONNXBOX_H
+#define EAONLINE_NETCONNXBOX_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// periodic callback registered with NetConnIdleAdd: pData is the registered pointer, uTick the NetConnElapsed() time
+typedef void (NetConnIdleProcT)(void *pData, unsigned int uTick);
+
+int  NetConnStartup(const char *pParams);                                  // 0x2151D0
+int  NetConnQuery(const char *pAddr, void *pBuf, int iBufSize);            // 0x2152A0
+int  NetConnConnect(const void *pConfig, const char *pParams);             // 0x2153B0
+int  NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);        // 0x2155A0
+int  NetConnIdleAdd(NetConnIdleProcT *pProc, void *pData);                 // 0x215910 (-2 table full, -1 duplicate)
+int  NetConnIdleDel(NetConnIdleProcT *pProc, void *pData);                 // 0x215960 (-1 not registered)
+void NetConnIdle(void);                                                    // 0x2159B0 (runs every registered callback)
+void NetConnIdleReset(void);                                               // 0x215A10 (drops every callback)
+int  NetConnShutdown(unsigned int uFlags);                                 // 0x215790 (bit 1 keeps the stack up)
+int  NetConnClose(void);                                                   // 0x215530 (closes the socket, frees the buffer)
+
+// callees outside this module, named by address until their modules are decompiled
+void NetConnIdleProcDirty(void *pData, unsigned int uTick);                // 0x214FC0 (dirtynetxbox idle callback)
+int  NetConnAddrStatus(void);                                              // 0x221290
+int  NetConnHostStatus(int iHost);                                         // 0x214C20
+int  NetConnPlugStatus(void);                                              // 0x20F9AE
+int  __stdcall XNetCloseSocket(int hSock);                                 // 0x31AA8B (XDK, callee pops)
+void __stdcall XNetFreeBuffer(void *pMem);                                 // 0x339323 (XDK, callee pops; stand-in name)
+void DirtyNetInit(int iMode);                                              // 0x2208D0
+struct NetConnRefT;
+int  __fastcall NetConnXnetStart(int bNoSecure, int iUnused, struct NetConnRefT *pRef);   // 0x214CD0 (ecx = flag)
+int  __stdcall XNetStartupEx(int iParams);                                 // 0x31AF83
+void XNetCleanup(void);                                                   // 0x31B080
+void XNetSockCleanup(void);                                                // 0x339827
+void DirtyNetShutdown(void);                                               // 0x221250
+
+// not part of this module
+unsigned int NetConnElapsed(void);                                         // 0x243210 (millisecond tick)
+void *DirtyMemAlloc(int iSize);                                            // 0x1B9070 (game allocator)
+void  DirtyMemFree(void *pMem);                                            // 0x1FEDC0
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

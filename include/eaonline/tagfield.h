@@ -19,6 +19,11 @@ const char *TagFieldFind(const char *pRecord, const char *pName);               
 int TagFieldDelete(char *pRecord, const char *pName);                              // 0x213580 (ea1)
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField);                // 0x213280 (ea1: placeholder name)
 int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue);  // 0x213630
+int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags);   // 0x2136E0 (bits -> letters @A-Z0-3)
+
+int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue);   // 0x213970 (%-escapes, quotes)
+// copy the value pData into pBuf (at most iLength - 1 characters, % escapes decoded); pDefault when pData is 0
+int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault);    // 0x214040
 
 // readers: iDefval / uDefval when pData is 0
 int TagFieldGetNumber(const char *pData, int iDefval);                             // 0x213DA0 (decimal, optional sign)

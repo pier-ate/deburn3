@@ -10,6 +10,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     TagFieldCopyStr(g_eaTagBuf, 64, "x");
     TagFieldFind(g_eaTagBuf, "NAME");
     TagFieldDelete(g_eaTagBuf, "NAME");
+    TagFieldSetNumber(g_eaTagBuf, 64, "N", 5);
+    TagFieldSetFlags(g_eaTagBuf, 64, "F", 5);
     TagFieldGetNumber(g_eaTagBuf, 0);
     TagFieldGetFlags(g_eaTagBuf, 0);
     TagFieldGetAddress(g_eaTagBuf, 0);

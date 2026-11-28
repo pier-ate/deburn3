@@ -13,19 +13,38 @@ typedef struct XlUserEntryT     // 16 bytes (XlUserFn_210C40 divides by it)
     int aData[4];
 } XlUserEntryT;
 
-typedef struct XlUserRefT
+typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
 {
-    char aUnk0000[0x17A0];
+    char aUnk0000[0x1700];
+    char aStatus[0x80];         // +0x1700 the status record XlUserStatus builds
+    char aName[0x10];           // +0x1780 gamertag
+    char aServer[0x10];         // +0x1790 service id
     XlUserEntryT *pUsers;       // +0x17A0 the user table
-    int iPending;               // +0x17A4 set to 2 when the state becomes 2
+    int iPending;               // +0x17A4 the step XlUserUpdate runs next (1 start, 2 query, 3 connect)
     int iState;                 // +0x17A8 0..5 (XlUserGetState)
     int iError;                 // +0x17AC the result of the current state
+    int iIndex;                 // +0x17B0 index of the selected user
+    int iNetCfg;                // +0x17B4 the NetConnQuery result
+    unsigned int uTag;          // +0x17B8 the last NetConnStatus tag ('+isp', '-svc', ...)
+    unsigned int uTimeout;      // +0x17BC NetConnElapsed() deadline for the start step
+    unsigned char bFlag;        // +0x17C0
+    unsigned char bVoice;       // +0x17C1 the voice ban bit of the xuid
+    char aUnk17C2[2];
 } XlUserRefT;
 
+XlUserRefT *XlUserCreate(XlUserEntryT *pUsers);                   // 0x210940
+void XlUserDestroy(XlUserRefT *pRef);                             // 0x2109B0
+char *XlUserStatus(XlUserRefT *pRef, int iState);                 // 0x2109F0 (status record text)
+void XlUserUpdate(XlUserRefT *pRef);                              // 0x2107B0 (NetConn idle callback)
+int  XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord);   // 0x210A80
+XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState);      // 0x210BB0
 int  XlUserFn_210C40(XlUserRefT *pRef, XlUserEntryT *pEntry);   // 0x210C40 (index of pEntry in the table)
 int  XlUserGetError(XlUserRefT *pRef, int iState);              // 0x210C60 (4 unless iState is the current one)
 void XlUserSetState(XlUserRefT *pRef, int iState);              // 0x210C80
 int  XlUserGetState(XlUserRefT *pRef);                          // 0x210CB0
+
+// the helper 0x210710 takes the entry in EDI and the ref in ESI (a convention C cannot declare)
+void XlUserFn_210710(XlUserRefT *pRef, void *pCfg);
 
 #ifdef __cplusplus
 }

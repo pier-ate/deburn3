@@ -6110,3 +6110,12 @@ address,name,kind,convention,confidence,source,notes
 0x0021C2A0,LobbyListSetFilter,func,cdecl,likely,ea1,"EA online SDK; (list; a; b; filter callback) stores +0x20/+0x1C/+0x24, sets +0x08 when the list holds entries; name from include/cg1/lobbyclient.h (r3_cg1); src/eaonline/lobbylist.cpp MATCH"
 0x0036FC50,_TagField_aUpper,data,unsigned char[256],likely,ea1,EA online SDK .rdata: TagFieldFind's upper-case fold table (identity except a-z)
 0x0036FE70,_TagField_aFlagBit,data,signed char[256],likely,ea1,EA online SDK .rdata: TagFieldGetFlags' letter -> bit table (-1 = not a flag letter)
+0x00215910,NetConnIdleAdd,func,cdecl,likely,ea2a,"EA online SDK: (proc; data) adds to the 16-entry idle table at .bss 0x41CD58; -1 duplicate -2 full; src/eaonline/netconnxbox.cpp MATCH"
+0x00215960,NetConnIdleDel,func,cdecl,likely,ea2a,"EA online SDK: (proc; data) removes from the idle table, -1 if absent; MATCH"
+0x00215A10,NetConnIdleReset,func,cdecl,likely,ea2a,"EA online SDK: clears the idle table; MATCH"
+0x002107B0,XlUserUpdate,func,cdecl,likely,ea2a,"EA online SDK: XlUser idle callback (state machine pending 1 start / 2 query / 3 connect); NONMATCHING 68"
+0x00210710,XlUserFn_210710,func,usercall(edi=cfg;esi=ref),likely,ea2a,"EA online SDK: XlUser connect helper (NetConnClose; copy name to ref+0x1780; NetConnConnect); register convention C cannot declare"
+0x0041CD54,g_pNetConn,data,NetConnRefT *,likely,ea2a,"EA online SDK NetConn module state (0x7AC bytes, heap)"
+0x0041CD58,g_NetConn.aIdle,data,NetConnIdleT[16],likely,ea2a,"EA online SDK NetConn idle callback table"
+0x0041CD30,g_XlUserLastState,data,int,likely,ea2a,"EA online SDK XlUser: state of the last destroyed ref"
+0x0041CD34,g_XlUserLastTag,data,unsigned int,likely,ea2a,"EA online SDK XlUser: tag of the last destroyed ref"

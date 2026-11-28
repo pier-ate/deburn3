@@ -8,16 +8,20 @@
 extern "C" {
 #endif
 
-typedef int (*LobbyListSortT)(void *pList, void *pUser, const char *pA, const char *pB);
-typedef int (*LobbyListFilterT)(void *pList, void *pUser, const int *pEntry);
+// compare callback: (iSortA, iSortB, entry A data, entry B data), like qsort's
+typedef int (*LobbyListSortT)(int iSortA, int iSortB, void *pA, void *pB);
+// filter callback: (iFilterA, iFilterB, entry data); > 0 keeps the entry visible
+typedef int (*LobbyListFilterT)(int iFilterA, int iFilterB, void *pData);
 
-// the list header (fields the ea1 pilot reads; the rest unknown)
+// the list: a table of node pointers (node[0] = the entry's data, or the next free node while unused). The first
+// iCount table slots are the visible entries (sorted), up to iEntries the hidden ones (filtered out).
 typedef struct LobbyListT
 {
-    int aUnk00[2];
+    int iGrowA;                 // +0x00 growth sizing (first arg of LobbyListCreate, then its second)
+    int iGrowB;                 // +0x04 growth divisor
     int iSortPass;              // +0x08 bumped by LobbyListAdvance, set when the sort changes
     int iFilterPass;            // +0x0C bumped by LobbyListSetMode
-    int iUnk10;
+    int iSpare;                 // +0x10 free nodes / table slots left
     int iCount;                 // +0x14 entries shown (LobbyListCount)
     int iEntries;               // +0x18 entries held (LobbyListGet's bound)
     int iFilterB;               // +0x1C
@@ -26,8 +30,10 @@ typedef struct LobbyListT
     int iSortB;                 // +0x28
     int iSortA;                 // +0x2C
     LobbyListSortT pSort;       // +0x30
-    int aUnk34[3];
-    void ***pTable;             // +0x40 entry handles; *pTable[i] is entry i's record
+    int iUser34;                // +0x34 set by 0x21C3E0
+    void **pFree;               // +0x38 free node chain
+    void **pChain;              // +0x3C allocated node blocks (chained through word 0)
+    void ***pTable;             // +0x40 node table; **pTable[i] is entry i's data
 } LobbyListT;
 
 void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle);                                        // 0x21C180 (ea1: placeholder)
@@ -37,6 +43,16 @@ void  LobbyListSetSort(LobbyListT *pList, int iSortA, int iSortB, LobbyListSortT
 void  LobbyListSetFilter(LobbyListT *pList, int iFilterA, int iFilterB, LobbyListFilterT pFilter); // 0x21C2A0
 int   LobbyListAdvance(LobbyListT *pList, int bAdvance);                                           // 0x21C2D0
 int   LobbyListSetMode(LobbyListT *pList, int bAdvance);                                           // 0x21C2F0
+
+int   LobbyListCompare(LobbyListT *pList, void ***ppA, void ***ppB);                                // 0x21BFC0
+LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB);                                  // 0x21BFF0
+void  LobbyListDestroy(LobbyListT *pList);                                                          // 0x21C030
+void  LobbyListClear(LobbyListT *pList);                                                            // 0x21C070
+void **LobbyListAdd(LobbyListT *pList, void *pData);                                                // 0x21C0C0
+void  LobbyListNotify(LobbyListT *pList, int *pPrev, int iNew);                                     // 0x21C130
+void *LobbyListRemoveAt(LobbyListT *pList, int iIndex);                                             // 0x21C190
+void *LobbyListRemove(LobbyListT *pList, void **pNode);                                             // 0x21C200
+int   LobbyListUpdate(LobbyListT *pList);                                                           // 0x21C310
 
 #ifdef __cplusplus
 }

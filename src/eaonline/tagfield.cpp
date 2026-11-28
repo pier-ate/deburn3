@@ -142,6 +142,76 @@ int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc)
     return iLength - iLeft;
 }
 
+// the field name, then '=' (a null name clears the record: the game's behaviour)
+#define TAGFIELD_NAME(pOut, pRecord, pName)         \
+    if ((pName) == 0)                               \
+    {                                               \
+        *(pRecord) = '\0';                          \
+    }                                               \
+    else                                            \
+    {                                               \
+        int iName;                                  \
+        for (iName = 0; (pName)[iName] != '\0'; ++iName) \
+        {                                           \
+            *(pOut)++ = (pName)[iName];             \
+        }                                           \
+        *(pOut)++ = '=';                            \
+    }
+
+// FUNCTION: 0x00213630 _TagFieldSetNumber (NONMATCHING register allocation: the game keeps the output pointer in ECX, the
+// name pointer in EDX and the digit byte in CL; tried: pointer copy loop, index loop, array 0x118 / 0x120; best score 25)
+int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)
+{
+    char aField[0x120];
+    char *pOut = aField;
+    char *pDigits;
+
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    if (iValue < 0)
+    {
+        *pOut++ = '-';
+        iValue = -iValue;
+    }
+    pDigits = pOut + 31;
+    *pDigits = '\0';
+    while (iValue > 0)
+    {
+        *--pDigits = (char)((iValue % 10) + '0');
+        iValue /= 10;
+    }
+    if (*pDigits == '\0')
+    {
+        *--pDigits = '0';
+    }
+    while (*pDigits != '\0')
+    {
+        *pOut++ = *pDigits++;
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x002136E0 _TagFieldSetFlags (NONMATCHING not scored: same name-copy register allocation as TagFieldSetNumber)
+int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags)
+{
+    char aField[0x120];
+    char *pOut = aField;
+    const char *pLetter;
+
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    // bit n of iFlags -> letter n of "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"
+    for (pLetter = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"; (iFlags != 0) && (*pLetter != '\0'); ++pLetter)
+    {
+        if (iFlags & 1)
+        {
+            *pOut++ = *pLetter;
+        }
+        iFlags >>= 1;
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
 // FUNCTION: 0x00213DA0 _TagFieldGetNumber
 int TagFieldGetNumber(const char *pData, int iDefval)
 {
