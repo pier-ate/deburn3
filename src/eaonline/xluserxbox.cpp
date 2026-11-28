@@ -12,12 +12,12 @@ extern "C" {
 unsigned int g_XlUserLastTag;
 int g_XlUserLastState;
 
-// FUNCTION: 0x00210710 _XlUserFn_210710 (NONMATCHING the game's helper takes the config in EDI and the ref in ESI, a
-// convention C cannot declare; the body is the game's; best score not measured)
-void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
+// FUNCTION: 0x00210710 _XlUserFn_210710 (static: plain /O2 passes the config in EDI and the ref in ESI, ea3e)
+static void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
 {
     const char *pSrc;
     char *pDst;
+    int iResult;
 
     NetConnClose();
     pSrc = (const char *)pCfg + 8;
@@ -25,15 +25,30 @@ void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
     while ((*pDst++ = *pSrc++) != '\0')
     {
     }
-    if (NetConnConnect(pCfg, pRef->aServer) > 0)
+    iResult = NetConnConnect(pCfg, pRef->aServer);
+    if (iResult > 0)
     {
         pRef->iError = 2;
         pRef->iPending = 3;
     }
+    else
+    {
+        if (iResult == 0)
+        {
+            pRef->iState = 4;
+        }
+        else
+        {
+            pRef->uTag = '-svc';
+            pRef->iError = 3;
+            pRef->iIndex = 0;
+        }
+        pRef->iPending = 0;
+        pRef->bFlag = 0;
+    }
 }
 
-// FUNCTION: 0x002107B0 _XlUserUpdate (NONMATCHING the game keeps the flag, then 2, then 3 in EDI and has no EBP; ours adds
-// EBP for the constant 2; also calls the register-convention helper 0x210710 with a cdecl one; best score 68)
+// FUNCTION: 0x002107B0 _XlUserUpdate (the two flag tests as if / else if, not one `||`: ea3e's permuter run found it)
 void XlUserUpdate(XlUserRefT *pRef)
 {
     int iResult;
@@ -46,7 +61,11 @@ void XlUserUpdate(XlUserRefT *pRef)
         iFlag = 0;
         uTag = NetConnStatus('star', 0, 0);
         pRef->uTag = uTag;
-        if ((uTag == '+isp') || ((uTag & 0xff000000) == 0x2d000000))
+        if (uTag == '+isp')
+        {
+            iFlag = 1;
+        }
+        else if ((uTag & 0xff000000) == 0x2d000000)
         {
             iFlag = 1;
         }
@@ -161,8 +180,7 @@ char *XlUserStatus(XlUserRefT *pRef, int iState)
     return pStatus;
 }
 
-// FUNCTION: 0x00210A80 _XlUserFn_210A80 (NONMATCHING the game calls the register-convention helper 0x210710 (EDI = config,
-// ESI = ref) where ours pushes both; best score 24)
+// FUNCTION: 0x00210A80 _XlUserFn_210A80
 int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
 {
     char *pCfg;
@@ -196,13 +214,14 @@ int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
                 pRef->iPending = 3;
                 return 0;
             }
-            pRef->iError = 3;
-            if (iResult == 0)
+            else if (iResult == 0)
             {
+                pRef->iError = 3;
                 pRef->uTag = '-pin';
             }
             else
             {
+                pRef->iError = 3;
                 pRef->uTag = '-svc';
                 pRef->iIndex = 0;
             }

@@ -10,30 +10,33 @@ void DirtyMemFree(void *pMem);                  // 0x1B9050
 // 0x222AE0: qsort with a context pointer (comparator gets the context first)
 void EaSortCtx(void *pCtx, void *pBase, int iCount, int iSize, int (*pCmp)(LobbyListT *, void ***, void ***));
 
-// FUNCTION: 0x0021BEC0 _LobbyListGrow (NONMATCHING the game threads the iGrowB < 1 branch (cmp a,1; jl set2) and loads iGrowA after the idiv operands; tried: no local, local iBase, else-if (iBase < 1) -> 2; suspect: source clamp shape; best score 60) (static: the original passes the list in EBX)
+// FUNCTION: 0x0021BEC0 _LobbyListGrow (static: plain /O2 passes the list in EBX, ea3e; iGrowA clamped to 1, then the
+// common clamp to 2: the game's `cmp a,1; jl set2` is the threaded constant; the node loop indexes pBlock[iAdded])
 static int LobbyListGrow(LobbyListT *pList)
 {
     int iNodes;
     int iBytes;
     int iAdded;
-    int iSlots;
     void **pBlock;
-    void **pNode;
     void ***pTable;
 
-    int iBase = pList->iGrowA;
-
-    if (pList->iGrowB >= 1)
+    if (pList->iGrowB < 1)
     {
+        iNodes = pList->iGrowA;
+        if (iNodes < 1)
+        {
+            iNodes = 1;
+        }
+    }
+    else
+    {
+        int iBase = pList->iGrowA;
+
         iNodes = pList->iEntries * 100 / pList->iGrowB;
         if (iBase != 0)
         {
             iNodes = (iNodes + iBase) / 2;
         }
-    }
-    else
-    {
-        iNodes = iBase;
     }
     if (iNodes < 2)
     {
@@ -51,19 +54,14 @@ static int LobbyListGrow(LobbyListT *pList)
     pBlock[iNodes - 1] = (void *)-1;
     pList->pChain = pBlock;
 
-    iAdded = 1;
-    pNode = pBlock + 1;
-    while (*pNode == 0)
+    for (iAdded = 1; pBlock[iAdded] == 0; iAdded++)
     {
-        *pNode = pList->pFree;
-        pList->pFree = pNode;
-        pNode++;
-        iAdded++;
+        pBlock[iAdded] = pList->pFree;
+        pList->pFree = &pBlock[iAdded];
     }
 
-    iSlots = pList->iSpare + (iAdded - 1);
-    pList->iSpare = iSlots;
-    pTable = (void ***)DirtyMemAlloc((pList->iEntries + iSlots) * 8);
+    pList->iSpare += iAdded - 1;
+    pTable = (void ***)DirtyMemAlloc((pList->iEntries + pList->iSpare) * 8);
     if (pList->pTable != 0)
     {
         memcpy(pTable, pList->pTable, pList->iEntries * 4);

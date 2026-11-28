@@ -32,6 +32,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scratchfiles  # noqa: E402
+import srcsets  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FLAGS = "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
@@ -144,7 +145,9 @@ def main():
         open(path, "w", encoding="utf-8").write(head + assemble(ann, ann_re, body) + "\n\n" + tail)
         try:
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "harness.py"), path,
-                                *([drv] if os.path.exists(drv) else []), *extras, "--flags", FLAGS, "--show"],
+                                *([drv] if os.path.exists(drv) else []), *extras, "--flags", FLAGS, "--show",
+                                # ea3e: the copy under build/ lost the src/eaonline/ path srcsets.py keys on
+                                *(["--nogl-tu"] if srcsets.is_nogl_src(os.path.join(ROOT, "src", tu + ".cpp")) else [])],
                                capture_output=True, text=True, cwd=ROOT)
         finally:
             try:

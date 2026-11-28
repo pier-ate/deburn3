@@ -204,14 +204,16 @@ def link_dll(objs, support_obj, flags, outdir, extra=()):
     return dll, mapf
 
 
-def build(cases, flags, outdir):
+def build(cases, flags, outdir, nogl_tu=False):
     os.makedirs(outdir, exist_ok=True)
     try:
         # A file named *.nogl.cpp is compiled without /GL: a stand-in for non-LTCG code (RenderWare, CRT,
         # XDK libraries), which LTCG cannot see into (esc5: such callees count as alignment-needing, R7b).
         # ea1: so is a src TU of a non-/GL library (tools/srcsets.py NOGL_DIRS: src/eaonline/, the EA online SDK).
+        # ea3e: nogl_tu (--nogl-tu) = cases[0] is a scratch copy of such a TU (variants.py / stmtsweep.py copies
+        # under build/ have lost the src/eaonline/ path)
         objs = [compile_obj(case, flags.replace("/GL", "") if ".nogl." in os.path.basename(case)
-                            or srcsets.is_nogl_src(case) else flags,
+                            or srcsets.is_nogl_src(case) or (nogl_tu and i == 0) else flags,
                             os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
                 for i, case in enumerate(cases)]
         return link_dll(objs, build_support(outdir), flags, outdir, link_flags(cases))
@@ -604,12 +606,15 @@ def main():
                          "and direct callee, then a verdict line)")
     ap.add_argument("--data-verbose", action="store_true",
                     help="print every data-operand finding (also WRONG? and LIT), not only FLOAT/STR/WRONG")
+    ap.add_argument("--nogl-tu", action="store_true",
+                    help="compile the first case without /GL: a scratch copy of a non-/GL library TU (tools/srcsets.py; "
+                         "variants.py / stmtsweep.py pass it for src/eaonline/ copies, ea3e)")
     args = ap.parse_args()
 
     targets = find_targets(args.cases)
     rel = os.path.relpath(os.path.abspath(args.cases[0]), ROOT)
     outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__"))
-    dll, mapf = build(args.cases, args.flags, outdir)
+    dll, mapf = build(args.cases, args.flags, outdir, nogl_tu=args.nogl_tu)
     base, tva, text = pe_text(dll)
     syms = map_symbols(mapf)
     orig = Xbe(repo_paths.orig("default.xbe"))

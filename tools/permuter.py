@@ -173,7 +173,10 @@ class B3Adapter(Adapter):
             with capture_tool_output(logs):
                 # /w14701: C4701 (may be used uninitialised) at level 1, for the semantic guard; warnings don't
                 # change code generation (with /GL both C4700 and C4701 come from the link step)
-                obj = harness.compile_obj(src, FLAGS + UNINIT_FLAG, os.path.join(workdir, "case.obj"),
+                # ea3e: a non-/GL library TU (tools/srcsets.py, src/eaonline/) compiles without /GL, as in harness.py
+                # (the copy in workdir has lost the path srcsets keys on: decide from self.src)
+                tu_flags = FLAGS.replace("/GL", "") if harness.srcsets.is_nogl_src(self.src) else FLAGS
+                obj = harness.compile_obj(src, tu_flags + UNINIT_FLAG, os.path.join(workdir, "case.obj"),
                                           extra_includes=[self.include_dir])
                 t1 = time.perf_counter()
                 # link order as tools/progress.py: the TU first, then the driver, then the other stand-ins

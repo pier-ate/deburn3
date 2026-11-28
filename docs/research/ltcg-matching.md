@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 174 sections, 530 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 175 sections, 535 KB
 
 | # | Section | File |
 |---|---|---|
@@ -600,6 +600,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 582 | f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28) | this file |
 | 583 | f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28) | this file |
 | 584 | ea1: the EA online SDK is non-/GL code | this file |
+| 585 | ea3e: static helpers in non-/GL code get register conventions | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6434,4 +6435,59 @@ include/eaonline/ headers valid C too. A real `.c` build was not tried in ea1.
   0x213580); a scan that stops at the NUL of a string known to be non-empty (`for (p = s; *p; ++p); --p;`) is the
   game's `mov bl,[ecx+1]; inc ecx; test bl,bl` loop, `while (p[1]) ++p;` is not (TagFieldFind 0x2134B0);
 - open: TagFieldFind (score 2) keeps the two movzx table indices of `aUpper[*a] != aUpper[*b]` in edx/ebx swapped.
+
+## ea3e: static helpers in non-/GL code get register conventions
+
+**Rule.** VC 13.10 (`cl /O2`, no /GL) gives a `static` function whose address is never taken a custom register
+convention of its own inside one TU: any parameter can arrive in a register (EAX, ECX, EDX, EBX, ESI, EDI all seen), the
+rest on the stack, caller pops. This is plain per-TU code generation, not LTCG. So the register-parameter helpers of
+EA's online SDK (ea2a "Finding 1") do NOT mean the SDK used /GL; ea1's "every function plain cdecl" holds only for
+external functions. ea1's /GL failure was the other half: under /GL even *external* helpers (0x2135F0) get registers,
+the game's keep the stack.
+
+**Evidence.**
+- Minimal case build/agent_ea3e/t1.c, `cl /O2 /Ob1 /G6` without /GL: `static int Grow(ListT *)` called from two
+  exported functions takes the list in ESI; `static int Split(const char *, int, int *)` takes EDX / EDI / ESI; the
+  exported callers stay cdecl.
+- Making the helper `static` in its src TU, the body unchanged, moved its callers at once: XlUserFn_210710 0x210710
+  64 -> 45, XlUserUpdate 0x2107B0 68 -> 48, XlUserFn_210A80 0x210A80 25 -> 8 (the callers then matched with ordinary
+  source fixes). Final: 0x210710, 0x2107B0, 0x210A80, 0x214CD0, 0x2151D0, 0x21BEC0 MATCH (ea3e; tuscore --cmp on all
+  seven EA TUs: 6 gained, 0 lost).
+- (b) ruled out: every register helper's callers sit in its own module once the split is right (0x214CD0's only
+  caller 0x2151D0; 0x210710's 0x2107B0 / 0x210A80; 0x21BEC0's 0x21BFF0 / 0x21C0C0; 0x213000 / 0x213050 / 0x213230 are
+  called from tagfield only); none of them is called from game code or another module (not checked for all 433).
+- (c) ruled out: the bodies are ordinary compiler output (they match from C).
+
+**Consequences for EA (and any non-/GL library TU).**
+- A helper the game calls with registers is `static`, defined in the same TU as all its callers, and needs at least one
+  caller in the TU or it is dropped (the harness cannot target an unreferenced static). It cannot be declared in a
+  shared header or called from the driver.
+- A register helper whose caller lies in another provisional module means the split is wrong: 0x214CD0-0x214FC0
+  (NetConnXnetStart + six helpers using the NetConn ref's +0x7A4 / +0x7A5 flags, ESI / EAX register params) are
+  netconnxbox, not dirtynetxbox.
+- Parameter ORDER still matters although the registers do not follow it: arguments are evaluated right to left.
+  NetConnStartup 0x2151D0 (score 18) matched only with the helper declared `(pRef, bNoSecure)`: the flag (last
+  parameter, ECX) is computed first, from `strstr`, then pRef is pushed, so the pops of DirtyNetInit, strstr and the
+  helper merge into one `add esp, 0x10`. With `(bNoSecure, pRef)` pRef is pushed before strstr's arguments and each
+  call pops at once; a local for the flag gives the merged pop but computes it in EAX.
+- Which register a parameter gets follows the helper's body (its own register allocation), not the callers.
+
+**Matching notes from the same run.**
+- `if (a == K) x = 1; else if (b) x = 1;` and `if (a == K || b) x = 1;` differ in the later register use of a
+  constant (XlUserUpdate: the game's EDI holds the flag, then 2, then 3; with `||` ours adds EBP for 2).
+- Two else-arms that end with the same stores are hoisted above the branch by plain /O2 (`pRef->iPending = 0;
+  pRef->bFlag = 0;` in both): the game's duplicated tails come from one nested `else { if (r == 0) .. else ..; tail }`
+  (0x210710); the opposite in 0x210A80, where `else if (r == 0) { iError = 3; .. } else { iError = 3; .. }` matched and a
+  hoisted `iError = 3;` before `if (r == 0)` let the compiler return the known zero in EAX.
+- A clamp `if (n < 1) n = 1;` followed by `if (n < 2) n = 2;` shows as the threaded `cmp a,1; jl set2` (LobbyListGrow
+  0x21BEC0); a free-list loop over `pBlock[i]` keeps the node pointer and the cursor in two registers (`mov ecx, eax`),
+  a pointer loop does not; `p->field += k; use(p->field)` keeps the sum in a register where `t = p->field + k;
+  p->field = t` folds into an lea.
+
+**Tools.** tools/permuter.py, variants.py and stmtsweep.py build their scratch copies under build/, which lost the
+`/src/eaonline/` path tools/srcsets.py keys on, so they compiled EA TUs with /GL (a copy of tagfield.cpp: 0 / 9 at zero
+score with /GL, 6 / 9 without). Fixed: the permuter picks the flags from its source path; variants.py and stmtsweep.py
+pass the new `harness.py --nogl-tu` (compile the first case without /GL). A 240-s permuter run matched XlUserUpdate
+0x2107B0 (48 -> 0) in 1 s; NetConnStartup 0x2151D0 stayed at 18 for 240 s (the cause was the parameter order above,
+which the permuter does not mutate).
 

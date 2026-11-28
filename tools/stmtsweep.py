@@ -491,6 +491,9 @@ def score_variant(tag, text_full, body, new_body, src, cases, va, deadline):
         f.write(text_full.replace(body, new_body, 1))
     cmd = [sys.executable, os.path.join(ROOT, "tools", "harness.py"), copy, *cases[1:], "--flags", FLAGS, "--show",
            "--only", f"{va:#x}"]
+    import srcsets
+    if srcsets.is_nogl_src(src):     # ea3e: the copy under build/ lost the src/eaonline/ path srcsets.py keys on
+        cmd.append("--nogl-tu")
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, timeout=600)
         out = (r.stdout + r.stderr).splitlines()

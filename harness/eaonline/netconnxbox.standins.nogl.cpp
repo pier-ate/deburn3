@@ -23,7 +23,8 @@ void XNetCleanup(void) { g_eaSink = 7; }                             // 0x31B080
 void XNetSockCleanup(void) { g_eaSink = 8; }                         // 0x339827
 char *strstr(const char *pStr, const char *pFind) { return (char *)(pStr + (int)pFind); }   // 0x243BD0
 void DirtyNetInit(int iMode) { g_eaSink = iMode + 10; }              // 0x2208D0
-int __fastcall NetConnXnetStart(int bNoSecure, int iUnused, struct NetConnRefT *pRef) { return bNoSecure + 11; }   // 0x214CD0
+int __stdcall XNetStartup(void *pParams) { return (int)pParams + 11; }                    // 0x339722
+int __stdcall WSAStartup(unsigned short wVersion, void *pData) { return (int)pData + wVersion + 13; }   // 0x339739
 int __stdcall XNetStartupEx(int iParams) { return iParams + 12; }    // 0x31AF83
 void DirtyNetShutdown(void) { g_eaSink = 9; }                        // 0x221250
 

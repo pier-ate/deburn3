@@ -29,8 +29,9 @@ int  NetConnPlugStatus(void);                                              // 0x
 int  __stdcall XNetCloseSocket(int hSock);                                 // 0x31AA8B (XDK, callee pops)
 void __stdcall XNetFreeBuffer(void *pMem);                                 // 0x339323 (XDK, callee pops; stand-in name)
 void DirtyNetInit(int iMode);                                              // 0x2208D0
-struct NetConnRefT;
-int  __fastcall NetConnXnetStart(int bNoSecure, int iUnused, struct NetConnRefT *pRef);   // 0x214CD0 (ecx = flag)
+// NetConnXnetStart 0x214CD0 is `static` in src/eaonline/netconnxbox.cpp (flag in ECX: plain /O2's own convention, ea3e)
+int  __stdcall XNetStartup(void *pParams);                                 // 0x339722 (XDK, XNetStartupParams)
+int  __stdcall WSAStartup(unsigned short wVersion, void *pData);           // 0x339739 (XDK, WSADATA)
 int  __stdcall XNetStartupEx(int iParams);                                 // 0x31AF83
 void XNetCleanup(void);                                                   // 0x31B080
 void XNetSockCleanup(void);                                                // 0x339827

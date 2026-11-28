@@ -43,8 +43,8 @@ int  XlUserGetError(XlUserRefT *pRef, int iState);              // 0x210C60 (4 u
 void XlUserSetState(XlUserRefT *pRef, int iState);              // 0x210C80
 int  XlUserGetState(XlUserRefT *pRef);                          // 0x210CB0
 
-// the helper 0x210710 takes the entry in EDI and the ref in ESI (a convention C cannot declare)
-void XlUserFn_210710(XlUserRefT *pRef, void *pCfg);
+// the helper 0x210710 (config in EDI, ref in ESI) is `static` in src/eaonline/xluserxbox.cpp: plain /O2 gives a
+// TU-local function a register convention of its own (ltcg-matching.md "ea3e: static helpers in non-/GL code")
 
 #ifdef __cplusplus
 }

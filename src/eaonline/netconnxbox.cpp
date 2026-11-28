@@ -1,4 +1,5 @@
-// EA online SDK: NetConn, the Xbox network connection module (.text 0x2151D0-0x215A30, config/tu_split_eaonline.csv).
+// EA online SDK: NetConn, the Xbox network connection module (.text 0x214CD0-0x215A30, config/tu_split_eaonline.csv;
+// ea3e: 0x214CD0-0x214FC0 are its static helpers).
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
 #include "eaonline/netconnxbox.h"
 
@@ -62,9 +63,38 @@ typedef struct NetConnRefT
 // .bss 0x41CD54
 static NetConnRefT *g_pNetConn;
 
-// FUNCTION: 0x002151D0 _NetConnStartup (NONMATCHING the callee 0x214CD0 takes its flag in ECX and the pointer on the stack, a
-// convention C cannot declare (__fastcall puts pRef in EDX): ours pops each call's arguments at once and sets edx, the
-// game defers all pops to after 0x214CD0; tried: __fastcall with a dummy second argument; best score 20)
+typedef struct NetConnXnetParamsT     // XNetStartupParams (12 bytes)
+{
+    unsigned char cfgSizeOfStruct;
+    unsigned char cfgFlags;             // 1 = XNET_STARTUP_BYPASS_SECURITY
+    unsigned char aRest[10];
+} NetConnXnetParamsT;
+
+typedef struct NetConnWsaDataT { unsigned char aData[400]; } NetConnWsaDataT;   // WSADATA
+
+// FUNCTION: 0x00214CD0 _NetConnXnetStart (static: plain /O2 passes the flag in ECX and pRef on the stack, ea3e; the
+// parameter order (pRef, flag) is what NetConnStartup's code shows: arguments are evaluated right to left, so strstr
+// runs before pRef is pushed and all three calls' argument pops merge into one `add esp, 0x10`)
+static int NetConnXnetStart(NetConnRefT *pRef, int bNoSecure)
+{
+    NetConnXnetParamsT xnsp;
+    NetConnWsaDataT wsad;
+
+    memset(&xnsp, 0, sizeof(xnsp));
+    xnsp.cfgSizeOfStruct = sizeof(xnsp);
+    if (bNoSecure == 1)
+    {
+        xnsp.cfgFlags = 1;
+        pRef->bHost = 0;
+    }
+    if (XNetStartup(&xnsp) != 0)
+    {
+        return 0x80004005;      // E_FAIL
+    }
+    return (WSAStartup(0x202, &wsad) != 0) ? 0x80004005 : 0;
+}
+
+// FUNCTION: 0x002151D0 _NetConnStartup
 int NetConnStartup(const char *pParams)
 {
     NetConnRefT *pRef = g_pNetConn;
@@ -89,7 +119,7 @@ int NetConnStartup(const char *pParams)
     memset(pRef, 0, sizeof(NetConnRefT));
     DirtyNetInit(2);
     pRef->bHost = 1;
-    if (NetConnXnetStart(strstr(pParams, "-nosecure") != 0, 0, pRef) != 0)
+    if (NetConnXnetStart(pRef, strstr(pParams, "-nosecure") != 0) != 0)
     {
         return -3;
     }
