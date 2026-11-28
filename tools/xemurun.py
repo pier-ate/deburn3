@@ -56,6 +56,10 @@ KERNEL_EXPORTS = {95: "KeBugCheck", 96: "KeBugCheckEx", 49: "HalReturnToFirmware
 # NIC PHY reset in XNetStartup (6000 x 550 us stalls) took 44-67 s instead of 1.1 s: the "slow black boot".
 HOT_KERNEL_EXPORTS = {151: "KeStallExecutionProcessor"}
 VECTORS = {0x00: "#DE", 0x06: "#UD", 0x0D: "#GP", 0x0E: "#PF"}
+RACE_CLOCK = 0x60EA20      # the original's g_worldTime = g_raceClock.m_time (game-time events, agent 51)
+SWAP_WATCH = 0x4D1FDC      # g_game.idHi: CB3Game::Update 0x165F0 writes it first thing every Swap ...
+SWAP_WATCH_EIP = 0x1661D   # ... at 0x16617 (the stop reports the next instruction); other writers are ignored
+RW_SHOT_SETTLE_S = 0.3     # a game-time shot: the guest stopped, let xemu's window show the last flipped frame
 ERRCODE = {0x0D, 0x0E}
 
 
@@ -780,7 +784,11 @@ def main(argv=None):
                          "longer macro) or T (s from the start of the run); MEM = BASE[+0xOFF][@0xFIELD][/SIZE] as in "
                          "cursor steps (0xVA or map symbol; SIZE 1/2/4, default 4); VALUE int (0x ok). The guest is "
                          "halted, the old value logged, VALUE written with the GDB M packet and read back. Repeatable. "
-                         "E.g. --poke race+2:0x73B564=1 (the original's player numLaps: a 1-lap race)")
+                         "E.g. --poke race+2:0x73B564=1 (the original's player numLaps: a 1-lap race). "
+                         "Game time (agent 51): WHEN = [race+|stepN+]rS = race step S (the port's racestep), through a "
+                         "write watchpoint on the race clock; also for --poke-repeat (rS-rS1/PER: every PER steps, "
+                         "a pin), --peek (rS[-rS1/PER]), --seed-rng and --shot-at (rS/N/EVERY, EVERY in steps). See "
+                         "docs/research/emulator.md 'Game-time events'")
     ap.add_argument("--poke-repeat", action="append", default=[], metavar="WHEN0-T1/PERIOD:MEM=VALUE",
                     help="--poke repeated every PERIOD s from WHEN0 ([race+|stepN+]T0) to T1 (same base), e.g. "
                          "--poke-repeat race+5-1200/1:0x73B8A0/2=1 (the player's finishing place held at 1st, as the "
@@ -800,6 +808,9 @@ def main(argv=None):
                     help="(tools/porttest.py) a lossless PNG of the window named NAME.png in the run directory at "
                          "WHEN = [race+|stepN+]T; /N/EVERY takes N shots EVERY s apart as NAME.0.png .. (a window of "
                          "neighbouring frames); logged as 'NAMED SHOT NAME path'")
+    ap.add_argument("--snap-at", action="append", default=[], metavar="[stepN+]rS[+N]:0xVA:0xLEN:NAME",
+                    help="(game time, agent 51) save guest memory VA..VA+LEN to NAME.bin in the run directory at race "
+                         "step S (e.g. 0x3B2360:0x3A6CA0, the port script's `dump` range, to diff the two builds)")
     ap.add_argument("--stop-after-shots", action="store_true",
                     help="end the run once every --shot-at shot is taken")
     ap.add_argument("--mem-watch", action="append", default=[], metavar="SPEC",
@@ -1130,6 +1141,241 @@ def main(argv=None):
             else:
                 keyq += parse_key(k, 0.0)
         keyq.sort(key=lambda e: (e[0], e[2] is True))
+        # agent 51: game-time events (docs/research/emulator.md "Game-time events"). WHEN = [race+|stepN+]rS: race step
+        # S, the port's `racestep` (1/60 s steps of the world clock g_worldTime 0x60EA20 = g_raceClock.m_time since
+        # its last reset, port/platform/testscript.cpp). Events are run at the port script's own point: once per
+        # Swap, at the top of the next CB3Game::Update 0x165F0, before any of its simulation steps (and their pad
+        # polls) run. The stop is a write watchpoint on g_game.idHi 0x4D1FDC, which Update writes first thing (the
+        # per-Swap generator step, the write at 0x16617; other writers of it, the front end's picks, are told apart
+        # by their EIP). There the screen shows the frame the port's shot would take and a write lands before the next
+        # step. rS-rS1/PER repeats every PER steps up to S1 (--poke-repeat: a pin, written on every Swap as the
+        # port's `pin`; --peek: a log line every PER steps). A map build (MVP) has no such fixed point: there the
+        # race clock's own writes (once per step) stop the guest instead.
+        rev = []                                    # game-time events: dicts (kind, base, n0, n1, per, next, done ..)
+        # rS+N: N Swaps after the first Swap that saw race step S (the port's `frames N` after a `wait racestep>=S`;
+        # the clock stands still while paused, Swaps go on)
+        # stepK+fN: N Swaps after the Swap in which chain step K's anchor fired (the port's `frames N` after its
+        # `wait screen=..`), for a screen that comes after the race (a finish card, results)
+        RW_RE = re.compile(r"^(?:(race|step(\d+))\+)?(?:r(\d+)(?:\+(\d+))?|f(\d+))(?:-r?(\d+)/(\d+))?$")
+
+        def rwhen(w):
+            m = RW_RE.match(w)
+            if not m:
+                return None
+            base = int(m.group(2)) if m.group(2) else m.group(1)
+            if m.group(5) is not None:
+                if not isinstance(base, int) or m.group(6):
+                    raise SystemExit(f"game-time {w!r}: fN needs a stepK+ base and no range")
+                return {"base": base, "fn": int(m.group(5)), "n0": -1, "n1": -1, "per": 1, "next": -1, "off": 0,
+                        "done": False, "at": None}
+            n0 = int(m.group(3))
+            return {"base": base, "n0": n0, "off": int(m.group(4) or 0),
+                    "n1": int(m.group(6)) if m.group(6) else n0, "per": max(1, int(m.group(7) or 1)), "next": n0,
+                    "done": False, "at": None}
+
+        def rmem(rest, opt, p):
+            mm = re.match(r"(.+)=(-?(?:0x[0-9a-fA-F]+|\d+))$", rest)
+            if not mm:
+                raise SystemExit(f"bad {opt} {p!r}: want WHEN:MEM=VALUE")
+            va, sz = resolve_mem(mm.group(1))
+            return va, sz, int(mm.group(2), 0)
+        # --poke-repeat [race+|stepN+]T0-END/swap: written on EVERY Swap (the port's `pin`) from T0 s after the base
+        # until END = T1 s after it, or rS = race step S (r0: the clock's reset at the race load). For the front end
+        # before a race (no race step yet), e.g. the event-car RNG. (/step: the same.)
+        for p in list(a.poke_repeat):
+            m = re.match(r"^(?:(race|step(\d+))\+)?([0-9.]+)-(r\d+|[0-9.]+)/(?:swap|step):(.+)$", p)
+            if not m:
+                continue
+            a.poke_repeat.remove(p)
+            e = {"kind": "wpin", "base": int(m.group(2)) if m.group(2) else m.group(1), "t0": float(m.group(3)),
+                 "end": m.group(4), "done": False, "changed": 0, "writes": 0}
+            e["va"], e["sz"], e["val"] = rmem(m.group(5), "--poke-repeat", p)
+            rev.append(e)
+        for opt, lst, kind in (("--poke", a.poke, "poke"), ("--poke-repeat", a.poke_repeat, "pin")):
+            for p in list(lst):
+                w, _, rest = p.partition(":")
+                e = rwhen(w)
+                if e is None:
+                    continue
+                lst.remove(p)
+                e["kind"] = kind
+                e["va"], e["sz"], e["val"] = rmem(rest, opt, p)
+                e["changed"] = 0
+                rev.append(e)
+        for p in list(a.peek):
+            w, _, rest = p.partition(":")
+            e = rwhen(w)
+            if e is None:
+                continue
+            a.peek.remove(p)
+            mm = re.match(r"(.+?)(?::(\d+))?$", rest)
+            e.update(kind="peek", spec=mm.group(1), cnt=int(mm.group(2) or 4))
+            rev.append(e)
+        for p in a.snap_at:                         # --snap-at rS[+N]:0xVA:0xLEN:NAME -> NAME.bin in the run directory
+            mm = re.match(r"^(.+?):(0x[0-9a-fA-F]+):(0x[0-9a-fA-F]+):([\w.-]+)$", p)
+            e = rwhen(mm.group(1)) if mm else None
+            if e is None:
+                raise SystemExit(f"bad --snap-at {p!r}: want [stepN+]rS[+N]:0xVA:0xLEN:NAME")
+            e.update(kind="snap", va=int(mm.group(2), 16), len=int(mm.group(3), 16), name=mm.group(4))
+            rev.append(e)
+        for srng in list(a.seed_rng):
+            w, _, names = srng.partition("=")
+            e0 = rwhen(w)
+            if e0 is None:
+                continue
+            a.seed_rng.remove(srng)
+            tbl = json.load(open(RNG_STATES_JSON))
+            only = set(names.split(",")) if names else None
+            for ent in tbl["ours" if syms else "original"]:
+                if only is not None and ent["name"] not in only:
+                    continue
+                rva, _ = resolve_mem(ent["at"])
+                for off, val in zip((0, 4), (int(v, 0) for v in tbl["seed"][ent.get("seed", "default")])):
+                    rev.append(dict(e0, kind="poke", va=rva + off, sz=4, val=val, changed=0))
+        for p in list(a.shot_at):
+            # rS[+N]/COUNT/EVERY: COUNT shots EVERY Swaps apart (the port's `shot NAME COUNT EVERY` counts frames)
+            m = re.match(r"^((?:(?:race|step\d+)\+)?(?:r\d+(?:\+\d+)?|f\d+))(?:/(\d+)/(\d+))?:([\w.-]+)$", p)
+            if not m:
+                continue
+            a.shot_at.remove(p)
+            e = rwhen(m.group(1))
+            e.update(kind="shot", cnt=int(m.group(2) or 1), every=int(m.group(3) or 1), taken=0, name=m.group(4))
+            rev.append(e)
+        rclock = (syms.by_name.get("?g_worldTime@@3MA") if syms else None) or RACE_CLOCK
+        rwatch, rwatch_eip = (rclock, None) if syms else (SWAP_WATCH, SWAP_WATCH_EIP)
+        RW = {"armed": False, "cur": None, "seen": False, "stops": 0, "step": None}
+        # the watch is armed from the earliest base (None: at once; an fN event's step K needs it armed before K)
+        rw_bases = [(e["base"] - 1 or None) if e.get("fn") is not None else e["base"] for e in rev]
+        rw_first = None if None in rw_bases else min((b for b in rw_bases if isinstance(b, int)), default="race")
+
+        def rw_shots_done():
+            return all(e["done"] for e in rev if e["kind"] == "shot")
+
+        def rw_stop():
+            """A Swap ended (the original: the top of CB3Game::Update; a map build: a race clock write, where the
+            port's race step is the value the PREVIOUS write left). The guest is stopped: run every due event."""
+            raw = g.mem(rclock, 4)
+            nv = struct.unpack("<f", raw)[0] if raw and len(raw) == 4 else None
+            prev = RW["cur"]
+            reset = prev is not None and nv is not None and nv < prev
+            if reset and not RW["seen"]:
+                report(f"race clock reset ({prev:.3f} -> {nv:.3f}): race steps count from here", shot=False)
+            swap_mode = rwatch != rclock
+            if swap_mode and reset:
+                RW["seen"] = True
+            cur = nv if swap_mode else prev     # the clock as the port's script would read it now
+            RW["stops"] += 1
+            now_s = time.time() - t0
+            for e in rev:                       # /swap pins: every Swap inside their window
+                if e["kind"] != "wpin" or e["done"]:
+                    continue
+                b = poke_base([e["base"]])
+                if b is None or now_s < b + e["t0"]:
+                    continue
+                if e["end"].startswith("r"):
+                    over = RW["seen"] and cur is not None and int(cur * 60.0 + 0.5) >= int(e["end"][1:])
+                else:
+                    over = now_s > b + float(e["end"])
+                if over:
+                    e["done"] = True
+                    report(f"PIN/swap {e['va']:#x} done after {e['writes']} writes (the game had changed it "
+                           f"{e['changed']} times)", shot=False)
+                    continue
+                new = (e["val"] & ((1 << (8 * e["sz"])) - 1)).to_bytes(e["sz"], "little")
+                old = g.mem(e["va"], e["sz"])
+                rr = g.cmd(f"M{e['va']:x},{e['sz']:x}:" + new.hex())
+                if not e["writes"] or rr != "OK":
+                    report(f"PIN/swap {e['va']:#x}/{e['sz']}: {int.from_bytes(old, 'little') if old else '?'} -> "
+                           f"{e['val']}{'' if rr == 'OK' else ' WRITE FAILED: ' + str(rr)}", shot=False)
+                e["writes"] += 1
+                e["changed"] += old != new
+            rs = int(cur * 60.0 + 0.5) if RW["seen"] and cur is not None else None
+            RW["step"] = rs
+            if True:
+                for e in rev:
+                    if e["done"] or poke_base([e["base"]]) is None:
+                        continue
+                    k = e["kind"]
+                    s = rs
+                    if e.get("fn") is not None:
+                        # stepK+fN: the end of the N-th Swap after the one in which chain step K's anchor fired (the
+                        # port's `frames N` after a `wait screen=..`); no race step needed
+                        st = M.get("sstop", {}).get(e["base"])
+                        if st is None:
+                            continue
+                        due = st + 1 + e["fn"] + (e["every"] * e["taken"] if k == "shot" else 0)
+                        if RW["stops"] < due:
+                            continue
+                        s = rs if rs is not None else 0
+                    elif s is None:
+                        continue
+                    elif k in ("poke", "shot", "snap"):
+                        # rS+N: the first Swap at race step S starts the count; fire N Swaps later (shots: then
+                        # every EVERY Swaps)
+                        if e["at"] is None:
+                            if s < e["n0"]:
+                                continue
+                            e["at"] = RW["stops"]
+                        due = e["at"] + e["off"] + (e["every"] * e["taken"] if k == "shot" else 0)
+                        if RW["stops"] < due:
+                            continue
+                    if k == "pin" and s > e["n1"]:
+                        e["done"] = True
+                        report(f"PIN r{e['n0']}-r{e['n1']} {e['va']:#x} done: the game had changed it on "
+                               f"{max(0, e['changed'] - 1)} Swaps", shot=False)
+                    elif k in ("poke", "pin") and s >= e["next"]:
+                        # a pin: every Swap from r(n0) to r(n1) (also while the race clock stands, e.g. paused)
+                        new = (e["val"] & ((1 << (8 * e["sz"])) - 1)).to_bytes(e["sz"], "little")
+                        old = g.mem(e["va"], e["sz"])
+                        rr = g.cmd(f"M{e['va']:x},{e['sz']:x}:" + new.hex())
+                        if old != new:
+                            e["changed"] += 1
+                        if k == "poke" or not e.get("writes") or rr != "OK":
+                            report(f"{'POKE' if k == 'poke' else 'PIN'} r{s} {e['va']:#x}/{e['sz']}: "
+                                   f"{int.from_bytes(old, 'little') if old else '?'} -> {e['val']}"
+                                   f"{'' if rr == 'OK' else ' WRITE FAILED: ' + str(rr)}", shot=False)
+                        e["writes"] = e.get("writes", 0) + 1
+                        if k == "poke":
+                            e["done"] = True
+                    elif k == "peek" and s >= e["next"]:
+                        try:
+                            kbase, kpost = dump_post(e["spec"].lstrip("*"))
+                            kaddr = dump_symbol(kbase)
+                            if e["spec"].startswith("*"):
+                                kaddr = g.dword(kaddr)
+                            kaddr += kpost
+                            kb = g.mem(kaddr, 4 * e["cnt"]) or b""
+                            kv = [struct.unpack_from("<I", kb, 4 * i)[0] if len(kb) >= 4 * i + 4 else None
+                                  for i in range(e["cnt"])]
+                            report(f"PEEK r{s} {e['spec']} @{kaddr:#x}: " +
+                                   " ".join(f"{v:08x}" if v is not None else "????????" for v in kv), shot=False)
+                        except Exception as ex:  # noqa: BLE001 - diagnostics only
+                            report(f"PEEK r{s} {e['spec']}: {ex}", shot=False)
+                        while e["next"] <= s:
+                            e["next"] += e["per"]
+                        e["done"] = e["next"] > e["n1"]
+                    elif k == "snap":
+                        blob = g.mem(e["va"], e["len"]) or b""
+                        sp = os.path.join(rundir, e["name"] + ".bin")
+                        with open(sp, "wb") as f:
+                            f.write(blob)
+                        e["done"] = True
+                        report(f"SNAP r{s} {e['va']:#x}+{e['len']:#x} -> {os.path.relpath(sp, ROOT)} "
+                               f"({len(blob):#x} bytes)", shot=False)
+                    elif k == "shot":
+                        nm = e["name"] if e["cnt"] == 1 else f"{e['name']}.{e['taken']}"
+                        time.sleep(RW_SHOT_SETTLE_S)
+                        sp = screenshot(proc.pid, os.path.join(rundir, nm + ".png"))
+                        e["taken"] += 1
+                        e["done"] = e["taken"] >= e["cnt"]
+                        report(f"NAMED SHOT {nm} {os.path.relpath(sp, ROOT) if sp else 'FAILED'} (r{s})", shot=False)
+            if reset:
+                RW["seen"] = True
+            RW["cur"] = nv
+            if all(e["done"] for e in rev):
+                g.cmd(f"z2,{rwatch:x},4")
+                RW["armed"] = False
+                report(f"game-time events done ({RW['stops']} stops); watch removed", shot=False)
         pokes = []                                  # --poke: [base, T, va, size, value, done]; base None/"race"/step N
         for p in a.poke:
             m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+):(.+)=(-?(?:0x[0-9a-fA-F]+|\d+))$", p)
@@ -1261,6 +1507,8 @@ def main(argv=None):
                 M["cur"] += 1
                 M["hits"] = 0
                 M.setdefault("step_t", {})[M["cur"]] = base   # --poke stepN+T counts from here
+                if RW["armed"]:                     # stepN+fK game-time events count Swaps from here
+                    M.setdefault("sstop", {})[M["cur"]] = RW["stops"]
                 if M["cur"] == len(chain):
                     M["race_t"] = base          # --shots race+START:EVERY counts from here
                 report(f"macro step {M['cur']}/{len(chain)}: key clock starts: {st['spec']} hit #{st['n']}",
@@ -1418,6 +1666,21 @@ def main(argv=None):
                        f"{press or 'unreadable, read again'} (tap {M['ctries']}/{CURSOR_TRIES})", shot=False)
                 M["cnext"] = now + (chold if press else 0) + CURSOR_SETTLE_S
                 continue
+            if rev and not RW["armed"] and not all(e["done"] for e in rev) and \
+                    poke_base([rw_first if rw_first is not None else "race"]) is not None:
+                # game-time events: the per-Swap write watchpoint, from the earliest event's base step (give the
+                # events a base before the race load, so the clock's reset is seen: a race step counts from it)
+                r = halt()
+                if r is None:
+                    continue
+                rr = g.cmd(f"Z2,{rwatch:x},4")
+                raw = g.mem(rclock, 4)
+                RW["cur"] = struct.unpack("<f", raw)[0] if raw and len(raw) == 4 else None
+                RW["armed"] = True
+                report(f"game-time watch on {rwatch:#x}: {rr!r} (race clock now {RW['cur']}); {len(rev)} events",
+                       shot=False)
+                g.resume(r["eip"], bps)
+                continue
             pdue = next((p for p in pokes if not p[5] and poke_base(p) is not None
                          and time.time() - t0 >= p[1] + poke_base(p)), None)
             if pdue is not None:                # mvploop52: --poke, the guest halted as for a cursor read
@@ -1452,7 +1715,7 @@ def main(argv=None):
                 sp = screenshot(proc.pid, os.path.join(rundir, nm + ".png"))
                 sdue[5] += 1
                 report(f"NAMED SHOT {nm} {os.path.relpath(sp, ROOT) if sp else 'FAILED'}", shot=False)
-                if a.stop_after_shots and all(s[5] >= s[3] for s in named_shots):
+                if a.stop_after_shots and all(s[5] >= s[3] for s in named_shots) and rw_shots_done():
                     report("all named shots taken: --stop-after-shots", shot=False)
                     break
                 continue
@@ -1571,6 +1834,15 @@ def main(argv=None):
                 if val is not None:
                     on_anchor(("screen", val))
                 g.resume(eip, bps)
+                continue
+            if mw and RW["armed"] and abs(int(mw.group(1), 16) - rwatch) < 16:   # (a wider store reports its start)
+                if rwatch_eip is None or eip == rwatch_eip:     # (the front end's picks write idHi too)
+                    rw_stop()
+                g.resume(eip, bps)
+                if a.stop_after_shots and any(e["kind"] == "shot" for e in rev) and rw_shots_done() and \
+                        all(s[5] >= s[3] for s in named_shots):
+                    report("all named shots taken: --stop-after-shots", shot=False)
+                    break
                 continue
             if a.watch and "watch" in str(pkt):
                 report(f"WATCH {str(pkt)[:40]} eip={eip:#x} {where(eip)} " +

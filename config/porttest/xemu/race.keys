@@ -1,5 +1,7 @@
 # tools/porttest.py reference macro: menu.keys (NEW PROFILE without saving), then SINGLE EVENT > RACE > options >
-# car > the race (after the race-training video, ~128 s: run with --macro-timeout 200), RT from +2 s, pause at +31 s.
+# car > the race (after the race-training video, ~128 s: run with --macro-timeout 200). RT is held from 1.5 s after
+# the car's A (the training video, before the race loads), so every race step sees it whatever the wall clock; the
+# pause and the shots are game-time events of scenes.toml (agent 51: port-testing.md "Racing shots on game time").
 # Steps: 1-8 as menu.keys, 9 the main-menu cursor, 10 SELECT MODE, 11 SELECT OPTIONS, 12 SELECT CAR, 13 race start.
 @screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
 +1.23:a*0.30
@@ -25,7 +27,6 @@
 @screen=0x559390+0x2340:1    # step 11: SELECT OPTIONS C_vt_003ABF1C
 +3.50:a*0.10
 @screen=0x559390+0x2b8:1    # step 12: SELECT CAR C_vt_003AC044
++5.00:rt*400
 +3.50:a*0.10
 @0x1674b0:1    # step 13: race start (player-flow reset), after the race-training video
-+2.00:rt*28
-+31.00:start*0.10

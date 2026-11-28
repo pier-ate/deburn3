@@ -111,11 +111,11 @@ the scripts wait them out with `wait task=race timeout 12000`).
 |---|---|---|
 | boot | quick, full | intro skipped with A until `screen=+0x31E4` (title: shot 3 s after), START until `screen=+0x3184`, A until `+0x1810`, A until the box is up (`mem:0x55682A/2==1`), NO, the autosave box's cursor to YES, A until `screen=+0x0` (main menu: shot) |
 | driver_details | quick, full | DRIVER DETAILS (`+0x2F0`), per row 0-6 the cursor (0x559684) and a shot of the info panel; rows 0-4 A until `screenchanged` (page shot), B until `screen=+0x2F0` |
-| race | quick, full, options | SELECT MODE / OPTIONS / CAR (`+0x214`, `+0x2340`, `+0x2B8`), A until the screen leaves the car select, `task=race` (after the training video), race intro at `racestep>=60`, RT from step 120, HUD at step 1800 once `hud` (not in a crash camera), START until `pause`, the pause cursor to PC SETTINGS, each PC SETTINGS page (DISPLAY, GRAPHICS, AUDIO, CONTROLS, GAMEPLAY; B cancels), START until `nopause`, step 2700 |
+| race | quick, full, options | SELECT MODE / OPTIONS / CAR (`+0x214`, `+0x2340`, `+0x2B8`), A until the screen leaves the car select, RT held from there, `task=race` (after the training video), race intro at `racestep>=60`, HUD at step 540 (agent 51: was 1800 + `hud`), START until `pause`, the pause cursor to PC SETTINGS, each PC SETTINGS page (DISPLAY, GRAPHICS, AUDIO, CONTROLS, GAMEPLAY; B cancels), START until `nopause`, step 2700 |
 | pc_settings_fe | full | DRIVER DETAILS > SETTINGS > PC SETTINGS and its five pages (port only) |
 | crash | full | SELECT MODE cursor 3, JUNCTION SELECTION (`+0x3304`), car, `task=race`, the intro card (`+0xC14`), A until `+0xC0C`, A until `racestep>=30`, RT, `hudhidden`, the score (`+0xD90`), A to CRASH RESULTS, A to SAVE PROFILE |
-| road_rage | full | SELECT MODE cursor 2, options, car, `task=race`, the intro card, HUD at step 1800 |
-| split | full | `B3_PADS=2`: MULTIPLAYER, RACE, P1 / P2 SELECT CAR (A on pad 0 / pad 1), `task=split`, both pads on RT, split HUD at step 1200 (xemu: pad 2 by memory writes, agent 49 below) |
+| road_rage | full | SELECT MODE cursor 2, options, car, `task=race`, the intro card (A at race step 105), HUD at step 640 |
+| split | full | `B3_PADS=2`: MULTIPLAYER, RACE, P1 / P2 SELECT CAR (A on pad 0 / pad 1), both pads on RT, `task=split`, the card's A 40 frames after it, split HUD at step 540 (xemu: pad 2 by memory writes, agent 49 below) |
 | world_tour | full | (agent 49) `hdd = build/porttest/hdd/unlocked`: SELECT OPTION, LOAD PROFILE, 'Load successful' (`mem:0x55682C/4==0x10000`: one row), CRASH NAV globe / map / Silver Lake's events, SELECT A COMPACT (RACE), the intro card, `win_race`, the finish card, RACE RESULTS. Was agent 15's save `saved1` and a HUD shot (the pacing scene still uses saved1) |
 | face_off | full | (agent 49) the unlocked profile, the USA map's location cursor to LAKESIDE GETAWAY, FACE-OFF 1, `win_race`: YOU WON, FACE OFF RESULTS |
 | x_* | explore | discovery scripts (dumps, many shots); not part of a suite |
@@ -422,7 +422,7 @@ BURNOUT POINTS, +0xCE0 CRASH NAV.
 | Scene | Suites | Anchors and shots |
 |---|---|---|
 | grand_prix | full | gp_event (the list), gp1_intro (RACE GRAND PRIX targets), each race: `win_race` (force_finish, RT, until +0xD10), gp1_finish, gp1_standings, gp2_standings, gp3_finish, gp_final (FINAL STANDINGS), gp_autosave, gp_points |
-| eliminator | full | el_intro, `eliminated` from race step 240, el_finish (ELIMINATED, 6th), el_results (ELIMINATOR RESULTS) |
+| eliminator | full | el_intro, `eliminated` from race step 240, (agent 51) AI racer 1 lapped at step 480 (`el_lap`), el_finish (ELIMINATED), el_results (ELIMINATOR RESULTS) |
 | burning_lap | full | bl_event, bl_intro (medal times), bl_finish (gold, 0:00.03), bl_results |
 | unlock_gen | gen | the generator (`porttest.py unlock`); shots created / unlocked / autosaved |
 
@@ -555,13 +555,100 @@ and killing the process during a save (pc-port-gaps.md "Testing" 4: atomic write
 **12/12 runs PASS, 93 EXACT / 39 CLOSE / 29 KNOWN, 0 FAIL**, 80 s. No port bug showed in the new screens (no trap,
 crash or wrong picture against the original).
 
+## Racing shots on game time (agent 51, 2026-11-28)
+
+The racing shots against the original were KNOWN because the original's keys ran on the wall clock and the port's on
+game steps: race/race_hud, pause, road_rage/rr_hud, split/split_hud, crash/crash_score, eliminator/el_finish,
+el_results showed another moment of the race (traffic, places, takedowns). Now both sides do the same thing on the
+same game step, and five of the seven are real comparisons.
+
+### Mechanism
+
+1. **xemurun game-time events** (emulator.md "Game-time events"): pokes, pins, peeks, memory snapshots and shots at
+   a race step (`rS`, the port's `racestep`), N Swaps after one (`rS+N`), or N Swaps after a chain anchor's Swap
+   (`stepK+fN`, the port's `frames N` after `wait screen=`). The guest is stopped once per Swap at the top of
+   CB3Game::Update (a write watchpoint on g_game.idHi 0x4D1FDC): the point where the port's script runs, so a write
+   lands before the next step's pad poll and a shot shows the frame the port's shot shows (xemu displays a Swap's
+   frame two Swaps late: the xemu shot specs are +2). porttest's `[scene.xemu] pokes` take the same forms
+   (`step12+r540+4`, `step13+f120`, `step12+r530-r99999/1`, `step12+0.3-r0/swap`).
+2. **One simulation step per Swap on the original** (`fixed_steps`, both sides: stepSaver 0x4D5390 = 0, so
+   CFrameTimer::Update returns the minimum steps, as the port's virtual clock does; the port is unchanged by it).
+   Without it a slow xemu runs two steps on some Swaps and the per-Swap code (g_feRandom, the sound service's
+   generators, the crash cameras' Tick) runs a different number of times per step.
+3. **The event cars' generator** (`fe_rng` / `xemu_fe_rng`). g_feRandom 0x4D1FD8 (= g_game.idLo / idHi) is stepped
+   once per Swap from boot on, and CEventCars::PickRandomCars 0x5FFD0 picks the rivals' cars and colours from it at
+   the car select's A: on the original its state there followed the wall clock of every menu before, so race cars 1,
+   2 and 5 were already 4 cm apart at race step 1 (a different car model sits at another height and length). It is
+   pinned through the car select and the load on both sides; xemurun's pin is written after Update's own step of it,
+   so the original's pin holds the stepped value (0x2BC0D43E / 0x2E7AAB36 for the port's 0xFD462907 / 0x02B9D6F8).
+   The other generators (B3_RNGLOG's columns, the same addresses peeked in xemu) are equal at race steps 60-600:
+   g_aiRandom, g_trafficRandom, g_fxRng, g_trailRng, g_random64ACE8, the music / DSP ones; g_rand4A1BE0 (seeded from
+   GetSystemTime: the music shuffle and the sound player's jitter) and g_random40FBB8 (g_soundMgr) differ, audio
+   only. B3_RNGLOG's `scrape` column reads 0 in the port: the port's g_scrapeRandom is not at the Xbox address
+   0x460768 (deburn3.map: .bss 0xA3EE70, sparks.cpp's own), a column of the log, not a game difference.
+4. **The inputs**: RT is held from before the race clock starts on both sides (the port's `hold rt 0` right after
+   the car select's A; xemu: the keyboard's RT during the training video, or a pad write at `r0`), so every race step
+   sees it whatever the wall clock. The presses that matter after that (the pause's START, the intro cards' A, the
+   finish card's A) are made on pad 1 **in memory** in xemu (`xemu_pad1_mem`: port 0 takes pad 2's stand-in handle,
+   then wButtons / A / RT are pokes on the port's Swaps).
+5. **Shots inside the window where both builds still drive the same race** (below): race_hud at race step 540 (was
+   ~1964), rr_hud at 640 (the card's A at 105), split_hud at 540, and the Eliminator's elimination forced early:
+   AI racer 1 (racers[1] 0x73F190, its CRaceProgress at +0x10D0 like the player's) gets the force_finish gate for two
+   Swaps at race step 480 (`el_lap`), laps at once, and the mode's lap end removes the unique last, the player held
+   at lap -5: ELIMINATED at race step ~482 instead of after ~100 s.
+
+### How far the two builds agree
+
+Every race car's position, both sides, the same script (`--peek stepK+rS-rS1/P:*0x73A1A8@0x40:3`, racers[i]; the
+port's `--env B3_STATELOG=6 --env B3_STATELOG_V=1`, compared per race step):
+- original vs original (two xemu runs at once, swap stops): bit-identical at every 6th step up to step 1000;
+- port vs original: identical at step 60; AI cars 1 and 3 0.5 mm apart at step 120, 1-7 cm by step 540 (the other
+  three still < 1 mm, car 0 identical); car 0 0.4 mm at 600, 0.36 m at 660, then metres (a contact amplifies it).
+- The first difference is in the cars' orientation matrices while they settle on the grid (race step 80, the low
+  bits of car 1's rotation rows: `--snap-at` of the data range vs the port's `dump`, diffed dword by dword), not in a
+  generator or an input. Likely cause (not proven): the game's fast normalise uses the SSE `rsqrtss` estimate
+  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, world_004.cpp), whose low bits are the CPU's own:
+  QEMU computes it exactly (1/sqrt), the port gets the host CPU's estimate, and a real Xbox its Pentium III's; the
+  port's other float code (another compiler) adds its own last-bit differences. Shots after ~10 s of driving
+  therefore cannot match, whatever the timing.
+
+### Results
+
+`run --full --against both --exe build/port/deburn51.exe` (= the main checkout's deburn3.exe of 2026-11-27, no port
+code changed): **12/12 PASS, 94 EXACT / 44 CLOSE / 23 KNOWN, 0 FAIL** (before, the same exe and references:
+91 / 39 / 31).
+
+| Shot | Before (vs xemu) | After | Mechanism / why it stays KNOWN |
+|---|---|---|---|
+| race/race_hud | KNOWN mad 42.1, over 49 %, tile 105 | **CLOSE** 7.9 / 4.7 % / 39.0 | race step 540, shots +2 Swaps |
+| race/pause | KNOWN 37.9 / 38 % / 109 | **CLOSE** 5.3 / 2.6 % / 34.1 | START written on the port's Swap (`r540+4`); the menu column is masked (`xemu_masks`): the port's PC SETTINGS row centres the list half a row higher |
+| road_rage/rr_hud | KNOWN 35.8 / 41 % / 118 | **CLOSE** 7.7 / 4.4 % / 41.3 | the card's A at race step 105 (pad write), the shot at 640 |
+| eliminator/el_finish | KNOWN 30.9 / 32 % / 104 | **CLOSE** 9.5 / 7.0 % / 31.5 | early elimination (`el_lap`), card A presses in memory, `stepK+fN` shots |
+| eliminator/el_results | KNOWN 31.8 / 34 % / 85 | **CLOSE** 6.9 / 2.9 % / 24.7 | the same |
+| split/split_hud | KNOWN 41.1 / 48 % / 92 | KNOWN 12.2 / 10 % / 56.1 | the same moment in both halves; the original's P2 view has a dust / smoke cloud around P1's car ahead that the port does not draw: a port drawing difference or the millimetre drift deciding a wall contact (open) |
+| crash/crash_score | KNOWN 37.0 / 37 % / 128 | KNOWN 32.1 / 36 % / 98 | both reach the score screen on the same race step (1672), but the crash itself differs (CRASH $ 92,768 port / 84,074 original, 12 vehicles both): it comes ~12 s into the event, past the window above |
+| crash/crash_intro (also on game time now) | CLOSE 11.1 | CLOSE 7.2 | the card's shots `step14+f122` |
+
+`determinism` on the five scenes: 28 EXACT, 9 CLOSE at mad 0.00 (race's shots from race_hud on: a few pixels of the
+intro's render noise carried on), the 3 intro KNOWN; 0 FAIL.
+
+The scenes' scripts changed (race, road_rage, split, crash, eliminator): their baselines must be recorded again
+(`porttest.py baseline --scene race --scene road_rage --scene split --scene crash --scene eliminator`) and their
+xemu references captured again (`porttest.py xemu --scene ... --port 1341`), ~4 min each (eliminator ~1.5 min).
+Their intro shots (agent 50's race_intro, rr_card, rr_intro, el_intro, car selects) are untouched as specs but show
+other rival cars now (the pinned generator). The xemu eliminator capture stalled once at the event list's cursor
+(agent 46's known flake: the map's zoom not ready); the rerun passed.
+
+Tools: `porttest.py run --env K=V` (test aids for a diagnostic run, e.g. `B3_RNGLOG=1`, `B3_STATELOG=6
+B3_STATELOG_V=1`); the xemu capture finds an `hdd` image under the main checkout from a worktree (input_dir).
+
 ## What is left
 
 - ~~xemu references for split screen (xemurun binds one keyboard pad) and World Tour from a progressed profile~~
   (agent 49: split by in-guest pad-2 writes; World Tour from the unlocked profile.)
-- The original's inputs run on the wall clock, so race / crash moments never line up with the port's; those shots
-  are KNOWN. Pinning the original to game time (keys on g_worldTime through `--poke`-style halts, `--seed-rng`) would
-  make race HUD comparisons meaningful.
+- ~~The original's inputs run on the wall clock, so race / crash moments never line up with the port's~~ (agent 51:
+  game-time events, above). Left: the two builds drive the same race for ~10 s only (the float drift above); split's
+  dust cloud; the crash. A port aid computing `rsqrtss` exactly (as QEMU does) would test the drift hypothesis.
 - Save safety: killing the process at each step of a save (the round trip and damaged files: agent 49, `saves`), a
   release smoke test with the save / settings folders byte-checked, a `--bug-report` bundle (pc-port-gaps.md
   "Testing" 4, 6, 7).

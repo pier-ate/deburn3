@@ -259,6 +259,14 @@ poke 0x44CEEE/1 3
 # 0x18E050: finished, place = ++g_raceState+8 = 1st. Pinned (written after every Swap; in xemu every 0.5 s) because
 # the race set-up writes the racer's fields; harmless before GO (state 0 never checks the gate).
 force_finish = """
+use force_gate
+pin 0x73B534 0x559580
+pin 0x73B57C 0
+pin 0x73B580 0
+pin 0x73B564 1
+"""
+# the gate itself (sphere + CScoreGateRef 0x559580 in the CHEATS screen's memory), shared by force_finish / el_lap
+force_gate = """
 pin 0x559560 0xC9742400
 pin 0x559564 0
 pin 0x559568 0xC9742400
@@ -269,10 +277,16 @@ pin 0x559578 0x3F800000
 pin 0x55957C 0
 pin 0x559580 0x559560
 pin 0x559584 0
-pin 0x73B534 0x559580
-pin 0x73B57C 0
-pin 0x73B580 0
-pin 0x73B564 1
+"""
+# (agent 51) Eliminator's first elimination forced early: AI racer 1 (racers[1] = 0x73F190, its CRaceProgress at
+# +0x10D0 = 0x740260 with the player's layout) gets the everywhere-gate as its lap gate (+0x294 0x7404F4, split
+# counters +0x2DC / +0x2E0 = 0x74053C / 0x740540 at 0) for a few Swaps after GO: it laps at once, the mode's lap end
+# (C_vt_003A9D50::V26 0x24E30) removes the unique last by lap, the player held at lap -5 (eliminated). The card then
+# comes ~8 s into the race instead of ~100 s, inside the window where both builds still drive the same race.
+el_lap = """
+pin 0x7404F4 0x559580
+pin 0x74053C 0
+pin 0x740540 0
 """
 
 # boot with the unlocked profile on the HDD (build/porttest/hdd/unlocked, `porttest.py unlock`): SELECT OPTION >
@@ -359,6 +373,36 @@ poke 0x4AE23A/1 0
 xemu_pad2_rt = """
 poke 0x4AE241/1 255
 """
+# Pad 1 (port 0, 0x4AE20C) on the ORIGINAL driven by memory writes too (agent 51): the same stand-in handle as pad 2,
+# so XInputGetState leaves port 0's m_input alone and the writes below are what the game reads. The keyboard pad's
+# presses land on whatever frame xemu's USB polling gives them; a write made at the top of CB3Game::Update (xemurun
+# game-time events) lands on the same Swap as the port script's press. Taken over a little before the first press:
+# m_input keeps the keyboard's last state (RT held) until then. wButtons 0x4AE218 (START 0x10), A 0x4AE21A, RT 0x4AE221.
+xemu_pad1_mem = """
+pin 0x4AE26C 0x4AE24C
+pin 0x4AE274 0x30
+pin 0x4AE210 0x4AE1C9
+pin 0x4AE20C 2
+"""
+xemu_pad1_a_down = """
+poke 0x4AE21A/1 255
+"""
+xemu_pad1_a_up = """
+poke 0x4AE21A/1 0
+"""
+xemu_pad1_rt = """
+poke 0x4AE221/1 255
+"""
+xemu_pad1_rt_up = """
+poke 0x4AE221/1 0
+"""
+xemu_pad1_start_down = """
+poke 0x4AE218/2 0x10
+poke 0x4AE221/1 0
+"""
+xemu_pad1_start_up = """
+poke 0x4AE218/2 0
+"""
 
 # the race is running: force the player's finish (force_finish), RT held, until the finish card (+0xD10)
 win_race = """
@@ -403,6 +447,45 @@ timeout 6000
 mark race
 wait racestep>=60
 shot race_intro 3 2
+"""
+# the same with the accelerator held from the car select's A on (agent 51, "Racing shots on game time"): the race's
+# every step sees RT on both sides (the original's key is down before the race loads, so its wall-clock timing does
+# not matter), and the frame timer runs one step per Swap (fixed_steps) as the port's virtual clock does
+race_start_rt = """
+use fixed_steps
+use fe_rng
+press a until screen!=+0x2B8 every 150
+hold rt 0
+timeout 12000
+wait task=race
+unpin 0x4D1FD8
+unpin 0x4D1FDC
+timeout 6000
+mark race
+wait racestep>=60
+shot race_intro 3 2
+"""
+# CFrameTimer's mode (g_frameTimer 0x4D5338 +0 = g_game.stepNormal 3 -> stepSaver, written every frame; 0 = always
+# the minimum steps: CFrameTimer::Update 0x1B58E0): stepSaver 0x4D5390 = 0 makes the original run one simulation step
+# per Swap (two in the 30 Hz mode) whatever its speed in xemu, as the port's virtual clock does; the port is
+# unchanged by it
+fixed_steps = """
+poke 0x4D5390 0
+"""
+# The front end's random generator g_feRandom 0x4D1FD8 (= g_game.idLo / idHi +0x2AE38; CB3Game::Update 0x165F0
+# steps it once per Swap from boot on) picks the rival cars and their colours at the car select's A
+# (CEventCars::PickRandomCars 0x5FFD0) and the loading hints: on the original its value there follows the
+# wall clock of every menu before, so the rivals differed run to run (race cars 1, 2 and 5 already 4 cm apart at race
+# step 1). Pinned through the car select and the load on both sides: the port's pin is written after the Swap and
+# stepped once by the next Update before the menu runs; xemurun's /step pin is written at the race clock's write,
+# after that step, so the original's pin holds the stepped value (xemu_fe_rng): the picks see the same state.
+fe_rng = """
+pin 0x4D1FD8 0xFD462907
+pin 0x4D1FDC 0x02B9D6F8
+"""
+xemu_fe_rng = """
+pin 0x4D1FD8 0x2BC0D43E
+pin 0x4D1FDC 0x2E7AAB36
 """
 race_drive = """
 wait racestep>=120
@@ -619,8 +702,11 @@ press a until screen=+0x2B8 every 120       # SELECT CAR (C_vt_003AC044)
 wait phase=5
 frames 180
 shot car_select 3 24
-use race_start
-use race_drive
+use race_start_rt
+wait racestep>=540
+mark race_hud
+shot race_hud 3 2
+release all
 press start until pause every 60
 wait phase=5
 frames 120
@@ -645,19 +731,31 @@ race_intro = "the intro fly-by is not repeatable run to run (state noise in its 
 [scene.xemu_known]
 car_select = "the turntable's angle and the title's slide-in follow the clock (agent 27: 'turntable angle = timing')"
 race_intro = "the intro fly-by camera is clock-driven: another moment than the port's frame"
-race_hud = "a different moment of the race (xemu keys run on the wall clock): traffic, rivals and the car's place differ"
-pause = "the port's pause menu has the PC SETTINGS row (by design) and the race behind it is at another moment"
+[scene.xemu_masks]
+# the port's pause menu has the PC SETTINGS row (by design): the list is centred on its rows, so every row sits half
+# a row higher than the original's; the menu column is masked, the race behind it is compared
+pause = [[30, 140, 270, 200]]
+# race_hud / pause on game time (agent 51, port-testing.md "Racing shots on game time"): the original runs one step
+# per Swap (fixed_steps), the rivals are picked from the same generator state (fe_rng / xemu_fe_rng), RT is held
+# from before the race load, and the shots and the pause press are xemurun game-time events (rS+N: N Swaps after
+# the first Swap at race step S, where the port's `wait racestep>=S` fires; the port's pause shots are 175 / 199 /
+# 223 frames after its race_hud mark). xemu shows a Swap's frame two Swaps later: +2 on the shots.
 [scene.xemu]
 keys = "config/porttest/xemu/race.keys"
 timeout_s = 420
 args = ["--macro-timeout", "200"]
+pokes = [{ when = "step1+2", macro = "fixed_steps" },
+         { when = "step12+0.3-r0/swap", macro = "xemu_fe_rng" },
+         { when = "step12+r530-r99999/1", macro = "xemu_pad1_mem" },
+         { when = "step12+r540+4", macro = "xemu_pad1_start_down" },
+         { when = "step12+r540+10", macro = "xemu_pad1_start_up" }]
 [scene.xemu.shots]
 se_mode = "step10+3.0/3/0.4"
 se_options = "step11+3.0/3/0.4"
 car_select = "step12+3.0/3/0.4"
 race_intro = "step13+1.0/3/0.05"
-race_hud = "step13+30.0/3/0.05"
-pause = "step13+34.0/3/0.4"
+race_hud = "step12+r540+2/3/2"
+pause = "step12+r540+177/3/24"
 
 [[scene]]
 name = "crash"
@@ -673,9 +771,14 @@ shot junction 3 24
 press a until screen=+0x2B8 every 120
 wait phase=5
 frames 120
+use fixed_steps
+use fe_rng
 press a until screen!=+0x2B8 every 150
+hold rt 0                                   # (agent 51) RT from before the load, as the original's keyboard RT
 timeout 12000
 wait task=race                              # after the CRASH TRAINING video (a fresh profile's first crash)
+unpin 0x4D1FD8
+unpin 0x4D1FDC
 timeout 6000
 wait screen=+0xC14                          # the junction's intro card (C_vt_003AC00C)
 frames 120
@@ -685,7 +788,6 @@ wait screen=+0xC0C
 mark crash
 frames 30
 press a until racestep>=30 every 120
-hold rt 0
 wait racestep>=600
 shot crash_drive 3 2
 mark crash_wait
@@ -706,18 +808,29 @@ shot crash_results2 1
 [scene.xemu_known]
 se_mode_crash = "the backdrop movie behind SELECT MODE is at another frame (the menu text matches)"
 crash_drive = "not captured on the original"
-crash_score = "the score tally and the replay camera run on the clock: another moment / another crash"
-crash_results = "the crash's result differs (another crash on the original: the inputs run on the wall clock)"
+crash_score = "another crash: on game time both builds reach the score screen on the same race step (1672), but the crash comes ~12 s into the event, after the two builds' physics have drifted apart (port-testing.md 'Racing shots on game time': CRASH $ 92,768 port / 84,074 original, 12 vehicles both); the tally and the wreck camera follow it"
+crash_results = "the same crash difference (CLOSE so far: the layout matches, only the CRASH $ differs)"
+# (agent 51) the crash on game time: fixed steps, RT from before the load, the junction card's A, the start's A and
+# CRASH RESULTS' A written on the port's Swaps (pad 1 in memory, stepK+fN after the screens' anchors), the shots
+# 2 Swaps late (xemu's display); crash_results counts from its own screen (+0xD28: the port's 150 frames from the
+# loading fader = +23 after it)
 [scene.xemu]
 keys = "config/porttest/xemu/crash.keys"
 timeout_s = 480
 args = ["--macro-timeout", "200"]
+pokes = [{ when = "step1+2", macro = "fixed_steps" },
+         { when = "step13+0.3-r0/swap", macro = "xemu_fe_rng" },
+         { when = "step13+r0-r99999/1", macro = "xemu_pad1_mem" },
+         { when = "step14+f168", macro = "xemu_pad1_a_down" }, { when = "step14+f174", macro = "xemu_pad1_a_up" },
+         { when = "step15+f30", macro = "xemu_pad1_a_down" }, { when = "step15+f36", macro = "xemu_pad1_a_up" },
+         { when = "step16+f0", macro = "xemu_pad1_rt_up" },
+         { when = "step16+f168", macro = "xemu_pad1_a_down" }, { when = "step16+f174", macro = "xemu_pad1_a_up" }]
 [scene.xemu.shots]
 se_mode_crash = "step11+1.0/1/0"
 junction = "step12+3.0/3/0.4"
-crash_intro = "step14+2.0/3/0.4"
-crash_score = "step16+2.0/3/0.4"
-crash_results = "step17+2.5/3/0.4"
+crash_intro = "step14+f122/3/24"
+crash_score = "step16+f122/3/24"
+crash_results = "step17+f25/3/24"
 
 [[scene]]
 name = "road_rage"
@@ -732,19 +845,24 @@ frames 120
 press a until screenchanged every 120
 wait phase=5
 frames 120
+use fixed_steps
+use fe_rng
 press a until screenchanged every 120
+hold rt 0                           # (agent 51) RT from before the load, as the original's keyboard RT
 timeout 12000
 wait task=race
+unpin 0x4D1FD8
+unpin 0x4D1FDC
 timeout 6000
 frames 300
 shot rr_card 1
-press a until racestep>=30 every 150 tries 6   # the intro card (medal targets), if it waits
+wait racestep>=105                  # the intro card (medal targets) waits for A: pressed on a race step, which the
+press a                             # original's memory-written A (xemu_pad1_a_down) hits on the same Swap
 mark road_rage
 wait racestep>=60
 shot rr_intro 3 2
-wait racestep>=120
-hold rt 0
-wait racestep>=1800
+wait racestep>=640
+mark rr_hud
 shot rr_hud 3 2
 """
 [scene.masks]
@@ -753,15 +871,21 @@ shot rr_hud 3 2
 rr_card = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
 rr_intro = "the intro fly-by is not repeatable run to run (state noise in its first 4 s)"
 [scene.xemu_known]
-rr_hud = "another moment of the event (the original's inputs run on the wall clock): traffic and takedowns differ"
 rr_intro = "the intro camera is clock-driven"
+# rr_hud on game time (agent 51), as race/race_hud: fixed steps, the rivals' generator pinned, RT from before the
+# load, the card's A written on the port's Swap (pad 1 in memory), the shot 2 Swaps late (xemu's display)
 [scene.xemu]
 keys = "config/porttest/xemu/road_rage.keys"
 timeout_s = 420
 args = ["--macro-timeout", "200"]
+pokes = [{ when = "step1+2", macro = "fixed_steps" },
+         { when = "step13+0.3-r0/swap", macro = "xemu_fe_rng" },
+         { when = "step13+r95-r99999/1", macro = "xemu_pad1_mem" },
+         { when = "step13+r105", macro = "xemu_pad1_a_down" },
+         { when = "step13+r105+6", macro = "xemu_pad1_a_up" }]
 [scene.xemu.shots]
 rr_intro = "step14+1.0/3/0.05"
-rr_hud = "step14+36.0/3/0.05"
+rr_hud = "step13+r640+2/3/2"
 
 [[scene]]
 name = "split"
@@ -785,23 +909,22 @@ shot mp_p1car 1
 press a
 frames 120
 shot mp_p2car 1
-press a pad 1
-frames 120
-press a pad 1
-frames 120
-press a
-frames 120
-press a pad 1
-frames 120
-press a
+use fixed_steps
+use fe_rng
+press a pad 1                               # P2's car: the race loads (and the rivals are picked)
+hold rt 0                                   # (agent 51) both accelerators from before the race clock starts
+hold rt pad 1 0
 timeout 12000
 wait task=split
+unpin 0x4D1FD8
+unpin 0x4D1FDC
 timeout 6000
 mark split
-wait racestep>=120
-hold rt 0
-hold rt pad 1 0
-wait racestep>=1200
+wait screen=+0xC0C                          # the race's intro card: A on a counted Swap (xemu: a pad write)
+frames 40
+press a
+wait racestep>=540
+mark split_hud
 shot split_hud 3 2
 """
 [scene.masks]
@@ -809,18 +932,26 @@ shot split_hud 3 2
 [scene.xemu_known]
 mp_p1car = "the turntable's angle follows the clock (as race/car_select): the same screen, the car at another angle"
 mp_p2car = "the same: P2 SELECT CAR's turntable at another angle"
-split_hud = "a different moment of the race (xemu keys run on the wall clock; P2's RT is a memory write): places, traffic and crashes differ"
+split_hud = "on game time both halves show the same moment (cars, places, speeds, traffic), but the original's P2 view has a dust / smoke cloud around P1's car ahead that the port does not draw (mad 12.2, tile 56 there; port-testing.md 'Racing shots on game time': not timing; either a port drawing difference or the two builds' millimetre drift deciding a wall contact, open)"
+# (agent 51) split_hud on game time: fixed steps, the rivals' generator pinned through P2's A, both RTs down from the
+# race clock's start (pad writes at r0; pad 1 in memory from there), the intro card's
+# A written on the port's Swap (step13+f40), the shot on race step 540 (the split screen runs two steps a Swap: 5
+# shots a Swap apart from +1 cover xemu's display lag)
 [scene.xemu]
 keys = "config/porttest/xemu/split.keys"
 timeout_s = 300
 pokes = [{ when = "step8+0.5-200/1", macro = "xemu_pad2_connect" },
+         { when = "step1+2", macro = "fixed_steps" },
+         { when = "step12+5.6-r0/swap", macro = "xemu_fe_rng" },
          { when = "step12+7.0", macro = "xemu_pad2_a_down" }, { when = "step12+7.3", macro = "xemu_pad2_a_up" },
-         { when = "step13+2.0", macro = "xemu_pad2_rt" }]
+         { when = "step12+r0", macro = "xemu_pad2_rt" },
+         { when = "step12+r0-r99999/1", macro = "xemu_pad1_mem" }, { when = "step12+r0", macro = "xemu_pad1_rt" },
+         { when = "step13+f40", macro = "xemu_pad1_a_down" }, { when = "step13+f46", macro = "xemu_pad1_a_up" }]
 [scene.xemu.shots]
 mp_mode = "step10+2.0"
 mp_p1car = "step12+2.0"
 mp_p2car = "step12+5.5"
-split_hud = "step13+20.0/3/0.05"
+split_hud = "step12+r540+1/5/1"
 
 [[scene]]
 name = "world_tour"
@@ -1055,9 +1186,14 @@ frames 60
 press a until screen=+0x2B8 every 150
 wait phase=5
 frames 120
+use fixed_steps
+use fe_rng
 press a until screen!=+0x2B8 every 150
+hold rt 0
 timeout 12000
 wait task=race
+unpin 0x4D1FD8
+unpin 0x4D1FDC
 timeout 6000
 wait screen=+0xC0C                          # the intro card
 frames 120
@@ -1066,8 +1202,14 @@ press a until screen!=+0xC0C every 150
 mark eliminator
 wait racestep>=240
 use eliminated
-hold rt 0
-wait screen=+0xD10 timeout 12000            # the first lap ends: the player is eliminated
+wait racestep>=480                          # (agent 51) AI racer 1 laps: the player is eliminated at once
+use force_gate
+use el_lap
+wait racestep>=481                          # (pinned on the Swaps at race steps 480 and 481, as xemurun's r480-r481)
+unpin 0x7404F4
+unpin 0x74053C
+unpin 0x740540
+wait screen=+0xD10 timeout 12000            # the elimination: the player is out
 unpin all
 release all
 frames 120
@@ -1082,17 +1224,27 @@ shot el_results 3 12
 el_intro = "the intro fly-by behind the card is not repeatable run to run (state noise in its first 4 s)"
 [scene.xemu_known]
 el_intro = "the intro fly-by behind the card is clock-driven: another moment"
-el_finish = "the card is laid over the track where the player was eliminated: ~100 s of driving on the wall clock end elsewhere (longest oncoming, takedowns differ)"
-el_results = "the same: another place on the track, other points and takedowns from the driving"
+# el_finish / el_results on game time (agent 51): fixed steps, the rivals' generator pinned, RT from before the load,
+# the early elimination (el_lap) and the player's lap pin on race steps, the intro card's and the finish card's A
+# written on the port's Swaps (pad 1 in memory: stepK+fN = N Swaps after the Swap of chain step K's screen, the
+# port's `frames N` after its `wait screen=`), the shots 2 Swaps late (xemu's display)
 [scene.xemu]
 keys = "config/porttest/xemu/eliminator.keys"
 hdd = "build/porttest/hdd/unlocked_xemu.qcow2"
 timeout_s = 420
-pokes = [{ when = "step12+1-200/0.5", macro = "eliminated" }]
+pokes = [{ when = "step1+2", macro = "fixed_steps" },
+         { when = "step11+0.3-r0/swap", macro = "xemu_fe_rng" },
+         { when = "step11+r0-r99999/1", macro = "xemu_pad1_mem" }, { when = "step11+r0", macro = "xemu_pad1_rt" },
+         { when = "step12+f120", macro = "xemu_pad1_a_down" }, { when = "step12+f126", macro = "xemu_pad1_a_up" },
+         { when = "step11+r240-r99999/1", macro = "eliminated" },
+         { when = "step11+r480-r99999/1", macro = "force_gate" },
+         { when = "step11+r480-r481/1", macro = "el_lap" },
+         { when = "step13+f0", macro = "xemu_pad1_rt_up" },
+         { when = "step13+f144", macro = "xemu_pad1_a_down" }, { when = "step13+f150", macro = "xemu_pad1_a_up" }]
 [scene.xemu.shots]
 el_intro = "step12+2.0"
-el_finish = "step13+2.0/3/0.2"
-el_results = "step14+2.5/3/0.2"
+el_finish = "step13+f122/3/12"
+el_results = "step14+f152/3/12"
 
 [[scene]]
 name = "burning_lap"

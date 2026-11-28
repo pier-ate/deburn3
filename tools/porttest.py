@@ -623,7 +623,11 @@ def xemu_poke_args(cfg, x):
     has no per-frame hook: a held write is a write every PERIOD s), a `poke` is written once at T."""
     out = []
     for p in x.get("pokes", []):
-        m = re.match(r"^((?:race\+|step\d+\+)?)([0-9.]+)(?:-([0-9.]+)/([0-9.]+))?$", p["when"])
+        # agent 51: game time too: rS[+N] (race step S, N Swaps later), rS-rS1/1 (a pin on every Swap from S to S1),
+        # fN (N Swaps after the Swap of stepK's anchor), T0-T1/swap and T0-rS/swap (every Swap in a wall-clock window,
+        # or until race step S): emulator.md "Game-time events"
+        m = re.match(r"^((?:race\+|step\d+\+)?)(r\d+(?:\+\d+)?|f\d+|[0-9.]+)(?:-(r?[0-9.]+)/([0-9.]+|swap|step))?$",
+                     p["when"])
         if not m:
             raise SystemExit(f"scenes.toml: bad xemu poke time {p['when']!r}")
         for line in expand_script(cfg["macros"][p["macro"]], cfg["macros"]):
@@ -647,7 +651,7 @@ def xemu_capture(cfg, scene, port, outdir, keep_hdd=None):
     keys = os.path.join(ROOT, x["keys"])
     hdd = x.get("hdd", "C:/Tools/xemu/hdd_macro_base.qcow2")
     if not os.path.isabs(hdd):
-        hdd = os.path.join(ROOT, hdd)
+        hdd = input_dir(*hdd.split("/"))           # a worktree reads the main checkout's image (read only: copied)
     if not os.path.exists(hdd):
         return {"scene": scene["name"], "status": "NO-HDD", "why": f"{hdd} missing (porttest.py unlock --against xemu)"}
     args = [sys.executable, XEMURUN, XISO, "--keys-file", keys, "--hdd", hdd,
@@ -827,7 +831,8 @@ def cmd_run(cfg, a, record_baseline=False):
     base = os.path.join(RUNS, stamp(a.tag or ("baseline" if record_baseline else "run")))
     say(f"porttest: {len(scenes)} scenes, {rel(exe)}, {a.gfx}, -> {rel(base)}")
     t0 = time.time()
-    results = run_many(cfg, scenes, base, exe, a.jobs, a.gfx)
+    env = dict(kv.split("=", 1) for kv in a.env)    # --env K=V: test aids for a diagnostic run (e.g. B3_RNGLOG=1)
+    results = run_many(cfg, scenes, base, exe, a.jobs, a.gfx, extra_env=env or None)
     rows = []
     if record_baseline:
         for r in results.values():

@@ -395,6 +395,53 @@ reliably instead of blind timed presses.
   state an earlier draft pinned (`0x478A10`, `21520ff2 deadf00d`) is not an RNG; poking it changed the race from
   frame 1, so it was dropped.
 
+### Game-time events (agent 51, 2026-11-28)
+
+The original's inputs, pokes and shots used to fire on the wall clock (seconds after an anchor), the port's on game
+steps, so a race was never at the same moment on both sides. xemurun now also runs them **on game time**, at the
+point where the port's test script runs (port/platform/testscript.cpp: the end of a Swap, before the next
+simulation step polls the pads):
+- The stop: a write watchpoint (`Z2`) on g_game.idHi **0x4D1FDC**, which CB3Game::Update 0x165F0 writes first thing
+  every Swap (the per-Swap generator step, the store at 0x16617; the stop reports EIP 0x1661D). Other writers of it
+  (the front end's random picks) are told apart by EIP. One stop per Swap, armed from the earliest event's base
+  step and removed when every event is done (`game-time events done (N stops); watch removed`). A map build (MVP)
+  has no fixed point there: it falls back to stops on the race clock's own writes (once per simulation step; the
+  race step is then the value the previous write left).
+- The race step `rS` = g_worldTime 0x60EA20 (= g_raceClock.m_time) x 60, rounded, counted once a reset of that clock
+  has been seen (`race clock reset (a -> b): race steps count from here`), exactly the port's `racestep`. Give the
+  events a base step before the race load, so the reset is seen.
+- WHEN forms (`--poke`, `--poke-repeat`, `--peek`, `--seed-rng`, `--shot-at`, and the new `--snap-at`):
+  - `[stepK+]rS` the first Swap at race step S; `rS+N` N Swaps later (the port's `frames N` after `wait racestep>=S`;
+    the clock stands still while paused, Swaps go on);
+  - `stepK+fN` N Swaps after the Swap in which chain step K's anchor fired (the port's `frames N` after
+    `wait screen=..`): finish cards, results;
+  - `--poke-repeat [stepK+]rS-rS1/1:MEM=V` a pin, written on every Swap while S <= race step <= S1 (also while paused);
+  - `--poke-repeat stepK+T0-END/swap:MEM=V` a pin written on every Swap from T0 s after step K until END = T1 s or
+    `rS` (`r0`: the race clock's reset), for the front end before a race;
+  - `--peek [stepK+]rS-rS1/P:SPEC[:N]` a log line every P race steps;
+  - `--shot-at [stepK+]rS[+N]/COUNT/EVERY:NAME` / `stepK+fN/COUNT/EVERY:NAME`: COUNT shots EVERY Swaps apart (the
+    port's `shot NAME COUNT EVERY` counts frames). The guest is stopped for the shot: xemurun waits 0.3 s for the
+    window, then PrintWindow. **xemu shows a Swap's frame two Swaps later**, so the port's shot at Swap X pairs
+    with xemurun's at X+2 (measured: race step 540, the port's shots 0 / 2 / 4 matched xemu's +2 / +4 / +6);
+  - `--snap-at [stepK+]rS[+N]:0xVA:0xLEN:NAME` saves guest memory to NAME.bin in the run directory (e.g. the port
+    script's `dump` range 0x3B2360:0x3A6CA0, to diff the two builds' state at one step).
+- Cost: one stop per Swap is ~2-3 ms; ~6000 stops over a race scene's front end, training video and 10 s of race
+  (the watch is armed from the car select). With one simulation step per Swap (below) a slower guest changes nothing.
+- **Determinism, measured**: two runs of the same race macro (race.keys, RT held from before the load, the event-car
+  generator pinned, one step per Swap) gave bit-identical positions of all six race cars at every 6th race step up to
+  step 1000 (two runs at once, ports 1351 / 1352). With the old per-step clock stops (the earlier
+  draft of this) two runs parted at step 780; agent_rng's wall-clock runs at ~650 (10.8 s).
+- **One step per Swap on the original**: CFrameTimer::Update 0x1B58E0 returns the minimum steps when its mode
+  (g_frameTimer 0x4D5338 +0) is 0; CB3Game::Update writes the mode every frame from `stepNormal` (3) -> `stepSaver`
+  (1), so `--poke step1+2:0x4D5390=0` (stepSaver = 0, scenes.toml macro `fixed_steps`) makes the original run one
+  simulation step per Swap (two in the 30 Hz mode) whatever xemu's speed, as the port's virtual clock does; its
+  per-Swap code (g_feRandom, the sound service's generators, the crash cameras' Tick) then runs as often per step as
+  the port's.
+- Pad 1 in memory: the keyboard pad's presses land on whatever frame xemu's USB polling gives them. For a press on a
+  counted Swap, port 0 (CInput 0x4AE20C) takes the same stand-in handle as pad 2 (agent 49, port-testing.md "A second
+  controller on the original"): `xemu_pad1_mem` pins, then wButtons 0x4AE218 / A 0x4AE21A / RT 0x4AE221 are plain
+  game-time pokes (`xemu_pad1_*` macros). m_input keeps the keyboard's last state until the first write.
+
 ## Smoke test (`tools/smoketest.py`, 2026-10-10)
 
 An agentless regression check: it runs the MVP build in xemu through `tools/xemurun.py`, judges the run from

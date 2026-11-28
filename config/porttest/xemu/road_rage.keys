@@ -1,6 +1,7 @@
 # tools/porttest.py reference macro: menu.keys (NEW PROFILE without saving), then SINGLE EVENT > ROAD RAGE >
-# options > car > the event (race start anchor 0x1674B0; --macro-timeout 200 for a training video), A for the
-# intro card, RT from +2 s.
+# options > car > the event (race start anchor 0x1674B0; --macro-timeout 200 for a training video). RT is held from
+# 1.5 s after the car's A (before the load); the intro card's A and the shots are game-time events of scenes.toml
+# (agent 51: port-testing.md "Racing shots on game time").
 # Steps: 1-8 as menu.keys, 9 the main-menu cursor, 10 SELECT MODE, 11 its cursor (2 = ROAD RAGE), 12 SELECT OPTIONS,
 # 13 SELECT CAR, 14 race start.
 @screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
@@ -28,7 +29,6 @@
 @screen=0x559390+0x2340:1    # step 12: SELECT OPTIONS
 +3.50:a*0.10
 @screen=0x559390+0x2b8:1    # step 13: SELECT CAR
++5.00:rt*400
 +3.50:a*0.10
 @0x1674b0:1    # step 14: the event starts
-+5.00:a*0.10
-+7.00:rt*40

@@ -1,6 +1,8 @@
 # tools/porttest.py reference macro: the unlocked profile (PROFILE 2 of build/porttest/hdd/unlocked_xemu.qcow2)
 # loaded, WORLD TOUR > USA > Silver Lake > ELIMINATOR > car, the player's lap pinned behind the field (the
-# eliminated pokes) until the first lap ends: ELIMINATED, ELIMINATOR RESULTS.
+# eliminated pokes) and AI racer 1 lapped at once (el_lap): ELIMINATED, ELIMINATOR RESULTS. Pad 1 is a memory pad
+# from the race clock's start (RT held, the cards' A presses), and the pins and the shots are game-time events of
+# scenes.toml (agent 51).
 # Steps: 1-8 as grand_prix.keys, 9 CRASH NAV, 10 the event cursor (2 = ELIMINATOR), 11 SELECT CAR, 12 the intro
 # card, 13 the finish card, 14 the results.
 @screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
@@ -23,11 +25,8 @@
 +8.00:a*0.10
 ~12.00:0x5501F0/2==2:down*0.10    # step 10: the event list's cursor: 2 = ELIMINATOR
 +2.00:a*0.10
-@screen=0x559390+0x2b8:1    # step 11: SELECT CAR C_vt_003AC044
+@screen=0x559390+0x2b8:1    # step 11: SELECT CAR C_vt_003AC044 (RT: a pad write at the race clock's start)
 +3.50:a*0.10
-@screen=0x559390+0xc0c:1    # step 12: the intro card
-+3.00:a*0.10
-+5.00:rt*200
-@screen=0x559390+0xd10:1    # step 13: the finish card (ELIMINATED)
-+4.00:a*0.10
+@screen=0x559390+0xc0c:1    # step 12: the intro card (its A: a game-time pad write, scenes.toml)
+@screen=0x559390+0xd10:1    # step 13: the finish card (ELIMINATED; its A: a game-time pad write)
 @screen=0x559390+0xd28:1    # step 14: ELIMINATOR RESULTS
