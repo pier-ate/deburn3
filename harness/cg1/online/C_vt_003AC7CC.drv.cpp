@@ -13,14 +13,14 @@ const void *volatile g_escape;
 extern "C" {
 extern const char XlUserDefaultConfig[4] = { 2 };
 void         NetConnStartup(const char *p) { ESC(p); g_lib(1); }
-void         NetConnDisconnect() { g_lib(2); }
+void         NetConnClose() { g_lib(2); }
 int          NetConnStatus(int sel, void *buf, int size) { ESC(buf); g_lib(3); return sel + size + g_sink; }
 void         NetConnShutdown(int f) { g_lib(f + 4); }
 void         NetConnIdle() { g_lib(5); }
 const char  *SocketInAddrGetText(unsigned a) { g_lib(6); return (const char *)a + g_sink; }
 XlUserRefT  *XlUserCreate(const char *p) { ESC(p); g_lib(7); return (XlUserRefT *)(p + g_sink); }
 void         XlUserDestroy(XlUserRefT *r) { ESC(r); g_lib(8); }
-const char  *XlUserGetRecord(XlUserRefT *r, int s) { ESC(r); g_lib(9); return (const char *)r + s; }
+const char  *XlUserStatus(XlUserRefT *r, int s) { ESC(r); g_lib(9); return (const char *)r + s; }
 int          XlUserGetError(XlUserRefT *r, int s) { ESC(r); g_lib(10); return s + g_sink; }
 void         XlUserSetState(XlUserRefT *r, int s) { ESC(r); g_lib(s + 11); }
 int          XlUserGetState(XlUserRefT *r) { ESC(r); g_lib(12); return g_sink; }
@@ -30,9 +30,9 @@ int          TagFieldGetNumber(const char *f, int def) { ESC(f); g_lib(15); retu
 int          TagFieldGetString(const char *f, char *buf, int size, const char *def) { ESC(f); ESC(buf); ESC(def); g_lib(16); buf[0] = *def; return size; }
 int sprintf(char *buf, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib(17); buf[0] = *fmt; buf[1] = 0; return 1; }
 }
-PIN_FUNC(NetConnStartup); PIN_FUNC(NetConnDisconnect); PIN_FUNC(NetConnStatus); PIN_FUNC(NetConnShutdown);
+PIN_FUNC(NetConnStartup); PIN_FUNC(NetConnClose); PIN_FUNC(NetConnStatus); PIN_FUNC(NetConnShutdown);
 PIN_FUNC(NetConnIdle); PIN_FUNC(SocketInAddrGetText); PIN_FUNC(XlUserCreate); PIN_FUNC(XlUserDestroy);
-PIN_FUNC(XlUserGetRecord); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserSetState); PIN_FUNC(XlUserGetState);
+PIN_FUNC(XlUserStatus); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserSetState); PIN_FUNC(XlUserGetState);
 PIN_FUNC(XlUserGetLanguage); PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetNumber); PIN_FUNC(TagFieldGetString);
 PIN_FUNC(sprintf);
 

@@ -6,7 +6,7 @@ LobbyListT g_eaList;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    LobbyListSetUser(&g_eaList, 5);
+    LobbyListSetUser(&g_eaList, (void *)5);
     LobbyListGetUser(&g_eaList);
     NetTimeGetSeconds();
 }

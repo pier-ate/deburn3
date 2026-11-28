@@ -18,8 +18,8 @@ void SocketTextToAddr(SockAddrT *pAddr, const char *pText);             // 0x214
 
 char g_acInAddrText[20]; // 0x41CD40
 
-int __stdcall XNetDnsRelease(void *pXnDns);                             // XDK 0x31AA8B
-void SocketFree(void *pMem);                                            // 0x1FEDC0 (CRT free)
+int __stdcall XOnlineTaskClose(void *pXnDns);                             // XDK 0x31AA8B
+void OnlineFree(void *pMem);                                            // 0x1FEDC0 (CRT free)
 
 typedef struct SocketLookupT
 {
@@ -32,9 +32,9 @@ void SocketLookupFree(SocketLookupT *pLookup)
 {
     if (pLookup->pXnDns != 0)
     {
-        XNetDnsRelease(pLookup->pXnDns);
+        XOnlineTaskClose(pLookup->pXnDns);
     }
-    SocketFree(pLookup);
+    OnlineFree(pLookup);
 }
 
 // FUNCTION: 0x00214BF0 _SocketHtonl (NONMATCHING the game builds ecx = (x & 0xFF) << 8 with `xor ecx,ecx; mov ch,al` and reads the top byte from a reloaded argument; tried: mask-and-shift chain, (unsigned char) casts, (unsigned short)(x << 8); suspect: byte locals or a macro; best score 25)

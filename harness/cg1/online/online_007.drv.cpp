@@ -11,10 +11,10 @@ const void *volatile g_escape;
 extern "C" {
 BuddyApiRefT *BuddyApiCreate(const char *p, const char *v) { ESC(p); ESC(v); g_lib(1); return (BuddyApiRefT *)g_escape; }
 void BuddyApiSetDebug(BuddyApiRefT *r, int l, void (*cb)()) { g_lib((int)r + l + (int)cb); }
-void BuddyApiSetStateCallback(BuddyApiRefT *r, BuddyStateCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 2); }
-void BuddyApiSetMsgCallback(BuddyApiRefT *r, BuddyMsgCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 3); }
-void BuddyApiSetEventCallback(BuddyApiRefT *r, BuddyEventCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 4); }
-void BuddyApiSetRosterCallback(BuddyApiRefT *r, void (*cb)(), void *u) { ESC(u); g_lib((int)r + (int)cb + 5); }
+int  BuddyApiSetStateCallback(BuddyApiRefT *r, BuddyStateCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 2); return 0; }
+int  BuddyApiSetMsgCallback(BuddyApiRefT *r, BuddyMsgCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 3); return 0; }
+int  BuddyApiSetEventCallback(BuddyApiRefT *r, BuddyEventCallbackT cb, void *u) { ESC(u); g_lib((int)r + (int)cb + 4); return 0; }
+int  BuddyApiSetRosterCallback(BuddyApiRefT *r, void (*cb)(), void *u) { ESC(u); g_lib((int)r + (int)cb + 5); return 0; }
 void BuddyApiSetSort(BuddyApiRefT *r, BuddySortT cmp) { g_lib((int)r + (int)cmp + 6); }
 void BuddyApiDisconnect(BuddyApiRefT *r) { g_lib((int)r + 7); }
 void BuddyApiFlush(BuddyApiRefT *r) { g_lib((int)r + 8); }

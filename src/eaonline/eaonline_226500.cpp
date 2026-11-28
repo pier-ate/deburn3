@@ -8,14 +8,14 @@
 extern "C" {
 
 void *DirtyMemAlloc(int iSize);                                     // 0x1B9070 (game allocator)
-void EaFree1FEDC0(void *pMem);                                      // 0x1FEDC0 (game free)
-unsigned int EaNtohl(unsigned int uValue);                          // 0x214C20 (byte swap)
+void OnlineFree(void *pMem);                                      // 0x1FEDC0 (game free)
+unsigned int SocketNtohl(unsigned int uValue);                          // 0x214C20 (byte swap)
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);  // 0x2155A0
 int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);   // 0x2206A0
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);                        // 0x220700
 
 // XDK (xnet / xonline) calls, called from here with these shapes (callee pops)
-int __stdcall XnetDnsRelease(void *pXn);                            // 0x339323
+int __stdcall XNetDnsRelease(void *pXn);                            // 0x339323
 int __stdcall XnetLookup(int iA, void *pB, void *pC, void *pD, int iE, void *pF, void *pG, int iH, int iI, int iJ, int iK, EaDnsResultT **ppResult);   // 0x339307
 int __stdcall XOnlineLookup(int iA, EaXuidT xuid, int iB, int *pTask, void *pResult);   // 0x31AB16
 int __stdcall XOnlineTaskContinue(int hTask);                       // 0x31AA80
@@ -68,9 +68,9 @@ static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
         if (pPrev->pNext == pNode)
         {
             if (pPrev->pNext->pXn)
-                XnetDnsRelease(pPrev->pNext->pXn);
+                XNetDnsRelease(pPrev->pNext->pXn);
             pPrev->pNext = pPrev->pNext->pNext;
-            EaFree1FEDC0(pNode);
+            OnlineFree(pNode);
             return;
         }
         pPrev = pPrev->pNext;
@@ -124,7 +124,7 @@ static void EaDnsStepHost(EaDnsNodeT *pNode)
         unsigned int uServ;
         unsigned int uHost;
 
-        uHost = EaNtohl(NetConnStatus('host', 0, 0));
+        uHost = SocketNtohl(NetConnStatus('host', 0, 0));
         uServ = NetConnStatus('serv', 0, 0);
         pNode->iState = XnetLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
     }
@@ -194,15 +194,15 @@ void EaDnsDestroy(EaDnsListT *pList)
             if (pPrev->pNext == pNode)
             {
                 if (pPrev->pNext->pXn)
-                    XnetDnsRelease(pPrev->pNext->pXn);
+                    XNetDnsRelease(pPrev->pNext->pXn);
                 pPrev->pNext = pPrev->pNext->pNext;
-                EaFree1FEDC0(pNode);
+                OnlineFree(pNode);
                 break;
             }
             pPrev = pPrev->pNext;
         }
     }
-    EaFree1FEDC0(pList);
+    OnlineFree(pList);
 }
 
 // FUNCTION: 0x00226860 _EaDnsAddUser

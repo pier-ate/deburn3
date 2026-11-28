@@ -15,7 +15,7 @@ int TagFieldGetNumber(const char *pData, int iDefval) { return (int)pData + iDef
 
 unsigned int NetConnElapsed(void) { return 0x1234; }                                                       // 0x243210
 void *DirtyMemAlloc(int iSize) { g_eaSinkX = iSize; return 0; }                                            // 0x1B9070
-void DirtyMemFree(void *pMem) { g_eaSinkX = (int)pMem; }                                                   // 0x1FEDC0
+void OnlineFree(void *pMem) { g_eaSinkX = (int)pMem; }                                                   // 0x1FEDC0
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize) { return (int)uSelect + (int)pBuf + iBufSize + 1; }   // 0x2155A0
 int NetConnQuery(const char *pAddr, void *pBuf, int iBufSize) { return (int)pAddr + (int)pBuf + iBufSize + 2; }   // 0x2152A0
 int NetConnConnect(const void *pConfig, const char *pParams) { return (int)pConfig + (int)pParams + 3; }   // 0x2153B0

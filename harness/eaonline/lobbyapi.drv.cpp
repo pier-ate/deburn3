@@ -6,7 +6,7 @@ LobbyApiT g_eaApi;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     LobbyApiSetHandler(&g_eaApi, 1, 0, 0);
-    LobbyApiFn_2162F0(&g_eaApi, 0x1000);
+    LobbyApiDelHandler(&g_eaApi, 0x1000);
     LobbyApiCloseList(&g_eaApi, 0, LobbyApiOpenList(&g_eaApi, 0, 1, 2));
     LobbyApiDestroy(&g_eaApi);
     LobbyApiGetRecord(&g_eaApi, 'user');

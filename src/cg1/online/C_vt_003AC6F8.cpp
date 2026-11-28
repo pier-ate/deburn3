@@ -175,10 +175,10 @@ bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void 
     m_490[1] = (int)LobbyApiSetHandler(m_lobby, 1, LobbyMsgCallback, this);
     m_490[2] = (int)LobbyApiSetHandler(m_lobby, 3, LobbyDiscCallback, this);
     m_490[3] = (int)LobbyApiSetHandler(m_lobby, 4, LobbyPlayCallback, this);
-    m_3e4 = LobbyListCreate(m_lobby, 0, 0, 0);
-    m_request = LobbyListCreate(m_lobby, 5, 0, 0);
-    m_3ec = LobbyListCreate(m_lobby, 4, 0, 0);
-    m_3f0 = LobbyListCreate(m_lobby, 1, 0, 0);
+    m_3e4 = LobbyApiOpenList(m_lobby, 0, 0, 0);
+    m_request = LobbyApiOpenList(m_lobby, 5, 0, 0);
+    m_3ec = LobbyApiOpenList(m_lobby, 4, 0, 0);
+    m_3f0 = LobbyApiOpenList(m_lobby, 1, 0, 0);
     LobbyListSetSort(m_3f0, 0, 0, LobbyCompareEntries);
     LobbyListSetMode(m_3f0, 1);
     m_4b0 = LobbyTrackerCreate(m_lobby, 10);
@@ -233,39 +233,39 @@ void CLobbyClient::Vfn05()
         g_lobbyRecord = 0;
     }
     if (LB_4B0(this)) {
-        LobbyFree4B0(LB_4B0(this));
+        LobbyTrackerFree(LB_4B0(this));
         LB_4B0(this) = 0;
     }
     if (m_3e4) {
-        LobbyApiRemove(m_lobby, 0, m_3e4);
+        LobbyApiCloseList(m_lobby, 0, m_3e4);
         m_3e4 = 0;
     }
     if (m_request) {
-        LobbyApiRemove(m_lobby, 5, m_request);
+        LobbyApiCloseList(m_lobby, 5, m_request);
         m_request = 0;
     }
     if (m_3ec) {
-        LobbyApiRemove(m_lobby, 4, m_3ec);
+        LobbyApiCloseList(m_lobby, 4, m_3ec);
         m_3ec = 0;
     }
     if (m_3f0) {
-        LobbyApiRemove(m_lobby, 1, m_3f0);
+        LobbyApiCloseList(m_lobby, 1, m_3f0);
         m_3f0 = 0;
     }
     if (m_490[0] > -1) {
-        LobbyApiCancelId(m_lobby, m_490[0]);
+        LobbyApiDelHandler(m_lobby, m_490[0]);
         m_490[0] = -1;
     }
     if (m_490[1] > -1) {
-        LobbyApiCancelId(m_lobby, m_490[1]);
+        LobbyApiDelHandler(m_lobby, m_490[1]);
         m_490[1] = -1;
     }
     if (m_490[2] > -1) {
-        LobbyApiCancelId(m_lobby, m_490[2]);
+        LobbyApiDelHandler(m_lobby, m_490[2]);
         m_490[2] = -1;
     }
     if (m_490[3] > -1) {
-        LobbyApiCancelId(m_lobby, m_490[3]);
+        LobbyApiDelHandler(m_lobby, m_490[3]);
         m_490[3] = -1;
     }
     if (m_lobby) {
@@ -289,7 +289,7 @@ int CLobbyClient::SendGameLeave()
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE", "1");
-    LobbyApiSend(m_lobby, 'glea', g_lobbyRecord, LobbyGameCallback, this);
+    LobbyApiRequest(m_lobby, 'glea', g_lobbyRecord, LobbyGameCallback, this);
     return LOBBYREQ_DONE;
 }
 
@@ -385,7 +385,7 @@ void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
     switch (status) {
     case 2: {
         SSessionError error;
-        LobbySessionGetError(client->m_session, &error);
+        LobbySessionGetInfo(client->m_session, &error);
         client->m_failed = true;
         client->m_busy = false;
         client->m_resultCount = LobbyTranslateError(error.m_w[3]);
@@ -393,19 +393,19 @@ void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
     }
     case 3:
         client->m_aborted = true;
-        if (LobbySessionGetId((void *)a) == 6) {
+        if (LobbySessionGetState((void *)a) == 6) {
             client->m_aborted = true;
             client->m_loggedIn = true;
             SSessionError error;
-            LobbySessionGetError((void *)a, &error);
+            LobbySessionGetInfo((void *)a, &error);
             TagFieldGetString(TagFieldFind((const char *)error.m_w[4], "LKEY"), client->m_gameList, 0x80,
                               g_lobbyRequestData);
             client->m_error = 1;
             if (!LB_4B0(client))
                 LB_4B0(client) = LobbyTrackerCreate(client->m_lobby, 10);
-            if (!LobbyTrackerReady(LB_4B0(client)) || !LobbyPollOp(LB_4B0(client), 0))
+            if (!LobbyTrackerGetRows(LB_4B0(client)) || !LobbyTrackerGetRowSize(LB_4B0(client), 0))
                 LobbyTrackerReset(LB_4B0(client));
-            LobbyTrackerSetKind(LB_4B0(client), "PS2");
+            LobbyTrackerSetView(LB_4B0(client), "PS2");
         }
         return;
     }
@@ -434,14 +434,14 @@ void CLobbyClient::Login(const char *name, const char *pass, int unused)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    LobbySessionGetState(m_session, LobbySessionGetId(m_session));
-    LobbySessionSetHandler(m_session, 2, 0, this);
-    int id = LobbySessionGetId(m_session);
+    LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
+    LobbySessionTransition(m_session, 2, 0, this);
+    int id = LobbySessionGetState(m_session);
     record = g_lobbyRecord;
     record[0] = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "GTAG", name);
     LobbySessionSend(m_session, id, g_lobbyRecord, LobbyLoginCallback, this);
-    LobbySessionGetState(m_session, LobbySessionGetId(m_session));
+    LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
     m_busy = true;
     m_aborted = false;
     strcpy(m_userName, name);
@@ -576,12 +576,12 @@ int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int 
     m_47c = -1;
     LB_DONEARG(this) = arg;
     if (m_3ec) {
-        LobbyApiRemove(m_lobby, s_listKind, m_3ec);
+        LobbyApiCloseList(m_lobby, s_listKind, m_3ec);
         m_3ec = 0;
     }
     s_listKind = 4;
-    m_3ec = LobbyListCreate(m_lobby, 4, 0, 0);
-    LobbyListFlush(m_3ec);
+    m_3ec = LobbyApiOpenList(m_lobby, 4, 0, 0);
+    LobbyListClear(m_3ec);
     LobbyListAdvance(m_3ec, 1);
     char *record = g_lobbyRecord;
     record[0] = 0;
@@ -591,7 +591,7 @@ int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int 
         TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ROOM", room);
     if (async == 1)
         TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "ASYNC", 1);
-    LobbyApiSend(m_lobby, 'gsea', g_lobbyRecord, LobbyCountCallback, this);
+    LobbyApiRequest(m_lobby, 'gsea', g_lobbyRecord, LobbyCountCallback, this);
     m_busy = true;
     m_aborted = false;
     m_failed = false;
@@ -671,7 +671,7 @@ void CLobbyClient::StartGame()
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_gameName);
-    LobbyApiSend(m_lobby, 'gsta', g_lobbyRecord, (LobbyCallbackT)NullFunction, this);
+    LobbyApiRequest(m_lobby, 'gsta', g_lobbyRecord, (LobbyCallbackT)NullFunction, this);
 }
 
 // FUNCTION: 0x001bb970
@@ -691,7 +691,7 @@ void CLobbyClient::ClearGameRanked()
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_gameName);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags & ~0x80000);
-    LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+    LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
 }
 
 // FUNCTION: 0x001bbae0 (NONMATCHING f38w: inline helpers for the row (LobbyMsgTop() / LobbyMsgAt(n) / a Get(n, text, size) setter: 14, same; a Pop() helper or a post-decrement index 27-28); regalloc: game builds the pointer with lea edx,[ecx+base] then loads text into ECX, ours loads text into EDX first and adds base to ECX; store order now = game; tried: n local, msg local, count-- forms, <<7/*0x80/&[0][off] indexing, struct row, store orders, if-wrapping; w54d: idx local, post-decrement index, char* arithmetic (14, same), pointer-to-row, msg local before the count store (28), != 0 block (36), and the data defined in a non-/GL harness object (lea/add form unchanged); suspect: g_lobbyMsgCount unescaped in the harness (escaping it costs 0x1B9480); best score 14)
@@ -756,7 +756,7 @@ void CLobbyClient::FindUserByMail(const char *mail)
         m_failed = false;
         m_resultReady = false;
         m_resultCount = 0;
-        LobbyApiSend(m_lobby, 'lost', g_lobbyRecord, LobbyCallback, this);
+        LobbyApiRequest(m_lobby, 'lost', g_lobbyRecord, LobbyCallback, this);
     }
 }
 
@@ -772,7 +772,7 @@ void CLobbyClient::FindUserByName(const char *name)
         m_failed = false;
         m_resultReady = false;
         m_resultCount = 0;
-        LobbyApiSend(m_lobby, 'lost', g_lobbyRecord, LobbyCallback, this);
+        LobbyApiRequest(m_lobby, 'lost', g_lobbyRecord, LobbyCallback, this);
     }
 }
 
@@ -793,7 +793,7 @@ void CLobbyClient::QueryOnline(const char *persona, int a, int b)
         m_onlineArgs[1] = b;
         *record = 0;
         TagFieldSetString(record, LOBBY_RECORD_SIZE, "PERS", persona);
-        LobbyApiSend(m_lobby, 'onln', g_lobbyRecord, LobbyOnlineCallback, this);
+        LobbyApiRequest(m_lobby, 'onln', g_lobbyRecord, LobbyOnlineCallback, this);
         m_busy = true;
         m_failed = m_aborted = false;
         m_resultReady = false;
@@ -869,7 +869,7 @@ void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user)
             char *record = g_lobbyRecord;
             *record = 0;
             TagFieldSetNumber(record, LOBBY_RECORD_SIZE, "IDENT", LB_468(client));
-            LobbyApiSend(client->m_lobby, 'gget', g_lobbyRecord, LobbyOnlineInfoCallback, client);
+            LobbyApiRequest(client->m_lobby, 'gget', g_lobbyRecord, LobbyOnlineInfoCallback, client);
             return;
         }
         client->m_failed = true;
@@ -1057,7 +1057,7 @@ void CLobbyClient::SendSpam(bool agreed, bool accepted)
     flags[0] = agreed ? 'Y' : 'N';
     flags[1] = accepted ? 'Y' : 'N';
     flags[2] = 0;
-    int id = LobbySessionGetId(m_session);
+    int id = LobbySessionGetState(m_session);
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "SPAM", flags);
@@ -1088,13 +1088,13 @@ void CLobbyClient::GetConfigUrl(char *buf, int size)
 void LobbySessionCallback(int a, int b, int status, CLobbyClient *client)
 {
     if (status == 3) {
-        LobbyApiSend(client->m_lobby, 'sele', "MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0",
+        LobbyApiRequest(client->m_lobby, 'sele', "MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0",
                      LobbyCallback, client);
         LB_23(client) = true;
         return;
     }
     SSessionError error;
-    LobbySessionGetError(client->m_session, &error);
+    LobbySessionGetInfo(client->m_session, &error);
     client->m_failed = true;
     client->m_busy = false;
     client->m_resultCount = LobbyTranslateError(error.m_w[3]);
@@ -1318,10 +1318,10 @@ void CLobbyClient::Func_1BAF70()
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     if (IsGameOwner()) {
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE", "1");
-        LobbyApiSend(m_lobby, LOBBYCMD_GAMEDELETE, g_lobbyRecord, LobbyGameCallback, this);
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMEDELETE, g_lobbyRecord, LobbyGameCallback, this);
     } else {
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE_LOCK", "1");
-        LobbyApiSend(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
     }
     m_busy = true;
     m_aborted = false;
@@ -1384,7 +1384,7 @@ void CLobbyClient::RequestNews(int id, NewsHookT hook, int arg)
         m_failed = false;
         m_resultReady = false;
         m_resultCount = 0;
-        LobbyApiSend(m_lobby, 'news', record, LobbyNewCallback, this);
+        LobbyApiRequest(m_lobby, 'news', record, LobbyNewCallback, this);
     }
 }
 
@@ -1416,10 +1416,10 @@ bool CLobbyClient::SendChat(const char *text)
         *record = 0;
         TagFieldSetString(record, LOBBY_RECORD_SIZE, "TEXT", text);
         if (m_connected)
-            TagFieldSetHex(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x40000088);
+            TagFieldSetFlags(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x40000088);
         else
-            TagFieldSetHex(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x40000008);
-        LobbyApiSend(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
+            TagFieldSetFlags(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x40000008);
+        LobbyApiRequest(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
         return true;
     }
     return false;
@@ -1486,7 +1486,7 @@ bool CLobbyClient::ProcessLoginState()
             LB_HOSTPOLLS(this) = 0;
             *rec = 0;
             TagFieldSetNumber(rec, LOBBY_RECORD_SIZE, "IDENT", *(int *)(info + 0x130));
-            LobbyApiSend(m_lobby, 'gget', g_lobbyRecord, LobbyRoomCallback, this);
+            LobbyApiRequest(m_lobby, 'gget', g_lobbyRecord, LobbyRoomCallback, this);
             return true;
         }
         break;
@@ -1519,7 +1519,7 @@ bool CLobbyClient::ProcessLoginState()
                 *rec = 0;
                 TagFieldSetString(rec, LOBBY_RECORD_SIZE, "NAME", m_room + 0x1c);
                 TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "IDENT", *(int *)m_room);
-                LobbyApiSend(m_lobby, LOBBYCMD_MOVE, g_lobbyRecord, LobbyCallback, this);
+                LobbyApiRequest(m_lobby, LOBBYCMD_MOVE, g_lobbyRecord, LobbyCallback, this);
                 m_error = 4;
                 m_busy = true;
                 m_aborted = false;
@@ -1595,8 +1595,8 @@ int CLobbyClient::UpdateState()
     LobbyApiUpdate(m_lobby);
     LB_0C(this) = 0;
     if (m_session) {
-        int id = LobbySessionGetId(m_session);
-        if (LobbySessionGetState(m_session, id) == 0) {
+        int id = LobbySessionGetState(m_session);
+        if (LobbySessionGetResult(m_session, id) == 0) {
             if (id == 3)
                 LB_0C(this) = 1;
             else if (id == 4)
@@ -1606,7 +1606,7 @@ int CLobbyClient::UpdateState()
     PollPlugState();
     if (HandleSessionDrop()) {
         if (LB_4B0(this)) {
-            LobbyFree4B0(LB_4B0(this));
+            LobbyTrackerFree(LB_4B0(this));
             LB_4B0(this) = 0;
         }
         return GetRequestStatus();
@@ -1622,7 +1622,7 @@ int CLobbyClient::UpdateState()
         }
     }
     if (LB_4B4(this)) {
-        int status = LobbyPollOp(LB_4B0(this), 0);
+        int status = LobbyTrackerGetRowSize(LB_4B0(this), 0);
         if (status > 0) {
             m_aborted = true;
             LB_4B4(this) = false;
@@ -1679,9 +1679,9 @@ int CLobbyClient::OpenSession(const char *name, int port)
     m_resultReady = false;
     m_resultCount = 0;
     m_session = LobbySessionCreate(m_lobby, "\x01");
-    LobbySessionGetState(m_session, LobbySessionGetId(m_session));
-    LobbySessionSetHandler(m_session, 1, 0, this);
-    int id = LobbySessionGetId(m_session);
+    LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
+    LobbySessionTransition(m_session, 1, 0, this);
+    int id = LobbySessionGetState(m_session);
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", name);
@@ -1781,8 +1781,8 @@ void CLobbyClient::SendBytesChat(const char *bytes, int count)
         strcat(text, token);
     }
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TEXT", text);
-    TagFieldSetHex(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x8004080);
-    LobbyApiSend(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
+    TagFieldSetFlags(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x8004080);
+    LobbyApiRequest(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
 }
 
 // FUNCTION: 0x001bc150
@@ -1807,7 +1807,7 @@ int CLobbyClient::SelectRoom(int id)
             m_failed = false;
             m_resultReady = false;
             m_resultCount = 0;
-            LobbyApiSend(m_lobby, LOBBYCMD_MOVE, g_lobbyRecord, LobbyCallback, this);
+            LobbyApiRequest(m_lobby, LOBBYCMD_MOVE, g_lobbyRecord, LobbyCallback, this);
             return GetRequestStatus();
         }
     }
@@ -1842,7 +1842,7 @@ void CLobbyClient::SetGameParams(const SLobbyGameParams *params)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, record, LobbyCallback, this);
+    LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, record, LobbyCallback, this);
     GetRequestStatus();
 }
 
@@ -1884,14 +1884,14 @@ void CLobbyClient::Func_1BC900(const void *record, int mode)
             *buf = 0;
             TagFieldSetString(buf, LOBBY_RECORD_SIZE, "PRIV", who);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TEXT", who);
-            TagFieldSetHex(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x20014008);
-            LobbyApiSend(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
+            TagFieldSetFlags(g_lobbyRecord, LOBBY_RECORD_SIZE, "ATTR", 0x20014008);
+            LobbyApiRequest(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
         }
         char *buf = g_lobbyRecord;
         *buf = 0;
         TagFieldSetString(buf, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "KICK", who);
-        LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     }
     GetRequestStatus();
 }
@@ -1917,7 +1917,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
     if (request->slot < 0) {
         TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_gameName);
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "USERPARAMS", text);
-        LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     } else {
         TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", request->name);
         TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PASS", request->password);
@@ -1934,7 +1934,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
         LB_25(this) = false;
         LB_2C(this) = 0;
         m_game = 0;
-        LobbyApiSend(lobby, 'gjoi', rec, LobbyJoinCallback, this);
+        LobbyApiRequest(lobby, 'gjoi', rec, LobbyJoinCallback, this);
     }
     for (int i = 0; i < 8; i++)
         LOBBY_AT(this, char, 0x40 + i * 0x24) = 0;
@@ -1973,7 +1973,7 @@ void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    LobbyApiSend(lobby, 'acct', rec, LobbyOptsCallback, this);
+    LobbyApiRequest(lobby, 'acct', rec, LobbyOptsCallback, this);
     GetRequestStatus();
 }
 
@@ -2015,7 +2015,7 @@ int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    LobbyApiSend(lobby, 'gcre', rec, LobbyIdentCallback, this);
+    LobbyApiRequest(lobby, 'gcre', rec, LobbyIdentCallback, this);
     return GetRequestStatus();
 }
 
@@ -2050,7 +2050,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    LobbyApiSend(lobby, LOBBYCMD_GAMESET, rec, LobbyCallback, this);
+    LobbyApiRequest(lobby, LOBBYCMD_GAMESET, rec, LobbyCallback, this);
     return GetRequestStatus();
 }
 

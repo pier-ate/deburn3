@@ -8,7 +8,7 @@ extern "C" {
 void *ProtoSslCreate(void);                     // 0x224160
 void ProtoSslDestroy(void *pSsl);               // 0x224190
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
-void DirtyMemFree(void *pMem);                  // 0x1FEDC0
+void OnlineFree(void *pMem);                  // 0x1FEDC0
 
 // FUNCTION: 0x00219020 _ProtoHttpCreate (NONMATCHING only EBX/EBP swapped between the ssl and buffer pointers; tried: declaration order x3, single `&&` condition vs nested ifs; suspect: use order of the two pointers; best score 9)
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
@@ -39,7 +39,7 @@ ProtoHttpT *ProtoHttpCreate(int iBufSize)
     }
     if (pBuf != 0)
     {
-        DirtyMemFree(pBuf);
+        OnlineFree(pBuf);
     }
     return pHttp;
 }
@@ -48,8 +48,8 @@ ProtoHttpT *ProtoHttpCreate(int iBufSize)
 void ProtoHttpDestroy(ProtoHttpT *pHttp)
 {
     ProtoSslDestroy(pHttp->pSsl);
-    DirtyMemFree(pHttp->pBuf);
-    DirtyMemFree(pHttp);
+    OnlineFree(pHttp->pBuf);
+    OnlineFree(pHttp);
 }
 
 // FUNCTION: 0x00219930 _ProtoHttpStatus

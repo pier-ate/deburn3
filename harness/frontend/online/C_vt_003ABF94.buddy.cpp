@@ -19,14 +19,14 @@ int BuddyApiUninvite(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, v
 int BuddyApiNamedRequest(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + 11 + (int)cb; g_pbClob(); return g_pbSink[0]; }
 void BuddyRosterSetMark(BuddyRosterT *e, int mark) { g_pbEsc = e; g_pbSink[3] = mark; g_pbClob(); }
-int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
+int BuddyApiLookup(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_pbEsc = n; g_pbEsc = u; g_pbSink[0] = (int)r + m + (int)cb; g_pbClob(); return g_pbSink[0]; }
 }
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiNameAt);
 PIN_FUNC(BuddyRosterIsBlocked);
 PIN_FUNC(BuddyRosterIsInvited);
-PIN_FUNC(BuddyApiBlockEx);
+PIN_FUNC(BuddyApiLookup);
 PIN_FUNC(BuddyRosterFlag);
 PIN_FUNC(BuddyApiUninvite);
 PIN_FUNC(BuddyApiNamedRequest);

@@ -8,7 +8,7 @@ int sprintf(char *pDst, const char *pFmt, ...)    // 0x243215 (CRT)
     return (int)pDst + (int)pFmt;
 }
 
-unsigned int NetTimeNow(void)    // 0x21C540: time(0)
+unsigned int NetTimeGetSeconds(void)    // 0x21C540: time(0)
 {
     return 0x12345678;
 }

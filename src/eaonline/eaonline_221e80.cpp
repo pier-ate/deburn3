@@ -6,12 +6,12 @@
 
 extern "C" {
 
-void *EaMemAlloc(unsigned int uSize);                       // 0x1B9070
-void EaMemFree(void *pMem);                                 // 0x1B9050
-int EaFn243210(void);                                       // 0x243210 (tick)
-void *EaFn2267E0(void);                                     // 0x2267E0
-void EaFn226800(void *pHandle);                             // 0x226800
-int EaFn2268A0(void *pHandle, int iArg, int iA, int iB);    // 0x2268A0
+void *DirtyMemAlloc(unsigned int uSize);                       // 0x1B9070
+void DirtyMemFree(void *pMem);                                 // 0x1B9050
+int NetConnElapsed(void);                                       // 0x243210 (tick)
+void *EaDnsCreate(void);                                     // 0x2267E0
+void EaDnsDestroy(void *pHandle);                             // 0x226800
+int EaDnsAddHost(void *pHandle, int iArg, int iA, int iB);    // 0x2268A0
 
 extern const unsigned char g_aEaCharMap[256];               // 0x370558 (case folding, 1 = skipped character)
 
@@ -27,10 +27,10 @@ void EaTableDestroy(EaTableT *pTable)
     {
         pBlock = (void **)pTable->pBlocks;
         pTable->pBlocks = *pBlock;
-        EaMemFree(pBlock);
+        DirtyMemFree(pBlock);
     }
-    EaMemFree(pTable->apBucket);
-    EaMemFree(pTable);
+    DirtyMemFree(pTable->apBucket);
+    DirtyMemFree(pTable);
 }
 
 // FUNCTION: 0x00221EC0 _EaTableGrow (adds a block of iNodes nodes to the free list, returns the count or -1)
@@ -46,7 +46,7 @@ int EaTableGrow(EaTableT *pTable, int iNodes)
     }
     iNodes++;
     iSize = iNodes * (int)sizeof(EaNodeT);
-    pBlock = (EaNodeT *)EaMemAlloc(iSize);
+    pBlock = (EaNodeT *)DirtyMemAlloc(iSize);
     if (pBlock == 0)
     {
         return -1;
@@ -308,10 +308,10 @@ EaTableT *EaTableCreate(int iNodes, int iBuckets)
     {
         iBuckets = 16;
     }
-    pTable = (EaTableT *)EaMemAlloc(sizeof(EaTableT));
+    pTable = (EaTableT *)DirtyMemAlloc(sizeof(EaTableT));
     memset(pTable, 0, sizeof(EaTableT));
     pTable->iBuckets = iBuckets;
-    pTable->apBucket = (EaNodeT **)EaMemAlloc(iBuckets * sizeof(EaNodeT *));
+    pTable->apBucket = (EaNodeT **)DirtyMemAlloc(iBuckets * sizeof(EaNodeT *));
     memset(pTable->apBucket, 0, pTable->iBuckets * sizeof(EaNodeT *));
     pTable->pfCompare = EaStrCmpI;
     if (iNodes > 0)
@@ -353,18 +353,18 @@ EaCacheT *EaCacheCreate(int iEntries)
         g_iEaCacheRefs++;
         return g_pEaCache;
     }
-    pCache = (EaCacheT *)EaMemAlloc((iEntries + 1) * 32);
+    pCache = (EaCacheT *)DirtyMemAlloc((iEntries + 1) * 32);
     if (pCache == 0)
     {
         return 0;
     }
     memset(pCache, 0, (iEntries + 1) * 32);
     pCache->uMax = iEntries;
-    pCache->iTick0C = pCache->iTick10 = EaFn243210();
-    pCache->pHandle = EaFn2267E0();
+    pCache->iTick0C = pCache->iTick10 = NetConnElapsed();
+    pCache->pHandle = EaDnsCreate();
     if (pCache->pHandle == 0)
     {
-        EaMemFree(pCache);
+        DirtyMemFree(pCache);
         return 0;
     }
     g_pEaCache = pCache;
@@ -379,8 +379,8 @@ void EaCacheDestroy(EaCacheT *pCache)
     {
         return;
     }
-    EaFn226800(pCache->pHandle);
-    EaMemFree(pCache);
+    EaDnsDestroy(pCache->pHandle);
+    DirtyMemFree(pCache);
     g_pEaCache = 0;
     g_iEaCacheRefs = 0;
 }
@@ -442,7 +442,7 @@ int EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18)
 {
     pCache->iArg14 = iArg14;
     pCache->iArg18 = iArg18;
-    return EaFn2268A0(pCache->pHandle, iArg, 0, 0);
+    return EaDnsAddHost(pCache->pHandle, iArg, 0, 0);
 }
 
 }

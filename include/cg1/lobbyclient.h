@@ -28,11 +28,11 @@ int  RankQueryFunc_21AD80(RankQueryT *query, int a, int b);                     
 // Tagged "KEY=value" text records.
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value);      // 0x213630
 int  TagFieldSetString(char *buf, int size, const char *tag, const char *value); // 0x213970
-int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value);  // 0x213C50
-int  TagFieldSetHex(char *buf, int size, const char *tag, unsigned value);    // 0x2136E0 (r3_cg1: added, placeholder name)
+int  TagFieldSetDate(char *buf, int size, const char *tag, unsigned value);  // 0x213C50
+int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value);    // 0x2136E0 (r3_cg1: added, placeholder name)
 
 // The lobby connection: sends a four-character command with a tagged record.
-int  LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback,
+int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback,
                   void *user);                                                // 0x216500
 
 // HTTP transfers (news and web text).
@@ -445,10 +445,10 @@ const char *TagFieldFind(const char *record, const char *tag);   // 0x2134B0 (al
 int  TagFieldGetNumber(const char *field, int defval);          // 0x213DA0
 struct LobbyInfoT;
 LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);       // 0x216460 (r1_cg1: also declared in frontend/online/screens_C_vt_003ABF34.h)
-void LobbyApiRemove(LobbyApiRefT *lobby, int kind, void *handle);   // 0x2163B0 (r1_cg1: placeholder)
-void LobbyApiCancelId(LobbyApiRefT *lobby, int id);             // 0x2162F0 (r1_cg1: placeholder)
+void LobbyApiCloseList(LobbyApiRefT *lobby, int kind, void *handle);   // 0x2163B0 (r1_cg1: placeholder)
+void LobbyApiDelHandler(LobbyApiRefT *lobby, int id);             // 0x2162F0 (r1_cg1: placeholder)
 void LobbyApiDestroy(LobbyApiRefT *lobby);                      // 0x216EF0 (r1_cg1: placeholder)
-void LobbyFree4B0(void *p);                                     // 0x21BC30 (r1_cg1: placeholder)
+void LobbyTrackerFree(void *p);                                     // 0x21BC30 (r1_cg1: placeholder)
 // EA's list behind CLobbyClient::m_3f0 (placeholder names): count at +0x14, entries at +0x40.
 int  LobbyListUpdate(void *list);                               // 0x21C310
 int  LobbyListCount(void *list);                                // 0x21C230
@@ -459,16 +459,16 @@ void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 w
 int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
 int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (ICF-folded getter of request+0x18; same address as LobbyApiCancel)
 struct SSessionError { int m_w[5]; };                           // 0x14 bytes; +0x0C = error code
-void LobbySessionGetError(void *session, SSessionError *out);   // 0x21B100
-int  LobbySessionGetId(void *session);                          // 0x21B0F0
+void LobbySessionGetInfo(void *session, SSessionError *out);   // 0x21B100
+int  LobbySessionGetState(void *session);                          // 0x21B0F0
 typedef void (*LobbySessionCallbackT)(int a, int b, int status, CLobbyClient *client);
 int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user);   // 0x21B5D0
 // r4_cg1 additions (placeholder names).
 void LobbyApiUpdate(LobbyApiRefT *lobby);                       // 0x217360
 void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name);   // 0x21B560
-int  LobbySessionGetState(void *session, int id);               // 0x21B0D0 (0 = ok)
-void LobbySessionSetHandler(void *session, int kind, int flags, void *user);   // 0x21B7D0
-int  LobbyPollOp(void *op, int which);                          // 0x21BE10 (>0 done, <0 failed, 0 pending)
+int  LobbySessionGetResult(void *session, int id);               // 0x21B0D0 (0 = ok)
+void LobbySessionTransition(void *session, int kind, int flags, void *user);   // 0x21B7D0
+int  LobbyTrackerGetRowSize(void *op, int which);                          // 0x21BE10 (>0 done, <0 failed, 0 pending)
 }
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);
@@ -481,13 +481,13 @@ extern char g_lobbyMsgs[][0x80];        // 0x49F0C8 (read from the top down)
 void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client);   // 0x1BA500
 extern "C" {
 void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind);        // 0x21BBA0
-int  LobbyTrackerReady(void *tracker);                          // 0x21BEA0
-int  LobbyTrackerRequest(void *tracker, int kind, const char *name);   // 0x21BD40 (p424_mix: ECX forwarded from 0x213970; 0 = accepted)
+int  LobbyTrackerGetRows(void *tracker);                          // 0x21BEA0
+int  LobbyTrackerSetColumn(void *tracker, int kind, const char *name);   // 0x21BD40 (p424_mix: ECX forwarded from 0x213970; 0 = accepted)
 void LobbyTrackerReset(void *tracker);                          // 0x21BC20
-int  LobbyTrackerGetString(void *tracker, int a, int index, char *buf, int size);   // 0x21BE40 (p472_fe: cdecl, non-LTCG; 0 = no entry)
-void LobbyTrackerSetKind(void *tracker, const char *kind);      // 0x21BC50
-void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
-void LobbyListFlush(void *list);                                // 0x21C070
+int  LobbyTrackerGetCell(void *tracker, int a, int index, char *buf, int size);   // 0x21BE40 (p472_fe: cdecl, non-LTCG; 0 = no entry)
+void LobbyTrackerSetView(void *tracker, const char *kind);      // 0x21BC50
+void *LobbyApiOpenList(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
+void LobbyListClear(void *list);                                // 0x21C070
 LobbyApiRefT *LobbyApiCreate(char *tags, int a, int b);                  // 0x216E10 (tagged startup record; returns the lobby)
 void *LobbyApiSetHandler(LobbyApiRefT *lobby, int kind, LobbyCallbackT cb, void *user);   // 0x216290
 void LobbyListSetSort(void *list, int a, int b, int (*cmp)(void *, void *, const char *, const char *));   // 0x21C270

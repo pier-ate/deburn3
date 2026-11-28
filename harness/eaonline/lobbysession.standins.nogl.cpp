@@ -6,12 +6,12 @@ int g_eaSink;
 
 extern "C" {
 
-void LobbyApiFn_2162F0(void *pApi, int hReq)
+void LobbyApiDelHandler(void *pApi, int hReq)
 {
     g_eaSink += (int)(long)pApi + hReq + 1;
 }
 
-void EaFree(void *pMem)
+void OnlineFree(void *pMem)
 {
     g_eaSink += (int)(long)pMem + 2;
 }

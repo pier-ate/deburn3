@@ -20,8 +20,8 @@ int  RankQueryGetFlags(RankQueryT *q, int entry, unsigned *flags) { g_lib(7); *f
 int  RankQueryGetField(RankQueryT *q, int column, int entry, char *buf, int size) { g_lib(8); buf[size] = (char)entry; return (int)q + column; }
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value) { g_lib(9); buf[size] = *tag; return value; }
 int  TagFieldSetString(char *buf, int size, const char *tag, const char *value) { g_lib(10); buf[size] = *tag; return *value; }
-int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value) { g_lib(11); buf[size] = *tag; return value; }
-int  LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT cb, void *user) { g_lib(12); return (int)lobby + command + *record + (int)cb + (int)user; }
+int  TagFieldSetDate(char *buf, int size, const char *tag, unsigned value) { g_lib(11); buf[size] = *tag; return value; }
+int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT cb, void *user) { g_lib(12); return (int)lobby + command + *record + (int)cb + (int)user; }
 void ProtoHttpDestroy(ProtoHttpRefT *h) { g_lib((int)h + 40); }
 void ProtoHttpUpdate(ProtoHttpRefT *h) { g_lib((int)h + 41); }
 int  ProtoHttpStatus(ProtoHttpRefT *h, int sel) { g_lib(42); return (int)h + sel; }
@@ -42,8 +42,8 @@ PIN_FUNC(RankQueryGetFlags);
 PIN_FUNC(RankQueryGetField);
 PIN_FUNC(TagFieldSetNumber);
 PIN_FUNC(TagFieldSetString);
-PIN_FUNC(TagFieldSetFlags);
-PIN_FUNC(LobbyApiSend);
+PIN_FUNC(TagFieldSetDate);
+PIN_FUNC(LobbyApiRequest);
 PIN_FUNC(ProtoHttpDestroy);
 PIN_FUNC(ProtoHttpUpdate);
 PIN_FUNC(ProtoHttpStatus);

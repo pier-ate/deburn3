@@ -117,7 +117,7 @@ int NetConnStartup(const char *pParams)
         return -2;
     }
     memset(pRef, 0, sizeof(NetConnRefT));
-    DirtyNetInit(2);
+    SocketCreate(2);
     pRef->bHost = 1;
     if (NetConnXnetStart(pRef, strstr(pParams, "-nosecure") != 0) != 0)
     {
@@ -139,12 +139,12 @@ int NetConnClose(void)
 
     if (pRef->hSock != 0)
     {
-        XNetCloseSocket(pRef->hSock);
+        XOnlineTaskClose(pRef->hSock);
         pRef->hSock = 0;
     }
     if (pRef->pBuffer != 0)
     {
-        XNetFreeBuffer(pRef->pBuffer);
+        XNetDnsRelease(pRef->pBuffer);
         pRef->pBuffer = 0;
     }
     g_pNetConn->iOpen = 0;
@@ -184,7 +184,7 @@ int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize)
         {
             return 0;
         }
-        return NetConnHostStatus(pRef->iHost);
+        return SocketNtohl(pRef->iHost);
     }
     if (uSelect == 'xuid')
     {
@@ -277,9 +277,9 @@ int NetConnShutdown(unsigned int uFlags)
         NetConnClose();
         XNetCleanup();
         XNetSockCleanup();
-        DirtyNetShutdown();
+        SocketDestroy();
     }
-    DirtyMemFree(g_pNetConn);
+    OnlineFree(g_pNetConn);
     g_pNetConn = 0;
     return 0;
 }

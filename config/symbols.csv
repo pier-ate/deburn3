@@ -365,8 +365,8 @@ address,name,kind,convention,confidence,source,notes
 0x007593D8,g_onlineFree,data,,likely,disasm,fn ptr
 0x00213630,TagFieldSetNumber,func,cdecl,likely,disasm,EA online lib
 0x00213970,TagFieldSetString,func,cdecl,likely,disasm,
-0x00213C50,TagFieldSetFlags,func,cdecl,guess,disasm,
-0x00216500,LobbyApiSend,func,cdecl,guess,disasm,"(lobby, cmd4cc, record, cb, user)"
+0x00213C50,TagFieldSetDate,func,cdecl,likely,ea4a,"(record, length, name, time or 0 = now): %d.%d.%d %d:%02d:%02d (was TagFieldSetFlags: that is 0x2136E0)"
+0x00216500,LobbyApiRequest,func,cdecl,likely,ea3b,"(api, 4cc, record, cb, user) (was LobbyApiSend)"
 0x0021A500,RankQueryCreate,func,cdecl,guess,disasm,
 0x0021A5D0,RankQueryOpen,func,cdecl,guess,disasm,
 0x0021A6E0,RankQueryStatus,func,cdecl,guess,disasm,'cate'/'list'
@@ -383,7 +383,7 @@ address,name,kind,convention,confidence,source,notes
 0x00219A00,ProtoHttpRecv,func,cdecl,guess,disasm,
 0x00211580,BuddyApiFind,func,"cdecl (ref, name)",likely,disasm,looks a buddy up by name (online_007 had the roles swapped)
 0x00211380,BuddyGetPresence,func,cdecl,guess,disasm,record+0x85
-0x002113D0,BuddyIsJoinable,func,cdecl,guess,disasm,flags bit 13
+0x002113D0,BuddyRosterIsJoinable,func,cdecl,likely,ea3a,flags bit 13 (was BuddyIsJoinable)
 0x001AED30,CgsIDToTrimmedString,func,buf=eax id=stack,matched,src/cg1/valuedb/valuedb_001.cpp,
 0x001B5A80,CRaceClock::Init,func,this=ecx,guess,src/cg1/timer/timer_001.cpp,
 0x001B5AC0,CRaceClock::Update,func,this=ecx,matched,src/cg1/timer/timer_001.cpp,race obj +0x7040; 34 callers
@@ -1039,14 +1039,14 @@ address,name,kind,convention,confidence,source,notes
 0x001B6460,CXNetLink::OpenSocket,func,this=esi port=eax,matched,src/cg1/online/C_vt_003AC7CC.cpp,"UDP, non-blocking"
 0x001B64E0,CXNetLink::UpdateUsers,func,this=edi ret 4,matched,src/cg1/online/C_vt_003AC7CC.cpp,
 0x002151D0,NetConnStartup,func,cdecl,guess,disasm,EA online lib
-0x00215530,NetConnDisconnect,func,cdecl,guess,disasm,
+0x00215530,NetConnClose,func,cdecl,likely,ea2a,(was NetConnDisconnect)
 0x002155A0,NetConnStatus,func,cdecl,likely,disasm,'conn' / 'addr'
 0x00215790,NetConnShutdown,func,cdecl,guess,disasm,
 0x002159B0,NetConnIdle,func,cdecl,guess,disasm,
 0x00214C50,SocketInAddrGetText,func,cdecl,guess,disasm,
 0x00210940,XlUserCreate,func,cdecl,guess,disasm,placeholder; NUMUSR/USRPTR/GAMERTAG records
 0x002109B0,XlUserDestroy,func,cdecl,guess,disasm,
-0x002109F0,XlUserGetRecord,func,cdecl,guess,disasm,
+0x002109F0,XlUserStatus,func,cdecl,likely,ea2a,builds the status record and returns the buffer (was XlUserGetRecord)
 0x00210C60,XlUserGetError,func,cdecl,guess,disasm,
 0x00210C80,XlUserSetState,func,cdecl,guess,disasm,
 0x00210CB0,XlUserGetState,func,cdecl,guess,disasm,
@@ -1518,8 +1518,8 @@ address,name,kind,convention,confidence,source,notes
 0x001BAA70,LobbyIdentCallback,func,cdecl,likely,r2_cg1,
 0x001BC310,LobbyNewCallback,func,cdecl,likely,r2_cg1,NONMATCHING
 0x001BB4B0,CLobbyClient::Vfn17,func,thiscall,likely,r2_cg1,slot 17; ret 0xC
-0x0021B0F0,LobbySessionGetId,func,cdecl,likely,r2_cg1,
-0x0021B100,LobbySessionGetError,func,cdecl,likely,r2_cg1,
+0x0021B0F0,LobbySessionGetState,func,cdecl,likely,ea2b,current state aState[iDepth] (game headers called it LobbySessionGetId)
+0x0021B100,LobbySessionGetInfo,func,cdecl,likely,ea2b,"(session, info *): fills 0x294/0x298/name (game headers called it LobbySessionGetError)"
 0x0021B5D0,LobbySessionSend,func,cdecl,likely,r2_cg1,
 0x0021C2D0,LobbyListAdvance,func,cdecl,likely,r2_cg1,
 0x00015510,CRandomGen::Next,func,this=eax ret eax,matched,src/game/gameobj.cpp,two-word RNG step
@@ -1624,10 +1624,10 @@ address,name,kind,convention,confidence,source,notes
 0x001BC3A0,CLobbyClient::SetGameParams,func,this=ecx ret 4,likely,r4_cg1,vtable slot 42; gset USERPARAMS + callbacks; NONMATCHING scheduling
 0x001BC640,CLobbyClient::GetGameParams,func,this=ecx ret 4,likely,r4_cg1,vtable slot 44; fills SLobbyGameParams
 0x00217360,LobbyApiUpdate,func,cdecl,guess,r4_cg1,EA library (non-LTCG) lobby poll; one arg
-0x0021B0D0,LobbySessionGetState,func,cdecl,guess,r4_cg1,session id compare; 0 = ok else 3
+0x0021B0D0,LobbySessionGetResult,func,cdecl,likely,ea2b,"(session, state): iStatus when the current state equals state, else 3 (game headers called it LobbySessionGetState)"
 0x0021B560,LobbySessionCreate,func,cdecl,guess,r4_cg1,allocates 0x8F8 session via DirtyMemAlloc
-0x0021B7D0,LobbySessionSetHandler,func,cdecl,guess,r4_cg1,4 args (session kind flags user)
-0x0021BE10,LobbyPollOp,func,cdecl,guess,r4_cg1,returns op result or slot value; -5 if index out of range
+0x0021B7D0,LobbySessionTransition,func,cdecl,likely,ea3b,event table 0x3702F4 (game headers called it LobbySessionSetHandler)
+0x0021BE10,LobbyTrackerGetRowSize,func,cdecl,likely,ea2b,"(tracker, column): -5 when column >= count (was LobbyPollOp)"
 0x00028F10,C_vt_003AA240::OnSlot29,func,thiscall; racer on stack ret 4,matched,gamemodes_013,slot 29 of 0x3AA240: first-retire handling; calls Max out of line
 0x000296C0,C_vt_003AA240::OnV23,func,"thiscall; racers a,b on stack ret 8",matched,gamemodes_013,slot 23 of 0x3AA240: finished-racer boost/score handling then base 0x29DF0
 0x0002A060,CModeCOnline::Func_2A060,func,this=esi a=al b=stack ret 4,matched,gamemodes_013,online leave handshake driven by m_50 and g_game+0x2E1EC
@@ -2765,7 +2765,7 @@ address,name,kind,convention,confidence,source,notes
 0x0006F900,C_vt_003AC108::OnMessage,function,thiscall,medium,p45_hot,msg 0 reset 2 close rank query 3 entered state 5 dispatch result to FlowState108_* by +0x18
 0x000FC9F0,CNetSession::Func_FC9F0,func,thiscall,likely,p46_hot,frees +0x91B8/+0x30E1C; releases players; closes link; destroys buddy client; resets lobby/transport
 0x00029970,C_vt_003A9528::V02,func,thiscall,likely,p46_hot,state machine of the online group C mode (slot 2)
-0x00214820,Crt_214820,func,cdecl,likely,p46_hot,second release function (block at session+0x30E1C)
+0x00214820,SocketLookupFree,func,cdecl,likely,ea4b,XNetDnsRelease(+0x54) then OnlineFree 0x1FEDC0 (was Crt_214820)
 0x0036B8EC,__imp_KeWaitForSingleObject,data,,likely,p46_hot,kernel import thunk ordinal 159 (called from Func_FC9F0 inlined D3D wait)
 0x001530D0,CMusicPlayer::Func_1530D0,function,custom(eax=this),low,p47_hot,stream state machine advance called by Stop
 0x00129D00,CPartFx::Func_129D00,function,custom(eax=this;xmm1=intensity;ret 8),low,p47_hot,called by FlashPart for part types 0/1
@@ -3128,7 +3128,7 @@ address,name,kind,convention,confidence,source,notes
 0x0001C9D0,ProfileFn_1C9D0,func,record on stack ret 4,likely,p60_hot,ApplyProfile callee
 0x0001D1D0,IsGoalDone,func,record=edx goal=edi,likely,p60_hot,leaf with jump table; table 0x39FBB0 and thresholds 0x39FC00
 0x001C6A20,Set2DPrimitive,func,prim=esi,likely,p60_hot,Draw2DRects callee (arg 0)
-0x00211E70,BuddyApiBlockEx,func,cdecl 5 args,likely,p60_hot,(ref name 2 BuddyBlockCallback client)
+0x00211E70,BuddyApiLookup,func,cdecl,likely,ea4a,"(api, name, arg, cb, user): client find + request 0x2202C0; sets pFindCb/pFindUser (game headers called it BuddyApiBlockEx)"
 0x001543B0,CMusicPlayerImpl::Func_1543B0,func,this=esi,likely,p60_hot,failure tail of Func_153F80
 0x0018C510,CB3PlayerCar::Slot1,function,thiscall,medium,p63_hot,per-frame model update (vslot 1)
 0x0039C358,kCarPosCue,data,,medium,p63_hot,CgsID used by 0x140480
@@ -3494,11 +3494,11 @@ address,name,kind,convention,confidence,source,notes
 0x001B06E0,SphereInFrustum,function,custom(sphere=EAX;frustum=ESI),medium,p115_cg1,0=outside 1=crosses 2=inside; callers 0x314F0 0x1A4710
 0x001C72F0,HudBeginBatch,function,cdecl,high,p115_cg1,resets 2D state mirrors; reads render target desc and viewport; sets g_2dVSConst 2/w -2/h x y; calls Present2D
 0x0021BBA0,LobbyTrackerCreate,function,cdecl,low,p115_cg1,EA lib (lobby, 10) -> tracker stored at CLobbyClient+0x4B0
-0x0021BEA0,LobbyTrackerReady,function,cdecl,low,p115_cg1,EA lib
+0x0021BEA0,LobbyTrackerGetRows,func,cdecl,likely,ea2b,row count when flags & 2 (was LobbyTrackerReady)
 0x0021BC20,LobbyTrackerReset,function,cdecl,low,p115_cg1,EA lib
-0x0021BC50,LobbyTrackerSetKind,function,cdecl,low,p115_cg1,EA lib; called with "PS2"
-0x00216330,LobbyListCreate,function,cdecl,low,p115_cg1,EA lib (lobby, kind=4, 0, 0) -> list at CLobbyClient+0x3EC
-0x0021C070,LobbyListFlush,function,cdecl,low,p115_cg1,EA lib
+0x0021BC50,LobbyTrackerSetView,func,cdecl,likely,ea3b,VIEW tag; called with PS2 (was LobbyTrackerSetKind)
+0x00216330,LobbyApiOpenList,func,cdecl,likely,ea2b,"(api, slot, a, b) -> LobbyListT at the slot (game headers called it LobbyListCreate; LobbyListCreate is 0x21BFF0)", kind=4, 0, 0) -> list at CLobbyClient+0x3EC
+0x0021C070,LobbyListClear,func,cdecl,likely,ea2b,(was LobbyListFlush)
 0x0041A7A4,s_listKind,data,,low,p115_cg1,.data dword init 4; kind of the list m_3ec
 0x004A1B60,g_2dModeB,data,,low,p115_cg1,reset to 0 by HudBeginBatch
 0x004A1B7C,g_2dViewport,data,,medium,p115_cg1,D3DVIEWPORT8 copy of the device viewport (device+0xEE0)
@@ -5434,7 +5434,7 @@ address,name,kind,convention,confidence,source,notes
 0x0008B440,BoardRowText,function,cdecl,low,p421_mix,called first by BoardShow 0x8BD20 after InitBoardLayout; no arguments (same TU as 0x8A0E0; text rows of the board)
 0x000E21D0,PrevEntry,function,thiscall-stack-this,medium,p423_fe,CB3SatNavComponent::PrevEntry ret 4 seeks back to the nearest unlocked event/vehicle
 0x0007B970,OpenClassMenu7B970,function,eax-arg,medium,p423_fe,builds the 8-item class menu screen (this=EAX) returns true
-0x0021BD40,LobbyTrackerRequest,function,cdecl,medium,p424_mix,non-LTCG lobby tracker request (tracker; 0; name); returns 0 when accepted
+0x0021BD40,LobbyTrackerSetColumn,func,cdecl,likely,ea3b,PERS / SLOT tags (was LobbyTrackerRequest)
 0x000FC3D0,CNetSession::Func_FC3D0,function,custom(this=EBX),likely,p425_net,session constructor body: vtables of link/lobby/8 player records; returns this
 0x000FD490,LobbyPlayerCallback,function,cdecl-9-stack-args,likely,p425_net,lobby player-list callback registered by 0xFD6B0 (slot 19); no direct callers
 0x000314F0,PrepareTrafficView,function,custom(view=EDI;flags=stack ret 4),likely,p425_net,frustum test of a traffic car view sphere into view+0x5B and wheel/part state-3 flag at flags+0x1022
@@ -5596,7 +5596,7 @@ address,name,kind,convention,confidence,source,notes
 0x0056B0A8,g_feMovieFadeD,data,float,low,p471_mix,movie fade time of mode 3 (name placeholder)
 0x000AE320,C_vt_003AC094::Slot0,function,thiscall,medium,p472_fe,online option list update; NONMATCHING (SetupDefault arg order)
 0x000AE800,COnlineScreen3AC094::Func_AE800,function,custom(this=EBX),low,p472_fe,declared only; called by Slot0 (cases 0 and 2)
-0x0021BE40,LobbyTrackerGetString,function,cdecl,low,p472_fe,lobby tracker query (tracker,0,index,buf,32); non-LTCG
+0x0021BE40,LobbyTrackerGetCell,func,cdecl,likely,ea2b,"(tracker, 0, index, buf, 32) (was LobbyTrackerGetString)",0,index,buf,32); non-LTCG
 0x000EB5E0,Func_EB5E0,function,stdcall(regs eax edx),medium,p472_fe,list page row builder (called by FeListScroll 0xEAC60)
 0x000D3060,C_vt_003AB5C8::Layout,function,stdcall-this-on-stack,medium,p472_fe,settings box rows; NONMATCHING
 0x000DDCF0,Func_DDCF0,function,register-this-EAX,medium,p473_fe,CB3SatNavComponent: allocates five backdrop sprites (layers +0..+3,+10) and fills them; called from 0xD8530
@@ -5795,7 +5795,7 @@ address,name,kind,convention,confidence,source,notes
 0x004645C0,g_fe_4645C0,data,void *,low,p550_fe,g_carSlots+0x5A8 globe billboard texture mode 1
 0x004A1D2B,g_fe_4A1D2B,data,unsigned char,low,p550_fe,textured-pass flag set by DrawGlobe
 0x004A1D2C,g_fe_4A1D2C,data,unsigned char,low,p550_fe,grid-pass flag set by DrawGlobe
-0x00211690,BuddyApiUpdate,func,"stdcall(ref) ret 4",low,p561_promote,"called after BuddyApiFlush from CNetSession::Func_FC710 0xFC938 when the buddy client exists; name from the call site"
+0x00211690,BuddyApiUpdate,func,cdecl,low,ea3a,"BuddyApiUpdate: cdecl `ret` (ea3a), not stdcall ret 4; called after BuddyApiFlush from CNetSession::Func_FC710 0xFC938"
 0x00211750,BuddyApiSetPresence,func,"stdcall(ref, presence) ret 8",low,p561_promote,"called from CNetSession::Func_FC710 0xFC978 when the headset flag changes (m_presence at buddy+0x11C = session+0x9968)"
 0x00478928,g_net478928,data,float,low,p561_promote,"set to 50.0 (0x3B16B8) by CNetSession::Func_FC710 every frame"
 0x00468924,g_net468924,data,float,low,p561_promote,"set to 50.0 (0x3B16B8) by CNetSession::Func_FC710 every frame"
@@ -6119,3 +6119,208 @@ address,name,kind,convention,confidence,source,notes
 0x0041CD58,g_NetConn.aIdle,data,NetConnIdleT[16],likely,ea2a,"EA online SDK NetConn idle callback table"
 0x0041CD30,g_XlUserLastState,data,int,likely,ea2a,"EA online SDK XlUser: state of the last destroyed ref"
 0x0041CD34,g_XlUserLastTag,data,unsigned int,likely,ea2a,"EA online SDK XlUser: tag of the last destroyed ref"
+0x001B9050,DirtyMemFree,func,cdecl,likely,ea6c,EA online SDK free: null-checked tail jump through g_onlineFree 0x7593D8
+0x001B9070,DirtyMemAlloc,func,cdecl,likely,ea6c,"EA online SDK allocator: g_onlineAlloc 0x7593D4 (size, 0)"
+0x001FEDC0,OnlineFree,func,cdecl,likely,ea6c,"jmp [g_onlineFree 0x7593D8] without the null check (xluserxbox, netconnxbox, protohttp, dirtynetxbox, buddyclient, lobbysession call it)"
+0x00210DE0,BuddyApiEventCode,func,cdecl,likely,ea3a,4cc -> event number
+0x00210E50,BuddyApiSetUnk10,func,cdecl,likely,ea3a,0 stores -1
+0x00210E70,BuddyApiNotifyReady,func,cdecl,likely,ea3a,"event callback (5,0)"
+0x00210EA0,BuddyApiFreeEntries,func,cdecl,likely,ea3a,
+0x00211020,BuddyApiMakeEntry,func,cdecl,likely,ea3a,allocs the 0x14 entry
+0x002111F0,BuddyApiSetDebug,func,cdecl,likely,ea3a,
+0x00211220,BuddyApiSetProduct,func,cdecl,likely,ea3a,
+0x00211250,BuddyApiSetStateCallback,func,cdecl,likely,ea3a,returns -3/0
+0x00211280,BuddyApiSetMsgCallback,func,cdecl,likely,ea3a,returns -5/0
+0x002112B0,BuddyApiSetEventCallback,func,cdecl,likely,ea3a,
+0x002112E0,BuddyApiSetRosterCallback,func,cdecl,likely,ea3a,
+0x00211310,BuddyRosterName,func,cdecl,likely,ea3a,
+0x00211320,BuddyRosterFlag,func,cdecl,likely,ea3a,flags bit 9
+0x00211340,BuddyRosterIsInvited,func,cdecl,likely,ea3a,flags bit 18
+0x00211360,BuddyRosterIsBlocked,func,cdecl,likely,ea6c,EA online SDK buddyapi
+0x00211390,BuddyRosterIsPending,func,cdecl,likely,ea3a,flags bit 2; null-safe
+0x002113B0,BuddyRosterState,func,cdecl,likely,ea3a,signed byte rec+0xF7; null-safe
+0x00211470,BuddyRosterGetMsg,func,cdecl,likely,ea3a,
+0x002114A0,BuddyRosterMsgCount,func,cdecl,likely,ea3a,tail-jmp 0x1B35F0
+0x002114B0,BuddyRosterFreeMsg,func,cdecl,likely,ea6c,EA online SDK buddyapi
+0x00211610,BuddyApiSetFlags,func,cdecl,likely,ea3a,clears mark bits
+0x00211680,BuddyApiSetSort,func,cdecl,likely,ea3a,
+0x002116D0,BuddyApiLogin,func,cdecl,likely,ea3a,tail-jmp 0x21E350
+0x002116E0,BuddyApiPresence,func,cdecl,likely,ea3a,
+0x002117A0,BuddyRosterClearFlags,func,cdecl,likely,ea3a,clears 0x4428C08 when bit 26
+0x002117D0,BuddyRosterFree,func,cdecl,likely,ea3a,
+0x00211800,BuddyApiReset,func,cdecl,likely,ea3a,
+0x00211920,BuddyApiFindEx,func,cdecl,likely,ea3a,"(api,name,cb,user) -> name"
+0x00211AD0,BuddyApiCountFlag,func,cdecl,likely,ea3a,
+0x00211B40,BuddyRosterCompare,func,cdecl,likely,ea4a,"sort callback (ctx, ctx, BuddyRecT *a, BuddyRecT *b); state then _stricmp of the names"
+0x00211BC0,BuddyApiDisconnect,func,cdecl,likely,ea3a,
+0x00211BE0,BuddyApiDestroy,func,cdecl,likely,ea3a,
+0x00211C80,BuddyRosterIsInGame,func,cdecl,likely,ea6c,EA online SDK buddyapi
+0x00211D70,BuddyApiUninvite,func,cdecl,likely,ea3a,request 0x200
+0x002120A0,BuddyApiRemove,func,cdecl,likely,ea3a,request 0x100000
+0x002123D0,BuddyApiCanRequest,func,cdecl,likely,ea3a,limits +0x90/0x94/0x98
+0x002125A0,BuddyApiProbeAll,func,cdecl,likely,ea3a,placeholder: four 0x212450 calls
+0x00212A50,BuddyApiInvite,func,cdecl,likely,ea6c,EA online SDK buddyapi
+0x00212A90,BuddyApiRemoveAll,func,cdecl,likely,ea3a,
+0x00212E10,BuddyApiHandleMsg,func,cdecl,likely,ea3a,"msg callback (a,msg,api); 'chat'"
+0x00212F60,BuddyApiCreate,func,cdecl,likely,ea3a,allocs 0xC8
+0x00212FB0,BuddyApiConnect,func,cdecl,likely,ea6c,EA online SDK buddyapi
+0x00213000,TagFieldParseDigits,func,custom,likely,ea4a,"static; eax = pStr, esi = int *pValue, ecx = max digits (0 = 256); returns end pointer"
+0x00213050,TagFieldGmTime,func,custom,likely,ea4a,"static; eax = seconds since 1970, stack struct tm *; returns it; month table 0x36FF70"
+0x002131A0,TagFieldMkTime,func,custom,likely,ea4a,static; stack struct tm *; bisection inverse of TagFieldGmTime
+0x002136E0,TagFieldSetFlags,func,cdecl,likely,ea6c,EA online SDK tagfield
+0x00213AB0,TagFieldSetHex,func,cdecl,likely,ea3b,"(record,len,name,data,bytes)"
+0x00213D00,TagFieldSetText,func,cdecl,likely,ea3b,"(record,len,name,value)"
+0x00213EC0,TagFieldGetListItem,func,cdecl,likely,ea3b,"(data,buf,len,default,index,delim)"
+0x00214520,TagFieldGetTime,func,cdecl,likely,ea4a,"(string, default or 0 = now): $hex / decimal / yyyy.mm.dd hh:mm:ss"
+0x00214BF0,SocketHtonl,func,cdecl,likely,ea4b,byte swap
+0x00214C20,SocketNtohl,func,cdecl,likely,ea4b,byte swap via a byte array
+0x00214CD0,NetConnXnetStart,func,custom,likely,ea3e,static; ecx = bNoSecure; stack pRef; XNetStartup + WSAStartup(0x202)
+0x00216190,LobbyApiLogout,func,cdecl,guess,ea6c,"(api, cmd): sends a bare command; name from the game's logout call sites (CLobbyClient 0x1BA...)"
+0x002162F0,LobbyApiDelHandler,func,cdecl,likely,ea6c,drops the handler LobbyApiSetHandler 0x216290 returned (slot|0x1000); game headers called it LobbyApiCancelId
+0x002163B0,LobbyApiCloseList,func,cdecl,likely,ea2b,
+0x00216460,LobbyApiGetRecord,func,cdecl,likely,ea2b,4cc -> record area
+0x00216EF0,LobbyApiDestroy,func,cdecl,likely,ea2b,
+0x00216F50,LobbyApiConnect,func,cdecl,likely,ea3b,
+0x00219020,ProtoHttpCreate,func,cdecl,likely,ea6c,EA online SDK protohttp
+0x00219EB0,RankQueryNotify,func,cdecl,likely,ea4b,"slot callback (_,_,RankSlotT*): if the list getter equals slot+0x9A, iState=-1 and calls the query's pfNotify with a 'list' event"
+0x0021A280,RankHashStr,func,custom,likely,ea4b,"static; EAX = hash, EDX = string; h*0x83+(c&0x5F) for chars > ' '"
+0x0021A2B0,RankQuerySelect,func,cdecl,likely,ea3b,-100..-94 index commands
+0x0021A330,RankQueryFreeSlot,func,cdecl,likely,ea3b,
+0x0021A3C0,RankQueryMatch,func,cdecl,likely,ea4b,"(query,slot,first,last,names,count): does the slot hold this request"
+0x0021A460,RankQuerySet,func,cdecl,likely,ea4b,"(query,slot,first,last,names,count): store the request and its name hash"
+0x0021AFE0,LobbySessionAddInfo,func,esi=len edi=record,likely,ea3b,static: adds XUID/MID/PURCHBAN/XFLAGS/MAC tags
+0x0021B0A0,LobbySessionDestroy,func,cdecl,likely,ea2b,
+0x0021B140,LobbySessionPoll,func,cdecl,likely,ea2b,LobbyApi callback shape (a; b; session)
+0x0021B1A0,LobbySessionSetState,func,cdecl,likely,ea2b,
+0x0021B470,LobbySessionOnMsg,func,cdecl,likely,ea3b,lobby handler 3: 'conn' / 'disc'
+0x0021B830,LobbyTrackerSetCells,func,cdecl,likely,ea3b,
+0x0021B860,LobbyTrackerOnView,func,cdecl,likely,ea3b,reply to 'sviw' request
+0x0021BC30,LobbyTrackerFree,func,cdecl,likely,ea2b,
+0x0021BEC0,LobbyListGrow,func,custom,likely,ea2b,static; list in EBX
+0x0021BFC0,LobbyListCompare,func,cdecl,likely,ea2b,qsort callback (list; ppA; ppB)
+0x0021BFF0,LobbyListCreate,func,cdecl,likely,ea2b,(initial; growA; growB)
+0x0021C030,LobbyListDestroy,func,cdecl,likely,ea2b,
+0x0021C0C0,LobbyListAdd,func,cdecl,likely,ea2b,(list; data) -> node
+0x0021C130,LobbyListNotify,func,cdecl,likely,ea2b,(list; pPrev; new)
+0x0021C190,LobbyListRemoveAt,func,cdecl,likely,ea2b,
+0x0021C200,LobbyListRemove,func,cdecl,likely,ea2b,(list; node)
+0x0021C3E0,LobbyListSetUser,func,cdecl,likely,ea4b,list+0x34 = v
+0x0021C3F0,LobbyListGetUser,func,cdecl,likely,ea4b,returns list+0x34
+0x0021C400,HexParse,func,custom,likely,ea4b,"static helper of 0x21C440; eax = text, esi = out; returns the advanced pointer"
+0x0021C540,NetTimeGetSeconds,func,cdecl,likely,ea6c,time(0) wrapper (CRT 0x245D18); ea4a called it NetTimeNow
+0x0021C5C0,EaLock,func,cdecl,likely,ea7a,"(EaLockT *, 0 = default lock .bss 0x41CE70): recursive lock, owner thread id + count + spin flag + critical section"
+0x0021C650,EaUnlock,func,cdecl,likely,ea7a,(EaLockT *)
+0x0021C680,EaCallbackAdd,func,cdecl,likely,ea7a,"(fn, arg): appends a pair to the idle table 0x41CE98 (count 0x41CFC0)"
+0x0021C6B0,EaCallbackRemove,func,cdecl,likely,ea7a,"(fn, arg): zeroes the matching pair"
+0x0021C710,EaNetSync,func,cdecl,likely,ea7a,locks and unlocks the poll lock 0x41CF98 (waits out a running poll)
+0x0021C750,EaNetPoll,func,cdecl,likely,ea7a,runs every idle callback under the poll lock; compacts empty slots
+0x0021C830,EaNetThread,func,cdecl,likely,ea7a,thread proc: EaNetPoll + Sleep(50) while 0x41CFC4 is set; 0x3C5E24 run flag
+0x0021C870,EaNetStart,func,cdecl,likely,ea7a,"(priority): init both locks, CreateThread(EaNetThread), SetThreadPriority, CloseHandle"
+0x0021C900,EaNetStop,func,cdecl,likely,ea7a,"clears the thread handle, waits for the run flag to drop"
+0x0021C9A0,BuddyAttrBits,func,cdecl,likely,ea5a,"handler(client, 5 ints, record): ATTR flag bits"
+0x0021C9D0,BuddyClientInitLists,func,cdecl,likely,ea5a,creates the name table 0x2222B0 and the LobbyList (+0x8C4/+0x8C8)
+0x0021D700,BuddyClientReply,func,cdecl,likely,ea5a,"(client, BuddyEventT by value, slot): fires the slot's reply callback when the ID tag matches"
+0x0021D960,BuddyClientAddRec,func,cdecl,likely,ea5a,"(client, record 0x108 bytes): add or merge, OR the flags"
+0x0021D9F0,BuddyClientClearFlags,func,cdecl,likely,ea5a,"(client, name, mask): clears bits, drops the record when 0x1C0204 is clear"
+0x0021DDD0,BuddyClientGetBuf,func,cdecl,likely,ea5a,client + 0x128
+0x0021DDE0,BuddyClientSetDebug,func,cdecl,likely,ea5a,"(client, level, cb) +0x9B8/+0x9BC"
+0x0021DE00,BuddyClientSetProduct,func,cdecl,likely,ea5a,"(client, title, sku, locale, allowDots, unk)"
+0x0021E140,BuddyClientCheckName,func,cdecl,likely,ea5a,"(client, name): 0 or -3"
+0x0021E1A0,BuddyClientFind,func,cdecl,likely,ea5a,"(client, name) -> record"
+0x0021E2D0,BuddyClientNameAt,func,cdecl,likely,ea5a,"(client, index < 20) -> name at +0x9C4 + 0x27 * i"
+0x0021E300,BuddyClientResetLogin,func,cdecl,likely,ea5a,clears +0x1D4 / +0x2D4 / +0x4D8
+0x0021E320,BuddyClientSetUnk,func,cdecl,likely,ea5a,"(client, name) copies into +0x1D4 once a product is set"
+0x0021E350,BuddyClientLogin,func,cdecl,likely,ea5a,"(client, pass, locale) TagFieldSetString into +0x2D4"
+0x0021E390,BuddyClientSetPresence,func,cdecl,likely,ea5a,+0x4D8
+0x0021E490,BuddyClientSend,func,cdecl,likely,ea5a,-> 0x21D780 with tag 'SEND'
+0x0021E550,BuddyClientSet8D0,func,cdecl,likely,ea5a,"(client, a, b): +0x8D0 = a, +0x8CC = b"
+0x0021E570,BuddyClientSet8E8,func,cdecl,likely,ea5a,"(client, a, b): +0x8E8, +0x8EC"
+0x0021F210,BuddyClientFn21F210,func,cdecl,likely,ea5a,"Xbox friends hook: sets flag 0x80000, then 0x21EFA0"
+0x0021F290,BuddyClientFn21F290,func,cdecl,likely,ea5a,Xbox friends hook: sets flag 0x20000
+0x0021F320,BuddyClientFn21F320,func,cdecl,likely,ea5a,Xbox friends hook
+0x002202C0,BuddyClientRequest,func,cdecl,likely,ea4a,"(client, rec, arg, cb 0x210F50, api, +0xAC)"
+0x00220550,BuddyUtf8Decode,func,custom,likely,ea6a,"static: ecx = UTF-8 bytes, esi = unsigned short out; returns the sequence length"
+0x002205E0,BuddyUtf8ToAnsi,func,cdecl,likely,ea6a,"(dst, dstLen, utf8, default byte, range table {lo,hi,map}) -> bytes incl. NUL"
+0x002206A0,BuddyHexParse,func,cdecl,likely,ea5a,"(__int64 *out, len >= 8, \$hex\"")"""
+0x00220700,BuddyHexFormat,func,cdecl,likely,ea5a,"(char *dst, const __int64 *src): \$\"" + 16 hex digits; table 0x3C5EBC"""
+0x00220760,BuddyXmapAddr,func,custom,likely,ea6a,"static: eax = sockaddr_in*, esi = scratch copy; applies the 0x41CFEC rewrite rules {match,mask,replace}"
+0x002207E0,BuddyXnetResult,func,custom,likely,ea6a,static: eax = XNet result; < 0 -> WSAGetLastError mapped to 0/-5/-2/-6/-7
+0x002208D0,SocketCreate,func,cdecl,likely,ea6c,"DirtySock SocketCreate (ea5a BuddyClientNetStop, netconnxbox DirtyNetInit): EaNetStart 0x21C870 + EaCallbackAdd(0x220830, 0x41CFE4); clears 0x41CFEC"
+0x00220900,BuddySockCreate,func,cdecl,likely,ea5a,"(family, type, proto): socket + FIONBIO + SO_BROADCAST for UDP, list head 0x41CFE4"
+0x002209B0,BuddySockClose,func,cdecl,likely,ea5a,"(sock): unlink, shutdown, closesocket, free chain 0x41CFE8"
+0x00220A40,BuddySockConnect,func,cdecl,likely,ea6a,"(sock, addr, len)"
+0x00220AD0,BuddySockAccept,func,cdecl,likely,ea6a,"(sock, addr, unsigned *len) -> new node"
+0x00220B90,BuddySockSend,func,cdecl,likely,ea6a,"(sock, buf, len, unused, to, toLen); UDP 254 header"
+0x00220C70,BuddySockRecv,func,cdecl,likely,ea6a,"(sock, buf, size, flags, from, fromLen); stamps arrival time at from+8"
+0x00220F90,BuddyXboxControl,func,cdecl,likely,ea5a,"(tag 'xmap' / 'xdns', a, b) sets 0x41CFEC / 0x41CFF0"
+0x00221020,BuddyLookupFree,func,cdecl,likely,ea5a,destructor stored at +0x0C of the object 0x221050 creates
+0x00221250,SocketDestroy,func,cdecl,likely,ea6c,"DirtySock SocketDestroy (ea5a BuddyNetShutdown): callback off, closes every socket, EaNetStop, tail jump XDK cleanup 0x339834"
+0x00221320,ProtoAriesBufReserve,func,custom,likely,ea5b,"static; ebx = ref; stack need, extra; compacts sent packets, grows the send buffer"
+0x00221420,ProtoAriesCreate,func,cdecl,likely,ea5b,malloc 0x2F0 zeroed ProtoAriesT
+0x00221470,ProtoAriesDestroy,func,cdecl,likely,ea5b,"frees ssl ref, recv packet, send buffer, ref"
+0x002214B0,ProtoAriesStatus,func,cdecl,likely,ea5b,"(ref, 4cc): port addr ladr lprt obuf ibuf stat secu cryp"
+0x00221570,ProtoAriesDisconnect,func,cdecl,likely,ea5b,"drops ssl + send buffer, state 4"
+0x002215B0,ProtoAriesControl,func,cdecl,likely,ea5b,"(ref, sel): secure flag = sel == 1"
+0x002215D0,ProtoAriesSetCert,func,cdecl,likely,ea5b,"(ref, blob, 0x54)"
+0x00221B40,ProtoAriesSend,func,cdecl,likely,ea5b,"(ref, kind, type, data, size or -1 = strlen+1): 12-byte BE header packet"
+0x00221C60,ProtoAriesPeek,func,cdecl,likely,ea5b,"(ref, *kind, *type, **data): payload size or -1"
+0x00221D20,ProtoAriesRecv,func,cdecl,likely,ea5b,"(ref, *kind, *type, buf, size): copy payload out, drop the packet"
+0x00221D90,ProtoAriesConnect,func,cdecl,likely,ea5b,"(ref, name, addr, port): sockaddr at +4, '?tic' ticket when a certificate is set"
+0x00221E80,EaTableDestroy,func,cdecl,likely,ea6c,EA online SDK eaonline_221e80
+0x00221EC0,EaTableGrow,func,cdecl,likely,ea5b,"(table, n): n+1 node block onto the free list"
+0x00221F20,EaTablePop,func,cdecl,likely,ea6c,EA online SDK eaonline_221e80
+0x00221F80,EaTableSlot,func,custom,likely,ea5b,"static; edx = key string, table on the stack"
+0x00221FC0,EaStrCmpI,func,cdecl,likely,ea5b,case-insensitive compare via map 0x370558; stored at table +0x20
+0x00222010,EaTableInsert,func,cdecl,likely,ea6c,EA online SDK eaonline_221e80
+0x00222080,EaTableFind,func,cdecl,likely,ea6c,EA online SDK eaonline_221e80
+0x002220D0,EaTableRemove,func,cdecl,likely,ea6c,EA online SDK eaonline_221e80
+0x00222130,EaTableInsertInt,func,cdecl,likely,ea5b,"(table, int key, value)"
+0x002221A0,EaTableFindInt,func,cdecl,likely,ea5b,"(table, int key)"
+0x002221E0,EaTableRemoveInt,func,cdecl,likely,ea5b,"(table, int key)"
+0x00222230,EaTableIterReset,func,cdecl,likely,ea5b,
+0x00222240,EaTableIterNext,func,cdecl,likely,ea5b,"(table, *key)"
+0x002222B0,EaTableCreate,func,cdecl,likely,ea6c,EA online SDK eaonline_221e80
+0x00222340,EaCacheOldest,func,custom,likely,ea5b,static; ecx = cache; index of the oldest stamp
+0x00222390,EaCacheCreate,func,cdecl,likely,ea5b,ref counted singleton at 0x41CFF8
+0x00222410,EaCacheDestroy,func,cdecl,likely,ea5b,drops a reference
+0x00222710,EaCacheTouch,func,cdecl,likely,ea5b,"(cache, 20-byte key, a0, a1)"
+0x002227F0,EaCacheStart,func,cdecl,likely,ea5b,"(cache, arg, a14, a18): tail call 0x2268A0"
+0x00222820,CryptArc4Init,func,cdecl,likely,ea5b,"(state, key, len or -1, iter; iter < 0 = mix without reset); CRC-32 table 0x370658"
+0x00222920,CryptArc4Apply,func,cdecl,likely,ea5b,"(state, data, len): xor keystream"
+0x002229C0,CryptArc4Text,func,cdecl,likely,ea5b,"(out, len, seedtext, key, keylen, iter): printable characters"
+0x00222E60,CryptStrCmpI,func,cdecl,likely,ea5b,signed-char map 0x370A78
+0x00225550,CryptMd5Init,func,cdecl,likely,ea5b,
+0x00225580,CryptMd5Update,func,cdecl,likely,ea5b,"(ctx, data, len or -1)"
+0x002255E0,CryptMd5Final,func,cdecl,likely,ea5b,"(ctx, out, len): >= 33 = 32 hex digits + NUL"
+0x002262E0,EaLookupCreate,func,cdecl,likely,ea7a,tail jump to 0x221050
+0x002262F0,EaSecretGet,func,cdecl,likely,ea7a,"(secret, out 0x20 bytes, out 0x34 bytes): copies both halves, returns 1"
+0x00226330,EaSecInit,func,cdecl,likely,ea7a,"(EaSecT *, key 32 bytes or 0): two EaCipherInit(.., 16, -1)"
+0x00226380,EaSecEncrypt,func,cdecl,likely,ea7a,"(sec, data, len): EaCipherApply on the +8 state, sets ready"
+0x002263B0,EaSecCheck,func,cdecl,likely,ea7a,"(sec, data, len): MD5 of len-8 bytes, compares the 8 byte trailer: 0 / -1 / -2"
+0x00226430,EaSecPayloadLen,func,cdecl,likely,ea7a,"(sec, len): len - 8 when secure and ready"
+0x00226460,EaSecPacketLen,func,cdecl,likely,ea7a,"(sec, len): len + 8 when secure"
+0x00226480,EaSecSign,func,cdecl,likely,ea7a,"(sec, data, len): MD5 trailer into the last 8 bytes"
+0x002264E0,EaSecDecrypt,func,cdecl,likely,ea7a,"(sec, data, len): EaCipherApply on the +0x10A state"
+0x00243215,sprintf,func,cdecl,likely,ea4a,CRT
+0x00339722,XNetStartup,func,stdcall,likely,ea3e,XDK (XNetStartupParams *)
+0x00339739,WSAStartup,func,stdcall,likely,ea3e,XDK (version; WSADATA *)
+0x00226500,EaDnsAdd,func,custom,likely,ea7a,"static; eax = name length, ecx = name, stack (list, type): appends a 0x180-byte node"
+0x002265A0,EaDnsRemove,func,custom,likely,ea7a,"static; eax = list head slot, edi = node: releases the XDK lookup, frees the node"
+0x002265E0,EaDnsStepUser,func,custom,likely,ea7a,static; esi = node: user id lookup state machine
+0x002266D0,EaDnsStepHost,func,custom,likely,ea7a,static; esi = node: host name lookup start
+0x00226740,EaDnsPoll,func,custom,likely,ea7a,static; eax = list: first finished node
+0x002267E0,EaDnsCreate,func,cdecl,likely,ea7a,allocates the 8 byte list head
+0x00226800,EaDnsDestroy,func,cdecl,likely,ea7a,"(list): removes every node, frees the list"
+0x00226860,EaDnsAddUser,func,cdecl,likely,ea7a,"(list, \$hex\"" user id", name," len) -> id"""
+0x002268A0,EaDnsAddHost,func,cdecl,likely,ea7a,"(list, unused, name, len) -> id"
+0x002268C0,EaDnsGetResult,func,cdecl,likely,ea7a,"(list, buf, int *len, EaDnsInfoT *): fills the result of the first finished node, removes it"
+0x0036B87C,__imp_RtlLeaveCriticalSection,data,,likely,ea7a,kernel import thunk ordinal 294
+0x0036B880,__imp_RtlEnterCriticalSection,data,,likely,ea7a,kernel import thunk ordinal 277
+0x0036B910,__imp_RtlInitializeCriticalSection,data,,likely,ea7a,kernel import thunk ordinal 291
+0x001D191E,CrtGetCurrentThreadId,func,cdecl,likely,ea7a,fs:[0x28] + 0x12C
+0x001D161A,CrtSleep,func,stdcall,likely,ea7a,(ms)
+0x001D18B0,CrtCreateThread,func,stdcall,likely,ea7a,"(attr, stack, proc, arg, flags, &id)"
+0x001D1660,CrtSetThreadPriority,func,stdcall,likely,ea7a,"(handle, priority)"
+0x001D19FD,CrtCloseHandle,func,stdcall,likely,ea7a,(handle)
+0x0031AA8B,XOnlineTaskClose,func,stdcall,likely,ea6c,"XONLINE wrapper (mov ecx,[0x41CC7C]; jmp 0x31B4ED); closes the task handle of dirtynetxbox lookups (+0x54), NetConn and the EaDns list (ea7a); was XNetDnsRelease / XNetCloseSocket"
+0x00339323,XNetDnsRelease,func,stdcall,likely,ea6c,XDK; releases the XNetDnsLookup 0x339307 block (ea7a); netconnxbox called it XNetFreeBuffer

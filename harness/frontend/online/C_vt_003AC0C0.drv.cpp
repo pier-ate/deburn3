@@ -189,11 +189,11 @@ int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)
 char *g_lobbyRecord;
 // The lobby library (cdecl, outside LTCG).
 static void *volatile g_tosEsc[4];
-int LobbySessionGetId(void *session) { g_tosEsc[0] = session; g_onlClob(); return g_onlSink[24]; }
+int LobbySessionGetState(void *session) { g_tosEsc[0] = session; g_onlClob(); return g_onlSink[24]; }
 int TagFieldSetNumber(char *buf, int size, const char *tag, int value) { g_tosEsc[1] = buf; g_tosEsc[2] = (void *)tag; g_onlClob(); buf[size] = (char)value; return 0; }
 int LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user) { g_tosEsc[3] = (void *)record; g_tosEsc[0] = session; g_tosEsc[1] = user; g_onlClob(); return id + (int)cb; }
 // esc151: the originals take every argument on the stack (cdecl; standinaudit DIFF): keep the declared convention.
-PIN_FUNC(LobbySessionGetId);
+PIN_FUNC(LobbySessionGetState);
 PIN_FUNC(TagFieldSetNumber);
 PIN_FUNC(LobbySessionSend);
 void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client) { g_onlSink[25] = a + b + status + (int)client; g_onlClob(); }

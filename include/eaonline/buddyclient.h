@@ -64,7 +64,7 @@ typedef struct BuddyClientT
     int iLangs;                     // +0x524
     short aLang[4];                 // +0x528
     char aUnk530[0x8C4 - 0x530];
-    void *pTable;                   // +0x8C4 name -> list node
+    struct EaTableT *pTable;        // +0x8C4 name -> list node (include/eaonline/eaonline_221e80.h)
     struct LobbyListT *pList;       // +0x8C8
     int iUnk8CC;
     int iUnk8D0;

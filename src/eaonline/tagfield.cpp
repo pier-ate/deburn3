@@ -23,7 +23,7 @@ typedef struct TagFieldTmT
 } TagFieldTmT;
 
 // 0x21C540: the current time (CRT time(0)), another module of the SDK
-unsigned int NetTimeNow(void);
+unsigned int NetTimeGetSeconds(void);
 
 // upper-case fold for the field-name compare (.rdata 0x36FC50: identity except 'a'-'z')
 static const unsigned char _TagField_aUpper[256] =
@@ -455,7 +455,7 @@ int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int 
 
     if (uTime == 0)
     {
-        uTime = NetTimeNow();
+        uTime = NetTimeGetSeconds();
     }
     if ((pTm = TagFieldGmTime(uTime, &tm)) == 0)
     {
@@ -566,7 +566,7 @@ fail:
     uTime = uDefault;
     if (uTime == 0)
     {
-        uTime = NetTimeNow();
+        uTime = NetTimeGetSeconds();
     }
     return uTime;
 }

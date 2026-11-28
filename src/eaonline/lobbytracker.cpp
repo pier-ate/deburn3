@@ -1,19 +1,14 @@
 // EA online SDK: LobbyTracker, stats/tracker table views (.text 0x21B830-0x21BEC0, config/tu_split_eaonline.csv ea10).
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include <string.h>
+#include <stdlib.h>   // atoi 0x243A41 (CRT); strncpy 0x243880 comes from string.h
 #include "eaonline/lobbytracker.h"
+#include "eaonline/tagfield.h"
 
 extern "C" {
 
 void DirtyMemFree(void *pMem);                              // 0x1B9050
-void *EaMemCpy(void *pDst, const void *pSrc, int iSize);    // 0x243880
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
-int EaAtoi(const char *pStr);                               // 0x243A41
-const char *TagFieldFind(const char *pRecord, const char *pName);                       // 0x2134B0
-int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue);       // 0x213630
-int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue);  // 0x213970
-int TagFieldGetNumber(const char *pData, int iDefval);                                  // 0x213DA0
-int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim);  // 0x213EC0
 int LobbyApiRequest(void *pApi, int iTag, const char *pRecord, void *pCallback, void *pUser);  // 0x216500
 const char *LobbyApiGetRecord(void *pApi, int iTag);                                    // 0x216460
 void LobbyTrackerOnColumn(void);                                                        // 0x21BA90 (reply to the column request; not in this batch)
@@ -101,12 +96,12 @@ void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView
         {
             break;
         }
-        pCol->iParam = EaAtoi(aTmp);
+        pCol->iParam = atoi(aTmp);
         if (TagFieldGetListItem(pWidths, aTmp, 0x14, "", i, ',') <= 0 || aTmp[0] == 0)
         {
             break;
         }
-        pCol->iWidth = EaAtoi(aTmp);
+        pCol->iWidth = atoi(aTmp);
     }
     pView->uRows = (unsigned short)i;
     pView->iRowSize = 0;
@@ -184,7 +179,7 @@ int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
     pView->iUnk08 = 1;
     pView->iRowSize = 0;
     pView->uRows = 0;
-    EaMemCpy(pView->aView, pName, 11);
+    strncpy(pView->aView, pName, 11);
     memset(pView->pCols, 0, pView->uCols * sizeof(LobbyTrackerColT));
     LobbyApiRequest(pView->pApi, 'sviw', aRecord, (void *)LobbyTrackerOnView, pView);
     return 0;
@@ -258,7 +253,7 @@ char *LobbyTrackerGetCell(LobbyTrackerT *pView, unsigned int uCol, unsigned int 
     pCell = pCol->pData + uRow * 32;
     if (pDst != 0)
     {
-        EaMemCpy(pDst, pCell, iSize);
+        strncpy((char *)pDst, pCell, iSize);
     }
     return pCell;
 }

@@ -52,12 +52,12 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     return true;
 }
 // Lobby tracker (non-LTCG): pointer arguments escape.
-int LobbyTrackerReady(void *tracker) { g_crtEsc[2] = tracker; g_onlClob(); return g_onlSink[30]; }
-int LobbyTrackerRequest(void *tracker, int kind, const char *name)
+int LobbyTrackerGetRows(void *tracker) { g_crtEsc[2] = tracker; g_onlClob(); return g_onlSink[30]; }
+int LobbyTrackerSetColumn(void *tracker, int kind, const char *name)
 { g_crtEsc[3] = tracker; g_crtEsc[4] = (void *)name; g_onlClob(); return g_onlSink[31] + kind; }
 
-PIN_FUNC(LobbyTrackerReady);
-PIN_FUNC(LobbyTrackerRequest);
+PIN_FUNC(LobbyTrackerGetRows);
+PIN_FUNC(LobbyTrackerSetColumn);
 char g_screenStorage[0x1000];
 extern "C" __declspec(dllexport) int HarnessEntry(const char *name)
 {

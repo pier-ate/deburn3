@@ -8,11 +8,11 @@
 extern "C" {
 
 int EaFn1D2238(void);                                       // 0x1D2238 (one-time init, result kept at 0x41CFF4)
-int EaFn2262F0(void *pCert, void *pKey, void *pTicket);     // 0x2262F0 (certificate -> 0x20-byte key + 0x34-byte ticket)
-void EaFn226330(void *pCrypt, void *pKey);                  // 0x226330 (set the cipher key, 0 = clear)
-int EaFn226460(void *pCrypt, int iSize);                    // 0x226460 (packet size as sent)
-void EaFn226480(void *pCrypt, unsigned char *pPacket, int iSize); // 0x226480
-void EaFn2264E0(void *pCrypt, unsigned char *pPacket, int iSize); // 0x2264E0
+int EaSecretGet(void *pCert, void *pKey, void *pTicket);     // 0x2262F0 (certificate -> 0x20-byte key + 0x34-byte ticket)
+void EaSecInit(void *pCrypt, void *pKey);                  // 0x226330 (set the cipher key, 0 = clear)
+int EaSecPacketLen(void *pCrypt, int iSize);                    // 0x226460 (packet size as sent)
+void EaSecSign(void *pCrypt, unsigned char *pPacket, int iSize); // 0x226480
+void EaSecDecrypt(void *pCrypt, unsigned char *pPacket, int iSize); // 0x2264E0
 unsigned short __stdcall XdkNtohs(unsigned short uPort);    // XDK 0x33A271
 unsigned int __stdcall XdkNtohl(unsigned int uAddr);        // XDK 0x33A280
 
@@ -193,7 +193,7 @@ void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
         }
     }
     pAries->sCertSet = 0;
-    EaFn226330(pAries->aCrypt, 0);
+    EaSecInit(pAries->aCrypt, 0);
 }
 
 // FUNCTION: 0x00221B40 _ProtoAriesSend
@@ -207,7 +207,7 @@ int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData,
     {
         iSize = (int)strlen((const char *)pData) + 1;
     }
-    iTotal = EaFn226460(pAries->aCrypt, iSize + 12);
+    iTotal = EaSecPacketLen(pAries->aCrypt, iSize + 12);
     if (ProtoAriesBufReserve(pAries, iTotal, 0x8000) < iTotal)
     {
         return -1;
@@ -230,8 +230,8 @@ int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData,
     pPacket[5] = (unsigned char)(iType >> 16);
     pPacket[6] = (unsigned char)(iType >> 8);
     pPacket[7] = (unsigned char)iType;
-    EaFn226480(pAries->aCrypt, pPacket, iTotal);
-    EaFn2264E0(pAries->aCrypt, pPacket, iTotal);
+    EaSecSign(pAries->aCrypt, pPacket, iTotal);
+    EaSecDecrypt(pAries->aCrypt, pPacket, iTotal);
     if (iKind == '@tic')
     {
         pAries->sCertSet = 0;
@@ -336,10 +336,10 @@ int ProtoAriesConnect(ProtoAriesT *pAries, const char *pName, int iAddr, int iPo
     pAries->sSecure = 0;
     if (pAries->sCertSet != 0)
     {
-        if (EaFn2262F0(pAries->aCert, acKey, acTicket) > 0)
+        if (EaSecretGet(pAries->aCert, acKey, acTicket) > 0)
         {
             ProtoAriesSend(pAries, '?tic', 0, acTicket, 0x34);
-            EaFn226330(pAries->aCrypt, acKey);
+            EaSecInit(pAries->aCrypt, acKey);
             return 0;
         }
         pAries->sCertSet = 0;

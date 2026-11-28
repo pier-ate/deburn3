@@ -225,7 +225,7 @@ void COnlineScreen3AC0C0::PollTermsText()
         g_widgetMgr.m_w6078.Release();
         g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,
                                           (int)g_textBank->strings[0xA3], 32.0f, true, g_fe_56ECCC, 0x67, 0);
-        int id = LobbySessionGetId(g_netSession.m_lobby.m_session);
+        int id = LobbySessionGetState(g_netSession.m_lobby.m_session);
         g_lobbyRecord[0] = 0;
         TagFieldSetNumber(g_lobbyRecord, 0x400, "TOS", 1);
         LobbySessionSend(g_netSession.m_lobby.m_session, id, g_lobbyRecord, LobbyLoginCallback,

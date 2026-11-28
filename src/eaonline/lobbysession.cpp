@@ -2,22 +2,16 @@
 // config/tu_split_eaonline.csv ea9). Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include <string.h>
 #include "eaonline/lobbysession.h"
+#include "eaonline/tagfield.h"
 
 extern "C" {
 
-void LobbyApiFn_2162F0(void *pApi, int hReq);   // 0x2162F0 (lobbyapi: releases a request handle)
-void EaFree(void *pMem);                        // 0x1FEDC0
+// LobbyApi* take the session's untyped api pointer here (LobbySessionT::pApi); lobbyapi.h declares them with LobbyApiT *
+void LobbyApiDelHandler(void *pApi, int hReq);   // 0x2162F0 (lobbyapi: releases a request handle)
+void OnlineFree(void *pMem);                        // 0x1FEDC0
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);   // 0x2155A0
 const char *LobbyGetMachineId(void);            // 0x2157E0
-int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc);      // 0x2135F0
-const char *TagFieldFind(const char *pRecord, const char *pName);    // 0x2134B0
-int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue);        // 0x213630
-int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue);  // 0x213970
-int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen);  // 0x213AB0
-int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *pValue);  // 0x213D00
-int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault);  // 0x214040
-int TagFieldGetNumber(const char *pData, int iDefval);               // 0x213DA0
 int LobbyApiSetHandler(void *pApi, int iCmd, void *pCallback, void *pUser);   // 0x216290
 int LobbyApiRequest(void *pApi, int iTag, const char *pRecord, void *pCallback, void *pUser);  // 0x216500
 int LobbyApiConnect(void *pApi, const char *pName, int iPort, int iA, int iB, int iTime);  // 0x216F50
@@ -49,9 +43,9 @@ static void LobbySessionAddInfo(char *pRecord, int iLength)
 // FUNCTION: 0x0021B0A0 _LobbySessionDestroy
 void LobbySessionDestroy(LobbySessionT *pSession)
 {
-    LobbyApiFn_2162F0(pSession->pApi, pSession->hReq68);
-    LobbyApiFn_2162F0(pSession->pApi, pSession->hReq6C);
-    EaFree(pSession);
+    LobbyApiDelHandler(pSession->pApi, pSession->hReq68);
+    LobbyApiDelHandler(pSession->pApi, pSession->hReq6C);
+    OnlineFree(pSession);
 }
 
 // FUNCTION: 0x0021B0D0 _LobbySessionGetResult

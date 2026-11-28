@@ -32,7 +32,7 @@ int CLobbyClient::FindOwnRankEntry()
 int CLobbyClient::SubmitRanking(char *record, const char *results, int size)
 {
     *record = 0;
-    TagFieldSetFlags(record, size, "WHEN", g_rankWhen);
+    TagFieldSetDate(record, size, "WHEN", g_rankWhen);
     TagFieldSetString(record, size, "REPT", m_userName);
     TagFieldSetString(record, size, "AUTH", g_rankAuth);
     TagFieldSetNumber(record, size, "VENUE", 0);
@@ -51,7 +51,7 @@ int CLobbyClient::SubmitRanking(char *record, const char *results, int size)
     m_failed = false;
     m_resultReady = false;
     m_resultCount = 0;
-    LobbyApiSend(m_lobby, LOBBYCMD_RANK, record, LobbyCallback, this);
+    LobbyApiRequest(m_lobby, LOBBYCMD_RANK, record, LobbyCallback, this);
     return GetRequestStatus();
 }
 
@@ -64,9 +64,9 @@ int CLobbyClient::LeaveGame()
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "FORCE", "1");
     if (IsGameOwner())
-        LobbyApiSend(m_lobby, LOBBYCMD_GAMEDELETE, g_lobbyRecord, LobbyGameCallback, this);
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMEDELETE, g_lobbyRecord, LobbyGameCallback, this);
     else
-        LobbyApiSend(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
+        LobbyApiRequest(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
     m_aborted = false;
     m_failed = false;
     m_resultReady = false;
@@ -80,7 +80,7 @@ int CLobbyClient::MoveToLobby()
 {
     char *record = g_lobbyRecord;
     *record = 0;
-    LobbyApiSend(m_lobby, LOBBYCMD_MOVE, record, LobbyCallback, this);
+    LobbyApiRequest(m_lobby, LOBBYCMD_MOVE, record, LobbyCallback, this);
     m_aborted = false;
     m_failed = false;
     m_resultReady = false;

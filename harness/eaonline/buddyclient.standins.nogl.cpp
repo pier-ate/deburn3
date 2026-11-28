@@ -9,12 +9,12 @@ int g_eaSink;
 extern "C" {
 
 void *DirtyMemAlloc(int iSize) { g_eaSink += iSize + 1; return &g_eaSink; }                                // 0x1B9070
-void EaFree1FEDC0(void *pMem) { g_eaSink += (int)(long)pMem + 2; }
+void OnlineFree(void *pMem) { g_eaSink += (int)(long)pMem + 2; }
 void EaLock(int iWhich) { g_eaSink += iWhich + 3; }                                                         // 0x21C5C0
 void EaUnlock(int iWhich) { g_eaSink += iWhich + 4; }                                                       // 0x21C650
 void EaNetSync(void) { g_eaSink += 5; }                                                                     // 0x21C710
-void EaNetHookRemove(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 6; }  // 0x21C680
-void EaNetClose(int iArg) { g_eaSink += iArg + 7; }                                                         // 0x21C870
+void EaCallbackAdd(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 6; }  // 0x21C680
+void EaNetStart(int iArg) { g_eaSink += iArg + 7; }                                                         // 0x21C870
 void *EaTableCreate(int iA, int iB) { g_eaSink += iA + iB + 8; return &g_eaSink; }                          // 0x2222B0
 void *EaTableFind(void *pTable, const void *pKey) { g_eaSink += (int)(long)pTable + (int)(long)pKey + 9; return &g_eaSink; }   // 0x222080
 void EaTableInsert(void *pTable, const void *pKey, void *pNode) { g_eaSink += (int)(long)pTable + (int)(long)pKey + (int)(long)pNode + 10; }   // 0x222010
@@ -60,11 +60,11 @@ int __stdcall XnetRecvFrom(int iSock, void *pBuf, int iLen, int iFlags, void *pF
     g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + (int)(long)pFrom + (int)(long)pFromLen + 46;
     return g_eaSink;
 }
-unsigned int EaGetTick(void) { g_eaSink += 47; return g_eaSink; }
+unsigned int NetConnElapsed(void) { g_eaSink += 47; return g_eaSink; }
 int __stdcall XnetFn3392ED(void *pHandle) { g_eaSink += (int)(long)pHandle + 36; return g_eaSink; }
 int __stdcall XnetFn3398D6(int iTask) { g_eaSink += iTask + 37; return g_eaSink; }
-void EaNetHookB(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 38; }
-void EaNetFn21C900(void) { g_eaSink += 39; }
+void EaCallbackRemove(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 38; }
+void EaNetStop(void) { g_eaSink += 39; }
 
 int sprintf(char *pDst, const char *pFmt, ...) { g_eaSink += (int)(long)pDst + (int)(long)pFmt + 25; return g_eaSink; }      // 0x243215
 char *strchr(const char *pStr, int iChar) { g_eaSink += (int)(long)pStr + iChar + 26; return (char *)&g_eaSink; }            // 0x243AD0

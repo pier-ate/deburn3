@@ -6,28 +6,21 @@
 #include "eaonline/lobbylist.h"
 #include "eaonline/buddyapi.h"
 #include "eaonline/buddyclient.h"
+#include "eaonline/eaonline_21c5c0.h"   // EaLock/EaUnlock, EaCallbackAdd/Remove, EaNetStart/Stop/Sync
+#include "eaonline/eaonline_221e80.h"   // EaTable*
 
 extern "C" {
 
 // ---- callees outside this TU ----
 void *DirtyMemAlloc(int iSize);                                     // 0x1B9070
-void EaFree1FEDC0(void *pMem);                                      // 0x1FEDC0
-void EaLock(int iWhich);                                            // 0x21C5C0
-void EaUnlock(int iWhich);                                          // 0x21C650
-void EaNetSync(void);                                               // 0x21C710
-void EaNetHookRemove(void (*pFn)(void), void *pList);               // 0x21C680
-void EaNetClose(int iArg);                                          // 0x21C870
-void *EaTableCreate(int iA, int iB);                                // 0x2222B0
-void *EaTableFind(void *pTable, const void *pKey);                  // 0x222080
-void EaTableInsert(void *pTable, const void *pKey, void *pNode);    // 0x222010
-void EaTableRemove(void *pTable, const void *pKey);                 // 0x2220D0
+void OnlineFree(void *pMem);                                      // 0x1FEDC0
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, int iA, int iB, int iC, int iD);   // 0x21D780
 void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode);           // 0x225BD0
 void BuddyXboxCommand(void *pXbox, int iMode, int iArg);           // 0x225D20
 void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg); // 0x225FB0
 void BuddyClientFn21E590(void);                                     // 0x21E590
 int BuddyClientFn21EFA0(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC);   // 0x21EFA0
-void BuddyClientFn220830(void);                                     // 0x220830
+void BuddyClientFn220830(void *pArg);                               // 0x220830 (idle callback: EaCallbackAdd)
 
 // XDK network calls (stdcall, in the XNET section)
 int __stdcall XnetSocket(int iFamily, int iType, int iProto);               // 0x339339
@@ -40,14 +33,12 @@ int __stdcall XnetSend(int iSock, const void *pBuf, int iLen, int iFlags);  // 0
 int __stdcall XnetSendTo(int iSock, const void *pBuf, int iLen, int iFlags, const void *pTo, int iToLen);   // 0x339417
 int __stdcall XnetRecv(int iSock, void *pBuf, int iLen, int iFlags);        // 0x3393D4
 int __stdcall XnetRecvFrom(int iSock, void *pBuf, int iLen, int iFlags, void *pFrom, int *pFromLen);       // 0x3393EE
-unsigned int EaGetTick(void);                                               // 0x243210
+unsigned int NetConnElapsed(void);                                               // 0x243210
 int __stdcall XnetGetLastError(void);                                      // 0x3398C4
 int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen);          // 0x339395
 int __stdcall XnetAccept(int iSock, void *pAddr, unsigned int *pLen);               // 0x3393A0
 int __stdcall XnetFn3392ED(void *pHandle);                                  // 0x3392ED
 int __stdcall XnetFn3398D6(int iTask);                                      // 0x3398D6
-void EaNetHookB(void (*pFn)(void), void *pList);                            // 0x21C6B0
-void EaNetFn21C900(void);                                                   // 0x21C900
 
 // ---- module data ----
 static char s_aHexDigits[] = "0123456789abcdef";    // 0x3C5EBC
@@ -105,12 +96,12 @@ BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec)
 
     if (pClient->pList != 0)
     {
-        pFound = EaTableFind(pClient->pTable, pRec);
+        pFound = EaTableFind(pClient->pTable, pRec->aName);
         if (pFound == 0)
         {
             pDst = (BuddyRecT *)pClient->pAlloc(0x108);
             memcpy(pDst, pRec, 0x108);
-            EaTableInsert(pClient->pTable, pDst, LobbyListAdd(pClient->pList, pDst));
+            EaTableInsert(pClient->pTable, pDst->aName, LobbyListAdd(pClient->pList, pDst));
         }
         else
         {
@@ -548,11 +539,11 @@ static int BuddyXnetResult(int iResult)
     return (iError == 0x274D) ? -6 : -7;
 }
 
-// FUNCTION: 0x002208D0 _BuddyClientNetStop
-void BuddyClientNetStop(int iArg)
+// FUNCTION: 0x002208D0 _SocketCreate
+void SocketCreate(int iArg)
 {
-    EaNetClose(iArg);
-    EaNetHookRemove(BuddyClientFn220830, &g_pBuddySocks);
+    EaNetStart(iArg);
+    EaCallbackAdd(BuddyClientFn220830, &g_pBuddySocks);
     g_iBuddyXmap = 0;
 }
 
@@ -736,7 +727,7 @@ int BuddySockSend(BuddySockT *pSock, const void *pBuf, unsigned int uLen, int iU
 // the 4 bytes after the source address in a received datagram's address block: the arrival time, big-endian
 static void BuddyStampTime(unsigned char *pFrom)
 {
-    unsigned int uNow = EaGetTick();
+    unsigned int uNow = NetConnElapsed();
 
     pFrom[11] = (unsigned char)uNow;
     uNow >>= 8;
@@ -831,19 +822,19 @@ void BuddyLookupFree(BuddyLookupT *pLookup)
         XnetFn3392ED(pLookup->pHandle);
     }
     XnetFn3398D6(pLookup->iTask);
-    EaFree1FEDC0(pLookup);
+    OnlineFree(pLookup);
 }
 
-// FUNCTION: 0x00221250 _BuddyNetShutdown (hook removal, every open socket closed, XDK cleanup tail call)
-int BuddyNetShutdown(void)
+// FUNCTION: 0x00221250 _SocketDestroy (hook removal, every open socket closed, XDK cleanup tail call)
+int SocketDestroy(void)
 {
-    EaNetHookB(BuddyClientFn220830, &g_pBuddySocks);
+    EaCallbackRemove(BuddyClientFn220830, &g_pBuddySocks);
     EaNetSync();
     while (g_pBuddySocks != 0)
     {
         BuddySockClose(g_pBuddySocks);
     }
-    EaNetFn21C900();
+    EaNetStop();
     return XnetCleanup();
 }
 

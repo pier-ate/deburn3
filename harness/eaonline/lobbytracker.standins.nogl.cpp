@@ -1,4 +1,6 @@
 // Stand-ins for the callees of src/eaonline/lobbytracker.cpp (non-/GL, opaque calls with distinct bodies).
+#include <string.h>   // strncpy / atoi stand-ins (ea6c)
+#include <stdlib.h>
 #include "eaonline/lobbytracker.h"
 
 int g_eaSink;
@@ -6,9 +8,10 @@ int g_eaSink;
 extern "C" {
 
 void DirtyMemFree(void *pMem) { g_eaSink += (int)(long)pMem + 1; }
-void *EaMemCpy(void *pDst, const void *pSrc, int iSize) { g_eaSink += (int)(long)pSrc + iSize + 2; return pDst; }
 void *DirtyMemAlloc(int iSize) { g_eaSink += iSize + 3; return &g_eaSink; }
-int EaAtoi(const char *pStr) { g_eaSink += (int)(long)pStr + 4; return g_eaSink; }
+// strncpy 0x243880 / atoi 0x243A41 (CRT; the harness DLL links no CRT, ea6c)
+char *strncpy(char *pDst, const char *pSrc, size_t uSize) { g_eaSink += (int)(long)pSrc + (int)uSize + 2; return pDst; }
+int atoi(const char *pStr) { g_eaSink += (int)(long)pStr + 4; return g_eaSink; }
 
 const char *TagFieldFind(const char *pRecord, const char *pName)
 {

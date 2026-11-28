@@ -778,7 +778,7 @@ void COnlineScreen3ABF94::PollBlockPrompt()
                 g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
@@ -825,7 +825,7 @@ void COnlineScreen3ABF94::PollInvitePrompt0()
                 g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb3;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
@@ -872,7 +872,7 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
                 g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb4;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
@@ -1012,7 +1012,7 @@ void COnlineScreen3ABF94::PollInvitePrompt2()
                 g_buddyClient.m_blockDone = (BuddyDoneT)LobbyPromptCb5;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
@@ -1181,7 +1181,7 @@ prompt:
     return true;
 }
 
-extern "C" int BuddyIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
+extern "C" int BuddyRosterIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
 extern float g_fe_56E49C;              // 0x0056E49C
 extern float g_fe_571968;               // 0x00571968
 extern float g_fe_571920;               // 0x00571920
@@ -1290,21 +1290,21 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     bool canA = false;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
-        unsigned flags = BuddyRosterGetFlags(entry);
+        unsigned flags = BuddyRosterClearFlags(entry);
         if ((flags & 0x400000) && !(flags & 8))
             canA = true;
     }
     bool canB = false;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
-        unsigned flags = BuddyRosterGetFlags(entry);
+        unsigned flags = BuddyRosterClearFlags(entry);
         if ((flags & 0x20000) && !(flags & 8))
             canB = true;
     }
     bool joinable;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry)
-        joinable = BuddyIsJoinable(entry) != 0;
+        joinable = BuddyRosterIsJoinable(entry) != 0;
     bool kindIs1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)

@@ -34,7 +34,7 @@ int  BuddyRosterIsInvited(BuddyRosterT *e) { ESC(e); g_lib(19); return g_sink + 
 int  BuddyRosterIsBlocked(BuddyRosterT *e) { ESC(e); g_lib(20); return g_sink + 3; }
 int  BuddyRosterIsPending(BuddyRosterT *e) { ESC(e); g_lib(21); return g_sink + 4; }
 int  BuddyRosterIsInGame(BuddyRosterT *e) { ESC(e); g_lib(22); return g_sink + 5; }
-unsigned BuddyRosterGetFlags(BuddyRosterT *e) { ESC(e); g_lib(23); return g_sink + 6; }
+unsigned BuddyRosterClearFlags(BuddyRosterT *e) { ESC(e); g_lib(23); return g_sink + 6; }
 unsigned NetTime() { g_lib(24); return g_sink + 7; }
 int  TagFieldGetDate(const char *f, int *y, int *m, int *d, int *h, int *mi, int *s, unsigned now)
 { ESC(f); ESC(y); ESC(m); ESC(d); ESC(h); ESC(mi); ESC(s); g_lib(now); *y = *m = *d = *h = *mi = *s = g_sink; return 0; }
@@ -45,7 +45,7 @@ PIN_FUNC(BuddyApiAdd); PIN_FUNC(BuddyApiBlock); PIN_FUNC(BuddyApiSendAction); PI
 PIN_FUNC(BuddyApiInvite); PIN_FUNC(BuddyApiUninvite); PIN_FUNC(BuddyApiSetFlags); PIN_FUNC(BuddyApiRemove);
 PIN_FUNC(BuddyRosterSend); PIN_FUNC(BuddyRosterGetMsg); PIN_FUNC(BuddyRosterMsgCount); PIN_FUNC(BuddyRosterFreeMsg);
 PIN_FUNC(BuddyRosterIsInvited); PIN_FUNC(BuddyRosterIsBlocked); PIN_FUNC(BuddyRosterIsPending);
-PIN_FUNC(BuddyRosterIsInGame); PIN_FUNC(BuddyRosterGetFlags); PIN_FUNC(NetTime); PIN_FUNC(TagFieldGetDate);
+PIN_FUNC(BuddyRosterIsInGame); PIN_FUNC(BuddyRosterClearFlags); PIN_FUNC(NetTime); PIN_FUNC(TagFieldGetDate);
 
 // Callback addresses are taken by the library calls and by the front end.
 void *volatile g_callbacks[] = { (void *)BuddyErrorCallback, (void *)BuddyF0Callback, (void *)BuddyF8Callback,

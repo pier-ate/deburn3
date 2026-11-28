@@ -32,7 +32,7 @@ void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_plEsc[1] = ref; g_plEsc[4] = user; g_plSink[9] = state + info + flags; g_plClob(); }
 int BuddyRosterIsInGame(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[10]; }
-int BuddyIsJoinable(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[6]; }  // esc333: own sink (was ICF-folded with BuddyRosterIsInGame)
+int BuddyRosterIsJoinable(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[6]; }  // esc333: own sink (was ICF-folded with BuddyRosterIsInGame)
 int BuddyRosterIsPending(BuddyRosterT *e) { g_plEsc[5] = e; g_plSink[11] = 3; g_plClob(); return g_plSink[10]; }
 int BuddyApiInvite(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_plEsc[5] = n; g_plEsc[6] = u; g_plSink[10] = (int)r + 13 + (int)cb; g_plClob(); return g_plSink[10]; }
@@ -47,7 +47,7 @@ PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
 PIN_FUNC(BuddyRosterIsInGame);
 PIN_FUNC(BuddyRosterIsPending);
-PIN_FUNC(BuddyIsJoinable);
+PIN_FUNC(BuddyRosterIsJoinable);
 PIN_FUNC(BuddyApiInvite);
 PIN_FUNC(BuddyApiAdd);
 PIN_FUNC(BuddyApiSetFlags);

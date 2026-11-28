@@ -27,10 +27,11 @@ typedef void (*BuddyErrorT)(bool ok, int unused, int error, void *user);
 extern "C" {
 BuddyApiRefT *BuddyApiCreate(const char *product, const char *version);                      // 0x212F60
 void BuddyApiSetDebug(BuddyApiRefT *ref, int level, void (*callback)());                       // 0x2111F0
-void BuddyApiSetStateCallback(BuddyApiRefT *ref, BuddyStateCallbackT callback, void *user);    // 0x211250
-void BuddyApiSetMsgCallback(BuddyApiRefT *ref, BuddyMsgCallbackT callback, void *user);        // 0x211280
-void BuddyApiSetEventCallback(BuddyApiRefT *ref, BuddyEventCallbackT callback, void *user);    // 0x2112B0
-void BuddyApiSetRosterCallback(BuddyApiRefT *ref, void (*callback)(), void *user);             // 0x2112E0
+// ea6c: the four setters return int in the library (-3 no api, -5 a handler is already set, 0; include/eaonline/buddyapi.h)
+int  BuddyApiSetStateCallback(BuddyApiRefT *ref, BuddyStateCallbackT callback, void *user);    // 0x211250
+int  BuddyApiSetMsgCallback(BuddyApiRefT *ref, BuddyMsgCallbackT callback, void *user);        // 0x211280
+int  BuddyApiSetEventCallback(BuddyApiRefT *ref, BuddyEventCallbackT callback, void *user);    // 0x2112B0
+int  BuddyApiSetRosterCallback(BuddyApiRefT *ref, void (*callback)(), void *user);             // 0x2112E0
 void BuddyApiSetSort(BuddyApiRefT *ref, BuddySortT compare);                                   // 0x211680
 void BuddyApiDisconnect(BuddyApiRefT *ref);                                                    // 0x211BC0
 void BuddyApiFlush(BuddyApiRefT *ref);                                                         // 0x212910
@@ -62,7 +63,7 @@ void BuddyRosterSetMark(BuddyRosterT *entry, int mark);                         
 int  BuddyApiAdd(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
 int  BuddyApiBlock(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
 int  BuddyApiSendAction(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0
-int  BuddyApiBlockEx(BuddyApiRefT *ref, const char *name, int mode, BuddyRequestCallbackT cb, void *user); // 0x211E70 (p60_hot: placeholder name; called by the online friends screen)
+int  BuddyApiLookup(BuddyApiRefT *ref, const char *name, int mode, BuddyRequestCallbackT cb, void *user); // 0x211E70 (p60_hot: placeholder name; called by the online friends screen)
 int  BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyRequestCallbackT cb,
                      void *user);                                                              // 0x211EF0
 int  BuddyApiInvite(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x212A50
@@ -78,7 +79,7 @@ int  BuddyRosterIsInvited(BuddyRosterT *entry);                                 
 int  BuddyRosterIsBlocked(BuddyRosterT *entry);                                                 // 0x211360
 int  BuddyRosterIsPending(BuddyRosterT *entry);                                                 // 0x211390
 int  BuddyRosterIsInGame(BuddyRosterT *entry);                                                  // 0x211C80
-unsigned BuddyRosterGetFlags(BuddyRosterT *entry);                                              // 0x2117A0
+unsigned BuddyRosterClearFlags(BuddyRosterT *entry);                                              // 0x2117A0
 unsigned NetTime();                                                                             // 0x21C550
 int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *hour, int *minute,
                      int *second, unsigned now);                                                // 0x214710

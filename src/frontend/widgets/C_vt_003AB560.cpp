@@ -383,7 +383,7 @@ void CB3BuddyDisplayComponent::Slot0(int arg)
         bool hasInvite = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
-            unsigned f = BuddyRosterGetFlags(e);
+            unsigned f = BuddyRosterClearFlags(e);
             if ((f & 0x400000) && !(f & 8))
                 hasInvite = true;
         }
@@ -392,7 +392,7 @@ void CB3BuddyDisplayComponent::Slot0(int arg)
         bool hasJoin = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
-            unsigned f = BuddyRosterGetFlags(e);
+            unsigned f = BuddyRosterClearFlags(e);
             if ((f & 0x20000) && !(f & 8))
                 hasJoin = true;
         }

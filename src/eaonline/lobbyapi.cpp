@@ -5,15 +5,10 @@
 
 extern "C" {
 
+// EaTable* / EaCacheDestroy (eaonline_221e80.h), ProtoAriesDestroy (protoaries.h), LobbyListSetUser/GetUser
+// (lobbylist.h) come in through lobbyapi.h
 void DirtyMemFree(void *pMem);                  // 0x1B9050
-void *EaQueueCreate(int iA, int iB);            // 0x2222B0
-void *EaQueueNext(void *pQueue);                // 0x221F20
-void EaQueueDestroy(void *pQueue);              // 0x221E80
-void LobbyListSetQueue(LobbyListT *pList, void *pQueue);   // 0x21C3E0 (list +0x34)
-void *LobbyListQueueOf(LobbyListT *pList);      // 0x21C3F0
-int LobbyApiFn_216190(LobbyApiT *pApi, int iCmd);   // 0x216190 (sends a bare command)
-void EaFn222410(void *pIdle);                   // 0x222410
-void EaFn221470(void *pProto);                  // 0x221470
+int LobbyApiLogout(LobbyApiT *pApi, int iCmd);   // 0x216190 (sends a bare command)
 
 // FUNCTION: 0x00216290 _LobbyApiSetHandler
 int LobbyApiSetHandler(LobbyApiT *pApi, int iCmd, void *pCallback, void *pUser)
@@ -33,8 +28,8 @@ int LobbyApiSetHandler(LobbyApiT *pApi, int iCmd, void *pCallback, void *pUser)
     return -1;
 }
 
-// FUNCTION: 0x002162F0 _LobbyApiFn_2162F0
-int LobbyApiFn_2162F0(LobbyApiT *pApi, int iHandler)
+// FUNCTION: 0x002162F0 _LobbyApiDelHandler
+int LobbyApiDelHandler(LobbyApiT *pApi, int iHandler)
 {
     int i = iHandler & ~0x1000;
 
@@ -59,9 +54,9 @@ LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iArg0, int iArg1)
     {
         pApi->aList[iSlot].iArg0 = iArg0;
         pApi->aList[iSlot].iArg1 = iArg1;
-        pApi->aList[iSlot].pQueue = EaQueueCreate(1000, 2000);
+        pApi->aList[iSlot].pQueue = EaTableCreate(1000, 2000);
         pApi->aList[iSlot].pList = LobbyListCreate(100, 100, 0);
-        LobbyListSetQueue(pApi->aList[iSlot].pList, pApi->aList[iSlot].pQueue);
+        LobbyListSetUser(pApi->aList[iSlot].pList, pApi->aList[iSlot].pQueue);
         pList = pApi->aList[iSlot].pList;
     }
     return pList;
@@ -70,7 +65,7 @@ LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iArg0, int iArg1)
 // FUNCTION: 0x002163B0 _LobbyApiCloseList
 void LobbyApiCloseList(LobbyApiT *pApi, int iSlot, LobbyListT *pList)
 {
-    void *pQueue;
+    EaTableT *pQueue;
     void *pNode;
 
     if (iSlot < 0 || iSlot >= 16)
@@ -81,12 +76,12 @@ void LobbyApiCloseList(LobbyApiT *pApi, int iSlot, LobbyListT *pList)
     {
         return;
     }
-    pQueue = LobbyListQueueOf(pList);
-    while ((pNode = EaQueueNext(pQueue)) != 0)
+    pQueue = (EaTableT *)LobbyListGetUser(pList);
+    while ((pNode = EaTablePop(pQueue)) != 0)
     {
         DirtyMemFree(LobbyListRemove(pList, (void **)pNode));
     }
-    EaQueueDestroy(pQueue);
+    EaTableDestroy(pQueue);
     LobbyListDestroy(pList);
     if (pApi->aList[iSlot].pList == pList)
     {
@@ -102,17 +97,17 @@ void LobbyApiDestroy(LobbyApiT *pApi)
 {
     int i;
 
-    LobbyApiFn_216190(pApi, 'term');
+    LobbyApiLogout(pApi, 'term');
     for (i = 0; i < 16; i++)
     {
         if (pApi->aList[i].pQueue != 0)
         {
-            EaQueueDestroy(pApi->aList[i].pQueue);
+            EaTableDestroy(pApi->aList[i].pQueue);
             LobbyListDestroy(pApi->aList[i].pList);
         }
     }
-    EaFn222410(pApi->pIdle);
-    EaFn221470(pApi->pProto);
+    EaCacheDestroy(pApi->pIdle);
+    ProtoAriesDestroy(pApi->pProto);
     DirtyMemFree(pApi);
 }
 

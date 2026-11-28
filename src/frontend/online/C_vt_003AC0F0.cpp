@@ -561,7 +561,7 @@ void COnlineScreen3AC0F0::Func_AC760()
                 g_buddyClient.m_blockDone = (BuddyDoneT)PromptCallbackB;
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiLookup(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
                 if (error == 0 && blocked) {
                     g_widgetMgr.m_w0E70.Func_CCC90();
                     const unsigned short *const *strings = g_textBank->strings;

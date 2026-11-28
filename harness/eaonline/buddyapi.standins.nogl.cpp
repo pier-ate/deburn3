@@ -1,4 +1,5 @@
 // Stand-ins for the callees of src/eaonline/buddyapi.cpp (non-/GL, opaque calls with distinct bodies).
+#include <string.h>   // strncpy stand-in (ea6c)
 #include "eaonline/buddyapi.h"
 
 int g_eaSink;
@@ -59,7 +60,7 @@ BuddyApiT *BuddyApiInit(BuddyApiT *pApi, const char *pProduct, const char *pVers
     return pApi;
 }
 int BuddyApiSend(BuddyApiT *pApi, int iA, int iB) { g_eaSink += (int)(long)pApi + iA + iB + 18; return g_eaSink; }
-char *BuddyClientCopyText(char *pOut, int iSize, const char *pText, int iLen, int iArg)
+char *BuddyUtf8ToAnsi(char *pOut, int iSize, const char *pText, int iLen, int iArg)
 {
     g_eaSink += (int)(long)pOut + iSize + (int)(long)pText + iLen + iArg + 19;
     return pOut;
@@ -79,7 +80,8 @@ void *LobbyListRemoveAt(void *pList, int iIndex) { g_eaSink += (int)(long)pList 
 void *LobbyListAdd(void *pList, void *pData) { g_eaSink += (int)(long)pList + (int)(long)pData + 28; return pData; }
 void *DirtyMemAlloc(int iSize) { g_eaSink += iSize + 29; return &g_eaSink; }
 void DirtyMemFree(void *pMem) { g_eaSink += (int)(long)pMem + 30; }
-void *EaMemCpy(void *pDst, const void *pSrc, int iSize) { g_eaSink += (int)(long)pSrc + iSize + 31; return pDst; }
+// strncpy 0x243880 (CRT; was the EaMemCpy stand-in; the harness DLL links no CRT, ea6c)
+char *strncpy(char *pDst, const char *pSrc, size_t uSize) { g_eaSink += (int)(long)pSrc + (int)uSize + 31; return pDst; }
 int BuddyApiRequest(BuddyApiT *pApi, const char *pName, int iFlags, BuddyApiCallbackT pCb, void *pUser)
 {
     g_eaSink += (int)(long)pApi + (int)(long)pName + iFlags + (int)(long)pCb + (int)(long)pUser + 11;

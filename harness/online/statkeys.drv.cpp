@@ -27,7 +27,7 @@ char g_netSessionStorage[0x30E00];
 
 // 0xB4B10 callees and globals.
 static void (*volatile g_statClob)(int);
-#include "cg1/online/lobbystubs.h"          // Tag*, LobbyApiSend ... and the lobby virtuals
+#include "cg1/online/lobbystubs.h"          // Tag*, LobbyApiRequest ... and the lobby virtuals
 char        *g_lobbyRecord;
 char         g_rankAuth[0x20];
 SRankPlayer  g_rankPlayers[8];

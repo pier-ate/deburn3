@@ -37,6 +37,10 @@ int TagFieldGetNumber(const char *pData, int iDefval);                          
 int TagFieldGetFlags(const char *pData, int iDefval);                              // 0x213DF0 (ea1: letters @A-Z0-3 -> bits 0-30)
 unsigned int TagFieldGetAddress(const char *pData, unsigned int uDefval);         // 0x213E30 (ea1: dotted a.b.c.d)
 int TagFieldGetToken(const char *pData, int iDefval);                              // 0x213E80 (ea1: up to 4 chars, space-padded)
+// ea6c: not decompiled yet; signatures from their callers in lobbysession / lobbytracker (ea3b)
+int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen);   // 0x213AB0
+int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *pValue);             // 0x213D00
+int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim); // 0x213EC0
 
 #ifdef __cplusplus
 }

@@ -8,11 +8,11 @@ static void (*volatile g_lib)(int);
 extern "C" {
 BuddyT     *BuddyApiFind(BuddyApiRefT *ref, const char *name) { g_lib(1); return (BuddyT *)(name + (int)ref); }
 const char *BuddyGetPresence(BuddyT *buddy) { g_lib(2); return (const char *)buddy + 0x85; }
-int         BuddyIsJoinable(BuddyT *buddy) { g_lib(3); return (int)buddy & 0x2000; }
+int         BuddyRosterIsJoinable(BuddyT *buddy) { g_lib(3); return (int)buddy & 0x2000; }
 }
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyGetPresence);
-PIN_FUNC(BuddyIsJoinable);
+PIN_FUNC(BuddyRosterIsJoinable);
 
 CBuddyList g_buddyList;                 // 0x57C1CC
 int g_sink;

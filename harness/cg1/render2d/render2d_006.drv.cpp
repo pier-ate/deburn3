@@ -102,6 +102,7 @@ PIN_FUNC(RwXbSetPixelShader);
 // 0x34C750 D3D::DestroyResource (resource in EDI, held across its calls and used after them).
 static void (*volatile g_d3dFree)(void *, DWORD);
 volatile DWORD g_d3dDestroySink;
+namespace D3D { void __stdcall DestroyResource(D3DResource *res); }   // as src/cg1/render2d/render2d_006.cpp declares it
 __declspec(noinline) void __stdcall D3D::DestroyResource(D3DResource *res)
 {
     DWORD type = res->Common & D3DCOMMON_TYPE_MASK;

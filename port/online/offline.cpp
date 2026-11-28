@@ -15,8 +15,8 @@ static int s_xlUser;   // the handle XlUserCreate gives out
 extern "C" {
 // PORT 0x002151D0 NetConnStartup
 void NetConnStartup(const char *) {}
-// PORT 0x00215530 NetConnDisconnect
-void NetConnDisconnect() {}
+// PORT 0x00215530 NetConnClose
+void NetConnClose() {}
 // PORT 0x002155A0 NetConnStatus: 'conn' = '-off' (the '-' top byte means failed), everything else 0
 int NetConnStatus(int selector, void *, int)
 {
@@ -32,8 +32,8 @@ const char *SocketInAddrGetText(unsigned) { return "0.0.0.0"; }
 XlUserRefT *XlUserCreate(const char *) { return (XlUserRefT *)&s_xlUser; }
 // PORT 0x002109B0 XlUserDestroy
 void XlUserDestroy(XlUserRefT *) {}
-// PORT 0x002109F0 XlUserGetRecord: no records
-const char *XlUserGetRecord(XlUserRefT *, int) { return 0; }
+// PORT 0x002109F0 XlUserStatus: no records
+const char *XlUserStatus(XlUserRefT *, int) { return 0; }
 // PORT 0x00210C60 XlUserGetError: 3 = failed (CXNetLink::Connect reports the link as failed)
 int XlUserGetError(XlUserRefT *, int) { return 3; }
 // PORT 0x00210C80 XlUserSetState
@@ -131,18 +131,18 @@ static int TagHex(char *buf, int size, const char *tag, unsigned value)
     do { t[--i] = "0123456789abcdef"[value & 15]; value >>= 4; } while (value && i > 1);
     return TagAppend(buf, size, tag, t + i);
 }
-// PORT 0x00213C50 TagFieldSetFlags
+// PORT 0x00213C50 TagFieldSetDate
+int TagFieldSetDate(char *buf, int size, const char *tag, unsigned value) { return TagHex(buf, size, tag, value); }
+// PORT 0x002136E0 TagFieldSetFlags
 int TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value) { return TagHex(buf, size, tag, value); }
-// PORT 0x002136E0 TagFieldSetHex
-int TagFieldSetHex(char *buf, int size, const char *tag, unsigned value) { return TagHex(buf, size, tag, value); }
 // PORT 0x002157E0 LobbyGetMachineId
 const char *LobbyGetMachineId() { return "0"; }
 // PORT 0x00216E10 LobbyApiCreate
 LobbyApiRefT *LobbyApiCreate(char *, int, int) { return (LobbyApiRefT *)s_lobbyBlock; }
 // PORT 0x00216290 LobbyApiSetHandler
 void *LobbyApiSetHandler(LobbyApiRefT *, int, LobbyCallbackT, void *) { return 0; }
-// PORT 0x00216330 LobbyListCreate
-void *LobbyListCreate(LobbyApiRefT *, int, int, int) { return LobbyNewObj(); }
+// PORT 0x00216330 LobbyApiOpenList
+void *LobbyApiOpenList(LobbyApiRefT *, int, int, int) { return LobbyNewObj(); }
 // PORT 0x0021C270 LobbyListSetSort
 void LobbyListSetSort(void *, int, int, int (*)(void *, void *, const char *, const char *)) {}
 // PORT 0x0021C2F0 LobbyListSetMode
@@ -157,58 +157,58 @@ int LobbyListCount(void *) { return 0; }
 void *LobbyListGet(void *, int) { return 0; }
 // PORT 0x0021C2D0 LobbyListAdvance
 int LobbyListAdvance(void *, int) { return 0; }
-// PORT 0x0021C070 LobbyListFlush
-void LobbyListFlush(void *) {}
+// PORT 0x0021C070 LobbyListClear
+void LobbyListClear(void *) {}
 // PORT 0x0021BBA0 LobbyTrackerCreate
 void *LobbyTrackerCreate(LobbyApiRefT *, int) { return LobbyNewObj(); }
-// PORT 0x0021BEA0 LobbyTrackerReady
-int LobbyTrackerReady(void *) { return 0; }
-// PORT 0x0021BD40 LobbyTrackerRequest: refused
-int LobbyTrackerRequest(void *, int, const char *) { return -1; }
+// PORT 0x0021BEA0 LobbyTrackerGetRows
+int LobbyTrackerGetRows(void *) { return 0; }
+// PORT 0x0021BD40 LobbyTrackerSetColumn: refused
+int LobbyTrackerSetColumn(void *, int, const char *) { return -1; }
 // PORT 0x0021BC20 LobbyTrackerReset
 void LobbyTrackerReset(void *) {}
-// PORT 0x0021BE40 LobbyTrackerGetString: no entry
-int LobbyTrackerGetString(void *, int, int, char *buf, int size)
+// PORT 0x0021BE40 LobbyTrackerGetCell: no entry
+int LobbyTrackerGetCell(void *, int, int, char *buf, int size)
 {
     if (buf && size > 0)
         buf[0] = 0;
     return 0;
 }
-// PORT 0x0021BC50 LobbyTrackerSetKind
-void LobbyTrackerSetKind(void *, const char *) {}
+// PORT 0x0021BC50 LobbyTrackerSetView
+void LobbyTrackerSetView(void *, const char *) {}
 // PORT 0x00217360 LobbyApiUpdate
 void LobbyApiUpdate(LobbyApiRefT *) {}
-// PORT 0x00216500 LobbyApiSend: refused (no connection)
-int LobbyApiSend(LobbyApiRefT *, int, const char *, LobbyCallbackT, void *) { return -1; }
+// PORT 0x00216500 LobbyApiRequest: refused (no connection)
+int LobbyApiRequest(LobbyApiRefT *, int, const char *, LobbyCallbackT, void *) { return -1; }
 // PORT 0x00216460 LobbyApiGetInfo: nothing
 struct LobbyInfoT;
 LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *, int) { return 0; }
-// PORT 0x002163B0 LobbyApiRemove
-void LobbyApiRemove(LobbyApiRefT *, int, void *) {}
-// PORT 0x002162F0 LobbyApiCancelId
-void LobbyApiCancelId(LobbyApiRefT *, int) {}
+// PORT 0x002163B0 LobbyApiCloseList
+void LobbyApiCloseList(LobbyApiRefT *, int, void *) {}
+// PORT 0x002162F0 LobbyApiDelHandler
+void LobbyApiDelHandler(LobbyApiRefT *, int) {}
 // PORT 0x00216EF0 LobbyApiDestroy
 void LobbyApiDestroy(LobbyApiRefT *) {}
 // PORT 0x00216190 LobbyApiLogout
 void LobbyApiLogout(LobbyApiRefT *, int) {}
 // PORT 0x0021B0A0 LobbyApiDestroySession
 void LobbyApiDestroySession(void *) {}
-// PORT 0x0021BC30 LobbyFree4B0
-void LobbyFree4B0(void *) {}
+// PORT 0x0021BC30 LobbyTrackerFree
+void LobbyTrackerFree(void *) {}
 // PORT 0x0021C550 NetTime
 unsigned NetTime() { return 0; }
 // PORT 0x0021B560 LobbySessionCreate
 void *LobbySessionCreate(LobbyApiRefT *, const char *) { return LobbyNewObj(); }
-// PORT 0x0021B0D0 LobbySessionGetState: not ok
-int LobbySessionGetState(void *, int) { return -1; }
-// PORT 0x0021B7D0 LobbySessionSetHandler
-void LobbySessionSetHandler(void *, int, int, void *) {}
-// PORT 0x0021BE10 LobbyPollOp: failed
-int LobbyPollOp(void *, int) { return -1; }
-// PORT 0x0021B0F0 LobbySessionGetId
-int LobbySessionGetId(void *) { return 0; }
-// PORT 0x0021B100 LobbySessionGetError: no error record
-void LobbySessionGetError(void *, int *out)
+// PORT 0x0021B0D0 LobbySessionGetResult: not ok
+int LobbySessionGetResult(void *, int) { return -1; }
+// PORT 0x0021B7D0 LobbySessionTransition
+void LobbySessionTransition(void *, int, int, void *) {}
+// PORT 0x0021BE10 LobbyTrackerGetRowSize: failed
+int LobbyTrackerGetRowSize(void *, int) { return -1; }
+// PORT 0x0021B0F0 LobbySessionGetState
+int LobbySessionGetState(void *) { return 0; }
+// PORT 0x0021B100 LobbySessionGetInfo: no error record
+void LobbySessionGetInfo(void *, int *out)
 {
     if (out)
         for (int i = 0; i < 5; i++)

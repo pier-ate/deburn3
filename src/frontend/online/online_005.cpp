@@ -105,8 +105,8 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 
     RawAt<char>(screen, 0xC1C) = 0;
     int status = 1;                         // started unless the request is pending
-    if (LobbyTrackerReady(g_netSession.m_lobby.m_4b0) > 0) {
-        if (LobbyTrackerRequest(g_netSession.m_lobby.m_4b0, 0, name) == 0) {
+    if (LobbyTrackerGetRows(g_netSession.m_lobby.m_4b0) > 0) {
+        if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_4b0, 0, name) == 0) {
             CLobbyClient *lobby = &g_netSession.m_lobby;
             lobby->m_busy = true;
             lobby->m_aborted = false;

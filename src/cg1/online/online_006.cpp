@@ -25,7 +25,7 @@ void CLobbyClient::ReportPlayer(int feedback, const char *MATCH_VOLATILE persona
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "PERS", persona);
     TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", type);
-    LobbyApiSend(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
+    LobbyApiRequest(m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
 }
 
 // FUNCTION: 0x001bd6f0
@@ -81,7 +81,7 @@ int CLobbyClient::UnlockGame()
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags & ~LOBBYGAME_SYSFLAG_LOCKED);
-    LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+    LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     m_aborted = false;
     m_failed = false;
     m_resultReady = false;
@@ -97,7 +97,7 @@ int CLobbyClient::LockGame()
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags | LOBBYGAME_SYSFLAG_LOCKED);
-    LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
+    LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     m_aborted = false;
     m_failed = false;
     m_resultReady = false;

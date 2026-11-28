@@ -154,7 +154,7 @@ void XlUserDestroy(XlUserRefT *pRef)
     NetConnIdleDel((NetConnIdleProcT *)XlUserUpdate, pRef);
     g_XlUserLastState = pRef->iState;
     g_XlUserLastTag = pRef->uTag;
-    DirtyMemFree(pRef);
+    OnlineFree(pRef);
 }
 
 // FUNCTION: 0x002109F0 _XlUserStatus (NONMATCHING the state compare sits before the status lea / NUL store in the game, 2

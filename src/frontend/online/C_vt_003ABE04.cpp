@@ -204,7 +204,7 @@ void COnlineScreen3ABE04::PollPrompt()
             char *rec = g_lobbyRecord;
             TagFieldStartString(rec, LOBBY_RECORD_SIZE, "PERS", m_persona);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
-            LobbyApiSend(g_netSession.m_lobby.m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
+            LobbyApiRequest(g_netSession.m_lobby.m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
         } else {
             g_netSession.m_lobby.ReportPlayer(m_list.pos, m_persona);
         }

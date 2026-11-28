@@ -99,7 +99,7 @@ int BuddyRosterIsPending(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_
 int BuddyRosterFlag(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
 int BuddyRosterIsInvited(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
 int BuddyRosterHasMessage(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 2; }     // 0x211460
-int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
+int BuddyApiLookup(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
 }
 int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequestCallbackT cb, void *u)
@@ -116,7 +116,7 @@ PIN_FUNC(BuddyRosterIsPending);
 PIN_FUNC(BuddyRosterFlag);
 PIN_FUNC(BuddyRosterIsInvited);
 PIN_FUNC(BuddyRosterHasMessage);
-PIN_FUNC(BuddyApiBlockEx);
+PIN_FUNC(BuddyApiLookup);
 // online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)
 {

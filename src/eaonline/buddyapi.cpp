@@ -32,7 +32,7 @@ int BuddyClientConnect(void *pClient, int iAddr, int iPort, int iId, const char 
                        void *pCb, BuddyApiT *pApi);                 // 0x21EBD0
 BuddyApiT *BuddyApiInit(BuddyApiT *pApi, const char *pProduct, const char *pVersion); // 0x212E60
 int BuddyApiSend(BuddyApiT *pApi, int iA, int iB);                  // 0x212450
-char *BuddyClientCopyText(char *pOut, int iSize, const char *pText, int iLen, int iArg); // 0x2205E0
+char *BuddyUtf8ToAnsi(char *pOut, int iSize, const char *pText, int iLen, int iArg); // 0x2205E0
 void BuddyApiConnectCb(void);                                       // 0x212B00
 void BuddyApiChatDispatch(BuddyApiT *pApi, char *pUser, BuddyMsgT *pMsg); // 0x212C60
 const char *TagFieldFind(const char *pRecord, const char *pName);   // 0x2134B0
@@ -44,7 +44,6 @@ void *LobbyListRemoveAt(void *pList, int iIndex);                   // 0x21C190
 void *LobbyListAdd(void *pList, void *pData);                       // 0x21C0C0
 void *DirtyMemAlloc(int iSize);                                     // 0x1B9070
 void DirtyMemFree(void *pMem);                                      // 0x1B9050
-void *EaMemCpy(void *pDst, const void *pSrc, int iSize);            // 0x243880
 int BuddyClientRequest(void *pClient, void *pRec, int iArg, void (*pCb)(void), BuddyApiT *pApi, int iUnk); // 0x2202C0
 
 // FUNCTION: 0x00211310 _BuddyRosterName
@@ -526,10 +525,10 @@ void BuddyRosterStatusText(BuddyEntryT *pEntry, char *pOut)
 {
     if (pEntry != 0 && pEntry->pOwner != 0 && pEntry->pOwner->iStatusArg != 0)
     {
-        BuddyClientCopyText(pOut, 0x64, (char *)pEntry->pRec + 0x35, 0x2A, pEntry->pOwner->iStatusArg);
+        BuddyUtf8ToAnsi(pOut, 0x64, (char *)pEntry->pRec + 0x35, 0x2A, pEntry->pOwner->iStatusArg);
         return;
     }
-    EaMemCpy(pOut, (char *)pEntry->pRec + 0x35, 0x64);
+    strncpy(pOut, (char *)pEntry->pRec + 0x35, 0x64);
 }
 
 // FUNCTION: 0x00212FB0 _BuddyApiConnect

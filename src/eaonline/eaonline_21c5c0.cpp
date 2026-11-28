@@ -16,8 +16,7 @@ void *__stdcall CrtCreateThread(void *pAttr, unsigned int uStack, void (*pProc)(
                                 unsigned int uFlags, unsigned int *pId);               // 0x1D18B0
 int __stdcall CrtSetThreadPriority(void *hThread, int iPriority);                      // 0x1D1660
 int __stdcall CrtCloseHandle(void *hHandle);                                           // 0x1D19FD
-long __cdecl _InterlockedExchange(long volatile *pTarget, long lValue);
-#pragma intrinsic(_InterlockedExchange)
+long __cdecl _InterlockedExchange(long volatile *pTarget, long lValue);   // winbase.h's InterlockedExchange
 
 #define EA_CB_MAX 32
 

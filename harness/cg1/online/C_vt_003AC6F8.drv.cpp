@@ -16,7 +16,7 @@ static const void *volatile g_escape;
 extern "C" {
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value) { g_lib(9); buf[size] = *tag; return value; }
 int  TagFieldSetString(char *buf, int size, const char *tag, const char *value) { g_lib(10); buf[size] = *tag; return *value; }
-int  LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT cb, void *user) { g_lib(12); return (int)lobby + command + *record + (int)cb + (int)user; }
+int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT cb, void *user) { g_lib(12); return (int)lobby + command + *record + (int)cb + (int)user; }
 const char *TagFieldFind(const char *record, const char *tag) { g_lib(13); return record + *tag; }
 int  TagFieldGetNumber(const char *field, int defval) { g_lib(14); return *field + defval; }
 void LobbyApiDestroySession(void *session) { g_lib((int)session + 15); }
@@ -27,55 +27,55 @@ int  _stricmp(const char *a, const char *b) { g_lib(18); return *a - *b; }
 int  NetConnStatus(int selector, void *buf, int size) { g_lib(selector); return size + (int)buf; }
 int  TagFieldGetString(const char *field, char *buf, int size, const char *def) { g_lib(size); buf[size] = *def; return *field; }
 LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag) { g_lib(tag); return (LobbyInfoT *)lobby; }
-void LobbyApiRemove(LobbyApiRefT *lobby, int kind, void *handle) { g_lib(kind + (int)lobby); g_lib((int)handle); }
-void LobbyApiCancelId(LobbyApiRefT *lobby, int id) { g_lib(id + (int)lobby); }
+void LobbyApiCloseList(LobbyApiRefT *lobby, int kind, void *handle) { g_lib(kind + (int)lobby); g_lib((int)handle); }
+void LobbyApiDelHandler(LobbyApiRefT *lobby, int id) { g_lib(id + (int)lobby); }
 void LobbyApiDestroy(LobbyApiRefT *lobby) { g_lib((int)lobby + 19); }
-void LobbyFree4B0(void *p) { g_lib((int)p + 20); }
+void LobbyTrackerFree(void *p) { g_lib((int)p + 20); }
 int  LobbyListUpdate(void *list) { g_lib(31); return *(int *)list; }
 void *LobbyListGet(void *list, int index) { ESC(list); g_lib(index + 45); return (void *)g_escape; }
 int  LobbyListCount(void *list) { g_lib(32); return *(int *)list; }
 int  _snprintf(char *buf, size_t n, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib((int)n); buf[0] = *fmt; return 0; }
 int  sprintf(char *buf, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib(40); buf[0] = *fmt; return 0; }
-void LobbySessionGetError(void *session, SSessionError *out) { ESC(session); ESC(out); g_lib(41); out->m_w[3] = 7; }
-int  LobbySessionGetId(void *session) { ESC(session); g_lib(42); return (int)g_escape; }
+void LobbySessionGetInfo(void *session, SSessionError *out) { ESC(session); ESC(out); g_lib(41); out->m_w[3] = 7; }
+int  LobbySessionGetState(void *session) { ESC(session); g_lib(42); return (int)g_escape; }
 int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user) { ESC(record); ESC(user); g_lib(id + (int)cb); return (int)session; }
 int  LobbyListAdvance(void *list, int advance) { ESC(list); g_lib(advance + 43); return (int)g_escape; }
 int  LobbyRequestGetId(void *request) { ESC(request); g_lib(44); return (int)g_escape; }
-int  TagFieldSetHex(char *buf, int size, const char *tag, unsigned value) { g_lib(50); buf[size] = *tag; return value; }
+int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value) { g_lib(50); buf[size] = *tag; return value; }
 void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter) { ESC(list); g_lib(a + b + (int)filter); }
 long atol(const char *s) { g_lib(33); return *s; }
 char *strtok(char *s, const char *d) { g_lib(34); return s + *d; }
 char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_lib((int)n); d[0] = *s; return d; }
 void LobbyApiUpdate(LobbyApiRefT *lobby) { ESC(lobby); g_lib(70); }
 void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name) { ESC(lobby); ESC(name); g_lib(71); return (void *)g_escape; }
-int  LobbySessionGetState(void *session, int id) { ESC(session); g_lib(id + 72); return (int)g_escape; }
-void LobbySessionSetHandler(void *session, int kind, int flags, void *user) { ESC(session); ESC(user); g_lib(kind + flags); }
+int  LobbySessionGetResult(void *session, int id) { ESC(session); g_lib(id + 72); return (int)g_escape; }
+void LobbySessionTransition(void *session, int kind, int flags, void *user) { ESC(session); ESC(user); g_lib(kind + flags); }
 void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind) { ESC(lobby); g_lib(kind + 80); return (void *)g_escape; }
-int  LobbyTrackerReady(void *tracker) { ESC(tracker); g_lib(81); return (int)g_escape; }
+int  LobbyTrackerGetRows(void *tracker) { ESC(tracker); g_lib(81); return (int)g_escape; }
 void LobbyTrackerReset(void *tracker) { ESC(tracker); g_lib(82); }
-void LobbyTrackerSetKind(void *tracker, const char *kind) { ESC(tracker); ESC(kind); g_lib(83); }
-void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b) { ESC(lobby); g_lib(kind + a + b); return (void *)g_escape; }
-void LobbyListFlush(void *list) { ESC(list); g_lib(84); }
+void LobbyTrackerSetView(void *tracker, const char *kind) { ESC(tracker); ESC(kind); g_lib(83); }
+void *LobbyApiOpenList(LobbyApiRefT *lobby, int kind, int a, int b) { ESC(lobby); g_lib(kind + a + b); return (void *)g_escape; }
+void LobbyListClear(void *list) { ESC(list); g_lib(84); }
 LobbyApiRefT *LobbyApiCreate(char *tags, int a, int b) { ESC(tags); g_lib(a + b + 90); return (LobbyApiRefT *)g_escape; }
 void *LobbyApiSetHandler(LobbyApiRefT *lobby, int kind, LobbyCallbackT cb, void *user) { ESC(lobby); ESC(user); g_lib(kind + (int)cb); return (void *)g_escape; }
 void LobbyListSetSort(void *list, int a, int b, int (*cmp)(void *, void *, const char *, const char *)) { ESC(list); g_lib(a + b + (int)cmp); }
 void LobbyListSetMode(void *list, int mode) { ESC(list); g_lib(mode + 91); }
 const char *LobbyGetMachineId() { g_lib(92); return (const char *)g_escape; }
-int  LobbyPollOp(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
+int  LobbyTrackerGetRowSize(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
 }
 const char *SocketInAddrGetText(unsigned a) { g_lib(6); return (const char *)a + g_libSink; }
 PIN_FUNC(SocketInAddrGetText);
 PIN_FUNC(NetConnStatus);
-PIN_FUNC(TagFieldSetHex);
+PIN_FUNC(TagFieldSetFlags);
 PIN_FUNC(LobbyListSetFilter);
 PIN_FUNC(LobbyPushCallback);
 PIN_FUNC(LobbyDiscCallback);
 PIN_FUNC(TagFieldGetString);
 PIN_FUNC(LobbyApiGetInfo);
-PIN_FUNC(LobbyApiRemove);
-PIN_FUNC(LobbyApiCancelId);
+PIN_FUNC(LobbyApiCloseList);
+PIN_FUNC(LobbyApiDelHandler);
 PIN_FUNC(LobbyApiDestroy);
-PIN_FUNC(LobbyFree4B0);
+PIN_FUNC(LobbyTrackerFree);
 PIN_FUNC(LobbyListUpdate);
 PIN_FUNC(LobbyListCount);
 PIN_FUNC(LobbyListGet);
@@ -84,15 +84,15 @@ PIN_FUNC(strtok);
 PIN_FUNC(strncpy);
 PIN_FUNC(LobbyApiUpdate);
 PIN_FUNC(LobbySessionCreate);
-PIN_FUNC(LobbySessionGetState);
-PIN_FUNC(LobbySessionSetHandler);
-PIN_FUNC(LobbyPollOp);
+PIN_FUNC(LobbySessionGetResult);
+PIN_FUNC(LobbySessionTransition);
+PIN_FUNC(LobbyTrackerGetRowSize);
 PIN_FUNC(LobbyTrackerCreate);
-PIN_FUNC(LobbyTrackerReady);
+PIN_FUNC(LobbyTrackerGetRows);
 PIN_FUNC(LobbyTrackerReset);
-PIN_FUNC(LobbyTrackerSetKind);
-PIN_FUNC(LobbyListCreate);
-PIN_FUNC(LobbyListFlush);
+PIN_FUNC(LobbyTrackerSetView);
+PIN_FUNC(LobbyApiOpenList);
+PIN_FUNC(LobbyListClear);
 PIN_FUNC(LobbyApiCreate);
 PIN_FUNC(LobbyApiSetHandler);
 PIN_FUNC(LobbyListSetSort);
@@ -102,7 +102,7 @@ PIN_FUNC(LobbyLoginCallback);
 PIN_FUNC(LobbyOptsCallback);
 PIN_FUNC(TagFieldSetNumber);
 PIN_FUNC(TagFieldSetString);
-PIN_FUNC(LobbyApiSend);
+PIN_FUNC(LobbyApiRequest);
 PIN_FUNC(TagFieldFind);
 PIN_FUNC(TagFieldGetNumber);
 PIN_FUNC(LobbyApiDestroySession);
@@ -113,8 +113,8 @@ PIN_FUNC(_stricmp);
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client);
 PIN_FUNC(_snprintf);
 PIN_FUNC(sprintf);
-PIN_FUNC(LobbySessionGetError);
-PIN_FUNC(LobbySessionGetId);
+PIN_FUNC(LobbySessionGetInfo);
+PIN_FUNC(LobbySessionGetState);
 PIN_FUNC(LobbySessionSend);
 PIN_FUNC(LobbyListAdvance);
 PIN_FUNC(LobbyRequestGetId);

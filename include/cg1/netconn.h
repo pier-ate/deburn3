@@ -16,7 +16,7 @@ struct XlUserRefT;
 
 extern "C" {
 void         NetConnStartup(const char *params);                      // 0x2151D0
-void         NetConnDisconnect();                                     // 0x215530
+void         NetConnClose();                                     // 0x215530
 int          NetConnStatus(int selector, void *buf, int size);        // 0x2155A0
 void         NetConnShutdown(int flags);                              // 0x215790
 void         NetConnIdle();                                           // 0x2159B0
@@ -25,7 +25,7 @@ const char  *SocketInAddrGetText(unsigned addr);                      // 0x214C5
 // The signed-in Xbox Live users, read as tagged records (NUMUSR, USRPTR, GAMERTAG).
 XlUserRefT  *XlUserCreate(const char *params);                        // 0x210940
 void         XlUserDestroy(XlUserRefT *ref);                          // 0x2109B0
-const char  *XlUserGetRecord(XlUserRefT *ref, int state);             // 0x2109F0
+const char  *XlUserStatus(XlUserRefT *ref, int state);             // 0x2109F0
 int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60
 void         XlUserSetState(XlUserRefT *ref, int state);              // 0x210C80
 int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB0

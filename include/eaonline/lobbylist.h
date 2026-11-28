@@ -30,7 +30,7 @@ typedef struct LobbyListT
     int iSortB;                 // +0x28
     int iSortA;                 // +0x2C
     LobbyListSortT pSort;       // +0x30
-    int iUser34;                // +0x34 set by 0x21C3E0
+    void *pUser;                // +0x34 LobbyListSetUser 0x21C3E0 (LobbyApiOpenList keeps its EaTableT here)
     void **pFree;               // +0x38 free node chain
     void **pChain;              // +0x3C allocated node blocks (chained through word 0)
     void ***pTable;             // +0x40 node table; **pTable[i] is entry i's data
@@ -53,6 +53,9 @@ void  LobbyListNotify(LobbyListT *pList, int *pPrev, int iNew);                 
 void *LobbyListRemoveAt(LobbyListT *pList, int iIndex);                                             // 0x21C190
 void *LobbyListRemove(LobbyListT *pList, void **pNode);                                             // 0x21C200
 int   LobbyListUpdate(LobbyListT *pList);                                                           // 0x21C310
+// the next two sit in src/eaonline/eaonline_21c3e0.cpp (after LobbyList's .text, before NetTime)
+void  LobbyListSetUser(LobbyListT *pList, void *pUser);                                             // 0x21C3E0
+void *LobbyListGetUser(LobbyListT *pList);                                                          // 0x21C3F0
 
 #ifdef __cplusplus
 }

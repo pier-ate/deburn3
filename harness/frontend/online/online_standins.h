@@ -488,10 +488,10 @@ void CB3PromptsComponent::Release() { g_onlSink[28] = 1 << (int)this; }
 char *g_lobbyRecord;
 extern "C" int TagFieldSetString(char *buf, int size, const char *tag, const char *value)
 { g_onlEsc3[0] = buf; g_onlEsc3[1] = (void *)tag; g_onlEsc3[2] = (void *)value; g_onlSink[1] = size; g_onlClob(); return 0; }
-extern "C" int LobbyApiSend(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback, void *user)
+extern "C" int LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback, void *user)
 { g_onlEsc3[3] = lobby; g_onlEsc3[4] = (void *)record; g_onlEsc3[5] = (void *)callback; g_onlEsc3[6] = user; g_onlSink[2] = command; g_onlClob(); return 0; }
 PIN_FUNC(TagFieldSetString);
-PIN_FUNC(LobbyApiSend);
+PIN_FUNC(LobbyApiRequest);
 #endif
 
 #ifdef ONL_REPORT

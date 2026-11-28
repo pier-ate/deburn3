@@ -102,23 +102,23 @@ int CXNetLink::Connect()
         state = XlUserGetState(m_users);
         if (state == 1)
             return XlUserGetError(m_users, state) == 3 ? XNETLINK_FAILED : XNETLINK_CONNECTED;
-        XlUserGetRecord(m_users, state);
+        XlUserStatus(m_users, state);
         m_state = 2;
     case 2: {
         NetConnIdle();
         state = XlUserGetState(m_users);
         if (state == 2)
             return XlUserGetError(m_users, state) == 3 ? XNETLINK_FAILED : XNETLINK_CONNECTED;
-        const char *record = XlUserGetRecord(m_users, state);
+        const char *record = XlUserStatus(m_users, state);
         if (record == NULL)
             break;
         TagFieldGetNumber(TagFieldFind(record, "NUMUSR"), 0);
         const char *users = (const char *)TagFieldGetNumber(TagFieldFind(record, "USRPTR"), 0);
-        TagFieldGetString(TagFieldFind(XlUserGetRecord(m_users, state), "GAMERTAG"), m_gamertag,
+        TagFieldGetString(TagFieldFind(XlUserStatus(m_users, state), "GAMERTAG"), m_gamertag,
                           sizeof(m_gamertag), "");
         strcpy(m_gamertag, users + 8);
         m_state = 3;
-        XlUserGetRecord(m_users, 2);
+        XlUserStatus(m_users, 2);
         return XNETLINK_CONNECTED;
     }
     case 3:
@@ -170,7 +170,7 @@ void CXNetLink::Disconnect()
             WSAGetLastError();
         m_socket = INVALID_SOCKET;
     }
-    NetConnDisconnect();
+    NetConnClose();
     NetConnShutdown(0);
     m_40 = false;
 }
@@ -275,7 +275,7 @@ bool CXNetLink::UpdateUsers(SXlUserList *list)
     if (state == 4)
         XlUserSetState(m_users, 3);
     XlUserGetError(m_users, state);
-    const char *record = XlUserGetRecord(m_users, 3);
+    const char *record = XlUserStatus(m_users, 3);
     m_numUsers = TagFieldGetNumber(TagFieldFind(record, "NUMUSR"), 0);
     m_userRecords = (char *)TagFieldGetNumber(TagFieldFind(record, "USRPTR"), 0);
     if (list->m_count == m_numUsers) {

@@ -33,12 +33,12 @@ struct BuddyCharRangeT;
 int BuddyUtf8ToAnsi(char *pDst, int iDstLen, const char *pSrc, char cDefault, const BuddyCharRangeT *pTable);
 int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);
-void BuddyClientNetStop(int iArg);
+void SocketCreate(int iArg);
 BuddySockT *BuddySockCreate(int iFamily, int iType, int iProto);
 int BuddySockClose(BuddySockT *pSock);
 int BuddyXboxControl(int iTag, int iA, int iB);
 void BuddyLookupFree(BuddyLookupT *pLookup);
-int BuddyNetShutdown(void);
+int SocketDestroy(void);
 }
 
 BuddyClientT g_eaClient;
@@ -73,7 +73,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyUtf8ToAnsi(g_eaText, 0x40, g_eaText + 0x20, 0x3F, (const BuddyCharRangeT *)g_eaText);
     BuddyHexParse(&g_eaValue, 9, (const unsigned char *)g_eaText);
     BuddyHexFormat(g_eaText, (const unsigned __int64 *)&g_eaValue);
-    BuddyClientNetStop(1);
+    SocketCreate(1);
     BuddySockT *sock = BuddySockCreate(2, 1, 0);
     BuddySockConnect(sock, (const BuddySockAddrT *)g_eaText, 16);
     BuddySockAccept(sock, g_eaText, (unsigned int *)&g_eaValue);
@@ -82,5 +82,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddySockClose(sock);
     BuddyXboxControl(1, 2, 3);
     BuddyLookupFree((BuddyLookupT *)&g_eaClient);
-    BuddyNetShutdown();
+    SocketDestroy();
 }

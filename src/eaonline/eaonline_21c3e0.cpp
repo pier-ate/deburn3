@@ -8,15 +8,15 @@ extern "C" {
 long CrtTime(long *pTime); // 0x245D18
 
 // FUNCTION: 0x0021C3E0 _LobbyListSetUser
-void LobbyListSetUser(LobbyListT *pList, int iUser)
+void LobbyListSetUser(LobbyListT *pList, void *pUser)
 {
-    pList->iUser34 = iUser;
+    pList->pUser = pUser;
 }
 
 // FUNCTION: 0x0021C3F0 _LobbyListGetUser
-int LobbyListGetUser(LobbyListT *pList)
+void *LobbyListGetUser(LobbyListT *pList)
 {
-    return pList->iUser34;
+    return pList->pUser;
 }
 
 // FUNCTION: 0x0021C540 _NetTimeGetSeconds

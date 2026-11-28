@@ -65,7 +65,7 @@ void COnlineScreen3AC094::Slot0()
             int *value = &m_04;
             for (unsigned i = 0; i < 16; i++) {
                 char buf[0x20];
-                if (!LobbyTrackerGetString(g_netSession.m_lobby.m_4b0, 0, i, buf, 0x20))
+                if (!LobbyTrackerGetCell(g_netSession.m_lobby.m_4b0, 0, i, buf, 0x20))
                     goto fail;
                 if (lobby->GetRequestStatus() == 1)
                     goto fail;
