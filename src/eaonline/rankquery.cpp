@@ -8,6 +8,50 @@ extern "C" {
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 void LobbyApiCloseList(void *pApi, int iSlot, void *pList); // 0x2163B0
+int DirtyGetCount(void *pList);                             // 0x1B35F0 (ICF-folded getter: the list's result count)
+void *LobbyListGet(void *pList, int iIndex);                // 0x21C240
+void LobbyApiCancelRequest(void *pApi, void *pPending);     // 0x217010
+
+// FUNCTION: 0x00219EB0 _RankQueryNotify (NONMATCHING EAX/ECX swap: the game keeps the callback in EAX and a zero in ECX, ours the reverse; tried: callback local / direct member call, pUser local first (direct call scored 21); suspect: source temporaries; best score 8; callback of a slot's lobby list request, lies in the protohttp split range)
+void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
+{
+    RankQueryT *pQuery;
+    RankNotifyT pfNotify;
+    void *pUser;
+    int aEvent[5];
+
+    (void)iUnused0;
+    (void)iUnused1;
+    pQuery = pSlot->pQuery;
+    if (DirtyGetCount(pSlot->pList) == pSlot->uSeq)
+    {
+        pSlot->iState = -1;
+        pfNotify = pQuery->pfNotify;
+        if (pfNotify != 0)
+        {
+            pUser = pQuery->pUser;
+            aEvent[3] = 0;
+            aEvent[4] = 0;
+            aEvent[2] = 0x6C697374; // 'list'
+            pfNotify(pQuery, aEvent, pUser);
+        }
+    }
+}
+
+// FUNCTION: 0x0021A280 _RankHashStr (static: hash in EAX, string in EDX)
+static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
+{
+    char c;
+
+    for (c = *pStr; c != 0; c = *++pStr)
+    {
+        if (c > ' ')
+        {
+            uHash = uHash * 0x83 + (c & 0x5F);
+        }
+    }
+    return uHash;
+}
 
 // FUNCTION: 0x0021A2B0 _RankQuerySelect
 int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
@@ -85,6 +129,79 @@ void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
     pSlot->sRange2 = -1;
 }
 
+// FUNCTION: 0x0021A3C0 _RankQueryMatch (NONMATCHING pure EBX/EBP swap: the game keeps pSlot in EBP and apNames in EBX; tried: || chain, nested ifs, separate ifs (the layout now agrees), permuter 4 min stuck at 17; suspect: declaration order of locals; best score 20; does the slot already hold this request?)
+int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
+{
+    unsigned int uHash;
+    int iResult;
+    int i;
+
+    if (pQuery->iKey0 != pSlot->uKey0)
+    {
+        return 0;
+    }
+    if (pQuery->iKey1 != pSlot->uKey1)
+    {
+        return 0;
+    }
+    if (pQuery->iKey2 != pSlot->uKey2)
+    {
+        return 0;
+    }
+    if (pQuery->iKey3 != pSlot->uKey3)
+    {
+        return 0;
+    }
+    if (pSlot->sRange0 != iFirst)
+    {
+        return 0;
+    }
+    if (pSlot->sRange1 != iLast)
+    {
+        return 0;
+    }
+    iResult = 0;
+    if (pSlot->sRange2 == iNames)
+    {
+        uHash = 0;
+        for (i = 0; i != iNames; i++)
+        {
+            uHash = RankHashStr(uHash, apNames[i]);
+        }
+        iResult = pSlot->uHash == uHash;
+    }
+    return iResult;
+}
+
+// FUNCTION: 0x0021A460 _RankQuerySet (NONMATCHING the game loads pQuery into EAX first and pSlot into EDI after three pushes, ours loads pSlot first; tried: one form (inline hash loop; the static helper is only called by Match); suspect: store/load order in the key copy; best score 53; store a request in the slot)
+void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
+{
+    unsigned int uHash;
+    const char *pStr;
+    char c;
+    int i;
+
+    pSlot->uKey0 = (unsigned short)pQuery->iKey0;
+    pSlot->uKey1 = (unsigned short)pQuery->iKey1;
+    pSlot->uKey2 = (unsigned short)pQuery->iKey2;
+    pSlot->uKey3 = (unsigned short)pQuery->iKey3;
+    pSlot->sRange0 = (short)iFirst;
+    pSlot->sRange1 = (short)iLast;
+    pSlot->sRange2 = (short)iNames;
+    uHash = 0;
+    for (i = 0; i != iNames; i++)
+    {
+        for (pStr = apNames[i]; (c = *pStr) != 0; pStr++)
+        {
+            if (c > ' ')
+            {
+                uHash = uHash * 0x83 + (c & 0x5F);
+            }
+        }
+    }
+    pSlot->uHash = uHash;
+}
+
 // FUNCTION: 0x0021A500 _RankQueryCreate (NONMATCHING EDX/ECX/EBX register homes: the game keeps the query in EDX, a zero in ECX and the slot base in EBX across the memsets and the slot loop; tried: indexed loop on aSlot, pSlot++ loop over pQuery->pSlots, a local slot base (86); suspect: a different zeroing source form; best score 44)
 RankQueryT *RankQueryCreate(void *pApi)
 {
@@ -98,10 +215,10 @@ RankQueryT *RankQueryCreate(void *pApi)
     }
     pQuery->pApi = pApi;
     pQuery->iSlots = 4;
-    pQuery->iUnk10 = 0;
-    pQuery->iUnk18 = 0;
-    pQuery->iUnk1C = 0;
-    pQuery->iUnk20 = 0;
+    pQuery->pfNotify = 0;
+    pQuery->uFlags = 0;
+    pQuery->iState = 0;
+    pQuery->pBuf = 0;
     pQuery->iUnk2C = 0;
     pQuery->iKey0 = 0;
     pQuery->iKey1 = 0;
@@ -122,6 +239,169 @@ RankQueryT *RankQueryCreate(void *pApi)
         pQuery->aSlot[i].sRange2 = -1;
     }
     return pQuery;
+}
+
+// FUNCTION: 0x0021A6E0 _RankQueryStatus (NONMATCHING block layout: the game returns 0 for a null list inline with pop esi and has the no-open path as its own epilogue; tried: if chain, switch with 'list' first, separate ifs for pList/iState; suspect: a different return structure; best score 27)
+int RankQueryStatus(RankQueryT *pQuery, int iTag)
+{
+    RankSlotT *pSlot;
+
+    switch (iTag)
+    {
+    case 0x6C697374: // 'list'
+        if (pQuery->uFlags & 2)
+        {
+            pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+            if (pSlot->pList == 0)
+            {
+                return 0;
+            }
+            if (pSlot->iState > 0)
+            {
+                return 0;
+            }
+            return pSlot->uSeq >= (unsigned int)DirtyGetCount(pSlot->pList);
+        }
+        return 0;
+    case 0x63617465: // 'cate'
+        if (pQuery->uFlags & 1)
+        {
+            return 1;
+        }
+        if (pQuery->uFlags == 1)
+        {
+            return 0;
+        }
+        return pQuery->iStatus;
+    }
+    return -7;
+}
+
+// FUNCTION: 0x0021A860 _RankQueryReset
+void RankQueryReset(RankQueryT *pQuery, int iAll)
+{
+    unsigned int i;
+
+    if (pQuery->uFlags & 2)
+    {
+        if (iAll != 0)
+        {
+            for (i = 0; i != (unsigned int)pQuery->iSlots; i++)
+            {
+                RankQueryFreeSlot(pQuery, i);
+            }
+        }
+        else
+        {
+            RankQueryFreeSlot(pQuery, pQuery->iKey3);
+        }
+    }
+}
+
+// FUNCTION: 0x0021ABF0 _RankQueryGetFlags
+int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
+{
+    RankSlotT *pSlot;
+    unsigned int *pEntry;
+    unsigned int uFlags;
+    unsigned int uOut;
+
+    uOut = 0;
+    if (!(pQuery->uFlags & 2))
+    {
+        return -6;
+    }
+    if (pQuery->iState == 2)
+    {
+        return -6;
+    }
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    pEntry = (unsigned int *)LobbyListGet(pSlot->pList, iIndex);
+    if (pEntry == 0)
+    {
+        return -13;
+    }
+    uFlags = pEntry[2];
+    if (uFlags & 1)
+    {
+        uOut = 1;
+    }
+    if (uFlags & 4)
+    {
+        uOut |= 4;
+    }
+    *pFlags = uOut;
+    return 0;
+}
+
+// FUNCTION: 0x0021AC60 _RankQueryCount
+int RankQueryCount(RankQueryT *pQuery)
+{
+    RankSlotT *pSlot;
+
+    if (!(pQuery->uFlags & 2))
+    {
+        return -6;
+    }
+    if (pQuery->iState == 2)
+    {
+        return -6;
+    }
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    return DirtyGetCount(pSlot->pList);
+}
+
+// FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80 (NONMATCHING the -6 return block sits after `test al,dl; jne` in the game and after the state compare in ours; tried: || chain, separate ifs (matches Count/GetFlags), switch for the selector (arms now agree); best score 15)
+int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
+{
+    RankSlotT *pSlot;
+
+    if (!(pQuery->uFlags & 2))
+    {
+        return -6;
+    }
+    if (pQuery->iState == 2)
+    {
+        return -6;
+    }
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    switch (iSel)
+    {
+    case -98:
+        if (iArg != 0)
+        {
+            return pSlot->uSeq;
+        }
+        return pSlot->uCount;
+    case -92:
+        return pSlot->uMax;
+    case -91:
+        return 0;
+    }
+    return -7;
+}
+
+// FUNCTION: 0x0021ADF0 _RankQueryDestroy
+void RankQueryDestroy(RankQueryT *pQuery)
+{
+    int i;
+
+    if (pQuery->pPending != 0)
+    {
+        LobbyApiCancelRequest(pQuery->pApi, pQuery->pPending);
+    }
+    if (pQuery->uFlags & 2)
+    {
+        for (i = 0; i != pQuery->iSlots; i++)
+        {
+            RankQueryFreeSlot(pQuery, i);
+        }
+    }
+    if (pQuery->pBuf != 0)
+    {
+        DirtyMemFree(pQuery->pBuf);
+    }
+    DirtyMemFree(pQuery);
 }
 
 }

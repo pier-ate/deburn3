@@ -1,0 +1,11 @@
+// Driver for src/eaonline/dirtynetxbox.cpp (non-/GL EA online SDK, tools/srcsets.py): keeps every function referenced.
+#include "eaonline/dirtynetxbox.h"
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    SocketLookupFree((struct SocketLookupT *)0x12345);
+    SocketHtonl(0x01020304);
+    SocketNtohl(0x01020304);
+    SocketInAddrGetText(0x0A000001);
+    SocketInTextGetAddr("10.0.0.1");
+}
