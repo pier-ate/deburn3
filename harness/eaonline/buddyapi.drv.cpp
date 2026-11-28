@@ -64,4 +64,20 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyApiPresence(&g_eaApi, 1, 2, 3, 4);
     BuddyApiRemoveAll(&g_eaApi);
     BuddyRosterSetMark(&g_eaEntry, 1);
-    BuddyApiReset(&g_eaApi);}
+    BuddyApiReset(&g_eaApi);
+    // ea11e
+    BuddyApiAddCb(0, &g_eaMsg, &g_eaApi);
+    BuddyApiRosterCb(0, 0, &g_eaApi);
+    BuddyApiRequest(&g_eaApi, "a", 4, 0, 0);
+    BuddyRosterSend(&g_eaEntry, 0, 0);
+    BuddyApiBlock(&g_eaApi, "a", 0, 0);
+    BuddyApiRespond(&g_eaApi, "a", 1, 0, 0);
+    BuddyApiSendAction(&g_eaApi, "a", 0, 0);
+    BuddyApiSendText(&g_eaApi, "a", "b", 0, 0);
+    BuddyApiRequestEx(&g_eaApi, "a", 4, 0, 0, 0);
+    BuddyApiRosterEventCb(0, g_eaEntry.pRec, 1, 2, &g_eaApi);
+    BuddyApiFlush(&g_eaApi);
+    BuddyApiConnectCb(0, &g_eaMsg, &g_eaApi);
+    BuddyApiChatDispatch(&g_eaApi, "a", &g_eaMsg);
+    BuddyApiInit(&g_eaApi, "a", "b");
+}

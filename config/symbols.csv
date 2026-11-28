@@ -4055,7 +4055,7 @@ address,name,kind,convention,confidence,source,notes
 0x000AF9E0,COnlineScreen3ABE14::SendEnteredText,func,"custom (this=EBX)",likely,p195_fe,sends the entered text to the selected buddy (0x2120C0) then prompt state 5
 0x000D3D00,C_vt_003AB4A0::Slot0,func,"thiscall ret 4 (virtual slot 0)",likely,p195_fe,positions the shadow/text panels and root node while the screen fades (NONMATCHING)
 0x002129F0,BuddyApiNamedRequest,func,"cdecl (ref,name,cb,user)",guess,p195_fe,buddy request by name; -2 when blocked
-0x002120C0,BuddyApiSendText,func,"cdecl (ref,name,text,cb,user)",guess,p195_fe,sends text to a buddy
+0x002120C0,BuddyApiSendText,func,"cdecl (ref,name,text,cb,user)",likely,ea11e,sends text to a buddy
 0x00211500,BuddyRosterSetMark,func,"cdecl (entry,mark)",guess,p195_fe,roster entry mark setter
 0x00104A90,CPlayerCar::Func_104A90,function,thiscall this=ecx stack[arg] ret 4 (virtual slot 0),low,p196_veh,per-frame slot-car update; NONMATCHING near-miss
 0x00105150,CPlayerCar::Func_105150,function,this=ecx,low,p196_veh,steering/pedal follow of target speed; NONMATCHING XMM numbering
@@ -6377,3 +6377,37 @@ address,name,kind,convention,confidence,source,notes
 0x00214E00,NetConnXblQuery,func,custom,likely,ea9a,static; ESI = pRef; XONLINE 0x31AAC6 then two NetConnControl calls
 0x00214E80,NetConnXblStatus,func,custom,likely,ea9a,static; ESI = pRef; sign-in state tag
 0x00214EF0,NetConnXblTag,func,custom,likely,ea9a,static; EAX = pRef; link/sign-in tag chain
+0x0021D280,BuddyClientReqSet,func,register,likely,ea10a,static; EAX seconds ECX slot ESI client + pReply pArg stack; fills a request slot (tag table 0x3C5E28)
+0x0021D780,BuddyClientSendRaw,func,cdecl,likely,ea10a,"(client, tag 'SEND'/'BRDC', rec, pReply, pArg, seconds): BODY<=255, no SUBJ"
+0x0021E4C0,BuddyClientBroadcast,func,cdecl,likely,ea10a,"(client, rec, pReply, pArg, seconds): 'BRDC' request"
+0x0021DE90,BuddyClientClear,func,cdecl,likely,ea10a,drops all records; roster callback event 'rost'; frees table and list
+0x0021EB80,BuddyClientDestroy,func,cdecl,likely,ea10a,tears the client down (peer close; Clear; Disconnect; xbox delete; ProtoAriesDestroy; free)
+0x0021CA20,BuddyClientDeviceId,func,cdecl,likely,ea10a,"16-bit id from ""$""+4 chars of the +0xA8 token via TagFieldGetHex else a tick"
+0x00221190,BuddyAddrLocalize,func,cdecl,likely,ea10a,"(out, len, in, len): AF_INET copy with the console IP (XNetGetTitleXnAddr 0x33932E)"
+0x00221290,BuddyLocalIp,func,cdecl,likely,ea10a,console IPv4 (host order) via BuddyAddrLocalize on 192.168.1.1:79
+0x0033932E,XNetGetTitleXnAddr,func,stdcall,likely,ea10a,"XDK (XNADDR *): flags, ina in the first four bytes"
+0x00210F00,BuddyApiAddEntry,func,custom,likely,ea11e,"static; api EAX; (name, mark bits): 0x28-byte node on the pEntries list (removed once online, BuddyApiRemoveAll)"
+0x00210F50,BuddyApiAddCb,func,cdecl,likely,ea11e,"request reply callback (client, msg, api): 'full' -> -5, code -> +0x10 (-1 -> -999), pFindCb(api, event, code, user)"
+0x00211090,BuddyApiApply,func,cdecl,likely,ea11e,"(api, BuddyRecT old, BuddyRecT new) by value (0x108 each): client update 0x21EFA0, returns the entry"
+0x00211150,BuddyRosterOldestMsg,func,cdecl,likely,ea11e,"(entry, read-only, unsigned *time) -> index of the oldest queued message or -1"
+0x00211880,BuddyApiRosterCb,func,cdecl,likely,ea11e,"roster-loaded callback (client, _, api): MakeEntry for each record, pRosterCb for bit 15, event 5"
+0x00211960,BuddyApiRequest,func,cdecl,likely,ea11e,"(api, name, flags, cb, user): clears roster flags at the server (0x21F3A0); 0x100000 = remove, 'delu'"
+0x00211CD0,BuddyRosterSend,func,cdecl,likely,ea11e,"(entry, cb, user): accepts a pending buddy request (0x21F320); -8 / -110"
+0x00211DA0,BuddyApiBlock,func,cdecl,likely,ea11e,"(api, name, cb, user): block request 0x21F210; -2 when already blocked"
+0x00211EF0,BuddyApiRespond,func,cdecl,likely,ea11e,"(api, name, answer, cb, user): game-invite reply 0x220460; 2 = decline clears the pending invite"
+0x00211FC0,BuddyApiSendAction,func,cdecl,likely,ea11e,"(api, name, cb, user): game invite 0x21F290 to a pending buddy; -1 while one is pending, -110"
+0x00212320,BuddyApiProbeLimit,func,cdecl,likely,ea11e,(api): removes the first roster buddy not in a game; -5 if none
+0x00212450,BuddyApiDropOldest,func,cdecl,likely,ea11e,"(api, in-game only, read only): frees the oldest queued message over the roster"
+0x002125F0,BuddyApiRequestEx,func,cdecl,likely,ea11e,"(api, name, flags, arg, cb, user): sets roster flags (0x100000 = add, arg = mark bits) via BuddyApiApply"
+0x002127F0,BuddyApiRosterEventCb,func,cdecl,likely,ea11e,"client roster event handler (client, rec, kind 'pget'/'ginv', what, api); 600 s invite deadline"
+0x00212910,BuddyApiFlush,func,cdecl,likely,ea11e,"per-frame update: BuddyClientUpdate 0x21F630, invite timeout, deferred completion (+0xBC/+0xC0)"
+0x00212B00,BuddyApiConnectCb,func,cdecl,likely,ea11e,"connect/login callback (client, msg, api): 'auth' / 'conn' -> iState 0..7, reset, roster open 0x21DF60"
+0x00212C60,BuddyApiChatDispatch,func,cdecl,likely,ea11e,"(api, user, msg): 'chat' message queued on the sender's entry (NOREPLY), pMsgCb"
+0x00212E60,BuddyApiInit,func,cdecl,likely,ea11e,"(api, product, version): BuddyClientCreate 0x21DD10, handlers, limits 100/10/55/100, text 200"
+0x0021F630,BuddyClientUpdate,func,cdecl,guess,ea11e,(client) -> client clock; called by BuddyApiFlush (not decompiled)
+0x0021DD10,BuddyClientCreate,func,cdecl,guess,ea11e,"(alloc, free, product, version) -> client (0xD6C zeroed)"
+0x0021DF60,BuddyClientRosterOpen,func,cdecl,guess,ea11e,"(client, loaded callback, user) -> roster list"
+0x0021EFA0,BuddyClientUpdateRec,func,cdecl,guess,ea11e,"(client, rec, reply cb, user, timeout): roster record update (BuddyApiApply)"
+0x0021F3A0,BuddyClientDropRec,func,cdecl,guess,ea11e,"(client, rec, reply cb, user, timeout): roster flag clear (BuddyApiRequest)"
+0x00220460,BuddyClientInviteReply,func,cdecl,guess,ea11e,"(client, rec, answer, reply cb, user, timeout, arg)"
+0x00243AD0,strchr,func,cdecl,likely,ea11e,CRT

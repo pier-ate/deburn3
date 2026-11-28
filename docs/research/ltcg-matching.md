@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 177 sections, 543 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 178 sections, 548 KB
 
 | # | Section | File |
 |---|---|---|
@@ -603,6 +603,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 585 | ea3e: static helpers in non-/GL code get register conventions | this file |
 | 586 | ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly | this file |
 | 587 | ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains | this file |
+| 588 | ea11e: non-/GL modules inline their own getters; dead stores are inlined locals | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6584,4 +6585,59 @@ for a fresh read. LobbyApiUpdate's strcpy row (`[edi+ecx]`) has no member to re-
   a `pDst = &a[n - len]` pointer.
 - A byte constant set BEFORE `p->a += p->b` gives `add [mem],reg`; set after it the add is split into load / add /
   late store (EaSha1Final 57 -> 24 with rule 1).
+
+## ea11e: non-/GL modules inline their own getters; dead stores are inlined locals
+
+**Result.** src/eaonline/buddyapi.cpp 48/57 -> 66/76 MATCH (tuscore --cmp: 18 gained, 0 lost; buddyclient 38/45
+unchanged). The 19 unwritten functions were written in one pass (ea8e); 5 matched on the first build, the rest
+through the rules below.
+
+**Rule 1: a stored-but-never-read stack slot is an inlined function's local.** Several buddyapi functions compute
+a bit (`mov esi,ecx; shr esi,2; and esi,1; mov [esp+8],esi; pop esi; jne`) and store it into a stack slot (often a
+dead parameter slot) that nothing reads. Plain /O2 removes such a store for an ordinary local, a parameter, a
+one-member struct or a one-element array (build/agent_ea11e/ig.cpp V1-V9, V6, V7: 50-67). It survives when the
+value is the result of an inlined `static __inline` function that assigns it on two paths: the exported getter
+BuddyRosterIsPending 0x211390's body `if (p != 0) { return (p->pRec->uFlags >> 2) & 1; } return 0;` inlined into
+BuddyRosterIsInGame 0x211C80 gives the exact store (V10 18, V20 0). The same holds for a helper with a local set
+in a branch: `int r = 1; if (total >= limit) { r = (BuddyApiProbeAll(p) == 0); } return r;` inlined into 0x212C60 gives
+its `neg/sbb/inc; mov [esp+0x14],eax` (47 -> 34 with a two-return helper, 0 with the local). /Ob1 vs /Ob2 makes no
+difference to the TU (76 identical scores), so the SDK marked these helpers inline (or used macros that expand to
+the same IL); the exported getters at 0x211340..0x2113D0 are separate copies. In src: TU-local `static __inline`
+helpers above their first caller, each documented as the inline copy of its exported twin.
+- BuddyRosterIsInGame 0x211C80 52 -> 0: `int iIn = 1; unsigned f = p->pRec->uFlags; if (((Blocked(f) || Invited(f)) ? 1 : 0)
+  | ((Pending(p) || Busy(f)) ? 1 : 0)) iIn = 0;` (the declaration order matters: uFlags first gives 3 regalloc rows),
+  and the same inline helper in BuddyApiProbeLimit 0x212320 (59 -> 0 with rule 3) and BuddyApiDropOldest 0x212450.
+- BuddyRosterSend 0x211CD0 24 -> 0: `if (Pending(pEntry) == 0 || ..)`.
+
+**Rule 2: inlined lookups fix early-return block order.** A `||` chain of pointer tests ending in a shared
+`return -8` puts the return at the end of the function; the game's has it inline after the last test (BuddyApiLookup
+0x211E70, 31 since ea4a). The game inlined BuddyApiFindEx 0x211920's body (`pEntry = 0; if (roster) { r = Find();
+if (r) pEntry = r->pEntry; } if (pEntry == 0) return 0; return pEntry->pRec;`): written as a `static __inline` copy and
+called, 0x211E70 31 -> 0, BuddyApiRespond 0x211EF0 21 -> 0 (its `pFindCb` / `pFindUser` stores came first: they are the
+copy's), BuddyApiSendAction 0x211FC0 60 -> 0 (inline BuddyApiFind 0x211580 + the inline pending test). Tell-tale:
+the function's first statements are a known API function's body. An inline `return p != 0 && p->iState == 2;`
+moved BuddyApiRequest 0x211960's `return -4` inline (80 -> 6; the last 6 were tMsg's store order).
+
+**Rule 3: zeroed before the first test.** ea1's "a local initialised before an early return is set before the
+branch" for loop counters: the game's `xor ebx,ebx` / `xor esi,esi` before `if (p->pRoster)` is `int iIndex = 0;` at
+the declaration + `for (; iIndex < n; iIndex++)` (BuddyApiCountFlag 0x211AD0 44 -> 0, BuddyApiRosterCb 0x211880 27 -> 0,
+BuddyApiProbeLimit 0x212320 16 -> 0); `iIndex = 0;` just before the count call when the game zeroes it after the push
+(0x211150 61 -> 53).
+
+**Smaller rules.**
+- A flag assigned in every case of a switch and tested after it (`int bSkip = 1; switch (t) { case 'send': ..
+  bSkip = (p->iUnkB4 == 0); break; case 'addu': .. bSkip = 0; break; } if (!bSkip) {..}`) gives the game's `xor eax,eax;
+  test edx,edx; sete al; test eax,eax; jne` and the shared tail the other cases jump into (BuddyApiAddCb 0x210F50 65 -> 0).
+- `memset(pEntry, 0, 0x14)` of a fresh allocation gives the game's five dword stores from one zero register
+  (BuddyApiMakeEntry 0x211020 67 -> 0; field-by-field zeroing gave half-word stores); ea2b / ea8e found the same for 20
+  and 28 bytes.
+- A struct with an 8-byte member makes every function with a local of that type align its frame (`and esp,-8`):
+  BuddyRecT (0x108 bytes, copied by value) has one (0x211960, 0x211DA0, 0x2125F0 align; offset +0xE8 is a guess).
+- `if (pClient == 0) { pFree(p); p = 0; } else { ... } return p;` after an early `if (p == 0) return 0;` gives the
+  game's `xor esi,esi; mov eax,esi` fail tail (BuddyApiInit 0x212E60 21 -> 0).
+- Two adjacent stores of the API's callback pair follow the source order (BuddyApiBlock 0x211DA0 4 -> 0).
+
+**Open.** 0x211090 45 (the equal-flags case should jump to the shared MakeEntry tail), 0x211150 53 (two *pTime tails),
+0x212450 116 (six locals set before the roster test, the count tested once), 0x2125F0 130 and 0x212B00 151 (first
+drafts), 0x211500 16 / 0x2114B0 2 (pure register ties).
 
