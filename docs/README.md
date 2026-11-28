@@ -16,6 +16,7 @@
 | [research/ltcg-data-layout.md](research/ltcg-data-layout.md) | Where LTCG puts data: `.rdata`/`.data`/`.bss` order, string and float literal pools, vtables, jump tables, `.CRT$XCU` initialisers; experiments in `research/phase1/dataorder2/` and checks against the XBE |
 | [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |
 | [research/physics-structs.md](research/physics-structs.md) | Canonical layouts of the car physics records (car body, definition, part model, damage state, part-effects object, wheel) with offsets and evidence VAs; view-struct merge map (esc42) |
+| [research/pc-port-online.md](research/pc-port-online.md) | **PC port online play plan** (2026-11-28): the game's UDP race transport and EA lobby client, our own version-tagged lobby server, libjuice NAT traversal, no takedawn cross-play |
 | [research/pc-port.md](research/pc-port.md) | **PC port plan** (Phase 6): decisions (Vulkan first, HLSL, SDL3, Win32 first), `tools/portcensus.py` census of RenderWare graphics vs RenderWare Audio reach, the Xbox D3D/DSOUND surface, asset formats, workstreams |
 | [research/game-architecture.md](research/game-architecture.md) | Burnout 3's code layout, global objects, startup, save format, maths library |
 | [research/phase1-xbe-container.md](research/phase1-xbe-container.md) | Where each XBE header field comes from and how to reproduce it |
