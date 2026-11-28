@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 179 sections, 551 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 180 sections, 554 KB
 
 | # | Section | File |
 |---|---|---|
@@ -605,6 +605,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 587 | ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains | this file |
 | 588 | ea11e: non-/GL modules inline their own getters; dead stores are inlined locals | this file |
 | 589 | ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention | this file |
+| 590 | ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6680,4 +6681,30 @@ call; ours compares memory each time; it hoists 1 into EBP where ours hoists -1 
 homes; one of three BuddyLangFind sites expanded in the game), 0x21E8C0 180 (one pointer to `&pEvents[i].iUnk14` and
 a down-counter), 0x21F3A0 97 (iResult in a stack slot, zero in EBX), 0x21CB70 78, 0x21E6E0 56 (a zero result kept in
 ESI).
+
+## ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default
+
+src/eaonline/buddyapi.cpp, buddyclient.cpp (non-/GL `/O2 /Ob1`; docs/research/batches/ea17e.md).
+
+- **Bodies follow source order, and a leading default falls through.** BuddyApiConnectCb 0x212B00 tests the type
+  'auth' (`je` far), then 'conn' (`je`), and falls into the unknown-type sprintf, then lays out the conn switch and
+  last the auth switch. `if (t == 'auth') A else if (t == 'conn') B else C` puts A first. `switch (t) { default: C;
+  break; case 'conn': B; break; case 'auth': A; break; }` gives the game's compares and layout, and the inner
+  switches' bodies in the game's order (conn 1, 3, 2/4, 6; auth 'auth', 0, 'netw', 'user', the error codes, default):
+  151 -> 36. Read the body order straight off the game's addresses and write the cases in that order.
+- **A case that only repeats the default body still gets a compare in the game's tree.** The game compares
+  'miss' / 'bsod' / 'msrc' and sends them to the same block as the default (`cmp 'bsod'; jg dflt; je dflt`). With
+  the case labels on the default (`case 'miss': .. default:`), VC drops those compares. A separate body
+  (`case 'miss': case 'bsod': case 'msrc': x = 6; break; default: x = 6; break;`) brings back 'miss' and 'msrc' (68 ->
+  36), but ours still drops 'bsod', the top of the lower half of the tree. Ours merges the identical bodies before
+  it builds the tree; the game merges them only after. RankQueryListDone 0x219F10 (48) has the same pattern: 'ulst'
+  is a case with the default's -7 body, and ours both drops it and cross-jumps the -7 / `goto notify` blocks. Open:
+  which source form keeps two identical case bodies apart until the tree is built.
+- **A member passed to a call, read into a local first** (`void *pList = pEntry->pMsgs; LobbyListGet(pList, i)`) fixed
+  the eax/ecx tie of the later `push [node+0x14]` in BuddyRosterFreeMsg 0x2114B0 (2 -> MATCH; the permuter found it
+  in 4 s with introduce_temp). The inlined BuddyEntryDropMsg in the same function already reads the list that way.
+- **Cross-module prototypes for non-/GL cdecl callees** may list trailing parameters the body never reads.
+  BuddyClientInviteReply 0x220460, BuddyClientAction 0x21F290 and BuddyClientRosterSend 0x21F320 read 3 / 2 / 2
+  arguments, but BuddyApi passes 7 / 6 / 5. They are declared in include/eaonline/buddyclient.h with every argument
+  the callers push. The callee's code doesn't change (cdecl, caller pops), and neither TU loses a match.
 

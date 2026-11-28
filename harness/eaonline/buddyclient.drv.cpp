@@ -3,32 +3,13 @@
 #include "eaonline/buddyapi.h"
 
 extern "C" {
+// the public functions are declared in include/eaonline/buddyclient.h (ea17e)
 unsigned int BuddyAttrBits(BuddyClientT *pClient, BuddyEventT ev);
-int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iTimeout, const char *pUser,
-                       const char *pResource, BuddyClientEventT pEvent, void *pEventUser);   // 0x21EBD0
-int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21EFA0
-int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);     // 0x21F3A0
-unsigned int BuddyClientUpdate(BuddyClientT *pClient);                                                               // 0x21F630
 void BuddyClientInitLists(BuddyClientT *pClient);
 void BuddyClientReply(BuddyClientT *pClient, BuddyEventT ev, int iSlot);
 BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec);
 unsigned int BuddyClientClearFlags(BuddyClientT *pClient, const char *pName, unsigned int uMask);
-char *BuddyClientGetBuf(BuddyClientT *pClient);
-void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb);
-int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLocale, int iAllowDots, int iUnk);
 int BuddyClientCheckName(const BuddyClientT *pClient, const char *pName);
-BuddyRecT *BuddyClientFind(BuddyClientT *pClient, const char *pName);
-const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex);
-void BuddyClientResetLogin(BuddyClientT *pClient);
-void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName);
-void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale);
-void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence);
-int BuddyClientSend(BuddyClientT *pClient, int iA, int iB, int iC, int iD);
-void BuddyClientSet8D0(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser);
-void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser);
-int BuddyClientFn21F210(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC);
-int BuddyClientFn21F320(BuddyClientT *pClient, int iArg);
-int BuddyClientFn21F290(BuddyClientT *pClient, BuddyRecT *pRec);
 struct BuddySockAddrT;
 int BuddySockConnect(BuddySockT *pSock, const BuddySockAddrT *pAddr, int iLen);
 BuddySockT *BuddySockAccept(BuddySockT *pSock, void *pAddr, unsigned int *pLen);
@@ -45,23 +26,12 @@ int BuddyXboxControl(int iTag, int iA, int iB);
 void BuddyLookupFree(BuddyLookupT *pLookup);
 int SocketDestroy(void);
 unsigned int BuddyLocalIp(void);
-void BuddyClientClear(BuddyClientT *pClient);
-void BuddyClientDestroy(BuddyClientT *pClient);
 unsigned short BuddyClientDeviceId(BuddyClientT *pClient);
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);
-int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);
-BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), const char *pProduct, const char *pVersion);
 int BuddyClientApplyFlags(BuddyClientT *pClient, BuddyRecT *pRec, unsigned int uNew, unsigned int uOld);
-int BuddyClientDisconnect(BuddyClientT *pClient);
-int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds);
 int BuddyClientSendReply(BuddyClientT *pClient, const char *pUser, int iTag, const char *pAnswer, int iPres, int iId);
-int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg, int iSeconds);
-int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer);
 int BuddyClientReconnect(BuddyClientT *pClient, int iNow);
-BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout);
 int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev);
-int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay);
-struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEventT pCallback, void *pUser);   // 0x21DF60
 }
 
 BuddyClientT g_eaClient;
@@ -92,12 +62,12 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyClientSetUnk(&g_eaClient, g_eaText);
     BuddyClientLogin(&g_eaClient, "a", "en");
     BuddyClientSetPresence(&g_eaClient, 1);
-    BuddyClientSend(&g_eaClient, 1, 2, 3, 4);
+    BuddyClientSend(&g_eaClient, (const char *)1, (BuddyReqReplyT)2, (void *)3, 4);
     BuddyClientSet8D0(&g_eaClient, (BuddyClientEventT)1, (void *)2);
     BuddyClientSet8E8(&g_eaClient, (BuddyClientChangeT)1, (void *)2);
-    BuddyClientFn21F210(&g_eaClient, &g_eaRec, 1, 2, 3);
-    BuddyClientFn21F320(&g_eaClient, 1);
-    BuddyClientFn21F290(&g_eaClient, &g_eaRec);
+    BuddyClientBlockRec(&g_eaClient, &g_eaRec, (BuddyReqReplyT)1, (void *)2, 3);
+    BuddyClientRosterSend(&g_eaClient, (BuddyRecT *)1, 0, 0, 0);
+    BuddyClientAction(&g_eaClient, &g_eaRec, 0, 0, 0, 0);
     BuddyUtf8ToAnsi(g_eaText, 0x40, g_eaText + 0x20, 0x3F, (const BuddyCharRangeT *)g_eaText);
     BuddyHexParse(&g_eaValue, 9, (const unsigned char *)g_eaText);
     BuddyHexFormat(g_eaText, (const unsigned __int64 *)&g_eaValue);
@@ -123,7 +93,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyClientAdd(&g_eaClient, g_eaText, 0, g_eaText, 3);
     BuddyClientSendReply(&g_eaClient, g_eaText, 'GRSP', g_eaText + 8, 1, 9);
     BuddyClientRequest(&g_eaClient, &g_eaRec, 2, 0, g_eaText, 7);
-    BuddyClientInviteReply(&g_eaClient, &g_eaRec, 1);
+    BuddyClientInviteReply(&g_eaClient, &g_eaRec, 1, 0, 0, 0, 0);
     BuddyClientReconnect(&g_eaClient, 1);
     BuddyLookupCreate(g_eaText, 0x7530);
     BuddyEventT ev2 = { 1, 2, 3, 4, 5, g_eaText };

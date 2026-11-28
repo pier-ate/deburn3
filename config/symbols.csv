@@ -6235,9 +6235,9 @@ address,name,kind,convention,confidence,source,notes
 0x0021E490,BuddyClientSend,func,cdecl,likely,ea5a,-> 0x21D780 with tag 'SEND'
 0x0021E550,BuddyClientSet8D0,func,cdecl,likely,ea5a,"(client, a, b): +0x8D0 = a, +0x8CC = b"
 0x0021E570,BuddyClientSet8E8,func,cdecl,likely,ea5a,"(client, a, b): +0x8E8, +0x8EC"
-0x0021F210,BuddyClientFn21F210,func,cdecl,likely,ea5a,"Xbox friends hook: sets flag 0x80000, then 0x21EFA0"
-0x0021F290,BuddyClientFn21F290,func,cdecl,likely,ea5a,Xbox friends hook: sets flag 0x20000
-0x0021F320,BuddyClientFn21F320,func,cdecl,likely,ea5a,Xbox friends hook
+0x0021F210,BuddyClientBlockRec,func,cdecl,likely,ea17e,"Xbox friends hook: sets flag 0x80000, then 0x21EFA0"
+0x0021F290,BuddyClientAction,func,cdecl,likely,ea17e,Xbox friends hook: sets flag 0x20000
+0x0021F320,BuddyClientRosterSend,func,cdecl,likely,ea17e,Xbox friends hook
 0x002202C0,BuddyClientRequest,func,cdecl,likely,ea4a,"(client, rec, arg, cb 0x210F50, api, +0xAC)"
 0x00220550,BuddyUtf8Decode,func,custom,likely,ea6a,"static: ecx = UTF-8 bytes, esi = unsigned short out; returns the sequence length"
 0x002205E0,BuddyUtf8ToAnsi,func,cdecl,likely,ea6a,"(dst, dstLen, utf8, default byte, range table {lo,hi,map}) -> bytes incl. NUL"
@@ -6424,3 +6424,4 @@ address,name,kind,convention,confidence,source,notes
 0x003C5EAC,g_iBuddyModeR,data,,likely,ea14e,'R' BuddyXbox action for a roster delete (0x21F3A0)
 0x003C5EB4,g_iBuddyModeM,data,,likely,ea14e,'M' BuddyXbox action for an invite-list add (0x21EFA0)
 0x0021EBD0,BuddyClientConnect,func,cdecl,likely,ea14e,"(client, host ('*' = secure), port, timeout s, user, resource, event cb, user): 'AUTH' login record, host lookup, state 1"
+0x0021DB40,BuddyClientFn21DB40,func,cdecl,likely,ea17e,BuddyXbox notify callback (BuddyXboxNotifyT): sends the text as an 'MLST' record with RSRC (client +0x6B0) and USER

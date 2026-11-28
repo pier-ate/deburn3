@@ -20,16 +20,12 @@ void OnlineFree(void *pMem);                                      // 0x1FEDC0
 int TagFieldGetHex(const char *pData, void *pOut, int iSize);       // 0x2141D0
 void DirtyMemFree(void *pMem);                                      // 0x1B9050
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);  // 0x2155A0
-int BuddyClientDisconnect(BuddyClientT *pClient);                   // 0x21E5F0
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21D780
 // the Xbox friends hook (BuddyXboxHookT)
 void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser);   // 0x21E590
-int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iDelay, const char *pUser, const char *pPath,
-                       BuddyClientEventT pEvent, void *pEventUser);          // 0x21EBD0
 void BuddyLookupResolve(void *pLookup);                                    // 0x220FC0 (BuddyLookupT handler A)
 int __stdcall XnetFn3398C9(void);                                            // 0x3398C9 (event create)
 int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle);  // 0x3392D6 (name lookup start)
-int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21EFA0
 void BuddyClientFn220830(void *pArg);                               // 0x220830 (idle callback: EaCallbackAdd)
 
 // XDK network calls (stdcall, in the XNET section)
@@ -371,9 +367,9 @@ void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence)
 }
 
 // FUNCTION: 0x0021E490 _BuddyClientSend
-int BuddyClientSend(BuddyClientT *pClient, int iA, int iB, int iC, int iD)
+int BuddyClientSend(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
-    return BuddyClientSendRaw(pClient, 'SEND', (const char *)iA, (BuddyReqReplyT)iB, (void *)iC, iD);
+    return BuddyClientSendRaw(pClient, 'SEND', pRec, pReply, pArg, iSeconds);
 }
 
 // FUNCTION: 0x0021E4C0 _BuddyClientBroadcast (BRDC request: BODY of at most 255 characters, no SUBJ)
@@ -406,8 +402,8 @@ void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUse
     pClient->pChangeUser = pUser;
 }
 
-// FUNCTION: 0x0021F210 _BuddyClientFn21F210
-int BuddyClientFn21F210(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC)
+// FUNCTION: 0x0021F210 _BuddyClientBlockRec (Xbox friends hook: marks the record blocked, then updates it)
+int BuddyClientBlockRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
 
@@ -417,11 +413,11 @@ int BuddyClientFn21F210(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, 
         BuddyXboxSetCb(pClient->pXbox, pRec->aName, g_iBuddyMode0);
     }
     pRec->uFlags |= 0x80000;
-    return BuddyClientUpdateRec(pClient, pRec, (BuddyReqReplyT)iA, (void *)iB, iC);
+    return BuddyClientUpdateRec(pClient, pRec, pReply, pArg, iSeconds);
 }
 
-// FUNCTION: 0x0021F320 _BuddyClientFn21F320
-int BuddyClientFn21F320(BuddyClientT *pClient, int iArg)
+// FUNCTION: 0x0021F320 _BuddyClientRosterSend (Xbox friends hook: the mode-2 command for the record's name)
+int BuddyClientRosterSend(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
 
@@ -434,12 +430,12 @@ int BuddyClientFn21F320(BuddyClientT *pClient, int iArg)
     {
         BuddyXboxSetHook(pClient->pXbox, 0, 0);
     }
-    BuddyXboxCommand(pClient->pXbox, (const char *)iArg, g_iBuddyMode2);
+    BuddyXboxCommand(pClient->pXbox, pRec->aName, g_iBuddyMode2);
     return 0;
 }
 
-// FUNCTION: 0x0021F290 _BuddyClientFn21F290
-int BuddyClientFn21F290(BuddyClientT *pClient, BuddyRecT *pRec)
+// FUNCTION: 0x0021F290 _BuddyClientAction (Xbox friends hook: the mode-0 command, then flag 0x20000)
+int BuddyClientAction(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds, int iArg)
 {
     char aText[0x50];
 
@@ -1301,7 +1297,8 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
 }
 
 // FUNCTION: 0x00220460 _BuddyClientInviteReply (NONMATCHING 64: the game preloads eax = -3 before the range test and returns it from the null-record exit, ours emits the mov in each exit; tried int iResult = -3 returned from case 2; suspect: -3 kept in a register across the switch, e.g. a variable assigned on two paths; best score 64) (answer 0..4; a blocked/unknown answer is -3; the Xbox command follows the answer's mode)
-int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer)
+int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
+                           int iSeconds, int iUnused)
 {
     char aText[0x50];
     unsigned int uFlags;
@@ -1382,6 +1379,24 @@ static void BuddyNameSplit(int iTagLen, int iResLen, const char *pSrc, char *pTa
         *pSlash = 0;
         strncpy(pTag, aBuf, iTagLen);
         strncpy(pRes, pSlash, iResLen);
+    }
+}
+
+// FUNCTION: 0x0021DB40 _BuddyClientFn21DB40 (the BuddyXbox notify callback: sends the text as an 'MLST' record with the resource and USER fields)
+void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser)
+{
+    BuddyClientT *pClient;
+    int iLen;
+    char aRec[0xFBE];
+
+    iLen = strlen(pText);
+    if (iLen != 0)
+    {
+        pClient = (BuddyClientT *)pUser;
+        aRec[0] = 0;
+        TagFieldSetString(aRec, sizeof(aRec), "RSRC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, sizeof(aRec), "USER", pText);
+        ProtoAriesSend(pClient->pAries, 'MLST', 0, aRec, -1);
     }
 }
 
@@ -2205,7 +2220,7 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
     {
         pName++;
     }
-    pClient->pPeer = (BuddyPeerT *)EaLookupCreate((int)pName, iTimeout * 1000);
+    pClient->pPeer = (BuddyPeerT *)EaLookupCreate(pName, iTimeout * 1000);
     BuddyClientSetStateInline(pClient, 1);
     if (iTimeout > 0)
     {

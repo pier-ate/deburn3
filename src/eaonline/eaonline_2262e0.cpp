@@ -4,17 +4,16 @@
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py; see src/eaonline/tagfield.cpp).
 #include "eaonline/eaonline_2262e0.h"
 #include "eaonline/cryptmd5.h"
+#include "eaonline/buddyclient.h"   // BuddyLookupCreate 0x221050
 #include <string.h>   // memcmp: an intrinsic under /O2
 
 extern "C" {
 
 // stream cipher at 0x226970 (init) / 0x226AD0 (apply): another copy of the CryptArc4 pair (0x222820 / 0x222920)
-void *BuddyLookupCreate(int iA, int iB);                                                   // 0x221050
-
 // FUNCTION: 0x002262E0 _EaLookupCreate
-void *EaLookupCreate(int iA, int iB)
+struct BuddyLookupT *EaLookupCreate(const char *pName, int iTimeoutMs)
 {
-    return BuddyLookupCreate(iA, iB);
+    return BuddyLookupCreate(pName, iTimeoutMs);
 }
 
 // FUNCTION: 0x002262F0 _EaSecretGet

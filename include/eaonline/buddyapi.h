@@ -66,7 +66,7 @@ typedef struct BuddyApiT
 {
     void *(*pAlloc)(int iSize);     // +0x00 allocator (DirtyMemAlloc 0x1B9070)
     void (*pFree)(void *pMem);      // +0x04 releases an allocation (DirtyMemFree 0x1B9050)
-    void *pClient;                  // +0x08 buddy protocol client (0x21C930..)
+    struct BuddyClientT *pClient;   // +0x08 buddy protocol client (include/eaonline/buddyclient.h)
     int iUnk0C;
     int iUnk10;                     // +0x10 (-1 = unset)
     int iUnk14;

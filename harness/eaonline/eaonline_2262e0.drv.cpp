@@ -9,7 +9,7 @@ unsigned char g_eaData[64];
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    EaLookupCreate(1, 2);
+    EaLookupCreate((const char *)g_eaData, 2);
     EaSecretGet(&g_eaSecret, &g_eaHalfA, &g_eaHalfB);
     EaSecInit(&g_eaSec, g_eaData);
     EaSecEncrypt(&g_eaSec, g_eaData, 8);

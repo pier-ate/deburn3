@@ -141,6 +141,47 @@ typedef struct BuddyLookupT
     int iUnk58;
 } BuddyLookupT;
 
+struct LobbyListT;
+
+// The client's public functions (src/eaonline/buddyclient.cpp), called by BuddyApi (src/eaonline/buddyapi.cpp).
+// Requests take (reply callback, its argument, timeout in seconds); some of them ignore the trailing arguments
+// BuddyApi passes (ea17e: declared with them, so both sides agree).
+BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), const char *pProduct, const char *pVersion); // 0x21DD10
+char *BuddyClientGetBuf(BuddyClientT *pClient);                     // 0x21DDD0 (the login name "user/resource")
+void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb); // 0x21DDE0
+int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLocale, int iAllowDots, int iUnk); // 0x21DE00
+void BuddyClientClear(BuddyClientT *pClient);                       // 0x21DE90
+struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEventT pCallback, void *pUser); // 0x21DF60 (the roster list)
+struct BuddyRecT *BuddyClientFind(BuddyClientT *pClient, const char *pName); // 0x21E1A0
+int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds); // 0x21E1E0
+const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex);   // 0x21E2D0
+void BuddyClientResetLogin(BuddyClientT *pClient);                  // 0x21E300
+void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName);   // 0x21E320
+void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale); // 0x21E350
+void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence);  // 0x21E390
+int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay); // 0x21E3A0
+int BuddyClientSend(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);      // 0x21E490
+int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds); // 0x21E4C0
+void BuddyClientSet8D0(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser);  // 0x21E550 message handler
+void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser); // 0x21E570 roster change handler
+int BuddyClientDisconnect(BuddyClientT *pClient);                   // 0x21E5F0
+void BuddyClientDestroy(BuddyClientT *pClient);                     // 0x21EB80
+int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iTimeout, const char *pUser,
+                       const char *pResource, BuddyClientEventT pEvent, void *pEventUser); // 0x21EBD0
+int BuddyClientUpdateRec(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);  // 0x21EFA0
+int BuddyClientBlockRec(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21F210
+int BuddyClientAction(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds,
+                      int iArg);                                    // 0x21F290 (reads only the record)
+int BuddyClientRosterSend(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg,
+                          int iSeconds);                            // 0x21F320 (reads only the record)
+int BuddyClientDropRec(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);    // 0x21F3A0
+unsigned int BuddyClientUpdate(BuddyClientT *pClient);              // 0x21F630 (returns the client clock)
+int BuddyClientRequest(BuddyClientT *pClient, struct BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg,
+                       int iSeconds);                               // 0x2202C0
+int BuddyClientInviteReply(BuddyClientT *pClient, struct BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply,
+                           void *pArg, int iSeconds, int iUnused);  // 0x220460 (reads only the first 3)
+BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout);   // 0x221050 (name or dotted quad, timeout in ms)
+
 #ifdef __cplusplus
 }
 #endif

@@ -157,27 +157,24 @@ void XlUserDestroy(XlUserRefT *pRef)
     OnlineFree(pRef);
 }
 
-// FUNCTION: 0x002109F0 _XlUserStatus (NONMATCHING the state compare sits before the status lea / NUL store in the game, 2
-// moved rows; tried: compare into a local first (worse, 25); best score 8)
+// FUNCTION: 0x002109F0 _XlUserStatus (ea17e: the member at every use, no local status pointer)
 char *XlUserStatus(XlUserRefT *pRef, int iState)
 {
-    char *pStatus = pRef->aStatus;
-
-    *pStatus = '\0';
+    pRef->aStatus[0] = '\0';
     if (iState == pRef->iState)
     {
         if ((iState == 3) || (iState == 4))
         {
-            TagFieldSetNumber(pStatus, 128, "NUMUSR", pRef->iNetCfg);
-            TagFieldSetNumber(pStatus, 128, "USRPTR", (int)pRef);
+            TagFieldSetNumber(pRef->aStatus, 128, "NUMUSR", pRef->iNetCfg);
+            TagFieldSetNumber(pRef->aStatus, 128, "USRPTR", (int)pRef);
         }
         if (iState == 5)
         {
-            TagFieldSetNumber(pStatus, 128, "VOCBAN", pRef->bVoice);
-            TagFieldSetString(pStatus, 128, "GAMERTAG", pRef->aName);
+            TagFieldSetNumber(pRef->aStatus, 128, "VOCBAN", pRef->bVoice);
+            TagFieldSetString(pRef->aStatus, 128, "GAMERTAG", pRef->aName);
         }
     }
-    return pStatus;
+    return pRef->aStatus;
 }
 
 // FUNCTION: 0x00210A80 _XlUserFn_210A80

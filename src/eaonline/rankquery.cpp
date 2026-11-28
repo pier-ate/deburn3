@@ -16,26 +16,26 @@ void DirtyMemFree(void *pMem);                              // 0x1B9050
 // LobbyApiCloseList 0x2163B0 / LobbyApiCancel 0x217010 come from eaonline/lobbyapi.h (ea10e)
 int DirtyGetCount(void *pList);                             // 0x1B35F0 (ICF-folded getter: the list's result count)
 
-// FUNCTION: 0x00219EB0 _RankQueryNotify (NONMATCHING EAX/ECX swap: the game keeps the callback in EAX and a zero in ECX, ours the reverse; tried: callback local / direct member call, pUser local first (direct call scored 21); suspect: source temporaries; best score 8; callback of a slot's lobby list request, lies in the protohttp split range)
+// FUNCTION: 0x00219EB0 _RankQueryNotify (ea17e: the event block scoped to the if, its two zero words in one chained store; callback of a slot's lobby list request, lies in the protohttp split range)
 void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
 {
     RankQueryT *pQuery;
     RankNotifyT pfNotify;
     void *pUser;
-    int aEvent[5];
 
     (void)iUnused0;
     (void)iUnused1;
     pQuery = pSlot->pQuery;
     if (DirtyGetCount(pSlot->pList) == pSlot->uSeq)
     {
+        int aEvent[5];
+
         pSlot->iState = -1;
         pfNotify = pQuery->pfNotify;
         if (pfNotify != 0)
         {
             pUser = pQuery->pUser;
-            aEvent[3] = 0;
-            aEvent[4] = 0;
+            aEvent[4] = aEvent[3] = 0;
             aEvent[2] = 0x6C697374; // 'list'
             pfNotify(pQuery, aEvent, pUser);
         }

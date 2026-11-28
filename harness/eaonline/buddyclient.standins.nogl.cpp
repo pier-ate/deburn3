@@ -28,7 +28,6 @@ void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long
 void BuddyXboxCommand(void *pXbox, int iMode, int iArg) { g_eaSink += (int)(long)pXbox + iMode + iArg + 14; }              // 0x225D20
 void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg) { g_eaSink += (int)(long)pXbox + (int)(long)pFn + (int)(long)pArg + 15; }   // 0x225FB0
 void BuddyClientFn21E590(void) { g_eaSink += 16; }
-void BuddyClientFn21DB40(void *pX, const char *pText, void *pUser) { g_eaSink += (int)(long)pX + (int)(long)pText + (int)(long)pUser + 17; }   // 0x21DB40
 void *EaLookupCreate(int iA, int iB) { g_eaSink += iA + iB + 75; return &g_eaSink; }                           // 0x2262E0
 void BuddyXboxSetNotify(void *pX, void *pNotify, void *pUser) { g_eaSink += (int)(long)pX + (int)(long)pNotify + (int)(long)pUser + 76; }   // 0x225B00
 int BuddyXboxSetup(void *pX, int iUnused, void *pCallback, void *pUser) { g_eaSink += (int)(long)pX + iUnused + (int)(long)pCallback + (int)(long)pUser + 77; return g_eaSink; }   // 0x225A80
