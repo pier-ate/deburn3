@@ -1,0 +1,42 @@
+// EA online SDK: secure-transport helpers at 0x2262E0-0x226500 (config/tu_split_eaonline.csv ea21). Non-/GL C.
+#ifndef EAONLINE_2262E0_H
+#define EAONLINE_2262E0_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct EaCipherT { unsigned char aState[0x102]; } EaCipherT;   // stream cipher state (0x226970)
+
+// per-connection packet security: flag +0, "keys exchanged" +4, two cipher states
+typedef struct EaSecT
+{
+    int bSecure;            // +0x00 a key was given
+    int bReady;             // +0x04 set once a packet went through EaSecEncrypt
+    EaCipherT cipherIn;     // +0x08 (offset +8: key bytes 16..31)
+    EaCipherT cipherOut;    // +0x10A (key bytes 0..15)
+} EaSecT;
+
+typedef struct EaSecretHalfAT { unsigned int aWord[8]; } EaSecretHalfAT;     // 0x20 bytes
+typedef struct EaSecretHalfBT { unsigned int aWord[13]; } EaSecretHalfBT;    // 0x34 bytes
+typedef struct EaSecretT
+{
+    EaSecretHalfAT halfA;   // +0x00
+    EaSecretHalfBT halfB;   // +0x20
+} EaSecretT;
+
+void *EaLookupCreate(int iA, int iB);                                                       // 0x2262E0 (tail jump to 0x221050)
+int   EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT *pHalfB); // 0x2262F0
+int   EaSecInit(EaSecT *pSec, const unsigned char *pKey);                                   // 0x226330
+void  EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x226380
+int   EaSecCheck(EaSecT *pSec, const unsigned char *pData, int iLen);                       // 0x2263B0
+int   EaSecPayloadLen(const EaSecT *pSec, int iLen);                                        // 0x226430
+int   EaSecPacketLen(const EaSecT *pSec, int iLen);                                         // 0x226460
+int   EaSecSign(EaSecT *pSec, unsigned char *pData, int iLen);                              // 0x226480
+void  EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x2264E0
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
