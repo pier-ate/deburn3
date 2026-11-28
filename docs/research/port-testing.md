@@ -28,6 +28,8 @@ python tools/porttest.py check --full --exe build/port/deburnNN.exe        # = r
 python tools/porttest.py run --full --against both --exe ...   # baseline + the original; --quick = 3 scenes
 python tools/porttest.py xemu --full --jobs 2 --port 1341      # the original's references (never port 1250)
 python tools/porttest.py determinism --scene race              # the same scene twice: shots + state must agree
+                                                               # (--env B3_RNGLOG=1 / B3_STEPLOG=a-b / B3_STATEDUMP=f:
+                                                               #  diagnostics in both runs)
 python tools/porttest.py options [--scene race] [--option frame_rate ..]  # option off vs on: game state must agree
 python tools/porttest.py movies                                # XMV playback vs FFmpeg's decode of the same file
 python tools/porttest.py timing [--real] [--refresh 144]       # frame-time statistics ($B3_FRAMETIME) + hitch list
@@ -48,7 +50,8 @@ HDD copy, B3_CACHE and working directory). Exit code: 0 when every run PASSes an
 
 Every port run: `B3_AUDIO=null` (muted), a fresh copy of its HDD (empty, or a pinned save), its own `B3_CACHE`
 (deleted after the run), `B3_INI=` (no settings file), the virtual clock with every deterministic aid
-(`B3_FPS=0 B3_VCLOCK=1 B3_DVDSYNC=1 B3_AUDIO_NULLSYNC=1 B3_FIXEDTIME=1`), `B3_STATELOG=60`, `B3_EVENTS=1`,
+(`B3_FPS=0 B3_VCLOCK=1 B3_DVDSYNC=1 B3_AUDIO_NULLSYNC=1 B3_FIXEDTIME=1`, and `B3_CRASHSEED=0`: "Synchronised
+intros, turntables and movies" below), `B3_STATELOG=60`, `B3_EVENTS=1`,
 `B3_FRAMES` as a frame cap, `B3_HANGDUMP=20`, below-normal priority, a wall-clock timeout per scene
 (`timeout_s`, default 420 s) and a hang check (no new log line for `hang_s` = 60 s: the port prints a line every
 300 frames). Statuses: PASS (the script ran to its end), SCRIPT-FAIL (a wait / press / cursor timed out: the line
@@ -78,6 +81,7 @@ The full command list is in the file's header comment; the useful ones:
 - `mark <name>`: splits the run into named parts (state lines are compared per mark).
 - `pin <va>[/size] <value>` / `unpin <va>|all` (agent 46): a write repeated after every Swap until unpinned (the
   forced results; `unpin` logs on how many Swaps the game had changed the value).
+- `peek <va>[/size]` (agent 50): logs the value (hex, unsigned, float), e.g. a clock to anchor a scene on.
 - `hold <button> [pad N] <frames>` / `release`, `poke`, `hash <name> <va>:<len>,..`, `dump <name>` (the data range
   0x3B2360..0x759000, for finding cursors: diff two dumps), `exit`.
 
@@ -144,8 +148,12 @@ Per shot, after masks (zeroed on both sides), the best pair of the two windows:
   heap object) is compared as "heap".
 - State (baseline / determinism / options): the `B3_STATELOG` lines of both runs, keyed by mark + world time (race:
   camera, race cars, traffic, car 0's position, the extra items, the 2D nodes, the widgets) or mark + g_frameCount
-  (front end: screen, menu flow, lobby cars, 2D nodes, widgets), plus every `hash` line. Known noise: the race
-  intro's camera for its first 4.1 s (`[[known_state]]`).
+  (front end: screen, menu flow, lobby cars, 2D nodes, widgets), plus every `hash` line. Known noise: none since
+  agent 50 (the race intro's camera for its first 4.1 s was the flow cameras' seed from the clock; `[[known_state]]`
+  is empty now).
+- Per-shot thresholds against the original: `xemu_thresholds = { shot = {mad = .., over = .., tile = ..} }` in a
+  scene (agent 50), for synchronised 3D shots whose renderer differences exceed `[compare.xemu]`; each with its
+  reason in the scene's comment.
 
 ## The report
 
@@ -281,7 +289,8 @@ shot + state rows) 44 s; `determinism --full` 80 s; `options` (race x 8 runs) ab
 intro shots (race_intro, rr_card, rr_intro) and the race state samples of the first 4 s (t 0.017-4.0), which differ
 run to run in the **cars** hash too, not only the camera as agent 28 found (the hashes are cumulative: the car
 matrices differ during the intro fly-by; car 0's position does not). Listed as `[[known_state]]` and per-scene
-`known`.
+`known`. (Agent 50: the flow cameras' variant drawn from the performance counter at every race start; fixed, see
+"Synchronised intros, turntables and movies".)
 
 **Options** (race, world-time part): FRAME RATE 144, CRASH CAMERAS, both, AA 4x, HUD 4:3 and metric units change no
 race state (EXACT over 29-33 samples). Widescreen changes the camera hash at t 28-31 s (an Impact Time crash camera;
@@ -641,6 +650,168 @@ other rival cars now (the pinned generator). The xemu eliminator capture stalled
 
 Tools: `porttest.py run --env K=V` (test aids for a diagnostic run, e.g. `B3_RNGLOG=1`, `B3_STATELOG=6
 B3_STATELOG_V=1`); the xemu capture finds an `hdd` image under the main checkout from a worktree (input_dir).
+
+## Synchronised intros, turntables and movies (agent 50, 2026-11-28)
+
+The clock-driven KNOWN shots are real comparisons now: the race intros' fly-by, the intro cards, the car-select
+turntables and the menu backdrop movies show the same moment in the port and in the original. 22 KNOWN shots became
+CLOSE / EXACT; a negative control (below) FAILs them all.
+
+### The intro noise between two port runs: the flow cameras' seed
+
+`determinism` (agent 41) found the race intro's state differing run to run in its first 4 s (`[[known_state]]`) and
+the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both runs):
+- `B3_RNGLOG=1`: all 16 generators equal at all 13827 common step counts; the race state lines equal in frame
+  numbers, world time, car 0's position, every hash but the camera's (part 0). Over seven runs the first sample's
+  camera hash took six values: a discrete choice, not a drift.
+- `B3_STEPLOG=9760-9775` (new in the range lines: the camera target's pointer, rotation and position): the target is
+  flow 0's context (0x4CFD70 = g_playerFlows + 0x250), already in a different pose at the race's first step
+  (frame 9767), a whole different shot (quaternion (0, 0.237, 0, 0.971) vs (0.086, 0.147, -0.013, 0.985)).
+- `B3_STATEDUMP=9767` of two runs that differed, diffed past the port-side heap pointers (they differ in every run):
+  besides g_playerFlows' pose records, three bytes **CPlayerFlow +0x408 / +0x448 / +0x488 = 0 vs 11**, the dvd device's
+  counters and g_frameTimer+8 (the counter's absolute value).
+- The writer: **EnterCrash 0x169390** (src/ai/C_vt_003A94F4.cpp; the flow state C_vt_003A94F4's ENTER, run at every
+  race start): `QueryPerformanceCounter`, a CRandom seeded with `~low, low`, `variant = rnd.Int() % 12` into those
+  three bytes: the flow cameras' variant. The port's virtual counter (device.cpp, `$B3_VCLOCK`) was the host's real
+  counter at its first read plus the vertical blanks, so its low dword differed in every run. On the console it
+  differs too: the original picks a random intro fly-by per race.
+
+Fixes (test aids only, inert in normal play; pc-port.md "Deterministic race intros"):
+- `B3_FIXEDTIME=1` also starts the virtual counter at 1000 s (device.cpp PortQueryPerformanceCounter), so every
+  absolute read of it is the same run to run.
+- `B3_CRASHSEED=<n>` (port/src/ai/C_vt_003A94F4.cpp, a partial override): EnterCrash's read returns n as its low dword.
+  porttest sets `B3_CRASHSEED=0` in every virtual-clock run; the original gets the same with a one-time code patch
+  (below).
+
+`determinism --full`: 99 EXACT, no KNOWN (was 18 EXACT + 3 KNOWN on race / road_rage alone, and every intro card
+KNOWN); `[[known_state]]` is empty, the scenes' `known` intro entries are gone.
+
+### Same moment on both sides
+
+**One-time code patches in the original** (scenes.toml macros, xemu `pokes` at `step3+0.5`, written once with the
+GDB `M` packet; xemu invalidates its translated code on the write; read back in the log):
+- `xemu_crash_seed0`: 0x1693A6 `mov edx,[esp+8]` (8B 54 24 08) -> `xor edx,edx; nop; nop` (0x9090D233): EnterCrash's
+  low dword is 0, as the port's `B3_CRASHSEED=0`. In every scene with a race (race, road_rage, split, world_tour,
+  grand_prix, eliminator, burning_lap, face_off; it also makes the crash cameras' variant the port's).
+- `xemu_turntable_hold`: the car-select turntable (CB3CarViewComponent at g_widgetMgr+0x60C0, Func_C07E0 0xC07E0:
+  `m_88 += 20 deg/s x dt`, m_88 = 0x556078) loses its store at 0xC0822 (8 bytes -> nop), so it stays at the 180 deg
+  the car load sets. The port pins the angle instead (`turntable_hold`: `pin 0x556078 0x4333AAAB` = 179.667, so the
+  next frame's step draws 180), from before SELECT CAR to after the shot.
+
+**Frame-exact shots in the original: `xemurun.py --halt-shot`** (new; `[scene.xemu.halt_shots]` in scenes.toml):
+`WHEN:VA[#N][?MEM<op>VALUE[&..]]:NAME`. From WHEN a breakpoint at VA; on its Nth hit at which every condition holds
+(guest memory, unsigned; `1.0f` = a float's bits) the window is captured **with the guest halted**, then the
+breakpoint goes. A step anchored on a screen write or a breakpoint arms its `+0` shots before the guest resumes, so
+the hits count from that frame. VA here is CB3Game::Update 0x165F0 (one call per frame, one caller). The picture
+in the window is the frame presented before the hit; it trails the hit by 1-3 frames (xemu's GPU), so the port takes
+a short window around it and the best pair counts. Each hit costs a GDB stop: the guest runs at ~25-30 frames / s
+while one is armed (its clocks pause with it; the intro's timer mode 0 takes one step per frame anyway).
+
+| Shot | The moment (port / original) |
+|---|---|
+| race_intro, rr_intro | race steps 58-62 (`wait racestep>=58`, `shot 5 1`) / the frame where g_worldTime 0x60EA20 >= 61.5 / 60 (and < 1.5, so the front end's clock before the race reset cannot fire it), from the race start anchor (EntityMgr_ResetPlayerFlow 0x1674B0). rr_intro was shot at race step ~99 before (`frames 300` after the task ran past step 60); now rr_card follows it at step 97 |
+| wt_intro, gp1_intro, el_intro, bl_intro, fo_intro | card frames 118-124 after the screen write (`shot 7 1`) / Update hit 123 after the card's screen anchor |
+| boot/title | the backdrop movie's clock 2936-3736 ms (25 shots 2 frames apart, unchanged timing) / its clock >= 3036 on the title screen |
+| boot/menu | `wait mem:0x4D4234>=47000`, `shot 9 2` / clock >= 47100 (< 52000) on the main menu: the original's wall-clock NEW PROFILE macro reaches the menu at ~44 s of the movie, the port at ~13 s |
+| world_tour/select_option, load_ok | the port waits for the movie's clock 7500 / 15500 ms (`shot 9 2`) / >= 7600 on SELECT OPTION (0x55C514), >= 15600 with 'Load successful' up (0x55682C) |
+| car_select, wt_car, mp_p1car, mp_p2car | the turntable held at 180 deg (above); the shot times unchanged |
+
+The movie clock is CXmvMovie::m_frameClock, the front-end movie 0x4D41D8 + 0x5C (ms, the decoder's time of the last
+frame; the port's xmv.cpp gives the frame's time stamp the same way): both sides decode the same Titles30.xmv, so the
+same clock is the same picture. Found with the new script command `peek <va>[/size]` and xemurun `--peek`.
+
+**Results** (deburn50, `run --full --against both`, references of this worktree: build/porttest/runs/
+20261128_163714_a50full): **12/12 PASS, 99 EXACT / 53 CLOSE / 9 KNOWN, 0 FAIL** (before: 91 / 39 / 31).
+`determinism --full` 99 EXACT; `options` 7/7 EXACT (with `[[known_state]]` empty); `pacing` 2/2 PASS (180 Hz
+3588 / 3597 on the grid, 120 Hz 2392 / 2397, 0 repeats).
+
+| Shot | Before (vs original) | After |
+|---|---|---|
+| boot/title | KNOWN (movie frame) | CLOSE mad 4.7 |
+| boot/menu | CLOSE 4.2 by chance (the menu's backdrop movie; a recapture FAILed at 16.0) | CLOSE 4.3 |
+| world_tour/select_option | KNOWN (movie frame) | CLOSE 3.9 |
+| world_tour/load_ok | KNOWN (movie frame) | CLOSE 3.3 |
+| race/car_select, world_tour/wt_car, split/mp_p1car, mp_p2car | KNOWN (turntable angle) | CLOSE 4.6 / 4.6 / 4.7 / 4.7 |
+| race/race_intro, road_rage/rr_intro | KNOWN (fly-by on the clock) | CLOSE 13.9 / 13.4 (tile limit 95, below) |
+| world_tour/wt_intro, grand_prix/gp1_intro, eliminator/el_intro, burning_lap/bl_intro, face_off/fo_intro | KNOWN | CLOSE 12.8 / 10.3 / 10.3 / 11.6 / 8.8 (wt / bl / fo tile limit 60) |
+| vs the port baseline: race_intro, rr_card, rr_intro, wt_intro, gp1_intro, el_intro, bl_intro, fo_intro | KNOWN (noise) | EXACT |
+
+Negative control (`run --env B3_CRASHSEED=1`: another flow camera variant in the port only): race_intro mad 39.7,
+wt_intro 34.1, gp1_intro 34.1, fo_intro 26.5, all FAIL. A frame off is MAD 17-22 against ~13 at the right frame
+(a 121-frame port window, `shot wt_intro 121 1`, against one halt shot).
+
+**Per-shot thresholds** (`xemu_thresholds`, porttest.py, new): the synchronised 3D intros differ from the original by
+more than the global `[compare.xemu]` tile limit (45) in one place: the player car's windscreen and headlights
+reflect a bright sky in the port and stay dark in the original's first second of the race (race_intro / rr_intro,
+where the car fills the frame: one 64 px tile 86-87; the cards: 47-53). The original's picture is also softer (its
+motion blur through xemu's scaling). mad and over stay at the global limits, so a wrong moment or variant still
+FAILs. **Lead for the renderer**: the car's environment reflection in the race's first second (the cube probe at
+g_graphicsManager+0x9D0, RenderEnvCube 0x3FA20; pc-port.md "Car reflections"): does the original draw its faces later
+(or one per frame) after the race start, where the port has the sky at once? Not investigated.
+
+**Left KNOWN** (truly not synchronised by this): world_tour/load_profile (the original's slot list has the xemu base
+HDD's own PROFILE 1: another list); the racing moments (race_hud, pause, rr_hud, split_hud, crash_score, the
+Eliminator end screens: agent 51); dd_4_page (the PC SETTINGS row, by design).
+
+**After a merge**: the xemu references of these shots must be recaptured once (`porttest.py xemu --scene boot
+--scene world_tour --scene split --scene race --scene road_rage --scene grand_prix --scene eliminator --scene
+burning_lap --scene face_off`: the old wall-clock captures are another moment and another variant) and the baseline
+re-recorded (`B3_CRASHSEED` changes every race intro and the windows changed). A World Tour capture stalls now and
+then at the event list's cursor (the map's second A lost: burning_lap, face_off and grand_prix with two xemus at
+once, grand_prix once more alone, then it passed); run them one at a time and retry a STALLED one.
+
+## Both merged (agent 52, 2026-11-28)
+
+Agent 50's work (above) was made next to agent 51's (before it), and the two met in race, road_rage, split and
+eliminator. Merged so that each keeps its own anchors:
+- **pokes**: the union. The racing scenes keep agent 51's `fixed_steps`, `xemu_fe_rng`, pad-1-in-memory and
+  game-time events and get agent 50's one-time code patches (`xemu_crash_seed0`, plus `xemu_turntable_hold` where
+  there is a car select). Agent 50's old wall-clock `eliminated` poke gave way to agent 51's race-step one. crash got
+  `xemu_crash_seed0` too: the port runs every virtual-clock scene with `B3_CRASHSEED=0`, so without the patch the
+  original's EnterCrash variant would be the only clock-driven input left there.
+- **race**: agent 51's `race_start_rt` (RT from before the load, race_hud at race step 540) with agent 50's intro window
+  (`wait racestep>=58`, `shot race_intro 5 1`; xemu: the halt shot at g_worldTime >= 61.5 / 60). The turntable is
+  pinned through SELECT CAR and unpinned before it.
+- **road_rage**: agent 50's rr_intro (steps 58-62) and rr_card (step 97), then agent 51's card A at step 105 and
+  rr_hud at 640.
+- **split**: agent 50's turntable pin / unpin around the car selects, then agent 51's single P2 A and both RTs.
+- **eliminator**: agent 50's el_intro window (card frames 118-124, the halt shot at hit 123) ends on frame 124, where
+  the port's `press a` now lands (agent 51's had `frames 120`, one shot, A on frame 120): the original's memory-written
+  card A moved with it, `step12+f120 / f126` -> `step12+f124 / f130`.
+- **grand_prix** (new here): the first full run of the merge FAILed gp_final against a fresh capture (tile 70; agent
+  50's capture had passed at 44.4): the FINAL STANDINGS rows show the rivals' car models and colours, which the
+  original picked from g_feRandom on the wall clock. grand_prix now pins the generator through SELECT A COMPACT's A
+  and the load as race / eliminator do (`fe_rng` / `xemu_fe_rng` at `step11+0.3-r0/swap`). With the same rivals the
+  shot still differed in its title (STANDINGS / 1st PLACE alternate on game time; xemu's shot was wall-clock
+  `step20+5.0`), so gp_final is frame-exact as the intro cards: `fixed_steps` on both sides, the port's frames
+  298-304 after FINAL STANDINGS' screen write (`shot gp_final 7 1`), the original's halt shot at Update hit 303;
+  grand_prix.keys' FINAL STANDINGS A moved from +7 s to +16 s (the guest runs at ~25 fps while a halt shot is armed).
+  The GP's races still end on the wall-clock force_finish pokes.
+- **Known limit: the Swap watch next to wall-clock pins and a halt shot.** A first try put gp_final on game time
+  (`step20+f302/3/12`, as el_finish). That keeps xemurun's Swap watch (g_game.idHi) armed from the rivals' pin at
+  step 11 through all three races, where the force_finish pins halt the guest every 0.5 s on the wall clock and
+  gp1_intro's halt-shot breakpoint is armed too: two captures hung at race 1 (`halt()`: the GDB stub never answered
+  the interrupt, `TimeoutError` in read_packet). Each pair alone works (race / eliminator: watch + halt shot;
+  grand_prix before: halt shot + wall-clock pins, the watch removed at r0). Not debugged: keep a scene's game-time
+  events and its wall-clock pins apart in time, or make the pins game-time (`rS-rS1/1`).
+- **xemurun**: `--snap-at` and `--halt-shot` both kept; `--stop-after-shots` waits for the named shots, the game-time
+  shots and the halt shots at every one of its three checks. The halt shots' breakpoint (CB3Game::Update 0x165F0)
+  and the game-time Swap stop (a write watchpoint on g_game.idHi at 0x16617) are different GDB stops and coexist.
+- **porttest `--env`**: one option for timing / determinism / run (`partition`, so `NAME=` alone is allowed);
+  refused for `baseline`.
+
+**Results** (deburn52, 136 traps; every xemu reference of boot, race, road_rage, split, crash, eliminator, world_tour,
+grand_prix, burning_lap and face_off captured again one at a time on port 1341, burning_lap and grand_prix after a
+STALLED try; the port baseline of all 12 scenes recorded again): `run --full --against both` **12/12 PASS, 99 EXACT /
+58 CLOSE / 4 KNOWN, 0 FAIL** (agent 50: 99 / 53 / 9; agent 51: 94 / 44 / 23). Both agents' numbers held: race_intro
+13.8 / tile 86.4, rr_intro 13.5, the car selects 4.6-4.7, boot title 4.4 / menu 4.3 (agent 50); race_hud 7.9, pause 5.3,
+rr_hud 7.7, el_finish 9.5, el_results 6.9, crash_intro 7.2 (agent 51); gp_final 8.3 / tile 18.4 (was 10.3 / 44.4). The
+4 KNOWN: dd_4_page (by design), world_tour/load_profile (another slot list), split/split_hud and crash/crash_score
+(agent 51's open ones). `determinism --full` 99 EXACT (grand_prix again after its change: 10 EXACT); `options` 7/7
+EXACT; `pacing` 2/2 PASS (180 Hz 3590 / 3598 on the grid, 120 Hz 2392 / 2397, 0 repeats). Negative control
+(`run --full --against both --env B3_CRASHSEED=1`): all seven intros FAIL against both references (race_intro mad
+39.3 vs xemu, rr_intro 39.0, wt_intro 34.0, gp1_intro 34.2, el_intro 38.6, bl_intro 31.9, fo_intro 26.3), plus the
+race state lines against the baseline; 23 FAIL.
 
 ## What is left
 

@@ -811,8 +811,18 @@ def main(argv=None):
     ap.add_argument("--snap-at", action="append", default=[], metavar="[stepN+]rS[+N]:0xVA:0xLEN:NAME",
                     help="(game time, agent 51) save guest memory VA..VA+LEN to NAME.bin in the run directory at race "
                          "step S (e.g. 0x3B2360:0x3A6CA0, the port script's `dump` range, to diff the two builds)")
+    ap.add_argument("--halt-shot", action="append", default=[], metavar="WHEN:VA[#N][?MEM<op>VALUE[&..]]:NAME",
+                    help="(agent 50, tools/porttest.py) a frame-exact shot: from WHEN = [race+|stepN+]T a breakpoint "
+                         "at VA (e.g. CB3Game::Update 0x165F0, entered once per frame); on its Nth hit (default 1) "
+                         "at which every MEM<op>VALUE condition (joined by &) holds (MEM = 0xVA[/SIZE], op one of "
+                         ">= <= == != > <, unsigned; VALUE an integer or a float like 1.0f compared by its bits: "
+                         "positive floats order as integers) "
+                         "the window is captured while the guest is halted, then the breakpoint is lifted. The "
+                         "picture is the frame presented before that hit. Logged as 'NAMED SHOT NAME path'. A step "
+                         "anchored on a screen write or a breakpoint arms its T=0 shots before the guest resumes, "
+                         "so the hits count from that very frame")
     ap.add_argument("--stop-after-shots", action="store_true",
-                    help="end the run once every --shot-at shot is taken")
+                    help="end the run once every --shot-at / --halt-shot shot is taken")
     ap.add_argument("--mem-watch", action="append", default=[], metavar="SPEC",
                     help="live memory watch (tools/memwatch.py): EXPR[:TYPE[:LABEL]], e.g. 0x54FFA0+0x8E4:byte:state "
                          "or *0x4D532C+0xC. Every 1/--mem-watch-hz s the guest is halted, all watches are read in that "
@@ -1015,6 +1025,7 @@ def main(argv=None):
          "cnext": None, "ctries": 0, "cok": False}     # cursor step: next read time, taps so far, read == V once
     bhits, thits = {}, {}
     last_user_hit = None
+    last_hshot_hit = None
     tfirst, ccount = {}, {}            # --count-silenced: first-hit time; name -> (counter va, base dword, t)
     silenced = {}                      # --silence-traps: name -> (stub va, hits, pop, eax, write ok)
     t0 = time.time()
@@ -1428,6 +1439,26 @@ def main(argv=None):
                 raise SystemExit(f"bad --shot-at {p!r}: want [race+|stepN+]T[/N/EVERY]:NAME")
             named_shots.append([int(m.group(2)) if m.group(2) else m.group(1), float(m.group(3)), m.group(6),
                                 int(m.group(4) or 1), float(m.group(5) or 0), 0])
+        # --halt-shot WHEN:VA[#N][?MEM<op>VALUE]:NAME (agent 50): [base, T, va, n, cond, name, state, hits]
+        # state 0 waiting, 1 armed, 2 taken; cond (mem_va, size, op, value) or None
+        halt_shots = []
+        cond_re = re.compile(r"(0x[0-9a-fA-F]+)(?:/([124]))?(>=|<=|==|!=|>|<)([-0-9a-fA-Fx.]+f?)$")
+        for p in a.halt_shot:
+            m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+):(0x[0-9a-fA-F]+)(?:#(\d+))?(?:\?([^:]+))?:([\w.-]+)$", p)
+            conds = []
+            for c in (m.group(6).split("&") if m and m.group(6) else []):
+                mc = cond_re.match(c)
+                if not mc:
+                    m = None
+                    break
+                v = mc.group(4)
+                v = struct.unpack("<I", struct.pack("<f", float(v[:-1])))[0] if v.endswith("f") else int(v, 0)
+                conds.append((int(mc.group(1), 16), int(mc.group(2) or 4), mc.group(3), v))
+            if not m:
+                raise SystemExit(f"bad --halt-shot {p!r}: want [race+|stepN+]T:0xVA[#N][?0xMEM[/SIZE]<op>VALUE[&..]]"
+                                 ":NAME")
+            halt_shots.append([int(m.group(2)) if m.group(2) else m.group(1), float(m.group(3)), int(m.group(4), 16),
+                               int(m.group(5) or 1), conds, m.group(7), 0, 0])
 
         def poke_base(p):
             """Seconds since t0 that a --poke's T counts from, or None while that point isn't reached yet."""
@@ -1479,7 +1510,19 @@ def main(argv=None):
                 report(f"anchor watch on g_feCurrentScreen {screen_var:#x}: {g.cmd(f'Z2,{screen_var:x},4')!r}",
                        shot=False)
 
-        def on_anchor(key):
+        def arm_halt_shot(h):
+            """Set a --halt-shot's breakpoint (the guest must be halted)."""
+            if h[2] in bps and bps[h[2]] != "hshot":
+                report(f"HALT SHOT {h[5]}: {h[2]:#x} is already a breakpoint ({bps[h[2]]}): not armed", shot=False)
+                h[6] = 2
+                return
+            g.bp(h[2])
+            bps[h[2]] = "hshot"
+            h[6], h[7] = 1, 0
+            report(f"halt shot {h[5]} armed at {h[2]:#x} (hit #{h[3]}"
+                   + "".join(f", {c[0]:#x}/{c[1]} {c[2]} {c[3]:#x}" for c in h[4]) + ")", shot=False)
+
+        def on_anchor(key, halted=False):
             now = time.time()
             if now - anchor_last.get(key, -1e9) < a.anchor_debounce:
                 return
@@ -1509,6 +1552,11 @@ def main(argv=None):
                 M.setdefault("step_t", {})[M["cur"]] = base   # --poke stepN+T counts from here
                 if RW["armed"]:                     # stepN+fK game-time events count Swaps from here
                     M.setdefault("sstop", {})[M["cur"]] = RW["stops"]
+                if halted:                      # --halt-shot stepN+0 / race+0: armed before the guest resumes
+                    for h in halt_shots:
+                        if h[6] == 0 and h[1] == 0 and (h[0] == M["cur"] or
+                                                        (h[0] == "race" and M["cur"] == len(chain))):
+                            arm_halt_shot(h)
                 if M["cur"] == len(chain):
                     M["race_t"] = base          # --shots race+START:EVERY counts from here
                 report(f"macro step {M['cur']}/{len(chain)}: key clock starts: {st['spec']} hit #{st['n']}",
@@ -1708,6 +1756,15 @@ def main(argv=None):
                 g.resume(r["eip"], bps)
                 memw.record(res, (time.perf_counter() - ts) * 1000)
                 continue
+            hdue = next((h for h in halt_shots if h[6] == 0 and poke_base(h) is not None
+                         and time.time() - t0 >= h[1] + poke_base(h)), None)
+            if hdue is not None:                # --halt-shot: arm its breakpoint (the guest halted to set it)
+                r = halt()
+                if r is None:
+                    continue
+                arm_halt_shot(hdue)
+                g.resume(r["eip"], bps)
+                continue
             sdue = next((s for s in named_shots if s[5] < s[3] and poke_base(s) is not None
                          and time.time() - t0 >= s[1] + s[4] * s[5] + poke_base(s)), None)
             if sdue is not None:                # --shot-at: no guest stop (PrintWindow of the window, as --shots)
@@ -1715,7 +1772,8 @@ def main(argv=None):
                 sp = screenshot(proc.pid, os.path.join(rundir, nm + ".png"))
                 sdue[5] += 1
                 report(f"NAMED SHOT {nm} {os.path.relpath(sp, ROOT) if sp else 'FAILED'}", shot=False)
-                if a.stop_after_shots and all(s[5] >= s[3] for s in named_shots) and rw_shots_done():
+                if a.stop_after_shots and all(s[5] >= s[3] for s in named_shots) and rw_shots_done() and \
+                        all(h[6] == 2 for h in halt_shots):
                     report("all named shots taken: --stop-after-shots", shot=False)
                     break
                 continue
@@ -1785,6 +1843,9 @@ def main(argv=None):
             for s in named_shots:
                 if s[5] < s[3] and poke_base(s) is not None:
                     wait = min(wait, s[1] + s[4] * s[5] + poke_base(s) - (time.time() - t0))
+            for h in halt_shots:
+                if h[6] == 0 and poke_base(h) is not None:
+                    wait = min(wait, h[1] + poke_base(h) - (time.time() - t0))
             if memw is not None:
                 wait = min(wait, memw.wait())
             if rec:
@@ -1832,7 +1893,7 @@ def main(argv=None):
             if mw and screen_var is not None and int(mw.group(1), 16) == screen_var:
                 val = g.dword(screen_var)
                 if val is not None:
-                    on_anchor(("screen", val))
+                    on_anchor(("screen", val), halted=True)
                 g.resume(eip, bps)
                 continue
             if mw and RW["armed"] and abs(int(mw.group(1), 16) - rwatch) < 16:   # (a wider store reports its start)
@@ -1840,7 +1901,7 @@ def main(argv=None):
                     rw_stop()
                 g.resume(eip, bps)
                 if a.stop_after_shots and any(e["kind"] == "shot" for e in rev) and rw_shots_done() and \
-                        all(s[5] >= s[3] for s in named_shots):
+                        all(s[5] >= s[3] for s in named_shots) and all(h[6] == 2 for h in halt_shots):
                     report("all named shots taken: --stop-after-shots", shot=False)
                     break
                 continue
@@ -1883,7 +1944,43 @@ def main(argv=None):
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("anchor:"):
-                on_anchor(("bp", eip))
+                on_anchor(("bp", eip), halted=True)
+                g.resume(eip, bps)
+                continue
+            if what == "hshot":
+                # --halt-shot (agent 50): count the hits of each armed shot at this VA; the one whose hit count and
+                # condition hold is captured now, with the guest halted (the window shows the frame presented last)
+                if last_hshot_hit == (eip, tuple(sorted(r.items()))):
+                    g.resume(eip, bps)      # the stub re-reporting one call (see the user: breakpoints)
+                    continue
+                last_hshot_hit = (eip, tuple(sorted(r.items())))
+                for h in halt_shots:
+                    if h[6] != 1 or h[2] != eip:
+                        continue
+                    h[7] += 1
+                    if h[7] < h[3]:
+                        continue
+                    ok = True
+                    for cva, csz, cop, cval in h[4]:
+                        raw = g.mem(cva, csz)
+                        v = int.from_bytes(raw, "little") if raw and len(raw) == csz else None
+                        if v is None or not {">=": v >= cval, "<=": v <= cval, "==": v == cval, "!=": v != cval,
+                                             ">": v > cval, "<": v < cval}[cop]:
+                            ok = False
+                            break
+                    if not ok:
+                        continue
+                    sp = screenshot(proc.pid, os.path.join(rundir, h[5] + ".png"))
+                    h[6] = 2
+                    report(f"halt shot {h[5]}: hit #{h[7]} at {time.time() - t0:.2f} s", shot=False)
+                    report(f"NAMED SHOT {h[5]} {os.path.relpath(sp, ROOT) if sp else 'FAILED'}", shot=False)
+                if not any(h[6] == 1 and h[2] == eip for h in halt_shots):
+                    g.bp(eip, False)
+                    del bps[eip]
+                if a.stop_after_shots and all(s[5] >= s[3] for s in named_shots) and rw_shots_done() and \
+                        all(h[6] == 2 for h in halt_shots):
+                    report("all named shots taken: --stop-after-shots", shot=False)
+                    break
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("arm:"):

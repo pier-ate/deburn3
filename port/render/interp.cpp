@@ -1743,6 +1743,12 @@ static void StepLog(int minFrames, int maxFrames, int frames)
                 (unsigned)D3D__RenderState[0x7F], (int)g_game.mode, g_frameCount, (double)g_worldTime, hc,
                 camSame ? " same" : "", hm, carSame ? " same" : "", *(int *)((char *)&g_game + 0x2E198),
                 (unsigned)((char *)g_game.current - (char *)&g_game));
+        if (f >= s_a && f <= s_b && s_b)
+            if (CViewTarget *tg = g_viewCamera.m_target) {   // the values behind the hash (agent 50)
+                const float *r = (const float *)&tg->m_placement.rot, *p = (const float *)&tg->m_placement.pos;
+                fprintf(stderr, "deburn3: steplog   target %p rot %.7g %.7g %.7g %.7g pos %.7g %.7g %.7g\n", (void *)tg,
+                        r[0], r[1], r[2], r[3], p[0], p[1], p[2]);
+            }
         if (key != s_key)
             s_since = f;
         s_key = key;

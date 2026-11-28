@@ -188,8 +188,11 @@ def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
         "B3_INI": "",
     })
     if not real_clock:
+        # B3_CRASHSEED=0 (agent 50): the flow cameras' variant EnterCrash 0x169390 draws at every race start, as the
+        # original's with the xemu_crash_seed0 code patch (the race intros' fly-by); port-testing.md "Synchronised
+        # intros, turntables and movies"
         env.update({"B3_FPS": "0", "B3_VCLOCK": "1", "B3_DVDSYNC": "1", "B3_AUDIO_NULLSYNC": "1",
-                    "B3_FIXEDTIME": "1"})
+                    "B3_FIXEDTIME": "1", "B3_CRASHSEED": "0"})
     for k, v in scene["env"].items():
         env[k] = str(v)
     for k, v in (extra_env or {}).items():
@@ -657,8 +660,10 @@ def xemu_capture(cfg, scene, port, outdir, keep_hdd=None):
     args = [sys.executable, XEMURUN, XISO, "--keys-file", keys, "--hdd", hdd,
             "--port", str(port), "--timeout", str(x.get("timeout_s", 300)), "--no-key-shots", "--sample", "100000",
             "--stop-after-shots" if not keep_hdd else "--macro-then-stop"]
-    for name, when in x["shots"].items():
+    for name, when in x.get("shots", {}).items():
         args += ["--shot-at", f"{when}:{name}"]
+    for name, spec in x.get("halt_shots", {}).items():   # frame-exact, the guest halted (xemurun --halt-shot)
+        args += ["--halt-shot", f"{spec}:{name}"]
     args += xemu_poke_args(cfg, x)
     if keep_hdd:
         args += ["--keep-hdd", keep_hdd]
@@ -688,7 +693,7 @@ def xemu_capture(cfg, scene, port, outdir, keep_hdd=None):
             Image.fromarray(np_img).save(os.path.join(d, f"shot_{nm}.png"))
     stalled = "MACRO STALLED" in text
     want = sum(int(w.split("/")[1]) if "/" in w.split(":")[0] else 1 for w in
-               [f"{v}:{k}" for k, v in x["shots"].items()])
+               [f"{v}:{k}" for k, v in x.get("shots", {}).items()]) + len(x.get("halt_shots", {}))
     status = "PASS" if len(got) >= want else ("STALLED" if stalled else "INCOMPLETE")
     res = {"scene": scene["name"], "status": status, "shots": sorted(got), "seconds": round(time.time() - t0, 1),
            "log": rel(log), "made": dt.datetime.now().isoformat(timespec="seconds")}
@@ -710,13 +715,19 @@ def compare_run(cfg, results, against, outdir):
         th = thresholds(cfg, against)
         masks_all = scene["masks"] if against == "baseline" else {**scene["masks"], **scene["xemu_masks"]}
         known = scene["known"] if against == "baseline" else {**scene["known"], **scene["xemu_known"]}
-        xshots = set((scene.get("xemu") or {}).get("shots", {}).keys())
+        xshots = set((scene.get("xemu") or {}).get("shots", {}).keys()) | \
+            set((scene.get("xemu") or {}).get("halt_shots", {}).keys())
         for shot, _n in script_shots(lines):
             if against == "xemu" and shot not in xshots:
                 continue
             pf = shot_files(r["dir"], shot)
             rf = shot_files(ref, shot) if os.path.isdir(ref) else []
-            c = compare_shot(pf, rf, "port", masks_all.get(shot, []) + masks_all.get("*", []), th,
+            sth = th
+            if against == "xemu" and shot in scene.get("xemu_thresholds", {}):
+                # (agent 50) a shot synchronised with the original whose renderer differences exceed [compare.xemu]
+                # (the 3D intros: motion blur, the car's reflection); the reason is in the scene's comment
+                sth = {**th, **{k: v for k, v in scene["xemu_thresholds"][shot].items() if k in th}}
+            c = compare_shot(pf, rf, "port", masks_all.get(shot, []) + masks_all.get("*", []), sth,
                              os.path.join(outdir, "img", against, name), shot)
             if c["verdict"] == "FAIL" and (shot in known or "*" in known):
                 c["verdict"], c["why"] = "KNOWN", known.get(shot) or known.get("*")
@@ -831,7 +842,11 @@ def cmd_run(cfg, a, record_baseline=False):
     base = os.path.join(RUNS, stamp(a.tag or ("baseline" if record_baseline else "run")))
     say(f"porttest: {len(scenes)} scenes, {rel(exe)}, {a.gfx}, -> {rel(base)}")
     t0 = time.time()
-    env = dict(kv.split("=", 1) for kv in a.env)    # --env K=V: test aids for a diagnostic run (e.g. B3_RNGLOG=1)
+    # --env K=V: test aids for a diagnostic run (agent 51: B3_RNGLOG=1, B3_STATELOG=6) or a negative control
+    # (agent 50: B3_CRASHSEED=1); never for a baseline
+    env = dict(kv.partition("=")[::2] for kv in a.env)
+    if env and record_baseline:
+        raise SystemExit("baseline: no --env (a reference is recorded with the scenes' own settings only)")
     results = run_many(cfg, scenes, base, exe, a.jobs, a.gfx, extra_env=env or None)
     rows = []
     if record_baseline:
@@ -916,8 +931,9 @@ def cmd_determinism(cfg, a):
     exe = exe_path(a)
     scenes = pick_scenes(cfg, a)
     base = os.path.join(RUNS, stamp(a.tag or "determinism"))
-    r1 = run_many(cfg, scenes, os.path.join(base, "a"), exe, a.jobs, a.gfx, label="run 1")
-    r2 = run_many(cfg, scenes, os.path.join(base, "b"), exe, a.jobs, a.gfx, label="run 2")
+    env = dict(kv.partition("=")[::2] for kv in a.env)    # --env B3_RNGLOG=1 etc.: diagnostics for both runs
+    r1 = run_many(cfg, scenes, os.path.join(base, "a"), exe, a.jobs, a.gfx, extra_env=env, label="run 1")
+    r2 = run_many(cfg, scenes, os.path.join(base, "b"), exe, a.jobs, a.gfx, extra_env=env, label="run 2")
     rows = []
     th = thresholds(cfg, "determinism")
     for s in scenes:
@@ -1677,7 +1693,8 @@ def main():
     ap.add_argument("--refresh", default="", help="timing: B3_REFRESH (FRAME RATE)")
     ap.add_argument("--from", dest="from_mark", default="")
     ap.add_argument("--env", action="append", default=[],
-                    help="timing: an extra B3_* variable for the run, NAME=VALUE (e.g. B3_INTERPLOG=1000-1040)")
+                    help="timing / determinism / run: an extra B3_* variable for the runs, NAME=VALUE "
+                         "(e.g. B3_INTERPLOG=1000-1040, B3_RNGLOG=1, B3_CRASHSEED=1 as a negative control)")
     ap.add_argument("--hitch-ms", type=float, default=25.0, help="timing: list presents longer than this")
     ap.add_argument("--no-seed", action="store_true",
                     help="runs neither read nor grow the cache seed next to the exe (a cold first launch)")

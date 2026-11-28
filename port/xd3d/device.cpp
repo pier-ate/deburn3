@@ -518,6 +518,13 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
     if (!s_freq.QuadPart) {
         QueryPerformanceFrequency(&s_freq);
         QueryPerformanceCounter(&s_base);
+        // $B3_FIXEDTIME (agent 50): the counter starts at 1000 s instead of the host's uptime. The game reads the
+        // counter's absolute value as a seed: EnterCrash 0x169390 (src/ai/C_vt_003A94F4.cpp) picks the flow cameras'
+        // variant (CPlayerFlow +0x408 / +0x448 / +0x488, 0..11) from its low dword at every race start, which made the
+        // race intro's fly-by and the intro cards differ run to run (port-testing.md "Synchronised intros").
+        const char *e = getenv("B3_FIXEDTIME");
+        if (e && atoi(e))
+            s_base.QuadPart = s_freq.QuadPart * 1000;
     }
     LONGLONG t = s_base.QuadPart + (LONGLONG)((double)s_vblanks * (double)s_freq.QuadPart / 59.94);
     if (t <= s_last)

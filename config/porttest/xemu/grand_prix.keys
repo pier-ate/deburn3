@@ -47,8 +47,8 @@
 +5.00:rt*60
 @screen=0x559390+0xd10:1    # step 19: the finish card
 +4.00:a*0.10
-@screen=0x559390+0xd28:1    # step 20: FINAL STANDINGS
-+7.00:a*0.10
+@screen=0x559390+0xd28:1    # step 20: FINAL STANDINGS (agent 52: A after the halt shot's hit 303 at ~25 fps)
++16.00:a*0.10
 @screen=0x559390+0x3174:1    # step 21: the autosave
 +8.00:a*0.10
 @screen=0x559390+0x37e0:1    # step 22: BURNOUT POINTS

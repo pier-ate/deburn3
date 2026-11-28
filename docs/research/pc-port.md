@@ -1861,7 +1861,8 @@ own frames; the port presents frames drawn for the display's times in their plac
   presented the game's frame, so its screenshots are the game's frames: 0.7-8 % of pixels differ by at most 28 / 255,
   mean 0.01-0.23, the render-side feedback of the motion blur / bloom targets and particles the extra frames also
   feed). Two off runs differ only in the intro fly-by's camera for its first 4 s (the hashes of t 0..4; positions
-  identical): the noise floor; the same 5 samples are the only differences in every pair, also with the final build
+  identical): the noise floor (agent 50: the flow cameras' variant seeded from the clock, fixed for scripted runs:
+  "Deterministic race intros" below); the same 5 samples are the only differences in every pair, also with the final build
   (out_off_s6 / out_on_s6).
 - *Smoothness* (`B3_INTERPLOG=12000-12008`, out_smooth2): presented frames are 1/144 s apart and each shows its time:
   world clock 29.53538, 29.54231, 29.54925, 29.55619, 29.56313, 29.57006 ... (steps of 0.00694 s through the 59.94 Hz
@@ -3382,4 +3383,27 @@ baseline in the main checkout at 00:49 with an uncommitted scene change (World T
 instead of saved1), which this worktree's scenes.toml does not have; nothing of this change runs with the option off
 (the present clock, the put-back and DrawKeep30 serve the interpolation only; the widget TU is the original's
 with the flag as before).
+
+### Deterministic race intros: the flow cameras' seed (agent 50, 2026-11-28)
+
+The "noise floor" of the off / on comparisons above (the intro fly-by's camera in a race's first 4 s, different in
+two runs of one script) was not noise: **EnterCrash 0x169390** (src/ai/C_vt_003A94F4.cpp, the ENTER of the flow state
+C_vt_003A94F4, at every race start) seeds a CRandom from `QueryPerformanceCounter`'s low dword and stores
+`rnd.Int() % 12` into CPlayerFlow +0x408 / +0x448 / +0x488, the flow cameras' variant: which intro fly-by (and crash
+camera) the race plays. The port's virtual game clock (device.cpp PortQueryPerformanceCounter) added the vertical
+blanks to the host counter's value at its first read, so the low dword, and the fly-by, differed per run. The
+original picks a random fly-by per race too (its counter is the console's). Found with porttest's
+`determinism --env B3_STEPLOG=.. / B3_STATEDUMP=..` (port-testing.md "Synchronised intros, turntables and movies").
+
+Port changes (test aids; normal play reads the clock as before):
+- device.cpp PortQueryPerformanceCounter: with `$B3_FIXEDTIME` (and the virtual clock) the counter starts at 1000 s
+  instead of the host's uptime: every absolute read is the same run to run.
+- port/src/ai/C_vt_003A94F4.cpp (new partial override: `QueryPerformanceCounter` redefined around the src/ TU):
+  `$B3_CRASHSEED=<n>` makes EnterCrash's read return n as its low dword, so a scripted run plays the variant the
+  original plays with porttest's code patch `xemu_crash_seed0` (n = 0). Unset, the read is the game's own.
+- testscript.cpp: the script command `peek <va>[/size]` (logs a value; the backdrop movie's clock was found with it).
+- interp.cpp: `$B3_STEPLOG=<a>-<b>` range lines also print the camera target's pointer, rotation and position.
+
+`porttest.py determinism --full`: 99 / 99 EXACT (before: the race intros and every intro card KNOWN, the race state of
+t 0-4 s listed as `[[known_state]]`, now empty).
 

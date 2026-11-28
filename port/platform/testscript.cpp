@@ -19,6 +19,7 @@
 //   pin <va>[/size] <value>             write memory now and again after every Swap until `unpin <va>|all`
 //                                       (forced race results: port-testing.md "Unlocks and forced results")
 //   hash <name> <va>:<len>[,<va>:<len>..]   log `deburn3: script hash <name> <fnv32>` of those bytes
+//   peek <va>[/size]                    log `deburn3: script peek <va>/<size> = <hex> (<unsigned>, <float>)` (agent 50)
 //   dump <name>                         the game's data 0x3B2360..0x759000 to dump_<name>.bin (finding cursors etc.)
 //   log <text..>   timeout <frames>   stay (do not exit at the end)   exit [<code>]
 // Conditions (all must hold): screen=<+off|0xptr> screen!=<..> screenchanged (since the step began), task=fe|race|
@@ -125,7 +126,7 @@ struct Atom {
 };
 
 enum CmdKind { C_MARK, C_WAIT, C_FRAMES, C_PRESS, C_HOLD, C_RELEASE, C_CURSOR, C_SHOT, C_POKE, C_HASH, C_LOG,
-               C_TIMEOUT, C_STAY, C_EXIT, C_DUMP, C_PIN, C_UNPIN };
+               C_TIMEOUT, C_STAY, C_EXIT, C_DUMP, C_PIN, C_UNPIN, C_PEEK };
 
 // `pin`: memory written again after every Swap until `unpin` (forced race results, docs/research/port-testing.md
 // "Unlocks and forced results"), like $B3_POKE's held ranges but started and stopped by the script
@@ -371,6 +372,7 @@ bool ParseScript(const char *path)
                 bad |= !ParseVaSize(t[1], &c.va, &c.size);
         } else if (k == "hash" && t.size() == 3) { c.kind = C_HASH; c.name = t[1]; c.text = t[2]; }
         else if (k == "log") { c.kind = C_LOG; c.name = c.text.size() > 4 ? c.text.substr(4) : ""; }
+        else if (k == "peek" && t.size() == 2) { c.kind = C_PEEK; bad |= !ParseVaSize(t[1], &c.va, &c.size); }
         else if (k == "dump" && t.size() == 2) { c.kind = C_DUMP; c.name = t[1]; }
         else if (k == "timeout" && t.size() == 2) { c.kind = C_TIMEOUT; c.n = ParseNum(t[1].c_str()); }
         else if (k == "stay") c.kind = C_STAY;
@@ -608,6 +610,15 @@ bool Step()
         case C_LOG:
             fprintf(stderr, "deburn3: script log %s\n", c.name.c_str());
             break;
+        case C_PEEK: {
+            unsigned v = 0;
+            ReadMem(c.va, c.size, &v);
+            float fv;
+            memcpy(&fv, &v, 4);
+            fprintf(stderr, "deburn3: script peek %08X/%d = %X (%u, %g) frame %lu\n", c.va, c.size, v, v,
+                    c.size == 4 ? (double)fv : 0.0, (unsigned long)f);
+            break;
+        }
         case C_DUMP: {   // the game's data range, as $B3_STATEDUMP (port/render/interp.cpp) writes it
             char name[160];
             snprintf(name, sizeof name, "dump_%s.bin", c.name.c_str());
