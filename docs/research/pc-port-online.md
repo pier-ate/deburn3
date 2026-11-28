@@ -66,10 +66,387 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
    - porttest scenes for an online race start (both instances' state must agree), muted as usual.
    - No connection to any public server during automated runs.
 
-## Open questions
+## Lobby protocol (on2)
 
-- How System Link finds other consoles on the original: a LAN mode of the EA library, or the game's own code?
-  pc-port.md notes System Link is not reachable with one pad on either side. This decides whether LAN play
-  is the game's own path or ours.
-- Which of the original's UDP ports (1000, 3074 VDP, 6000) the game itself uses. takedawn lists all three.
-- If the host leaves mid-race, does the original pass the host role to another player, or end the race?
+(on2, 2026-11-29.) What the game's lobby client sends and expects, read from the decompiled client: the transport
+`src/eaonline/protoaries.cpp`, the pump and requests `src/eaonline/lobbyapi.cpp` (LobbyApiUpdate 0x217360,
+LobbyApiRequest 0x216500), the login `src/eaonline/lobbysession.cpp`, the lists `lobbylist.cpp`, the stats views
+`lobbytracker.cpp`, the codec `tagfield.cpp`, and the game's own lobby object CLobbyClient
+(`src/cg1/online/C_vt_003AC6F8.cpp`, `online_005.cpp`, `online_006.cpp`), which builds every record the screens send.
+takedawn's server was not consulted; nothing in it is reused. Our server implementing this is
+`port/lobbyserver/` (see "Lobby server (on2)" below).
+
+### Transport: plain TCP
+
+- **Packets.** A 12-byte big-endian header {kind (4cc), type, size} and then a payload. The size counts the header.
+  Text payloads are sent with their NUL. A packet under 12 or over 0x8000 bytes drops the connection.
+- **Type field.** In requests it is 0. In replies it is 0 for success, or an error 4cc ('logn', 'ugam', ...). The
+  error 4ccs are the keys of LobbyTranslateError 0x1BCA20, which maps them to the codes the screens show
+  (CNetSession::ErrorTextId 0xFE7D0).
+- **Pseudo-packets.** Kind -1 / type -1 means "connected", and kind -1 / type 0xFEFEFEFE means "connection lost".
+  ProtoAries makes them up locally; they never travel on the wire.
+- **No SSL.** The lobby connection is ProtoSSL with `iSecure = 0`, which is a plain socket (SslConnect 0x224240,
+  SslReset). The secure path is taken only for a host name that starts with `*`. The game passes
+  `"xblburnout05.ea.com"`, port 0x5532 = 21810 (CLobbyClient::OpenSession 0x1BA970 from
+  COnlineScreen3ABE44::StartConnect 0x962C0), so it is never taken.
+- **No packet cipher.** ProtoAries also has a packet cipher, EaSec: RC4 both ways plus an 8-byte MD5 trailer. It is
+  switched on only when the redirector answers '@tic' with a 0x54-byte ticket (ProtoAriesSetCert 0x2215D0; the next
+  ProtoAriesConnect then sends '?tic' and keys the cipher).
+- **Our server.** It never answers '@tic', so the whole conversation is plain TCP with no cipher.
+- **Password field.** `PASS` is still "encrypted" with TagFieldSetCrypt under the redirector's `MASK`, or with RC4
+  under a 'skey' reply's SKEY. Our server sends no SKEY and ignores PASS.
+
+### Records
+
+- **Format.** Fields `NAME=value` (or `NAME:value`), separated by any character up to and including the space.
+  The client writes '\n'. The 'sele' request is the one exception: the game writes it as a space-separated literal.
+- **Names.** Field names compare case-insensitively. The name must start the record or follow a separator.
+- **Values.**
+  - A value that contains a space is written in double quotes.
+  - The characters < 0x20, 0x7F, `= " : % ^` are written as `%xx`.
+  - `^` starts 7-bit packed binary, and `$` starts hex (SKEY, XUID, PASS).
+  - An unquoted value runs to the end of the line. In the 'sele' record `STATS` therefore reads "1 RANKS=0", but
+    TagFieldGetNumber stops at the digits.
+- **Numbers.** Decimal: SYSFLAGS 0x40140 is sent as `262464`.
+- **Flags.** Letters: bit n is `"@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"[n]`.
+- **Addresses.** Dotted decimal.
+- **Times.** Decimal seconds since 1970; TagFieldGetTime also reads `yyyy.mm.dd hh:mm:ss`.
+
+### Rules the server must keep
+
+1. **Answer every request, in order.**
+   - The client pairs a reply with its OLDEST pending request, and only when the kinds are equal
+     (LobbyApiReqPop 0x215AC0).
+   - An answer the client cannot pair leaves that request at the head of the queue. Once the head has waited
+     30 s, the client logs out with 'time'.
+   - So even 'mesg', 'rept' and requests the server does not know get a reply. Unknown requests get type 'bogu'.
+   - Requests the client sends without a pending record: '@tic', '@dir', 'addr', 'skey' and the '~png' echo.
+     Their replies (where there is one) are not paired.
+2. **Send something at least every 60 s.** Every packet moves the client's deadline to now + 60 s. Past the
+   deadline it logs out with 'time'. The server pings with `~png REF=<seconds>`. The client echoes the record with
+   TIME = its own ping result added, and sets its server clock from REF.
+3. **Never type a reply 'auth'** except to throw a client out: any reply typed 'auth' logs the client out
+   (LobbyApiUpdate).
+
+### Login handshake, in order
+
+1. **Redirector.** OpenSession → LobbySessionSend state 1 → LobbyApiConnect(name, 21810, timeout 15000)
+   ('init' → 'rdir').
+   - On connect, the client sends `@tic "RC4+MD5-V2"` and then `@dir` with its VERS record:
+     `VERS=FLM/A1 SKU=FLAME SLUS=SLUS-FLAME LANG=<en|fr|..> FROM= MID=<machine id>`. The record is built by
+     CLobbyClient::Func_1B9480 0x1B9480, and the version tag goes here (see below).
+   - The server answers `@dir`: ADDR (dotted) and PORT of the lobby server, SESS (a number, sent back as MASK) and
+     MASK (the PASS cipher key).
+   - The client disconnects and connects to ADDR:PORT by address. DIRECT is not usable: LobbyApiConnect clears the
+     address, so without ADDR the client gives up.
+   - A `@dir` without ADDR makes the client raise 'disc' 'down' with the DOWN text (a kind-3 event).
+   - Our server is redirector and lobby on one port. ADDR is the address the client reached it at, or
+     `--public-addr`.
+2. **Lobby connection.** On connect the client sends, unanswered except for the last two:
+   - `addr`: ADDR = its local address ('ladr' from the redirector connection), PORT = its local TCP port;
+   - `skey`: `SKEY=$5075626c6963204b6579` ("Public Key" in hex);
+   - `news NAME=7` (registered, with LobbyApiOnConnect as the callback).
+
+   The state is now 'skey'. The server answers:
+   - **'skey' type 0.** Any SKEY in it becomes the 16-byte PASS key; ours sends none. The state becomes 'idle'.
+   - **'news' type 'new7'.** The reply's type is 'new0' + NAME, and LobbyApiOnConnect keeps the text only for
+     'new7'. The payload is the **conf** record, which LobbyApiGetRecord('conf') returns:
+     - BUDDY_SERVER / BUDDY_PORT: the buddy server (GetBuddyServer 0x1BA780);
+     - TOSAC_URL and NEWS_URL: format strings with the language;
+     - XBOX_REMAP: the address remap list, read by LobbyRemapInit 0x21AEB0. When the field is missing, EA's own list
+       `10.40.0.0 255.255.0.0 45410000,159.153.224.0 255.255.240.0 45410000` is used. Ours sends an empty
+       XBOX_REMAP, so no remap is installed.
+
+   Then the client raises kind-3 'conn'.
+3. **'sele'.** 'conn' moves the session to state 2. Its callback (LobbySessionCallback 0x1BA900) sends
+   `sele MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0`.
+   - Reply: type 0 with MORE, SLOTS and STATS (STATS != 0 = server stats wanted).
+   - Our server also pushes the room list (`+rom`) and `+sst` here.
+4. **'auth'.** The player picks a gamertag: CLobbyClient::Login 0x1BA7E0 → LobbySessionSend state 2. The request
+   is `auth`, and LobbyApiRequest merges the VERS record in front of the caller's fields. The fields are:
+   - from the VERS record: VERS SKU SLUS LANG FROM MID, plus the tag;
+   - `GTAG=<name>`;
+   - from LobbySessionAddInfo: XUID MID (8 bytes in hex), PURCHBAN, XFLAGS and MAC;
+   - PASS (`$` + the cipher of an empty password) and MASK.
+
+   The replies:
+   - **Success: type 0** with NAME (the user name, also used as GTAG by 'pers'), ADDR (the client's address as the
+     server sees it), PERSONAS (up to four names, comma-separated) and an optional CPAT.
+   - **Codes with their own meaning:**
+     - 'tosa' / 'shar': the terms-of-service / sharing prompts (session states 3 / 4, answered with TOS / SPAM);
+     - 'dupl': session state 5.
+   - **Any other code fails the login**, with LobbyTranslateError's text. Ours uses 'logn' for a name in use and
+     'inam' for a bad name.
+5. **'pers'.** The client sends `pers GTAG=<NAME> [CDEV] XUID MID PURCHBAN XFLAGS MAC`. The reply, type 0, carries
+   PERS (our persona), NAME and LKEY; LobbyLoginCallback copies LKEY to CLobbyClient +0x2C4 (`m_gameList`). The session reaches
+   state 6, logged in.
+6. **'+who'.** ProcessLoginState 0x1B9C80 waits for a `+who` record with I != 0 (our user id).
+   - Its A field (our public address) is copied to CLobbyClient +0x3FC = g_lobbyAddrText 0x57C0F8, which
+     CNetSession::ParseLobbyAddress 0xFD760 turns into g_lobbyAddr.
+   - G = 0 finishes the login. With G != 0 (still in a game) the client sends `gget IDENT=G`, and then a 'move' into
+     the game's ROOM.
+7. **'sviw'.** The stats view: LobbyTrackerSetView "PS2" sends `sviw VIEW=PS2`.
+   - Reply type 0 with N = the column count, plus NAMES / DESCS / PARAMS / WIDTHS. Ours sends N=0, an empty view.
+
+### Requests after login
+
+| request | sent by | fields | reply (type 0 unless noted) | pushes |
+|---|---|---|---|---|
+| `move` / `room` | SelectRoom 0x1BC150, MoveToLobby 0x1BD5F0 (empty), ProcessLoginState | IDENT (or NAME, looked up in the room list) | IDENT COUNT NAME FLAGS of the room entered, LIDENT LCOUNT of the room left; 'urom' unknown room | `+who`, then `+usr` rows of the new room, `+agm` games it sees |
+| `gcre` | CreateIdentGame 0x1BAAF0 (online_002.cpp) | NAME PASS PARAMS ("9 ints,") MINSIZE=2 MAXSIZE SYSFLAGS=0x40140 ROOM | IDENT NAME (LobbyIdentCallback: IDENT = the game the client then waits for) | `+who` G, `+agm` |
+| `gsea` | StartListGames 0x1BB1E0 | START COUNT [ROOM] [ASYNC] | COUNT (DispatchListDone 0x1B9C10 waits until list slot 4 holds COUNT games) | `+gam` × COUNT |
+| `gjoi` | Join 0x1BAD70 (slot >= 0) | NAME PASS USERPARAMS ("a,b,c,") | NAME | `+who` G, `+agm` |
+| `gset` | SetGameParams 0x1BC3A0, Join (slot < 0), CreateGame 0x1BC480, Lock/UnlockGame 0x1BD8F0/0x1BD870, ClearGameRanked, Func_1BC900 (KICK) | NAME + USERPARAMS (own params) / SYSFLAGS / PARAMS ROOM MAXSIZE MINSIZE PASS / KICK | empty | `+agm` |
+| `gsta` | StartGame 0x1BB920 (reply ignored) | NAME | empty | `+ses` (kind-4 'play', decoded like a game into g_lobbyPlayInfo) |
+| `glea` | SendGameLeave 0x1B9970, LeaveGame 0x1BD550, Func_1BAF70 | NAME FORCE / FORCE_LOCK | empty; LobbyGameCallback 0x1BAF10 also takes 'join' and 'ugam' as done | `+who` G=0, `+agm` |
+| `gdel` | LeaveGame / Func_1BAF70 (the owner) | NAME FORCE | empty | `+agm` without NAME (removed) |
+| `gget` | ProcessLoginState, LobbyOnlineCallback | IDENT | the game record (LobbyRoomCallback reads ROOM) | |
+| `mesg` | SendChat 0x1BC820 (ATTR 0x40000008, +0x80 in a game), SendBytesChat 0x1BB9F0 (ATTR 0x8004080, TEXT "n,b0,b1,..,"), Func_1BC900 (PRIV, ATTR 0x20014008 = kicked notice) | TEXT ATTR [PRIV] | empty (registered with no callback: must still be answered) | `+msg` |
+| `onln` | QueryOnline 0x1BBD20 | PERS | G (game, 0 = none; < 0 = error 'ugam') RI RM | |
+| `lost` | FindUserByName / ByMail | NAME / MAIL | success or 'uusr' | |
+| `rank` | SubmitRanking 0x1BD420 | WHEN REPT AUTH VENUE NAMEn TEAMn WEIGHTn + results | empty | |
+| `rept` | ReportPlayer 0x1BD630 (no callback) | PERS TYPE | empty | |
+| `news` | RequestNews 0x1BC250 | NAME=n | type 'new0'+n (anything else = failure) | |
+| `acct` | RegisterAccount 0x1BA310 (EA account form) | NAME PASS MAIL BORN GEND ... + VERS fields | NAME; 'dupl' + OPTS = five suggested names | |
+| `sviw` / `sdta` | LobbyTracker | VIEW / PERS SLOT | N=0 / 'uviw' | |
+| `cate` / `snap` | RankQuery (leaderboards) | VIEW / CHAN SEQN ... | 'uviw' / CHAN SEQN RANGE=0 CC=0 FC=0 (an empty list) | (`+snp` rows) |
+
+### Push records (LobbyApiUpdate, type 0)
+
+- **`+who`: our own user record** (LobbyApiUserDecode 0x217070), the 'self' record.
+  - User fields: I (id), N (name), F (flags), A (address), LA (LAN address), R, G (game, 0 = none), P (persona), and
+    S X AT CL LV MD WT WI US HW RP MA.
+  - Room fields: RI / RT / RM / RF = our room's id, count, name and flags. An RI other than the current room counts
+    as a move (LobbyApiMoved 0x215F10: lists 1 and 5 are cleared).
+  - CheckSelfPresent 0x1B9AD0 needs G != 0 within 200 polls of joining.
+- **`+rom`: a room of list slot 0**, with I N H D F A T (users) L.
+  - **F must have bit 3 ('C')**: CLobbyClient filters the room list with LobbyEntryIsBuddy 0x1BBB20 (`flags & 8`).
+  - F bit 16 marks the room private ("No").
+  - A row without N removes the room.
+- **`+pop`: room populations**, Z = "room,count,room,count".
+- **`+usr`: a user of our room** (list slot 1), with the user fields plus T (the room's count). F bit 21 ('U') marks
+  our own row, which is then copied to 'self'. A row without N removes the user.
+- **`+agm` and `+gam`: games.** `+agm` fills list slot 5: the games of our room and our own game. CheckJoined
+  0x1B9EE0 and CheckSelfListed 0x1BA050 look for our game there. `+gam` fills list slot 4 with search results.
+  - Decoded by LobbyApiRoomDecode 0x216810: IDENT NAME HOST (the owner) PARAMS ROOM CUSTFLAGS SYSFLAGS COUNT MINSIZE
+    MAXSIZE NUMPART SEED WHEN AUTH.
+  - Per player i < COUNT: OPIDi, OPPOi (the name), ADDRi and LADDRi (the addresses), MADDRi, OPPARTi, OPPARAMi
+    (USERPARAMS) and OPFLAGi.
+  - Then PARTSIZEi / PARTPARAMSi, and SESS (else "<opp0>-<opp1>-<when>").
+  - A row without NAME removes the game.
+  - The **host's address reaches the joiners as ADDRi** of the HOST player. QueryPlayers 0x1BB6B0 hands
+    `SocketInAddrGetText(ADDRi)` to the screens.
+- **`+ses`: the start record**, decoded like a game (kind-4 'play').
+- **`+msg`: chat**, with N (sender), T (text) and F (flags). The game reads F as follows (LobbyMsgCallback 0x1B9230):
+  - bit 2 = broadcast, bit 16 = private;
+  - bit 27 = a byte message ("n,b0,..,"), queued only when bit 21 is clear;
+  - bit 29 = "you were kicked";
+  - bit 30 = chat text, shown when its bit 7 (in-game) matches our state.
+
+  The game prints no local echo of its own line, so our server echoes every non-private line to its sender, with
+  bit 21 added.
+- **`+sst`: server statistics**: UIL UIR UIG GIP GCR GCM.
+- **Not sent by our server:** `+uss`, `+ust`, `+usm`, `+rnk`, `+snp`, `+mgm`, `+bud` and `$...`. The game's
+  screens do not need them.
+
+### Game flags and limits
+
+- **SYSFLAGS bits:**
+  - 0x1000: locked (LockGame). The host locks the game before `gsta` and unlocks it after the race; our server
+    refuses joins to a locked game with 'lock'.
+  - 0x10000: private (ListGames flag 2).
+  - 0x80000: ranked (IsGameRanked 0x1BB970).
+  - The game creates with 0x40140.
+- **Players:** at most 8 per game (LobbyApiRoomT has 8 opponent slots; the net session 8 players).
+- **Names:** user names are 0x10 bytes in the user record (15 characters), game names 0x24 bytes.
+- **Comparison:** the game compares both with `_stricmp`, so names are unique without regard to case.
+
+### The version tag
+
+The user's decision: our server must refuse clients without our tag, and our client must refuse servers without
+it. The tag is one `NAME=VALUE` field in the VERS record, the record the client sends in `@dir` and merges into
+`auth` / `acct`.
+
+**Our server:**
+- It requires the tag in `@dir`. Without it the reply has DOWN and no ADDR, so the client shows its 'down' error,
+  and the connection is closed.
+- It checks the tag again in `auth` / `acct`: a reply typed 'auth' logs the client out, then the connection is
+  closed.
+- It echoes the tag in its `@dir` and `auth` replies and in the conf record, for the client's own check.
+
+The tag is on1's `DEBURN=1` ("Client side (on1)", PORT_LOBBY_PROTOCOL in port/include/port/online.h), the
+server's default. `--tag NAME=VALUE` changes it, and `--tag ""` switches the check off.
+
+### Left for later
+
+- **Ping before login.** The client's EaCacheStart ping of the lobby server's address (LobbyApiPingDone, every
+  30 s) is an XNet / QoS probe in the socket layer (0x2268A0). It is on1's to map. The server does not answer it.
+  Without an answer the client has no ping result for its '~png' echo; nothing else depends on it.
+- **Buddies.** The buddy server (BUDDY_SERVER, the BuddyClient 'AUTH' protocol) is not provided.
+- **MADDR, the XNet address.** Not sent: on the PC, ADDR / LADDR are real addresses. NAT traversal comes later
+  (libjuice) and will add candidate fields to the game records.
+
+## Lobby server (on2)
+
+`port/lobbyserver/` is a standalone program, `deburn3-lobby`. It is portable C++17 that uses only the platform's
+sockets: one thread with `select()`.
+
+**Files:**
+- `lobbyserver.cpp`: the server;
+- `tagfield.h`: the record codec, with the client's TagField semantics;
+- `aries.h`: the framing;
+- `codec_test.cpp`: unit tests;
+- `build.py`: the build.
+
+**Build:** `python port/lobbyserver/build.py [--test]`. On Windows it uses VS 2022's x64 cl.exe and writes
+`build/lobbyserver/deburn3-lobby.exe`. Elsewhere it uses `$CXX` / c++ / g++ / clang++ (built and tested with g++
+in WSL Ubuntu). tools/portbuild.py already leaves `port/lobbyserver/` out of the game's link (on1).
+
+**Run:** `deburn3-lobby [--config FILE] [--bind 0.0.0.0] [--port 21810] [--public-addr A.B.C.D] [--tag NAME=VALUE]`.
+- Limits: `[--max-sessions 64] [--max-games 32] [--max-players 8] [--idle-timeout 120] [--ping-interval 20]`.
+- Rooms: `[--rooms "Room 1,Room 2,Room 3"] [--room-limit 100]`.
+- Logging: `[--log-level error|warn|info|debug]`. Debug logs every packet both ways.
+- The config file holds the same keys as `key = value` lines.
+
+**What it does:**
+- **Login without accounts.** Any name of 1 to 15 characters logs in. Names are unique per server, without regard to
+  case ('logn' when taken). 'acct' and 'pass' always succeed.
+- **Rooms** from the configuration.
+- **Games.** Create, search, join (password, locked, full and already-in-a-game checks), set (own USERPARAMS;
+  the owner also sets SYSFLAGS / PARAMS / sizes / PASS / KICK), start, leave and delete.
+- **The host leaving, by 'glea' or by disconnecting, hands HOST to the next member.** The game itself migrates the
+  race host (see the answered questions below). A vanished game would make every member leave by itself
+  (CheckSelfListed → the leave callback). 'gdel', which a host who quits on purpose sends, and the last player
+  leaving delete the game.
+- **Chat** in the room, in the game, and private.
+- **Rank and stats** get empty answers ('sviw' N=0, 'snap' an empty list, 'sdta' / 'cate' 'uviw'). 'rank' and 'rept'
+  are logged and dropped.
+
+**Tests:** `python tools/test_lobbytest.py`.
+- Unit tests of the Python codec.
+- `tools/lobbytest.py`'s scenario against the built server on 127.0.0.1, with and without the tag. Three simulated
+  players go through login, a duplicate name, rooms, gcre, gsea, gjoi (the host's ADDR0 handed over), chat, lock and
+  a refused join, gsta (`+ses`), glea, gdel and a disconnect. The test client checks the reply order rule above as
+  it runs.
+- A host-handoff test and a ping / idle-timeout test.
+
+The C++ codec tests are `python port/lobbyserver/build.py --test` (56 checks). Nothing in these tests leaves
+loopback.
+
+## Open questions (answered by on1, 2026-11-29, from the code)
+
+- **System Link: the game has none.** No code broadcasts or searches a LAN: there is no `sendto` to 0xFFFFFFFF /
+  INADDR_BROADCAST in src/ or Ghidra's build/decomp/, no XNetCreateKey / XNetRegisterKey call (CXNetLink's
+  `m_keyRegistered` +0xC4 is only ever cleared), and XNET_STARTUP_BYPASS_SECURITY is set only for NetConnStartup's
+  "-nosecure" / "-coop", which the game never passes (CXNetLink::Connect 0x1B5EE0 calls `NetConnStartup("")`).
+  The only transport is CXNetLink (vtable 0x3AC7CC, the one CNetTransport subclass); session start-up
+  (CNetSession::Func_FC5D0 0xFC5D0) goes to the Live link or to local play, with no LAN branch, and the main menu's
+  networked entry is XBOX LIVE only. Peers come from the lobby: LobbyPlayerCallback 0xFD490 registers each player's
+  lobby address on port 1000 (`Func_1B7D80(id, addr, 1000, 0)`). The EA SDK's SO_BROADCAST on every UDP socket
+  (BuddySockCreate 0x220900) is generic DirtySock code, and BuddyClientBroadcast 0x21E4C0 is a 'BRDC' chat
+  request. So **LAN play is ours to provide**: the port's "local / LAN mode" is a lobby server on the LAN (or on the
+  same PC), not a game feature.
+- **UDP ports the game uses:** 1000 (CXNetLink::OpenSocket, the race traffic; peers are addressed on 1000 too) and
+  6000 (VoipConnect(.., 6000, 6000), src/net/net_021.cpp: voice, not ported). 3074 does not occur in the game's
+  code: it is the XDK's own secure transport (VDP), under XNet. The lobby (and the buddy server) are TCP through
+  the EA SDK; its pings are XNetQosLookup calls, not sockets of the game.
+- **When the host leaves mid-race the race goes on: host migration.** CNetSession::Func_FCE80 0xFCE80 (each frame)
+  times the host's tick message (type 0xF, sent every ~10-12 frames by Func_FCBF0); a client whose last host stamp
+  is older than 72 frames (60 on PAL, ~1.2 s; Func_FCC90 0xFCC90), or a vote / grid message naming another host,
+  picks the next live player after the old host in `m_rankOrder`, queues a type 0x10 "order" message to everyone and
+  calls Func_FCD60 0xFCD60: new `m_hostPlayerId`, the clock-sync table re-registered (new host) or restarted
+  (clients), and the race mode's HostChanged (slot 32: C_vt_003A9280::V32 0x283A0, CModeCStated::V32 0x298D0,
+  C_vt_003A98A0::V32 0x2C020) swaps the mode between its owner / guest sync states. No "host left" message was
+  found. On the lobby side a host who quits on purpose deletes the game ('gdel' FORCE=1, Func_1BAF70 0x1BAF70;
+  others send 'glea'); a game whose OWNER stays empty is left by each client after 1000 polls
+  (CLobbyClient::CheckHostPresent 0x1B9FE0, leave callback code 1 = NotifyLobbyEvent 0xFD720). Whether the lobby
+  hands OWNER to someone else is the server's choice (on2).
+
+## Client side (on1)
+
+Status (2026-11-29): the port builds the decompiled EA SDK (src/eaonline/, all 23 TUs) instead of the old stubs and
+reaches **CONNECTING TO EA** with a configured server: XBOX LIVE > SELECT GAMERTAG lists the configured user, A
+signs in, and the SDK opens TCP to the server and speaks Aries. Proven with a local logging listener
+(build/on1/ariesdump.py) and scripted, muted runs (build/on1/runport.py; shots build/on1/runs/xl2*/).
+
+**Settings** (deburn3.ini `[online]`, environment overrides; port/include/port/online.h):
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `server = host:port` | `B3_LOBBY` | empty | the lobby server; empty = no network: XBOX LIVE lists only CREATE NEW ACCOUNT, as before (and as the original with no cable). The port defaults to 21810 (the game's 0x5532) |
+| `name` | `B3_ONLINE_NAME` | Player | the signed-in gamertag (no accounts, no passcode) |
+| `port_offset` | `B3_ONLINE_PORTOFS` | 40000 | added to the game's UDP ports: 1000 is 41000 on the wire (takedawn uses +30000) |
+| | `B3_ONLINE_TRACE=1` | off | logs every TCP send |
+
+PortSettingsSave keeps sections it does not own (the `[online]` section survives the PC SETTINGS screen).
+
+**What the port supplies** (port/online/):
+- xonline.cpp: XNet / XOnline on host sockets. XNetGetTitleXnAddr = the real local address (the interface that
+  routes to the server: getsockname of a UDP "connect", 127.0.0.1 for a local server) with flags ETHERNET | STATIC |
+  GATEWAY | DNS ('+isp'); without a server XNET_GET_XNADDR_NONE. XOnlineGetUsers = one account (the name),
+  XOnlineLogon completes at once (XONLINE_S_LOGON_CONNECTION_ESTABLISHED), XOnlineGetLogonUsers / the user info
+  give the name. XNetConnect / XNetGetConnectStatus / XNetRegisterKey / XNetQosListen succeed; XNetQosLookup and
+  XNetQosServiceLookup answer a complete probe of 20 ms. Friends / presence tasks complete with no results.
+- **How the lobby connection reaches the server (no DNS involved).** NetConn signs in "secure" (bHost = 1), so
+  NetConnXblQuery 0x214E00 asks XOnlineGetServiceInfo for the service's address and installs it as the SDK's 'xmap'
+  rule (match 0 / mask 0 = every address) and 'xdns' = 127.0.0.1 (BuddyLookupCreate then needs no lookup). The port's
+  XOnlineGetServiceInfo returns the configured server, so every TCP connect of the SDK (redirector, then the lobby
+  server address the '@dir' reply names) goes to it. XnetConnect maps the redirector port 21810 (21811 secure) to
+  the configured port. XNetDnsLookup also answers the configured server for any name (it is not reached on this
+  path). EA's host names are never resolved.
+- The game's UDP socket: port/src/cg1/online/C_vt_003AC7CC.cpp (a partial override) routes CXNetLink's bind /
+  sendto / recvfrom through PortNetBind / PortNetSendTo / PortNetRecvFrom, which add the offset to the port (and take
+  it off received source ports). The link opens its socket at boot whenever NetConn reports any state (also '-ini');
+  without a server it binds a free port. Peers on one PC need different offsets: per-peer offsets are not done yet
+  (the XUID below carries the offset for that).
+- **XUIDs carry the address:** the local XUID is 0xDB30 << 48 | offset << 32 | IPv4 (host order). XOnlineLookup /
+  XOnlineGetUserSession (0x31AB16) fill the result's XNADDR from the XUID, so a peer's address needs no directory
+  service, and XNetXnAddrToInAddr returns the XNADDR's own IPv4.
+- eagaps.cpp: SDK functions not decompiled, written from the disassembly (port code): BuddySockControl 0x220DF0
+  ('bind' / 'peer' / 'stat' connect state), the socket list's idle callback 0x220830 (closed-socket nodes of
+  buddyclient.cpp's static free chain are not freed: 0x50 bytes each), BuddyLookupResolve 0x220FC0,
+  NetConnPlugStatus 0x20F9AE, a simplified LobbyTrackerOnColumn 0x21BA90 (the stats column reply ends as an error),
+  the CRT / kernel imports (Rtl*CriticalSection, KeWaitForSingleObject through `__imp_` aliases, thread calls,
+  GetTickCount as 0x243210 / 0x1D2238), and linker aliases for the names src/ gives decompiled functions twice
+  (LobbyApiSetPlayInfo = LobbyApiRoomDecode 0x216810, NetConnControl = BuddyXboxControl, the session's lobby
+  callbacks A/B = Func_FD710 / NotifyLobbyEvent, LobbyStateCallback = LobbyLoginCallback 0x1BA500, ...).
+- The 9 net-session traps of pc-port.md "Traps left" have bodies: Crt_2147A0/214820/214840/214910 = SocketLookup*
+  (0x2147A0 rewritten: **behaviour bug in src/eaonline/dirtynetxbox.cpp SocketLookupNew**, the game's takes the
+  peer's entry text as its argument, ours parses a 0), Crt_2425D0 (voice shutdown: voice is never started),
+  Crt_NullSub20CD0, KeWaitForSingleObject, HandleFD7D0 / HandleFE100 (messages 6 / 0x12, from the disassembly).
+  Traps still left in the online code: Buddy friends hook 0x21E590, RankQueryViewDone, ProtoHttpGet, Voip*,
+  SslCertVerify (only for a '*' secure host), LobbyAddDone, CBuddyClient::GetMessageA, GetOnlineMemHooks.
+
+**Version tag** (port/src/eaonline/lobbyapi.cpp, a partial override; src/ untouched): LobbyApiCreate appends
+`DEBURN=1` to the title's VERS record. The SDK sends that record as the '@dir' request and inside every
+'auth' / 'acct' / 'pass' request, so **the field is in the client's first tagged record**. The client refuses a
+server whose '@dir' reply lacks `DEBURN=1`: the reply is replaced (as LobbyApiUpdate reads it) by one with no
+address and a DOWN text, the SDK raises 'disc' 'down', and the game shows DISCONNECTED "This game cannot be played
+online at this time" (shot build/on1/runs/xl2n/shot_s3.png). **A server must** reject records without `DEBURN=1`
+and **put `DEBURN=1` in its '@dir' reply**. The protocol id is PORT_LOBBY_PROTOCOL in port/include/port/online.h.
+
+**What the client sends first** (one TCP connection per stage; header = 4-char kind, 4-byte type, 4-byte size incl.
+the 12-byte header, all big-endian; payload = tagged text, fields separated by `\n`, NUL-terminated; captured with
+build/on1/ariesdump.py, build/on1/aries1.log):
+
+```
+conn 1 (redirector, the configured port)
+  @tic type 0  "RC4+MD5-V2"
+  @dir type 0  "VERS=FLM/A1\nSKU=FLAME\nSLUS=SLUS-FLAME\nLANG=en\nFROM=\nMID=$02db7f000001\nDEBURN=1\n"
+  <- reply @dir type 0 "ADDR=127.0.0.1 PORT=<p> SESS=1234 MASK=0 DEBURN=1"; the client closes and connects to ADDR:PORT
+conn 2 (lobby server)
+  addr type 0  "ADDR=127.0.0.1\nPORT=56471\n"            (our address as the socket sees it, our TCP port)
+  skey type 0  "SKEY=$5075626c6963204b6579\n"            ("Public Key" in hex)
+  <- reply skey type 0 "SKEY=$<16 bytes hex>" (state 'idle')
+  news type 0  "NAME=7"
+  <- reply news type 0 (its text becomes the 'conf' record: BUDDY_SERVER / BUDDY_PORT ...)
+  sele type 0  "MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0"
+```
+
+- '@tic' needs no answer: without a 0x54-byte certificate reply the transport stays unencrypted (EaSec* with no
+  key). Answering '@tic' with a certificate switches on RC4 + the MD5 packet check.
+- MID is "$" + the made-up Ethernet address 02:DB:<IPv4> (LobbyGetMachineId 0x2157E0).
+- The screen stays on CONNECTING TO EA waiting for the 'sele' reply and the next requests (the login, then
+  CLobbyClient::Login's NAME / PASS / TOS and GTAG session records): on2's server.
+- Timing: the SDK uses the wall clock (GetTickCount), the game the virtual clock in scripted runs, so a scripted run
+  reaches the lobby in ~2 s real time; the SDK's timeouts are 60 s (packets) and 30 s (requests).

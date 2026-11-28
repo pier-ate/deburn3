@@ -1,0 +1,38 @@
+// PC port: online play's host side (docs/research/pc-port-online.md "Client side (on1)").
+//
+// The game's own netcode and the decompiled EA online SDK (src/eaonline/) run unchanged; port/online/ supplies the
+// Xbox layers under them: the XNet / XOnline imports on host sockets (xonline.cpp), the EA SDK functions not
+// decompiled yet (eagaps.cpp), and the lobby protocol's version tag (port/src/eaonline/lobbyapi.cpp).
+#pragma once
+
+#include <stdint.h>
+
+// The online settings: deburn3.ini [online], each with an environment override.
+//   server = host:port    $B3_LOBBY          the lobby server (no default: empty = no network, XBOX LIVE lists no
+//                                            account, as the original with no cable)
+//   name = gamertag       $B3_ONLINE_NAME    the signed-in local user (no accounts; 15 characters at most)
+//   port_offset = N       $B3_ONLINE_PORTOFS added to the game's UDP ports (1000; default 40000 -> 41000)
+struct PortOnlineConfig {
+    bool enabled;            // a server is configured and its address resolved
+    char host[128];          // as configured
+    uint32_t serverIp;       // IPv4, host order
+    int serverPort;          // TCP port of the server (its redirector; default 21810 = the game's own 0x5532)
+    char name[16];           // gamertag
+    int portOffset;          // added to every UDP port the game binds / sends to
+    uint32_t localIp;        // IPv4 host order of the interface that reaches the server (127.0.0.1 for a local one)
+};
+
+const PortOnlineConfig &PortOnlineGet();
+
+// The lobby protocol's version tag (pc-port-online.md "Version tag"): `DEBURN=<id>` in the client's VERS record
+// (the '@dir' and 'auth' records), and the server's '@dir' reply must carry the same field.
+#define PORT_LOBBY_TAG "DEBURN"
+#define PORT_LOBBY_PROTOCOL "1"
+
+// The game's UDP socket calls (CXNetLink, port/src/cg1/online/C_vt_003AC7CC.cpp): the port offset applied to the
+// ports. Same arguments and results as the host's bind / sendto / recvfrom.
+extern "C" {
+int PortNetBind(uintptr_t s, const void *addr, int len);
+int PortNetSendTo(uintptr_t s, const char *buf, int len, int flags, const void *to, int tolen);
+int PortNetRecvFrom(uintptr_t s, char *buf, int len, int flags, void *from, int *fromlen);
+}

@@ -2674,6 +2674,10 @@ never connects (handles are zeroed blocks: callers read list counts at +0x14). N
 | GetOnlineMemHooks (= RW's memory-function table getter 0x1E0E00) | 1 | CFeStreamBuffer::Release when `this == g_memHookOwner` | dead: 0x4A1ED8 is only read or cleared in the XBE |
 | screen members by their C++ names: Slot0/1/2/3 of 0x3ABDEC..0x3AC0F0, CB3ChatDisplayComponent::Slot0, C_vt_003ABFA4::Activate, COnlineScreen3ABF84::ApplyIncrease | 42 | the port's own compiled vtables (and two online-only flows: state C_vt_003AC128 = online news, ApplyIncrease from an online Slot3) | no: the live screen objects carry the XBE vtables (watched: g_screenMgr+0x3174 = 0x3ABE4C, the main menu 0x3ABFEC, the results screen 0x3AC0A4), whose slots the code table binds by address |
 
+(on1, 2026-11-29: the port now builds src/eaonline/; the net-session row's 9 traps, 5 of the 6 lobby callbacks
+(LobbyAddDone left) and XlUserDefaultConfig have bodies, aliases or their Xbox address, the EA SDK's own gaps are in port/online/eagaps.cpp; 57 traps are left,
+none of them on the path to the lobby: pc-port-online.md "Client side (on1)".)
+
 Multiplayer offers no System Link with one pad (only PARTY CRASH is enabled, as in the original); System Link was not
 reachable on either side.
 

@@ -90,10 +90,9 @@ def tus(filters):
         rel = os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/")
         if os.path.basename(p).startswith("_variant_"):
             continue
-        # ea1: src/eaonline/ (the EA online SDK, tools/srcsets.py) is not ported yet: port/online/offline.cpp stands
-        # in for it (the same extern "C" names), so compiling both would define them twice
-        if rel.startswith("eaonline/"):
-            continue
+        # on1 (2026-11-29): src/eaonline/ (the EA online SDK, tools/srcsets.py) is built into the port; it used to be
+        # left out while port/online/offline.cpp stubbed the same extern "C" names. port/online/ now supplies only
+        # what it calls (XNet / XOnline / kernel imports on host sockets: docs/research/pc-port-online.md)
         if filters and not any(f in rel for f in filters):
             continue
         out.append(rel)
@@ -472,7 +471,8 @@ def port_sources():
     out = []
     for p in sorted(glob.glob(os.path.join(ROOT, "port", "**", "*.cpp"), recursive=True)):
         rel = os.path.relpath(p, os.path.join(ROOT, "port")).replace("\\", "/")
-        if not rel.startswith("src/"):
+        # port/lobbyserver/ is a separate program (the lobby server, docs/research/pc-port-online.md), not the exe
+        if not rel.startswith(("src/", "lobbyserver/")):
             out.append((p, "port__" + rel[:-4].replace("/", "__")))
     return out
 

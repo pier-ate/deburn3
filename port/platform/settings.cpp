@@ -402,6 +402,26 @@ bool PortSettingsSave()
     fprintf(f, "\n[keys]\n");
     for (int a = 0; a < PK_COUNT; a++)
         fprintf(f, "%s=%s\n", kActionIds[a], PortKeyName(s_file.keys[a]));
+    // on1: sections this table does not own ([online]: port/online/netcfg.cpp reads them itself) are copied from
+    // the old file as they are, so saving the PC SETTINGS does not drop them
+    if (FILE *old = fopen(s_path, "r")) {
+        char line[512];
+        bool copy = false;
+        while (fgets(line, sizeof line, old)) {
+            char name[64];
+            if (sscanf(line, " [%63[^]]]", name) == 1) {
+                copy = strcmp(name, "keys") != 0;
+                for (const Entry &e : kTable)
+                    if (!strcmp(name, e.section))
+                        copy = false;
+                if (copy)
+                    fprintf(f, "\n");
+            }
+            if (copy)
+                fputs(line, f);
+        }
+        fclose(old);
+    }
     bool ok = !ferror(f);
     fclose(f);
     if (ok)
