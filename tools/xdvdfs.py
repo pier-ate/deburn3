@@ -37,3 +37,19 @@ elif mode == 'extract':
     for p, sz, s in files:
         if p.lower() == want.lower():
             open(out,'wb').write(rd(s*0x800, sz)); print("wrote", out, sz)
+elif mode == 'extract-all':
+    # the whole game partition into a folder (the PC port reads it as its D: drive)
+    dest = sys.argv[2] if len(sys.argv) > 2 else 'disc'
+    n = tot = 0
+    for p, sz, s in sorted(files):
+        target = os.path.join(dest, *p.strip('/').split('/'))
+        if p.endswith('/'):
+            os.makedirs(target, exist_ok=True)
+            continue
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, 'wb') as o:
+            left, off = sz, s * 0x800
+            while left > 0:
+                chunk = rd(off, min(left, 1 << 22)); o.write(chunk); off += len(chunk); left -= len(chunk)
+        n += 1; tot += sz
+    print(f"wrote {n} files, {tot} bytes into {dest}")
