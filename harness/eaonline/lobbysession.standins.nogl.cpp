@@ -100,9 +100,39 @@ int LobbyApiConnect(void *pApi, const char *pName, int iPort, int iA, int iB, in
     return g_eaSink;
 }
 
-void LobbySessionOnReply(void)
+int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim)
 {
-    g_eaSink += 17;
+    g_eaSink += (int)(long)pData + (int)(long)pBuf + iLength + (int)(long)pDefault + iIndex + iDelim + 17;
+    return g_eaSink;
+}
+
+void *LobbyApiGetRecord(void *pApi, int iTag)
+{
+    g_eaSink += (int)(long)pApi + iTag + 18;
+    return &g_eaSink;
+}
+
+unsigned int SocketInTextGetAddr(const char *pText)
+{
+    g_eaSink += (int)(long)pText + 19;
+    return g_eaSink;
+}
+
+int BuddyXboxControl(int iTag, int iA, int iB, int iC)
+{
+    g_eaSink += iTag + iA + iB + iC + 20;
+    return g_eaSink;
+}
+
+int sscanf(const char *pText, const char *pFormat, ...)
+{
+    g_eaSink += (int)(long)pText + (int)(long)pFormat + 22;
+    return g_eaSink;
+}
+
+void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
+{
+    g_eaSink += (int)(long)pText + iLen + (int)(long)pOut + iOutLen + 21;
 }
 
 }

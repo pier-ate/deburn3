@@ -56,6 +56,7 @@ int BuddyClientReconnect(BuddyClientT *pClient, int iNow);
 BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout);
 int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev);
 int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay);
+struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEventT pCallback, void *pUser);   // 0x21DF60
 }
 
 BuddyClientT g_eaClient;
@@ -118,4 +119,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyEventT ev2 = { 1, 2, 3, 4, 5, g_eaText };
     BuddyClientAddReply(&g_eaClient, ev2);
     BuddyClientSendIdle(&g_eaClient, g_eaText, 2, 5);
+    BuddyClientRosterOpen(&g_eaClient, 0, g_eaText);
 }

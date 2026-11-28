@@ -4,6 +4,7 @@
 #include "eaonline/lobbysession.h"
 #include "eaonline/lobbyapi.h"
 #include "eaonline/tagfield.h"
+#include "eaonline/eaonline_21c3e0.h"
 
 extern "C" {
 
@@ -13,7 +14,93 @@ void OnlineFree(void *pMem);                        // 0x1FEDC0
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);   // 0x2155A0
 const char *LobbyGetMachineId(void);            // 0x2157E0
-void LobbySessionOnReply(void);                 // 0x21B2A0 (request completion callback; not in this batch)
+int sscanf(const char *pText, const char *pFormat, ...);                   // 0x243B8E (CRT)
+unsigned int SocketInTextGetAddr(const char *pText);                      // 0x214C90
+int BuddyXboxControl(int iTag, int iA, int iB, int iC);                   // 0x220F90 (the game passes four arguments)
+void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession);       // 0x21B2A0
+void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession);   // 0x21B220
+
+// the four PERSONAS names the lobby sent (+0x80 of the session) and their count
+typedef struct LobbyPersonaListT
+{
+    char aName[4][0x20];
+    int iCount;                 // +0x80
+} LobbyPersonaListT;
+
+// one XBOX_REMAP entry (0x41CE00: nine of them)
+typedef struct LobbyHostT
+{
+    unsigned int uAddr;
+    unsigned int uMask;
+    int iKey;
+} LobbyHostT;
+LobbyHostT g_aLobbyHosts[9];                    // 0x41CE00
+
+// FUNCTION: 0x0021AE50 _LobbySessionParseList
+// Static helper: the record in EBX, the list and the name on the stack. Reads up to four 0x20-character items.
+static void LobbySessionParseList(LobbyPersonaListT *pList, const char *pName, const char *pRecord)
+{
+    int i;
+
+    for (i = 0; i < 4; i++)
+    {
+        if (TagFieldGetListItem(TagFieldFind(pRecord, pName), pList->aName[i], 0x20, "", i, 0x2C) < 1)
+        {
+            break;
+        }
+    }
+    pList->iCount = i;
+}
+
+// FUNCTION: 0x0021AEB0 _LobbyRemapInit
+// Static helper: the session in EAX. Loads the XBOX_REMAP list of the "conf" record into g_aLobbyHosts.
+static void LobbyRemapInit(LobbySessionT *pSession)
+{
+    char aC[0x40];
+    char aItem[0x40];
+    char aB[0x40];
+    char aA[0x40];
+    const char *pRecord;
+    const char *pList;
+    int iCount;
+    int i;
+
+    pRecord = (const char *)LobbyApiGetRecord(SESSION_API(pSession->pApi), 'conf');
+    if (pRecord == 0)
+    {
+        return;
+    }
+    pList = TagFieldFind(pRecord, "XBOX_REMAP");
+    if (pList == 0)
+    {
+        pList = "10.40.0.0 255.255.0.0 45410000,159.153.224.0 255.255.240.0 45410000";
+    }
+    memset(g_aLobbyHosts, 0, sizeof(g_aLobbyHosts));
+    i = 0;
+    iCount = 0;
+    for (; iCount < 8; i++)
+    {
+        if (TagFieldGetListItem(pList, aItem, 0x40, "", i, 0x2C) <= 0)
+        {
+            break;
+        }
+        if (sscanf(aItem, "%s %s %s,", aA, aB, aC) == 3)
+        {
+            g_aLobbyHosts[iCount].uAddr = SocketInTextGetAddr(aA);
+            g_aLobbyHosts[iCount].uMask = SocketInTextGetAddr(aB);
+            g_aLobbyHosts[iCount].iKey = NetConnStatus('host', 0, 0);
+            iCount++;
+        }
+    }
+    if (iCount > 0)
+    {
+        if (NetConnStatus('secu', 0, 0) != 0)
+        {
+            BuddyXboxControl('xmap', 0, (int)g_aLobbyHosts, 0);
+            BuddyXboxControl('xdns', g_aLobbyHosts[0].uAddr, 0, 0);
+        }
+    }
+}
 
 // FUNCTION: 0x0021AFE0 _LobbySessionAddInfo
 // Static helper: the compiler gives it the register convention, pRecord in EDI and iLength in ESI.
@@ -131,6 +218,104 @@ void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
         pSession->iDepth++;
     }
     pSession->aState[pSession->iDepth] = iState;
+}
+
+// FUNCTION: 0x0021B220 _LobbySessionOnSendReply
+void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
+{
+    (void)pApi;
+    if (pMsg->pText != 0)
+    {
+        TagFieldCopyStr(pSession->aName, 0x200, pMsg->pText);
+    }
+    else
+    {
+        pSession->aName[0] = 0;
+    }
+    pSession->iInfo298 = pMsg->iCode;
+    if (pMsg->iCode == 0)
+    {
+        if (pSession->iDepth < 15)
+        {
+            pSession->iDepth++;
+            pSession->aState[pSession->iDepth] = 6;
+        }
+        pSession->iStatus = 0;
+        pSession->cFlag8F5 = 0;
+        return;
+    }
+    pSession->cFlag8F5 = 0;
+    pSession->iStatus = 2;
+    pSession->iUnk64 = -1;
+}
+
+// FUNCTION: 0x0021B2A0 _LobbySessionOnReply
+void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
+{
+    char aRec[0x100];
+    char aTmp[0x100];
+    int iCode;
+
+    (void)pApi;
+    if (pMsg->pText != 0)
+    {
+        TagFieldCopyStr(pSession->aName, 0x200, pMsg->pText);
+    }
+    else
+    {
+        pSession->aName[0] = 0;
+    }
+    pSession->iInfo298 = pMsg->iCode;
+    iCode = pMsg->iCode;
+    if (iCode == 0)
+    {
+        TagFieldGetString(TagFieldFind(pMsg->pText, "NAME"), pSession->aUnk49C, 0x14, "");
+        LobbySessionParseList((LobbyPersonaListT *)pSession->aUnk80, "PERSONAS", pMsg->pText);
+        LobbyRemapInit(pSession);
+        aRec[0] = 0;
+        TagFieldSetString(aRec, 0x100, "GTAG", pSession->aUnk49C);
+        const char *pCpat = TagFieldFind(pMsg->pText, "CPAT");
+        if (pCpat != 0)
+        {
+            TagFieldGetString(pCpat, aTmp, 0x100, "");
+            NetMd5Digest(aTmp, -1, pSession->aUnk8D4, 0x21);
+            TagFieldSetString(aRec, 0x100, "CDEV", pSession->aUnk8D4);
+        }
+        LobbySessionAddInfo(aRec, 0x100);
+        pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'pers', aRec, (LobbyApiCallbackT)LobbySessionOnSendReply, pSession);
+        pSession->iStatus = 1;
+        return;
+    }
+    if (iCode == 'tosa')
+    {
+        if (pSession->iDepth < 15)
+        {
+            pSession->aState[pSession->iDepth] = 3;
+        }
+        pSession->iStatus = 0;
+        return;
+    }
+    if (iCode == 'shar')
+    {
+        if (pSession->iDepth < 15)
+        {
+            pSession->aState[pSession->iDepth] = 4;
+        }
+        pSession->iStatus = 0;
+        return;
+    }
+    if (iCode == 'dupl')
+    {
+        if (pSession->iDepth < 15)
+        {
+            pSession->iDepth++;
+            pSession->aState[pSession->iDepth] = 5;
+        }
+        pSession->iStatus = 0;
+        return;
+    }
+    pSession->iStatus = 2;
+    pSession->iUnk64 = -1;
 }
 
 // FUNCTION: 0x0021B470 _LobbySessionOnMsg

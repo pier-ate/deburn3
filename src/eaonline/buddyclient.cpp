@@ -18,13 +18,13 @@ void *DirtyMemAlloc(int iSize);                                     // 0x1B9070
 void OnlineFree(void *pMem);                                      // 0x1FEDC0
 int TagFieldGetHex(const char *pData, void *pOut, int iSize);       // 0x2141D0
 void DirtyMemFree(void *pMem);                                      // 0x1B9050
+int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);  // 0x2155A0
 int BuddyClientDisconnect(BuddyClientT *pClient);                   // 0x21E5F0
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21D780
 // the Xbox friends hook (BuddyXboxHookT)
 void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser);   // 0x21E590
 int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iDelay, const char *pUser, const char *pPath,
                        BuddyClientEventT pEvent, void *pEventUser);          // 0x21EBD0
-void BuddyClientFn21D0E0(BuddyClientT *pClient);                              // 0x21D0E0 (deadline handler; client in ESI in the game)
 void BuddyLookupResolve(void *pLookup);                                    // 0x220FC0 (BuddyLookupT handler A)
 int __stdcall XnetFn3398C9(void);                                            // 0x3398C9 (event create)
 int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle);  // 0x3392D6 (name lookup start)
@@ -1363,8 +1363,8 @@ int BuddyClientReconnect(BuddyClientT *pClient, int iNow)
     return 0;
 }
 
-// FUNCTION: 0x0021CAF0 _BuddyNameSplit (NONMATCHING 5: the game has eax = text, ebx = tag out, edi = resource out, ebp = tag length (stack arg loaded), ours puts the outputs in ebx/ebp and the tag length in edi; tried the (pRes, pTag) parameter order (6); the call in 0x21DBD0 then differs too (ours passes the tag out on the stack); suspect: a parameter order that gives the three pointers the first three registers; best score 5) (static, register conv: eax = text, ebx = tag out, edi = resource out; "tag/resource" copied into the two outputs; the resource copy starts at the cut, so it is empty)
-static void BuddyNameSplit(const char *pSrc, char *pTag, char *pRes, int iTagLen, int iResLen)
+// FUNCTION: 0x0021CAF0 _BuddyNameSplit (static: the two lengths FIRST in the parameter list (stack), the three pointers last take the registers (ea13b); register conv: eax = text, ebx = tag out, edi = resource out; "tag/resource" copied into the two outputs; the resource copy starts at the cut, so it is empty)
+static void BuddyNameSplit(int iTagLen, int iResLen, const char *pSrc, char *pTag, char *pRes)
 {
     char aBuf[0x100];
     char *pSlash;
@@ -1384,7 +1384,7 @@ static void BuddyNameSplit(const char *pSrc, char *pTag, char *pRes, int iTagLen
     }
 }
 
-// FUNCTION: 0x0021DBD0 _BuddyClientAddReply (NONMATCHING 15: only the BuddyNameSplit call set-up differs (register/stack parameter assignment of the 0x21CAF0 helper); tried single exit with iResult, loop bound i <= 20 (unroll by 3 as the game); suspect: the helper's parameter order; best score 15) (a handler: reply with ID 3 to BuddyClientAdd; stores the user into the first free name slot)
+// FUNCTION: 0x0021DBD0 _BuddyClientAddReply (a handler: reply with ID 3 to BuddyClientAdd; stores the user into the first free name slot)
 int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev)
 {
     char aText[0x64];
@@ -1422,13 +1422,82 @@ int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev)
         {
             strncpy(pClient->aNames[i], aText, 0x11);
             TagFieldGetString(TagFieldFind(ev.pRec, "RSRC"), aText, 0x64, "");
-            BuddyNameSplit(aText, pClient->aNames[i] + 0x11, pClient->aNames[i] + 0x16, 4, 0x10);
+            BuddyNameSplit(4, 0x10, aText, pClient->aNames[i] + 0x11, pClient->aNames[i] + 0x16);
         }
     }
     return iResult;
 }
 
-// FUNCTION: 0x0021E3A0 _BuddyClientSendIdle (NONMATCHING 9: the deadline handler 0x21D0E0 is called with the client left in ESI, ours passes it as a stack argument; 0x21D0E0 is not written (it needs 0x21CCF0-sized callers); suspect: the esi register convention of 0x21D0E0; best score 9) (presence update: RSRC / SHOW text, deadline, Xbox start/reset on the mode change; the deadline handler 0x21D0E0 takes the client in ESI in the game)
+// FUNCTION: 0x0021DF60 _BuddyClientRosterOpen (opens the roster: creates the lists on first use, then asks the server for the three lists, B (blocked), I and Y; returns the list)
+struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEventT pCallback, void *pUser)
+{
+    char aRec[0x100];
+
+    if (pClient->pList == 0)
+    {
+        pClient->pRosterCb = pCallback;
+        pClient->pRosterUser = pUser;
+        BuddyClientInitLists(pClient);
+        aRec[0] = 0;
+        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+        TagFieldSetNumber(aRec, 0x100, "ID", 4);
+        ProtoAriesSend(pClient->pAries, 'EPGT', 0, aRec, -1);
+        *(int *)(pClient->aUnkCF7 + 1) = 0;     // +0xCF8
+        aRec[0] = 0;
+        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, 0x100, "LIST", "B");
+        TagFieldSetString(aRec, 0x100, "PRES", "Y");
+        TagFieldSetString(aRec, 0x100, "PEND", "Y");
+        TagFieldSetNumber(aRec, 0x100, "ID", 1);
+        ProtoAriesSend(pClient->pAries, 'RGET', 0, aRec, -1);
+        aRec[0] = 0;
+        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, 0x100, "LIST", "I");
+        TagFieldSetString(aRec, 0x100, "PRES", "Y");
+        TagFieldSetString(aRec, 0x100, "PEND", "Y");
+        TagFieldSetNumber(aRec, 0x100, "ID", 2);
+        ProtoAriesSend(pClient->pAries, 'RGET', 0, aRec, -1);
+        LobbyListSetMode(pClient->pList, 1);
+    }
+    return pClient->pList;
+}
+
+// FUNCTION: 0x0021D0E0 _BuddyClientSendPresence
+// Static helper (the client in ESI): builds the presence record and sends it as 'PSET', then clears the deadline.
+static void BuddyClientSendPresence(BuddyClientT *pClient)
+{
+    char aRec[0x200];
+    unsigned char aDisk[8];
+
+    TagFieldSetNumber(pClient->aLocale, 0x100, "EX", pClient->iPresence);
+    if (pClient->iSku != 0)
+    {
+        TagFieldSetToken(pClient->aLocale, 0x100, "P", pClient->iSku);
+    }
+    TagFieldCopyStr(aRec, 0x200, pClient->aText454);
+    if (pClient->aLocale[0] != 0)
+    {
+        TagFieldSetString(aRec, 0x200, "STAT", pClient->aLocale);
+    }
+    if (pClient->aName[0] != 0)
+    {
+        TagFieldSetString(aRec, 0x200, "PROD", pClient->aName);
+    }
+    if (pClient->aUnk3D4[0] != 0)
+    {
+        TagFieldSetString(aRec, 0x200, "EXTR", pClient->aUnk3D4);
+    }
+    NetConnStatus('xkid', aDisk, 8);
+    TagFieldSetHex(aRec, 0x200, "SESS", aDisk, 8);
+    if (*(int *)pClient->aUnk4D4 != 0)
+    {
+        TagFieldSetString(aRec, 0x200, "ATTR", "J");
+    }
+    ProtoAriesSend(pClient->pAries, 'PSET', 0, aRec, -1);
+    pClient->uUnk4DC = 0;
+}
+
+// FUNCTION: 0x0021E3A0 _BuddyClientSendIdle (presence update: RSRC / SHOW text, deadline, Xbox start/reset on the mode change; the deadline handler 0x21D0E0 takes the client in ESI in the game)
 int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay)
 {
     unsigned int uNow = NetConnElapsed(pClient->pAries);
@@ -1464,7 +1533,7 @@ int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int 
     }
     if (uNow >= pClient->uUnk4DC)
     {
-        BuddyClientFn21D0E0(pClient);
+        BuddyClientSendPresence(pClient);
     }
     return 0;
 }

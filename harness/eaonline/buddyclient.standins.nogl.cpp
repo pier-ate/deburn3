@@ -115,7 +115,10 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
 char *strncpy(char *pDst, const char *pSrc, unsigned int uLen) { g_eaSink += (int)(long)pDst + (int)(long)pSrc + (int)uLen + 68; return pDst; }   // 0x243880
 int BuddyXboxStartTail(void *pXbox) { g_eaSink += (int)(long)pXbox + 69; return g_eaSink; }                      // 0x225AB0
 int BuddyXboxReset(void *pXbox) { g_eaSink += (int)(long)pXbox + 70; return g_eaSink; }                          // 0x225AC0
-void BuddyClientFn21D0E0(BuddyClientT *pClient) { g_eaSink += (int)(long)pClient + 71; }                         // 0x21D0E0
+int LobbyListSetMode(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 74; return g_eaSink; }   // 0x21C2F0
+int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize) { g_eaSink += (int)uSelect + (int)(long)pBuf + iBufSize + 71; return g_eaSink; }   // 0x2155A0
+int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iToken + 72; return g_eaSink; }   // 0x2138E0
+int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pData + iDataLen + 73; return g_eaSink; }   // 0x213AB0
 void BuddyLookupResolve(void *pLookup) { g_eaSink += (int)(long)pLookup + 65; }                                  // 0x220FC0
 int __stdcall XnetFn3398C9(void) { g_eaSink += 66; return g_eaSink; }                                            // 0x3398C9
 int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle)                                       // 0x3392D6
