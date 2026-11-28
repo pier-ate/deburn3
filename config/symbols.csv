@@ -6426,3 +6426,6 @@ address,name,kind,convention,confidence,source,notes
 0x0021EBD0,BuddyClientConnect,func,cdecl,likely,ea14e,"(client, host ('*' = secure), port, timeout s, user, resource, event cb, user): 'AUTH' login record, host lookup, state 1"
 0x0021DB40,BuddyClientFn21DB40,func,cdecl,likely,ea17e,BuddyXbox notify callback (BuddyXboxNotifyT): sends the text as an 'MLST' record with RSRC (client +0x6B0) and USER
 0x00213230,TagFieldDecode7,func,custom(eax=pSrc;ebx=pDst;stack iCount),high,ea16e,EA online SDK (non-/GL) static; 7-bit packed '^' value decoder; callers TagFieldGetListItem 0x213EC0 / TagFieldGetHex 0x2141D0
+0x00224400,SslUpdate,func,cdecl,high,ea19e,EA online SDK (non-/GL) ProtoSSL: socket pump + SSL2 client handshake state machine (states 1-3 connect, 10-16 handshake); callers ProtoHttpUpdate 0x2190F4 / ProtoAries 0x221800 0x2218DD
+0x00223500,SslCertVerify,func,cdecl,likely,ea19e,EA online SDK ProtoSSL: parses / verifies the SERVER-HELLO certificate into SslRecT::Cert (+0x81F4); (pSsl, pCert, pData, iLen) < 0 = rejected; not written
+0x00370C68,s_aSslCipher,data,,high,ea19e,"EA online SDK ProtoSSL: the CLIENT-HELLO cipher spec {01 00 80} (SSL_CK_RC4_128_WITH_MD5), 3 bytes"

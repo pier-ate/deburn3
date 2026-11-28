@@ -100,7 +100,34 @@ int SocketTextToAddr(void *pAddr, const char *pText)                            
     *(int *)pAddr = 4;
     return s_iSink;
 }
-extern const char g_lobbyRequestData[] = "request";                                         // 0x3830E0
+int BuddySockConnect(int iSock, const void *pAddr, int iAddrLen)                    // 0x220A40
+{
+    s_iSink += iSock + (int)pAddr + iAddrLen + 17;
+    return s_iSink;
+}
+struct SslT;
+struct SslCertT;
+int SslCertVerify(struct SslT *pSsl, struct SslCertT *pCert, const unsigned char *pData, int iLen)   // 0x223500
+{
+    s_iSink += (int)pSsl + (int)pCert + (int)pData + iLen + 18;
+    return s_iSink;
+}
+void EaRsaSetKey(EaRsaT *pRsa, const unsigned char *pMod, int iModLen, const unsigned char *pExp, int iExpLen) // 0x2275A0
+{
+    s_iSink += (int)pRsa + (int)pMod + iModLen + (int)pExp + iExpLen + 19;
+    pRsa->aBlock[0] = 5;
+}
+void EaRsaPad(EaRsaT *pRsa, const unsigned char *pData, int iLen)                   // 0x227600
+{
+    s_iSink += (int)pRsa + (int)pData + iLen + 20;
+    pRsa->aBlock[1] = 6;
+}
+void EaRsaPublic(EaRsaT *pRsa)                                                       // 0x2276C0
+{
+    s_iSink += (int)pRsa + 21;
+    pRsa->aBlock[2] = 7;
+}
+extern const char g_lobbyRequestData[] = "request";                                        // 0x3830E0
 
 typedef struct SslOidT { int iId; int iLen; unsigned char aData[16]; } SslOidT;
 extern const SslOidT g_aSslOid[] = {                                                 // 0x370B78

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 181 sections, 557 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 182 sections, 561 KB
 
 | # | Section | File |
 |---|---|---|
@@ -607,6 +607,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 589 | ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention | this file |
 | 590 | ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default | this file |
 | 591 | ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local | this file |
+| 592 | ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6746,5 +6747,40 @@ Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield
 in registers. A scratch caller with three 0x224400-style sites (buffer copy, then the call) did not change it, so the
 missing caller 0x224400 (0x6C0 bytes, unwritten) is not shown to be the cause; what limits VC's register count for a
 static is still unknown. Pure register homes: SslOidFind 0x2234B0 (18), NetMd5Digest 0x21C440 (11),
-SocketLookupPoll 0x214910 (10).
+SocketLookupPoll 0x214910 (10). (ea19e answered the SslRecBuild question: see the next section.)
+
+## ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields
+
+Batch ea19e (2026-11-28, docs/research/batches/ea19e.md), src/eaonline/protossl.cpp (plain `/O2 /Ob1`): SslUpdate
+0x224400 written (0x6C0 bytes, scored 7), SslSend 0x224AC0 77 -> 1, SslRecBuild 0x223070 229 -> 162; tuscore --cmp 0 lost.
+
+- **Which parameters of a static arrive in registers is decided by the static's own code, not by its callers.** VC
+  gives a register to a parameter whose value its allocator would have put in a register at entry anyway; a
+  parameter that it reads from the stack slot (or whose first use is a callee-saved register pushed later) stays on
+  the stack. SslRecBuild (pSsl, pData, iLen): with two early `return -1;`s (or `goto fail`, or nested ifs followed by
+  `return -1;`) ours passed pSsl in ECX and pData in EDX (its body copied EDX into ESI for the memcpy); written as
+  `if (iLen < 1 || iLen > 0x3E80) { iResult = -1; } else { ..; iResult = 0; } return iResult;` the body loads pData
+  straight into ESI and ours takes pData / iLen on the stack as the game does (229 -> 162; `int iResult = -1;` with
+  `iResult = 0;` in the block also gives the stack params, 176, but adds an `or ecx,-1` the game lacks). Writing the
+  missing caller 0x224400 changed nothing about the convention (ea16e's scratch-caller result agrees). So when a
+  static's convention differs, fix the static's body first: which value its entry block keeps where.
+  Still open: pSsl arrives in EAX in the game and in ECX in ours, because ours keeps iLen's entry copy in EAX (the game
+  uses ECX for it, the memcpy count, and reloads iLen from its slot after the copy).
+- **A store into an address-taken local array reloads `p->field` only if the array escapes.** The game's CLIENT-HELLO /
+  CLIENT-MASTER-KEY builders in 0x224400 re-read `pRec->iIdLen` / `pRec->Cert.iModLen` after every byte store into the
+  message buffer (`sar eax,8` from one load, `mov cl,byte [ebx+..]` from another, the `rep movs` count from a third);
+  a plain `unsigned char aMsg[0x400]` (only passed to the static SslRecBuild, whose body VC knows) let VC CSE the
+  field (144). Putting the buffer and the RSA state, whose address goes to the extern EaRsaSetKey / EaRsaPad /
+  EaRsaPublic, in one struct local (`struct { unsigned char aMsg[0x400]; EaRsaT Rsa; } Work;`, the game's frame has
+  them adjacent: aMsg L+0x64, Rsa L+0x464) makes the stores alias and gives the game's reloads (144 -> 97). A pointer
+  copy `pMsg = aMsg` does not (VC propagates it).
+- **A call result that becomes the return value goes through the result local.** SslSend: `iResult =
+  SslRecBuild(..); if (iResult >= 0) iResult = iLen;` keeps the result in EAX and hoists pRec into EBP as in the game
+  (77 -> 1); `if (SslRecBuild(..) >= 0) iResult = iLen;` put iResult in EBX and sank the pRec load.
+- **Memset + byte stores order.** The CLIENT-HELLO header is `memset(aMsg, 0, 10)`, the explicit byte stores, then
+  the 3-byte cipher `memcpy`; with the memcpy before the stores the cipher's last byte came out ahead of the zero
+  stores (74 -> 69).
+- **Stack slots of spilled scalars.** Three header lengths read off the SERVER-HELLO (cipher L+0, connection id L+4,
+  certificate L+8 in the game) came out cert L+4 / conn L+8 in ours with any declaration or statement order (w6a: a
+  count or last-use difference in the source, not found).
 

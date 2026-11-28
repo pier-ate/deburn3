@@ -1,9 +1,9 @@
 // EA online SDK: ProtoSSL, the SSL-like secure socket layer of the DirtySock family (ea7b).
 // .text 0x222EB0-0x224CA0 (config/tu_split_eaonline.csv). Non-/GL C (tools/srcsets.py).
 // Done: the random byte source, the hash wrappers, the socket object create / destroy / reset / accept.
-// Not done: 0x223070 (record build), 0x223240 (record read), 0x223440 / 0x2233D0 (static helpers of 0x223500),
-// 0x223500 (root certificate data + verification), 0x224240 / 0x2243E0 / 0x224400 (connect / listen), 0x224AC0 (send),
-// 0x224B40 (receive), 0x224C50.
+// Written, not matching: 0x223070 (record build), 0x223240 (record read), 0x2234B0, 0x224400 (SslUpdate, ea19e),
+// 0x224AC0 (send). Not done: 0x223440 / 0x2233D0 (static helpers of 0x223500), 0x223500 (root certificate data +
+// verification).
 #ifndef EAONLINE_PROTOSSL_H
 #define EAONLINE_PROTOSSL_H
 
@@ -17,9 +17,21 @@ struct SslObjT;
 
 typedef struct SslObjT
 {
-    void *pad[3];
+    void *pad0;
+    unsigned int uAddr;                         // +0x04 resolved address (0 = lookup failed)
+    int (*pfnDone)(struct SslObjT *pObj);       // +0x08 non-zero once the lookup has finished
     void (*pfnRelease)(struct SslObjT *pObj);   // +0x0C
 } SslObjT;
+
+// server certificate key, filled by 0x223500 from the SERVER-HELLO certificate (ea19e)
+typedef struct SslCertT
+{
+    unsigned char aPad[0x3B8];      // +0x000 (not read by the written code)
+    int iModLen;                    // +0x3B8 RSA modulus length in bytes
+    unsigned char aMod[0x84];       // +0x3BC
+    int iExpLen;                    // +0x440 RSA exponent length in bytes
+    unsigned char aExp[0x84];       // +0x444
+} SslCertT;                         // 0x4C8 bytes
 
 typedef struct SslRecT
 {
@@ -33,16 +45,20 @@ typedef struct SslRecT
     unsigned char aIn[0x4000];      // +0x4018
     int iSeqIn;                     // +0x8018 incoming record counter
     unsigned char *pRdBuf;          // +0x801C payload of the parsed record (0x223240)
-    unsigned char aPad1[4];         // +0x8020
-    int iRdState;                   // +0x8024
-    unsigned char aPad2[0x80];      // +0x8028
+    unsigned char aCipher[4];       // +0x8020 cipher spec the server chose (3 bytes; [2] = key bits)
+    int iKeyLen;                    // +0x8024 master key length in bytes (aCipher[2] >> 3)
+    unsigned char aMaster[0x80];    // +0x8028 master key (random)
     int iMacLen;                    // +0x80A8
     unsigned char aMacSecret[0x80]; // +0x80AC
     int iCipherLen;                 // +0x812C
     unsigned char aCipherKey[0x80]; // +0x8130
     int iBlockLen;                  // +0x81B0 cipher block size (0 = stream)
     int iIdLen;                     // +0x81B4
-    unsigned char aId[0x504];       // +0x81B8
+    unsigned char aId[0x10];        // +0x81B8 challenge ("0123456789:;<=>?")
+    unsigned char aPad3[8];         // +0x81C8
+    int iConnIdLen;                 // +0x81D0 connection id from SERVER-HELLO
+    unsigned char aConnId[0x20];    // +0x81D4
+    SslCertT Cert;                  // +0x81F4
     EaArc4T aStream;                // +0x86BC incoming cipher state
     EaArc4T aStreamOut;             // +0x87BE outgoing cipher state
 } SslRecT;                          // 0x88C0 bytes
@@ -68,6 +84,8 @@ SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen); //
 int  SslOidFind(const unsigned char *pData, int iLen);                       // 0x2234B0 (ea14a: id of the OID table entry the data starts with)
 int  SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, int iPort);   // 0x224240 (ea14a)
 int  SslDisconnect(SslT *pSsl);                                              // 0x2243E0 (ea14a)
+void SslUpdate(SslT *pSsl);                                                  // 0x224400 (ea19e: connect / handshake / record pump)
+int  SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int iLen);  // 0x223500 (not done; < 0 = rejected)
 int  SslSend(SslT *pSsl, const char *pData, int iLen);                       // 0x224AC0 (ea14a)
 int  SslRecv(SslT *pSsl, char *pBuf, int iLen);                              // 0x224B40 (ea14a)
 int  SslControl(SslT *pSsl, int iSelect, int iValue, void *pValue);          // 0x224C50 (ea14a)
