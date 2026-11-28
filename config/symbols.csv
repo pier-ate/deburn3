@@ -6324,3 +6324,23 @@ address,name,kind,convention,confidence,source,notes
 0x001D19FD,CrtCloseHandle,func,stdcall,likely,ea7a,(handle)
 0x0031AA8B,XOnlineTaskClose,func,stdcall,likely,ea6c,"XONLINE wrapper (mov ecx,[0x41CC7C]; jmp 0x31B4ED); closes the task handle of dirtynetxbox lookups (+0x54), NetConn and the EaDns list (ea7a); was XNetDnsRelease / XNetCloseSocket"
 0x00339323,XNetDnsRelease,func,stdcall,likely,ea6c,XDK; releases the XNetDnsLookup 0x339307 block (ea7a); netconnxbox called it XNetFreeBuffer
+0x002256C0,BuddyXboxLog,func,custom,likely,ea8a,"static; esi = BuddyXboxT *, stack fmt + varargs: vsprintf into a 0x1000 buffer, pLog(pLogUser, text)"
+0x00225710,BuddyXboxFind,func,cdecl,likely,ea8a,"(BuddyXboxListT *, name): friend record by gamertag (stricmp) or NULL; record stride 0x56"
+0x00225760,BuddyXboxPoll,func,cdecl,likely,ea8a,"(pX, user, hTask, hFriends, list): XOnlineTaskContinue both tasks; on 0x1500F1 reads the friends; 0 done / -1 / -2"
+0x00225830,BuddyXboxNotify,func,cdecl,likely,ea8a,"(pX, count (<= 25), list, events): calls pHook for changed friends online in this title"
+0x002258E0,BuddyXboxClose,func,cdecl,likely,ea8a,"(pX): finishes the presence enumeration; formats the xuids as %I64x, and calls pNotify"
+0x00225980,BuddyXboxStop,func,cdecl,likely,ea8a,(pX): cancels and closes the XOnline task handles
+0x002259F0,BuddyXboxStart,func,cdecl,likely,ea8a,(pX): starts the friends tasks and the presence enumeration
+0x00225A80,BuddyXboxSetup,func,cdecl,likely,ea8a,"(pX, unused, callback, user): stores them at +0x4630/+0x462C then BuddyXboxStart"
+0x00225AB0,BuddyXboxStartTail,func,cdecl,likely,ea8a,tail jump to BuddyXboxStart
+0x00225AC0,BuddyXboxReset,func,cdecl,likely,ea8a,"(pX): BuddyXboxStop, clears both friends lists, state = 1"
+0x00225B00,BuddyXboxSetNotify,func,cdecl,likely,ea8a,"(pX, fn, user) -> +0x4644/+0x4648"
+0x00225B20,BuddyXboxNew,func,cdecl,likely,ea8a,"(alloc, free): zeroed 0x55FC object"
+0x00225B60,BuddyXboxDelete,func,cdecl,likely,ea8a,(pX): pFree(pX) (tail jump)
+0x00225B80,BuddyXboxRequest,func,cdecl,likely,ea8a,"(pX, name): XOnline friend request by gamertag, runs the task to completion"
+0x00225BD0,BuddyXboxSetCb,func,cdecl,likely,ea8a,"(pX, name, action char): friends operation D/R/V remove, E/J answer, I request, M; name of buddyclient.cpp"
+0x00225D20,BuddyXboxCommand,func,cdecl,likely,ea8a,"(pX, name, action char): game invitation operations E/I/J/N/R/V (EA::CrossGame notification)"
+0x00225F10,BuddyXboxGetName,func,cdecl,likely,ea8a,"(pX, index, unused, size, out): narrows a wide name from XOnline into out"
+0x00225FB0,BuddyXboxSetHook,func,cdecl,likely,ea8a,"(pX, fn, user) -> +0x463C/+0x4640"
+0x00226240,BuddyXboxUpdate,func,cdecl,likely,ea8a,"(pX): polls the friends list, swaps lists, diffs (0x225FD0), closes the enumeration"
+0x00225FD0,BuddyXboxDiff,func,cdecl,likely,ea8a,"(pX, newList, oldList, out): compares two friends lists (not decompiled, 622 bytes)"

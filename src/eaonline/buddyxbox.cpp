@@ -1,0 +1,410 @@
+// EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client (.text 0x2256C0-0x2262E0,
+// config/tu_split_eaonline.csv ea20). Non-/GL C (tools/srcsets.py). ea8a.
+// It keeps two snapshots of the friends list (aList[iCur] is the current one), polls the XOnline friends enumeration
+// tasks, and forwards presence changes through pHook / pNotify. The Xbox-only parts are the XOnline* imports.
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include "eaonline/buddyxbox.h"
+
+#define XONLINETASK_S_SUCCESS       0x1500F0
+#define XONLINETASK_S_RESULTS_AVAIL 0x1500F1
+
+extern "C" {
+
+// FUNCTION: 0x002256C0 _BuddyXboxLog
+// static: the object arrives in ESI (ea3e)
+static void BuddyXboxLog(BuddyXboxT *pX, const char *pFmt, ...)
+{
+    char acBuf[0x1000];
+    va_list args;
+
+    va_start(args, pFmt);
+    vsprintf(acBuf, pFmt, args);
+    va_end(args);
+    if (pX->pLog)
+        pX->pLog(pX->pLogUser, acBuf);
+}
+
+// FUNCTION: 0x00225710 _BuddyXboxFind
+BuddyXboxFriendT *BuddyXboxFind(BuddyXboxListT *pList, const char *pName)
+{
+    int i;
+
+    for (i = 0; i < pList->iCount; i++)
+    {
+        if (_stricmp(pList->aFriend[i].szName, pName) == 0)
+            return &pList->aFriend[i];
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00225760 _BuddyXboxPoll
+int BuddyXboxPoll(BuddyXboxT *pX, int iUser, int hTask, int hFriends, BuddyXboxListT *pList)
+{
+    BuddyXboxFriendT *pFriend;
+    int iResult;
+    int i;
+
+    if (hTask && hFriends)
+    {
+        if (XOnlineTaskContinue(hTask) < 0)
+        {
+            BuddyXboxLog(pX, " ERROR: XOnlineTaskContinue(hFriends) returned FAILURE\n");
+            return -1;
+        }
+    }
+    else
+    {
+        return -1;
+    }
+    iResult = XOnlineTaskContinue(hFriends);
+    if (iResult == XONLINETASK_S_RESULTS_AVAIL)
+    {
+        pFriend = pList->aFriend;
+        pList->iCount = XOnlineFriendsGetLatest(iUser, BUDDYXBOX_MAX_FRIENDS, pFriend);
+        BuddyXboxLog(pX, " **** ENUM COUNT *** %d \n", pList->iCount);
+        for (i = 0; i < pList->iCount; i++, pFriend++)
+        {
+            BuddyXboxLog(pX, "**** %s %x tid:%x xuid:%I64u  $%016I64x \n", pFriend->szName, pFriend->dwState,
+                         pFriend->dwTitleId, pFriend->qwXuid, pFriend->qwXuid);
+        }
+        BuddyXboxLog(pX, " **** ENUM\n");
+        return 0;
+    }
+    return (iResult != XONLINETASK_S_SUCCESS) ? -1 : -2;
+}
+
+// FUNCTION: 0x00225830 _BuddyXboxNotify
+void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXboxEventT *pEvents)
+{
+    int i;
+
+    if (iCount > 25)
+        iCount = 25;
+    for (i = 0; i < iCount; i++)
+    {
+        BuddyXboxEventT *pEvent = &pEvents[i];
+        BuddyXboxFriendT *pFriend;
+
+        if (pEvent->iType == 'C' && (pEvent->uFlags & 1))
+        {
+            pFriend = BuddyXboxFind(pList, pEvent->szName);
+            if (pFriend && (pFriend->dwState & 0x10000000) && (pFriend->dwState & 0x4000000) && (pFriend->dwState & 1)
+                && XOnlineFn31AADC(pFriend->dwTitleId) && pX->pHook)
+            {
+                pX->pHook(pX, pFriend->szName, 1, pFriend->dwState, pFriend->dwTitleId, pX->pHookUser);
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x002258E0 _BuddyXboxClose (NONMATCHING register swap only: the game keeps iLen (zero) in EBP and i in EBX, ours the reverse, and stores acBuf[0] from BL; tried: iLen/i declaration order and scope, init at the top vs in the block, `i = 0` before the close call, permuter 240 s (best 11, mangled variants only); best score about 9)
+// finishes the presence enumeration: formats the xuids as "%I64x," and hands the text to pNotify
+void BuddyXboxClose(BuddyXboxT *pX)
+{
+    char acBuf[0xFA0];
+    int iLen;
+
+    if (pX->hEnum && XOnlineTaskContinue(pX->hEnum))
+    {
+        unsigned int i;
+
+        iLen = 0;
+        XOnlineTaskClose(pX->hEnum);
+        pX->hEnum = 0;
+        acBuf[0] = 0;
+        for (i = 0; i < (unsigned int)pX->iEnumCount; i++)
+        {
+            if (iLen >= 0xF8C)
+                break;
+            iLen += sprintf(&acBuf[iLen], "%I64x,", pX->aEnum[i].qwXuid);
+        }
+        if (pX->pNotify)
+            pX->pNotify(pX, acBuf, pX->pNotifyUser);
+    }
+}
+
+// FUNCTION: 0x00225980 _BuddyXboxStop
+int BuddyXboxStop(BuddyXboxT *pX)
+{
+    int iResult;
+
+    if (pX->hTask10)
+    {
+        XOnlineFn31AB59(pX->hTask10);
+        do
+        {
+            iResult = XOnlineTaskContinue(pX->hTask10);
+            XOnlineTaskContinue(pX->hTask0C);
+        } while (iResult == 0);
+        XOnlineTaskClose(pX->hTask10);
+        pX->hTask10 = 0;
+    }
+    if (pX->hTask0C)
+    {
+        XOnlineTaskClose(pX->hTask0C);
+        pX->hTask0C = 0;
+    }
+    if (pX->hTask55F8)
+    {
+        XOnlineTaskClose(pX->hTask55F8);
+        pX->hTask55F8 = 0;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x002259F0 _BuddyXboxStart
+int BuddyXboxStart(BuddyXboxT *pX)
+{
+    if (pX && (XOnlineFn31AB43(0, &pX->hTask0C) < 0 || (pX->hTask10 == 0 && XOnlineFn31AB4E(0, 0, &pX->hTask10) < 0)))
+    {
+        BuddyXboxLog(pX, " ERROR: XOnlineFriendsStartup returned FAILURE\n");
+        return -1;
+    }
+    pX->iEnumCount = -1;
+    if (XOnlineFn31ABFE(0, BUDDYXBOX_MAX_ENUM, 0, &pX->hEnum, pX->aEnum, &pX->iEnumCount) < 0)
+        pX->hEnum = 0;
+    BuddyXboxClose(pX);
+    return 0;
+}
+
+// FUNCTION: 0x00225A80 _BuddyXboxSetup
+int BuddyXboxSetup(BuddyXboxT *pX, int iUnused, void *pCallback, void *pUser)
+{
+    int iResult = -1;
+
+    if (pX)
+    {
+        pX->pCallback4630 = pCallback;
+        pX->pUser462C = pUser;
+        iResult = BuddyXboxStart(pX);
+    }
+    return iResult;
+}
+
+// FUNCTION: 0x00225AB0 _BuddyXboxStartTail
+int BuddyXboxStartTail(BuddyXboxT *pX)
+{
+    return BuddyXboxStart(pX);
+}
+
+// FUNCTION: 0x00225AC0 _BuddyXboxReset
+int BuddyXboxReset(BuddyXboxT *pX)
+{
+    BuddyXboxStop(pX);
+    pX->iCur = 0;
+    memset(pX->aList, 0, sizeof(pX->aList));
+    memset(pX->aBuf4354, 0, sizeof(pX->aBuf4354));
+    pX->iState = 1;
+    return 0;
+}
+
+// FUNCTION: 0x00225B00 _BuddyXboxSetNotify
+void BuddyXboxSetNotify(BuddyXboxT *pX, BuddyXboxNotifyT *pNotify, void *pUser)
+{
+    pX->pNotify = pNotify;
+    pX->pNotifyUser = pUser;
+}
+
+// FUNCTION: 0x00225B20 _BuddyXboxNew
+BuddyXboxT *BuddyXboxNew(void *(*pAlloc)(int), void (*pFree)(void *))
+{
+    BuddyXboxT *pX;
+
+    if (!pAlloc || !pFree)
+        return 0;
+    pX = (BuddyXboxT *)pAlloc(sizeof(BuddyXboxT));
+    memset(pX, 0, sizeof(BuddyXboxT));
+    pX->pAlloc = pAlloc;
+    pX->pFree = pFree;
+    return pX;
+}
+
+// FUNCTION: 0x00225B60 _BuddyXboxDelete
+void BuddyXboxDelete(BuddyXboxT *pX)
+{
+    if (pX && pX->pFree)
+        pX->pFree(pX);
+}
+
+// FUNCTION: 0x00225B80 _BuddyXboxRequest
+int BuddyXboxRequest(BuddyXboxT *pX, const char *pName)
+{
+    int hTask;
+    int iResult;
+
+    iResult = XOnlineFn31AB85(0, pName, 0, &hTask);
+    if (iResult == 0)
+    {
+        iResult = XOnlineTaskContinue(hTask);
+        while (iResult != XONLINETASK_S_SUCCESS && iResult >= 0)
+            iResult = XOnlineTaskContinue(hTask);
+    }
+    if (iResult == (int)0x80152007 || iResult == XONLINETASK_S_SUCCESS)
+        iResult = 0;
+    return iResult;
+}
+
+// FUNCTION: 0x00225BD0 _BuddyXboxSetCb
+// one friends operation on the other list's record for pName: 'D' / 'R' / 'V' remove, 'E' / 'J' answer, 'I' request, 'M'
+int BuddyXboxSetCb(BuddyXboxT *pX, const char *pName, int iAction)
+{
+    BuddyXboxFriendT *pFriend;
+    int iResult = -1;
+    int iCur;
+
+    if (!pX)
+        return -1;
+    iCur = pX->iCur;
+    BuddyXboxLog(pX, " **** DOING Operation On  %d:%c  on:%s: \n", iAction, (char)iAction, pName);
+    pFriend = BuddyXboxFind(&pX->aList[(iCur + 1) % 2], pName);
+    if (!pFriend)
+    {
+        if (iAction == 'D' || iAction == 'R')
+            return 0;
+        if (iAction != 'I')
+            return -1;
+    }
+    switch (iAction)
+    {
+    case 'D':
+    case 'R':
+    case 'V':
+        iResult = XOnlineFriendsRemove(0, pFriend);
+        if (iResult == 0 || iResult == 1)
+            iResult = 0;
+        break;
+    case 'J':
+        iResult = XOnlineFn31ABD2(0, pFriend, 0);
+        break;
+    case 'E':
+        iResult = XOnlineFn31ABD2(0, pFriend, 1);
+        break;
+    case 'I':
+        iResult = BuddyXboxRequest(pX, pName);
+        break;
+    case 'M':
+        iResult = XOnlineFriendsRequest(0, *(BuddyXboxXuidT *)pFriend);
+        break;
+    default:
+        BuddyXboxLog(pX, "\n UNKNOWN ACTION TYPE --- NOT DONE \n");
+        break;
+    }
+    return iResult;
+}
+
+// FUNCTION: 0x00225D20 _BuddyXboxCommand
+// the game invitation side: 'E' / 'J' answer, 'I' invite (announces the "EA::CrossGame" session), 'N', 'R', 'V' revoke
+int BuddyXboxCommand(BuddyXboxT *pX, const char *pName, int iAction)
+{
+    BuddyXboxFriendT *pFriend;
+    BuddyXboxFriendT aCopy;
+    int iResult = -1;
+    int iCur = pX->iCur;
+    char cAction = (char)iAction;
+
+    BuddyXboxLog(pX, " **** DOING Game On  %d:%c  on:%s: \n", iAction, cAction, pName);
+    pFriend = BuddyXboxFind(&pX->aList[(iCur + 1) % 2], pName);
+    if (!pFriend)
+        return -1;
+    switch (iAction)
+    {
+    case 'I':
+        if ((pFriend->dwState & 0x4000000) == 0)
+        {
+            pX->session.ab[0] = 'E';
+            pX->session.ab[1] = 'A';
+            pX->session.ab[2] = 'C';
+            XOnlineNotificationSetState(0, 1, pX->session, 13, "EA::CrossGame");
+            aCopy = *pFriend;
+            iResult = XOnlineFriendsGameInvite(0, pX->session, 1, &aCopy);
+        }
+        break;
+    case 'V':
+        aCopy = *pFriend;
+        iResult = XOnlineFriendsGameInviteRevoke(0, pX->session, 1, &aCopy);
+        break;
+    case 'R':
+        iResult = XOnlineFn31ABDD(0, pFriend, 2);
+        if (iResult == 0 || iResult == 1)
+            iResult = 0;
+        break;
+    case 'J':
+        if ((pFriend->dwState & 0x8000000) > 0)
+            iResult = XOnlineFn31ABDD(0, pFriend, 0);
+        break;
+    case 'E':
+        if ((pFriend->dwState & 0x8000000) > 0)
+            iResult = XOnlineFn31ABDD(0, pFriend, 1);
+        break;
+    case 'N':
+        if ((pFriend->dwState & 0x10) > 0)
+        {
+            iResult = XOnlineFn31ABE8(0, pFriend);
+            if (iResult >= 0)
+                iResult = 0;
+        }
+        break;
+    default:
+        BuddyXboxLog(pX, "\n UNKNOWN ACTION TYPE --- NOT DONE \n");
+        iResult = -2;
+        break;
+    }
+    BuddyXboxLog(pX, "\n *****Did Action %d:%c  status is: %d \n", iAction, cAction, iResult);
+    return iResult;
+}
+
+// FUNCTION: 0x00225F10 _BuddyXboxGetName
+// narrows the wide name the XOnline call returns for iIndex into pOut (iSize bytes)
+int BuddyXboxGetName(BuddyXboxT *pX, int iIndex, void *pUnused, int iSize, char *pOut)
+{
+    unsigned short awName[101];
+    int iResult;
+    int i;
+
+    pOut[0] = 0;
+    if (pX->hTask0C && pX->hTask10 && iIndex > 0)
+    {
+        iResult = XOnlineFn31AB6F(iIndex, 1, 100, awName);
+        for (i = 0; i < lstrlenW(awName) && i < iSize - 1; i++)
+            pOut[i] = (char)awName[i];
+        pOut[i] = 0;
+        return (iResult >= 0) - 1;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x00225FB0 _BuddyXboxSetHook
+void BuddyXboxSetHook(BuddyXboxT *pX, BuddyXboxHookT *pHook, void *pUser)
+{
+    pX->pHook = pHook;
+    pX->pHookUser = pUser;
+}
+
+// FUNCTION: 0x00226240 _BuddyXboxUpdate
+void BuddyXboxUpdate(BuddyXboxT *pX)
+{
+    BuddyXboxListT *pOld;
+    int iResult;
+
+    if (!pX)
+        return;
+    pOld = &pX->aList[pX->iCur];
+    iResult = BuddyXboxPoll(pX, 0, pX->hTask0C, pX->hTask10, pOld);
+    if (iResult == 0)
+    {
+        pX->iCur = (pX->iCur + 1) % 2;
+        BuddyXboxDiff(pX, &pX->aList[pX->iCur], pOld, pX->aBuf4354);
+        pX->iState = 1;
+    }
+    else if (iResult == -2)
+    {
+        BuddyXboxStop(pX);
+    }
+    if (pX->hTask55F8)
+        XOnlineTaskContinue(pX->hTask55F8);
+    BuddyXboxClose(pX);
+}
+
+}   // extern "C"
