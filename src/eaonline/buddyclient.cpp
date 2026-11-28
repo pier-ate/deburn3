@@ -1574,7 +1574,9 @@ int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int 
     return 0;
 }
 
-// FUNCTION: 0x00221050 _BuddyLookupCreate (NONMATCHING 13: the failure exit of the dotted-quad parse stores status -2 / address 0 after the pops in the game, ours before them; tried a break + store after the loop (18); suspect: a tail shared with another return; best score 13) (name or dotted quad, timeout ms -> lookup object; 0 for a negative timeout or a failed start)
+// FUNCTION: 0x00221050 _BuddyLookupCreate (name or dotted quad, timeout ms -> lookup object; 0 for a negative timeout or a failed start)
+// ea24e: the failed-start cleanup is the then-arm of `!= 0` with the final `return pLookup;` last: that return shares
+// the parse's success tail, so the parse failure keeps its own tail with the stores after the pops (13 -> MATCH).
 BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout)
 {
     BuddyLookupT *pLookup;
@@ -1633,17 +1635,17 @@ BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout)
     pLookup->aName[0x3F] = 0;
     pLookup->iTask = XnetFn3398C9();
     pLookup->pHandle = 0;
-    if (XnetFn3392D6(pLookup->aName, pLookup->iTask, &pLookup->pHandle) == 0)
+    if (XnetFn3392D6(pLookup->aName, pLookup->iTask, &pLookup->pHandle) != 0)
     {
-        return pLookup;
+        if (pLookup->pHandle != 0)
+        {
+            XnetFn3392ED(pLookup->pHandle);
+        }
+        XnetFn3398D6(pLookup->iTask);
+        OnlineFree(pLookup);
+        return 0;
     }
-    if (pLookup->pHandle != 0)
-    {
-        XnetFn3392ED(pLookup->pHandle);
-    }
-    XnetFn3398D6(pLookup->iTask);
-    OnlineFree(pLookup);
-    return 0;
+    return pLookup;
 }
 
 // ---- ea14e: the presence / roster handlers, the connect call and the update pump ----
@@ -2044,7 +2046,10 @@ void BuddyClientOnPresence(BuddyClientT *pClient, BuddyEventT ev)
     }
 }
 
-// FUNCTION: 0x0021E6E0 _BuddyClientOnRoster (NONMATCHING 56: the game keeps a zero result in ESI from the top (`xor esi, esi` ... `mov eax, esi`) and ev.pRec in EDI, ours folds the constant and keeps ev.pRec in ESI; tried int iResult = 0 returned on both exits; suspect: a result variable the original assigns on a path we lack; best score 56) (a handler: (client, event by value))
+// FUNCTION: 0x0021E6E0 _BuddyClientOnRoster (a handler: (client, event by value))
+// ea24e: one `return iResult;` at the end with `iResult = -2;` assigned on the failure path (the 'D' change an if/else
+// arm, not an early return): iResult then has two values, so VC keeps the 0 in ESI from the top (`mov eax,esi`) instead
+// of folding it; the old-flag tests are `(x & m) > 0` (jbe) (56 -> MATCH).
 // 'RNOT': a roster change. CHNG "D" drops the user's list flags; otherwise the ATTR bits are merged in, and for "X" /
 // "A" a user that left the blocked (0x80000) or invited (0x40000) state is marked pending (4). 0, or -2 on failure.
 int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
@@ -2066,33 +2071,35 @@ int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
     if (cChange == 'D')
     {
         BuddyClientClearFlags(pClient, tRec.aName, 0xC0004);
-        return iResult;
     }
-    uAttr = TagFieldGetFlags(TagFieldFind(ev.pRec, "ATTR"), 0);
-    tRec.uFlags |= ((uAttr & 0x100000) << 4) | (uAttr & 0xC0000);
-    if (cChange == 'X' || cChange == 'A')
+    else
     {
-        if (pClient->pTable != 0)
+        uAttr = TagFieldGetFlags(TagFieldFind(ev.pRec, "ATTR"), 0);
+        tRec.uFlags |= ((uAttr & 0x100000) << 4) | (uAttr & 0xC0000);
+        if (cChange == 'X' || cChange == 'A')
         {
-            pNode = EaTableFind(pClient->pTable, tRec.aName);
-            if (pNode != 0)
+            if (pClient->pTable != 0)
             {
-                pOld = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pNode);
-                if (pOld != 0)
+                pNode = EaTableFind(pClient->pTable, tRec.aName);
+                if (pNode != 0)
                 {
-                    if (((pOld->uFlags & 0x80000) && !(tRec.uFlags & 0x80000)) ||
-                        ((pOld->uFlags & 0x40000) && !(tRec.uFlags & 0x40000)))
+                    pOld = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pNode);
+                    if (pOld != 0)
                     {
-                        tRec.uFlags |= 4;
-                        pOld->uFlags &= ~0xC0000;
+                        if (((pOld->uFlags & 0x80000) > 0 && !(tRec.uFlags & 0x80000)) ||
+                            ((pOld->uFlags & 0x40000) > 0 && !(tRec.uFlags & 0x40000)))
+                        {
+                            tRec.uFlags |= 4;
+                            pOld->uFlags &= ~0xC0000;
+                        }
                     }
                 }
             }
         }
-    }
-    if (BuddyClientAddRec(pClient, &tRec) == 0)
-    {
-        return -2;
+        if (BuddyClientAddRec(pClient, &tRec) == 0)
+        {
+            iResult = -2;
+        }
     }
     return iResult;
 }

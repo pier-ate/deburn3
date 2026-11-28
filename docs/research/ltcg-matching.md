@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 185 sections, 572 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 186 sections, 576 KB
 
 | # | Section | File |
 |---|---|---|
@@ -611,6 +611,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 593 | ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer | this file |
 | 594 | ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test | this file |
 | 595 | ea23e: forceinline helpers with calls, void returns, a reused address-taken result, forwarder argument roles | this file |
+| 596 | ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6912,4 +6913,45 @@ Batch ea23e (2026-11-29, docs/research/batches/ea23e.md), src/eaonline (plain `/
 casts, a one-case switch, a volatile table, inline helpers and a 300-s permuter run all keep it in EDX (7).
 ProtoHttpCreate 0x219020 9 and RankQueryMatch 0x21A3C0 20: pure EBX/EBP swaps (pBuf/pSsl, pSlot/apNames).
 LobbyTrackerOnView 0x21B860 51: all 120 orders of the switch arms give 51 or worse.
+
+## ea24e: a result variable with two values stays in a register; a stack slot read in "three uses" is three parameters
+
+Batch ea24e (2026-11-29, docs/research/batches/ea24e.md), src/eaonline (plain `/O2 /Ob1`): buddyapi 70 -> 73 / 76,
+buddyclient 61 -> 63 / 73; 5 new MATCH, 0 lost (tuscore --cmp per TU).
+
+- **A zero (or -1) that the game keeps in a callee-saved register from the top and returns with `mov eax, esi` is a
+  result variable with a second assignment, not a constant.** BuddyClientOnRoster 0x21E6E0 (56; ea14e: "a zero result
+  kept in ESI"): the game's end is `test eax,eax; mov eax,-2; je; mov eax,esi`. `if (AddRec(..) == 0) return -2; return
+  iResult;` folds iResult to 0 (`neg; sbb; and; add`); `if (AddRec(..) == 0) iResult = -2; return iResult;` makes it a
+  two-valued variable, so VC keeps the 0 in ESI from the top (`xor esi,esi` before the first call) -> 21; the early
+  'D' exit then had to join the same return (an if/else arm instead of `return iResult;`, which VC still folded at that
+  use) -> MATCH. VC constant-folds per use: a `return iResult` that only the initial value reaches is a constant even
+  when iResult is assigned elsewhere. Where the game's two values come from separate returns (BuddyApiDropOldest
+  0x212450: -1 in ESI on the early exits, 0 in EBX on the main exit) this form joins them into one register (65) and
+  stays open.
+- **A parameter the game "re-reads from its stack slot" at each use may be a different parameter each time.**
+  BuddyApiPresence 0x2116E0 (26; ea17e: "re-reads iPresence at each of its three uses"): the offsets were arg3 (the
+  `!= -1` test and SetPresence) and arg5 (SendIdle's delay); the source had passed arg5 to all three. The game callers
+  pass (ref, state, m_presence, user, 0). Behaviour bug, 26 -> MATCH. Recompute `[esp+N]` per push depth before
+  calling a reload a register-allocation difference.
+- **A function the callers read EAX from returns a value, even when its name says "clear".** BuddyRosterClearFlags
+  0x2117A0 (12; ea18e's permuter MATCH used a dead `pRec++; pRec--;`): the game keeps `and eax,0x4428C08` before the
+  test because the masked value is returned (callers 0x9565E, 0xBB496, 0x1BE5A5 read it; the SDK header name is
+  BuddyRosterGetFlags). With `return uFlags;` and `pEntry->pRec->uFlags` at both uses (the memory `and`) -> MATCH.
+- **An error arm the game places after the main tail is the else of the success test.** BuddyApiApply 0x211090 (45):
+  `if (iResult == 0) { ..; } else { pApi->iUnk10 = iResult; return 0; }` puts the error store after the MakeEntry tail
+  and shares the `return 0` epilogue with the other exit -> MATCH. BuddyLookupCreate 0x221050 (13): the failed-start
+  cleanup as the then-arm of `if (XnetFn(..) != 0)` with `return pLookup;` last; that return then shares the parse's
+  success tail, and the parse failure keeps its own tail with its stores after the pops -> MATCH.
+- **`static __inline` helpers with calls can stay out of line under /Ob1 in a large caller** (ea23e's rule, again):
+  BuddyApiDropOldest's inlined BuddyRosterFreeMsg copy is `static __forceinline` (a plain `__inline` gave 101
+  instructions with a call); with the block layout (one `if (roster && count > 0)` block, the early exit after it,
+  `if (pBest != 0) { return free; } return -1;`) 116 -> 58.
+
+**Open.** BuddyApiDropOldest 0x212450 58 (the two result registers; a 240-s permuter run reached 31 only with a
+volatile local and dead statements). BuddyApiConnectCb 0x212B00 36 ('bsod' compare; permuter 29 only with an unused
+stack local). BuddyClientInviteReply 0x220460 64: the game loads -3 into EAX before the switch range test and returns
+it from case 2's null exit; `goto done` with `iResult = -3` in the default (both defs -3) is still folded. RecvChat
+0x21CB70 78: the no-'@' USER call is laid out after the tail and cross-jumps into the RSRC call; swapping the arms puts
+it first (worse).
 

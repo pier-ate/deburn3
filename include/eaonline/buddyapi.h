@@ -137,7 +137,7 @@ int BuddyApiUninvite(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, 
 // ea4a
 int BuddyRosterCompare(int iCtxA, int iCtxB, BuddyRecT *pA, BuddyRecT *pB);                  // 0x211B40
 int BuddyApiLookup(BuddyApiT *pApi, const char *pName, int iArg, BuddyApiCallbackT pCb, void *pUser); // 0x211E70
-void BuddyRosterClearFlags(BuddyEntryT *pEntry);                       // 0x2117A0 (game header: BuddyRosterGetFlags)
+unsigned int BuddyRosterClearFlags(BuddyEntryT *pEntry);               // 0x2117A0 (game header: BuddyRosterGetFlags; returns the masked flags)
 void BuddyApiSetDebug(BuddyApiT *pApi, int iLevel, void *pCb);          // 0x2111F0
 int BuddyApiSetMsgCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser);   // 0x211280
 int BuddyApiSetEventCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser); // 0x2112B0
@@ -171,7 +171,7 @@ int BuddyApiSetFlags(BuddyApiT *pApi, const char *pName, unsigned int uMask); //
 void BuddyApiAdd(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser); // 0x211C20
 int BuddyApiNamedRequest(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser); // 0x2129F0
 BuddyEntryT *BuddyApiMakeEntry(BuddyApiT *pApi, BuddyRecT *pRec);       // 0x211020
-int BuddyApiPresence(BuddyApiT *pApi, int iState, int iUnused, int iArg, int iPresence); // 0x2116E0
+int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int iDelay); // 0x2116E0
 void BuddyApiRemoveAll(BuddyApiT *pApi);                                // 0x212A90
 void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark);                // 0x211500
 void BuddyApiReset(BuddyApiT *pApi);                                    // 0x211800
