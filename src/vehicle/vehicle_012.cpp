@@ -93,6 +93,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 float d;
                 if (car) {
                     CVec4 p = car->m_matrix->row[3];
+                    CONV_EXPOSE(p);
                     CVec4 diff = Vec4Sub(p, camPos);
                     d = ResultLengthOf(diff);
                 } else {

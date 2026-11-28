@@ -2632,6 +2632,7 @@ void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4
             float r = (float)fx->rng.Int() * g_breakerRandScale;
             CVec4 q;
             q.v = _mm_add_ps(v0.v, (diff * r).v);
+            CONV_EXPOSE(q);
             // esc219: two statements; in one expression VC factors `x * 0.25f + 0.25f` into
             // `(x + 1) * 0.25f` (fadd 1.0; fmul), the game keeps fmul 0.25; fadd 0.25.
             float s = (float)fx->rng.Int() * g_breakerRandScale * 0.25f;

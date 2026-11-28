@@ -1093,6 +1093,7 @@ int SphereBoxClass(const CAabb *box, const CVec4 *sphere)
     CVec4 aboveBig = above * big;
     below = Vec4Min(below, one);
     CVec4 aboveStep = Vec4Min(aboveBig, one);
+    CONV_EXPOSE(aboveStep);
     CVec4 &belowStep = below;
     CVec4 sum;
     sum.v = _mm_add_ps(_mm_add_ps(_mm_setzero_ps(), _mm_mul_ps(_mm_mul_ps(v2, v2), belowStep.v)),

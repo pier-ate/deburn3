@@ -2347,6 +2347,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                 char *racer = g_racers;
                 do {
                     int key = ((CRacerSlot6 *) racer)->GetSectionKey();
+                    CONV_EXPOSE(key);
                     CTrafficSection *list[3];
                     int count = world->m_data->numSections;
                     for (int k = 0; k < count; k++) {
@@ -2467,6 +2468,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
     CONV_STACK(racer);
     CB3TrafficSystem *world = (CB3TrafficSystem *)view;
     CTrafficPath *path = &g_trafficPaths[span->path];
+    CONV_EXPOSE(path);
     int lo, hi;
     if (span->a <= span->b) {
         lo = span->a;

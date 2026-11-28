@@ -6377,3 +6377,20 @@ score window, `--run k/M` slices by TU), hits.py (rows below the base score), se
    site (0xD659C) already agrees with the current declaration, so that pair is a scheduling tie (argorder.py
    --callee 0xF9240).
 
+## f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28)
+
+Batch reports: docs/research/batches/f43k.md, f43l.md. Scripts: build/agent_f43j/localsweep.py (`--skip-logs`
+skips functions already in the local2 / b3 logs), build/agent_f43l/chk0.sh + chk.sh (tuscore save / progress /
+cmp for one TU).
+
+1. **Kept hits** (the game stores the variable to its own slot and reloads it): f43k 0x146FA0 `k`, 0x1C3DB0
+   `scaled`, 0x1C2D90 `last`, 0x178B80 `n`, 0x2AF10 `changed` (CONV_EXPOSE; CONV_EXPOSE_BYTE did not reproduce the
+   byte slot), 0x2A180 `numPlayers`, 0x3FEE0 `face`, 0x759F0 `score`; f43l 0x1B1F90 `aboveStep` (CVec4 copied
+   dword-wise to its slot, reloaded by movaps), 0x1A3470 `path` (stored once at entry, own slot, register copy
+   stays in EBX), 0x1A28B0 `key`, 0x182920 `q`, 0x18EA50 `p` (CVec4 dword copy, reloaded by movaps).
+2. **Reject a hit** when (a) the function has no frame there (0xCCC90), (b) the slot is a temp pool reused for
+   several values by different statements (0x146530 [esp+0x14]: store / fld / fstp of four values; 0x50F60
+   CVec2 temps; 0x1C23E0), (c) the exposed variable only parks in another variable's slot (0x116E30 `q` for `k`),
+   (d) the game never stores the value (0x128A20 `rb`, 0x49E40 `grow`). The score drop alone is not evidence: a
+   score gain without a game-side store / reload pair is only a coincidence of slot numbers.
+

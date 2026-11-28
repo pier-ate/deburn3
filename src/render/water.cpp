@@ -1120,7 +1120,7 @@ struct CMeshRenderer;
 extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
 void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 
-// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z (NONMATCHING)
+// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z (NONMATCHING f43k 122 -> 91: CONV_EXPOSE(face), the cube-face counter lives in the game's [esp+0x18] (mov eax,[esp+0x18]; inc; cmp 6; mov [esp+0x18],eax at 0x401F1))
 // esc401: 139 -> 122 with a second gm+0x580 local `transIn` for the inlined XGMatrixTranspose input (the
 // game stores the one lea into two slots, [esp+0x34] Multiply out and [esp+0x3c] transpose in); the frame
 // is 0x64 like the game's now. Left: slot order (game view 0x14, face 0x18, eye, probe, faceView, planes,
