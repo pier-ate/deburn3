@@ -6100,3 +6100,13 @@ address,name,kind,convention,confidence,source,notes
 0x0020E940,RwaOwnerSetFlagE8,func,cdecl,likely,port39,XBE leaf the data points at; C version port/xbeleaves/rwaprops.cpp (agent 39); (void *o; int; void *v)
 0x0020E970,RwaOwnerGetFlagE8,func,cdecl,likely,port39,XBE leaf the data points at; C version port/xbeleaves/rwaprops.cpp (agent 39); (void *o; int; void *v)
 0x0020E9B0,RwaOwnerGetSub34,func,cdecl,likely,port39,XBE leaf the data points at; C version port/xbeleaves/rwaprops.cpp (agent 39); (void *o; int; void *v)
+0x00213280,TagFieldSetRaw,func,cdecl,guess,ea1,EA online SDK (non-/GL); (record; length; "NAME=value" text) called by TagFieldSetNumber and 9 more setters; placeholder name
+0x00213580,TagFieldDelete,func,cdecl,likely,ea1,EA online SDK; (record; name) removes the field; -1 if absent; src/eaonline/tagfield.cpp MATCH
+0x002135F0,TagFieldCopyStr,func,cdecl,likely,ea1,EA online SDK; (dst; length; src) bounded copy returning the count; 14 TagField callers; placeholder name; src/eaonline/tagfield.cpp MATCH
+0x00213DF0,TagFieldGetFlags,func,cdecl,likely,ea1,EA online SDK; (data; default) letters @A-Z0-3 -> bits 0-30 via .rdata 0x36FE70; src/eaonline/tagfield.cpp MATCH
+0x00213E30,TagFieldGetAddress,func,cdecl,likely,ea1,EA online SDK; (data; default) dotted a.b.c.d -> u32; src/eaonline/tagfield.cpp MATCH
+0x00213E80,TagFieldGetToken,func,cdecl,likely,ea1,EA online SDK; (data; default) up to 4 chars packed into a space-filled word; src/eaonline/tagfield.cpp MATCH
+0x0021C180,LobbyListFn_21C180,func,cdecl,guess,ea1,EA online SDK; (list; handle) -> *handle or 0; 10 LobbyList callers; src/eaonline/lobbylist.cpp MATCH
+0x0021C2A0,LobbyListSetFilter,func,cdecl,likely,ea1,"EA online SDK; (list; a; b; filter callback) stores +0x20/+0x1C/+0x24, sets +0x08 when the list holds entries; name from include/cg1/lobbyclient.h (r3_cg1); src/eaonline/lobbylist.cpp MATCH"
+0x0036FC50,_TagField_aUpper,data,unsigned char[256],likely,ea1,EA online SDK .rdata: TagFieldFind's upper-case fold table (identity except a-z)
+0x0036FE70,_TagField_aFlagBit,data,signed char[256],likely,ea1,EA online SDK .rdata: TagFieldGetFlags' letter -> bit table (-1 = not a flag letter)

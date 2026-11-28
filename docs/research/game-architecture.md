@@ -261,3 +261,53 @@ Consequence, proven against the original in xemu: drive far the wrong way and th
 through the world, and respawns forever over the same unloaded road. On Silver Lake (US C3_V1) it is seg 5,
 nodes 0x312-0x322, by the lake, with "FLY BOY BONUS" on every fall. See port/README.md "Quirks of the original game"
 and pc-port.md "Silver Lake soft-lock against the original (agent 44)".
+
+## EA online SDK
+
+(ea1, 2026-11-28.) `.text` 0x210710-0x2276E9 (94 KB, 433 functions) is EA's DirtySock-family online SDK, linked as a
+**non-/GL** static library between xonlines and xvoice (ltcg-matching.md "ea1: the EA online SDK is non-/GL code";
+the "LTCG" in text-regions.md's table is wrong). It is C, plain cdecl throughout, and allocates through the
+title-supplied hooks DirtyMemAlloc 0x1B9070 / DirtyMemFree 0x1B9050; its tick source is the 5-byte
+`jmp GetTickCount` at 0x243210. The game calls it from 681 sites (include/cg1/netconn.h, buddyclient.h,
+lobbyclient.h, peerjoin.h).
+
+**Module map** (provisional object files, `config/tu_split_eaonline.csv`, kept apart from tu_split.csv, which
+datadefs.py and finallink.py read as the game's objects). Boundaries come from the call graph (cuts no short call
+edge or shared global crosses, after setting aside the TagField/LobbyList utilities everyone calls), the order of
+each module's .data/.bss (objects keep link order: XlUser 0x41CD30 < lookup 0x41CD38 < inet text 0x41CD40 < NetConn
+0x41CD54 < remap 0x41CE00 < 0x41CE70 table module < buddy client 0x41CFD4 < transport 0x41CFF4 < RC4 0x41D000 <
+SSL 0x41D150), the strings, and the names game callers already gave:
+
+| Range | File | Module | Funcs | Confidence |
+|---|---|---|---|---|
+| 0x210710-0x210DE0 | xluserxbox.cpp | XlUser: Xbox Live user list (NUMUSR/USRPTR/GAMERTAG records) | 13 | medium |
+| 0x210DE0-0x213000 | buddyapi.cpp | BuddyApi public layer (roster, send text, block) | 73 | medium |
+| 0x213000-0x2147A0 | tagfield.cpp | TagField: "NAME=value" record parser | 28 | high |
+| 0x2147A0-0x2151D0 | dirtynetxbox.cpp | sockets: name lookup, SocketInAddrGetText / SocketInTextGetAddr | 16 | low |
+| 0x2151D0-0x215A30 | netconnxbox.cpp | NetConn connection manager (-coop, -nosecure, machine id) | 11 | medium |
+| 0x215A30-0x219020 | lobbyapi.cpp | LobbyApi core: Create, Send, Update (7.3 KB), handlers | 27 | medium |
+| 0x219020-0x219F10 | protohttp.cpp | ProtoHttp (HTTP/1.0 client) | 7 | medium |
+| 0x219F10-0x21AE50 | rankquery.cpp | RankQuery leaderboards (views, columns, ranges) | 17 | medium |
+| 0x21AE50-0x21AFE0 | eaonline_21ae50.cpp | XBOX_REMAP address remap with EA's IP mask list | 2 | low |
+| 0x21AFE0-0x21B830 | lobbysession.cpp | LobbySession (XUID, PURCHBAN, GTAG) | 11 | low |
+| 0x21B830-0x21BEC0 | lobbytracker.cpp | LobbyTracker stats views | 10 | low |
+| 0x21BEC0-0x21C3E0 | lobbylist.cpp | LobbyList room / user lists | 16 | high |
+| 0x21C3E0-0x21C5C0 | eaonline_21c3e0.cpp | NetTime and a hash user | 6 | low |
+| 0x21C5C0-0x21C930 | eaonline_21c5c0.cpp | unknown, tables at 0x41CE70-0x41CFC4 | 9 | low |
+| 0x21C930-0x221320 | buddyclient.cpp | buddy protocol client ("BuddyApi: Doing %s Action", presence) | 73 | low |
+| 0x221320-0x221E80 | protoaries.cpp | message transport shared by lobby and buddy | 12 | low |
+| 0x221E80-0x222820 | eaonline_221e80.cpp | small containers / allocators | 19 | low |
+| 0x222820-0x222EB0 | cryptarc4.cpp | RC4 ("hello world" / "ru paranoid?" self-test) | 5 | medium |
+| 0x222EB0-0x224CA0 | protossl.cpp | ProtoSSL with the EA root certificates (OTG3 Certificate Authority) | 19 | medium |
+| 0x224CA0-0x2256C0 | cryptmd5.cpp | MD5 transform + hex digest | 4 | low |
+| 0x2256C0-0x2262E0 | buddyxbox.cpp | Xbox Live friends wrapper (XOnlineFriendsStartup, EA::CrossGame) | 20 | low |
+| 0x2262E0-0x226500 | eaonline_2262e0.cpp | single-caller helpers of the transport / SSL | 9 | low |
+| 0x226500-0x226970 | eaonline_226500.cpp | XDK socket wrappers | 10 | low |
+| 0x226970-0x2276E9 | cryptrsa.cpp | big-number / RSA for the certificate checks | 16 | low |
+
+The buddy code is two layers: buddyapi.cpp (what the game calls) calls down into buddyclient.cpp at 0x21C930+
+(12 long call edges, e.g. 0x211090 -> 0x21EFA0). Names already in symbols.csv that ea1 found wrong (merge item
+ea1-2): 0x2136E0 is TagFieldSetFlags (bits -> the letters "@ABC...0123", the inverse of TagFieldGetFlags 0x213DF0),
+not "TagFieldSetHex"; 0x213C50 formats "%d.%d.%d %d:%02d:%02d" and is TagFieldSetDate, not TagFieldSetFlags.
+First structures (include/eaonline/): LobbyListT (+0x14 count, +0x18 entries, +0x2C/+0x28/+0x30 sort keys and
+callback, +0x40 entry table) and XlUserRefT (+0x17A0 user table of 16-byte entries, +0x17A8 state, +0x17AC error).

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 172 sections, 526 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 174 sections, 530 KB
 
 | # | Section | File |
 |---|---|---|
@@ -598,6 +598,8 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 580 | f43g: a really exposed variable stored in a loop kills the indirect loads (CONV_EXPOSE for a CONV_STACK pin) (2026-11-28) | this file |
 | 581 | f43i: the exposure sweep over the front end and fx; exposed CVec2 locals (2026-11-28) | this file |
 | 582 | f43j: the exposure sweep over LOCALS; an assigned matrix whose first row is copied onto itself (2026-11-28) | this file |
+| 583 | f43k / f43l: local exposure over the 81-300 bands; how to decide a hit (2026-11-28) | this file |
+| 584 | ea1: the EA online SDK is non-/GL code | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6393,4 +6395,43 @@ cmp for one TU).
    CVec2 temps; 0x1C23E0), (c) the exposed variable only parks in another variable's slot (0x116E30 `q` for `k`),
    (d) the game never stores the value (0x128A20 `rb`, 0x49E40 `grow`). The score drop alone is not evidence: a
    score gain without a game-side store / reload pair is only a coincidence of slot numbers.
+
+## ea1: the EA online SDK is non-/GL code
+
+**Rule.** EA's DirtySock-family online SDK (.text 0x210710-0x2276E9, 433 functions) was compiled **without /GL**:
+plain `cl /O2 /Ob1 /G6` (frame pointers omitted, no /GS, /Gy COMDATs, 16-byte function alignment with int3 fill).
+Its TUs live in `src/eaonline/`; `tools/srcsets.py` makes tools/harness.py compile them without /GL (their drivers
+stay /GL) and keeps them out of the whole-program links. Every function is plain cdecl, also `static`-looking
+internal helpers: no register parameters anywhere in the region.
+
+**Evidence** (scratch case build/agent_ea1/p1/tagfield.cpp, 8 functions; then the src TUs):
+- with the game flags (`/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`) 0 / 8 match: LTCG gives the internal helper 0x2135F0
+  (14 callers in the same module) register parameters (`mov edi, ecx; mov esi, edx`) where the game reads all three
+  from the stack;
+- the same flags without /GL: 8 / 8 first time; `/O2 /Ob1 /G6 /Gy` alone is enough (/GF and /arch:SSE make no
+  difference to integer code);
+- `/G7` (0 / 8) and `/Oy-` (0 / 8) break them; `/O1` 0 / 8;
+- without /Ob1 (that is /Ob2) the harness inlines the small functions into the driver: no evidence either way from
+  the harness, but in the game a 14-byte helper (0x21C180) is called from 10 sites in its own module, so the SDK did
+  not auto-inline: /Ob1 (or /Ob0) fits;
+- the placement agrees: all LTCG code precedes all non-LTCG input in .text (ltcg-data-layout.md), and the EA block
+  sits between xonlines and xvoice, with its .data at 0x3C5DA0-0x3C5EB0 and .bss 0x41CD30-0x41D15C interleaved with
+  the libraries (text-regions.md "Link-order picture"). text-regions.md's table still says "LTCG"; its correction
+  note under the table was right.
+
+**C or C++.** Nothing in the bytes tells them apart for this code (no `this`, no EH, no decorated names survive in
+an XBE). DirtySock is a C library, and the game's callers bind to undecorated cdecl names (include/cg1/netconn.h's
+`extern "C"` block). The src files are therefore written as C (no C++ features) inside `extern "C" { }` in `.cpp`
+files, so that the ~50 tools that glob `src/**/*.cpp` see them; `#ifdef __cplusplus` guards make the
+include/eaonline/ headers valid C too. A real `.c` build was not tried in ea1.
+
+**Matching notes from the pilot** (17 / 18 MATCH: src/eaonline/{tagfield,lobbylist,xluserxbox}.cpp):
+- plain /O2 shrink-wraps: a local initialised before an early `return` (`int iSign = 1;` above the NULL check of
+  TagFieldGetNumber 0x213DA0) is pushed and set before the branch; set it after the check;
+- `if (p) return *p; return 0;` and `if (!p) return 0; return *p;` differ (0x21C180: the second reuses the zero in
+  EAX and loses the `xor eax, eax` tail);
+- signedness shows in the branch kinds: `(unsigned char)*p > 0` is `jbe/ja`, `*p > '\0'` is `jle/jg` (TagFieldDelete
+  0x213580); a scan that stops at the NUL of a string known to be non-empty (`for (p = s; *p; ++p); --p;`) is the
+  game's `mov bl,[ecx+1]; inc ecx; test bl,bl` loop, `while (p[1]) ++p;` is not (TagFieldFind 0x2134B0);
+- open: TagFieldFind (score 2) keeps the two movzx table indices of `aUpper[*a] != aUpper[*b]` in edx/ebx swapped.
 

@@ -90,6 +90,10 @@ def tus(filters):
         rel = os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/")
         if os.path.basename(p).startswith("_variant_"):
             continue
+        # ea1: src/eaonline/ (the EA online SDK, tools/srcsets.py) is not ported yet: port/online/offline.cpp stands
+        # in for it (the same extern "C" names), so compiling both would define them twice
+        if rel.startswith("eaonline/"):
+            continue
         if filters and not any(f in rel for f in filters):
             continue
         out.append(rel)

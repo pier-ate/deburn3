@@ -1,0 +1,33 @@
+// EA online SDK (DirtySock family): TagField, the "NAME=value" record parser every module uses to build and read
+// protocol messages (lobby, buddy, rank). .text 0x213000-0x2147A0 (config/tu_split_eaonline.csv ea2).
+//
+// The SDK is C compiled without /GL (docs/research/ltcg-matching.md "ea1: the EA online SDK is non-/GL code"): every
+// function is plain cdecl. The game declares a subset of these in include/cg1/{netconn,buddyclient,lobbyclient}.h
+// under the same names; keep the two in step (merge item ea1-1 in docs/research/batches/ea1.md).
+#ifndef EAONLINE_TAGFIELD_H
+#define EAONLINE_TAGFIELD_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// copy at most iLength - 1 characters of pSrc and terminate; returns the number copied
+int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc);                 // 0x2135F0 (ea1: placeholder name)
+// the value of field pName in pRecord (after its '=' or ':', one space skipped), or 0
+const char *TagFieldFind(const char *pRecord, const char *pName);                  // 0x2134B0
+// remove field pName (and its value) from pRecord; -1 if it is not there
+int TagFieldDelete(char *pRecord, const char *pName);                              // 0x213580 (ea1)
+int TagFieldSetRaw(char *pRecord, int iLength, const char *pField);                // 0x213280 (ea1: placeholder name)
+int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue);  // 0x213630
+
+// readers: iDefval / uDefval when pData is 0
+int TagFieldGetNumber(const char *pData, int iDefval);                             // 0x213DA0 (decimal, optional sign)
+int TagFieldGetFlags(const char *pData, int iDefval);                              // 0x213DF0 (ea1: letters @A-Z0-3 -> bits 0-30)
+unsigned int TagFieldGetAddress(const char *pData, unsigned int uDefval);         // 0x213E30 (ea1: dotted a.b.c.d)
+int TagFieldGetToken(const char *pData, int iDefval);                              // 0x213E80 (ea1: up to 4 chars, space-padded)
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

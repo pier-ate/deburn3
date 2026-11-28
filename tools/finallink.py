@@ -43,6 +43,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import repo_paths  # noqa: E402
+import srcsets  # noqa: E402
 import xdk  # noqa: E402
 import harness  # noqa: E402
 import ltcgfull  # noqa: E402
@@ -372,6 +373,8 @@ def main():
     ltcgfull.EXTRA_DEFINES = ["-DB3_FINAL_DRAFTS"] if a.final_drafts else []
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_"))
+    # ea1: src/eaonline/ (non-/GL EA online SDK, tools/srcsets.py) stays out: 0x210710-0x2276E9 is the b3ea blob
+    srcs = srcsets.whole_program(srcs)
     objs, failed = [], []
     if a.relink:
         objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]

@@ -17,7 +17,7 @@ A **byte-identical (matching) decompilation** of Burnout 3: Takedown for the ori
 
 The eventual goal is a modified **Windows build with D3D12** (maybe Vulkan), built from the matched source. Write decompiled code to be readable, properly typed and portable within what matching allows, and keep Xbox-specific code identifiable.
 
-Scope is Criterion's game code only. The XDK libraries are linked from the real XDK 5849 `.lib` files. RenderWare 3.6 (an internal `RW36Active` build, with no matching SDK) stays as code extracted from the XBE.
+Scope is Criterion's game code, plus (since 2026-11-28, user decision) EA's online SDK `0x210710`–`0x2276E9` (DirtySock family: lobby, buddy, rank, NetConn, ProtoSSL/HTTP; 433 functions of plain C built WITHOUT `/GL` (`/O2 /Ob1 /G6`, ea1), in `src/eaonline/`, which `tools/srcsets.py` makes harness.py compile without /GL and the whole-program links leave out: the final link keeps the `b3ea.lib` blob for now), matched byte for byte before the PC port's online work (`docs/research/pc-port-online.md`). The XDK libraries are linked from the real XDK 5849 `.lib` files. RenderWare 3.6 (an internal `RW36Active` build, with no matching SDK) stays as code extracted from the XBE.
 
 ## Decompiling
 

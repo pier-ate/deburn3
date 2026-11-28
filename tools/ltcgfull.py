@@ -79,6 +79,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import harness  # noqa: E402
 import repo_paths  # noqa: E402
+import srcsets  # noqa: E402
 import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -165,6 +166,8 @@ def ordered_sources(order=None):
         sys.exit(f"ltcgfull: unknown object order {order!r} (addr | path | file:<order file>)")
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_variant_"))
+    # ea1: non-/GL library TUs (src/eaonline/, tools/srcsets.py) are not part of the whole-program link yet
+    srcs = srcsets.whole_program(srcs)
     if order != "path":
         def _lowest(s):
             vas = [int(v, 16) for v, _n in harness.find_targets([s])]

@@ -72,7 +72,7 @@ start on a 16-byte boundary.
 | `0x1D7012` | `0x1D7036` | 36 | lib | `xboxkrnl.lib` import stubs | 6 | `jmp [0x36B7C0…]`: XcSHAUpdate/Init/Final, ExQueryNonVolatileSetting, XcHMAC, DbgPrint |
 | `0x1D7040` | `0x20F9AE` | 231,790 | rw | RenderWare 3.6 (`RW36Active`) core, plugins, toolkits and Xbox driver | 1,156 / 1,156 | No packed functions. The sub-block about `0x209FF0`–`0x20D0AB` drives DirectSound (91 calls into `DSOUND`, loads `d:\data\dsstdfx.bin`) and is called from game (e.g. `0x20A1B0`, `0x20BC00`–`0x20C2D0`). It's an audio layer of unknown authorship, also `/GL`. |
 | `0x20F9AE` | `0x210710` | 3,426 | lib | `xonlines.lib` `xnet.obj` (`XNetGetEthernetLinkStatus`) and `xcontent.obj` (`Xcs*`/`Xcsp*` content signatures) | 19 / 0 | 99.8 % |
-| `0x210710` | `0x2276E9` | 94,169 | lib (third-party, LTCG) | **EA online SDK, DirtySock family** | 433 / 433 | See "LTCG code in the library range". |
+| `0x210710` | `0x2276E9` | 94,169 | lib (third-party, non-/GL: ea1) | **EA online SDK, DirtySock family** | 433 / 433 | See "LTCG code in the library range"; ea1 proved it non-/GL `/O2 /Ob1 /G6` (ltcg-matching.md "ea1: the EA online SDK is non-/GL code"). |
 
 > **Correction:** the blocks called "LTCG" in this section (EA SDK, voice wrapper, RenderWare straggler) are most likely
 > `/O2` code *without* `/GL`. Alignment comes from `/O2` either way, register-argument calls happen for `static` functions

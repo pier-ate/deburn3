@@ -1084,6 +1084,9 @@ def main():
     # (files starting with '_' are scratch variants other tools drop into src/, e.g. _variant_*.cpp)
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_"))
+    # ea1: src/eaonline/ (non-/GL EA online SDK, tools/srcsets.py) stays out: the MVP keeps the EA code blob
+    import srcsets
+    srcs = srcsets.whole_program(srcs)
     objs, failed = [], []
     if a.relink:
         objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]

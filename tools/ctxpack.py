@@ -401,8 +401,12 @@ def read_csv(path):
 class Tables:
     def __init__(self):
         self.sym = {int(r["address"], 16): r for r in read_csv("config/symbols.csv") if r.get("address", "").startswith("0x")}
+        # ea1: config/tu_split_eaonline.csv = the EA online SDK's provisional modules (non-/GL; kept out of
+        # tu_split.csv, which datadefs.py / finallink.py read as the game's object files)
+        eap = os.path.join(ROOT, "config", "tu_split_eaonline.csv")
         self.tus = sorted((int(r["start_va"], 16), int(r["end_va"], 16), r["provisional_path"])
-                          for r in read_csv("config/tu_split.csv"))
+                          for r in read_csv("config/tu_split.csv")
+                          + (read_csv("config/tu_split_eaonline.csv") if os.path.exists(eap) else []))
         self.tu_starts = [t[0] for t in self.tus]
         self.vslots = collections.defaultdict(list)
         self.vt_slots = collections.defaultdict(dict)

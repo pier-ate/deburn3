@@ -48,7 +48,7 @@ CACHE = os.path.join(ROOT, "build", "progress_cache.json")
 CACHE_VERSION = 1
 INCLUDE_DIRS = [os.path.join(ROOT, "include"), os.path.join(ROOT, "harness")]
 # tool and data inputs of every harness run (beyond the TU's own files)
-GLOBAL_INPUTS = ["tools/harness.py", "tools/xdk.py", "tools/xbe.py", "tools/datacheck.py",
+GLOBAL_INPUTS = ["tools/harness.py", "tools/xdk.py", "tools/xbe.py", "tools/datacheck.py", "tools/srcsets.py",
                  "config/function_starts_vtable_agent.csv", "build/map/functions.csv", "config/vtables.csv"]
 _INC = re.compile(r'^[ \t]*#[ \t]*include[ \t]*([<"])([^">]+)[">]', re.M)
 
@@ -228,10 +228,25 @@ def write_json(path, obj):
 
 
 def summary(report, game):
-    matched = {int(va, 16) for f in report.values() for va, v in f["results"].items() if v == "MATCH"}
-    attempted = {int(va, 16) for f in report.values() for va in f["results"]}
+    """Matched / attempted functions and matched bytes over `game` only (ea1: src/eaonline's EA online SDK functions
+    lie outside it and are counted by lib_summary; progressmap.py asserts these totals)."""
+    matched = {int(va, 16) for f in report.values() for va, v in f["results"].items() if v == "MATCH"} & set(game)
+    attempted = {int(va, 16) for f in report.values() for va in f["results"]} & set(game)
     mb = sum(game.get(v, 0) for v in matched)
     return matched, attempted, mb
+
+
+def lib_summary(report, sizes, nf):
+    """(ea1) [(label, matched, attempted, functions, matched_bytes, bytes)] per non-/GL library region of
+    tools/srcsets.py that src/ has results in."""
+    import srcsets
+    out = []
+    for label, lo, hi in srcsets.regions():
+        fn = {va: sz for va, sz in sizes.items() if lo <= va < hi and va not in nf}
+        m, att, mb = summary(report, fn)
+        if att:
+            out.append((label, len(m), len(att), len(fn), mb, sum(fn.values())))
+    return out
 
 
 def main():
@@ -359,6 +374,8 @@ def main():
               f"(`DATA?` lines of tools/harness.py; list: python tools/datacheck.py --all)")
     print(f"\nfunctions: {len(matched)} matched / {len(attempted)} attempted / {len(game)} game "
           f"({100 * len(matched) / len(game):.2f}%)   bytes: {mb} / {tb} ({100 * mb / tb:.2f}%)   [{scope}]")
+    for label, lm, la, lf, lmb, lb in lib_summary(total, sizes, nf):   # ea1: non-/GL library TUs, not game code
+        print(f"{label}: {lm} matched / {la} attempted / {lf} functions   bytes: {lmb} / {lb} ({100 * lmb / lb:.2f}%)")
     print(f"{len(srcs) - len(todo)} cached, {len(todo)} built in {time.time() - t0:.0f}s")
     if not a.no_map:
         try:  # regenerate docs/images/progress.svg and build/progress/progress_map.html from the ledger

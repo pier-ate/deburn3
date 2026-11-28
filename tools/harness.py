@@ -38,6 +38,7 @@ import capstone
 sys.path.insert(0, os.path.dirname(__file__))
 import datacheck  # noqa: E402
 import repo_paths  # noqa: E402
+import srcsets  # noqa: E402
 import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -208,7 +209,9 @@ def build(cases, flags, outdir):
     try:
         # A file named *.nogl.cpp is compiled without /GL: a stand-in for non-LTCG code (RenderWare, CRT,
         # XDK libraries), which LTCG cannot see into (esc5: such callees count as alignment-needing, R7b).
-        objs = [compile_obj(case, flags.replace("/GL", "") if ".nogl." in os.path.basename(case) else flags,
+        # ea1: so is a src TU of a non-/GL library (tools/srcsets.py NOGL_DIRS: src/eaonline/, the EA online SDK).
+        objs = [compile_obj(case, flags.replace("/GL", "") if ".nogl." in os.path.basename(case)
+                            or srcsets.is_nogl_src(case) else flags,
                             os.path.join(outdir, f"case{i}.obj" if i else "case.obj"))
                 for i, case in enumerate(cases)]
         return link_dll(objs, build_support(outdir), flags, outdir, link_flags(cases))
