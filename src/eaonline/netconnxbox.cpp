@@ -20,12 +20,49 @@ typedef struct NetConnIdleT
 static struct NetConnGlobalsT
 {
     NetConnIdleT aIdle[NETCONN_IDLE_MAX];   // 0x41CD58 the idle callbacks
-    unsigned char aMac[32];                 // 0x41CDD8 the adapter's MAC address and its hex digits
+    unsigned char aMac[16];                 // 0x41CDD8 the adapter's MAC address ('macx')
+    char aMachineId[16];                    // 0x41CDE8 LobbyGetMachineId's text: '$' and the 12 hex digits
     unsigned int uIdleTime;                 // 0x41CDF8 next time NetConnIdle may run while connected
 } g_NetConn;
 
 typedef struct NetConnMacT { unsigned char aByte[6]; } NetConnMacT;
 typedef struct NetConnXuidT { unsigned int aWord[3]; } NetConnXuidT;
+
+// one saved account (an XONLINE_USER, 0x70 bytes): 16 of them sit at NetConnRefT +0x10
+typedef struct NetConnUserT
+{
+    char aUnk00[0xC];
+    char aName[0x10];           // +0x0C
+    unsigned int uFlags;        // +0x1C
+    unsigned int uPin;          // +0x20
+    char aUnk24[0x70 - 0x24];
+} NetConnUserT;
+
+// what NetConnConnect is asked to connect with (+0x08 account name, +0x44 pin)
+typedef struct NetConnConfigT
+{
+    char aUnk00[8];
+    char aName[0x3C];
+    unsigned int uPin;
+} NetConnConfigT;
+
+// one record NetConnQuery hands out
+typedef struct NetConnQueryT
+{
+    int iUnk00;
+    unsigned int uFlags;        // +0x04
+    char aName[0xF8];           // +0x08
+} NetConnQueryT;
+
+typedef struct NetConnDnsT    // XNetDnsLookup result
+{
+    char aUnk00[8];
+    unsigned int uStatus;       // +0x08
+    char aUnk0C[0xA];
+    unsigned short uTtrm;       // +0x16
+    int iBpsUp;                 // +0x18
+    int iBpsDown;               // +0x1C
+} NetConnDnsT;
 
 // the connection state (the pointer lives at .bss 0x41CD54, the object is heap allocated: 0x7AC bytes)
 typedef struct NetConnRefT
@@ -33,13 +70,13 @@ typedef struct NetConnRefT
     char aUnk0000[8];
     int iField08;               // +0x008 set to -1 by NetConnStartup
     int iField0C;               // +0x00C set to 1 by NetConnStartup
-    char aUnk0010[0x700];
-    int hSock;                 // +0x710 socket handle, 0 when closed
+    NetConnUserT aUser[16];     // +0x010
+    int hSock;                // +0x710 socket handle, 0 when closed
     int iServ;                  // +0x714 'serv' status
     int iHost;                  // +0x718 argument of the 'host' status query
     char aUnk071C[4];
     int hBuffer;                // +0x720
-    void *pBuffer;              // +0x724 freed by NetConnClose
+    NetConnDnsT *pBuffer;       // +0x724 freed by NetConnClose
     char aUnk0728[0xA];
     NetConnMacT mac;            // +0x732 'macx'
     char aUnk0738[0x14];
@@ -102,11 +139,24 @@ int __stdcall XOnlineFn_31AAB0(int hSock);                                 // 0x
 void NetConnControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize);   // 0x220F90 (another module)
 unsigned long strtoul(const char *pText, char **ppEnd, int iBase);       // 0x246111
 int _stricmp(const char *pA, const char *pB);                             // 0x244C51
+unsigned int __stdcall XNetGetTitleXnAddr(void *pAddr);                   // 0x33932E
+int __stdcall XNetFn_3394FB(int iHost);                                   // 0x3394FB
+int __stdcall XNetFn_339506(int iHost);                                   // 0x339506
+int __stdcall XNetFn_31AB0B(void *pAddr, void *pKid, void *pKey);         // 0x31AB0B
+int __stdcall XNetFn_3392A9(void *pKid, void *pKey);                      // 0x3392A9
+int __stdcall XNetFn_3392F8(void *pKid, int iA, int iB, int iC, int iD);  // 0x3392F8
+int __stdcall XNetFn_339511(int iA, int iB, void *ppDns);                 // 0x339511 (starts the DNS lookup)
+int __stdcall XOnlineFn_31AAA1(void *pUsers, void *pServices, int iCount, int iEvent, int *phTask);   // 0x31AAA1 (XOnlineLogon)
+int __stdcall XOnlineFn_31AA96(void *pUsers, int *pCount);                // 0x31AA96
+unsigned int __stdcall XGetDevices(const void *pType);                    // 0x363D8F
+int __stdcall XGetDeviceChanges(const void *pType, unsigned int *pIns, unsigned int *pRem);   // 0x363DB1
+int __stdcall XGetDeviceEnumerationStatus(void);                          // 0x3656D5
+extern const char g_XDeviceTypeMu[];                                      // 0x362CE8 (XDEVICE_TYPE_MEMORY_UNIT)
 
 // ea9a note: the five helpers 0x214D40-0x214EF0 are static and their only callers are NetConnIdleProcDirty 0x214FC0 and
 // NetConnConnect 0x2153B0 (not decompiled yet), so the real TU harness reports them `symbol not found`. FlagTag, TitleId,
 // XblQuery and XblStatus MATCH when a scratch caller (same call shapes) references them; XblTag differs as noted.
-// FUNCTION: 0x00214D40 _NetConnFlagTag (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; its callers 0x214FC0 / 0x2153B0 are not decompiled, so the harness drops the unused static) (static: plain /O2 passes the flags in EAX and pRef on the stack, ea3e)
+// FUNCTION: 0x00214D40 _NetConnFlagTag (static: plain /O2 passes the flags in EAX and pRef on the stack, ea3e; MATCH in the real harness since ea13a wrote its caller NetConnIdleProcDirty)
 // the connection tag for the adapter's link flags ('+isp' also marks the connection as ISP)
 static unsigned int NetConnFlagTag(unsigned int uFlags, NetConnRefT *pRef)
 {
@@ -146,7 +196,7 @@ static unsigned int NetConnFlagTag(unsigned int uFlags, NetConnRefT *pRef)
     return (uFlags & 0x10) ? 0x7E707070 : 0x3F3F2D3F;      // '~ppp' / "??-?" (a trigraph as a character constant)
 }
 
-// FUNCTION: 0x00214DB0 _NetConnTitleId (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; callers not decompiled) (static: the text arrives in ESI)
+// FUNCTION: 0x00214DB0 _NetConnTitleId (static: the text arrives in ESI; MATCH with its caller NetConnConnect, ea13a)
 // a title id: "dev" / "prod" for the EA ids, else hex
 static unsigned int NetConnTitleId(const char *pText)
 {
@@ -165,7 +215,7 @@ static unsigned int NetConnTitleId(const char *pText)
     return strtoul(pText, 0, 16);
 }
 
-// FUNCTION: 0x00214E00 _NetConnXblQuery (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; callers not decompiled) (static: pRef arrives in ESI)
+// FUNCTION: 0x00214E00 _NetConnXblQuery (static: pRef arrives in ESI; MATCH in the real harness, ea13a)
 static int NetConnXblQuery(NetConnRefT *pRef)
 {
     if (XOnlineFn_31AAC6(pRef->hBuffer, &pRef->iServ) != 0)
@@ -181,7 +231,7 @@ static int NetConnXblQuery(NetConnRefT *pRef)
     return 0;
 }
 
-// FUNCTION: 0x00214E80 _NetConnXblStatus (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; callers not decompiled) (static: pRef arrives in ESI)
+// FUNCTION: 0x00214E80 _NetConnXblStatus (static: pRef arrives in ESI; MATCH in the real harness, ea13a)
 // the Xbox Live sign-in state as a tag; the first time it is signed in the xuid is copied into pRef
 static unsigned int NetConnXblStatus(NetConnRefT *pRef)
 {
@@ -213,7 +263,7 @@ signedIn:
     return (iStatus == 0x80151200) ? '-act' : '-xbl';
 }
 
-// FUNCTION: 0x00214EF0 _NetConnXblTag (NONMATCHING the game keeps the FIRST `return '-svc'` (plug check) and jumps back to it from the later ones, ours keeps the last (+4 bytes); everything else agrees; tried: nothing else; best score 18 in the scratch caller build/ea9a/ncprobe.nogl.cpp) (static: pRef arrives in EAX)
+// FUNCTION: 0x00214EF0 _NetConnXblTag (NONMATCHING the game keeps the FIRST `return '-svc'` (plug check) and jumps back to it from the later ones, ours keeps the last (+4 bytes); everything else agrees; tried: nothing else; best score 18 in the scratch caller build/ea9a/ncprobe.nogl.cpp, 41 in the real harness after ea13a) (static: pRef arrives in EAX)
 static unsigned int NetConnXblTag(NetConnRefT *pRef)
 {
     unsigned int uTag;
@@ -272,6 +322,112 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
     return (iResult == 0x80151005) ? '-dup' : '-xbl';
 }
 
+// FUNCTION: 0x00214FC0 _NetConnIdleProcDirty
+// the idle callback: advances the sign-in state machine (iOpen: 0 idle, 1 link, 2 xbl tag, 3 dns, 4 key)
+void NetConnIdleProcDirty(void *pData, unsigned int uTick)
+{
+    NetConnRefT *pRef = (NetConnRefT *)pData;
+    NetConnDnsT *pDns;
+    int iResult;
+
+    pRef->uFlags = XNetGetTitleXnAddr(pRef->aUnk0728);
+    switch (pRef->iOpen)
+    {
+    case 1:
+        pRef->iConn = NetConnFlagTag(pRef->uFlags, pRef);
+        return;
+    case 2:
+        if ((pRef->iConn & 0xFF000000) != 0x2D000000)
+        {
+            pRef->iConn = NetConnXblTag(pRef);
+        }
+        if (pRef->iConn != '+xbl')
+        {
+            break;
+        }
+        if (pRef->bHost)
+        {
+            if (XNetFn_3394FB(pRef->iHost) != 0)
+            {
+                pRef->iConn = '-gat';
+                pRef->iOpen = 0;
+            }
+            pRef->iOpen = 3;
+            return;
+        }
+        pRef->iOpen = 4;
+        return;
+    case 3:
+        iResult = XNetFn_339506(pRef->iHost);
+        if (iResult == 2)
+        {
+            pRef->iOpen = 4;
+            return;
+        }
+        if (iResult == 0)
+        {
+            break;
+        }
+        if (iResult == 1)
+        {
+            break;
+        }
+        if (iResult == 3)
+        {
+            pRef->iOpen = 0;
+            return;
+        }
+        break;
+    case 4:
+        if (XNetFn_31AB0B(pRef->aUnk0728, pRef->aXkid, pRef->aUnk0760) == 0)
+        {
+            if (XNetFn_3392A9(pRef->aXkid, pRef->aUnk0760) == 0)
+            {
+                if (XNetFn_3392F8(pRef->aXkid, 0, 0, 0, 1) == 0)
+                {
+                    pRef->iConn = '+onl';
+                }
+            }
+        }
+        pRef->iOpen = 0;
+        // fall through
+    case 0:
+        if (pRef->bOnline)
+        {
+            if (pRef->hSock != 0)
+            {
+                if (XOnlineFn_31AA80(pRef->hSock) != 0x1510F0)
+                {
+                    pRef->iConn = (XOnlineFn_31AAB0(pRef->hSock) == 0x80151005) ? '-dup' : '-lst';
+                    pRef->bOnline = 0;
+                    return;
+                }
+                pDns = pRef->pBuffer;
+                if (pDns != 0)
+                {
+                    if (pDns->uStatus & 9)
+                    {
+                        pRef->iBpsDown = pDns->iBpsDown;
+                        pRef->iBpsUp = pDns->iBpsUp;
+                        pRef->iTtrm = pDns->uTtrm;
+                    }
+                    if (pDns->uStatus & 1)
+                    {
+                        XNetDnsRelease(pDns);
+                        pRef->pBuffer = 0;
+                    }
+                }
+                else if (pRef->aUnk07A7[1] == 1)
+                {
+                    XNetFn_339511(0, 0, &pRef->pBuffer);
+                    pRef->aUnk07A7[1] = 0;
+                }
+            }
+        }
+        break;
+    }
+}
+
 // FUNCTION: 0x002151D0 _NetConnStartup
 int NetConnStartup(const char *pParams)
 {
@@ -308,6 +464,109 @@ int NetConnStartup(const char *pParams)
     NetConnIdleAdd(NetConnIdleProcDirty, pRef);
     g_pNetConn = pRef;
     return 0;
+}
+
+// FUNCTION: 0x002152A0 _NetConnQuery
+// lists the saved accounts into pBuf (iMax records of 0x100 bytes); the count, -1 / -2 / -3 when not ready
+int NetConnQuery(const char *pAddr, void *pBuf, int iMax)
+{
+    NetConnRefT *pRef = g_pNetConn;
+    NetConnQueryT *pOut = (NetConnQueryT *)pBuf;
+    unsigned int uIns;
+    unsigned int uRem;
+    int iCount;
+    int iUser;
+
+    if (pRef->iField08 == -1)
+    {
+        pRef->iField08 = (int)XGetDevices(g_XDeviceTypeMu);
+    }
+    else if (XGetDeviceChanges(g_XDeviceTypeMu, &uIns, &uRem) != 0)
+    {
+        pRef->iField0C = 1;
+    }
+    if (pRef->iField0C == 1)
+    {
+        if (XGetDeviceEnumerationStatus() == 1)
+        {
+            return -2;
+        }
+        if (XOnlineFn_31AA96(pRef->aUser, &iCount) >= 0)
+        {
+            memset(pOut, 0, iMax * sizeof(NetConnQueryT));
+            for (iUser = 0; (iUser < iCount) && (iUser < iMax); iUser++)
+            {
+                pOut[iUser].uFlags = pRef->aUser[iUser].uFlags;
+                strcpy(pOut[iUser].aName, pRef->aUser[iUser].aName);
+            }
+            pRef->iField0C = 0;
+        }
+        else
+        {
+            iCount = -3;
+        }
+    }
+    else
+    {
+        iCount = -1;
+    }
+    return iCount;
+}
+
+// FUNCTION: 0x002153B0 _NetConnConnect (NONMATCHING the game reads the pin through `lea edx,[esp+0x38]; mov eax,[edx]` after reloading pCfg into ECX; ours loads pCfg into EAX and reads [esp+0x38] directly; tried: a local const unsigned int * to the pin; best score 15)
+// logs on the saved account named by the config (-1 not ready, -2 bad title id, -3 no such account, -4 logon failed)
+int NetConnConnect(const void *pConfig, const char *pParams)
+{
+    const NetConnConfigT *pCfg = (const NetConnConfigT *)pConfig;
+    NetConnRefT *pRef = g_pNetConn;
+    NetConnUserT aUser[16];
+    const unsigned int *pPin;
+    int iUser;
+
+    pRef->iBpsDown = pRef->iBpsUp = pRef->iTtrm - 1;
+    pRef->iConn = 0;
+    pRef->aUnk07A7[1] = 1;
+    if (!pRef->bConn)
+    {
+        return -1;
+    }
+    pRef->hBuffer = NetConnTitleId(pParams);
+    if (pRef->hBuffer == 0)
+    {
+        return -2;
+    }
+    memset(aUser, 0, sizeof(aUser));
+    for (iUser = 0; iUser < 16; iUser++)
+    {
+        if (strcmp(pCfg->aName, pRef->aUser[iUser].aName) == 0)
+        {
+            aUser[0] = pRef->aUser[iUser];
+            break;
+        }
+    }
+    if (iUser == 16)
+    {
+        return -3;
+    }
+    pPin = &aUser[0].uPin;
+    if (aUser[0].uFlags & 1)
+    {
+        if (*pPin != pCfg->uPin)
+        {
+            return 0;
+        }
+    }
+    if (pRef->hSock != 0)
+    {
+        XOnlineTaskClose(pRef->hSock);
+        pRef->hSock = 0;
+    }
+    if (XOnlineFn_31AAA1(aUser, &pRef->hBuffer, 1, 0, &pRef->hSock) != 0)
+    {
+        return -4;
+    }
+    pRef->iOpen = 2;
+    return 1;
 }
 
 // FUNCTION: 0x00215530 _NetConnClose
@@ -535,6 +794,30 @@ void NetConnIdleReset(void)
             g_NetConn.aIdle[iIdle].pData = 0;
         }
     }
+}
+
+// FUNCTION: 0x002157E0 _LobbyGetMachineId
+// "$" and the adapter's MAC address in 12 hex digits, built on first use
+const char *LobbyGetMachineId(void)
+{
+    static const char aDigit[] = "0123456789abcdefPING";
+
+    if (g_NetConn.aMachineId[0] == 0)
+    {
+        if (NetConnStatus('macx', g_NetConn.aMac, 16) > 0)
+        {
+            int i;
+
+            g_NetConn.aMachineId[0] = '$';
+            for (i = 0; i < 6; i++)
+            {
+                g_NetConn.aMachineId[(i * 2) + 1] = aDigit[g_NetConn.aMac[i] >> 4];
+                g_NetConn.aMachineId[(i * 2) + 2] = aDigit[g_NetConn.aMac[i] & 15];
+            }
+            g_NetConn.aMachineId[13] = 0;
+        }
+    }
+    return g_NetConn.aMachineId;
 }
 
 }

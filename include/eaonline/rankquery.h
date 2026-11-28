@@ -67,6 +67,9 @@ int  RankQueryGetFlags(RankQueryT *pQuery, int iUnused, unsigned int *pFlags);  
 int  RankQueryCount(RankQueryT *pQuery);                                        // 0x21AC60
 int  RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel);              // 0x21AD80
 void RankQueryDestroy(RankQueryT *pQuery);                                      // 0x21ADF0
+int  RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser);   // 0x21A5D0 (ea13a)
+int  RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry);   // 0x21A770 (ea13a)
+char *RankQueryGetField(RankQueryT *pQuery, int iUnused, int iField, char *pOut, int iSize);   // 0x21ACA0 (ea13a)
 
 #ifdef __cplusplus
 }

@@ -26,14 +26,36 @@ void OnlineFree(void *pMem);                                            // 0x1FE
 void *DirtyMemAlloc(int iSize);                                         // 0x1B9070
 void SocketFn_2206A0(void *pDst, int iSize, int iValue);                // 0x2206A0 (another module)
 
+typedef struct XnKidT { unsigned int auWord[2]; } XnKidT;      // XNKID (8 bytes)
+typedef struct XnKeyT { unsigned int auWord[4]; } XnKeyT;      // XNKEY (16 bytes)
+typedef struct XnAddrT { unsigned char aByte[0x24]; } XnAddrT; // XNADDR (36 bytes)
+typedef struct OnlineUserT { unsigned int auWord[3]; } OnlineUserT;   // 12 bytes, passed by value
+
 typedef struct SocketLookupT
 {
-    char aUnk00[0x54];
+    char aUnk00[0x18];
+    XnAddrT xnAddr;             // +0x18
+    XnKidT xnKid;               // +0x3C
+    XnKeyT xnKey;               // +0x44
     void *pXnDns;               // +0x54 XNetDnsLookup result, 0 when none
-    char aUnk58[0x28];
-    unsigned char aXnAddr[8];   // +0x80 filled by SocketFn_2206A0
-    char aUnk88[0x3C];
+    int iPending;               // +0x58 a lookup is running
+    XnAddrT xnAddrOut;          // +0x5C
+    OnlineUserT user;           // +0x80 filled by SocketFn_2206A0 (8 bytes)
+    XnKidT xnKidOut;            // +0x8C
+    XnKeyT xnKeyOut;            // +0x94
+    OnlineUserT userText;       // +0xA4 parsed from the entry text
+    OnlineUserT userStatus;     // +0xB0 NetConnStatus('xuid')
+    int iDoneArg;               // +0xBC
+    unsigned char bResolved;    // +0xC0
+    char aUnkC1[3];
 } SocketLookupT;                // 0xC4 bytes
+
+int __stdcall XOnlineTaskContinue(int hTask);                           // XDK 0x31AA80
+int __stdcall XOnlineGetUserSession(int iA, OnlineUserT user, int iB, void *pTask, void *pLookup);   // XDK 0x31AB16
+int __stdcall XNetFn_31AB0B(XnAddrT *pAddr, XnKidT *pKid, XnKeyT *pKey);   // XDK 0x31AB0B
+int __stdcall XNetFn_3392A9(XnKidT *pKid, XnKeyT *pKey);                // XDK 0x3392A9 (register the key)
+int __stdcall XNetXnAddrToInAddr(XnAddrT *pAddr, XnKidT *pKid, unsigned int *pInAddr);   // XDK 0x3392BF
+int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);      // 0x2155A0
 
 // FUNCTION: 0x002147A0 _SocketLookupNew (NONMATCHING ours keeps a zero in EBP (extra push/pop) and stores both auZero words after the cmpsd set-up; the game stores auZero[0] right after the memset, uses EAX for the zeroing and has a dead `xor edx,edx`; tried: memset of auZero / g_auXnLast (51); best score 45)
 SocketLookupT *SocketLookupNew(void)
@@ -55,7 +77,7 @@ SocketLookupT *SocketLookupNew(void)
         g_auXnLast[0] = 0;
         g_auXnLast[1] = 0;
     }
-    SocketFn_2206A0(pLookup->aXnAddr, 8, auZero[1]);
+    SocketFn_2206A0(&pLookup->user, 8, auZero[1]);
     return pLookup;
 }
 
@@ -67,6 +89,82 @@ void SocketLookupFree(SocketLookupT *pLookup)
         XOnlineTaskClose(pLookup->pXnDns);
     }
     OnlineFree(pLookup);
+}
+
+// FUNCTION: 0x00214840 _SocketLookupStart
+// starts the session lookup of the user named by pEntry (8 hex digits), iDoneArg is returned by the poll
+void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
+{
+    const OnlineUserT *pUser;
+    OnlineUserT *pStatus;
+
+    if (pLookup->iPending != 0)
+    {
+        return;
+    }
+    SocketFn_2206A0(&pLookup->userText, 8, (int)pEntry);
+    pLookup->iDoneArg = iDoneArg;
+    pStatus = &pLookup->userStatus;
+    NetConnStatus('xuid', pStatus, sizeof(pLookup->userStatus));
+    if (!pLookup->bResolved)
+    {
+        if ((pStatus->auWord[0] == pLookup->user.auWord[0]) && (pStatus->auWord[1] == pLookup->user.auWord[1]))
+        {
+            XNetFn_31AB0B(&pLookup->xnAddrOut, &pLookup->xnKidOut, &pLookup->xnKeyOut);
+            pLookup->bResolved = 1;
+        }
+    }
+    if (pLookup->bResolved)
+    {
+        pUser = &pLookup->userText;
+    }
+    else
+    {
+        pUser = &pLookup->user;
+    }
+    if (XOnlineGetUserSession(0, *pUser, 0, &pLookup->pXnDns, pLookup) == 0)
+    {
+        pLookup->iPending = 1;
+    }
+}
+
+// FUNCTION: 0x00214910 _SocketLookupPoll (NONMATCHING the game stores the kid's second word through edi = &xnKidOut ([edi+4]) after a direct first store, ours uses [esi+0x90]; tried: struct copy, word copies, pointer declared first/at the top (28); best score 10)
+// 1 when the lookup ended (*pAddr = resolved address in network order, *pDoneArg = the start's iDoneArg), else 0
+int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
+{
+    unsigned int uInAddr;
+    XnKidT *pKid;
+
+    if (XOnlineTaskContinue((int)pLookup->pXnDns) != 0x1500F0)
+    {
+        return 0;
+    }
+    if (!pLookup->bResolved)
+    {
+        pLookup->xnKidOut.auWord[0] = pLookup->xnKid.auWord[0];
+        pKid = &pLookup->xnKidOut;
+        pKid->auWord[1] = pLookup->xnKid.auWord[1];
+        pLookup->xnKeyOut = pLookup->xnKey;
+        XNetFn_3392A9(pKid, &pLookup->xnKeyOut);
+        g_auXnLast[0] = pKid->auWord[0];
+        g_auXnLast[1] = pKid->auWord[1];
+        if (XOnlineGetUserSession(0, pLookup->userText, 0, &pLookup->pXnDns, pLookup) != 0)
+        {
+            *pAddr = 0;
+            pLookup->iPending = 0;
+            return 1;
+        }
+        pLookup->bResolved = 1;
+        return 0;
+    }
+    XNetXnAddrToInAddr(&pLookup->xnAddr, &pLookup->xnKidOut, &uInAddr);
+    *pAddr = SocketHtonl(uInAddr);
+    if (pDoneArg != 0)
+    {
+        *pDoneArg = pLookup->iDoneArg;
+    }
+    pLookup->iPending = 0;
+    return 1;
 }
 
 // FUNCTION: 0x00214A30 _SocketTextToAddr (NONMATCHING the game indexes `[esi+ebp+4]` with i in ESI and pAddr in EBP and keeps the zero in dl; ours strength-reduces to a running pointer; tried: for and do-while loops; best score 73)
@@ -143,7 +241,7 @@ char *SocketAddrToText(SockAddrT *pAddr, char *pText, int iLen)
     return pText;
 }
 
-// FUNCTION: 0x00214BF0_SocketHtonl (NONMATCHING the game builds ecx = (x & 0xFF) << 8 with `xor ecx,ecx; mov ch,al` and reads the top byte from a reloaded argument; tried: mask-and-shift chain, (unsigned char) casts, (unsigned short)(x << 8); suspect: byte locals or a macro; best score 25)
+// FUNCTION: 0x00214BF0 _SocketHtonl (NONMATCHING the game builds ecx = (x & 0xFF) << 8 with `xor ecx,ecx; mov ch,al` and reads the top byte from a reloaded argument; tried: mask-and-shift chain, (unsigned char) casts, (unsigned short)(x << 8); suspect: byte locals or a macro; best score 25)
 unsigned int SocketHtonl(unsigned int uAddr)
 {
     return (((((((unsigned char)uAddr << 8) | (unsigned char)(uAddr >> 8)) << 8) | (unsigned char)(uAddr >> 16)) << 8) | (uAddr >> 24));

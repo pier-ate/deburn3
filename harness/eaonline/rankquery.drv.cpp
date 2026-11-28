@@ -19,4 +19,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     RankQueryCount(&g_eaQuery);
     RankQueryFunc_21AD80(&g_eaQuery, 0, -98);
     RankQueryDestroy(&g_eaQuery);
+    RankQueryOpen(&g_eaQuery, "view", (RankNotifyT)0x23456, (void *)0x34567);
+    RankQuerySetRange(&g_eaQuery, 1, 2, 3);
+    RankQueryGetField(&g_eaQuery, 1, 2, (char *)0x45678, 16);
 }

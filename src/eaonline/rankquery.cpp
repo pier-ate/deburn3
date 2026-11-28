@@ -3,6 +3,11 @@
 #include <string.h>
 #include "eaonline/rankquery.h"
 #include "eaonline/lobbyapi.h"
+#include "eaonline/lobbylist.h"
+#include "eaonline/tagfield.h"
+
+extern "C" int _snprintf(char *pBuf, unsigned int uCount, const char *pFormat, ...);   // 0x243816
+extern "C" const char g_lobbyRequestData[];                                            // 0x3830E0 (the empty default text)
 
 extern "C" {
 
@@ -240,6 +245,48 @@ RankQueryT *RankQueryCreate(void *pApi)
     return pQuery;
 }
 
+void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser);   // 0x219B40 (the request's callback; another module)
+
+// FUNCTION: 0x0021A5D0 _RankQueryOpen
+// opens the view of a product (11 characters at most): 0, or -4 name too long, -10 request failed, -11 already opening
+int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser)
+{
+    char aRecord[0x20];
+    int iId;
+
+    if (strlen(pProduct) > 11)
+    {
+        return -4;
+    }
+    if (strcmp(pProduct, pQuery->aProduct) != 0)
+    {
+        if (pQuery->iState == 1)
+        {
+            return -11;
+        }
+        if (pQuery->uFlags & 1)
+        {
+            pQuery->uFlags &= ~1;
+            DirtyMemFree(pQuery->pBuf);
+            pQuery->pBuf = 0;
+        }
+        aRecord[0] = 0;
+        TagFieldSetString(aRecord, sizeof(aRecord), "VIEW", pProduct);
+        pQuery->pfNotify = pfNotify;
+        pQuery->pUser = pUser;
+        pQuery->iState = 1;
+        iId = LobbyApiRequest((LobbyApiT *)pQuery->pApi, 'cate', aRecord, RankQueryViewDone, pQuery);
+        pQuery->pPending = (void *)iId;
+        if (iId < 0)
+        {
+            pQuery->iState = 0;
+            return -10;
+        }
+        pQuery->iStatus = -5;
+    }
+    return 0;
+}
+
 // FUNCTION: 0x0021A6E0 _RankQueryStatus (NONMATCHING block layout: the game returns 0 for a null list inline with pop esi and has the no-open path as its own epilogue; tried: if chain, switch with 'list' first, separate ifs for pList/iState; suspect: a different return structure; best score 27)
 int RankQueryStatus(RankQueryT *pQuery, int iTag)
 {
@@ -274,6 +321,74 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
         return pQuery->iStatus;
     }
     return -7;
+}
+
+// the tables of a finished view: groups -> subgroups -> entries (RankQueryT +0x20)
+typedef struct RankNodeT
+{
+    char aUnk00[0x20];
+    void *pChild;               // +0x20 the next level's table
+    int iCount;                 // +0x24 its length
+} RankNodeT;                    // 0x28 bytes
+
+typedef struct RankLeafT
+{
+    char aUnk00[0x20];
+    int iValue;                 // +0x20
+    char aUnk24[0x48 - 0x24];
+} RankLeafT;                    // 0x48 bytes
+
+// FUNCTION: 0x0021A770 _RankQuerySetRange
+// selects a group / subgroup / entry (-90 clears the selection): 0, or -1 / -2 / -3 for the level that did not resolve
+int RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
+{
+    RankNodeT *pGroup;
+    RankNodeT *pSub;
+    int iValue;
+
+    if (iGroup == -90)
+    {
+        if (iSub < 0)
+        {
+            return -2;
+        }
+        if (iEntry < 0)
+        {
+            return -3;
+        }
+        pQuery->iKey3 = 0;
+        iValue = 0;
+    }
+    else
+    {
+        iGroup = RankQuerySelect(pQuery, pQuery->iKey0, iGroup, pQuery->iUnk2C);
+        if (iGroup < 0)
+        {
+            return -1;
+        }
+        pGroup = &((RankNodeT *)pQuery->pBuf)[iGroup];
+        iSub = RankQuerySelect(pQuery, pQuery->iKey1, iSub, pGroup->iCount);
+        if (iSub < 0)
+        {
+            return -2;
+        }
+        pSub = &((RankNodeT *)pGroup->pChild)[iSub];
+        iEntry = RankQuerySelect(pQuery, pQuery->iKey2, iEntry, pSub->iCount);
+        if (iEntry < 0)
+        {
+            return -3;
+        }
+        pQuery->iKey3 = ((RankLeafT *)pSub->pChild)[iEntry].iValue;
+        iValue = 0;
+    }
+    pQuery->iKey2 = iEntry;
+    pQuery->iKey1 = iSub;
+    pQuery->iKey0 = iGroup;
+    pQuery->uFlags |= 2;
+    pQuery->iState &= ~2;
+    *(unsigned short *)&pQuery->aUnk4C[0] = (unsigned short)iValue;
+    *(unsigned short *)&pQuery->aUnk4C[2] = (unsigned short)iValue;
+    return 0;
 }
 
 // FUNCTION: 0x0021A860 _RankQueryReset
@@ -348,6 +463,45 @@ int RankQueryCount(RankQueryT *pQuery)
     }
     pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
     return DirtyGetCount(pSlot->pList);
+}
+
+// FUNCTION: 0x0021ACA0 _RankQueryGetField (NONMATCHING ours keeps iField in EDI across the LobbyListGet call, the game reloads it from [esp+0xc] each time and returns 0 inline for a null entry; tried: if chain (162), switch (99); best score 99)
+// one field of the selected entry into pOut (-3 name, -2 rank, -1 score, else a list item); pOut, or 0
+char *RankQueryGetField(RankQueryT *pQuery, int iUnused, int iField, char *pOut, int iSize)
+{
+    RankSlotT *pSlot;
+    int *pEntry;
+
+    (void)iUnused;
+    if (!(pQuery->uFlags & 2))
+    {
+        return 0;
+    }
+    pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
+    pEntry = (int *)LobbyListGet((LobbyListT *)pSlot->pList, iField);
+    if (pEntry == 0)
+    {
+        return 0;
+    }
+    switch (iField)
+    {
+    case -3:
+        strncpy(pOut, (const char *)(pEntry + 3), iSize);
+        return pOut;
+    case -2:
+        _snprintf(pOut, iSize, "%d", pEntry[0]);
+        return pOut;
+    case -1:
+        _snprintf(pOut, iSize, "%d", pEntry[1]);
+        return pOut;
+    default:
+        if ((unsigned int)iField >= pSlot->uCount)
+        {
+            return 0;
+        }
+        TagFieldGetListItem((const char *)(pEntry + 7), pOut, iSize, g_lobbyRequestData, iField, 0x2C);
+        return pOut;
+    }
 }
 
 // FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80 (NONMATCHING the -6 return block sits after `test al,dl; jne` in the game and after the state compare in ours; tried: || chain, separate ifs (matches Count/GetFlags), switch for the selector (arms now agree); best score 15)
