@@ -45,6 +45,22 @@ int __stdcall XnetSetOpt(int iSock, int iLevel, int iOpt, const void *pVal, int 
 int __stdcall XnetShutdown(int iSock, int iHow) { g_eaSink += iSock + iHow + 22; return g_eaSink; }
 int __stdcall XnetClose(int iSock) { g_eaSink += iSock + 23; return g_eaSink; }
 int __stdcall XnetCleanup(void) { g_eaSink += 24; return g_eaSink; }
+int __stdcall XnetGetLastError(void) { g_eaSink += 40; return g_eaSink; }
+int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen) { g_eaSink += iSock + (int)(long)pAddr + iLen + 41; return g_eaSink; }
+int __stdcall XnetAccept(int iSock, void *pAddr, unsigned int *pLen) { g_eaSink += iSock + (int)(long)pAddr + (int)(long)pLen + 42; return g_eaSink; }
+int __stdcall XnetSend(int iSock, const void *pBuf, int iLen, int iFlags) { g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + 43; return g_eaSink; }
+int __stdcall XnetSendTo(int iSock, const void *pBuf, int iLen, int iFlags, const void *pTo, int iToLen)
+{
+    g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + (int)(long)pTo + iToLen + 44;
+    return g_eaSink;
+}
+int __stdcall XnetRecv(int iSock, void *pBuf, int iLen, int iFlags) { g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + 45; return g_eaSink; }
+int __stdcall XnetRecvFrom(int iSock, void *pBuf, int iLen, int iFlags, void *pFrom, int *pFromLen)
+{
+    g_eaSink += iSock + (int)(long)pBuf + iLen + iFlags + (int)(long)pFrom + (int)(long)pFromLen + 46;
+    return g_eaSink;
+}
+unsigned int EaGetTick(void) { g_eaSink += 47; return g_eaSink; }
 int __stdcall XnetFn3392ED(void *pHandle) { g_eaSink += (int)(long)pHandle + 36; return g_eaSink; }
 int __stdcall XnetFn3398D6(int iTask) { g_eaSink += iTask + 37; return g_eaSink; }
 void EaNetHookB(void (*pFn)(void), void *pList) { g_eaSink += (int)(long)pFn + (int)(long)pList + 38; }

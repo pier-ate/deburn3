@@ -36,6 +36,14 @@ int __stdcall XnetSetOpt(int iSock, int iLevel, int iOpt, const void *pVal, int 
 int __stdcall XnetShutdown(int iSock, int iHow);                            // 0x33934F
 int __stdcall XnetClose(int iSock);                                         // 0x339344
 int __stdcall XnetCleanup(void);                                            // 0x339834
+int __stdcall XnetSend(int iSock, const void *pBuf, int iLen, int iFlags);  // 0x3393FD
+int __stdcall XnetSendTo(int iSock, const void *pBuf, int iLen, int iFlags, const void *pTo, int iToLen);   // 0x339417
+int __stdcall XnetRecv(int iSock, void *pBuf, int iLen, int iFlags);        // 0x3393D4
+int __stdcall XnetRecvFrom(int iSock, void *pBuf, int iLen, int iFlags, void *pFrom, int *pFromLen);       // 0x3393EE
+unsigned int EaGetTick(void);                                               // 0x243210
+int __stdcall XnetGetLastError(void);                                      // 0x3398C4
+int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen);          // 0x339395
+int __stdcall XnetAccept(int iSock, void *pAddr, unsigned int *pLen);               // 0x3393A0
 int __stdcall XnetFn3392ED(void *pHandle);                                  // 0x3392ED
 int __stdcall XnetFn3398D6(int iTask);                                      // 0x3398D6
 void EaNetHookB(void (*pFn)(void), void *pList);                            // 0x21C6B0
@@ -319,6 +327,104 @@ int BuddyClientFn21F290(BuddyClientT *pClient, BuddyRecT *pRec)
     return 0;
 }
 
+// one range of the UTF-8 -> ANSI conversion table (terminated by uHi == 0): map[code - uLo] is the ANSI byte
+typedef struct BuddyCharRangeT
+{
+    unsigned int uLo;
+    unsigned int uHi;
+    const unsigned char *pMap;
+} BuddyCharRangeT;
+
+// UTF-8 sequence at pText (ECX) -> one UCS-2 unit in *pOut (ESI); returns the sequence length (1-3, or the lead-bit count)
+// FUNCTION: 0x00220550 _BuddyUtf8Decode (NONMATCHING 20: convention matches (ecx text, esi out); the 2-byte arm's `mov eax, 2` sits before the ands and the zero-extend of c uses dx in the game, ax in ours; tried locals usLo/usHi, iLen set first, c copy for the lead-bit loop (fixed the convention); best score 20)
+static int BuddyUtf8Decode(unsigned short *pOut, const unsigned char *pText)
+{
+    unsigned char c = pText[0];
+    unsigned char uBits;
+    int iLen;
+
+    if ((c & 0x80) == 0)
+    {
+        *pOut = c;
+        return 1;
+    }
+    if ((c & 0xE0) == 0xC0)
+    {
+        unsigned short usLo = pText[1];
+        unsigned short usHi = c;
+
+        iLen = 2;
+        *pOut = (usLo & ~0xC0) | ((usHi & ~0xE0) << 6);
+        return iLen;
+    }
+    if ((c & 0xF0) == 0xE0)
+    {
+        *pOut = (unsigned short)(((((unsigned short)c << 12) | pText[2]) & ~0xC0) | (((unsigned short)pText[1] & ~0xC0) << 6));
+        return 3;
+    }
+    uBits = c;
+    iLen = 1;
+    do
+    {
+        if ((uBits & 0x80) == 0)
+        {
+            break;
+        }
+        uBits <<= 1;
+        iLen++;
+    } while (iLen <= 6);
+    return iLen;
+}
+
+// FUNCTION: 0x002205E0 _BuddyUtf8ToAnsi (NONMATCHING 103: frame and calling shape match; the game keeps usCode in si and pStart in a stack slot with iOut/iIn in ebp/edi, ours spills iOut and keeps pStart in edx; tried pStart-free `iOut += pPut - (pDst + iOut)` (worse, 137), iDstLen-- as the limit (fixed the frame); best score 103) (dst, dstLen, UTF-8 text, default byte, range table) -> bytes written incl. the NUL)
+int BuddyUtf8ToAnsi(char *pDst, int iDstLen, const char *pSrc, char cDefault, const BuddyCharRangeT *pTable)
+{
+    int iOut = 0;
+    int iIn = 0;
+
+    iDstLen--;
+    while (pSrc[iIn] != 0)
+    {
+        unsigned short usCode;
+        char *pStart;
+        char *pPut;
+        const BuddyCharRangeT *pRange;
+
+        if (iOut >= iDstLen)
+        {
+            break;
+        }
+        iIn += BuddyUtf8Decode(&usCode, (const unsigned char *)pSrc + iIn);
+        pStart = pDst + iOut;
+        pPut = pStart;
+        for (pRange = pTable; pRange->uHi != 0; pRange++)
+        {
+            if (usCode >= pRange->uLo && usCode <= pRange->uHi)
+            {
+                unsigned char c = pRange->pMap[(unsigned short)(usCode - pRange->uLo)];
+
+                if (c == 0xFF && cDefault != 0)
+                {
+                    *pPut++ = cDefault;
+                }
+                else
+                {
+                    *pPut++ = c;
+                }
+                goto done;
+            }
+        }
+        if (cDefault != 0)
+        {
+            *pPut++ = cDefault;
+        }
+done:
+        iOut += pPut - pStart;
+    }
+    pDst[iOut] = 0;
+    return iOut + 1;
+}
+
 // FUNCTION: 0x002206A0 _BuddyHexParse ("$" + hex digits into a 64-bit value)
 int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText)
 {
@@ -362,6 +468,84 @@ int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue)
     }
     pDst[0] = '$';
     return 1;
+}
+
+// one rule of the 'xmap' address rewrite table (terminated by uReplace == 0): (addr & uMask) == uMatch -> uReplace
+typedef struct BuddyXmapT
+{
+    unsigned int uMatch;
+    unsigned int uMask;
+    unsigned int uReplace;
+} BuddyXmapT;
+
+// 16-byte IPv4 socket address, the address bytes big-endian at +4
+typedef struct BuddySockAddrT
+{
+    unsigned int uHead;
+    unsigned char aIp[4];
+    unsigned int uTail0;
+    unsigned int uTail1;
+} BuddySockAddrT;
+
+// FUNCTION: 0x00220760 _BuddyXmapAddr (NONMATCHING 36: convention matches (eax, esi); the game pushes only edi before the early-out and ebx after it, ours pushes both up front, and the pop order differs; tried for(;;)+break (57), do-while (36), a separate pMap/pRule pair (same); best score 36) (static, register conv: eax = address, esi = scratch copy; returns the address to use)
+static const BuddySockAddrT *BuddyXmapAddr(const BuddySockAddrT *pAddr, BuddySockAddrT *pCopy)
+{
+    const BuddyXmapT *pMap = (const BuddyXmapT *)g_iBuddyXmap;
+    const BuddyXmapT *pRule = pMap;
+
+    if (pMap != 0)
+    {
+        unsigned int uIp = (((((unsigned int)pAddr->aIp[0] << 8) | pAddr->aIp[1]) << 8 | pAddr->aIp[2]) << 8) | pAddr->aIp[3];
+
+        if (pMap->uReplace != 0)
+        {
+            do
+            {
+                if (pRule->uMatch == (pRule->uMask & uIp))
+                {
+                    unsigned int uNew;
+
+                    *pCopy = *pAddr;
+                    uNew = pRule->uReplace;
+                    pCopy->aIp[3] = (unsigned char)uNew;
+                    uNew >>= 8;
+                    pCopy->aIp[2] = (unsigned char)uNew;
+                    uNew >>= 8;
+                    pCopy->aIp[1] = (unsigned char)uNew;
+                    uNew >>= 8;
+                    pCopy->aIp[0] = (unsigned char)uNew;
+                    return pCopy;
+                }
+                pRule++;
+            } while (pRule->uReplace != 0);
+        }
+    }
+    return pAddr;
+}
+
+// FUNCTION: 0x002207E0 _BuddyXnetResult (static, register conv: eax = XNet result; < 0 -> the last error mapped to 0 / -2 / -5 / -6 / -7)
+static int BuddyXnetResult(int iResult)
+{
+    int iError;
+
+    if (iResult >= 0)
+    {
+        return iResult;
+    }
+    iError = XnetGetLastError();
+    if (iError == 0x2733 || iError == 0x2746)
+    {
+        return 0;
+    }
+    if (iError == 0x2743 || iError == 0x2751)
+    {
+        return -5;
+    }
+    if (iError == 0x2749)
+    {
+        return -2;
+    }
+    return (iError == 0x274D) ? -6 : -7;
 }
 
 // FUNCTION: 0x002208D0 _BuddyClientNetStop
@@ -429,6 +613,214 @@ int BuddySockClose(BuddySockT *pSock)
     g_pBuddyFreeSocks = pSock;
     EaUnlock(0);
     return 0;
+}
+
+// the XNet result mapping as written inline in BuddySockConnect (the game expands it there, not a call to 0x2207E0)
+__forceinline static int BuddyXnetResultInl(int iResult)
+{
+    int iError;
+
+    if (iResult >= 0)
+    {
+        return iResult;
+    }
+    iError = XnetGetLastError();
+    if (iError == 0x2733 || iError == 0x2746)
+    {
+        return 0;
+    }
+    if (iError == 0x2743 || iError == 0x2751)
+    {
+        return -5;
+    }
+    if (iError == 0x2749)
+    {
+        return -2;
+    }
+    return (iError == 0x274D) ? -6 : -7;
+}
+
+// FUNCTION: 0x00220A40 _BuddySockConnect (sock, address, length; the xmap rule may rewrite the address)
+int BuddySockConnect(BuddySockT *pSock, const BuddySockAddrT *pAddr, int iLen)
+{
+    BuddySockAddrT addrCopy;
+
+    pSock->cConnected = 0;
+    return BuddyXnetResultInl(XnetConnect(pSock->iSocket, BuddyXmapAddr(pAddr, &addrCopy), iLen));
+}
+
+// FUNCTION: 0x00220AD0 _BuddySockAccept (accepted socket wrapped in a new node, linked into the list; 0 on failure)
+BuddySockT *BuddySockAccept(BuddySockT *pSock, void *pAddr, unsigned int *pLen)
+{
+    int iOne = 1;
+    BuddySockT *pNew = 0;
+    int iSocket = pSock->iSocket;
+    int iNew;
+
+    if (iSocket == -1)
+    {
+        return 0;
+    }
+    if (pAddr != 0 && *pLen < 0x10)
+    {
+        return 0;
+    }
+    if (pSock->iFamily == 2)
+    {
+        iNew = XnetAccept(iSocket, pAddr, pLen);
+        if (iNew != -1)
+        {
+            XnetIoctl(iNew, 0x8004667E, &iOne);
+            pNew = (BuddySockT *)DirtyMemAlloc(sizeof(BuddySockT));
+            memset(pNew, 0, sizeof(BuddySockT));
+            pNew->iSocket = iNew;
+            pNew->iFamily = pSock->iFamily;
+            pNew->iType = pSock->iType;
+            pNew->iProto = pSock->iProto;
+            pNew->cConnected = 1;
+            EaLock(0);
+            pNew->pNext = g_pBuddySocks;
+            g_pBuddySocks = pNew;
+            EaUnlock(0);
+        }
+    }
+    return pNew;
+}
+
+// FUNCTION: 0x00220B90 _BuddySockSend (NONMATCHING 101: the game keeps pSock in ecx/esi and the type in eax across the first test, ours moves pSock to ebx; the >0x63E return is inline in the game; tried a local iType (worse, 122); best score 101) (sock, data, length, unused, optional destination + its length; protocol 254 UDP gets a 2-byte zero header)
+int BuddySockSend(BuddySockT *pSock, const void *pBuf, unsigned int uLen, int iUnused, const BuddySockAddrT *pTo, int iToLen)
+{
+    BuddySockAddrT addrCopy;
+    unsigned char aTmp[0x640];
+    const void *pData;
+    unsigned int uSize;
+    int iSent;
+
+    if (pSock->iType == 2 && pSock->iProto == 0xFE)
+    {
+        uSize = uLen;
+        if (uSize > 0x63E)
+        {
+            return uSize;
+        }
+        aTmp[0] = 0;
+        aTmp[1] = 0;
+        memcpy(aTmp + 2, pBuf, uSize);
+        pData = aTmp;
+        uSize += 2;
+    }
+    else
+    {
+        uSize = uLen;
+        pData = pBuf;
+    }
+    if (pSock->iType == 3)
+    {
+        return 0;
+    }
+    if (pTo == 0)
+    {
+        iSent = XnetSend(pSock->iSocket, pData, uSize, 0);
+    }
+    else
+    {
+        iSent = XnetSendTo(pSock->iSocket, pData, uSize, 0, BuddyXmapAddr(pTo, &addrCopy), iToLen);
+    }
+    if (pSock->iType == 2 && pSock->iProto == 0xFE && iSent > 2)
+    {
+        iSent -= 2;
+    }
+    return BuddyXnetResult(iSent);
+}
+
+// the 4 bytes after the source address in a received datagram's address block: the arrival time, big-endian
+static void BuddyStampTime(unsigned char *pFrom)
+{
+    unsigned int uNow = EaGetTick();
+
+    pFrom[11] = (unsigned char)uNow;
+    uNow >>= 8;
+    pFrom[10] = (unsigned char)uNow;
+    uNow >>= 8;
+    pFrom[9] = (unsigned char)uNow;
+    uNow >>= 8;
+    pFrom[8] = (unsigned char)uNow;
+}
+
+// FUNCTION: 0x00220C70 _BuddySockRecv (NONMATCHING 138: first draft from the disassembly (UDP 254 header strip, 0x20 flag); not iterated; best score 138) (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
+int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
+{
+    unsigned char aTmp[0x640];
+    int iGot;
+    int iResult;
+
+    if (pSock->iType == 2 && pSock->iProto == 0xFE)
+    {
+        if (pFrom == 0)
+        {
+            iGot = XnetRecv(pSock->iSocket, aTmp, 0x640, 0);
+        }
+        else
+        {
+            iGot = XnetRecvFrom(pSock->iSocket, aTmp, 0x640, 0, pFrom, pFromLen);
+            if (iGot > 0)
+            {
+                BuddyStampTime(pFrom);
+            }
+        }
+        if (iGot > 2)
+        {
+            iGot -= 2;
+            if (iGot > iSize)
+            {
+                iGot = iSize;
+            }
+            memcpy(pBuf, aTmp + 2, iGot);
+        }
+        if (iGot == 0)
+        {
+            iResult = -1;
+        }
+        else
+        {
+            iResult = BuddyXnetResult(iGot);
+        }
+    }
+    else
+    {
+        if (pFrom == 0)
+        {
+            iGot = XnetRecv(pSock->iSocket, pBuf, iSize, 0);
+        }
+        else
+        {
+            iGot = XnetRecvFrom(pSock->iSocket, pBuf, iSize, 0, pFrom, pFromLen);
+            if (iGot > 0)
+            {
+                BuddyStampTime(pFrom);
+            }
+        }
+        if (iGot == 0)
+        {
+            iResult = -1;
+        }
+        else
+        {
+            iResult = BuddyXnetResult(iGot);
+        }
+    }
+    if (uFlags & 0x20)
+    {
+        if (iResult == -1)
+        {
+            return 0;
+        }
+        if (iResult == 0)
+        {
+            iResult = -1;
+        }
+    }
+    return iResult;
 }
 
 // FUNCTION: 0x00221020 _BuddyLookupFree (destructor of a name-lookup object: its XDK handles, then the block; stored at +0x0C by 0x221050)
