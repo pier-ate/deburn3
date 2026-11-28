@@ -45,6 +45,17 @@ void BuddyClientDestroy(BuddyClientT *pClient);
 unsigned short BuddyClientDeviceId(BuddyClientT *pClient);
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);
 int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);
+BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), const char *pProduct, const char *pVersion);
+int BuddyClientApplyFlags(BuddyClientT *pClient, BuddyRecT *pRec, unsigned int uNew, unsigned int uOld);
+int BuddyClientDisconnect(BuddyClientT *pClient);
+int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds);
+int BuddyClientSendReply(BuddyClientT *pClient, const char *pUser, int iTag, const char *pAnswer, int iPres, int iId);
+int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg, int iSeconds);
+int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer);
+int BuddyClientReconnect(BuddyClientT *pClient, int iNow);
+BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout);
+int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev);
+int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay);
 }
 
 BuddyClientT g_eaClient;
@@ -95,4 +106,16 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyClientClear(&g_eaClient);
     BuddyClientDestroy(&g_eaClient);
     BuddyClientDeviceId(&g_eaClient);
+    BuddyClientCreate(0, 0, g_eaText, g_eaText + 0x20);
+    BuddyClientApplyFlags(&g_eaClient, &g_eaRec, 0x8000000, 0x10000000);
+    BuddyClientDisconnect(&g_eaClient);
+    BuddyClientAdd(&g_eaClient, g_eaText, 0, g_eaText, 3);
+    BuddyClientSendReply(&g_eaClient, g_eaText, 'GRSP', g_eaText + 8, 1, 9);
+    BuddyClientRequest(&g_eaClient, &g_eaRec, 2, 0, g_eaText, 7);
+    BuddyClientInviteReply(&g_eaClient, &g_eaRec, 1);
+    BuddyClientReconnect(&g_eaClient, 1);
+    BuddyLookupCreate(g_eaText, 0x7530);
+    BuddyEventT ev2 = { 1, 2, 3, 4, 5, g_eaText };
+    BuddyClientAddReply(&g_eaClient, ev2);
+    BuddyClientSendIdle(&g_eaClient, g_eaText, 2, 5);
 }

@@ -90,7 +90,39 @@ void **LobbyListAdd(LobbyListT *pList, void *pData) { g_eaSink += (int)(long)pLi
 void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 34; return &g_eaSink; }
 int TagFieldGetHex(const char *pData, void *pOut, int iSize) { g_eaSink += (int)(long)pData + (int)(long)pOut + iSize + 56; return g_eaSink; }   // 0x2141D0
 void ProtoAriesDestroy(void *pAries) { g_eaSink += (int)(long)pAries + 53; }                                   // 0x221470
-void BuddyClientDisconnect(BuddyClientT *pClient) { g_eaSink += (int)(long)pClient + 54; }                     // 0x21E5F0
+void DirtyMemFree(void *pMem) { g_eaSink += (int)(long)pMem + 57; }                                            // 0x1B9050
+void *ProtoAriesCreate(int iSize) { g_eaSink += iSize + 58; return &g_eaSink; }                                  // 0x221420
+void ProtoAriesControl(void *pAries, int iSel) { g_eaSink += (int)(long)pAries + iSel + 59; }                    // 0x2215B0
+int ProtoAriesDisconnect(void *pAries) { g_eaSink += (int)(long)pAries + 60; return g_eaSink; }                  // 0x221570
+void *BuddyXboxNew(void *(*pAlloc)(int), void (*pFree)(void *))                                                  // 0x225B20
+{
+    g_eaSink += (int)(long)pAlloc + (int)(long)pFree + 61;
+    return &g_eaSink;
+}
+int BuddyXboxStop(void *pXbox) { g_eaSink += (int)(long)pXbox + 62; return g_eaSink; }                           // 0x225980
+int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)                                 // 0x213630
+{
+    g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iValue + 63;
+    return g_eaSink;
+}
+int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iDelay, const char *pUser, const char *pPath,
+                       BuddyClientEventT pEvent, void *pEventUser)                                                // 0x21EBD0
+{
+    g_eaSink += (int)(long)pClient + (int)(long)pHost + iPort + iDelay + (int)(long)pUser + (int)(long)pPath +
+                (int)(long)pEvent + (int)(long)pEventUser + 64;
+    return g_eaSink;
+}
+char *strncpy(char *pDst, const char *pSrc, unsigned int uLen) { g_eaSink += (int)(long)pDst + (int)(long)pSrc + (int)uLen + 68; return pDst; }   // 0x243880
+int BuddyXboxStartTail(void *pXbox) { g_eaSink += (int)(long)pXbox + 69; return g_eaSink; }                      // 0x225AB0
+int BuddyXboxReset(void *pXbox) { g_eaSink += (int)(long)pXbox + 70; return g_eaSink; }                          // 0x225AC0
+void BuddyClientFn21D0E0(BuddyClientT *pClient) { g_eaSink += (int)(long)pClient + 71; }                         // 0x21D0E0
+void BuddyLookupResolve(void *pLookup) { g_eaSink += (int)(long)pLookup + 65; }                                  // 0x220FC0
+int __stdcall XnetFn3398C9(void) { g_eaSink += 66; return g_eaSink; }                                            // 0x3398C9
+int __stdcall XnetFn3392D6(const char *pName, int iEvent, void **ppHandle)                                       // 0x3392D6
+{
+    g_eaSink += (int)(long)pName + iEvent + (int)(long)ppHandle + 67;
+    return g_eaSink;
+}
 void BuddyXboxDelete(void *pXbox) { g_eaSink += (int)(long)pXbox + 55; }                                       // 0x225B60
 void LobbyListDestroy(LobbyListT *pList) { g_eaSink += (int)(long)pList + 50; }                                 // 0x21C030
 void EaTableDestroy(EaTableT *pTable) { g_eaSink += (int)(long)pTable + 51; }                                  // 0x221E80
