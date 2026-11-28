@@ -188,6 +188,9 @@ class B3Adapter(Adapter):
         base, tva, code = harness.pe_text(dll)
         syms = harness.map_symbols(mapf)
         cand = [s for s in syms if self.symbol in s]
+        if len(cand) > 1:   # a name that is a prefix of another (_LobbyApiOnce / _LobbyApiOnceHandler): take the exact one
+            exact = [s for s in cand if s in (self.symbol, "_" + self.symbol.lstrip("_"))]
+            cand = exact or cand
         if len(cand) != 1:
             raise BuildFailed(f"symbol {self.symbol}: {len(cand)} candidates")
         sva = syms[cand[0]]
