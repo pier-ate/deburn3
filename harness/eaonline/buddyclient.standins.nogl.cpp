@@ -19,9 +19,9 @@ void *EaTableCreate(int iA, int iB) { g_eaSink += iA + iB + 8; return &g_eaSink;
 void *EaTableFind(void *pTable, const void *pKey) { g_eaSink += (int)(long)pTable + (int)(long)pKey + 9; return &g_eaSink; }   // 0x222080
 void EaTableInsert(void *pTable, const void *pKey, void *pNode) { g_eaSink += (int)(long)pTable + (int)(long)pKey + (int)(long)pNode + 10; }   // 0x222010
 void EaTableRemove(void *pTable, const void *pKey) { g_eaSink += (int)(long)pTable + (int)(long)pKey + 11; }   // 0x2220D0
-int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, int iA, int iB, int iC, int iD)                     // 0x21D780
+int ProtoAriesSend(void *pAries, int iKind, int iType, const void *pData, int iSize)                        // 0x221B40
 {
-    g_eaSink += (int)(long)pClient + iTag + iA + iB + iC + iD + 12;
+    g_eaSink += (int)(long)pAries + iKind + iType + (int)(long)pData + iSize + 12;
     return g_eaSink;
 }
 void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long)pXbox + (int)(long)pRec + iMode + 13; }   // 0x225BD0
@@ -44,6 +44,7 @@ int __stdcall XnetSetOpt(int iSock, int iLevel, int iOpt, const void *pVal, int 
 }
 int __stdcall XnetShutdown(int iSock, int iHow) { g_eaSink += iSock + iHow + 22; return g_eaSink; }
 int __stdcall XnetClose(int iSock) { g_eaSink += iSock + 23; return g_eaSink; }
+unsigned int __stdcall XnetGetTitleXnAddr(void *pXnAddr) { g_eaSink += (int)(long)pXnAddr + 49; return g_eaSink; }   // 0x33932E
 int __stdcall XnetCleanup(void) { g_eaSink += 24; return g_eaSink; }
 int __stdcall XnetGetLastError(void) { g_eaSink += 40; return g_eaSink; }
 int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen) { g_eaSink += iSock + (int)(long)pAddr + iLen + 41; return g_eaSink; }
@@ -77,11 +78,23 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
     g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pValue + 29;
     return g_eaSink;
 }
+int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault)                     // 0x214040
+{
+    g_eaSink += (int)(long)pData + (int)(long)pBuf + iLength + (int)(long)pDefault + 48;
+    return g_eaSink;
+}
 int TagFieldGetNumber(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 30; return g_eaSink; }
 int TagFieldGetFlags(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 31; return g_eaSink; }
 LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB) { g_eaSink += iInitial + iGrowA + iGrowB + 32; return (LobbyListT *)&g_eaSink; }
 void **LobbyListAdd(LobbyListT *pList, void *pData) { g_eaSink += (int)(long)pList + (int)(long)pData + 33; return (void **)&g_eaSink; }
 void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 34; return &g_eaSink; }
+int TagFieldGetHex(const char *pData, void *pOut, int iSize) { g_eaSink += (int)(long)pData + (int)(long)pOut + iSize + 56; return g_eaSink; }   // 0x2141D0
+void ProtoAriesDestroy(void *pAries) { g_eaSink += (int)(long)pAries + 53; }                                   // 0x221470
+void BuddyClientDisconnect(BuddyClientT *pClient) { g_eaSink += (int)(long)pClient + 54; }                     // 0x21E5F0
+void BuddyXboxDelete(void *pXbox) { g_eaSink += (int)(long)pXbox + 55; }                                       // 0x225B60
+void LobbyListDestroy(LobbyListT *pList) { g_eaSink += (int)(long)pList + 50; }                                 // 0x21C030
+void EaTableDestroy(EaTableT *pTable) { g_eaSink += (int)(long)pTable + 51; }                                  // 0x221E80
+void *EaTablePop(EaTableT *pTable) { g_eaSink += (int)(long)pTable + 52; return g_eaSink > 0 ? 0 : &g_eaSink; }   // 0x221F20
 void *LobbyListRemove(LobbyListT *pList, void **pNode) { g_eaSink += (int)(long)pList + (int)(long)pNode + 35; return &g_eaSink; }
 
 }

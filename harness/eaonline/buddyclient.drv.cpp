@@ -39,6 +39,12 @@ int BuddySockClose(BuddySockT *pSock);
 int BuddyXboxControl(int iTag, int iA, int iB);
 void BuddyLookupFree(BuddyLookupT *pLookup);
 int SocketDestroy(void);
+unsigned int BuddyLocalIp(void);
+void BuddyClientClear(BuddyClientT *pClient);
+void BuddyClientDestroy(BuddyClientT *pClient);
+unsigned short BuddyClientDeviceId(BuddyClientT *pClient);
+int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);
+int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);
 }
 
 BuddyClientT g_eaClient;
@@ -83,4 +89,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyXboxControl(1, 2, 3);
     BuddyLookupFree((BuddyLookupT *)&g_eaClient);
     SocketDestroy();
+    BuddyClientSendRaw(&g_eaClient, 'SEND', g_eaText, 0, g_eaText, 3);
+    BuddyClientBroadcast(&g_eaClient, g_eaText, 0, g_eaText, 3);
+    BuddyLocalIp();
+    BuddyClientClear(&g_eaClient);
+    BuddyClientDestroy(&g_eaClient);
+    BuddyClientDeviceId(&g_eaClient);
 }

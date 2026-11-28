@@ -14,7 +14,12 @@ extern "C" {
 // ---- callees outside this TU ----
 void *DirtyMemAlloc(int iSize);                                     // 0x1B9070
 void OnlineFree(void *pMem);                                      // 0x1FEDC0
-int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, int iA, int iB, int iC, int iD);   // 0x21D780
+int TagFieldGetHex(const char *pData, void *pOut, int iSize);       // 0x2141D0
+void ProtoAriesDestroy(void *pAries);                              // 0x221470
+void BuddyClientDisconnect(BuddyClientT *pClient);                  // 0x21E5F0
+void BuddyXboxDelete(void *pXbox);                                  // 0x225B60
+int ProtoAriesSend(void *pAries, int iKind, int iType, const void *pData, int iSize);   // 0x221B40 (include/eaonline/protoaries.h)
+int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21D780
 void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode);           // 0x225BD0
 void BuddyXboxCommand(void *pXbox, int iMode, int iArg);           // 0x225D20
 void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg); // 0x225FB0
@@ -29,11 +34,12 @@ int __stdcall XnetSetOpt(int iSock, int iLevel, int iOpt, const void *pVal, int 
 int __stdcall XnetShutdown(int iSock, int iHow);                            // 0x33934F
 int __stdcall XnetClose(int iSock);                                         // 0x339344
 int __stdcall XnetCleanup(void);                                            // 0x339834
+unsigned int __stdcall XnetGetTitleXnAddr(void *pXnAddr);                   // 0x33932E (XNetGetTitleXnAddr: flags; XNADDR out)
 int __stdcall XnetSend(int iSock, const void *pBuf, int iLen, int iFlags);  // 0x3393FD
 int __stdcall XnetSendTo(int iSock, const void *pBuf, int iLen, int iFlags, const void *pTo, int iToLen);   // 0x339417
 int __stdcall XnetRecv(int iSock, void *pBuf, int iLen, int iFlags);        // 0x3393D4
 int __stdcall XnetRecvFrom(int iSock, void *pBuf, int iLen, int iFlags, void *pFrom, int *pFromLen);       // 0x3393EE
-unsigned int NetConnElapsed(void);                                               // 0x243210
+unsigned int NetConnElapsed(...);                                                // 0x243210 (the request timer passes the ProtoAries ref, the others nothing)
 int __stdcall XnetGetLastError(void);                                      // 0x3398C4
 int __stdcall XnetConnect(int iSock, const void *pAddr, int iLen);          // 0x339395
 int __stdcall XnetAccept(int iSock, void *pAddr, unsigned int *pLen);               // 0x3393A0
@@ -41,6 +47,8 @@ int __stdcall XnetFn3392ED(void *pHandle);                                  // 0
 int __stdcall XnetFn3398D6(int iTask);                                      // 0x3398D6
 
 // ---- module data ----
+// tags of the request slots (indexed by slot; the entries after the fourth are string pointers)
+static int s_aReqTags[] = { 'addu', 'delu', 'send', 'user', 0, 0, 0, 0 };   // 0x3C5E28
 static char s_aHexDigits[] = "0123456789abcdef";    // 0x3C5EBC
 int g_iBuddyMode0 = 0x49;                           // 0x3C5EB0
 int g_iBuddyMode2 = 0x4E;                           // 0x3C5EB8
@@ -71,6 +79,24 @@ void BuddyClientInitLists(BuddyClientT *pClient)
     }
 }
 
+// FUNCTION: 0x0021CA20 _BuddyClientDeviceId (16-bit id: the hex value of "$" + four characters of the stored 16-byte token at +0xA8, else a tick)
+unsigned short BuddyClientDeviceId(BuddyClientT *pClient)
+{
+    char aText[0x14];
+    unsigned char aValue[0x11];
+
+    memset(aValue, 0, 0x10);
+    aValue[0x10] = 0;
+    if (pClient->aDevice != 0 && pClient->aDevice[0] != 0 && pClient->aDevice[0xF] != 0)
+    {
+        sprintf(aText, "$%c%c%c%c", pClient->aDevice[0xC], pClient->aDevice[0xD], pClient->aDevice[0xE],
+                pClient->aDevice[0xF]);
+        TagFieldGetHex(aText, aValue, 0x11);
+        return *(unsigned short *)aValue;
+    }
+    return (unsigned short)NetConnElapsed(pClient->pAries);
+}
+
 // FUNCTION: 0x0021D700 _BuddyClientReply (a handler: record = 7th argument, request slot = 8th)
 void BuddyClientReply(BuddyClientT *pClient, BuddyEventT ev, int iSlot)
 {
@@ -86,6 +112,51 @@ void BuddyClientReply(BuddyClientT *pClient, BuddyEventT ev, int iSlot)
             piRow[0x243] = 0;
         }
     }
+}
+
+// FUNCTION: 0x0021D280 _BuddyClientReqSet (static, register convention: EAX seconds, ECX slot, ESI client, pReply and pArg on the stack)
+// Fills a request slot; returns the request id.
+static int BuddyClientReqSet(int iSlot, int iSeconds, BuddyClientT *pClient, BuddyReqReplyT pReply, void *pArg)
+{
+    // the game indexes the client as an int array (BuddyClientReply): row = 5 ints per slot, slots at int 0x241
+    int *piRow;
+    int iTimeout = 0;
+
+    if (iSeconds > 0)
+    {
+        iTimeout = NetConnElapsed(pClient->pAries) + iSeconds * 1000;
+    }
+    piRow = (int *)pClient + iSlot * 5;
+    piRow[0x241] = s_aReqTags[iSlot];
+    pClient->iSeq++;
+    piRow[0x242] = pClient->iSeq;
+    ((int *)pClient)[iSlot * 5 + 0x244] = (int)pArg;
+    piRow[0x245] = (int)pReply;
+    piRow[0x243] = iTimeout;
+    return piRow[0x242];
+}
+
+// FUNCTION: 0x0021D780 _BuddyClientSendRaw (tag 'SEND' / 'BRDC': a request with a BODY of at most 255 and no SUBJ)
+int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
+{
+    if (TagFieldGetString(TagFieldFind(pRec, "BODY"), 0, 0, "") > 0xFF)
+    {
+        return -3;
+    }
+    if (TagFieldGetString(TagFieldFind(pRec, "SUBJ"), 0, 0, "") > 0)
+    {
+        return -3;
+    }
+    if (iTag == 'SEND')
+    {
+        BuddyClientReqSet(2, iSeconds, pClient, pReply, pArg);
+    }
+    else if (iTag == 'BRDC')
+    {
+        BuddyClientReqSet(4, iSeconds, pClient, pReply, pArg);
+    }
+    ProtoAriesSend(pClient->pAries, iTag, 0, pRec, -1);
+    return 0;
 }
 
 // FUNCTION: 0x0021D960 _BuddyClientAddRec
@@ -170,6 +241,53 @@ int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, c
     return 0;
 }
 
+// FUNCTION: 0x0021DE90 _BuddyClientClear (drops every record, tells the roster callback ('rost'), frees the table and the list)
+void BuddyClientClear(BuddyClientT *pClient)
+{
+    BuddyEventT ev;
+    void *pNode;
+
+    if (pClient->pList != 0)
+    {
+        pNode = EaTablePop(pClient->pTable);
+        while (pNode != 0)
+        {
+            pClient->pRemoved(LobbyListRemove(pClient->pList, (void **)pNode));
+            pNode = EaTablePop(pClient->pTable);
+        }
+        if (pClient->pRosterCb != 0)
+        {
+            ev.pRec = (const char *)pClient->pList;
+            ev.iA = 'rost';
+            ev.iB = 0;
+            ev.iC = 0;
+            pClient->pRosterCb(pClient, &ev, pClient->pRosterUser);
+        }
+        EaTableDestroy(pClient->pTable);
+        pClient->pTable = 0;
+        LobbyListDestroy(pClient->pList);
+        pClient->pList = 0;
+        pClient->pRosterUser = 0;
+        pClient->pRosterCb = 0;
+    }
+}
+
+// FUNCTION: 0x0021EB80 _BuddyClientDestroy
+void BuddyClientDestroy(BuddyClientT *pClient)
+{
+    if (pClient->pPeer != 0)
+    {
+        pClient->pPeer->pClose(pClient->pPeer);
+        pClient->pPeer = 0;
+    }
+    BuddyClientClear(pClient);
+    BuddyClientDisconnect(pClient);
+    BuddyXboxDelete(pClient->pXbox);
+    BuddyClientClear(pClient);
+    ProtoAriesDestroy(pClient->pAries);
+    pClient->pRemoved(pClient);
+}
+
 // FUNCTION: 0x0021E140 _BuddyClientCheckName (0, or -3 for an empty name or one with '/', '@' (or '.' unless allowed))
 int BuddyClientCheckName(const BuddyClientT *pClient, const char *pName)
 {
@@ -250,7 +368,23 @@ void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence)
 // FUNCTION: 0x0021E490 _BuddyClientSend
 int BuddyClientSend(BuddyClientT *pClient, int iA, int iB, int iC, int iD)
 {
-    return BuddyClientSendRaw(pClient, 'SEND', iA, iB, iC, iD);
+    return BuddyClientSendRaw(pClient, 'SEND', (const char *)iA, (BuddyReqReplyT)iB, (void *)iC, iD);
+}
+
+// FUNCTION: 0x0021E4C0 _BuddyClientBroadcast (BRDC request: BODY of at most 255 characters, no SUBJ)
+int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
+{
+    if (TagFieldGetString(TagFieldFind(pRec, "BODY"), 0, 0, "") > 0xFF)
+    {
+        return -3;
+    }
+    if (TagFieldGetString(TagFieldFind(pRec, "SUBJ"), 0, 0, "") > 0)
+    {
+        return -3;
+    }
+    BuddyClientReqSet(4, iSeconds, pClient, pReply, pArg);
+    ProtoAriesSend(pClient->pAries, 'BRDC', 0, pRec, -1);
+    return 0;
 }
 
 // FUNCTION: 0x0021E550 _BuddyClientSet8D0
@@ -851,6 +985,68 @@ int BuddyXboxControl(int iTag, int iA, int iB)
         g_iBuddyXdns = iA;
     }
     return -1;
+}
+
+// IPv4 socket address as the XDK lays it out (family, port, address bytes, zero fill)
+typedef struct BuddyInetAddrT
+{
+    short sFamily;
+    unsigned char aPort[2];
+    unsigned char aIp[4];
+    unsigned char aZero[8];
+} BuddyInetAddrT;
+
+// FUNCTION: 0x00221190 _BuddyAddrLocalize (copies an AF_INET address and replaces its IP with the console's own, XNetGetTitleXnAddr; -1 length mismatch, -2 no address yet, -3 not AF_INET)
+int BuddyAddrLocalize(BuddyInetAddrT *pOut, unsigned int uOutLen, const BuddyInetAddrT *pIn, unsigned int uInLen)
+{
+    unsigned char aXnAddr[0x24];    // XNADDR; the first four bytes are the IP
+    unsigned int uIp;
+
+    if (uOutLen != uInLen)
+    {
+        return -1;
+    }
+    if (pIn->sFamily == 2)
+    {
+        memcpy(pOut, pIn, uOutLen);
+        pOut->aIp[3] = 0;
+        pOut->aIp[2] = 0;
+        pOut->aIp[1] = 0;
+        pOut->aIp[0] = 0;
+        if (XnetGetTitleXnAddr(aXnAddr) & 0x60)
+        {
+            uIp = (((((unsigned int)aXnAddr[0] << 8) | aXnAddr[1]) << 8 | aXnAddr[2]) << 8) | aXnAddr[3];
+            pOut->aIp[3] = (unsigned char)uIp;
+            uIp >>= 8;
+            pOut->aIp[2] = (unsigned char)uIp;
+            uIp >>= 8;
+            pOut->aIp[1] = (unsigned char)uIp;
+            uIp >>= 8;
+            pOut->aIp[0] = (unsigned char)uIp;
+            return 0;
+        }
+        return -2;
+    }
+    memset(pOut, 0, uOutLen);
+    return -3;
+}
+
+// FUNCTION: 0x00221290 _BuddyLocalIp (NONMATCHING the game zeroes with xor/dword stores, sets port[0] explicitly and reads the result IP as one dword (cl/ch) then bytes 2,3; ours byte loads; tried: memset, aggregate initialisers (worse, 29 -> larger), explicit aPort[0]=0 (29); suspect: a byte-order macro over a dword; best score 22) (the console's own IPv4 address, host order, found by localizing 192.168.1.1:79)
+unsigned int BuddyLocalIp(void)
+{
+    BuddyInetAddrT addrIn;
+    BuddyInetAddrT addrOut;
+
+    memset(&addrIn, 0, sizeof(addrIn));
+    memset(&addrOut, 0, sizeof(addrOut));
+    addrIn.sFamily = 2;
+    addrIn.aPort[1] = 79;
+    addrIn.aIp[0] = 192;
+    addrIn.aIp[1] = 168;
+    addrIn.aIp[2] = 1;
+    addrIn.aIp[3] = 1;
+    BuddyAddrLocalize(&addrOut, 16, &addrIn, 16);
+    return (((((unsigned int)addrOut.aIp[0] << 8) | addrOut.aIp[1]) << 8 | addrOut.aIp[2]) << 8) | addrOut.aIp[3];
 }
 
 }

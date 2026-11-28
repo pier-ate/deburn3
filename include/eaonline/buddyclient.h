@@ -38,18 +38,26 @@ typedef struct BuddyReqSlotT
     void (*pReply)(struct BuddyClientT *pClient, void *pEvent, void *pArg);  // +0x10 called with the reply
 } BuddyReqSlotT;
 
+// the object the client holds at +0x08 (a connection helper; only its close entry at +0x0C is used, BuddyClientDestroy)
+typedef struct BuddyPeerT
+{
+    void *apUnk[3];
+    void (*pClose)(struct BuddyPeerT *pPeer);   // +0x0C
+} BuddyPeerT;
+
 typedef struct BuddyClientT
 {
     void *(*pAlloc)(int iSize);     // +0x00
-    void (*pRemoved)(void *pRec);   // +0x04 called with a record dropped from the list
-    int iUnk08;
-    int iUnk0C;
+    void (*pRemoved)(void *pRec);   // +0x04 the free function (records dropped from the list, the client itself)
+    BuddyPeerT *pPeer;              // +0x08
+    void *pAries;                   // +0x0C the ProtoAries connection (ProtoAriesSend 0x221B40)
     int iState;                     // +0x10 connection state (7 = no event)
     int iUnk14;
     int iUnk18;
     int iSeq;                       // +0x1C request id counter
     int iAllowDots;                 // +0x20 names may contain '.'
-    char aUnk24[0x128 - 0x24];
+    char aUnk24[0xA8 - 0x24];
+    char aDevice[0x128 - 0xA8];     // +0xA8 stored device token (BuddyClientDeviceId reads characters 0xC..0xF)
     char aBuf128[0x1A8 - 0x128];    // +0x128 (BuddyClientGetBuf)
     int iUnk1A8;
     int iUnk1AC;
@@ -68,7 +76,9 @@ typedef struct BuddyClientT
     struct LobbyListT *pList;       // +0x8C8
     int iUnk8CC;
     int iUnk8D0;
-    char aUnk8D4[0x8E0 - 0x8D4];
+    void *pRosterUser;              // +0x8D4 roster event callback user (BuddyClientClear: event 'rost')
+    BuddyClientEventT pRosterCb;    // +0x8D8
+    char aUnk8DC[0x8E0 - 0x8DC];
     void *pEventUser;               // +0x8E0
     BuddyClientEventT pEvent;       // +0x8E4
     int iUnk8E8;
