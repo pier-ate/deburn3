@@ -19,7 +19,7 @@ typedef struct CryptArc4T
 // (-iIter * 256 rounds); iKeyLen < 0 = strlen. The first call also runs a self-test init on a private state.
 void CryptArc4Init(CryptArc4T *pState, const unsigned char *pKey, int iKeyLen, int iIter);   // 0x222820
 void CryptArc4Apply(CryptArc4T *pState, unsigned char *pData, int iLen);                     // 0x222920 (xor keystream)
-void CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter); // 0x2229C0
+int  CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter); // 0x2229C0 (returns 0)
 int  CryptStrCmpI(const char *pA, const char *pB);                                           // 0x222E60
 
 #ifdef __cplusplus

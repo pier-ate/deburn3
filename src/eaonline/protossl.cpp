@@ -37,13 +37,13 @@ extern const SslOidT g_aSslOid[];                                     // 0x370B7
 
 unsigned int g_aEaSeed[4];     // 0x41D150 entropy pool: first rand, rand sum, call count, stack sum (also the cipher key)
 
-// FUNCTION: 0x00222EB0 EaRandomBytes (NONMATCHING 31 -> 29 with the game's parameter order: the game reserves i with `push ecx`, pushes EDI (pData) before the loop and ESI (pState) after the test, ours pushes ESI at entry and holds pData there; not tuned further)
+// FUNCTION: 0x00222EB0 EaRandomBytes
 // mixes the pool, then (pData != 0) keys pState from it and fills pData with the cipher's output.
 // Parameter order from the game (ea16e): Init(arg3, ..), Apply(arg3, arg1, arg2), the test is on arg1; the caller
-// 0x2247CC passes (pRec->aMaster, n, state), SslReset (0, 0, &aStream)
+// 0x2247CC passes (pRec->aMaster, n, state), SslReset (0, 0, &aStream). ea20e: the loop adds into the global
+// itself (VC keeps it in ECX); a uSum local moved the ESI/EDI pushes (29 -> MATCH)
 void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
 {
-    unsigned int uSum;
     int i;
 
     if (g_aEaSeed[0] == 0)
@@ -52,12 +52,10 @@ void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
     }
     g_aEaSeed[1] += EaRand();
     g_aEaSeed[2]++;
-    uSum = g_aEaSeed[3];
     for (i = 0; i < 32; i++)
     {
-        uSum += (&i)[i];        // adds stack garbage on purpose: the pool's entropy
+        g_aEaSeed[3] += (&i)[i];    // adds stack garbage on purpose: the pool's entropy
     }
-    g_aEaSeed[3] = uSum;
     if (pData != 0)
     {
         EaArc4Init(pState, (const unsigned char *)g_aEaSeed, 16, 3);
@@ -129,14 +127,18 @@ int SslReset(SslT *pSsl, int iKeepRec)
     return 0;
 }
 
-// FUNCTION: 0x00223070 SslRecBuild (NONMATCHING 229 -> 162; the static's convention follows its own body (ea19e): the early `return -1`s gave ECX = pSsl / EDX = pData, an if / else on the length check that sets an iResult local gives the game's pData / iLen on the stack and the game's prologue, only pSsl is ECX where the game has EAX (iLen's entry copy sits in EAX in ours, ECX in the game; the game keeps iHdr in EBX and reloads iLen from its slot after the memcpy, ours keeps iHdr in a slot); tried: goto fail, nested ifs with `return -1` after them (181, ECX/EDX again), `int iResult = -1` + `iResult = 0` in the block (176), a separate iPad, iEnd = iHdr before the memcpy (no change), a pBody pointer (181-184), permuter 300 s (113 only with volatile / wrong arithmetic); iLen reused as the pad count gives the game's stack slot)
-// builds one outgoing record in pRec->aOut: header, (MAC at aOut+4 when a cipher is set), payload, block padding
+// FUNCTION: 0x00223070 SslRecBuild
+// builds one outgoing record in pRec->aOut: header, (MAC at aOut+4 when a cipher is set), payload, block padding.
+// ea19e: the if / else + iResult gives the game's stack params; ea20e: the header size is set in iEnd (EBX) and
+// copied to iHdr before the memcpy (the game's `lea eax,[ebx+ebp]` saved for the MAC), which moves pSsl to EAX;
+// iBody = iEnd - 4 before the second cipher test (229 -> 162 -> MATCH)
 static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
 {
     SslRecT *pRec = pSsl->pRec;
     int iStart;
     int iHdr;
     int iEnd;
+    int iBody;
     int iResult;
     CryptMd5T Ctx;
     unsigned char aSeq[4];
@@ -147,14 +149,15 @@ static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
     }
     else
     {
-        iHdr = 4;
+        iEnd = 4;
         iStart = 4;
         if (pRec->iCipherLen > 0)
         {
-            iHdr = 0x14;
+            iEnd = 0x14;
         }
+        iHdr = iEnd;
         memcpy(pRec->aOut + iHdr, pData, iLen);
-        iEnd = iHdr + iLen;
+        iEnd += iLen;
         if (pRec->iBlockLen > 0)
         {
             iLen = (pRec->iBlockLen - iLen % pRec->iBlockLen) % pRec->iBlockLen;
@@ -173,13 +176,14 @@ static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
             aSeq[3] = ((unsigned char *)&pRec->iRecords)[0];
             CryptMd5Init(&Ctx);
             CryptMd5Update(&Ctx, pRec->aCipherKey, pRec->iCipherLen);
-            CryptMd5Update(&Ctx, pRec->aOut + iHdr, iEnd - iHdr);
+            CryptMd5Update(&Ctx, &pRec->aOut[iHdr], iEnd - iHdr);
             CryptMd5Update(&Ctx, aSeq, 4);
             CryptMd5Final(&Ctx, (char *)(pRec->aOut + 4), 16);
         }
+        iBody = iEnd - 4;
         if (pRec->iCipherLen > 0)
         {
-            EaArc4Apply(&pRec->aStreamOut, pRec->aOut + 4, iEnd - 4);
+            EaArc4Apply(&pRec->aStreamOut, pRec->aOut + 4, iBody);
         }
         if (iLen > 0)
         {
@@ -187,9 +191,9 @@ static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
             pRec->aOut[3] = (unsigned char)iLen;
         }
         iStart--;
-        pRec->aOut[iStart] = (unsigned char)(iEnd - 4);
+        pRec->aOut[iStart] = (unsigned char)iBody;
         iStart--;
-        pRec->aOut[iStart] = (unsigned char)((iEnd - 4) >> 8);
+        pRec->aOut[iStart] = (unsigned char)(iBody >> 8);
         if (iLen == 0)
         {
             pRec->aOut[iStart] |= 0x80;
@@ -413,7 +417,7 @@ int SslDisconnect(SslT *pSsl)
     return 0;
 }
 
-// FUNCTION: 0x00224400 SslUpdate (NONMATCHING 7: only SslRecBuild's pSsl register at the three calls (`mov ecx, esi` for the game's `mov eax, esi`, see 0x223070) and the frame slots of iCertLen / iConnIdLen (game L+8 / L+4, ours L+4 / L+8; declaration and statement order tried); the message buffer shares one object with the RSA state, see Work)
+// FUNCTION: 0x00224400 SslUpdate (NONMATCHING 4: only the frame slots of iCertLen / iConnIdLen (game L+8 / L+4, ours L+4 / L+8); ea20e: SslRecBuild's pSsl register fixed (7 -> 4); tried: declaration and statement order, iResult for either length, `&pData[iCipherLen]`, a stepped pData for the cipher, the iConnIdLen store after the memcpy (136), pMsg + 11 for the verify (188); the message buffer shares one object with the RSA state, see Work)
 // one step of the connection: pumps the pending record out and the next record in, then advances the state:
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
 // 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 16 open (0x14 = plain socket)
@@ -655,7 +659,9 @@ void SslUpdate(SslT *pSsl)
     }
 }
 
-// FUNCTION: 0x00224AC0 SslSend (NONMATCHING 77 -> 1: only SslRecBuild's pSsl register (`mov ecx, edi` for the game's `mov eax, edi`, see 0x223070); ea19e: the build result goes through iResult, which keeps it in EAX and pRec hoisted in EBP)
+// FUNCTION: 0x00224AC0 SslSend
+// ea19e: the build result goes through iResult, which keeps it in EAX and pRec hoisted in EBP (77 -> 1); ea20e: MATCH
+// once SslRecBuild 0x223070 takes pSsl in EAX
 // secure: builds a record, then sends it later; plain: straight to the socket. Returns the byte count or -1
 int SslSend(SslT *pSsl, const char *pData, int iLen)
 {

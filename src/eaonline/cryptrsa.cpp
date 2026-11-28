@@ -11,13 +11,15 @@ unsigned int EaRand(void);      // 0x243210 (tail jump to the CRT rand-like seed
 
 #define EA_ROL(v, n) (((v) << (n)) | ((v) >> (32 - (n))))
 
-// FUNCTION: 0x00226970 EaArc4Init (NONMATCHING 38: key schedule body differs (9 different rows); tried: 4x hand unroll, loop forms; suspect: the game's i+k key indices; best score 38)
+// FUNCTION: 0x00226970 EaArc4Init
+// ea20e: i is unsigned (the game's `jb` loop tests and `xor edx,edx; div` key index: `i % iKeyLen` in unsigned
+// arithmetic), 38 -> MATCH
 void EaArc4Init(EaArc4T *pState, const unsigned char *pKey, int iKeyLen, int iIter)
 {
     unsigned char ucJ;
     unsigned char ucT;
     int iPass;
-    int i;
+    unsigned int i;
 
     if (iIter < 1)
     {
@@ -57,7 +59,9 @@ void EaArc4Init(EaArc4T *pState, const unsigned char *pKey, int iKeyLen, int iIt
     }
 }
 
-// FUNCTION: 0x00226AD0 EaArc4Apply (NONMATCHING 67: regalloc / loop form (game keeps the count in memory, stores state at the loop end); tried: while loop; best score 67)
+// FUNCTION: 0x00226AD0 EaArc4Apply
+// ea20e: the output index is the int sum masked, `(ucA + ucB) & 0xFF` (the game's `add eax,ecx; and eax,0xff`);
+// a `(unsigned char)` cast of the sum moved the registers (67 -> MATCH)
 void EaArc4Apply(EaArc4T *pState, unsigned char *pData, int iLen)
 {
     unsigned char ucX = pState->ucX;
@@ -73,7 +77,7 @@ void EaArc4Apply(EaArc4T *pState, unsigned char *pData, int iLen)
         ucB = pState->aState[ucY];
         pState->aState[ucX] = ucB;
         pState->aState[ucY] = ucA;
-        *pData++ ^= pState->aState[(unsigned char)(ucA + ucB)];
+        *pData++ ^= pState->aState[(ucA + ucB) & 0xFF];
         iLen--;
     }
     pState->ucX = ucX;

@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 182 sections, 561 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 183 sections, 565 KB
 
 | # | Section | File |
 |---|---|---|
@@ -608,6 +608,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 590 | ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default | this file |
 | 591 | ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local | this file |
 | 592 | ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields | this file |
+| 593 | ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6783,4 +6784,51 @@ Batch ea19e (2026-11-28, docs/research/batches/ea19e.md), src/eaonline/protossl.
 - **Stack slots of spilled scalars.** Three header lengths read off the SERVER-HELLO (cipher L+0, connection id L+4,
   certificate L+8 in the game) came out cert L+4 / conn L+8 in ours with any declaration or statement order (w6a: a
   count or last-use difference in the source, not found).
+
+## ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer
+
+Batch ea20e (2026-11-29, docs/research/batches/ea20e.md), src/eaonline (plain `/O2 /Ob1`): 8 new MATCH, 0 lost
+(tuscore --cmp per TU): protossl 10 -> 13 / 16, cryptrsa 12 -> 14 / 16, cryptarc4 3 -> 4 / 5, eaonline_221e80 16 -> 18 / 20.
+
+- **A register that holds one value and later another is one variable stepped in place, with a copy taken
+  before.** SslRecBuild 0x223070 (162): the game sets the header size 4 / 0x14 in EBX, saves `pRec + EBX` for the
+  MAC, copies EBX to a slot before `add ebx, eax` (the end offset). `iHdr = 4/0x14; memcpy(aOut + iHdr ..); iEnd =
+  iHdr + iLen;` keeps iHdr in a slot from the start and its convention takes pSsl in ECX; `iEnd = 4; if (..) iEnd =
+  0x14; iHdr = iEnd; memcpy(aOut + iHdr ..); iEnd += iLen;` gives the game's EBX, the saved pointer and pSsl in EAX
+  (162 -> 18; ea19e's remaining convention difference was this body, not the callers). `iHdr = iEnd` *after* the
+  memcpy gives EAX too but no saved pointer (118). The last 18: `iBody = iEnd - 4;` before the second cipher test
+  (the game's `lea eax,[ebx-4]` ahead of the test, the length register then ESI) and used for both header bytes
+  -> MATCH; SslSend 0x224AC0 matched with it (1 -> 0), SslUpdate 0x224400 7 -> 4.
+- **`jb` loop tests and `xor edx,edx; div` for `i % n` mean an unsigned index.** EaArc4Init 0x226970 38 -> MATCH
+  with `unsigned int i` (iKeyLen stays int: the mixed `%` is unsigned).
+- **`add eax, ecx; and eax, 0xff` is the int sum masked.** EaArc4Apply 0x226AD0 `aState[(ucA + ucB) & 0xFF]` 67 ->
+  MATCH (the `(unsigned char)` cast gave other registers and a byte add); EaCacheOldest 0x222340 `(ucClock -
+  ucStamp) & 0xFF` with the bound in a local (`mov ebp,[ecx+4]` before the zeroing) 47 -> 3, then `unsigned int i =
+  0;` at the declaration (the counter zeroed first: the common brief's rule) -> MATCH.
+- **A loop that reloads `p->field` every pass, where the rest of the function caches it, stores through a pointer to
+  a member.** EaTablePop 0x221F20 (33; ea16e's permuter matched only with a dead `pTable++; pTable--;`): `int *pPop =
+  &pTable->iPop; do { *pPop = (*pPop + 1) % n; } while (pTable->apBucket[*pPop] == 0);` -> MATCH; the store through
+  pPop may alias apBucket, so VC reloads it. A `static __inline` skip helper changed nothing (33).
+- **A global accumulated in a loop is written `g += x` in the loop.** EaRandomBytes 0x222EB0 29 -> MATCH: VC keeps
+  `g_aEaSeed[3]` in ECX across the loop either way, but a `uSum` local moved the lazy ESI / EDI pushes (the game
+  pushes ESI only inside the `if (pData)` block).
+- **A byte local stored after every write is address-taken; one slot can be two roles.** CryptArc4Text 0x2229C0 (71):
+  the game's `mov [esp+0x12], bl` after each assignment of the character is the same byte the first keystream call
+  writes, so the source draws the test-stream byte into the character itself (`CryptArc4Apply(&g_Arc4Test, &ucChar,
+  1); ucChar = (ucChar & 0x3F) + 0x20;`); it also returns int 0 (`xor eax,eax` before the pops; header fixed).
+  71 -> 63; the seed arm laid out right after the stream arm (ours: at the end of the function) came from `if
+  ((ucChar = *pSeed++) == 0) pSeed = 0;` (63 -> MATCH; a separate assignment, `if (pSeed != 0)` first, for loops and
+  split tests all stayed 54-63).
+
+**Open.** SslUpdate 0x224400 4 (iCertLen / iConnIdLen slots; iResult for either, `&pData[i]`, stepping pData:
+unchanged); SslRecParse 0x223240 41: a `static __inline` two-return header-size helper (`if (p[0] > 0x7F) return 2;
+return 3;`) is the only form that gives the game's `mov cl,0x7f; cmp cl,al; sbb; add 3` (ternaries, `3 - (c >
+0x7F)`, `+ (c > 0x7F) + 2`, an int local, `& 0x80` all branch), but it scores 51 (the sbb result lands in EAX with
+a `xor eax,eax` ahead of the byte load; game EDX); `iLen -= sizeof(aDigest)` / `16u` do not give the game's `add
+ebp,-0x10`; a 300-s permuter run reached 36 only with a dead `iRdEnd++; iRdEnd--;` (not landed). SslOidFind 0x2234B0 18
+(index / pointer forms all 18). NetMd5Digest 0x21C440 11: the loop cursor as the parameter itself with a saved copy
+gets the game's entry (`mov esi,[param]; mov ebp,esi`) but VC then coalesces pCur with it (29). TagFieldSetAddress
+0x213770: chained `uAddr >>= 8` gives the game's shifts but spills B2 (84 vs 73); an inline digit helper 132-141.
+TagFieldGetHex 0x2141D0 42: the count loop's exits share a different `pop edi; ret` tail (iCount / single-exit forms
+no change). EaSha1Final 0x226E70 24: 240-s permuter, no gain.
 

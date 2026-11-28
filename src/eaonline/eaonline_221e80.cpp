@@ -61,7 +61,9 @@ int EaTableGrow(EaTableT *pTable, int iNodes)
     return iNodes - 1;
 }
 
-// FUNCTION: 0x00221F20 _EaTablePop (NONMATCHING registers: game keeps the bucket array in EDI and the bucket count in ESI and reloads pTable->apBucket inside the skip loop, ours caches it in ESI; tried: local array pointer first, count in a local; suspect: different load/alias structure; ea16e: a 240-s permuter run matched only with a dead `pTable++; pTable--;` in the loop (not landed): something in the game's loop body kills the CSE of pTable->apBucket, so look for an inlined helper / a pointer store there; best score 33) (removes some node and returns its value, 0 when empty)
+// FUNCTION: 0x00221F20 _EaTablePop (removes some node and returns its value, 0 when empty)
+// ea20e: 33 -> MATCH with the skip loop's cursor stored through `int *pPop = &pTable->iPop` (the store through a
+// pointer kills the CSE of pTable->apBucket, as ea16e's dead `pTable++; pTable--;` did); an inline helper did not
 void *EaTablePop(EaTableT *pTable)
 {
     EaNodeT **apBucket;
@@ -75,11 +77,15 @@ void *EaTablePop(EaTableT *pTable)
     apBucket = pTable->apBucket;
     if (apBucket[pTable->iPop] == 0)
     {
+        // the cursor is stepped through a pointer to the member: the store may alias pTable->apBucket, so the
+        // game reloads it every pass (ea20e)
+        int *pPop = &pTable->iPop;
+
         iBuckets = pTable->iBuckets;
         do
         {
-            pTable->iPop = (pTable->iPop + 1) % iBuckets;
-        } while (pTable->apBucket[pTable->iPop] == 0);
+            *pPop = (*pPop + 1) % iBuckets;
+        } while (pTable->apBucket[*pPop] == 0);
     }
     pNode = apBucket[pTable->iPop];
     apBucket[pTable->iPop] = pNode->pNext;
@@ -321,19 +327,23 @@ EaTableT *EaTableCreate(int iNodes, int iBuckets)
     return pTable;
 }
 
-// FUNCTION: 0x00222340 _EaCacheOldest (NONMATCHING the game spills the clock byte to a stack slot (push ecx; movzx edi,[ecx+8]; mov [esp+0x10],edi) and reloads it each iteration, ours keeps the cache in EDX and the clock in BL; tried: clock in a local (55, worse); suspect: original local the optimiser could not keep in a register; best score 47) (static, cache in ECX: index of the entry with the oldest stamp)
+// FUNCTION: 0x00222340 _EaCacheOldest
+// ea20e: the bound in a local (the game's EBP), the age as the int difference masked `& 0xFF` (the clock's
+// zero-extended copy spilled to a slot) and `i = 0` at the declaration (the counter zeroed first): 47 -> 3 -> MATCH
+//(static, cache in ECX: index of the entry with the oldest stamp)
 static unsigned int EaCacheOldest(EaCacheT *pCache)
 {
     unsigned int uIndex;
     unsigned int uBest;
     unsigned int uAge;
-    unsigned int i;
+    unsigned int i = 0;
+    unsigned int uUsed = pCache->uUsed;
 
     uIndex = 0;
     uBest = 0;
-    for (i = 0; i < pCache->uUsed; i++)
+    for (; i < uUsed; i++)
     {
-        uAge = (unsigned char)(pCache->ucClock - pCache->aEntry[i].ucStamp);
+        uAge = (pCache->ucClock - pCache->aEntry[i].ucStamp) & 0xFF;
         if (uBest < uAge)
         {
             uIndex = i;

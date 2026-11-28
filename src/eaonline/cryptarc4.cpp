@@ -92,8 +92,10 @@ void CryptArc4Apply(CryptArc4T *pState, unsigned char *pData, int iLen)
     pState->ucI = ucI;
 }
 
-// FUNCTION: 0x002229C0 _CryptArc4Text (NONMATCHING block layout and three stack bytes: the game has separate byte locals for the first keystream byte (+0xE), the second (+0xF) and the character (+0x12, stored but kept in BL), places the seed-text branch right after the keystream branch; tried: the single-buffer form; suspect: three locals plus a different loop shape; best score 71) (iLen - 1 printable characters, a seed text shifts the keystream, then a NUL)
-void CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter)
+// FUNCTION: 0x002229C0 _CryptArc4Text (iLen - 1 printable characters, a seed text shifts the keystream, then a NUL;
+// returns 0: the game's `xor eax,eax`). ea20e: two byte locals, the test-stream byte drawn into ucChar itself (one
+// slot, stored after every write because its address is taken), `if ((ucChar = *pSeed++) == 0)` (71 -> 63 -> MATCH)
+int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *pKey, int iKeyLen, int iIter)
 {
     CryptArc4T local;
     unsigned char ucKey;
@@ -107,13 +109,14 @@ void CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char 
     {
         if (pSeed == 0)
         {
-            CryptArc4Apply(&g_Arc4Test, &ucKey, 1);
-            ucChar = (unsigned char)((ucKey & 0x3F) + 0x20);
+            // the test stream byte is drawn into the character itself (the game's one byte at L+2)
+            CryptArc4Apply(&g_Arc4Test, &ucChar, 1);
+            ucChar = (unsigned char)((ucChar & 0x3F) + 0x20);
         }
         else
         {
-            ucChar = *pSeed++;
-            if (ucChar == 0)
+            // the assignment inside the test keeps this arm right after the stream arm (ea20e)
+            if ((ucChar = *pSeed++) == 0)
             {
                 pSeed = 0;
             }
@@ -130,6 +133,7 @@ void CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char 
     {
         *pOut = 0;
     }
+    return 0;
 }
 
 // FUNCTION: 0x00222E60 _CryptStrCmpI (as EaStrCmpI 0x221FC0, signed characters and its own map)
