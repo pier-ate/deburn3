@@ -108,7 +108,7 @@ static const char *TagFieldParseDigits(const char *pStr, int *pValue, int iMax)
 // FUNCTION: 0x00213050 _TagFieldGmTime
 // seconds since 1970-01-01 -> broken-down UTC time (a struct tm: the .rdata month table 0x36FF70, the EA SDK's own
 // gmtime); returns pTm. Static: register convention eax = uTime, stack pTm
-static TagFieldTmT *TagFieldGmTime(unsigned int uTime, TagFieldTmT *pTm)
+static TagFieldTmT *TagFieldGmTime(TagFieldTmT *pTm, unsigned int uTime) // (pTm, uTime): the time is computed before &tm is pushed (ea10e)
 {
     int iDays = uTime / 86400;
     int iSecs = uTime % 86400;
@@ -167,7 +167,7 @@ static unsigned int TagFieldMkTime(const TagFieldTmT *pTm)
     do
     {
         uMid = ((uHi & uLo) & 1) + (uHi >> 1) + (uLo >> 1);
-        TagFieldGmTime(uMid, &tm);
+        TagFieldGmTime(&tm, uMid);
         if ((iDiff = tm.iYear - pTm->iYear) == 0
             && (iDiff = tm.iMon - pTm->iMon) == 0
             && (iDiff = tm.iMDay - pTm->iMDay) == 0
@@ -526,7 +526,7 @@ int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int 
     {
         uTime = NetTimeGetSeconds();
     }
-    if ((pTm = TagFieldGmTime(uTime, &tm)) == 0)
+    if ((pTm = TagFieldGmTime(&tm, uTime)) == 0)
     {
         return -1;
     }
@@ -640,7 +640,7 @@ fail:
     return uTime;
 }
 
-// FUNCTION: 0x00214710 _TagFieldGetDate (NONMATCHING 8 regalloc: the game pushes &tm after `add eax,iOffset` with iOffset in ecx and &tm in edx, ours has them swapped and pushes &tm before the add; tried: `uTime += iOffset` local; best score 8)
+// FUNCTION: 0x00214710 _TagFieldGetDate
 // the time in pStr (TagFieldGetTime) plus iOffset seconds as calendar fields; any out pointer may be 0; -1 on failure
 int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *pHour, int *pMin, int *pSec,
     int iOffset)
@@ -655,7 +655,7 @@ int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *p
         return -1;
     }
     uTime += iOffset;
-    pTm = TagFieldGmTime(uTime, &tm);
+    pTm = TagFieldGmTime(&tm, uTime);
     if (pTm == 0)
     {
         return -1;

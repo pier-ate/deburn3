@@ -20,7 +20,7 @@ int g_iAriesInit; // 0x41CFF4
 
 #define ARIES_GET32(p) ((((((unsigned int)(p)[0] << 8) | (p)[1]) << 8 | (p)[2]) << 8) | (p)[3])
 
-// FUNCTION: 0x00221320 _ProtoAriesBufReserve (NONMATCHING one lea operand order: game `lea esi,[edi+eax]`, ours `[eax+edi]`; tried: pBuf + iOff, iOff + pBuf, &pBuf[iOff], length in a local; suspect: operand canonicalisation by register; best score 1) (static, ref in EBX; drops the sent packets from the send buffer, grows it)
+// FUNCTION: 0x00221320 _ProtoAriesBufReserve (static, ref in EBX; drops the sent packets from the send buffer, grows it)
 static int ProtoAriesBufReserve(ProtoAriesT *pAries, int iNeed, int iExtra)
 {
     unsigned char *pBuf;
@@ -50,7 +50,7 @@ static int ProtoAriesBufReserve(ProtoAriesT *pAries, int iNeed, int iExtra)
     }
     if (iOff > 0)
     {
-        memcpy(pBuf, pBuf + iOff, pAries->iBufLen - iOff);
+        memcpy(pAries->pBuf, pAries->pBuf + iOff, pAries->iBufLen - iOff); // the member re-read, not pBuf: `lea esi,[edi+eax]` (ea10e)
         pAries->iBufLen -= iOff;
         pAries->iBufPos -= iOff;
     }

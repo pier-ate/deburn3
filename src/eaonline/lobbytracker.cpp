@@ -3,14 +3,14 @@
 #include <string.h>
 #include <stdlib.h>   // atoi 0x243A41 (CRT); strncpy 0x243880 comes from string.h
 #include "eaonline/lobbytracker.h"
+#include "eaonline/lobbyapi.h"
 #include "eaonline/tagfield.h"
 
 extern "C" {
 
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
-int LobbyApiRequest(void *pApi, int iTag, const char *pRecord, void *pCallback, void *pUser);  // 0x216500
-const char *LobbyApiGetRecord(void *pApi, int iTag);                                    // 0x216460
+// LobbyApi* come from eaonline/lobbyapi.h (ea10e); LobbyTrackerT::pApi is untyped
 void LobbyTrackerOnColumn(void);                                                        // 0x21BA90 (reply to the column request; not in this batch)
 
 // FUNCTION: 0x0021B830 _LobbyTrackerSetCells
@@ -181,7 +181,7 @@ int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
     pView->uRows = 0;
     strncpy(pView->aView, pName, 11);
     memset(pView->pCols, 0, pView->uCols * sizeof(LobbyTrackerColT));
-    LobbyApiRequest(pView->pApi, 'sviw', aRecord, (void *)LobbyTrackerOnView, pView);
+    LobbyApiRequest((LobbyApiT *)pView->pApi, 'sviw', aRecord, (LobbyApiCallbackT)LobbyTrackerOnView, pView);
     return 0;
 }
 
@@ -205,7 +205,7 @@ int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *p
     aRecord[0] = 0;
     if (*pName == 0)
     {
-        pName = LobbyApiGetRecord(pView->pApi, 'pers');
+        pName = (const char *)LobbyApiGetRecord((LobbyApiT *)pView->pApi, 'pers');
     }
     TagFieldSetString(aRecord, 0x40, "PERS", pName);
     TagFieldSetNumber(aRecord, 0x40, "SLOT", uCol);
@@ -213,7 +213,7 @@ int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *p
     pView->iUnk08 = 2;
     pView->uCol = (unsigned short)uCol;
     pView->pCols[uCol].iWidth = 0;
-    LobbyApiRequest(pView->pApi, 'sdta', aRecord, (void *)LobbyTrackerOnColumn, pView);
+    LobbyApiRequest((LobbyApiT *)pView->pApi, 'sdta', aRecord, (LobbyApiCallbackT)LobbyTrackerOnColumn, pView);
     return 0;
 }
 

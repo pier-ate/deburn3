@@ -1623,7 +1623,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BC150,CLobbyClient::SelectRoom,func,this=ecx ret 4,likely,r4_cg1,vtable slot 38; 'move' to room id; NONMATCHING scheduling
 0x001BC3A0,CLobbyClient::SetGameParams,func,this=ecx ret 4,likely,r4_cg1,vtable slot 42; gset USERPARAMS + callbacks; NONMATCHING scheduling
 0x001BC640,CLobbyClient::GetGameParams,func,this=ecx ret 4,likely,r4_cg1,vtable slot 44; fills SLobbyGameParams
-0x00217360,LobbyApiUpdate,func,cdecl,guess,r4_cg1,EA library (non-LTCG) lobby poll; one arg
+0x00217360,LobbyApiUpdate,func,cdecl,likely,ea8e,"(LobbyApiT *): the lobby message pump (state machine init/rdir/conn/skey/idle, timeouts, server clock, every queued ProtoAries packet); 2199 instructions, harness score 1 (ea10e)"
 0x0021B0D0,LobbySessionGetResult,func,cdecl,likely,ea2b,"(session, state): iStatus when the current state equals state, else 3 (game headers called it LobbySessionGetState)"
 0x0021B560,LobbySessionCreate,func,cdecl,guess,r4_cg1,allocates 0x8F8 session via DirtyMemAlloc
 0x0021B7D0,LobbySessionTransition,func,cdecl,likely,ea3b,event table 0x3702F4 (game headers called it LobbySessionSetHandler)
@@ -6169,7 +6169,7 @@ address,name,kind,convention,confidence,source,notes
 0x002131A0,TagFieldMkTime,func,custom,likely,ea4a,static; stack struct tm *; bisection inverse of TagFieldGmTime
 0x002136E0,TagFieldSetFlags,func,cdecl,likely,ea6c,EA online SDK tagfield
 0x00213AB0,TagFieldSetHex,func,cdecl,likely,ea3b,"(record,len,name,data,bytes)"
-0x00213D00,TagFieldSetText,func,cdecl,likely,ea3b,"(record,len,name,value)"
+0x00213D00,TagFieldSetText,func,cdecl,likely,ea9a,"(record, len, name, src record): copies one name=value field of another record in via TagFieldSetRaw"
 0x00213EC0,TagFieldGetListItem,func,cdecl,likely,ea3b,"(data,buf,len,default,index,delim)"
 0x00214520,TagFieldGetTime,func,cdecl,likely,ea4a,"(string, default or 0 = now): $hex / decimal / yyyy.mm.dd hh:mm:ss"
 0x00214BF0,SocketHtonl,func,cdecl,likely,ea4b,byte swap
@@ -6294,13 +6294,13 @@ address,name,kind,convention,confidence,source,notes
 0x002255E0,CryptMd5Final,func,cdecl,likely,ea5b,"(ctx, out, len): >= 33 = 32 hex digits + NUL"
 0x002262E0,EaLookupCreate,func,cdecl,likely,ea7a,tail jump to 0x221050
 0x002262F0,EaSecretGet,func,cdecl,likely,ea7a,"(secret, out 0x20 bytes, out 0x34 bytes): copies both halves, returns 1"
-0x00226330,EaSecInit,func,cdecl,likely,ea7a,"(EaSecT *, key 32 bytes or 0): two EaCipherInit(.., 16, -1)"
-0x00226380,EaSecEncrypt,func,cdecl,likely,ea7a,"(sec, data, len): EaCipherApply on the +8 state, sets ready"
+0x00226330,EaSecInit,func,cdecl,likely,ea7a,"(EaSecT *, key 32 bytes or 0): two EaArc4Init(.., 16, -1)"
+0x00226380,EaSecEncrypt,func,cdecl,likely,ea7a,"(sec, data, len): EaArc4Apply on the +8 state, sets ready"
 0x002263B0,EaSecCheck,func,cdecl,likely,ea7a,"(sec, data, len): MD5 of len-8 bytes, compares the 8 byte trailer: 0 / -1 / -2"
 0x00226430,EaSecPayloadLen,func,cdecl,likely,ea7a,"(sec, len): len - 8 when secure and ready"
 0x00226460,EaSecPacketLen,func,cdecl,likely,ea7a,"(sec, len): len + 8 when secure"
 0x00226480,EaSecSign,func,cdecl,likely,ea7a,"(sec, data, len): MD5 trailer into the last 8 bytes"
-0x002264E0,EaSecDecrypt,func,cdecl,likely,ea7a,"(sec, data, len): EaCipherApply on the +0x10A state"
+0x002264E0,EaSecDecrypt,func,cdecl,likely,ea7a,"(sec, data, len): EaArc4Apply on the +0x10A state"
 0x00243215,sprintf,func,cdecl,likely,ea4a,CRT
 0x00339722,XNetStartup,func,stdcall,likely,ea3e,XDK (XNetStartupParams *)
 0x00339739,WSAStartup,func,stdcall,likely,ea3e,XDK (version; WSADATA *)
@@ -6344,3 +6344,36 @@ address,name,kind,convention,confidence,source,notes
 0x00225FB0,BuddyXboxSetHook,func,cdecl,likely,ea8a,"(pX, fn, user) -> +0x463C/+0x4640"
 0x00226240,BuddyXboxUpdate,func,cdecl,likely,ea8a,"(pX): polls the friends list, swaps lists, diffs (0x225FD0), closes the enumeration"
 0x00225FD0,BuddyXboxDiff,func,cdecl,likely,ea8a,"(pX, newList, oldList, out): compares two friends lists (not decompiled, 622 bytes)"
+0x00215A30,LobbyApiReqNew,func,custom,likely,ea8e,"static; api EBX; (cmd, cb, user) -> 0x5C-byte request queued before the first 'ping'"
+0x00215AC0,LobbyApiReqPop,func,custom,likely,ea8e,"static; cmd EAX, out EDX, api EBX; oldest request if its kind matches ('DQUE' any)"
+0x00215B20,LobbyApiPingTake,func,custom,likely,ea8e,"static; address EBX ((char *)-1 = timed out); (api, out, tick)"
+0x00215BB0,LobbyApiSetRoomCount,func,custom,likely,ea8e,"static; api EBX, room ECX; (count): slot-0 room row T + text"
+0x00215C20,LobbyApiDispatch,func,custom,likely,ea8e,static; event EDI; (api): handlers of the event kind 0..5
+0x00215C60,LobbyApiListPoll,func,custom,likely,ea8e,static; api EBX: kind-2 event to each list slot whose LobbyListUpdate > 0
+0x00215CD0,LobbyApiIdle,func,custom,likely,ea8e,"static; api ESI: 'ping' timeouts, one slot-1 user cache touch per update"
+0x00215EB0,LobbyApiPingDone,func,cdecl,likely,ea8e,"EaCacheStart callback (_, result, api): ping result +0x18, retry 3, next ping +0x14"
+0x00215EF0,LobbyApiPingStart,func,custom,likely,ea8e,"static; api EAX: EaCacheStart(cache, server addr, LobbyApiPingDone, api)"
+0x00215F10,LobbyApiMoved,func,custom,likely,ea8e,"static; count EAX, room ECX, api EDX; (name, flags): kind-4 'move', clears slots 1 and 5"
+0x00216000,LobbyApiServDecode,func,custom,likely,ea8e,"static; out EAX, record ESI: I T SF CF O S N D P (0xBC bytes)"
+0x00216120,LobbyApiOnConnect,func,cdecl,likely,ea8e,"'news' reply callback: 'new7' text -> conf record, kind-3 'conn'"
+0x00216810,LobbyApiRoomDecode,func,cdecl,likely,ea8e,"(LobbyApiRoomT 0x4E0, record): IDENT NAME .. OPIDn .. PARTSIZEn .. SESS"
+0x00216C90,LobbyApiExpandColor,func,cdecl,likely,ea8e,"(rgba out, 9-bit color; 0 = white)"
+0x00216CF0,LobbyApiOnceHandler,func,cdecl,likely,ea8e,"handler LobbyApiOnce registers: calls once, unregisters, frees"
+0x00216D50,LobbyApiOnce,func,cdecl,likely,ea8e,"(api, kind, cb, user) -> handler id"
+0x00216DB0,LobbyApiCancelOnce,func,custom,likely,ea8e,"static; id ECX, api EDX (as compiled only ids 0..5)"
+0x00217010,LobbyApiCancel,func,cdecl,likely,ea8e,"(api, id): drops a request's callback, -1 = all; handler ids -> 0x216DB0"
+0x00217070,LobbyApiUserDecode,func,cdecl,likely,ea8e,"(LobbyApiUserT 0x1B0, record): I N F A P S X G AT CL LV MD WT WI R US HW RP MA LA"
+0x00213B70,TagFieldSetCrypt,func,cdecl,guess,ea8e,"(record, len, name, key, value): PASS with the redirector MASK"
+0x00213770,TagFieldSetAddress,func,cdecl,guess,ea8e,"(record, len, name, addr)"
+0x002141D0,TagFieldGetHex,func,cdecl,guess,ea8e,"(data, out, bytes): SKEY"
+0x002142B0,TagFieldGetStruct,func,cdecl,guess,ea8e,"(data, out, size, format \l*\"")"""
+0x00222450,EaCacheUpdate,func,cdecl,guess,ea8e,(cache): per-update address-cache work (LobbyApiIdle)
+0x00213D40,TagFieldSetMulti,func,cdecl,likely,ea9a,adds every name=value field of a string via TagFieldSetRaw; returns the count
+0x002138E0,TagFieldSetToken,func,cdecl,likely,ea9a,field = up to four characters of a big-endian packed token
+0x00214A30,SocketTextToAddr,func,cdecl,likely,ea9a,a.b.c.d to four bytes; -1 when malformed
+0x00214AB0,SocketAddrToText,func,cdecl,likely,ea9a,four bytes to 'a.b.c.d'; returns pText
+0x00214D40,NetConnFlagTag,func,custom,likely,ea9a,static; link flags (EAX) + pRef (stack) to a connection tag
+0x00214DB0,NetConnTitleId,func,custom,likely,ea9a,static; ESI = text; 'dev'/'prod'/hex
+0x00214E00,NetConnXblQuery,func,custom,likely,ea9a,static; ESI = pRef; XONLINE 0x31AAC6 then two NetConnControl calls
+0x00214E80,NetConnXblStatus,func,custom,likely,ea9a,static; ESI = pRef; sign-in state tag
+0x00214EF0,NetConnXblTag,func,custom,likely,ea9a,static; EAX = pRef; link/sign-in tag chain

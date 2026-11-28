@@ -2,15 +2,14 @@
 // Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include <string.h>
 #include "eaonline/rankquery.h"
+#include "eaonline/lobbyapi.h"
 
 extern "C" {
 
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 void DirtyMemFree(void *pMem);                              // 0x1B9050
-void LobbyApiCloseList(void *pApi, int iSlot, void *pList); // 0x2163B0
+// LobbyApiCloseList 0x2163B0 / LobbyApiCancel 0x217010 come from eaonline/lobbyapi.h (ea10e)
 int DirtyGetCount(void *pList);                             // 0x1B35F0 (ICF-folded getter: the list's result count)
-void *LobbyListGet(void *pList, int iIndex);                // 0x21C240
-void LobbyApiCancelRequest(void *pApi, void *pPending);     // 0x217010
 
 // FUNCTION: 0x00219EB0 _RankQueryNotify (NONMATCHING EAX/ECX swap: the game keeps the callback in EAX and a zero in ECX, ours the reverse; tried: callback local / direct member call, pUser local first (direct call scored 21); suspect: source temporaries; best score 8; callback of a slot's lobby list request, lies in the protohttp split range)
 void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
@@ -118,7 +117,7 @@ void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
     }
     if (pSlot->pList != 0)
     {
-        LobbyApiCloseList(pQuery->pApi, uIndex + 6, pSlot->pList);
+        LobbyApiCloseList((LobbyApiT *)pQuery->pApi, uIndex + 6, (LobbyListT *)pSlot->pList);
         pSlot->pList = 0;
     }
     pSlot->uKey0 = 0xFFFF;
@@ -316,7 +315,7 @@ int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
         return -6;
     }
     pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
-    pEntry = (unsigned int *)LobbyListGet(pSlot->pList, iIndex);
+    pEntry = (unsigned int *)LobbyListGet((LobbyListT *)pSlot->pList, iIndex);
     if (pEntry == 0)
     {
         return -13;
@@ -388,7 +387,7 @@ void RankQueryDestroy(RankQueryT *pQuery)
 
     if (pQuery->pPending != 0)
     {
-        LobbyApiCancelRequest(pQuery->pApi, pQuery->pPending);
+        LobbyApiCancel((LobbyApiT *)pQuery->pApi, (int)pQuery->pPending); // the request id (RankQueryT::pPending holds an id)
     }
     if (pQuery->uFlags & 2)
     {

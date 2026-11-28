@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 176 sections, 538 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 177 sections, 543 KB
 
 | # | Section | File |
 |---|---|---|
@@ -602,6 +602,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 584 | ea1: the EA online SDK is non-/GL code | this file |
 | 585 | ea3e: static helpers in non-/GL code get register conventions | this file |
 | 586 | ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly | this file |
+| 587 | ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6528,4 +6529,59 @@ first) comes out as `[ecx+edi]` / `[eax+edi]` in ours with the same registers: L
 (`sub edi,ecx; mov dl,[ecx]; mov [edi+ecx],dl`) and protoaries 0x221320's memcpy source (score 1). Neither
 `p + i`, `i + p`, `&p[i]` nor another destination expression changed it. In LobbyApiIdle 0x215CD0 the same strcpy
 shape matches (`[edx+eax]`); its destination is `pUser + 0x18`, its source a local array.
+(ea10e: the protoaries lea is solved, see the next section; the strcpy row is still open.)
+
+## ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains
+
+Batch ea10e (2026-11-28), src/eaonline: cryptrsa 3 -> 12 / 16, protoaries 11 / 11, eaonline_226500 8 / 10, tagfield
+12 / 18; `tools/tuscore.py --cmp` per TU: 12 gained, 0 lost. Scratch: build/ea10e/ (var.py + the v_*.py variant lists).
+
+**Rule 1: the parameter ORDER of a `static` decides which register each parameter gets (and which one stays on the
+stack), not only the callers' evaluation order.** ea3e said the registers "follow the helper's body"; they follow the
+body AND the declaration order, so a helper with the right body can still have two parameters in each other's
+registers. Evidence:
+- Sha1Extract 0x226B40: `(len, out, ctx)` gave out / ctx swapped (EBP / EDI, score 2; 5800 permuter variants had not
+  moved it); `(ctx, out, len)` MATCH. Its caller's `mov eax,[len]; mov edi,[out]; push ctx` is right-to-left evaluation
+  of that order.
+- Sha1Block 0x226B90 `(ctx, block)`: the callers compute the block address before `push ctx` (EaSha1Update 0x226DB0
+  6 -> MATCH with nothing else changed).
+- BnFromBytes 0x227160 `(out, digits, bytes, src)` 23 -> MATCH; EaRsaModExp 0x2271F0 `(expLen, out, mod, base, modLen,
+  exp)` and with it EaRsaPublic 0x2276C0 6 -> MATCH; TagFieldGmTime 0x213050 `(pTm, uTime)`: TagFieldGetDate 0x214710
+  8 -> MATCH (the time is computed before `&tm` is pushed).
+- All 24 orders of BnAdd 0x226F40 / BnSub 0x226F90 (build/ea10e/v_bn2.py, v_bs.py): with the count declared before
+  `pOut` the COUNT is the stack parameter, with `pOut` first `pOut` is (the game's); BnSub matches in exactly three
+  orders, (a,o,n,b), (o,n,a,b), (o,a,n,b).
+- Recipe: read the order off a game call site. Arguments are evaluated right to left, so the LAST set-up instruction
+  before the call (push or register load) belongs to the FIRST parameter. Pushes are reliable; loads of two registers
+  from memory can be scheduled either way, so with one push only, sweep the orders (24 builds, 40 s with var.py).
+
+**Rule 2: base/index order of a two-register address follows what the operands ARE, not how the sum is written.**
+ProtoAriesBufReserve 0x221320: `memcpy(pBuf, pBuf + iOff, n)` with the local pBuf gives `lea esi,[eax+edi]`;
+`memcpy(pAries->pBuf, pAries->pBuf + iOff, n)` (the member read again, CSE'd into the same EDI) gives the game's
+`lea esi,[edi+eax]` (1 -> MATCH). `p + i`, `i + p`, `&p[i]`, casts and declaration order change nothing. The same
+shows in EaSha1Final 0x226E70: `[eax+esi+0x1c]` right after `pCtx->uCount` was read for something else, `[esi+eax+0x1c]`
+for a fresh read. LobbyApiUpdate's strcpy row (`[edi+ecx]`) has no member to re-read and stays open after 35 variants.
+
+**Rule 3: a flat `&&` chain where a nested `if` lets /O2 hoist a shared first push.** LobbyApiUpdate 0x217360 '+rnk':
+`if (h == 0) { if (v > 0) Add(list, p); else Free(p); } else if (v > 0) ..` hoists `push p` above the inner branch
+(both arms start with it). The game's layout is `if (h == 0 && v > 0) .. else if (h != 0 && v > 0) .. else if
+(h != 0 && v < 1) .. else Free(p);` (10 -> 1). The tell was the redundant `v < 1` test after `v > 0` had failed.
+
+**Smaller rules.**
+- `static __inline` under /Ob1 can be inlined at one site and called at another: BnModMul 0x226FE0 inlines
+  `BnAdd(cur, n, cur, cur)` and calls `BnAdd(cur, n, cur, pB)` inside the `if` (175 -> MATCH; the out-of-line copy
+  still matches). ea7b's "__inline loses the out-of-line copy" came from the old body.
+- `*--p` keeps the game's `movzx r,[p-2]; sub p,2`; `p[-1]; p--` is strength-reduced to a `lea r,[p-2]` copy (BnAdd).
+- An accumulator cleared AFTER the pointer set-up (`pA += n; pB += n; pOut += n; uAcc = 0;`) lets `2 * n` use EAX first.
+- A second counter the game computes as `N - 1 - i` is written that way: BnModMul's word index is
+  `(iDigits * 16 - iBit - 1) / 16`; the start value appears unsimplified in the game (`sub eax,ecx; dec eax`).
+- `m[i] & (unsigned short)(1 << k)` gives `test word ptr [m],di`; without the cast `movzx` + `test r,r`.
+- Tail walk of a singly linked list: `for (pp = &head; *pp != 0; pp = &(*pp)->pNext) {}` then `*pp = node` (EaDnsAdd
+  0x226500 6 -> MATCH); the same walk as `while` scores 33, a cursor / tail pair swaps EAX / ECX.
+- A parameter used as `*pOut++` in a loop stays in its stack slot (reload + store every iteration); the game's copy in
+  a register is a local (`pDst = pOut;` EaRsaModExp 0x2271F0).
+- `i = n - len; a[0] = 0; a[1] = 2; a[i - 1] = 0; memcpy(&a[i], ..)` (an index, EaRsaPad 0x227600 16 -> MATCH) against
+  a `pDst = &a[n - len]` pointer.
+- A byte constant set BEFORE `p->a += p->b` gives `add [mem],reg`; set after it the add is split into load / add /
+  late store (EaSha1Final 57 -> 24 with rule 1).
 

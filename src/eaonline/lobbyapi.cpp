@@ -849,10 +849,12 @@ void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
     }
 }
 
-// FUNCTION: 0x00217360 _LobbyApiUpdate (NONMATCHING 10 of 2199 instructions: (1) '+rom' strcpy of the kept ping:
-// game `mov [edi+ecx],dl`, ours `[ecx+edi]` (same registers, base/index swapped: the shape of protoaries 0x221320's
-// open lea); tried dst `pPing` / `pRoom->aPing`; (2) '+rnk' insert: the game loads the list before `push ebp`;
-// best 10)
+// FUNCTION: 0x00217360 _LobbyApiUpdate (NONMATCHING 1 of 2199 instructions: '+rom' strcpy of the kept ping:
+// game `mov [edi+ecx],dl`, ours `[ecx+edi]` (same registers, base/index swapped). protoaries 0x221320's lea of that
+// shape was fixed by re-reading the member (ea10e), which has no analogue for an address; tried (ea8e, ea10e, 30
+// variants): dst `pPing` / `pRoom->aPing` / `&..[0]` / a new local / pPing assigned late, every mix of local and
+// member for the four aPing uses, src in a local (block or comma in the condition), `*pPrev->aPing`, nested ifs,
+// a pRoom copy. The '+rnk' row is fixed (flat `&&` chain). best 1)
 // The lobby's message pump (docs/research/game-architecture.md "EA online SDK"): connection state machine
 // ('init' -> 'rdir' redirector -> 'conn' lobby server -> 'skey' -> 'idle'), timeouts and the server clock, then
 // every queued ProtoAries packet: matched to the oldest pending request, offered to the handlers, then decoded by
@@ -1457,25 +1459,19 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     TagFieldGetString(TagFieldFind(pData, "N"), pRank->aName, sizeof(pRank->aName), "");
                     TagFieldGetString(TagFieldFind(pData, "S"), pRank->aStats, sizeof(pRank->aStats), "");
                     pHandle = (void **)EaTableFind(pApi->aList[2].pQueue, pRank->aName);
-                    if (pHandle == 0)
+                    // one flat `&&` chain (ea10e): the nested form hoists the `push pRank` both arms share
+                    if (pHandle == 0 && pRank->iValue > 0)
                     {
-                        if (pRank->iValue > 0)
-                        {
-                            EaTableInsert(pApi->aList[2].pQueue, pRank->aName, LobbyListAdd(pApi->aList[2].pList, pRank));
-                        }
-                        else
-                        {
-                            DirtyMemFree(pRank);
-                        }
+                        EaTableInsert(pApi->aList[2].pQueue, pRank->aName, LobbyListAdd(pApi->aList[2].pList, pRank));
                     }
-                    else if (pRank->iValue > 0)
+                    else if (pHandle != 0 && pRank->iValue > 0)
                     {
                         pOld = LobbyListFn_21C180(pApi->aList[2].pList, pHandle);
                         *(LobbyApiRankT *)pOld = *pRank;
                         LobbyListNotify(pApi->aList[2].pList, (int *)pHandle, (int)pOld);
                         DirtyMemFree(pRank);
                     }
-                    else if (pRank->iValue < 1)
+                    else if (pHandle != 0 && pRank->iValue < 1)
                     {
                         DirtyMemFree(LobbyListRemove(pApi->aList[2].pList, (void **)EaTableRemove(pApi->aList[2].pQueue, pRank->aName)));
                         DirtyMemFree(pRank);

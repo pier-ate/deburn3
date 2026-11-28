@@ -2,19 +2,17 @@
 // config/tu_split_eaonline.csv ea9). Non-/GL C compiled as C++ with C linkage (tools/srcsets.py).
 #include <string.h>
 #include "eaonline/lobbysession.h"
+#include "eaonline/lobbyapi.h"
 #include "eaonline/tagfield.h"
 
 extern "C" {
 
-// LobbyApi* take the session's untyped api pointer here (LobbySessionT::pApi); lobbyapi.h declares them with LobbyApiT *
-void LobbyApiDelHandler(void *pApi, int hReq);   // 0x2162F0 (lobbyapi: releases a request handle)
+// LobbyApi* come from eaonline/lobbyapi.h (ea10e); LobbySessionT::pApi is untyped, SESSION_API casts it
+#define SESSION_API(p) ((LobbyApiT *)(p))
 void OnlineFree(void *pMem);                        // 0x1FEDC0
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);   // 0x2155A0
 const char *LobbyGetMachineId(void);            // 0x2157E0
-int LobbyApiSetHandler(void *pApi, int iCmd, void *pCallback, void *pUser);   // 0x216290
-int LobbyApiRequest(void *pApi, int iTag, const char *pRecord, void *pCallback, void *pUser);  // 0x216500
-int LobbyApiConnect(void *pApi, const char *pName, int iPort, int iA, int iB, int iTime);  // 0x216F50
 void LobbySessionOnReply(void);                 // 0x21B2A0 (request completion callback; not in this batch)
 
 // FUNCTION: 0x0021AFE0 _LobbySessionAddInfo
@@ -43,8 +41,8 @@ static void LobbySessionAddInfo(char *pRecord, int iLength)
 // FUNCTION: 0x0021B0A0 _LobbySessionDestroy
 void LobbySessionDestroy(LobbySessionT *pSession)
 {
-    LobbyApiDelHandler(pSession->pApi, pSession->hReq68);
-    LobbyApiDelHandler(pSession->pApi, pSession->hReq6C);
+    LobbyApiDelHandler(SESSION_API(pSession->pApi),pSession->hReq68);
+    LobbyApiDelHandler(SESSION_API(pSession->pApi),pSession->hReq6C);
     OnlineFree(pSession);
 }
 
@@ -158,7 +156,7 @@ void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSessi
             *pRecord = 0;
             TagFieldSetString(pRecord, 0x200, "GTAG", pSession->aGtag);
             LobbySessionAddInfo(pRecord, 0x200);
-            pSession->hReq70 = LobbyApiRequest(pSession->pApi, 'auth', pRecord, (void *)LobbySessionOnReply, pSession);
+            pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pRecord, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
             pSession->iStatus = 1;
         }
         else
@@ -198,8 +196,8 @@ LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
     pSession->iDepth = 0;
     pSession->iStatus = 0;
     pSession->iUnk08 = iArg;
-    pSession->hReq68 = LobbyApiSetHandler(pApi, 3, (void *)LobbySessionOnMsg, pSession);
-    pSession->hReq6C = LobbyApiSetHandler(pApi, 5, (void *)LobbySessionPoll, pSession);
+    pSession->hReq68 = LobbyApiSetHandler(SESSION_API(pApi),3, (void *)LobbySessionOnMsg, pSession);
+    pSession->hReq6C = LobbyApiSetHandler(SESSION_API(pApi),5, (void *)LobbySessionPoll, pSession);
     return pSession;
 }
 
@@ -223,7 +221,7 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
         TagFieldGetString(TagFieldFind(pParam, "NAME"), aName, 0x40, "");
         iPort = TagFieldGetNumber(TagFieldFind(pParam, "PORT"), 0);
         iTime = TagFieldGetNumber(TagFieldFind(pParam, "TIME"), 120000);
-        if (LobbyApiConnect(pSession->pApi, aName, iPort, 0, 0, iTime) < 0)
+        if (LobbyApiConnect(SESSION_API(pSession->pApi), aName, iPort, 0, 0, iTime) < 0)
         {
             return -1;
         }
@@ -235,7 +233,7 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
         {
             TagFieldCopyStr(pSession->aRequest, 0x200, pParam);
             LobbySessionAddInfo(pSession->aRequest, 0x200);
-            pSession->hReq70 = LobbyApiRequest(pSession->pApi, 'auth', pSession->aRequest, (void *)LobbySessionOnReply, pSession);
+            pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
             pSession->iStatus = 1;
         }
         else if (iState == 3)
@@ -243,7 +241,7 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
             TagFieldSetText(pSession->aRequest, 0x200, "TOS", pParam);
             if (pSession->iInfo298 == 'tosa')
             {
-                pSession->hReq70 = LobbyApiRequest(pSession->pApi, 'auth', pSession->aRequest, (void *)LobbySessionOnReply, pSession);
+                pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
                 pSession->iStatus = 1;
             }
             else if (pSession->iDepth < 15)
@@ -255,7 +253,7 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
         {
             TagFieldSetText(pSession->aRequest, 0x200, "SPAM", pParam);
             TagFieldSetNumber(pSession->aRequest, 0x200, "SHARE", 1);
-            pSession->hReq70 = LobbyApiRequest(pSession->pApi, 'auth', pSession->aRequest, (void *)LobbySessionOnReply, pSession);
+            pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
             pSession->iStatus = 1;
         }
     }

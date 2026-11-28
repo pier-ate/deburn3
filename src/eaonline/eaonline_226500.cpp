@@ -21,13 +21,13 @@ int __stdcall XOnlineLookup(int iA, EaXuidT xuid, int iB, int *pTask, void *pRes
 int __stdcall XOnlineTaskContinue(int hTask);                       // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask);                          // 0x31AA8B
 
-// FUNCTION: 0x00226500 _EaDnsAdd (NONMATCHING 6 regalloc: the game keeps the tail in EAX and the cursor in ECX, ours the reverse; tried: tail walk as do/while on pNext/pCur, three locals in both declaration orders, list head cast as a node, (iLen, pName) and (pName, iLen) parameter orders; best score 6)
+// FUNCTION: 0x00226500 _EaDnsAdd
+// ea10e: the tail walk is a `for` over the link slot with an empty body; the same walk as a `while` drops the
+// loop-entry copy (33), a cursor + tail pair swaps EAX / ECX (6).
 static EaDnsNodeT *EaDnsAdd(const char *pName, int iNameLen, EaDnsListT *pList, int iType)
 {
     EaDnsNodeT *pNode = (EaDnsNodeT *)DirtyMemAlloc(sizeof(EaDnsNodeT));
-    EaDnsNodeT *pNext;
-    EaDnsNodeT *pCur;
-    EaDnsNodeT *pTail;
+    EaDnsNodeT **ppLink;
 
     if (pNode == 0)
         return 0;
@@ -44,18 +44,10 @@ static EaDnsNodeT *EaDnsAdd(const char *pName, int iNameLen, EaDnsListT *pList, 
     memcpy(pNode->aName, pName, iNameLen);
 nocopy:
     pNode->iNameLen = iNameLen;
-    pTail = (EaDnsNodeT *)pList;    // the list head is the first node's pNext slot
-    pNext = pList->pFirst;
-    if (pNext != 0)
+    for (ppLink = &pList->pFirst; *ppLink != 0; ppLink = &(*ppLink)->pNext)
     {
-        pCur = pNext;
-        do
-        {
-            pTail = pCur;
-            pCur = pTail->pNext;
-        } while (pCur != 0);
     }
-    pTail->pNext = pNode;
+    *ppLink = pNode;
     return pNode;
 }
 

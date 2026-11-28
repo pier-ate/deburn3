@@ -80,9 +80,11 @@ void EaArc4Apply(EaArc4T *pState, unsigned char *pData, int iLen)
     pState->ucY = ucY;
 }
 
-// FUNCTION: 0x00226B40 Sha1Extract (NONMATCHING 2: ctx/out in swapped registers (ebp/edi); tried: permuter 180 s (5800 variants, no gain); best score 2)
-// static; eax = byte count (clamped to 20), edi = out, stack = context: the state words as big-endian bytes
-static void Sha1Extract(unsigned int uLen, unsigned char *pOut, EaSha1T *pCtx)
+// FUNCTION: 0x00226B40 Sha1Extract
+// static; eax = byte count (clamped to 20), edi = out, stack = context: the state words as big-endian bytes.
+// The parameter order (ctx, out, len) decides which of out / ctx gets the register (ea10e: with (len, out, ctx)
+// they were swapped) and the caller's evaluation order.
+static void Sha1Extract(EaSha1T *pCtx, unsigned char *pOut, unsigned int uLen)
 {
     unsigned int i;
 
@@ -98,7 +100,7 @@ static void Sha1Extract(unsigned int uLen, unsigned char *pOut, EaSha1T *pCtx)
 
 // FUNCTION: 0x00226B90 Sha1Block (NONMATCHING 249: regalloc (game keeps ctx in edi from the entry, ours loads it late), no unroll with `!=` loops; tried: `<` vs `!=` loop conditions; best score 249)
 // static; eax = 64 byte block, stack = context
-static void Sha1Block(const unsigned char *pBlock, EaSha1T *pCtx)
+static void Sha1Block(EaSha1T *pCtx, const unsigned char *pBlock)
 {
     unsigned int aW[80];
     unsigned int uA;
@@ -179,7 +181,7 @@ void EaSha1Init(EaSha1T *pCtx)
     pCtx->aState[4] = 0xC3D2E1F0;
 }
 
-// FUNCTION: 0x00226DB0 EaSha1Update (NONMATCHING 6: first block call pushes ctx before computing the buffer address (2 moved); tried: min via `>` and cmova form, do-while block loop; best score 6)
+// FUNCTION: 0x00226DB0 EaSha1Update
 void EaSha1Update(EaSha1T *pCtx, const unsigned char *pData, unsigned int uLen)
 {
     unsigned int uRoom;
@@ -195,7 +197,7 @@ void EaSha1Update(EaSha1T *pCtx, const unsigned char *pData, unsigned int uLen)
         uLen -= uCopy;
         if (uCopy == uRoom)
         {
-            Sha1Block(pCtx->aBuf, pCtx);
+            Sha1Block(pCtx, pCtx->aBuf);
             pCtx->uBytes += 64;
             pCtx->uCount = 0;
         }
@@ -209,7 +211,7 @@ void EaSha1Update(EaSha1T *pCtx, const unsigned char *pData, unsigned int uLen)
         uBlocks = uLen >> 6;
         do
         {
-            Sha1Block(pData, pCtx);
+            Sha1Block(pCtx, pData);
             pCtx->uBytes += 64;
             uLen -= 64;
             pData += 64;
@@ -223,14 +225,14 @@ void EaSha1Update(EaSha1T *pCtx, const unsigned char *pData, unsigned int uLen)
     }
 }
 
-// FUNCTION: 0x00226E70 EaSha1Final (NONMATCHING 57: the game keeps uCount in eax and reloads it in the second arm; ours uses edx; tried: guarded memsets; best score 57)
+// FUNCTION: 0x00226E70 EaSha1Final (NONMATCHING 24: both memsets keep uN in edx and form `lea edi` before `mov edx,ecx`, the game has uN in eax and the lea after `shr ecx,2`; tried (ea10e): uN without a local, `aBuf + uN`, a pad local, signed uN, a uCount local, declaration order; ea10e fixed the helper parameter order (ctx first) and the fill set before the add; best score 24)
 void EaSha1Final(EaSha1T *pCtx, unsigned char *pOut, int iLen)
 {
     unsigned char ucFill;
     unsigned int uN;
 
+    ucFill = 0x80; // before the add: `add [esi],eax` instead of load / add / late store (ea10e)
     pCtx->uBytes += pCtx->uCount;
-    ucFill = 0x80;
     if (64 - pCtx->uCount < 9)
     {
         pCtx->aBuf[pCtx->uCount] = ucFill;
@@ -239,7 +241,7 @@ void EaSha1Final(EaSha1T *pCtx, unsigned char *pOut, int iLen)
         {
             memset(&pCtx->aBuf[uN], 0, 64 - uN);
         }
-        Sha1Block(pCtx->aBuf, pCtx);
+        Sha1Block(pCtx, pCtx->aBuf);
         ucFill = 0;
         pCtx->uCount = 0;
     }
@@ -257,55 +259,56 @@ void EaSha1Final(EaSha1T *pCtx, unsigned char *pOut, int iLen)
     pCtx->aBuf[61] = (unsigned char)(pCtx->uBytes >> 13);
     pCtx->aBuf[62] = (unsigned char)(pCtx->uBytes >> 5);
     pCtx->aBuf[63] = (unsigned char)(pCtx->uBytes << 3);
-    Sha1Block(pCtx->aBuf, pCtx);
-    Sha1Extract(iLen, pOut, pCtx);
+    Sha1Block(pCtx, pCtx->aBuf);
+    Sha1Extract(pCtx, pOut, iLen);
 }
 
-// FUNCTION: 0x00226F40 BnAdd (NONMATCHING 58: the game does not hoist the [ptr-2] addressing (movzx [edx-2] then sub edx,2); tried: indexed loop, pointer decrement loop; best score 53-58)
-// static; eax = digit count, ecx = a, edx = b, stack = out: out = a + b, returns the carry
-static unsigned int BnAdd(int iDigits, const unsigned short *pA, const unsigned short *pB, unsigned short *pOut)
+// FUNCTION: 0x00226F40 BnAdd
+// static; eax = digit count, ecx = a, edx = b, stack = out: out = a + b, returns the carry.
+// ea10e: pOut declared before iDigits puts pOut on the stack and the count in EAX (the other way round the count is
+// the stack parameter); `*--p` keeps the `[p-2]` loads; uAcc is cleared after the pointer set-up.
+static __inline unsigned int BnAdd(unsigned short *pOut, int iDigits, const unsigned short *pA, const unsigned short *pB)
 {
-    unsigned int uAcc = 0;
-
-    pA += iDigits;
-    pB += iDigits;
-    pOut += iDigits;
-    for (; iDigits > 0; iDigits--)
-    {
-        uAcc = pB[-1] + uAcc;
-        uAcc = pA[-1] + uAcc;
-        pB--;
-        pA--;
-        pOut--;
-        *pOut = (unsigned short)uAcc;
-        uAcc >>= 16;
-    }
-    return uAcc;
-}
-
-// FUNCTION: 0x00226F90 BnSub (NONMATCHING 53: same pointer addressing as BnAdd; tried: indexed loop, pointer decrement loop; best score 53)
-// static; eax = b, ecx = digit count, edx = a, stack = out: out = a - b, returns the borrow
-static unsigned int BnSub(const unsigned short *pB, int iDigits, const unsigned short *pA, unsigned short *pOut)
-{
-    unsigned int uBorrow = 0;
     unsigned int uAcc;
 
     pA += iDigits;
     pB += iDigits;
     pOut += iDigits;
+    uAcc = 0;
     for (; iDigits > 0; iDigits--)
     {
-        uAcc = pA[-1] - pB[-1] - uBorrow;
-        pA--;
-        pB--;
-        pOut--;
-        *pOut = (unsigned short)uAcc;
+        uAcc = *--pA + (*--pB + uAcc);
+        *--pOut = (unsigned short)uAcc;
+        uAcc >>= 16;
+    }
+    return uAcc;
+}
+
+// FUNCTION: 0x00226F90 BnSub
+// static; eax = b, ecx = digit count, edx = a, stack = out: out = a - b, returns the borrow.
+// ea10e: of the 24 parameter orders only (a,o,n,b), (o,n,a,b) and (o,a,n,b) give these registers.
+static unsigned int BnSub(unsigned short *pOut, int iDigits, const unsigned short *pA, const unsigned short *pB)
+{
+    unsigned int uBorrow;
+    unsigned int uAcc;
+
+    pA += iDigits;
+    pB += iDigits;
+    pOut += iDigits;
+    uBorrow = 0;
+    for (; iDigits > 0; iDigits--)
+    {
+        uAcc = *--pA - *--pB - uBorrow;
+        *--pOut = (unsigned short)uAcc;
         uBorrow = (uAcc >> 16) & 1;
     }
     return uBorrow;
 }
 
-// FUNCTION: 0x00226FE0 BnModMul (NONMATCHING 175: the doubling loop is an inlined BnAdd(cur, cur, cur); frame 0x414 vs ours 0x40c, bit-counter code differs; tried: index loop, BnAdd __inline (251, loses the out-of-line copy), hand pointer loop; best score 175)
+// FUNCTION: 0x00226FE0 BnModMul
+// ea10e: BnAdd is `static __inline` (the doubling call is inlined, the conditional one is a call); the word index is
+// `(iDigits * 16 - iBit - 1) / 16` (no second counter); the mask is an unsigned short (`test word [m],di`);
+// pCur / pAlt are set before the memset, which clears pCur.
 // out = a * b mod m on iDigits 16-bit digits (up to 256): shift-and-add over the bits of a, most significant first
 void BnModMul(unsigned short *pOut, int iDigits, const unsigned short *pA, const unsigned short *pB,
               const unsigned short *pMod);
@@ -317,45 +320,25 @@ void BnModMul(unsigned short *pOut, int iDigits, const unsigned short *pA, const
     unsigned short *pCur;
     unsigned short *pAlt;
     unsigned short *pTmp;
-    unsigned short *pDA;
-    unsigned short *pDB;
-    unsigned short *pDO;
     unsigned int uCarry;
-    unsigned int uAcc;
     int iBit;
-    int iPos;
-    int k;
 
-    memset(aBuf1, 0, iDigits * 2);
     pCur = aBuf1;
     pAlt = aBuf2;
-    iPos = 0;
-    for (iBit = iDigits * 16 - 1; iBit >= 0; iBit--, iPos++)
+    memset(pCur, 0, iDigits * 2);
+    for (iBit = iDigits * 16 - 1; iBit >= 0; iBit--)
     {
-        pDA = pCur + iDigits;
-        pDB = pDA;
-        pDO = pDA;
-        uCarry = 0;
-        for (k = iDigits; k > 0; k--)
-        {
-            uAcc = pDB[-1] + uCarry;
-            uAcc = pDA[-1] + uAcc;
-            pDB--;
-            pDA--;
-            pDO--;
-            *pDO = (unsigned short)uAcc;
-            uCarry = uAcc >> 16;
-        }
-        if (BnSub(pMod, iDigits, pCur, pAlt) == 0 || uCarry != 0)
+        uCarry = BnAdd(pCur, iDigits, pCur, pCur); // inlined by /Ob1 here, called at the site below
+        if (BnSub(pAlt, iDigits, pCur, pMod) == 0 || uCarry != 0)
         {
             pTmp = pCur;
             pCur = pAlt;
             pAlt = pTmp;
         }
-        if (pA[iPos / 16] & (1 << (iBit % 16)))
+        if (pA[(iDigits * 16 - iBit - 1) / 16] & (unsigned short)(1 << (iBit % 16)))
         {
-            uCarry = BnAdd(iDigits, pCur, pB, pCur);
-            if (BnSub(pMod, iDigits, pCur, pAlt) == 0 || uCarry != 0)
+            uCarry = BnAdd(pCur, iDigits, pCur, pB);
+            if (BnSub(pAlt, iDigits, pCur, pMod) == 0 || uCarry != 0)
             {
                 pTmp = pCur;
                 pCur = pAlt;
@@ -363,13 +346,13 @@ void BnModMul(unsigned short *pOut, int iDigits, const unsigned short *pA, const
             }
         }
     }
-    memcpy(pOut, aBuf1, iDigits * 2);
+    memcpy(pOut, pCur, iDigits * 2);
 }
 
-// FUNCTION: 0x00227160 BnFromBytes (NONMATCHING 23: parameter registers esi/edi swapped, the odd-byte step block order; tried: memset, for / while pad loops (while best); best score 23)
+// FUNCTION: 0x00227160 BnFromBytes
 // static; eax = byte count, ecx = digit count (< 0: as many as the bytes need), edx = out, stack = big-endian bytes;
 // an odd byte count puts the first byte alone in the leading digit; returns the digit count the bytes need
-static int BnFromBytes(int iBytes, int iDigits, unsigned short *pOut, const unsigned char *pSrc)
+static int BnFromBytes(unsigned short *pOut, int iDigits, int iBytes, const unsigned char *pSrc)
 {
     int iHalf = iBytes / 2;
     int iNeed = (iBytes + 1) / 2;
@@ -400,10 +383,10 @@ static int BnFromBytes(int iBytes, int iDigits, unsigned short *pOut, const unsi
     return iNeed;
 }
 
-// FUNCTION: 0x002271F0 EaRsaModExp (NONMATCHING 29: argument set-up order of the first two BnFromBytes calls and the final copy loop head; tried: loop vs unrolled squarings (unrolled matches the game); best score 29)
+// FUNCTION: 0x002271F0 EaRsaModExp
 // static; eax = modulus bytes, ecx = exponent byte count, stack = out, base, modulus length, exponent bytes:
 // out = base ^ exp mod modulus on big-endian byte strings; the exponents 3, 0x11 and 0x10001 are unrolled
-static void EaRsaModExp(const unsigned char *pMod, int iExpLen, unsigned char *pOut, const unsigned char *pBase,
+static void EaRsaModExp(int iExpLen, unsigned char *pOut, const unsigned char *pMod, const unsigned char *pBase,
                         int iModLen, const unsigned char *pExp)
 {
     unsigned short aResult[256];
@@ -414,9 +397,10 @@ static void EaRsaModExp(const unsigned char *pMod, int iExpLen, unsigned char *p
     int iHalf;
     int i;
     unsigned short *pDigit;
+    unsigned char *pDst;
 
-    iDigits = BnFromBytes(iModLen, -1, aMod, pMod);
-    BnFromBytes(iModLen, -1, aBase, pBase);
+    iDigits = BnFromBytes(aMod, -1, iModLen, pMod);
+    BnFromBytes(aBase, -1, iModLen, pBase);
     uExp = 0;
     for (i = 0; i < iExpLen; i++)
     {
@@ -461,11 +445,12 @@ static void EaRsaModExp(const unsigned char *pMod, int iExpLen, unsigned char *p
         }
     }
     iHalf = iModLen / 2;
+    pDst = pOut; // a local: the parameter itself stays in its stack slot and is reloaded every iteration
     pDigit = &aResult[iDigits - iHalf];
     for (; iHalf > 0; iHalf--)
     {
-        *pOut++ = (unsigned char)(*pDigit >> 8);
-        *pOut++ = (unsigned char)*pDigit;
+        *pDst++ = (unsigned char)(*pDigit >> 8);
+        *pDst++ = (unsigned char)*pDigit;
         pDigit++;
     }
 }
@@ -479,13 +464,12 @@ void EaRsaSetKey(EaRsaT *pRsa, const unsigned char *pMod, int iModLen, const uns
     memcpy(pRsa->aExp, pExp, iExpLen);
 }
 
-// FUNCTION: 0x00227600 EaRsaPad (NONMATCHING 16: register choice around the block tail; tried: pointer for the data copy, computing it first; best score 16)
+// FUNCTION: 0x00227600 EaRsaPad
 // PKCS#1 type 2: 00 02 <non-zero random bytes> 00 <data>, over the whole modulus length
 void EaRsaPad(EaRsaT *pRsa, const unsigned char *pData, int iLen)
 {
     unsigned int uRand;
     unsigned char ucByte;
-    unsigned char *pDst;
     int i;
 
     uRand = EaRand();
@@ -503,11 +487,11 @@ void EaRsaPad(EaRsaT *pRsa, const unsigned char *pData, int iLen)
         } while (ucByte == 0);
         pRsa->aBlock[i] = ucByte;
     }
-    pDst = &pRsa->aBlock[pRsa->iModLen - iLen];
+    i = pRsa->iModLen - iLen;
     pRsa->aBlock[0] = 0;
     pRsa->aBlock[1] = 2;
-    pDst[-1] = 0;
-    memcpy(pDst, pData, iLen);
+    pRsa->aBlock[i - 1] = 0;
+    memcpy(&pRsa->aBlock[i], pData, iLen);
 }
 
 // FUNCTION: 0x002276A0 EaMemCopy
@@ -516,11 +500,11 @@ void EaMemCopy(void *pDst, const void *pSrc, int iLen)
     memcpy(pDst, pSrc, iLen);
 }
 
-// FUNCTION: 0x002276C0 EaRsaPublic (NONMATCHING 6: the game pushes the two pointer arguments (ctx, ctx) in a different order; tried: nothing; best score 6)
+// FUNCTION: 0x002276C0 EaRsaPublic
 // block = block ^ exponent mod modulus, in place
 void EaRsaPublic(EaRsaT *pRsa)
 {
-    EaRsaModExp(pRsa->aMod, pRsa->iExpLen, (unsigned char *)pRsa, (unsigned char *)pRsa, pRsa->iModLen, pRsa->aExp);
+    EaRsaModExp(pRsa->iExpLen, (unsigned char *)pRsa, pRsa->aMod, (unsigned char *)pRsa, pRsa->iModLen, pRsa->aExp);
 }
 
 }
