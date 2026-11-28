@@ -14,7 +14,9 @@ typedef void (*LobbySessionCbT)(struct LobbySessionT *pSession, int iState, int 
 typedef struct LobbySessionT
 {
     void *pApi;                 // +0x00 LobbyApi object (the EA lobby connection)
-    char aUnk04[0x18];          // +0x04
+    int iUnk04;                 // +0x04
+    int iUnk08;                 // +0x08 second argument of LobbySessionCreate
+    char aUnk0C[0x10];          // +0x0C
     int aState[16];             // +0x1C state stack; aState[iDepth] is the current state (index 0 = idle)
     int iDepth;                 // +0x5C top of aState (0..15)
     int iStatus;                // +0x60 1 = running, 2 = ok, 3 = failed
@@ -25,12 +27,25 @@ typedef struct LobbySessionT
     int iPending;               // +0x74 state the callback waits for (-1 none)
     LobbySessionCbT pCallback;  // +0x78
     void *pUser;                // +0x7C
-    char aUnk80[0x294 - 0x80];  // +0x80
+    char aUnk80[0x20C - 0x80];  // +0x80
+    char aGtag[0x294 - 0x20C];  // +0x20C gamer tag sent as GTAG
     int iInfo294;               // +0x294
     int iInfo298;               // +0x298
     char aName[0x200];          // +0x29C
-    char aUnk49C[0x8F6 - 0x49C];
+    char aUnk49C[0x6D4 - 0x49C];
+    char aRequest[0x200];       // +0x6D4 request record buffer (TagField record)
+    char aUnk8D4[0x8F5 - 0x8D4];
+    char cFlag8F5;              // +0x8F5 1 = authenticate on connect
+    char aUnk8F6[0x8F8 - 0x8F6];
 } LobbySessionT;
+
+typedef struct LobbySessionMsgT
+{
+    char aUnk00[8];
+    int iType;                  // +0x08 4cc ('conn', 'disc')
+    int iCode;                  // +0x0C 4cc / result code
+    const char *pText;          // +0x10 optional text
+} LobbySessionMsgT;
 
 typedef struct LobbySessionInfoT
 {
@@ -46,6 +61,10 @@ int  LobbySessionGetState(LobbySessionT *pSession);                             
 void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo);        // 0x21B100
 void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession);                     // 0x21B140
 void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance);       // 0x21B1A0
+void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession);  // 0x21B470 (handler 3)
+LobbySessionT *LobbySessionCreate(void *pApi, int iArg);                            // 0x21B560
+int  LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, LobbySessionCbT pCallback, void *pUser);  // 0x21B5D0
+void LobbySessionTransition(LobbySessionT *pSession, int iEvent);                   // 0x21B7D0
 
 #ifdef __cplusplus
 }
