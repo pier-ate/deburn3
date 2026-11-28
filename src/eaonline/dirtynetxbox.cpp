@@ -241,10 +241,15 @@ char *SocketAddrToText(SockAddrT *pAddr, char *pText, int iLen)
     return pText;
 }
 
-// FUNCTION: 0x00214BF0 _SocketHtonl (NONMATCHING the game builds ecx = (x & 0xFF) << 8 with `xor ecx,ecx; mov ch,al` and reads the top byte from a reloaded argument; tried: mask-and-shift chain, (unsigned char) casts, (unsigned short)(x << 8); suspect: byte locals or a macro; best score 25)
+// FUNCTION: 0x00214BF0 _SocketHtonl
+// the mirror of SocketNtohl: the word stored into a byte array and read back byte by byte (ea16e: every shift /
+// mask expression of the value itself scored 25-31; the array gives the game's `mov ch, al` and the reload)
 unsigned int SocketHtonl(unsigned int uAddr)
 {
-    return (((((((unsigned char)uAddr << 8) | (unsigned char)(uAddr >> 8)) << 8) | (unsigned char)(uAddr >> 16)) << 8) | (uAddr >> 24));
+    unsigned char aByte[4];
+
+    *(unsigned int *)aByte = uAddr;
+    return (((((aByte[0] << 8) | aByte[1]) << 8) | aByte[2]) << 8) | aByte[3];
 }
 
 // FUNCTION: 0x00214C20 _SocketNtohl

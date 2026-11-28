@@ -61,7 +61,7 @@ int EaTableGrow(EaTableT *pTable, int iNodes)
     return iNodes - 1;
 }
 
-// FUNCTION: 0x00221F20 _EaTablePop (NONMATCHING registers: game keeps the bucket array in EDI and the bucket count in ESI and reloads pTable->apBucket inside the skip loop, ours caches it in ESI; tried: local array pointer first, count in a local; suspect: different load/alias structure; best score 33) (removes some node and returns its value, 0 when empty)
+// FUNCTION: 0x00221F20 _EaTablePop (NONMATCHING registers: game keeps the bucket array in EDI and the bucket count in ESI and reloads pTable->apBucket inside the skip loop, ours caches it in ESI; tried: local array pointer first, count in a local; suspect: different load/alias structure; ea16e: a 240-s permuter run matched only with a dead `pTable++; pTable--;` in the loop (not landed): something in the game's loop body kills the CSE of pTable->apBucket, so look for an inlined helper / a pointer store there; best score 33) (removes some node and returns its value, 0 when empty)
 void *EaTablePop(EaTableT *pTable)
 {
     EaNodeT **apBucket;

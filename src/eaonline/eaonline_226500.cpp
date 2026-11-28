@@ -69,7 +69,7 @@ static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
     }
 }
 
-// FUNCTION: 0x002265E0 _EaDnsStepUser (NONMATCHING 28: block order of the "same user" arm: the game lays the lookup arm first and the local arm (flag 1, state 3) after it, ours the reverse; tried && / || with if-else swapped, three pointer locals assigned in the game's order; best score 28)
+// FUNCTION: 0x002265E0 _EaDnsStepUser
 static void EaDnsStepUser(EaDnsNodeT *pNode)
 {
     if (pNode->iState == 0)
@@ -77,7 +77,11 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
         EaXuidT xuid;
 
         NetConnStatus('xuid', &xuid, 12);
-        if (pNode->xuid.uA != xuid.uA || pNode->xuid.uB != xuid.uB)
+        // a flag local, not the condition itself: the game lays the lookup arm first and the matching-user arm
+        // after it (`je` out of line from the second compare; ea16e: every if / || / && / goto form gave 28)
+        int bSame = (pNode->xuid.uA == xuid.uA) && (pNode->xuid.uB == xuid.uB);
+
+        if (!bSame)
         {
             pNode->iState = XOnlineLookup(0, pNode->xuid, 0, &pNode->hTask, &pNode->aResult) ? 4 : 1;
         }
@@ -156,17 +160,15 @@ static EaDnsNodeT *EaDnsPoll(EaDnsListT *pList)
     return 0;
 }
 
-// FUNCTION: 0x002267E0 _EaDnsCreate (NONMATCHING 15: the game zeroes both words through a copy of the pointer (xor ecx,ecx / mov edx,eax / mov [edx],ecx / mov [edx+4],ecx) then stores 1 through the original; ours folds the zeros into immediates; tried an alias pointer of list type and of node type; best score 15)
+// FUNCTION: 0x002267E0 _EaDnsCreate
 EaDnsListT *EaDnsCreate(void)
 {
     EaDnsListT *pList = (EaDnsListT *)DirtyMemAlloc(sizeof(EaDnsListT));
 
-    EaDnsNodeT *pHead = (EaDnsNodeT *)pList;
-
     if (pList == 0)
         return 0;
-    pHead->pNext = 0;
-    pHead->iFlag = 0;
+    // the zeroing through a copy of the pointer (`xor ecx,ecx; mov edx,eax`) is memset (ea8e / ea16e)
+    memset(pList, 0, sizeof(EaDnsListT));
     pList->iNextId = 1;
     return pList;
 }

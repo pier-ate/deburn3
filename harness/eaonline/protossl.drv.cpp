@@ -9,7 +9,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     SslT *pSsl;
 
-    EaRandomBytes(16, &g_eaSslState, g_eaSslBuf);
+    EaRandomBytes(g_eaSslBuf, 16, &g_eaSslState);
     pSsl = SslNew();
     SslReset(pSsl, 1);
     EaMd5Hash(g_eaSslBuf, 16, (char *)g_eaSslBuf);

@@ -33,9 +33,11 @@ extern const SslOidT g_aSslOid[];                                     // 0x370B7
 
 unsigned int g_aEaSeed[4];     // 0x41D150 entropy pool: first rand, rand sum, call count, stack sum (also the cipher key)
 
-// FUNCTION: 0x00222EB0 EaRandomBytes (NONMATCHING 31: ours pushes esi at entry and keeps the loop counter at [esp+4]; the game reserves it with push ecx and pushes edi later; best score 31)
-// mixes the pool, then (iLen != 0) keys pState from it and fills pData with the cipher's output
-void EaRandomBytes(int iLen, EaArc4T *pState, unsigned char *pData)
+// FUNCTION: 0x00222EB0 EaRandomBytes (NONMATCHING 31 -> 29 with the game's parameter order: the game reserves i with `push ecx`, pushes EDI (pData) before the loop and ESI (pState) after the test, ours pushes ESI at entry and holds pData there; not tuned further)
+// mixes the pool, then (pData != 0) keys pState from it and fills pData with the cipher's output.
+// Parameter order from the game (ea16e): Init(arg3, ..), Apply(arg3, arg1, arg2), the test is on arg1; the caller
+// 0x2247CC passes (&pRec->aPad2, n, state), SslReset (0, 0, &aStream)
+void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
 {
     unsigned int uSum;
     int i;
@@ -52,7 +54,7 @@ void EaRandomBytes(int iLen, EaArc4T *pState, unsigned char *pData)
         uSum += (&i)[i];        // adds stack garbage on purpose: the pool's entropy
     }
     g_aEaSeed[3] = uSum;
-    if (iLen != 0)
+    if (pData != 0)
     {
         EaArc4Init(pState, (const unsigned char *)g_aEaSeed, 16, 3);
         EaArc4Apply(pState, pData, iLen);
@@ -91,7 +93,7 @@ int SslReset(SslT *pSsl, int iKeepRec)
         if (pSsl->pRec != 0)
         {
             memset(pSsl->pRec, 0, sizeof(SslRecT));
-            EaRandomBytes(0, 0, (unsigned char *)&pSsl->pRec->aStream);
+            EaRandomBytes(0, 0, &pSsl->pRec->aStream);
         }
     }
     pRec = pSsl->pRec;
@@ -123,7 +125,7 @@ int SslReset(SslT *pSsl, int iKeepRec)
     return 0;
 }
 
-// FUNCTION: 0x00223070 SslRecBuild (NONMATCHING the game takes pSsl in EAX and pData / iLen on the stack, ours puts pSsl / pData in ECX / EDX; iLen reused as the pad count gives the game's stack slot; tried: all 6 parameter orders (identical), seq bytes as byte reads of iRecords; best score 228)
+// FUNCTION: 0x00223070 SslRecBuild (NONMATCHING the game takes pSsl in EAX and pData / iLen on the stack, ours puts pSsl / pData in ECX / EDX; iLen reused as the pad count gives the game's stack slot; tried: all 6 parameter orders (identical), seq bytes as byte reads of iRecords; ea16e: a scratch caller with three 0x224400-style sites (local buffer copy, then the call) left the convention unchanged (229), so the register count is not set by SslSend being the only written caller alone; the real caller 0x224400 (0x6C0 bytes, three sites) is unwritten; best score 228)
 // builds one outgoing record in pRec->aOut: header, (MAC at aOut+4 when a cipher is set), payload, block padding
 static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
 {
@@ -242,7 +244,7 @@ static unsigned char *SslRecParse(SslT *pSsl)
     return pData;
 }
 
-// FUNCTION: 0x002234B0 SslOidFind (NONMATCHING register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; best score 18)
+// FUNCTION: 0x002234B0 SslOidFind (NONMATCHING register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); best score 18)
 int SslOidFind(const unsigned char *pData, int iLen)
 {
     const SslOidT *pOid = g_aSslOid;

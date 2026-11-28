@@ -63,7 +63,7 @@ static const char *HexParse(const char *pText, unsigned int *pValue)
     return pText;
 }
 
-// FUNCTION: 0x0021C440 _NetMd5Digest (NONMATCHING the game keeps the text pointer in ESI and its copy in EBP (ours the reverse: EBP is the parameter, ESI the copy); everything else agrees; tried: loop variable = the parameter with a saved copy (29), first Update through the copy, pNext/pCur splits; best score 11)
+// FUNCTION: 0x0021C440 _NetMd5Digest (NONMATCHING the game keeps the text pointer in ESI and its copy in EBP (ours the reverse: EBP is the parameter, ESI the copy); everything else agrees; tried: loop variable = the parameter with a saved copy (29), first Update through the copy, pNext/pCur splits; ea16e: the first Update and the null test through either name, the copy made at the declaration / before Init (all 11) or between Init and Update (25); best score 11)
 // MD5 of pText (iLen bytes, < 0 = strlen), of every memory range its "start:end," hex pairs name inside the window
 // [g_uNetMd5Lo, g_uNetMd5Hi), and of pText again; the digest goes to pOut (CryptMd5Final)
 void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)

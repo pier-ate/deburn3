@@ -356,9 +356,7 @@ Replace:
     return iNew - 1;
 }
 
-// FUNCTION: 0x002134B0 _TagFieldFind NONMATCHING (ea1: score 2, the two movzx table indices of the fold compare
-// sit in edx/ebx swapped; `aUpper[*pRec] != aUpper[*pTag]` (the game's operand order) gives score 4 with every
-// role swapped, `*(const unsigned char *)` casts change nothing)
+// FUNCTION: 0x002134B0 _TagFieldFind
 const char *TagFieldFind(const char *pRecord, const char *pName)
 {
     const char *pData;
@@ -385,9 +383,10 @@ const char *TagFieldFind(const char *pRecord, const char *pName)
         {
             break;
         }
-        for (pRec = pData - 1, pTag = pLast; (pRec >= pRecord) && (pTag >= pName); --pRec, --pTag)
+        // pTag is initialised and stepped first (ea16e: with pRec first the two movzx indices swap registers)
+        for (pTag = pLast, pRec = pData - 1; (pRec >= pRecord) && (pTag >= pName); --pTag, --pRec)
         {
-            if (_TagField_aUpper[(unsigned char)*pTag] != _TagField_aUpper[(unsigned char)*pRec])
+            if (_TagField_aUpper[(unsigned char)*pRec] != _TagField_aUpper[(unsigned char)*pTag])
             {
                 break;
             }
@@ -465,15 +464,24 @@ int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc)
         *(pOut)++ = '=';                            \
     }
 
-// FUNCTION: 0x00213630 _TagFieldSetNumber (NONMATCHING register allocation: the game keeps the output pointer in ECX, the
-// name pointer in EDX and the digit byte in CL; tried: pointer copy loop, index loop, array 0x118 / 0x120; best score 25)
+// the same name copy as an inlined function returning the cursor (ea16e): its result is a new variable, so the
+// copy loop keeps its own pointer register (ECX) and the caller's cursor starts as a copy of it (`mov esi, ecx`).
+// SetNumber / SetFlags were stuck on that register choice with the macro (25 / 27 -> MATCH); SetToken, SetHex and
+// SetCrypt match with the macro.
+static __inline char *TagFieldPutName(char *pOut, char *pRecord, const char *pName)
+{
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    return pOut;
+}
+
+// FUNCTION: 0x00213630 _TagFieldSetNumber
 int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)
 {
     char aField[0x120];
-    char *pOut = aField;
+    char *pOut;
     char *pDigits;
 
-    TAGFIELD_NAME(pOut, pRecord, pName)
+    pOut = TagFieldPutName(aField, pRecord, pName);
     if (iValue < 0)
     {
         *pOut++ = '-';
@@ -498,14 +506,14 @@ int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
-// FUNCTION: 0x002136E0 _TagFieldSetFlags (NONMATCHING not scored: same name-copy register allocation as TagFieldSetNumber)
+// FUNCTION: 0x002136E0 _TagFieldSetFlags
 int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags)
 {
     char aField[0x120];
-    char *pOut = aField;
+    char *pOut;
     const char *pLetter;
 
-    TAGFIELD_NAME(pOut, pRecord, pName)
+    pOut = TagFieldPutName(aField, pRecord, pName);
     // bit n of iFlags -> letter n of "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"
     for (pLetter = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ0123"; (iFlags != 0) && (*pLetter != '\0'); ++pLetter)
     {
@@ -557,31 +565,34 @@ int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *p
     return TagFieldSetRaw(pRecord, iLength, pField);
 }
 
-// FUNCTION: 0x00213D40 _TagFieldSetMulti (NONMATCHING the game loads iLength (ebp) before the loop and ends it with `cmp byte [esi],0`, ours loads ebp inside the loop and ends with `mov al,[esi]; test al,al`; tried: do-while inside `if (*p)` (score 35), plain while (19); best score 19)
+// FUNCTION: 0x00213D40 _TagFieldSetMulti
 // add every "name=value" field of pFields to pRecord; returns how many were added
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields)
 {
+    // the cursor is a local copy of the parameter (ea16e, permuter param_to_local: stepping the parameter itself
+    // gave a rotated loop test and iLength loaded inside the loop, score 19)
+    const char *pField = pFields;
     int iCount = 0;
 
-    while (*pFields != '\0')
+    while (*pField != '\0')
     {
-        if ((unsigned char)*pFields <= ' ')
+        if ((unsigned char)*pField <= ' ')
         {
-            ++pFields;
+            ++pField;
         }
         else
         {
-            if ((*pFields == '=') || (*pFields == ':'))
+            if ((*pField == '=') || (*pField == ':'))
             {
                 break;
             }
-            if (TagFieldSetRaw(pRecord, iLength, pFields) > 0)
+            if (TagFieldSetRaw(pRecord, iLength, pField) > 0)
             {
                 ++iCount;
             }
-            while ((unsigned char)*pFields >= ' ')
+            while ((unsigned char)*pField >= ' ')
             {
-                ++pFields;
+                ++pField;
             }
         }
     }
@@ -681,11 +692,11 @@ int TagFieldGetToken(const char *pData, int iDefval)
     return iToken;
 }
 
-// FUNCTION: 0x00213C50 _TagFieldSetDate (NONMATCHING register allocation: the name-copy block of SetNumber/SetFlags (pOut in ecx, pName in esi, the game saves esi after the GmTime test) and the sprintf arguments read through the tm pointer one by one (the game pushes each field right after loading it); tried: the result pointer pTm instead of the tm local; best score 56)
+// FUNCTION: 0x00213C50 _TagFieldSetDate
 int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int uTime)
 {
     char aField[0x120];
-    char *pOut = aField;
+    char *pOut;
     TagFieldTmT tm;
     TagFieldTmT *pTm;
 
@@ -697,7 +708,7 @@ int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int 
     {
         return -1;
     }
-    TAGFIELD_NAME(pOut, pRecord, pName)
+    pOut = TagFieldPutName(aField, pRecord, pName);
     sprintf(pOut, "%d.%d.%d %d:%02d:%02d", pTm->iYear + 1900, pTm->iMon + 1, pTm->iMDay, pTm->iHour, pTm->iMin,
         pTm->iSec);
     return TagFieldSetRaw(pRecord, iLength, aField);
@@ -893,19 +904,22 @@ static __inline char _TagField_QuoteChar(const char **ppValue)
     return 0;
 }
 
-// 0x213230: decode the 7-bit packed bytes ('^' values, characters >= 0x80, 7 bits each) into pDst, at most iCount
-// bytes; returns the number written
-static int _TagField_Decode7(const unsigned char *pSrc, unsigned char *pDst, int iCount)
+// FUNCTION: 0x00213230 _TagFieldDecode7
+// decode the 7-bit packed bytes ('^' values, characters >= 0x80, 7 bits each) into pDst, at most iCount
+// bytes; returns the number written. Static: register convention eax = pSrc, ebx = pDst, stack iCount
+static int TagFieldDecode7(const unsigned char *pSrc, unsigned char *pDst, int iCount)
 {
+    // the read cursor is a local copy of pSrc (ea16e: stepping pSrc itself scored 58 in all six parameter orders)
+    const unsigned char *pIn = pSrc;
     unsigned char *pOut = pDst;
     unsigned int uAcc = 0;
     int iBits = 0;
 
-    while ((*pSrc >= 0x80) && (iCount > 0))
+    while ((*pIn >= 0x80) && (iCount > 0))
     {
-        uAcc |= (unsigned int)(*pSrc & 0x7F) << iBits;
+        uAcc |= (unsigned int)(*pIn & 0x7F) << iBits;
         iBits += 7;
-        ++pSrc;
+        ++pIn;
         if (iBits >= 8)
         {
             *pOut++ = (unsigned char)uAcc;
@@ -917,18 +931,22 @@ static int _TagField_Decode7(const unsigned char *pSrc, unsigned char *pDst, int
     return (int)(pOut - pDst);
 }
 
-// FUNCTION: 0x00213770 _TagFieldSetAddress (NONMATCHING not tuned: the game spills the low byte to the stack and keeps the other three in registers with idiv by 100/10, the frame is 0x124; tried: macro-unrolled digits only; best score 180)
+// FUNCTION: 0x00213770 _TagFieldSetAddress (NONMATCHING ea16e 180 -> 73: TagFieldPutName + the bytes split after the name; left: the game extracts the bytes by chained `shr ebx, 8` (B0 spilled first, B1 in DL, B2 in BL, B3 = copy >> 8) and keeps B0 / B1 in DL for the digit code, ours shifts each by its own count and keeps B0 in its slot; tried: chained `uAddr >>= 8` (84), an unrolled-by-loop byte array (88); best score 73)
 // the field pName as the dotted decimal form of uAddr (most significant byte first)
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr)
 {
     char aField[0x120];
-    char *pOut = aField;
-    unsigned char uB0 = (unsigned char)uAddr;
-    unsigned char uB1 = (unsigned char)(uAddr >> 8);
-    unsigned char uB2 = (unsigned char)(uAddr >> 16);
-    unsigned char uB3 = (unsigned char)(uAddr >> 24);
+    char *pOut;
+    unsigned char uB0;
+    unsigned char uB1;
+    unsigned char uB2;
+    unsigned char uB3;
 
-    TAGFIELD_NAME(pOut, pRecord, pName)
+    pOut = TagFieldPutName(aField, pRecord, pName);
+    uB0 = (unsigned char)uAddr;
+    uB1 = (unsigned char)(uAddr >> 8);
+    uB2 = (unsigned char)(uAddr >> 16);
+    uB3 = (unsigned char)(uAddr >> 24);
 #define TF_BYTE(b)                          \
     if ((b) > 9)                            \
     {                                       \
@@ -956,14 +974,14 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
-// FUNCTION: 0x00213970 _TagFieldSetString (NONMATCHING register allocation and block order: the game keeps pValue in EDI and its copy in EBP, first char in BL, pushes EBX late; tried: one build, strlen-less quote scan; best score 179)
+// FUNCTION: 0x00213970 _TagFieldSetString
 // the field pName = pValue with the characters the record syntax reserves written as %xx; a value with a space is
 // quoted; a null pValue deletes the field. -1 when the text does not fit
 int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue)
 {
     char aField[0x1200];
-    char *pOut = aField;
-    const char *pChar;
+    char *pOut;
+    const char *pChar = pValue;     // set before the null test (the game's `mov ebp, edi` at entry)
     const char *pEnd;
     int iRoom;
 
@@ -972,8 +990,7 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
         TagFieldDelete(pRecord, pName);
         return 0;
     }
-    pChar = pValue;
-    TAGFIELD_NAME(pOut, pRecord, pName)
+    pOut = TagFieldPutName(aField, pRecord, pName);
     iRoom = (int)(aField + sizeof(aField) - pOut);
     for (pEnd = pValue; (*pEnd != '\0') && (*pEnd != ' '); ++pEnd)
     {
@@ -989,7 +1006,7 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
 
         if (iRoom <= 0)
         {
-            return -1;
+            break;      // one `return -1` after the loop (the game's `mov eax, -1` tail)
         }
         c = (unsigned char)*pChar;
         if ((c < 0x20) || (c == 0x7F) || (c == '=') || (c == '"') || (c == ':') || (c == '%') || (c == '^'))
@@ -1248,7 +1265,7 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
         {
             return -1;
         }
-        iCount = _TagField_Decode7((const unsigned char *)pItem + 1, (unsigned char *)pBuf, iLength - 1);
+        iCount = TagFieldDecode7((const unsigned char *)pItem + 1, (unsigned char *)pBuf, iLength - 1);
         pBuf[iCount] = '\0';
         return iCount;
     }
@@ -1317,40 +1334,40 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
     return iCount - 1;
 }
 
-// FUNCTION: 0x002141D0 _TagFieldGetHex (NONMATCHING register allocation: the game holds pData in ECX and the kind char in DL, ours EDX/CL; tried: kind local, nested vs early returns, pointer cast; best score 57)
+// FUNCTION: 0x002141D0 _TagFieldGetHex (NONMATCHING ea16e 57 -> 42: stepping pData itself fixed the ECX/DL registers; left: block layout (the game's count loop exits to the shared `pop edi; ret` of the -1 path, no loop padding before it; the decode loop's `jmp` + pad and `push ebx` before the `$` test); tried: kind local, nested vs early returns, pointer cast, a 300-s permuter run (41, cast / cmp rewrites only); best score 42)
 // the bytes of a "$hex" or "^" (7-bit packed) value into pOut, at most iBytes; the count. pOut 0: the byte count only.
 // -1 when pData is neither
 int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
 {
     unsigned char *pOut = (unsigned char *)pBytes;
-    const unsigned char *pChar = (const unsigned char *)pData;
     int iCount;
 
-    if (pChar != 0)
+    // pData itself is stepped (ea16e: a `const unsigned char *` copy of it moved the registers, 57 -> 29)
+    if (pData != 0)
     {
-        if ((*pChar == '$') || (*pChar == '^'))
+        if ((*pData == '$') || (*pData == '^'))
         {
             if (pOut == 0)
             {
                 iCount = 0;
-                if (*pChar == '$')
+                if (*pData == '$')
                 {
-                    ++pChar;
-                    while ((pChar[0] >= '0') && (pChar[1] >= '0'))
+                    ++pData;
+                    while (((unsigned char)pData[0] >= '0') && ((unsigned char)pData[1] >= '0'))
                     {
                         ++iCount;
-                        pChar += 2;
+                        pData += 2;
                     }
                     return iCount;
                 }
                 {
-                    const unsigned char *pEnd = pChar + 1;
+                    const char *pEnd = pData + 1;
 
-                    while (*pEnd >= 0x80)
+                    while ((unsigned char)*pEnd >= 0x80)
                     {
                         ++pEnd;
                     }
-                    return (int)(pEnd - pChar - 1) * 7 / 8;
+                    return (int)(pEnd - pData - 1) * 7 / 8;
                 }
             }
             if (iBytes < 1)
@@ -1358,17 +1375,18 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
                 return -1;
             }
             iCount = 0;
-            if (*pChar == '$')
+            if (*pData == '$')
             {
-                ++pChar;
-                while ((iCount < iBytes) && (pChar[0] >= '0') && (pChar[1] >= '0'))
+                ++pData;
+                while ((iCount < iBytes) && ((unsigned char)pData[0] >= '0') && ((unsigned char)pData[1] >= '0'))
                 {
-                    pOut[iCount++] = (unsigned char)(_TagField_aHexVal[pChar[1]] | _TagField_aHexHiVal[pChar[0]]);
-                    pChar += 2;
+                    pOut[iCount++] = (unsigned char)(_TagField_aHexVal[(unsigned char)pData[1]]
+                                                     | _TagField_aHexHiVal[(unsigned char)pData[0]]);
+                    pData += 2;
                 }
                 return iCount;
             }
-            return _TagField_Decode7(pChar + 1, pOut, iBytes);
+            return TagFieldDecode7((const unsigned char *)pData + 1, pOut, iBytes);
         }
     }
     return -1;

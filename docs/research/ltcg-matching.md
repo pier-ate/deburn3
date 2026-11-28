@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 180 sections, 554 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 181 sections, 557 KB
 
 | # | Section | File |
 |---|---|---|
@@ -606,6 +606,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 588 | ea11e: non-/GL modules inline their own getters; dead stores are inlined locals | this file |
 | 589 | ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention | this file |
 | 590 | ea17e: a message-type if chain laid out backwards is a switch with the default first; case bodies equal to the default | this file |
+| 591 | ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6707,4 +6708,43 @@ src/eaonline/buddyapi.cpp, buddyclient.cpp (non-/GL `/O2 /Ob1`; docs/research/ba
   BuddyClientInviteReply 0x220460, BuddyClientAction 0x21F290 and BuddyClientRosterSend 0x21F320 read 3 / 2 / 2
   arguments, but BuddyApi passes 7 / 6 / 5. They are declared in include/eaonline/buddyclient.h with every argument
   the callers push. The callee's code doesn't change (cdecl, caller pops), and neither TU loses a match.
+
+## ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local
+
+Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield 14 / 27 -> 21 / 28, eaonline_226500
+8 / 10 -> 10 / 10, dirtynetxbox 5 / 10 -> 6 / 10; tuscore --cmp per TU: 10 gained, 0 lost. Plain `/O2 /Ob1` evidence:
+
+- **A stepped pointer is a local copy of the parameter, unless the game's code says otherwise.** When the game
+  keeps the cursor in a callee-saved register and re-reads the byte at the loop head (`cmp byte [esi],0` at the
+  bottom, `mov al,[esi]` again at the top), the source stepped `p = param` rather than the parameter itself.
+  TagFieldSetMulti 0x213D40 19 -> MATCH (`const char *pField = pFields;`, found by the permuter's param_to_local);
+  TagFieldDecode7 0x213230 58 -> MATCH (`pIn = pSrc`; without it all six parameter orders scored 58-60, with it all
+  six match). The reverse also happens: TagFieldGetHex 0x2141D0 57 -> 42 by stepping `pData` itself instead of a
+  `const unsigned char *` copy. Try both forms before sweeping registers.
+- **A name copy repeated in several setters is an inlined function, not a macro.** TagFieldSetNumber / SetFlags /
+  SetDate / SetString 0x213630 / 0x2136E0 / 0x213C50 / 0x213970 copy "NAME=" with the copy loop in ECX and the caller's
+  cursor a fresh `mov esi, ecx` copy after it. A macro that steps the caller's own cursor puts the loop in the
+  cursor's register (25-180). `static __inline char *TagFieldPutName(char *pOut, ..) { ..; return pOut; }` with
+  `pOut = TagFieldPutName(aField, ..)` matched all four (SetDate's "sprintf argument order" note was this too), while
+  SetToken / SetHex / SetCrypt keep matching with the macro: those were already MATCH, so leave them alone.
+- **A two-word compare laid out "else arm last" is a flag local.** EaDnsStepUser 0x2265E0: the game's `cmp; jne
+  lookup; cmp; je same; lookup ..; jmp; same: ..` came from `int bSame = (a == x) && (b == y); if (!bSame) {lookup}
+  else {same}` (28 -> MATCH); `||`, `&&` with swapped arms, nested ifs and gotos all gave 28.
+- **Byte swaps through a byte array.** SocketHtonl 0x214BF0 (`xor ecx,ecx; mov ch,al; movzx edx,ah` and a reload of
+  the argument for the top byte) is `*(unsigned int *)aByte = x; return (((aByte[0] << 8 | aByte[1]) << 8 ..`, the
+  mirror of the matched SocketNtohl 0x214C20; every shift / mask expression of x scored 25-31.
+- **Loop variables: initialise and step in the game's order.** TagFieldFind 0x2134B0 (ea1's score 2): `for (pTag =
+  pLast, pRec = pData - 1; ..; --pTag, --pRec)` with `aUpper[*pRec] != aUpper[*pTag]` MATCH; either change alone
+  stays at 2 / 4.
+- **Fresh-allocation zeroing through a pointer copy is memset** (`xor ecx,ecx; mov edx,eax; mov [edx],ecx;
+  mov [edx+4],ecx`), also for 8 bytes: EaDnsCreate 0x2267E0 15 -> MATCH (ea8e / ea11e found 20 / 28 bytes).
+- **Read a parameter order off the body when the callers are unwritten.** EaRandomBytes 0x222EB0 was declared
+  (iLen, pState, pData); its body calls Init(arg3, ..) and Apply(arg3, arg1, arg2) and tests arg1, and the caller
+  0x2247CC pushes (buffer, n, state): the real order is (pData, iLen, pState) (31 -> 29; header + driver fixed).
+
+**Open.** SslRecBuild 0x223070 (229): the game passes pSsl in EAX and pData / iLen on the stack, ours puts all three
+in registers. A scratch caller with three 0x224400-style sites (buffer copy, then the call) did not change it, so the
+missing caller 0x224400 (0x6C0 bytes, unwritten) is not shown to be the cause; what limits VC's register count for a
+static is still unknown. Pure register homes: SslOidFind 0x2234B0 (18), NetMd5Digest 0x21C440 (11),
+SocketLookupPoll 0x214910 (10).
 

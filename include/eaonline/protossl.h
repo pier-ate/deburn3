@@ -58,7 +58,7 @@ typedef struct SslT
     SslRecT *pRec;                  // +0x120
 } SslT;                             // 0x124 bytes
 
-void EaRandomBytes(int iLen, EaArc4T *pState, unsigned char *pData);        // 0x222EB0
+void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState);        // 0x222EB0
 int  SslReset(SslT *pSsl, int iKeepRec);                                     // 0x222F40
 void EaMd5Hash(const unsigned char *pData, int iLen, char *pOut);            // 0x223350
 void EaSha1Hash(const unsigned char *pData, int iLen, unsigned char *pOut);  // 0x223390
