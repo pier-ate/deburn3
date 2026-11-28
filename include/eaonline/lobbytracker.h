@@ -49,7 +49,7 @@ void  LobbyTrackerFree(LobbyTrackerT *pView);                                   
 int   LobbyTrackerGetRowSize(LobbyTrackerT *pView, unsigned int uCol);                               // 0x21BE10 (-5 bad column)
 char *LobbyTrackerGetCell(LobbyTrackerT *pView, unsigned int uCol, unsigned int uRow, void *pDst, int iSize);   // 0x21BE40
 int   LobbyTrackerGetRows(LobbyTrackerT *pView);                                                     // 0x21BEA0
-LobbyTrackerT *LobbyTrackerCreate(unsigned int uArg);                                                       // 0x21BBA0
+LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols);                                   // 0x21BBA0 (cols 0 or > 0x400: 10)
 int   LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName);                                  // 0x21BC50
 int   LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *pName);             // 0x21BD40
 void  LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView);                  // 0x21B860 (reply to the view request)

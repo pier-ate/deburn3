@@ -14,7 +14,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     LobbyTrackerGetCell(&g_eaView, 0, 0, g_eaBuf, 32);
     LobbyTrackerGetRows(&g_eaView);
     LobbyTrackerFree(&g_eaView);
-    LobbyTrackerCreate(3);
+    LobbyTrackerCreate(g_eaBuf, 10);
     LobbyTrackerSetView(&g_eaView, g_eaBuf);
     LobbyTrackerSetColumn(&g_eaView, 1, g_eaBuf);
     LobbyTrackerOnView(0, &g_eaMsg, &g_eaView);

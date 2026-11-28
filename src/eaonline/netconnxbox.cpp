@@ -263,7 +263,9 @@ signedIn:
     return (iStatus == 0x80151200) ? '-act' : '-xbl';
 }
 
-// FUNCTION: 0x00214EF0 _NetConnXblTag (NONMATCHING the game keeps the FIRST `return '-svc'` (plug check) and jumps back to it from the later ones, ours keeps the last (+4 bytes); everything else agrees; tried: nothing else; best score 18 in the scratch caller build/ea9a/ncprobe.nogl.cpp, 41 in the real harness after ea13a) (static: pRef arrives in EAX)
+// FUNCTION: 0x00214EF0 _NetConnXblTag (static: pRef arrives in EAX). ea18e: the last test is an if, not a
+// `? '-dup' : '-xbl'` ternary; with the ternary ours kept the LAST `return '-svc'` block and jumped to it from the
+// others, the game keeps the first (41 -> MATCH, found by the permuter)
 static unsigned int NetConnXblTag(NetConnRefT *pRef)
 {
     unsigned int uTag;
@@ -319,7 +321,11 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
     {
         return '-upd';
     }
-    return (iResult == 0x80151005) ? '-dup' : '-xbl';
+    if (iResult == 0x80151005)
+    {
+        return '-dup';
+    }
+    return '-xbl';
 }
 
 // FUNCTION: 0x00214FC0 _NetConnIdleProcDirty
@@ -513,14 +519,14 @@ int NetConnQuery(const char *pAddr, void *pBuf, int iMax)
     return iCount;
 }
 
-// FUNCTION: 0x002153B0 _NetConnConnect (NONMATCHING the game reads the pin through `lea edx,[esp+0x38]; mov eax,[edx]` after reloading pCfg into ECX; ours loads pCfg into EAX and reads [esp+0x38] directly; tried: a local const unsigned int * to the pin; best score 15)
+// FUNCTION: 0x002153B0 _NetConnConnect (ea18e: the pin test is a 4-byte memcmp, which VC expands as
+// `lea edx,[pin]; mov eax,[edx]; cmp eax,[ecx+0x44]`)
 // logs on the saved account named by the config (-1 not ready, -2 bad title id, -3 no such account, -4 logon failed)
 int NetConnConnect(const void *pConfig, const char *pParams)
 {
     const NetConnConfigT *pCfg = (const NetConnConfigT *)pConfig;
     NetConnRefT *pRef = g_pNetConn;
     NetConnUserT aUser[16];
-    const unsigned int *pPin;
     int iUser;
 
     pRef->iBpsDown = pRef->iBpsUp = pRef->iTtrm - 1;
@@ -548,10 +554,10 @@ int NetConnConnect(const void *pConfig, const char *pParams)
     {
         return -3;
     }
-    pPin = &aUser[0].uPin;
     if (aUser[0].uFlags & 1)
     {
-        if (*pPin != pCfg->uPin)
+        // a pin-protected account: the config's pin must agree
+        if (memcmp(&aUser[0].uPin, &pCfg->uPin, sizeof(aUser[0].uPin)) != 0)
         {
             return 0;
         }

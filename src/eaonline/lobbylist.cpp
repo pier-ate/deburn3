@@ -71,10 +71,16 @@ static int LobbyListGrow(LobbyListT *pList)
     return iAdded - 1;
 }
 
-// FUNCTION: 0x0021BFC0 _LobbyListCompare (NONMATCHING game loads **ppB, **ppA and pushes them before reading pList; tried: one expression, locals pB/pA; best score 15)
+// FUNCTION: 0x0021BFC0 _LobbyListCompare (ea18e: the two record pointers are read into locals first; found by the
+// permuter)
 int LobbyListCompare(LobbyListT *pList, void ***ppA, void ***ppB)
 {
-    return pList->pSort(pList->iSortA, pList->iSortB, **ppA, **ppB);
+    void **pA;
+    void **pB;
+
+    pA = *ppA;
+    pB = *ppB;
+    return pList->pSort(pList->iSortA, pList->iSortB, *pA, *pB);
 }
 
 // FUNCTION: 0x0021BFF0 _LobbyListCreate

@@ -345,7 +345,9 @@ int BuddyApiLookup(BuddyApiT *pApi, const char *pName, int iArg, BuddyApiCallbac
     return iResult;
 }
 
-// FUNCTION: 0x002117A0 _BuddyRosterClearFlags (NONMATCHING the game keeps `and eax,0x4428C08` before the test, ours folds it away (test eax,0x4000000 on the raw flags); tried: one-expression, masked local, `> 0` (gives the game's jbe); suspect: bitfield or separate mask read in the original; best score 12)
+// FUNCTION: 0x002117A0 _BuddyRosterClearFlags (NONMATCHING the game keeps `and eax,0x4428C08` before the test, ours folds it away (test eax,0x4000000 on the raw flags); tried: one-expression, masked local, `> 0` (gives the game's jbe); suspect: bitfield or separate mask read in the original; ea18e: a static __inline getter of the masked flags, an
+// `if (x & K)` test, pRec read after the mask, a mask local: 12-16; the permuter's MATCH is a junk `pRec++; pRec--;`
+// between the mask and the test (not applied); best score 12)
 void BuddyRosterClearFlags(BuddyEntryT *pEntry)
 {
     BuddyRecT *pRec = pEntry->pRec;

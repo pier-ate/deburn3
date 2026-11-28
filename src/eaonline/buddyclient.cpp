@@ -613,38 +613,41 @@ typedef struct BuddySockAddrT
     unsigned int uTail1;
 } BuddySockAddrT;
 
-// FUNCTION: 0x00220760 _BuddyXmapAddr (NONMATCHING 36: convention matches (eax, esi); the game pushes only edi before the early-out and ebx after it, ours pushes both up front, and the pop order differs; tried for(;;)+break (57), do-while (36), a separate pMap/pRule pair (same); best score 36) (static, register conv: eax = address, esi = scratch copy; returns the address to use)
+// FUNCTION: 0x00220760 _BuddyXmapAddr (static, register conv: eax = address, esi = scratch copy; returns the address
+// to use). ea18e: pMap and pRule each read the global (the game keeps pMap in EDI and copies it to ECX), and the
+// null test is an early return, so EBX is pushed after it (36 -> 21 -> MATCH)
 static const BuddySockAddrT *BuddyXmapAddr(const BuddySockAddrT *pAddr, BuddySockAddrT *pCopy)
 {
     const BuddyXmapT *pMap = (const BuddyXmapT *)g_iBuddyXmap;
-    const BuddyXmapT *pRule = pMap;
+    const BuddyXmapT *pRule = (const BuddyXmapT *)g_iBuddyXmap;
+    unsigned int uIp;
 
-    if (pMap != 0)
+    if (pMap == 0)
     {
-        unsigned int uIp = (((((unsigned int)pAddr->aIp[0] << 8) | pAddr->aIp[1]) << 8 | pAddr->aIp[2]) << 8) | pAddr->aIp[3];
-
-        if (pMap->uReplace != 0)
+        return pAddr;
+    }
+    uIp = (((((unsigned int)pAddr->aIp[0] << 8) | pAddr->aIp[1]) << 8 | pAddr->aIp[2]) << 8) | pAddr->aIp[3];
+    if (pMap->uReplace != 0)
+    {
+        do
         {
-            do
+            if (pRule->uMatch == (pRule->uMask & uIp))
             {
-                if (pRule->uMatch == (pRule->uMask & uIp))
-                {
-                    unsigned int uNew;
+                unsigned int uNew;
 
-                    *pCopy = *pAddr;
-                    uNew = pRule->uReplace;
-                    pCopy->aIp[3] = (unsigned char)uNew;
-                    uNew >>= 8;
-                    pCopy->aIp[2] = (unsigned char)uNew;
-                    uNew >>= 8;
-                    pCopy->aIp[1] = (unsigned char)uNew;
-                    uNew >>= 8;
-                    pCopy->aIp[0] = (unsigned char)uNew;
-                    return pCopy;
-                }
-                pRule++;
-            } while (pRule->uReplace != 0);
-        }
+                *pCopy = *pAddr;
+                uNew = pRule->uReplace;
+                pCopy->aIp[3] = (unsigned char)uNew;
+                uNew >>= 8;
+                pCopy->aIp[2] = (unsigned char)uNew;
+                uNew >>= 8;
+                pCopy->aIp[1] = (unsigned char)uNew;
+                uNew >>= 8;
+                pCopy->aIp[0] = (unsigned char)uNew;
+                return pCopy;
+            }
+            pRule++;
+        } while (pRule->uReplace != 0);
     }
     return pAddr;
 }

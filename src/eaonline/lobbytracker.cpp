@@ -27,7 +27,12 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
     }
 }
 
-// FUNCTION: 0x0021B860 _LobbyTrackerOnView (NONMATCHING only the switch compare tree differs: the game roots it at 'over' (0x6F766572, a 4-node tree 0 / 'over' / 'time' / 'uviw', 'over' sharing the -1 exit), ours roots at 'time' because VC drops a case whose body equals the default; tried: `case 'over': default:`, separate identical 'over' body; suspect: an if-chain or another default; everything after the switch is the same; best score 51)
+// FUNCTION: 0x0021B860 _LobbyTrackerOnView (NONMATCHING only the switch compare tree differs: the game roots it at 'over' (0x6F766572, a 4-node tree 0 / 'over' / 'time' / 'uviw', 'over' sharing the -1 exit), ours roots at 'time' because VC drops a case whose body equals the default; tried: `case 'over': default:`, separate identical 'over' body; suspect: an if-chain or another default; everything after the switch is the same; best score 51.
+// ea18e: VC roots a 4-value tree at index 2 ('time'); the game's 'over' root is index 2 of FIVE values, so the
+// source had one more case with the -1 body below 'over' (dropped after the tree was built): `case 'busy':` on the
+// 'over' body gives the game's root and upper half, but then ours lays the main path, not the -1 default, right
+// after the `test eax,eax` leaf (jne default vs the game's je main): 69; default-first, main inside `case 0`, a
+// negative extra value, 7 distinct-but-equal 'over' bodies all 51-79)
 void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
 {
     LobbyTrackerNameT *pCol;
@@ -108,23 +113,20 @@ void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView
     pView->uFlags |= 2;
 }
 
-// FUNCTION: 0x0021BBA0 _LobbyTrackerCreate (NONMATCHING the game keeps the clamped count in EBP and re-reads the argument from the stack for the +0 store, ours keeps the argument in EDI and copies it to EBP; tried: int / unsigned parameter, early return vs `pResult = 0` result variable; suspect: a source form that makes the argument dead after the clamp; best score 67)
-LobbyTrackerT *LobbyTrackerCreate(unsigned int uArg)
+// FUNCTION: 0x0021BBA0 _LobbyTrackerCreate (two parameters: the lobby api (stored at +0) and the column count;
+// the callers 0x1B9625 / 0x1BA58F push (api, 10). ea18e)
+LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
 {
     LobbyTrackerT *pView;
-    LobbyTrackerT *pResult;
-    unsigned int uCols;
 
-    uCols = uArg;
     if (uCols == 0 || uCols > 0x400)
     {
         uCols = 10;
     }
-    pResult = 0;
     pView = (LobbyTrackerT *)DirtyMemAlloc(sizeof(LobbyTrackerT) + uCols * sizeof(LobbyTrackerColT));
     if (pView != 0)
     {
-        pView->pApi = (void *)uArg;
+        pView->pApi = pApi;
         pView->uFlags = 0;
         pView->iUnk08 = 0;
         pView->iRowSize = 0;
@@ -135,9 +137,9 @@ LobbyTrackerT *LobbyTrackerCreate(unsigned int uArg)
         pView->uRows = 0;
         pView->uCols = (unsigned short)uCols;
         pView->uCol = 0;
-        pResult = pView;
+        return pView;
     }
-    return pResult;
+    return 0;
 }
 
 // FUNCTION: 0x0021BC20 _LobbyTrackerReset

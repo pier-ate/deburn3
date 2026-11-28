@@ -459,25 +459,27 @@ static const signed char s_aTransition[7][3] =
     {1, -1, -1}, {-1, -1, -1}, {2, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {0, 0, 0}, {0, 0, 0}
 };
 
-// FUNCTION: 0x0021B7D0 _LobbySessionTransition (NONMATCHING: the game leaves the search loop straight to the epilogue
-// when no entry matches; ours tests `i >= 3` after the loop (an extra cmp/jge) and swaps ECX/EDX; tried (coordinator):
-// the found arm inside the loop body (0x68 bytes, worse); ea3b claimed a MATCH that the harness does not confirm)
+// FUNCTION: 0x0021B7D0 _LobbySessionTransition (ea18e: the search sets a found flag (a `goto found` matches too):
+// the game leaves the loop straight to the epilogue; with `if (i >= 3) return;` after a break ours re-tests i)
 void LobbySessionTransition(LobbySessionT *pSession, int iEvent)
 {
     int iState;
     int i;
+    int bFound;
 
     iState = pSession->aState[pSession->iDepth];
     if (iEvent != 0x1000)
     {
+        bFound = 0;
         for (i = 0; i < 3; i++)
         {
             if (s_aTransition[iState][i] == iEvent)
             {
+                bFound = 1;
                 break;
             }
         }
-        if (i >= 3)
+        if (!bFound)
         {
             return;
         }

@@ -671,10 +671,8 @@ void LobbyApiOnceHandler(LobbyApiT *pApi, LobbyApiEventT *pEvent, LobbyApiReqT *
     DirtyMemFree(pOnce);
 }
 
-// FUNCTION: 0x00216D50 _LobbyApiOnce (NONMATCHING 9: the game pops EDI (the memset's) right after the rep stosd,
-// before reading the arguments; ours keeps it to the end, so its argument slots are 4 higher; tried: early
-// `return -1` (also moves the fail block), field store orders; the permuter cannot target it (the symbol substring
-// also matches LobbyApiOnceHandler); best 9)
+// FUNCTION: 0x00216D50 _LobbyApiOnce (ea18e: the record set-up is its own `if (pOnce != 0)` block and the failure
+// test a second if: the game pops the memset's EDI at the end of that block, before the handler call)
 int LobbyApiOnce(LobbyApiT *pApi, int iKind, LobbyApiCallbackT pCallback, void *pUser)
 {
     LobbyApiReqT *pOnce;
@@ -686,10 +684,13 @@ int LobbyApiOnce(LobbyApiT *pApi, int iKind, LobbyApiCallbackT pCallback, void *
         pOnce->pCallback = pCallback;
         pOnce->iCmd = 'once';
         pOnce->pUser = pUser;
-        pOnce->iId = LobbyApiSetHandler(pApi, iKind, (void *)LobbyApiOnceHandler, pOnce);
-        return pOnce->iId;
     }
-    return -1;
+    if (pOnce == 0)
+    {
+        return -1;
+    }
+    pOnce->iId = LobbyApiSetHandler(pApi, iKind, (void *)LobbyApiOnceHandler, pOnce);
+    return pOnce->iId;
 }
 
 // FUNCTION: 0x00216DB0 _LobbyApiCancelOnce (static: id in ECX, api in EDX). As compiled: the id is checked
@@ -751,11 +752,9 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
     return pApi;
 }
 
-// FUNCTION: 0x00216F50 _LobbyApiConnect (NONMATCHING 29: the game's request-list flush loop is entered through a
-// `jmp` over 6 bytes of padding to an aligned head that loads and tests the list, with the port / timeout stores
-// scheduled around `xor ebx,ebx` / `push edi`; ours rotates the loop and hoists its first test above the stores;
-// tried: `while (head) { p = head; .. }` (Logout's matching form), `while ((p = head) != 0)`, do/if-break,
-// chained `iPort2 = iPort = x`, permuter 240 s (22, junk aliases only); best 29)
+// FUNCTION: 0x00216F50 _LobbyApiConnect (ea18e: the game's flush loop tests the list twice per pass (bottom `jne`
+// back to an aligned head that reloads and tests it again): a do-while around `p = head; if (head != 0) {..}`; the
+// inner test reads the member, not p (29 -> 10 -> MATCH, the last step found by the permuter))
 int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallbackT pCallback, void *pUser, int iTimeout)
 {
     LobbyApiReqT *pReq;
@@ -765,11 +764,15 @@ int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallb
     pApi->iPort2 = iPort;
     pApi->uServAddr = 0;
     pApi->iTimeout = iTimeout;
-    while ((pReq = pApi->pReqList) != 0)
+    do
     {
-        pApi->pReqList = pReq->pNext;
-        DirtyMemFree(pReq);
-    }
+        pReq = pApi->pReqList;
+        if (pApi->pReqList != 0)
+        {
+            pApi->pReqList = pReq->pNext;
+            DirtyMemFree(pReq);
+        }
+    } while (pApi->pReqList != 0);
     pApi->iSnapSeq = 0;
     pApi->uPingTime = 0;
     pApi->iPingResult = -1;
@@ -849,12 +852,8 @@ void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
     }
 }
 
-// FUNCTION: 0x00217360 _LobbyApiUpdate (NONMATCHING 1 of 2199 instructions: '+rom' strcpy of the kept ping:
-// game `mov [edi+ecx],dl`, ours `[ecx+edi]` (same registers, base/index swapped). protoaries 0x221320's lea of that
-// shape was fixed by re-reading the member (ea10e), which has no analogue for an address; tried (ea8e, ea10e, 30
-// variants): dst `pPing` / `pRoom->aPing` / `&..[0]` / a new local / pPing assigned late, every mix of local and
-// member for the four aPing uses, src in a local (block or comma in the condition), `*pPrev->aPing`, nested ifs,
-// a pRoom copy. The '+rnk' row is fixed (flat `&&` chain). best 1)
+// FUNCTION: 0x00217360 _LobbyApiUpdate (ea18e: the 'snap' test is a flag local, `bSnap = (..); if (bSnap)`; with
+// the plain `if (a && --n == 0 && b)` the '+rom' strcpy far below came out `[ecx+edi]` for the game's `[edi+ecx]`)
 // The lobby's message pump (docs/research/game-architecture.md "EA online SDK"): connection state machine
 // ('init' -> 'rdir' redirector -> 'conn' lobby server -> 'skey' -> 'idle'), timeouts and the server clock, then
 // every queued ProtoAries packet: matched to the oldest pending request, offered to the handlers, then decoded by
@@ -862,6 +861,7 @@ void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
 void LobbyApiUpdate(LobbyApiT *pApi)
 {
     ProtoAriesT *pProto;
+    int bSnap;
     char *pData;
     int iKind;
     void **pHandle;
@@ -1064,7 +1064,8 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             {
                 pApi->iState = iKind;
             }
-            if (iKind == 'snap' && --pApi->iSnapSeq == 0 && iType == 0)
+            bSnap = (iKind == 'snap' && --pApi->iSnapSeq == 0 && iType == 0);
+            if (bSnap)
             {
                 pApi->iSnapChan = TagFieldGetNumber(TagFieldFind(pData, "CHAN"), 0);
             }

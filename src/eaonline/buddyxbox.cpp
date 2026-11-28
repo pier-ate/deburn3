@@ -99,7 +99,8 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
     }
 }
 
-// FUNCTION: 0x002258E0 _BuddyXboxClose (NONMATCHING register swap only: the game keeps iLen (zero) in EBP and i in EBX, ours the reverse, and stores acBuf[0] from BL; tried: iLen/i declaration order and scope, init at the top vs in the block, `i = 0` before the close call, permuter 240 s (best 11, mangled variants only); best score about 9)
+// FUNCTION: 0x002258E0 _BuddyXboxClose (ea18e: `iLen = i = 0;` chained before the close call, `for (; ..)`; found
+// by the permuter)
 // finishes the presence enumeration: formats the xuids as "%I64x," and hands the text to pNotify
 void BuddyXboxClose(BuddyXboxT *pX)
 {
@@ -110,11 +111,11 @@ void BuddyXboxClose(BuddyXboxT *pX)
     {
         unsigned int i;
 
-        iLen = 0;
+        iLen = i = 0;
         XOnlineTaskClose(pX->hEnum);
         pX->hEnum = 0;
         acBuf[0] = 0;
-        for (i = 0; i < (unsigned int)pX->iEnumCount; i++)
+        for (; i < (unsigned int)pX->iEnumCount; i++)
         {
             if (iLen >= 0xF8C)
                 break;
