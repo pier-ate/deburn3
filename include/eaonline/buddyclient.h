@@ -38,12 +38,19 @@ typedef struct BuddyReqSlotT
     void (*pReply)(struct BuddyClientT *pClient, void *pEvent, void *pArg);  // +0x10 called with the reply
 } BuddyReqSlotT;
 
-// the object the client holds at +0x08 (a connection helper; only its close entry at +0x0C is used, BuddyClientDestroy)
+// the object the client holds at +0x08: the host-name lookup of BuddyClientConnect (EaLookupCreate 0x2262E0 ->
+// BuddyLookupCreate 0x221050, the same 0x5C-byte object as BuddyLookupT below); BuddyClientUpdate polls it
 typedef struct BuddyPeerT
 {
-    void *apUnk[3];
+    int iStatus;                                // +0x00
+    unsigned int uAddress;                      // +0x04 resolved address (ProtoAriesConnect)
+    int (*pPoll)(struct BuddyPeerT *pPeer);     // +0x08 0 = pending, > 0 resolved, < 0 failed (0x220FC0)
     void (*pClose)(struct BuddyPeerT *pPeer);   // +0x0C
 } BuddyPeerT;
+
+struct BuddyRecT;
+// roster change callback (+0x8E8): (client, record, what ('pget' / 'ginv'), argument, user)
+typedef void (*BuddyClientChangeT)(struct BuddyClientT *pClient, struct BuddyRecT *pRec, int iWhat, int iArg, void *pUser);
 
 typedef struct BuddyClientT
 {
@@ -51,13 +58,14 @@ typedef struct BuddyClientT
     void (*pRemoved)(void *pRec);   // +0x04 the free function (records dropped from the list, the client itself)
     BuddyPeerT *pPeer;              // +0x08
     struct ProtoAriesT *pAries;     // +0x0C the ProtoAries connection (ProtoAriesSend 0x221B40)
-    int iState;                     // +0x10 connection state (7 = no event)
-    int iUnk14;
-    int iUnk18;
+    int iState;                     // +0x10 connection state 0..7 (1 looking up, 2 lookup failed, 3 timed out, 5 online,
+                                    // 6 dropped, 7 = no event / waiting to reconnect)
+    int iUnk14;                     // +0x14 deadline of the connection attempt / the reconnect timer (0 = none)
+    int iUnk18;                     // +0x18 server port
     int iSeq;                       // +0x1C request id counter
     int iAllowDots;                 // +0x20 names may contain '.'
-    char aHost24[0xA4 - 0x24];      // +0x24 host name (BuddyClientConnect's second argument)
-    int iUnkA4;                     // +0xA4
+    char aHost24[0xA4 - 0x24];      // +0x24 host name (BuddyClientConnect's second argument; a leading '*' = secure)
+    int iUnkA4;                     // +0xA4 connect timeout in seconds
     char aDevice[0x128 - 0xA8];     // +0xA8 stored device token (BuddyClientDeviceId reads characters 0xC..0xF)
     char aBuf128[0x1A8 - 0x128];    // +0x128 (BuddyClientGetBuf)
     int iUnk1A8;
@@ -68,7 +76,7 @@ typedef struct BuddyClientT
     char aLocale[0x100];            // +0x2D4
     char aUnk3D4[0x454 - 0x3D4];
     char aText454[0x80];            // +0x454 presence record text (RSRC, SHOW)
-    char aUnk4D4[4];
+    int iUnk4D4;                    // +0x4D4
     int iPresence;                  // +0x4D8
     unsigned int uUnk4DC;           // +0x4DC deadline of the next presence update
     int iMode4E0;                   // +0x4E0 last presence mode sent
@@ -77,28 +85,31 @@ typedef struct BuddyClientT
     short aLang[4];                 // +0x528
     char aTitle530[0x40];           // +0x530 product name (BuddyClientCreate)
     char aVersion570[0x40];         // +0x570 version string
-    char aUnk5B0[0x6B0 - 0x5B0];
-    char aUnk6B0[0x8C0 - 0x6B0];    // +0x6B0 resource text (LRSC / RSRC fields)
-    unsigned int uFlags8C0;         // +0x8C0
+    char aLogin[0x100];             // +0x5B0 login record sent as 'AUTH' (PROD / VERS / PRES / USER / LKEY or PASS)
+    char aUnk6B0[0x10];             // +0x6B0 resource text (LRSC / RSRC fields; BuddyClientConnect's resource)
+    char aAddr6C0[0x8C0 - 0x6C0];   // +0x6C0 'EPGT' reply ADDR
+    unsigned int uFlags8C0;         // +0x8C0 bit 0: 'EPGT' ENAB = "T"; bit 8 cleared by the reply
     struct EaTableT *pTable;        // +0x8C4 name -> list node (include/eaonline/eaonline_221e80.h)
     struct LobbyListT *pList;       // +0x8C8
-    int iUnk8CC;
-    int iUnk8D0;
+    void *pMsgUser;                 // +0x8CC
+    BuddyClientEventT pMsgCb;       // +0x8D0 'chat' / 'admn' messages (BuddyClientSet8D0)
     void *pRosterUser;              // +0x8D4 roster event callback user (BuddyClientClear: event 'rost')
     BuddyClientEventT pRosterCb;    // +0x8D8
-    char aUnk8DC[0x8E0 - 0x8DC];
+    int iRosterLeft;                // +0x8DC 'ROST' records still to come ('RGET' SIZE)
     void *pEventUser;               // +0x8E0
     BuddyClientEventT pEvent;       // +0x8E4
-    int iUnk8E8;
-    int iUnk8EC;
-    char aUnk8F0[0x904 - 0x8F0];
-    BuddyReqSlotT aSlots[5];        // +0x904
-    char aUnk968[0x9B8 - 0x968];
+    BuddyClientChangeT pChange;     // +0x8E8 (BuddyClientSet8E8)
+    void *pChangeUser;              // +0x8EC
+    char aInvite[0x904 - 0x8F0];    // +0x8F0 name of a pending game invite ('ginv' once that user's presence arrives)
+    BuddyReqSlotT aSlots[9];        // +0x904 'addu' 'delu' 'send' 'user' 'brdc' 'epst' 'invt' 'ginv' 'ginv'
     int iDebugLevel;                // +0x9B8
     void *pDebugCb;                 // +0x9BC
-    int iUnk9C0;                    // +0x9C0
+    int iUnk9C0;                    // +0x9C0 'USCH' results still to come
     char aNames[21][0x27];          // +0x9C4 (name, 4-char tag at +0x11, resource at +0x16)
-    char aUnkCF7[0xD64 - 0xCF7];
+    char cUnkCF7;
+    int iRosterDone;                // +0xCF8 the roster arrived complete
+    char aXboxName[0x64];           // +0xCFC (BuddyXboxGetName after 'AUTH')
+    int iTitleId;                   // +0xD60 'AUTH' TIID
     struct BuddyXboxT *pXbox;       // +0xD64 the Xbox friends wrapper (buddyxbox)
     int iXboxOn;                    // +0xD68
 } BuddyClientT;

@@ -312,6 +312,59 @@ not "TagFieldSetHex"; 0x213C50 formats "%d.%d.%d %d:%02d:%02d" and is TagFieldSe
 First structures (include/eaonline/): LobbyListT (+0x14 count, +0x18 entries, +0x2C/+0x28/+0x30 sort keys and
 callback, +0x40 entry table) and XlUserRefT (+0x17A0 user table of 16-byte entries, +0x17A8 state, +0x17AC error).
 
+### BuddyClient: the buddy connection and its message pump (ea14e)
+
+src/eaonline/buddyclient.cpp (57 / 72 MATCH). BuddyClientUpdate 0x21F630 is written in full but NONMATCHING (~398 of
+959 instructions, register homes only: its blocks, calls and their order follow the game), so the flow below is the
+game's. `BuddyClientT` (include/eaonline/buddyclient.h, 0xD6C bytes) sits under BuddyApi (`BuddyApiFlush` 0x212910
+calls the pump once per frame and keeps the returned clock).
+
+**Connecting.** BuddyClientConnect 0x21EBD0 (host, port, timeout s, user, resource, event callback + user) disconnects,
+stores host / port / timeout, builds the login record at +0x5B0 (PROD = product title, VERS, PRES = product name,
+then either USER = resource + LKEY = user when the user has no ':', or USER = "name" + resource and PASS = password /
+LKEY = the text after '$'), copies the resource (cut at '/') to +0x6B0, starts a host-name lookup (EaLookupCreate ->
+BuddyLookupCreate 0x221050; a leading '*' on the host means "secure"), enters state 1 and arms the connect deadline
++0x14. States (+0x10): 0 idle, 1 looking up, 2 lookup failed, 3 timed out, 5 online, 6 dropped, 7 waiting to
+reconnect; each change fires a 'conn' event (BuddyClientSetState 0x21D230; 7 fires none).
+
+**The pump, per call.** (1) clock = NetConnElapsed; ProtoAriesUpdate. (2) The lookup's poll (+8): resolved ->
+ProtoAriesConnect(host, address, port), ProtoAriesControl(1) for a '*' host, send 'AUTH' with the login record;
+failed -> state 2 (and the event callback dropped unless +0x1A8 keeps it); either way the lookup is closed. (3) The
+deadline +0x14 passed: state 7 -> BuddyClientReconnect(1), else state 3. (4) Online: the presence refresh
+(BuddyClientSendPresence 0x21D0E0 'PSET' when +0x4DC is due), BuddyXboxUpdate, and the 'addu' request time-out
+(slot 0 deadline passed -> disconnect, state 3). (5) In state 6 or 3 every pending request of the nine slots (+0x904,
+0x14 each: tag, id, deadline, argument, reply) is answered with code -4; state 3 reconnects. (6) Then each queued
+packet (ProtoAriesPeek: kind, code, record; ProtoAriesRecv drops it at the end), into one BuddyEventT `ev` whose iB
+is the kind and iC the code:
+
+| kind | handling |
+|---|---|
+| RECV | chat: BuddyClientRecvChat 0x21CB70 splits USER "user@domain/res" into USER / DOMN / RSRC, ev = 'chat' with TIME in iD, to the message callback +0x8D0 |
+| SEND / BRDC | answer request slot 2 / 4 ('send' / 'brdc') |
+| -1 (code -1) | link up: state 5 |
+| PING | echoed with the same code and record |
+| -1 (code 0xFEFEFEFE) | link lost: state 6, reconnect if it was online |
+| AUTH | code != 0: 'auth' event; 'netw' / 'bsod' -> disconnect + reconnect. code 0: TIID -> +0xD60, BuddyXbox notify (0x21DB40) and friends callback (BuddyClientXboxFriends 0x21E8C0) installed, gamertag -> +0xCFC, 'auth' event |
+| ADMN | TYPE "DUPL" (logged in elsewhere) -> state 6; 'admn' to the message callback |
+| RGET | ID 2: SIZE = roster records to come (+0x8DC); 0 -> roster complete (+0xCF8) |
+| ROST | one roster record (BuddyClientRosterItem 0x21D2F0; ID 1 buddy list flag 4, ID 2 invite list 0x200); the last ID-2 record completes the roster |
+| RNOT | roster change (BuddyClientOnRoster 0x21E6E0: CHNG "D" drops, "X"/"A" re-pend a user that left blocked / invited) |
+| PGET | presence (BuddyClientOnPresence 0x21D550 -> BuddyClientParsePresence 0x21CCF0: SHOW, CHNG, TITL, PROD/EXTR, STAT EX and language text, ATTR); change callback +0x8E8 'pget' with the old SHOW index, 'ginv' for a pending game invite to that user (+0x8F0) |
+| RADD / RADM | answer of an add / block (slot 0 'addu'): the record whose pending id (+0xFC, flag 0x10000) matches ID; code 'blck' -> 0, 'full' -> -5, else -2, the record dropped; success: FUSR renames the record, the flag cleared |
+| PADD / PDEL | clear the slot 0 / slot 1 deadline on an empty record |
+| RDEL / RDEM, RRSP, GRSP / GRVK, GINV, EPST | BuddyClientReply 0x21D700 with ev.iA 'delu' / 'invt' / 'ginv' / 'ginv' / 'epst' for slot 1 / 6 / 7 / 8 / 5 |
+| GNOT | roster dirty (LobbyListSetMode 1) |
+| EPGT | ID 4, code 0: ADDR -> +0x6C0, ENAB "T" -> flag bit 0 of +0x8C0 (bit 8 cleared) |
+| USCH / USER | user search (slot 3 'user'): ID 3 SIZE = results to come (+0x9C0); each USER result goes to BuddyClientAddReply 0x21DBD0; when none is left the request is answered |
+
+(7) After the packets: the roster callback +0x8D8 gets 'rost' with the list when LobbyListUpdate reports changes,
+and the list is marked dirty once the roster completed this call. The return value is the clock.
+
+**Records.** BuddyRecT (include/eaonline/buddyapi.h, 0x108 bytes, 8-aligned): name +0x00 (0x21), language name
++0x21, status text +0x35 (PROD), title +0x85 (TITL), EXTR +0xAE, STAT EX +0xF0, language code +0xF4, SHOW index
++0xF7, flags +0xF8 (4 buddy, 0x200 invite list, 0x1000 ATTR 0x400, 0x2000 has PROD, 0x8000 game invite, 0x10000
+add pending (id at +0xFC), 0x40000 / 0x80000 invited / blocked, 0x100000 ATTR bit 20 -> 24), roster entry +0x100.
+
 ### LobbyApi: the lobby connection and its message pump (ea8e)
 
 src/eaonline/lobbyapi.cpp (27 / 30 MATCH; LobbyApiUpdate 0x217360 score 10 of 2199 instructions, so its control

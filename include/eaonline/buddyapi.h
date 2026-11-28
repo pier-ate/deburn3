@@ -9,18 +9,28 @@ extern "C" {
 #endif
 
 // Record of one buddy (the roster entry's payload); a name string starts it.
+// 8-aligned (ea11e: callers with a BuddyRecT local align their frame, `and esp,-8`, 0x211960 / 0x211DA0 / 0x2125F0,
+// and so do the client's 0x21D550 / 0x21E6E0 / 0x21E8C0); ea14e: the fields are written by BuddyClientParsePresence
+// 0x21CCF0, which leaves no room for the 8-byte member ea11e guessed at +0xE8, so the 8-byte member shares +0x100
+// with pEntry (`__declspec(align(8))` cannot be used: BuddyRecT is passed by value, error C2719).
 typedef struct BuddyRecT
 {
-    char aName[0x85];               // +0x00
-    char aPresence[0xE8 - 0x85];    // +0x85 presence string (0x211380)
-    __int64 iUnkE8;                 // +0xE8 (ea11e: an 8-byte member: callers with a BuddyRecT local align their
-                                    // frame, `and esp,-8`, 0x211960 / 0x211DA0 / 0x2125F0; offset a guess)
-    int iMsg;                       // +0xF0 (0x211460 reads it)
-    char aUnkF4[3];
-    signed char cState;             // +0xF7
+    char aName[0x21];               // +0x00 user name
+    char aLang[0x14];               // +0x21 language name (BuddyLangFind)
+    char aStatus[0x50];             // +0x35 the PROD field of the presence (product status text)
+    char aPresence[0x29];           // +0x85 TITL: the title being played (0x211380; "Server Missing Title")
+    char aExtra[0x40];              // +0xAE EXTR (only with a PROD field: flag 0x2000)
+    char aUnkEE[2];
+    int iMsg;                       // +0xF0 STAT EX value (0x211460 reads it)
+    char aLangCode[3];              // +0xF4 the two-letter language code of the status text, NUL
+    signed char cState;             // +0xF7 SHOW index (s_apShow: DISC CHAT AWAY XA DND PASS)
     unsigned int uFlags;            // +0xF8 bit 2 pending, 9 flag, 13 joinable, 18 invited, 19 blocked, 25 kind
     int iUnkFC;
-    struct BuddyEntryT *pEntry;     // +0x100 the roster entry that wraps this record
+    union
+    {
+        struct BuddyEntryT *pEntry; // +0x100 the roster entry that wraps this record
+        __int64 iAlign;             // (only makes the record 8-aligned; see above)
+    };
 } BuddyRecT;                        // 0x108 bytes (8-aligned; the client copies 0x108)
 
 struct BuddyApiT;

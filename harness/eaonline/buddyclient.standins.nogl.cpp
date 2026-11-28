@@ -28,11 +28,21 @@ void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long
 void BuddyXboxCommand(void *pXbox, int iMode, int iArg) { g_eaSink += (int)(long)pXbox + iMode + iArg + 14; }              // 0x225D20
 void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg) { g_eaSink += (int)(long)pXbox + (int)(long)pFn + (int)(long)pArg + 15; }   // 0x225FB0
 void BuddyClientFn21E590(void) { g_eaSink += 16; }
-int BuddyClientFn21EFA0(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC)
-{
-    g_eaSink += (int)(long)pClient + (int)(long)pRec + iA + iB + iC + 17;
-    return g_eaSink;
-}
+void BuddyClientFn21DB40(void *pX, const char *pText, void *pUser) { g_eaSink += (int)(long)pX + (int)(long)pText + (int)(long)pUser + 17; }   // 0x21DB40
+void *EaLookupCreate(int iA, int iB) { g_eaSink += iA + iB + 75; return &g_eaSink; }                           // 0x2262E0
+void BuddyXboxSetNotify(void *pX, void *pNotify, void *pUser) { g_eaSink += (int)(long)pX + (int)(long)pNotify + (int)(long)pUser + 76; }   // 0x225B00
+int BuddyXboxSetup(void *pX, int iUnused, void *pCallback, void *pUser) { g_eaSink += (int)(long)pX + iUnused + (int)(long)pCallback + (int)(long)pUser + 77; return g_eaSink; }   // 0x225A80
+int BuddyXboxGetName(void *pX, int iIndex, void *pUnused, int iSize, char *pOut) { g_eaSink += (int)(long)pX + iIndex + (int)(long)pUnused + iSize + (int)(long)pOut + 78; return g_eaSink; }   // 0x225F10
+void BuddyXboxUpdate(void *pX) { g_eaSink += (int)(long)pX + 79; }                                             // 0x226240
+int ProtoAriesUpdate(void *pAries) { g_eaSink += (int)(long)pAries + 80; return g_eaSink; }                     // 0x221630
+int ProtoAriesPeek(void *pAries, unsigned int *pKind, unsigned int *pType, char **ppData) { g_eaSink += (int)(long)pAries + (int)(long)pKind + (int)(long)pType + (int)(long)ppData + 81; return g_eaSink; }   // 0x221C60
+int ProtoAriesRecv(void *pAries, unsigned int *pKind, unsigned int *pType, void *pBuf, int iBufSize) { g_eaSink += (int)(long)pAries + (int)(long)pKind + (int)(long)pType + (int)(long)pBuf + iBufSize + 82; return g_eaSink; }   // 0x221D20
+int ProtoAriesConnect(void *pAries, const char *pName, int iAddr, int iPort) { g_eaSink += (int)(long)pAries + (int)(long)pName + iAddr + iPort + 83; return g_eaSink; }   // 0x221D90
+void *LobbyListGet(LobbyListT *pList, int iIndex) { g_eaSink += (int)(long)pList + iIndex + 84; return &g_eaSink; }   // 0x21C240
+int LobbyListUpdate(LobbyListT *pList) { g_eaSink += (int)(long)pList + 85; return g_eaSink; }                 // 0x21C310
+int _stricmp(const char *pA, const char *pB) { g_eaSink += (int)(long)pA + (int)(long)pB + 86; return g_eaSink; }   // 0x244C51
+int TagFieldDelete(char *pRecord, const char *pName) { g_eaSink += (int)(long)pRecord + (int)(long)pName + 87; return g_eaSink; }   // 0x213580
+int TagFieldGetToken(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 88; return g_eaSink; }   // 0x213E80
 void BuddyClientFn220830(void) { g_eaSink += 18; }
 
 int __stdcall XnetSocket(int iFamily, int iType, int iProto) { g_eaSink += iFamily + iType + iProto + 19; return g_eaSink; }
@@ -103,13 +113,6 @@ int BuddyXboxStop(void *pXbox) { g_eaSink += (int)(long)pXbox + 62; return g_eaS
 int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)                                 // 0x213630
 {
     g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iValue + 63;
-    return g_eaSink;
-}
-int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iDelay, const char *pUser, const char *pPath,
-                       BuddyClientEventT pEvent, void *pEventUser)                                                // 0x21EBD0
-{
-    g_eaSink += (int)(long)pClient + (int)(long)pHost + iPort + iDelay + (int)(long)pUser + (int)(long)pPath +
-                (int)(long)pEvent + (int)(long)pEventUser + 64;
     return g_eaSink;
 }
 char *strncpy(char *pDst, const char *pSrc, unsigned int uLen) { g_eaSink += (int)(long)pDst + (int)(long)pSrc + (int)uLen + 68; return pDst; }   // 0x243880

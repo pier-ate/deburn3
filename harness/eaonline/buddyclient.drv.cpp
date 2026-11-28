@@ -3,7 +3,12 @@
 #include "eaonline/buddyapi.h"
 
 extern "C" {
-unsigned int BuddyAttrBits(BuddyClientT *pClient, int iA, int iB, int iC, int iD, int iE, const char *pRec);
+unsigned int BuddyAttrBits(BuddyClientT *pClient, BuddyEventT ev);
+int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iTimeout, const char *pUser,
+                       const char *pResource, BuddyClientEventT pEvent, void *pEventUser);   // 0x21EBD0
+int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21EFA0
+int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);     // 0x21F3A0
+unsigned int BuddyClientUpdate(BuddyClientT *pClient);                                                               // 0x21F630
 void BuddyClientInitLists(BuddyClientT *pClient);
 void BuddyClientReply(BuddyClientT *pClient, BuddyEventT ev, int iSlot);
 BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec);
@@ -19,8 +24,8 @@ void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName);
 void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale);
 void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence);
 int BuddyClientSend(BuddyClientT *pClient, int iA, int iB, int iC, int iD);
-void BuddyClientSet8D0(BuddyClientT *pClient, int iA, int iB);
-void BuddyClientSet8E8(BuddyClientT *pClient, int iA, int iB);
+void BuddyClientSet8D0(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser);
+void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser);
 int BuddyClientFn21F210(BuddyClientT *pClient, BuddyRecT *pRec, int iA, int iB, int iC);
 int BuddyClientFn21F320(BuddyClientT *pClient, int iArg);
 int BuddyClientFn21F290(BuddyClientT *pClient, BuddyRecT *pRec);
@@ -66,7 +71,12 @@ char g_eaText[0x40];
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    BuddyAttrBits(&g_eaClient, 1, 2, 3, 4, 5, g_eaText);
+    BuddyEventT ev0 = { 1, 2, 3, 4, 5, g_eaText };
+    BuddyAttrBits(&g_eaClient, ev0);
+    BuddyClientConnect(&g_eaClient, g_eaText, 80, 30, g_eaText + 8, g_eaText + 16, 0, g_eaText + 24);
+    BuddyClientUpdateRec(&g_eaClient, &g_eaRec, 0, g_eaText, 7);
+    BuddyClientDropRec(&g_eaClient, &g_eaRec, 0, g_eaText, 7);
+    BuddyClientUpdate(&g_eaClient);
     BuddyClientInitLists(&g_eaClient);
     BuddyEventT ev = { 1, 2, 3, 4, 5, g_eaText };
     BuddyClientReply(&g_eaClient, ev, 2);
@@ -83,8 +93,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyClientLogin(&g_eaClient, "a", "en");
     BuddyClientSetPresence(&g_eaClient, 1);
     BuddyClientSend(&g_eaClient, 1, 2, 3, 4);
-    BuddyClientSet8D0(&g_eaClient, 1, 2);
-    BuddyClientSet8E8(&g_eaClient, 1, 2);
+    BuddyClientSet8D0(&g_eaClient, (BuddyClientEventT)1, (void *)2);
+    BuddyClientSet8E8(&g_eaClient, (BuddyClientChangeT)1, (void *)2);
     BuddyClientFn21F210(&g_eaClient, &g_eaRec, 1, 2, 3);
     BuddyClientFn21F320(&g_eaClient, 1);
     BuddyClientFn21F290(&g_eaClient, &g_eaRec);

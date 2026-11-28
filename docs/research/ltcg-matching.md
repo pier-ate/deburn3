@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 178 sections, 548 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 179 sections, 551 KB
 
 | # | Section | File |
 |---|---|---|
@@ -604,6 +604,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 586 | ea8e: a whole non-/GL module at once; array-of-struct loops index the element directly | this file |
 | 587 | ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains | this file |
 | 588 | ea11e: non-/GL modules inline their own getters; dead stores are inlined locals | this file |
+| 589 | ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6640,4 +6641,43 @@ BuddyApiProbeLimit 0x212320 16 -> 0); `iIndex = 0;` just before the count call w
 **Open.** 0x211090 45 (the equal-flags case should jump to the shared MakeEntry tail), 0x211150 53 (two *pTime tails),
 0x212450 116 (six locals set before the roster test, the count tested once), 0x2125F0 130 and 0x212B00 151 (first
 drafts), 0x211500 16 / 0x2114B0 2 (pure register ties).
+
+## ea14e: non-/GL helpers called in one function and expanded in others; statics change the caller's convention
+
+src/eaonline/buddyclient.cpp 50 / 59 -> 57 / 72 (docs/research/batches/ea14e.md). Evidence from the buddy client
+(non-/GL `/O2 /Ob1`):
+
+- **One helper, called and expanded.** The game calls BuddyNameStrip 0x21CAB0 (ESI = name) and BuddyClientSetState
+  0x21D230 (EAX = client, EDX = state) out of line from BuddyClientUpdate 0x21F630 (0x21FDAF; 0x21F714, 0x21F80F,
+  0x21F957, 0x21F9A5, 0x21FAEA) but has the same code expanded in 0x21D2F0, 0x21D550, 0x21E6E0, BuddyClientConnect
+  0x21EBD0 and the connect-timer branch of 0x21F630. A single `static __inline` helper is inlined at every site of
+  ours (the out-of-line copy is not even emitted: "symbol not found"); a plain `static` one at none. Write the
+  plain `static` helper for the called sites and a `static __inline` *copy* (`BuddyNameStripInline`,
+  `BuddyClientSetStateInline`) for the expanded ones: 0x21F630 1040 -> 544 (and the frame 0xF0 -> 0xC0), 0x21EBD0
+  and 0x21D2F0 then MATCH, the two helpers MATCH with their register conventions. BuddyLangFind 0x21C930 (EBX =
+  codes, EDI = count; key, out, size on the stack) is the exception that proves the order rule: declared
+  `static __inline` with the register parameters LAST it stayed out of line at its two sites and MATCHED.
+- **A static handler loses the cdecl convention.** BuddyClientOnPresence 0x21D550 / BuddyClientOnRoster 0x21E6E0
+  take (client, event by value) on the stack in the game; written `static` (one caller) the client moved to a
+  register and every `[ebp+N]` read shifted by 4 (`mov edi, [ebp+0x1c]` for the game's `[ebp+0x20]`). Without
+  `static`: 0x21D550 108 -> MATCH. Keep a static only where the game's own convention is a register one.
+- **`test reg, mask` + `ja` / `jbe`** is `(x & mask) > 0` on an unsigned value, not `!= 0` (which gives `je`/`jne`):
+  0x21D2F0's `(pRec->uFlags & 0x80000) > 0 || (pRec->uFlags & 0x40000) > 0`, 0x21EFA0's `(uFlags & 0x80204) > 0`.
+- **A shared epilogue** (`je` to the common `pop`s instead of a second `mov eax, ..; pop; ret`): nest the rest of
+  the function under `if (pNode != 0) { .. }` instead of an early `return` after the insert (0x21D2F0 44 -> 0); an
+  early-return chain that the game places last (`je +far` to `mov eax, -3; ret` at the end) is `goto fail` with
+  `fail: return -3;` after the last `return 0;` (0x21EFA0 54 -> 0).
+- **Three adjacent member stores of arguments come out rotated:** source a; b; c gave the stores b, c, a
+  (0x21EBD0: write pEventUser, pEvent, iPort to get the game's +0x8E4, +0x18, +0x8E0; 10 -> 0).
+- **`p = (s[0] == '*') ? s + 1 : s`** (both `lea`s, then `mov esi, ebx` on the plain path) is the ternary, not
+  `p = s; if (*p == '*') p++;` (0x21F630 544 -> 410).
+- **8-byte alignment without an 8-byte member:** `__declspec(align(8))` on a struct passed by value fails (C2719);
+  an anonymous union of the last pointer with an `__int64` keeps the offsets and the `and esp,-8` of the callers
+  (BuddyRecT; buddyapi 66 / 76 unchanged).
+
+**Open.** 0x21F630 ~398 (the game loads the packet kind into EAX once and reuses it across the `if` chain until a
+call; ours compares memory each time; it hoists 1 into EBP where ours hoists -1 and 'auth'), 0x21CCF0 227 (register
+homes; one of three BuddyLangFind sites expanded in the game), 0x21E8C0 180 (one pointer to `&pEvents[i].iUnk14` and
+a down-counter), 0x21F3A0 97 (iResult in a stack slot, zero in EBX), 0x21CB70 78, 0x21E6E0 56 (a zero result kept in
+ESI).
 

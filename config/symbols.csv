@@ -6411,3 +6411,16 @@ address,name,kind,convention,confidence,source,notes
 0x0021F3A0,BuddyClientDropRec,func,cdecl,guess,ea11e,"(client, rec, reply cb, user, timeout): roster flag clear (BuddyApiRequest)"
 0x00220460,BuddyClientInviteReply,func,cdecl,guess,ea11e,"(client, rec, answer, reply cb, user, timeout, arg)"
 0x00243AD0,strchr,func,cdecl,likely,ea11e,CRT
+0x0021C930,BuddyLangFind,func,cdecl,likely,ea14e,"static (EBX = language codes, EDI = count; key, out, size on the stack): the product's language name -> out, returns its code; the table 0x41CFD4 is empty .bss"
+0x0021CAB0,BuddyNameStrip,func,cdecl,likely,ea14e,"static (ESI = name): cuts a user name at '@', '/', '.'; expanded inline in 0x21D2F0 / 0x21D550 / 0x21E6E0"
+0x0021CB70,BuddyClientRecvChat,func,cdecl,likely,ea14e,"static (EBX = event; client on the stack): 'RECV' chat -> USER / DOMN / RSRC, 'chat' event with TIME to the message callback +0x8D0"
+0x0021CCF0,BuddyClientParsePresence,func,cdecl,likely,ea14e,"(client, event, record) -> 1 for a full update (no CHNG): SHOW, TITL, PROD/EXTR, STAT EX + language, ATTR"
+0x0021D230,BuddyClientSetState,func,cdecl,likely,ea14e,"static (EAX = client, EDX = state): state +0x10 change -> 'conn' event (none for 7)"
+0x0021D2F0,BuddyClientRosterItem,func,cdecl,likely,ea14e,"(client, event by value) -> list ID: one 'ROST' record (ID 1 buddy flag 4, ID 2 invite 0x200)"
+0x0021D550,BuddyClientOnPresence,func,cdecl,likely,ea14e,"(client, event by value): 'PGET' presence -> 'pget' / 'ginv' change callbacks"
+0x0021E6E0,BuddyClientOnRoster,func,cdecl,likely,ea14e,"(client, event by value) -> 0 / -2: 'RNOT' roster change (CHNG D / X / A)"
+0x0021E8C0,BuddyClientXboxFriends,func,cdecl,likely,ea14e,"BuddyXboxSetup callback (xbox, count, send, changes, client): friend changes -> roster, 'TCKL' list to the server"
+0x0041CFD4,s_aBuddyLangs,data,,guess,ea14e,"BuddyLangT {key, code, name} table read by 0x21C930 (.bss: empty)"
+0x003C5EAC,g_iBuddyModeR,data,,likely,ea14e,'R' BuddyXbox action for a roster delete (0x21F3A0)
+0x003C5EB4,g_iBuddyModeM,data,,likely,ea14e,'M' BuddyXbox action for an invite-list add (0x21EFA0)
+0x0021EBD0,BuddyClientConnect,func,cdecl,likely,ea14e,"(client, host ('*' = secure), port, timeout s, user, resource, event cb, user): 'AUTH' login record, host lookup, state 1"
