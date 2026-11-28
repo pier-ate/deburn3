@@ -12,7 +12,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 430 KB
-- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 183 sections, 565 KB
+- this file: esc533 to esc698, dated headings 2026-11-06 .. 2026-11-28; 184 sections, 568 KB
 
 | # | Section | File |
 |---|---|---|
@@ -609,6 +609,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 591 | ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local | this file |
 | 592 | ea19e: a non-/GL static's register parameters follow its own body; an escaping message buffer reloads fields | this file |
 | 593 | ea20e: one stepped variable plus a copy; unsigned indices; masked int sums; a member stored through a pointer | this file |
+| 594 | ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test | this file |
 
 <!-- docsplit:index-end -->
 
@@ -6831,4 +6832,39 @@ gets the game's entry (`mov esi,[param]; mov ebp,esi`) but VC then coalesces pCu
 0x213770: chained `uAddr >>= 8` gives the game's shifts but spills B2 (84 vs 73); an inline digit helper 132-141.
 TagFieldGetHex 0x2141D0 42: the count loop's exits share a different `pop edi; ret` tail (iCount / single-exit forms
 no change). EaSha1Final 0x226E70 24: 240-s permuter, no gain.
+
+## ea22e: XDK byte-array structs; the found arm first; out-parameter getters; break where the game skips the loop test
+
+Batch ea22e (2026-11-29, docs/research/batches/ea22e.md), src/eaonline (plain `/O2 /Ob1`): 2 new MATCH, 0 lost
+(tuscore --cmp per TU); NetMd5Digest 11 -> 9, TagFieldGetString 123 -> 88, TagFieldGetListItem 154 -> 150.
+
+- **Declare XDK structs with the XDK's member types: an 8-byte struct of bytes copies differently from one of two
+  ints.** SocketLookupPoll 0x214910 (10) copies an XNKID: the game loads both words, stores the first straight to
+  `[esi+0x8c]`, forms `lea edi,[esi+0x8c]` and stores the second through `[edi+4]` (the pointer passed to the next
+  call). With `XnKidT { unsigned int auWord[2]; }` every form (struct assignment, word copies, the pointer taken
+  between them) folded both stores to `[esi+disp]`; the XDK's `XNKID { BYTE ab[8]; }` with a struct assignment
+  `pLookup->xnKidOut = pLookup->xnKid;` gives the game's code (MATCH; `memcpy(&out, &in, 8)` with the int struct also
+  matches, build/ea22e/slp_vars.txt). VC copies an aggregate of bytes through the destination address; it
+  propagates the address of an int pair.
+- **When a search loop's normal exit is jump-threaded into the not-found arm, write the found arm first.**
+  EaCacheTouch 0x222710 (94; ea20e suspected an inlined find helper): `iFound = -1; for (..) if (match) { iFound = i;
+  break; }` then `if (iFound == -1) { add } else { found }` put the found block at the end. The game's break goes to
+  `cmp eax,-1; je add` placed with the found block, after the add arm's head: `if (iFound != -1) { found } else
+  { add }` MATCH (an inline find helper returning -1 matches only with the same swap; without it 94).
+- **A getter with an out parameter that returns the advanced pointer** (`p = QuoteSkip(p, &cQuote)` with
+  `if (*p == '"') { *pQuote = *p; ++p; } else { *pQuote = 0; } return p;`) instead of `cQuote = QuoteChar(&p)`
+  (char result, `++*pp`): TagFieldGetString 0x214040 123 -> 88 (the count loop's iCount moves to EAX as in the game),
+  GetListItem 0x213EC0 154 -> 150. Still open: the game keeps cQuote in memory (the dead pData slot [esp+0x10],
+  stored on both getter paths and reloaded into BL) in the copy loop; none of nine getter forms gave that slot.
+- **A test whose zero arm jumps past the loop's own test is a `break`.** NetMd5Digest 0x21C440: the game's `je` on
+  `uStart == 0` / `uEnd == 0` goes straight to the loop exit; `if (uStart != 0 && uEnd != 0) { .. }` before
+  `while (pNext != 0)` jumps to the loop test instead. `if (uStart == 0) break; if (uEnd == 0) break;` 11 -> 9.
+- **A const table defined in the TU folds a top-tested loop's first test.** SslOidFind 0x2234B0: with the OID table
+  `static const` in the TU, `for (i = 0; tbl[i].iId != 0; i++)` compiles to the game's do-while shape (18, as the
+  do-while); with the table extern the same loop is 36. A diagnostic only: the register homes (18) did not move.
+
+**Open.** SslUpdate 0x224400 4 (frame slots of iCertLen / iConnIdLen: block scope, mixed scopes, the field as the
+memcpy count, a pCipher local, a 300-s permuter run: all 4). NetMd5Digest 9 (pText / pNext ESI-EBP swap; permuter
+300 s: 9). SocketLookupNew 0x2147A0 45 (`__int64` / XNKID / `= {0}` zero keys 45-52). EaNetPoll 0x21C750 43 (an
+inline try-lock helper, a lock pointer, `++` forms: all 43).
 

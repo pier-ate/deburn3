@@ -63,7 +63,7 @@ static const char *HexParse(const char *pText, unsigned int *pValue)
     return pText;
 }
 
-// FUNCTION: 0x0021C440 _NetMd5Digest (NONMATCHING the game keeps the text pointer in ESI and its copy in EBP (ours the reverse: EBP is the parameter, ESI the copy); everything else agrees; tried: loop variable = the parameter with a saved copy (29), first Update through the copy, pNext/pCur splits; ea16e: the first Update and the null test through either name, the copy made at the declaration / before Init (all 11) or between Init and Update (25); best score 11)
+// FUNCTION: 0x0021C440 _NetMd5Digest (NONMATCHING 9; ea22e: an empty range ends the loop (`break`, the game's `je` past the loop test: 11 -> 9); the copy of pText after the first Update, a for loop, a static __inline HexParse copy for the start value (165) and a 300-s permuter run (9) did not move the registers; the game keeps the text pointer in ESI and its copy in EBP (ours the reverse: EBP is the parameter, ESI the copy); everything else agrees; tried: loop variable = the parameter with a saved copy (29), first Update through the copy, pNext/pCur splits; ea16e: the first Update and the null test through either name, the copy made at the declaration / before Init (all 11) or between Init and Update (25); best score 11)
 // MD5 of pText (iLen bytes, < 0 = strlen), of every memory range its "start:end," hex pairs name inside the window
 // [g_uNetMd5Lo, g_uNetMd5Hi), and of pText again; the digest goes to pOut (CryptMd5Final)
 void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
@@ -123,12 +123,18 @@ void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
                 }
                 pNext = pCur;
             }
-            if ((uStart != 0) && (uEnd != 0))
+            // an empty range ends the list (the game's `je` goes straight past the loop test)
+            if (uStart == 0)
             {
-                if ((uStart >= g_uNetMd5Lo) && (uEnd < g_uNetMd5Hi) && (uStart < uEnd))
-                {
-                    CryptMd5Update(&md5, (const unsigned char *)uStart, (int)(uEnd - uStart));
-                }
+                break;
+            }
+            if (uEnd == 0)
+            {
+                break;
+            }
+            if ((uStart >= g_uNetMd5Lo) && (uEnd < g_uNetMd5Hi) && (uStart < uEnd))
+            {
+                CryptMd5Update(&md5, (const unsigned char *)uStart, (int)(uEnd - uStart));
             }
         } while (pNext != 0);
     }

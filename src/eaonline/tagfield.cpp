@@ -893,15 +893,21 @@ static const unsigned char _TagField_aHexHiVal[256] =
     0x00, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-// the quote character a value starts with ('"' is skipped, else 0): the SDK's inlined getter
-static __inline char _TagField_QuoteChar(const char **ppValue)
+// the quote character a value starts with into *pQuote ('"' is skipped, else 0); returns the advanced pointer: the
+// SDK's inlined getter (ea22e: as an out-parameter getter TagFieldGetString's count loop keeps iCount in EAX,
+// 123 -> 88, GetListItem 154 -> 150; a char-returning `char QuoteChar(const char **)` or local-variable forms 118-167)
+static __inline const char *_TagField_QuoteSkip(const char *pValue, char *pQuote)
 {
-    if (**ppValue == '"')
+    if (*pValue == '"')
     {
-        ++*ppValue;
-        return '"';
+        *pQuote = *pValue;
+        ++pValue;
     }
-    return 0;
+    else
+    {
+        *pQuote = 0;
+    }
+    return pValue;
 }
 
 // FUNCTION: 0x00213230 _TagFieldDecode7
@@ -1107,7 +1113,7 @@ int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
-// FUNCTION: 0x00213EC0 _TagFieldGetListItem (NONMATCHING the game keeps the quote char in DL / [esp+0x14] and places the three early `return -1` / default copies in its own order; tried: strlen for the default length, _TagField_QuoteChar static __inline getter; best score 154)
+// FUNCTION: 0x00213EC0 _TagFieldGetListItem (NONMATCHING 150: the game keeps the quote char in DL / [esp+0x14] and places the three early `return -1` / default copies in its own order; tried: strlen for the default length, a char-returning quote getter (154), ea22e: the out-parameter _TagField_QuoteSkip (150))
 // item iIndex of the pData list (separated by iDelim, optionally quoted) into pBuf (at most iLength - 1 characters,
 // %xx decoded); pDefault when there is no such item. pBuf 0: the length only. -1 when there is nothing to return
 int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *pDefault, int iIndex, int iDelim)
@@ -1118,7 +1124,7 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
 
     if (pItem != 0)
     {
-        cQuote = _TagField_QuoteChar(&pItem);
+        pItem = _TagField_QuoteSkip(pItem, &cQuote);
         while (iIndex > 0)
         {
             while ((*pItem != cQuote) && ((unsigned char)*pItem >= 0x20) && ((unsigned char)*pItem != iDelim))
@@ -1223,7 +1229,7 @@ int TagFieldGetListItem(const char *pData, char *pBuf, int iLength, const char *
     return iCount - 1;
 }
 
-// FUNCTION: 0x00214040 _TagFieldGetString (NONMATCHING block order and registers: the game pushes EBX only on the non-default paths and keeps `return -1` inline after the pDefault test; tried: strlen for the default length; best score 176)
+// FUNCTION: 0x00214040 _TagFieldGetString (NONMATCHING 88: the default copy, the `^` arm and the count loop agree; left: the game keeps the quote char in memory (the dead pData slot [esp+0x10]: stored on both getter paths, reloaded into BL, compared from memory in the copy loop) and the copy loop's char in BL with the cursor in EAX; ea22e: the out-parameter _TagField_QuoteSkip 123 -> 88; local-variable / char-returning getters 118-128)
 // the value pData into pBuf (at most iLength - 1 characters, %xx decoded; "^" values are 7-bit packed bytes);
 // pDefault when pData is 0. pBuf 0: the length only. -1 when there is nothing to return
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault)
@@ -1269,7 +1275,7 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
         pBuf[iCount] = '\0';
         return iCount;
     }
-    cQuote = _TagField_QuoteChar(&pItem);
+    pItem = _TagField_QuoteSkip(pItem, &cQuote);
     if (pBuf == 0)
     {
         iCount = 0;

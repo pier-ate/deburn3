@@ -395,7 +395,8 @@ void EaCacheDestroy(EaCacheT *pCache)
     g_iEaCacheRefs = 0;
 }
 
-// FUNCTION: 0x00222710 _EaCacheTouch (NONMATCHING block layout: the game lays out [loop][append/replace pick][found-stamp block, `cmp eax,-1` first][fill][flags tail], ours puts the found block last; tried: break + index compare (122), iFound = -1 variant (94), stamp store order; suspect: inlined find helper returning -1; best score 94) (finds or adds the entry for a 20-byte key; -2 failed, -1 no result yet, else the result)
+// FUNCTION: 0x00222710 _EaCacheTouch
+// finds or adds the entry for a 20-byte key; -2 failed, -1 no result yet, else the result
 int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
 {
     EaCacheEntryT *pEntry;
@@ -412,7 +413,13 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
             break;
         }
     }
-    if (iFound == -1)
+    // the found arm first (ea22e: `iFound == -1` with the arms the other way round put the found block last, 94)
+    if (iFound != -1)
+    {
+        pEntry = &pCache->aEntry[iFound];
+        pEntry->ucStamp = pCache->ucClock - 1;
+    }
+    else
     {
         if (pCache->uUsed == pCache->uMax)
         {
@@ -428,11 +435,6 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
         pEntry->iArg1 = iArg1;
         pEntry->uFlags = 0x8000;
         pEntry->ucAge16 = pEntry->ucStamp = pCache->ucClock - 1;
-    }
-    else
-    {
-        pEntry = &pCache->aEntry[iFound];
-        pEntry->ucStamp = pCache->ucClock - 1;
     }
     uFlags = pEntry->uFlags;
     if (uFlags & 0x2000)

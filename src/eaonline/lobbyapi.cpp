@@ -5,6 +5,7 @@
 #include <string.h>   // memset / memcpy / memcmp / strcmp / strcpy: intrinsics under /O2
 #include "eaonline/lobbyapi.h"
 #include "eaonline/tagfield.h"
+#include "eaonline/cryptarc4.h"     // CryptArc4Text 0x2229C0 (returns int 0; the result is unused here)
 
 extern "C" {
 
@@ -18,7 +19,6 @@ int NetConnElapsed(void);                       // 0x243210
 void EaCacheUpdate(EaCacheT *pCache);           // 0x222450 (not done)
 int TagFieldMerge(char *pRecord, int iLength, const char *pFields);    // 0x213D40 (copies name=value fields in)
 int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue); // 0x213B70
-void CryptArc4Text(char *pOut, int iLen, const char *pSeed, const char *pKey, int iKeyLen, int iIter); // 0x2229C0
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);        // 0x220700
 int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned int uAddr); // 0x213770
 int TagFieldGetHex(const char *pData, void *pOut, int iSize);         // 0x2141D0
@@ -530,7 +530,7 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
         else
         {
             aText[0] = '~';
-            CryptArc4Text(aText + 1, 0x1F, aText + 1, pApi->aKey, 0x10, 0x10);
+            CryptArc4Text(aText + 1, 0x1F, aText + 1, (const unsigned char *)pApi->aKey, 0x10, 0x10);
             TagFieldSetString(aBuffer, sizeof(aBuffer), "PASS", aText);
         }
         pRecord = aBuffer;

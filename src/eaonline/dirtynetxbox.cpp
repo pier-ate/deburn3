@@ -26,7 +26,7 @@ void OnlineFree(void *pMem);                                            // 0x1FE
 void *DirtyMemAlloc(int iSize);                                         // 0x1B9070
 void SocketFn_2206A0(void *pDst, int iSize, int iValue);                // 0x2206A0 (another module)
 
-typedef struct XnKidT { unsigned int auWord[2]; } XnKidT;      // XNKID (8 bytes)
+typedef struct XnKidT { unsigned char ab[8]; } XnKidT;         // XNKID (8 bytes; the XDK's BYTE ab[8]: ea22e)
 typedef struct XnKeyT { unsigned int auWord[4]; } XnKeyT;      // XNKEY (16 bytes)
 typedef struct XnAddrT { unsigned char aByte[0x24]; } XnAddrT; // XNADDR (36 bytes)
 typedef struct OnlineUserT { unsigned int auWord[3]; } OnlineUserT;   // 12 bytes, passed by value
@@ -128,7 +128,9 @@ void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
     }
 }
 
-// FUNCTION: 0x00214910 _SocketLookupPoll (NONMATCHING the game stores the kid's second word through edi = &xnKidOut ([edi+4]) after a direct first store, ours uses [esi+0x90]; tried: struct copy, word copies, pointer declared first/at the top (28); best score 10)
+// FUNCTION: 0x00214910 _SocketLookupPoll
+// (ea22e: the XNKID is the XDK's byte-array struct; its 8-byte struct copy gives the game's direct first store and
+// `[edi+4]` second store, a two-int struct or word copies do not)
 // 1 when the lookup ended (*pAddr = resolved address in network order, *pDoneArg = the start's iDoneArg), else 0
 int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
 {
@@ -141,13 +143,11 @@ int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
     }
     if (!pLookup->bResolved)
     {
-        pLookup->xnKidOut.auWord[0] = pLookup->xnKid.auWord[0];
+        pLookup->xnKidOut = pLookup->xnKid;
         pKid = &pLookup->xnKidOut;
-        pKid->auWord[1] = pLookup->xnKid.auWord[1];
         pLookup->xnKeyOut = pLookup->xnKey;
         XNetFn_3392A9(pKid, &pLookup->xnKeyOut);
-        g_auXnLast[0] = pKid->auWord[0];
-        g_auXnLast[1] = pKid->auWord[1];
+        *(XnKidT *)g_auXnLast = *pKid;
         if (XOnlineGetUserSession(0, pLookup->userText, 0, &pLookup->pXnDns, pLookup) != 0)
         {
             *pAddr = 0;

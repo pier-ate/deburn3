@@ -254,7 +254,7 @@ static unsigned char *SslRecParse(SslT *pSsl)
     return pData;
 }
 
-// FUNCTION: 0x002234B0 SslOidFind (NONMATCHING register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); best score 18)
+// FUNCTION: 0x002234B0 SslOidFind (NONMATCHING register allocation: game ebx = index / ebp = iLen / edx = entry, ours ebx = iLen / edx = index / eax = entry; tried: declaration order of i / pOid; ea16e: direct g_aSslOid[i] indexing in do / for / `++i` forms (18-36), a 300-s permuter run (18); ea22e: the table as a TU `static const` folds a top-tested for loop's first test (18 instead of 36) but moves no register, unsigned i, one `&&` test, break + `return tbl[i].iId` (43); best score 18)
 int SslOidFind(const unsigned char *pData, int iLen)
 {
     const SslOidT *pOid = g_aSslOid;
@@ -417,7 +417,7 @@ int SslDisconnect(SslT *pSsl)
     return 0;
 }
 
-// FUNCTION: 0x00224400 SslUpdate (NONMATCHING 4: only the frame slots of iCertLen / iConnIdLen (game L+8 / L+4, ours L+4 / L+8); ea20e: SslRecBuild's pSsl register fixed (7 -> 4); tried: declaration and statement order, iResult for either length, `&pData[iCipherLen]`, a stepped pData for the cipher, the iConnIdLen store after the memcpy (136), pMsg + 11 for the verify (188); the message buffer shares one object with the RSA state, see Work)
+// FUNCTION: 0x00224400 SslUpdate (NONMATCHING 4: only the frame slots of iCertLen / iConnIdLen (game L+8 / L+4, ours L+4 / L+8); ea20e: SslRecBuild's pSsl register fixed (7 -> 4); tried: declaration and statement order, iResult for either length, `&pData[iCipherLen]`, a stepped pData for the cipher, the iConnIdLen store after the memcpy (136), pMsg + 11 for the verify (188); ea22e: the lengths in block scope / mixed scopes, pRec->iConnIdLen as the memcpy count, a pCipher local, a 300-s permuter run (all 4); the message buffer shares one object with the RSA state, see Work)
 // one step of the connection: pumps the pending record out and the next record in, then advances the state:
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
 // 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 16 open (0x14 = plain socket)
