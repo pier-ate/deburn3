@@ -18,5 +18,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     TagFieldGetToken(g_eaTagBuf, 0);
     TagFieldSetDate(g_eaTagBuf, 64, "D", 0);
     TagFieldGetTime(g_eaTagBuf, 0);
+    TagFieldSetToken(g_eaTagBuf, 64, "T", 5);
+    TagFieldSetText(g_eaTagBuf, 64, "T", g_eaTagBuf);
+    TagFieldSetMulti(g_eaTagBuf, 64, "a=b");
     TagFieldGetDate(g_eaTagBuf, 0, 0, 0, 0, 0, 0, 0);
 }

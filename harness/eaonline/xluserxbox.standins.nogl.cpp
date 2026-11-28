@@ -21,6 +21,11 @@ int NetConnQuery(const char *pAddr, void *pBuf, int iBufSize) { return (int)pAdd
 int NetConnConnect(const void *pConfig, const char *pParams) { return (int)pConfig + (int)pParams + 3; }   // 0x2153B0
 int NetConnIdleAdd(NetConnIdleProcT *pProc, void *pData) { return (int)pProc + (int)pData + 4; }          // 0x215910
 int NetConnIdleDel(NetConnIdleProcT *pProc, void *pData) { return (int)pProc + (int)pData + 5; }          // 0x215960
+int __stdcall XLaunchNewImageA(const char *pPath, void *pData) { g_eaSinkX = (int)pPath + (int)pData; return 10; }   // 0x1CFF88
+void XNetCleanup(void) { g_eaSinkX = 7; }                                                                  // 0x31B080
+int __stdcall XOnlineFn_31AAD1(int iFlags) { g_eaSinkX = iFlags; return 8; }                               // 0x31AAD1
+int __stdcall XOnlineFn_31ABF3(void *pInfo) { g_eaSinkX = (int)pInfo; return 9; }                          // 0x31ABF3
+void *EaFn_243880(void *pDst, const void *pSrc, unsigned int uSize) { g_eaSinkX = (int)pSrc + uSize; return pDst; }   // 0x243880
 int NetConnClose(void) { return g_eaSinkX + 6; }                                                           // 0x215530
 
 }

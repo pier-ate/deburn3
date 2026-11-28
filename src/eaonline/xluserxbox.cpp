@@ -302,4 +302,92 @@ int XlUserGetState(XlUserRefT *pRef)
     return pRef->iState;
 }
 
+// the Xbox launch record (LAUNCH_DATA, 0xC00 bytes) the dashboard gets: [0] the reason code, [1] a copy of it,
+// [4] the caller's argument
+typedef struct XlUserLaunchT
+{
+    unsigned int uCode;
+    unsigned int uCode2;
+    unsigned int aPad[2];
+    unsigned int uArg;
+    unsigned int aRest[0x2FB];
+} XlUserLaunchT;
+
+int __stdcall XLaunchNewImageA(const char *pPath, XlUserLaunchT *pData);   // 0x1CFF88 (XAPI)
+int __stdcall XOnlineFn_31AAD1(int iFlags);                         // 0x31AAD1 (XONLINE: shuts the session down)
+int __stdcall XOnlineFn_31ABF3(void *pInfo);                        // 0x31ABF3 (XONLINE: the signed-in user's info)
+void *EaFn_243880(void *pDst, const void *pSrc, unsigned int uSize);   // 0x243880 (CRT memcpy)
+
+// FUNCTION: 0x00210CC0 _XlUserLaunch
+// leave the game for the dashboard (reason by the NetConn tag), pRef 0 = the last destroyed user's state
+void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
+{
+    XlUserLaunchT launch;
+    int iState;
+    unsigned int uTag;
+
+    if (pRef != 0)
+    {
+        iState = pRef->iState;
+        uTag = pRef->uTag;
+    }
+    else
+    {
+        iState = g_XlUserLastState;
+        uTag = g_XlUserLastTag;
+    }
+    if (uTag != '-upd')
+    {
+        memset(&launch, 0, sizeof(launch));
+        if (pArg != 0)
+        {
+            launch.uArg = *pArg;
+        }
+        if ((iState == 1) || (uTag == '-svc'))
+        {
+            launch.uCode = 6;
+            XNetCleanup();
+        }
+        else if ((uTag == '-act') || (uTag == '-inv') || (uTag == '-msg'))
+        {
+            launch.uCode = 8;
+        }
+        else
+        {
+            launch.uCode = 7;
+            XNetCleanup();
+        }
+        launch.uCode2 = launch.uCode;
+        XLaunchNewImageA(0, &launch);
+    }
+    else
+    {
+        XOnlineFn_31AAD1(4);
+    }
+}
+
+// FUNCTION: 0x00210D80 _XlUserGetName (NONMATCHING the game keeps a zero in ESI (xor esi,esi before the call; `mov eax,esi` for the result==1 return) so ours lacks push/pop esi and has `xor eax,eax`; tried: local iNone = 0, buffer 0x98/0x9C; best score 29)
+// the signed-in user's gamertag into pOut (when there is room); 1 when it is there, else 0 / the error
+int XlUserGetName(char *pOut, unsigned int uSize)
+{
+    unsigned char aInfo[0x9C];
+    int iResult;
+    int iNone = 0;
+
+    iResult = XOnlineFn_31ABF3(aInfo);
+    if (iResult == 0)
+    {
+        if ((pOut != 0) && (uSize >= 1))
+        {
+            EaFn_243880(pOut, aInfo + 0x39, aInfo[0x34]);
+        }
+        return 1;
+    }
+    if (iResult == 1)
+    {
+        iResult = iNone;
+    }
+    return iResult;
+}
+
 }

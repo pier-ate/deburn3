@@ -28,4 +28,13 @@ int __stdcall WSAStartup(unsigned short wVersion, void *pData) { return (int)pDa
 int __stdcall XNetStartupEx(int iParams) { return iParams + 12; }    // 0x31AF83
 void SocketDestroy(void) { g_eaSink = 9; }                        // 0x221250
 
+// ea9a: callees of the static helpers (NetConnFlagTag .. NetConnXblTag)
+int __stdcall XOnlineFn_31AAC6(int hBuffer, int *pStatus) { return hBuffer + (int)pStatus + 14; }   // 0x31AAC6
+unsigned char *__stdcall XOnlineFn_31AABB(void) { return (unsigned char *)&g_eaSink + 15; }       // 0x31AABB
+int __stdcall XOnlineFn_31AA80(int hSock) { return hSock + 16; }                                  // 0x31AA80
+int __stdcall XOnlineFn_31AAB0(int hSock) { return hSock + 17; }                                  // 0x31AAB0
+void NetConnControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize) { g_eaSink = uSelect + iValue + (int)pBuf + iBufSize + 18; }   // 0x220F90
+unsigned long strtoul(const char *pText, char **ppEnd, int iBase) { return (unsigned long)pText + (unsigned long)ppEnd + iBase + 19; }   // 0x246111
+int _stricmp(const char *pA, const char *pB) { return (int)pA - (int)pB + 20; }                      // 0x244C51
+
 }

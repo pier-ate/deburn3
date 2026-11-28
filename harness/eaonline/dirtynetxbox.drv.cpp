@@ -3,6 +3,9 @@
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    SocketLookupNew();
+    SocketAddrToText((struct SockAddrT *)0x12345, (char *)0x23456, 20);
+    SocketTextToAddr((struct SockAddrT *)0x12345, "1.2.3.4");
     SocketLookupFree((struct SocketLookupT *)0x12345);
     SocketHtonl(0x01020304);
     SocketNtohl(0x01020304);

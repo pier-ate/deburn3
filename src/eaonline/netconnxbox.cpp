@@ -53,7 +53,7 @@ typedef struct NetConnRefT
     int iBpsUp;                 // +0x780 'bpsu'
     int iBpsDown;               // +0x784 'bpsd'
     int iTtrm;                  // +0x788 'mrtt'
-    char aUnk078C[0x18];
+    int aStat[6];               // +0x78C zeroed by NetConnXblQuery; [2] (+0x794) = the host address in network order
     unsigned char bHost;        // +0x7A4 'secu'
     unsigned char bConn;        // +0x7A5
     unsigned char bOnline;      // +0x7A6 'onln'
@@ -92,6 +92,184 @@ static int NetConnXnetStart(NetConnRefT *pRef, int bNoSecure)
         return 0x80004005;      // E_FAIL
     }
     return (WSAStartup(0x202, &wsad) != 0) ? 0x80004005 : 0;
+}
+
+// the XDK / CRT / SDK callees of the helpers below (named by address until their modules are decompiled)
+int __stdcall XOnlineFn_31AAC6(int hBuffer, int *pStatus);                 // 0x31AAC6
+unsigned char *__stdcall XOnlineFn_31AABB(void);                          // 0x31AABB (the signed-in user record)
+int __stdcall XOnlineFn_31AA80(int hSock);                                 // 0x31AA80
+int __stdcall XOnlineFn_31AAB0(int hSock);                                 // 0x31AAB0
+void NetConnControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize);   // 0x220F90 (another module)
+unsigned long strtoul(const char *pText, char **ppEnd, int iBase);       // 0x246111
+int _stricmp(const char *pA, const char *pB);                             // 0x244C51
+
+// ea9a note: the five helpers 0x214D40-0x214EF0 are static and their only callers are NetConnIdleProcDirty 0x214FC0 and
+// NetConnConnect 0x2153B0 (not decompiled yet), so the real TU harness reports them `symbol not found`. FlagTag, TitleId,
+// XblQuery and XblStatus MATCH when a scratch caller (same call shapes) references them; XblTag differs as noted.
+// FUNCTION: 0x00214D40 _NetConnFlagTag (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; its callers 0x214FC0 / 0x2153B0 are not decompiled, so the harness drops the unused static) (static: plain /O2 passes the flags in EAX and pRef on the stack, ea3e)
+// the connection tag for the adapter's link flags ('+isp' also marks the connection as ISP)
+static unsigned int NetConnFlagTag(unsigned int uFlags, NetConnRefT *pRef)
+{
+    if (uFlags == 0)
+    {
+        return '~ini';
+    }
+    if (uFlags & 1)
+    {
+        return '-ini';
+    }
+    if (uFlags & 0x8000)
+    {
+        return '-trb';
+    }
+    if (uFlags & 0x60)
+    {
+        pRef->bConn = 1;
+        return '+isp';
+    }
+    if (uFlags & 2)
+    {
+        return '~eth';
+    }
+    if (uFlags & 0x40)
+    {
+        return '~dns';
+    }
+    if (uFlags & 4)
+    {
+        return '~sta';
+    }
+    if (uFlags & 8)
+    {
+        return '~dhp';
+    }
+    return (uFlags & 0x10) ? 0x7E707070 : 0x3F3F2D3F;      // '~ppp' / "??-?" (a trigraph as a character constant)
+}
+
+// FUNCTION: 0x00214DB0 _NetConnTitleId (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; callers not decompiled) (static: the text arrives in ESI)
+// a title id: "dev" / "prod" for the EA ids, else hex
+static unsigned int NetConnTitleId(const char *pText)
+{
+    if (pText == 0)
+    {
+        return 0;
+    }
+    if (_stricmp(pText, "dev") == 0)
+    {
+        return 0x45410000;
+    }
+    if (_stricmp(pText, "prod") == 0)
+    {
+        return 0x45410004;
+    }
+    return strtoul(pText, 0, 16);
+}
+
+// FUNCTION: 0x00214E00 _NetConnXblQuery (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; callers not decompiled) (static: pRef arrives in ESI)
+static int NetConnXblQuery(NetConnRefT *pRef)
+{
+    if (XOnlineFn_31AAC6(pRef->hBuffer, &pRef->iServ) != 0)
+    {
+        return -1;
+    }
+    memset(pRef->aStat, 0, sizeof(pRef->aStat));
+    pRef->aStat[0] = 0;
+    pRef->aStat[1] = 0;
+    pRef->aStat[2] = SocketNtohl(pRef->iHost);
+    NetConnControl('xmap', 0, pRef->aStat, 0);
+    NetConnControl('xdns', 0x7F000001, 0, 0);
+    return 0;
+}
+
+// FUNCTION: 0x00214E80 _NetConnXblStatus (NONMATCHING unverified: matches only through the scratch caller build/ea9a/ncprobe; callers not decompiled) (static: pRef arrives in ESI)
+// the Xbox Live sign-in state as a tag; the first time it is signed in the xuid is copied into pRef
+static unsigned int NetConnXblStatus(NetConnRefT *pRef)
+{
+    unsigned char *pUser;
+    int iStatus;
+
+    pUser = XOnlineFn_31AABB();
+    if (pUser == 0)
+    {
+        return '-act';
+    }
+    iStatus = *(int *)(pUser + 0x6C);
+    if (iStatus == 0x1512F0)
+    {
+        if (pRef->aUnk07A7[0] == 1)
+        {
+            goto signedIn;
+        }
+        pRef->aUnk07A7[0] = 1;
+        return '-msg';
+    }
+    if (iStatus == 0)
+    {
+signedIn:
+        pRef->xuid = *(NetConnXuidT *)pUser;
+        pRef->bOnline = 1;
+        return '+xbl';
+    }
+    return (iStatus == 0x80151200) ? '-act' : '-xbl';
+}
+
+// FUNCTION: 0x00214EF0 _NetConnXblTag (NONMATCHING the game keeps the FIRST `return '-svc'` (plug check) and jumps back to it from the later ones, ours keeps the last (+4 bytes); everything else agrees; tried: nothing else; best score 18 in the scratch caller build/ea9a/ncprobe.nogl.cpp) (static: pRef arrives in EAX)
+static unsigned int NetConnXblTag(NetConnRefT *pRef)
+{
+    unsigned int uTag;
+    int iResult;
+
+    if (pRef->hSock == 0)
+    {
+        return 0;
+    }
+    if ((NetConnPlugStatus() & 1) == 0)
+    {
+        return '-svc';
+    }
+    iResult = XOnlineFn_31AA80(pRef->hSock);
+    if (iResult == 0)
+    {
+        return '~xbl';
+    }
+    if (iResult == 0x1510F0)
+    {
+        uTag = NetConnXblStatus(pRef);
+        if (uTag != '+xbl')
+        {
+            return uTag;
+        }
+        if (pRef->bHost == 1)
+        {
+            if (NetConnXblQuery(pRef) < 0)
+            {
+                return '-svc';
+            }
+        }
+        return '+xbl';
+    }
+    iResult = XOnlineFn_31AAB0(pRef->hSock);
+    if (iResult == 0x80151001)
+    {
+        return '-svc';
+    }
+    if (iResult == 0x80151004)
+    {
+        return '-lst';
+    }
+    if (iResult == 0x80151006)
+    {
+        return '-inv';
+    }
+    if (iResult == 0x80151003)
+    {
+        return '-bsy';
+    }
+    if (iResult == 0x80151002)
+    {
+        return '-upd';
+    }
+    return (iResult == 0x80151005) ? '-dup' : '-xbl';
 }
 
 // FUNCTION: 0x002151D0 _NetConnStartup

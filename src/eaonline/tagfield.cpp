@@ -352,6 +352,75 @@ int TagFieldSetFlags(char *pRecord, int iLength, const char *pName, int iFlags)
     return TagFieldSetRaw(pRecord, iLength, aField);
 }
 
+// FUNCTION: 0x002138E0 _TagFieldSetToken
+// the field pName as up to four characters of iToken (big-endian packed, spaces skipped as in GetToken)
+int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken)
+{
+    char aField[0x120];
+    char *pOut = aField;
+
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    while (iToken != 0)
+    {
+        if (iToken > 0x20ffffff)
+        {
+            *pOut++ = (char)(iToken >> 24);
+        }
+        iToken <<= 8;
+    }
+    *pOut = '\0';
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00213D00 _TagFieldSetText
+// copy the field pName of the record pSrcRecord (name, separator and value) into pRecord; 0 when it is not there
+int TagFieldSetText(char *pRecord, int iLength, const char *pName, const char *pSrcRecord)
+{
+    const char *pData;
+    const char *pField;
+
+    pData = TagFieldFind(pSrcRecord, pName);
+    if (pData == 0)
+    {
+        return 0;
+    }
+    for (pField = pData; (pField != pSrcRecord) && ((unsigned char)pField[-1] > ' '); --pField)
+    {
+    }
+    return TagFieldSetRaw(pRecord, iLength, pField);
+}
+
+// FUNCTION: 0x00213D40 _TagFieldSetMulti (NONMATCHING the game loads iLength (ebp) before the loop and ends it with `cmp byte [esi],0`, ours loads ebp inside the loop and ends with `mov al,[esi]; test al,al`; tried: do-while inside `if (*p)` (score 35), plain while (19); best score 19)
+// add every "name=value" field of pFields to pRecord; returns how many were added
+int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields)
+{
+    int iCount = 0;
+
+    while (*pFields != '\0')
+    {
+        if ((unsigned char)*pFields <= ' ')
+        {
+            ++pFields;
+        }
+        else
+        {
+            if ((*pFields == '=') || (*pFields == ':'))
+            {
+                break;
+            }
+            if (TagFieldSetRaw(pRecord, iLength, pFields) > 0)
+            {
+                ++iCount;
+            }
+            while ((unsigned char)*pFields >= ' ')
+            {
+                ++pFields;
+            }
+        }
+    }
+    return iCount;
+}
+
 // FUNCTION: 0x00213DA0 _TagFieldGetNumber
 int TagFieldGetNumber(const char *pData, int iDefval)
 {

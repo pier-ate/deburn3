@@ -42,6 +42,8 @@ int  XlUserFn_210C40(XlUserRefT *pRef, XlUserEntryT *pEntry);   // 0x210C40 (ind
 int  XlUserGetError(XlUserRefT *pRef, int iState);              // 0x210C60 (4 unless iState is the current one)
 void XlUserSetState(XlUserRefT *pRef, int iState);              // 0x210C80
 int  XlUserGetState(XlUserRefT *pRef);                          // 0x210CB0
+void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg);  // 0x210CC0 (ea9a: XLaunchNewImage with a reason code; the game's SessionHelper_210CC0)
+int  XlUserGetName(char *pOut, unsigned int uSize);             // 0x210D80 (ea9a)
 
 // the helper 0x210710 (config in EDI, ref in ESI) is `static` in src/eaonline/xluserxbox.cpp: plain /O2 gives a
 // TU-local function a register convention of its own (ltcg-matching.md "ea3e: static helpers in non-/GL code")
