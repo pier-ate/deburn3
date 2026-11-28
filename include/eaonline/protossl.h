@@ -88,7 +88,7 @@ void SslUpdate(SslT *pSsl);                                                  // 
 int  SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int iLen);  // 0x223500 (not done; < 0 = rejected)
 int  SslSend(SslT *pSsl, const char *pData, int iLen);                       // 0x224AC0 (ea14a)
 int  SslRecv(SslT *pSsl, char *pBuf, int iLen);                              // 0x224B40 (ea14a)
-int  SslControl(SslT *pSsl, int iSelect, int iValue, void *pValue);          // 0x224C50 (ea14a)
+int  SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen);              // 0x224C50 (ea14a; buffer before length: ea23e)
 
 #ifdef __cplusplus
 }

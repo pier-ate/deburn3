@@ -16,7 +16,7 @@ int   BuddySockAccept(int iSock, const void *pAddr, int *pAddrLen);   // 0x220AD
 int   BuddySockCreate(int iFamily, int iType, int iProto);            // 0x220900
 int   BuddySockSend(int iSock, const void *pData, int iLen, int iA, int iB, int iC);   // 0x220B90
 int   BuddySockRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC);          // 0x220C70
-int   BuddySockControl(int iSock, int iSelect, int iValue, void *pValue);               // 0x220DF0
+int   BuddySockControl(int iSock, int iSelect, void *pBuf, int iLen);                   // 0x220DF0 (memsets pBuf by iLen)
 void *BuddyLookupCreate(const char *pName, int iTimeout);             // 0x221050
 int   atoi(const char *pText);                                        // 0x243A41 (CRT)
 int   SocketTextToAddr(void *pAddr, const char *pText);               // 0x214A30
@@ -753,13 +753,13 @@ int SslRecv(SslT *pSsl, char *pBuf, int iLen)
 
 // FUNCTION: 0x00224C50 SslControl
 // forwards a control query to the socket; 'stat' (connection state) is 0 unless the socket answered for an open ssl / plain link
-int SslControl(SslT *pSsl, int iSelect, int iValue, void *pValue)
+int SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen)
 {
     int iResult = -1;
 
     if (pSsl->iSock != 0)
     {
-        iResult = BuddySockControl(pSsl->iSock, iSelect, iValue, pValue);
+        iResult = BuddySockControl(pSsl->iSock, iSelect, pBuf, iLen);
         if (iSelect == 0x73746174)
         {
             if (pSsl->iType != 1)

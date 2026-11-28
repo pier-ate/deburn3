@@ -77,10 +77,10 @@ int BuddySockRecv(int iSock, void *pData, int iLen, int iA, int iB, int iC)     
     *(char *)pData = 1;
     return s_iSink;
 }
-int BuddySockControl(int iSock, int iSelect, int iValue, void *pValue)               // 0x220DF0
+int BuddySockControl(int iSock, int iSelect, void *pBuf, int iLen)                   // 0x220DF0
 {
-    s_iSink += iSock + iSelect + iValue + (int)pValue + 13;
-    *(int *)pValue = 2;
+    s_iSink += iSock + iSelect + iLen + (int)pBuf + 13;
+    *(int *)pBuf = 2;
     return s_iSink;
 }
 void *BuddyLookupCreate(const char *pName, int iTimeout)                             // 0x221050
