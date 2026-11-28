@@ -30,6 +30,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyApiNotifyReady(&g_eaApi);
     BuddyApiUninvite(&g_eaApi, "a", 0, 0);
     BuddyRosterClearFlags(&g_eaEntry);
+    BuddyApiLookup(&g_eaApi, "a", 1, 0, 0);
+    BuddyRosterCompare(0, 0, g_eaEntry.pRec, g_eaEntry.pRec);
     BuddyApiSetDebug(&g_eaApi, 1, 0);
     BuddyApiSetMsgCallback(&g_eaApi, 0, 0);
     BuddyApiSetEventCallback(&g_eaApi, 0, 0);

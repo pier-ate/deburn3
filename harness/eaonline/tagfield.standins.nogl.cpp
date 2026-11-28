@@ -3,6 +3,16 @@
 
 extern "C" {
 
+int sprintf(char *pDst, const char *pFmt, ...)    // 0x243215 (CRT)
+{
+    return (int)pDst + (int)pFmt;
+}
+
+unsigned int NetTimeNow(void)    // 0x21C540: time(0)
+{
+    return 0x12345678;
+}
+
 int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)    // 0x213280
 {
     return iLength + (int)pField + (int)pRecord;

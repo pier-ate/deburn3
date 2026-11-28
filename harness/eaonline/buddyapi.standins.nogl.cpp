@@ -35,6 +35,16 @@ void BuddyApiAddCb(void) { g_eaSink += 37; }
 void *LobbyListCreate(int iInitial, int iGrowA, int iGrowB) { g_eaSink += iInitial + iGrowA + iGrowB + 38; return &g_eaSink; }
 int LobbyListSetMode(void *pList, int bMode) { g_eaSink += (int)(long)pList + bMode + 39; return g_eaSink; }
 BuddyRecT *BuddyClientFind(void *pClient, const char *pName) { g_eaSink += (int)(long)pClient + (int)(long)pName + 12; return (BuddyRecT *)&g_eaSink; }
+int BuddyClientRequest(void *pClient, void *pRec, int iArg, void (*pCb)(void), BuddyApiT *pApi, int iUnk)    // 0x2202C0
+{
+    g_eaSink += (int)(long)pClient + (int)(long)pRec + iArg + (int)(long)pCb + (int)(long)pApi + iUnk + 77;
+    return g_eaSink;
+}
+int _stricmp(const char *pA, const char *pB)    // 0x244C51 (CRT)
+{
+    g_eaSink += (int)(long)pA + (int)(long)pB + 78;
+    return g_eaSink;
+}
 void BuddyClientDestroy(void *pClient) { g_eaSink += (int)(long)pClient + 13; }
 void BuddyClientSetPresence(void *pClient, int iPresence) { g_eaSink += (int)(long)pClient + iPresence + 14; }
 void BuddyClientSendIdle(void *pClient, int iA, int iB, int iC) { g_eaSink += (int)(long)pClient + iA + iB + iC + 15; }

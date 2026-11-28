@@ -25,6 +25,13 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
 // copy the value pData into pBuf (at most iLength - 1 characters, % escapes decoded); pDefault when pData is 0
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault);    // 0x214040
 
+// ea4a: "%d.%d.%d %d:%02d:%02d" UTC date fields (uTime 0 = now); -1 when the time cannot be broken down
+int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int uTime);     // 0x213C50
+// "$hex" / decimal / "yyyy.mm.dd hh:mm:ss" -> seconds since 1970; uDefault (0 = now) when it does not parse
+unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault);                     // 0x214520
+int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *pHour, int *pMin, int *pSec,
+    int iOffset);                                                                          // 0x214710
+
 // readers: iDefval / uDefval when pData is 0
 int TagFieldGetNumber(const char *pData, int iDefval);                             // 0x213DA0 (decimal, optional sign)
 int TagFieldGetFlags(const char *pData, int iDefval);                              // 0x213DF0 (ea1: letters @A-Z0-3 -> bits 0-30)

@@ -4,8 +4,26 @@
 // online SDK is non-/GL code"). Written as C inside extern "C" so the project's tools, which take src/**/*.cpp,
 // see it; nothing here uses C++.
 #include "eaonline/tagfield.h"
+#include <stdio.h>
 
 extern "C" {
+
+// the SDK's own struct tm (field order of the CRT's, offsets 0x00-0x20)
+typedef struct TagFieldTmT
+{
+    int iSec;       // 0x00
+    int iMin;       // 0x04
+    int iHour;      // 0x08
+    int iMDay;      // 0x0C
+    int iMon;       // 0x10 (0-11)
+    int iYear;      // 0x14 (since 1900)
+    int iWDay;      // 0x18 (never set)
+    int iYDay;      // 0x1C
+    int iIsDst;     // 0x20
+} TagFieldTmT;
+
+// 0x21C540: the current time (CRT time(0)), another module of the SDK
+unsigned int NetTimeNow(void);
 
 // upper-case fold for the field-name compare (.rdata 0x36FC50: identity except 'a'-'z')
 static const unsigned char _TagField_aUpper[256] =
@@ -48,6 +66,128 @@ static const signed char _TagField_aFlagBit[256] =
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
+
+// month lengths (.rdata 0x36FF70): the leap-year row first, indexed by `iYearDays & 1` (366 -> 0, 365 -> 1)
+static const int _TagField_aMonthDays[2][12] =
+{
+    { 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
+    { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
+};
+
+// hex digit value (.rdata 0x36FB50): '0'-'9', 'A'-'F', 'a'-'f'; every other byte 0
+static const unsigned char _TagField_aHexVal[256] =
+{
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0,
+    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+// FUNCTION: 0x00213000 _TagFieldParseDigits
+// up to iMax decimal digits (256 when iMax <= 0) into *pValue; returns the first character not consumed.
+// Static, not address-taken: register convention eax = pStr, esi = pValue, ecx = iMax (ea3e)
+static const char *TagFieldParseDigits(const char *pStr, int *pValue, int iMax)
+{
+    if (iMax <= 0)
+    {
+        iMax = 256;
+    }
+    *pValue = 0;
+    while ((*pStr >= '0') && (*pStr <= '9') && (iMax > 0))
+    {
+        *pValue = (*pValue * 10) + (*pStr & 15);
+        ++pStr;
+        --iMax;
+    }
+    return pStr;
+}
+
+// FUNCTION: 0x00213050 _TagFieldGmTime
+// seconds since 1970-01-01 -> broken-down UTC time (a struct tm: the .rdata month table 0x36FF70, the EA SDK's own
+// gmtime); returns pTm. Static: register convention eax = uTime, stack pTm
+static TagFieldTmT *TagFieldGmTime(unsigned int uTime, TagFieldTmT *pTm)
+{
+    int iDays = uTime / 86400;
+    int iSecs = uTime % 86400;
+    int iYear = 1970;
+    int iYearDays;
+    int iNewYear;
+    const int *pMonth;
+
+    pTm->iSec = iSecs % 60;
+    iSecs /= 60;
+    pTm->iMin = iSecs % 60;
+    pTm->iHour = iSecs / 60;
+    for (;;)
+    {
+        iYearDays = ((iYear & 3) == 0 && ((iYear % 100) != 0 || (iYear % 400) == 0)) ? 366 : 365;
+        if (iDays < iYearDays)
+        {
+            break;
+        }
+        // jump straight to the estimated year, then correct the day count by the leap days passed
+        iNewYear = iYear + (iDays / 366);
+        if (iNewYear == iYear)
+        {
+            ++iNewYear;
+        }
+        iDays += ((iYear - iNewYear) * 365)
+               + ((iYear - 1) / 400) - ((iNewYear - 1) / 400)
+               - ((iYear - 1) / 100) + ((iNewYear - 1) / 100)
+               + ((iYear - 1) / 4) - ((iNewYear - 1) / 4);
+        iYear = iNewYear;
+    }
+    pTm->iYear = iYear - 1900;
+    pTm->iYDay = iDays;
+    pTm->iMon = 0;
+    pMonth = _TagField_aMonthDays[iYearDays & 1];
+    while (iDays >= *pMonth)
+    {
+        iDays -= *pMonth++;
+        ++pTm->iMon;
+    }
+    pTm->iIsDst = 0;
+    pTm->iMDay = iDays + 1;
+    return pTm;
+}
+
+// FUNCTION: 0x002131A0 _TagFieldMkTime
+// the inverse of TagFieldGmTime by bisection over the 32-bit range; 0 when pTm is not a representable time. Static
+static unsigned int TagFieldMkTime(const TagFieldTmT *pTm)
+{
+    unsigned int uLo = 0;
+    unsigned int uHi = 0xFFFFFFFF;
+    unsigned int uMid;
+    TagFieldTmT tm;
+    int iDiff;
+
+    do
+    {
+        uMid = ((uHi & uLo) & 1) + (uHi >> 1) + (uLo >> 1);
+        TagFieldGmTime(uMid, &tm);
+        if ((iDiff = tm.iYear - pTm->iYear) == 0
+            && (iDiff = tm.iMon - pTm->iMon) == 0
+            && (iDiff = tm.iMDay - pTm->iMDay) == 0
+            && (iDiff = tm.iHour - pTm->iHour) == 0
+            && (iDiff = tm.iMin - pTm->iMin) == 0
+            && (iDiff = tm.iSec - pTm->iSec) == 0)
+        {
+            break;
+        }
+        if (iDiff > 0)
+        {
+            uHi = uMid - 1;
+        }
+        else
+        {
+            uLo = uMid + 1;
+        }
+    } while (uLo <= uHi);
+    return (iDiff != 0) ? 0 : uMid;
+}
 
 // FUNCTION: 0x002134B0 _TagFieldFind NONMATCHING (ea1: score 2, the two movzx table indices of the fold compare
 // sit in edx/ebx swapped; `aUpper[*pRec] != aUpper[*pTag]` (the game's operand order) gives score 4 with every
@@ -303,6 +443,179 @@ int TagFieldGetToken(const char *pData, int iDefval)
         iToken = (iToken << 8) | *pData;
     }
     return iToken;
+}
+
+// FUNCTION: 0x00213C50 _TagFieldSetDate (NONMATCHING register allocation: the name-copy block of SetNumber/SetFlags (pOut in ecx, pName in esi, the game saves esi after the GmTime test) and the sprintf arguments read through the tm pointer one by one (the game pushes each field right after loading it); tried: the result pointer pTm instead of the tm local; best score 56)
+int TagFieldSetDate(char *pRecord, int iLength, const char *pName, unsigned int uTime)
+{
+    char aField[0x120];
+    char *pOut = aField;
+    TagFieldTmT tm;
+    TagFieldTmT *pTm;
+
+    if (uTime == 0)
+    {
+        uTime = NetTimeNow();
+    }
+    if ((pTm = TagFieldGmTime(uTime, &tm)) == 0)
+    {
+        return -1;
+    }
+    TAGFIELD_NAME(pOut, pRecord, pName)
+    sprintf(pOut, "%d.%d.%d %d:%02d:%02d", pTm->iYear + 1900, pTm->iMon + 1, pTm->iMDay, pTm->iHour, pTm->iMin,
+        pTm->iSec);
+    return TagFieldSetRaw(pRecord, iLength, aField);
+}
+
+// FUNCTION: 0x00214520 _TagFieldGetTime (NONMATCHING the game keeps the first character in bl and zeroes the tm locals through eax (xor eax,eax; the second `cmp bl,0x39` is a real second test of the same variable), ours holds a zero in ebx all function long and compares `cmp cl,bl` for the NUL tests; tried: char c local, chained zero assignment, uTime init; suspect: the zero constant register (uTime/iYear) or a differently shaped skip-separator test; best score 133)
+// "$hex", decimal seconds, or "yyyy.mm.dd hh:mm:ss" (any one-character separators) -> seconds since 1970;
+// uDefault when it does not parse, the current time when that is 0 too
+unsigned int TagFieldGetTime(const char *pStr, unsigned int uDefault)
+{
+    unsigned int uTime = 0;
+    const char *p;
+    int iNum;
+    TagFieldTmT tm;
+    int iYear;
+    char c;
+
+    if (pStr == 0)
+    {
+        goto fail;
+    }
+    c = *pStr;
+    if (c == '$')
+    {
+        ++pStr;
+        if (*pStr < '0')
+        {
+            goto fail;
+        }
+        while (*pStr >= '0')
+        {
+            uTime = (uTime << 4) | _TagField_aHexVal[*pStr];
+            ++pStr;
+        }
+    }
+    else
+    {
+        if ((c < '0') || (c > '9'))
+        {
+            goto fail;
+        }
+        p = TagFieldParseDigits(pStr, &iNum, 0);
+        if (*p <= ' ')
+        {
+            uTime = iNum;
+        }
+        else
+        {
+            if (c > '9')
+            {
+                goto fail;
+            }
+            tm.iSec = tm.iMin = tm.iHour = tm.iMDay = tm.iMon = tm.iYear = tm.iWDay = tm.iYDay = 0;
+            tm.iIsDst = -1;
+            p = TagFieldParseDigits(pStr, &tm.iYear, 4);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iMon, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iMDay, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iHour, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            p = TagFieldParseDigits(p, &tm.iMin, 2);
+            if (((*p < '0') || (*p > '9')) && (*p != '\0'))
+            {
+                ++p;
+            }
+            TagFieldParseDigits(p, &tm.iSec, 2);
+            iYear = tm.iYear;
+            if ((iYear < 1970) || (iYear > 2107) || (tm.iMon < 1) || (tm.iMon > 12) || (tm.iMDay < 1)
+                || (tm.iMDay > 31))
+            {
+                iYear = 0;
+            }
+            if ((tm.iHour < 0) || (tm.iHour > 23) || (tm.iMin < 0) || (tm.iMin > 59) || (tm.iSec < 0)
+                || (tm.iSec > 61) || (iYear == 0))
+            {
+                goto fail;
+            }
+            tm.iMon -= 1;
+            tm.iYear = iYear - 1900;
+            uTime = TagFieldMkTime(&tm);
+        }
+    }
+    if (uTime != 0)
+    {
+        return uTime;
+    }
+fail:
+    uTime = uDefault;
+    if (uTime == 0)
+    {
+        uTime = NetTimeNow();
+    }
+    return uTime;
+}
+
+// FUNCTION: 0x00214710 _TagFieldGetDate (NONMATCHING 8 regalloc: the game pushes &tm after `add eax,iOffset` with iOffset in ecx and &tm in edx, ours has them swapped and pushes &tm before the add; tried: `uTime += iOffset` local; best score 8)
+// the time in pStr (TagFieldGetTime) plus iOffset seconds as calendar fields; any out pointer may be 0; -1 on failure
+int TagFieldGetDate(const char *pStr, int *pYear, int *pMonth, int *pDay, int *pHour, int *pMin, int *pSec,
+    int iOffset)
+{
+    unsigned int uTime;
+    TagFieldTmT tm;
+    TagFieldTmT *pTm;
+
+    uTime = TagFieldGetTime(pStr, 1);
+    if (uTime <= 1)
+    {
+        return -1;
+    }
+    uTime += iOffset;
+    pTm = TagFieldGmTime(uTime, &tm);
+    if (pTm == 0)
+    {
+        return -1;
+    }
+    if (pYear != 0)
+    {
+        *pYear = pTm->iYear + 1900;
+    }
+    if (pMonth != 0)
+    {
+        *pMonth = pTm->iMon + 1;
+    }
+    if (pDay != 0)
+    {
+        *pDay = pTm->iMDay;
+    }
+    if (pHour != 0)
+    {
+        *pHour = pTm->iHour;
+    }
+    if (pMin != 0)
+    {
+        *pMin = pTm->iMin;
+    }
+    if (pSec != 0)
+    {
+        *pSec = pTm->iSec;
+    }
+    return 0;
 }
 
 }

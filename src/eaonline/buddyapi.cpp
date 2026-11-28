@@ -45,6 +45,7 @@ void *LobbyListAdd(void *pList, void *pData);                       // 0x21C0C0
 void *DirtyMemAlloc(int iSize);                                     // 0x1B9070
 void DirtyMemFree(void *pMem);                                      // 0x1B9050
 void *EaMemCpy(void *pDst, const void *pSrc, int iSize);            // 0x243880
+int BuddyClientRequest(void *pClient, void *pRec, int iArg, void (*pCb)(void), BuddyApiT *pApi, int iUnk); // 0x2202C0
 
 // FUNCTION: 0x00211310 _BuddyRosterName
 const char *BuddyRosterName(BuddyEntryT *pEntry)
@@ -196,6 +197,54 @@ void BuddyApiNotifyReady(BuddyApiT *pApi)
 int BuddyApiUninvite(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser)
 {
     return BuddyApiRequest(pApi, pName, 0x200, pCb, pUser);
+}
+
+// FUNCTION: 0x00211B40 _BuddyRosterCompare
+// sort callback over two records: by roster state (state 1 sorts first), then by name; the first two stack
+// arguments (the sorter's context) are unused
+int BuddyRosterCompare(int iCtxA, int iCtxB, BuddyRecT *pA, BuddyRecT *pB)
+{
+    BuddyEntryT *pEntryA = pA->pEntry;
+    BuddyEntryT *pEntryB = pB->pEntry;
+    int iStateA = (pEntryA != 0) ? pEntryA->pRec->cState : 0;
+    int iStateB = (pEntryB != 0) ? pEntryB->pRec->cState : 0;
+
+    if (iStateA == iStateB)
+    {
+        return _stricmp(pA->aName, pB->aName);
+    }
+    if ((iStateA != 1) && (iStateB != 1))
+    {
+        return (iStateA <= iStateB) ? 1 : -1;
+    }
+    return (iStateA != 1) ? 1 : -1;
+}
+
+// FUNCTION: 0x00211E70 _BuddyApiLookup (NONMATCHING block order: the game has the shared `return -8` inline after the
+// last pointer test and the success tail after it, ours puts -8 at the end; tried: `||` chain + early returns (best, ~15), `&&` chain
+// with the success in the block (45), separate ifs; best score ~15)
+// look the buddy pName up at the client and ask for its record; the answer goes to pCb(pApi, ..., pUser)
+int BuddyApiLookup(BuddyApiT *pApi, const char *pName, int iArg, BuddyApiCallbackT pCb, void *pUser)
+{
+    BuddyRecT *pRec;
+    BuddyRecT *pInner;
+    int iResult;
+
+    pApi->pFindCb = pCb;
+    pApi->pFindUser = pUser;
+    if ((pApi->pRoster == 0) || ((pRec = BuddyClientFind(pApi->pClient, pName)) == 0) || (pRec->pEntry == 0)
+        || ((pInner = pRec->pEntry->pRec) == 0))
+    {
+        return -8;
+    }
+    iResult = BuddyClientRequest(pApi->pClient, pInner, iArg, BuddyApiAddCb, pApi, pApi->iUnkAC);
+    if (iResult == 0)
+    {
+        pApi->iUnk10 = -1;
+        return 0;
+    }
+    pApi->iUnk10 = iResult;
+    return iResult;
 }
 
 // FUNCTION: 0x002117A0 _BuddyRosterClearFlags (NONMATCHING the game keeps `and eax,0x4428C08` before the test, ours folds it away (test eax,0x4000000 on the raw flags); tried: one-expression, masked local, `> 0` (gives the game's jbe); suspect: bitfield or separate mask read in the original; best score 12)
