@@ -3419,3 +3419,79 @@ Port changes (test aids; normal play reads the clock as before):
 `porttest.py determinism --full`: 99 / 99 EXACT (before: the race intros and every intro card KNOWN, the race state of
 t 0-4 s listed as `[[known_state]]`, now empty).
 
+## MULTIPLAYER: LOCAL / ONLINE (the merged main menu) (mm1, 2026-11-29)
+
+User request (pc-port-online.md plan item 6): one MULTIPLAYER row in the main menu that opens a LOCAL / ONLINE choice,
+leading into the game's own split-screen and Xbox Live flows. Report: docs/research/batches/mm1.md.
+
+**The main menu in the game.** Screen C_vt_003ABFEC = `g_screenMgr.m_s0000` (0x559390, vtable 0x3ABFEC; the "main
+menu" of the screen tables). Its fields sit at the front of CScreenMgr (src/frontend/screens/screens_011.cpp
+`SMainMenuView`): +0x04 the row to start on (an int: Func_67B40 reads all of it, Func_77DC0 the low word), +0x08 five
+"greyed" bytes (the decomp calls them `enabled`; set = greyed), +0x10 the screen state (0 the prompt box is up, 1 the
+list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMenuItem rows, +0x40 five help texts.
+- **Open**: menu-flow state C_vt_003AC12C (g_menuFlow+0xC0 = 0x567230; `kState_0C0`) ENTER: unless g_game+0x2D09C
+  sends it on to +0x4F0, it releases the pads, clears the five greyed bytes and calls Func_77DC0 0x77DC0: rows 0xD0
+  BURNOUT 3 WORLD TOUR, 0xD1 SINGLE EVENT, 0xD2 MULTIPLAYER, 0x90 XBOX LIVE, 0xD3 DRIVER DETAILS; help lines 0xD4..0xD8
+  (RACE AND CRASH AROUND THE WORLD, SET UP YOUR OWN RACE OR CRASH EVENTS, RACE OR CRASH AGAINST ANOTHER PLAYER, PLAY
+  BURNOUT 3 ONLINE, BURNOUT 3 DRIVER DETAILS); the list at (84, 240), heading style 4 with 0xC9 SELECT OPTION, fader
+  Open(1), help bar, prompt set 0x104 (Change / Select: no Back), the movie stopped and the menu music (mode 1).
+- **Nothing greys a row in retail.** The flow's ENTER is the only writer of the greyed bytes 0x559398..0x55939C (no
+  other src/ or Ghidra reference), and it clears all five. MULTIPLAYER has no pad or System Link check on the main menu
+  (the game has no System Link: pc-port-online.md); the second player is asked for later in the split-screen flow
+  (its car pick takes pad 1's A). XBOX LIVE has no network check here either: with no lobby server SELECT GAMERTAG
+  lists only CREATE NEW ACCOUNT (agent 31, "Unseen screens").
+- **Input**: Slot0 0x782C0 -> Func_78160 0x78160: A on a row that is not greyed stores the row at +0x04 and leaves
+  with code 0 (phase 3); **on row 3 (XBOX LIVE) while g_netSession+0x9A55 is clear** it first sets that flag and
+  shows the NTSC / PAL notice (text 0xF88 "You may see European players using a different television standard...") in
+  prompt 2 (g_widgetMgr+0xE70, style 15) with the screen in state 0; PollPrompt 0x780D0 leaves with code 0 once it is
+  dismissed. CNetSession clears the flag again (src/net/netsession.cpp, `self[0x9A55] = 0`), so the notice comes
+  once per network session.
+- **Dispatch**: the flow state's RESULT with code 0 calls Func_67B40 0x67B40, which switches on +0x04: 0 World Tour
+  (`kState_1A8`, g_gameMode 0), 1 Single Event (+0xE0, mode 1), 2 MULTIPLAYER: both view-slot names from the profile,
+  the Team Crash tally cleared, g_gameMode 2, state +0x100 (C_vt_003AC1D4, OnMessage 0x6C410: SELECT MODE, screen
+  0x55C460 = g_screenMgr+0x30D0), 3 XBOX LIVE: g_fe_5A375A set, g_gameMode 3, state +0x610 (C_vt_003AC17C: SELECT
+  GAMERTAG +0x684C), 4 DRIVER DETAILS (+0x138 with argument 2).
+- **Back to the main menu** is always ENTER of +0xC0: the split-screen flow's Back from SELECT MODE, the Xbox Live
+  flow's result handlers FlowState17C_6EC60 / 6ED80 (code 3 = Back; NO on the dashboard prompt), quitting races.
+  +0x04 still holds the row that was picked, so the cursor comes back on it.
+
+**The port** (`[gameplay] classic_menu`, `B3_CLASSIC_MENU`; default 0 = merged, 1 = the original rows; no menu row:
+see below). Files: port/frontend/mpmenu.cpp (+ port/include/port/mpmenu.h), port/src/frontend/flow/C_vt_003AC12C.cpp
+(whole-file override: Func_77DC0 -> `PortMainMenuOpen`, RESULT asks `PortMainMenuResult` first; Func_67B40 as in
+src/), settings.cpp/h (`classicMenu`), testscript.cpp (`screen=mpchoice`, `cursor mpchoice`).
+- **The merged main menu** is Func_77DC0 with four rows in the same screen object (WORLD TOUR, SINGLE EVENT,
+  MULTIPLAYER, DRIVER DETAILS, their own help lines and greyed bytes), so the game's own Slot0 / Func_78160 run it.
+  Func_78160 then stores the merged row; `PortMainMenuResult` maps it back (3 -> 4) before Func_67B40. Its notice on
+  row 3 would now fire on DRIVER DETAILS, so while the merged menu is up the port keeps g_netSession+0x9A55 set and
+  remembers in `s_noticeDue` whether the notice is still owed (restored when another row or LOCAL is taken, or the
+  classic menu opens). No src/ code changes and C_vt_003ABFEC needs no override.
+- **The choice** is a port screen (`CMpChoiceScreen`, a CScreen like PC SETTINGS: slot 0 = the per-frame input, slot
+  1 empty) built from the game's widgets the way the MULTIPLAYER screens and Driver Details > SETTINGS are: the list
+  g_widgetMgr+0xAC4 at (84, 240) with LOCAL (port string) and ONLINE (the game's text 0x1C0), the heading style 0xE
+  with caption SELECT OPTION and the **MULTIPLAYER logo** (FeTitleEventTextId 0xC8710 returns 4 for the multiplayer
+  screens: the port sets g_feCurrentScreen to 0x55BD98 = g_screenMgr+0x2A08 around SetText, as PC SETTINGS borrows
+  the GAMEPLAY screen for the DRIVER DETAILS logo), the help bar with the main menu's own lines for the two original
+  rows (0xD6 / 0xD7), the fader Open(0), prompt set 0x105 (Back / Change / Select). Input as the SETTINGS menu's Slot0
+  0x852B0 (MenuUp / Down / Accept / Back of player 0), leaving through phase 3 (A) / 4 (B) with the start / back cues.
+  A on ONLINE shows the notice first when it is owed (Func_78160's prompt, same text and style) and polls it as
+  PollPrompt does.
+- **Codes**: the choice leaves with code 0 (A) or 0x61 (B) to the same flow state +0xC0. Code 0 sets +0x04 = 2
+  (LOCAL) or 3 (ONLINE) and runs Func_67B40 unchanged: the flows start exactly as from the original rows (g_gameMode,
+  names, tally, g_fe_5A375A). 0x61 sets +0x04 = 2 and re-opens the main menu with MULTIPLAYER selected.
+- **Coming back**: ENTER of +0xC0 with +0x04 = 2 or 3 opens the choice (LOCAL or ONLINE selected) instead of the main
+  menu, so Back out of SELECT MODE or SELECT GAMERTAG lands on the choice. (Quitting a split-screen or online race to
+  the main menu lands there too: the same ENTER.) A main-menu row picked later overwrites +0x04 as before.
+- **Not a menu row**: a GAMEPLAY row for it would change the PC SETTINGS GAMEPLAY page that the `pc_settings_fe`
+  scene's baseline shows; the key is ini / environment only, like `skip_movies`. It takes effect the next time the
+  main menu opens.
+
+**Tests.** porttest runs every scene with `B3_CLASSIC_MENU=1` unless the scene says `classic_menu = 0`
+(tools/porttest.py port_env; `[settings] classic_menu` would change the default): the scenes compared with the original
+in xemu (boot's main menu shot, the DRIVER DETAILS / split / World Tour paths) keep the original's five rows and their
+baselines. New scene `mp_menu` (full suite, port only, `classic_menu = 0`, two pads): four rows (`wait
+mem:0x5593A6/2==4`), MULTIPLAYER -> the choice (`screen=mpchoice`, LOCAL selected), LOCAL -> SELECT MODE (screen
+0x55C460, flow state 0x567270 = +0x100), B -> the choice, ONLINE -> the notice -> SELECT GAMERTAG (+0x684C), B -> the
+choice with ONLINE selected, B -> the main menu with MULTIPLAYER selected (`wait mem:0x5593A4/2==2`), DRIVER DETAILS on
+row 3 (+0x2F0); shots mm_menu, mm_choice, mm_local, mm_notice, mm_online, mm_choice_online, mm_menu_back, mm_dd.
+tools/onlinetest.py drives MULTIPLAYER > ONLINE (its instances set `classic_menu = 0`).
+

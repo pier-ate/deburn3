@@ -73,6 +73,8 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
 6. **Later, menus (user, 2026-11-29):** merge the main menu's MULTIPLAYER (split screen) and XBOX LIVE (online)
    into one MULTIPLAYER entry. It opens a LOCAL / ONLINE choice, and each leads into the game's existing flow for
    that mode. This is PC-only menu work, done after online play works.
+   - **Done (mm1):** pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)"; `[gameplay] classic_menu = 1`
+     (B3_CLASSIC_MENU) brings the original XBOX LIVE row back.
 7. **Testing:**
    - A local lobby server, two port instances on one PC, then two machines.
    - porttest scenes for an online race start (both instances' state must agree), muted as usual.

@@ -42,6 +42,7 @@ const Entry kTable[] = {
     {"video", "frame_rate", "B3_REFRESH", K_FLOAT, OFS(frameRate), -1.0f, 1000.0f, 1.0f},
     {"video", "crash_60hz", "B3_CRASH60", K_BOOL, OFS(crash60), 0, 1, 1.0f},
     {"gameplay", "units", "B3_UNITS", K_INT, OFS(units), 0, UNITS_COUNT - 1, 1.0f},
+    {"gameplay", "classic_menu", "B3_CLASSIC_MENU", K_BOOL, OFS(classicMenu), 0, 1, 1.0f},
     {"video", "perf_overlay", "B3_PERF_OVERLAY", K_INT, OFS(perfOverlay), 0, PERF_COUNT - 1, 1.0f},
     {"graphics", "anti_aliasing", "B3_AA", K_INT, OFS(antiAlias), 0, AA_COUNT - 1, 1.0f},
     {"graphics", "anisotropic", "B3_ANISO", K_INT, OFS(anisotropy), 1, 16, 1.0f},
@@ -299,6 +300,7 @@ void PortSettingsDefaults(PortSettings *s)
     s->frameRate = 0.0f;          // the original: one frame per simulation frame
     s->crash60 = false;           // the game's 30 Hz moments stay 30 Hz
     s->units = UNITS_ORIGINAL;    // mph / feet in English, as the NTSC game
+    s->classicMenu = false;       // the merged MULTIPLAYER row (LOCAL / ONLINE)
     // graphics: the original look, except anisotropic filtering (pc-port.md "Graphics settings": only sharper
     // ground textures at grazing angles, no measurable cost)
     s->antiAlias = AA_OFF;

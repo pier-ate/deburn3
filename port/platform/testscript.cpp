@@ -28,10 +28,12 @@
 //   frame>=<n>, after=<n> (frames since the step began), file:<substring> (a file opened since the step began),
 //   mem:<va>[/size]<op><value> (op == != >= <= > <), memchanged:<va>[/size].
 // Screens are named by their offset in g_screenMgr 0x559390 (`screen=+0x37F8`), as tools/xemurun.py's
-// `screen=0x559390+0x37f8` anchors on the original, so one scene description fits both.
+// `screen=0x559390+0x37f8` anchors on the original, so one scene description fits both. Port screens by name:
+// `screen=mpchoice` (the merged main menu's LOCAL / ONLINE choice; `cursor mpchoice <0|1> up down` moves its cursor).
 // A failed wait / press / cursor prints `deburn3: script FAIL line <n>: <text>` and exits with code 3; the end of the
 // script prints `deburn3: script done` and exits 0.
 #include <port/interp.h>
+#include <port/mpmenu.h>
 #include <port/testscript.h>
 #include <port/window.h>
 
@@ -181,6 +183,11 @@ int FindButton(const std::string &s)
 
 bool ParseVaSize(const std::string &s, unsigned *va, int *size)
 {
+    if (s == "mpchoice") {              // the merged main menu's LOCAL / ONLINE cursor (port/frontend/mpmenu.cpp)
+        *va = (unsigned)(size_t)PortMpChoiceCursor();
+        *size = 2;
+        return true;
+    }
     char *end;
     *va = strtoul(s.c_str(), &end, 16);
     *size = 4;
@@ -193,6 +200,8 @@ unsigned ParseNum(const char *s) { return strtoul(s, NULL, 0); }
 
 unsigned ScreenValue(const std::string &v)
 {
+    if (v == "mpchoice")                // the merged main menu's LOCAL / ONLINE screen (a port screen object)
+        return (unsigned)(size_t)PortMpChoiceScreen();
     if (!v.empty() && v[0] == '+')
         return kScreenMgr + strtoul(v.c_str() + 1, NULL, 16);
     return strtoul(v.c_str(), NULL, 16);

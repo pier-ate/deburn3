@@ -46,6 +46,8 @@ menu. They are drawn with the game's own menu widgets and apply live.
 - **Controls:** gamepads, plus fully remappable keyboard controls. Rumble on or off.
 - **Metric units:** km/h and metres in every language, using the game's own metric texts.
 - **Skippable movies:** every movie can be skipped.
+- **One MULTIPLAYER entry:** the main menu's MULTIPLAYER opens a LOCAL / ONLINE choice: split screen and party modes,
+  or online play. The original's separate XBOX LIVE row comes back with `classic_menu = 1`.
 - **Performance overlay:** an optional FPS or FPS + frame-time readout.
 - **Shader cache** with start-up prewarming, so there are no shader-compile stutters after the first visit to a scene.
 - **Online races again**, through a lobby server anyone can run (`deburn3-lobby`), since EA's and Microsoft's servers
@@ -145,7 +147,8 @@ server = lobby.example.org
 
 `server` takes a host name or an address. The port defaults to 21810; write `host:port` to use another.
 
-1. Pick **XBOX LIVE** in the main menu.
+1. Pick **MULTIPLAYER** in the main menu, then **ONLINE**. (With `classic_menu = 1` under `[gameplay]`, the original
+   menu's **XBOX LIVE** row is back instead.)
 2. Choose your gamertag. It is your profile's name; if someone already uses that name, you get it with a number, such
    as BURNOUT2.
 3. Pick a room, then create a game or join one. The host starts the race.

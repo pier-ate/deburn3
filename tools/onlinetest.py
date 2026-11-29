@@ -51,13 +51,19 @@ SERVER = os.path.join(ROOT, "build", "lobbyserver", "deburn3-lobby.exe" if os.na
 # g_netSession 0x572980 (include/net/netsession_min.h): m_numPlayers +0x28
 NUM_PLAYERS = "0x5729A8/4"
 
-# The way in, shared by both: XBOX LIVE (main menu cursor 3) > SELECT GAMERTAG (+0x684C) > A signs in > XBOX LIVE
+# The way in, shared by both: MULTIPLAYER (main menu cursor 2; mm1: the port's merged menu) > ONLINE (the LOCAL /
+# ONLINE choice, cursor 1; A dismisses the NTSC / PAL notice too) > SELECT GAMERTAG (+0x684C) > A signs in > XBOX LIVE
 # menu (+0x4BC0: QUICK MATCH, OPTIMATCH, LOBBY SELECT, RECORDS, NEWS) > LOBBY SELECT (+0x7D70) > Room 1 (+0xB100:
 # CREATE GAME, JOIN GAME, CHAT, VIEW PLAYERS).
 BOOT = """
 use newprofile
 frames 60
-cursor 0x5593A4/2 3 up down
+cursor 0x5593A4/2 2 up down
+frames 20
+press a until screen=mpchoice every 120 tries 4
+wait phase=5
+frames 30
+cursor mpchoice 1 up down
 frames 20
 press a until screen=+0x684C every 120 tries 4
 wait phase=5
@@ -196,7 +202,9 @@ class Instance:
 
     def __init__(self, cfg, name, gamertag, script, rundir, exe, env, timeout):
         self.name, self.rundir = name, rundir
-        self.scene = {"name": name, "script": script, "hdd": "", "env": {}, "pads": 1, "timeout_s": timeout}
+        # (mm1) the port's merged main menu: MULTIPLAYER > ONLINE (porttest's scenes default to the original's rows)
+        self.scene = {"name": name, "script": script, "hdd": "", "env": {}, "pads": 1, "timeout_s": timeout,
+                      "classic_menu": 0}
         self.cfg, self.exe, self.env = cfg, exe, env
         self.result = None
         self.thread = threading.Thread(target=self.run, daemon=True)

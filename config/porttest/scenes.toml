@@ -709,6 +709,67 @@ use pc_pages
 [scene.masks]
 "*" = [[0, 380, 400, 92]]
 
+# (mm1) The port's merged main menu ([gameplay] classic_menu = 0, the player's default; every other scene runs the
+# original's five rows, B3_CLASSIC_MENU=1, so they still compare with the original and their baselines): four rows,
+# MULTIPLAYER > the LOCAL / ONLINE choice (`screen=mpchoice`, `cursor mpchoice`: port/platform/testscript.cpp), LOCAL
+# into the split-screen flow and back to the choice, ONLINE into the Xbox Live flow (the NTSC / PAL notice, SELECT
+# GAMERTAG) and back to the choice with ONLINE selected, B to the main menu with MULTIPLAYER selected, DRIVER DETAILS
+# on row 3. Port only (pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)"); the waits are the checks.
+[[scene]]
+name = "mp_menu"
+desc = "merged main menu (port only): MULTIPLAYER > LOCAL / ONLINE, both flows and back, B to the main menu, DRIVER DETAILS"
+suite = ["full"]
+pads = 2
+classic_menu = 0
+script = """
+use newprofile
+wait mem:0x5593A6/2==4                      # the main menu's row count (g_screenMgr+0x16): four rows
+frames 60
+shot mm_menu 1
+cursor 0x5593A4/2 2 up down                 # MULTIPLAYER
+press a until screen=mpchoice every 120
+wait phase=5
+wait mem:mpchoice==0                        # LOCAL selected
+frames 60
+shot mm_choice 1
+press a until screenchanged every 120       # LOCAL: the split-screen flow (state +0x100)
+wait phase=5
+frames 60
+peek 0x557A70
+peek 0x567174
+shot mm_local 1
+press b until screen=mpchoice every 150 tries 6   # Back out of the flow: the choice again
+wait phase=5
+wait mem:mpchoice==0
+frames 30
+cursor mpchoice 1 up down                   # ONLINE
+frames 20
+press a                                     # the NTSC / PAL notice (once a session, as XBOX LIVE's)
+frames 90
+shot mm_notice 1
+press a until screen=+0x684C every 120 tries 4    # SELECT GAMERTAG (state +0x610)
+wait phase=5
+frames 60
+shot mm_online 1
+press b until screen=mpchoice every 150 tries 6   # Back (NO on the dashboard prompt): the choice, ONLINE selected
+wait phase=5
+wait mem:mpchoice==1
+frames 30
+shot mm_choice_online 1
+press b until screen=+0x0 every 120         # B: the main menu, MULTIPLAYER selected
+wait phase=5
+wait mem:0x5593A4/2==2
+frames 30
+shot mm_menu_back 1
+cursor 0x5593A4/2 3 up down                 # DRIVER DETAILS (row 3 of four)
+press a until screen=+0x2F0 every 120
+wait phase=5
+frames 60
+shot mm_dd 1
+"""
+[scene.masks]
+"*" = [[0, 380, 400, 92], [0, 362, 640, 30]]    # the EA Trax box; the scrolling help ticker
+
 [[scene]]
 name = "race"
 desc = "Single Event race: SELECT MODE / OPTIONS / car select, the race intro, the HUD at 30 s, pause, PC SETTINGS in the pause menu, resume"
