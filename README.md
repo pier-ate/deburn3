@@ -11,6 +11,24 @@ The game plays the way it did on the Xbox, with PC options on top.
 > copyrighted assets. deburn3 reads everything from your disc image of the USA retail release of
 > *Burnout 3: Takedown* for the original Xbox.
 
+## Quick start
+
+There are no prebuilt downloads yet; you build deburn3 from this repository. On Windows, with the tools listed under
+[Requirements](#requirements):
+
+```powershell
+git clone https://github.com/pier-ate/deburn3.git
+cd deburn3
+python tools/portbuild.py --link --data                     # builds build/port/deburn3.exe
+python tools/xdvdfs.py extract-all build/port/run/disc      # your .iso in the repo root, or set B3_ISO
+cd build/port/run
+$env:B3_XBE = "disc\default.xbe"
+..\deburn3.exe
+```
+
+The PC options are under Driver Details > Settings > PC Settings. To race other people online, see
+[Playing online](#playing-online).
+
 ## Features
 
 All the PC options sit in a new **PC SETTINGS** screen, under Driver Details > Settings, and also in the race's pause
@@ -28,6 +46,9 @@ menu. They are drawn with the game's own menu widgets and apply live.
 - **Controls:** gamepads, plus fully remappable keyboard controls. Rumble on or off.
 - **Metric units** in every language. Skippable intro movies. An optional FPS / frame-time overlay.
 - **Shader cache** with start-up prewarming, so there are no shader-compile stutters after the first visit to a scene.
+- **Online races again**, through a lobby server anyone can run (`deburn3-lobby`), since EA's and Microsoft's servers
+  are gone. Races run peer to peer with the game's own netcode, and NAT traversal gets players behind home routers
+  connected. See [Playing online](#playing-online).
 
 Every option starts at the original game's look and behaviour, except anisotropic filtering.
 
@@ -39,14 +60,17 @@ and the original game's quirks it keeps on purpose. One of those quirks is the S
 - **The offline game is playable on Windows:** World Tour, single events, split-screen multiplayer, movies, the EA
   Trax soundtrack and the crash replays. A test suite (`tools/porttest.py`) compares the port against the original
   game running in [xemu](https://xemu.app), scene by scene: screenshots and game state.
-- **Online play is offline for now.** The Xbox Live and EA online services are gone. The game's online menus report
-  "no network", as the original does today. Bringing online races back through a replacement lobby server is planned
-  ([docs/research/pc-port-online.md](docs/research/pc-port-online.md)). That work starts with matching EA's online
-  library byte for byte, which is under way in `src/eaonline/`.
-- **The decompilation is not complete.** About 3,570 of the game's 4,254 functions match byte for byte; the progress
-  log is [PROGRESS.md](PROGRESS.md). Code that is not decompiled yet still runs: the port takes those functions'
-  original machine code and data from your `default.xbe` at start-up. The same applies to the RenderWare engine code,
-  which is outside the project's matching scope.
+- **Online play works through our own lobby server.** The game's XBOX LIVE menu signs in, lists rooms and games, and
+  starts online races of up to 8 players.
+  - Racing again after a race, and NAT traversal, are tested on one PC.
+  - Play between separate machines and home routers is new and still needs wider testing.
+  - Friends lists, leaderboards, news and voice chat are not available, because they needed EA's own services.
+- **The decompilation is not complete.**
+  - About 3,570 of the game's 4,254 functions match byte for byte, as do 388 of the 433 functions of EA's online
+    library. The progress log is [PROGRESS.md](PROGRESS.md). Code that is not decompiled yet still runs: the port takes those functions'
+  - Code that is not decompiled yet still runs: the port takes those functions' original machine code and data from
+    your `default.xbe` at start-up. The same applies to the RenderWare engine code, which is outside the project's
+    matching scope.
 
 ## Requirements
 
@@ -65,9 +89,16 @@ cd deburn3
 python tools/portbuild.py --link --data
 ```
 
-This builds `build/port/deburn3.exe`. The first build downloads and builds the pinned third-party libraries listed in
-`tools/portdeps.lock`, each checked against its SHA-256: Vulkan headers, volk, SDL3, the DirectX shader compiler and
-FFmpeg. FFmpeg's WMA and WMV2 decoders go into their own DLLs, `b3wma.dll` and `b3xmv.dll`, under the LGPL.
+This builds `build/port/deburn3.exe`.
+
+The first build downloads and builds the pinned third-party libraries listed in `tools/portdeps.lock`, each checked
+against its SHA-256:
+- Vulkan headers, volk, SDL3 and the DirectX shader compiler;
+- FFmpeg, whose WMA and WMV2 decoders go into their own DLLs, `b3wma.dll` and `b3xmv.dll` (LGPL);
+- libjuice, for NAT traversal, as `juice.dll` (MPL 2.0).
+
+The lobby server is a separate program, built with `python port/lobbyserver/build.py` (see
+[Playing online](#playing-online)).
 
 The source in `src/` is compiled exactly as it is for the Xbox: there are no port `#ifdef`s in it. Everything
 PC-specific lives in `port/`, including the few whole-file replacements in `port/src/`.
@@ -96,13 +127,57 @@ $env:B3_XBE = "disc\default.xbe"
 - Any setting can be overridden for one run with its `B3_*` environment variable, listed in port/README.md.
 - To skip setting `B3_XBE`, copy `default.xbe` into the run folder.
 
+## Playing online
+
+Everyone who races together connects to one lobby server: run one yourself, or use a friend's. deburn3 only connects
+to deburn3 lobby servers. It won't connect to the original Xbox game, other fan ports or old EA addresses.
+
+### Joining a server
+
+Add the server to `deburn3.ini` in your run folder:
+
+```ini
+[online]
+server = lobby.example.org
+```
+
+`server` takes a host name or an address. The port defaults to 21810; write `host:port` to use another.
+
+1. Pick **XBOX LIVE** in the main menu.
+2. Choose your gamertag. It is your profile's name; if someone already uses that name, you get it with a number, such
+   as BURNOUT2.
+3. Pick a room, then create a game or join one. The host starts the race.
+
+Optional keys in the same section:
+- `name = ...` replaces the profile name.
+- `nat = auto` is the default. `off` uses plain sockets, for a LAN or with forwarded ports. `relay` sends all race
+  traffic through the server's relay.
+
+### Running a server
+
+```sh
+python port/lobbyserver/build.py      # builds build/lobbyserver/deburn3-lobby(.exe), on Windows or Linux
+build/lobbyserver/deburn3-lobby       # listens on TCP and UDP 21810; --help lists the options
+```
+
+- **Ports:** open TCP 21810 (the lobby) and UDP 21810 (NAT traversal) on the server.
+- **Relay:** `--turn 1` relays race traffic for players who cannot reach each other directly. It is off by default,
+  because every relayed packet passes through your server. With it on, also open the UDP range you give with
+  `--turn-ports A-B`.
+- **Settings:** other options include room names, player limits and timeouts. They can go on the command line or in
+  a `--config` file.
+- **Linux guide:** [docs/research/pc-port-online.md](docs/research/pc-port-online.md), "Running the server on Linux",
+  has the build steps, the ports and an example systemd unit. The same document's "Testing across two machines and
+  routers" lists the log lines to check when something does not connect.
+
 ## Repository layout
 
 | Path | What it is |
 |---|---|
 | `src/`, `include/` | The decompiled game. Each function is annotated `// FUNCTION: 0x<address>` with its address in the original executable. |
-| `src/eaonline/` | EA's online library (lobby, friends, leaderboards), being matched in its own build mode. |
-| `port/` | The PC platform layer: rendering, audio, input, file system, settings and the PC menus. |
+| `src/eaonline/` | EA's online library (lobby, friends, leaderboards), matched byte for byte in its own build mode; the port uses it for online play. |
+| `port/` | The PC platform layer: rendering, audio, input, file system, settings, the PC menus and online play (`port/online/`). |
+| `port/lobbyserver/` | `deburn3-lobby`, the lobby server for online play (portable C++17, Windows and Linux). |
 | `harness/` | Per-function matching harnesses: drivers and stand-ins that reproduce each function's calling context. |
 | `tools/` | The matching pipeline (harness, progress, final link, permuter, analysis tools) and the port build and tests. |
 | `config/` | Symbol names and addresses (`symbols.csv`), source-file boundaries, link settings. |
@@ -135,3 +210,6 @@ legally obtained copy of the game. The third-party libraries the port downloads 
 - [Capstone](https://www.capstone-engine.org), used for disassembly.
 - [decomp-permuter](https://github.com/simonlindholm/decomp-permuter), whose randomizer the source permuter uses.
 - [sp00nznet/burnout3](https://github.com/sp00nznet/burnout3), for asset-format notes and early function addresses.
+- [libjuice](https://github.com/paullouisageneau/libjuice), the NAT traversal and STUN / TURN library used for online play.
+- [takedawn](https://github.com/xenophobentx/takedawn), whose MIT-licensed lobby server was a reference for the requests the
+  game's lobby client makes.
