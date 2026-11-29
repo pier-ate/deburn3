@@ -447,6 +447,7 @@ class Player:
         typ, rec = self.reply("auth")
         if typ != 0:
             return fourcc_text(typ)
+        self.auth_rec = rec         # on6: DBNAT, the NAT signalling token
         self.request("pers", record(("GTAG", tf_get(rec, "NAME", "")), ("MID", hex_value(bytes(8)))))
         self.until("+who", lambda: self.self_rec and tf_num(self.self_rec, "I", 0) != 0)
         self.request("sviw", "VIEW=PS2")

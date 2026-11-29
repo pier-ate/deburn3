@@ -57,10 +57,16 @@ static void sock_nonblock(sock_t s) { fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O
 #include "aries.h"
 #include "tagfield.h"
 
+// on6: libjuice's STUN / TURN server (juice_server), compiled in by build.py (DEBURN_LOBBY_JUICE; MPL 2.0 sources
+// from tools/portdeps.py's pin). Without it the server has the NAT signalling channel but answers no STUN.
+#ifdef DEBURN_LOBBY_JUICE
+#include <juice/juice.h>
+#endif
+
 using aries::fourcc;
 using tagfield::Record;
 
-static const char kServerVersion[] = "deburn3-lobby 1 (on2)";
+static const char kServerVersion[] = "deburn3-lobby 1 (on6)";
 
 // ---- logging -----------------------------------------------------------------------------------------------------
 
@@ -123,6 +129,11 @@ struct Config
     int resumeGames = 0;                // on5: 1 = a player signing in again after the race gets its game back
                                         // ('+who' G); 0 = it leaves the game, as the game itself expects (the
                                         // results lead to SELECT GAMERTAG with the session torn down)
+    // on6 (pc-port-online.md "NAT traversal (on6)"): STUN (and TURN) on UDP for the clients' ICE agents
+    int stunPort = -1;                  // -1 = the TCP port's number, 0 = no STUN / TURN
+    int turn = 0;                       // 1 = relay through this server (TURN) for peers with no direct path
+    std::string turnPorts;              // "A-B": the relay ports (default: any)
+    int turnQuota = 8;                  // TURN allocations per signed-in player (one per peer it relays to)
 };
 
 static bool set_option(Config &c, const std::string &key0, const std::string &value)
@@ -145,6 +156,10 @@ static bool set_option(Config &c, const std::string &key0, const std::string &va
     if (key == "virtual_addrs") return num(c.virtualAddrs);
     if (key == "away_timeout") return num(c.awayTimeout);
     if (key == "resume_games") return num(c.resumeGames);
+    if (key == "stun_port") return num(c.stunPort);
+    if (key == "turn") return num(c.turn);
+    if (key == "turn_ports") { c.turnPorts = value; return true; }
+    if (key == "turn_quota") return num(c.turnQuota);
     return false;
 }
 
@@ -194,6 +209,12 @@ static void usage()
         "  --virtual-addrs 0|1  a virtual address per player in the game's records, real address and race port\n"
         "                       beside it (default 1: any number of players on one address; 0 = one per address)\n"
         "  --away-timeout S     keep a started game whose players are all away racing S seconds (default 900)\n"
+        "  --stun-port N        UDP port of the STUN / TURN server for NAT traversal (default: the TCP port's\n"
+        "                       number; 0 = none: clients then use host candidates only)\n"
+        "  --turn 0|1           relay race traffic for peers with no direct path (TURN; default 0: every\n"
+        "                       relayed datagram passes through this server, which costs its bandwidth)\n"
+        "  --turn-ports A-B     UDP ports for the relayed addresses (default: any free port)\n"
+        "  --turn-quota N       relay allocations per signed-in player (default 8)\n"
         "The config file holds the same keys as KEY = VALUE lines (dashes or underscores).\n",
         kServerVersion);
 }
@@ -250,7 +271,8 @@ struct Game
     std::chrono::steady_clock::time_point allAwaySince;
 };
 
-enum class ConnKind { Unknown, Redirector, Lobby };
+// Signal (on6): deburn3's own NAT signalling connection ('dbnh' first), opened by port code beside the EA client's
+enum class ConnKind { Unknown, Redirector, Lobby, Signal };
 
 struct Session
 {
@@ -273,6 +295,7 @@ struct Session
     bool keptAway = false;              // on3: its connection closed while its game was started: kept in the game
     int room = 0;
     int game = 0;
+    int natUser = 0;                    // on6: a signalling connection's player (user ident, from its 'dbnh' TOKEN)
     bool selRooms = true, selUsers = true, selGames = true, selStats = true, selMesgs = true;
 };
 
@@ -342,7 +365,59 @@ public:
         logf(LOG_INFO, "%s listening on %s:%d (tag %s, %d rooms, max %d sessions / %d games / %d players)",
              kServerVersion, m_cfg.bind.c_str(), m_port, m_cfg.tag.empty() ? "off" : m_cfg.tag.c_str(),
              (int)m_rooms.size(), m_cfg.maxSessions, m_cfg.maxGames, m_cfg.maxPlayers);
+        start_stun();
         return true;
+    }
+
+    ~Server()
+    {
+#ifdef DEBURN_LOBBY_JUICE
+        if (m_juice) juice_server_destroy(m_juice);
+#endif
+    }
+
+    // on6: the STUN / TURN server (libjuice's juice_server, its own thread) on UDP --stun-port (default the TCP
+    // port's number, so one port number serves the lobby, STUN and TURN). TURN needs credentials at creation: an
+    // internal random one; each signed-in player gets its own temporary credentials in the 'dbnh' reply.
+    void start_stun()
+    {
+#ifdef DEBURN_LOBBY_JUICE
+        if (m_cfg.stunPort == 0) { logf(LOG_INFO, "STUN / TURN off (--stun-port 0)"); return; }
+        juice_set_log_level(g_logLevel >= LOG_DEBUG ? JUICE_LOG_LEVEL_INFO : JUICE_LOG_LEVEL_WARN);
+        std::string pass = random_hex(16);
+        juice_server_credentials_t cred{};
+        cred.username = "deburn3-internal";
+        cred.password = pass.c_str();
+        cred.allocations_quota = 1;
+        juice_server_config_t sc{};
+        sc.credentials = m_cfg.turn ? &cred : nullptr;
+        sc.credentials_count = m_cfg.turn ? 1 : 0;
+        sc.max_allocations = std::max(8, m_cfg.maxSessions * std::max(1, m_cfg.turnQuota));
+        sc.max_peers = 16;
+        sc.bind_address = m_cfg.bind == "0.0.0.0" ? nullptr : m_cfg.bind.c_str();
+        sc.external_address = m_cfg.publicAddr.empty() ? nullptr : m_cfg.publicAddr.c_str();
+        sc.realm = "deburn3";
+        size_t dash = m_cfg.turnPorts.find('-');
+        int a = std::atoi(m_cfg.turnPorts.c_str());
+        int b = dash == std::string::npos ? 0 : std::atoi(m_cfg.turnPorts.c_str() + dash + 1);
+        if (a > 0 && b >= a && b <= 0xFFFF) {
+            sc.relay_port_range_begin = (uint16_t)a;
+            sc.relay_port_range_end = (uint16_t)b;
+        }
+        sc.port = (uint16_t)(m_cfg.stunPort < 0 ? m_port : m_cfg.stunPort);
+        m_juice = juice_server_create(&sc);
+        if (!m_juice && m_cfg.stunPort < 0) {
+            logf(LOG_WARN, "UDP port %d is taken: STUN / TURN on a free port", (int)sc.port);
+            sc.port = 0;
+            m_juice = juice_server_create(&sc);
+        }
+        if (!m_juice) { logf(LOG_ERROR, "STUN / TURN server did not start: clients use host candidates only"); return; }
+        m_stunPort = juice_server_get_port(m_juice);
+        logf(LOG_INFO, "STUN%s on UDP port %d", m_cfg.turn ? " and TURN relay" : " (TURN relay off: --turn 1)",
+             m_stunPort);
+#else
+        logf(LOG_INFO, "built without libjuice: no STUN / TURN (NAT signalling only)");
+#endif
     }
 
     void run(volatile std::sig_atomic_t *stop)
@@ -491,7 +566,7 @@ private:
             Session &s = *kv.second;
             if (m_dead.count(s.id)) continue;
             auto idle = std::chrono::duration_cast<std::chrono::seconds>(now - s.lastRx).count();
-            int limit = s.kind == ConnKind::Lobby ? m_cfg.idleTimeout : 30;
+            int limit = s.kind == ConnKind::Lobby || s.kind == ConnKind::Signal ? m_cfg.idleTimeout : 30;
             if (idle > limit) { drop(s, "idle timeout"); continue; }
             if (s.kind == ConnKind::Lobby && !s.closing &&
                 std::chrono::duration_cast<std::chrono::seconds>(now - s.lastPing).count() >= m_cfg.pingInterval) {
@@ -890,6 +965,17 @@ private:
         if (k == fourcc("@tic")) { s.kind = ConnKind::Redirector; return; }   // "RC4+MD5-V2": no ticket = plain
         if (k == fourcc("@dir")) { on_dir(s, p, rec); return; }
         if (k == fourcc("~png")) return;                                       // the client's echo of our ping
+        // on6: deburn3's NAT signalling connection (port code beside the EA client; never on a lobby connection)
+        if (k == fourcc("dbnh") && s.kind != ConnKind::Lobby && s.kind != ConnKind::Redirector) {
+            on_nat_hello(s, p, rec);
+            return;
+        }
+        if (s.kind == ConnKind::Signal) {
+            if (k == fourcc("dbsg")) on_nat_signal(s, p, rec);
+            else if (k == fourcc("dbnh")) on_nat_hello(s, p, rec);   // signed in again: a new token
+            // 'dbpg': the client's keep-alive, nothing to answer
+            return;
+        }
 
         if (s.kind != ConnKind::Lobby) {
             s.kind = ConnKind::Lobby;
@@ -1148,6 +1234,8 @@ private:
              tagfield::addr_text(s.peerAddr).c_str(), s.udpPort);
         Record r;
         r.str("NAME", name).addr("ADDR", s.peerAddr).str("PERSONAS", name);
+        // on6: the token of the player's NAT signalling connection (port/online/nat.cpp; the SDK ignores the field)
+        r.raw("DBNAT", nat_token(s.user));
         add_tag(r);
         reply(s, p, r);
     }
@@ -1434,6 +1522,100 @@ private:
         reply(s, p, Record().str("PERS", u->name).num("G", u->game).num("RI", u->room).str("RM", r ? r->name : ""));
     }
 
+    // ---- on6: NAT traversal signalling (pc-port-online.md "NAT traversal (on6)") ----------------------------------
+    //
+    // deburn3's port code (port/online/nat.cpp) opens a second TCP connection to this port, beside the EA client's
+    // lobby connection, and never touches the client's: its first packet is 'dbnh' with the TOKEN the 'auth' reply
+    // handed out (DBNAT). The connection then carries 'dbsg' records between players, addressed by the virtual
+    // address the game knows each player by (game_addr): TO on the way in, FROM on the way out, T (offer / answer /
+    // cand / done), SID (the ICE session) and D (the SDP text in hex) forwarded as they are. It outlives the lobby
+    // connection, which the game closes when the race starts.
+
+    std::string random_hex(int bytes)
+    {
+        static const char hex[] = "0123456789abcdef";
+        std::uniform_int_distribution<int> d(0, 255);
+        std::string out;
+        for (int i = 0; i < bytes; ++i) {
+            int b = d(m_rng);
+            out.push_back(hex[b >> 4]);
+            out.push_back(hex[b & 15]);
+        }
+        return out;
+    }
+
+    // the token a signed-in player's NAT connection presents ('auth' reply DBNAT)
+    std::string nat_token(int user)
+    {
+        std::string tok = random_hex(12);
+        m_natTokens[tok] = user;
+        m_natTokenOrder.push_back(tok);
+        while (m_natTokenOrder.size() > 4096) {
+            m_natTokens.erase(m_natTokenOrder.front());
+            m_natTokenOrder.erase(m_natTokenOrder.begin());
+        }
+        return tok;
+    }
+
+    std::string user_name(int user)
+    {
+        Session *u = user_session(user);
+        return u ? u->name : "user " + std::to_string(user);
+    }
+
+    void on_nat_hello(Session &s, const aries::Packet &p, const char *rec)
+    {
+        auto it = m_natTokens.find(tagfield::get_string(rec, "TOKEN"));
+        if (it == m_natTokens.end()) {
+            logf(LOG_INFO, "#%d NAT channel refused: unknown token", s.id);
+            fail(s, p, "auth");
+            return;
+        }
+        s.kind = ConnKind::Signal;
+        s.natUser = it->second;
+        s.name = user_name(s.natUser);
+        Record r;
+        r.addr("ADDR", game_addr(s.natUser, s.peerAddr)).num("STUN", m_stunPort).num("TURN", 0);
+#ifdef DEBURN_LOBBY_JUICE
+        if (m_juice && m_cfg.turn) {
+            std::string user = "u" + std::to_string(s.natUser) + "-" + random_hex(4), pass = random_hex(12);
+            juice_server_credentials_t cred{};
+            cred.username = user.c_str();
+            cred.password = pass.c_str();
+            cred.allocations_quota = std::max(1, m_cfg.turnQuota);
+            if (juice_server_add_credentials(m_juice, &cred, 12ul * 3600 * 1000) == 0)
+                r.num("TURN", 1).str("TURNUSER", user).str("TURNPASS", pass);
+        }
+#endif
+        logf(LOG_INFO, "#%d NAT channel of %s (%s, real %s)", s.id, s.name.c_str(),
+             tagfield::addr_text(game_addr(s.natUser, s.peerAddr)).c_str(), tagfield::addr_text(s.peerAddr).c_str());
+        reply(s, p, r);
+    }
+
+    void on_nat_signal(Session &s, const aries::Packet &p, const char *rec)
+    {
+        if (s.kind != ConnKind::Signal || !s.natUser) { fail(s, p, "auth"); return; }
+        uint32_t to = tagfield::get_address(rec, "TO", 0);
+        Session *t = nullptr;
+        for (auto &kv : m_sessions) {
+            Session &o = *kv.second;
+            if (o.kind == ConnKind::Signal && o.natUser && !m_dead.count(o.id) && !o.closing &&
+                game_addr(o.natUser, o.peerAddr) == to)
+                t = &o;   // the newest connection wins (map order = session id)
+        }
+        Record r;
+        if (!t) {
+            r.addr("TO", to).raw("SID", tagfield::get_string(rec, "SID"));
+            send(s, p.kind, fourcc("nopr"), r);
+            return;
+        }
+        r.addr("FROM", game_addr(s.natUser, s.peerAddr)).raw("T", tagfield::get_string(rec, "T"))
+            .raw("SID", tagfield::get_string(rec, "SID")).raw("D", tagfield::get_string(rec, "D"));
+        logf(LOG_DEBUG, "#%d NAT %s %s -> %s", s.id, tagfield::get_string(rec, "T").c_str(), s.name.c_str(),
+             t->name.c_str());
+        send(*t, p.kind, 0, r);
+    }
+
     Config m_cfg;
     std::mt19937 m_rng;
     std::string m_tagName, m_tagValue;
@@ -1447,6 +1629,13 @@ private:
     std::map<int, Game> m_games;
     std::map<uint64_t, std::string> m_recentNames;   // on5: instance (address, race port) -> its last name
     int m_nextSession = 0, m_nextUser = 0, m_nextGame = 0;
+    // on6: NAT traversal
+    std::map<std::string, int> m_natTokens;            // 'auth' reply DBNAT -> user ident
+    std::vector<std::string> m_natTokenOrder;          // oldest first (at most 4096 kept)
+    int m_stunPort = 0;                                // the STUN / TURN UDP port (0 = none)
+#ifdef DEBURN_LOBBY_JUICE
+    juice_server_t *m_juice = nullptr;
+#endif
 };
 
 static volatile std::sig_atomic_t g_stop = 0;

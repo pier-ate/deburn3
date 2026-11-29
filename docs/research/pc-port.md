@@ -458,6 +458,14 @@ offer the corresponding source (the unmodified FFmpeg tarball + `port/audio/ffmp
 not modified; only `CONFIG_GPL 0` code is compiled (no GPL or nonfree parts). Keep it in its own DLL: linking it
 into the exe statically would oblige us to ship relinkable objects.
 
+**libjuice (on6, MPL 2.0).** `juice.dll` (online NAT traversal, pc-port-online.md "NAT traversal (on6)") is libjuice
+v1.7.5, compiled unmodified from the pinned tag archive by `tools/portdeps.py build_juice()`; the lobby server
+deburn3-lobby compiles the same files in statically. MPL 2.0 is file-level copyleft, so our own code is not
+affected either way. When the port or the server is distributed: ship the MPL text (build/port/deps/juice/
+LICENSE.libjuice.txt, copied from the release) with a notice that juice.dll / deburn3-lobby contain libjuice
+(Copyright (c) Paul-Louis Ageneau, MPL 2.0), and say where its source is (github.com/paullouisageneau/libjuice tag
+v1.7.5, unmodified). The plan's "LGPL-2.1" for libjuice was wrong: it is MPL 2.0 since v1.0.
+
 **Verified against the Windows decoder** (standalone, build/agent_port7: `wmacmp.exe` decodes one ASF entry with
 both and writes two WAVs, `wavcmp.py` compares): `_EATrax0.xwb` entry 0 (207.35 s): 9,144,320 frames from both,
 offset 0, max difference 1 LSB on 99.99% of frames, RMS difference 0.071 LSB (signal RMS 9,020 LSB: 102 dB SNR); the

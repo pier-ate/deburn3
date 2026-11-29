@@ -10,7 +10,10 @@
 #define bind PortNetBind
 #define sendto PortNetSendTo
 #define recvfrom PortNetRecvFrom
+// on6: RecvFrom's select also sees the datagrams that came over ICE (port/online/nat.cpp)
+#define select PortNetSelect
 #include PORT_ORIGINAL_TU
 #undef bind
 #undef sendto
 #undef recvfrom
+#undef select

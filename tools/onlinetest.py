@@ -21,6 +21,10 @@ each but the last the finishes are forced, A on RESULTS leads back to SELECT GAM
 host creates the game again and the others join it), --profile-names (no B3_ONLINE_NAME: the profile's name BURNOUT,
 the server names them BURNOUT, BURNOUT2, ...; milestone `names`), --server-arg (extra deburn3-lobby arguments).
 
+on6: --nat auto|off|relay ($B3_ONLINE_NAT, default auto; milestone `nat` for auto / relay: every peer connected over
+ICE and >= 100 race datagrams received over it; relay starts the server with --turn 1, binds each instance's agents
+to its own loopback address 127.0.0.11, .12, ... and wants relay candidates in every selected pair).
+
 usage: python tools/onlinetest.py [--exe build/port/deburn3_online.exe] [--out build/onlinetest/<stamp>]
                                   [--race-seconds 30] [--timeout S] [--players 2] [--races 1] [--profile-names]
 Outputs: <out>/lobby.log (the server's debug log), <out>/a/ and <out>/b/ (err.log with the state / event / online
@@ -240,7 +244,18 @@ def check(log, name, race_seconds, races=1, players=2):
     m = {}
     m["signin"] = "deburn3: online: signed in" in log
     m["peer"] = re.search(r"deburn3: online: peer '[^']*' at [\d.]+: its race port \d+ is UDP \d+", log) is not None
-    m["udp_rx"] = "deburn3: online: udp received" in log
+    m["udp_rx"] = "deburn3: online: udp received" in log or "deburn3: online: nat: received" in log
+    # on6: ICE per peer (port/online/nat.cpp): the peers whose ICE connection came up, with the selected candidates'
+    # types, and how many race datagrams came in over ICE
+    ice = {}
+    for name_, local, remote in re.findall(r"deburn3: online: nat: peer '[^']*' \(([\d.]+)\) (?:connected|completed) "
+                                            r"over ICE: local (.*?) / remote (.*)", log):
+        lt = re.search(r" typ (\w+)", local)
+        rt = re.search(r" typ (\w+)", remote)
+        ice[name_] = f"{lt.group(1) if lt else '?'}/{rt.group(1) if rt else '?'}"
+    m["ice_peers"] = ice
+    rx = re.findall(r"deburn3: online: nat: received (\d+) datagrams over ICE", log)
+    m["ice_rx"] = max(int(x) for x in rx) if rx else 0
     pk = re.findall(r"script peek 005729A8/4 = \w+ \((\d+)", log, re.I)
     m["players"] = any(int(x) >= players for x in pk) or mark(log, "players") is not None
     clocks = []
@@ -282,6 +297,11 @@ def main():
                          "the server must name them BURNOUT, BURNOUT2, ...")
     ap.add_argument("--server-arg", action="append", default=[], metavar="ARG",
                     help="an extra deburn3-lobby argument (repeat: --server-arg=--resume-games --server-arg=0)")
+    ap.add_argument("--nat", choices=("auto", "off", "relay"), default="auto",
+                    help="(on6) $B3_ONLINE_NAT of every instance: auto = ICE per peer (milestone `nat`: every peer "
+                         "connected over ICE, race datagrams received over it), off = on5's plain sockets, relay = "
+                         "relay candidates only through the server's TURN (started with --turn 1; milestone `nat` "
+                         "also wants relay candidates selected)")
     ap.add_argument("--script-a", help="replace A's script (a file)")
     ap.add_argument("--script-b", help="replace the joiners' script (a file)")
     ap.add_argument("--start", default=None, help="A's start lines (\\n-separated) after B joined")
@@ -355,17 +375,22 @@ def main():
     lobby_log = os.path.join(out, "lobby.log")
     srv_out = open(lobby_log, "wb")
     server = subprocess.Popen([SERVER, "--bind", "127.0.0.1", "--port", str(port), "--log-level", "debug"]
-                              + a.server_arg, stdout=srv_out, stderr=subprocess.STDOUT)
+                              + (["--turn", "1"] if a.nat == "relay" else []) + a.server_arg,
+                              stdout=srv_out, stderr=subprocess.STDOUT)
     print(f"onlinetest: server on 127.0.0.1:{port} (pid {server.pid}), runs in {out}")
     ofs = [int(x) for x in a.port_offsets.split(",")] if a.port_offsets else [40000 + 10 * i for i in range(n)]
     if len(ofs) < n:
         raise SystemExit(f"onlinetest: --port-offsets needs {n} values")
     common = {"B3_LOBBY": f"127.0.0.1:{port}", "B3_AUDIO": "null", "B3_FRAMES": str(200000 * a.races),
-              "B3_ONLINE_NETLOG": str(a.netlog)}
+              "B3_ONLINE_NETLOG": str(a.netlog), "B3_ONLINE_NAT": a.nat}
     common.update(kv.split("=", 1) for kv in a.env)
     insts = []
     for i in range(n):
         env = dict(common, B3_ONLINE_PORTOFS=str(ofs[i]))
+        if a.nat == "relay":
+            # on6: each instance's ICE agents on a loopback address of their own: the TURN server's permissions
+            # are per IP address, so on one PC only distinct addresses keep the direct path closed
+            env["B3_ONLINE_NAT_BIND"] = f"127.0.0.{11 + i}"
         if not a.profile_names:
             env["B3_ONLINE_NAME"] = NAMES[i]
         tag = chr(ord("a") + i)
@@ -419,6 +444,14 @@ def main():
         "race": all(m["raced"] for m in ms),
         "clean": all(m["no_trap"] and m["done"] for m in ms) and all(st == "PASS" for st in status),
     }
+    if a.nat != "off":
+        # on6: every instance's ICE came up with each other player and carried race datagrams (>= 100 received);
+        # nat = relay: through the TURN relay on at least one side of every pair
+        def ice_ok(m):
+            if len(m["ice_peers"]) < n - 1 or m["ice_rx"] < 100:
+                return False
+            return a.nat != "relay" or all("relay" in t for t in m["ice_peers"].values())
+        milestones["nat"] = all(ice_ok(m) for m in ms)
     if a.profile_names:
         # each instance's CLobbyClient took the server's name (port/src/eaonline/lobbyapi.cpp PortLobbySignedIn)
         milestones["names"] = sorted(m["lobby_name"] for m in ms) == sorted(want)

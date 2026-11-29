@@ -13,6 +13,7 @@
 //   name = gamertag       $B3_ONLINE_NAME    an override of the signed-in name (no accounts; 15 characters at most).
 //                                            Empty (the default): the profile's name (on5, PortOnlineName)
 //   port_offset = N       $B3_ONLINE_PORTOFS added to the game's UDP ports (1000; default 40000 -> 41000)
+//   nat = auto|off|relay  $B3_ONLINE_NAT     NAT traversal of the race traffic with libjuice (on6; default auto)
 struct PortOnlineConfig {
     bool enabled;            // a server is configured and its address resolved
     char host[128];          // as configured
@@ -21,6 +22,10 @@ struct PortOnlineConfig {
     char name[16];           // the gamertag override ("" = the profile's name)
     int portOffset;          // added to every UDP port the game binds / sends to
     uint32_t localIp;        // IPv4 host order of the interface that reaches the server (127.0.0.1 for a local one)
+    // on6: `nat = auto|off|relay` ($B3_ONLINE_NAT): NAT traversal of the race datagrams (port/online/nat.cpp).
+    // 1 auto (default): ICE per peer, the plain socket until it connects; 0 off: on5's plain sockets only;
+    // 2 relay: relay candidates only and no plain path (tests: the race must pass through the server's TURN relay)
+    int nat;
 };
 
 const PortOnlineConfig &PortOnlineGet();
@@ -62,4 +67,19 @@ int PortNetLocalPort(void);
 // a peer's IPv4 as the game knows it (host order; since on5 a virtual address from the server), its real address
 // (0 = the same) and its wire UDP port, from the lobby's records (port 0 = forget the address)
 void PortNetSetPeer(uint32_t ipHost, uint32_t realIpHost, int udpPort, const char *name);
+// on6: CXNetLink::RecvFrom's select on the race socket (port/src/cg1/online/C_vt_003AC7CC.cpp): also readable when
+// a datagram that came over ICE is queued
+int PortNetSelect(int n, void *readfds, void *writefds, void *exceptfds, const void *timeout);
+
+// on6: NAT traversal (port/online/nat.cpp; pc-port-online.md "NAT traversal (on6)"). The lobby server's 'auth'
+// reply carries DBNAT, the token of our NAT signalling connection (port/src/eaonline/lobbyapi.cpp).
+#define PORT_LOBBY_NATFIELD "DBNAT"
+void PortNatSignedIn(const char *token);
+void PortNatPeer(uint32_t vipHost, const char *name);     // a remote player (its virtual address)
+void PortNatForget(uint32_t vipHost);
+// 1 = sent over the peer's ICE connection; 0 = not connected: use the plain socket; -1 = drop (nat = relay)
+int PortNatSend(uint32_t vipHost, const char *buf, int len);
+int PortNatPending(void);
+// a datagram that came over ICE: its size and sender (virtual address), -1 = none
+int PortNatRecv(char *buf, int len, uint32_t *vipHost);
 }

@@ -159,6 +159,10 @@ void LoadConfig()
     c.portOffset = v[0] ? atoi(v) : 40000;
     if (c.portOffset < 0 || c.portOffset > 64000)
         c.portOffset = 40000;
+    // on6: NAT traversal (port/online/nat.cpp)
+    Setting("nat", "B3_ONLINE_NAT", v, sizeof v);
+    Trim(v);
+    c.nat = !NoCaseCmp(v, "off", 4) || !NoCaseCmp(v, "0", 2) ? 0 : !NoCaseCmp(v, "relay", 6) ? 2 : 1;
     Setting("server", "B3_LOBBY", v, sizeof v);
     c.serverPort = 0x5532;
     char *colon = strrchr(v, ':');
@@ -188,9 +192,10 @@ void LoadConfig()
     c.localIp = LocalAddressFor(c.serverIp);
     c.enabled = true;
     fprintf(stderr, "deburn3: online: lobby server %s = %u.%u.%u.%u:%d, local address %u.%u.%u.%u, user '%s', "
-                    "UDP port offset %d\n", c.host, c.serverIp >> 24, (c.serverIp >> 16) & 255,
+                    "UDP port offset %d, nat %s\n", c.host, c.serverIp >> 24, (c.serverIp >> 16) & 255,
             (c.serverIp >> 8) & 255, c.serverIp & 255, c.serverPort, c.localIp >> 24, (c.localIp >> 16) & 255,
-            (c.localIp >> 8) & 255, c.localIp & 255, c.name[0] ? c.name : "(the profile's name)", c.portOffset);
+            (c.localIp >> 8) & 255, c.localIp & 255, c.name[0] ? c.name : "(the profile's name)", c.portOffset,
+            c.nat == 0 ? "off" : c.nat == 2 ? "relay" : "auto");
 }
 
 // on5: a profile name character (UTF-16) in the gamertag character set: ASCII letters and digits as they are, a
@@ -716,6 +721,21 @@ PeerPort *FindPeerByWire(uint32_t realIp, int port)
 
 int PortNetLocalPort(void) { return PORT_GAME_UDP_PORT + PortOnlineGet().portOffset; }
 
+static uintptr_t s_raceSock = (uintptr_t)~(uintptr_t)0;   // the game's race socket (PortNetBind)
+
+// on6: CXNetLink::RecvFrom 0x1B6310 polls its socket with select() before recvfrom: a datagram that came over a
+// peer's ICE connection (port/online/nat.cpp) makes the race socket readable too
+int PortNetSelect(int n, void *readfds, void *writefds, void *exceptfds, const void *timeout)
+{
+    fd_set *rd = (fd_set *)readfds;
+    if (rd && PortNatPending() && FD_ISSET(s_raceSock, rd) && !writefds && !exceptfds) {
+        FD_ZERO(rd);
+        FD_SET(s_raceSock, rd);
+        return 1;
+    }
+    return select(n, rd, (fd_set *)writefds, (fd_set *)exceptfds, (const timeval *)timeout);
+}
+
 // $B3_ONLINE_NETLOG=1: changes of the session's reliable out queue and of each player's type 9 message, logged as
 // they are seen around the socket calls (on3's diagnostics)
 extern "C" void PortOnlineFrame(void);
@@ -978,10 +998,13 @@ void PortNetSetPeer(uint32_t ip, uint32_t realIp, int port, const char *name)
     PeerPort *p = FindPeer(ip);
     if (port <= 0 || port > 0xFFFF) {
         if (p) {
+            PortNatForget(p->ip);
             *p = s_peers[--s_numPeers];
         }
         return;
     }
+    // on6: every remote player gets an ICE agent (port/online/nat.cpp; nothing when nat = off)
+    PortNatPeer(ip, name);
     if (!realIp)
         realIp = ip;
     if (p && p->port == port && p->realIp == realIp && !strncmp(p->name, name ? name : "", sizeof p->name - 1))
@@ -990,6 +1013,8 @@ void PortNetSetPeer(uint32_t ip, uint32_t realIp, int port, const char *name)
         // a slot whose wire address another virtual address had (a player who left and came back under a new
         // ident) is taken over
         p = FindPeerByWire(realIp, port);
+        if (p && p->ip != ip)
+            PortNatForget(p->ip);
         if (!p) {
             if (s_numPeers == 16)
                 return;
@@ -1019,6 +1044,7 @@ int PortNetBind(uintptr_t s, const void *addr, int len)
     if (!PortOnlineGet().enabled)
         a.sin_port = 0;
     int r = bind(s, (sockaddr *)&a, sizeof a);
+    s_raceSock = s;
     if (!PortOnlineGet().enabled)
         fprintf(stderr, "deburn3: online: game UDP socket on a free port (no server)%s\n", r < 0 ? ": bind FAILED" : "");
     else
@@ -1033,6 +1059,15 @@ int PortNetSendTo(uintptr_t s, const char *buf, int len, int flags, const void *
     memcpy(&a, to, sizeof a < (size_t)tolen ? sizeof a : (size_t)tolen);
     NetWatch();
     PeerPort *p = ntohs(a.sin_port) == PORT_GAME_UDP_PORT ? FindPeer(ntohl(a.sin_addr.s_addr)) : 0;
+    // on6: over the peer's ICE connection once it is up (port/online/nat.cpp); nat = relay drops the datagram
+    // until then (the game's own reliability sends it again)
+    if (p) {
+        int via = PortNatSend(p->ip, buf, len);
+        if (via != 0) {
+            NetLog(0, buf, len);
+            return len;
+        }
+    }
     a.sin_port = p ? htons((unsigned short)p->port) : OffsetPort(a.sin_port, 1);
     if (p)
         a.sin_addr.s_addr = htonl(p->realIp);
@@ -1057,6 +1092,22 @@ int PortNetRecvFrom(uintptr_t s, char *buf, int len, int flags, void *from, int 
 {
     socklen_type l = fromlen ? (socklen_type)*fromlen : 0;
     NetWatch();
+    // on6: a datagram that came over a peer's ICE connection first (port/online/nat.cpp)
+    uint32_t vip;
+    int nr = PortNatRecv(buf, len, &vip);
+    if (nr >= 0) {
+        if (from && fromlen && *fromlen >= (int)sizeof(sockaddr_in)) {
+            sockaddr_in *f = (sockaddr_in *)from;
+            memset(f, 0, sizeof *f);
+            f->sin_family = AF_INET;
+            f->sin_port = htons(PORT_GAME_UDP_PORT);
+            f->sin_addr.s_addr = htonl(vip);
+            *fromlen = sizeof(sockaddr_in);
+        }
+        if (nr > 0)
+            NetLog(1, buf, nr);
+        return nr;
+    }
     int r = recvfrom(s, buf, len, flags, (sockaddr *)from, fromlen ? &l : 0);
     if (fromlen)
         *fromlen = (int)l;

@@ -95,6 +95,11 @@ static void PortLobbyPeers(const char *pRecord)
 static void PortLobbySignedIn(const char *pRecord)
 {
     char aName[16];
+    // on6: the token of our NAT signalling connection (port/online/nat.cpp)
+    char aToken[64];
+    TagFieldGetString(TagFieldFind(pRecord, PORT_LOBBY_NATFIELD), aToken, sizeof(aToken), "");
+    if (aToken[0] != 0)
+        PortNatSignedIn(aToken);
     TagFieldGetString(TagFieldFind(pRecord, "NAME"), aName, sizeof(aName), "");
     if (aName[0] == 0 || strcmp(aName, PortOnlineLobbyName()) == 0)
         return;

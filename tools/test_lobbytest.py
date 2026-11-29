@@ -116,6 +116,84 @@ class Scenario(unittest.TestCase):
         finally:
             lt.stop_server(proc)
 
+    def test_nat_channel(self):
+        # on6 (pc-port-online.md "NAT traversal (on6)"): the 'auth' reply's DBNAT token opens a signalling connection
+        # ('dbnh'), 'dbsg' records go between players by virtual address, and the server answers STUN on UDP
+        import socket
+        import struct
+        import time
+        log = os.path.join(lt.ROOT, "build", "lobbyserver", "test_server_nat.log")
+        proc, port, _ = lt.start_server(log_path=log, extra=["--turn", "1"])
+        a = lt.Player("Alpha", "127.0.0.1", port)
+        b = lt.Player("Bravo", "127.0.0.1", port)
+        socks = []
+
+        def channel(token):
+            s = socket.create_connection(("127.0.0.1", port), timeout=5)
+            socks.append(s)
+            s.sendall(lt.pack(lt.fourcc("dbnh"), 0, "TOKEN=%s\n" % token))
+            return s
+
+        def read(s, timeout=5.0):
+            buf, end = b"", time.time() + timeout
+            s.settimeout(0.2)
+            while time.time() < end:
+                try:
+                    data = s.recv(65536)
+                except socket.timeout:
+                    continue
+                if not data:
+                    break
+                buf += data
+                pkts, rest = lt.unpack(buf)
+                if pkts:
+                    return pkts[0]
+            raise AssertionError("no packet")
+
+        try:
+            for p in (a, b):
+                self.assertIsNone(p.login())
+                self.assertTrue(lt.tf_has(p.auth_rec, "DBNAT"))
+            sa, sb = channel(lt.tf_get(a.auth_rec, "DBNAT")), channel(lt.tf_get(b.auth_rec, "DBNAT"))
+            ka, ta, ra = read(sa)
+            kb, tb, rb = read(sb)
+            self.assertEqual((lt.fourcc_text(ka), ta, lt.fourcc_text(kb), tb), ("dbnh", 0, "dbnh", 0))
+            va, vb = lt.tf_get(ra, "ADDR"), lt.tf_get(rb, "ADDR")
+            self.assertEqual(va, lt.addr_text(lt.tf_addr(a.self_rec, "A")))     # the virtual address of '+who'
+            self.assertNotEqual(va, vb)
+            stun = lt.tf_num(ra, "STUN", 0)
+            # an offer from A reaches B with FROM = A's virtual address, D as it was
+            sa.sendall(lt.pack(lt.fourcc("dbsg"), 0, "TO=%s\nT=offer\nSID=7\nD=6869\n" % vb))
+            k, t, r = read(sb)
+            self.assertEqual((lt.fourcc_text(k), t), ("dbsg", 0))
+            self.assertEqual((lt.tf_get(r, "FROM"), lt.tf_get(r, "T"), lt.tf_get(r, "SID"), lt.tf_get(r, "D")),
+                             (va, "offer", "7", "6869"))
+            # nobody at that address: 'nopr'
+            sa.sendall(lt.pack(lt.fourcc("dbsg"), 0, "TO=127.219.9.9\nT=offer\nSID=8\nD=\n"))
+            k, t, r = read(sa)
+            self.assertEqual((lt.fourcc_text(k), lt.fourcc_text(t)), ("dbsg", "nopr"))
+            # an unknown token: 'auth'
+            k, t, r = read(channel("bogus"))
+            self.assertEqual((lt.fourcc_text(k), lt.fourcc_text(t)), ("dbnh", "auth"))
+            if stun:
+                # TURN credentials with --turn 1, and a STUN binding request answered with a success response
+                self.assertEqual(lt.tf_num(ra, "TURN", 0), 1)
+                self.assertTrue(lt.tf_get(ra, "TURNUSER") and lt.tf_get(ra, "TURNPASS"))
+                u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                socks.append(u)
+                u.settimeout(3)
+                tid = os.urandom(12)
+                u.sendto(struct.pack(">HHI", 0x0001, 0, 0x2112A442) + tid, ("127.0.0.1", stun))
+                data, _ = u.recvfrom(2048)
+                self.assertEqual(struct.unpack(">H", data[:2])[0], 0x0101)
+                self.assertEqual(data[8:20], tid)
+        finally:
+            for s in socks:
+                s.close()
+            a.close()
+            b.close()
+            lt.stop_server(proc)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -55,8 +55,9 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
    - Every client record must carry a version tag (build / protocol id). The server rejects any client without
      it, and the client refuses any server without it. This rules out takedawn clients and servers both ways.
    - Default server: none built in. The address comes from settings, plus a local / LAN mode.
-4. **NAT traversal: [libjuice](https://github.com/paullouisageneau/libjuice)**.
-   - LGPL-2.1 C library: ICE with STUN, plus TURN relay through an open TURN server (coturn, BSD).
+4. **NAT traversal: [libjuice](https://github.com/paullouisageneau/libjuice)**. **Done (on6):** "NAT traversal
+   (on6)" below. Correction: libjuice is **MPL 2.0** (since v1.0), not LGPL-2.1.
+   - C library: ICE with STUN, plus TURN relay (on6: our own lobby server's built-in juice_server, not coturn).
    - The lobby carries the ICE candidates between peers.
    - Once connected, the game's UDP datagrams travel over the libjuice connection. `CXNetLink`'s socket calls go
      through the shim, so `src/` is not changed.
@@ -295,8 +296,8 @@ server's default. `--tag NAME=VALUE` changes it, and `--tag ""` switches the che
   30 s) is an XNet / QoS probe in the socket layer (0x2268A0). It is on1's to map. The server does not answer it.
   Without an answer the client has no ping result for its '~png' echo; nothing else depends on it.
 - **Buddies.** The buddy server (BUDDY_SERVER, the BuddyClient 'AUTH' protocol) is not provided.
-- **MADDR, the XNet address.** Not sent: on the PC, ADDR / LADDR are real addresses. NAT traversal comes later
-  (libjuice) and will add candidate fields to the game records.
+- **MADDR, the XNet address.** Not sent: on the PC, ADDR / LADDR are real addresses. NAT traversal (on6) does not add
+  fields to the game records: its candidates go over a signalling connection of its own ("NAT traversal (on6)").
 
 ## Lobby server (on2)
 
@@ -317,6 +318,8 @@ in WSL Ubuntu). tools/portbuild.py already leaves `port/lobbyserver/` out of the
 **Run:** `deburn3-lobby [--config FILE] [--bind 0.0.0.0] [--port 21810] [--public-addr A.B.C.D] [--tag NAME=VALUE]`.
 - on5: `[--virtual-addrs 1] [--away-timeout 900] [--resume-games 0]` ("Online races in a row (on5)", "Any number of
   players on one address (on5)").
+- on6: `[--stun-port N] [--turn 0|1] [--turn-ports A-B] [--turn-quota 8]` ("NAT traversal (on6)", "Running the server
+  on Linux").
 - Limits: `[--max-sessions 64] [--max-games 32] [--max-players 8] [--idle-timeout 120] [--ping-interval 20]`.
 - Rooms: `[--rooms "Room 1,Room 2,Room 3"] [--room-limit 100]`.
 - Logging: `[--log-level error|warn|info|debug]`. Debug logs every packet both ways.
@@ -344,6 +347,9 @@ in WSL Ubuntu). tools/portbuild.py already leaves `port/lobbyserver/` out of the
   a refused join, gsta (`+ses`), glea, gdel and a disconnect. The test client checks the reply order rule above as
   it runs.
 - A host-handoff test and a ping / idle-timeout test.
+- on6: a NAT channel test (`test_nat_channel`): DBNAT in 'auth', 'dbnh' with the virtual address and TURN credentials
+  (`--turn 1`), a 'dbsg' offer forwarded with FROM, 'nopr' for an unknown address, 'auth' for an unknown token, and a
+  STUN binding request answered on the STUN port (9 tests in all).
 
 The C++ codec tests are `python port/lobbyserver/build.py --test` (56 checks). Nothing in these tests leaves
 loopback.
@@ -640,7 +646,8 @@ caller's B3_* variables). Retarget s_wpAddr in port/online/xonline.cpp for anoth
 - **What is missing:**
   - The public UDP port each client is seen at. A STUN-like probe would supply it: the server could answer a UDP
     datagram on its port.
-  - Hole punching, or a relay for symmetric NATs: libjuice's ICE and TURN, the planned next stage (not started).
+  - ~~Hole punching, or a relay for symmetric NATs: libjuice's ICE and TURN.~~ Done by on6 ("NAT traversal
+    (on6)"), together with the public-port probe above (STUN on the lobby server).
   - ~~A peer map keyed by (address, port) or by a per-peer virtual address.~~ Done by on5: every player has the
     virtual address 127.219.x.y from its user ident, so two peers on one public address are told apart.
 - The lobby's TCP connection works across the internet as it is: the client connects out, and the server needs one
@@ -779,3 +786,169 @@ players behind one NAT) were indistinguishable.
 `tools/onlinetest.py --players N` (2-8) runs N instances. Instance i is named NAMES[i] (Alpha, Bravo, Charlie, ...)
 with port offset 40000 + 10 i. A hosts; each joiner starts once the previous one is in the game lobby, and every
 instance waits until the session counts N players.
+
+## NAT traversal (on6)
+
+(on6, 2026-11-29; plan item 4, the user's choice of libjuice.) Two players behind home routers race peer to peer:
+each pair of players opens an ICE connection (libjuice), and the game's race datagrams travel over it. The game's
+netcode, src/ and the EA client are unchanged.
+
+**The library.** libjuice v1.7.5 (github.com/paullouisageneau/libjuice). **Its licence is MPL 2.0**, not LGPL-2.1 as
+the plan said (libjuice changed licence at v1.0; the pinned release's LICENSE and every source header say MPL 2.0).
+MPL is file-level copyleft: the libjuice files must stay available as source (they are the pinned release, unchanged)
+and keep their notices; our own files are not affected. The port still links it as its own DLL, juice.dll, as the
+brief asked.
+- `tools/portdeps.py` pins the tag archive (`libjuice v1.7.5`, sha256 in tools/portdeps.lock) and `build_juice()`
+  compiles its 21 C files with the port's x86 cl into build/port/deps/juice/juice.dll + juice.lib (no Nettle: its
+  built-in SHA / HMAC; ~3 s). tools/portbuild.py links juice.lib with `/DELAYLOAD:juice.dll` and copies the DLL
+  next to the exe, as with b3wma.dll / SDL3.dll. port/online/nat.cpp loads it with LoadLibrary first, so a missing
+  DLL means plain sockets (log `juice.dll did not load`), never a crash.
+- The lobby server compiles the same pinned sources into deburn3-lobby (statically: MPL allows it) for its STUN /
+  TURN side: `port/lobbyserver/build.py` fetches the pin if missing (`portdeps.ensure(names=["libjuice"])`) and
+  builds with cl on Windows, with $CC / cc for the C files and $CXX for the server elsewhere. `--no-juice` builds
+  without it (no STUN / TURN; the signalling channel still works).
+
+### Design
+
+- **Per peer, one libjuice agent** (port/online/nat.cpp), created when the lobby records register the peer
+  (PortNetSetPeer, on5's virtual-address map) and destroyed when it is forgotten or the player signs in again.
+- **The data path.** PortNetSendTo (port/online/xonline.cpp) asks PortNatSend first: if the peer's ICE connection is
+  up (CONNECTED / COMPLETED) the datagram goes over juice_send; otherwise the plain socket as in on5. libjuice's
+  receive callback queues each datagram with the sender's virtual address; PortNetRecvFrom hands queued ones out
+  first, as from `<virtual>:1000`. CXNetLink::RecvFrom 0x1B6310 polls with `select()` before `recvfrom`, so the
+  override port/src/cg1/online/C_vt_003AC7CC.cpp also maps `select` to PortNetSelect, which reports the race socket
+  readable while the queue holds a datagram.
+- **Signalling: a TCP connection of our own to the lobby server**, beside the EA client's, written by port code. The
+  least invasive choice: the decompiled client is not touched, no packet kind is added to its connection (whose reply
+  pairing rules are strict, "Rules the server must keep"), and the connection can outlive the lobby connection, which
+  the game closes when the race starts. Same host and port as the lobby (one port to open on the server).
+  - The server's 'auth' reply carries `DBNAT=<token>` (random, per sign-in); the SDK ignores the field, and
+    port/src/eaonline/lobbyapi.cpp (PortLobbySignedIn) hands it to nat.cpp.
+  - Packets use the Aries framing (12-byte header) with tagged-text payloads, kinds the EA client never sends:
+    - `dbnh TOKEN=<token>` (hello) → reply `dbnh` type 0 with ADDR (our virtual address), STUN (the server's UDP
+      port, 0 = none), TURN (1 = relay offered) and TURNUSER / TURNPASS (temporary credentials for this player, 12 h,
+      `--turn-quota` allocations); type 'auth' = unknown token. A server without the channel (on5's) answers
+      'auth' too: the client then stays on plain sockets.
+    - `dbsg TO=<virtual> T=offer|answer|cand|done SID=<n> D=<SDP in hex>` → forwarded to the player whose NAT
+      connection has that virtual address, with FROM (the sender's virtual address) in place of TO; type 'nopr' back
+      when that player has no NAT connection (yet).
+    - `dbpg`: keep-alive every 20 s (the server drops a silent connection after `--idle-timeout`).
+  - A new sign-in (a new token, after every race) re-sends the hello on the same connection and drops the old peers.
+- **Roles.** The player with the lower virtual address offers (local description, then trickled candidates and
+  'done'); the other answers. An offer not connected within 8 s is made again with a new SID (after 5 tries every
+  30 s; 2 s after a FAILED state); the answerer replaces its agent when a new SID arrives.
+- **STUN and TURN on the lobby server.** deburn3-lobby runs libjuice's juice_server (its own thread) on UDP
+  `--stun-port` (default: the same number as the TCP port, 21810). It always answers STUN binding requests. TURN is
+  **off by default** (`--turn 1` turns it on; `--turn-ports A-B` fixes the relay ports): every relayed datagram passes
+  through the server, which costs its bandwidth. The relayed addresses are `--public-addr` when given (needed on a
+  server behind NAT or with several interfaces), else the server's interface addresses.
+- **Host candidates win on a LAN / one PC.** ICE prefers host pairs; libjuice gathers the machine's interface
+  addresses (never loopback), so two instances on one PC connect over a LAN address.
+- **Threads.** nat.cpp runs one signalling thread (the TCP connection, agent creation and destruction, offers and
+  retries); libjuice runs its own (callbacks). Two locks: one for nat.cpp's tables (never held while calling
+  libjuice), one around every libjuice call outside a callback, so an agent is never destroyed while the game's
+  thread sends through it.
+
+**Settings** (port/README.md):
+
+| Key | Env | Default | Meaning |
+|---|---|---|---|
+| `nat = auto\|off\|relay` | `B3_ONLINE_NAT` | auto | auto: ICE per peer, the plain socket until it connects (and for good if it never does); off: on5's plain sockets only, no agents, no NAT connection; relay: only relay candidates are signalled and the plain path is never used (tests and diagnostics: the race must pass through the server's TURN relay) |
+| | `B3_ONLINE_NATLOG=1` / `2` | off | libjuice's own log at debug / verbose (default: its warnings) |
+
+Server options: `--stun-port N` (0 = no STUN / TURN), `--turn 0|1`, `--turn-ports A-B`, `--turn-quota N`.
+
+**Logs** (err.log, `deburn3: online: nat:` lines):
+- `ICE for the race traffic (nat = auto)`, then `channel up: we are 127.219.0.1, STUN on UDP 21810, TURN relay off`;
+- per peer: `offering ICE to 'Bravo' (127.219.0.2, session 1)` (or `offer from ... answering`), then
+  `peer 'Bravo' (127.219.0.2) connected over ICE: local a=candidate:... typ host / remote a=candidate:... typ host`
+  (the selected pair: `typ host` = direct on a LAN, `srflx` = through the routers' mappings, `relay` = through the
+  server's TURN);
+- `race datagrams to 'Bravo' (127.219.0.2) now go over ICE`, `sent / received N datagrams over ICE`.
+- The server logs `NAT channel of Alpha (127.219.0.1, real ...)`, `STUN on UDP port N`, and with `--log-level debug`
+  every forwarded `NAT offer / answer / cand / done`.
+
+### Results on this PC (on6)
+
+`tools/onlinetest.py` (all on loopback, 1 race of 30 s; runs in build/on6/t1-t6):
+- `--nat auto`: PASS, all seven milestones; selected pairs host/prflx and host/host (the machine's LAN IPv6
+  addresses), the race traffic over ICE from the lobby page on.
+- `--nat auto --players 3`: PASS; all three pairs over ICE (host/host, host/prflx), >= 1000 datagrams received over
+  ICE per instance.
+- `--nat relay`: PASS with relay/relay on both sides (the TURN relay of deburn3-lobby `--turn 1`). The first try,
+  with every agent on the same address, picked srflx/prflx: TURN permissions are per IP address and every instance
+  on one PC has the same one, so the direct path stayed open. Hence onlinetest's per-instance loopback binding
+  (`B3_ONLINE_NAT_BIND`, port-testing.md).
+- `--nat off` and `--nat off --players 3`: PASS, no agent and no NAT line (on5's behaviour).
+- Nothing waits longer: B's script marks joined / players / race1 fall on the same frames (2350-2351 / 2757-2758)
+  with off, auto and relay. In `auto` the plain path carries the first datagrams; in `relay` the game's own
+  retransmissions cover the moment until ICE is up.
+
+### Testing across two machines and routers
+
+What the user can try (automated tests stay on this PC):
+1. Host deburn3-lobby where both players can reach it (a VPS, or one player's PC with TCP + UDP 21810 forwarded on
+   its router). Start it with `--public-addr <its public IPv4>` and, to have a fallback, `--turn 1 --turn-ports
+   49160-49200` (open those UDP ports too).
+2. Each player sets `[online] server = <host>:21810` (nat stays `auto`) and its own name; no `port_offset` change is
+   needed on separate machines.
+3. One creates a game, the other joins and the host presses START.
+4. In each err.log look for: `nat: channel up` (the signalling works; `refused the NAT channel` = an old server),
+   `peer '...' connected over ICE: local ... typ X / remote ... typ Y` (X / Y: `host` = same LAN, `srflx` / `prflx`
+   = hole punched through the routers, `relay` = through the server's TURN), and `race datagrams ... now go over
+   ICE` before the race starts. `ICE failed` repeating with no `connected` line means no path: both routers are
+   symmetric NATs (try `--turn 1` on the server) or a firewall blocks UDP. `B3_ONLINE_NATLOG=1` adds libjuice's own
+   log (candidate gathering, STUN / TURN answers, connectivity checks).
+5. The server log shows each player's `NAT channel of ...` line; with `--log-level debug` the forwarded offers and
+   candidates.
+
+Known limit: a player who loses the ICE path mid-race (state DISCONNECTED) falls back to the plain socket in `auto`
+until a new offer connects; across the internet that plain path usually does not pass, so the game's own timeouts
+decide (host migration, "When the host leaves mid-race").
+
+### Running the server on Linux
+
+The server is portable C++17 plus libjuice's C sources (POSIX sockets and pthreads; nothing Windows-only). On a
+Debian / Ubuntu host:
+
+```sh
+sudo apt install g++ gcc python3            # a C++17 compiler, a C compiler (libjuice), Python 3 for build.py
+git clone <this repository> burnout3 && cd burnout3
+python3 port/lobbyserver/build.py --test    # -> build/lobbyserver/deburn3-lobby; fetches the pinned libjuice
+                                            #    release from GitHub into build/port/deps/libjuice/ (sha256-checked)
+                                            #    on first use; --no-juice builds without STUN / TURN
+build/lobbyserver/deburn3-lobby --public-addr 203.0.113.7 --turn 1 --turn-ports 49160-49200
+```
+
+`$CXX` / `$CC` choose the compilers (default c++ / cc). Built and tested in WSL Ubuntu 24.04 (g++ 13.3) by on6.
+
+**Ports to open** (firewall and, behind a router, port forwards):
+- **TCP 21810**: the Aries lobby (the game's redirector and lobby connection) and deburn3's NAT signalling
+  connection (`--port`).
+- **UDP 21810**: STUN, and TURN when `--turn 1` (`--stun-port`; 0 turns both off).
+- **UDP `--turn-ports` range** (only with `--turn 1`): the relayed addresses, one per relayed player and peer.
+  Without `--turn-ports` they are random high ports, which a firewall would have to allow wholesale.
+- `--public-addr` is needed when the host's own interface address is not the one players reach (NAT, cloud VMs): it
+  is the '@dir' ADDR and the TURN relayed address.
+
+An example systemd unit (`/etc/systemd/system/deburn3-lobby.service`):
+
+```ini
+[Unit]
+Description=deburn3 lobby server (Burnout 3 PC port online play)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=deburn3
+ExecStart=/opt/deburn3/deburn3-lobby --config /etc/deburn3-lobby.conf
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+with `/etc/deburn3-lobby.conf` holding `key = value` lines (`port = 21810`, `public_addr = 203.0.113.7`, `turn = 1`,
+`turn_ports = 49160-49200`, `log_level = info`). Logs go to stdout / stderr (journalctl -u deburn3-lobby).
+

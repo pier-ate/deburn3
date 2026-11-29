@@ -869,6 +869,16 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   - `--server-arg=ARG` (repeatable) passes an extra deburn3-lobby argument, e.g. `--server-arg=--resume-games
     --server-arg=1`.
   - The default `--timeout` grows with the races (+300 s each) and the players (+60 s each).
+- **on6 option `--nat auto|off|relay`** (default auto; pc-port-online.md "NAT traversal (on6)"): `$B3_ONLINE_NAT` of
+  every instance.
+  - auto / relay add the milestone `nat`: each instance logged its ICE connection with every other player (`peer
+    '...' (<virtual>) connected over ICE`) and received at least 100 race datagrams over ICE. The summary's
+    `ice_peers` lists the selected pair's candidate types per peer (local/remote: host/host on one PC).
+  - relay starts the server with `--turn 1`, gives each instance's agents a loopback address of their own
+    (`B3_ONLINE_NAT_BIND=127.0.0.11`, .12, ...: the TURN server's permissions are per IP address, so on one PC only
+    distinct addresses keep the direct path closed; with one shared address the first run picked srflx/prflx), and
+    `nat` also wants `relay` in every selected pair.
+  - `udp_rx` also counts datagrams received over ICE (relay mode receives none on the plain socket).
   - Never run two onlinetests at once: both bind the same UDP ports (41000, 41010, ...), and the second's instances
     fail to bind (`bind FAILED` in err.log).
 

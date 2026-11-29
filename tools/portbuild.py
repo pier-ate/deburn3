@@ -651,6 +651,9 @@ def link_noasm(env, results, compiler, jobs):
     if not portdeps.ensure():
         print("portdeps: dependencies not ready (python tools/portdeps.py)")
         return False
+    if not portdeps.build_juice(env, find_vs()[1]):   # juice.dll (on6): libjuice, port/online/nat.cpp
+        print("portdeps: juice.dll did not build")
+        return False
     items = [(p, "data__" + os.path.splitext(os.path.basename(p))[0])
              for p in sorted(glob.glob(os.path.join(d, "*.cpp")) + glob.glob(os.path.join(d, "*.asm")))]
     extra = compile_many(port_sources(), env, compiler, jobs) + compile_many(items, env, compiler, jobs)
@@ -746,6 +749,9 @@ def main():
         if not portdeps.build_xmv(env, cl, jobs=jobs):   # b3xmv.dll: FFmpeg's WMV2 decoder (port/platform/xmv.cpp)
             print("portdeps: b3xmv.dll did not build")
             return 1
+        if not portdeps.build_juice(env, cl):   # juice.dll (on6): libjuice's ICE / STUN / TURN (port/online/nat.cpp)
+            print("portdeps: juice.dll did not build")
+            return 1
         extra = compile_many(port_sources(), env, compiler, jobs)
         extra += code_table(env, compiler, jobs)
         link(env, results, extra)
@@ -836,7 +842,10 @@ def link(env, results, extra=(), log_name="link.log", report=True):
                         # b3wma.dll (FFmpeg wmav2, LGPL: its own DLL), loaded at the first song
                         "/DELAYLOAD:b3wma.dll",
                         # b3xmv.dll (FFmpeg wmv2 + the XMV reader, LGPL: its own DLL), loaded at the first movie
-                        "/DELAYLOAD:b3xmv.dll"],
+                        "/DELAYLOAD:b3xmv.dll",
+                        # juice.dll (libjuice, MPL 2.0: its own DLL; on6), loaded only for online play with NAT
+                        # traversal on (port/online/nat.cpp checks it with LoadLibrary first)
+                        "/DELAYLOAD:juice.dll"],
                        env=env, capture_output=True, text=True, timeout=600)
     text = r.stdout + r.stderr
     with open(os.path.join(ROOT, "build", "port", log_name), "w") as f:

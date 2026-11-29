@@ -17,6 +17,9 @@ build/port/deps/<name>/. Nothing about the user or the project is sent: a plain 
   port/audio/ffmpeg/ into build/port/deps/b3wma/b3wma.dll + b3wma.lib (LGPL 2.1+, its own DLL); build_xmv()
   compiles its WMV2 video decoder and the libavcodec core (~120 files) with port/audio/ffmpeg/video/ and the XMV
   reader port/audio/ffmpeg/b3xmv.c into build/port/deps/b3xmv/b3xmv.dll + b3xmv.lib (LGPL 2.1+, its own DLL)
+- libjuice: paullouisageneau/libjuice tag archive (on6: ICE / STUN / TURN, MPL 2.0); build_juice() compiles it into
+  build/port/deps/juice/juice.dll + juice.lib (its own DLL, delay-loaded); port/lobbyserver/build.py compiles the
+  same sources into the lobby server's STUN / TURN side
 
 tools/portbuild.py calls ensure() before compiling port/ and uses paths() for include paths, libraries and the
 DLLs it copies next to build/port/deburn3.exe.
@@ -46,6 +49,9 @@ PINS = {
     # source release; only the WMA v2 and WMV2 decoders are compiled from it (build_wma -> b3wma.dll,
     # build_xmv -> b3xmv.dll)
     "ffmpeg": ("8.1.3", "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz"),
+    # on6: ICE / STUN / TURN for online play across NATs (build_juice -> juice.dll, LGPL 2.1: its own DLL; the
+    # lobby server compiles the same sources for its STUN / TURN side, port/lobbyserver/build.py)
+    "libjuice": ("v1.7.5", "https://github.com/paullouisageneau/libjuice/archive/refs/tags/v1.7.5.zip"),
 }
 
 
@@ -126,13 +132,15 @@ def extract(archive, dest):
                 shutil.copyfileobj(src, out)
 
 
-def ensure(update=False, check_only=False, quiet=False):
-    """Fetch, verify and extract every pinned dependency. Returns True if all are ready."""
+def ensure(update=False, check_only=False, quiet=False, names=None):
+    """Fetch, verify and extract every pinned dependency (or only `names`). Returns True if all are ready."""
     lock = read_lock()
     os.makedirs(DEPS, exist_ok=True)
     ok = True
     changed = False
     for name, (version, url) in PINS.items():
+        if names and name not in names:
+            continue
         archive = os.path.join(DEPS, name + "-" + os.path.basename(url))
         dest = os.path.join(DEPS, name)
         stamp = os.path.join(dest, ".portdeps")
@@ -347,16 +355,84 @@ def build_xmv(env, cl, src=None, out=None, quiet=False, jobs=8):
     return True
 
 
+# juice.dll (on6): libjuice, ICE / STUN / TURN for online play across NATs (port/online/nat.cpp;
+# docs/research/pc-port-online.md "NAT traversal (on6)"). Its own sources, compiled with the port's x86 cl into a
+# DLL (MPL 2.0: the files stay as published; a DLL keeps them replaceable), no Nettle (its built-in SHA / HMAC).
+# port/lobbyserver/build.py compiles the same file list into deburn3-lobby for its STUN / TURN side.
+JUICE_SOURCES = [f"src/{n}.c" for n in (
+    "addr", "agent", "crc32", "const_time", "conn", "conn_poll", "conn_thread", "conn_mux", "base64", "hash", "hmac",
+    "ice", "juice", "log", "random", "server", "stun", "timestamp", "tcp", "turn", "udp")]
+JUICE_DEFINES = ["WIN32_LEAN_AND_MEAN", "NOMINMAX", "_CRT_SECURE_NO_WARNINGS", "USE_NETTLE=0", "RELEASE=1"]
+
+
+def build_juice(env, cl, src=None, out=None, quiet=False):
+    """Compile juice.dll (+ import library) from the libjuice sources in `src` (default: the extracted pin) into
+    `out` (default build/port/deps/juice/). Skipped when the stamp is unchanged. Returns True on success."""
+    src = src or os.path.join(DEPS, "libjuice")
+    out = out or os.path.join(DEPS, "juice")
+    flags = ["/nologo", "/c", "/TC", "/O2", "/W0", "/MT", "/GS-", "/diagnostics:classic", "/errorReport:none",
+             "/DJUICE_EXPORTS", *[f"/D{d}" for d in JUICE_DEFINES],
+             f"/I{os.path.join(src, 'include', 'juice')}", f"/I{os.path.join(src, 'include')}"]
+    h = hashlib.sha256()
+    h.update(("\n".join(JUICE_SOURCES + flags)).encode())
+    stamp_src = os.path.join(src, ".portdeps")
+    if os.path.exists(stamp_src):
+        h.update(open(stamp_src, "rb").read())
+    stamp = os.path.join(out, ".juice")
+    dll = os.path.join(out, "juice.dll")
+    if os.path.exists(stamp) and os.path.exists(dll) and open(stamp).read().strip() == h.hexdigest():
+        return True
+    obj = os.path.join(out, "obj")
+    os.makedirs(obj, exist_ok=True)
+    env = dict(env)    # the system headers only
+    env["INCLUDE"] = ";".join(p for p in env.get("INCLUDE", "").split(";")
+                              if p and not os.path.normcase(p).startswith(os.path.normcase(ROOT)))
+    objs, ok = [], True
+    for s in JUICE_SOURCES:
+        o = os.path.join(obj, os.path.basename(s)[:-2] + ".obj")
+        r = subprocess.run([cl, *flags, os.path.join(src, s), f"/Fo{o}"], env=env, capture_output=True, text=True,
+                           timeout=300, cwd=obj)
+        if r.returncode != 0:
+            ok = False
+            print(f"juice: {s}: compile failed")
+            print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if "error" in l)[:3000])
+        objs.append(o)
+    if not ok:
+        return False
+    linker = os.path.join(os.path.dirname(cl), "link.exe")
+    if "LIB" not in env:
+        msvc = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(cl))))
+        kits = r"C:\Program Files (x86)\Windows Kits\10"
+        kver = sorted(os.listdir(os.path.join(kits, "Lib")))[-1]
+        env["LIB"] = ";".join([os.path.join(msvc, "lib", "x86"), os.path.join(kits, "Lib", kver, "ucrt", "x86"),
+                               os.path.join(kits, "Lib", kver, "um", "x86")])
+    r = subprocess.run([linker, "/nologo", "/DLL", "/MACHINE:X86", "/OPT:REF", "/OPT:ICF", f"/OUT:{dll}",
+                        f"/IMPLIB:{os.path.join(out, 'juice.lib')}", *objs, "ws2_32.lib", "bcrypt.lib"], env=env,
+                       capture_output=True, text=True, timeout=300)
+    if r.returncode != 0:
+        print("juice: link failed\n" + (r.stdout + r.stderr)[-4000:])
+        return False
+    shutil.copy2(os.path.join(src, "LICENSE"), os.path.join(out, "LICENSE.libjuice.txt"))
+    with open(stamp, "w") as f:
+        f.write(h.hexdigest() + "\n")
+    if not quiet:
+        print("portdeps: juice.dll (libjuice %s) built" % PINS["libjuice"][0])
+    return True
+
+
 def paths():
     """Include dirs, libraries and run-time files (copied next to the exe) of the dependencies."""
     return {
         "include": [os.path.join(DEPS, "vulkan-headers", "include"), os.path.join(DEPS, "volk"),
-                    os.path.join(DEPS, "sdl3", "include"), os.path.join(DEPS, "dxc", "inc")],
+                    os.path.join(DEPS, "sdl3", "include"), os.path.join(DEPS, "dxc", "inc"),
+                    os.path.join(DEPS, "libjuice", "include")],
         "libs": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.lib"), os.path.join(DEPS, "b3wma", "b3wma.lib"),
-                 os.path.join(DEPS, "b3xmv", "b3xmv.lib")],
+                 os.path.join(DEPS, "b3xmv", "b3xmv.lib"), os.path.join(DEPS, "juice", "juice.lib")],
         "volk_c": os.path.join(DEPS, "volk", "volk.c"),
         "runtime": [os.path.join(DEPS, "sdl3", "lib", "x86", "SDL3.dll"), os.path.join(DEPS, "b3wma", "b3wma.dll"),
-                    os.path.join(DEPS, "b3xmv", "b3xmv.dll")],
+                    os.path.join(DEPS, "b3xmv", "b3xmv.dll"), os.path.join(DEPS, "juice", "juice.dll"),
+                    # libjuice's MPL 2.0 text beside its DLL (pc-port.md "libjuice (on6, MPL 2.0)")
+                    os.path.join(DEPS, "juice", "LICENSE.libjuice.txt")],
         "dxc": [os.path.join(DEPS, "dxc", "bin", "x64", n) for n in ("dxc.exe", "dxcompiler.dll", "dxil.dll")],
         # the 32-bit compiler the port loads in process (port/gfx/shadercache.cpp), copied to dxc32/ next to the exe
         "dxc32": [os.path.join(DEPS, "dxc", "bin", "x86", "dxcompiler.dll")],
