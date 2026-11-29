@@ -497,8 +497,11 @@ def run_scenario(host, port, tag=DEFAULT_TAG, verbose=False):
         check(a.rooms and all(tf_flags(r, "F") & 8 for r in a.rooms.values()), "rooms listed with F bit 3")
         check(any(k == "+sst" for k, _, _ in a.inbox), "server stats pushed")
         check(b.login() is None, "Bravo logs in")
-        step("a taken name is refused ('logn')")
-        check(c.login("alpha") == "logn", "duplicate (case-insensitive) name refused")
+        # on5: every profile starts as "BURNOUT": a name in use gets a number appended (pc-port-online.md "The
+        # online name (on5)")
+        step("a taken name gets a number ('alpha' -> 'alpha2')")
+        check(c.login("alpha") is None, "a second 'alpha' (case-insensitive) signs in")
+        check(tf_get(c.self_rec, "N") == "alpha2", "and is named alpha2 (its +who N: %s)" % tf_get(c.self_rec, "N"))
         c.close()
         c = Player("Charlie", host, port, tag, verbose)
         check(c.login() is None, "Charlie logs in")
@@ -532,7 +535,10 @@ def run_scenario(host, port, tag=DEFAULT_TAG, verbose=False):
         b.until("Bravo's +who G", lambda: b.gid() == gid)
         g = b.until("Bravo in the game's players",
                     lambda: gid in b.games and players_of(b.games[gid]) == ["Alpha", "Bravo"] and b.games[gid])
-        check(tf_get(g, "ADDR0") == "127.0.0.1", "the host's address is handed to the joiner (ADDR0)")
+        # on5: ADDRn is the player's virtual address (127.219.x.y from its ident), the real one is DBADDRn
+        check(tf_get(g, "ADDR0") == "127.219.%d.%d" % (a.ident() >> 8, a.ident() & 255),
+              "the host's virtual address is handed to the joiner (ADDR0: %s)" % tf_get(g, "ADDR0"))
+        check(tf_get(g, "DBADDR0") == "127.0.0.1", "and its real address (DBADDR0)")
         check(tf_get(g, "OPPARAM1") == "1,2,3,", "the joiner's USERPARAMS")
         a.until("Alpha sees Bravo join", lambda: players_of(a.games[gid]) == ["Alpha", "Bravo"])
 

@@ -118,6 +118,11 @@ struct Config
     std::string rooms = "Room 1,Room 2,Room 3";
     int roomLimit = 100;                // users per room
     std::string logLevel = "info";
+    int virtualAddrs = 1;               // on5: a virtual address per player in the game's records (game_addr)
+    int awayTimeout = 900;              // on5: seconds a started game whose players are all away (racing) is kept
+    int resumeGames = 0;                // on5: 1 = a player signing in again after the race gets its game back
+                                        // ('+who' G); 0 = it leaves the game, as the game itself expects (the
+                                        // results lead to SELECT GAMERTAG with the session torn down)
 };
 
 static bool set_option(Config &c, const std::string &key0, const std::string &value)
@@ -137,6 +142,9 @@ static bool set_option(Config &c, const std::string &key0, const std::string &va
     if (key == "rooms") { c.rooms = value; return true; }
     if (key == "room_limit") return num(c.roomLimit);
     if (key == "log_level") { c.logLevel = value; return true; }
+    if (key == "virtual_addrs") return num(c.virtualAddrs);
+    if (key == "away_timeout") return num(c.awayTimeout);
+    if (key == "resume_games") return num(c.resumeGames);
     return false;
 }
 
@@ -183,6 +191,9 @@ static void usage()
         "  --rooms A,B,C        room names (default \"Room 1,Room 2,Room 3\")\n"
         "  --room-limit N       users per room (default 100)\n"
         "  --log-level L        error, warn, info or debug (debug logs every packet)\n"
+        "  --virtual-addrs 0|1  a virtual address per player in the game's records, real address and race port\n"
+        "                       beside it (default 1: any number of players on one address; 0 = one per address)\n"
+        "  --away-timeout S     keep a started game whose players are all away racing S seconds (default 900)\n"
         "The config file holds the same keys as KEY = VALUE lines (dashes or underscores).\n",
         kServerVersion);
 }
@@ -235,6 +246,8 @@ struct Game
     uint32_t when = 0;
     bool started = false;
     std::vector<Member> members;        // members[0] is the host while the game lives
+    // on5: when the last present member went away (the race; every member away = deleted after --away-timeout)
+    std::chrono::steady_clock::time_point allAwaySince;
 };
 
 enum class ConnKind { Unknown, Redirector, Lobby };
@@ -487,6 +500,17 @@ private:
                 send(s, fourcc("~png"), 0, Record().num("REF", (long long)std::time(nullptr)));
             }
         }
+        // on5: a started game whose players are all away (racing) waits --away-timeout seconds for them to come back
+        std::vector<int> gone;
+        for (auto &kv : m_games) {
+            const Game &g = kv.second;
+            bool allAway = !g.members.empty() &&
+                           std::all_of(g.members.begin(), g.members.end(), [](const Member &m) { return m.away; });
+            if (allAway && std::chrono::duration_cast<std::chrono::seconds>(now - g.allAwaySince).count() >
+                               m_cfg.awayTimeout)
+                gone.push_back(g.id);
+        }
+        for (int id : gone) delete_game(id, "no player came back after the race");
     }
 
     // ---- sending -------------------------------------------------------------------------------------------------
@@ -590,12 +614,25 @@ private:
         return rec;
     }
 
+    // on5: the address a player has in the records the game reads. The game keys its race peers by IPv4 alone
+    // (CNetSession::Func_1B7EF0), so instances on one address (one PC, or behind one NAT) need addresses of their
+    // own: 127.219.x.y from the user ident, the same in every record (also the player's own '+who'). The real
+    // address and race port go beside it (DBADDR / DBUDP, DBADDRn / DBUDPn), and deburn3's port layer maps one to the
+    // other (port/online/xonline.cpp PortNetSetPeer). --virtual-addrs 0 hands out the real addresses (on3).
+    uint32_t game_addr(int user, uint32_t real) const
+    {
+        return m_cfg.virtualAddrs ? (0x7FDB0000u | ((unsigned)user & 0xFFFFu)) : real;
+    }
+
     // '+who' (our own record) / '+usr' (a user of our room); LobbyApiUserDecode's fields
     Record user_record(const Session &u, bool self) const
     {
         Record rec;
-        rec.num("I", u.user).str("N", u.name).flags("F", self ? userflag::kSelf : 0).addr("A", u.peerAddr);
+        rec.num("I", u.user).str("N", u.name).flags("F", self ? userflag::kSelf : 0)
+            .addr("A", game_addr(u.user, u.peerAddr));
         rec.addr("LA", u.lanAddr).num("R", u.room).num("G", u.game).str("P", u.name);
+        if (m_cfg.virtualAddrs) rec.addr("DBADDR", u.peerAddr);
+        if (u.udpPort) rec.num("DBUDP", u.udpPort);
         return rec;
     }
 
@@ -621,9 +658,11 @@ private:
             Session *u = m.away ? nullptr : user_session(m.user);
             std::string n = std::to_string(i);
             rec.num("OPID" + n, m.user).str("OPPO" + n, u ? u->name : m.name);
-            rec.addr("ADDR" + n, u ? u->peerAddr : m.addr).addr("LADDR" + n, u ? u->lanAddr : m.lanAddr);
+            uint32_t real = u ? u->peerAddr : m.addr;
+            rec.addr("ADDR" + n, game_addr(m.user, real)).addr("LADDR" + n, u ? u->lanAddr : m.lanAddr);
             // on3: the player's race socket port, which the game itself does not carry (it addresses every
-            // peer on port 1000); deburn3 clients map ADDRn:1000 to ADDRn:DBUDPn
+            // peer on port 1000); deburn3 clients map ADDRn:1000 to DBADDRn:DBUDPn (on5: ADDRn virtual)
+            if (m_cfg.virtualAddrs) rec.addr("DBADDR" + n, real);
             int udp = u ? u->udpPort : m.udpPort;
             if (udp) rec.num("DBUDP" + n, udp);
             rec.num("OPPART" + n, 0).str("OPPARAM" + n, m.params).num("OPFLAG" + n, 0);
@@ -781,12 +820,11 @@ private:
                 }
             }
             s.game = 0;
-            if (present == 0) {
-                delete_game(g->id, "everyone left during the race");
-                return;
-            }
-            logf(LOG_INFO, "%s's lobby connection closed during game %d \"%s\": kept in the game", s.name.c_str(),
-                 g->id, g->name.c_str());
+            // on5: every player closes its lobby connection for the race, and they all come back after it (signing
+            // in again: auth_back): a game whose members are all away is kept for --away-timeout seconds
+            if (present == 0) g->allAwaySince = Clock::now();
+            logf(LOG_INFO, "%s's lobby connection closed during game %d \"%s\": kept in the game%s", s.name.c_str(),
+                 g->id, g->name.c_str(), present == 0 ? " (every player is away now)" : "");
             s.keptAway = true;
             return;
         }
@@ -833,6 +871,7 @@ private:
             leave_room(s);
         }
         m_users.erase(s.user);
+        if (s.udpPort) m_recentNames[instance_key(s.peerAddr, s.udpPort)] = s.name;   // on5: remembered_name
         logf(LOG_INFO, "%s logged out", s.name.c_str());
         s.user = 0;
         if (room) push_pop();
@@ -974,6 +1013,81 @@ private:
         return true;
     }
 
+    // on5: is `name` in use by someone other than s? A live session's name, or the name of a player kept away in a
+    // started game (it comes back after the race) unless that player is s's own instance (address + race port)
+    bool name_taken(const std::string &name, const Session &s)
+    {
+        std::string key = lower(name);
+        for (auto &kv : m_sessions) {
+            const Session &o = *kv.second;
+            if (&o != &s && o.user != 0 && !m_dead.count(o.id) && lower(o.name) == key) return true;
+        }
+        for (auto &kv : m_games)
+            for (const Member &m : kv.second.members)
+                if (m.away && lower(m.name) == key && !(m.addr == s.peerAddr && m.udpPort == s.udpPort && s.udpPort))
+                    return true;
+        return false;
+    }
+
+    // on5 (pc-port-online.md "The online name (on5)"): the name s signs in as. Every profile starts as "BURNOUT",
+    // so a name in use gets a number appended: BURNOUT, BURNOUT2, BURNOUT3, ... The name is cut so that the number
+    // fits in the 15 characters of a user name. "" when no number up to 99 is free.
+    std::string free_name(const std::string &asked, const Session &s)
+    {
+        if (!name_taken(asked, s)) return asked;
+        for (int n = 2; n <= 99; ++n) {
+            std::string num = std::to_string(n);
+            std::string base = asked.substr(0, 15 - num.size());
+            while (!base.empty() && base.back() == ' ') base.pop_back();
+            std::string name = base + num;
+            if (!name_taken(name, s)) return name;
+        }
+        return std::string();
+    }
+
+    // on5: the name this instance (address + race port) last had, if it is free and still fits what it asks for (the
+    // asked name, or the asked name with a number): a player keeps BURNOUT2 when it signs in again after a race,
+    // whoever comes back first
+    std::string remembered_name(const std::string &asked, const Session &s)
+    {
+        if (!s.udpPort) return std::string();
+        auto it = m_recentNames.find(instance_key(s.peerAddr, s.udpPort));
+        if (it == m_recentNames.end()) return std::string();
+        std::string r = lower(it->second), a = lower(asked);
+        bool fits = r == a;
+        if (!fits) {
+            // a numbered form of the asked name (cut to make room for the number, as free_name does)
+            std::string base = r;
+            while (!base.empty() && base.back() >= '0' && base.back() <= '9') base.pop_back();
+            if (!base.empty() && base.size() < r.size())
+                fits = base == a || (r.size() == 15 && a.size() > base.size() && a.compare(0, base.size(), base) == 0);
+        }
+        return fits && !name_taken(it->second, s) ? it->second : std::string();
+    }
+
+    static uint64_t instance_key(uint32_t addr, int udpPort) { return (uint64_t)addr << 16 | (unsigned)udpPort; }
+
+    // on5: a player kept away in a started game (it closed its lobby connection for the race) signs in again: the
+    // race is over for it, and the game drops it. The game sends it to SELECT GAMERTAG after the results (its session
+    // torn down: FlowState170_Mode4 0x6E370 -> CNetSession::Func_FC9F0), so it never comes back into this game; a
+    // '+who' G naming the old game made a joiner's CNetSession crash (NetPeerAssign 0x1B6BF0 on a torn-down session).
+    // The last one out deletes the game.
+    void drop_away_member(Game &g, int user, const std::string &name)
+    {
+        g.members.erase(std::remove_if(g.members.begin(), g.members.end(),
+                                       [&](const Member &m) { return m.user == user; }),
+                        g.members.end());
+        logf(LOG_INFO, "%s is back from game %d \"%s\": out of the game", name.c_str(), g.id, g.name.c_str());
+        if (g.members.empty()) {
+            delete_game(g.id, "every player is back from the race");
+            return;
+        }
+        // HOST is the first member's name (members[0] is the host while the game lives)
+        Session *first = g.members[0].away ? nullptr : user_session(g.members[0].user);
+        g.host = first ? first->name : g.members[0].name;
+        push_game(g);
+    }
+
     void on_auth(Session &s, const aries::Packet &p, const char *rec)
     {
         if (!tagged(rec)) {
@@ -982,22 +1096,54 @@ private:
             close_after_flush(s);
             return;
         }
-        std::string name = tagfield::get_string(rec, "GTAG");
-        if (name.empty()) name = tagfield::get_string(rec, "NAME");
-        if (!valid_name(name)) { fail(s, p, "inam"); return; }
-        Session *other = find_user(name);
-        if (other && other != &s) {
-            logf(LOG_INFO, "#%d login refused: %s is taken", s.id, name.c_str());
+        std::string asked = tagfield::get_string(rec, "GTAG");
+        if (asked.empty()) asked = tagfield::get_string(rec, "NAME");
+        if (!valid_name(asked)) { fail(s, p, "inam"); return; }
+        s.udpPort = tagfield::get_number(rec, "DBUDP", 0);
+        if (s.udpPort < 0 || s.udpPort > 0xFFFF) s.udpPort = 0;
+        // on5: the same instance signing in again (same address and race port, its old connection not yet seen
+        // closed) takes its name back; anyone else gets the name with a number appended
+        Session *other = find_user(asked);
+        if (other && other != &s && other->udpPort != 0 && other->udpPort == s.udpPort &&
+            other->peerAddr == s.peerAddr) {
+            logf(LOG_INFO, "#%d: %s signs in again from the same instance: #%d dropped", s.id, asked.c_str(), other->id);
+            drop(*other, "replaced by a new sign-in of the same instance");
+        }
+        // on5: a player of a started game coming back after the race (its lobby connection closed at the start, its
+        // member kept away) is recognised by its instance (address + race port). It gets its name, user ident and
+        // game back: '+who' G = the game, so the client asks for it ('gget') and moves into its room
+        // (ProcessLoginState 0x1B9C80)
+        Game *back = nullptr;
+        Member *bm = nullptr;
+        if (s.user == 0 && s.udpPort != 0)
+            for (auto &kv : m_games)
+                for (Member &m : kv.second.members)
+                    if (m.away && m.addr == s.peerAddr && m.udpPort == s.udpPort && !m_users.count(m.user)) {
+                        back = &kv.second;
+                        bm = &m;
+                    }
+        std::string name = back && !name_taken(bm->name, s) ? bm->name : remembered_name(asked, s);
+        if (name.empty()) name = free_name(asked, s);
+        if (name.empty()) {
+            logf(LOG_INFO, "#%d login refused: %s and every numbered form are taken", s.id, asked.c_str());
             fail(s, p, "logn");
             return;
         }
         if (s.user == 0) {
-            s.user = ++m_nextUser;
+            if (back && lower(bm->name) == lower(name) && m_cfg.resumeGames) {
+                s.user = bm->user;
+                s.game = back->id;
+                bm->away = false;
+                logf(LOG_INFO, "#%d: %s is back in game %d \"%s\"", s.id, name.c_str(), back->id, back->name.c_str());
+            } else {
+                if (back) drop_away_member(*back, bm->user, name);
+                s.user = ++m_nextUser;
+            }
             m_users[s.user] = s.id;
         }
         s.name = name;
-        s.udpPort = tagfield::get_number(rec, "DBUDP", 0);
-        if (s.udpPort < 0 || s.udpPort > 0xFFFF) s.udpPort = 0;
+        if (name != asked)
+            logf(LOG_INFO, "#%d: %s is taken: signed in as %s", s.id, asked.c_str(), name.c_str());
         logf(LOG_INFO, "#%d logged in as %s (user %d, %s, race UDP port %d)", s.id, name.c_str(), s.user,
              tagfield::addr_text(s.peerAddr).c_str(), s.udpPort);
         Record r;
@@ -1074,7 +1220,14 @@ private:
         std::string name = tagfield::get_string(rec, "NAME");
         if (s.game) { fail(s, p, "ingm"); return; }
         if (name.empty() || name.size() > 0x23) { fail(s, p, "inam"); return; }
-        if (find_game(name)) { fail(s, p, "dupl"); return; }
+        if (Game *old = find_game(name)) {
+            // on5: the host creating its game again after the race, while players still racing keep the old one
+            // (all away): the old one goes
+            bool stale = old->started && std::all_of(old->members.begin(), old->members.end(),
+                                                     [](const Member &m) { return m.away; });
+            if (!stale) { fail(s, p, "dupl"); return; }
+            delete_game(old->id, "its name is taken by a new game");
+        }
         if ((int)m_games.size() >= m_cfg.maxGames) { fail(s, p, "many"); return; }
         Game g;
         g.id = ++m_nextGame;
@@ -1292,6 +1445,7 @@ private:
     std::map<int, int> m_users;         // user ident -> session id
     std::map<int, Room> m_rooms;
     std::map<int, Game> m_games;
+    std::map<uint64_t, std::string> m_recentNames;   // on5: instance (address, race port) -> its last name
     int m_nextSession = 0, m_nextUser = 0, m_nextGame = 0;
 };
 

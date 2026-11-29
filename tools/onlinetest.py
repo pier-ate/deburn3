@@ -16,8 +16,13 @@ Milestones checked (exit 0 when all hold, 1 otherwise):
   race       both reached the race task and logged race state lines over at least --race-seconds of race clock
   clean      no TRAP / CRASH lines, both scripts ran to their end and exited 0
 
+on5: --players N (2-8 instances: A hosts, the others join one after another), --races N (N races in a row: after
+each but the last the finishes are forced, A on RESULTS leads back to SELECT GAMERTAG, everyone signs in again, the
+host creates the game again and the others join it), --profile-names (no B3_ONLINE_NAME: the profile's name BURNOUT,
+the server names them BURNOUT, BURNOUT2, ...; milestone `names`), --server-arg (extra deburn3-lobby arguments).
+
 usage: python tools/onlinetest.py [--exe build/port/deburn3_online.exe] [--out build/onlinetest/<stamp>]
-                                  [--race-seconds 30] [--timeout 420] [--keep-server]
+                                  [--race-seconds 30] [--timeout S] [--players 2] [--races 1] [--profile-names]
 Outputs: <out>/lobby.log (the server's debug log), <out>/a/ and <out>/b/ (err.log with the state / event / online
 lines, shots, script.txt, result.json), <out>/summary.json.
 """
@@ -45,7 +50,7 @@ NUM_PLAYERS = "0x5729A8/4"
 # The way in, shared by both: XBOX LIVE (main menu cursor 3) > SELECT GAMERTAG (+0x684C) > A signs in > XBOX LIVE
 # menu (+0x4BC0: QUICK MATCH, OPTIMATCH, LOBBY SELECT, RECORDS, NEWS) > LOBBY SELECT (+0x7D70) > Room 1 (+0xB100:
 # CREATE GAME, JOIN GAME, CHAT, VIEW PLAYERS).
-TO_ROOM = """
+BOOT = """
 use newprofile
 frames 60
 cursor 0x5593A4/2 3 up down
@@ -53,6 +58,10 @@ frames 20
 press a until screen=+0x684C every 120 tries 4
 wait phase=5
 frames 60
+"""
+# from SELECT GAMERTAG (+0x684C) to the room; also the way back after a race (on5: the game returns to SELECT
+# GAMERTAG after the results, "Online races in a row (on5)" in pc-port-online.md)
+SIGNIN_ROOM = """
 mark signin
 press a until screen=+0x4BC0 every 600 tries 3
 wait phase=5
@@ -69,10 +78,11 @@ wait phase=5
 frames 30
 mark room
 """
+TO_ROOM = BOOT + SIGNIN_ROOM
 
 # A: CREATE GAME (+0x4BFC: name, password, rank limit, player limit) > +0xB570 > +0x4CEC > SELECT CAR (+0x2B8) >
 # the game lobby (+0x3810, WAITING FOR PLAYERS); then wait for B, start
-SCRIPT_A = TO_ROOM + """
+CREATE = """
 press a until screen=+0x4BFC every 120 tries 4
 wait phase=5
 frames 30
@@ -87,9 +97,11 @@ wait phase=5
 frames 30
 press a until screen=+0x3810 every 120 tries 4
 wait phase=5
+"""
+SCRIPT_A = TO_ROOM + CREATE + """
 mark lobby
 log lobby-ready
-wait mem:{np}>=2 timeout 7200
+wait mem:{np}>={n} timeout 7200
 mark players
 peek {np}
 shot players
@@ -98,7 +110,7 @@ frames 120
 """
 
 # B: JOIN GAME > the game list > A's game > ...
-SCRIPT_B = TO_ROOM + """
+JOIN = """
 press down
 frames 20
 press a until screenchanged every 120 tries 4
@@ -107,6 +119,7 @@ frames 60
 shot list
 {join}
 """
+SCRIPT_B = TO_ROOM + JOIN
 
 # what the host's START needs (CB3OnlineLobbyPage at g_screenMgr+0x3810 = 0x55CBA0, UpdateLaunchGame 0xA1560):
 # +0x13A5 every player has a valid car, +0x13A4 every link confirmed (UpdateNATData 0xA05B0), +0x13A6, the page
@@ -119,17 +132,51 @@ peek 0x5729F8/4
 peek 0x572A00/4
 """
 
-# the race part, both sides: the race task, then race-seconds of race clock (RT held)
+# the race part, every instance: the race task, then race-seconds of race clock (RT held). Race k's marks are
+# race<k> / raced<k> (race / raced for the first, as before)
 RACE = """
 wait task=online racestep>=1 timeout 9000
-mark race
+mark race{k}
 log task-at-race
 hold rt 0
 wait racestep>={steps} timeout {timeout}
-mark raced
-shot race
+mark raced{k}
+shot race{k}
 release all
 """
+
+# the sign-in flow state (C_vt_003AC170 = g_menuFlow.m_state630 at 0x5677A0: m_80..m_82 +0x80, m_84, m_88 the
+# sub-state), g_xnetLink.m_18 (0x57BC40, the link event kind), g_fe_57BD1C (in a game), the lobby's m_game
+FLOWPEEKS = """peek 0x567820/4
+peek 0x567824/4
+peek 0x567828/4
+peek 0x57BC40/4
+peek 0x57BD1C/1
+"""
+
+# on5: the end of race k when another race follows: the player's finish forced (scenes.toml's force_finish: a finish
+# gate everywhere, port-testing.md "Forced results"), the finish card, then A through the results screens until the
+# game lobby page (+0x3810) is back
+AFTER = """
+use force_finish
+hold rt 0
+wait screen=+0xD10 timeout 3600
+mark finished{k}
+unpin all
+release all
+shot finish{k}
+frames 600
+shot results{k}
+press a until screen=+0x684C every 300 tries 10
+wait phase=5
+frames 60
+mark back{n}
+shot back{n}
+""" + FLOWPEEKS
+
+# on5: names of the instances (B3_ONLINE_NAME) and, with --profile-names, the names the server signs them in as
+NAMES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
+PROFILE_NAMES = ["BURNOUT"] + [f"BURNOUT{i}" for i in range(2, 9)]
 
 
 def free_port():
@@ -182,21 +229,37 @@ def wait_for(pred, timeout, what, alive=None):
 RX_STATE_TIME = re.compile(r"deburn3: state frame \d+ steps -?\d+ time ([\d.]+)")
 
 
-def check(log, name, race_seconds):
+def mark(log, name):
+    """The text after `script mark <name>` (None when the mark is not there)."""
+    parts = log.split(f"deburn3: script mark {name} frame", 1)
+    return parts[1] if len(parts) > 1 else None
+
+
+def check(log, name, race_seconds, races=1, players=2):
     """Milestones of one instance from its err.log."""
     m = {}
     m["signin"] = "deburn3: online: signed in" in log
     m["peer"] = re.search(r"deburn3: online: peer '[^']*' at [\d.]+: its race port \d+ is UDP \d+", log) is not None
     m["udp_rx"] = "deburn3: online: udp received" in log
     pk = re.findall(r"script peek 005729A8/4 = \w+ \((\d+)", log, re.I)
-    m["players2"] = any(int(x) >= 2 for x in pk) or "script mark players" in log
-    m["race"] = "script mark race" in log
-    times = [float(t) for t in RX_STATE_TIME.findall(log.split("script mark race", 1)[1])] \
-        if m["race"] else []
-    m["race_clock"] = round(max(times) - min(times), 2) if len(times) > 1 else 0.0
-    m["raced"] = "script mark raced" in log and m["race_clock"] >= race_seconds * 0.9
+    m["players"] = any(int(x) >= players for x in pk) or mark(log, "players") is not None
+    clocks = []
+    for k in range(1, races + 1):
+        after = mark(log, f"race{k}")
+        upto = after.split(f"deburn3: script mark raced{k} frame", 1)[0] if after is not None else ""
+        times = [float(t) for t in RX_STATE_TIME.findall(upto)]
+        clocks.append(round(max(times) - min(times), 2) if len(times) > 1 else 0.0)
+        m[f"race{k}"] = after is not None
+        m[f"raced{k}"] = mark(log, f"raced{k}") is not None and clocks[-1] >= race_seconds * 0.9
+        if k < races:
+            m[f"lobby{k + 1}"] = mark(log, f"lobby{k + 1}") is not None
+    m["race_clock"] = clocks
+    m["raced"] = all(m[f"raced{k}"] for k in range(1, races + 1)) and \
+        all(m[f"lobby{k}"] for k in range(2, races + 1))
     m["no_trap"] = "TRAP" not in log and "CRASH" not in log
     m["done"] = "deburn3: script done" in log
+    sn = re.findall(r"deburn3: online: the server signed us in as '([^']*)'", log)
+    m["lobby_name"] = sn[-1] if sn else ""
     return m
 
 
@@ -206,10 +269,21 @@ def main():
     ap.add_argument("--exe", default=os.path.join(ROOT, "build", "port", "deburn3_online.exe"))
     ap.add_argument("--out", default=None)
     ap.add_argument("--race-seconds", type=int, default=30)
-    ap.add_argument("--timeout", type=int, default=420, help="wall-clock seconds per instance")
-    ap.add_argument("--port-offsets", default="40000,40010", help="UDP port offsets of A and B")
+    ap.add_argument("--timeout", type=int, default=None,
+                    help="wall-clock seconds per instance (default 420, +300 per extra race, +60 per extra player)")
+    ap.add_argument("--port-offsets", default=None,
+                    help="UDP port offsets of the instances (default 40000, 40010, 40020, ...)")
+    ap.add_argument("--players", type=int, default=2, help="instances, 2 to 8 (on5): A hosts, the others join")
+    ap.add_argument("--races", type=int, default=1,
+                    help="races in a row (on5): after each but the last every player's finish is forced, the "
+                         "results are skipped with A and the host starts again from the game lobby")
+    ap.add_argument("--profile-names", action="store_true",
+                    help="(on5) no B3_ONLINE_NAME: every instance signs in with its profile's name (BURNOUT) and "
+                         "the server must name them BURNOUT, BURNOUT2, ...")
+    ap.add_argument("--server-arg", action="append", default=[], metavar="ARG",
+                    help="an extra deburn3-lobby argument (repeat: --server-arg=--resume-games --server-arg=0)")
     ap.add_argument("--script-a", help="replace A's script (a file)")
-    ap.add_argument("--script-b", help="replace B's script (a file)")
+    ap.add_argument("--script-b", help="replace the joiners' script (a file)")
     ap.add_argument("--start", default=None, help="A's start lines (\\n-separated) after B joined")
     ap.add_argument("--join", default=None, help="B's lines on the game list")
     ap.add_argument("--netlog", type=int, default=1,
@@ -233,44 +307,87 @@ def main():
     porttest.SEED["on"] = False
     cfg = porttest.load_config()
 
+    n = a.players
+    if not 2 <= n <= 8:
+        raise SystemExit("onlinetest: --players must be 2 to 8")
+    if a.timeout is None:
+        a.timeout = 420 + 300 * (a.races - 1) + 60 * (n - 2)
     steps = a.race_seconds * 60
-    race = RACE.format(steps=steps, timeout=steps + 3600)
+
+    def races(host):
+        """Every race: the race, then (all but the last) the forced finish, the way back to the game lobby and, on
+        the host, the next start."""
+        text = ""
+        for k in range(1, a.races + 1):
+            if k > 1:
+                # the world clock (g_worldTime 0x60EA20, racestep's source) goes back when the next race starts; the
+                # host's keeps running from the last race until then (5.0f = 0x40A00000)
+                text += "wait mem:0x60EA20/4<0x40A00000 timeout 9000\n"
+            text += RACE.format(k=k, steps=steps, timeout=steps + 3600)
+            if k < a.races:
+                # the results, back to SELECT GAMERTAG, sign in again; the host creates the game again, the
+                # others join it (after 30 s in the room: the host's game must be listed when JOIN GAME opens)
+                # (entering the room shows the race's BURNOUT POINTS first: g_screenMgr+0x37E0, the deferred
+                # reward screens of flow_003.cpp; A goes through them to the room)
+                text += AFTER.format(k=k, n=k + 1) + SIGNIN_ROOM.replace("mark signin", f"mark signin{k + 1}").replace(
+                    "press a until screen=+0xB100 every 120 tries 4", "press a until screen=+0xB100 every 180 tries 15")
+                if host:
+                    text += (CREATE + f"mark lobby{k + 1}\nwait mem:{NUM_PLAYERS}>={n} timeout 7200\nframes 120\n"
+                             + start)
+                else:
+                    text += "frames 1800\n" + JOIN.format(join=join) + f"mark lobby{k + 1}\n"
+        return text
+
     # START (the pad's START = the lobby input's +0x7C: UpdateLaunchGame 0xA1560) is taken once every player's car is
     # valid and every link is confirmed: the page goes to state 0x11 (lock), then 0xB (gsta sent, waiting to launch)
     start = (a.start or "frames 240\nshot ready\n" + LOBBY_PEEKS +
-             "press start until mem:0x55DF4C/1==11 every 300 tries 10\nmark start\nshot started\n"
-             "wait screen!=+0x3810 timeout 3600").replace("\\n", "\n")
+             "press start until mem:0x55DF4C/1==11 every 300 tries 30\nmark start\nshot started\n"
+             "wait screen!=+0x3810 timeout 3600\n").replace("\\n", "\n")
     join = (a.join or "press a until screenchanged every 120 tries 4\nwait phase=5\nframes 60\nshot joined1\n"
-            "press a until screen=+0x3810 every 120 tries 6\nwait phase=5\nshot joined\n"
-            f"wait mem:{NUM_PLAYERS}>=2 timeout 3600\nmark players\npeek {NUM_PLAYERS}\nframes 300\nshot bwait\n"
+            "press a until screen=+0x3810 every 120 tries 6\nwait phase=5\nshot joined\nmark joined\n"
+            f"wait mem:{NUM_PLAYERS}>={n} timeout 3600\nmark players\npeek {NUM_PLAYERS}\nframes 300\nshot bwait\n"
             + LOBBY_PEEKS).replace("\\n", "\n")
     script_a = open(a.script_a, encoding="utf-8").read() if a.script_a else \
-        SCRIPT_A.format(np=NUM_PLAYERS, start=start) + race
-    script_b = open(a.script_b, encoding="utf-8").read() if a.script_b else SCRIPT_B.format(join=join) + race
+        SCRIPT_A.format(np=NUM_PLAYERS, n=n, start=start) + races(True)
+    script_b = open(a.script_b, encoding="utf-8").read() if a.script_b else SCRIPT_B.format(join=join) + races(False)
 
     port = free_port()
     lobby_log = os.path.join(out, "lobby.log")
     srv_out = open(lobby_log, "wb")
-    server = subprocess.Popen([SERVER, "--bind", "127.0.0.1", "--port", str(port), "--log-level", "debug"],
-                              stdout=srv_out, stderr=subprocess.STDOUT)
+    server = subprocess.Popen([SERVER, "--bind", "127.0.0.1", "--port", str(port), "--log-level", "debug"]
+                              + a.server_arg, stdout=srv_out, stderr=subprocess.STDOUT)
     print(f"onlinetest: server on 127.0.0.1:{port} (pid {server.pid}), runs in {out}")
-    ofs = [int(x) for x in a.port_offsets.split(",")]
-    common = {"B3_LOBBY": f"127.0.0.1:{port}", "B3_AUDIO": "null", "B3_FRAMES": "200000",
+    ofs = [int(x) for x in a.port_offsets.split(",")] if a.port_offsets else [40000 + 10 * i for i in range(n)]
+    if len(ofs) < n:
+        raise SystemExit(f"onlinetest: --port-offsets needs {n} values")
+    common = {"B3_LOBBY": f"127.0.0.1:{port}", "B3_AUDIO": "null", "B3_FRAMES": str(200000 * a.races),
               "B3_ONLINE_NETLOG": str(a.netlog)}
     common.update(kv.split("=", 1) for kv in a.env)
-    A = Instance(cfg, "a", "Alpha", script_a, os.path.join(out, "a"), exe,
-                 dict(common, B3_ONLINE_NAME="Alpha", B3_ONLINE_PORTOFS=str(ofs[0])), a.timeout)
-    B = Instance(cfg, "b", "Bravo", script_b, os.path.join(out, "b"), exe,
-                 dict(common, B3_ONLINE_NAME="Bravo", B3_ONLINE_PORTOFS=str(ofs[1])), a.timeout)
+    insts = []
+    for i in range(n):
+        env = dict(common, B3_ONLINE_PORTOFS=str(ofs[i]))
+        if not a.profile_names:
+            env["B3_ONLINE_NAME"] = NAMES[i]
+        tag = chr(ord("a") + i)
+        insts.append(Instance(cfg, tag, NAMES[i], script_a if i == 0 else script_b, os.path.join(out, tag), exe,
+                              env, a.timeout))
+    A = insts[0]
     try:
         A.thread.start()
         ok = wait_for(lambda: "script log lobby-ready" in A.log(), a.timeout, "A in its game lobby",
                       alive=A.thread.is_alive)
         if ok:
             print("onlinetest: A is waiting in its game; starting B")
-        B.thread.start()
-        A.thread.join(a.timeout + 30)
-        B.thread.join(a.timeout + 30)
+        for i in range(1, n):
+            if i > 1:
+                # the next joiner once the previous one is in the game lobby
+                prev = insts[i - 1]
+                wait_for(lambda: mark(prev.log(), "joined") is not None, a.timeout,
+                         f"{prev.name.upper()} in the game lobby", alive=prev.thread.is_alive)
+                print(f"onlinetest: starting {insts[i].name.upper()}")
+            insts[i].thread.start()
+        for inst in insts:
+            inst.thread.join(a.timeout + 30)
     finally:
         server.terminate()
         try:
@@ -281,32 +398,36 @@ def main():
 
     with open(lobby_log, encoding="utf-8", errors="replace") as f:
         lobby = f.read()
-    srv = {
-        "signin_a": "logged in as Alpha" in lobby,
-        "signin_b": "logged in as Bravo" in lobby,
-        "created": re.search(r"Alpha created game", lobby) is not None,
-        "joined": re.search(r"Bravo joined", lobby) is not None or re.search(r"<- gjoi", lobby) is not None,
-        "started": re.search(r"<- gsta", lobby) is not None,
-    }
-    ma = check(A.log(), "a", a.race_seconds)
-    mb = check(B.log(), "b", a.race_seconds)
-    summary = {"out": out, "server": srv, "a": ma, "b": mb,
-               "a_status": (A.result or {}).get("status"), "b_status": (B.result or {}).get("status")}
+    # the names the server must sign the instances in as: their own, or (--profile-names) BURNOUT, BURNOUT2, ...
+    want = PROFILE_NAMES[:n] if a.profile_names else NAMES[:n]
+    signed = re.findall(r"#\d+ logged in as (\S+) \(user", lobby)
+    srv = {f"signin_{chr(ord('a') + i)}": want[i] in signed for i in range(n)}
+    srv["created"] = re.search(r"\S+ created game", lobby) is not None
+    srv["joined"] = len(re.findall(r"\S+ joined game", lobby)) >= n - 1
+    srv["started"] = len(re.findall(r"<- gsta", lobby)) >= a.races
+    ms = [check(inst.log(), inst.name, a.race_seconds, a.races, n) for inst in insts]
+    status = [(inst.result or {}).get("status") for inst in insts]
+    summary = {"out": out, "server": srv, "signed_in_as": signed, "players": n, "races": a.races}
+    for inst, m, st in zip(insts, ms, status):
+        summary[inst.name] = m
+        summary[inst.name + "_status"] = st
     milestones = {
         "server": all(srv.values()),
-        "signin": ma["signin"] and mb["signin"],
-        "peers": ma["peer"] and mb["peer"] and ma["udp_rx"] and mb["udp_rx"],
-        "players": ma["players2"] and mb["players2"],
-        "race": ma["raced"] and mb["raced"],
-        "clean": ma["no_trap"] and mb["no_trap"] and ma["done"] and mb["done"]
-                 and summary["a_status"] == "PASS" and summary["b_status"] == "PASS",
+        "signin": all(m["signin"] for m in ms),
+        "peers": all(m["peer"] and m["udp_rx"] for m in ms),
+        "players": all(m["players"] for m in ms),
+        "race": all(m["raced"] for m in ms),
+        "clean": all(m["no_trap"] and m["done"] for m in ms) and all(st == "PASS" for st in status),
     }
+    if a.profile_names:
+        # each instance's CLobbyClient took the server's name (port/src/eaonline/lobbyapi.cpp PortLobbySignedIn)
+        milestones["names"] = sorted(m["lobby_name"] for m in ms) == sorted(want)
     summary["milestones"] = milestones
     with open(os.path.join(out, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
-    print(f"server: {srv}")
-    print(f"A ({summary['a_status']}): {ma}")
-    print(f"B ({summary['b_status']}): {mb}")
+    print(f"server: {srv} (signed in as {signed})")
+    for inst, m, st in zip(insts, ms, status):
+        print(f"{inst.name.upper()} ({st}): {m}")
     for k, v in milestones.items():
         print(f"  {k:8} {'OK' if v else 'FAIL'}")
     ok = all(milestones.values())

@@ -852,6 +852,25 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
   launch and returns to the sign-in screen.
 - **2026-11-29 result (on4)**: all six milestones, three runs in a row (pc-port-online.md "How a joiner launches
   (on4)").
+- **on5 options** (pc-port-online.md "The online name (on5)", "Online races in a row (on5)", "Any number of players
+  on one address (on5)"):
+  - `--races N`: N races in a row.
+    - After each race but the last, every player's finish is forced (`force_finish`).
+    - A on RESULTS leads to SELECT GAMERTAG; the script signs in again and goes to Room 1, pressing A through the
+      BURNOUT POINTS screens.
+    - The host creates the game again, and the others join it 30 s later.
+    - The next race is awaited by the world clock going back (g_worldTime 0x60EA20 < 5 s).
+    - Marks race<k> / raced<k> / back<k> / signin<k> / lobby<k>; the `race` milestone needs every race.
+  - `--players N` (2-8): instances a, b, c, ... named Alpha, Bravo, Charlie, ... with port offsets 40000 + 10 i
+    (`--port-offsets` overrides). Each joiner starts once the previous one logged `script mark joined`.
+  - `--profile-names`: no `B3_ONLINE_NAME`, so every instance signs in with its profile's name, BURNOUT. The `names`
+    milestone checks that the server named them BURNOUT, BURNOUT2, ... and that each client took its name
+    (`the server signed us in as`).
+  - `--server-arg=ARG` (repeatable) passes an extra deburn3-lobby argument, e.g. `--server-arg=--resume-games
+    --server-arg=1`.
+  - The default `--timeout` grows with the races (+300 s each) and the players (+60 s each).
+  - Never run two onlinetests at once: both bind the same UDP ports (41000, 41010, ...), and the second's instances
+    fail to bind (`bind FAILED` in err.log).
 
 ## What is left
 

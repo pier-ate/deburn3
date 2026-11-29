@@ -10,19 +10,30 @@
 // The online settings: deburn3.ini [online], each with an environment override.
 //   server = host:port    $B3_LOBBY          the lobby server (no default: empty = no network, XBOX LIVE lists no
 //                                            account, as the original with no cable)
-//   name = gamertag       $B3_ONLINE_NAME    the signed-in local user (no accounts; 15 characters at most)
+//   name = gamertag       $B3_ONLINE_NAME    an override of the signed-in name (no accounts; 15 characters at most).
+//                                            Empty (the default): the profile's name (on5, PortOnlineName)
 //   port_offset = N       $B3_ONLINE_PORTOFS added to the game's UDP ports (1000; default 40000 -> 41000)
 struct PortOnlineConfig {
     bool enabled;            // a server is configured and its address resolved
     char host[128];          // as configured
     uint32_t serverIp;       // IPv4, host order
     int serverPort;          // TCP port of the server (its redirector; default 21810 = the game's own 0x5532)
-    char name[16];           // gamertag
+    char name[16];           // the gamertag override ("" = the profile's name)
     int portOffset;          // added to every UDP port the game binds / sends to
     uint32_t localIp;        // IPv4 host order of the interface that reaches the server (127.0.0.1 for a local one)
 };
 
 const PortOnlineConfig &PortOnlineGet();
+
+// on5 (pc-port-online.md "The online name (on5)"): the gamertag the XBOX LIVE flow lists and signs in with: the
+// override above, else the name of the profile the player started with (g_playerNames[0] 0x4CFAD4, UTF-16, up to 8
+// characters; default "BURNOUT") in the gamertag character set (letters, digits, spaces; accented Latin letters
+// folded to their base letter), "BURNOUT" when nothing is left.
+const char *PortOnlineName();
+// The name the lobby server signed us in as (its 'auth' reply's NAME: the server appends a number to a name that is
+// already signed in, "BURNOUT" -> "BURNOUT2"); "" before the sign-in. Set by port/src/eaonline/lobbyapi.cpp.
+const char *PortOnlineLobbyName();
+void PortOnlineSetLobbyName(const char *name);
 
 // The lobby protocol's version tag (pc-port-online.md "Version tag"): `DEBURN=<id>` in the client's VERS record
 // (the '@dir' and 'auth' records), and the server's '@dir' reply must carry the same field.
@@ -39,6 +50,8 @@ const PortOnlineConfig &PortOnlineGet();
 // sends a datagram for <address>:1000 to that player's own port; PortNetRecvFrom reports a registered player's
 // datagrams as coming from port 1000. Unregistered addresses keep the local offset (on1's behaviour).
 #define PORT_LOBBY_UDPFIELD "DBUDP"
+// on5: the player's real address beside the virtual one the server puts in ADDRn / A (DBADDRn / DBADDR)
+#define PORT_LOBBY_ADDRFIELD "DBADDR"
 #define PORT_GAME_UDP_PORT 1000
 extern "C" {
 int PortNetBind(uintptr_t s, const void *addr, int len);
@@ -46,6 +59,7 @@ int PortNetSendTo(uintptr_t s, const char *buf, int len, int flags, const void *
 int PortNetRecvFrom(uintptr_t s, char *buf, int len, int flags, void *from, int *fromlen);
 // the local wire port of the game's race socket (1000 + the offset)
 int PortNetLocalPort(void);
-// a peer's IPv4 (host order) and its wire UDP port, from the lobby's records (port 0 = forget the address)
-void PortNetSetPeer(uint32_t ipHost, int udpPort, const char *name);
+// a peer's IPv4 as the game knows it (host order; since on5 a virtual address from the server), its real address
+// (0 = the same) and its wire UDP port, from the lobby's records (port 0 = forget the address)
+void PortNetSetPeer(uint32_t ipHost, uint32_t realIpHost, int udpPort, const char *name);
 }

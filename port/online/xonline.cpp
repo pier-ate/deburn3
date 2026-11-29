@@ -151,8 +151,10 @@ void LoadConfig()
     PortOnlineConfig &c = s_cfg;
     memset(&c, 0, sizeof c);
     char v[160];
+    // on5: an override only; empty = the profile's name (PortOnlineName)
     Setting("name", "B3_ONLINE_NAME", v, sizeof v);
-    snprintf(c.name, sizeof c.name, "%s", v[0] ? v : "Player");
+    Trim(v);
+    snprintf(c.name, sizeof c.name, "%s", v);
     Setting("port_offset", "B3_ONLINE_PORTOFS", v, sizeof v);
     c.portOffset = v[0] ? atoi(v) : 40000;
     if (c.portOffset < 0 || c.portOffset > 64000)
@@ -188,8 +190,59 @@ void LoadConfig()
     fprintf(stderr, "deburn3: online: lobby server %s = %u.%u.%u.%u:%d, local address %u.%u.%u.%u, user '%s', "
                     "UDP port offset %d\n", c.host, c.serverIp >> 24, (c.serverIp >> 16) & 255,
             (c.serverIp >> 8) & 255, c.serverIp & 255, c.serverPort, c.localIp >> 24, (c.localIp >> 16) & 255,
-            (c.localIp >> 8) & 255, c.localIp & 255, c.name, c.portOffset);
+            (c.localIp >> 8) & 255, c.localIp & 255, c.name[0] ? c.name : "(the profile's name)", c.portOffset);
 }
+
+// on5: a profile name character (UTF-16) in the gamertag character set: ASCII letters and digits as they are, a
+// space, accented Latin-1 letters folded to their base letter (the profile's name entry offers the European
+// letters for the French / German / ... menus); anything else is dropped (0)
+char GamertagChar(unsigned ch)
+{
+    if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == ' ')
+        return (char)ch;
+    // U+00C0..U+00FF
+    static const char fold[] = "AAAAAAACEEEEIIII" "DNOOOOO\0OUUUUYTs" "aaaaaaaceeeeiiii" "dnooooo\0ouuuuyty";
+    if (ch >= 0xC0 && ch <= 0xFF)
+        return fold[ch - 0xC0];
+    return 0;
+}
+
+char s_lobbyName[16];
+
+} // namespace
+
+const char *PortOnlineName()
+{
+    const PortOnlineConfig &c = PortOnlineGet();
+    if (c.name[0])
+        return c.name;
+    static char s_name[16];
+    // g_playerNames[0] (0x4CFAD4, UTF16[18] per player: profile_002.cpp), the started profile's name, up to 8
+    // characters in the game (a gamertag may have 15)
+    const uint16_t *src = (const uint16_t *)(uintptr_t)0x4CFAD4;
+    size_t n = 0;
+    for (int i = 0; i < 17 && src[i] && n < 15; i++) {
+        char ch = GamertagChar(src[i]);
+        if (!ch || (ch == ' ' && (n == 0 || s_name[n - 1] == ' ')))
+            continue;
+        s_name[n++] = ch;
+    }
+    while (n && s_name[n - 1] == ' ')
+        n--;
+    s_name[n] = 0;
+    if (!n)
+        snprintf(s_name, sizeof s_name, "BURNOUT");
+    return s_name;
+}
+
+const char *PortOnlineLobbyName() { return s_lobbyName; }
+
+void PortOnlineSetLobbyName(const char *name)
+{
+    snprintf(s_lobbyName, sizeof s_lobbyName, "%s", name ? name : "");
+}
+
+namespace {
 
 bool Trace() { static int t = -1; if (t < 0) t = getenv("B3_ONLINE_TRACE") ? atoi(getenv("B3_ONLINE_TRACE")) : 0; return t > 0; }
 
@@ -409,7 +462,8 @@ void FillUser(XOnlineUser *u)
 {
     memset(u, 0, sizeof *u);
     u->qwUserID = LocalXuid();
-    snprintf(u->szGamertag, sizeof u->szGamertag, "%s", PortOnlineGet().name);
+    // on5: the profile's name (or the [online] name override), read when the XBOX LIVE flow lists the accounts
+    snprintf(u->szGamertag, sizeof u->szGamertag, "%s", PortOnlineName());
 }
 
 } // namespace
@@ -449,6 +503,7 @@ int __stdcall XOnlineFn_31AAA1(void *users, void *, int, int, int *task)
     s_logon[0].qwUserID = LocalXuid();
     s_logon[0].hr = 0;
     s_loggedOn = true;
+    PortOnlineSetLobbyName("");
     fprintf(stderr, "deburn3: online: signed in as '%s'\n", s_logon[0].szGamertag);
     if (task)
         *task = NewTask(XONLINE_S_LOGON_CONNECTION_ESTABLISHED);
@@ -630,12 +685,15 @@ static unsigned short OffsetPort(unsigned short netPort, int sign)
     return htons((unsigned short)(p & 0xFFFF));
 }
 
-// ---- peer ports (on3): every other player's wire port, as the lobby server hands it out (port/include/port/online.h)
-// Keyed by the IPv4 only, as the game keys its players (CNetSession::Func_1B7EF0 compares the sender's address):
-// one wire port per address. Two instances on one PC (both 127.0.0.1) each see one peer on 127.0.0.1, which works;
-// three or more on one address would need distinct addresses (pc-port-online.md "Peer UDP ports (on3)").
+// ---- peer ports (on3, on5): every other player's wire address and port, as the lobby server hands them out
+// (port/include/port/online.h). The game keys its players by IPv4 alone (CNetSession::Func_1B7EF0 compares the
+// sender's address), so since on5 the server gives every player a virtual address of its own (127.219.x.y from its
+// user ident) in every record the game reads, with the real address and port beside it (DBADDRn / DBUDPn): the map
+// sends a datagram for <virtual>:1000 to <real>:<port> and reports a datagram from <real>:<port> as coming from
+// <virtual>:1000. Any number of instances on one address (one PC, or one NAT) work. A server without virtual
+// addresses (on3's: no DBADDRn) gives real = virtual: one instance per address (pc-port-online.md "Peer UDP ports").
 namespace {
-struct PeerPort { uint32_t ip; int port; char name[16]; };
+struct PeerPort { uint32_t ip; uint32_t realIp; int port; char name[16]; };
 PeerPort s_peers[16];
 int s_numPeers;
 
@@ -643,6 +701,14 @@ PeerPort *FindPeer(uint32_t ip)
 {
     for (int i = 0; i < s_numPeers; i++)
         if (s_peers[i].ip == ip)
+            return &s_peers[i];
+    return 0;
+}
+
+PeerPort *FindPeerByWire(uint32_t realIp, int port)
+{
+    for (int i = 0; i < s_numPeers; i++)
+        if (s_peers[i].realIp == realIp && s_peers[i].port == port)
             return &s_peers[i];
     return 0;
 }
@@ -907,7 +973,7 @@ static void NetLog(int dir, const char *buf, int len)
     fprintf(stderr, "%s free %d done-but-flagged %d\n", line, nfree, ndone1);
 }
 
-void PortNetSetPeer(uint32_t ip, int port, const char *name)
+void PortNetSetPeer(uint32_t ip, uint32_t realIp, int port, const char *name)
 {
     PeerPort *p = FindPeer(ip);
     if (port <= 0 || port > 0xFFFF) {
@@ -916,18 +982,31 @@ void PortNetSetPeer(uint32_t ip, int port, const char *name)
         }
         return;
     }
-    if (p && p->port == port && !strncmp(p->name, name ? name : "", sizeof p->name - 1))
+    if (!realIp)
+        realIp = ip;
+    if (p && p->port == port && p->realIp == realIp && !strncmp(p->name, name ? name : "", sizeof p->name - 1))
         return;
     if (!p) {
-        if (s_numPeers == 16)
-            return;
-        p = &s_peers[s_numPeers++];
+        // a slot whose wire address another virtual address had (a player who left and came back under a new
+        // ident) is taken over
+        p = FindPeerByWire(realIp, port);
+        if (!p) {
+            if (s_numPeers == 16)
+                return;
+            p = &s_peers[s_numPeers++];
+        }
     }
     p->ip = ip;
+    p->realIp = realIp;
     p->port = port;
     snprintf(p->name, sizeof p->name, "%s", name ? name : "");
-    fprintf(stderr, "deburn3: online: peer '%s' at %u.%u.%u.%u: its race port %d is UDP %d\n", p->name, ip >> 24,
-            (ip >> 16) & 255, (ip >> 8) & 255, ip & 255, PORT_GAME_UDP_PORT, port);
+    if (realIp == ip)
+        fprintf(stderr, "deburn3: online: peer '%s' at %u.%u.%u.%u: its race port %d is UDP %d\n", p->name, ip >> 24,
+                (ip >> 16) & 255, (ip >> 8) & 255, ip & 255, PORT_GAME_UDP_PORT, port);
+    else
+        fprintf(stderr, "deburn3: online: peer '%s' at %u.%u.%u.%u: its race port %d is UDP %u.%u.%u.%u:%d\n",
+                p->name, ip >> 24, (ip >> 16) & 255, (ip >> 8) & 255, ip & 255, PORT_GAME_UDP_PORT, realIp >> 24,
+                (realIp >> 16) & 255, (realIp >> 8) & 255, realIp & 255, port);
 }
 
 int PortNetBind(uintptr_t s, const void *addr, int len)
@@ -955,6 +1034,8 @@ int PortNetSendTo(uintptr_t s, const char *buf, int len, int flags, const void *
     NetWatch();
     PeerPort *p = ntohs(a.sin_port) == PORT_GAME_UDP_PORT ? FindPeer(ntohl(a.sin_addr.s_addr)) : 0;
     a.sin_port = p ? htons((unsigned short)p->port) : OffsetPort(a.sin_port, 1);
+    if (p)
+        a.sin_addr.s_addr = htonl(p->realIp);
     int r = sendto(s, buf, len, flags, (sockaddr *)&a, sizeof a);
     NetLog(0, buf, len);
     static unsigned s_failed;
@@ -987,10 +1068,11 @@ int PortNetRecvFrom(uintptr_t s, char *buf, int len, int flags, void *from, int 
         if (r > 0 && (++s_recv == 1 || s_recv == 10 || s_recv == 100 || s_recv % 1000 == 0))
             fprintf(stderr, "deburn3: online: udp received %u datagrams (last from port %d)\n", s_recv,
                     ntohs(f->sin_port));
-        PeerPort *p = FindPeer(ntohl(f->sin_addr.s_addr));
-        if (p && p->port == ntohs(f->sin_port))
+        PeerPort *p = FindPeerByWire(ntohl(f->sin_addr.s_addr), ntohs(f->sin_port));
+        if (p) {
             f->sin_port = htons(PORT_GAME_UDP_PORT);
-        else
+            f->sin_addr.s_addr = htonl(p->ip);
+        } else
             f->sin_port = OffsetPort(f->sin_port, -1);
     }
     return r;

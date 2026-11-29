@@ -47,11 +47,25 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
 
 // on3: the players of a game record ('+agm', '+gam', '+ses', the 'gget' reply: OPPOn / ADDRn / DBUDPn) other than
 // ourselves, registered with the race socket's port map (port/online/xonline.cpp PortNetSetPeer)
+// on5: with the server's virtual addresses, ADDRn is the player's virtual address and DBADDRn its real one
+// (PORT_LOBBY_ADDRFIELD); the room's user rows ('+usr': N, A, DBADDR, DBUDP) are registered too, as the peer
+// lookups read the room's user list (CLobbyClient::FindListEntry 0x1BD970)
 static void PortLobbyPeers(const char *pRecord)
 {
+    const char *pSelf = PortOnlineLobbyName()[0] ? PortOnlineLobbyName() : PortOnlineName();
     if (TagFieldFind(pRecord, "ADDR0") == 0)
+    {
+        char aName[16];
+        if (TagFieldFind(pRecord, PORT_LOBBY_UDPFIELD) == 0 || TagFieldFind(pRecord, "A") == 0)
+            return;
+        TagFieldGetString(TagFieldFind(pRecord, "N"), aName, sizeof(aName), "");
+        unsigned int uAddr = TagFieldGetAddress(TagFieldFind(pRecord, "A"), 0);
+        unsigned int uReal = TagFieldGetAddress(TagFieldFind(pRecord, PORT_LOBBY_ADDRFIELD), 0);
+        int iPort = TagFieldGetNumber(TagFieldFind(pRecord, PORT_LOBBY_UDPFIELD), 0);
+        if (aName[0] != 0 && uAddr != 0 && iPort != 0 && _stricmp(aName, pSelf) != 0)
+            PortNetSetPeer(uAddr, uReal, iPort, aName);
         return;
-    const char *pSelf = PortOnlineGet().name;
+    }
     int iCount = TagFieldGetNumber(TagFieldFind(pRecord, "COUNT"), 0);
     for (int i = 0; i < iCount && i < 8; i++)
     {
@@ -60,12 +74,42 @@ static void PortLobbyPeers(const char *pRecord)
         TagFieldGetString(TagFieldFind(pRecord, aField), aOppo, sizeof(aOppo), "");
         snprintf(aField, sizeof(aField), "ADDR%d", i);
         unsigned int uAddr = TagFieldGetAddress(TagFieldFind(pRecord, aField), 0);
+        snprintf(aField, sizeof(aField), PORT_LOBBY_ADDRFIELD "%d", i);
+        unsigned int uReal = TagFieldGetAddress(TagFieldFind(pRecord, aField), 0);
         snprintf(aField, sizeof(aField), PORT_LOBBY_UDPFIELD "%d", i);
         int iPort = TagFieldGetNumber(TagFieldFind(pRecord, aField), 0);
         snprintf(aName, sizeof(aName), "%s", aOppo);
         if (uAddr == 0 || iPort == 0 || _stricmp(aName, pSelf) == 0)
             continue;
-        PortNetSetPeer(uAddr, iPort, aName);
+        PortNetSetPeer(uAddr, uReal, iPort, aName);
+    }
+}
+
+// on5: the name the server signed us in as (pc-port-online.md "The online name (on5)"). deburn3-lobby appends a
+// number to a name already signed in ("BURNOUT" -> "BURNOUT2") and returns it as the 'auth' reply's NAME. The SDK
+// takes it for the 'pers' request (LobbySessionOnReply 0x21B2A0 keeps NAME as the GTAG it sends), but the game's
+// CLobbyClient keeps the name it asked for: Login 0x1BA7E0 copies it to m_userName (+0x3A8) and m_gameName + 0x40,
+// and IsGameOwner / the player lists compare game records against m_userName. So both copies take the server's
+// name here, before any game record arrives (g_netSession.m_lobby = CLobbyClient at 0x57BCFC: g_lobbyAddrText
+// 0x57C0F8 is its +0x3FC).
+static void PortLobbySignedIn(const char *pRecord)
+{
+    char aName[16];
+    TagFieldGetString(TagFieldFind(pRecord, "NAME"), aName, sizeof(aName), "");
+    if (aName[0] == 0 || strcmp(aName, PortOnlineLobbyName()) == 0)
+        return;
+    PortOnlineSetLobbyName(aName);
+    char *pClient = (char *)(uintptr_t)0x57BCFC;
+    char *pUserName = pClient + 0x3A8;
+    if (strcmp(pUserName, aName) != 0)
+    {
+        fprintf(stderr, "deburn3: online: the server signed us in as '%s' (asked for '%s')\n", aName, pUserName);
+        snprintf(pUserName, 0x20, "%s", aName);
+        strncpy(pClient + 0x348 + 0x40, aName, 0x20);
+    }
+    else
+    {
+        fprintf(stderr, "deburn3: online: the server signed us in as '%s'\n", aName);
     }
 }
 
@@ -74,6 +118,8 @@ int PortLobbyAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *p
     static char s_aRefused[] = "DOWN=\"not a deburn3 lobby server (no " PORT_LOBBY_TAG "=" PORT_LOBBY_PROTOCOL ")\"";
     int iLen = ProtoAriesPeek(pAries, pKind, pType, ppData);
 
+    if (iLen > 0 && ppData != 0 && *ppData != 0 && pType != 0 && *pType == 0 && pKind != 0 && *pKind == 'auth')
+        PortLobbySignedIn(*ppData);
     if (iLen > 0 && ppData != 0 && *ppData != 0 && pType != 0 && *pType == 0 && pKind != 0 && *pKind != '@dir')
         PortLobbyPeers(*ppData);
     if (iLen >= 0 && pKind != 0 && *pKind == '@dir' && ppData != 0)

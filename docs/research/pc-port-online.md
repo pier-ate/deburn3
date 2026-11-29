@@ -68,6 +68,7 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
      taken on the server.
    - Two players who kept the default "BURNOUT" would collide, because the server refuses duplicate names. That
      needs a rule: a number suffix from the server, or a prompt.
+   - **Done (on5):** "The online name (on5)" below. The server appends a number (BURNOUT, BURNOUT2, ...).
 6. **Later, menus (user, 2026-11-29):** merge the main menu's MULTIPLAYER (split screen) and XBOX LIVE (online)
    into one MULTIPLAYER entry. It opens a LOCAL / ONLINE choice, and each leads into the game's existing flow for
    that mode. This is PC-only menu work, done after online play works.
@@ -264,8 +265,9 @@ takedawn's server was not consulted; nothing in it is reused. Our server impleme
 - **SYSFLAGS bits:**
   - 0x1000: locked (LockGame). The host locks the game before `gsta` and unlocks it after the race; our server
     refuses joins to a locked game with 'lock'.
-  - 0x10000: private (ListGames flag 2).
-  - 0x80000: ranked (IsGameRanked 0x1BB970).
+  - 0x10000: ranked (LobbyOnlineInfoCallback 0x1BBD90; ListGames flag 2). (on2 called it private; corrected by on4.)
+  - 0x80000: started, set by the server on 'gsta' (on4: "How a joiner launches (on4)"; src's IsGameRanked 0x1BB970 /
+    ClearGameRanked 0x1BB980 test and clear it).
   - The game creates with 0x40140.
 - **Players:** at most 8 per game (LobbyApiRoomT has 8 opponent slots; the net session 8 players).
 - **Names:** user names are 0x10 bytes in the user record (15 characters), game names 0x24 bytes.
@@ -313,6 +315,8 @@ sockets: one thread with `select()`.
 in WSL Ubuntu). tools/portbuild.py already leaves `port/lobbyserver/` out of the game's link (on1).
 
 **Run:** `deburn3-lobby [--config FILE] [--bind 0.0.0.0] [--port 21810] [--public-addr A.B.C.D] [--tag NAME=VALUE]`.
+- on5: `[--virtual-addrs 1] [--away-timeout 900] [--resume-games 0]` ("Online races in a row (on5)", "Any number of
+  players on one address (on5)").
 - Limits: `[--max-sessions 64] [--max-games 32] [--max-players 8] [--idle-timeout 120] [--ping-interval 20]`.
 - Rooms: `[--rooms "Room 1,Room 2,Room 3"] [--room-limit 100]`.
 - Logging: `[--log-level error|warn|info|debug]`. Debug logs every packet both ways.
@@ -320,7 +324,8 @@ in WSL Ubuntu). tools/portbuild.py already leaves `port/lobbyserver/` out of the
 
 **What it does:**
 - **Login without accounts.** Any name of 1 to 15 characters logs in. Names are unique per server, without regard to
-  case ('logn' when taken). 'acct' and 'pass' always succeed.
+  case. Since on5 a name in use gets a number appended ("The online name (on5)"); 'logn' is left for names with no
+  free number. 'acct' and 'pass' always succeed.
 - **Rooms** from the configuration.
 - **Games.** Create, search, join (password, locked, full and already-in-a-game checks), set (own USERPARAMS;
   the owner also sets SYSFLAGS / PARAMS / sizes / PASS / KICK), start, leave and delete.
@@ -384,7 +389,7 @@ signs in, and the SDK opens TCP to the server and speaks Aries. Proven with a lo
 | Key | Env | Default | Meaning |
 |---|---|---|---|
 | `server = host:port` | `B3_LOBBY` | empty | the lobby server; empty = no network: XBOX LIVE lists only CREATE NEW ACCOUNT, as before (and as the original with no cable). The port defaults to 21810 (the game's 0x5532) |
-| `name` | `B3_ONLINE_NAME` | Player | the signed-in gamertag (no accounts, no passcode) |
+| `name` | `B3_ONLINE_NAME` | (empty) | an override of the signed-in gamertag (no accounts, no passcode); empty since on5 = the profile's name ("The online name (on5)"); on1-on4's default was "Player" |
 | `port_offset` | `B3_ONLINE_PORTOFS` | 40000 | added to the game's UDP ports: 1000 is 41000 on the wire (takedawn uses +30000) |
 | | `B3_ONLINE_TRACE=1` | off | logs every TCP send |
 
@@ -493,9 +498,9 @@ CXNetLink sends to `<address>:1000` and identifies a sender by its address alone
   other player's (ADDRn, DBUDPn) with PortNetSetPeer (port/online/xonline.cpp). PortNetSendTo then sends a
   datagram for `<address>:1000` to that player's port. PortNetRecvFrom reports a registered player's datagrams as
   coming from port 1000, as the game expects. Addresses with no entry keep on1's behaviour (the local offset).
-- **Limit:** the map is keyed by IPv4 alone, as the game keys its players. Two instances on one address work: each
-  sees one peer on 127.0.0.1. Three or more on one address would need distinct addresses, for example 127.0.0.2
-  for the third: a bind address per instance, not built.
+- **Limit (on3):** the map was keyed by IPv4 alone, as the game keys its players. Two instances on one address
+  worked: each saw one peer on 127.0.0.1. **on5 lifted it** with virtual addresses ("Any number of players on one
+  address (on5)" below).
 
 Logs: `deburn3: online: peer 'Bravo' at 127.0.0.1: its race port 1000 is UDP 41010`, and the peer link set-up
 (`peer lookup of ...`, `peer lookup done`, `player N linked (message 6)`).
@@ -636,8 +641,141 @@ caller's B3_* variables). Retarget s_wpAddr in port/online/xonline.cpp for anoth
   - The public UDP port each client is seen at. A STUN-like probe would supply it: the server could answer a UDP
     datagram on its port.
   - Hole punching, or a relay for symmetric NATs: libjuice's ICE and TURN, the planned next stage (not started).
-  - A peer map keyed by (address, port) or by a per-peer virtual address. The server's OPIDn user id would make a
-    stable virtual address, for example 127.219.x.y, mapped in the port layer, so two peers on one public address
-    can be told apart.
+  - ~~A peer map keyed by (address, port) or by a per-peer virtual address.~~ Done by on5: every player has the
+    virtual address 127.219.x.y from its user ident, so two peers on one public address are told apart.
 - The lobby's TCP connection works across the internet as it is: the client connects out, and the server needs one
   open port.
+
+## The online name (on5)
+
+(on5, 2026-11-29; the user's decision, item 5 of the plan.)
+
+**The gamertag is the profile's name.** The account XBOX LIVE > SELECT GAMERTAG lists and signs in with is named after
+the profile the player started the game with:
+- **Where it comes from.** g_playerNames[0] (0x4CFAD4, UTF-16, 18 characters per player; the profile name is up to 8,
+  default "BURNOUT": profile_002.cpp).
+- **When it is read.** Each time the XBOX LIVE flow lists the accounts: XOnlineGetUsers 0x31AA96 → FillUser →
+  PortOnlineName (port/online/xonline.cpp). A profile loaded or renamed later is picked up the next time.
+- **The character set.** It is converted to what a gamertag holds: ASCII letters, digits and single spaces. The
+  accented Latin-1 letters the European name entry offers are folded to their base letter (É → E, ß → s), anything
+  else is dropped, and an empty result becomes "BURNOUT".
+- **Overrides.** `[online] name` / `$B3_ONLINE_NAME` are overrides only (the tests use them). Empty, the default, means
+  the profile's name.
+
+**The server's rule for a name in use: append a number** (port/lobbyserver/lobbyserver.cpp free_name).
+- Every profile starts as "BURNOUT", so two players who kept the default would collide. The first signs in as
+  BURNOUT, the next as BURNOUT2, then BURNOUT3, and so on.
+- The name is cut so that the number fits the 15 characters of a user name. Names compare without regard to case.
+  'logn' (name in use) is sent only when no number up to 99 is free.
+- **A name is in use** when a live session has it, or when a player kept away in a started game has it (that player
+  comes back after the race). A player's own instance does not count against it; an instance is its address and race
+  port (DBUDP).
+- **The same instance keeps its name.** The server remembers each instance's last name (`remembered_name`), so after a
+  race a player gets the same name back whoever signs in first. If the instance's old connection is still open (not
+  yet seen closed), the new sign-in replaces it.
+
+**How the client learns its name.** The protocol carries it as the 'auth' reply's NAME (LobbySessionOnReply 0x21B2A0
+stores it and sends it as the 'pers' request's GTAG, so the persona and every record carry the assigned name).
+- The game's own CLobbyClient keeps the name it asked for. Login 0x1BA7E0 copies it to m_userName (+0x3A8) and to
+  m_gameName + 0x40. IsGameOwner and the player lists compare the game records against m_userName (QueryPlayers,
+  slot 41 0x1BC7D0, ...). With BURNOUT2 in the records and BURNOUT in m_userName, a renamed host would not know
+  its own game.
+- So the port's ProtoAriesPeek hook (port/src/eaonline/lobbyapi.cpp PortLobbySignedIn) copies the 'auth' reply's
+  NAME into both fields of g_netSession.m_lobby (CLobbyClient at 0x57BCFC) before any game record arrives.
+  - Log: `deburn3: online: the server signed us in as 'BURNOUT2' (asked for 'BURNOUT')`.
+  - The peer map skips the player's own entries by that name too (PortOnlineLobbyName).
+- **What the screens show.** The RESULTS table shows the server's names, for example "1st BURNOUT2 / 2nd BURNOUT"
+  (build/on5/x2/a/shot_after1_0.png). The game lobby page's title is the game's name. CREATE GAME proposes it, and
+  the scripted runs keep the default, so it showed the host's name ("BURNOUT", build/on5/x7/b/shot_joined.png).
+  SELECT GAMERTAG lists the account by the profile's name. Where else the game shows the player's own name was not
+  checked.
+- **Not used: 'dupl'.** The SDK has its own answer for a name in use: an 'auth' reply typed 'dupl' takes LobbySession
+  to state 5 (LobbySessionOnReply). That was Xbox Live's "this account is signed in elsewhere". It needs a player's
+  choice and would not give two players with the default name a game, so the server never sends it.
+
+**Open questions for the user:**
+1. On the Xbox, where did your own gamertag appear in the online screens?
+2. A renamed player is "BURNOUT2" in the lobby's lists and the results, but SELECT GAMERTAG lists the profile's name
+   (BURNOUT). Is that fine, or should the server's name appear there too?
+
+## Online races in a row (on5)
+
+**What the game does after an online race.** These are the original's flow states, traced on both instances with the
+flow state's fields peeked every second (build/on5/x4; tools/onlinetest.py FLOWPEEKS):
+1. **RESULTS.** The finish order, best lap, total time and takedowns, with "B Quit" and "A Continue To Lobby".
+2. **A: sign in to EA again.** The game closed its lobby connection when the race started. CB3OnlineStage::Start
+   0x1A930 sets the sign-in flow's m_81 / m_82 (g_menuFlow.m_state630 = C_vt_003AC170 at 0x5677A0). The flow then
+   reconnects (state0 0x17: ServerScreen()->Activate2, g_screenMgr+0x6840) and signs in (OnlineTermsShow,
+   +0x6C3C: "SIGNING IN TO EA").
+3. **The stats screen** (m_81, FeStatsScreenStart +0xBCD0) sends the race's 'rank' record.
+4. **Then FlowState170_Mode4 0x6E370 tears the session down.**
+   - With g_xnetLink.m_18 = 0 (no Live event) it calls CNetSession::Func_FC9F0 (players released, peer link closed,
+     buddy client destroyed, lobby connection closed) and goes to kState_610. That state's result 1 leads back to the
+     sign-in state.
+   - The sign-in state is no longer logged in (m_loggedIn) and its state0 is 0x18, so it shows **SELECT GAMERTAG**
+     (+0x684C) and waits there.
+   - m_18 = 3 / 4 / 5 are Live events that quit to the dashboard (g_game.quit 0x4D5378).
+5. **From SELECT GAMERTAG the player signs in again and is at the XBOX LIVE menu.** To race again, the host creates
+   the game again and the others join it. "Continue To Lobby" means the EA lobby, not the game's lobby page.
+
+**What the server does** (port/lobbyserver/lobbyserver.cpp):
+- The game record of a started game outlives the race. Every player closes its lobby connection at the start, so every
+  member is away (on3's rule). A game whose members are all away waits `--away-timeout` seconds (default 900) for
+  them, and is then deleted.
+- A player who signs in again from the same instance (address + race port) is back from the race.
+  - It gets its old name (on5's name rule above).
+  - It leaves the game: `drop_away_member` takes it out, HOST moves to the next member, and the last one back deletes
+    the game.
+  - The first sign-in after the race is the stats sign-in. It already takes the player out.
+- A 'gcre' whose name is still held by a started game with every member away (the host creating its game again while
+  someone is still racing) replaces that old record.
+- **Not the default: `--resume-games 1`.** It gives a returning player its game back: same user ident, '+who' G = the
+  game, the record's player present again. The client then asks for the game ('gget') and moves into its room
+  (ProcessLoginState 0x1B9C80).
+  - The game does not expect that after a race. The host's frontend left the game ('gdel' FORCE=1: the owner quitting,
+    Func_1BAF70).
+  - A joiner crashed: the lobby's NotifyPlayersChanged → callback A → Func_FD6B0 → LobbyPlayerCallback →
+    Func_1B7D80 → NetPeerAssign 0x1B6BF0 ran on the torn-down session and read a missing player (build/on5/x2/b).
+  - The switch is kept for experiments only.
+- **The BURNOUT POINTS screens** (g_screenMgr+0x37E0, flow_003.cpp's deferred reward screens) come up when the
+  player next enters a room. A goes through them.
+
+**The test.** `tools/onlinetest.py --races N` plays N races in a row:
+- after each race but the last, both players' finishes are forced (scenes.toml's `force_finish`);
+- A on RESULTS; then SELECT GAMERTAG, sign in, LOBBY SELECT, Room 1 (through BURNOUT POINTS);
+- the host creates the game again (CREATE GAME), and the joiners open JOIN GAME 30 s later and join it;
+- START, and the race.
+
+Each race k is checked: the marks race<k> / raced<k> with 90% of the race seconds of race clock, and lobby<k> (the game
+lobby reached again).
+
+## Any number of players on one address (on5)
+
+**The problem.** The game keys its race peers by IPv4 alone (CNetSession::Func_1B7EF0 compares a datagram's source
+address with each player's), so on3's port map handled one instance per address. Three instances on one PC (or two
+players behind one NAT) were indistinguishable.
+
+**Virtual addresses from the server** (deburn3-lobby `--virtual-addrs 1`, the default):
+- **The address.** Every player's address in the records the game reads is a virtual address of its own:
+  127.219.x.y, from its user ident (x = ident >> 8, y = ident & 255). It is the same in every record: A in '+who' and
+  '+usr', ADDRn in the game records.
+  - The player's own '+who' carries it too, so g_lobbyAddrText / g_lobbyAddr (ParseLobbyAddress 0xFD760) hold the
+    virtual address.
+  - The peer lookups build their entry from the user record's A / R (`$000000017f..`), so the lookup result is
+    virtual as well.
+- **The real address and race port go beside it:** DBADDR / DBUDP in user rows, and DBADDRn / DBUDPn in game records.
+  The game's own decoders ignore these fields.
+- **The client maps them** (port/online/xonline.cpp). PortLobbyPeers (port/src/eaonline/lobbyapi.cpp) registers each
+  other player from the game records and the room's '+usr' rows: PortNetSetPeer(virtual, real, port, name).
+  - PortNetSendTo sends a datagram for <virtual>:1000 to <real>:<port>.
+  - PortNetRecvFrom reports a datagram from <real>:<port> as coming from <virtual>:1000, looked up by (address, port)
+    (FindPeerByWire).
+- **Without virtual addresses.** A server started with `--virtual-addrs 0` sends no DBADDRn. The map then has
+  real = virtual: on3's behaviour, one instance per address.
+- **Internet use.** The same mapping tells two players behind one NAT apart once their public ports are known. That
+  is NAT traversal's part (libjuice, later).
+- Log: `deburn3: online: peer 'Charlie' at 127.219.0.3: its race port 1000 is UDP 127.0.0.1:41020`.
+
+`tools/onlinetest.py --players N` (2-8) runs N instances. Instance i is named NAMES[i] (Alpha, Bravo, Charlie, ...)
+with port offset 40000 + 10 i. A hosts; each joiner starts once the previous one is in the game lobby, and every
+instance waits until the session counts N players.
