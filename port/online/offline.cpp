@@ -23,6 +23,28 @@ void XVoiceFunc_2423E0(int a, int b, int c)
     s_xvoiceCfgC = c;
 }
 
+// ---- the DirtySock voice library (0x241FE0-0x243215, include/net/dirtysock_min.h): not ported (on3) ----
+// CNetComms::VoiceInit 0x104440 starts it when an online session starts, and the lobby and race screens poll it.
+// The stub is a voice object with no headset (VoipLocal: VOIP_LOCAL_NOHEADSET, so GetVoiceIcon shows none) whose
+// connections carry nothing; the game's voice port 6000 is never opened.
+struct VoipRefT { int connections; };
+static VoipRefT s_voip;
+// PORT 0x00242400 VoipStartup
+VoipRefT *VoipStartup(int) { s_voip.connections = 0; return &s_voip; }
+// PORT 0x00242640 VoipConnect: a connection id (the game keeps it for VoipDisconnect)
+int VoipConnect(VoipRefT *v, int iConnID, int, unsigned int, int, int)
+{
+    return iConnID >= 0 ? iConnID : (v ? v->connections++ & 31 : 0);
+}
+// PORT 0x002426E0 VoipDisconnect, 0x00242710 VoipRemote (no remote talker), 0x00242740 VoipLocal (no headset)
+void VoipDisconnect(VoipRefT *, int) {}
+int VoipRemote(VoipRefT *, int) { return 0; }
+int VoipLocal(VoipRefT *) { return 0x10; }
+// PORT 0x00242750 VoipMicrophone, 0x00242760 VoipSpeaker, 0x00242770 VoipControl
+void VoipMicrophone(VoipRefT *, unsigned int) {}
+void VoipSpeaker(VoipRefT *, unsigned int) {}
+int VoipControl(VoipRefT *, int, int) { return 0; }
+
 // LobbyRequestGetId (0x1B35F0, the ICF-folded getter of request+0x18)
 int LobbyRequestGetId(void *request) { return request ? *(int *)((char *)request + 0x18) : 0; }
 

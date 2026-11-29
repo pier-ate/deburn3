@@ -727,8 +727,11 @@ bool PortTestScriptActive()
     return s_state > 0;
 }
 
+extern "C" void PortOnlineFrame(void);   // port/online/xonline.cpp ($B3_ONLINE_NETLOG diagnostics)
+
 void PortTestScriptFrame()
 {
+    PortOnlineFrame();
     if (s_events < 0) {
         const char *e = getenv("B3_EVENTS");
         s_events = e ? atoi(e) : (getenv("B3_TESTSCRIPT") ? 1 : 0);

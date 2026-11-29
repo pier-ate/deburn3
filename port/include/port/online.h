@@ -31,8 +31,21 @@ const PortOnlineConfig &PortOnlineGet();
 
 // The game's UDP socket calls (CXNetLink, port/src/cg1/online/C_vt_003AC7CC.cpp): the port offset applied to the
 // ports. Same arguments and results as the host's bind / sendto / recvfrom.
+//
+// Peer ports (on3, pc-port-online.md "Peer UDP ports (on3)"): the game addresses every peer on its race port 1000.
+// Each deburn3 sends its own wire port (1000 + its offset) to the lobby server as `DBUDP` in its VERS record; the
+// server hands each player's port out next to its address (`DBUDPn` beside `ADDRn` in the game records). The lobby
+// client (port/src/eaonline/lobbyapi.cpp) registers every other player's address and port here, and PortNetSendTo
+// sends a datagram for <address>:1000 to that player's own port; PortNetRecvFrom reports a registered player's
+// datagrams as coming from port 1000. Unregistered addresses keep the local offset (on1's behaviour).
+#define PORT_LOBBY_UDPFIELD "DBUDP"
+#define PORT_GAME_UDP_PORT 1000
 extern "C" {
 int PortNetBind(uintptr_t s, const void *addr, int len);
 int PortNetSendTo(uintptr_t s, const char *buf, int len, int flags, const void *to, int tolen);
 int PortNetRecvFrom(uintptr_t s, char *buf, int len, int flags, void *from, int *fromlen);
+// the local wire port of the game's race socket (1000 + the offset)
+int PortNetLocalPort(void);
+// a peer's IPv4 (host order) and its wire UDP port, from the lobby's records (port 0 = forget the address)
+void PortNetSetPeer(uint32_t ipHost, int udpPort, const char *name);
 }

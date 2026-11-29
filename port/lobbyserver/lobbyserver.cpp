@@ -210,6 +210,12 @@ struct Member
 {
     int user = 0;
     std::string params;                 // USERPARAMS ("a,b,c,"): OPPARAMn
+    // on3: a member of a started game whose lobby connection closed stays in the game (the game closes its lobby
+    // connection when the race starts; the race itself runs peer to peer), listed from this copy of its record
+    bool away = false;
+    std::string name;
+    uint32_t addr = 0, lanAddr = 0;
+    int udpPort = 0;
 };
 
 struct Game
@@ -244,6 +250,8 @@ struct Session
     std::string name;
     uint32_t lanAddr = 0;               // 'addr' ADDR (the client's own idea of its address)
     int lanPort = 0;
+    int udpPort = 0;                    // VERS DBUDP: the client's race socket port (on3; 0 = not sent)
+    bool keptAway = false;              // on3: its connection closed while its game was started: kept in the game
     int room = 0;
     int game = 0;
     bool selRooms = true, selUsers = true, selGames = true, selStats = true, selMesgs = true;
@@ -604,10 +612,14 @@ private:
         rec.num("WHEN", g.when);
         for (size_t i = 0; i < g.members.size(); ++i) {
             const Member &m = g.members[i];
-            Session *u = user_session(m.user);
+            Session *u = m.away ? nullptr : user_session(m.user);
             std::string n = std::to_string(i);
-            rec.num("OPID" + n, m.user).str("OPPO" + n, u ? u->name : "");
-            rec.addr("ADDR" + n, u ? u->peerAddr : 0).addr("LADDR" + n, u ? u->lanAddr : 0);
+            rec.num("OPID" + n, m.user).str("OPPO" + n, u ? u->name : m.name);
+            rec.addr("ADDR" + n, u ? u->peerAddr : m.addr).addr("LADDR" + n, u ? u->lanAddr : m.lanAddr);
+            // on3: the player's race socket port, which the game itself does not carry (it addresses every
+            // peer on port 1000); deburn3 clients map ADDRn:1000 to ADDRn:DBUDPn
+            int udp = u ? u->udpPort : m.udpPort;
+            if (udp) rec.num("DBUDP" + n, udp);
             rec.num("OPPART" + n, 0).str("OPPARAM" + n, m.params).num("OPFLAG" + n, 0);
         }
         return rec;
@@ -746,6 +758,32 @@ private:
     {
         Game *g = game_of(s);
         if (!g) { s.game = 0; return; }
+        // on3: the game closes its lobby connection when the race starts (the host right after 'gsta'); in a started
+        // game a lost connection leaves the player in the game, away, so the other players' sessions (which follow
+        // the game record: CheckSelfListed / the lobby player listener) keep it and the race goes on
+        if (g->started && std::strcmp(why, "disconnected") == 0) {
+            int present = 0;
+            for (Member &m : g->members) {
+                if (m.user == s.user) {
+                    m.away = true;
+                    m.name = s.name;
+                    m.addr = s.peerAddr;
+                    m.lanAddr = s.lanAddr;
+                    m.udpPort = s.udpPort;
+                } else if (!m.away) {
+                    ++present;
+                }
+            }
+            s.game = 0;
+            if (present == 0) {
+                delete_game(g->id, "everyone left during the race");
+                return;
+            }
+            logf(LOG_INFO, "%s's lobby connection closed during game %d \"%s\": kept in the game", s.name.c_str(),
+                 g->id, g->name.c_str());
+            s.keptAway = true;
+            return;
+        }
         if (g->members.size() <= 1) {
             delete_game(g->id, why);
             return;
@@ -757,6 +795,12 @@ private:
                          g->members.end());
         s.game = 0;
         logf(LOG_INFO, "%s left game %d \"%s\" (%s)", s.name.c_str(), g->id, g->name.c_str(), why);
+        if (std::all_of(g->members.begin(), g->members.end(), [](const Member &m) { return m.away; })) {
+            delete_game(g->id, "only players away are left");
+            push_who(s);
+            if (s.room) push_user_to_room(s);
+            return;
+        }
         if (wasHost) {
             Session *next = user_session(g->members[0].user);
             g->host = next ? next->name : std::string();
@@ -773,7 +817,15 @@ private:
         if (s.user == 0) return;
         leave_game(s, "disconnected");
         int room = s.room;
-        leave_room(s);
+        if (s.keptAway) {
+            // on3: a player kept in a started game stays listed in its room for the others: their lobby player
+            // listeners (and the peer lookups, CLobbyClient::FindListEntry) read the room's user list
+            if (Room *r = room_of(s.room)) r->users.erase(s.user);
+            s.room = 0;
+            room = 0;
+        } else {
+            leave_room(s);
+        }
         m_users.erase(s.user);
         logf(LOG_INFO, "%s logged out", s.name.c_str());
         s.user = 0;
@@ -938,8 +990,10 @@ private:
             m_users[s.user] = s.id;
         }
         s.name = name;
-        logf(LOG_INFO, "#%d logged in as %s (user %d, %s)", s.id, name.c_str(), s.user,
-             tagfield::addr_text(s.peerAddr).c_str());
+        s.udpPort = tagfield::get_number(rec, "DBUDP", 0);
+        if (s.udpPort < 0 || s.udpPort > 0xFFFF) s.udpPort = 0;
+        logf(LOG_INFO, "#%d logged in as %s (user %d, %s, race UDP port %d)", s.id, name.c_str(), s.user,
+             tagfield::addr_text(s.peerAddr).c_str(), s.udpPort);
         Record r;
         r.str("NAME", name).addr("ADDR", s.peerAddr).str("PERSONAS", name);
         add_tag(r);
@@ -1053,7 +1107,7 @@ private:
         if (s.game == g->id) { reply(s, p, Record().str("NAME", g->name).num("IDENT", g->id)); return; }
         if (s.game) { fail(s, p, "ingm"); return; }
         if (!g->pass.empty() && tagfield::get_string(rec, "PASS") != g->pass) { fail(s, p, "pass"); return; }
-        if (g->sysFlags & sysflag::kLocked) { fail(s, p, "lock"); return; }
+        if ((g->sysFlags & sysflag::kLocked) || g->started) { fail(s, p, "lock"); return; }
         if ((int)g->members.size() >= g->maxSize) { fail(s, p, "full"); return; }
         Member m;
         m.user = s.user;
@@ -1086,7 +1140,14 @@ private:
                 if (m.user == s.user) m.params = tagfield::get_string(rec, "USERPARAMS");
         Session *kicked = nullptr;
         if (owner) {
-            if (tagfield::has(rec, "SYSFLAGS")) g->sysFlags = (unsigned)tagfield::get_number(rec, "SYSFLAGS", 0);
+            if (tagfield::has(rec, "SYSFLAGS")) {
+                g->sysFlags = (unsigned)tagfield::get_number(rec, "SYSFLAGS", 0);
+                // the host's own unlock after the race (UnlockGame) opens a started game for joins again
+                if (!(g->sysFlags & sysflag::kLocked) && g->started) {
+                    g->started = false;
+                    logf(LOG_INFO, "game %d \"%s\" is open again", g->id, g->name.c_str());
+                }
+            }
             if (tagfield::has(rec, "CUSTFLAGS")) g->custFlags = (unsigned)tagfield::get_number(rec, "CUSTFLAGS", 0);
             if (tagfield::has(rec, "PARAMS")) g->params = tagfield::get_string(rec, "PARAMS");
             if (tagfield::has(rec, "PASS")) g->pass = tagfield::get_string(rec, "PASS");
@@ -1123,13 +1184,18 @@ private:
         if (g->members[0].user != s.user) { fail(s, p, "nown"); return; }
         g->started = true;
         g->when = (uint32_t)std::time(nullptr);
+        // on3: the started game is no longer LOCKED in its record. The host's lobby page (CB3OnlineLobbyPage::Slot0
+        // 0x9EE60) launches the race from state 0xB only while its game record is not locked: with the lock bit
+        // still set it takes the record for a lock left over and unlocks the game (state 0xC), and the race never
+        // starts. Joins stay refused ('lock') through `started`.
+        g->sysFlags &= ~sysflag::kLocked;
         logf(LOG_INFO, "%s started game %d \"%s\" with %d players", s.name.c_str(), g->id, g->name.c_str(),
              (int)g->members.size());
+        push_game(*g);
         reply(s, p, Record());
         Record r = game_record(*g);
         for (const Member &m : g->members)
             if (Session *u = user_session(m.user)) send(*u, fourcc("+ses"), 0, r);   // kind-4 'play' event
-        push_game(*g);
     }
 
     void on_glea(Session &s, const aries::Packet &p, const char *rec)

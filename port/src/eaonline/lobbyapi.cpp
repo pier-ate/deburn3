@@ -9,6 +9,9 @@
 // - The redirector's '@dir' reply must carry the same field: one without it is replaced, as LobbyApiUpdate reads it
 //   (ProtoAriesPeek), by a reply without a server address and with a DOWN text, which the SDK reports as kind 3
 //   'disc' 'down' (the game's "cannot connect" path).
+// on3: peer UDP ports (pc-port-online.md "Two instances on one PC (on3)"): the VERS record also carries `DBUDP=<our
+// race socket's wire port>`, and every game record read through ProtoAriesPeek registers the other players'
+// (ADDRn, DBUDPn) with the race socket's port map (port/online/xonline.cpp PortNetSetPeer).
 #include <port/online.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,7 +40,33 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
             TagFieldSetString(aVers, sizeof(aVers), "VERS", pVers);
     }
     TagFieldSetString(aVers, sizeof(aVers), PORT_LOBBY_TAG, PORT_LOBBY_PROTOCOL);
+    // on3: our race socket's wire port, which the server hands to the other players as DBUDPn
+    TagFieldSetNumber(aVers, sizeof(aVers), PORT_LOBBY_UDPFIELD, PortNetLocalPort());
     return LobbyApiCreate_Xbox(aVers, iArg2, iArg3);
+}
+
+// on3: the players of a game record ('+agm', '+gam', '+ses', the 'gget' reply: OPPOn / ADDRn / DBUDPn) other than
+// ourselves, registered with the race socket's port map (port/online/xonline.cpp PortNetSetPeer)
+static void PortLobbyPeers(const char *pRecord)
+{
+    if (TagFieldFind(pRecord, "ADDR0") == 0)
+        return;
+    const char *pSelf = PortOnlineGet().name;
+    int iCount = TagFieldGetNumber(TagFieldFind(pRecord, "COUNT"), 0);
+    for (int i = 0; i < iCount && i < 8; i++)
+    {
+        char aName[32], aField[16], aOppo[16];
+        snprintf(aField, sizeof(aField), "OPPO%d", i);
+        TagFieldGetString(TagFieldFind(pRecord, aField), aOppo, sizeof(aOppo), "");
+        snprintf(aField, sizeof(aField), "ADDR%d", i);
+        unsigned int uAddr = TagFieldGetAddress(TagFieldFind(pRecord, aField), 0);
+        snprintf(aField, sizeof(aField), PORT_LOBBY_UDPFIELD "%d", i);
+        int iPort = TagFieldGetNumber(TagFieldFind(pRecord, aField), 0);
+        snprintf(aName, sizeof(aName), "%s", aOppo);
+        if (uAddr == 0 || iPort == 0 || _stricmp(aName, pSelf) == 0)
+            continue;
+        PortNetSetPeer(uAddr, iPort, aName);
+    }
 }
 
 int PortLobbyAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, char **ppData)
@@ -45,6 +74,8 @@ int PortLobbyAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *p
     static char s_aRefused[] = "DOWN=\"not a deburn3 lobby server (no " PORT_LOBBY_TAG "=" PORT_LOBBY_PROTOCOL ")\"";
     int iLen = ProtoAriesPeek(pAries, pKind, pType, ppData);
 
+    if (iLen > 0 && ppData != 0 && *ppData != 0 && pType != 0 && *pType == 0 && pKind != 0 && *pKind != '@dir')
+        PortLobbyPeers(*ppData);
     if (iLen >= 0 && pKind != 0 && *pKind == '@dir' && ppData != 0)
     {
         char aTag[16];

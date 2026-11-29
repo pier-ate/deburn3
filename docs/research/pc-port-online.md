@@ -397,8 +397,8 @@ PortSettingsSave keeps sections it does not own (the `[online]` section survives
 - The game's UDP socket: port/src/cg1/online/C_vt_003AC7CC.cpp (a partial override) routes CXNetLink's bind /
   sendto / recvfrom through PortNetBind / PortNetSendTo / PortNetRecvFrom, which add the offset to the port (and take
   it off received source ports). The link opens its socket at boot whenever NetConn reports any state (also '-ini');
-  without a server it binds a free port. Peers on one PC need different offsets: per-peer offsets are not done yet
-  (the XUID below carries the offset for that).
+  without a server it binds a free port. Peers on one PC need different offsets: since on3 each player's port goes
+  through the lobby (`DBUDP`, "Two instances on one PC (on3)" below).
 - **XUIDs carry the address:** the local XUID is 0xDB30 << 48 | offset << 32 | IPv4 (host order). XOnlineLookup /
   XOnlineGetUserSession (0x31AB16) fill the result's XNADDR from the XUID, so a peer's address needs no directory
   service, and XNetXnAddrToInAddr returns the XNADDR's own IPv4.
@@ -450,3 +450,146 @@ conn 2 (lobby server)
   CLobbyClient::Login's NAME / PASS / TOS and GTAG session records): on2's server.
 - Timing: the SDK uses the wall clock (GetTickCount), the game the virtual clock in scripted runs, so a scripted run
   reaches the lobby in ~2 s real time; the SDK's timeouts are 60 s (packets) and 30 s (requests).
+
+## Two instances on one PC (on3)
+
+Status (2026-11-29, on3): two deburn3 instances on this PC, both signed in to a local deburn3-lobby, get into one
+game: A creates it, B joins, both sessions count two players, the peer links come up over UDP on loopback, A's
+START is offered and taken, the server starts the game, and **A races for 30 s with both cars on the grid**. **B does
+not race yet**: it does not launch with A, and about 1000 lobby polls after joining it leaves the game and drops back
+to the sign-in screen (see "Open: the joiner does not launch" below). `python tools/onlinetest.py` runs the whole
+scenario (port-testing.md "Online race test").
+
+### Peer UDP ports: the `DBUDP` field
+
+The game addresses every peer on its race port 1000. LobbyPlayerCallback 0xFD490 calls
+`Func_1B7D80(id, addr, 1000, 0)`, and the peer lookup's result port (NetPollLobbyPeer 0xFD9A0) is 1000 as well.
+CXNetLink sends to `<address>:1000` and identifies a sender by its address alone (Func_1B7EF0 compares
+`fromAddr` with the player's +0x24). Two instances on one address therefore need a port map below the game:
+
+- **Each instance has its own wire port**, 1000 + `port_offset` (`[online] port_offset` / `$B3_ONLINE_PORTOFS`,
+  default 40000; tools/onlinetest.py gives A 40000 and B 40010, so UDP 41000 and 41010).
+- **The client tells the server**: LobbyApiCreate (port/src/eaonline/lobbyapi.cpp) appends `DBUDP=<wire port>` to
+  the VERS record, next to `DEBURN=1`. The SDK merges that record into 'auth', so the server learns it at login.
+- **The server hands it out**: every game record ('+agm', '+gam', '+ses', the 'gget' reply) carries `DBUDPn` beside
+  `ADDRn` for each player that sent one (port/lobbyserver/lobbyserver.cpp game_record). The game's own decoder
+  (LobbyApiRoomDecode 0x216810) ignores the field.
+- **The client maps it**: PortLobbyAriesPeek (the same override) reads every incoming game record and registers each
+  other player's (ADDRn, DBUDPn) with PortNetSetPeer (port/online/xonline.cpp). PortNetSendTo then sends a
+  datagram for `<address>:1000` to that player's port. PortNetRecvFrom reports a registered player's datagrams as
+  coming from port 1000, as the game expects. Addresses with no entry keep on1's behaviour (the local offset).
+- **Limit:** the map is keyed by IPv4 alone, as the game keys its players. Two instances on one address work: each
+  sees one peer on 127.0.0.1. Three or more on one address would need distinct addresses, for example 127.0.0.2
+  for the third: a bind address per instance, not built.
+
+Logs: `deburn3: online: peer 'Bravo' at 127.0.0.1: its race port 1000 is UDP 41010`, and the peer link set-up
+(`peer lookup of ...`, `peer lookup done`, `player N linked (message 6)`).
+
+### What else the lobby path needed
+
+- **Voice library stub** (port/online/offline.cpp). CNetComms::VoiceInit 0x104440 calls VoipStartup when the session
+  starts, and that was a trap. Voip* is now an object with no headset (VoipLocal = 0x10, so GetVoiceIcon shows none)
+  whose connections carry nothing. Port 6000 is never opened.
+- **CB3ChatDisplayComponent::Slot0** (the room's chat box, vtable 0x3AB540 slot 0) is the shared empty `ret 4`
+  0x249B0. It is now in port/gamegaps/widgetnops.cpp. The trap count is 57 -> 48.
+- **The screens** (all offsets from g_screenMgr 0x559390, for scripts):
+  - XBOX LIVE menu +0x4BC0: QUICK MATCH, OPTIMATCH, LOBBY SELECT, RECORDS, NEWS.
+  - LOBBY SELECT +0x7D70; a room +0xB100: CREATE GAME, JOIN GAME, CHAT, VIEW PLAYERS.
+  - CREATE GAME +0x4BFC: name, password, rank limit, player limit. Then +0xB570, +0x4CEC, SELECT CAR +0x2B8.
+  - The game lobby +0x3810 (CB3OnlineLobbyPage, vtable 0x3ABF34): WAITING FOR PLAYERS.
+  - JOIN GAME's list ACTIVE RACES is +0x4D20.
+  - The host starts with the pad's **START**: COnlinePlayerInput +0x7C is menu repeat slot 9, g_menuButtons[9] =
+    pad input 12 = START. UpdateLaunchGame 0xA1560 takes it.
+- **What START needs** (UpdateLaunchGame / UpdateHints, page = 0x55CBA0):
+  - +0x13A5: every player has a valid car;
+  - +0x13A4: every link confirmed (UpdateNATData 0xA05B0: each player's link state +0x4F0 == 3, and AllPeersReady
+    0x102730 on the link table each player reported in its type 9 message);
+  - the host owns the game, there are two players or more, and the game is not ranked.
+
+  The page then goes to state 0x11 and locks the game ('gset' SYSFLAGS | 0x1000). Once the lock shows in its game
+  record it sends 'gsta' and goes to state 0xB, then launches (LobbyStartForward(1)).
+
+### The lost player list (port fix)
+
+A joiner's links (lookup, then message 6) come up within a few frames of 'gjoi' on the PC, before it has picked a car.
+The joiner's lobby page then posts its link list on the page's first ready frame: SendPlayerList 0x102610 writes the
+type 9 message at player +0xC80 and records the posted copy at +0x540. On the very next frame the message header is
+back in its reset state (type -1), before the transmit pass took it, while the posted copy stays. SendPlayerList only
+posts when the table differs from the posted copy, so the list was never sent again. The host never saw the joiner's
+links (+0x13A4 stayed 0) and START never appeared.
+
+- What resets the header was not found. It is not Func_FE410: its marks do not change on that frame, and the flow's
+  ENTER that calls it ran 140 frames earlier. Func_100440 (the only direct writer besides Vfn00) is reached only from
+  Func_FE410 and Vfn00, and Vfn00 would also reset +0x540. The real Func_100440 0x100440 resets the same headers as
+  src's.
+- The original probably avoids this race with slower links: an XNet lookup goes to Live, and the key exchange
+  follows.
+- **Port fix (port/online/xonline.cpp ReArmLostPlayerLists, every Swap):** a remote player whose type 9 message is
+  back in its reset state, not pending, while its posted copy is set gets the posted copy cleared. The game's own
+  SendPlayerList posts the list again on the next frame. Log: `deburn3: online: player N: the link list was lost
+  before it was sent: posting it again`. src/ is unchanged.
+
+### The server's side of the start
+
+- **'gsta' clears the lock bit.** The host's page reaches state 0xB with its game record still locked. The first
+  Slot0 0x9EE60 frame whose request status is "done" then takes the else-if
+  `!+8 && IsGameOwner && locked && state != 0x11`. That branch unlocks the game and goes to state 0xC (0x9F115..0x9F150
+  in the original). The launch test in `case 0xB` is never reached, and the game was unlocked at once.
+  - deburn3-lobby now clears SYSFLAGS 0x1000 when it starts a game, and pushes '+agm' before the 'gsta' reply.
+  - Joins to a started game are still refused ('lock'). The host's own unlock after the race opens it again.
+  - With this change the host launches. EA's server must have done something to the same effect.
+- **The game closes its lobby connection when its race starts.** The host's connection closed 1 s after 'gsta'. The
+  server used to treat that as leaving the game: it handed HOST to B and sent a '+agm' without A, and B's session
+  dropped A.
+  - Now a player whose connection closes while its game is started stays in the game, marked away. The record lists
+    it from a copy of its name, addresses and DBUDP.
+  - It also stays in its room's user list. The peer lookups and the lobby player listener read that list
+    (CLobbyClient::FindListEntry 0x1BD970).
+  - The game is deleted when every member is away or gone.
+
+### Open: the joiner does not launch
+
+With all of the above, B gets '+ses' (the 'play' event) at A's start. B stays on the lobby page while A races. About
+1000 polls after joining (13 s after A's start) B fades out (+0xBFC), closes its lobby connection, and returns to the
+sign-in screen (+0x6840) and the XBOX LIVE menu.
+
+- The 1000 fits CLobbyClient::CheckHostPresent 0x1B9FE0: `m_game->m_owner` (HOST) empty for 1000 polls makes the
+  client leave its game. Our records always carry HOST, so B's m_game entry may have been emptied or moved.
+- How a joiner is meant to launch was not found. Only the host's page has a launch path (case 0xB).
+- B received the host's race traffic while still in its lobby: types 0x0B (the peer list, HandlePeerList), 0x0F (host
+  ticks) and later 0x08 (car states). The joiner probably launches from one of those, or from the 'play' event, by a
+  path not traced yet.
+- Next steps: trace what a guest does on '+ses' (LobbyPlayCallback 0x1B9210 stores the record, then who reads
+  g_lobbyPlayInfo; LobbyApiSetPlayInfo is on1's alias of LobbyApiRoomDecode). Trace the game-mode guest states
+  (C_vt_003A9280 V02 states 3/4). Trace what B's CheckHostPresent sees (B3_ONLINE_NETLOG adds a session dump).
+
+### Diagnostics: `$B3_ONLINE_NETLOG`
+
+`B3_ONLINE_NETLOG=1` logs the following (tools/onlinetest.py turns it on):
+- every 50 datagrams, a histogram of race message types both ways;
+- the session's players (id, link state, the type 9 message's flags, the list built and posted, the table each
+  reported);
+- the reliable out queue (32 entries at g_netSession +0xA0);
+- every Swap, the changes of each player's type 9 message, of the out queue, of the menu flow, and of the session's
+  state and phase.
+
+`=2` logs every datagram's header. The fields are read at the game's Xbox addresses, so this is diagnostics only.
+
+### Not yet for play across the internet
+
+- **Addresses.** The server hands out the address it sees each client at (ADDRn = the TCP peer address) plus DBUDPn.
+  - On a LAN or one PC, that is the address the peers can reach.
+  - Across the internet, behind NAT, it is the router's public address, and DBUDPn is the client's local port. The
+    router maps that port to another one, or to none until the client has sent something out.
+  - Peers behind one NAT share one public address. That breaks the address-keyed peer map: two players on one
+    address, as with three instances on one PC.
+  - LADDRn (the client's own idea of its address, from 'addr') would serve a LAN, but the game does not use it.
+- **What is missing:**
+  - The public UDP port each client is seen at. A STUN-like probe would supply it: the server could answer a UDP
+    datagram on its port.
+  - Hole punching, or a relay for symmetric NATs: libjuice's ICE and TURN, the planned next stage (not started).
+  - A peer map keyed by (address, port) or by a per-peer virtual address. The server's OPIDn user id would make a
+    stable virtual address, for example 127.219.x.y, mapped in the port layer, so two peers on one public address
+    can be told apart.
+- The lobby's TCP connection works across the internet as it is: the client connects out, and the server needs one
+  open port.

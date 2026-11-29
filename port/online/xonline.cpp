@@ -630,6 +630,231 @@ static unsigned short OffsetPort(unsigned short netPort, int sign)
     return htons((unsigned short)(p & 0xFFFF));
 }
 
+// ---- peer ports (on3): every other player's wire port, as the lobby server hands it out (port/include/port/online.h)
+// Keyed by the IPv4 only, as the game keys its players (CNetSession::Func_1B7EF0 compares the sender's address):
+// one wire port per address. Two instances on one PC (both 127.0.0.1) each see one peer on 127.0.0.1, which works;
+// three or more on one address would need distinct addresses (pc-port-online.md "Peer UDP ports (on3)").
+namespace {
+struct PeerPort { uint32_t ip; int port; char name[16]; };
+PeerPort s_peers[16];
+int s_numPeers;
+
+PeerPort *FindPeer(uint32_t ip)
+{
+    for (int i = 0; i < s_numPeers; i++)
+        if (s_peers[i].ip == ip)
+            return &s_peers[i];
+    return 0;
+}
+} // namespace
+
+int PortNetLocalPort(void) { return PORT_GAME_UDP_PORT + PortOnlineGet().portOffset; }
+
+// $B3_ONLINE_NETLOG=1: changes of the session's reliable out queue and of each player's type 9 message, logged as
+// they are seen around the socket calls (on3's diagnostics)
+extern "C" void PortOnlineFrame(void);
+static void NetWatch();
+// on3: the lost player list (pc-port-online.md "The lost player list (on3)"). SendPlayerList 0x102610 posts a
+// player's type 9 message (his link table, +0xC80) only when the table differs from the copy it last posted
+// (+0x540); a joiner whose links are up before its lobby page opens posts on the page's first frame, and the message
+// header is reset (to type -1) on the next frame before the transmit pass took it, while the posted copy stays:
+// the list is never sent again, the host never sees the joiner's links, and the host's START never appears
+// (UpdateNATData 0xA05B0 / AllPeersReady 0x102730). This re-arms such a list: a remote player whose message is back
+// in its reset state (type -1, not pending) while its posted copy is set gets the posted copy cleared, so the
+// game's own SendPlayerList posts it again on the next frame.
+static void ReArmLostPlayerLists()
+{
+    if (!PortOnlineGet().enabled)
+        return;
+    char *ns = (char *)(uintptr_t)0x572980;          // g_netSession
+    int np = *(const int *)(ns + 0x28);
+    for (int i = 0; i < np && i < 8; i++) {
+        char *p = ((char **)(ns + 8))[i];
+        if (!p || *(const int *)(p + 0x4F0) != 3)
+            continue;
+        unsigned char flags = (unsigned char)p[0xC80];
+        signed char type = (signed char)p[0xC83];
+        int *sent = (int *)(p + 0x540);              // SPlayerTable sentIds[8], sentStates[8]
+        bool posted = false;
+        for (int k = 0; k < 8; k++)
+            posted |= sent[k] != -1;
+        if (type == -1 && !(flags & 1) && posted) {
+            for (int k = 0; k < 8; k++)
+                sent[k] = -2;
+            fprintf(stderr, "deburn3: online: player %d: the link list was lost before it was sent: posting it again\n",
+                    *(const int *)(p + 8));
+        }
+    }
+}
+
+// once a frame from port/platform/testscript.cpp (PortTestScriptFrame, every Swap): the lost-list repair and the
+// diagnostics' watch
+void PortOnlineFrame(void)
+{
+    ReArmLostPlayerLists();
+    NetWatch();
+}
+static void NetWatch()
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("B3_ONLINE_NETLOG") ? atoi(getenv("B3_ONLINE_NETLOG")) : 0;
+    if (on <= 0)
+        return;
+    const char *ns = (const char *)(uintptr_t)0x572980;
+    static unsigned last[32][4];
+    for (int i = 0; i < 32; i++) {
+        const char *e = ns + 0xA0 + i * 0x14;
+        const unsigned char *m = *(const unsigned char *const *)(e + 0xC);
+        unsigned now[4] = {(unsigned)*(const int *)e, (unsigned)*(const int *)(e + 8), (unsigned)(unsigned char)e[0x10],
+                           m ? (unsigned)(m[0] & 3) | (unsigned)m[3] << 8 : 0xFFFFu};
+        if (memcmp(now, last[i], sizeof now)) {
+            fprintf(stderr, "deburn3: online: watch out[%d] key %d last %d done %u msg flags %u type %02X\n", i,
+                    (int)now[0], (int)now[1], now[2], now[3] & 3, now[3] >> 8);
+            memcpy(last[i], now, sizeof now);
+        }
+    }
+    // CNetSession::Func_FE410's marks (src/net/net_014.cpp: +0x30DE4 = -1.0f, +0x30DE8 = -1, +0x30DEC = 0) and the
+    // menu flow's state, to tell its resets of the players' messages from others
+    static unsigned lastFe[5];
+    unsigned fe[5] = {*(const unsigned *)(ns + 0x30DE4), *(const unsigned *)(ns + 0x30DE8),
+                      *(const unsigned *)(uintptr_t)0x567174, *(const unsigned *)ns, *(const unsigned *)(ns + 0x30A84)};
+    if (memcmp(fe, lastFe, sizeof fe)) {
+        fprintf(stderr, "deburn3: online: watch frame %u session +30DE4 %08X +30DE8 %08X flow %08X state0 %X phase %X\n",
+                *(const unsigned *)(uintptr_t)0x4A1EB4, fe[0], fe[1], fe[2], fe[3], fe[4]);
+        memcpy(lastFe, fe, sizeof fe);
+    }
+    static unsigned lastp[8][3];
+    int np = *(const int *)(ns + 0x28);
+    for (int i = 0; i < np && i < 8; i++) {
+        const char *p = ((const char *const *)(ns + 8))[i];
+        unsigned now[3] = {p ? (unsigned)(unsigned char)p[0xC80] | (unsigned)(unsigned char)p[0xC83] << 8 : 0xFFFFu,
+                           p ? (unsigned)(*(const int *)(p + 0x540) + *(const int *)(p + 0x544) * 16) : 0,
+                           p ? (unsigned)*(const int *)(p + 0x4F0) : 0};
+        if (memcmp(now, lastp[i], sizeof now)) {
+            fprintf(stderr, "deburn3: online: watch frame %u player[%d] id %d msg9 flags/type %04X sent %d link %d",
+                    *(const unsigned *)(uintptr_t)0x4A1EB4, i, p ? *(const int *)(p + 8) : -1, now[0], (int)now[1],
+                    (int)now[2]);
+            if (p)
+                fprintf(stderr, " (msg9 dest %02X rel %02X type %02X seq %d ack %d stamp %u; owner %p; player %p; "
+                        "numPlayers %d, conns %d, free %d)",
+                        (unsigned char)p[0xC81], (unsigned char)p[0xC82], (unsigned char)p[0xC83],
+                        *(const int *)(p + 0xC84), *(const int *)(p + 0xC88), *(const unsigned short *)(p + 0xC8C),
+                        *(void *const *)(p + 0xC), (const void *)p, np, *(const int *)(ns + 0x70),
+                        *(const int *)(ns + 0x4C));
+            fprintf(stderr, "\n");
+            memcpy(lastp[i], now, sizeof now);
+            if (p) {
+                // the send slots (m_inSlots +0x2C, 0x18 bytes: type, size, message; m_numMsgSlots +0x4AC)
+                char line[600];
+                int n = snprintf(line, sizeof line, "deburn3: online: watch player[%d] slots:", i);
+                int ns2 = *(const int *)(p + 0x4AC);
+                for (int k = 0; k < ns2 && k < 24 && n < (int)sizeof line - 32; k++) {
+                    const int *sl = (const int *)(p + 0x2C + k * 0x18);
+                    const unsigned char *m = (const unsigned char *)(uintptr_t)sl[2];
+                    n += snprintf(line + n, sizeof line - n, " %X:%X@+%X/%02X", sl[0], sl[1],
+                                  m ? (unsigned)(m - (const unsigned char *)p) : 0, m ? m[0] : 0);
+                }
+                fprintf(stderr, "%s\n", line);
+            }
+        }
+    }
+}
+
+// $B3_ONLINE_NETLOG=1: a histogram of the race messages' types (CNetMsgHeader +3, include/net/netmsg.h) both ways,
+// every 50 datagrams (on3's diagnostics)
+static void NetLog(int dir, const char *buf, int len)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("B3_ONLINE_NETLOG") ? atoi(getenv("B3_ONLINE_NETLOG")) : 0;
+    if (on <= 0 || len < 4)
+        return;
+    static unsigned counts[2][256], total[2];
+    counts[dir][(unsigned char)buf[3]]++;
+    if (len >= 16 && (on > 1 || (unsigned char)buf[3] == 9 || (unsigned char)buf[3] == 6))
+        fprintf(stderr, "deburn3: online: udp %s type %02X len %d flags %02X dest %02X rel %02X seq %d ack %d stamp %u\n",
+                dir ? "in" : "out", (unsigned char)buf[3], len, (unsigned char)buf[0], (unsigned char)buf[1],
+                (unsigned char)buf[2], *(const int *)(buf + 4), *(const int *)(buf + 8),
+                *(const unsigned short *)(buf + 12));
+    if (++total[dir] % 50)
+        return;
+    char line[1024];
+    int n = snprintf(line, sizeof line, "deburn3: online: udp %s %u, by type:", dir ? "received" : "sent", total[dir]);
+    for (int t = 0; t < 256 && n < (int)sizeof line - 16; t++)
+        if (counts[dir][t])
+            n += snprintf(line + n, sizeof line - n, " %02X:%u", t, counts[dir][t]);
+    fprintf(stderr, "%s\n", line);
+    if (!dir)
+        return;
+    // the game session's players (g_netSession 0x572980: m_players +8, m_numPlayers +0x28, local id +0x78, host id
+    // +0x80; a CNetPlayer's id +8, link state +0x4F0, and the (id, state) table its last type 9 message reported
+    // at +0x580 / +0x5A0: include/net/netsession_min.h)
+    const char *ns = (const char *)(uintptr_t)0x572980;
+    int np = *(const int *)(ns + 0x28);
+    n = snprintf(line, sizeof line, "deburn3: online: session local %d host %d players %d:", *(const int *)(ns + 0x78),
+                 *(const int *)(ns + 0x80), np);
+    for (int i = 0; i < np && i < 8 && n < (int)sizeof line - 96; i++) {
+        const char *p = ((const char *const *)(ns + 8))[i];
+        if (!p) {
+            n += snprintf(line + n, sizeof line - n, " [local]");
+            continue;
+        }
+        // + the type 9 out message's flags (+0xC80) and the list SendPlayerList last built / sent (+0x500 ids,
+        // +0x520 states, +0x540 / +0x560 the sent copy), first two entries
+        const int *t = (const int *)(p + 0x500);
+        n += snprintf(line + n, sizeof line - n, " [id %d link %d msg9 %02X list %d:%d %d:%d sent %d:%d %d:%d table",
+                      *(const int *)(p + 8), *(const int *)(p + 0x4F0), (unsigned char)p[0xC80], t[0], t[8], t[1],
+                      t[9], t[16], t[24], t[17], t[25]);
+        for (int k = 0; k < 8; k++)
+            if (((const int *)(p + 0x580))[k] != -1)
+                n += snprintf(line + n, sizeof line - n, " %d:%d", ((const int *)(p + 0x580))[k],
+                              ((const int *)(p + 0x5A0))[k]);
+        n += snprintf(line + n, sizeof line - n, "]");
+    }
+    fprintf(stderr, "%s\n", line);
+    // the reliable out queue (32 entries of 0x14 bytes at +0xA0: key, size, last send stamp, message, done;
+    // CNetSession::Func_1B80C0 takes an entry only when done and the message's flag bit 0 is clear)
+    int nfree = 0, ndone1 = 0;
+    n = snprintf(line, sizeof line, "deburn3: online: session out queue (clock %u):", *(const unsigned short *)(ns + 0x88));
+    for (int i = 0; i < 32; i++) {
+        const char *e = ns + 0xA0 + i * 0x14;
+        const unsigned char *m = *(const unsigned char *const *)(e + 0xC);
+        bool done = e[0x10] != 0;
+        if (done && m && !(m[0] & 1))
+            nfree++;
+        else if (done)
+            ndone1++;
+        else if (n < (int)sizeof line - 48)
+            n += snprintf(line + n, sizeof line - n, " [%d key %d type %02X last %d]", i, *(const int *)e,
+                          m ? m[3] : 0xFF, *(const int *)(e + 8));
+    }
+    fprintf(stderr, "%s free %d done-but-flagged %d\n", line, nfree, ndone1);
+}
+
+void PortNetSetPeer(uint32_t ip, int port, const char *name)
+{
+    PeerPort *p = FindPeer(ip);
+    if (port <= 0 || port > 0xFFFF) {
+        if (p) {
+            *p = s_peers[--s_numPeers];
+        }
+        return;
+    }
+    if (p && p->port == port && !strncmp(p->name, name ? name : "", sizeof p->name - 1))
+        return;
+    if (!p) {
+        if (s_numPeers == 16)
+            return;
+        p = &s_peers[s_numPeers++];
+    }
+    p->ip = ip;
+    p->port = port;
+    snprintf(p->name, sizeof p->name, "%s", name ? name : "");
+    fprintf(stderr, "deburn3: online: peer '%s' at %u.%u.%u.%u: its race port %d is UDP %d\n", p->name, ip >> 24,
+            (ip >> 16) & 255, (ip >> 8) & 255, ip & 255, PORT_GAME_UDP_PORT, port);
+}
+
 int PortNetBind(uintptr_t s, const void *addr, int len)
 {
     sockaddr_in a;
@@ -652,17 +877,47 @@ int PortNetSendTo(uintptr_t s, const char *buf, int len, int flags, const void *
 {
     sockaddr_in a;
     memcpy(&a, to, sizeof a < (size_t)tolen ? sizeof a : (size_t)tolen);
-    a.sin_port = OffsetPort(a.sin_port, 1);
-    return sendto(s, buf, len, flags, (sockaddr *)&a, sizeof a);
+    NetWatch();
+    PeerPort *p = ntohs(a.sin_port) == PORT_GAME_UDP_PORT ? FindPeer(ntohl(a.sin_addr.s_addr)) : 0;
+    a.sin_port = p ? htons((unsigned short)p->port) : OffsetPort(a.sin_port, 1);
+    int r = sendto(s, buf, len, flags, (sockaddr *)&a, sizeof a);
+    NetLog(0, buf, len);
+    static unsigned s_failed;
+    if (r < 0 && ++s_failed <= 20)
+        fprintf(stderr, "deburn3: online: udp send of %d bytes to %u.%u.%u.%u:%d FAILED (error %d)\n", len,
+                ntohl(a.sin_addr.s_addr) >> 24, (ntohl(a.sin_addr.s_addr) >> 16) & 255,
+                (ntohl(a.sin_addr.s_addr) >> 8) & 255, ntohl(a.sin_addr.s_addr) & 255, ntohs(a.sin_port),
+                XnetGetLastError());
+    static unsigned s_sent;
+    if (r > 0 && (++s_sent == 1 || s_sent == 10 || s_sent == 100 || s_sent % 1000 == 0))
+        fprintf(stderr, "deburn3: online: udp sent %u datagrams (last to %u.%u.%u.%u:%d)\n", s_sent,
+                ntohl(a.sin_addr.s_addr) >> 24, (ntohl(a.sin_addr.s_addr) >> 16) & 255,
+                (ntohl(a.sin_addr.s_addr) >> 8) & 255, ntohl(a.sin_addr.s_addr) & 255, ntohs(a.sin_port));
+    if (Trace())
+        fprintf(stderr, "deburn3: online: udp send %d bytes to port %d%s\n", len, ntohs(a.sin_port), r < 0 ? " FAILED" : "");
+    return r;
 }
 int PortNetRecvFrom(uintptr_t s, char *buf, int len, int flags, void *from, int *fromlen)
 {
     socklen_type l = fromlen ? (socklen_type)*fromlen : 0;
+    NetWatch();
     int r = recvfrom(s, buf, len, flags, (sockaddr *)from, fromlen ? &l : 0);
     if (fromlen)
         *fromlen = (int)l;
-    if (r >= 0 && from)
-        ((sockaddr_in *)from)->sin_port = OffsetPort(((sockaddr_in *)from)->sin_port, -1);
+    if (r >= 0 && from) {
+        sockaddr_in *f = (sockaddr_in *)from;
+        if (r > 0)
+            NetLog(1, buf, r);
+        static unsigned s_recv;
+        if (r > 0 && (++s_recv == 1 || s_recv == 10 || s_recv == 100 || s_recv % 1000 == 0))
+            fprintf(stderr, "deburn3: online: udp received %u datagrams (last from port %d)\n", s_recv,
+                    ntohs(f->sin_port));
+        PeerPort *p = FindPeer(ntohl(f->sin_addr.s_addr));
+        if (p && p->port == ntohs(f->sin_port))
+            f->sin_port = htons(PORT_GAME_UDP_PORT);
+        else
+            f->sin_port = OffsetPort(f->sin_port, -1);
+    }
     return r;
 }
 

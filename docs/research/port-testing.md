@@ -813,6 +813,40 @@ EXACT; `pacing` 2/2 PASS (180 Hz 3590 / 3598 on the grid, 120 Hz 2392 / 2397, 0 
 39.3 vs xemu, rr_intro 39.0, wt_intro 34.0, gp1_intro 34.2, el_intro 38.6, bl_intro 31.9, fo_intro 26.3), plus the
 race state lines against the baseline; 23 FAIL.
 
+## Online race test: tools/onlinetest.py (on3, 2026-11-29)
+
+Two muted deburn3 instances and our lobby server on this PC, on loopback only (pc-port-online.md "Two instances on
+one PC (on3)"):
+
+```sh
+python port/lobbyserver/build.py                       # build/lobbyserver/deburn3-lobby.exe
+python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinetest/<stamp>] [--race-seconds 30]
+                           [--timeout 420] [--port-offsets 40000,40010] [--netlog 0|1|2]
+```
+
+- **The server** runs on 127.0.0.1 on a free port with `--log-level debug`. Its log is `<out>/lobby.log`.
+- **The instances**: A ("Alpha", port offset 40000) and B ("Bravo", 40010). Each has its own run folder
+  (`<out>/a`, `<out>/b`: script, err.log, shots, its own empty HDD) and porttest's environment on the **real
+  clock**: the session times its peers in frames, so both must keep the same pace.
+- **A** signs in, goes to LOBBY SELECT > Room 1 > CREATE GAME and the car select, and waits in its game lobby.
+- **B** is started once A's log shows `script log lobby-ready`. It goes to Room 1 > JOIN GAME, joins, picks a car
+  and waits.
+- **Starting the race**: when its session counts two players, A presses START until the lobby page is in state 0xB
+  (the game started). Both then wait for the online task's race clock and hold RT for `--race-seconds`.
+- **Milestones**, from the server log and both err.logs:
+  - server: both sign-ins, the game created, B's 'gjoi', the 'gsta';
+  - signin: both instances signed in;
+  - peers: both registered the other's race port (DBUDP) and received race datagrams;
+  - players: both sessions counted two players;
+  - race: both reached the race and logged state lines over 90 % of `--race-seconds` of race clock;
+  - clean: no TRAP or CRASH line, both scripts ran to their end and exited 0.
+
+  Exit 0 when all hold, 1 otherwise. `<out>/summary.json` has the details. A run takes about 4-5 minutes; run it in
+  the background (`--timeout` is per instance).
+- Never pass build/port/deburn3.exe (refused): link your own with `B3_PORT_EXE`.
+- **2026-11-29 result**: every milestone except `race` and `clean`. A races 30 s with two cars. B fails to launch
+  and returns to the sign-in screen (pc-port-online.md "Open: the joiner does not launch").
+
 ## What is left
 
 - ~~xemu references for split screen (xemurun binds one keyboard pad) and World Tour from a progressed profile~~

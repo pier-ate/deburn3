@@ -201,8 +201,20 @@ void *Crt_2147A0(void *entry, int, int, int)
     return p;
 }
 void Crt_214820(void *p) { SocketLookupFree((SocketLookupT *)p); }                                  // 0x214820
-void Crt_214840(void *p, int ms, void *entry) { SocketLookupStart((SocketLookupT *)p, ms, (const char *)entry); }
-int Crt_214910(void *p, int *addr, int *arg) { return SocketLookupPoll((SocketLookupT *)p, (unsigned *)addr, arg); }
+// on3: the peer lookups of NetPollLobbyPeer 0xFD9A0's link set-up (state 0 -> 1 -> 2), logged for tools/onlinetest.py
+void Crt_214840(void *p, int ms, void *entry)
+{
+    fprintf(stderr, "deburn3: online: peer lookup of '%s' (port %d)\n", entry ? (const char *)entry : "", ms);
+    SocketLookupStart((SocketLookupT *)p, ms, (const char *)entry);
+}
+int Crt_214910(void *p, int *addr, int *arg)
+{
+    int r = SocketLookupPoll((SocketLookupT *)p, (unsigned *)addr, arg);
+    if (r)
+        fprintf(stderr, "deburn3: online: peer lookup done: %u.%u.%u.%u port %d\n", ((unsigned)*addr >> 24) & 255,
+                (*addr >> 16) & 255, (*addr >> 8) & 255, *addr & 255, arg ? *arg : -1);
+    return r;
+}
 // 0x20CD0 (the ICF-folded empty function) under two names
 void Crt_NullSub20CD0(void *) {}
 struct LobbyApiRefT;
@@ -229,6 +241,7 @@ void HandleFD7D0(CNetMsgHeader *, int from, CNetSession *)
             if (*(int *)(pl + 0x4F0) == 2) {
                 *(int *)(pl + 0x4F0) = 3;
                 pl[0x4B0] = 1;
+                fprintf(stderr, "deburn3: online: player %d linked (message 6)\n", id);
             }
             return;
         }
