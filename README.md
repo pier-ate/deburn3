@@ -45,7 +45,7 @@ menu. They are drawn with the game's own menu widgets and apply live.
 - **Audio:** master, effects, music and announcer volumes.
 - **Controls:** gamepads, plus fully remappable keyboard controls. Rumble on or off.
 - **Metric units:** km/h and metres in every language, using the game's own metric texts.
-- **Skippable movies:** A, B or Start skips the boot logos and mode intros.
+- **Skippable movies:** every movie can be skipped.
 - **Performance overlay:** an optional FPS or FPS + frame-time readout.
 - **Shader cache** with start-up prewarming, so there are no shader-compile stutters after the first visit to a scene.
 - **Online races again**, through a lobby server anyone can run (`deburn3-lobby`), since EA's and Microsoft's servers
