@@ -191,6 +191,12 @@ static void usage()
 
 namespace sysflag {
 constexpr unsigned kLocked = 0x1000;    // LOBBYGAME_SYSFLAG_LOCKED (src/cg1/online/online_006.cpp LockGame)
+constexpr unsigned kRanked = 0x10000;   // ranked (LobbyOnlineInfoCallback 0x1BBD90; game list flag 2)
+// on4: the race has started. The server sets it on 'gsta'. A joiner's lobby page launches on it:
+// CB3OnlineLobbyPage::UpdateLaunchGame 0xA1560 sees bit 19 in its game record and goes to state 0xB, which
+// launches. Game list flag 1 (CLobbyClient::ListGames 0x1BB370); the host clears it with 'gset' after the race
+// (CLobbyClient slot 27 0x1BB980, src's "ClearGameRanked", and slot 26 0x1BB970 "IsGameRanked" tests it).
+constexpr unsigned kStarted = 0x80000;
 }
 
 namespace userflag {
@@ -1145,6 +1151,7 @@ private:
                 // the host's own unlock after the race (UnlockGame) opens a started game for joins again
                 if (!(g->sysFlags & sysflag::kLocked) && g->started) {
                     g->started = false;
+                    g->sysFlags &= ~sysflag::kStarted;   // on4: else a new joiner's page would launch at once
                     logf(LOG_INFO, "game %d \"%s\" is open again", g->id, g->name.c_str());
                 }
             }
@@ -1189,6 +1196,8 @@ private:
         // still set it takes the record for a lock left over and unlocks the game (state 0xC), and the race never
         // starts. Joins stay refused ('lock') through `started`.
         g->sysFlags &= ~sysflag::kLocked;
+        // on4: and STARTED (bit 19), which launches the joiners (UpdateLaunchGame 0xA1560 -> state 0xB)
+        g->sysFlags |= sysflag::kStarted;
         logf(LOG_INFO, "%s started game %d \"%s\" with %d players", s.name.c_str(), g->id, g->name.c_str(),
              (int)g->members.size());
         push_game(*g);

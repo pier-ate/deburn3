@@ -654,14 +654,20 @@ int PortNetLocalPort(void) { return PORT_GAME_UDP_PORT + PortOnlineGet().portOff
 // they are seen around the socket calls (on3's diagnostics)
 extern "C" void PortOnlineFrame(void);
 static void NetWatch();
-// on3: the lost player list (pc-port-online.md "The lost player list (on3)"). SendPlayerList 0x102610 posts a
-// player's type 9 message (his link table, +0xC80) only when the table differs from the copy it last posted
-// (+0x540); a joiner whose links are up before its lobby page opens posts on the page's first frame, and the message
-// header is reset (to type -1) on the next frame before the transmit pass took it, while the posted copy stays:
-// the list is never sent again, the host never sees the joiner's links, and the host's START never appears
-// (UpdateNATData 0xA05B0 / AllPeersReady 0x102730). This re-arms such a list: a remote player whose message is back
-// in its reset state (type -1, not pending) while its posted copy is set gets the posted copy cleared, so the
-// game's own SendPlayerList posts it again on the next frame.
+// The lost player list (pc-port-online.md "The lost player list (on3, cause found by on4)"). SendPlayerList 0x102610
+// posts a player's type 9 message (his link table, +0xC80) only when the table differs from the copy it last posted
+// (+0x540). Whenever a player's OPPARAM (his car pick, 'gset' USERPARAMS) or the player count changes in the game
+// record, CLobbyClient::PlayersChanged 0x1B98A0 fires the session's callback A (Func_FD710 -> Func_FD6B0 0xFD6B0):
+// CNetSession::ResetMessages resets every player's message headers, and the players are listed again, the same
+// records reused by Func_1B7D80 0x1B7D80 with their link state (3) and posted copy intact. A list posted before such
+// a reset and not yet sent is lost, and the table no longer changes, so it is never posted again. That is the
+// original's own behaviour (all of the chain matches); on Xbox Live a joiner's links (XNet lookup, key exchange) came
+// up after its car pick, so its first post came after the reset. On the PC the links are up within frames of
+// 'gjoi', and the joiner's car pick (its lobby page's first frame) resets the list it has just posted: the host
+// never sees the joiner's links and its START never appears (UpdateNATData 0xA05B0 / AllPeersReady 0x102730).
+// The minimal fix: a remote player whose message is back in its reset state (type -1, not pending) while its posted
+// copy names players gets the posted copy cleared (-2), so the game's own SendPlayerList posts it again on its next
+// call; once per reset (a cleared copy names no one, as in the race, where SendPlayerList is not called).
 static void ReArmLostPlayerLists()
 {
     if (!PortOnlineGet().enabled)
@@ -677,11 +683,11 @@ static void ReArmLostPlayerLists()
         int *sent = (int *)(p + 0x540);              // SPlayerTable sentIds[8], sentStates[8]
         bool posted = false;
         for (int k = 0; k < 8; k++)
-            posted |= sent[k] != -1;
+            posted |= sent[k] >= 0;                  // -1 = an unused slot, -2 = already re-armed
         if (type == -1 && !(flags & 1) && posted) {
             for (int k = 0; k < 8; k++)
                 sent[k] = -2;
-            fprintf(stderr, "deburn3: online: player %d: the link list was lost before it was sent: posting it again\n",
+            fprintf(stderr, "deburn3: online: player %d: the link list was reset before it was sent: posting it again\n",
                     *(const int *)(p + 8));
         }
     }
@@ -689,8 +695,77 @@ static void ReArmLostPlayerLists()
 
 // once a frame from port/platform/testscript.cpp (PortTestScriptFrame, every Swap): the lost-list repair and the
 // diagnostics' watch
+#ifdef _WIN32
+// on4 diagnostics: $B3_ONLINE_WATCHPOINT=1 puts a hardware write watch (DR0, main thread) on the type byte of the
+// first remote player's pending type 9 message and logs every write (EIP + the code addresses on the stack, up to
+// 80 hits); resolve them against build/port/<exe>.map. This is how on4 found the lost list's reset (FD6B0).
+static void *s_wpAddr;
+static int s_wpHits;
+static LONG CALLBACK WatchVeh(EXCEPTION_POINTERS *ep)
+{
+    DWORD code = ep->ExceptionRecord->ExceptionCode;
+    CONTEXT *c = ep->ContextRecord;
+    if (code == 0xE0DB3001 || code == 0xE0DB3002) {
+        c->ContextFlags |= CONTEXT_DEBUG_REGISTERS;
+        c->Dr7 &= ~0x000F0003u;
+        if (code == 0xE0DB3001) {
+            c->Dr0 = (DWORD)(uintptr_t)s_wpAddr;
+            c->Dr7 |= 0x00010001u;
+        }
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    if (code == EXCEPTION_SINGLE_STEP && (c->Dr6 & 1)) {
+        c->Dr6 = 0;
+        if (s_wpHits++ < 80) {
+            static uintptr_t lo, hi;
+            if (!lo) {
+                char *b = (char *)GetModuleHandleA(0);
+                IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(b + ((IMAGE_DOS_HEADER *)b)->e_lfanew);
+                lo = (uintptr_t)b;
+                hi = lo + nt->OptionalHeader.SizeOfImage;
+            }
+            char line[700];
+            int n = snprintf(line, sizeof line, "deburn3: online: wp frame %u write %02X eip %08lX stack:",
+                             *(const unsigned *)(uintptr_t)0x4A1EB4, *(unsigned char *)s_wpAddr, c->Eip);
+            const DWORD *sp = (const DWORD *)(uintptr_t)c->Esp;
+            for (int k = 0; k < 400 && n < (int)sizeof line - 12; k++)
+                if (sp[k] >= lo && sp[k] < hi)
+                    n += snprintf(line + n, sizeof line - n, " %08lX", sp[k]);
+            fprintf(stderr, "%s\n", line);
+        }
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static void WatchpointDiag()
+{
+    static int on = -1;
+    if (on < 0) {
+        on = getenv("B3_ONLINE_WATCHPOINT") ? atoi(getenv("B3_ONLINE_WATCHPOINT")) : 0;
+        if (on > 0)
+            AddVectoredExceptionHandler(1, WatchVeh);
+    }
+    if (on <= 0 || s_wpAddr)
+        return;
+    char *ns = (char *)(uintptr_t)0x572980;
+    int np = *(const int *)(ns + 0x28);
+    for (int i = 0; i < np && i < 8; i++) {
+        char *p = ((char **)(ns + 8))[i];
+        if (p && (p[0xC80] & 1) && p[0xC83] == 9) {
+            s_wpAddr = p + 0xC83;
+            fprintf(stderr, "deburn3: online: wp armed on player[%d] +0xC83 (%p)\n", i, s_wpAddr);
+            RaiseException(0xE0DB3001, 0, 0, 0);
+            return;
+        }
+    }
+}
+#else
+static void WatchpointDiag() {}
+#endif
+
 void PortOnlineFrame(void)
 {
+    WatchpointDiag();
     ReArmLostPlayerLists();
     NetWatch();
 }

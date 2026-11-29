@@ -554,6 +554,11 @@ def run_scenario(host, port, tag=DEFAULT_TAG, verbose=False):
         for p in (a, b):
             p.until("+ses", lambda p=p: p.play and tf_num(p.play[-1], "IDENT", -1) == gid)
         check(not c.play, "Charlie, not a member, gets no '+ses'")
+        # on4: the started game is STARTED (0x80000, what launches a joiner: UpdateLaunchGame 0xA1560) and no
+        # longer LOCKED (on3)
+        for p in (a, b):
+            sf = tf_num(p.play[-1], "SYSFLAGS", 0)
+            check(sf & 0x80000 and not sf & 0x1000, f"{p.name}'s '+ses' SYSFLAGS {sf:#x}: started, not locked")
 
         step("Bravo leaves (glea)")
         b.request("glea", record(("NAME", "Alpha's race"), ("FORCE", "1")))

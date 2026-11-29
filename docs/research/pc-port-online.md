@@ -61,7 +61,17 @@ The game's own netcode is kept; rollback netcode (GGPO-style) is not planned.
    - Once connected, the game's UDP datagrams travel over the libjuice connection. `CXNetLink`'s socket calls go
      through the shim, so `src/` is not changed.
    - Link it dynamically, as LGPL requires.
-5. **Testing:**
+5. **Next, the online name (user, 2026-11-29):** the signed-in account's gamertag should be the name of the
+   profile the player started the game with, not a separate setting.
+   - The name is g_playerNames[0] (0x4CFAD4, UTF-16; up to 8 characters, default "BURNOUT"; profile_002.cpp).
+   - `[online] name` / `B3_ONLINE_NAME` become overrides only: tests use them, and so does a player whose name is
+     taken on the server.
+   - Two players who kept the default "BURNOUT" would collide, because the server refuses duplicate names. That
+     needs a rule: a number suffix from the server, or a prompt.
+6. **Later, menus (user, 2026-11-29):** merge the main menu's MULTIPLAYER (split screen) and XBOX LIVE (online)
+   into one MULTIPLAYER entry. It opens a LOCAL / ONLINE choice, and each leads into the game's existing flow for
+   that mode. This is PC-only menu work, done after online play works.
+7. **Testing:**
    - A local lobby server, two port instances on one PC, then two machines.
    - porttest scenes for an online race start (both instances' state must agree), muted as usual.
    - No connection to any public server during automated runs.
@@ -457,8 +467,13 @@ Status (2026-11-29, on3): two deburn3 instances on this PC, both signed in to a 
 game: A creates it, B joins, both sessions count two players, the peer links come up over UDP on loopback, A's
 START is offered and taken, the server starts the game, and **A races for 30 s with both cars on the grid**. **B does
 not race yet**: it does not launch with A, and about 1000 lobby polls after joining it leaves the game and drops back
-to the sign-in screen (see "Open: the joiner does not launch" below). `python tools/onlinetest.py` runs the whole
+to the sign-in screen (on4 fixed it: "How a joiner launches (on4)" below). `python tools/onlinetest.py` runs the whole
 scenario (port-testing.md "Online race test").
+
+**Update (on4, 2026-11-29): both race.** The joiner launches once the server sets SYSFLAGS bit 19 (0x80000,
+"started") on 'gsta' ("How a joiner launches (on4)" below), and the lost player list has its cause: the original's
+own reset on every car pick, which Xbox Live's slower links hid ("The lost player list" below). `tools/onlinetest.py`
+passes all six milestones (A and B race 29 s each).
 
 ### Peer UDP ports: the `DBUDP` field
 
@@ -509,7 +524,7 @@ Logs: `deburn3: online: peer 'Bravo' at 127.0.0.1: its race port 1000 is UDP 410
   The page then goes to state 0x11 and locks the game ('gset' SYSFLAGS | 0x1000). Once the lock shows in its game
   record it sends 'gsta' and goes to state 0xB, then launches (LobbyStartForward(1)).
 
-### The lost player list (port fix)
+### The lost player list (on3, cause found by on4)
 
 A joiner's links (lookup, then message 6) come up within a few frames of 'gjoi' on the PC, before it has picked a car.
 The joiner's lobby page then posts its link list on the page's first ready frame: SendPlayerList 0x102610 writes the
@@ -518,16 +533,30 @@ back in its reset state (type -1), before the transmit pass took it, while the p
 posts when the table differs from the posted copy, so the list was never sent again. The host never saw the joiner's
 links (+0x13A4 stayed 0) and START never appeared.
 
-- What resets the header was not found. It is not Func_FE410: its marks do not change on that frame, and the flow's
-  ENTER that calls it ran 140 frames earlier. Func_100440 (the only direct writer besides Vfn00) is reached only from
-  Func_FE410 and Vfn00, and Vfn00 would also reset +0x540. The real Func_100440 0x100440 resets the same headers as
-  src's.
-- The original probably avoids this race with slower links: an XNet lookup goes to Live, and the key exchange
-  follows.
-- **Port fix (port/online/xonline.cpp ReArmLostPlayerLists, every Swap):** a remote player whose type 9 message is
-  back in its reset state, not pending, while its posted copy is set gets the posted copy cleared. The game's own
-  SendPlayerList posts the list again on the next frame. Log: `deburn3: online: player N: the link list was lost
-  before it was sent: posting it again`. src/ is unchanged.
+**What resets it (on4, from a hardware write watch on +0xC83, `$B3_ONLINE_WATCHPOINT` below):** the stack at the
+write was CNetMsgHeader::Reset < CNetPlayer::ResetMessages 0xFBED0 < CNetSession::ResetMessages 0xFBF50 <
+CNetSession::Func_FD6B0 0xFD6B0 < the session's lobby callback A (Func_FD710 0xFD710) < CLobbyClient::NotifyPlayersChanged
+0x1BA0E0 < CLobbyClient::UpdateState, the lobby poll in CNetSession::Func_FC710.
+- **CLobbyClient::PlayersChanged 0x1B98A0 watches each player's OPPARAM**, not his name: it compares the string at
+  player +0x40 of the game record (LobbyApiOppT::aParam, OPPARAMn = the player's USERPARAMS, his car pick) and the
+  player count with a cache at client +0x40. So every car pick or join / leave of any player fires callback A.
+- Func_FD6B0 then resets every player's message headers (ResetMessages), moves the players to the previous list
+  (+0x50) and listens for the players again (lobby slot 19, LobbyPlayerCallback 0xFD490). Func_1B7D80 0x1B7D80 takes
+  each player's old record back as it is, with its link state (3) and its posted copy (+0x540) intact.
+- A list posted but not yet sent before such a reset is lost: the table no longer changes, so SendPlayerList never
+  posts it again. B's own 'gset' USERPARAMS at its lobby page's first frame (its car pick) comes back as '+agm' one
+  frame after the post. The same happens on A for B's entry, when B's pick arrives (one repair line on A's side).
+- **This is the original's behaviour.** Every function of the chain matches (ResetMessages 0xFBF50 differs only in
+  store scheduling). On Xbox Live a joiner's links came up through an XNet lookup and key exchange, after its car
+  pick, so its first post came after the reset; on the PC the links are up within frames of 'gjoi'. It is a latent
+  bug of the game that only fast links show (a car change at the wrong frame on a fast LAN-like link would hit it on
+  the Xbox too).
+- **Minimal port fix (port/online/xonline.cpp ReArmLostPlayerLists, every Swap):** a remote player whose type 9
+  message is back in its reset state, not pending, while its posted copy names players (ids >= 0) gets the posted
+  copy cleared (-2). The game's own SendPlayerList posts the list again on its next call. It fires once per reset
+  (on3's version fired every frame of the race, ~2000 times, since SendPlayerList does not run there and its posted
+  copy stayed "set" at -2). Log: `deburn3: online: player N: the link list was reset before it was sent: posting it
+  again`. src/ is unchanged.
 
 ### The server's side of the start
 
@@ -538,6 +567,8 @@ links (+0x13A4 stayed 0) and START never appeared.
   - deburn3-lobby now clears SYSFLAGS 0x1000 when it starts a game, and pushes '+agm' before the 'gsta' reply.
   - Joins to a started game are still refused ('lock'). The host's own unlock after the race opens it again.
   - With this change the host launches. EA's server must have done something to the same effect.
+- **'gsta' sets the started bit (on4).** SYSFLAGS |= 0x80000 in the same record: what launches the joiners ("How a
+  joiner launches (on4)").
 - **The game closes its lobby connection when its race starts.** The host's connection closed 1 s after 'gsta'. The
   server used to treat that as leaving the game: it handed HOST to B and sent a '+agm' without A, and B's session
   dropped A.
@@ -547,21 +578,32 @@ links (+0x13A4 stayed 0) and START never appeared.
     (CLobbyClient::FindListEntry 0x1BD970).
   - The game is deleted when every member is away or gone.
 
-### Open: the joiner does not launch
+### How a joiner launches (on4)
 
-With all of the above, B gets '+ses' (the 'play' event) at A's start. B stays on the lobby page while A races. About
-1000 polls after joining (13 s after A's start) B fades out (+0xBFC), closes its lobby connection, and returns to the
-sign-in screen (+0x6840) and the XBOX LIVE menu.
-
-- The 1000 fits CLobbyClient::CheckHostPresent 0x1B9FE0: `m_game->m_owner` (HOST) empty for 1000 polls makes the
-  client leave its game. Our records always carry HOST, so B's m_game entry may have been emptied or moved.
-- How a joiner is meant to launch was not found. Only the host's page has a launch path (case 0xB).
-- B received the host's race traffic while still in its lobby: types 0x0B (the peer list, HandlePeerList), 0x0F (host
-  ticks) and later 0x08 (car states). The joiner probably launches from one of those, or from the 'play' event, by a
-  path not traced yet.
-- Next steps: trace what a guest does on '+ses' (LobbyPlayCallback 0x1B9210 stores the record, then who reads
-  g_lobbyPlayInfo; LobbyApiSetPlayInfo is on1's alias of LobbyApiRoomDecode). Trace the game-mode guest states
-  (C_vt_003A9280 V02 states 3/4). Trace what B's CheckHostPresent sees (B3_ONLINE_NETLOG adds a session dump).
+on3 left B on its lobby page while A raced. The launch path is in the lobby page itself, and it is driven by the game
+record, not by '+ses' or the race traffic:
+- **CB3OnlineLobbyPage::UpdateLaunchGame 0xA1560**, second half (every page, host or guest, called by Slot0 while
+  the state is not 0xB / 0xF / 0x11): when the game record's SYSFLAGS has **bit 19 (0x80000)** and the page is not
+  in 0xC / 0xD / 0xE, it stores the host's player id (g_fe_5A3740), calls CNetSession::Func_FD6B0 (the players are
+  listed again for the race), loads the game info (OnlineLoadGameInfo 0xA3AA0), shows text 0x3A3 and goes to
+  **state 0xB**.
+- **Slot0 0x9EE60 case 0xB** then launches (LobbyStartForward(1), the start cue) once every link is confirmed
+  (+0x13A4), the session is active again (g_netSession +5 m_active: Func_FD6B0 clears it, LobbyPlayerCallback 0xFD490 sets it
+  when the restarted listening reports the local player),
+  and the lobby request is done.
+- The host gets to 0xB by its own path (0x11 -> 'gsta' -> 0xB), so only joiners need the bit.
+- **Bit 19 is "started", set by the server.** The game never sets it: StartGame 0x1BB920 sends only 'gsta' with the
+  NAME. CLobbyClient slot 26 0x1BB970 tests it and slot 27 0x1BB980 clears it with a 'gset' (src names them
+  IsGameRanked / ClearGameRanked; the ranked flag is bit 16, LobbyOnlineInfoCallback 0x1BBD90). The game list shows
+  it as flag 1 (ListGames 0x1BB370: 0x80000 -> 1, 0x10000 -> 2, 0x1000 -> 4). **Matching-side naming item:** slots
+  26 / 27 are IsGameStarted / ClearGameStarted, and UpdateLaunchGame's comment ("a ranked game being set up") should
+  say "the game has started".
+- **deburn3-lobby sets SYSFLAGS |= 0x80000 on 'gsta'** (with the lock clear of on3), so the '+agm' and '+ses' it
+  pushes carry it. When the host reopens the game (its unlock 'gset' after the race) the server clears the bit
+  again, or the next joiner's page would launch at once. tools/lobbytest.py checks the '+ses' flags.
+- The fault was ours (the server's records), not the game's or src's.
+- B's leaving after ~1000 polls (CheckHostPresent 0x1B9FE0 is the likely counter) was not looked at again: with the
+  bit set B launches with A and never gets there.
 
 ### Diagnostics: `$B3_ONLINE_NETLOG`
 
@@ -574,6 +616,12 @@ sign-in screen (+0x6840) and the XBOX LIVE menu.
   state and phase.
 
 `=2` logs every datagram's header. The fields are read at the game's Xbox addresses, so this is diagnostics only.
+
+`B3_ONLINE_WATCHPOINT=1` (on4, Windows): a hardware write watch (DR0 on the main thread, set through a vectored
+exception handler) on the type byte (+0xC83) of the first remote player's pending type 9 message. Every write logs
+`wp frame N write XX eip ... stack: ...` (up to 80); resolve the addresses against build/port/<exe>.map (on4 used
+build/on4/maplookup.py). tools/onlinetest.py passes it with `--env B3_ONLINE_WATCHPOINT=1` (porttest drops the
+caller's B3_* variables). Retarget s_wpAddr in port/online/xonline.cpp for another field.
 
 ### Not yet for play across the internet
 

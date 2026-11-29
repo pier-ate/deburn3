@@ -843,9 +843,15 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
 
   Exit 0 when all hold, 1 otherwise. `<out>/summary.json` has the details. A run takes about 4-5 minutes; run it in
   the background (`--timeout` is per instance).
-- Never pass build/port/deburn3.exe (refused): link your own with `B3_PORT_EXE`.
-- **2026-11-29 result**: every milestone except `race` and `clean`. A races 30 s with two cars. B fails to launch
-  and returns to the sign-in screen (pc-port-online.md "Open: the joiner does not launch").
+- Never pass build/port/deburn3.exe (refused). The default exe is **build/port/deburn3_online.exe**: link every
+  online test build under that one name (`B3_PORT_EXE=deburn3_online.exe`), since each new exe name asks for a
+  Windows Firewall approval. The server stays at build/lobbyserver/deburn3-lobby.exe.
+- `--env K=V` (repeatable) passes extra variables to both instances (porttest drops the caller's B3_* variables),
+  e.g. `--env B3_ONLINE_WATCHPOINT=1`.
+- **2026-11-29 result (on3)**: every milestone except `race` and `clean`. A races 30 s with two cars. B fails to
+  launch and returns to the sign-in screen.
+- **2026-11-29 result (on4)**: all six milestones, three runs in a row (pc-port-online.md "How a joiner launches
+  (on4)").
 
 ## What is left
 

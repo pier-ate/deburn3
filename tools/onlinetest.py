@@ -16,7 +16,7 @@ Milestones checked (exit 0 when all hold, 1 otherwise):
   race       both reached the race task and logged race state lines over at least --race-seconds of race clock
   clean      no TRAP / CRASH lines, both scripts ran to their end and exited 0
 
-usage: python tools/onlinetest.py [--exe build/port/deburn3_on3.exe] [--out build/onlinetest/<stamp>]
+usage: python tools/onlinetest.py [--exe build/port/deburn3_online.exe] [--out build/onlinetest/<stamp>]
                                   [--race-seconds 30] [--timeout 420] [--keep-server]
 Outputs: <out>/lobby.log (the server's debug log), <out>/a/ and <out>/b/ (err.log with the state / event / online
 lines, shots, script.txt, result.json), <out>/summary.json.
@@ -202,7 +202,8 @@ def check(log, name, race_seconds):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--exe", default=os.path.join(ROOT, "build", "port", "deburn3_on3.exe"))
+    # one fixed name for every online test build (each new exe name asks for a Windows Firewall approval)
+    ap.add_argument("--exe", default=os.path.join(ROOT, "build", "port", "deburn3_online.exe"))
     ap.add_argument("--out", default=None)
     ap.add_argument("--race-seconds", type=int, default=30)
     ap.add_argument("--timeout", type=int, default=420, help="wall-clock seconds per instance")
@@ -213,6 +214,8 @@ def main():
     ap.add_argument("--join", default=None, help="B's lines on the game list")
     ap.add_argument("--netlog", type=int, default=1,
                     help="$B3_ONLINE_NETLOG of both (0 off, 1 message histograms + session dumps, 2 every datagram)")
+    ap.add_argument("--env", action="append", default=[], metavar="K=V",
+                    help="extra environment for both instances (porttest drops the caller's B3_* variables)")
     a = ap.parse_args()
 
     exe = os.path.abspath(a.exe)
@@ -254,6 +257,7 @@ def main():
     ofs = [int(x) for x in a.port_offsets.split(",")]
     common = {"B3_LOBBY": f"127.0.0.1:{port}", "B3_AUDIO": "null", "B3_FRAMES": "200000",
               "B3_ONLINE_NETLOG": str(a.netlog)}
+    common.update(kv.split("=", 1) for kv in a.env)
     A = Instance(cfg, "a", "Alpha", script_a, os.path.join(out, "a"), exe,
                  dict(common, B3_ONLINE_NAME="Alpha", B3_ONLINE_PORTOFS=str(ofs[0])), a.timeout)
     B = Instance(cfg, "b", "Bravo", script_b, os.path.join(out, "b"), exe,
