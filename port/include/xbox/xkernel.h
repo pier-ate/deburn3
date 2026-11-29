@@ -95,6 +95,15 @@ BOOL WINAPI PortGetDiskFreeSpaceExA(LPCSTR lpDirectoryName, PULARGE_INTEGER lpFr
                                     PULARGE_INTEGER lpTotalNumberOfBytes, PULARGE_INTEGER lpTotalNumberOfFreeBytes);
 BOOL WINAPI PortCreateDirectoryA(LPCSTR lpPathName, LPSECURITY_ATTRIBUTES lpSecurityAttributes);
 BOOL WINAPI PortDeleteFileA(LPCSTR lpFileName);
+// The handle calls of files read from a disc image (port/platform/disc.cpp): a disc file's handle is a virtual one,
+// every other handle goes straight to Windows.
+BOOL WINAPI PortReadFile(HANDLE hFile, LPVOID lpBuffer, DWORD nNumberOfBytesToRead, LPDWORD lpNumberOfBytesRead,
+                         LPOVERLAPPED lpOverlapped);
+DWORD WINAPI PortSetFilePointer(HANDLE hFile, LONG lDistanceToMove, PLONG lpDistanceToMoveHigh, DWORD dwMoveMethod);
+BOOL WINAPI PortSetFilePointerEx(HANDLE hFile, LARGE_INTEGER liDistanceToMove, PLARGE_INTEGER lpNewFilePointer,
+                                 DWORD dwMoveMethod);
+DWORD WINAPI PortGetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh);
+BOOL WINAPI PortCloseHandle(HANDLE hObject);
 // Map an Xbox path to the PC path (buffer of MAX_PATH); the port's own file code uses it too.
 const char *PortMapPath(const char *xboxPath, char *out);
 // The game's clock (port/xd3d/device.cpp): the real counter, or a virtual 59.94 Hz one in unpaced runs.
@@ -118,6 +127,16 @@ int WINAPI PortMultiByteToWideChar(UINT CodePage, DWORD dwFlags, LPCCH lpMultiBy
 #undef GetSystemTime
 #define GetSystemTime PortGetSystemTime
 
+#undef ReadFile
+#undef SetFilePointer
+#undef GetFileSize
+#undef SetFilePointerEx
+#define SetFilePointerEx PortSetFilePointerEx
+#undef CloseHandle
+#define ReadFile PortReadFile
+#define SetFilePointer PortSetFilePointer
+#define GetFileSize PortGetFileSize
+#define CloseHandle PortCloseHandle
 #undef CreateFile
 #undef FindFirstFile
 #undef GetDiskFreeSpaceEx

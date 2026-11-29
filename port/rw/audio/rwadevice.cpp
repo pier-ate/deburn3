@@ -21,6 +21,7 @@
 #include "rwaudio.h"
 
 extern "C" const char *PortMapPath(const char *in, char *out);   // port/platform/xapi.cpp
+#include <port/disc.h>
 
 namespace {
 
@@ -80,19 +81,20 @@ void *AudioLoadDspImage(int, const void *descp, int, int, int)
     s_gain2D = d->headroom2D > 0 ? paudio::MillibelsToGain(paudio::GainToMillibels(d->headroom2D)) : 1.0f;
     const char *path = d->path ? d->path : "d:\\data\\dsstdfx.bin";
     char mapped[260];
-    FILE *f = fopen(PortMapPath(path, mapped), "rb");
+    snprintf(mapped, sizeof mapped, "%s", path);
+    void *f = PortVfopen(path, "rb");
     bool ok = false;
     if (f) {
-        fseek(f, 0, SEEK_END);
-        long n = ftell(f);
-        fseek(f, 0, SEEK_SET);
+        PortVfseek(f, 0, SEEK_END);
+        long n = PortVftell(f);
+        PortVfseek(f, 0, SEEK_SET);
         if (n > 0) {
             unsigned char *buf = (unsigned char *)malloc(n);
-            if (fread(buf, 1, n, f) == (size_t)n)
+            if (PortVfread(buf, 1, n, f) == (size_t)n)
                 ok = paudio::GpLoadImage(buf, (size_t)n);
             free(buf);
         }
-        fclose(f);
+        PortVfclose(f);
     }
     if (!ok) {
         fprintf(stderr, "deburn3: audio: cannot load the DSP effects image %s (%s): no effects\n", path, mapped);

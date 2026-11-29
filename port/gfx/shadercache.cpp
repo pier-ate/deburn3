@@ -1,6 +1,8 @@
 // PC port: the shader compiler and its disk cache (port/gfx/shadercache.h).
 #include "shadercache.h"
 
+#include <port/gamefolder.h>
+
 #include <SDL3/SDL.h>
 
 #include <stdio.h>
@@ -32,8 +34,7 @@ std::string ShaderCacheDir()
 {
     static std::string s_dir;
     if (s_dir.empty()) {
-        const char *e = getenv("B3_CACHE");
-        s_dir = e && *e ? e : "cache";
+        s_dir = PortCacheDir();   // $B3_CACHE, else cache/ in the game folder (the exe's) or the working directory
         SDL_CreateDirectory(s_dir.c_str());
     }
     return s_dir;

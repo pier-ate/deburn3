@@ -41,6 +41,12 @@
 
 #include "rwaudio.h"
 
+#include <port/disc.h>
+// this file's `FILE *` members are PortVf handles (a plain file or a file inside the disc image)
+#define fread PortVfread
+#define fseek PortVfseek
+#define fclose PortVfclose
+
 extern "C" const char *PortMapPath(const char *in, char *out);   // port/platform/xapi.cpp
 
 namespace {
@@ -498,7 +504,8 @@ void Rw1F9350(int handle, int desc)
     }
     strncpy(s->path, (const char *)(size_t)d[0], sizeof s->path - 1);
     char mapped[MAX_PATH];
-    s->file = fopen(PortMapPath(s->path, mapped), "rb");
+    snprintf(mapped, sizeof mapped, "%s", s->path);
+    s->file = (FILE *)PortVfopen(s->path, "rb");   // a PortVf handle (port/platform/disc.cpp), not a FILE
     if (!s->file) {
         fprintf(stderr, "audio: stream %s: cannot open %s\n", s->path, mapped);
         return;

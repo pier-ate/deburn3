@@ -5,6 +5,7 @@
 // written by PortSettingsSave (the PC SETTINGS screen's Confirm, the F11 toggle), never in scripted runs without
 // $B3_INI. Live application is per subsystem: PortSettingsSet calls the hooks of what changed.
 #include <port/settings.h>
+#include <port/gamefolder.h>
 
 #include "../gfx/gfx.h"
 
@@ -207,16 +208,17 @@ void EnsureLoaded()
             strncpy(s_path, ini, sizeof s_path - 1);
     } else if (!PortRunScripted()) {
         s_hasFile = true;
-        strcpy(s_path, "deburn3.ini");
+        // deburn3.ini in the game folder (the exe's), else the working directory's, else the game folder's (new)
+        strncpy(s_path, PortSettingsPath("deburn3.ini"), sizeof s_path - 1);
     }
     bool migrated = false;
     if (s_hasFile) {
         // the port was called b3port until 2026-11-25: an old b3port.ini is read once, and the next save writes
         // deburn3.ini
-        if (!ini && GetFileAttributesA(s_path) == INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesA("b3port.ini") != INVALID_FILE_ATTRIBUTES) {
-            fprintf(stderr, "deburn3: settings: reading the old b3port.ini (saved as %s from now on)\n", s_path);
-            Load("b3port.ini", s_cur);
+        const char *oldIni = ini ? "" : PortFindExisting("b3port.ini");
+        if (!ini && GetFileAttributesA(s_path) == INVALID_FILE_ATTRIBUTES && *oldIni) {
+            fprintf(stderr, "deburn3: settings: reading the old %s (saved as %s from now on)\n", oldIni, s_path);
+            Load(oldIni, s_cur);
             migrated = true;
         } else {
             Load(s_path, s_cur);

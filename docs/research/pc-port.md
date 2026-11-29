@@ -3495,3 +3495,45 @@ choice with ONLINE selected, B -> the main menu with MULTIPLAYER selected (`wait
 row 3 (+0x2F0); shots mm_menu, mm_choice, mm_local, mm_notice, mm_online, mm_choice_online, mm_menu_back, mm_dd.
 tools/onlinetest.py drives MULTIPLAYER > ONLINE (its instances set `classic_menu = 0`).
 
+## Game folder: files next to the exe, the disc read from the image (loc1, 2026-11-29)
+
+**Before:** default.xbe from `$B3_XBE` or the working directory, the disc extracted into `disc/` (`$B3_DVD`), saves under
+`hdd/` (`$B3_HDD`), `deburn3.ini` and `cache/` in the working directory. The README told players to extract 2.4 GB and
+set `B3_XBE`.
+
+**Now** (port/platform/gamefolder.cpp, disc.cpp; port/include/port/gamefolder.h, disc.h):
+- The *game folder* is the exe's directory (`SDL_GetBasePath`, which is `GetModuleFileName`; the only platform-specific
+  line, in `PortGameFolder`).
+- Disc, first match: `$B3_ISO` (image), `$B3_DVD` (extracted folder), then in the game folder and then the working
+  directory: a `disc/` folder, else a single `*.iso` (several: the one named by `deburn3.ini [game] iso = ...`, else a
+  start-up error that lists them). default.xbe: `$B3_XBE`, the image's / folder's, then loose `default.xbe` /
+  `disc/default.xbe` / `orig/default.xbe`. Nothing found: a clear message, in an `SDL_ShowSimpleMessageBox` box too
+  (skipped with `$B3_NOMESSAGEBOX` or `$B3_TESTSCRIPT`).
+- Saves: `$B3_HDD`, else `<game>/saves`, `<game>/hdd`, `./saves`, `./hdd` (first that exists), else `<game>/saves` is
+  created. Ini: `$B3_INI`, else `<game>/deburn3.ini`, `./deburn3.ini`, (old `b3port.ini`), else `<game>/deburn3.ini`
+  is written on the first save. Cache: `$B3_CACHE`, `<game>/cache`, `./cache`, else `<game>/cache`. Nothing is moved or
+  renamed; the user's `build/port/run` setup (exe in `build/port/`, run from `run/`) picks up the working directory's
+  `disc/`, `hdd/`, `cache/`, ini with no variables (checked: boots, SHA-1 verified).
+- `$B3_ISO` / `*.iso`: **a read-only XDVDFS reader** (disc.cpp). Partition at 0x18300000 (Redump) or 0 (XISO), also
+  0xFD90000 / 0x2080000 (XGD2 / XGD3 layouts, untested); detected by `MICROSOFT*XBOX*MEDIA` at sector 32. The tree
+  (716 files) is read once into a lower-case path map (about 1 ms); reads are positioned `ReadFile`s of one shared
+  `FILE_FLAG_OVERLAPPED` handle (no shared file pointer, any thread). The XBE's SHA-1 is checked against the retail
+  `2b25b18c...5da5d5c` (a warning for other dumps, not a refusal).
+- How the game's calls reach it: xkernel.h maps `ReadFile`, `SetFilePointer`, `SetFilePointerEx`, `GetFileSize` and
+  `CloseHandle` onto `Port*` versions beside the existing `CreateFile` one. A disc file's handle is a real, signalled
+  event handle (unique, closable) with a table row {image offset, size, position}; every other handle passes through.
+  **`SetFilePointerEx` is used by CDvdFile::DoSeek (src/cg1/fs/filedevice.cpp:428)**: without it the first streamed
+  file hung the front end after `mode 7`. RenderWare's file table (bafsys), the DSP image, wave banks and streams use
+  `PortVf*` (a FILE-like handle over the same file); the XMV decoder (FFmpeg opens a path) gets a copy of the movie under
+  `cache/disc/` through `PortMapPath` (reused when the size matches). `PortFindFirstFileA` on D: is not served from the
+  image (no game caller).
+- A trap met on the way: this runs at `.CRT$XCB`, before the C++ dynamic initialisers, so every global with a
+  constructor (the `unordered_map`s) must be a function-local static (an early crash otherwise).
+
+**Checks.** `porttest run --scene boot --scene race` with `B3_ISO` set and `B3_DVD` / `B3_XBE` empty: 2/2 PASS, 19
+EXACT against the baselines. `porttest run --full --against both` with the loc1 exe: 13/13, 109 EXACT, 58 CLOSE, 4
+KNOWN (the previous verdicts plus mp_menu's 10). Race scene wall time, single runs on a busy machine: folder 67.3 / 47.5
+s, image 50.3 / 74.9 / 68.4 s: indistinguishable from the noise. No-disc, two-image and `[game] iso` start-ups give the
+messages in the README. The build already leaves the exe, `SDL3.dll`, `dxc.exe` + DLLs, `b3wma.dll`, `b3xmv.dll`,
+`juice.dll` and the licence files together in `build/port/`; there is no separate dist script.
+

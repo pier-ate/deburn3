@@ -25,6 +25,11 @@
 
 extern "C" const char *PortMapPath(const char *in, char *out);   // port/platform/xapi.cpp
 
+#include <port/disc.h>
+// this file's `FILE *` members are PortVf handles (a plain file or a file inside the disc image)
+#define fread PortVfread
+#define fclose PortVfclose
+
 namespace {
 
 // The load owner (0x48 bytes; RwAudioFunc_1F6C40 creates one).
@@ -123,7 +128,7 @@ void RwBankOpen(const char *name, void *buffer, int size, int waveData, int wave
         l = (RwaWaveDictLoad *)RwAudioFunc_1F6C40(NULL);
     char path[MAX_PATH];
     if (l->state != 2)
-        l->file = fopen(PortMapPath(name, path), "rb");
+        l->file = (FILE *)PortVfopen(name, "rb");   // a PortVf handle (port/platform/disc.cpp), not a FILE
     if (!l->file) {
         fprintf(stderr, "deburn3: audio: wave dictionary %s not found\n", name);
         l->state = 2;

@@ -15,6 +15,9 @@
 //    thunk naming it (tools/portcode.py's table); the .CRT$XCU table and low-confidence sites stay as they are;
 // 3. copy the initial bytes of every port-side definition with an entry from the identity image.
 #include <port/xbedata.h>
+#include <port/gamefolder.h>
+#include <port/disc.h>
+#include <string>
 
 #include <windows.h>
 
@@ -176,19 +179,53 @@ static unsigned U32(const unsigned char *p) { unsigned v; memcpy(&v, p, 4); retu
 
 static bool InIdent(unsigned va) { return va >= PORT_IDENT_LO && va < PORT_IDENT_HI; }
 
-static bool LoadXbe(const char *path)
+// SHA-1 (the retail default.xbe's is checked at start-up: a different dump is only a warning)
+static void Sha1(const unsigned char *data, size_t len, unsigned h[5])
 {
-    FILE *f = fopen(path, "rb");
-    if (!f)
+    h[0] = 0x67452301; h[1] = 0xEFCDAB89; h[2] = 0x98BADCFE; h[3] = 0x10325476; h[4] = 0xC3D2E1F0;
+    std::vector<unsigned char> m(data, data + len);
+    m.push_back(0x80);
+    while (m.size() % 64 != 56)
+        m.push_back(0);
+    unsigned long long bits = (unsigned long long)len * 8;
+    for (int i = 7; i >= 0; i--)
+        m.push_back((unsigned char)(bits >> (i * 8)));
+    for (size_t o = 0; o < m.size(); o += 64) {
+        unsigned w[80];
+        for (int i = 0; i < 16; i++)
+            w[i] = m[o + i * 4] << 24 | m[o + i * 4 + 1] << 16 | m[o + i * 4 + 2] << 8 | m[o + i * 4 + 3];
+        for (int i = 16; i < 80; i++) {
+            unsigned x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+            w[i] = x << 1 | x >> 31;
+        }
+        unsigned a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
+        for (int i = 0; i < 80; i++) {
+            unsigned f = i < 20 ? (b & c) | (~b & d) : i < 40 ? b ^ c ^ d : i < 60 ? (b & c) | (b & d) | (c & d) : b ^ c ^ d;
+            unsigned k = i < 20 ? 0x5A827999 : i < 40 ? 0x6ED9EBA1 : i < 60 ? 0x8F1BBCDC : 0xCA62C1D6;
+            unsigned t = (a << 5 | a >> 27) + f + e + k + w[i];
+            e = d; d = c; c = b << 30 | b >> 2; b = a; a = t;
+        }
+        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e;
+    }
+}
+
+static bool LoadXbeBytes(std::vector<unsigned char> &d)
+{
+    long n = (long)d.size();
+    if (n < 0x180 || memcmp(d.data(), "XBEH", 4) != 0)
         return false;
-    fseek(f, 0, SEEK_END);
-    long n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    std::vector<unsigned char> d(n);
-    bool ok = fread(d.data(), 1, n, f) == (size_t)n;
-    fclose(f);
-    if (!ok || n < 0x180 || memcmp(d.data(), "XBEH", 4) != 0)
-        return false;
+    {
+        unsigned h[5];
+        char hex[48];
+        Sha1(d.data(), d.size(), h);
+        _snprintf(hex, sizeof hex, "%08x%08x%08x%08x%08x", h[0], h[1], h[2], h[3], h[4]);
+        // the original default.xbe of Burnout 3: Takedown (USA); the port's data tables are built from it
+        if (strcmp(hex, "2b25b18c759f72386917b711291cf2fb79da5d5c") == 0)
+            fprintf(stderr, "deburn3: default.xbe SHA-1 %s (the USA retail release: verified)\n", hex);
+        else
+            fprintf(stderr, "deburn3: WARNING default.xbe SHA-1 %s is not the USA retail release's "
+                    "(2b25b18c759f72386917b711291cf2fb79da5d5c): another dump or region; the game may misbehave\n", hex);
+    }
     s_base = U32(&d[0x104]);
     unsigned count = U32(&d[0x11C]), hdrs = U32(&d[0x120]) - s_base;
     for (unsigned i = 0; i < count; i++) {
@@ -201,6 +238,32 @@ static bool LoadXbe(const char *path)
     if (s_leafMode)
         CopyLeaves(d, s_base);
     return true;
+}
+
+static bool LoadXbe(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return false;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    std::vector<unsigned char> d(n > 0 ? n : 0);
+    bool ok = n > 0 && fread(d.data(), 1, n, f) == (size_t)n;
+    fclose(f);
+    return ok && LoadXbeBytes(d);
+}
+
+// default.xbe out of the disc image
+static bool LoadXbeFromImage()
+{
+    size_t n = 0;
+    void *p = PortDiscReadAll("d:\\default.xbe", &n);
+    if (!p)
+        return false;
+    std::vector<unsigned char> d((unsigned char *)p, (unsigned char *)p + n);
+    free(p);
+    return LoadXbeBytes(d);
 }
 
 static const PortDataEntry *EntryFor(unsigned va)
@@ -270,16 +333,34 @@ static void __cdecl PortDataInit()
                 p = *end ? end + 1 : end;
             }
     }
-    const char *path = getenv("B3_XBE");
-    if (!path || !LoadXbe(path)) {
-        path = "default.xbe";
-        if (!LoadXbe(path)) {
-            path = "orig/default.xbe";
-            if (!LoadXbe(path)) {
-                fprintf(stderr, "deburn3: cannot load default.xbe (set B3_XBE to the game's default.xbe)\n");
-                exit(1);
-            }
-        }
+    // $B3_XBE; the disc image's default.xbe; the disc folder's, <game folder>/default.xbe, <game folder>/disc/default.xbe,
+    // then the working directory's (port/platform/gamefolder.cpp). A B3_XBE that does not load falls through.
+    const char *xbeEnv = getenv("B3_XBE");
+    bool loaded = xbeEnv && *xbeEnv && LoadXbe(xbeEnv);
+    if (loaded)
+        fprintf(stderr, "deburn3: default.xbe: %s ($B3_XBE)\n", xbeEnv);
+    if (!loaded && PortDiscIsImage()) {
+        loaded = LoadXbeFromImage();
+        if (loaded)
+            fprintf(stderr, "deburn3: default.xbe: from the disc image\n");
+    }
+    if (!loaded)
+        loaded = PortFindXbe([](const char *p) { return (int)LoadXbe(p); }) != 0;
+    if (!loaded) {
+        const char *src, *err;
+        PortDiscKind kind = PortDiscSource(&src, &err);
+        std::string msg;
+        if (*err)
+            msg = err;
+        else if (kind == PORT_DISC_NONE)
+            msg = std::string("Burnout 3 needs your own copy of the game, which is not included.\n\n"
+                              "Put your Burnout 3: Takedown (USA) Xbox disc image (.iso) next to deburn3.exe:\n    ") +
+                  PortGameFolder() + "\n(or extract the disc into a folder named \"disc\" there).";
+        else
+            msg = std::string("default.xbe could not be read from ") + src +
+                  (kind == PORT_DISC_IMAGE ? "\n\nIs it an Xbox disc image of Burnout 3: Takedown (USA)?" : "");
+        PortFatal("deburn3: cannot find the game", msg.c_str());
+        exit(1);
     }
     for (const PortDataEntry *e = &s_first + 1; e < &s_last; e++)
         if (e->dst)   // the linker may pad the section with zeros
@@ -349,7 +430,7 @@ static void __cdecl PortDataInit()
             "%u to port-side globals, %u in place, %u other; code pointers %u: %u to src functions, %u to port "
             "functions, %u to leaves copied from the XBE, traps %u game / %u RenderWare / %u other, %u in the XCU "
             "table, %u left (not pointers), %u listed as not pointers\n",
-            path, s_stats.filled, s_stats.relocsData, s_stats.relocsImage, s_stats.relocsOther, s_stats.relocsCode,
+            "default.xbe", s_stats.filled, s_stats.relocsData, s_stats.relocsImage, s_stats.relocsOther, s_stats.relocsCode,
             s_stats.codeKind[1], s_stats.codeKind[2], s_stats.codeKind[6], s_stats.codeKind[3], s_stats.codeKind[4],
             s_stats.codeKind[5],
             s_stats.codeXcu, s_stats.codeLeft, s_stats.codeNotPtr);

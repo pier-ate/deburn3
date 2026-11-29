@@ -1,9 +1,12 @@
 // PC port: XAPI (the Xbox's Win32-like system layer) on Windows. Declarations: port/include/xbox/xkernel.h.
 //
-// Drives: D: is the game disc (an extracted copy: $B3_DVD, default "disc" in the working directory); T: U: and the
-// X: Y: Z: caches live under $B3_HDD (default "hdd"), one folder per drive. Relative paths are disc paths.
+// Drives: D: is the game disc (an extracted copy: $B3_DVD, else disc/ in the game folder (the exe's), else in the working
+// directory); T: U: and the X: Y: Z: caches live under $B3_HDD (else saves/, or an existing hdd/, in the game folder or
+// the working directory), one folder per drive. Relative paths are disc paths. See port/include/port/gamefolder.h.
 // Settings: an English, North American, NTSC console with stereo audio (the defaults the game handles best).
 #include <xtl.h>
+#include <port/disc.h>
+#include <port/gamefolder.h>
 #include <port/settings.h>
 #include <port/testscript.h>
 
@@ -21,10 +24,10 @@
 #undef WideCharToMultiByte
 #undef MultiByteToWideChar
 
-static const char *Root(const char *var, const char *def)
+// the folders: $B3_DVD / $B3_HDD, else the game folder's disc/ and saves/ (port/platform/gamefolder.cpp)
+static const char *Root(const char *var, const char *)
 {
-    const char *v = getenv(var);
-    return v && *v ? v : def;
+    return var[3] == 'D' ? PortDiscDir() : PortSavesDir();
 }
 
 extern "C" const char *PortMapPath(const char *in, char *out)
@@ -37,6 +40,14 @@ extern "C" const char *PortMapPath(const char *in, char *out)
     }
     while (*rest == '\\' || *rest == '/')
         rest++;
+    if ((drive == 0 || drive == 'd') && PortDiscIsImage()) {
+        // a disc image: a reader that needs a real file path (the XMV decoder) gets a copy under cache/disc/; the
+        // game's own reads and the RenderWare file code never come here (PortCreateFileA, PortVfopen)
+        const char *ex = PortDiscExtract(in);
+        _snprintf(out, MAX_PATH, "%s", ex ? ex : "disc-image-file-not-found");
+        out[MAX_PATH - 1] = 0;
+        return out;
+    }
     if (drive == 0 || drive == 'd') {
         _snprintf(out, MAX_PATH, "%s\\%s", Root("B3_DVD", "disc"), rest);
     } else {
@@ -54,10 +65,29 @@ extern "C" const char *PortMapPath(const char *in, char *out)
     return out;
 }
 
+extern "C" HANDLE PortDiscCreateHandle(const char *xboxPath, int *handled);   // port/platform/disc.cpp
+
 extern "C" HANDLE WINAPI PortCreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa,
                                          DWORD disposition, DWORD flags, HANDLE templ)
 {
     char path[MAX_PATH];
+    if (!(access & (GENERIC_WRITE | FILE_WRITE_DATA))) {
+        // the disc is an image: a virtual handle (port/platform/disc.cpp), else the plain path below
+        int handled = 0;
+        HANDLE vh = PortDiscCreateHandle(name, &handled);
+        if (handled) {
+            static int s_vlog = getenv("B3_FILELOG") ? 1 : 0;
+            if (s_vlog)
+                fprintf(stderr, "deburn3: open %s -> %s (image)\n", name, vh == INVALID_HANDLE_VALUE ? "missing" : "ok");
+            PortTestScriptFileOpened(name);
+            if (vh == INVALID_HANDLE_VALUE) {
+                static int vmisses;
+                if (vmisses++ < 64)
+                    fprintf(stderr, "deburn3: file not found: %s (in the disc image)\n", name);
+            }
+            return vh;
+        }
+    }
     PortMapPath(name, path);
     // the Xbox's overlapped / no-buffering flags have alignment rules the port's readers don't follow
     flags &= ~(FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED);
