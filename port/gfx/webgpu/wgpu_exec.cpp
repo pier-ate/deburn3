@@ -319,6 +319,21 @@ void EnsureEncoder()
     E.encGen++;
 }
 
+// $B3_WEBGPU_PASSFIX (diagnostic, Firefox on macOS 2026-12-02: whole-target colour clears + draws stop the canvas
+// updating): 1 = a colour clear gets a pass of its own, 2 = no occlusion query set on passes (queries answer
+// "visible"), 4 = whole-target clears drawn instead of load-op clears
+int PassFix()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEBGPU_PASSFIX");
+        v = e && *e ? atoi(e) : 0;
+        if (v)
+            Log("diagnostic: B3_WEBGPU_PASSFIX=%d", v);
+    }
+    return v;
+}
+
 void EndPass()
 {
     if (!E.pass)
@@ -485,8 +500,20 @@ bool EnsurePass()
         dUse->fresh = false;
         rp.depthStencilAttachment = &da;
     }
-    rp.occlusionQuerySet = E.queries;
+    rp.occlusionQuerySet = (PassFix() & 2) ? NULL : E.queries;
     E.pass = wgpuCommandEncoderBeginRenderPass(E.enc, &rp);
+    if ((PassFix() & 1) && c && ca.loadOp == WGPULoadOp_Clear) {
+        // $B3_WEBGPU_PASSFIX bit 1: the colour clear gets a pass of its own; the draws go into a second pass that loads
+        wgpuRenderPassEncoderEnd(E.pass);
+        wgpuRenderPassEncoderRelease(E.pass);
+        ca.loadOp = WGPULoadOp_Load;
+        if (dUse) {
+            da.depthLoadOp = WGPULoadOp_Load;
+            if (dUse->stencil)
+                da.stencilLoadOp = WGPULoadOp_Load;
+        }
+        E.pass = wgpuCommandEncoderBeginRenderPass(E.enc, &rp);
+    }
     E.passColor = c;
     E.passDepth = dUse;
     E.passReqDepth = d;
@@ -1460,7 +1487,7 @@ void DoClear(const ClearPayload &c)
     bool wantStencil = (c.flags & CLEAR_STENCIL) && dep && dep->stencil;
     if (!wantColor && !wantDepth && !wantStencil)
         return;
-    if (c.full && !E.pass) {
+    if (c.full && !E.pass && !(PassFix() & 4)) {   // PASSFIX bit 4: whole-target clears drawn like partial ones
         if (!E.pendAny)
             memset(&E.pend, 0, sizeof E.pend);
         if (wantColor) {
@@ -1749,6 +1776,22 @@ bool ConfigureSurface(uint32_t w, uint32_t h)
     return true;
 }
 
+// GPU back-pressure: Present asks the queue when its work is done and Tick runs no further frame while more than
+// $B3_WEBGPU_INFLIGHT (default 2; 0 = off) presented frames are still on the GPU. Without it, a browser whose GPU process
+// falls behind (Firefox on macOS, 2026-12-02: frames submitted at 60/s with valid surface textures, nothing shown)
+// queues frames without bound.
+uint32_t g_presentsSubmitted, g_presentsDone, g_backlogMax;
+void OnPresentWorkDone(WGPUQueueWorkDoneStatus, WGPUStringView, void *, void *) { g_presentsDone++; }
+int InFlightLimit()
+{
+    static int lim = -1;
+    if (lim < 0) {
+        const char *e = getenv("B3_WEBGPU_INFLIGHT");
+        lim = e && *e ? atoi(e) : 2;
+    }
+    return lim;
+}
+
 void DoPresent(const PresentPayload &p)
 {
     FlushPending();
@@ -1774,8 +1817,27 @@ void DoPresent(const PresentPayload &p)
         Tex *pic = RunPostChain(bb, p.fxaa != 0, p.sharpen, (int)p.ssaa, p.overlay, &pw, &ph);
         WGPUSurfaceTexture st = WGPU_SURFACE_TEXTURE_INIT;
         wgpuSurfaceGetCurrentTexture(E.surface, &st);
-        if (st.texture && (st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal ||
-                           st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal)) {
+        bool surfOk = st.texture && (st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal ||
+                                     st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal);
+        {   // presentation health in the page log: a count every 1800 presents, every change of the surface status
+            static uint32_t presents, failed, lastStatus = WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal;
+            presents++;
+            if (!surfOk)
+                failed++;
+            if ((uint32_t)st.status != lastStatus) {
+                Log("surface: getCurrentTexture status %u -> %u at present %u (texture %p, canvas %ux%u, configured %ux%u)",
+                    lastStatus, (uint32_t)st.status, presents, (void *)st.texture, reqW, reqH, E.cfgW, E.cfgH);
+                lastStatus = (uint32_t)st.status;
+            }
+            if (presents % 1800 == 0) {
+                Log("surface: %u presents, %u without a surface texture; GPU backlog now %u, max %u (limit %d)",
+                    presents, failed, g_presentsSubmitted - g_presentsDone, g_backlogMax, InFlightLimit());
+                g_backlogMax = 0;
+            }
+            if (!surfOk)
+                E.cfgW = E.cfgH = 0;   // outdated / lost / timeout: configure the surface again next frame
+        }
+        if (surfOk) {
             Tex surf;
             memset(&surf, 0, sizeof surf);
             surf.uid = ++E.nextUid;
@@ -1827,6 +1889,16 @@ void DoPresent(const PresentPayload &p)
     }
     E.cur[0] = save[0];
     E.cur[1] = save[1];
+    {
+        WGPUQueueWorkDoneCallbackInfo ci = WGPU_QUEUE_WORK_DONE_CALLBACK_INFO_INIT;
+        ci.mode = WGPUCallbackMode_AllowSpontaneous;
+        ci.callback = OnPresentWorkDone;
+        wgpuQueueOnSubmittedWorkDone(E.queue, ci);
+        g_presentsSubmitted++;
+        uint32_t backlog = g_presentsSubmitted - g_presentsDone;
+        if (backlog > g_backlogMax)
+            g_backlogMax = backlog;
+    }
     E.sh->framesDone.fetch_add(1, std::memory_order_release);
 }
 
@@ -2077,6 +2149,33 @@ void DoDrawCmd(const DrawPayload &d, const uint8_t *blobs)
 void Execute(const Header *h)
 {
     const uint8_t *payload = (const uint8_t *)h + sizeof(Header);
+    static int skip = -1;   // $B3_WEBGPU_SKIP (diagnostic bisect, 2026-12-02): 1 draws, 2 texture uploads, 4 clears,
+    if (skip < 0) {         // 8 layer copies / rescales, 16 texture creation + destruction; the commands are dropped
+        const char *e = getenv("B3_WEBGPU_SKIP");
+        skip = e && *e ? atoi(e) : 0;
+        if (skip)
+            Log("diagnostic: B3_WEBGPU_SKIP=%d", skip);
+    }
+    if (skip) {
+        uint32_t c = h->cmd;
+        if (((skip & 1) && c == CMD_DRAW) || ((skip & 2) && c == CMD_UPLOAD) || ((skip & 4) && c == CMD_CLEAR) ||
+            ((skip & 8) && (c == CMD_COPY_LAYER || c == CMD_RESCALE)) ||
+            ((skip & 16) && (c == CMD_CREATE_TEXTURE || c == CMD_DESTROY_TEXTURE)))
+            return;
+        if (c == CMD_CLEAR && (skip & (32 | 64 | 128 | 256 | 512))) {   // parts of clears: 32 depth, 64 stencil,
+            ClearPayload cp = *(const ClearPayload *)payload;          // 128 colour, 256 partial (drawn) clears,
+            if (skip & 32)                                             // 512 whole-target clears (load ops)
+                cp.flags &= ~CLEAR_DEPTH;
+            if (skip & 64)
+                cp.flags &= ~CLEAR_STENCIL;
+            if (skip & 128)
+                cp.flags &= ~CLEAR_COLOR;
+            if (((skip & 256) && !cp.full) || ((skip & 512) && cp.full))
+                return;
+            DoClear(cp);
+            return;
+        }
+    }
     switch (h->cmd) {
     case CMD_CREATE_TEXTURE: DoCreateTexture(*(const CreateTexturePayload *)payload); break;
     case CMD_DESTROY_TEXTURE: DoDestroyTexture(((const HandlePayload *)payload)->handle); break;
@@ -2095,6 +2194,12 @@ void Execute(const Header *h)
     case CMD_READ: DoRead(*(const ReadPayload *)payload); break;
     case CMD_COPY_LAYER: DoCopyLayer(*(const CopyLayerPayload *)payload); break;
     case CMD_BEGIN_QUERY:
+        if (PassFix() & 2) {   // no query set: the query answers "visible" at once
+            uint32_t slot = ((const HandlePayload *)payload)->handle;
+            E.sh->queryResult[slot].store(1, std::memory_order_relaxed);
+            E.sh->queryReady[slot].store(1, std::memory_order_release);
+            break;
+        }
         if (E.openSlot < 0) {
             E.openSlot = (int)((const HandlePayload *)payload)->handle;
             E.openBegun = E.openEnded = false;
@@ -2170,6 +2275,8 @@ bool Tick(double, void *)
                 wgpuBufferRelease(b);
         }
     }
+    if (InFlightLimit() > 0 && g_presentsSubmitted - g_presentsDone >= (uint32_t)InFlightLimit())
+        return true;   // the GPU is still on earlier frames: let this animation frame pass (see OnPresentWorkDone)
     Ring &r = sh->ring;
     for (;;) {
         uint64_t tail = r.tail.load(std::memory_order_relaxed);

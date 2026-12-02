@@ -43,9 +43,18 @@ function status(text, error) {
 }
 function fail(text) { status(text, true); throw new Error(text); }
 
+// ?frame=WxH: the game in a fixed-size frame (CSS pixels) instead of the whole window; ?dpr=N overrides the device pixel
+// ratio for the canvas's own size (?dpr=1 on a Retina screen = a quarter of the pixels). Diagnostics for browsers
+// whose presentation fails on a large canvas.
+const frameParam = (params.get('frame') || '').match(/^(\d+)x(\d+)$/);
+if (frameParam) {
+  Object.assign(canvas.style, { position: 'static', width: frameParam[1] + 'px', height: frameParam[2] + 'px',
+                                margin: '24px auto' });
+}
 function outputSize() {
-  const dpr = window.devicePixelRatio || 1;
-  return [Math.max(2, Math.round(innerWidth * dpr)), Math.max(2, Math.round(innerHeight * dpr))];
+  const dpr = parseFloat(params.get('dpr')) || window.devicePixelRatio || 1;
+  const cw = frameParam ? +frameParam[1] : innerWidth, ch = frameParam ? +frameParam[2] : innerHeight;
+  return [Math.max(2, Math.round(cw * dpr)), Math.max(2, Math.round(ch * dpr))];
 }
 function resize() {
   if (Module && Module._b3_wgpu_set_output_size) {

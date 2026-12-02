@@ -90,10 +90,12 @@ const char *const kWgslCasPS =
     "    return vec4f(o, 1.0);\n"
     "}\n";
 
-// The final blit (the picture into the swapchain / the read-back image, inside a viewport): linear filter
+// The final blit (the picture into the swapchain / the read-back image, inside a viewport): linear filter. Alpha is
+// forced to 1: the game's back buffer alpha is whatever its clears and blends left (often 0), and Firefox on macOS
+// composites the canvas with that alpha despite alphaMode "opaque" (2026-12-02: a black page).
 const char *const kWgslBlitPS =
     "@fragment fn main(@builtin(position) pos: vec4f, @location(0) uv: vec2f) -> @location(0) vec4f {\n"
-    "    return textureSampleLevel(tex0, smp0, uv, 0.0);\n"
+    "    return vec4f(textureSampleLevel(tex0, smp0, uv, 0.0).rgb, 1.0);\n"
     "}\n";
 
 // The overlay: quads in the picture's y-down NDC (vertex = float2 position + a D3DCOLOR), blended
