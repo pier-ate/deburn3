@@ -16,6 +16,9 @@
 #include <port/window.h>
 
 #include <SDL3/SDL.h>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +30,13 @@ SDL_Window *s_window;
 SDL_Gamepad *s_gamepads[4];
 SDL_Mutex *s_lock;
 PortPadState s_host[4];   // state read from SDL, guarded by s_lock
+#if defined(__EMSCRIPTEN__)
+// The browser build has no SDL window: the page (port/web/shell/index.html) polls the keyboard and the Gamepad API
+// with the layout above and hands the result over through b3_web_pad (called on the page's thread; plain stores, a torn
+// read is one frame of input).
+PortPadState s_webPad[4];
+volatile uint32_t s_webConn = 1;
+#endif
 
 enum : uint16_t {
     BTN_UP = 0x0001, BTN_DOWN = 0x0002, BTN_LEFT = 0x0004, BTN_RIGHT = 0x0008, BTN_START = 0x0010,
@@ -456,6 +466,10 @@ uint32_t PortPadsConnected()
     uint32_t mask = 1;   // port 0: the keyboard (and the scripted input) is always there
     bool host = (s_numScript == 0 && !PortTestScriptActive()) ||
                 (getenv("B3_HOSTINPUT") && atoi(getenv("B3_HOSTINPUT")));
+#if defined(__EMSCRIPTEN__)
+    if (host)
+        mask |= s_webConn & 0xF;
+#endif
     if (s_window && host)
         for (int i = 0; i < 4; i++)
             if (s_gamepads[i])
@@ -481,6 +495,19 @@ void PortPadRead(uint32_t port, PortPadState *out)
         *out = s_host[port];
         SDL_UnlockMutex(s_lock);
     }
+#if defined(__EMSCRIPTEN__)
+    if (s_host_ok) {
+        const PortPadState &w = s_webPad[port];
+        out->buttons |= w.buttons;
+        for (int i = 0; i < 8; i++)
+            if (w.analog[i] > out->analog[i])
+                out->analog[i] = w.analog[i];
+        if (w.thumbLX) out->thumbLX = w.thumbLX;
+        if (w.thumbLY) out->thumbLY = w.thumbLY;
+        if (w.thumbRX) out->thumbRX = w.thumbRX;
+        if (w.thumbRY) out->thumbRY = w.thumbRY;
+    }
+#endif
     PortTestScriptPad(port, out);   // $B3_TESTSCRIPT's presses (port/platform/testscript.cpp)
     if (s_numScript > 0) {
         uint32_t f = PortFrameNumber();
@@ -514,3 +541,24 @@ void PortPadRead(uint32_t port, PortPadState *out)
         }
     }
 }
+
+#if defined(__EMSCRIPTEN__)
+// The page's input for Xbox port `port` (0..3): `buttons` = the d-pad / Start / Back / thumb bits, `analog` = the eight
+// analog buttons as bits (A B X Y Black White LT RT), the stick axes as -32767..32767 (up positive, as the Xbox's).
+// `connected` = the bitmask of ports with a pad plugged in (bit 0 is always set: the keyboard).
+extern "C" EMSCRIPTEN_KEEPALIVE void b3_web_pad(int port, int buttons, int analog, int lx, int ly, int rx, int ry,
+                                                int connected)
+{
+    if (port < 0 || port > 3)
+        return;
+    PortPadState &p = s_webPad[port];
+    p.buttons = (uint16_t)buttons;
+    for (int i = 0; i < 8; i++)
+        p.analog[i] = (analog >> i) & 1 ? 255 : 0;
+    p.thumbLX = (int16_t)lx;
+    p.thumbLY = (int16_t)ly;
+    p.thumbRX = (int16_t)rx;
+    p.thumbRY = (int16_t)ry;
+    s_webConn = (uint32_t)connected | 1;
+}
+#endif

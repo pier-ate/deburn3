@@ -35,6 +35,10 @@ import portnoasm  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "build", "web")
+# (wb4) $B3_WEB_OUT: another output folder (a debug / instrumented build beside the normal one; it still reads
+# build/port/data); $B3_WEB_SRC_CFLAGS: extra clang flags for the src/ TUs only (e.g. -finstrument-functions)
+if os.environ.get("B3_WEB_OUT"):
+    WEB = os.path.abspath(os.environ["B3_WEB_OUT"])
 OBJ = os.path.join(WEB, "obj")
 XSRC = os.path.join(WEB, "xsrc")
 GEN = os.path.join(WEB, "gen")
@@ -108,6 +112,20 @@ MEMBER_DEF_RE = re.compile(r"(?:__declspec\([^()]*\)\s*)*[^;{}()\n]*?\b[A-Za-z_]
 NOINLINE_RE = re.compile(r"__declspec\(\s*noinline\s*\)")
 
 
+_DEBUG_SUBST = None
+
+
+def debug_subst():
+    """(wb4) $B3_WEB_DEBUG_SUBST=<file.json>: {"src/x.cpp": [[orig, replacement], ..]} applied like WEB_SUBST, for a
+    debug build only (with $B3_WEB_OUT): probes (fprintf of intermediate values) without touching src/."""
+    global _DEBUG_SUBST
+    if _DEBUG_SUBST is None:
+        p = os.environ.get("B3_WEB_DEBUG_SUBST")
+        _DEBUG_SUBST = {k: [tuple(x) for x in v] for k, v in json.load(open(p, encoding="utf-8")).items()} \
+            if p else {}
+    return _DEBUG_SUBST
+
+
 def web_subst(text, rel):
     if rel.startswith("src/") and rel.endswith(".cpp"):
         # `inline` definitions in a .cpp that other TUs call (CListenerSet::Find in audioengine.cpp,
@@ -120,7 +138,7 @@ def web_subst(text, rel):
         text = INLINE_DEF_RE.sub(lambda m: m.group(0) if not (MEMBER_DEF_RE.match(text, m.end()) or
                                                               NOINLINE_RE.match(text, m.end()))
                                  else m.group(1) + "/*inline*/" + m.group(2), text)
-    for orig, rep in WEB_SUBST.get(rel, ()):
+    for orig, rep in list(WEB_SUBST.get(rel, ())) + debug_subst().get(rel, []):
         n = text.count(orig)
         if n != 1:
             raise RuntimeError(f"webbuild: {rel}: substitution found {n} times (src changed?): {orig[:80]!r}")
@@ -230,7 +248,8 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
 # the decompiled functions under their real names, not the placeholder class's (CBootTask::m_sub, CBootSub::Slot0
 # is declared and defined nowhere). Qualified calls `B::f()` also load B's vtable in this mode (tools/webdata.py
 # generates the vtables clang emits nowhere).
-SRC_FLAGS = ["-std=gnu++14", "-DB3_FINAL_DRAFTS", "-DB3_WHOLE_PROGRAM", "-fapple-kext"]
+SRC_FLAGS = ["-std=gnu++14", "-DB3_FINAL_DRAFTS", "-DB3_WHOLE_PROGRAM", "-fapple-kext"] + \
+    os.environ.get("B3_WEB_SRC_CFLAGS", "").split()
 PORT_FLAGS = ["-std=gnu++17", "-fapple-kext"]
 
 
@@ -375,6 +394,38 @@ WEB_EXCLUDE_DIRS = {
                    "does not draw; include it when it builds (tools/webbuild.py --webgpu)",
 }
 WEBGPU = False
+# --browser (batch wb5, docs/research/pc-port-web.md "Browser shell"): the WebGPU backend in, linked for a page
+# (tools/webdata.py BROWSER). gfx.cpp is compiled again as port__gfx__gfx_webgpu (-DB3_WEBGPU) beside the headless-
+# build object, and the link takes that one in place of port__gfx__gfx and nogpu.
+BROWSER = False
+BROWSER_DROP = {"port__gfx__gfx", "port__web__gfx__nogpu"}
+
+_WGPU_FLAGS = None
+
+
+def webgpu_flags():
+    """The include directories Emscripten's emdawnwebgpu port adds (-isystem ..): emcc --cflags with the port, minus
+    what the plain flags already have."""
+    global _WGPU_FLAGS
+    if _WGPU_FLAGS is None:
+        import shlex
+        r = subprocess.run(emcc_cmd() + ["--cflags", "-pthread", "--use-port=emdawnwebgpu"], env=emenv(),
+                           capture_output=True, text=True, timeout=600)
+        toks = shlex.split(r.stdout.strip(), posix=True)
+        _WGPU_FLAGS = []
+        for i, t in enumerate(toks):
+            if t == "-isystem" and i + 1 < len(toks) and "emdawnwebgpu" in toks[i + 1]:
+                _WGPU_FLAGS += ["-isystem", toks[i + 1]]
+    return _WGPU_FLAGS
+
+
+def publish_site():
+    """--browser --link: the page and the server beside deburn3.js / .wasm in build/web/site/ (our files only: no game
+    bytes; game/ is written by tools/webpack_game.py)."""
+    site = os.path.join(WEB, "site")
+    for f in ("index.html", "serve.py"):
+        shutil.copyfile(os.path.join(ROOT, "port", "web", "shell", f), os.path.join(site, f))
+    print(f"site: {site} (python serve.py there, or `python build/web/site/serve.py`)")
 
 
 def port_units():
@@ -385,7 +436,14 @@ def port_units():
             continue
         if not WEBGPU and any(rel.startswith(d) for d in WEB_EXCLUDE_DIRS):
             continue
-        out.append((p, name, []))
+        extra = webgpu_flags() if BROWSER and rel.startswith("gfx/webgpu/") else []
+        out.append((p, name, extra))
+        if BROWSER and rel == "gfx/gfx.cpp":
+            out.append((p, "port__gfx__gfx_webgpu", ["-DB3_WEBGPU"]))
+    if BROWSER:   # portbuild.port_sources leaves port/gfx/webgpu/ out (the Windows build must not compile it)
+        for p in sorted(glob.glob(os.path.join(ROOT, "port", "gfx", "webgpu", "*.cpp"))):
+            if not any(os.path.samefile(p, q) for q, _n, _e in out):
+                out.append((p, "port__gfx__webgpu__" + os.path.basename(p)[:-4], webgpu_flags()))
     for p in sorted(glob.glob(os.path.join(ROOT, "port", "web", "**", "*.cpp"), recursive=True)):
         rel = os.path.relpath(p, os.path.join(ROOT, "port")).replace("\\", "/")
         if rel.startswith("web/src/"):
@@ -486,7 +544,7 @@ def main():
     jobs, do_link, force = 10, False, False
     filters = []
     i = 0
-    global OPT, WEBGPU
+    global OPT, WEBGPU, BROWSER
     while i < len(args):
         a = args[i]
         if a == "--jobs":
@@ -499,6 +557,8 @@ def main():
             OPT = "-O" + args[i + 1]; i += 2
         elif a == "--webgpu":
             WEBGPU = True; i += 1
+        elif a == "--browser":
+            BROWSER = WEBGPU = True; i += 1
         else:
             filters.append(a); i += 1
     for d in (OBJ, XSRC, GEN, os.path.join(ROOT, "build", "reports")):
@@ -534,9 +594,13 @@ def main():
             print("not linking: compile failures (build/reports/webbuild.tsv)")
             return 1
         import webdata
+        webdata.BROWSER = BROWSER
         for _round in range(3):
-            r = webdata.link([os.path.join(OBJ, n + ".o") for n, st, *_ in res if st == "ok"], jobs)
+            r = webdata.link([os.path.join(OBJ, n + ".o") for n, st, *_ in res
+                              if st == "ok" and not (BROWSER and n in BROWSER_DROP)], jobs)
             if r != "recompile":
+                if r and BROWSER:
+                    publish_site()
                 return 0 if r else 1
             global _RENAMES
             _RENAMES = None

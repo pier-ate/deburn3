@@ -153,19 +153,42 @@ def write_codetable(objinfo):
             why["ambiguous"] += 1
         else:
             why["no symbol"] += 1
+    # (wb4) __fastcall functions with a dummy EDX parameter (`F(T *self, int, float dt)`): on x86 they are thiscall-
+    # compatible (this in ECX, EDX unused, the rest on the stack), and the XBE's vtables / callbacks call them that way
+    # (EntityBankUpdate's `slot->Update(dt)` -> Mvp_PlayerCarUpdate_117870). WebAssembly has no registers: the caller's
+    # dt landed in the dummy and the real parameter read 0 (the player car's physics step ran with dt = 0: 0 * inf =
+    # NaN in CPlayerCar_TyreBicycle at the first race step). The table holds a thunk without the dummy instead.
+    fastcall = set()
+    asm = os.path.join(DATA, "portcode.asm")
+    if os.path.exists(asm):
+        atext = open(asm, encoding="utf-8", errors="replace").read()
+        fastcall = set(re.findall(r"\?([A-Za-z_]\w*)@@YI", atext)) | set(re.findall(r"\B@([A-Za-z_]\w*)@\d+\b", atext))
+    edx_thunks = {}
     rows = []
     traps = []
     for va in sorted(targets):
         if va in bound:
             sym, kind = bound[va]
+            q = qual_name(sym, dem.get(sym, sym))
+            if q in fastcall and len(parse_sig(sig_of[sym])[0]) >= 2:
+                edx_thunks[sym] = sym + "__web_noedx"
+                sym = edx_thunks[sym]
             rows.append((va, sym, kind))
         else:
             kind = 4 if portcode.RW[0] <= va < portcode.RW[1] else 3 if va < portcode.RW[0] else 5
             rows.append((va, f"pct_{va:06X}", kind))
             traps.append(va)
     s = ["# tools/webdata.py: XBE code pointers -> port functions for the wasm build (generated)"]
-    for sym in sorted({sym for _, sym, k in rows if k in (1, 2)}):
+    thunk_of = {t: f for f, t in edx_thunks.items()}
+    for sym in sorted({sym for _, sym, k in rows if k in (1, 2)} - set(thunk_of)):
         s.append(f"\t.functype\t{sym} {sig_of[sym]}")
+    for f, t in sorted(edx_thunks.items()):
+        params, results = parse_sig(sig_of[f])
+        tsig = f"({', '.join(params[:1] + params[2:])}) -> ({', '.join(results)})"
+        s += [f"\t.functype\t{f} {sig_of[f]}", f'\t.section\t.text.{t},"",@', f"\t.globl\t{t}",
+              f"\t.type\t{t},@function", f"{t}:", f"\t.functype\t{t} {tsig}", "\tlocal.get\t0",
+              f"\t{ZERO[params[1]]}"] + [f"\tlocal.get\t{k - 1}" for k in range(2, len(params))] + \
+             [f"\tcall\t{f}", "\tend_function"]
     for va in traps:
         s.append(f"\t.functype\tpct_{va:06X} () -> ()")
     s += ['\t.section\t.rodata.b3portcode,"",@', "\t.globl\tg_portCodeCount", "\t.p2align\t2", "g_portCodeCount:",
@@ -186,7 +209,8 @@ def write_codetable(objinfo):
     with open(os.path.join(GEN, "portcode_web.cpp"), "w", encoding="utf-8") as f:
         f.write("\n".join(c) + "\n")
     kinds = collections.Counter(k for _, _, k in rows)
-    return f"code table: {len(rows)} targets, src {kinds[1]}, port {kinds[2]}, traps {len(traps)}; unbound: " + \
+    return f"code table: {len(rows)} targets, src {kinds[1]}, port {kinds[2]}, traps {len(traps)}, " \
+        f"fastcall EDX thunks {len(edx_thunks)} ({', '.join(sorted(edx_thunks))}); unbound: " + \
         ", ".join(f"{k} {n}" for k, n in why.items())
 
 
@@ -298,15 +322,43 @@ LINK_FLAGS = [
     "-sUSE_SDL=3",
     # the host's environment variables (B3_*) for getenv
     "--pre-js", os.path.join(ROOT, "port", "web", "shell", "node_env.js"),
+    # the browser's file layer (port/web/platform/browserfs.cpp: synchronous HTTP, saves; inert under Node)
+    "--js-library", os.path.join(ROOT, "port", "web", "shell", "browserio.js"),
+    "-Wl,--wrap=fopen", "-Wl,--wrap=fclose",
 ]
+
+BROWSER = False        # set by tools/webbuild.py --browser (docs/research/pc-port-web.md "Browser shell")
+# the page build: the same module for a browser tab. NODERAWFS and the Node environment go; the WebGPU backend's
+# requirements (docs/research/pc-port-web.md "What the page and the build must provide"); the game's own thread runs on
+# a worker, the render thread is one more.
+BROWSER_REPLACE = {
+    "-sENVIRONMENT=node": "-sENVIRONMENT=web,worker",
+    "-sPTHREAD_POOL_SIZE=8": "-sPTHREAD_POOL_SIZE=16",
+    os.path.join(ROOT, "port", "web", "shell", "node_env.js"): os.path.join(ROOT, "port", "web", "shell",
+                                                                              "browser_env.js"),
+}
+BROWSER_DROP_FLAGS = {"-sNODERAWFS=1"}
+BROWSER_FLAGS = ["--use-port=emdawnwebgpu", "-sOFFSCREENCANVAS_SUPPORT=1", "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$GL",
+                 "-sEXPORTED_FUNCTIONS=_main,_b3_wgpu_set_output_size,_b3_web_pad",
+                 "-sEXPORTED_RUNTIME_METHODS=ENV"]
+
+
+def link_flags():
+    # (wb4) $B3_WEB_LDFLAGS: extra link flags for a debug build (instrumented builds put more functions in the table:
+    # -sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@24 for fpcast-emu)
+    extra = os.environ.get("B3_WEB_LDFLAGS", "").split()
+    if not BROWSER:
+        return list(LINK_FLAGS) + extra
+    return [BROWSER_REPLACE.get(f, f) for f in LINK_FLAGS if f not in BROWSER_DROP_FLAGS] + BROWSER_FLAGS + extra
 
 
 def emlink(objs, out_js, log):
-    rsp = os.path.join(webbuild.WEB, "link.rsp")
+    rsp = os.path.join(webbuild.WEB, "link_browser.rsp" if BROWSER else "link.rsp")
     with open(rsp, "w") as f:
         f.write("\n".join('"%s"' % o.replace("\\", "/") for o in objs))
     empp = [webbuild.emsdk_python(), os.path.join(webbuild.EMSDK, "upstream", "emscripten", "em++.py")]   # libc++
-    cmd = empp + [webbuild.OPT, *LINK_FLAGS, f"-Wl,--Map={out_js[:-3]}.map", "-o", out_js, "@" + rsp]
+    os.makedirs(os.path.dirname(out_js), exist_ok=True)
+    cmd = empp + [webbuild.OPT, *link_flags(), f"-Wl,--Map={out_js[:-3]}.map", "-o", out_js, "@" + rsp]
     r = subprocess.run(cmd, env=webbuild.emenv(), capture_output=True, text=True, timeout=1800)
     text = r.stdout + r.stderr
     with open(log, "w", encoding="utf-8") as f:
@@ -470,9 +522,10 @@ def link(objs, jobs):
         for n, (flags, defined, size) in info["data"].items():
             if not defined:
                 data_refs.add(n)
-    out_js = os.path.join(webbuild.WEB, "deburn3.js")
+    out_js = os.path.join(webbuild.WEB, "site", "deburn3.js") if BROWSER else os.path.join(webbuild.WEB, "deburn3.js")
+    link_log = os.path.join(webbuild.WEB, "link_browser.log" if BROWSER else "link.log")
     # the Xbox range must be the first data segment: its object goes first
-    ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, os.path.join(webbuild.WEB, "link.log"))
+    ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, link_log)
     undef = {n for n in UNDEF_RE.findall(text) if n in data_refs}
     vts = {n for n in undef if n.startswith("_ZTV")}
     if vts:
@@ -483,8 +536,8 @@ def link(objs, jobs):
                 if not assemble(os.path.join(GEN, src), o):
                     return False
                 gen_objs.append(o)
-            ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, os.path.join(webbuild.WEB, "link.log"))
-            undef = {n for n in UNDEF_RE.findall(text) if n in data_refs}
+            ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, link_log)
+            undef ={n for n in UNDEF_RE.findall(text) if n in data_refs}
     if undef:
         write_datatraps(undef)
         o = os.path.join(GEN, "datatraps.gen.o")
@@ -492,8 +545,8 @@ def link(objs, jobs):
             return False
         gen_objs.append(o)
         print(f"data traps: {len(undef)} (build/web/gen/datatraps.s)")
-        ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, os.path.join(webbuild.WEB, "link.log"))
-    und = sorted(set(UNDEF_RE.findall(text)))
+        ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, link_log)
+    und =sorted(set(UNDEF_RE.findall(text)))
     mism = sorted(set(re.findall(r"function signature mismatch: (\S+)", text)))
     print(f"link: {'OK' if ok else 'FAILED'}; {len(und)} undefined symbols (JS stubs that abort when called), "
           f"{len(mism)} signature mismatches (build/web/link.log)")

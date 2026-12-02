@@ -450,3 +450,166 @@ So the .wasm carries the XCU values as the native exe does.
 - Movies and music already decode (FFmpeg in the module); the movie copy to `cache/disc` (PortDiscExtract) must become
   reads from the image.
 - Licensing: FFmpeg (LGPL 2.1+) is linked statically into the .wasm here, unlike the native DLLs.
+
+## Browser shell (wb5, 2026-12-02)
+
+**Result.** The game runs in a browser tab: boot, the title, a new profile and the main menu, rendered with WebGPU, 60
+frames/s, served from a local packed copy of the user's disc. Headless Chrome 158 and Edge (both with a desktop GPU) run
+the porttest boot script to the main menu; screenshots in build/web/shots/ (`shot_040s.png` is the main menu). Firefox is
+not installed here: not tried. Batch report: batches/wb5.md.
+
+### What the user runs
+
+```
+python tools/portbuild.py --data                       # once: the generated data of the native build (webbuild reuses it)
+python tools/webbuild.py --browser --jobs 14 --link    # build/web/site/{index.html,deburn3.js,deburn3.wasm,serve.py}
+python tools/webpack_game.py "Burnout 3 - Takedown (USA).iso"       # build/web/site/game/ (the trimmed XISO + manifest.json)
+python build/web/site/serve.py                          # http://127.0.0.1:8000/  (Chrome / Edge 113+, Firefox 141+ on Windows)
+```
+
+`webpack_game.py` takes a Redump `.iso`, a trimmed XISO or an extracted folder, refuses any `default.xbe` that is not the
+USA retail one (SHA-1 `2b25b18c...`), and writes `game/deburn3-assets.xiso` (714 files, 2,415 MB: everything but
+`dashupdate.xbe` and `update.xbe`; ~2 s from a warm disk cache) and `game/manifest.json`. `--link` copies nothing: the
+manifest names the user's image and serve.py serves it at the same URL (a Redump image works: disc.cpp finds the partition
+at 0x18300000). An `--out` inside the repository but outside build/ is refused. The site folder is self-contained: copy it
+anywhere with its `serve.py`. The output XISO is verified by `tools/xdvdfs.py` (now finds the partition base by itself:
+`B3_ISO=<xiso> python tools/xdvdfs.py list`), by comparing every file's start / middle / end with the source image, and by
+the native exe's own disc.cpp: `deburn3_wb5.exe` with `B3_ISO=<xiso>` reads 714 files, verifies the XBE SHA-1 and plays the
+boot script to the main menu.
+
+Page parameters: any `B3_*` name goes to the game's environment (`?B3_HTTPLOG=1`, `?B3_RES_SCALE=1`,
+`?B3_INPUT=300:start,...`, `?B3_TESTSCRIPT=...`); `?log=1` POSTs every console line to serve.py's `/log`. The page checks
+cross-origin isolation, `navigator.gpu` and an adapter, then `game/manifest.json`, and says what is missing in the status
+box (not isolated: use serve.py / localhost; no WebGPU; no game data: run the pack step; no deburn3.js: build).
+
+### Pieces
+
+| File | What |
+| --- | --- |
+| tools/webpack_game.py | the pack step; its XISO writer (balanced directory trees, root first, no entry across a sector, `MICROSOFT*XBOX*MEDIA` at sector 32 and 0x7EC) is new; Python stdlib only |
+| port/web/shell/serve.py | stdlib server: COOP same-origin + COEP require-corp (+ CORP same-origin), `.wasm` / `.js` / `.mjs` MIME, `Range` (206, suffix, open-ended, 416), game/manifest.json `link`, `GET /saves/` (JSON list), GET / PUT / DELETE `/saves/<path>` and `/deburn3.ini` into `<site>/saves/` and `<site>/deburn3.ini` (normalised, confined, no `..` / `\` / `:` / NUL; every other path is read-only), `POST /log`; 127.0.0.1 unless `--host`. tools/test_webserve.py: 40 checks |
+| port/web/shell/index.html | canvas (`id="canvas"`, handed to the render thread), `Module._b3_wgpu_set_output_size(w, h)` on resize (CSS size x devicePixelRatio), status box, keyboard + Gamepad API polled every animation frame into `b3_web_pad` |
+| port/web/shell/browser_env.js | `--pre-js` of the browser link: `B3_ISO=game/deburn3-assets.xiso`, `B3_*` page parameters into `ENV` |
+| port/web/shell/browserio.js | `--js-library`: synchronous XHR (`b3_http_size / range / get / put / delete`) |
+| port/web/platform/browserfs.cpp | the 256 KB block cache (LRU, 48 blocks = 12 MB, a miss after the previous block fetches 4 blocks at once, reads >= 256 KB go straight to the destination), the saves load at start-up, write-back, `__wrap_fopen` / `__wrap_fclose` |
+| port/web/platform/win32.cpp | the seam (below) |
+| port/platform/window.cpp | `#if __EMSCRIPTEN__`: `b3_web_pad` (page input -> `PortPadRead`, merged with scripted input as the SDL pads are) and the connected-pads mask |
+| tools/webbuild.py `--browser`, tools/webdata.py `BROWSER` | the browser link (below) |
+| tools/webbrowser_test.py | the scripted browser run (below) |
+
+### Disc reads over HTTP: the seam
+
+`disc.cpp` already reads one image file with positioned overlapped `ReadFile`s. In the web build those land in
+`port/web/platform/win32.cpp`: `CreateFileA` of a read-only path under `game/` (browser only: `b3_is_browser()`, 0 under
+Node, where NODERAWFS has the real files and nothing changes) returns a K_FILE with `remote` set instead of a descriptor;
+its `ReadFile` (overlapped or not), `SetFilePointerEx`, `GetFileSizeEx` go to `BrowserRemoteRead` (a size by a 1-byte range
+request). disc.cpp, gamefolder.cpp and everything above are untouched; `B3_ISO=game/deburn3-assets.xiso` is the only
+configuration. The movies' `PortDiscExtract` copy to `cache/disc` was not reached (movies are not decoded yet, below).
+
+- **Which thread.** `main()` runs on a worker (PROXY_TO_PTHREAD), but the static constructors run first, on the page's main
+  thread: xbedata.cpp's `constructor(101)` reads `default.xbe` (4 MB) and the directory tree from the image, and
+  `browserfs.cpp`'s `constructor(102)` loads the saves. A synchronous XHR with `responseType = 'arraybuffer'` is refused
+  there ("not allowed from a document"), so browserio.js reads the body as text with `overrideMimeType('text/plain;
+  charset=x-user-defined')` (one char per byte) on the main thread and as an arraybuffer on workers. Both work.
+- **Cost.** 64 requests / 54.8 MB / 218 cache hits in the first 7 s (`?B3_HTTPLOG=1`, logs every 64 requests); a request
+  to 127.0.0.1 is about a millisecond. Memory: the cache is 12 MB malloc'd lazily out of the fixed 256 MB.
+- **Saves and settings.** serve.py's endpoints, as designed in pc-port-web-assets.md: at start-up `GET /saves/` lists the
+  files, every `saves/...` and `deburn3.ini` is loaded into the in-memory file system (the game then uses ordinary file
+  calls); when the game closes a file it wrote (`CloseHandle`, `fclose` through `-Wl,--wrap=fopen,--wrap=fclose`, the
+  settings' `MoveFileExA` rename) the whole file is `PUT` back, `DeleteFileA` sends `DELETE`. Tested: PC SETTINGS >
+  DISPLAY > resolution changed and confirmed -> `saves: deburn3.ini (708 bytes) stored on the server` -> the next page load
+  `1 file(s) loaded` and the setting is back. The `fclose` path (xsave.cpp's profile saves) is linked but not exercised
+  (the boot script plays without saving). **Not done**: the OPFS fallback for any other static server (without the
+  endpoints the files stay in memory for the session, with a console line), Export / Import buttons.
+
+### The browser link (`webbuild.py --browser`)
+
+- `port__gfx__gfx_webgpu`: gfx.cpp compiled again with `-DB3_WEBGPU` next to the plain object (both in build/web/obj, so
+  the Node link, which wb4 uses at the same time, never sees it: the browser link leaves out `port__gfx__gfx` and
+  `port__web__gfx__nogpu`); `port/gfx/webgpu/*.cpp` (not in `portbuild.port_sources`, which the Windows build uses)
+  compiled with emcc's `-isystem` of the emdawnwebgpu port (`emcc --cflags --use-port=emdawnwebgpu`, read once).
+- Link: the Node flags with `-sENVIRONMENT=web,worker` and no NODERAWFS, `PTHREAD_POOL_SIZE=16`, `--use-port=emdawnwebgpu`,
+  `-sOFFSCREENCANVAS_SUPPORT=1 -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$GL`,
+  `EXPORTED_FUNCTIONS=_main,_b3_wgpu_set_output_size,_b3_web_pad`, `EXPORTED_RUNTIME_METHODS=ENV`, `--pre-js
+  browser_env.js`. Output `build/web/site/deburn3.js` / `.wasm` (5 MB), log `build/web/link_browser.log`, response file
+  `link_browser.rsp`; `publish_site()` copies index.html and serve.py beside them. The shared flags (both links) gained
+  `--js-library browserio.js` and the two `--wrap` options: inert under Node (checked: the Node build links, `porttest run
+  --exe build/web/deburn3.js --gfx headless --scene mp_menu --scene boot` passes both). The generated files in
+  build/web/gen are shared by both modes (same content): do not run two links at once.
+
+### Scripted run: `tools/webbrowser_test.py`
+
+```
+python tools/webbrowser_test.py [--browser PATH] --script build/web/boot_menu_script.txt --wait 90 --shots 20,40,60
+         [--keys 6:KeyZ,12:Enter] [--query "B3_CLASSIC_MENU=1&B3_INI=deburn3.ini"] [--out build/web/shots]
+```
+
+Starts the site's serve.py (127.0.0.1:8765, `--log`), headless Chrome / Edge with WebGPU and a DevTools port, a stdlib
+WebSocket client for `Page.captureScreenshot` and `Input.dispatchKeyEvent` (no extra Python packages), and stops only those
+two processes. `--script` copies a porttest-style script (port/platform/testscript.cpp, the macros of
+config/porttest/scenes.toml expanded: build/web/expand_scene.py is a scratch helper) to `site/saves/_test/script.txt`,
+which the game loads from serve.py at start and runs as `B3_TESTSCRIPT`; the script's `shot` commands are left out (the
+screenshots are the browser's). Console lines get a `[seconds since the server started]` prefix in `console.log`.
+
+Timings (headless Chrome, desktop GPU, server start = page load; the packed XISO read over loopback):
+
+| t (s) | event |
+| --- | --- |
+| 1.1 | page loaded, manifest read, deburn3.js requested |
+| 1.4 - 1.5 | image opened (2,303 MB: the XISO's partition), XBE SHA-1 verified, data image set up, WebGPU device ready, `graphics backend: webgpu` |
+| 1.5 - 1.6 | frames 1-3 |
+| ~6 | title (the three intro movies skipped by the script's A; the movies are black) |
+| 18.8 | main menu (script `mark mainmenu`, frame 1035: title, START, name keyboard, Done, NO, YES) |
+
+So: **about 1.5 s from page load to the first game frame, 18.8 s to the main menu with the script** (about 9 s to the
+title when left alone; the movies are black but keep their length). Frame rate: 60 frames/s (the game is paced by
+`requestAnimationFrame`; main menu ~30 draws / frame, the log shows `59-60 fps` throughout 3,000 frames). Edge: the same
+(webgpu device at 2.2 s, main menu at 20.0 s). The main-menu screenshot matches the native baseline's layout (title logo,
+four rows, ticker, Select / Change) minus the backdrop movie and the EA Trax box (movies black); a pixel comparison with
+`build/porttest/refs/baseline/mp_menu/shot_mm_menu.png` was not made (the browser shot is the window's size, 1264 x 809
+with bars; the baseline is the 640 x 480 internal image).
+
+### Input and audio
+
+- **Keyboard and gamepads** work: index.html maps them as the native window.cpp does (arrows = d-pad and left stick, Enter
+  Start, Esc / Backspace Back, Z X C V = A B X Y, Space RT, Left Shift LT, Q / W = White / Black; standard-mapping gamepads
+  onto ports 0..3, y negated) and calls `b3_web_pad(port, buttons, analogMask, lx, ly, rx, ry, connected)`; tested with
+  DevTools key events through the title, the name keyboard and the profile dialogs. No SDL window is involved. Not done:
+  the PC SETTINGS key remapping screen (needs SDL scancodes), rumble (`navigator.getGamepads()[i].vibrationActuator`), a
+  fullscreen button.
+- **Audio** is SDL3's Emscripten output (`audio: SDL3 output 'emscripten', 48 kHz stereo`); the scripted runs use
+  `B3_AUDIO=null`. A real run needs a user gesture before the AudioContext starts (the browser's autoplay rule): the page
+  does not yet resume it on the first key press / click, and latency / underruns were not looked at. Music (WMA) and the
+  movies: the log says `XMV movie ... not decoded (black)` (the delay-load shim of wb1 reports the FFmpeg "DLL" missing in
+  the wasm build too, despite FFmpeg being linked; `port/web/include/delayimp.h`): the next batch's first item, with the
+  `PortDiscExtract` -> image reads change.
+
+### Open
+
+1. Movies and music (above); OPFS saves fallback and Export / Import for a plain static server; resume the AudioContext.
+2. Race-state parity (wb4) and a race in the browser (not tried: the boot to the menu is what was run); pipeline-creation
+   hitches (wb3's open item) show only as the first frames of each new screen.
+3. Firefox / Safari not tried (Firefox is not installed here; Edge works).
+4. A server that ignores `Range` (200 instead of 206) fails with a console line. A linked Redump image (7.8 GB) works
+   through serve.py; the JS offsets are doubles, exact to 2^53.
+5. serve.py binds 127.0.0.1 by default; `--host 0.0.0.0` exposes the saves endpoints and the disc to the network (no
+   authentication).
+
+### Other computers on the LAN (`--https`)
+
+Over plain `http://<lan-ip>` a page is not a secure context: no `SharedArrayBuffer` (crossOriginIsolated false) and no
+WebGPU, so the page stops with its status message. For another computer:
+
+```
+python build/web/site/serve.py --host 0.0.0.0 --https [--port 8000]
+```
+
+`--https` makes a self-signed certificate on first use with openssl (PATH, `/usr/bin`, or Git for Windows' usr/bin) in
+`<site>/cert/` (cert.pem, key.pem, ips.txt: never the repository; made again when the machine's IPs change), with
+subjectAltName `localhost`, `127.0.0.1` and every IPv4 address of the machine, and serves TLS with the stdlib `ssl`. It
+prints the URLs (`https://127.0.0.1:8000/`, `https://<lan-ip>:8000/`). **One-time step per browser and address**: the
+certificate is untrusted, so Chrome / Edge show "Your connection is not private": Advanced > Proceed to <address>
+(unsafe); Firefox: Advanced > Accept the Risk and Continue. Tested: `webbrowser_test.py --host 10.0.0.46 --https` (headless
+Chrome with `--ignore-certificate-errors`): `crossOriginIsolated=true secureContext=true webgpu=true`, the boot script
+reaches the main menu at 19.4 s. `--host 0.0.0.0` also opens the disc image and the save endpoints to everyone who can
+reach the port: use it on a trusted network only.

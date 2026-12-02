@@ -27,6 +27,13 @@
 
 static_assert(sizeof(pthread_mutex_t) <= sizeof(CRITICAL_SECTION), "a pthread mutex must fit a CRITICAL_SECTION");
 
+// the browser build's files over HTTP (port/web/platform/browserfs.cpp); inert under Node.js
+bool BrowserIsRemotePath(const char *path);
+bool BrowserRemoteOpen(const char *path, int *id, unsigned long long *size);
+long BrowserRemoteRead(int id, unsigned long long off, void *buf, size_t n);
+void BrowserSaveChanged(const char *path);
+void BrowserSaveDeleted(const char *path);
+
 namespace {
 
 enum Kind { K_EVENT = 0x45564E54, K_SEM, K_MUTEX, K_THREAD, K_FILE, K_FIND, K_TIMER };
@@ -47,6 +54,9 @@ struct Obj {
     // files
     int fd = -1;
     std::string path;
+    int remote = -1;                              // browser: a read-only file served over HTTP (BrowserRemote*)
+    unsigned long long rsize = 0, rpos = 0;
+    bool written = false;                         // closed -> BrowserSaveChanged
     // finds
     std::vector<WIN32_FIND_DATAA> entries;
     size_t next = 0;
@@ -249,8 +259,11 @@ void Release(Obj *o)
     pthread_mutex_unlock(&g_mx);
     if (!last)
         return;
-    if (o->kind == K_FILE && o->fd >= 0)
+    if (o->kind == K_FILE && o->fd >= 0) {
         close(o->fd);
+        if (o->written)
+            BrowserSaveChanged(o->path.c_str());
+    }
     if (o->kind == K_THREAD)
         return;   // detached threads keep their record (a finished thread's exit code may still be asked for)
     delete o;
@@ -704,6 +717,22 @@ HANDLE WINAPI CreateFileA(LPCSTR name, DWORD access, DWORD, LPSECURITY_ATTRIBUTE
     bool wr = (access & (GENERIC_WRITE | GENERIC_ALL | FILE_WRITE_DATA | FILE_APPEND_DATA)) != 0;
     bool rd = (access & (GENERIC_READ | GENERIC_ALL | FILE_READ_DATA)) != 0 || !wr;
     int of = wr ? (rd ? O_RDWR : O_WRONLY) : O_RDONLY;
+    if (!wr && BrowserIsRemotePath(p.c_str())) {
+        int id;
+        unsigned long long size;
+        if (!BrowserRemoteOpen(p.c_str(), &id, &size)) {
+            t_lastError = ERROR_FILE_NOT_FOUND;
+            return INVALID_HANDLE_VALUE;
+        }
+        Obj *o = new Obj();
+        o->kind = K_FILE;
+        o->remote = id;
+        o->rsize = size;
+        o->path = p;
+        o->signalled = true;
+        t_lastError = 0;
+        return o;
+    }
     struct stat st;
     bool exists = stat(p.c_str(), &st) == 0;
     switch (disposition) {
@@ -750,6 +779,30 @@ BOOL WINAPI ReadFile(HANDLE h, LPVOID buf, DWORD n, LPDWORD got, LPOVERLAPPED ov
     }
     char *p = (char *)buf;
     DWORD done = 0;
+    if (o->remote >= 0) {
+        unsigned long long off = ov ? ((unsigned long long)ov->OffsetHigh << 32 | ov->Offset) : o->rpos;
+        long r = BrowserRemoteRead(o->remote, off, p, n);
+        if (r < 0) {
+            t_lastError = ERROR_READ_FAULT;
+            return FALSE;
+        }
+        done = (DWORD)r;
+        if (!ov)
+            o->rpos = off + done;
+        else {
+            ov->Internal = 0;
+            ov->InternalHigh = done;
+            if (ov->hEvent)
+                SetEvent(ov->hEvent);
+        }
+        if (got)
+            *got = done;
+        if (ov && !done && n) {
+            t_lastError = ERROR_HANDLE_EOF;
+            return FALSE;
+        }
+        return TRUE;
+    }
     if (ov) {
         long long off = (long long)((unsigned long long)ov->OffsetHigh << 32 | ov->Offset);
         while (done < n) {
@@ -790,6 +843,11 @@ BOOL WINAPI WriteFile(HANDLE h, LPCVOID buf, DWORD n, LPDWORD put, LPOVERLAPPED 
         t_lastError = ERROR_INVALID_HANDLE;
         return FALSE;
     }
+    if (o->remote >= 0) {
+        t_lastError = ERROR_ACCESS_DENIED;
+        return FALSE;
+    }
+    o->written = true;
     const char *p = (const char *)buf;
     DWORD done = 0;
     long long off = ov ? (long long)((unsigned long long)ov->OffsetHigh << 32 | ov->Offset) : -1;
@@ -831,6 +889,18 @@ BOOL WINAPI SetFilePointerEx(HANDLE h, LARGE_INTEGER d, PLARGE_INTEGER out, DWOR
         t_lastError = ERROR_INVALID_HANDLE;
         return FALSE;
     }
+    if (o->remote >= 0) {
+        long long p = method == FILE_BEGIN ? d.QuadPart
+                      : method == FILE_CURRENT ? (long long)o->rpos + d.QuadPart : (long long)o->rsize + d.QuadPart;
+        if (p < 0) {
+            t_lastError = ERROR_NEGATIVE_SEEK;
+            return FALSE;
+        }
+        o->rpos = (unsigned long long)p;
+        if (out)
+            out->QuadPart = p;
+        return TRUE;
+    }
     int wh = method == FILE_BEGIN ? SEEK_SET : method == FILE_CURRENT ? SEEK_CUR : SEEK_END;
     if (method == FILE_CURRENT || method == FILE_END) {
         off_t cur = lseek(o->fd, 0, wh);
@@ -868,6 +938,10 @@ BOOL WINAPI GetFileSizeEx(HANDLE h, PLARGE_INTEGER size)
 {
     Obj *o = Get(h, K_FILE);
     struct stat st;
+    if (o && o->remote >= 0) {
+        size->QuadPart = (long long)o->rsize;
+        return TRUE;
+    }
     if (!o || fstat(o->fd, &st) != 0) {
         t_lastError = ERROR_INVALID_HANDLE;
         return FALSE;
@@ -932,6 +1006,7 @@ BOOL WINAPI DeleteFileA(LPCSTR name)
         t_lastError = FromErrno(errno);
         return FALSE;
     }
+    BrowserSaveDeleted(name);
     return TRUE;
 }
 BOOL WINAPI MoveFileExA(LPCSTR from, LPCSTR to, DWORD flags)
@@ -946,6 +1021,8 @@ BOOL WINAPI MoveFileExA(LPCSTR from, LPCSTR to, DWORD flags)
         t_lastError = FromErrno(errno);
         return FALSE;
     }
+    BrowserSaveDeleted(f.c_str());
+    BrowserSaveChanged(t.c_str());
     return TRUE;
 }
 BOOL WINAPI MoveFileA(LPCSTR from, LPCSTR to) { return MoveFileExA(from, to, 0); }

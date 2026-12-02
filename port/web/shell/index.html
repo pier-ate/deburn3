@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burnout 3: Takedown (deburn3, browser build)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #ddd; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #000; }
+  #status { position: fixed; left: 12px; bottom: 10px; max-width: 70ch; padding: 8px 12px; background: rgba(0,0,0,.72);
+            border-radius: 6px; white-space: pre-wrap; z-index: 2; }
+  #status.error { color: #ff9a8a; border: 1px solid #a33; }
+  #status.hidden { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="1280" height="960"></canvas>
+<div id="status">starting</div>
+<script>
+// deburn3 browser shell (port/web/shell/index.html; docs/research/pc-port-web.md "Browser shell").
+// Checks what the game needs (cross-origin isolation, WebGPU, the packed disc), then loads deburn3.js, which runs the
+// game on a worker and hands the canvas to the render thread. Page parameters: B3_* names go to the game's
+// environment (browser_env.js); ?log=1 also POSTs every console line to the server's /log (the scripted test).
+const params = new URLSearchParams(location.search);
+const statusEl = document.getElementById('status');
+const canvas = document.getElementById('canvas');
+const t0 = performance.now();
+function logLine(t) {
+  console.log(t);
+  if (params.get('log')) fetch('/log', { method: 'POST', body: t + '\n' }).catch(() => {});
+}
+function status(text, error) {
+  statusEl.textContent = text;
+  statusEl.className = error ? 'error' : '';
+  logLine((error ? 'ERROR ' : 'status ') + text);
+}
+function fail(text) { status(text, true); throw new Error(text); }
+
+function outputSize() {
+  const dpr = window.devicePixelRatio || 1;
+  return [Math.max(2, Math.round(innerWidth * dpr)), Math.max(2, Math.round(innerHeight * dpr))];
+}
+function resize() {
+  if (Module && Module._b3_wgpu_set_output_size) {
+    const [w, h] = outputSize();
+    Module._b3_wgpu_set_output_size(w, h);
+  }
+}
+window.addEventListener('resize', resize);
+
+var Module = {
+  canvas: canvas,                       // the id must be "canvas": handed on to the render thread
+  print: logLine,
+  printErr: logLine,
+  onAbort: (w) => status('The game stopped: ' + w, true),
+  onRuntimeInitialized: resize,
+  setStatus: () => {},
+};
+window.Module = Module;
+window.addEventListener('error', (e) => logLine('page error: ' + e.message));
+window.addEventListener('unhandledrejection', (e) => logLine('page rejection: ' + e.reason));
+
+// ---- input: the keyboard and the Gamepad API onto the Xbox pads (port/platform/window.cpp b3_web_pad) ----
+// Keyboard (pad 0): arrows = d-pad (left / right also steer the left stick), Enter = Start, Esc / Backspace = Back,
+// Z X C V = A B X Y, Space = right trigger, Left Shift = left trigger, Q / W = White / Black (the native defaults).
+// Gamepads (standard mapping): south / east / west / north = A / B / X / Y, shoulders = White / Black, triggers, sticks
+// (y negated), d-pad, back / start; gamepad n is Xbox port n (port 0 is merged with the keyboard).
+const keys = new Set();
+const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'start', NumpadEnter: 'start',
+                 Escape: 'back', Backspace: 'back', KeyZ: 'a', KeyX: 'b', KeyC: 'x', KeyV: 'y', Space: 'rt', ShiftLeft: 'lt',
+                 KeyQ: 'white', KeyW: 'black' };
+window.addEventListener('keydown', (e) => { if (KEYMAP[e.code]) { keys.add(e.code); e.preventDefault(); } });
+window.addEventListener('keyup', (e) => { if (KEYMAP[e.code]) { keys.delete(e.code); e.preventDefault(); } });
+window.addEventListener('blur', () => keys.clear());
+const BTN = { up: 1, down: 2, left: 4, right: 8, start: 16, back: 32, ls: 64, rs: 128 };
+const AN = { a: 0, b: 1, x: 2, y: 3, black: 4, white: 5, lt: 6, rt: 7 };
+let lastPad = '';
+function pollInput() {
+  requestAnimationFrame(pollInput);
+  if (!Module._b3_web_pad) return;
+  const st = [0, 1, 2, 3].map(() => ({ b: 0, a: 0, lx: 0, ly: 0, rx: 0, ry: 0 }));
+  let conn = 1;
+  for (const code of keys) {
+    const n = KEYMAP[code], s = st[0];
+    if (n in BTN) s.b |= BTN[n]; else s.a |= 1 << AN[n];
+    if (n === 'left') s.lx = -32768;
+    if (n === 'right') s.lx = 32767;
+  }
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let slot = 0;
+  for (const g of pads) {
+    if (!g || !g.connected || slot > 3) continue;
+    const s = st[slot];
+    const bt = (i) => g.buttons[i] && g.buttons[i].pressed;
+    [[12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [9, 'start'], [8, 'back'], [10, 'ls'], [11, 'rs']]
+      .forEach(([i, n]) => { if (bt(i)) s.b |= BTN[n]; });
+    [[0, 'a'], [1, 'b'], [2, 'x'], [3, 'y'], [4, 'white'], [5, 'black'], [6, 'lt'], [7, 'rt']]
+      .forEach(([i, n]) => { if (bt(i)) s.a |= 1 << AN[n]; });
+    const ax = (i) => Math.round(Math.max(-1, Math.min(1, g.axes[i] || 0)) * 32767);
+    const dz = (v) => (Math.abs(v) < 7000 ? 0 : v);
+    s.lx = s.lx || dz(ax(0)); s.ly = dz(-ax(1)); s.rx = dz(ax(2)); s.ry = dz(-ax(3));
+    conn |= 1 << slot;
+    slot++;
+  }
+  const key = JSON.stringify(st) + conn;
+  if (key === lastPad) return;
+  lastPad = key;
+  st.forEach((s, p) => Module._b3_web_pad(p, s.b, s.a, s.lx, s.ly, s.rx, s.ry, conn));
+}
+requestAnimationFrame(pollInput);
+
+async function boot() {
+  logLine('page: ' + location.origin + ' crossOriginIsolated=' + window.crossOriginIsolated + ' secureContext=' +
+          window.isSecureContext + ' webgpu=' + !!navigator.gpu);
+  if (!window.crossOriginIsolated)
+    fail('This page is not cross-origin isolated (SharedArrayBuffer is unavailable), so the game cannot run threads.\n' +
+         'Serve it with python serve.py (it sends Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp), ' +
+         'and open http://127.0.0.1:8000/ (localhost or https only).');
+  if (!navigator.gpu)
+    fail('WebGPU is not available in this browser. Use Chrome or Edge 113 or newer (Firefox 141 or newer on Windows).');
+  status('checking WebGPU');
+  let adapter = null;
+  try { adapter = await navigator.gpu.requestAdapter(); } catch (e) {}
+  if (!adapter) fail('WebGPU is present but no graphics adapter was found (graphics drivers, or a blocked GPU).');
+  status('checking the packed disc');
+  let man;
+  try {
+    const r = await fetch('game/manifest.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    man = await r.json();
+  } catch (e) {
+    fail('The game data is not here (game/manifest.json is missing).\n' +
+         'Run:  python tools/webpack_game.py "<your Burnout 3 USA .iso>"   and reload.');
+  }
+  logLine('manifest ' + JSON.stringify(man));
+  status('loading the game (' + Math.round((man.imageSize || 0) / 1e6) + ' MB disc image, read on demand)');
+  const s = document.createElement('script');
+  s.src = 'deburn3.js';
+  s.onerror = () => fail('deburn3.js is missing: build it with  python tools/webbuild.py --browser --link');
+  document.body.appendChild(s);
+  // hide the status line once frames come out (the backend logs "graphics backend: webgpu"), keep it on errors
+  const hide = setInterval(() => {
+    if (performance.now() - t0 > 4000 && statusEl.className === '') {
+      statusEl.classList.add('hidden');
+      clearInterval(hide);
+    }
+  }, 500);
+}
+boot().catch(() => {});
+</script>
+</body>
+</html>

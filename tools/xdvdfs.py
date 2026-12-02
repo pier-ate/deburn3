@@ -3,6 +3,12 @@ import os, glob
 ISO = os.environ.get("B3_ISO") or glob.glob(os.path.join(os.path.dirname(__file__), "..", "*.iso"))[0]
 BASE = 0x18300000
 f = open(ISO, 'rb')
+# a trimmed XISO (tools/webpack_game.py) or another layout: the partition starts where the signature is
+for _b in (0x18300000, 0, 0xFD90000, 0x2080000):
+    f.seek(_b + 0x10000)
+    if f.read(20) == b'MICROSOFT*XBOX*MEDIA':
+        BASE = _b
+        break
 def rd(off, n): f.seek(BASE+off); return f.read(n)
 hdr = rd(0x10000, 0x800)
 root_sec, root_size = struct.unpack_from('<II', hdr, 0x14)
