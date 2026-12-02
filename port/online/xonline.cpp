@@ -28,6 +28,7 @@ typedef int socklen_type;
 #include <netdb.h>
 #include <sys/ioctl.h>
 #include <netinet/in.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <unistd.h>
 typedef socklen_t socklen_type;
@@ -733,7 +734,7 @@ int PortNetSelect(int n, void *readfds, void *writefds, void *exceptfds, const v
         FD_SET(s_raceSock, rd);
         return 1;
     }
-    return select(n, rd, (fd_set *)writefds, (fd_set *)exceptfds, (const timeval *)timeout);
+    return select(n, rd, (fd_set *)writefds, (fd_set *)exceptfds, (timeval *)timeout);
 }
 
 // $B3_ONLINE_NETLOG=1: changes of the session's reliable out queue and of each player's type 9 message, logged as

@@ -536,6 +536,13 @@ DWORD WINAPI HangWatch(void *arg)
         }
         if (GetTickCount() - since < limit)
             continue;
+#if defined(__EMSCRIPTEN__)
+        // the web build cannot read another thread's registers
+        fprintf(stderr, "deburn3: HANG at frame %u\n", f);
+        fflush(stderr);
+        since = GetTickCount();
+        continue;
+#else
         SuspendThread(s_gameThread);
         CONTEXT c = {};
         c.ContextFlags = CONTEXT_FULL;
@@ -574,6 +581,7 @@ DWORD WINAPI HangWatch(void *arg)
         fflush(stderr);
         ResumeThread(s_gameThread);
         since = GetTickCount();
+#endif
     }
 }
 

@@ -24,6 +24,9 @@ DWORD WINAPI PortDvdWaitForSingleObject(HANDLE h, DWORD ms);
 #include <stdlib.h>
 #include <port/window.h>   // PortFrameNumber
 
+bool PortVirtualClock();   // port/xd3d/device.cpp (at file scope: a block-scope declaration inside the anonymous
+                           // namespace below names a function of that namespace, which MSVC lets slide; clang not)
+
 namespace {
 
 CDvdDevice *s_devices[4];
@@ -76,7 +79,6 @@ bool DvdSync()
 {
     static int s_on = -1;
     if (s_on < 0) {
-        bool PortVirtualClock();   // port/xd3d/device.cpp
         const char *e = getenv("B3_DVDSYNC");
         s_on = e && atoi(e) && PortVirtualClock() ? 1 : 0;
         if (s_on) {

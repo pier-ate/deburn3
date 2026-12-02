@@ -262,3 +262,191 @@ failure. Not covered: widescreen / Fill, `CopyToLayer`, cube textures, mipmaps, 
   attributes are used as is (a browser without it would need the CPU repack for `VF_BGRA8_UNORM`, one line in
   `BuildLayout`).
 - Device loss ends drawing (state -1, calls become no-ops); re-creating the device is not done.
+
+## The whole game in wasm32, headless under Node.js (wb1, 2026-12-02)
+
+**Result.** The game (all 523 src/ TUs, the port, RenderWare's port, the EA SDK, FFmpeg's WMA / WMV2 decoders)
+compiles to one `build/web/deburn3.wasm` (4 MB) + `deburn3.js` and runs headless under Node.js 24 with the porttest
+scripts. Against the native baseline (`porttest run --full --against baseline --exe build/web/deburn3.js --gfx
+headless`): the front-end scenes **boot, driver_details, pc_settings_fe, mp_menu are EXACT** (every state sample);
+race, road_rage and split run to their end (PASS) but their race state differs from the first race sample on (`cam`,
+`cars`, `traffic`, `pos`); crash, world_tour, grand_prix, eliminator, face_off fail a script wait after their races
+(the race outcome differs), burning_lap stops with an out-of-bounds access in FeTextRectsA. Speed: the race scene
+headless takes 27.9 s for 14,246 frames under Node (511 frames/s, start-up included) against 23.9 s / 14,249 frames for
+the native exe headless (596 frames/s): **about 86 % of native**. The native build is unchanged in behaviour:
+`deburn3_wb1.exe` (this tree) `porttest run --full --against baseline` 13/13 PASS, 109 EXACT.
+
+### Toolchain and build
+
+- Emscripten 7.0.1 (`emsdk install/activate latest`) in `D:/Tools/emsdk` (`$B3_EMSDK`); its LLVM 24 clang, wasm-ld,
+  Node 24 (porttest runs the web build with it; `$B3_NODE` overrides).
+- `python tools/webbuild.py [--jobs 14] [--link] [--force] [--O 2] [--webgpu] [filter ..]`: about 17 s for all 1,108
+  units (src, port, generated data, FFmpeg), incremental (clang `-MD` files, flags + main-source hash per object, and a
+  digest of the header copies that shadow include/); `--link` ~1-3 min (two or three wasm-ld passes, below).
+  Outputs only under `build/web/` (obj/, xsrc/, xinc/, xdata/, gen/, deburn3.js/.wasm/.map, link.log). Needs a native
+  `portbuild.py --data` build of the same tree first (it reuses `build/port/data`).
+- Sources: `portbuild.tus()` + `portbuild.port_sources()` (minus `WEB_EXCLUDE`: Vulkan, DXC shader cache, nat.cpp,
+  crash.cpp, leafcheck.cpp, sseemu.cpp, contiguous.cpp; and `port/gfx/webgpu/` unless `--webgpu`) + `port/web/**`
+  + the generated data TUs + FFmpeg. Override order for a src TU: `port/web/src/<path>`, `port/src/<path>`, `src/<path>`
+  (no web override exists yet); `portbuild.transformed()` makes the build copies (extern inline, no-asm, addressed
+  globals) with the web transforms hooked into `portnoasm.noasm_text`.
+- clang is run directly with `emcc --cflags -pthread` (no Python per TU). Flags (tools/webbuild.py COMMON / SRC_FLAGS):
+  `-pthread -msimd128 -D__SSE__ -D__SSE2__` (clang refuses `-msse*` for wasm32; Emscripten's xmmintrin / emmintrin
+  map the intrinsics onto wasm SIMD), `-fms-extensions -fms-compatibility -fms-compatibility-version=19.40 -fdeclspec`
+  (19.40: char16_t / char32_t are keywords, libc++ needs them; `_MSC_VER` is still not defined on this target, so
+  `#if defined(_MSC_VER)` code takes its non-MSVC branch), `-fshort-wchar -Xclang -fno-wchar` (+ the prelude's
+  `typedef unsigned short wchar_t`: VC's `/Zc:wchar_t-`, so `L""` and UTF16 mix), `-ffp-contract=off`,
+  `-fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks`, `-fno-strict-return`, `-fapple-kext` (both below),
+  `-fno-exceptions -fno-rtti`, `-Wno-error=address-of-temporary`. Every TU gets `-include port/web/include/webprelude.h`.
+- Link (tools/webdata.py): `em++` (libc++), `-pthread -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SIZE=8 -sEXIT_RUNTIME
+  -sENVIRONMENT=node -sNODERAWFS -sINITIAL_MEMORY=256MB -sALLOW_MEMORY_GROWTH=0 -sGLOBAL_BASE=0x2CC000
+  -sSTACK_SIZE=4MB -sDEFAULT_PTHREAD_STACK_SIZE=2MB -sERROR_ON_UNDEFINED_SYMBOLS=0 -sEMULATE_FUNCTION_POINTER_CASTS
+  -sUSE_SDL=3 --profiling-funcs`, `--pre-js port/web/shell/node_env.js` (copies `process.env` into the module's
+  environment: the B3_* settings). Missing functions (64: the native build's traps, b3wma / b3xmv names are linked
+  now) become JS stubs that abort naming the function.
+- porttest: `--exe build/web/deburn3.js` runs `node deburn3.js` (`port_command`); absolute Windows paths in the B3_*
+  variables become drive-relative (`D:\x` -> `/x`), which Node resolves on the working directory's drive.
+
+### Memory map
+
+| Linear address | What |
+|---|---|
+| 0 .. 0x2CC000 | unused (null pointers read zeros instead of faulting) |
+| 0x2CC000 .. 0x76C000 | the Xbox data range: the first data segment, `xbox_range_lo` (tools/webdata.py `xboxrange.s`) |
+| 0x76C000 .. | the module's .rodata / .data / .tdata / .bss (the 112 MB contiguous arena is .bss), stack, heap |
+| < 0x10000000 | everything: fixed 256 MB memory |
+
+- **Absolute symbols.** wasm-ld has none (`.set g, 0x2CC100` fails: "absolute addressing not supported"; no
+  `--defsym`). Instead the range is one data segment, placed first at `--global-base 0x2CC000` (its object first on
+  the link line; the link checks the map), with every game global of the native `portdata_abs.asm` as a label at its
+  Xbox address: 2,893 labels, MSVC data names translated to Itanium ones (`?g_x@@3HA` -> `g_x`, `?m@C@@2HA` ->
+  `_ZN1C1mE`), src/'s data `/alternatename` aliases as extra labels. A label needs a `.size` (1). wasm-opt packs the
+  zeros (the .wasm stays 4 MB).
+- **PORT_XBE_DATA** entries: a `b3pd` data section with `__start_b3pd` / `__stop_b3pd` (port/include/port/xbedata.h,
+  weak in xbedata.cpp); the generated data TUs spell the MSVC section, rewritten in the build copy
+  (g_boostCfgPath, the ValueDB key of the boost volumes: without it 9 tunables stayed 0). xbedata.cpp's init runs as
+  `__attribute__((constructor(101)))` (before every C++ dynamic initialiser, like `.CRT$XCB`).
+- **Contiguous memory** (port/web/include/port/contiguous.h, port/web/platform/contiguous.cpp): wasm cannot map one
+  memory twice, so a physical address is the linear address of a 112 MB .bss arena. The game's `& 0x7FFFFFFF` /
+  `& 0x0FFFFFFF` (resource Register, moviectl, radialblur, staticworld) leave such addresses as they are because all
+  memory is below 0x10000000; the two places that add an alias are web substitutions (graphicsmgr.cpp
+  `Data | 0x80000000`, water.cpp `pBits | 0xF0000000` -> the address itself).
+- **Code pointers in the data image**: tools/webdata.py rebuilds portcode's table for the wasm objects (wasm symbol
+  tables read by tools/wasmobj.py, names demangled with llvm-cxxfilt, bound by qualified name as portcode.py does; each
+  function referenced with its exact `.functype`). The table is the native one entry for entry (1,118 targets, same
+  kinds, same names: checked). The values are table indices.
+
+### Win32 on POSIX (`port/web/include`, `port/web/platform`)
+
+- Shim headers first on the include path: `windows.h` (types / macros / declarations with the Windows values; the
+  x86 sizes: CRITICAL_SECTION 24 bytes), `winsock2.h` / `ws2tcpip.h` (Windows names over POSIX sockets),
+  `mmsystem.h`, `intrin.h` (`__rdtsc` = ns counter; no frame chain), `mmintrin.h` (SSE only), `delayimp.h` (FFmpeg
+  "DLL" always present), `msvccrt.h` (the MSVC CRT names; force-included), `port/contiguous.h`.
+- `win32.cpp`: handles are kind-tagged objects; events, semaphores, waitable timers, threads (pthreads, ≥1 MB stack,
+  CREATE_SUSPENDED), waits on one mutex + condition variable; critical sections = recursive pthread mutexes, SRW
+  locks lazily allocated rwlocks; files on file descriptors (overlapped reads complete at once with `pread`, as
+  Windows may; disc.cpp's positioned image reads go through it unchanged); FindFirstFile(Ex) sorted like NTFS;
+  Windows-1252 / UTF-8 conversions; 16-bit `lstr*W`.
+- `crt.cpp`: MSVC `_snprintf` / `_vsnprintf` semantics (no terminator when full, -1 when truncated), a 16-bit
+  `_vsnwprintf` (MS rules: `%s` wide, `%S`/`%hs` narrow), `wcslen` (macro to a 16-bit version: the libc's is 32-bit),
+  `_controlfp` / `_mm_setcsr` recorded only, `_exit` -> `emscripten_force_exit` (a plain `_exit` from a pthread leaves
+  Node running: the other workers keep it alive).
+- `nullnet.cpp`: the libc's socket functions replaced by a network with nobody on it (socket numbers of their own,
+  binds / sends succeed, nothing arrives, select reports nothing). The game opens its race UDP socket at boot even
+  offline (CXNetLink::OpenSocket) and waits for it; Emscripten's own sockets need Node's `ws` module. `winsock.cpp`:
+  WSAStartup succeeds. Online play is out of scope (no UDP in browsers).
+- `webmain.cpp`, `srcaliases.cpp` (Min_114E0 and the vtable-slot trap), `nogpu.cpp` (the Vulkan slot refuses, gfx
+  falls back to headless), `leafcheck.cpp`, `port/web/online/` (nat.cpp's API as "no peer", eagaps' `/alternatename`
+  aliases as forwarding functions).
+- port/ files changed (guarded `#if defined(__EMSCRIPTEN__)` or neutral on Windows): xbedata.h / xbedata.cpp (above),
+  gamefolder.cpp (`$B3_GAMEFOLDER`, else the working directory), mixer.cpp (no register dump in the hang watch),
+  eagaps.cpp (BuddySockControl), wma.cpp / xmv.cpp (the delay-load check), xonline.cpp (POSIX branch: sys/select.h,
+  a const cast), port/src/cg1/fs/filedevice.cpp (`PortVirtualClock` declared at file scope: a block-scope declaration
+  inside an anonymous namespace names that namespace's function; MSVC let it slide).
+
+### What clang does differently from MSVC (each found by a failing run)
+
+1. **Class layout** (tools/weblayout.py: clang's record-layout dumps of every TU, ~1 min): (a) Itanium reuses a non-POD
+   base's tail padding for the derived class's members, MSVC never does (8 classes: SBoardIconCtx, CBootTask,
+   CBlankWidget, CVehicleSoundBank / Slot, three race flow states); (b) MSVC rounds a class's own vfptr up to the class
+   alignment, so with CVec4 members the first field is at +0x10, Itanium at +4 (CB3AICar, CB3PlayerCar,
+   C_vt_003A93D0: the racers' `kind` at +0x1920 landed at +0x1914). Fix: `alignas(<alignment>)` on the first member
+   concerned, as a web substitution (`WEB_LAYOUT`); the header copies go to build/web/xinc. weblayout now reports 0.
+   ms_struct does not help (bitfields only; it refuses classes with bases).
+2. **Devirtualisation**: clang turns `m_sub.Slot0()` on a member object into a direct call of the declared class's
+   function; MSVC calls through the vptr, which for many game objects is the XBE's vtable whose slots are the real
+   functions (CBootTask::m_sub: CBootSub::Slot0 is declared and defined nowhere). `-fapple-kext` makes every virtual
+   call go through the vtable (and qualified calls load the named class's vtable). Side effects of kext mode: freestanding
+   (`main` is `_Z4mainv`: port/web/platform/webmain.cpp), inline functions internal to their TU (the `inline`
+   member definitions and `inline __declspec(noinline)` helpers in .cpp files other TUs call lose `inline` in the build
+   copy), hidden visibility (irrelevant in a static link).
+3. **Vtables nobody emits**: Itanium emits a vtable beside the class's key function; for classes whose key function is
+   not decompiled no object has one (MSVC emits vtables where they are used). tools/webdata.py generates them from
+   clang's `-fdump-vtable-layouts` of the referencing TU (34 vtables, 97 slots trapping with the slot's name).
+4. **Signatures**: a WebAssembly call checks the callee's type. (a) Calls through cast function pointers (the vector
+   constructor iterator's member pointer to a `this`-returning function, callback tables) need
+   `-sEMULATE_FUNCTION_POINTER_CASTS`. (b) C functions the game and the EA SDK declare differently (void vs int returns,
+   argument counts: 38 references in 23 objects) would get wasm-ld's trapping stubs: tools/webdata.py compiles each such
+   object again with `-D<name>=<name>__web_<object>` and links a generated adapter (adapters.s) that converts the
+   arguments and the result (`build/web/gen/renames.json`).
+5. **Falling off the end of a value-returning function** (CNetSession::Func_FC5D0): clang emits `unreachable`;
+   `-fno-strict-return` returns an undefined value as x86 does.
+6. **Arguments read as a block through a parameter's address** (x86 passes them consecutively on the stack; wasm
+   parameters are locals): `(const CFeIdPair *)&type` in CB3OnScreenKeyboardComponent::Func_CF2E0 (the name keyboard's
+   Done key did nothing: the boot scene stopped there), FormatBankText's `&out + 1` varargs. Web substitutions; 
+   tools/webparamaddr.py lists the candidates (22, these two real).
+7. MSVC extensions clang rejects: `__m128::m128_f32` (movie_005), the address of a returned temporary's member
+   (physics_002 `&PartMatrix(3).row[3]`), a string literal passed as `void *` (buddyclient), Emscripten's xmmintrin.h
+   naming a struct `__unaligned` (an MS keyword under -fms-extensions: renamed in the prelude), em_asm.h specialising
+   both `wchar_t` and `unsigned short` (pre-included with wchar_t standing for its own type).
+
+### Floating point
+
+WebAssembly has round-to-nearest, keeps denormals and has no flush-to-zero: the game's SSE DAZ + FTZ
+(assets_001.cpp `_controlfp(_DN_FLUSH)`, xbdevice.cpp `_mm_setcsr(| 0x8000)`) cannot be applied; both calls are
+recorded and ignored. Evidence that it matters: at the race start the effects manager's records hold `-0.0` natively
+and the denormal `0x800AF57D` in the web build (g_fxBodySparkSpeeds+0xBC, g_60E0F0+0xC/+0x4C). f32 arithmetic is
+otherwise IEEE single precision as on SSE (`-ffp-contract=off`: no fused multiply-add); the no-asm configuration's
+x87 forms use `(float)sin((double)x)` etc. as natively.
+
+### State parity: where it stands
+
+Game-data dumps (testscript `dump`, compared with build/web/dumpcmp.py; function pointers, contiguous-memory and handle
+values masked) at the same script points, native headless vs web:
+- **Front end**: equal after the fixes above, apart from values that are addresses by nature. The four front-end scenes
+  are EXACT.
+- **Remaining differences**, first seen at frame 3 (CB3Game::Init) and at the race start:
+  1. g_graphicsManager +0x62C / +0x64C at frame 3: -3.732 (= -cot 15°) and 0 natively, -1.866 and 0.5 in the web build;
+     at the race start +0x80C.. and +0x9C.. (a matrix and a vector) too. Not found yet which code writes them (no
+     src/ or port/ code names those offsets).
+  2. the DAZ / FTZ values above (effects records), from the race start.
+  3. g_netComms+0x83CC: 0x148 / 0x150 natively, 0x4000 in the web build (a socket figure: the null network's answer).
+  4. g_loadQueue entries: the XBE vtable address 0x3AD3AC natively, 0 in the web build, at +0x1C28.. stride 0x20.
+- The race state (`cam`, `cars`, `traffic`, `pos`) differs from the first race sample; the camera (1) and the effects
+  (2) are the leads. Next steps: find the writer of gm+0x62C (a temporary data watch in a debug web build:
+  `-sSAFE_HEAP` / a store hook, or bisect with dumps inside LoadStep), then decide FTZ: emulating it means flushing the
+  result of every f32 / f32x4 arithmetic instruction (a binaryen pass over the module) — measurable cost, needed for
+  exact parity.
+
+### Generated files and game bytes
+
+The web build reuses the native `build/port/data`: `portdata_xcu.cpp` (the XBE's .CRT$XCU results: game values, see
+pc-port-web-assets.md "Our own files must carry no game bytes"), `portdata_relocs.cpp` and `portdata_abs.asm` (addresses
+only), `portcode_alt.cpp` (addresses and names from config/symbols.csv), the data stand-ins (src/ declarations and
+initialisers, no XBE bytes). The web link adds addresses and layouts only (xboxrange.s is zeros, vtables.s symbols).
+So the .wasm carries the XCU values as the native exe does.
+
+### Next: the browser
+
+- WebGPU: wb3's backend (port/gfx/webgpu, `-DB3_WEBGPU`, its link flags above) in place of `nogpu.cpp`;
+  `tools/webbuild.py --webgpu` includes its sources (they need Emscripten's WebGPU port).
+- `-sENVIRONMENT=web,worker`, PROXY_TO_PTHREAD kept (main() on a worker), an OffscreenCanvas transferred to it;
+  COOP / COEP headers (SharedArrayBuffer).
+- Files: NODERAWFS goes; the disc through disc.cpp's positioned reads backed by synchronous range requests in the
+  worker (pc-port-web-assets.md) — win32.cpp's file layer is the seam (`CreateFileA` on the image path can hand out a
+  handle whose `pread` is the range request); saves / ini through serve.py PUT/GET or OPFS.
+- Input and audio: SDL3's Emscripten port is already linked (`-sUSE_SDL=3`); the mixer's SDL path and the window
+  code's gamepad path then need a real (non-headless) window.
+- Movies and music already decode (FFmpeg in the module); the movie copy to `cache/disc` (PortDiscExtract) must become
+  reads from the image.
+- Licensing: FFmpeg (LGPL 2.1+) is linked statically into the .wasm here, unlike the native DLLs.

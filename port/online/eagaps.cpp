@@ -87,6 +87,11 @@ int BuddySockControl(BuddySockT *sock, int sel, void *buf, int len)
         memset(buf, 0, len);
     if (sock->iSocket == -1)
         return -7;
+#if defined(__EMSCRIPTEN__)
+    // the web build has no network (docs/research/pc-port-web.md): no socket ever connects
+    (void)sel;
+    return -1;
+#else
     SOCKET s = (SOCKET)sock->iSocket;
     if (sel == 'bind') {
         int l = len;
@@ -124,6 +129,7 @@ int BuddySockControl(BuddySockT *sock, int sel, void *buf, int len)
         }
     }
     return sock->cConnected > 0;
+#endif
 }
 
 // 0x220830 the socket list's idle callback (EaCallbackAdd by SocketCreate 0x2208D0, run by the SDK's poll thread):

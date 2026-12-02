@@ -31,7 +31,7 @@
 #include <port/testscript.h>
 #include <port/window.h>
 
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) || defined(__EMSCRIPTEN__)   // (web build: port/web/include/delayimp.h, no decoder yet)
 #include <delayimp.h>   // __HrLoadAllImportsForDll: a missing b3xmv.dll leaves the movies black instead of faulting
 #endif
 
@@ -49,7 +49,7 @@ bool LoadDecoder()
 {
     static int s_ok = -1;
     if (s_ok < 0) {
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) || defined(__EMSCRIPTEN__)
         s_ok = SUCCEEDED(__HrLoadAllImportsForDll("b3xmv.dll"));
 #else
         s_ok = 1;

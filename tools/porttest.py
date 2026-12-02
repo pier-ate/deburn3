@@ -259,6 +259,25 @@ def merge_seed(cache, seed):
     return len(new)
 
 
+def port_command(exe, env, rundir):
+    """The command line of one port run: the exe itself, or for the web build (tools/webbuild.py, `--exe
+    build/web/deburn3.js`) Node.js running it. Emscripten's file system under Node (NODERAWFS) takes POSIX paths, so
+    the environment's absolute Windows paths become drive-relative ones (`D:\\x\\y` -> `/x/y`, resolved by Node on
+    the working directory's drive, which must be the same)."""
+    if not exe.endswith(".js"):
+        return [exe], env
+    import webbuild
+    drive = os.path.splitdrive(os.path.abspath(rundir))[0].lower()
+    env = dict(env)
+    for k, v in env.items():
+        if k.startswith("B3_") and re.match(r"^[A-Za-z]:[\\/]", v or ""):
+            if os.path.splitdrive(v)[0].lower() != drive:
+                raise SystemExit(f"web build runs need {k} on the run folder's drive ({drive}): {v}")
+            env[k] = os.path.splitdrive(v)[1].replace("\\", "/")
+    node = os.environ.get("B3_NODE") or webbuild.node_exe()
+    return [node, os.path.abspath(exe)], env
+
+
 def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=False, script_extra=None, files=None):
     """One scene run of the port. Returns the result dict (also written to result.json). `files`: {name: source}
     copied into the run directory (the port's working directory) before the start."""
@@ -283,7 +302,8 @@ def run_port(cfg, scene, rundir, exe, gfx="vulkan", extra_env=None, real_clock=F
     t0 = time.time()
     status = None
     with open(err_path, "wb") as err, open(os.path.join(rundir, "out.log"), "wb") as out:
-        p = subprocess.Popen([exe], cwd=rundir, env=env, stdout=out, stderr=err,
+        cmd, env = port_command(exe, env, rundir)
+        p = subprocess.Popen(cmd, cwd=rundir, env=env, stdout=out, stderr=err,
                              creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
         last_size, last_grow = 0, time.time()
         while True:

@@ -54,7 +54,15 @@ const char *PortGameFolder()
     static bool s_done;
     if (!s_done) {
         s_done = true;
+#if defined(__EMSCRIPTEN__)
+        // the web build (docs/research/pc-port-web.md): no executable folder; $B3_GAMEFOLDER, else the working
+        // directory (Node.js: the host's, through NODERAWFS)
+        const char *base = getenv("B3_GAMEFOLDER");
+        if (!base || !*base)
+            base = ".";
+#else
         const char *base = SDL_GetBasePath();   // the executable's folder, with a trailing separator
+#endif
         s_dir = base && *base ? base : ".";
         while (s_dir.size() > 1 && (s_dir.back() == '\\' || s_dir.back() == '/'))
             s_dir.pop_back();

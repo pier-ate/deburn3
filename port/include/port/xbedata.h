@@ -18,11 +18,19 @@ struct PortDataEntry {
 // (one use per variable, at file scope, after the definition)
 #define PORT_XBE_DATA_CAT2(a, b) a##b
 #define PORT_XBE_DATA_CAT(a, b) PORT_XBE_DATA_CAT2(a, b)
+#if defined(__EMSCRIPTEN__)
+// the web build (docs/research/pc-port-web.md): a named data section; wasm-ld provides __start_b3pd / __stop_b3pd
+#define PORT_XBE_DATA(var, va)                                                                          \
+    extern const PortDataEntry PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__);                               \
+    __attribute__((used, retain, section("b3pd"))) const PortDataEntry                                   \
+        PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__) = {(void *)&(var), (va), sizeof(var)}
+#else
 #pragma section(".b3pd$m", read)
 #define PORT_XBE_DATA(var, va)                                                                          \
     extern const PortDataEntry PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__);                               \
     __declspec(allocate(".b3pd$m")) const PortDataEntry PORT_XBE_DATA_CAT(pdx_##var##_, __LINE__) = {   \
         (void *)&(var), (va), sizeof(var)}
+#endif
 
 // Translate an Xbox virtual address to the port's memory: a defined global's own storage when the address falls
 // inside one, else the loaded XBE image (string literals, tables nobody declared). 0 for code addresses and
