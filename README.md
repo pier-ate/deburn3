@@ -142,6 +142,25 @@ build\port\deburn3.exe
 - `build/port/` also holds the DLLs and licence files deburn3 needs (SDL3, the shader compiler, the FFmpeg decoders):
   copy the whole folder's files to move the game.
 
+## In a web browser
+
+The port also builds for WebAssembly with WebGPU and runs in a browser tab, served from your own machine with game
+data packed from your own disc image. In short:
+
+```
+python tools/webbuild.py --browser --jobs 14 --link
+python tools/webpack_game.py "Burnout 3 - Takedown (USA).iso" --link
+python build/web/site/serve.py
+```
+
+Then open http://127.0.0.1:8000/. port/web/README.md has the details:
+- building;
+- packing the game data;
+- serving to other computers over HTTPS;
+- hosting with nginx or Caddy;
+- saves;
+- browser support (Chrome / Edge work; Firefox and Safari still have open issues).
+
 ## Playing online
 
 Everyone who races together connects to one lobby server: run one yourself, or use a friend's. deburn3 only connects
