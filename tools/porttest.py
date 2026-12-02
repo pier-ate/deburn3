@@ -168,7 +168,7 @@ def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
     st = cfg["settings"]
     env = dict(os.environ)
     for k in list(env):
-        if k.startswith("B3_") and k not in ("B3_SRC_ROOT", "B3_INPUT_ROOT"):
+        if k.startswith("B3_") and not k.startswith("B3_WGSL_") and k not in ("B3_SRC_ROOT", "B3_INPUT_ROOT"):
             del env[k]          # nothing inherited from the caller's shell changes a test run
     env.update({
         "B3_XBE": repo_paths.orig("default.xbe"),

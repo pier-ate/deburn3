@@ -14,6 +14,7 @@
 #include "../gfx/gfx.h"
 
 #include <stdint.h>
+#include <string>
 #include <vector>
 
 // ---- Xbox header encodings ----
@@ -159,6 +160,19 @@ gfx::Shader XVertexProgramShader(XVertexShader &vs);
 gfx::Shader XFFVertexShader(const XFFVertexKey &key);
 gfx::Shader XFFPixelShader(const XFFPixelKey &key);
 gfx::Shader XCombinerPixelShader(const XCombinerKey &key);
+
+// shadergen_wgsl.cpp: the same four shader kinds as WGSL (docs/research/pc-port-web.md "Shaders: WGSL"). The
+// emitters need no device; shadergen.cpp's creators call XWgslDump (if $B3_WGSL_DUMP=<dir>) with the HLSL they just
+// built and the WGSL of the same key.
+struct XWgslOptions {
+    bool flipY = true;   // clip-space y negated at the end of every vertex shader (HLSL / Vulkan: y down; WebGPU: y up)
+};
+std::string XVertexProgramWgsl(const XVertexShader &vs, const XWgslOptions &opt = XWgslOptions());
+std::string XFFVertexWgsl(const XFFVertexKey &key, const XWgslOptions &opt = XWgslOptions());
+std::string XFFPixelWgsl(const XFFPixelKey &key);
+std::string XCombinerWgsl(const XCombinerKey &key);
+bool XWgslDumpEnabled();
+void XWgslDump(gfx::ShaderStage stage, const std::string &hlsl, const std::string &wgsl);
 
 // draw.cpp
 void XDrawStats(DWORD *draws, unsigned long long *vertices);

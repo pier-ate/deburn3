@@ -249,6 +249,8 @@ gfx::Shader XVertexProgramShader(XVertexShader &vs)
          "    o.fog = oFog.xxxx;\n"
          "    return o;\n"
          "}\n";
+    if (XWgslDumpEnabled())
+        XWgslDump(gfx::STAGE_VERTEX, s, XVertexProgramWgsl(vs));
     vs.shader = gfx::CreateShader(gfx::STAGE_VERTEX, s.c_str());
     if (!vs.shader) {
         vs.failed = true;
@@ -338,6 +340,8 @@ gfx::Shader XFFVertexShader(const XFFVertexKey &key)
     else
         s += "    o.fog = float4(0, 0, 0, 0);\n";
     s += "    return o;\n}\n";
+    if (XWgslDumpEnabled())
+        XWgslDump(gfx::STAGE_VERTEX, s, XFFVertexWgsl(key));
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_VERTEX, s.c_str());
     cache[k] = sh;
     return sh;
@@ -468,6 +472,8 @@ gfx::Shader XFFPixelShader(const XFFPixelKey &key)
     s += "    cur.rgb = lerp(fogColor.rgb, cur.rgb, FogFactor(i.fog.x));\n";
     AlphaTest(s, key.alphaFunc, "cur");
     s += "    return cur;\n}\n";
+    if (XWgslDumpEnabled())
+        XWgslDump(gfx::STAGE_PIXEL, s, XFFPixelWgsl(key));
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
     if (!sh)
         fprintf(stderr, "deburn3: xd3d: fixed-function pixel shader did not compile\n");
@@ -675,6 +681,8 @@ gfx::Shader XCombinerPixelShader(const XCombinerKey &key)
     if (it != cache.end())
         return it->second;
     std::string s = CombinerHlsl(key);
+    if (XWgslDumpEnabled())
+        XWgslDump(gfx::STAGE_PIXEL, s, XCombinerWgsl(key));
     gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
     if (!sh)
         fprintf(stderr, "deburn3: xd3d: register-combiner pixel shader did not compile\n");
