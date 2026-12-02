@@ -340,7 +340,7 @@ BROWSER_REPLACE = {
 }
 BROWSER_DROP_FLAGS = {"-sNODERAWFS=1"}
 BROWSER_FLAGS = ["--use-port=emdawnwebgpu", "-sOFFSCREENCANVAS_SUPPORT=1", "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$GL",
-                 "-sEXPORTED_FUNCTIONS=_main,_b3_wgpu_set_output_size,_b3_web_pad",
+                 "-sEXPORTED_FUNCTIONS=_main,_b3_wgpu_set_output_size,_b3_web_pad,_b3_wgpu_frames",
                  "-sEXPORTED_RUNTIME_METHODS=ENV,FS"]
 
 

@@ -299,10 +299,31 @@ void ClearImpl(uint32_t flags, const Rect &rect, uint32_t argb, float depth, uin
     }
 }
 
+bool ReadImpl(uint32_t kind, Texture t, void *out, uint32_t width, uint32_t height);
+uint32_t g_drawsThisFrame;
+
 void DrawImpl(const DrawCall &dc)
 {
     if (!dc.vertexCount)
         return;
+    {   // (wb7 diagnostic) B3_WEBGPU_TESTGREADMID=N: from game frame N, 25 frames: a back-buffer read-back by the game
+        // thread before the frame's 4th draw (inside the frame, as a script's `shot` can come)
+        static int gm = -2;
+        if (gm == -2) {
+            const char *e = getenv("B3_WEBGPU_TESTGREADMID");
+            gm = e && *e ? atoi(e) : -1;
+        }
+        uint32_t f = S.sh->framesQueued.load(std::memory_order_relaxed);
+        if (gm >= 0 && f >= (uint32_t)gm && f < (uint32_t)gm + 25 && ++g_drawsThisFrame == 4) {
+            Mirror *m = Get(S.backBuffer);
+            if (m) {
+                static std::vector<uint8_t> px;
+                px.resize((size_t)m->desc.width * m->desc.height * 4);
+                bool ok = ReadImpl(READ_BACKBUFFER, S.backBuffer, px.data(), m->desc.width, m->desc.height);
+                fprintf(stderr, "deburn3: webgpu: diagnostic: TESTGREADMID frame %u: %s\n", f, ok ? "ok" : "failed");
+            }
+        }
+    }
     Rect sc;
     if (!ClipRect(dc.scissor, &sc, NULL))
         return;
@@ -387,6 +408,7 @@ void FillPostSettings(uint32_t *fxaa, float *sharpen, uint32_t *ssaa, float *asp
 
 void PresentImpl()
 {
+    g_drawsThisFrame = 0;
     if (uint8_t *p = Begin(CMD_PRESENT, sizeof(PresentPayload))) {
         PresentPayload *pp = (PresentPayload *)p;
         memset(pp, 0, sizeof *pp);
@@ -394,6 +416,37 @@ void PresentImpl()
         FillPostSettings(&pp->fxaa, &pp->sharpen, &pp->ssaa, &pp->aspect, pp->overlay);
         Commit();
         S.sh->framesQueued.fetch_add(1, std::memory_order_release);
+    }
+    {   // (wb7 diagnostics) from game frame N, for 25 frames: B3_WEBGPU_TESTGREAD=N a back-buffer read-back by the
+        // game thread (it waits for it, as a script's `shot` does), B3_WEBGPU_TESTFS=N a 3.6 MB file written to the
+        // in-memory file system (the shot's PNG), without the read-back
+        static int gr = -2, fs = -2;
+        if (gr == -2) {
+            const char *e = getenv("B3_WEBGPU_TESTGREAD");
+            gr = e && *e ? atoi(e) : -1;
+            e = getenv("B3_WEBGPU_TESTFS");
+            fs = e && *e ? atoi(e) : -1;
+        }
+        uint32_t f = S.sh->framesQueued.load(std::memory_order_relaxed);
+        if (gr >= 0 && f >= (uint32_t)gr && f < (uint32_t)gr + 25) {
+            Mirror *m = Get(S.backBuffer);
+            if (m) {
+                static std::vector<uint8_t> px;
+                px.resize((size_t)m->desc.width * m->desc.height * 4);
+                bool ok = ReadImpl(READ_BACKBUFFER, S.backBuffer, px.data(), m->desc.width, m->desc.height);
+                fprintf(stderr, "deburn3: webgpu: diagnostic: TESTGREAD frame %u: %s\n", f, ok ? "ok" : "failed");
+            }
+        }
+        if (fs >= 0 && f >= (uint32_t)fs && f < (uint32_t)fs + 25) {
+            static std::vector<uint8_t> blob(3646000, 0x5A);
+            char name[64];
+            snprintf(name, sizeof name, "testfs_%u.bin", f);
+            if (FILE *fp = fopen(name, "wb")) {
+                fwrite(blob.data(), 1, blob.size(), fp);
+                fclose(fp);
+            }
+            fprintf(stderr, "deburn3: webgpu: diagnostic: TESTFS frame %u: wrote %s\n", f, name);
+        }
     }
     // pace the game with the animation frames (a hidden tab pauses here until it is shown again)
     uint32_t spins = 0;
@@ -622,6 +675,13 @@ extern "C" EMSCRIPTEN_KEEPALIVE void b3_wgpu_set_output_size(uint32_t w, uint32_
         webgpu::g_shared->outW.store(w);
         webgpu::g_shared->outH.store(h);
     }
+}
+
+// (wb7) Frames the render thread has executed (its CMD_PRESENTs), for the page and the freeze test
+// (tools/webfreeze.py: the canvas stops changing while this keeps counting = a presentation freeze)
+extern "C" EMSCRIPTEN_KEEPALIVE uint32_t b3_wgpu_frames()
+{
+    return webgpu::g_shared ? webgpu::g_shared->framesDone.load(std::memory_order_acquire) : 0;
 }
 
 const Backend kWebGpuBackend = {

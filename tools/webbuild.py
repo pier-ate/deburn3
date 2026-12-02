@@ -506,6 +506,32 @@ def publish_site():
     for f in ("index.html", "serve.py"):
         shutil.copyfile(os.path.join(ROOT, "port", "web", "shell", f), os.path.join(site, f))
     print(f"site: {site} (python serve.py there, or `python build/web/site/serve.py`)")
+    # (wb7) game/ belongs to tools/webpack_game.py; the link never writes or deletes there. A manifest that went
+    # missing anyway (seen 2026-12-02 on build/web_main/site) is put back from the copy taken before the link.
+    man = os.path.join(site, "game", "manifest.json")
+    if not os.path.exists(man) and _GAME_MANIFEST:
+        os.makedirs(os.path.dirname(man), exist_ok=True)
+        with open(man, "wb") as f:
+            f.write(_GAME_MANIFEST)
+        print(f"site: game/manifest.json was missing after the link: restored from the copy taken before it")
+    if os.path.exists(man):
+        try:
+            m = json.load(open(man))
+            print(f"site: game/ {'linked to ' + m['link'] if m.get('link') else 'holds the packed image'}")
+        except (OSError, ValueError) as e:
+            print(f"site: game/manifest.json unreadable ({e})")
+    else:
+        print(f"site: no game/ yet: python tools/webpack_game.py <your .iso or xiso> --link --out {os.path.join(site, 'game')}")
+
+
+_GAME_MANIFEST = None
+
+
+def remember_game_manifest():
+    global _GAME_MANIFEST
+    p = os.path.join(SITE, "game", "manifest.json")
+    if os.path.exists(p):
+        _GAME_MANIFEST = open(p, "rb").read()
 
 
 def port_units():
@@ -645,6 +671,8 @@ def main():
             filters.append(a); i += 1
     for d in (OBJ, XSRC, GEN, os.path.join(ROOT, "build", "reports")):
         os.makedirs(d, exist_ok=True)
+    if BROWSER and do_link:
+        remember_game_manifest()
     # the no-asm configuration's transforms and headers (shared with portbuild --noasm), web copies in build/web/xsrc
     portbuild.set_noasm()
     portbuild.XSRC = XSRC

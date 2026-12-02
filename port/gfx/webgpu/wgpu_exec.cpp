@@ -180,6 +180,9 @@ struct Exec {
     uint32_t openIndex;
     uint32_t backBufferHandle;
     int errors;
+
+    Tex *lastOut;                        // (wb7) the last presented picture at the surface's size (KeepAlive)
+    bool presentedThisTick;
 };
 Exec E;
 
@@ -205,18 +208,48 @@ uint64_t Fnv(const void *p, size_t n, uint64_t h = 0xcbf29ce484222325ull)
 
 Tex *GetTex(uint32_t h) { return h && h < E.tex.size() ? E.tex[h] : NULL; }
 
+// ---- (wb7) compatibility switches for browsers that render wrongly (Safari: "missing textures", 2026-12-02) ----
+// Each one is a page parameter (?B3_WEBGPU_...=1); all are logged once in a "compat:" line when the device is ready.
+//   B3_WEBGPU_RGBA=1       every BGRA8 texture / render target is RGBA8 (bytes swapped on upload and read-back)
+//   B3_WEBGPU_NOMIPS=1     textures get one level; the game's smaller levels are not uploaded
+//   B3_WEBGPU_SAMPLER=n    bit 1 nearest filtering, 2 no anisotropy, 4 clamp-to-edge addressing, 8 no mip clamp (LOD
+//                          0..16 for every sampler)
+//   B3_WEBGPU_NOBGRAVTX=1  no unorm8x4-bgra vertex attributes: D3DCOLOR vertex colours are converted to floats on the CPU
+//   B3_WEBGPU_UPLOAD=1     texture uploads through a staging buffer + copyBufferToTexture instead of queue.writeTexture
+int EnvInt(const char *name)
+{
+    const char *e = getenv(name);
+    return e && *e ? atoi(e) : 0;
+}
+int Rgba() { static int v = EnvInt("B3_WEBGPU_RGBA"); return v; }
+int NoMips() { static int v = EnvInt("B3_WEBGPU_NOMIPS"); return v; }
+int SamplerMode() { static int v = EnvInt("B3_WEBGPU_SAMPLER"); return v; }
+int NoBgraVtx() { static int v = EnvInt("B3_WEBGPU_NOBGRAVTX"); return v; }
+int UploadMode() { static int v = EnvInt("B3_WEBGPU_UPLOAD"); return v; }
+inline WGPUTextureFormat ColorFormat() { return Rgba() ? WGPUTextureFormat_RGBA8Unorm : WGPUTextureFormat_BGRA8Unorm; }
+
+// Swaps bytes 0 and 2 of every 4-byte texel (BGRA <-> RGBA)
+void SwapRB(uint8_t *p, size_t bytes)
+{
+    for (size_t i = 0; i + 3 < bytes; i += 4) {
+        uint8_t t = p[i];
+        p[i] = p[i + 2];
+        p[i + 2] = t;
+    }
+}
+
 // ---- textures ----
 WGPUTextureFormat TexFormat(Format f, bool *decode)
 {
     *decode = false;
     switch (f) {
-    case FMT_BGRA8: return WGPUTextureFormat_BGRA8Unorm;
+    case FMT_BGRA8: return ColorFormat();
     case FMT_BC1: case FMT_BC2: case FMT_BC3:
         if (E.hasBC)
             return f == FMT_BC1 ? WGPUTextureFormat_BC1RGBAUnorm : f == FMT_BC2 ? WGPUTextureFormat_BC2RGBAUnorm
                                                                               : WGPUTextureFormat_BC3RGBAUnorm;
         *decode = true;
-        return WGPUTextureFormat_BGRA8Unorm;
+        return ColorFormat();
     case FMT_D16: return WGPUTextureFormat_Depth16Unorm;
     case FMT_D24S8: return WGPUTextureFormat_Depth24PlusStencil8;
     case FMT_D32F: return WGPUTextureFormat_Depth32Float;
@@ -234,15 +267,25 @@ Tex *MakeTex(const TextureDesc &base, const TextureDesc &d)
         return NULL;
     bool isBlock = d.format == FMT_BC1 || d.format == FMT_BC2 || d.format == FMT_BC3;
     if (isBlock && !decode && ((d.width & 3) || (d.height & 3))) {   // a BC texture must be whole blocks at level 0
-        fmt = WGPUTextureFormat_BGRA8Unorm;
+        fmt = ColorFormat();
         decode = true;
     }
     Tex *t = new Tex();
     t->uid = ++E.nextUid;
     t->base = base;
     t->desc = d;
-    if (!t->desc.levels)
+    if (!t->desc.levels || (NoMips() && !(d.flags & (TEX_RENDER_TARGET | TEX_DEPTH))))
         t->desc.levels = 1;
+    {   // WebGPU: at most floor(log2(max(w, h))) + 1 levels (a larger count is a validation error, no texture)
+        uint32_t mx = d.width > d.height ? d.width : d.height, maxLv = 1;
+        while (mx > 1) { mx >>= 1; maxLv++; }
+        if (t->desc.levels > maxLv) {
+            static int warned;
+            if (warned++ < 4)
+                Log("a %ux%u texture with %u levels: %u kept", d.width, d.height, t->desc.levels, maxLv);
+            t->desc.levels = maxLv;
+        }
+    }
     t->fmt = fmt;
     t->decode = decode;
     t->depth = (d.flags & TEX_DEPTH) != 0;
@@ -289,8 +332,35 @@ Tex *MakeTex(const TextureDesc &base, const TextureDesc &d)
     return t;
 }
 
+// $B3_WEBGPU_TESTFREE (diagnostic, wb7): 1 = textures are released without wgpuTextureDestroy, 2 = textures and their
+// views are never released (leaked), 4 = read-back buffers are never released, 8 = read-back buffers destroyed
+int TestFree()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEBGPU_TESTFREE");
+        v = e && *e ? atoi(e) : 0;
+        if (v)
+            Log("diagnostic: B3_WEBGPU_TESTFREE=%d", v);
+    }
+    return v;
+}
+
 void ReleaseTexObjects(Tex *t)
 {
+    if (TestFree() & 2) {
+        t->sampled = t->attach = NULL;
+        t->tex = NULL;
+        return;
+    }
+    if (TestFree() & 1) {
+        if (t->sampled) wgpuTextureViewRelease(t->sampled);
+        if (t->attach) wgpuTextureViewRelease(t->attach);
+        if (t->tex) wgpuTextureRelease(t->tex);
+        t->sampled = t->attach = NULL;
+        t->tex = NULL;
+        return;
+    }
     if (t->sampled) wgpuTextureViewRelease(t->sampled);
     if (t->attach) wgpuTextureViewRelease(t->attach);
     if (t->tex) {
@@ -564,6 +634,19 @@ Sampler *GetSampler(const SamplerState &ss)
     sd.compare = WGPUCompareFunction_Undefined;
     bool allLinear = ss.magFilter == FILTER_LINEAR && ss.minFilter == FILTER_LINEAR && ss.mipFilter == FILTER_LINEAR;
     sd.maxAnisotropy = allLinear && ss.maxAnisotropy > 1 ? (ss.maxAnisotropy > 16 ? 16 : ss.maxAnisotropy) : 1;
+    if (int m = SamplerMode()) {   // B3_WEBGPU_SAMPLER (compatibility bisect)
+        if (m & 1) {
+            sd.magFilter = sd.minFilter = WGPUFilterMode_Nearest;
+            sd.mipmapFilter = WGPUMipmapFilterMode_Nearest;
+            sd.maxAnisotropy = 1;
+        }
+        if (m & 2)
+            sd.maxAnisotropy = 1;
+        if (m & 4)
+            sd.addressModeU = sd.addressModeV = sd.addressModeW = WGPUAddressMode_ClampToEdge;
+        if (m & 8)
+            sd.lodMaxClamp = 16.0f;
+    }
     Sampler s;
     s.s = wgpuDeviceCreateSampler(E.device, &sd);
     s.uid = ++E.nextUid;
@@ -713,7 +796,9 @@ WGPUVertexFormat NativeFormat(VertexFormat f, uint32_t *readBytes)
     case VF_FLOAT2: *readBytes = 8; return WGPUVertexFormat_Float32x2;
     case VF_FLOAT3: *readBytes = 12; return WGPUVertexFormat_Float32x3;
     case VF_FLOAT4: *readBytes = 16; return WGPUVertexFormat_Float32x4;
-    case VF_BGRA8_UNORM: *readBytes = 4; return WGPUVertexFormat_Unorm8x4BGRA;
+    case VF_BGRA8_UNORM:   // B3_WEBGPU_NOBGRAVTX: converted to floats instead (browsers without unorm8x4-bgra)
+        *readBytes = 4;
+        return NoBgraVtx() ? kNoFormat : WGPUVertexFormat_Unorm8x4BGRA;
     case VF_SHORT1_NORM: case VF_SHORT2_NORM: *readBytes = 4; return WGPUVertexFormat_Snorm16x2;
     case VF_SHORT3_NORM: case VF_SHORT4_NORM: *readBytes = 8; return WGPUVertexFormat_Snorm16x4;
     case VF_UBYTE1_NORM: *readBytes = 1; return WGPUVertexFormat_Unorm8;
@@ -825,6 +910,14 @@ void BuildLayout(const PipelineState &ps, uint32_t uintMask, VLayout &vl)
                 if (nf != kNoFormat && a.offset % 4 == 0 && a.offset + rb <= 256) {
                     o.format = nf;
                     o.offset = a.offset;
+                    continue;
+                }
+                if (a.format == VF_BGRA8_UNORM && a.offset + 4 <= 256) {   // NOBGRAVTX: floats after the 256 bytes
+                    o.format = WGPUVertexFormat_Float32x4;
+                    o.offset = 256 + i * 16;
+                    o.src = a.format;
+                    o.srcOffset = a.offset;
+                    o.conv = true;
                     continue;
                 }
             }
@@ -1296,9 +1389,16 @@ void DoDrawInner(const DrawArgs &a, int *end)
     for (uint32_t s = 0; s < vl.nbuf; s++) {
         const VLayout::Buf &b = vl.buf[s];
         if (b.stream < 0) {
-            slotOff[s] = StagePlace(256 + 16, 16);
-            memcpy(E.stage.data() + slotOff[s], a.constAttrs ? (const void *)a.constAttrs : (const void *)kDefaults, 256);
-            slotBytes[s] = 256 + 16;
+            slotOff[s] = StagePlace(256 + 256 + 16, 16);
+            const uint8_t *cs = a.constAttrs ? a.constAttrs : (const uint8_t *)kDefaults;
+            memcpy(E.stage.data() + slotOff[s], cs, 256);
+            for (uint32_t i = 0; i < kMaxAttributes; i++)   // converted constants (NOBGRAVTX) at 256 + i * 16
+                if (vl.att[i].slot == s && vl.att[i].conv) {
+                    float f[4] = {0, 0, 0, 1};
+                    DecodeAttr(vl.att[i].src, cs + vl.att[i].srcOffset, f);
+                    memcpy(E.stage.data() + slotOff[s] + 256 + i * 16, f, 16);
+                }
+            slotBytes[s] = 256 + 256 + 16;
             continue;
         }
         const uint8_t *src = a.streams[b.stream];
@@ -1699,6 +1799,7 @@ struct ReadJob {
     uint32_t w, h, pitch;
     void *dest;
     std::atomic<int> *done;
+    bool swap;
 };
 
 void OnReadMapped(WGPUMapAsyncStatus status, WGPUStringView message, void *u1, void *)
@@ -1711,11 +1812,16 @@ void OnReadMapped(WGPUMapAsyncStatus status, WGPUStringView message, void *u1, v
         if (p) {
             for (uint32_t y = 0; y < j->h; y++)
                 memcpy((uint8_t *)j->dest + (size_t)y * j->w * 4, p + (size_t)y * j->pitch, (size_t)j->w * 4);
+            if (j->swap)   // B3_WEBGPU_RGBA: the game reads BGRA
+                SwapRB((uint8_t *)j->dest, (size_t)j->w * 4 * j->h);
             result = 1;
         }
         wgpuBufferUnmap(j->buffer);
     }
-    wgpuBufferRelease(j->buffer);
+    if (TestFree() & 8)
+        wgpuBufferDestroy(j->buffer);
+    if (!(TestFree() & 4))
+        wgpuBufferRelease(j->buffer);
     j->done->store(result, std::memory_order_release);
     delete j;
 }
@@ -1736,6 +1842,7 @@ void ReadTexture(Tex *t, uint32_t w, uint32_t h, void *dest, std::atomic<int> *d
     j->pitch = AlignUp(w * 4, 256);
     j->dest = dest;
     j->done = done;
+    j->swap = t->fmt == WGPUTextureFormat_RGBA8Unorm;
     WGPUBufferDescriptor bd = WGPU_BUFFER_DESCRIPTOR_INIT;
     bd.usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
     bd.size = (uint64_t)j->pitch * h;
@@ -1750,6 +1857,12 @@ void ReadTexture(Tex *t, uint32_t w, uint32_t h, void *dest, std::atomic<int> *d
     wgpuCommandEncoderCopyTextureToBuffer(E.enc, &src, &dst, &ext);
     t->usedGen = E.encGen;
     Submit();
+    if (EnvInt("B3_WEBGPU_TESTREADMODE") & 1) {   // diagnostic: the copy without the map
+        wgpuBufferRelease(j->buffer);
+        done->store(-1, std::memory_order_release);
+        delete j;
+        return;
+    }
     WGPUBufferMapCallbackInfo ci = WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
     ci.mode = WGPUCallbackMode_AllowSpontaneous;
     ci.callback = OnReadMapped;
@@ -1792,15 +1905,75 @@ int InFlightLimit()
     return lim;
 }
 
+// (wb7) $B3_WEBGPU_KEEPALIVE=1 (off by default): every animation frame presents. An animation frame in which the game
+// delivers no frame (a read-back, a loading pause, the back-pressure above) presents the last picture again from
+// lastOut. Written while testing the theory that Firefox stops showing a canvas that skips animation frames; it did
+// not (the Firefox freeze was a garbage-collected OffscreenCanvas: docs/research/pc-port-web.md "Firefox freeze").
+int KeepAlive()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEBGPU_KEEPALIVE");
+        v = e && *e ? atoi(e) : 0;
+        if (e && *e)
+            Log("B3_WEBGPU_KEEPALIVE=%d", v);
+    }
+    return v;
+}
+
+void KeepAlivePresent()
+{
+    Tex *lo = E.lastOut;
+    if (!lo)
+        return;
+    WGPUSurfaceTexture st = WGPU_SURFACE_TEXTURE_INIT;
+    wgpuSurfaceGetCurrentTexture(E.surface, &st);
+    bool surfOk = st.texture && (st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal ||
+                                 st.status == WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal);
+    if (surfOk) {
+        Tex *save[2] = {E.cur[0], E.cur[1]};
+        FlushPending();
+        EndPass();
+        Tex surf;
+        memset(&surf, 0, sizeof surf);
+        surf.uid = ++E.nextUid;
+        surf.tex = st.texture;
+        surf.fmt = E.surfaceFormat;
+        surf.desc.width = wgpuTextureGetWidth(st.texture);
+        surf.desc.height = wgpuTextureGetHeight(st.texture);
+        surf.desc.levels = 1;
+        surf.desc.format = FMT_BGRA8;
+        surf.desc.flags = TEX_RENDER_TARGET | TEX_NOSCALE;
+        surf.base = surf.desc;
+        WGPUTextureViewDescriptor vd = WGPU_TEXTURE_VIEW_DESCRIPTOR_INIT;
+        surf.attach = wgpuTextureCreateView(st.texture, &vd);
+        BlitFitted(lo, &surf, (float)lo->desc.width / (float)lo->desc.height);
+        SetCur(NULL, NULL);
+        EndPass();
+        Submit();
+        wgpuTextureViewRelease(surf.attach);
+        E.cur[0] = save[0];
+        E.cur[1] = save[1];
+    }
+    if (st.texture)
+        wgpuTextureRelease(st.texture);
+}
+
 void DoPresent(const PresentPayload &p)
 {
     FlushPending();
     EndPass();
     Tex *bb = GetTex(p.backBuffer);
+    E.backBufferHandle = p.backBuffer;
     Tex *save[2] = {E.cur[0], E.cur[1]};
     uint32_t reqW = E.sh->outW.load(std::memory_order_relaxed), reqH = E.sh->outH.load(std::memory_order_relaxed);
     if (reqW && reqH && (reqW != E.cfgW || reqH != E.cfgH))
         ConfigureSurface(reqW, reqH);
+    else if (int n = EnvInt("B3_WEBGPU_RECONFIG")) {   // (wb7 experiment) configure the surface again every n presents
+        static uint32_t k;
+        if (++k % (uint32_t)n == 0)
+            ConfigureSurface(E.cfgW, E.cfgH);
+    }
     if (bb && getenv("B3_WEBGPU_TESTCLEAR") && atoi(getenv("B3_WEBGPU_TESTCLEAR")) == 3) {
         // diagnostic 3: the game's back buffer is cleared to magenta before the post chain / blit (does the picture path
         // carry a colour at all?)
@@ -1872,7 +2045,21 @@ void DoPresent(const PresentPayload &p)
                 FlushPending();
             } else {
                 BlitFitted(pic, &surf, p.aspect);
+                if (KeepAlive()) {   // the same picture into lastOut: what an animation frame without a game frame shows
+                    Tex *lo = E.lastOut;
+                    if (!lo || lo->desc.width != surf.desc.width || lo->desc.height != surf.desc.height) {
+                        if (lo) {
+                            if (E.cur[0] == lo) SetCur(NULL, NULL);
+                            Retire(lo);
+                        }
+                        lo = E.lastOut = MakeInternal(surf.desc.width, surf.desc.height, FMT_BGRA8,
+                                                      TEX_SAMPLED | TEX_RENDER_TARGET);
+                    }
+                    if (lo)
+                        BlitFitted(pic, lo, p.aspect);
+                }
             }
+            E.presentedThisTick = true;
             SetCur(NULL, NULL);
             EndPass();
             Submit();   // the canvas is presented when this task ends
@@ -1966,6 +2153,43 @@ void DoDestroyTexture(uint32_t h)
     Retire(t);
 }
 
+// queue.writeTexture, or ($B3_WEBGPU_UPLOAD=1) a staging buffer filled at creation (rows re-pitched to 256 bytes) and
+// copyBufferToTexture in the current encoder. rowBytes / rows: one row's real bytes (texels or blocks) and the row count
+void WriteTexture(const WGPUTexelCopyTextureInfo &dst, const void *data, size_t bytes, const WGPUTexelCopyBufferLayout &lay,
+                  const WGPUExtent3D &ext, uint32_t rowBytes, uint32_t rows)
+{
+    if (!UploadMode()) {
+        wgpuQueueWriteTexture(E.queue, &dst, data, bytes, &lay, &ext);
+        return;
+    }
+    uint32_t pitch = AlignUp(rowBytes, 256);
+    WGPUBufferDescriptor bd = WGPU_BUFFER_DESCRIPTOR_INIT;
+    bd.usage = WGPUBufferUsage_CopySrc;
+    bd.size = (uint64_t)pitch * rows;
+    bd.mappedAtCreation = 1;
+    WGPUBuffer b = wgpuDeviceCreateBuffer(E.device, &bd);
+    if (!b)
+        return;
+    uint8_t *m = (uint8_t *)wgpuBufferGetMappedRange(b, 0, bd.size);
+    if (m) {
+        const uint8_t *s = (const uint8_t *)data;
+        for (uint32_t y = 0; y < rows; y++) {
+            size_t off = (size_t)y * lay.bytesPerRow;
+            if (off + rowBytes <= bytes)
+                memcpy(m + (size_t)y * pitch, s + off, rowBytes);
+        }
+    }
+    wgpuBufferUnmap(b);
+    EndPass();
+    EnsureEncoder();
+    WGPUTexelCopyBufferInfo src = WGPU_TEXEL_COPY_BUFFER_INFO_INIT;
+    src.buffer = b;
+    src.layout.bytesPerRow = pitch;
+    src.layout.rowsPerImage = rows;
+    wgpuCommandEncoderCopyBufferToTexture(E.enc, &src, &dst, &ext);
+    wgpuBufferRelease(b);
+}
+
 void DoUpload(const UploadPayload &u, const uint8_t *data)
 {
     Tex *t = GetTex(u.handle);
@@ -1991,20 +2215,30 @@ void DoUpload(const UploadPayload &u, const uint8_t *data)
         static std::vector<uint8_t> tmp;
         tmp.resize((size_t)w * h * 4);
         DecodeBcToBgra(t->desc.format, data, u.rowBytes, w, h, tmp.data());
+        if (t->fmt == WGPUTextureFormat_RGBA8Unorm)
+            SwapRB(tmp.data(), tmp.size());
         lay.bytesPerRow = w * 4;
         lay.rowsPerImage = h;
-        wgpuQueueWriteTexture(E.queue, &dst, tmp.data(), tmp.size(), &lay, &ext);
+        WriteTexture(dst, tmp.data(), tmp.size(), lay, ext, w * 4, h);
         return;
     }
-    uint32_t rows = h;
+    uint32_t rows = h, rowBytes = w * 4;
     if (isBlock) {   // whole blocks: the copy covers the level's physical size
         ext.width = AlignUp(w, 4);
         ext.height = AlignUp(h, 4);
         rows = ext.height / 4;
+        rowBytes = ext.width / 4 * (t->desc.format == FMT_BC1 ? 8 : 16);
     }
     lay.bytesPerRow = u.rowBytes;
     lay.rowsPerImage = rows;
-    wgpuQueueWriteTexture(E.queue, &dst, data, u.bytes, &lay, &ext);
+    if (t->fmt == WGPUTextureFormat_RGBA8Unorm && t->desc.format == FMT_BGRA8) {
+        static std::vector<uint8_t> sw;
+        sw.assign(data, data + u.bytes);
+        SwapRB(sw.data(), sw.size());
+        WriteTexture(dst, sw.data(), sw.size(), lay, ext, rowBytes, rows);
+        return;
+    }
+    WriteTexture(dst, data, u.bytes, lay, ext, rowBytes, rows);
 }
 
 void DoCopyLayer(const CopyLayerPayload &c)
@@ -2190,7 +2424,26 @@ void Execute(const Header *h)
     }
     case CMD_CLEAR: DoClear(*(const ClearPayload *)payload); break;
     case CMD_DRAW: DoDrawCmd(*(const DrawPayload *)payload, payload + sizeof(DrawPayload)); break;
-    case CMD_PRESENT: DoPresent(*(const PresentPayload *)payload); break;
+    case CMD_PRESENT: {
+        static int readAt = -2;   // B3_WEBGPU_TESTREAD + TESTREADMODE bit 2: the read-back inside the frame
+        static std::atomic<int> dummy;
+        static std::vector<uint8_t> sink;
+        if (readAt == -2)
+            readAt = (EnvInt("B3_WEBGPU_TESTREADMODE") & 2) && EnvInt("B3_WEBGPU_TESTREAD") ? EnvInt("B3_WEBGPU_TESTREAD") : -1;
+        uint32_t f = E.sh->framesDone.load(std::memory_order_relaxed);
+        Tex *bb = GetTex(((const PresentPayload *)payload)->backBuffer);
+        if (readAt >= 0 && f >= (uint32_t)readAt && f < (uint32_t)readAt + 25 && bb) {
+            if (f == (uint32_t)readAt)
+                Log("diagnostic: TESTREAD in the frame: 25 read-backs from present %u", f);
+            sink.resize((size_t)bb->desc.width * bb->desc.height * 4);
+            Tex *save[2] = {E.cur[0], E.cur[1]};
+            ReadTexture(bb, bb->desc.width, bb->desc.height, sink.data(), &dummy);
+            E.cur[0] = save[0];
+            E.cur[1] = save[1];
+        }
+        DoPresent(*(const PresentPayload *)payload);
+        break;
+    }
     case CMD_READ: DoRead(*(const ReadPayload *)payload); break;
     case CMD_COPY_LAYER: DoCopyLayer(*(const CopyLayerPayload *)payload); break;
     case CMD_BEGIN_QUERY:
@@ -2275,8 +2528,59 @@ bool Tick(double, void *)
                 wgpuBufferRelease(b);
         }
     }
-    if (InFlightLimit() > 0 && g_presentsSubmitted - g_presentsDone >= (uint32_t)InFlightLimit())
+    static int gapAt = -2, gapLeft = 0;   // $B3_WEBGPU_TESTGAP=N (diagnostic, wb7): after present N, 30 animation
+    if (gapAt == -2) {                    // frames consume nothing (a game frame that takes half a second)
+        const char *e = getenv("B3_WEBGPU_TESTGAP");
+        gapAt = e && *e ? atoi(e) : -1;
+    }
+    if (gapAt >= 0 && sh->framesDone.load(std::memory_order_relaxed) == (uint32_t)gapAt) {
+        gapAt = -1;
+        gapLeft = 30;
+        Log("diagnostic: TESTGAP: 30 animation frames without a game frame from present %u",
+            sh->framesDone.load(std::memory_order_relaxed));
+    }
+    if (gapLeft > 0) {
+        gapLeft--;
+        if (KeepAlive())
+            KeepAlivePresent();
+        return true;
+    }
+    if (InFlightLimit() > 0 && g_presentsSubmitted - g_presentsDone >= (uint32_t)InFlightLimit()) {
+        if (KeepAlive() == 1)
+            KeepAlivePresent();
         return true;   // the GPU is still on earlier frames: let this animation frame pass (see OnPresentWorkDone)
+    }
+    {   // $B3_WEBGPU_TESTREAD=N (diagnostic, wb7): from present N, one read-back of the back buffer per animation frame
+        static int readAt = -2;   // for 25 frames, as a script's `shot` does, but without the game waiting for it
+        static uint32_t lastRead;
+        static std::atomic<int> dummy;
+        static std::vector<uint8_t> sink;
+        if (readAt == -2)
+            readAt = EnvInt("B3_WEBGPU_TESTREAD") ? EnvInt("B3_WEBGPU_TESTREAD") : -1;
+        uint32_t f = sh->framesDone.load(std::memory_order_relaxed);
+        Tex *bb = GetTex(E.backBufferHandle);
+        if (readAt >= 0 && f >= (uint32_t)readAt && f < (uint32_t)readAt + 25 && f != lastRead && bb &&
+            !(EnvInt("B3_WEBGPU_TESTREADMODE") & 2)) {   // mode 2: in Execute, just before the frame's CMD_PRESENT
+            lastRead = f;
+            if (f == (uint32_t)readAt)
+                Log("diagnostic: TESTREAD: 25 read-backs from present %u (mode %d)", f, EnvInt("B3_WEBGPU_TESTREADMODE"));
+            sink.resize((size_t)bb->desc.width * bb->desc.height * 4);
+            dummy.store(0);
+            ReadTexture(bb, bb->desc.width, bb->desc.height, sink.data(), &dummy);
+            if (EnvInt("B3_WEBGPU_TESTREADMODE") & 4) {   // mode 4: then 6 animation frames without a game frame,
+                gapLeft = 6;                              // as when the game thread waits for its read-back
+                return true;
+            }
+        }
+    }
+    E.presentedThisTick = false;
+    struct KeepAliveAtEnd {
+        ~KeepAliveAtEnd()
+        {
+            if (!E.presentedThisTick && KeepAlive() && !E.sh->quit.load(std::memory_order_relaxed))
+                KeepAlivePresent();
+        }
+    } keepAliveAtEnd;
     Ring &r = sh->ring;
     for (;;) {
         uint64_t tail = r.tail.load(std::memory_order_relaxed);
@@ -2416,6 +2720,20 @@ void OnDevice(WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView 
             }
     }
     wgpuSurfaceCapabilitiesFreeMembers(caps);
+    {   // one line with every compatibility switch (the Safari / Firefox test pages read it from the page log)
+        WGPUAdapterInfo info = WGPU_ADAPTER_INFO_INIT;
+        char ad[200] = "?";
+        if (wgpuAdapterGetInfo(E.adapter, &info) == WGPUStatus_Success) {
+            snprintf(ad, sizeof ad, "%.*s / %.*s / %.*s", (int)info.vendor.length, info.vendor.data ? info.vendor.data : "",
+                     (int)info.architecture.length, info.architecture.data ? info.architecture.data : "",
+                     (int)info.description.length, info.description.data ? info.description.data : "");
+            wgpuAdapterInfoFreeMembers(info);
+        }
+        Log("compat: BC %s, RGBA %d, NOMIPS %d, SAMPLER %d, NOBGRAVTX %d, UPLOAD %d, KEEPALIVE %d, surface format %s; "
+            "adapter %s", E.hasBC ? "native" : "decoded", Rgba(), NoMips(), SamplerMode(), NoBgraVtx(), UploadMode(),
+            KeepAlive(), E.surfaceFormat == WGPUTextureFormat_BGRA8Unorm ? "bgra8unorm"
+                         : E.surfaceFormat == WGPUTextureFormat_RGBA8Unorm ? "rgba8unorm" : "other", ad);
+    }
     uint32_t w = E.sh->outW.load(), h = E.sh->outH.load();
     ConfigureSurface(w ? w : 640, h ? h : 480);
     CreateResources();

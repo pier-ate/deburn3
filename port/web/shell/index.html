@@ -64,6 +64,22 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
+// Firefox freeze fix (wb7; docs/research/pc-port-web.md "Firefox freeze"): keep every OffscreenCanvas the main thread
+// hands to a worker referenced for the page's life. Emscripten passes the canvas main -> game pthread, and the render
+// thread's pthread_create sends it back through the main thread -> render pthread; the main thread's transferred
+// (neutered) OffscreenCanvas objects are then garbage. In Firefox 161 (Windows and macOS) a main-thread garbage
+// collection of them detaches the canvas element from the worker's WebGPU context: the canvas goes blank or stops
+// updating while the game keeps presenting. ?B3_KEEPOFFSCREEN=0 turns this off (for checking the bug).
+if (params.get('B3_KEEPOFFSCREEN') !== '0') {
+  window.b3KeptOffscreen = [];
+  const pm = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (msg, transfer) {
+    const list = Array.isArray(transfer) ? transfer : (transfer && transfer.transfer) || [];
+    for (const t of list) if (typeof OffscreenCanvas !== 'undefined' && t instanceof OffscreenCanvas) window.b3KeptOffscreen.push(t);
+    return pm.apply(this, arguments);
+  };
+}
+
 var Module = {
   canvas: canvas,                       // the id must be "canvas": handed on to the render thread
   print: logLine,

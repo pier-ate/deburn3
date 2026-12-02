@@ -269,6 +269,11 @@ def main():
     ap.add_argument("--force", action="store_true", help="overwrite an existing deburn3-assets.xiso")
     a = ap.parse_args()
     out = os.path.abspath(a.out)
+    img_out = os.path.join(out, "deburn3-assets.xiso")
+    if a.link and os.path.exists(img_out) and os.path.isfile(a.source) and os.path.samefile(a.source, img_out):
+        # (wb7) --link with the output's own image as the source would delete the image it links to
+        raise SystemExit(f"{a.source} is the image in --out itself: nothing to link (serve that folder as it is, or "
+                         f"give another --out)")
     repo = os.path.normcase(ROOT) + os.sep
     if os.path.normcase(out + os.sep).startswith(repo) and not os.path.normcase(out + os.sep).startswith(
             os.path.normcase(os.path.join(ROOT, "build")) + os.sep):

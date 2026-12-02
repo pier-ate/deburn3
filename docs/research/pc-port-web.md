@@ -859,3 +859,78 @@ puts a test script into `saves/_test/script.txt` for servers without the endpoin
 
 Safari; rumble; the audio latency could drop with a smaller `$B3_WEB_AUDIO_FILL` (not tried: only 2,048 was measured); a gamepad-only user needs one click for sound; Firefox headless on Windows has no adapter
 (use `--visible`); the movies' `0 audio track(s)` (the game's own soundtrack path) was not listened to, only measured.
+
+## Firefox freeze (wb7, 2026-12-03)
+
+**Symptom** (user, Firefox on macOS and Windows): the game shows for a few seconds, then the canvas stops updating (macOS:
+the last picture stays; Windows here: the canvas goes black) while the game keeps running at 60 fps, every present gets
+a surface texture, no WebGPU error. A window resize shows one frame. Sometimes it works after reloads.
+
+**Cause.** A garbage collection on the page's main thread. Emscripten hands the canvas over twice: `transferControlToOffscreen`
+on the main thread -> the game's pthread (PROXY_TO_PTHREAD), then the render thread's `pthread_create` with
+`emscripten_pthread_attr_settransferredcanvases` sends it back through the main thread to the render pthread. The main
+thread is left with transferred (neutered) OffscreenCanvas objects nothing references. When Firefox 161 collects them
+(a full GC: big typed-array allocations, e.g. the in-memory file system growing for a written file; otherwise whenever the
+GC decides, hence "after a few seconds, sometimes not"), the canvas element no longer shows what the render worker's WebGPU
+context presents. Chrome / Edge are not affected.
+
+**Fix** (port/web/shell/index.html, before deburn3.js loads): `Worker.prototype.postMessage` is wrapped on the main thread
+and every OffscreenCanvas in a transfer list is pushed to `window.b3KeptOffscreen` (2 objects for this game), so they
+live as long as the page. No wasm change. `?B3_KEEPOFFSCREEN=0` turns it off (to show the bug).
+
+**Measured** (Firefox 161, Windows, visible window; `tools/webfreeze.py`):
+
+| run | before (no fix / `B3_KEEPOFFSCREEN=0`) | after |
+| --- | --- | --- |
+| race script (`build/porttest/refs/baseline/race/script.txt`, with its `shot` read-backs) | 4/4 + 3/3 + 2/2 froze at 8-9 s (the title shots: 25 PNG files of 3.6 MB into MEMFS) | 4 runs x 200 s: no freeze through menus, the race and the pause menu (2 runs flagged at the pause menu, see below) |
+| race script without `shot` | 2/2 froze at ~31 s (the race loading screen) | (covered by the row above) |
+| main-thread GC stress (`--js-at "5:<allocate 60 x 7.3 MB>"`, title screen) | 2/2 froze, 2/2 with `B3_KEEPOFFSCREEN=0` | 4/4 OK (GC at 5, 12, 20 s) |
+| no script (intro movies, title, attract), 120 s | | 3/3 OK |
+
+The two "froze" flags of the after-row were the race's PAUSED menu (a still picture for > 4 s while the game is paused;
+the same script's other two runs passed through it; a `--keep-going` run confirmed the picture changes again after it).
+
+**How it was found** (each step one Firefox run, 25-60 s; the repro is deterministic, which made bisecting cheap):
+1. `webfreeze.py` with the race script: 100 % freeze at the title's `shot` lines; Chrome (same tool, `--browser chrome`): none.
+2. `B3_WEBGPU_TESTCLEAR=1` (solid colour per second) froze the same way: presentation, not content. `B3_WEBGPU_SKIP=1/2/4/128`
+   (no draws / uploads / clears / colour clears): still froze. So not the game's GPU work.
+3. Read-backs alone (`B3_WEBGPU_TESTREAD`, render-thread side, at a frame boundary or inside a frame; `B3_WEBGPU_TESTGREAD` /
+   `TESTGREADMID`, the game thread waiting for them as the shot does), animation frames without a game frame
+   (`B3_WEBGPU_TESTGAP`), resource lifetime (`B3_WEBGPU_TESTFREE`: no destroy / leak textures / leak buffers), surface
+   reconfigure every frame (`B3_WEBGPU_RECONFIG=1`), Firefox's `dom.webgpu.allow-present-without-readback=false`, a
+   1.5 s main-thread busy loop, an opacity toggle on the canvas every animation frame, keeping the main thread's GPUAdapter:
+   none changed anything.
+4. Writing the shot's 3.6 MB files without the read-back (`B3_WEBGPU_TESTFS`) froze it at the title. Those writes are proxied to
+   the main thread (MEMFS): allocating 60 x 7.3 MB typed arrays on the main thread from the test tool (`--js-at`) froze it as
+   well, small-object garbage did not: a full GC.
+5. Holding every OffscreenCanvas the main thread transfers (game page) fixed it: GC stress 4/4 OK, 2/2 frozen with the
+   switch off. A standalone page (build/web_wb7/site/repro.html: worker + transferred canvas + main-thread allocations;
+   `?drop=1` drops the main thread's OffscreenCanvas reference, `?hops=2` routes the canvas through a second worker and back
+   through the main thread) is not a minimal repro: with one hop it never froze (GC or not, reference kept or not); with
+   two hops its canvas went blank within seconds even without a GC and with the references kept. The game's two-hop
+   hand-over (Emscripten's own messages) does show the GC dependence above, so the fix is measured on the game itself.
+
+**Tools and switches added** (all inert unless set):
+- `tools/webfreeze.py`: N runs of the page in a visible Firefox (or `--browser chrome`), screenshot + `Module._b3_wgpu_frames()`
+  (new export: the render thread's executed presents) every `--interval` s; FROZE = the canvas area pixel-identical for
+  `--stale` s (`--stale-blank` 12 s for a one-colour picture: fades and loading are black) while the counter advances;
+  `--script` (`--drop-shots`), `--query`, `--js-at T:CODE`, `--keep-going`, `--save-every`, `--path` (another page on the
+  site), `--moz-log`, `--extra-pref`, `--fresh`; prints `SUMMARY: N runs, M froze`. In Git Bash set `MSYS_NO_PATHCONV=1`
+  for `--path /x.html`.
+- wgpu_exec.cpp: `B3_WEBGPU_TESTGAP=N`, `B3_WEBGPU_TESTREAD=N` (+ `TESTREADMODE` 1 no map, 2 inside the frame, 4 then a
+  6-frame gap), `B3_WEBGPU_TESTFREE=1|2|4|8`, `B3_WEBGPU_RECONFIG=n`, `B3_WEBGPU_KEEPALIVE=1` (every animation frame presents,
+  re-showing the last picture from a copy when the game has no frame: off by default, it was not the cause); the device
+  start-up logs one `compat:` line (BC, the switches below, surface format, adapter).
+- wgpu_backend.cpp: `B3_WEBGPU_TESTGREAD=N`, `B3_WEBGPU_TESTGREADMID=N`, `B3_WEBGPU_TESTFS=N` (game-thread read-backs / file
+  writes for 25 frames).
+- Format / sampler switches written before the Safari work was dropped (inert unless set; not tried in Safari):
+  `B3_WEBGPU_RGBA=1` (RGBA8 textures with swapped bytes), `B3_WEBGPU_NOMIPS=1`, `B3_WEBGPU_SAMPLER=1|2|4|8`,
+  `B3_WEBGPU_NOBGRAVTX=1` (no `unorm8x4-bgra` vertex format: CPU conversion), `B3_WEBGPU_UPLOAD=1` (staging buffer +
+  copyBufferToTexture). Always on: textures get at most floor(log2(max(w, h))) + 1 levels (a larger count is a WebGPU
+  validation error).
+
+**`game/` after `webbuild --site`.** The link never touches `<site>/game` (checked: several relinks of build/web_wb7/site kept
+game/manifest.json). Two guards now: webbuild remembers game/manifest.json before the link, restores it if it is missing
+afterwards and prints what game/ holds (or the webpack_game command when there is none); `webpack_game.py --link` refuses a
+source that is the output folder's own deburn3-assets.xiso (it used to delete the image it was asked to link to).
+The cause of the empty build/web_main/site/game on 2026-12-02 was not found.
