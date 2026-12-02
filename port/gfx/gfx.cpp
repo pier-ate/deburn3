@@ -223,7 +223,11 @@ bool Init(const InitDesc &descIn)
     if (want && !strcmp(want, "headless")) {
         s_backend = &kHeadlessBackend;
     } else {
+#ifdef B3_WEBGPU
+        s_backend = &kWebGpuBackend;   // the browser build: port/gfx/webgpu (docs/research/pc-port-web.md)
+#else
         s_backend = &kVulkanBackend;
+#endif
         if (want && strcmp(want, "vulkan"))
             fprintf(stderr, "deburn3: B3_GFX=%s is not a backend (vulkan, headless): using vulkan\n", want);
         const PortSettings &st = PortSettingsGet();
@@ -276,6 +280,7 @@ void UploadTexture(Texture t, uint32_t level, uint32_t layer, const void *data, 
         s_backend->uploadTexture(t, level, layer, data, rowBytes);
 }
 Texture BackBuffer() { return s_backend->backBuffer(); }
+ShaderLang ShaderLanguage() { return (ShaderLang)s_backend->shaderLang; }
 Shader CreateShader(ShaderStage stage, const char *hlsl)
 {
     Shader s = s_backend->createShader(stage, hlsl);
@@ -284,7 +289,8 @@ Shader CreateShader(ShaderStage stage, const char *hlsl)
     static int s_log = getenv("B3_SHADERLOG") ? 1 : 0;
     if (s_log) {
         char name[64];
-        snprintf(name, sizeof name, "gfxshader_%u_%s.hlsl", (unsigned)s, stage == STAGE_VERTEX ? "vs" : "ps");
+        snprintf(name, sizeof name, "gfxshader_%u_%s.%s", (unsigned)s, stage == STAGE_VERTEX ? "vs" : "ps",
+                 s_backend->shaderLang == LANG_WGSL ? "wgsl" : "hlsl");
         if (FILE *f = fopen(name, "wb")) {
             fwrite(hlsl, 1, strlen(hlsl), f);
             fclose(f);

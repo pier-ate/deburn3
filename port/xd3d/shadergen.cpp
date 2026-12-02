@@ -26,6 +26,18 @@
 #include <string>
 #include <unordered_map>
 
+// Hands a shader to the backend in the language it compiles (gfx::ShaderLanguage): the HLSL built here, or, for the
+// WebGPU backend, the WGSL of the same key (shadergen_wgsl.cpp; `wgsl` is only called then). The HLSL text, and so
+// the Vulkan shader cache's hash of it, is unchanged.
+template <class WgslFn> static gfx::Shader CreateShaderFor(gfx::ShaderStage stage, const std::string &hlsl, WgslFn wgsl)
+{
+    if (gfx::ShaderLanguage() == gfx::LANG_WGSL) {
+        std::string w = wgsl();
+        return gfx::CreateShader(stage, w.c_str());
+    }
+    return gfx::CreateShader(stage, hlsl.c_str());
+}
+
 namespace {
 
 void Add(std::string &s, const char *fmt, ...)
@@ -251,7 +263,7 @@ gfx::Shader XVertexProgramShader(XVertexShader &vs)
          "}\n";
     if (XWgslDumpEnabled())
         XWgslDump(gfx::STAGE_VERTEX, s, XVertexProgramWgsl(vs));
-    vs.shader = gfx::CreateShader(gfx::STAGE_VERTEX, s.c_str());
+    vs.shader = CreateShaderFor(gfx::STAGE_VERTEX, s, [&]() { return XVertexProgramWgsl(vs); });
     if (!vs.shader) {
         vs.failed = true;
         fprintf(stderr, "deburn3: xd3d: vertex program (%u instructions) did not translate\n", (unsigned)n);
@@ -342,7 +354,7 @@ gfx::Shader XFFVertexShader(const XFFVertexKey &key)
     s += "    return o;\n}\n";
     if (XWgslDumpEnabled())
         XWgslDump(gfx::STAGE_VERTEX, s, XFFVertexWgsl(key));
-    gfx::Shader sh = gfx::CreateShader(gfx::STAGE_VERTEX, s.c_str());
+    gfx::Shader sh = CreateShaderFor(gfx::STAGE_VERTEX, s, [&]() { return XFFVertexWgsl(key); });
     cache[k] = sh;
     return sh;
 }
@@ -474,7 +486,7 @@ gfx::Shader XFFPixelShader(const XFFPixelKey &key)
     s += "    return cur;\n}\n";
     if (XWgslDumpEnabled())
         XWgslDump(gfx::STAGE_PIXEL, s, XFFPixelWgsl(key));
-    gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
+    gfx::Shader sh = CreateShaderFor(gfx::STAGE_PIXEL, s, [&]() { return XFFPixelWgsl(key); });
     if (!sh)
         fprintf(stderr, "deburn3: xd3d: fixed-function pixel shader did not compile\n");
     cache[k] = sh;
@@ -683,7 +695,7 @@ gfx::Shader XCombinerPixelShader(const XCombinerKey &key)
     std::string s = CombinerHlsl(key);
     if (XWgslDumpEnabled())
         XWgslDump(gfx::STAGE_PIXEL, s, XCombinerWgsl(key));
-    gfx::Shader sh = gfx::CreateShader(gfx::STAGE_PIXEL, s.c_str());
+    gfx::Shader sh = CreateShaderFor(gfx::STAGE_PIXEL, s, [&]() { return XCombinerWgsl(key); });
     if (!sh)
         fprintf(stderr, "deburn3: xd3d: register-combiner pixel shader did not compile\n");
     cache[k] = sh;

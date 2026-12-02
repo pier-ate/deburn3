@@ -218,8 +218,14 @@ void UploadTexture(Texture t, uint32_t level, uint32_t layer, const void *data, 
 // The colour target the game draws into as its back buffer (created by Init at the game's resolution).
 Texture BackBuffer();
 
-// HLSL source with an entry point `main`, compiled by the backend (cached); 0 if compilation failed.
-Shader CreateShader(ShaderStage stage, const char *hlsl);
+// Source text with an entry point `main`, compiled by the backend (cached); 0 if compilation failed. The text is in the
+// language the backend asks for with ShaderLanguage(): HLSL (Vulkan, headless) or WGSL (WebGPU). port/xd3d's shader
+// generators (shadergen.cpp) emit the language asked for; the HLSL text and its hash-keyed cache are unchanged.
+// A backend that compiles in another thread or process (WebGPU) may return a handle at once and report a compile
+// error later (on its console), skipping the draws that use the shader.
+Shader CreateShader(ShaderStage stage, const char *source);
+enum ShaderLang : uint8_t { LANG_HLSL, LANG_WGSL };
+ShaderLang ShaderLanguage();
 
 // Render targets: colour (0 = none) and depth/stencil (0 = none). Takes effect for the following draws / clears.
 void SetRenderTarget(Texture color, Texture depth);
@@ -302,8 +308,11 @@ struct Backend {
     bool (*outputSize)(uint32_t *, uint32_t *);                 // optional (0)
     bool (*readOutput)(void *, uint32_t, uint32_t);             // optional (0)
     void (*copyToLayer)(Texture, Texture, uint32_t);            // optional (0)
+    uint8_t shaderLang;                                         // a ShaderLang (0 = HLSL), trailing: older tables stay valid
 };
 extern const Backend kHeadlessBackend;
 extern const Backend kVulkanBackend;
+// The browser backend (port/gfx/webgpu, built only for WebAssembly; gfx.cpp selects it when B3_WEBGPU is defined).
+extern const Backend kWebGpuBackend;
 
 } // namespace gfx

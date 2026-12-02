@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>wgpu_test</title>
+<!-- the standalone test of port/gfx/webgpu (run_test.py serves this with COOP/COEP headers; ?nobc=1 decodes BC on the CPU) -->
+<canvas id="canvas" width="640" height="480" style="background:#000"></canvas>
+<pre id="log"></pre>
+<script>
+const q = new URLSearchParams(location.search);
+function log(t) {
+  document.getElementById('log').textContent += t + '\n';
+  console.log(t);
+  fetch('/log', { method: 'POST', body: t + '\n' }).catch(() => {});   // run_test.py collects the lines
+}
+var Module = {
+  canvas: document.getElementById('canvas'),   // transferred to the render thread by the backend (id must be "canvas")
+  arguments: q.get('nobc') ? ['nobc'] : [],
+  print: log,
+  printErr: log,
+  onAbort: (w) => log('ABORT ' + w),
+};
+window.addEventListener('error', (e) => log('page error: ' + e.message));
+</script>
+<script src="wgpu_test.js"></script>

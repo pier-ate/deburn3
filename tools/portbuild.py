@@ -472,7 +472,8 @@ def port_sources():
     for p in sorted(glob.glob(os.path.join(ROOT, "port", "**", "*.cpp"), recursive=True)):
         rel = os.path.relpath(p, os.path.join(ROOT, "port")).replace("\\", "/")
         # port/lobbyserver/ is a separate program (the lobby server, docs/research/pc-port-online.md), not the exe
-        if not rel.startswith(("src/", "lobbyserver/")):
+        # port/web/ and port/gfx/webgpu/ are the WebAssembly build's (tools/webbuild.py, docs/research/pc-port-web.md)
+        if not rel.startswith(("src/", "lobbyserver/", "web/", "gfx/webgpu/")):
             out.append((p, "port__" + rel[:-4].replace("/", "__")))
     return out
 

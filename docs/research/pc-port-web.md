@@ -8,8 +8,8 @@ browser".
 
 Status (wb2, 2026-12-02): `port/xd3d/shadergen_wgsl.cpp` emits WGSL for all four shader kinds the game generates. The
 72 shaders of the porttest suite (`--full`, 13 scenes) and 6 020 fuzzed ones all pass Dawn's Tint, including a render
-pipeline per shader against the binding contract below. Nothing renders yet: the WebGPU backend (`port/gfx/webgpu`)
-is not written.
+pipeline per shader against the binding contract below. (The WebGPU backend, `port/gfx/webgpu`, is written since: see
+"WebGPU backend" below.)
 
 ### Why a second emitter, not a translator
 
@@ -146,3 +146,119 @@ no game shader does), fixed. Suite: 13 / 13 PASS with the instrumented exe (`deb
 Not verified: numeric equivalence. The structural comparison and the review above stand in for it; the first WebGPU
 frame is the real test (compare against the Vulkan port with `porttest.py`'s scene shots). A cheap next step is a
 compute harness that runs a vertex program's WGSL for a few inputs and compares against the SPIR-V result.
+
+## WebGPU backend
+
+Status (wb3, 2026-12-02): `port/gfx/webgpu/` implements `gfx.h` on WebGPU (`kWebGpuBackend`), compiled for wasm32 with
+Emscripten 7.0.1 + emdawnwebgpu (v20261105). `port/gfx/webgpu/test/run_test.py` builds a standalone test (no game: the
+real `gfx.cpp` + the backend + a hand-written WGSL VS / PS) and runs it in a headless Chrome (desktop GPU): 44 pixel /
+behaviour checks pass, with native BC and with the CPU decode (`--nobc`), and all 72 corpus shaders of "Validation"
+create pipelines in Chrome without a validation error. Not yet run: the game itself (wb1's wasm build does not link the backend yet).
+
+### Why a render thread
+
+A WebGPU canvas is presented when the thread that owns it returns to its event loop, and there is no
+`wgpuSurfacePresent` on the web (emdawnwebgpu aborts; `wgpuInstanceWaitAny` needs Asyncify / JSPI, which the pthread
+build does not use). Adapter / device requests, buffer maps (read-backs, occlusion results) are JavaScript promises that
+also resolve only on that loop. The game thread never returns to its loop, so the backend is split in two:
+
+- **Game thread** (`wgpu_backend.cpp`, the `gfx::Backend` table): every call is serialized into a shared-memory
+  single-producer ring (`wgpu_protocol.h`, 32 MB, `B3_WEBGPU_RING_MB`). Handles (textures, shaders) are allocated here,
+  so calls return at once; a mirror of the texture sizes clips scissors and clears to the target. `Present` queues a
+  present record, then waits until the render thread is at most 2 presents behind (that is the frame pacing: a hidden
+  tab, where `requestAnimationFrame` stops, pauses the game there). Read-backs (`ReadBackBuffer`, `ReadTexture`,
+  `ReadOutput`) wait for the render thread, 10 s at most.
+- **Render thread** (`wgpu_exec.cpp`): a pthread that owns the canvas (transferred to it) and the device. `Tick` runs
+  once per animation frame: it executes every record the game thread has written, up to and including one present, and
+  returns, so the frame's draws, the post chain and the blit into the canvas are one task. Without
+  `requestAnimationFrame` (a worker without it) it falls back to a 16 ms timeout loop.
+
+`gfx::Init` returns false when the render thread reports no WebGPU / adapter / device (after 30 s at most), and gfx.cpp
+falls back to the headless backend as for Vulkan.
+
+### What the page and the build must provide
+
+- **Link / compile**: `--use-port=emdawnwebgpu` (emcc downloads the port into its cache on first use), `-sDEFAULT_TO_CXX`
+  (or `em++`), `-pthread -sPROXY_TO_PTHREAD`, `-sOFFSCREENCANVAS_SUPPORT -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$GL`
+  (Emscripten's canvas transfer lives in its GL library), `-sEXPORTED_FUNCTIONS=...,_b3_wgpu_set_output_size`, enough
+  `-sPTHREAD_POOL_SIZE` for the game's threads + 1 (the render thread is created at `gfx::Init`; with the main thread
+  free under PROXY_TO_PTHREAD it also starts without the pool), a memory size that holds the 32 MB ring. `gfx.cpp` must be
+  compiled with `-DB3_WEBGPU` (it then selects `kWebGpuBackend` instead of `kVulkanBackend`; `port/web/gfx/nogpu.cpp` is no
+  longer needed). Sources: `port/gfx/webgpu/wgpu_backend.cpp`, `wgpu_exec.cpp` (headers beside them). The Windows build
+  must not compile `port/gfx/webgpu/` (nor `port/web/`): `tools/portbuild.py port_sources` now skips both.
+- **Page**: a `<canvas id="canvas">` handed to the module as `Module.canvas` (the id must be `canvas`; the selector is
+  `$B3_WEBGPU_CANVAS`, default `#canvas`). Under PROXY_TO_PTHREAD Emscripten transfers it to the game pthread at start-up
+  (`OFFSCREENCANVASES_TO_PTHREAD` default `#canvas`) and the backend hands it on to the render thread
+  (`emscripten_pthread_attr_settransferredcanvases`); `B3_WEBGPU_NO_TRANSFER=1` if the page transfers it itself. After
+  the transfer the page cannot resize the canvas: it calls `Module._b3_wgpu_set_output_size(w, h)` (pixels = CSS size x
+  devicePixelRatio, any thread, any time, also before `main`); the render thread reconfigures the surface at the next
+  present, and `gfx::OutputSize` reports it (so internal resolution Native / Fill follow the page). The CSS size is the
+  page's.
+- **Cross-origin isolation**: `Cross-Origin-Opener-Policy: same-origin` + `Cross-Origin-Embedder-Policy: require-corp`
+  (SharedArrayBuffer; `test/run_test.py` serves it like that on 127.0.0.1).
+- **Environment** (read with `getenv` before `gfx::Init`, so the page may set them in `Module.preRun` through `ENV` or the
+  game's own setenv): `B3_WEBGPU_RING_MB` (8..256), `B3_WEBGPU_CANVAS`, `B3_WEBGPU_NO_TRANSFER`, `B3_WEBGPU_NOBC=1`
+  (pretend `texture-compression-bc` is absent, to test the decode path).
+
+### Shaders
+
+`ShaderLanguage()` (gfx.h, additive: `Backend::shaderLang`, trailing and zero = HLSL for every older table) is
+`LANG_WGSL` for this backend; `port/xd3d/shadergen.cpp` calls `CreateShaderFor(...)` at its four creation sites, which
+hands `gfx::CreateShader` the WGSL of the same key (`XVertexProgramWgsl`, `XFFVertexWgsl`, `XFFPixelWgsl`,
+`XCombinerWgsl`) instead of the HLSL when the backend asks. The HLSL string is still built and nothing about it changed
+(Windows / Vulkan behaviour, the shader cache and its hashes are untouched). `CreateShader` returns a handle at once
+(deduplicated by a hash of the text); the module is created on the render thread, and a rejected module shows as a
+`webgpu: error` line on the console and skipped draws (the browser invalidates a command buffer that uses an invalid
+pipeline, so that frame is lost once). `port/gfx/webgpu/wgpu_wgsl.h` holds the backend's own WGSL (resolve / FXAA / CAS /
+blit / overlay / rectangle clear), validated with Dawn's Tint like the emitter's (compile + a pipeline per shader and
+target format, in the executor's own layout) and exercised by the Chrome test below.
+
+### How `vk_backend.cpp`'s features map
+
+| Vulkan backend | WebGPU backend |
+| --- | --- |
+| one descriptor set per draw, pool per frame | one bind-group layout + pipeline layout per cube mask (the shader text says which slots are cubes: `var texN: texture_cube`); uniform buffers bound with **dynamic offsets** (bind groups cached by the four texture and sampler ids), full `VSC` 3520 / `PSC` 544 byte blocks each draw |
+| host-visible ring per frame | one 64 MB GPU buffer (vertex + index + uniform); each draw's constants, streams, constant attributes and indices are assembled on the CPU and sent with **one** `writeBuffer`; a ring that fills (or a texture upload to a texture the open encoder uses, a read-back, a present) submits the encoder and starts the ring again |
+| image layouts, `vkCmdBlitImage`, GENERAL | none needed; textures are `CopySrc | CopyDst | TextureBinding (| RenderAttachment)`; render targets and cubes keep their `CopyToLayer` (copy at equal sizes, a filtered full-screen blit otherwise) |
+| `vkCmdClearAttachments` with a rect | no such call: a whole-target clear before the first draw of a pass becomes the pass's `loadOp: clear` (also the new depth buffers: WebGPU zero-fills, the game expects 1), anything else is a full-screen triangle in a scissor whose WGSL writes colour / `frag_depth`, with stencil `replace` |
+| triangle fan topology | index rewrite to a triangle list (uint16, uint32 past 65 535) |
+| strips | the pipeline carries `stripIndexFormat` when indexed (the key includes it) |
+| 16 vertex streams, 16 attributes, unused ones fed from the constant stream (index 15) | the used streams in order + the constant stream, at most 8 buffers (beyond that the extra streams read constants, logged once). Attributes WebGPU cannot fetch are **repacked on the CPU** as float32 appended to the vertex: the sscaled `VF_SHORT1..4` (no WebGPU format), attributes at an offset not a multiple of `min(4, size)`, whose fetch would run past the stride (`SHORT3_NORM` reads 8 bytes), strides not a multiple of 4. A register the vertex shader reads as `u32` (NORMPACKED3, text `@location(i) vi: u32`) is fed `uint32` (VF_UINT1), any other kind reads the constant stream's zero |
+| `D24S8` as D24 or D32S8 | `depth24plus-stencil8`; D16 `depth16unorm`; D32F `depth32float`; depth is never sampled (white fallback as in `DrawImpl`) |
+| colour and depth of different sizes (render area = the smaller) | WebGPU requires equal sizes: a scratch depth buffer of the colour's size is used (contents not kept, logged once) |
+| sampler: wrap / mirror / clamp / border, lod bias, anisotropy | repeat / mirror-repeat / clamp-to-edge / **clamp-to-edge for border** (no border colours), **no lod bias** (samplers have none), anisotropy only when min, mag and mip filters are all linear (WebGPU rule), `lodMaxClamp` 16 or 0.25 as before |
+| blend factors, `CONST_ALPHA` | the constant is one colour: `CONST_ALPHA` factors set the blend constant to `(a, a, a, a)`; min / max blend ops force factors to one (WebGPU rule) |
+| BC1-3 textures | native when the device has `texture-compression-bc` and the level-0 size is a multiple of 4 (the copy covers the physical block size of small mips), else decoded to BGRA8 on upload (`wgpu_bc.h`) |
+| occlusion queries (`vkCmdBeginQuery`, precise) | one 64-entry `occlusionQuerySet` per submit, an index per query begun by its first draw, ended with the pass (as the Vulkan code), resolved + copied + `mapAsync`'d at the submit; results land in shared atomics a frame or two later. **WebGPU occlusion counts are not guaranteed to be sample counts** (Chrome returned 1 for a 400-pixel quad): fine for visible / not visible |
+| post chain (box resolve, FXAA, CAS, overlay) | the same passes in WGSL (`wgpu_wgsl.h`), same two ping-pong images, same glyph quads; `Present` then draws the picture aspect-correct into the surface with a linear blit (black bars from the clear) |
+| swapchain, present modes, vsync | the canvas's surface (`bgra8unorm` / `rgba8unorm`, whatever the browser lists first), always compositor-synchronised: `SetVsync` is a no-op |
+| `RescaleTargets` | targets re-created at the new size under the same handles; colour is carried over with a filtered blit pass (cubes and depth are not) |
+| pipeline cache on disk, prewarm list | none: pipelines are created synchronously on the render thread when first used (a frame hitch each, but not on the game thread). A prewarm list is open work |
+
+### Test
+
+```
+python port/gfx/webgpu/test/run_test.py [--nobc] [--swiftshader] [--browser PATH] [--timeout S]
+```
+
+Builds `wgpu_test.cpp` + `gfx.cpp` (`-DB3_WEBGPU`) + `headless.cpp` + the backend into `build/wb3/web/` (with
+`build/wgsl_corpus` preloaded as `/corpus` when it exists), serves it on 127.0.0.1 with COOP / COEP, opens Chrome (or
+Edge) headless and reads the page's console through POSTs to `/log`. The scenes: clear colour, BGRA texture (point),
+BC1 (four colours), BC3 + alpha blend, a triangle fan, render-to-texture sampled by the next draw, a scissored clear, a
+depth-tested quad pair with an occlusion query, the corpus (46 pixel + 26 vertex shaders each in a draw), then
+FXAA + sharpening + the overlay on `ReadOutput`, then 2x2 supersampling (`SetAntiAlias` -> `RescaleTargets`, picture
+1280 x 960) with the same pixel checks. Ends `wgpu_test: ALL PASS` (exit 0) and treats any `webgpu: error` line as a
+failure. Not covered: widescreen / Fill, `CopyToLayer`, cube textures, mipmaps, a real game's shaders and vertex data.
+
+### Open
+
+- The game is not run on it (wb1's wasm link does not include the backend; the page / shell and the data loading are
+  other batches). The first real frames will show the numeric differences the structural WGSL checks cannot.
+- Pipeline compile hitches (no async creation / prewarm); `wgpuDeviceCreateRenderPipelineAsync` + the seed list idea of
+  the Vulkan prewarm would hide them.
+- Lod bias and border colours are not representable (a bias could be applied in WGSL with `textureSampleBias` from the
+  state in `psc`, if a game shader needs it); `CONST_ALPHA` / `CONST_COLOR` mixed in one blend is approximate.
+- Firefox, Safari and a software adapter were not tried (only desktop Chrome with a GPU); `unorm8x4-bgra` vertex
+  attributes are used as is (a browser without it would need the CPU repack for `VF_BGRA8_UNORM`, one line in
+  `BuildLayout`).
+- Device loss ends drawing (state -1, calls become no-ops); re-creating the device is not done.
