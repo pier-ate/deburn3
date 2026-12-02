@@ -11,11 +11,18 @@
             border-radius: 6px; white-space: pre-wrap; z-index: 2; }
   #status.error { color: #ff9a8a; border: 1px solid #a33; }
   #status.hidden { display: none; }
+  #audiohint { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: rgba(0,0,0,.72);
+               border: 1px solid #888; border-radius: 6px; z-index: 3; cursor: pointer; display: none; }
+  #tools { position: fixed; top: 8px; right: 8px; z-index: 3; opacity: .25; transition: opacity .2s; }
+  #tools:hover, #tools:focus-within { opacity: 1; }
+  #tools button { font: 12px system-ui, sans-serif; margin-left: 4px; }
 </style>
 </head>
 <body>
 <canvas id="canvas" width="1280" height="960"></canvas>
 <div id="status">starting</div>
+<div id="audiohint">Click here (or press a key) to enable sound</div>
+<div id="tools"><button id="btnExport" title="Download saves/ and deburn3.ini as a zip">Export saves</button><button id="btnImport" title="Restore saves from a zip made by Export">Import saves</button><input id="fileImport" type="file" accept=".zip" style="display:none"></div>
 <script>
 // deburn3 browser shell (port/web/shell/index.html; docs/research/pc-port-web.md "Browser shell").
 // Checks what the game needs (cross-origin isolation, WebGPU, the packed disc), then loads deburn3.js, which runs the
@@ -109,6 +116,188 @@ function pollInput() {
 }
 requestAnimationFrame(pollInput);
 
+// ---- sound: the mixer's AudioContext (port/web/shell/webaudio.js) starts suspended; the first user gesture resumes it ----
+const hintEl = document.getElementById('audiohint');
+function audioResume() {
+  const A = window.b3Audio;
+  if (A && A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+}
+window.b3AudioResume = audioResume;
+for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) window.addEventListener(ev, audioResume, true);
+hintEl.addEventListener('click', audioResume);
+setInterval(() => {
+  const A = window.b3Audio;
+  const waiting = A && A.ctx && A.ctx.state !== 'running' && params.get('B3_AUDIO') !== 'null';
+  hintEl.style.display = waiting ? 'block' : 'none';
+  if (waiting && navigator.userActivation && navigator.userActivation.hasBeenActive) audioResume();
+}, 250);
+// window.b3AudioStats(): what the worklet measured (the test, and the console): underruns, ring fill (frames), peak, level
+window.b3AudioStats = function () {
+  const A = window.b3Audio;
+  if (!A || !A.buf) return null;
+  const c = new Int32Array(A.buf, A.ctl, 16), f = new Float64Array(A.buf, A.ctl + 64, 8);
+  const blocks = f[1];
+  return {
+    state: A.ctx.state, sampleRate: A.ctx.sampleRate, baseLatencyMs: A.ctx.baseLatency * 1000,
+    outputLatencyMs: (A.ctx.outputLatency || 0) * 1000, processBlocks: Atomics.load(c, 5), underruns: Atomics.load(c, 2),
+    ringFillAvgFrames: blocks ? f[0] / blocks : 0, ringFillMinFrames: Atomics.load(c, 6), peak: f[2],
+    rms: f[5] ? Math.sqrt(f[4] / f[5]) : 0, nonSilentBlocks: f[3], countedBlocks: blocks,
+  };
+};
+
+// ---- saves: serve.py keeps them on the server; any other static server: the browser's OPFS (browserio.js), with
+// Export / Import as a zip (stored entries; Import also reads deflate) ----
+let serverSaves = false;
+async function opfsRoot() {
+  const d = await navigator.storage.getDirectory();
+  return d.getDirectoryHandle('b3saves', { create: true });
+}
+async function opfsList(dir, prefix, out) {
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'directory') await opfsList(h, prefix + name + '/', out);
+    else out.push([prefix + name, await h.getFile()]);
+  }
+}
+async function prepareStorage() {
+  // ?scripturl=<url>: a test script fetched over HTTP and put into the game's file system as saves/_test/script.txt (the
+  // test tools use it on a server without the saves endpoints; B3_TESTSCRIPT=saves/_test/script.txt runs it)
+  const scriptUrl = params.get('scripturl');
+  if (scriptUrl) {
+    const t = await (await fetch(scriptUrl, { cache: 'no-store' })).arrayBuffer();
+    Module.preRun = Module.preRun || [];
+    Module.preRun.push(() => { Module.FS.mkdirTree('saves/_test'); Module.FS.writeFile('saves/_test/script.txt', new Uint8Array(t)); });
+  }
+  try {
+    const r = await fetch('saves/', { cache: 'no-store' });
+    serverSaves = r.ok && /json/.test(r.headers.get('content-type') || '');
+  } catch (e) {}
+  if (serverSaves || !(navigator.storage && navigator.storage.getDirectory)) {
+    logLine('saves: ' + (serverSaves ? 'on the server' : 'in memory only (no OPFS)'));
+    return;
+  }
+  const files = [];
+  try { await opfsList(await opfsRoot(), '', files); } catch (e) { logLine('saves: OPFS read failed: ' + e); }
+  const loaded = [];
+  for (const [p, f] of files) loaded.push([p, new Uint8Array(await f.arrayBuffer())]);
+  Module.preRun = Module.preRun || [];
+  Module.preRun.push(() => {
+    for (const [p, b] of loaded) {
+      const dir = p.split('/').slice(0, -1).join('/');
+      if (dir) Module.FS.mkdirTree(dir);
+      Module.FS.writeFile(p, b);
+    }
+  });
+  logLine('saves: no server endpoint: the browser\'s storage (OPFS), ' + loaded.length + ' file(s) loaded');
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {   // [[path, Uint8Array]] -> Uint8Array (stored)
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  for (const [p, b] of files) {
+    const name = enc.encode(p), crc = crc32(b);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, b.length, true);
+    h.setUint32(22, b.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, b);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true);
+    c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, b.length, true);
+    c.setUint32(24, b.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + b.length;
+  }
+  let csize = 0;
+  for (const x of central) csize += x.length;
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  const out = new Uint8Array(off + csize + 22);
+  let at = 0;
+  for (const x of [...parts, ...central, new Uint8Array(e.buffer)]) { out.set(x, at); at += x.length; }
+  return out;
+}
+async function readZip(buf) {   // Uint8Array -> [[path, Uint8Array]]
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), dec = new TextDecoder(), out = [];
+  let e = buf.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip file');
+  const n = v.getUint16(e + 10, true);
+  let c = v.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    if (v.getUint32(c, true) !== 0x02014b50) throw new Error('damaged zip directory');
+    const method = v.getUint16(c + 10, true), csz = v.getUint32(c + 20, true), nl = v.getUint16(c + 28, true);
+    const xl = v.getUint16(c + 30, true), cl = v.getUint16(c + 32, true), lo = v.getUint32(c + 42, true);
+    const name = dec.decode(buf.subarray(c + 46, c + 46 + nl));
+    const data0 = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+    let data = buf.subarray(data0, data0 + csz);
+    if (method === 8) {
+      const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      data = new Uint8Array(await new Response(ds).arrayBuffer());
+    } else if (method !== 0) throw new Error('unsupported zip method ' + method);
+    if (!name.endsWith('/')) out.push([name, data]);
+    c += 46 + nl + xl + cl;
+  }
+  return out;
+}
+function gameFiles() {   // the live in-memory file system (the truth, whichever backend stores it)
+  const FS = Module.FS, out = [];
+  if (!FS) throw new Error('the game has not started yet');
+  const walk = (dir) => {
+    for (const n of FS.readdir(dir)) {
+      if (n === '.' || n === '..') continue;
+      const p = dir ? dir + '/' + n : n;
+      if (FS.isDir(FS.stat(p).mode)) walk(p); else out.push([p, FS.readFile(p)]);
+    }
+  };
+  if (FS.analyzePath('saves').exists) walk('saves');
+  if (FS.analyzePath('deburn3.ini').exists) out.push(['deburn3.ini', FS.readFile('deburn3.ini')]);
+  return out;
+}
+function savePathOk(p) {
+  return (p === 'deburn3.ini' || p.startsWith('saves/')) && !p.includes('..') && !p.includes('\\') && !p.startsWith('/') &&
+         !p.startsWith('saves/_test/');
+}
+async function storeFile(p, bytes) {   // the page's own write (before the game reloads): the server, else OPFS
+  if (serverSaves) {
+    const r = await fetch(p, { method: 'PUT', body: bytes });
+    if (!r.ok) throw new Error('PUT ' + p + ' answered ' + r.status);
+    return;
+  }
+  let d = await opfsRoot();
+  const parts = p.split('/');
+  for (const s of parts.slice(0, -1)) d = await d.getDirectoryHandle(s, { create: true });
+  const w = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable();
+  await w.write(bytes); await w.close();
+}
+document.getElementById('btnExport').addEventListener('click', () => {
+  try {
+    const files = gameFiles();
+    const zip = makeZip(files);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+    a.download = 'deburn3-saves.zip';
+    a.click();
+    status('Exported ' + files.length + ' file(s) (' + files.map((f) => f[0]).join(', ') + ')');
+    setTimeout(() => statusEl.classList.add('hidden'), 4000);
+  } catch (e) { status('Export failed: ' + e.message, true); }
+});
+const fileImport = document.getElementById('fileImport');
+document.getElementById('btnImport').addEventListener('click', () => fileImport.click());
+fileImport.addEventListener('change', async () => {
+  try {
+    const f = fileImport.files[0];
+    if (!f) return;
+    const entries = (await readZip(new Uint8Array(await f.arrayBuffer()))).filter(([p]) => savePathOk(p));
+    if (!entries.length) throw new Error('the zip has no saves/ files or deburn3.ini');
+    for (const [p, b] of entries) await storeFile(p, b);
+    status('Imported ' + entries.length + ' file(s); reloading');
+    setTimeout(() => location.reload(), 600);
+  } catch (e) { status('Import failed: ' + e.message, true); }
+});
+window.b3Saves = { makeZip, readZip, gameFiles, storeFile };   // for the scripted test
+
 async function boot() {
   logLine('page: ' + location.origin + ' crossOriginIsolated=' + window.crossOriginIsolated + ' secureContext=' +
           window.isSecureContext + ' webgpu=' + !!navigator.gpu);
@@ -133,6 +322,7 @@ async function boot() {
          'Run:  python tools/webpack_game.py "<your Burnout 3 USA .iso>"   and reload.');
   }
   logLine('manifest ' + JSON.stringify(man));
+  await prepareStorage();
   status('loading the game (' + Math.round((man.imageSize || 0) / 1e6) + ' MB disc image, read on demand)');
   const s = document.createElement('script');
   s.src = 'deburn3.js';

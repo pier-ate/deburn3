@@ -122,6 +122,13 @@ def main():
     ap.add_argument("--script", help="a porttest-style script (port/platform/testscript.cpp): copied to the site's "
                     "saves/_test/script.txt (the game loads saves/ at start-up) and run with B3_TESTSCRIPT")
     ap.add_argument("--keys", default="", help="DevTools key presses: <second>:<Key>[:<hold seconds>],.. (Enter, ArrowDown, KeyZ ..)")
+    ap.add_argument("--audio", action="store_true", help="(wb6) do not mute the script run (no B3_AUDIO=null): the "
+                    "AudioWorklet's output is measured through window.b3AudioStats() (printed every 10 s and at the end)")
+    ap.add_argument("--gesture", action="store_true", help="(wb6) leave out --autoplay-policy=no-user-gesture-required: "
+                    "the AudioContext starts suspended until a --keys press / --click")
+    ap.add_argument("--eval", default="", help="(wb6) <second>:<javascript>;... evaluated in the page, result printed")
+    ap.add_argument("--no-saves", action="store_true", help="(wb6) serve.py --no-saves: a plain static host, saves go to OPFS")
+    ap.add_argument("--profile", default="", help="(wb6) browser profile folder (default build/web/browser_profile_<exe>)")
     a = ap.parse_args()
     browser = a.browser or find_browser()
     if not browser:
@@ -131,23 +138,30 @@ def main():
     logf = os.path.join(a.out, "console.log")
     open(logf, "w").close()
     srv = subprocess.Popen([sys.executable, os.path.join(a.site, "serve.py"), "--root", a.site, "--port", str(a.port),
-                            "--host", a.host, "--log", logf] + (["--https"] if a.https else []),
+                            "--host", a.host, "--log", logf] + (["--https"] if a.https else []) +
+                           (["--no-saves"] if a.no_saves else []),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    profile = os.path.join(ROOT, "build", "web", "browser_profile_" + os.path.splitext(os.path.basename(browser))[0])
+    profile = a.profile or os.path.join(ROOT, "build", "web", "browser_profile_" +
+                                        os.path.splitext(os.path.basename(browser))[0])
     w, h = a.size.split(",")
     flags = ["--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPUDeveloperFeatures",
              "--ignore-gpu-blocklist", "--no-first-run", "--user-data-dir=" + profile, f"--window-size={w},{h}",
-             f"--remote-debugging-port={a.debug_port}", "--remote-allow-origins=*", "--autoplay-policy=no-user-gesture-required"]
+             f"--remote-debugging-port={a.debug_port}", "--remote-allow-origins=*"]
+    if not a.gesture:
+        flags.append("--autoplay-policy=no-user-gesture-required")
     if a.swiftshader:
         flags += ["--use-webgpu-adapter=swiftshader", "--use-angle=swiftshader"]
     query = a.query
     scripted = None
     if a.script:
         import shutil
-        scripted = os.path.join(a.site, "saves", "_test")
+        # (wb6) on a server without the saves endpoints the page fetches the script itself (?scripturl=, index.html)
+        scripted = os.path.join(a.site, "_test" if a.no_saves else "saves/_test")
         os.makedirs(scripted, exist_ok=True)
         shutil.copyfile(a.script, os.path.join(scripted, "script.txt"))
-        query += ("&" if query else "") + "B3_TESTSCRIPT=saves/_test/script.txt&B3_AUDIO=null"
+        query += ("&" if query else "") + "B3_TESTSCRIPT=saves/_test/script.txt" + ("" if a.audio else "&B3_AUDIO=null")
+        if a.no_saves:
+            query += "&scripturl=_test/script.txt"
         if "B3_CLASSIC_MENU" not in query:
             query += "&B3_CLASSIC_MENU=0"
     url = f"{'https' if a.https else 'http'}://{a.host}:{a.port}/?log=1" + ("&" + query if query else "")
@@ -163,6 +177,8 @@ def main():
             f = k.split(":")
             keys.append((float(f[0]), f[1], float(f[2]) if len(f) > 2 else 0.15))
     keys.sort()
+    evals = sorted((float(e.split(":", 1)[0]), e.split(":", 1)[1]) for e in a.eval.split(";;") if e.strip())
+    next_stats = 10
     taken, ws, result = [], None, 1
     marks = {}
     try:
@@ -197,6 +213,22 @@ def main():
                 time.sleep(hold)
                 ws.call("Input.dispatchKeyEvent", dict(p, type="keyUp"))
                 print(f"[{time.time() - t0:5.1f}s] key {code}")
+            while evals and time.time() - t0 >= evals[0][0] and ws:
+                _t, js = evals.pop(0)
+                try:
+                    r = ws.call("Runtime.evaluate", {"expression": js, "returnByValue": True, "awaitPromise": True})
+                    v = r.get("result", {}).get("result", {})
+                    print(f"[{time.time() - t0:5.1f}s] eval {js[:60]!r} -> {v.get('value', v)}")
+                except Exception as e:
+                    print("eval failed:", e)
+            if a.audio and time.time() - t0 >= next_stats and ws:
+                next_stats += 10
+                try:
+                    r = ws.call("Runtime.evaluate", {"expression": "JSON.stringify(window.b3AudioStats && b3AudioStats())",
+                                                     "returnByValue": True})
+                    print(f"[{time.time() - t0:5.1f}s] audio {r.get('result', {}).get('result', {}).get('value')}")
+                except Exception as e:
+                    print("audio stats failed:", e)
             while shots and time.time() - t0 >= shots[0] and ws:
                 s = shots.pop(0)
                 try:
@@ -213,7 +245,7 @@ def main():
             if br.poll() is not None:
                 print("browser exited")
                 break
-            if not shots and not keys:
+            if not shots and not keys and not evals:
                 break
         text = open(logf, errors="replace").read()
         print("---- console (last 60 lines) ----")

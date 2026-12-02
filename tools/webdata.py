@@ -324,6 +324,7 @@ LINK_FLAGS = [
     "--pre-js", os.path.join(ROOT, "port", "web", "shell", "node_env.js"),
     # the browser's file layer (port/web/platform/browserfs.cpp: synchronous HTTP, saves; inert under Node)
     "--js-library", os.path.join(ROOT, "port", "web", "shell", "browserio.js"),
+    "--js-library", os.path.join(ROOT, "port", "web", "shell", "webaudio.js"),
     "-Wl,--wrap=fopen", "-Wl,--wrap=fclose",
 ]
 
@@ -340,7 +341,7 @@ BROWSER_REPLACE = {
 BROWSER_DROP_FLAGS = {"-sNODERAWFS=1"}
 BROWSER_FLAGS = ["--use-port=emdawnwebgpu", "-sOFFSCREENCANVAS_SUPPORT=1", "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$GL",
                  "-sEXPORTED_FUNCTIONS=_main,_b3_wgpu_set_output_size,_b3_web_pad",
-                 "-sEXPORTED_RUNTIME_METHODS=ENV"]
+                 "-sEXPORTED_RUNTIME_METHODS=ENV,FS"]
 
 
 def link_flags():
@@ -522,7 +523,7 @@ def link(objs, jobs):
         for n, (flags, defined, size) in info["data"].items():
             if not defined:
                 data_refs.add(n)
-    out_js = os.path.join(webbuild.WEB, "site", "deburn3.js") if BROWSER else os.path.join(webbuild.WEB, "deburn3.js")
+    out_js = os.path.join(webbuild.SITE, "deburn3.js") if BROWSER else os.path.join(webbuild.WEB, "deburn3.js")
     link_log = os.path.join(webbuild.WEB, "link_browser.log" if BROWSER else "link.log")
     # the Xbox range must be the first data segment: its object goes first
     ok, text = emlink([gen_objs[0]] + objs + gen_objs[1:], out_js, link_log)

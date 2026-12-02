@@ -42,6 +42,9 @@ if os.environ.get("B3_WEB_OUT"):
 OBJ = os.path.join(WEB, "obj")
 XSRC = os.path.join(WEB, "xsrc")
 GEN = os.path.join(WEB, "gen")
+# (wb6) the folder the --browser link writes the page to (deburn3.js / .wasm, index.html, serve.py): --site DIR or
+# $B3_WEB_SITE, default <WEB>/site. A user's running server on build/web/site is never touched by a link elsewhere.
+SITE = os.path.abspath(os.environ["B3_WEB_SITE"]) if os.environ.get("B3_WEB_SITE") else os.path.join(WEB, "site")
 EMSDK = os.environ.get("B3_EMSDK", "D:/Tools/emsdk")
 
 # port/ sources the web build leaves out (relative to port/), with the reason; web replacements live in port/web/
@@ -69,7 +72,21 @@ WEB_SUBST = {
         ("            const CVec4 *pp = &PartMatrix(3).row[3];",
          "            CMatrix pm_ = PartMatrix(3); const CVec4 *pp = &pm_.row[3];"),
         ("            const CVec4 *pp = &PartMatrix(2).row[3];",
-         "            CMatrix pm_ = PartMatrix(2); const CVec4 *pp = &pm_.row[3];")],
+         "            CMatrix pm_ = PartMatrix(2); const CVec4 *pp = &pm_.row[3];"),
+        # (wb4) PF_ROWS keeps a pointer to the rows of Func_129640's returned temporary past the end of its
+        # full-expression and copies from it afterwards (src bug: -Wdangling, tools/webscan.py --warn). MSVC leaves
+        # the temporary's stack slot alone; clang reused it, so the debris parts' hinge rotations came out as the
+        # identity (race state from 11.5 s). The source is copied out inside its own full-expression, before the
+        # destination is formed (as before)
+        ("g_k3A7950);\n#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
+         "g_k3A7950);\n#define PF_ROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
+         "CVec4 *d_ = (CVec4 *)(dst);"),
+        ("#define PF_VROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
+         "#define PF_VROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
+         "CVec4 *d_ = (CVec4 *)(dst);"),
+        ("#ifndef PF_ROWS\n#define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);",
+         "#ifndef PF_ROWS\n#define PF_ROWS(dst, src) { CVec4 t_[4]; memcpy(t_, (const void *)(src), 64); const CVec4 *s_ = t_; "
+         "CVec4 *d_ = (CVec4 *)(dst);")],
     # the contiguous-memory aliases (port/web/include/port/contiguous.h): a physical address is the linear address
     "src/render/graphicsmgr.cpp": [("    tile.pMemory = (void *)(surface->Data | 0x80000000);",
                                     "    tile.pMemory = (void *)(surface->Data);")],
@@ -84,6 +101,27 @@ WEB_SUBST = {
         ("    const int *args = reinterpret_cast<const int *>(&out + 1);",
          "    int args_[16]; { va_list ap_; va_start(ap_, out); for (int k_ = 0; k_ < 16; k_++) args_[k_] = "
          "va_arg(ap_, int); va_end(ap_); } const int *args = args_;")],
+    # (wb4) a negative float converted to unsigned char (undefined in C): x86 truncates to 32 bits and keeps the low
+    # byte (pedal 1.0 * -31 -> 225, `analog -= 225` adds 31); clang for WebAssembly gave 0, so every snapshot-packed
+    # throttle read back 0 (the race diverged at step 272). The int conversion first is what VS 2022 x86 does.
+    "src/vehicle/vehicle_013.cpp": [
+        ("    out->analog -= (unsigned char)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
+         "    out->buttons += buttons & 0x1F;\n}",
+         "    out->analog -= (unsigned char)(int)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
+         "    out->buttons += buttons & 0x1F;\n}"),
+        ("    out->analog -= (unsigned char)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
+         "    out->buttons += buttons & 0x1F;\n    out->value",
+         "    out->analog -= (unsigned char)(int)(pedal * -31.0f);\n    out->buttons = extra << 5;\n"
+         "    out->buttons += buttons & 0x1F;\n    out->value")],
+    # (wb4) FeTextRectsA copies the previous strip end, slot n - 1, also when no glyph was laid out yet (n == 0: the text
+    # starts with an invisible glyph, burning_lap's caption): x86 reads the 8 bytes before g_2dCorners / g_2dUVs (the
+    # neighbouring globals, at the same Xbox addresses here). The unsigned n - 1 made a 0xFFFFFFF8 address operand,
+    # which WebAssembly traps on (out of bounds) instead of wrapping; the address computed as an integer (wrapping,
+    # nothing folded into the load's offset) reads base - 8 as x86 does
+    "src/cg1/render2d/render2d_005.cpp": [
+        ("        g_2dCorners[n] = g_2dCorners[n - 1];\n        g_2dUVs[n] = g_2dUVs[n - 1];",
+         "        g_2dCorners[n] = *(CVec2 *)((size_t)&g_2dCorners[n] - 8);\n"
+         "        g_2dUVs[n] = *(CVec2 *)((size_t)&g_2dUVs[n] - 8);")],
     # a string literal passed as `void *` (MSVC converts it; clang only to char *)
     "src/eaonline/buddyclient.cpp": [
         ('BuddyXboxGetName(pClient->pXbox, pClient->iTitleId, "", 0x64, pClient->aXboxName);',
@@ -150,7 +188,39 @@ def web_subst(text, rel):
                 raise RuntimeError(f"webbuild: {rel}: layout fix found {n} times (src changed?): {decl[:80]!r}")
             lead = decl[:len(decl) - len(decl.lstrip())]
             text = text.replace(decl, f"{lead}alignas({align}) {decl.lstrip()}")
+    fixes = f2u_fixes().get(rel) if F2U_FIXES else None
+    if fixes:
+        lines = text.split("\n")
+        # right to left within a line, so earlier columns stay valid
+        for fx in sorted(fixes, key=lambda x: (x["line"], -x["col"])):
+            k, c0 = fx["line"] - 1, fx["col"] - 1
+            ln = lines[k] if 0 <= k < len(lines) else ""
+            if ln[c0:c0 + len(fx["expr"])] != fx["expr"]:
+                _F2U_STALE.append(f"{rel}:{fx['line']}")
+                continue
+            lines[k] = ln[:c0] + f"({fx['cast']})({fx['expr']})" + ln[c0 + len(fx["expr"]):]
+        text = "\n".join(lines)
     return text
+
+
+# (wb4) float -> unsigned integer conversions (port/web/f2u_fixes.json, written by tools/webscan.py --write-fixes):
+# C leaves a negative or too large value undefined; VS 2022 x86 converts narrow types through a 32-bit signed int
+# (-31.0f -> (unsigned char)225) and unsigned int through a 64-bit one, clang for WebAssembly saturates to 0. Each
+# site's operand gets the native build's intermediate cast: `(unsigned char)(x)` -> `(unsigned char)(int)(x)`. A site
+# whose text moved is skipped and listed (re-run the scan). Signed conversions need no fix: -mno-nontrapping-fptoint
+# gives x86's 0x80000000 for out-of-range values and NaN (COMMON below).
+F2U_FIXES = True
+_F2U = None
+_F2U_STALE = []
+
+
+def f2u_fixes():
+    global _F2U
+    if _F2U is None:
+        p = os.path.join(ROOT, "port", "web", "f2u_fixes.json")
+        _F2U = {k: v for k, v in json.load(open(p, encoding="utf-8")).items() if not k.startswith("_")} \
+            if os.path.exists(p) else {}
+    return _F2U
 
 
 _TRANSFORMS = False
@@ -167,7 +237,8 @@ def install_transforms():
     noasm = portnoasm.noasm_text
     portnoasm.noasm_text = lambda text, rel: web_subst(noasm(text, rel), rel)
     want = {r for r in WEB_SUBST if r.startswith("include/")} | {f for f, _, _ in WEB_LAYOUT
-                                                                  if f.startswith("include/")}
+                                                                  if f.startswith("include/")} | \
+        {r for r in f2u_fixes() if r.startswith("include/")}
     keep = set()
     for rel in sorted(want):
         p = os.path.join(ROOT, rel)
@@ -240,6 +311,14 @@ COMMON = ["-pthread", "-msimd128", "-D__SSE__=1", "-D__SSE2__=1","-fms-extension
           # a value-returning function whose end can be reached (decompiled switch fall-throughs, CNetSession::
           # Func_FC5D0) returns whatever is in EAX on x86; clang would compile the path to a trap
           "-fno-strict-return",
+          # (wb4) a bool byte is true when it is not zero, as MSVC tests it (`test al,al`): the decompiled structs
+          # declare flag bytes as bool that hold other values (UBSan: corona.cpp 16, audio_015 2..7); clang would
+          # test bit 0 only or assume 0 / 1
+          "-fno-strict-bool=nonzero",
+          # (wb4) float -> int out of range or NaN: x86's cvttss2si gives 0x80000000; the saturating trunc_sat
+          # instructions give INT_MAX / 0 (ai_014's NaN headings). Without nontrapping-fptoint LLVM lowers fptosi
+          # to a range check that yields INT_MIN, x86's value (float -> unsigned: port/web/f2u_fixes.json)
+          "-mno-nontrapping-fptoint",
           "-w", "-Wno-error", "-Wno-c++11-narrowing", "-Wno-error=address-of-temporary", "-ferror-limit=100", "-fno-exceptions", "-fno-rtti",
           "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-D_CRT_SECURE_NO_WARNINGS", "-D_CRT_NONSTDC_NO_DEPRECATE"]
 # -fapple-kext: every virtual call goes through the vtable, never devirtualized. clang turns `m_sub.Slot0()` on a member
@@ -422,7 +501,8 @@ def webgpu_flags():
 def publish_site():
     """--browser --link: the page and the server beside deburn3.js / .wasm in build/web/site/ (our files only: no game
     bytes; game/ is written by tools/webpack_game.py)."""
-    site = os.path.join(WEB, "site")
+    site = SITE
+    os.makedirs(site, exist_ok=True)
     for f in ("index.html", "serve.py"):
         shutil.copyfile(os.path.join(ROOT, "port", "web", "shell", f), os.path.join(site, f))
     print(f"site: {site} (python serve.py there, or `python build/web/site/serve.py`)")
@@ -544,7 +624,7 @@ def main():
     jobs, do_link, force = 10, False, False
     filters = []
     i = 0
-    global OPT, WEBGPU, BROWSER
+    global OPT, WEBGPU, BROWSER, SITE
     while i < len(args):
         a = args[i]
         if a == "--jobs":
@@ -559,6 +639,8 @@ def main():
             WEBGPU = True; i += 1
         elif a == "--browser":
             BROWSER = WEBGPU = True; i += 1
+        elif a == "--site":
+            SITE = os.path.abspath(args[i + 1]); i += 2
         else:
             filters.append(a); i += 1
     for d in (OBJ, XSRC, GEN, os.path.join(ROOT, "build", "reports")):
@@ -581,6 +663,9 @@ def main():
         items += [(p, n, e, True) for p, n, e in port_units() + data_units() if any(f in p.replace("\\", "/")
                                                                                      for f in filters)]
     res = compile_all(items, jobs, force, "web compile")
+    if _F2U_STALE:
+        print(f"f2u fixes whose text moved (re-run python tools/webscan.py --write-fixes): {len(_F2U_STALE)}: "
+              + ", ".join(sorted(set(_F2U_STALE))[:10]))
     write_report(res, os.path.join(ROOT, "build", "reports", "webbuild.tsv"))
     bad = [r for r in res if r[1] != "ok"]
     for name, st, errs, _ in bad[:40]:

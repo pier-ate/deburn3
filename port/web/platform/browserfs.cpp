@@ -10,6 +10,9 @@
 //   system; when the game closes a file it wrote (CloseHandle, fclose, a rename onto it) the whole file is PUT back,
 //   when it deletes one a DELETE is sent. Another static server (no endpoints) leaves the files in memory only (OPFS
 //   persistence is open work).
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE   // fopencookie
+#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -24,6 +27,8 @@
 #include <mutex>
 #include <string>
 #include <vector>
+
+#include <port/disc.h>
 
 extern "C" {
 int b3_is_browser(void);
@@ -311,7 +316,8 @@ void BrowserSaveChanged(const char *path)
     (void)f;
     int rc = b3_http_put(s.c_str(), buf.data(), (int)buf.size());
     fprintf(stderr, "deburn3: saves: %s (%u bytes) %s\n", s.c_str(), (unsigned)buf.size(),
-            rc == 200 ? "stored on the server" : "NOT stored (no server endpoint)");
+            rc == 200 ? "stored on the server"
+                      : rc == 204 ? "stored in the browser (OPFS)" : "NOT stored (no server endpoint, no OPFS)");
 }
 
 void BrowserSaveDeleted(const char *path)
@@ -328,8 +334,31 @@ extern "C" {
 FILE *__real_fopen(const char *path, const char *mode);
 int __real_fclose(FILE *f);
 
+// A disc file for a reader that wants a FILE* (the XMV decoder, port/platform/xmv.cpp): the path "\x01" "b3disc:<xbox
+// path>" opens a stream whose reads and seeks are the disc reader's (port/platform/disc.cpp PortVf*, over the block
+// cache), instead of the copy under cache/disc the native build makes.
+static ssize_t DiscRead(void *c, char *buf, size_t n) { return (ssize_t)PortVfread(buf, 1, n, c); }
+static int DiscSeek(void *c, off64_t *off, int whence)
+{
+    if (PortVfseek(c, (long)*off, whence))
+        return -1;
+    *off = PortVftell(c);
+    return 0;
+}
+static int DiscClose(void *c) { return PortVfclose(c); }
+
 FILE *__wrap_fopen(const char *path, const char *mode)
 {
+    if (path && path[0] == '\x01' && !strncmp(path + 1, "b3disc:", 7)) {
+        void *v = PortVfopen(path + 8, "rb");
+        if (!v)
+            return NULL;
+        cookie_io_functions_t io = {DiscRead, NULL, DiscSeek, DiscClose};
+        FILE *f = fopencookie(v, "rb", io);
+        if (!f)
+            PortVfclose(v);
+        return f;
+    }
     FILE *f = __real_fopen(path, mode);
     if (f && mode && strpbrk(mode, "wa+") && Browser() && IsSavePath(Norm(path))) {
         std::lock_guard<std::mutex> l(g_openMx);

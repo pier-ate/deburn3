@@ -31,7 +31,10 @@
 #include <port/testscript.h>
 #include <port/window.h>
 
-#if defined(_MSC_VER) || defined(__EMSCRIPTEN__)   // (web build: port/web/include/delayimp.h, no decoder yet)
+#ifdef __EMSCRIPTEN__
+#include <port/disc.h>   // PortDiscIsImage
+#endif
+#if defined(_MSC_VER) || defined(__EMSCRIPTEN__)   // (web build: port/web/include/delayimp.h: the decoder is linked in)
 #include <delayimp.h>   // __HrLoadAllImportsForDll: a missing b3xmv.dll leaves the movies black instead of faulting
 #endif
 
@@ -208,8 +211,18 @@ extern "C" HRESULT __stdcall XMVDecoder_CreateDecoderForFile(DWORD flags, LPCSTR
     PortTestScriptFileOpened(file);   // `file:` conditions / B3_EVENTS=2 (port/platform/testscript.cpp; porttest movies)
     char path[MAX_PATH];
     const char *off = getenv("B3_XMV");
-    if (file && !(off && *off == '0') && LoadDecoder())
-        d->dec = b3xmv_open(PortMapPath(file, path));
+    if (file && !(off && *off == '0') && LoadDecoder()) {
+        const char *p = PortMapPath(file, path);
+#ifdef __EMSCRIPTEN__
+        // the web build reads the movie from the disc image through a stream backed by the disc reader
+        // (port/web/platform/browserfs.cpp __wrap_fopen), not from a copy of it in the cache folder
+        if (PortDiscIsImage()) {
+            snprintf(path, MAX_PATH, "\x01" "b3disc:%s", file);
+            p = path;
+        }
+#endif
+        d->dec = b3xmv_open(p);
+    }
     if (d->dec) {
         b3xmv_info(d->dec, &d->info);
         d->frame = (unsigned char *)calloc((size_t)d->info.width * d->info.height, 4);

@@ -1,0 +1,610 @@
+{
+ "_generated": "tools/webscan.py --write-fixes: float -> unsigned conversions, applied by tools/webbuild.py",
+ "include/core/maths.h": [
+  {
+   "cast": "long long",
+   "col": 714,
+   "expr": "r",
+   "line": 120,
+   "type": "unsigned int"
+  }
+ ],
+ "src/ai/ai_014.cpp": [
+  {
+   "cast": "int",
+   "col": 42,
+   "expr": "(c255 * 0.125f)",
+   "line": 433,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 38,
+   "expr": "s",
+   "line": 939,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 38,
+   "expr": "(bytes * 0.125f)",
+   "line": 970,
+   "type": "unsigned char"
+  }
+ ],
+ "src/ai/ai_016.cpp": [
+  {
+   "cast": "long long",
+   "col": 50,
+   "expr": "t",
+   "line": 467,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "int",
+   "col": 37,
+   "expr": "(g_aiTuning.m_cornerExtraSegmentsDrifting * t)",
+   "line": 1696,
+   "type": "unsigned short"
+  },
+  {
+   "cast": "int",
+   "col": 37,
+   "expr": "(g_aiTuning.m_cornerExtraSegments * t)",
+   "line": 1700,
+   "type": "unsigned short"
+  },
+  {
+   "cast": "long long",
+   "col": 50,
+   "expr": "t",
+   "line": 2386,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 54,
+   "expr": "a",
+   "line": 2414,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 54,
+   "expr": "b",
+   "line": 2432,
+   "type": "unsigned int"
+  }
+ ],
+ "src/audio/C_vt_003AD174.cpp": [
+  {
+   "cast": "int",
+   "col": 34,
+   "expr": "(volume * 255.0f)",
+   "line": 37,
+   "type": "unsigned char"
+  }
+ ],
+ "src/audio/audio_003.cpp": [
+  {
+   "cast": "long long",
+   "col": 26,
+   "expr": "(1.0f - level) * cfg->m_offsetRange",
+   "line": 106,
+   "type": "unsigned int"
+  }
+ ],
+ "src/audio/vehicleaudio.cpp": [
+  {
+   "cast": "long long",
+   "col": 80,
+   "expr": "((8.0f / fmt.m_bits) * (float)fmt.m_size)",
+   "line": 363,
+   "type": "unsigned int"
+  }
+ ],
+ "src/cg1/audio/audioengine.cpp": [
+  {
+   "cast": "long long",
+   "col": 52,
+   "expr": "(f * 255.0f)",
+   "line": 1321,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 52,
+   "expr": "(f * 255.0f)",
+   "line": 1351,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 53,
+   "expr": "(out * 255.0f)",
+   "line": 1493,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 53,
+   "expr": "(f * 255.0f)",
+   "line": 1557,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 60,
+   "expr": "(f * 255.0f)",
+   "line": 1572,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 45,
+   "expr": "((float)fmt.m_size * (8.0f / fmt.m_bits))",
+   "line": 2434,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 44,
+   "expr": "((float)fmt.m_size * (8.0f / fmt.m_bits))",
+   "line": 2575,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 49,
+   "expr": "(c * 255.0f)",
+   "line": 2777,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 45,
+   "expr": "((float)fmt.m_size * (8.0f / fmt.m_bits))",
+   "line": 2816,
+   "type": "unsigned int"
+  }
+ ],
+ "src/cg1/input/pad.cpp": [
+  {
+   "cast": "int",
+   "col": 51,
+   "expr": "(speed * 65535.0f)",
+   "line": 35,
+   "type": "unsigned short"
+  },
+  {
+   "cast": "int",
+   "col": 52,
+   "expr": "(speed * 65535.0f)",
+   "line": 45,
+   "type": "unsigned short"
+  }
+ ],
+ "src/cg1/render2d/render2d_006.cpp": [
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s0.x",
+   "line": 211,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s0.y",
+   "line": 212,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s0.z",
+   "line": 213,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s0.w",
+   "line": 214,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s1.x",
+   "line": 215,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s1.y",
+   "line": 216,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s1.z",
+   "line": 217,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "s1.w",
+   "line": 218,
+   "type": "unsigned int"
+  }
+ ],
+ "src/frontend/online/C_vt_003ABFA4.cpp": [
+  {
+   "cast": "int",
+   "col": 48,
+   "expr": "ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f))",
+   "line": 241,
+   "type": "unsigned short"
+  }
+ ],
+ "src/frontend/render/fe3d.cpp": [
+  {
+   "cast": "int",
+   "col": 30,
+   "expr": "(p * g_k3A69D0)",
+   "line": 37,
+   "type": "unsigned short"
+  },
+  {
+   "cast": "int",
+   "col": 30,
+   "expr": "(y * g_k3A69D0)",
+   "line": 38,
+   "type": "unsigned short"
+  },
+  {
+   "cast": "int",
+   "col": 30,
+   "expr": "(x * g_k3A69D0)",
+   "line": 44,
+   "type": "unsigned short"
+  },
+  {
+   "cast": "int",
+   "col": 30,
+   "expr": "(y * g_k3A69D0)",
+   "line": 45,
+   "type": "unsigned short"
+  }
+ ],
+ "src/frontend/render/render_004.cpp": [
+  {
+   "cast": "int",
+   "col": 35,
+   "expr": "b.x",
+   "line": 143,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 35,
+   "expr": "b.y",
+   "line": 144,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 35,
+   "expr": "b.z",
+   "line": 145,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "b.x",
+   "line": 147,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "b.y",
+   "line": 148,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "b.z",
+   "line": 149,
+   "type": "unsigned char"
+  }
+ ],
+ "src/frontend/widgets/C_vt_003AB478.cpp": [
+  {
+   "cast": "int",
+   "col": 67,
+   "expr": "(inv * 255.0f + 0.5f)",
+   "line": 408,
+   "type": "unsigned char"
+  }
+ ],
+ "src/frontend/widgets/C_vt_003AB530.cpp": [
+  {
+   "cast": "int",
+   "col": 34,
+   "expr": "(stripAlpha * 255.0f)",
+   "line": 507,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 34,
+   "expr": "(bb * 255.0f)",
+   "line": 624,
+   "type": "unsigned char"
+  }
+ ],
+ "src/frontend/widgets/C_vt_003AB538.cpp": [
+  {
+   "cast": "long long",
+   "col": 34,
+   "expr": "rec->playTime",
+   "line": 1003,
+   "type": "unsigned int"
+  }
+ ],
+ "src/frontend/widgets/widgets_001.cpp": [
+  {
+   "cast": "int",
+   "col": 37,
+   "expr": "(centreCol->x * 255.0f)",
+   "line": 14,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 37,
+   "expr": "(centreCol->y * 255.0f)",
+   "line": 15,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 37,
+   "expr": "(centreCol->z * 255.0f)",
+   "line": 16,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 37,
+   "expr": "(centreCol->w * 255.0f)",
+   "line": 17,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "(outerCol->x * 255.0f)",
+   "line": 18,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "(outerCol->y * 255.0f)",
+   "line": 19,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "(outerCol->z * 255.0f)",
+   "line": 20,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 36,
+   "expr": "(outerCol->w * 255.0f)",
+   "line": 21,
+   "type": "unsigned char"
+  }
+ ],
+ "src/hud/hud_004.cpp": [
+  {
+   "cast": "long long",
+   "col": 39,
+   "expr": "((value - (float)whole) * 10.0f)",
+   "line": 118,
+   "type": "unsigned int"
+  }
+ ],
+ "src/hud/hud_013.cpp": [
+  {
+   "cast": "long long",
+   "col": 46,
+   "expr": "((value - (float)whole) * 10.0f)",
+   "line": 342,
+   "type": "unsigned int"
+  }
+ ],
+ "src/net/C_vt_003AC6E8.cpp": [
+  {
+   "cast": "int",
+   "col": 27,
+   "expr": "((MinF(g_k39BF24, MaxF(-3.14159274f, ang)) + g_k39BF24) * g_netAngleToByte)",
+   "line": 2368,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "long long",
+   "col": 66,
+   "expr": "(frac * -256.0f)",
+   "line": 2430,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 38,
+   "expr": "(frac * 65536.0f)",
+   "line": 2443,
+   "type": "unsigned int"
+  }
+ ],
+ "src/physics/corona.cpp": [
+  {
+   "cast": "long long",
+   "col": 39,
+   "expr": "(v + 0.5f)",
+   "line": 184,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "int",
+   "col": 45,
+   "expr": "(frac * 255.99f)",
+   "line": 2170,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 48,
+   "expr": "(frac * 255.99f)",
+   "line": 2290,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 31,
+   "expr": "(frac * 255.99f)",
+   "line": 2369,
+   "type": "unsigned char"
+  }
+ ],
+ "src/render/render_006.cpp": [
+  {
+   "cast": "long long",
+   "col": 36,
+   "expr": "col.x",
+   "line": 354,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 36,
+   "expr": "col.y",
+   "line": 355,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 36,
+   "expr": "col.z",
+   "line": 356,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 32,
+   "expr": "(g_flareFade * 255.0f)",
+   "line": 357,
+   "type": "unsigned int"
+  }
+ ],
+ "src/render/render_016.cpp": [
+  {
+   "cast": "long long",
+   "col": 42,
+   "expr": "((1.0f - ratio) * 255.0f)",
+   "line": 92,
+   "type": "unsigned int"
+  }
+ ],
+ "src/traffic/traffic_004.cpp": [
+  {
+   "cast": "int",
+   "col": 83,
+   "expr": "m_linkDist",
+   "line": 97,
+   "type": "unsigned short"
+  }
+ ],
+ "src/vehicle/playercarrumble.cpp": [
+  {
+   "cast": "long long",
+   "col": 30,
+   "expr": "(v.w * 1023.0f)",
+   "line": 90,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "int",
+   "col": 40,
+   "expr": "(c->m_1414 * 31.0f)",
+   "line": 2208,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 40,
+   "expr": "(c->m_1404 * 7.0f)",
+   "line": 2212,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "long long",
+   "col": 28,
+   "expr": "(g_worldTime * 300.0f)",
+   "line": 2496,
+   "type": "unsigned int"
+  }
+ ],
+ "src/vehicle/vehicle_013.cpp": [
+  {
+   "cast": "int",
+   "col": 34,
+   "expr": "(shift * 7.0f)",
+   "line": 15,
+   "type": "unsigned char"
+  },
+  {
+   "cast": "int",
+   "col": 34,
+   "expr": "(shift * 7.0f)",
+   "line": 25,
+   "type": "unsigned char"
+  }
+ ],
+ "src/world/trafficmodels.cpp": [
+  {
+   "cast": "long long",
+   "col": 31,
+   "expr": "m_30",
+   "line": 2123,
+   "type": "unsigned int"
+  },
+  {
+   "cast": "long long",
+   "col": 60,
+   "expr": "car->pathParam",
+   "line": 2590,
+   "type": "unsigned int"
+  }
+ ],
+ "src/world/world_013.cpp": [
+  {
+   "cast": "int",
+   "col": 65,
+   "expr": "param",
+   "line": 16,
+   "type": "unsigned short"
+  }
+ ]
+}

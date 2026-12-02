@@ -613,3 +613,249 @@ certificate is untrusted, so Chrome / Edge show "Your connection is not private"
 Chrome with `--ignore-certificate-errors`): `crossOriginIsolated=true secureContext=true webgpu=true`, the boot script
 reaches the main menu at 19.4 s. `--host 0.0.0.0` also opens the disc image and the save endpoints to everyone who can
 reach the port: use it on a trusted network only.
+
+## Race-state parity (wb4, 2026-12-02)
+
+**Result.** Before: every race scene's state differed from the first race sample (the player car's position was NaN
+from race step 1), five scenes failed a script wait after their races and burning_lap trapped. After: **all 13 scenes
+run to their end** (`porttest run --full --against baseline --exe <web>/deburn3.js --gfx headless`: 13/13 PASS; the
+shot verdicts are FAIL "no port shot" by nature of the headless backend), boot / driver_details / pc_settings_fe /
+mp_menu **and split** are state-EXACT, and the race scene's state (camera, cars, traffic, extra, every sample at 1/60 s)
+is identical to the native build's **for the first 15.7 s of racing** (race steps 1..943, through the pause menu);
+the other race scenes match until their first sample at 5-13 s. What is left is under "Open" below.
+
+### How it was found (reusable)
+
+- `python tools/webstate.py SCENE --b <web>/deburn3.js` runs a scene with the native build (default
+  build/port/deburn3_wb4n.exe, the no-asm native exe: its race state equals the asm build's for the whole race) and
+  the web build in parallel with `B3_STATELOG=1 B3_STATELOG_V=1` (every 1/60 s step; port/render/interp.cpp now
+  prints each race car's and traffic car's placement hash in the verbose lines) and prints the first differing
+  sample, the fields (cam / cars / traffic / extra) and the cars whose placement differs. `--logs A B` compares two
+  existing logs.
+- Game-data dumps at given steps: script lines `wait steps>=N` (g_frameCount is the same in both builds; frame
+  numbers are not) + `dump`; build/web/dumpcmp.py; the new-differences view (equal at step N, differing at N+1) names
+  the data the diverging step wrote.
+- Probes on both sides: `B3_WEB_DEBUG_SUBST=probe.json B3_WEB_OUT=build/web_probe python tools/webbuild.py --link`
+  and `B3_PORT_EXE=deburn3_<x>.exe python tools/natdbg.py probe.json` (the no-asm native build with the same
+  substitutions: `{"src/x.cpp": [[orig, replacement]]}`, printf lines; `extern "C"` declarations at file scope only;
+  native stdout is block-buffered, so print ~4 KB of padding after the window). Comparing the two printouts names the
+  first differing value inside a step.
+- Writers of a memory range on the web side: an instrumented build (`B3_WEB_OUT=build/web_dbg
+  B3_WEB_SRC_CFLAGS=-finstrument-functions-after-inlining
+  B3_WEB_LDFLAGS=-sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@24`) with port/web/platform/nantrace.cpp:
+  `B3_NANTRACE=<va>:<len>:<from g_frameCount>` prints the JS call stack where a NaN first appears in the range,
+  `B3_NANTRACE_MODE=change` where any dword changes (`B3_NANTRACE_MAX`). About 10x slower.
+- `python tools/webscan.py` (clang's AST of the web build copies): ORDER-* (calls whose arguments' side effects
+  depend on evaluation order) and F2U (float -> unsigned conversions) -> build/reports/webscan.tsv;
+  `--write-fixes` regenerates port/web/f2u_fixes.json; `--warn` runs clang's -Wdangling / -Wuninitialized family ->
+  build/reports/webscan_warn.tsv.
+- `python tools/x86approx.py` (+ `--check`, `--libm`, `--qsort`): the CPU's RSQRTSS / RCPSS tables and their
+  exhaustive check, the C library maths and qsort / rand of the native CRT against the web build's.
+- `python tools/x87scan.py [exe]`: the native build's game functions that compute floats on the x87 (Open 1).
+
+### Causes and fixes (in the order they were found)
+
+1. **`__fastcall F(T *self, int /*EDX*/, float dt)` called through the XBE's vtables** (thiscall-shaped:
+   `slot->Update(dt)`). On x86 the dummy EDX parameter costs nothing; on WebAssembly the caller's dt landed in the
+   dummy and the real `dt` read 0. The player car's physics step ran with dt = 0, CPlayerCar_TyreBicycle computed
+   `mass / dt` = inf and `0 * inf` = NaN: the player car was NaN from race step 1. Fix (tools/webdata.py): every code
+   table target whose native decoration is fastcall (`@@YI`, `@name@N`) with two or more parameters gets a thunk
+   without the dummy (`<name>__web_noedx`): Mvp_PlayerCarUpdate_117870, Mvp_CrashParts_123000, PoolCarUpdate,
+   XhvVoiceChatGetRemoteTalkers, XhvVoiceChatSetMaxPlaybackStreams.
+2. **A negative float converted to unsigned char** (vehicle_013.cpp CCarControls::Pack / PackFull:
+   `analog -= (unsigned char)(pedal * -31.0f)`, the decompiled form of the game's `+31`). x86 converts through a
+   32-bit int (-31 -> 225, and `-= 225` adds 31); WebAssembly's unsigned conversion gave 0. Every throttle that went
+   through the replay snapshot packing read back 0 (race step 272 diverged). Fixed by a web substitution, then by the
+   general F2U rule below.
+3. **float -> integer conversions in general.** UBSan (`-fsanitize=float-cast-overflow`, a web debug build) found
+   NaN -> int in ai_014 (7 sites), -2.8 -> unsigned short (ai_016), 265.4 -> unsigned char (corona), NaN -> unsigned
+   (render_016). VS 2022 x86 (tools/x86approx/f2i.c): signed types and narrow unsigned types go through cvttss2si
+   (out of range / NaN -> 0x80000000, then the low bits), unsigned int through a 64-bit conversion (wraps). Fixes:
+   `-mno-nontrapping-fptoint` (LLVM then lowers fptosi with a range check that yields INT_MIN, x86's value, instead
+   of the saturating trunc_sat), and port/web/f2u_fixes.json: the 79 float -> unsigned sites of the tree get the
+   native intermediate cast in the build copy (`(unsigned char)(x)` -> `(unsigned char)(int)(x)`, unsigned int via
+   `(long long)`); webbuild applies them by line / column with a text check and lists sites whose text moved.
+4. **bool bytes holding other values** (UBSan: corona.cpp 16, audio_015 2..7): MSVC tests the byte (`test al,al`),
+   clang assumes 0 / 1. `-fno-strict-bool=nonzero`.
+5. **RSQRTSS / RCPSS are estimates on x86**, exact in Emscripten's xmmintrin.h. CVec4::NormaliseFast (0xFF030) and
+   four other sites use `_mm_rsqrt_ss`. port/web/include/xmmintrin.h wraps Emscripten's and maps the four
+   intrinsics onto port/web/include/x86approx.h: table lookups of this machine's Intel CPU (RSQRTSS depends on the
+   exponent's parity and the top 10 mantissa bits, RCPSS on the top 11: 2 x 2048 entries in x86approx_table.inc,
+   written by tools/x86approx.py; `--check` compares the emulation with the hardware for all 2^32 inputs, default
+   MXCSR and DAZ + FTZ: 0 mismatches). AMD CPUs estimate differently, so the native build itself differs between
+   vendors here.
+6. **C library maths.** VS 2022's x86 CRT computes the float functions in double and rounds once: `powf(x, y)` ==
+   `(float)pow((double)x, (double)y)`, likewise atan2f / expf / logf / acosf / atanf / log10f (tools/x86approx.py
+   --libm: 0 of 256 sample blocks differ); musl's float versions differ in the last bit for ~0.06 % of powf inputs
+   (the camera tuning's `pow(cp, 1.2f)`, the gamma ramp, render_023) and 6 % of atan2f. port/web/platform/webmath.cpp
+   defines those functions (and sinf / cosf / tanf / asinf) as the double forms (an object's definition wins over
+   libc.a). The double functions agree (sin / cos / tan / atan2 / acos / asin / pow / log10 / sqrt / fmod) except
+   sin / cos / tan of |x| > ~2^21 (argument reduction; no game angle is that large).
+7. **qsort and rand.** qsort is unstable; the order of equal keys is the library's. The game sorts with equal keys
+   (EntityBankUpdate's physics sweep, the AI sort entries, effects particle lists, vehicles by distance): musl's
+   order differed from MSVC's (swapped particle entries and racer slots in the dumps). rand(): musl's sequence is not
+   MSVC's LCG (audio_014's breaker sounds). port/web/platform/msvcsort.h implements the UCRT's quicksort as
+   documented (median of three, selection sort for 8 elements or fewer, smaller partition first, explicit stack) and
+   the per-thread LCG; msvccrt_sort.cpp installs them. `x86approx.py --qsort`: 200,000 random arrays full of equal
+   keys sorted identically, 101,000 rand values equal.
+8. **A pointer into a returned temporary used after its full-expression** (physics_002.cpp `PF_ROWS` /
+   `PF_VROWS(dst, Func_129640(..).row)`: clang -Wdangling). MSVC leaves the temporary's slot alone; clang reused it,
+   so the detached parts' hinge rotations were the identity (race state from 11.5 s: `extra`). Web substitution:
+   the macros copy the source into a local array inside its own full-expression first.
+9. **An out-of-bounds read the game does** (render2d_005.cpp FeTextRectsA: `g_2dCorners[n] = g_2dCorners[n - 1]` with
+   n == 0 when a caption starts with an invisible glyph: burning_lap). x86 reads the 8 bytes before the array;
+   WebAssembly trapped, because the unsigned `n - 1` made a 0xFFFFFFF8 address operand that the load's constant offset
+   does not wrap. Web substitution: the address computed as an integer (base - 8, the same neighbouring global as on
+   x86, since both arrays sit at their Xbox addresses).
+
+### Checked and not (yet) a cause
+
+- **Argument evaluation order** (lead from wb1): tools/webscan.py lists 59 ORDER-* sites with side-effecting calls in
+  two arguments; none draws random numbers or reads a stream twice in one argument list (field accessors returning
+  values, two `SocketInAddrGetText` in one online report line, the front end's tally helpers). No fix was needed for
+  what diverged; the report is the place to look when a divergence involves two calls in one argument list.
+- **DAZ / FTZ**: after the fixes above no dword of the data range differs as "denormal on the web, 0 natively" at the
+  dumped race steps (the remaining zero-vs-tiny pairs are w lanes holding integers). wb1's sighting (effects records
+  `-0.0` vs `0x800AF57D` at the race start) is gone with the fixes above. Emulating FTZ would mean flushing after
+  every f32 / f32x4 instruction (a binaryen pass, a few % of speed); not needed for what is measured so far.
+- g_graphicsManager+0x62C / +0x64C (wb1 lead 1) and +0x80C.. / +0x9C..: w lanes of matrices (natively stack
+  garbage), never read as x / y / z. g_loadQueue's vtable entries no longer differ. g_netComms+0x83CC (0x148 vs
+  0x4000) is the null network's socket answer, not simulation state.
+- **w lanes** in general: many CVec4 w lanes differ (`CVec4 dtv; dtv.x = ..` leaves w unset; stack garbage natively).
+  Length / Dot / Normalise use x, y, z only; the state hashes skip w; no difference traced to one.
+
+### Open
+
+1. **x87 excess precision in the native build** (the race scene from 15.73 s, race step 944). AI car 4 (0x6754B0) is
+   in its crash step (Mvp_CrashParts_123000 -> CVehicle::Func_123FD0 -> contact impulses); the change trace and probes
+   on both sides show the torque one unit in the last place off after Func_123FD0. The native disassembly of the
+   impulse helper Func_106720 (deburn3_wb4n.exe 0x1A13AE) shows why: VS 2022 at /O1 calls CVec4::Dot out of line,
+   receives its float in ST0 and goes on with `fadd [1/m]; fdivr; fstp` on the x87 (53-bit), so `denom` is never
+   rounded to float; the web build rounds every step. Emulating that one body in double made things worse (the same
+   function is inlined at other sites and computed in SSE there: the x87 use is per call site). `python
+   tools/x87scan.py` lists the native build's game functions with x87 arithmetic: 128 functions, 218 instructions.
+   **Proposal (native side, changes the baseline):** keep game float maths off the x87 in the port build, the way
+   tools/portnoasm.py made maths.h's float helpers `__forceinline` (force-inline CVec4::Dot / Length / LengthSq and
+   the other float-returning vec4.h / matrix.h members in the port's build copies, or build those TUs with an option
+   that avoids x87 returns), re-baseline, and compare again: the web build is the pure-f32 reference then.
+   The other race scenes (road_rage from 5 s, crash 13 s, grand_prix / eliminator / burning_lap / world_tour 9 s,
+   face_off 10 s) were not traced one by one; x87 sites are the first suspect.
+2. `-Wsometimes-uninitialized` / `-Wuninitialized` (23 sites, build/reports/webscan_warn.tsv): stack garbage reads
+   give build-dependent values (front-end widgets, audio_014, fx C_vt_003B122C, trafficmodels' `unset` default arm,
+   gamemodes_013 `result`); none traced to a state difference yet.
+3. src/ bugs to fix at the source (behaviour the native build gets by luck; not edited here): physics_002's PF_ROWS /
+   PF_VROWS dangling pointer (copy into a local `CMatrix`), vehicle_013's `(unsigned char)(pedal * -31.0f)` (write the
+   game's `+ (unsigned char)(pedal * 31.0f)`), FeTextRectsA's `n - 1` read at n == 0 (guard `n > 0` as game_010.cpp's
+   twin does), the fastcall dummy-EDX signatures (declare them as the thiscall members they are).
+
+## Movies, sound, Firefox and the saves fallback (wb6, 2026-12-02)
+
+**Result.** XMV movies play in the browser (EA logo, Criterion logo, the Titles movie and the menu backdrop), sound reaches
+Web Audio with no underruns, Firefox 161 renders the game (it was a black screen), saves have an OPFS fallback with Export /
+Import. Batch report: batches/wb6.md. Link into a folder of your own: `python tools/webbuild.py --browser --link --site
+build/web_wb6/site` (`$B3_WEB_SITE` too; `$B3_WEB_OUT=build/web_wb6` moves obj / gen as well, copy `build/web/{obj,gen,xsrc,
+xdata,xinc}` there first with `cp -a` so the compile is up to date: 20 s instead of a full build), then `python
+tools/webpack_game.py <xiso or iso> --out build/web_wb6/site/game --link` (no second copy of the disc).
+
+### Movies
+
+The "FFmpeg DLL missing" shim was never the problem (`port/web/include/delayimp.h` always succeeds; the decoder is linked in).
+`b3xmv_open(path)` wants a `FILE *` on a real path, and `PortMapPath` made it a copy of the movie under `cache/disc`
+(`PortDiscExtract`), which does not work in the browser. Now `XMVDecoder_CreateDecoderForFile` (port/platform/xmv.cpp, web
+only) hands it the path `"\x01b3disc:<xbox path>"`, and `__wrap_fopen` (port/web/platform/browserfs.cpp, the same `--wrap`
+as the saves) turns that into a `fopencookie` stream whose read / seek / close are `PortVfread / PortVfseek / PortVfclose`
+(port/platform/disc.cpp: positioned reads of the image, then the 256 KB block cache over HTTP range requests). Nothing is
+copied into browser storage; seeks inside a movie are range requests. Checked in headless Chrome (build/web_wb6/t1):
+englis30.xmv (EA) 640x480, 3634 ms, 30 fps; cri_rw30.xmv; Titles30.xmv (57 s, the racing montage; screenshots
+shot_004s.png, shot_044s.png), `0 late frames dropped`. The soundtracks are not in the XMV files (the game plays them as
+movie.xwb entries), so they come through the mixer.
+
+### Sound: an AudioWorklet fed from a ring in the wasm memory
+
+SDL3's Emscripten audio runs the callback on the page's main thread (a ScriptProcessor), which would call the mixer next to
+a game thread that holds its locks; so the web build does not use it. `port/audio/mixer.cpp` `StartSdl()` (web only) calls
+`B3WebAudioStart(&Mix)` (port/web/platform/webaudio.cpp, `port/web/shell/webaudio.js`):
+
+- the **mixer thread** (a pthread of its own) writes 48 kHz float stereo into a 16,384-frame ring (a static array in the wasm
+  memory, which is a SharedArrayBuffer) in 128-frame chunks and keeps it filled to 2,048 frames (`$B3_WEB_AUDIO_FILL`);
+- an **AudioWorkletProcessor** (created from a Blob URL on the page, one `postMessage` with the SharedArrayBuffer and the
+  addresses) reads it with `Atomics` on a 16-word control block (write index, read index, underruns, blocks processed, the
+  smallest ring fill, peak, RMS, non-silent blocks); no wasm and no message traffic in the worklet;
+- while the AudioContext is **suspended** (no user gesture) or the worklet is not running, the thread mixes and drops at the
+  wall-clock rate, like the null output, so the game's voices and streams keep finishing; it resynchronises to the worklet's
+  read index when the worklet starts;
+- `index.html` resumes the context on the first pointerdown / keydown / touchend / click and shows "Click here (or press a
+  key) to enable sound" until it runs (`navigator.userActivation` also triggers it); `window.b3AudioStats()` returns the
+  measurements; gamepad buttons alone are not user activation in browsers, so a pad user clicks once.
+
+Measured (headless Chrome 158, an unscripted run through the three movies and the menu, `tools/webbrowser_test.py --audio`):
+state running after 1.8 s, base latency 10 ms, output latency 40 to 56 ms, ring fill 1,800 frames on average (min 640), **0
+underruns in 14,800 worklet blocks (40 s)**, peak 0.27, RMS 0.016 to 0.07, 10,500 of 14,800 blocks non-silent (music and the
+movie soundtracks). Firefox 161 (visible window): 0 underruns in 16,700 blocks (45 s), fill 1,700 average (min 1,152), output
+latency 43 to 59 ms, peak 0.27, RMS 0.07. Total latency to the speakers is about the ring fill (2,048 frames = 43 ms) plus the
+browser's output latency: ~90 to 100 ms. The first Firefox run showed 50 underruns in 30 s while a Windows build was
+compiling on the same machine (the mixer thread is a normal-priority pthread: CPU starvation shows as underruns, not
+silence); `$B3_WEB_AUDIO_FILL=4096` doubles the margin. The gesture path: `--gesture` leaves out Chrome's autoplay flag; a
+DevTools key press at 10 s took the context from `suspended` (hint visible) to `running` (hint hidden), 0 underruns after.
+Scripted tests keep `B3_AUDIO=null` (the test tools add it unless `--audio`).
+
+### Firefox: the black screen was the far plane
+
+Firefox 161 on Windows needs a visible window (`firefox --headless` finds no WebGPU adapter: "no graphics adapter"); with one,
+`navigator.gpu` works, `crossOriginIsolated` is true, every thread / OffscreenCanvas / `requestAnimationFrame` path works,
+and wb5's build showed black (the same on macOS: coordinator's report). Install: the release installer unpacked with 7-Zip
+(`7z x setup.exe`: `core/` is the whole browser) into `D:/Tools/firefox`, no registry, no system-wide change;
+`tools/webfirefox_test.py` drives it over WebDriver BiDi (stdlib WebSocket client from webbrowser_test.py;
+`browsingContext.captureScreenshot`, `script.evaluate`; a throw-away profile with `dom.webgpu.enabled`) and kills only its own
+process tree.
+
+Bisect (each step one run, ~25 s; the diagnostics are env vars the page passes through, `?B3_WEBGPU_TESTCLEAR=<n>` etc.):
+the presentation path is fine (solid colour 1, the back buffer cleared to magenta 3 shows through the post chain and the
+blit); the game's draws are all valid (`B3_WEBGPU_ERRSCOPE=1` wraps each Tick in validation / out-of-memory / internal error
+scopes: Firefox reports a deliberately invalid probe buffer, nothing else) and all recorded (`B3_WEBGPU_TRACE=1`: 726 draws
+recorded, none skipped); a draw with the game's state but a full-screen-triangle vertex shader shows (5), the game's vertex
+data with a minimal vertex shader shows (6 to 12), the game's vertex shader with a magenta pixel shader does not (4). Then
+the vertex shader itself: `B3_WEBGPU_TESTCLEAR=20` loads `saves/_test/vs.wgsl` as the vertex shader of every draw (edit the
+file, reload, no rebuild) and `TRACE=2` dumps shader texts; gates on `select(2w, 0.5w, <expr>)` and probes that return a
+value as the colour (`TESTCLEAR=21`, read the pixel) showed `r12.w = c191.w = 0.1`, `r12.z = 1.678e7 = 2^24 - 1` and
+`pp.z > pp.w` for the movie quads. The Xbox pretransformed shader puts a vertex on the far plane exactly (screen z =
+16777215 of 2^24, w 0.1): `p.z * xd[0].z * w` is `w` to a rounding error, and Naga's code (both D3D12 and Metal) rounds it one
+ulp past `w`, so the **primitive is clipped** (z > w); Tint's does not. The fix is in the emitter (port/xd3d/shadergen_wgsl.cpp
+`kWScreenToClip`): `if (w > 0.0) { z = clamp(z, 0.0, w); }` (a valid vertex has z / w in [0, 1]; the HLSL path is untouched).
+Chrome renders the same; the Windows suite is 13/13. Everything else the game does in Firefox (menus, movies, the profile
+screens, the main menu from the boot script at 24 s) renders; the screenshots are in build/web_wb6/ff27 and ff28.
+The other things wb3's report had as suspects were not at fault: `unorm8x4-bgra` vertex attributes, BC textures (`NOBC` still
+black before the fix), the 8 inter-stage varyings, dynamic uniform offsets, `arrayStride: 0` constant stream.
+
+### The saves fallback (a server without serve.py's endpoints)
+
+`serve.py --no-saves` makes `/saves/` and `/deburn3.ini` 404 / 405 (a plain static host that still sends COOP / COEP).
+`index.html` then (`prepareStorage`) lists the browser's OPFS directory `b3saves/`, and writes every file into the game's
+in-memory file system in `Module.preRun` (before the static constructors that load the saves); `Module.FS` is exported
+(`-sEXPORTED_RUNTIME_METHODS=ENV,FS`). When the game closes a file it wrote, `b3_http_put` (browserio.js) tries the server
+once, and on a refusal switches to OPFS: `b3_opfs_put` / `b3_opfs_del` are **proxied to the main thread** (the game's pthread
+never returns to its event loop, so an async OPFS write started there never completed; the first version of this lost the
+files), copy the bytes before returning and write with `createWritable`, one promise chain per path. Console: `saves: no
+server endpoint: the browser's storage (OPFS), N file(s) loaded`, `deburn3.ini (708 bytes) stored in the browser (OPFS)`,
+`saves: OPFS wrote deburn3.ini`. Tested in Chrome with the PC settings script: the ini lands in OPFS (708 bytes), and a second
+page load reports `1 file(s) loaded` and `settings: deburn3.ini`.
+**Export saves / Import saves** (two small buttons, top right, faint until hovered): Export zips `saves/**` and `deburn3.ini`
+from the live in-memory file system (whichever backend stores them) as `deburn3-saves.zip` (stored entries, CRC-32); Import
+reads a zip (stored or deflate through `DecompressionStream('deflate-raw')`), keeps only `deburn3.ini` and `saves/...` paths
+(no `..`, no `_test/`), writes them with serve.py PUT or into OPFS, and reloads. `window.b3Saves` exposes `makeZip / readZip /
+gameFiles / storeFile` (the round trip was checked in the test: 1 file -> 721-byte zip -> the same file). `?scripturl=<url>`
+puts a test script into `saves/_test/script.txt` for servers without the endpoints (webbrowser_test `--no-saves`).
+
+### Tools and switches added
+
+- `tools/webfirefox_test.py` (`--visible`, `--url`, `--eval-file`, `--wgsl-file`, `--fs-save`, `--no-saves`), `tools/webbrowser_test.py`
+  `--audio --gesture --eval --profile --no-saves` (give a Chrome profile an absolute path: a relative `--user-data-dir`
+  silently made the page never load).
+- `?B3_WEBGPU_TESTCLEAR=1|3|4|5|6|7|8|9|10|11|12|20|21`, `?B3_WEBGPU_ERRSCOPE=1`, `?B3_WEBGPU_TRACE=1|2|3` (port/gfx/webgpu/wgpu_exec.cpp,
+  all inert when unset): the bisect tools above; 1 = a solid colour per second, no picture.
+- `webbuild.py --site DIR` / `$B3_WEB_SITE`; `serve.py --no-saves`.
+
+### Open
+
+Safari; rumble; the audio latency could drop with a smaller `$B3_WEB_AUDIO_FILL` (not tried: only 2,048 was measured); a gamepad-only user needs one click for sound; Firefox headless on Windows has no adapter
+(use `--visible`); the movies' `0 audio track(s)` (the game's own soundtrack path) was not listened to, only measured.

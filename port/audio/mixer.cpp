@@ -501,8 +501,19 @@ void CloseWav()
     }
 }
 
+#ifdef __EMSCRIPTEN__
+extern "C" bool B3WebAudioStart(void (*mix)(float *, int));   // port/web/platform/webaudio.cpp (AudioWorklet ring)
+#endif
+
 bool StartSdl()
 {
+#ifdef __EMSCRIPTEN__
+    if (B3WebAudioStart(&Mix)) {
+        fprintf(stderr, "deburn3: audio: web output\n");
+        return true;
+    }
+    return false;
+#endif
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         fprintf(stderr, "deburn3: audio: SDL_InitSubSystem: %s\n", SDL_GetError());
         return false;

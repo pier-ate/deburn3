@@ -84,22 +84,81 @@ mergeInto(LibraryManager.library, {
     }
   },
 
-  // PUT n bytes; returns the HTTP status (0 on failure)
-  b3_http_put__deps: ['$b3Url', '$b3Xhr'],
-  b3_http_put: function (urlp, src, n) {
-    try {
-      return b3Xhr('PUT', b3Url(urlp), null, HEAPU8.slice(src, src + n)).status;
-    } catch (e) {
-      return 0;
-    }
+  // The save fallback (a server without serve.py's endpoints): the page's Origin Private File System. Files are kept
+  // under the directory "b3saves" with the save path's own folders; index.html reads them before the game starts and
+  // writes them into the in-memory file system, and offers Export / Import. Writes are asynchronous (one chain per
+  // path: a sync access handle is exclusive); the game does not wait for them.
+  $b3Opfs: { on: false, chains: {} },
+  $b3OpfsRun__deps: ['$b3Opfs'],
+  $b3OpfsRun: function (path, fn) {
+    var chains = b3Opfs.chains;
+    var prev = chains[path] || Promise.resolve();
+    var say = function (t) { try { (typeof err === 'function' ? err : console.log)(t); } catch (e) { console.log(t); } };
+    chains[path] = prev.then(fn).then(function () { say('saves: OPFS wrote ' + path); })
+                       .catch(function (e) { say('saves: OPFS ' + path + ' failed: ' + e); });
+  },
+  $b3OpfsDir__deps: ['$b3Opfs'],
+  $b3OpfsDir: async function (path, create) {
+    var d = await navigator.storage.getDirectory();
+    d = await d.getDirectoryHandle('b3saves', { create: true });
+    var parts = path.split('/');
+    for (var i = 0; i < parts.length - 1; i++) d = await d.getDirectoryHandle(parts[i], { create: create });
+    return [d, parts[parts.length - 1]];
   },
 
-  b3_http_delete__deps: ['$b3Url', '$b3Xhr'],
-  b3_http_delete: function (urlp) {
-    try {
-      return b3Xhr('DELETE', b3Url(urlp), null).status;
-    } catch (e) {
-      return 0;
+  // PUT n bytes; returns the HTTP status (0 on failure), 204 when stored in OPFS instead. The game's thread never
+  // returns to its event loop, so the OPFS promises run on the page's main thread: b3_opfs_put / b3_opfs_del are
+  // proxied (sync: the bytes are copied before the call returns, the write finishes later).
+  b3_http_put__deps: ['$b3Url', '$b3Xhr', '$b3Opfs', 'b3_opfs_put'],
+  b3_http_put: function (urlp, src, n) {
+    if (!b3Opfs.on) {
+      try {
+        var st = b3Xhr('PUT', b3Url(urlp), null, HEAPU8.slice(src, src + n)).status;
+        if (st == 200 || st == 201 || st == 204) return 200;
+      } catch (e) { }
+      b3Opfs.on = true;   // no endpoint: from now on the browser's storage
     }
+    return _b3_opfs_put(urlp, src, n) ? 204 : 0;
+  },
+
+  b3_http_delete__deps: ['$b3Url', '$b3Xhr', '$b3Opfs', 'b3_opfs_del'],
+  b3_http_delete: function (urlp) {
+    if (!b3Opfs.on) {
+      try {
+        return b3Xhr('DELETE', b3Url(urlp), null).status;
+      } catch (e) {
+        return 0;
+      }
+    }
+    return _b3_opfs_del(urlp) ? 204 : 0;
+  },
+
+  b3_opfs_put__proxy: 'sync',
+  b3_opfs_put__sig: 'iii' + 'i',
+  b3_opfs_put__deps: ['$b3OpfsRun', '$b3OpfsDir', '$UTF8ToString'],
+  b3_opfs_put: function (urlp, src, n) {
+    if (typeof navigator === 'undefined' || !navigator.storage || !navigator.storage.getDirectory) return 0;
+    var path = UTF8ToString(urlp), body = HEAPU8.slice(src, src + n);
+    b3OpfsRun(path, async function () {
+      var r = await b3OpfsDir(path, true);
+      var fh = await r[0].getFileHandle(r[1], { create: true });
+      var w = await fh.createWritable();
+      await w.write(body);
+      await w.close();
+    });
+    return 1;
+  },
+
+  b3_opfs_del__proxy: 'sync',
+  b3_opfs_del__sig: 'ii',
+  b3_opfs_del__deps: ['$b3OpfsRun', '$b3OpfsDir', '$UTF8ToString'],
+  b3_opfs_del: function (urlp) {
+    if (typeof navigator === 'undefined' || !navigator.storage || !navigator.storage.getDirectory) return 0;
+    var path = UTF8ToString(urlp);
+    b3OpfsRun(path, async function () {
+      var r = await b3OpfsDir(path, false);
+      await r[0].removeEntry(r[1]);
+    });
+    return 1;
   },
 });

@@ -727,11 +727,24 @@ void StateLog()
             p0 ? (double)p0->x : 0.0, p0 ? (double)p0->y : 0.0, p0 ? (double)p0->z : 0.0, extra, nExtra, ui, nUi,
             HashRanges(false));
     static bool s_verbose = getenv("B3_STATELOG_V") != NULL;   // every car's position too
-    if (s_verbose && cam)
+    if (s_verbose && cam) {
+        // (wb4) each car's and traffic car's placement hash too (x, y, z of the four rows), to name the one that
+        // differs between two builds (tools/webstate.py)
+        auto matHash = [](const Mat &m) {
+            unsigned hm = 2166136261u;
+            for (int r = 0; r < 4; r++)
+                for (int k = 0; k < 12; k++)
+                    hm = (hm ^ ((const unsigned char *)&m.row[r])[k]) * 16777619u;
+            return hm;
+        };
         for (int i = 0; i < s.numCars; i++)
             if (s.cars[i].car)
-                fprintf(stderr, "deburn3:   car %d %.4f %.4f %.4f\n", i, (double)s.cars[i].m.row[3].x,
-                        (double)s.cars[i].m.row[3].y, (double)s.cars[i].m.row[3].z);
+                fprintf(stderr, "deburn3:   car %d %.4f %.4f %.4f m %08X\n", i, (double)s.cars[i].m.row[3].x,
+                        (double)s.cars[i].m.row[3].y, (double)s.cars[i].m.row[3].z, matHash(s.cars[i].m));
+        for (int i = 0; i < s.numTraffic; i++)
+            fprintf(stderr, "deburn3:   traffic %d %.4f %.4f %.4f m %08X\n", i, (double)s.traffic[i].m.row[3].x,
+                    (double)s.traffic[i].m.row[3].y, (double)s.traffic[i].m.row[3].z, matHash(s.traffic[i].m));
+    }
     free(sp);
 }
 

@@ -621,6 +621,11 @@ ShaderRec *MakeShader(uint32_t stage, const char *wgsl)
     d.nextInChain = &src.chain;
     ShaderRec *r = new ShaderRec();
     r->module = wgpuDeviceCreateShaderModule(E.device, &d);
+    static int dumped = 0;   // $B3_WEBGPU_TRACE=2: the text of the first 12 game shaders
+    if (const char *t = getenv("B3_WEBGPU_TRACE"))
+        if (*t == '2' && dumped++ < 26 && dumped > 11)
+            fprintf(stderr, "deburn3: webgpu: shader %s #%d:\n%s\n---- end shader\n", stage == STAGE_VERTEX ? "vertex" : "pixel",
+                    dumped, wgsl);
     r->stage = stage;
     r->cubeMask = 0;
     r->uintMask = 0;
@@ -982,24 +987,272 @@ uint32_t StagePlace(uint32_t bytes, uint32_t align)
     return off;
 }
 
+// $B3_WEBGPU_TRACE=1: how many DoDraw calls ended where (logged every 300 presents): 0 calls, 1 no module / no
+// vertices, 2 no target, 3 scissor empty, 4 no pass, 5 ring, 6 no pipeline, 7 recorded
+uint32_t g_drawEnd[8];
+
+void DoDrawInner(const DrawArgs &a, int *end);
+
 void DoDraw(const DrawArgs &a)
 {
-    if (!a.vs || !a.fs || !a.vs->module || !a.fs->module || !a.vertexCount)
+    int end = 7;
+    g_drawEnd[0]++;
+    static int diag = -1;
+    if (diag < 0) {
+        const char *e = getenv("B3_WEBGPU_TESTCLEAR");
+        diag = e && *e ? atoi(e) : 0;
+    }
+    if (diag == 4 && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostic 4: every game draw keeps its vertex shader and state but writes solid magenta (is the picture
+        // black because of the pixel shader / textures, or because nothing is rasterised?)
+        DrawArgs b = a;
+        static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+        b.fs = E.clearPS[1];
+        b.psConst = (const uint8_t *)magenta;
+        b.psBytes = sizeof magenta;
+        DoDrawInner(b, &end);
+        g_drawEnd[end]++;
         return;
+    }
+    if (diag == 6 && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostic 6: the game's vertex data and layout (attribute 0 read as x, y in pixels of a 640 x 480 screen),
+        // a minimal vertex shader that uses no constants, a magenta pixel shader
+        static ShaderRec *dbgVS;
+        if (!dbgVS)
+            dbgVS = MakeShader(STAGE_VERTEX,
+                               "struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };\n"
+                               "struct VIn { @location(0) v0: vec4f };\n"
+                               "@vertex fn main(vin: VIn) -> VOut { var o: VOut; o.uv = vec2f(0.0);\n"
+                               "  o.pos = vec4f(vin.v0.x / 320.0 - 1.0, 1.0 - vin.v0.y / 240.0, 0.5, 1.0); return o; }\n");
+        DrawArgs b = a;
+        static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+        b.vs = dbgVS;
+        b.fs = E.clearPS[1];
+        b.psConst = (const uint8_t *)magenta;
+        b.psBytes = sizeof magenta;
+        DoDrawInner(b, &end);
+        g_drawEnd[end]++;
+        return;
+    }
+    if ((diag == 20 || diag == 21) && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostic 20: every game draw uses the vertex shader in saves/_test/vs.wgsl (loaded once) and a magenta pixel
+        // shader: bisect a shader's text in the browser without a rebuild
+        static ShaderRec *v;
+        static bool tried;
+        if (!tried) {
+            tried = true;
+            if (FILE *f = fopen("saves/_test/vs.wgsl", "rb")) {
+                std::string s;
+                char buf[4096];
+                size_t n;
+                while ((n = fread(buf, 1, sizeof buf, f)) > 0)
+                    s.append(buf, n);
+                fclose(f);
+                v = MakeShader(STAGE_VERTEX, s.c_str());
+                Log("diagnostic 20: vertex shader from saves/_test/vs.wgsl (%u bytes)", (unsigned)s.size());
+            } else {
+                Log("diagnostic 20: no saves/_test/vs.wgsl");
+            }
+        }
+        if (v) {
+            DrawArgs b = a;
+            static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+            b.vs = v;
+            b.fs = E.clearPS[1];
+            static ShaderRec *pass;   // diagnostic 21: the pixel shader returns the vertex shader's d0 (a probe value as colour)
+            if (diag == 21) {
+                if (!pass)
+                    pass = MakeShader(STAGE_PIXEL,
+                                      "struct VOut { @builtin(position) pos: vec4f, @location(0) d0: vec4f, @location(1) d1: vec4f,\n"
+                                      "  @location(2) t0: vec4f, @location(3) t1: vec4f, @location(4) t2: vec4f, @location(5) t3: vec4f,\n"
+                                      "  @location(6) fog: vec4f };\n"
+                                      "@fragment fn main(i: VOut) -> @location(0) vec4f { return vec4f(i.d0.rgb, 1.0); }\n");
+                b.fs = pass;
+                b.psBytes = 0;
+                b.psConst = NULL;
+            } else {
+                b.psConst = (const uint8_t *)magenta;
+                b.psBytes = sizeof magenta;
+            }
+            DoDrawInner(b, &end);
+            g_drawEnd[end]++;
+            return;
+        }
+    }
+    if (diag == 12 && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostic 12: mode 8 with the pretransformed shader's real z (p.z * xd[0].z * w)
+        static ShaderRec *v;
+        if (!v)
+            v = MakeShader(
+                STAGE_VERTEX,
+                "struct VSC { c: array<vec4f, 192>, xd: array<vec4f, 28> };\n"
+                "@group(0) @binding(0) var<uniform> vsc: VSC;\n"
+                "struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };\n"
+                "struct VIn { @location(0) v0: vec4f };\n"
+                "@vertex fn main(vin: VIn) -> VOut { var o: VOut; o.uv = vec2f(0.0);\n"
+                "  let p = vin.v0; let w = 1.0 / p.w;\n"
+                "  o.pos = vec4f((p.x * vsc.xd[0].x - 1.0) * w, -((p.y * vsc.xd[0].y - 1.0) * w), p.z * vsc.xd[0].z * w, w);\n"
+                "  return o; }\n");
+        DrawArgs b = a;
+        static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+        b.vs = v;
+        b.fs = E.clearPS[1];
+        b.psConst = (const uint8_t *)magenta;
+        b.psBytes = sizeof magenta;
+        DoDrawInner(b, &end);
+        g_drawEnd[end]++;
+        return;
+    }
+    if ((diag == 10 || diag == 11) && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostics 10 / 11: the pretransformed shader's inputs (v0, v3, v9) and, for 11, its eight outputs, with a
+        // trivial body (position from v0 and the xd constants; the colour and texcoord only influence w by 0 * x)
+        static ShaderRec *dbg[2];
+        ShaderRec *&v = dbg[diag - 10];
+        if (!v) {
+            std::string s =
+                "struct VSC { c: array<vec4f, 192>, xd: array<vec4f, 28> };\n"
+                "@group(0) @binding(0) var<uniform> vsc: VSC;\n";
+            if (diag == 10)
+                s += "struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };\n";
+            else
+                s += "struct VOut { @builtin(position) pos: vec4f, @location(0) d0: vec4f, @location(1) d1: vec4f,\n"
+                     "  @location(2) t0: vec4f, @location(3) t1: vec4f, @location(4) t2: vec4f, @location(5) t3: vec4f,\n"
+                     "  @location(6) fog: vec4f };\n";
+            s += "struct VIn { @location(0) v0: vec4f, @location(3) v3: vec4f, @location(9) v9: vec4f };\n"
+                 "@vertex fn main(vin: VIn) -> VOut { var o: VOut;\n"
+                 "  let w = 1.0 + 0.0 * (vin.v3.x + vin.v9.x);\n"
+                 "  o.pos = vec4f((vin.v0.x * vsc.xd[0].x - 1.0) * w, -((vin.v0.y * vsc.xd[0].y - 1.0) * w), 0.5 * w, w);\n";
+            if (diag == 10)
+                s += "  o.uv = vec2f(0.0); return o; }\n";
+            else
+                s += "  o.d0 = vin.v3; o.d1 = vec4f(0.0); o.t0 = vec4f(vin.v9.xy, 1.0, 0.0); o.t1 = vec4f(0.0);\n"
+                     "  o.t2 = vec4f(0.0); o.t3 = vec4f(0.0); o.fog = vec4f(0.0); return o; }\n";
+            v = MakeShader(STAGE_VERTEX, s.c_str());
+        }
+        DrawArgs b = a;
+        static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+        b.vs = v;
+        b.fs = E.clearPS[1];
+        b.psConst = (const uint8_t *)magenta;
+        b.psBytes = sizeof magenta;
+        DoDrawInner(b, &end);
+        g_drawEnd[end]++;
+        return;
+    }
+    if ((diag == 7 || diag == 8 || diag == 9) && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostics 7 / 8 / 9: like 6, with the game's vertex-constant block: 7 reads xd[0].xy (the screen scale) as the
+        // pretransformed shader does, 8 also runs its IsNan / IsInf / select, 9 outputs xd[0].x * 1000 as a colour
+        // switch (magenta where the constant is non-zero)
+        static ShaderRec *dbg[3];
+        ShaderRec *&v = dbg[diag - 7];
+        if (!v) {
+            std::string s =
+                "struct VSC { c: array<vec4f, 192>, xd: array<vec4f, 28> };\n"
+                "@group(0) @binding(0) var<uniform> vsc: VSC;\n"
+                "struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };\n"
+                "struct VIn { @location(0) v0: vec4f };\n"
+                "fn IsInf(x: f32) -> bool { return (bitcast<u32>(x) & 0x7fffffffu) == 0x7f800000u; }\n"
+                "fn IsNan(x: f32) -> bool { return (bitcast<u32>(x) & 0x7fffffffu) > 0x7f800000u; }\n"
+                "@vertex fn main(vin: VIn) -> VOut { var o: VOut; o.uv = vec2f(0.0);\n";
+            if (diag == 7)
+                s += "  o.pos = vec4f(vin.v0.x * vsc.xd[0].x - 1.0, -(vin.v0.y * vsc.xd[0].y - 1.0), 0.5, 1.0); return o; }\n";
+            else if (diag == 8)
+                s += "  let p = vin.v0; let rhw = p.w;\n"
+                     "  let pw = select(1.0 / rhw, 1.0, rhw == 0.0 || IsInf(rhw));\n"
+                     "  var w = pw; if (w == 0.0 || IsInf(w) || IsNan(w)) { w = 1.0; }\n"
+                     "  o.pos = vec4f((p.x * vsc.xd[0].x - 1.0) * w, -((p.y * vsc.xd[0].y - 1.0) * w), 0.5 * w, w); return o; }\n";
+            else
+                s += "  let k = select(0.0, 1.0, vsc.xd[0].x != 0.0 && vsc.xd[0].y != 0.0);\n"
+                     "  o.pos = vec4f(vin.v0.x / 320.0 - 1.0, 1.0 - vin.v0.y / 240.0, 0.5, 1.0 / max(k, 0.0001) * 1.0); return o; }\n";
+            v = MakeShader(STAGE_VERTEX, s.c_str());
+        }
+        DrawArgs b = a;
+        static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+        b.vs = v;
+        b.fs = E.clearPS[1];
+        b.psConst = (const uint8_t *)magenta;
+        b.psBytes = sizeof magenta;
+        DoDrawInner(b, &end);
+        g_drawEnd[end]++;
+        return;
+    }
+    if (diag == 5 && E.clearPS[1] && a.fs != E.clearPS[1] && a.vs != E.postVS) {
+        // diagnostic 5: like 4, but the vertex shader is the full-screen triangle's too: the game's pipeline state, vertex
+        // layout, target and depth buffer, nothing of its shaders, vertex data or constants
+        DrawArgs b = a;
+        static const float magenta[8] = {1, 0, 1, 1, 0, 0, 0, 0};
+        b.vs = E.postVS;
+        b.fs = E.clearPS[1];
+        b.psConst = (const uint8_t *)magenta;
+        b.psBytes = sizeof magenta;
+        b.vertexCount = 3;
+        b.indices = NULL;
+        DoDrawInner(b, &end);
+        g_drawEnd[end]++;
+        return;
+    }
+    DoDrawInner(a, &end);
+    g_drawEnd[end]++;
+}
+
+void DoDrawInner(const DrawArgs &a, int *end)
+{
+    if (!a.vs || !a.fs || !a.vs->module || !a.fs->module || !a.vertexCount) {
+        *end = 1;
+        return;
+    }
     uint32_t tw, th;
     TargetSize(&tw, &th);
-    if (!tw || !th)
+    if (!tw || !th) {
+        *end = 2;
         return;
+    }
     // the scissor, clipped to the target
     int32_t x0 = a.scissor.x < 0 ? 0 : a.scissor.x, y0 = a.scissor.y < 0 ? 0 : a.scissor.y;
     int32_t x1 = a.scissor.x + a.scissor.w, y1 = a.scissor.y + a.scissor.h;
     if (x1 > (int32_t)tw) x1 = (int32_t)tw;
     if (y1 > (int32_t)th) y1 = (int32_t)th;
-    if (x1 <= x0 || y1 <= y0)
+    if (x1 <= x0 || y1 <= y0) {
+        *end = 3;
         return;
+    }
 
+    static int cdump = -1;   // $B3_WEBGPU_TRACE=3: the vertex constants c[191], c[58], c[59], xd[0] of the first draws
+    if (cdump < 0) {
+        const char *t = getenv("B3_WEBGPU_TRACE");
+        cdump = t && *t == '3' ? 0 : 1000;
+    }
+    static int cdump2, cdump3;
+    if (cdump >= 6 && cdump < 1000 && cdump2 < 12 && a.vsConst && a.vs != E.postVS && a.vertexCount <= 6 && ++cdump3 % 40 == 1) {
+        Log("trace: small draw: vsBytes %u vcount %u", a.vsBytes, a.vertexCount);
+        const float *c = (const float *)a.vsConst;
+        Log("trace: late draw %u: c191 %g %g %g %g | c58 %g %g %g %g | c59 %g %g %g %g | xd0 %g %g %g %g", g_drawEnd[0], c[191 * 4],
+            c[191 * 4 + 1], c[191 * 4 + 2], c[191 * 4 + 3], c[58 * 4], c[58 * 4 + 1], c[58 * 4 + 2], c[58 * 4 + 3], c[59 * 4],
+            c[59 * 4 + 1], c[59 * 4 + 2], c[59 * 4 + 3], c[192 * 4], c[192 * 4 + 1], c[192 * 4 + 2], c[192 * 4 + 3]);
+        cdump2++;
+    }
+    if (cdump < 6 && a.vsConst && a.vsBytes >= 3520 && a.vs != E.postVS) {
+        const float *c = (const float *)a.vsConst;
+        Log("trace: draw %d: vsBytes %u c191 %g %g %g %g | c58 %g %g %g %g | c59 %g %g %g %g | xd0 %g %g %g %g", cdump, a.vsBytes,
+            c[191 * 4], c[191 * 4 + 1], c[191 * 4 + 2], c[191 * 4 + 3], c[58 * 4], c[58 * 4 + 1], c[58 * 4 + 2], c[58 * 4 + 3],
+            c[59 * 4], c[59 * 4 + 1], c[59 * 4 + 2], c[59 * 4 + 3], c[192 * 4], c[192 * 4 + 1], c[192 * 4 + 2], c[192 * 4 + 3]);
+        cdump++;
+    }
     VLayout vl;
     BuildLayout(*a.ps, a.vs->uintMask, vl);
+    if (cdump >= 1 && cdump < 8 && cdump != 1000 && a.vs != E.postVS) {   // TRACE=3: the vertex layout of those draws
+        char s[500];
+        int n = snprintf(s, sizeof s, "trace: layout: nbuf %u topo %d vcount %u indexed %d |", vl.nbuf, (int)a.ps->topology,
+                         a.vertexCount, a.indices != NULL);
+        for (uint32_t b = 0; b < vl.nbuf && n < 400; b++)
+            n += snprintf(s + n, sizeof s - n, " buf%u{stream %d stride %u src %u repack %d}", b, vl.buf[b].stream, vl.buf[b].stride,
+                          vl.buf[b].srcStride, (int)vl.buf[b].repack);
+        for (uint32_t i = 0; i < 4 && n < 450; i++)
+            n += snprintf(s + n, sizeof s - n, " att%u{slot %u fmt %d off %u}", i, vl.att[i].slot, (int)vl.att[i].format,
+                          vl.att[i].offset);
+        Log("%s", s);
+        cdump++;
+    }
     bool fan = a.ps->topology == TOPO_TRIANGLE_FAN;
     bool strip = a.ps->topology == TOPO_TRIANGLE_STRIP || a.ps->topology == TOPO_LINE_STRIP;
     bool indexed = a.indices != NULL;
@@ -1089,8 +1342,10 @@ void DoDraw(const DrawArgs &a)
         EndPass();
         Submit();
     }
-    if (!EnsurePass())
+    if (!EnsurePass()) {
+        *end = 4;
         return;
+    }
     E.ringOff = (E.ringOff + 255) & ~(uint64_t)255;
     uint64_t base = E.ringOff;
     if (base + total > kRingBytes) {
@@ -1102,8 +1357,10 @@ void DoDraw(const DrawArgs &a)
     Tex *c = E.passColor, *d = E.passDepth;
     WGPUIndexFormat idxFmt = index32 ? WGPUIndexFormat_Uint32 : WGPUIndexFormat_Uint16;
     WGPURenderPipeline pipe = GetPipeline(*a.ps, a.vs, a.fs, vl, c, d, strip && indexed, idxFmt);
-    if (!pipe)
+    if (!pipe) {
+        *end = 6;
         return;
+    }
     wgpuQueueWriteBuffer(E.queue, E.ring, base, E.stage.data(), total);
 
     // textures: a slot the shader declares as 2D / cube gets a texture of that kind, else a white one
@@ -1501,6 +1758,17 @@ void DoPresent(const PresentPayload &p)
     uint32_t reqW = E.sh->outW.load(std::memory_order_relaxed), reqH = E.sh->outH.load(std::memory_order_relaxed);
     if (reqW && reqH && (reqW != E.cfgW || reqH != E.cfgH))
         ConfigureSurface(reqW, reqH);
+    if (bb && getenv("B3_WEBGPU_TESTCLEAR") && atoi(getenv("B3_WEBGPU_TESTCLEAR")) == 3) {
+        // diagnostic 3: the game's back buffer is cleared to magenta before the post chain / blit (does the picture path
+        // carry a colour at all?)
+        SetCur(bb, NULL);
+        E.pendAny = true;
+        memset(&E.pend, 0, sizeof E.pend);
+        E.pend.color = true;
+        E.pend.rgba[0] = E.pend.rgba[2] = E.pend.rgba[3] = 1.0f;
+        FlushPending();
+        SetCur(NULL, NULL);
+    }
     if (bb) {
         uint32_t pw, ph;
         Tex *pic = RunPostChain(bb, p.fxaa != 0, p.sharpen, (int)p.ssaa, p.overlay, &pw, &ph);
@@ -1523,7 +1791,26 @@ void DoPresent(const PresentPayload &p)
             surf.attach = wgpuTextureCreateView(st.texture, &vd);
             E.sh->outW.store(surf.desc.width, std::memory_order_relaxed);
             E.sh->outH.store(surf.desc.height, std::memory_order_relaxed);
-            BlitFitted(pic, &surf, p.aspect);
+            static int testClear = -1;   // $B3_WEBGPU_TESTCLEAR=1: the window shows a solid colour (red, green, blue, each
+            if (testClear < 0) {         // second) and no game picture: tells the presentation path from the content
+                const char *e = getenv("B3_WEBGPU_TESTCLEAR");
+                testClear = e && *e ? atoi(e) : 0;
+            }
+            if (testClear == 1) {
+                static uint32_t n;
+                int c = (int)((n++ / 60) % 3);
+                SetCur(&surf, NULL);
+                E.pendAny = true;
+                E.pend.color = true;
+                E.pend.depth = E.pend.stencil = false;
+                E.pend.rgba[0] = c == 0 ? 1.0f : 0.0f;
+                E.pend.rgba[1] = c == 1 ? 1.0f : 0.0f;
+                E.pend.rgba[2] = c == 2 ? 1.0f : 0.0f;
+                E.pend.rgba[3] = 1.0f;
+                FlushPending();
+            } else {
+                BlitFitted(pic, &surf, p.aspect);
+            }
             SetCur(NULL, NULL);
             EndPass();
             Submit();   // the canvas is presented when this task ends
@@ -1830,11 +2117,59 @@ void Execute(const Header *h)
 }
 
 // One animation frame: every command the game thread has written, up to and including one present
+// $B3_WEBGPU_ERRSCOPE=1: every Tick runs inside validation / out-of-memory / internal error scopes whose results are
+// logged (the first 60): for a browser whose uncaptured-error callback does not reach this thread (Firefox in a worker)
+void OnScope(WGPUPopErrorScopeStatus, WGPUErrorType type, WGPUStringView msg, void *, void *)
+{
+    static int n;
+    if (type != WGPUErrorType_NoError && n++ < 60)
+        Log("error scope %d: %.*s", (int)type, (int)msg.length, msg.data ? msg.data : "");
+}
+
 bool Tick(double, void *)
 {
     Shared *sh = E.sh;
     if (sh->quit.load(std::memory_order_acquire))
         return false;
+    static int scoped = -1;
+    if (scoped < 0) {
+        const char *e = getenv("B3_WEBGPU_ERRSCOPE");
+        scoped = e && *e == '1';
+    }
+    static const WGPUErrorFilter kFilters[3] = {WGPUErrorFilter_Validation, WGPUErrorFilter_OutOfMemory,
+                                                WGPUErrorFilter_Internal};
+    struct Scope {
+        bool on;
+        Scope(bool o) : on(o)
+        {
+            if (on)
+                for (WGPUErrorFilter f : kFilters)
+                    wgpuDevicePushErrorScope(E.device, f);
+        }
+        ~Scope()
+        {
+            if (!on)
+                return;
+            for (int i = 0; i < 3; i++) {
+                WGPUPopErrorScopeCallbackInfo ci = WGPU_POP_ERROR_SCOPE_CALLBACK_INFO_INIT;
+                ci.mode = WGPUCallbackMode_AllowSpontaneous;
+                ci.callback = OnScope;
+                wgpuDevicePopErrorScope(E.device, ci);
+            }
+        }
+    } scope(scoped != 0);
+    if (scoped) {   // B3_WEBGPU_ERRSCOPE=1 proves the reporting works: one deliberately invalid buffer at the first Tick
+        static bool probed;
+        if (!probed) {
+            probed = true;
+            WGPUBufferDescriptor bd = WGPU_BUFFER_DESCRIPTOR_INIT;
+            bd.usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_Vertex;
+            bd.size = 16;
+            WGPUBuffer b = wgpuDeviceCreateBuffer(E.device, &bd);
+            if (b)
+                wgpuBufferRelease(b);
+        }
+    }
     Ring &r = sh->ring;
     for (;;) {
         uint64_t tail = r.tail.load(std::memory_order_relaxed);
@@ -1845,8 +2180,19 @@ bool Tick(double, void *)
         if (cmd != CMD_PAD)
             Execute(h);
         r.tail.store(tail + size, std::memory_order_release);
-        if (cmd == CMD_PRESENT)
+        if (cmd == CMD_PRESENT) {
+            static int traceOn = -1;
+            static uint32_t presents;
+            if (traceOn < 0) {
+                const char *e = getenv("B3_WEBGPU_TRACE");
+                traceOn = e && *e == '1';
+            }
+            if (traceOn && ++presents % 120 == 0)
+                Log("trace: present %u: draws %u: end[noshader %u, notarget %u, scissor %u, nopass %u, nopipe %u, recorded %u]",
+                    presents, g_drawEnd[0], g_drawEnd[1], g_drawEnd[2], g_drawEnd[3], g_drawEnd[4], g_drawEnd[6],
+                    g_drawEnd[7]);
             break;
+        }
         if (cmd == CMD_QUIT) {
             sh->quit.store(1, std::memory_order_release);
             return false;

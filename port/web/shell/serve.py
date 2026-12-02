@@ -185,6 +185,8 @@ def make_handler(site):
 
         def do_GET(self):
             p = self.path.split("?", 1)[0]
+            if getattr(site, "no_saves", False) and (p.startswith("/saves/") or p == "/deburn3.ini"):
+                return self._text(404, "no save endpoints (--no-saves: a plain static host)")
             if p == "/saves/":
                 return self._list_saves()
             sp = site.save_path(p)
@@ -195,6 +197,8 @@ def make_handler(site):
             self._static()
 
         def do_PUT(self):
+            if getattr(site, "no_saves", False):
+                return self._text(405, "no save endpoints (--no-saves)")
             sp = site.save_path(self.path)
             if sp is None:
                 return self._text(403, "not a save path")
@@ -211,6 +215,8 @@ def make_handler(site):
             self._text(204 if False else 200, "ok")
 
         def do_DELETE(self):
+            if getattr(site, "no_saves", False):
+                return self._text(405, "no save endpoints (--no-saves)")
             sp = site.save_path(self.path)
             if sp is None:
                 return self._text(403, "not a save path")
@@ -292,8 +298,12 @@ def main():
     ap.add_argument("--https", action="store_true",
                     help="TLS with a self-signed certificate (made in <root>/cert/ on first use): a page opened over "
                     "http://<lan-ip> is not a secure context, so there is no SharedArrayBuffer and no WebGPU")
+    ap.add_argument("--no-saves", action="store_true",
+                    help="no /saves/ and /deburn3.ini endpoints (404 / 405), as a plain static host: the page then keeps "
+                    "saves in the browser's OPFS (tests the fallback)")
     a = ap.parse_args()
     site = Site(a.root, a.log)
+    site.no_saves = a.no_saves
     srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(site))
     srv.daemon_threads = True
     scheme = "http"

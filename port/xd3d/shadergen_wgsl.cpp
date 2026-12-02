@@ -71,7 +71,12 @@ const char *kWScreenToClip =
     "fn ScreenToClip(p: vec4f) -> vec4f {\n"
     "    var w = p.w;\n"
     "    if (w == 0.0 || IsInf(w) || IsNan(w)) { w = 1.0; }\n"
-    "    return vec4f((p.x * vsc.xd[0].x - 1.0) * w, (p.y * vsc.xd[0].y - 1.0) * w, p.z * vsc.xd[0].z * w, w);\n"
+    "    var z = p.z * vsc.xd[0].z * w;\n"
+    // A pretransformed vertex on the far plane (screen z 16777215 of 2^24, w 0.1 in the movie quads) sits exactly on
+    // z == w: the products above round differently in Naga's output (Firefox) and land a ulp past w, which clips the
+    // whole primitive (black screen in Firefox, Windows and macOS). z / w is in [0, 1] on a valid vertex: clamp it.
+    "    if (w > 0.0) { z = clamp(z, 0.0, w); }\n"
+    "    return vec4f((p.x * vsc.xd[0].x - 1.0) * w, (p.y * vsc.xd[0].y - 1.0) * w, z, w);\n"
     "}\n";
 
 std::string MaskOf(DWORD m)
