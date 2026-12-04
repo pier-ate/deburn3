@@ -78,10 +78,12 @@ evaluated at build time by tools/portxcu.py from the user's `default.xbe`. They 
 built exe contains values taken from the game. That is fine for a personal build, but not for anything handed to
 someone else, native or web.
 
-**Plan:** evaluate the XCU table at start-up from the `default.xbe` the game already reads (xbedata.cpp), with portxcu's
-72 instruction shapes in C++. The build then carries only addresses. Check that the result is identical to the
-build-time table for the USA XBE. Also re-check the other generated files (portdata_relocs.cpp, porttraps.cpp,
-portcode*) for values rather than addresses.
+**DONE (xcu1, 2026-12-04):** the XCU table is evaluated at start-up from the `default.xbe` the game already reads
+(port/platform/xcueval.cpp, called by xbedata.cpp), in portable C++ with no inline asm; the same code is in the native
+exe and the wasm. The build no longer generates or links `portdata_xcu.cpp`; it carries only the addresses of the table
+(0x3B2390..0x3BFDB0) and the 8 constructor initialisers (xcu.cpp's switch). Runtime result == the old build-time table,
+16,433 entries, 0 differences (`B3_XCU_CHECK`). The other generated files were re-checked: they hold addresses, names
+and sizes, not game values (pc-port.md "XCU at run time (xcu1)", batches/xcu1.md).
 
 ## Serving
 

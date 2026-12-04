@@ -761,11 +761,13 @@ def main():
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portdata.py")], capture_output=True,
                                text=True, timeout=600)
             print((r.stdout + r.stderr).strip()[-2000:])
-            # the XBE's .CRT$XCU initialisers evaluated -> portdata_xcu.cpp (port/platform/xcu.cpp replays them)
-            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portxcu.py")], capture_output=True,
-                               text=True, timeout=600)
-            print((r.stdout + r.stderr).strip()[-2000:])
-            data = [p for p in glob.glob(os.path.join(ROOT, "build", "port", "data", "*.cpp"))
+            # (xcu1) the XBE's .CRT$XCU initialisers are no longer evaluated here: the exe decodes them from the
+            # user's default.xbe at start-up (port/platform/xcueval.cpp); tools/portxcu.py is the reference check.
+            # A stale portdata_xcu.cpp of an older build must not be linked.
+            stale = os.path.join(ROOT, "build", "port", "data", "portdata_xcu.cpp")
+            if os.path.exists(stale):
+                os.remove(stale)
+            data =[p for p in glob.glob(os.path.join(ROOT, "build", "port", "data", "*.cpp"))
                     if not p.endswith(("porttraps.cpp", "portcode_alt.cpp"))]
             extra += compile_data(data, env, compiler, jobs)
             extra += compile_many([(os.path.join(ROOT, "build", "port", "data", "portdata_abs.asm"),

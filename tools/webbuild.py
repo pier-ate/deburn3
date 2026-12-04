@@ -10,8 +10,8 @@ Inputs it shares with the native build (tools/portbuild.py), imported rather tha
 - the source lists: every src/ TU (portbuild.tus) and port/ source (portbuild.port_sources) minus WEB_EXCLUDE;
 - the build-copy transforms: `extern inline`, the no-asm configuration (tools/portnoasm.py) and the addressed
   globals (portbuild.transformed), into build/web/xsrc/;
-- the generated data of the native `portbuild.py --data` build in build/port/data/ (data definitions, .CRT$XCU
-  writes, relocation sites; run that first): their C++ sources are compiled again for wasm. The two MSVC-only
+- the generated data of the native `portbuild.py --data` build in build/port/data/ (data definitions, relocation sites;
+  run that first; the .CRT$XCU initialisers are evaluated at start-up by port/platform/xcueval.cpp since xcu1): their C++ sources are compiled again for wasm. The two MSVC-only
   files (portdata_abs.asm, portcode.asm) are regenerated for wasm by tools/webdata.py.
 Override order for a src/ TU: port/web/src/<path>, then port/src/<path>, then src/<path>. Web-only port code is in
 port/web/ (platform layer on POSIX / Emscripten, shim headers in port/web/include/ first on the include path).

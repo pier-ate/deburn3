@@ -3537,3 +3537,51 @@ s, image 50.3 / 74.9 / 68.4 s: indistinguishable from the noise. No-disc, two-im
 messages in the README. The build already leaves the exe, `SDL3.dll`, `dxc.exe` + DLLs, `b3wma.dll`, `b3xmv.dll`,
 `juice.dll` and the licence files together in `build/port/`; there is no separate dist script.
 
+## XCU at run time (xcu1, 2026-12-04)
+
+**The build carries no value taken from the game.** Until xcu1, tools/portxcu.py evaluated the XBE's 13,958 `.CRT$XCU`
+initialisers at build time and `build/port/data/portdata_xcu.cpp` (16,433 `{addr, value, size}` entries) was compiled
+into `deburn3.exe` and `deburn3.wasm`. Now `port/platform/xcueval.cpp` (header `port/include/port/xcueval.h`) decodes and
+evaluates them at start-up from the `default.xbe` bytes xbedata.cpp already loads (disc image, folder or `$B3_XBE`).
+
+- **Where.** `LoadXbeBytes` calls `PortXcuEvaluate(file image)` right after the section copy (the identity image holds
+  data only, and the pointer redirection that follows rewrites values the initialisers read, so the evaluator reads the
+  file image through its own byte overlay, as portxcu.py's `Machine` did). `xcu.cpp`'s `PortXcuReplay` (step 4, unchanged
+  order: writes in table order, constructors at their markers) now iterates `PortXcuResult()` instead of
+  `g_portXcuWrites[]`.
+- **Evaluator.** A small x86 decoder + interpreter in portable C++ (no inline asm, no exceptions, no SSE intrinsics):
+  ModRM/SIB addressing, `mov` (8/16/32 bit, moffs, imm, `66` prefix), `lea`, push/pop, `leave`, add/or/and/sub/xor
+  to a register (the aligned prologue's `and esp,-8`, `sub esp,N`), movss/movaps/movups, add/sub/mul/div/min/max/sqrt
+  ss, add/sub/mul/div ps, and/andn/or/xor ps, shufps, cvtsi2ss. 205 distinct instruction shapes occur in the table
+  (not 72: the 72 in earlier notes counted the float-initialiser forms). A dry decode pass finds the constructors (the
+  first `call`/`jmp`/`ff /2-/5` before a `ret`); the 8 become size-0 markers; for 0x26AED0 (g_screenMgr) the
+  vtable-store run of the constructor 0x63B80 is decoded from the XBE's code too (`mov [eax+d],imm|reg` with the
+  registers set by `mov reg,imm`). An unknown instruction is reported and the initialiser left out (0 on the USA XBE).
+- **Float exactness.** One float operation per statement through a `volatile float` (single-precision SSE scalar code
+  from `/arch:AVX` on x86, f32 ops on wasm), the second operand rule of min/max, `sqrt` through a double (correctly
+  rounded to single). The table holds no NaN or infinity (checked), so wasm's NaN non-determinism cannot matter.
+- **Equivalence.** `B3_XCU_DUMP=<file>` writes the runtime result as `{addr, value, size}` dwords; `B3_XCU_CHECK=<file>`
+  compares with a reference and exits 0/1 (before the game starts). `python tools/portxcu.py` (the old evaluator, kept as
+  the reference; now writes only `build/xcu_ref/`: `portdata_xcu.cpp` for tools/portdatacheck.py and `xcu_ref.bin`) and
+  `python tools/portxcu.py --check-against <dump>`. Result on the USA XBE (SHA-1 2b25b18c...): **16,433 runtime entries,
+  16,433 reference entries, 0 differences**, both ways (C++ against the .bin, and the python comparing the dump).
+  `B3_XCU_VTABLES=0` still disables the vtable stores (A/B).
+- **Cost.** 12-13 ms for the whole table in the native exe (the log line `.CRT$XCU evaluated at start-up (12.0 ms)`), (the
+  same log line in the web build prints 0.0 ms: browsers' coarse clock). The old replay-only start-up skipped this but
+  compiled 550 KB of table source.
+- **Build.** `portbuild.py --data` no longer runs portxcu.py and deletes a stale `build/port/data/portdata_xcu.cpp`
+  (webbuild.py globs that folder: a left-over file would be linked). tools/portdatacheck.py reads the reference from
+  build/xcu_ref/ (it runs portxcu.py itself when missing).
+- **What the build still carries from the XBE, audit of build/port/data.** Only addresses, names, sizes and kinds:
+  `portdata_relocs.cpp` (22,250 reloc site addresses from build/map/relocs.csv), `portcode.asm` / `portcode_alt.cpp`
+  (va, port symbol, kind; names), `porttraps.cpp` (symbol names), `portdata_abs.asm` (`name EQU address`), `standin_*.cpp` /
+  `native_*.cpp` (declarations, `PortDataEntry {&var, va, size}`; no initialisers taken from the game),
+  `g_portCodeLeaves` (va, size). No game-derived value is in any of them. Still address-level knowledge: the table range
+  0x3B2390..0x3BFDB0 and the 8 constructor initialiser addresses in xcueval.cpp / xcu.cpp (`kTableLo/Hi`, `kVtableCtors`,
+  `Construct`'s switch). The table bounds could be read from the XBE's CRT marker symbols, but they carry no game value.
+- **Checks.** Windows `deburn3_xcu1.exe` (`B3_PORT_EXE=deburn3_xcu1.exe python tools/portbuild.py --link --data`):
+  `porttest run --full --against baseline`: 13/13 PASS, 109 EXACT (as before). Web (Node, `B3_WEB_OUT=build/web_xcu1`):
+  13/13 run, 5 EXACT, race state identical until t = 16.0 s (first differing sample race_hud t16.000: the wb4 / wb8 / wb9
+  parity, 15.7 s). Browser link (`--browser --link --site build/web_xcu1/site`) boots in headless Chrome (tools/webbrowser_test.py, 30 s)
+  and presents frames at 60 fps with `.CRT$XCU ... 13950 evaluated, 0 unknown`. batches/xcu1.md.
+

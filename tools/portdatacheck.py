@@ -349,8 +349,12 @@ def ref_vote(votes):
 # ---------------------------------------------------------------- game bytes
 
 def xcu_writes():
-    """{addr: (value, size)} of the evaluated .CRT$XCU writes (build/port/data/portdata_xcu.cpp)."""
-    path = os.path.join(ROOT, "build", "port", "data", "portdata_xcu.cpp")
+    """{addr: (value, size)} of the evaluated .CRT$XCU writes (build/xcu_ref/portdata_xcu.cpp: tools/portxcu.py's
+    reference table, a check input only; the port itself evaluates the initialisers at start-up, xcu1)."""
+    path = os.path.join(ROOT, "build", "xcu_ref", "portdata_xcu.cpp")
+    if not os.path.exists(path):
+        import subprocess
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "portxcu.py")], capture_output=True, timeout=600)
     out = {}
     if os.path.exists(path):
         for m in re.finditer(r"\{(0x[0-9a-f]+)u, (0x[0-9a-f]+)u, (\d)\}", open(path).read()):

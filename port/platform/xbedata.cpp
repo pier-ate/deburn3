@@ -15,6 +15,7 @@
 //    thunk naming it (tools/portcode.py's table); the .CRT$XCU table and low-confidence sites stay as they are;
 // 3. copy the initial bytes of every port-side definition with an entry from the identity image.
 #include <port/xbedata.h>
+#include <port/xcueval.h>
 #include <port/gamefolder.h>
 #include <port/disc.h>
 #include <string>
@@ -175,6 +176,7 @@ const void *PortCodeFunction(unsigned va, unsigned *kind)
 }
 
 void PortXcuReplay(unsigned *writes, unsigned *ctors);   // port/platform/xcu.cpp
+static PortXcuStats s_xcuStats;
 
 static unsigned s_base;
 static std::vector<PortDataEntry> s_entries;   // sorted by va
@@ -251,6 +253,10 @@ static bool LoadXbeBytes(std::vector<unsigned char> &d)
     }
     if (s_leafMode)
         CopyLeaves(d, s_base);
+    // the .CRT$XCU initialisers, decoded from the file image now (the identity image holds data only, and the
+    // pointer redirection below rewrites the values they read); port/platform/xcu.cpp replays the result
+    PortXcuEvaluate(d.data(), d.size(), &s_xcuStats);
+    PortXcuDiagnostics();   // B3_XCU_DUMP / B3_XCU_CHECK
     return true;
 }
 
@@ -439,7 +445,9 @@ static void __cdecl PortDataInit()
     // 4. the XBE's .CRT$XCU initialisers (port/platform/xcu.cpp): constant expressions and the 8 constructors
     unsigned xcuWrites, xcuCtors;
     PortXcuReplay(&xcuWrites, &xcuCtors);
-    fprintf(stderr, "deburn3: .CRT$XCU replayed: %u writes, %u constructors\n", xcuWrites, xcuCtors);
+    fprintf(stderr, "deburn3: .CRT$XCU evaluated at start-up (%.1f ms): %u initialisers, %u evaluated, %u unknown; "
+            "replayed: %u writes, %u constructors\n", s_xcuStats.ms, s_xcuStats.initialisers, s_xcuStats.evaluated,
+            s_xcuStats.unknown, xcuWrites, xcuCtors);
     fprintf(stderr, "deburn3: %s: data image at its Xbox addresses; %u port-side globals filled; data pointers: "
             "%u to port-side globals, %u in place, %u other; code pointers %u: %u to src functions, %u to port "
             "functions, %u to leaves copied from the XBE, traps %u game / %u RenderWare / %u other, %u in the XCU "

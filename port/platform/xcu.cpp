@@ -1,13 +1,14 @@
 // PC port: the XBE's .CRT$XCU dynamic initialisers, replayed at start-up (docs/research/pc-port.md "Port data").
 //
-// tools/portxcu.py evaluates the XBE's ~14,000 initialisers at build time (constant float expressions VC 7.1
-// computed at run time) into build/port/data/portdata_xcu.cpp: an ordered list of {address, value, size} writes
-// with the constructor entries as markers (size 0, address = the initialiser). PortXcuReplay() (called by the
-// start-up fill in port/platform/xbedata.cpp, .CRT$XCB, after the image copy and the pointer redirection, before
-// the port's own C++ initialisers) performs the writes in table order and runs each constructor at its place with
-// the port's compiled version from src/ (ordinary conventions; the Xbox wrappers pass `this` in a register).
-// Addresses and calls only: the values come from the user's XBE.
+// port/platform/xcueval.cpp evaluates the XBE's ~14,000 initialisers at start-up (constant float expressions VC 7.1
+// computed at run time, decoded from the user's default.xbe; before xcu1 tools/portxcu.py did it at build time):
+// an ordered list of {address, value, size} writes with the constructor entries as markers (size 0, address = the
+// initialiser). PortXcuReplay() (called by the start-up fill in port/platform/xbedata.cpp, .CRT$XCB, after the
+// image copy and the pointer redirection, before the port's own C++ initialisers) performs the writes in table
+// order and runs each constructor at its place with the port's compiled version from src/ (ordinary conventions;
+// the Xbox wrappers pass `this` in a register). The build carries addresses and calls only.
 #include <port/xbedata.h>
+#include <port/xcueval.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,13 +25,6 @@
 #include "hud/hudwidget.h"
 #include "net/netsession_min.h"
 
-struct PortXcuWrite {
-    unsigned addr;
-    unsigned value;
-    unsigned size;   // 1 / 2 / 4; 0x100 | 4 = an address stored as an integer (translated); 0 = constructor
-};
-extern "C" const PortXcuWrite g_portXcuWrites[];
-extern "C" const unsigned g_portXcuWriteCount;
 
 static float XbeFloat(unsigned va)
 {
@@ -100,8 +94,9 @@ static bool Construct(unsigned initialiser)
 void PortXcuReplay(unsigned *writes, unsigned *ctors)
 {
     *writes = *ctors = 0;
-    for (unsigned i = 0; i < g_portXcuWriteCount; i++) {
-        const PortXcuWrite &w = g_portXcuWrites[i];
+    const std::vector<PortXcuWrite> &table = PortXcuResult();
+    for (size_t i = 0; i < table.size(); i++) {
+        const PortXcuWrite &w = table[i];
         if (w.size == 0) {
             if (!Construct(w.addr)) {
                 fprintf(stderr, "deburn3: TRAP: dynamic initialiser 0x%06X (a constructor) is not ported yet\n", w.addr);

@@ -1,6 +1,12 @@
-"""PC port: evaluate the XBE's .CRT$XCU dynamic initialisers at build time (docs/research/pc-port.md "Port data").
+"""PC port: the REFERENCE evaluator of the XBE's .CRT$XCU dynamic initialisers (docs/research/pc-port.md "Port data",
+"XCU at run time (xcu1)").
 
-usage: python tools/portxcu.py [--xbe orig/default.xbe] [--out build/port/data] [-v] [--check VA ..]
+Since xcu1 the port evaluates the initialisers itself at start-up (port/platform/xcueval.cpp, from the loaded
+default.xbe) and the build carries no values. This tool stays as the check: it writes build/xcu_ref/ only (portdata_xcu.cpp
+for tools/portdatacheck.py, xcu_ref.bin for `B3_XCU_CHECK=build/xcu_ref/xcu_ref.bin deburn3.exe`), and
+`--check-against DUMP` compares a runtime dump (`B3_XCU_DUMP=DUMP deburn3.exe`) with its own table.
+
+usage: python tools/portxcu.py [--xbe orig/default.xbe] [--out build/xcu_ref] [-v] [--check VA ..] [--check-against DUMP]
 
 The table 0x3B2390.. holds ~14,000 initialiser pointers. Almost all are constant float expressions VC 7.1 computes
 at run time (`movss xmm0,[a]; subss xmm0,[b]; movss [g],xmm0; ret`); a few call constructors. This tool walks the
@@ -333,12 +339,34 @@ def shape(md, xbe, fn):
     return " ".join(out)
 
 
+def write_ref(path, out):
+    """Little-endian {addr, value, size} dwords, the format of the port's B3_XCU_DUMP / B3_XCU_CHECK files."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        for ad, sz, v in out:
+            fh.write(struct.pack("<III", ad, v, sz))
+
+
+def check_against(path, out):
+    """Compare this evaluator's table with a runtime dump (deburn3 with B3_XCU_DUMP=<file>), entry by entry."""
+    d = open(path, "rb").read()
+    rt = [struct.unpack_from("<III", d, i) for i in range(0, len(d) - 11, 12)]
+    mine = [(ad, v, sz) for ad, sz, v in out]
+    diffs = [(i, a, b) for i, (a, b) in enumerate(zip(rt, mine)) if a != b]
+    print(f"portxcu: check against {path}: {len(rt)} runtime entries, {len(mine)} build-time entries, "
+          f"{len(diffs) + abs(len(rt) - len(mine))} differences")
+    for i, a, b in diffs[:10]:
+        print(f"  entry {i}: runtime {tuple(hex(x) for x in a)} build-time {tuple(hex(x) for x in b)}")
+    return 1 if diffs or len(rt) != len(mine) else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import repo_paths                            # orig/ of the main checkout from a worktree too
     ap.add_argument("--xbe", default=repo_paths.orig("default.xbe"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "build", "port", "data"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "xcu_ref"))
+    ap.add_argument("--check-against", metavar="DUMP", help="a deburn3 B3_XCU_DUMP file: compare entry by entry")
     ap.add_argument("--check", nargs="*", default=[])
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
@@ -370,8 +398,14 @@ def main():
             unknown_ex.setdefault(str(e).split(" ")[0], (fn, str(e), k))
             continue
         out.extend(w)
-    lines = ["// tools/portxcu.py: the XBE's .CRT$XCU initialisers evaluated at build time (generated from the user's",
-             "// default.xbe; build/ only, never committed). size 0 = a constructor marker (address = the initialiser).",
+    write_ref(os.path.join(a.out, "xcu_ref.bin"), out)
+    if a.check_against:
+        rc = check_against(a.check_against, out)
+        if rc:
+            return rc
+    lines = ["// tools/portxcu.py: the XBE's .CRT$XCU initialisers evaluated at build time (the REFERENCE for the run-time",
+             "// evaluator port/platform/xcueval.cpp; generated from the user's default.xbe; build/xcu_ref only, never",
+             "// committed, never linked). size 0 = a constructor marker (address = the initialiser).",
              "struct PortXcuWrite { unsigned addr; unsigned value; unsigned size; };",
              f"extern \"C\" const unsigned g_portXcuWriteCount = {len(out)};",
              "extern \"C\" const PortXcuWrite g_portXcuWrites[] = {"]
