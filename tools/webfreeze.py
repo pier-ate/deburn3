@@ -268,7 +268,7 @@ def main():
                 if b:
                     b.close()
                 b = Browser(a, out, i if a.fresh else 0)
-            url = f"http://127.0.0.1:{a.port}{a.path}?log=1&run={i}" + ("&" + query if query else "")
+            url = f"http://127.0.0.1:{a.port}{a.path}?log=1&autostart=1&run={i}" + ("&" + query if query else "")
             print(f"run {i + 1}/{a.runs}: {url}", flush=True)
             try:
                 r = one_run(b, a, url, os.path.join(out, f"run{i:02d}"), logf)

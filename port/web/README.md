@@ -19,6 +19,10 @@ because browsers cannot send raw UDP.
 
 ## Controls
 
+The page first shows a landing card: a ready check (threads, WebGPU, game data), the controls below, and a **START**
+button (or Enter). Press **F1** in game to bring the controls up again. `?autostart=1` skips the landing card, as the
+scripted tests do.
+
 **Gamepads** use the browser's standard mapping. The first gamepad is player 1, together with the keyboard.
 
 **Keyboard**

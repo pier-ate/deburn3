@@ -179,7 +179,7 @@ def main():
             query += "&scripturl=_test/script.txt"
         if "B3_CLASSIC_MENU" not in query:
             query += "&B3_CLASSIC_MENU=0"
-    url = f"{'https' if a.https else 'http'}://{a.host}:{a.port}/?log=1" + ("&" + query if query else "")
+    url = f"{'https' if a.https else 'http'}://{a.host}:{a.port}/?log=1&autostart=1" + ("&" + query if query else "")
     if a.https:
         flags.append("--ignore-certificate-errors")
     time.sleep(1.0)

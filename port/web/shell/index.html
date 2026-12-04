@@ -16,6 +16,34 @@
   #tools { position: fixed; top: 8px; right: 8px; z-index: 3; opacity: .25; transition: opacity .2s; }
   #tools:hover, #tools:focus-within { opacity: 1; }
   #tools button { font: 12px system-ui, sans-serif; margin-left: 4px; }
+  /* landing page and the controls card (also shown in game with F1) */
+  #landing { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+             background: radial-gradient(ellipse at 50% 30%, #3a1508 0%, #140805 45%, #000 100%); overflow: auto; }
+  #landing.gone { display: none; }
+  .card { width: min(720px, 92vw); padding: 28px 32px; background: rgba(12,12,14,.86); border: 1px solid #3a3a40;
+          border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .card h1 { margin: 0; font-size: 34px; letter-spacing: .5px; font-style: italic; font-weight: 800; color: #fff; }
+  .card h1 span { color: #ff6a1a; }
+  .card .sub { margin: 2px 0 18px; color: #999; }
+  .card h2 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #ff8a3d; }
+  #checks { list-style: none; padding: 0; margin: 0; }
+  #checks li { margin: 3px 0; color: #bbb; }
+  #checks li::before { content: '\2026'; display: inline-block; width: 1.4em; color: #888; }
+  #checks li.ok::before { content: '\2713'; color: #5fd35f; }
+  #checks li.bad { color: #ff9a8a; white-space: pre-wrap; }
+  #checks li.bad::before { content: '\2717'; color: #ff5a4a; }
+  .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+  .keys div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #26262b; padding: 3px 0; }
+  .keys div span:last-child { color: #aaa; text-align: right; }
+  kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin-right: 3px; border: 1px solid #555; border-bottom-width: 2px;
+        border-radius: 4px; background: #222; font: 12px ui-monospace, monospace; text-align: center; color: #eee; }
+  .note { color: #888; font-size: 12.5px; margin-top: 8px; }
+  #btnStart { margin-top: 22px; width: 100%; padding: 14px; font: 800 italic 20px system-ui, sans-serif; letter-spacing: 1px;
+              color: #fff; background: linear-gradient(#ff7a2a, #d84a0a); border: 0; border-radius: 10px; cursor: pointer; }
+  #btnStart:disabled { background: #333; color: #777; cursor: default; }
+  #btnStart:not(:disabled):hover { filter: brightness(1.1); }
+  #help { position: fixed; inset: 0; z-index: 4; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  #help.on { display: flex; }
 </style>
 </head>
 <body>
@@ -23,6 +51,34 @@
 <div id="status">starting</div>
 <div id="audiohint">Click here (or press a key) to enable sound</div>
 <div id="tools"><button id="btnExport" title="Download saves/ and deburn3.ini as a zip">Export saves</button><button id="btnImport" title="Restore saves from a zip made by Export">Import saves</button><input id="fileImport" type="file" accept=".zip" style="display:none"></div>
+<template id="keysTpl">
+  <h2>Keyboard</h2>
+  <div class="keys">
+    <div><span><kbd>&uarr;</kbd></span><span>Accelerate</span></div>
+    <div><span><kbd>&darr;</kbd></span><span>Brake / reverse</span></div>
+    <div><span><kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Steer</span></div>
+    <div><span><kbd>Z</kbd></span><span>A (select)</span></div>
+    <div><span><kbd>X</kbd></span><span>B</span></div>
+    <div><span><kbd>C</kbd> <kbd>V</kbd></span><span>X / Y</span></div>
+    <div><span><kbd>Space</kbd> <kbd>Shift</kbd></span><span>Accelerate / brake (triggers)</span></div>
+    <div><span><kbd>Q</kbd> <kbd>W</kbd></span><span>White / Black</span></div>
+    <div><span><kbd>Enter</kbd></span><span>Start / pause</span></div>
+    <div><span><kbd>Esc</kbd></span><span>Back</span></div>
+  </div>
+  <p class="note">The arrows also move through the menus. A gamepad works as an Xbox pad, with the same buttons as the
+    original. Press <kbd>F1</kbd> in game to show these controls again.</p>
+</template>
+<div id="landing">
+  <div class="card">
+    <h1>BURNOUT <span>3</span>: TAKEDOWN</h1>
+    <div class="sub">deburn3 &middot; browser build</div>
+    <h2>Ready check</h2>
+    <ul id="checks"></ul>
+    <div id="landingKeys"></div>
+    <button id="btnStart" disabled>Checking&hellip;</button>
+  </div>
+</div>
+<div id="help"><div class="card"><div id="helpKeys"></div></div></div>
 <script>
 // deburn3 browser shell (port/web/shell/index.html; docs/research/pc-port-web.md "Browser shell").
 // Checks what the game needs (cross-origin isolation, WebGPU, the packed disc), then loads deburn3.js, which runs the
@@ -327,31 +383,77 @@ fileImport.addEventListener('change', async () => {
 });
 window.b3Saves = { makeZip, readZip, gameFiles, storeFile };   // for the scripted test
 
-async function boot() {
+// ---- landing page: the ready checks and the controls, then Start (a click, which also lets the sound start). F1 shows
+// the controls card over the game. ?autostart=1 skips the button (the scripted tests). ----
+const landing = document.getElementById('landing'), btnStart = document.getElementById('btnStart');
+const checksEl = document.getElementById('checks'), helpEl = document.getElementById('help');
+for (const id of ['landingKeys', 'helpKeys'])
+  document.getElementById(id).appendChild(document.getElementById('keysTpl').content.cloneNode(true));
+function check(text) {
+  const li = document.createElement('li');
+  li.textContent = text;
+  checksEl.appendChild(li);
+  return {
+    ok(t) { li.className = 'ok'; if (t) li.textContent = t; },
+    bad(t) { li.className = 'bad'; li.textContent = t; btnStart.textContent = 'Cannot start'; fail(t); },
+  };
+}
+let started = false;
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'F1') { e.preventDefault(); if (started) helpEl.classList.toggle('on'); }
+  else if (!started && (e.code === 'Enter' || e.code === 'NumpadEnter') && !btnStart.disabled) { e.preventDefault(); start(); }
+});
+helpEl.addEventListener('click', () => helpEl.classList.remove('on'));
+btnStart.addEventListener('click', () => start());
+
+async function checks() {
   logLine('page: ' + location.origin + ' crossOriginIsolated=' + window.crossOriginIsolated + ' secureContext=' +
           window.isSecureContext + ' webgpu=' + !!navigator.gpu);
+  statusEl.classList.add('hidden');
+  const iso = check('Cross-origin isolation (threads)');
   if (!window.crossOriginIsolated)
-    fail('This page is not cross-origin isolated (SharedArrayBuffer is unavailable), so the game cannot run threads.\n' +
-         'Serve it with python serve.py (it sends Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp), ' +
-         'and open http://127.0.0.1:8000/ (localhost or https only).');
+    iso.bad('This page is not cross-origin isolated (SharedArrayBuffer is unavailable), so the game cannot run threads.\n' +
+            'Serve it with python serve.py (it sends Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: ' +
+            'require-corp), and open it on localhost or over https.');
+  iso.ok();
+  const gpu = check('WebGPU');
   if (!navigator.gpu)
-    fail('WebGPU is not available in this browser. Use Chrome or Edge 113 or newer (Firefox 141 or newer on Windows).');
-  status('checking WebGPU');
+    gpu.bad('WebGPU is not available in this browser. Use Chrome, Edge or Firefox (recent versions). Safari is not supported.');
   let adapter = null;
   try { adapter = await navigator.gpu.requestAdapter(); } catch (e) {}
-  if (!adapter) fail('WebGPU is present but no graphics adapter was found (graphics drivers, or a blocked GPU).');
-  status('checking the packed disc');
+  if (!adapter) gpu.bad('WebGPU is present but no graphics adapter was found (graphics drivers, or a blocked GPU).');
+  gpu.ok();
+  const disc = check('Game data');
   let man;
   try {
     const r = await fetch('game/manifest.json', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     man = await r.json();
   } catch (e) {
-    fail('The game data is not here (game/manifest.json is missing).\n' +
-         'Run:  python tools/webpack_game.py "<your Burnout 3 USA .iso>"   and reload.');
+    disc.bad('The game data is not here (game/manifest.json is missing).\n' +
+             'Run:  python tools/webpack_game.py "<your Burnout 3 USA .iso>"   and reload.');
   }
   logLine('manifest ' + JSON.stringify(man));
+  window.b3Manifest = man;
+  disc.ok('Game data (' + (man.files || '?') + ' files, ' + (man.imageSize / 1e9).toFixed(1) + ' GB disc image)');
+  btnStart.disabled = false;
+  btnStart.textContent = 'START';
+  btnStart.focus();
+  if (params.get('autostart')) start();
+}
+function start() {
+  if (started) return;
+  started = true;
+  landing.classList.add('gone');
+  audioResume();
+  boot().catch(() => {});
+}
+
+async function boot() {
+  statusEl.classList.remove('hidden');
   await prepareStorage();
+  const man = window.b3Manifest || { imageSize: 0 };
+  const tBoot = performance.now();
   status('loading the game (' + Math.round((man.imageSize || 0) / 1e6) + ' MB disc image, read on demand)');
   const s = document.createElement('script');
   s.src = 'deburn3.js';
@@ -359,13 +461,13 @@ async function boot() {
   document.body.appendChild(s);
   // hide the status line once frames come out (the backend logs "graphics backend: webgpu"), keep it on errors
   const hide = setInterval(() => {
-    if (performance.now() - t0 > 4000 && statusEl.className === '') {
+    if (performance.now() - tBoot > 4000 && statusEl.className === '') {
       statusEl.classList.add('hidden');
       clearInterval(hide);
     }
   }, 500);
 }
-boot().catch(() => {});
+checks().catch(() => {});
 </script>
 </body>
 </html>
