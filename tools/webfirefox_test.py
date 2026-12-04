@@ -82,8 +82,10 @@ def main():
         scripted = os.path.join(site, "saves", "_test")
         os.makedirs(scripted, exist_ok=True)
         shutil.copyfile(a.script, os.path.join(scripted, "script.txt"))
-        query += ("&" if query else "") + "B3_TESTSCRIPT=saves/_test/script.txt" + ("" if a.audio else "&B3_AUDIO=null")
-    url = f"http://127.0.0.1:{a.port}/?log=1&autostart=1" + ("&" + query if query else "")
+        query += ("&" if query else "") + "B3_TESTSCRIPT=saves/_test/script.txt"
+    if not a.audio and "B3_AUDIO" not in query:   # every run muted unless --audio, scripted or not
+        query += ("&" if query else "") + "B3_AUDIO=null"
+    url =f"http://127.0.0.1:{a.port}/?log=1&autostart=1" + ("&" + query if query else "")
     if a.url:
         url = f"http://127.0.0.1:{a.port}" + a.url   # a path on the site (a secure page that does not start the game)
     evals_extra = []
