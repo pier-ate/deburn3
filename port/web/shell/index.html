@@ -655,6 +655,8 @@ async function checks() {
             'require-corp), and open it on localhost or over https.');
   iso.ok();
   const gpu = check('WebGPU');
+  if (!navigator.gpu && /Android/i.test(navigator.userAgent) && /Firefox\//.test(navigator.userAgent))
+    gpu.bad('Firefox for Android does not have WebGPU yet (only desktop Firefox does). Use Chrome on Android.');
   if (!navigator.gpu)
     gpu.bad('WebGPU is not available in this browser. Use Chrome, Edge or Firefox (recent versions). Safari is not supported.');
   let adapter = null;

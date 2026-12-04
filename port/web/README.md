@@ -11,7 +11,8 @@ docs/research/pc-port-web-assets.md.
 | Browser | Status |
 |---|---|
 | Chrome / Edge 113+ | Works. |
-| Firefox | Works. |
+| Firefox | Works on desktop (Windows, macOS). **Not on Android**: Firefox for Android has no WebGPU yet. |
+| Chrome on Android | The browser to use on a phone (Android 12 or later). |
 | Safari | **Not supported.** It starts, but textures are missing, and there are no plans to fix that. |
 
 Sound starts after your first click or key press (a browser rule). Online play is not available in the browser,
