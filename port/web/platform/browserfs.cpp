@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -78,6 +79,17 @@ std::map<std::pair<int, uint64_t>, Block> &CacheObj()
 }
 #define g_remotes RemotesObj()
 #define g_cache CacheObj()
+
+// (wb8) per-thread disc-read time for $B3_WEB_PROF (b3_prof_disc): the whole BrowserRemoteRead call (lock wait included)
+// and the synchronous XHRs inside it
+thread_local double t_readMs, t_xhrMs;
+thread_local unsigned t_xhrN;
+double NowMs()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
+}
 uint64_t g_stamp, g_requests, g_bytes, g_hits, g_lastBlock = ~0ull;
 int g_lastId = -1;
 bool g_log;
@@ -101,7 +113,10 @@ long Fetch(int id, uint64_t off, uint64_t n, void *dest)
     uint64_t done = 0;
     while (done < n) {
         int c = (int)(n - done > (8u << 20) ? (8u << 20) : n - done);
+        double t0 = NowMs();
         int got = b3_http_range(r.url.c_str(), (double)(off + done), c, d + done);
+        t_xhrMs += NowMs() - t0;
+        t_xhrN++;
         if (got <= 0) {
             fprintf(stderr, "deburn3: http: range %llu+%d of %s failed\n", (unsigned long long)(off + done), c,
                     r.url.c_str());
@@ -222,9 +237,29 @@ bool BrowserRemoteOpen(const char *path, int *id, unsigned long long *size)
     return true;
 }
 
+long BrowserRemoteReadLocked(int id, unsigned long long off, void *buf, size_t n);
+
+extern "C" void b3_prof_disc(double *readMs, double *xhrMs, unsigned *xhrN)
+{
+    *readMs = t_readMs;
+    *xhrMs = t_xhrMs;
+    *xhrN = t_xhrN;
+}
+
 long BrowserRemoteRead(int id, unsigned long long off, void *buf, size_t n)
 {
-    std::lock_guard<std::mutex> l(g_mx);
+    double t0 = NowMs();
+    long r;
+    {
+        std::lock_guard<std::mutex> l(g_mx);
+        r = BrowserRemoteReadLocked(id, off, buf, n);
+    }
+    t_readMs += NowMs() - t0;
+    return r;
+}
+
+long BrowserRemoteReadLocked(int id, unsigned long long off, void *buf, size_t n)
+{
     if (id < 0 || id >= (int)g_remotes.size())
         return -1;
     const uint64_t size = g_remotes[id].size;

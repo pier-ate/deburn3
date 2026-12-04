@@ -579,6 +579,18 @@ static void PerfOverlayBeforePace()
     }
 }
 
+// (wb8, browser build) The WebGPU backend paces the game instead of PaceFrame: its render thread presents one frame per
+// limiter period (times the frame's blanks) on the page's animation frames and the game thread waits for those
+// presents (port/gfx/webgpu, docs/research/pc-port-web.md "Performance (wb8)"). A waitable timer in a browser worker
+// wakes up to a Windows timer tick (15.6 ms) late, which made frames miss their animation frame. Always false in the
+// Windows build and under Node.js (no WebGPU backend there).
+#if defined(__EMSCRIPTEN__)
+extern "C" __attribute__((weak)) int b3_wgpu_paces(void);
+static bool WebPresentPaces() { return b3_wgpu_paces && b3_wgpu_paces(); }
+#else
+static bool WebPresentPaces() { return false; }
+#endif
+
 extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
 {
     if (PortInterpExtraFrame()) {
@@ -618,7 +630,9 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     bool hidden = PortInterpHideTrueFrame();
     if (!hidden)
         PerfOverlayBeforePace();
-    if (!PortInterpPacing())
+    if (WebPresentPaces()) {
+        // (browser) the WebGPU render thread presents on the animation frames at the limiter's rate
+    } else if (!PortInterpPacing())
         PaceFrame(blanks);
     else if (double at = PortInterpTrueFrameAt())
         PortPresentWaitUntil(at);   // without VSync: the next steps at the end of the period

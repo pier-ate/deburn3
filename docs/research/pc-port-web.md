@@ -934,3 +934,142 @@ game/manifest.json). Two guards now: webbuild remembers game/manifest.json befor
 afterwards and prints what game/ holds (or the webpack_game command when there is none); `webpack_game.py --link` refuses a
 source that is the output folder's own deburn3-assets.xiso (it used to delete the image it was asked to link to).
 The cause of the empty build/web_main/site/game on 2026-12-02 was not found.
+
+## Performance (wb8, 2026-12-04)
+
+**Result.** Races hold 60 frames/s in Firefox 161 and Chrome on this PC (i7-13700K, RX 9060 XT, a 180 Hz display) at an
+internal resolution of 1719x1289: Firefox went from 39 presents/s (89 % of frames late) to a steady rate with 1.6 % of
+frames one animation frame late, Chrome from 4-14 % late frames to 0.7 %. The game thread was never the problem (3 ms of
+work per frame in both browsers); the costs were the render thread's per-draw WebGPU calls in Firefox, a too-tight GPU
+back-pressure limit, and the game's frame limiter, whose waitable-timer sleeps woke up to a Windows timer tick (15.6 ms)
+late in a browser worker. Batch report: batches/wb8.md.
+
+### How it is measured
+
+- `?B3_WEB_PROF=1` (any page parameter is a game setting): every 120 presents the page log gets
+  - `prof gt` (game thread, wgpu_backend.cpp): the frame from the end of one Present's wait to the next Present, split into
+    *busy* (CPU) and *blocked* (WaitFor* / Sleep of the win32 layer: the frame limiter's timer, the game's own waits), the
+    draws' recording, waits for room in the command ring, disc reads (browserfs.cpp: the whole read with its lock, and the
+    synchronous XHRs), the wait for the render thread in Present, frames of the game's 30 Hz scenes, late frames, and how
+    late the limiter's timer woke up (win32.cpp `b3_prof_timer`);
+  - `prof rt` (render thread, wgpu_exec.cpp): presents/s (average, from the 99th-percentile and the longest interval), the
+    executor's CPU time per frame (every animation-frame task between two presents), the draws' share, draws / writeBuffer
+    calls and bytes / submits per frame, pipelines and bind groups created and their ms, the GPU latency (a present's submit
+    to its `onSubmittedWorkDone`), animation frames skipped by the in-flight limit or with no game frame ready, the
+    animation-frame interval;
+  - `prof iv`: every present interval of the window in 0.1 ms, **divided by the frame's vertical blanks**. The game runs
+    some scenes at 30 Hz on purpose (crash cameras, takedown replays: `D3DRS_PRESENTATIONINTERVAL` 2, natively too; see
+    port/xd3d/device.cpp `BlanksPerSwap`), so a 33.3 ms interval there is on time. `PresentPayload::blanks` carries it.
+- `python tools/webprof.py <console.log> [--from MARK|S] [--to MARK|S] [--fields]`: frames, average fps, the 1st- and
+  0.1th-percentile and minimum fps, the share of intervals over 17.5 ms, the longest run of them, and the averages of the
+  gt / rt fields, between two script marks (default `race_hud` .. `bench_end`); `presents/s (wall)` is the undivided rate.
+  `--cpuprofile F ..` summarises DevTools CPU profiles (self and inclusive time per function).
+- `tools/webbrowser_test.py --cpuprofile T0,T1 [--cpu-interval US]`: the DevTools sampling profiler on every worker (game
+  thread, render thread, mixer, the pool) from second T0 to T1, `<out>/cpu_<n>.cpuprofile` (function names come from
+  `--profiling-funcs`).
+- The benchmark: build/web_wb8/bench_race.txt, the race scene's script (boot, new profile, single event) without its shots
+  and pause menu, then 60 s of race steps with RT held (`race_hud` at race step 540 to `bench_end` at 4140; ~62 s of wall
+  time). Chrome: `webbrowser_test.py --script .. --query "B3_WEB_PROF=1&B3_RES_HEIGHT=1289" --size 1760,1400`; Firefox:
+  `webfirefox_test.py --visible` with the same query and `--size 1600,1300`. `B3_RES_HEIGHT` fixes the internal
+  resolution (1719x1289, the user's report: 1718x1289) whatever the window.
+
+### Where the time went (race window, 1719x1289)
+
+| | Firefox before | Firefox after | Chrome before | Chrome after |
+| --- | --- | --- | --- | --- |
+| game thread: CPU per frame | ~3 ms | 2.6 ms | ~3 ms | 2.7 ms |
+| game thread: limiter timer waits that woke > 2 ms late, per 120 frames | ~95, up to 16 ms (once the executor was fast: `B3_WEB_PACE=0`) | none (no timer waits) | 2-5, up to 15.4 ms | none |
+| render thread: executor CPU per frame | 14.8 ms (p99 23.9) | 6.2 ms (p99 7.4) | 5.1 ms | 3.6 ms |
+| of it, the draws | 14.4 ms | 4.3 ms | 4.8 ms | 2.9 ms |
+| writeBuffer calls per frame | 1,049 (one per draw, 9 MB) | 1-2 (7.3 MB) | 1,049 | 1-2 |
+| GPU latency (submit -> work done) | 31.6 ms | 21.6 ms | 4.0 ms | 6.1 ms |
+| animation frames skipped by the in-flight limit, per 120 presents | 247 | 0.8 | 0.2 | 0 |
+| disc reads on the game thread | 0.01 ms / frame | 0.01 | 0.01 | 0.01 |
+
+Draws: ~1,050 per frame in the race (the user's log: ~1,100), 114 k vertices. Changing the internal resolution to 640x480
+changed nothing measurable in Firefox (1.8 % late frames, GPU latency 21.6 ms): on this GPU the post chain and the fill
+are not a factor. The GPU latency in Firefox is a pipeline delay of its GPU process (~21 ms whatever the load), not GPU
+work. The DevTools profile of Chrome's game thread (15 s of race): 83 % waiting, the rest spread over the game, the
+recorder (`Submit` / `DrawImpl` 8 %) and `emscripten_get_now`; `EMULATE_FUNCTION_POINTER_CASTS` thunks are present but
+small. The mixer thread uses ~9 % of a core (muted) and is not on the frame's path.
+
+### Frame rates (race window; fps per 60 Hz blank, see above)
+
+| Run | avg | 1 % low | 0.1 % low | min | intervals > 17.5 ms | longest run |
+| --- | --- | --- | --- | --- | --- | --- |
+| Firefox, wb7 build (raw intervals, 30 Hz scenes not divided) | 39.3 (39.1 presents/s) | 22.1 | 16.5 | 9.5 | 89.4 % | 165 |
+| Firefox, wb8 build, all three changes off | 48.8 | 34.6 | 20.0 | 10.1 | 69.8 % | 26 |
+| + batched uploads and state (`B3_WEB_PACE=0 B3_WEBGPU_INFLIGHT=2`) | 59.2 | 30.0 | 16.6 | 8.1 | 19.8 % | 7 |
+| + render-thread pacing (`B3_WEBGPU_INFLIGHT=2`) | 59.8 | 46.9 | 24.5 | 11.2 | 9.0 % | 3 |
+| + in-flight limit 3 (the defaults now) | **59.9** | **51.5** | 34.4 | 12.7 | **1.6 %** | 2 |
+| the same at 640x480 internal | 59.9 | 51.3 | 35.0 | 11.9 | 1.8 % | 2 |
+| the same with 60 Hz animation frames (`layout.frame_rate=60`) | 59.7 | 31.5 | 29.9 | 10.8 | 9.3 % | 2 |
+| Chrome headless, wb7 build (raw) | 54.5 | 29.8 | 23.8 | 17.5 | 14.3 % | 121 |
+| Chrome, all three changes off | 59.9 | 44.8 | 30.1 | 25.8 | 4.2 % | 2 |
+| Chrome, the defaults now | **59.9** | **57.8** | 44.8 | 24.6 | **0.7 %** | 1 |
+
+At 180 Hz a late frame is one animation frame late (22.2 ms, the next one 11.1 ms); the remaining late frames are mostly
+single animation frames the browser itself delivered late (`raf max` in the rt lines) and the 59.94 Hz rate meeting a
+180 Hz display (one extra animation frame every ~6 s, by design). The `layout.frame_rate=60` row is Firefox's *software*
+vsync timer, which on Windows delivers animation frames 31 ms apart about 12 times in every 2 s (raf max 31-34 ms in every
+window, whatever the game does, the executor's 6 ms included); a real 60 Hz display's hardware vsync was not available
+here (the display was not switched). The minimum (one 70-90 ms frame per run) is a pipeline creation or the race's first
+frames, not a pattern.
+
+### The changes
+
+1. **Uploads batched** (wgpu_exec.cpp, `$B3_WEBGPU_BATCH` bit 1): the draws' constants, vertices and indices go into an
+   8 MB CPU buffer at their ring offsets and reach the GPU buffer with one `writeBuffer` per batch (FlushUpload: when the
+   batch is full, and before every submit, so queue order still puts the data before the commands that read it).
+   Firefox pays an IPC message and a shared-memory copy per `writeBuffer`: 1,050 of them per frame were most of its
+   executor time.
+2. **Constant blocks deduplicated** (bit 2): a draw whose 3,520-byte vertex-constant or 544-byte pixel-constant block equals
+   the last uploaded one of this submit binds that block (its dynamic offset) instead of uploading a copy; a draw that has
+   to start a new submit because the ring is full stages them again.
+3. **Redundant pass state skipped** (bit 4): pipeline, bind group + dynamic offsets, vertex / index buffers, viewport,
+   scissor, blend constant and stencil reference are set only when they differ from what the pass already has (the cache
+   resets when a pass begins). Together 1-3: Firefox's executor 14.8 -> 6.2 ms per frame. `?B3_WEBGPU_BATCH=0` = the wb7
+   executor.
+4. **The render thread paces the game** (`$B3_WEB_PACE`, default 1): port/xd3d/device.cpp skips its frame limiter
+   (`PaceFrame`) while the WebGPU backend says it paces (`b3_wgpu_paces`, a weak symbol: always false in the Windows build
+   and under Node.js). Each present carries the limiter's rate (`PortSettings::fps`, 59.94) and its blanks; the render
+   thread executes a present on the first animation frame no more than half an animation frame before its time: on a
+   display within 6 % of the rate every animation frame (each present timed from the last, so a 60.05 Hz display never
+   drops a frame: the game follows the display, as natively with VSync), on 120 / 144 / 180 Hz displays an absolute
+   schedule that averages the rate exactly (a frame more than a period late restarts it). The game thread waits for the
+   presents with a futex the render thread wakes (no sleep loop) and runs at most `$B3_WEB_AHEAD` (default 1, was 2)
+   frames ahead, so the input-to-screen delay did not grow. Why: the limiter's `WaitForSingleObject` on a waitable timer is
+   a `pthread_cond_timedwait`, an `Atomics.wait` with a timeout, and on Windows those woke up as much as a timer tick
+   (15.6 ms) late: in Firefox ~80 % of the waits by more than 2 ms, in Chrome 2-4 %: frames missed their animation frame
+   although the game needed 3 ms of its 16.7. Not used with the interpolated FRAME RATE modes (interp.cpp paces those) or an unlimited frame
+   rate; `?B3_WEB_PACE=0` = the wb7 scheme.
+5. **GPU in-flight limit 3** (`$B3_WEBGPU_INFLIGHT`, was 2): Firefox reports a present's work done ~21 ms after its submit
+   even when it keeps up, so with 2 a frame often waited for the one before last (247 skipped animation frames per 120
+   presents before, 0.8 after). Still bounded (the reason for the limit, wb6: Firefox on macOS queued frames without end).
+
+Not changed, with the reasons: `-sEMULATE_FUNCTION_POINTER_CASTS` (the game thread needs 3 ms per frame with it; replacing it
+needs every cast call site fixed and buys nothing visible now), the compiler options (-O2, no LTO, no assertions or
+SAFE_HEAP: checked in the link line; `--profiling-funcs` only keeps names), the mixer (not on the frame's path), disc reads
+(0.01 ms per frame in races: the block cache holds), pipeline creation (0-5 new pipelines per 2 s in races, 0.1-0.7 ms).
+
+### Correctness
+
+- Game state: the Node build of the same tree (`B3_WEB_OUT=build/web_wb8 python tools/webbuild.py --link`, then `porttest
+  run --full --against baseline --exe build/web_wb8/deburn3.js --gfx headless`): 13/13 runs PASS, boot / driver_details /
+  pc_settings_fe / mp_menu / split state-EXACT, race identical through 15.7 s (first differing sample t16.000), crash 13 s,
+  road_rage 5 s, the others 9-10 s: the same as wb4. None of the changes is in the simulation: the batching is in the
+  render thread, the pacing only decides when the game thread's Present returns (the game reads the same real clock and
+  is given frames at the same 59.94 Hz average; the virtual-clock test runs use neither).
+- Windows: device.cpp's change is `#if defined(__EMSCRIPTEN__)`; deburn3_wb8.exe `porttest run --full --against baseline`:
+  13/13 PASS, 109 EXACT.
+- Firefox freezes (wb7): `tools/webfreeze.py` with the race scene's script (shots included), 3 x 200 s: 0 froze.
+
+### Open
+
+- A real 60 Hz display was not measured (this one runs at 180 Hz; Firefox's software 60 Hz timer is too irregular to
+  judge). The executor's 6 ms in Firefox leaves room at 60 Hz; the user's other PC and the Retina Mac should be re-measured
+  with `?B3_WEB_PROF=1&log=1`.
+- Firefox's ~21 ms GPU latency is two frames of delay to the screen; the in-flight limit hides it, it does not remove it.
+- Vertex buffers are still bound per draw (each draw's data has its own ring offset); one binding per pass with
+  `firstVertex` / `baseVertex` offsets would remove ~1-3 calls per draw if Firefox ever needs it.
+- Pipeline creation is synchronous (wb3's open item: `createRenderPipelineAsync` + a prewarm list).

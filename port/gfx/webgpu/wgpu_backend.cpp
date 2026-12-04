@@ -20,6 +20,7 @@
 #include <emscripten/threading.h>
 #include <pthread.h>
 
+#include <algorithm>
 #include <chrono>
 #include <math.h>
 #include <new>
@@ -29,6 +30,28 @@
 #include <thread>
 #include <unordered_map>
 #include <vector>
+
+// port/web/platform/browserfs.cpp (weak: the backend's standalone test links without it)
+extern "C" __attribute__((weak)) void b3_prof_disc(double *readMs, double *xhrMs, unsigned *xhrN);
+extern "C" __attribute__((weak)) void b3_prof_timer(double *lateMaxMs, unsigned *late);   // win32.cpp
+__attribute__((weak)) unsigned PortBlanksPerSwap();
+__attribute__((weak)) bool PortInterpPacing();   // port/render/interp.cpp   // port/xd3d/device.cpp (the game's presentation interval)
+extern "C" __attribute__((weak)) void b3_prof_wait(double *waitMs, unsigned *waits, double *sleepMs);   // win32.cpp
+static double ProfBlocked()   // the calling thread's ms in WaitFor* and Sleep so far
+{
+    double w = 0, s = 0;
+    unsigned n = 0;
+    if (b3_prof_wait)
+        b3_prof_wait(&w, &n, &s);
+    return w + s;
+}
+static void ProfDisc(double *readMs, double *xhrMs, unsigned *xhrN)
+{
+    *readMs = *xhrMs = 0;
+    *xhrN = 0;
+    if (b3_prof_disc)
+        b3_prof_disc(readMs, xhrMs, xhrN);
+}
 
 namespace gfx {
 namespace webgpu {
@@ -55,6 +78,25 @@ struct State {
 };
 State S;
 std::atomic<uint32_t> s_preOutW(0), s_preOutH(0);   // b3_wgpu_set_output_size before Init
+
+// (wb8) $B3_WEB_PROF=1: the game thread's frame, a "prof gt" line every 120 presents: the time from the end of one
+// Present's pacing wait to the next Present (game update + recording; split into the draws' recording, waits for room
+// in the command ring and disc reads), and the pacing wait itself
+struct GProf {
+    int on = -1;
+    double lastEnd, recMs, ringMs, discBase, xhrBase, blockBase;
+    unsigned xhrBaseN;
+    std::vector<float> frame, pace, rec, ring, disc, block, blanks;
+};
+GProf G;
+bool GProfOn()
+{
+    if (G.on < 0) {
+        const char *e = getenv("B3_WEB_PROF");
+        G.on = e && *e && *e != '0';
+    }
+    return G.on > 0;
+}
 
 uint32_t AlignUp8(uint32_t v) { return (v + 7) & ~7u; }
 void SleepUs(int us) { std::this_thread::sleep_for(std::chrono::microseconds(us)); }
@@ -107,7 +149,10 @@ uint8_t *Begin(uint32_t cmd, uint32_t payload)
         }
         if ((++spins & 1023) == 0 && !Alive())
             return NULL;
+        double t0 = G.on > 0 ? emscripten_get_now() : 0;
         SleepUs(spins < 100 ? 50 : 500);
+        if (G.on > 0)
+            G.ringMs += emscripten_get_now() - t0;
     }
 }
 
@@ -324,6 +369,14 @@ void DrawImpl(const DrawCall &dc)
             }
         }
     }
+    struct RecTime {
+        double t0 = G.on > 0 ? emscripten_get_now() : 0;
+        ~RecTime()
+        {
+            if (G.on > 0)
+                G.recMs += emscripten_get_now() - t0;
+        }
+    } recTime;
     Rect sc;
     if (!ClipRect(dc.scissor, &sc, NULL))
         return;
@@ -395,6 +448,38 @@ void DrawImpl(const DrawCall &dc)
 // The render thread draws one frame per animation frame; the game thread may be this many presents ahead of it
 const uint32_t kFramesAhead = 2;
 
+// (wb8) $B3_WEB_PACE (default 1): the render thread paces the game. port/xd3d/device.cpp then skips its frame limiter
+// (b3_wgpu_paces), every present carries the limiter's rate (PresentPayload::hz) and the render thread presents one
+// frame per 1 / hz s (times the frame's blanks) on the animation frames; the game thread waits for those presents and
+// may be $B3_WEB_AHEAD (default 1) frames ahead. Off: the wb7 scheme (the game's limiter, 2 frames ahead).
+// Not with the interpolated FRAME RATE modes (interp.cpp paces those itself) or an unlimited frame rate.
+int WebPace()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEB_PACE");
+        v = e && *e ? atoi(e) : 1;
+    }
+    return v;
+}
+bool PacedNow()
+{
+    return WebPace() && S.sh && !S.dead && S.sh->state.load(std::memory_order_relaxed) == 1 &&
+           !S.sh->quit.load(std::memory_order_relaxed) && PortSettingsGet().fps > 0.0f &&
+           !(PortInterpPacing && PortInterpPacing());
+}
+uint32_t FramesAhead()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEB_AHEAD");
+        v = e && *e ? atoi(e) : 1;
+        if (v < 1) v = 1;
+        if (v > 3) v = 3;
+    }
+    return PacedNow() ? (uint32_t)v : kFramesAhead;
+}
+
 void FillPostSettings(uint32_t *fxaa, float *sharpen, uint32_t *ssaa, float *aspect, char *overlay)
 {
     const PortSettings &st = PortSettingsGet();
@@ -406,14 +491,78 @@ void FillPostSettings(uint32_t *fxaa, float *sharpen, uint32_t *ssaa, float *asp
     snprintf(overlay, 128, "%s", text ? text : "");
 }
 
+void GProfLine()
+{
+    size_t n = G.frame.size();
+    auto stats = [n](std::vector<float> &v, double *avg, double *p99, double *mx) {
+        double s = 0;
+        for (float x : v) s += x;
+        std::vector<float> c = v;
+        std::sort(c.begin(), c.end());
+        *avg = s / n;
+        *p99 = c[(size_t)(n * 0.99) < n ? (size_t)(n * 0.99) : n - 1];
+        *mx = c[n - 1];
+    };
+    double fa, fp, fm, pa, pp, pm, ra, rp, rm, wa, wp, wm, da, dp, dm;
+    stats(G.frame, &fa, &fp, &fm);
+    stats(G.pace, &pa, &pp, &pm);
+    stats(G.rec, &ra, &rp, &rm);
+    stats(G.ring, &wa, &wp, &wm);
+    stats(G.disc, &da, &dp, &dm);
+    double ba, bp, bm, ca, cp, cm;
+    stats(G.block, &ba, &bp, &bm);
+    std::vector<float> cpu(n);
+    unsigned two = 0, late = 0;   // frames of the game's 30 Hz scenes; frames longer than their blanks (+1.5 ms)
+    for (size_t i = 0; i < n; i++) {
+        cpu[i] = G.frame[i] - G.block[i];
+        two += G.blanks[i] > 1.0f;
+        late += G.frame[i] > G.blanks[i] * 16.68f + 1.5f;
+    }
+    stats(cpu, &ca, &cp, &cm);
+    double readMs, xhrMs, tLate = 0;
+    unsigned xhrN, tLateN = 0;
+    ProfDisc(&readMs, &xhrMs, &xhrN);
+    if (b3_prof_timer)
+        b3_prof_timer(&tLate, &tLateN);
+    fprintf(stderr, "deburn3: webgpu: prof gt: frame ms avg %.2f p99 %.2f max %.2f | busy ms avg %.2f p99 %.2f max %.2f | "
+            "blocked ms avg %.2f p99 %.2f max %.2f | record ms avg %.2f max %.2f | ring wait avg %.2f max %.2f | disc ms avg "
+            "%.2f max %.2f (%u xhr, %.1f ms) | pace wait avg %.2f p99 %.2f max %.2f | 30hz %u late %u | timer late %u max "
+            "%.2f\n",
+            fa, fp, fm, ca, cp, cm, ba, bp, bm, ra, rm, wa, wm, da, dm, xhrN - G.xhrBaseN, xhrMs - G.xhrBase, pa, pp, pm,
+            two, late, tLateN, tLate);
+    G.xhrBaseN = xhrN;
+    G.xhrBase = xhrMs;
+    G.frame.clear(); G.pace.clear(); G.rec.clear(); G.ring.clear(); G.disc.clear(); G.block.clear(); G.blanks.clear();
+}
+
 void PresentImpl()
 {
+    double profIn = 0;
+    if (GProfOn()) {
+        profIn = emscripten_get_now();
+        double readMs, xhrMs;
+        unsigned xhrN;
+        ProfDisc(&readMs, &xhrMs, &xhrN);
+        if (G.lastEnd > 0) {
+            G.frame.push_back((float)(profIn - G.lastEnd));
+            G.rec.push_back((float)G.recMs);
+            G.ring.push_back((float)G.ringMs);
+            G.disc.push_back((float)(readMs - G.discBase));
+            G.block.push_back((float)(ProfBlocked() - G.blockBase));
+            G.blanks.push_back(PortBlanksPerSwap ? (float)PortBlanksPerSwap() : 1.0f);
+        }
+        G.discBase = readMs;
+        G.blockBase = ProfBlocked();
+        G.recMs = G.ringMs = 0;
+    }
     g_drawsThisFrame = 0;
     if (uint8_t *p = Begin(CMD_PRESENT, sizeof(PresentPayload))) {
         PresentPayload *pp = (PresentPayload *)p;
         memset(pp, 0, sizeof *pp);
         pp->backBuffer = S.backBuffer;
         FillPostSettings(&pp->fxaa, &pp->sharpen, &pp->ssaa, &pp->aspect, pp->overlay);
+        pp->blanks = PortBlanksPerSwap ? PortBlanksPerSwap() : 1;
+        pp->hz = PacedNow() ? PortSettingsGet().fps : 0.0f;
         Commit();
         S.sh->framesQueued.fetch_add(1, std::memory_order_release);
     }
@@ -448,13 +597,26 @@ void PresentImpl()
             fprintf(stderr, "deburn3: webgpu: diagnostic: TESTFS frame %u: wrote %s\n", f, name);
         }
     }
-    // pace the game with the animation frames (a hidden tab pauses here until it is shown again)
-    uint32_t spins = 0;
-    while (Alive() && S.sh->framesQueued.load(std::memory_order_acquire) -
-                              S.sh->framesDone.load(std::memory_order_acquire) > kFramesAhead) {
-        if ((++spins & 255) == 0 && !Alive())
+    // pace the game with the animation frames (a hidden tab pauses here until it is shown again). (wb8) A futex wait
+    // the render thread's present wakes at once (DoPresent: emscripten_futex_wake), not a sleep loop.
+    uint32_t ahead = FramesAhead();
+    while (Alive()) {
+        uint32_t done = S.sh->framesDone.load(std::memory_order_acquire);
+        if (S.sh->framesQueued.load(std::memory_order_acquire) - done <= ahead)
             break;
-        SleepUs(spins < 40 ? 100 : 1000);
+        emscripten_futex_wait((volatile void *)&S.sh->framesDone, done, 50.0);
+    }
+    if (G.on > 0) {
+        double now = emscripten_get_now();
+        if (G.lastEnd > 0)
+            G.pace.push_back((float)(now - profIn));
+        G.lastEnd = now;
+        if (G.pace.size() >= 120 && G.frame.size() == G.pace.size())
+            GProfLine();
+        else if (G.pace.size() >= 120) {   // unequal (first frame): start the window again
+            G.frame.clear(); G.pace.clear(); G.rec.clear(); G.ring.clear(); G.disc.clear(); G.block.clear();
+            G.blanks.clear();
+        }
     }
 }
 
@@ -683,6 +845,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE uint32_t b3_wgpu_frames()
 {
     return webgpu::g_shared ? webgpu::g_shared->framesDone.load(std::memory_order_acquire) : 0;
 }
+
+// (wb8) port/xd3d/device.cpp: true while this backend paces the game (its frame limiter is skipped then)
+extern "C" int b3_wgpu_paces(void) { return webgpu::PacedNow() ? 1 : 0; }
 
 const Backend kWebGpuBackend = {
     "webgpu", webgpu::InitImpl, webgpu::ShutdownImpl, webgpu::CreateTextureImpl, webgpu::DestroyTextureImpl,

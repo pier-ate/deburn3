@@ -82,6 +82,8 @@ struct PresentPayload {
     uint32_t ssaa;          // supersampling factor (1 = none)
     float aspect;           // the picture's shape (gfx::DisplayAspect)
     char overlay[128];      // the overlay's text ("" = none)
+    uint32_t blanks;        // (wb8) vertical blanks this frame stands for (2 in the game's 30 Hz scenes)
+    float hz;               // (wb8) the limiter's rate when the render thread paces the presents, else 0
 };
 enum ReadKind : uint32_t { READ_BACKBUFFER, READ_TEXTURE, READ_OUTPUT };
 struct ReadPayload {

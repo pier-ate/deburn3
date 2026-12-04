@@ -174,7 +174,35 @@ unsigned long long NextTimerDue(Obj *const *objs, DWORD n)
     return d;
 }
 
+// (wb8) per-thread time blocked in waits and Sleep, for $B3_WEB_PROF (b3_prof_wait)
+thread_local double t_waitMs, t_sleepMs;
+thread_local unsigned t_waitN;
+
+DWORD WaitImpl(DWORD n, const HANDLE *hs, BOOL all, DWORD ms);
+thread_local double t_timerLateMax;   // the latest wake-up after a waitable timer's due time (ms)
+thread_local unsigned t_timerLate;     // timer waits that woke more than 2 ms late
 DWORD Wait(DWORD n, const HANDLE *hs, BOOL all, DWORD ms)
+{
+    unsigned long long t0 = NowNs(), due = 0;
+    if (n == 1)
+        if (Obj *o = Any(hs[0]))
+            if (o->kind == K_TIMER)
+                due = o->due;
+    DWORD r = WaitImpl(n, hs, all, ms);
+    unsigned long long t1 = NowNs();
+    t_waitMs += (t1 - t0) / 1e6;
+    t_waitN++;
+    if (due && r == WAIT_OBJECT_0 && t1 > due) {
+        double late = (t1 - due) / 1e6;
+        if (late > t_timerLateMax)
+            t_timerLateMax = late;
+        if (late > 2.0)
+            t_timerLate++;
+    }
+    return r;
+}
+
+DWORD WaitImpl(DWORD n, const HANDLE *hs, BOOL all, DWORD ms)
 {
     Obj *objs[MAXIMUM_WAIT_OBJECTS];
     if (n == 0 || n > MAXIMUM_WAIT_OBJECTS) {
@@ -569,9 +597,28 @@ void WINAPI Sleep(DWORD ms)
         sched_yield();
         return;
     }
+    unsigned long long t0 = NowNs();
     timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
     while (nanosleep(&ts, &ts) != 0 && errno == EINTR) {
     }
+    t_sleepMs += (NowNs() - t0) / 1e6;
+}
+
+// (wb8) the calling thread's time in WaitFor* (count) and Sleep so far, for $B3_WEB_PROF
+extern "C" void b3_prof_wait(double *waitMs, unsigned *waits, double *sleepMs)
+{
+    *waitMs = t_waitMs;
+    *waits = t_waitN;
+    *sleepMs = t_sleepMs;
+}
+
+// (wb8) waitable-timer wake-up lateness of the calling thread since the last call (max ms, waits > 2 ms late)
+extern "C" void b3_prof_timer(double *lateMaxMs, unsigned *late)
+{
+    *lateMaxMs = t_timerLateMax;
+    *late = t_timerLate;
+    t_timerLateMax = 0;
+    t_timerLate = 0;
 }
 DWORD WINAPI SleepEx(DWORD ms, BOOL) { Sleep(ms); return 0; }
 BOOL WINAPI SwitchToThread(void) { sched_yield(); return TRUE; }

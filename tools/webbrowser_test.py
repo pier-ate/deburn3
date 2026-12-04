@@ -82,10 +82,13 @@ class WS:
             if b0 & 0x80:
                 return msg
 
-    def call(self, method, params=None, timeout=60):
+    def call(self, method, params=None, timeout=60, session=None):
         self.id += 1
         mid = self.id
-        self._send(json.dumps({"id": mid, "method": method, "params": params or {}}).encode())
+        msg = {"id": mid, "method": method, "params": params or {}}
+        if session:   # (wb8) a flattened child target (a worker): Target.setAutoAttach(flatten=True)
+            msg["sessionId"] = session
+        self._send(json.dumps(msg).encode())
         self.s.settimeout(timeout)
         while True:
             m = json.loads(self._frame())
@@ -129,6 +132,10 @@ def main():
     ap.add_argument("--eval", default="", help="(wb6) <second>:<javascript>;... evaluated in the page, result printed")
     ap.add_argument("--no-saves", action="store_true", help="(wb6) serve.py --no-saves: a plain static host, saves go to OPFS")
     ap.add_argument("--profile", default="", help="(wb6) browser profile folder (default build/web/browser_profile_<exe>)")
+    ap.add_argument("--cpuprofile", default="", help="(wb8) T0,T1: the DevTools CPU profiler on every worker (the game "
+                    "thread, the render thread, the pool) from second T0 to T1 -> <out>/cpu_<n>.cpuprofile "
+                    "(summarise with tools/webprof.py --cpuprofile)")
+    ap.add_argument("--cpu-interval", type=int, default=250, help="(wb8) the profiler's sampling interval in microseconds")
     a = ap.parse_args()
     browser = a.browser or find_browser()
     if not browser:
@@ -192,6 +199,10 @@ def main():
                 time.sleep(0.5)
         if ws:
             ws.call("Page.enable")
+        prof = None
+        if a.cpuprofile and ws:
+            p0, p1 = (float(x) for x in a.cpuprofile.split(","))
+            prof = {"t0": p0, "t1": p1, "state": 0, "sessions": []}
         seen = 0
         while time.time() - t0 < a.wait:
             time.sleep(0.5)
@@ -240,12 +251,42 @@ def main():
                     print(f"[{time.time() - t0:5.1f}s] screenshot {p} ({len(png)} bytes)")
                 except Exception as e:
                     print("screenshot failed:", e)
+            if prof and prof["state"] == 0 and time.time() - t0 >= prof["t0"]:
+                # (wb8) attach to every worker (flattened sessions), start the sampling profiler on each
+                prof["state"] = 1
+                try:
+                    ws.call("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": True})
+                    ws.call("Runtime.evaluate", {"expression": "1"})
+                    for ev in ws.events:
+                        if ev.get("method") == "Target.attachedToTarget":
+                            sid = ev["params"]["sessionId"]
+                            info = ev["params"]["targetInfo"]
+                            if sid not in [s for s, _ in prof["sessions"]]:
+                                prof["sessions"].append((sid, info.get("url", "") + " " + info.get("title", "")))
+                    for sid, _ in prof["sessions"]:
+                        ws.call("Profiler.enable", session=sid)
+                        ws.call("Profiler.setSamplingInterval", {"interval": a.cpu_interval}, session=sid)
+                        ws.call("Profiler.start", session=sid)
+                    print(f"[{time.time() - t0:5.1f}s] cpu profiler started on {len(prof['sessions'])} worker(s)")
+                except Exception as e:
+                    print("cpu profiler start failed:", e)
+            if prof and prof["state"] == 1 and time.time() - t0 >= prof["t1"]:
+                prof["state"] = 2
+                for i, (sid, what) in enumerate(prof["sessions"]):
+                    try:
+                        r = ws.call("Profiler.stop", session=sid, timeout=120)
+                        p = os.path.join(a.out, f"cpu_{i}.cpuprofile")
+                        with open(p, "w") as f:
+                            json.dump(r.get("result", {}).get("profile", {}), f)
+                        print(f"[{time.time() - t0:5.1f}s] cpu profile {p} ({what.strip()[:60]})")
+                    except Exception as e:
+                        print("cpu profile stop failed:", e)
             if "abort" in marks or "error" in marks:
                 break
             if br.poll() is not None:
                 print("browser exited")
                 break
-            if not shots and not keys and not evals:
+            if not shots and not keys and not evals and (not prof or prof["state"] == 2):
                 break
         text = open(logf, errors="replace").read()
         print("---- console (last 60 lines) ----")

@@ -23,6 +23,7 @@
 #include <emscripten/emscripten.h>
 #include <emscripten/eventloop.h>
 #include <emscripten/html5.h>
+#include <emscripten/threading.h>
 #include <webgpu/webgpu.h>
 
 #include <math.h>
@@ -31,6 +32,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -48,6 +50,7 @@ const uint32_t kVsAligned = 3584, kPsAligned = 768;            // rounded to 256
 const uint64_t kRingBytes = 64ull << 20;
 const uint32_t kMaxSlots = 8;                                  // maxVertexBuffers
 const uint32_t kQueryBuffers = 4;
+const uint32_t kUpBytes = 8u << 20;                           // (wb8) the CPU side of one upload batch
 
 inline WGPUStringView SV(const char *s) { WGPUStringView v; v.data = s; v.length = s ? strlen(s) : 0; return v; }
 inline uint32_t AlignUp(uint32_t v, uint32_t a) { return (v + a - 1) & ~(a - 1); }
@@ -183,8 +186,55 @@ struct Exec {
 
     Tex *lastOut;                        // (wb7) the last presented picture at the surface's size (KeepAlive)
     bool presentedThisTick;
+
+    // (wb8) the draws' ring data is gathered on the CPU and sent with one writeBuffer per kUpBytes / per submit
+    // (Firefox pays an IPC message per writeBuffer); constant blocks equal to the previous draw's are bound again
+    // instead of uploaded; pass state equal to what the pass already has is not set again
+    std::vector<uint8_t> up;
+    uint64_t upStart, upLen;
+    uint8_t lastVs[3520], lastPs[544];
+    int64_t lastVsOff, lastPsOff;        // ring offsets of the last uploaded constant blocks in this submit (-1 none)
+    struct PassCache {
+        WGPURenderPipeline pipe;
+        WGPUBindGroup bg;
+        uint32_t dyn[2];
+        uint64_t vbOff[8], vbSize[8];
+        float vp[4];
+        uint32_t sc[4];
+        float blend[4];
+        uint32_t stencil;
+        uint64_t ibOff, ibSize;
+        int ibFmt;
+    } pc;
 };
 Exec E;
+
+// ---- (wb8) $B3_WEB_PROF=1: per-frame timing of the render thread, a log line every kProfWindow presents ----
+// "prof rt": presents per second (avg, from the 99th-percentile interval, from the longest), the executor's CPU time per
+// frame (every Tick's command execution between two presents), draws / writeBuffer calls and bytes / submits per frame,
+// pipelines and bind groups created (and their ms), the GPU latency (submit of a present -> onSubmittedWorkDone), the
+// animation frames lost to the in-flight limit or to an empty command ring (the game thread late), the rAF interval.
+// "prof iv": the window's present intervals in 0.1 ms (tools/webprof.py turns them into fps percentiles).
+struct Prof {
+    int on = -1;
+    double lastPresent, lastTick, frameExec, tickStart;
+    std::vector<float> iv, exec;
+    uint32_t draws, writes, submits, pipes, bgs, skipInflight, starved, ticks, ticksIdle, twoBlank;
+    double writeBytes, pipeMs, bgMs, rafSum, rafMax, gpuLatSum, gpuLatMax, drawMs;
+    uint32_t gpuLatN;
+    double submitAt[64];
+};
+Prof P;
+const uint32_t kProfWindow = 120;
+bool ProfOn()
+{
+    if (P.on < 0) {
+        const char *e = getenv("B3_WEB_PROF");
+        P.on = e && *e && *e != '0';
+    }
+    return P.on > 0;
+}
+inline double Now() { return emscripten_get_now(); }
 
 // ---- helpers ----
 void Log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -221,6 +271,19 @@ int EnvInt(const char *name)
     const char *e = getenv(name);
     return e && *e ? atoi(e) : 0;
 }
+// (wb8) $B3_WEBGPU_BATCH: bit 1 one writeBuffer per upload batch, bit 2 constant blocks deduplicated, bit 4 redundant
+// pass state skipped; default 7 (all), 0 = the wb7 executor (a writeBuffer and every state call per draw)
+int Batch()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEBGPU_BATCH");
+        v = e && *e ? atoi(e) : 7;
+    }
+    return v;
+}
+// every cached pass state unknown (all bytes 0xFF: no handle has that value, the floats are NaNs that compare unequal)
+inline void ResetPassCache() { memset(&E.pc, 0xFF, sizeof E.pc); }
 int Rgba() { static int v = EnvInt("B3_WEBGPU_RGBA"); return v; }
 int NoMips() { static int v = EnvInt("B3_WEBGPU_NOMIPS"); return v; }
 int SamplerMode() { static int v = EnvInt("B3_WEBGPU_SAMPLER"); return v; }
@@ -448,10 +511,28 @@ void OnQueryMapped(WGPUMapAsyncStatus status, WGPUStringView message, void *u1, 
     job->busy = false;
 }
 
+// (wb8) the gathered ring bytes to the GPU buffer (queue order: before the encoder that reads them is submitted)
+void FlushUpload()
+{
+    if (!E.upLen)
+        return;
+    uint32_t n = AlignUp((uint32_t)E.upLen, 4);
+    wgpuQueueWriteBuffer(E.queue, E.ring, E.upStart, E.up.data(), n);
+    if (P.on > 0) {
+        P.writes++;
+        P.writeBytes += n;
+    }
+    E.upStart += E.upLen;
+    E.upLen = 0;
+}
+
 // Finishes the encoder and submits it (with the occlusion queries it began resolved and read back)
 void Submit()
 {
     EndPass();
+    FlushUpload();
+    E.upStart = 0;
+    E.lastVsOff = E.lastPsOff = -1;
     if (!E.enc)
         return;
     QueryJob *job = NULL;
@@ -478,6 +559,8 @@ void Submit()
     E.enc = NULL;
     wgpuQueueSubmit(E.queue, 1, &cb);
     wgpuCommandBufferRelease(cb);
+    if (P.on > 0)
+        P.submits++;
     if (job) {
         job->busy = true;
         WGPUBufferMapCallbackInfo ci = WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
@@ -588,6 +671,7 @@ bool EnsurePass()
     E.passDepth = dUse;
     E.passReqDepth = d;
     E.pendAny = false;
+    ResetPassCache();
     if (c) c->usedGen = E.encGen;
     if (dUse) dUse->usedGen = E.encGen;
     return E.pass != NULL;
@@ -698,6 +782,7 @@ WGPUBindGroup GetBindGroup(uint32_t mask, Tex *const tex[kMaxTextures], Sampler 
     auto it = E.bindGroups.find(k);
     if (it != E.bindGroups.end())
         return it->second;
+    double t0 = P.on > 0 ? Now() : 0;
     WGPUBindGroupEntry be[10];
     for (uint32_t i = 0; i < 10; i++) {
         be[i] = WGPU_BIND_GROUP_ENTRY_INIT;
@@ -718,6 +803,10 @@ WGPUBindGroup GetBindGroup(uint32_t mask, Tex *const tex[kMaxTextures], Sampler 
     gd.entries = be;
     WGPUBindGroup bg = wgpuDeviceCreateBindGroup(E.device, &gd);
     E.bindGroups[k] = bg;
+    if (P.on > 0) {
+        P.bgs++;
+        P.bgMs += Now() - t0;
+    }
     return bg;
 }
 
@@ -1089,8 +1178,13 @@ WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderR
     fsd.targetCount = 1;
     fsd.targets = &ct;
     pd.fragment = &fsd;
+    double t0 = P.on > 0 ? Now() : 0;
     WGPURenderPipeline p = wgpuDeviceCreateRenderPipeline(E.device, &pd);
     E.pipelines[key] = p;
+    if (P.on > 0) {
+        P.pipes++;
+        P.pipeMs += Now() - t0;
+    }
     return p;
 }
 
@@ -1311,7 +1405,14 @@ void DoDraw(const DrawArgs &a)
         g_drawEnd[end]++;
         return;
     }
-    DoDrawInner(a, &end);
+    if (P.on > 0) {
+        double t0 = Now();
+        DoDrawInner(a, &end);
+        P.drawMs += Now() - t0;
+        P.draws++;
+    } else {
+        DoDrawInner(a, &end);
+    }
     g_drawEnd[end]++;
 }
 
@@ -1379,12 +1480,33 @@ void DoDrawInner(const DrawArgs &a, int *end)
     bool index32 = false;
 
     // --- stage the draw's data: [vs constants][ps constants][vertex streams][constant attributes][indices] ---
+    // (wb8, B3_WEBGPU_BATCH bit 2) a constant block equal to the last one uploaded in this submit is not staged again:
+    // the draw binds that one (vsAt / psAt: its ring offset; -1 = staged here, at stage offset vsOff / psOff)
     E.stage.clear();
-    E.stage.resize(kVsAligned + kPsAligned, 0);
-    if (a.vsConst && a.vsBytes)
-        memcpy(E.stage.data(), a.vsConst, a.vsBytes < kVsBytes ? a.vsBytes : kVsBytes);
-    if (a.psConst && a.psBytes)
-        memcpy(E.stage.data() + kVsAligned, a.psConst, a.psBytes < kPsBytes ? a.psBytes : kPsBytes);
+    int64_t vsAt = -1, psAt = -1;
+    uint32_t vsOff = 0, psOff = 0;
+    {
+        static uint8_t vsBlk[kVsBytes], psBlk[kPsBytes];
+        uint32_t vb = a.vsConst ? (a.vsBytes < kVsBytes ? a.vsBytes : kVsBytes) : 0;
+        uint32_t pb = a.psConst ? (a.psBytes < kPsBytes ? a.psBytes : kPsBytes) : 0;
+        if (vb) memcpy(vsBlk, a.vsConst, vb);
+        memset(vsBlk + vb, 0, kVsBytes - vb);
+        if (pb) memcpy(psBlk, a.psConst, pb);
+        memset(psBlk + pb, 0, kPsBytes - pb);
+        bool dedupe = (Batch() & 2) != 0;
+        if (dedupe && E.lastVsOff >= 0 && !memcmp(vsBlk, E.lastVs, kVsBytes))
+            vsAt = E.lastVsOff;
+        else {
+            vsOff = StagePlace(kVsAligned, 256);
+            memcpy(E.stage.data() + vsOff, vsBlk, kVsBytes);
+        }
+        if (dedupe && E.lastPsOff >= 0 && !memcmp(psBlk, E.lastPs, kPsBytes))
+            psAt = E.lastPsOff;
+        else {
+            psOff = StagePlace(kPsAligned, 256);
+            memcpy(E.stage.data() + psOff, psBlk, kPsBytes);
+        }
+    }
     uint32_t slotOff[kMaxSlots] = {}, slotBytes[kMaxSlots] = {};
     for (uint32_t s = 0; s < vl.nbuf; s++) {
         const VLayout::Buf &b = vl.buf[s];
@@ -1468,6 +1590,10 @@ void DoDrawInner(const DrawArgs &a, int *end)
     if (E.ringOff + total + 256 > kRingBytes) {
         EndPass();
         Submit();
+        if (vsAt >= 0 || psAt >= 0) {   // the deduplicated blocks were in the submitted ring: stage them again
+            DoDrawInner(a, end);
+            return;
+        }
     }
     if (!EnsurePass()) {
         *end = 4;
@@ -1488,7 +1614,41 @@ void DoDrawInner(const DrawArgs &a, int *end)
         *end = 6;
         return;
     }
-    wgpuQueueWriteBuffer(E.queue, E.ring, base, E.stage.data(), total);
+    if (Batch() & 1) {   // (wb8) gathered: one writeBuffer per batch (FlushUpload), not per draw
+        if (E.up.size() < kUpBytes)
+            E.up.resize(kUpBytes);
+        if (base < E.upStart + E.upLen || base + total - E.upStart > kUpBytes) {
+            FlushUpload();
+            E.upStart = base;
+        }
+        if (total > kUpBytes) {   // bigger than the batch buffer: on its own
+            wgpuQueueWriteBuffer(E.queue, E.ring, base, E.stage.data(), total);
+            E.upStart = base + total;
+        } else {
+            memcpy(E.up.data() + (base - E.upStart), E.stage.data(), total);
+            E.upLen = base + total - E.upStart;
+        }
+    } else {
+        wgpuQueueWriteBuffer(E.queue, E.ring, base, E.stage.data(), total);
+        if (P.on > 0) {
+            P.writes++;
+            P.writeBytes += total;
+        }
+    }
+    if (vsAt < 0) {
+        vsAt = (int64_t)(base + vsOff);
+        if (Batch() & 2) {
+            memcpy(E.lastVs, E.stage.data() + vsOff, kVsBytes);
+            E.lastVsOff = vsAt;
+        }
+    }
+    if (psAt < 0) {
+        psAt = (int64_t)(base + psOff);
+        if (Batch() & 2) {
+            memcpy(E.lastPs, E.stage.data() + psOff, kPsBytes);
+            E.lastPsOff = psAt;
+        }
+    }
 
     // textures: a slot the shader declares as 2D / cube gets a texture of that kind, else a white one
     Tex *bound[kMaxTextures];
@@ -1505,23 +1665,59 @@ void DoDrawInner(const DrawArgs &a, int *end)
     WGPUBindGroup bg = GetBindGroup(a.fs->cubeMask, bound, smp);
 
     WGPURenderPassEncoder p = E.pass;
-    wgpuRenderPassEncoderSetPipeline(p, pipe);
-    uint32_t dyn[2] = {(uint32_t)base, (uint32_t)(base + kVsAligned)};
-    wgpuRenderPassEncoderSetBindGroup(p, 0, bg, 2, dyn);
-    for (uint32_t s = 0; s < vl.nbuf; s++)
-        wgpuRenderPassEncoderSetVertexBuffer(p, s, E.ring, base + slotOff[s], slotBytes[s]);
+    // (wb8, B3_WEBGPU_BATCH bit 4) state the pass already has is not set again (E.pc, reset when a pass begins)
+    bool skip = (Batch() & 4) != 0;
+    Exec::PassCache &pc = E.pc;
+    if (!skip || pc.pipe != pipe) {
+        wgpuRenderPassEncoderSetPipeline(p, pipe);
+        pc.pipe = pipe;
+    }
+    uint32_t dyn[2] = {(uint32_t)vsAt, (uint32_t)psAt};
+    if (!skip || pc.bg != bg || pc.dyn[0] != dyn[0] || pc.dyn[1] != dyn[1]) {
+        wgpuRenderPassEncoderSetBindGroup(p, 0, bg, 2, dyn);
+        pc.bg = bg;
+        pc.dyn[0] = dyn[0];
+        pc.dyn[1] = dyn[1];
+    }
+    for (uint32_t s = 0; s < vl.nbuf; s++) {
+        uint64_t off = base + slotOff[s], sz = slotBytes[s];
+        if (!skip || pc.vbOff[s] != off || pc.vbSize[s] != sz) {
+            wgpuRenderPassEncoderSetVertexBuffer(p, s, E.ring, off, sz);
+            pc.vbOff[s] = off;
+            pc.vbSize[s] = sz;
+        }
+    }
+    float vp[4];
     if (a.hasViewport)
-        wgpuRenderPassEncoderSetViewport(p, a.viewport[0], a.viewport[1], a.viewport[2], a.viewport[3], 0.0f, 1.0f);
-    else
-        wgpuRenderPassEncoderSetViewport(p, 0.0f, 0.0f, (float)tw, (float)th, 0.0f, 1.0f);
-    wgpuRenderPassEncoderSetScissorRect(p, (uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0), (uint32_t)(y1 - y0));
+        memcpy(vp, a.viewport, sizeof vp);
+    else {
+        vp[0] = vp[1] = 0.0f;
+        vp[2] = (float)tw;
+        vp[3] = (float)th;
+    }
+    if (!skip || memcmp(vp, pc.vp, sizeof vp)) {
+        wgpuRenderPassEncoderSetViewport(p, vp[0], vp[1], vp[2], vp[3], 0.0f, 1.0f);
+        memcpy(pc.vp, vp, sizeof vp);
+    }
+    uint32_t sc[4] = {(uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0), (uint32_t)(y1 - y0)};
+    if (!skip || memcmp(sc, pc.sc, sizeof sc)) {
+        wgpuRenderPassEncoderSetScissorRect(p, sc[0], sc[1], sc[2], sc[3]);
+        memcpy(pc.sc, sc, sizeof sc);
+    }
     WGPUColor bc = {a.blend[0], a.blend[1], a.blend[2], a.blend[3]};
     if (a.ps->blendEnable &&
         (a.ps->srcBlend == BF_CONST_ALPHA || a.ps->srcBlend == BF_INV_CONST_ALPHA || a.ps->dstBlend == BF_CONST_ALPHA ||
          a.ps->dstBlend == BF_INV_CONST_ALPHA))
         bc.r = bc.g = bc.b = bc.a;   // the colour factor reads the alpha channel
-    wgpuRenderPassEncoderSetBlendConstant(p, &bc);
-    wgpuRenderPassEncoderSetStencilReference(p, a.stencilRef);
+    float bf[4] = {(float)bc.r, (float)bc.g, (float)bc.b, (float)bc.a};
+    if (!skip || memcmp(bf, pc.blend, sizeof bf)) {
+        wgpuRenderPassEncoderSetBlendConstant(p, &bc);
+        memcpy(pc.blend, bf, sizeof bf);
+    }
+    if (!skip || pc.stencil != a.stencilRef) {
+        wgpuRenderPassEncoderSetStencilReference(p, a.stencilRef);
+        pc.stencil = a.stencilRef;
+    }
     // an open occlusion query starts with its first draw (after the draw's set-up, inside the pass)
     if (E.openSlot >= 0 && !E.openBegun && !E.openEnded && E.qCount < kMaxQueries) {
         E.openIndex = E.qCount++;
@@ -1530,7 +1726,12 @@ void DoDrawInner(const DrawArgs &a, int *end)
         E.openBegun = true;
     }
     if (indexed) {
-        wgpuRenderPassEncoderSetIndexBuffer(p, E.ring, idxFmt, base + idxOff, idxBytes);
+        if (!skip || pc.ibOff != base + idxOff || pc.ibSize != idxBytes || pc.ibFmt != (int)idxFmt) {
+            wgpuRenderPassEncoderSetIndexBuffer(p, E.ring, idxFmt, base + idxOff, idxBytes);
+            pc.ibOff = base + idxOff;
+            pc.ibSize = idxBytes;
+            pc.ibFmt = (int)idxFmt;
+        }
         wgpuRenderPassEncoderDrawIndexed(p, idxCount, 1, 0, a.baseVertex, 0);
     } else {
         wgpuRenderPassEncoderDraw(p, a.vertexCount, 1, 0, 0);
@@ -1890,17 +2091,76 @@ bool ConfigureSurface(uint32_t w, uint32_t h)
 }
 
 // GPU back-pressure: Present asks the queue when its work is done and Tick runs no further frame while more than
-// $B3_WEBGPU_INFLIGHT (default 2; 0 = off) presented frames are still on the GPU. Without it, a browser whose GPU process
+// $B3_WEBGPU_INFLIGHT (default 3 since wb8, 2 before; 0 = off) presented frames are still on the GPU. Without it, a browser whose GPU process
 // falls behind (Firefox on macOS, 2026-12-02: frames submitted at 60/s with valid surface textures, nothing shown)
 // queues frames without bound.
 uint32_t g_presentsSubmitted, g_presentsDone, g_backlogMax;
-void OnPresentWorkDone(WGPUQueueWorkDoneStatus, WGPUStringView, void *, void *) { g_presentsDone++; }
+void OnPresentWorkDone(WGPUQueueWorkDoneStatus, WGPUStringView, void *, void *)
+{
+    if (P.on > 0) {
+        double lat = Now() - P.submitAt[g_presentsDone % 64];
+        P.gpuLatSum += lat;
+        P.gpuLatN++;
+        if (lat > P.gpuLatMax)
+            P.gpuLatMax = lat;
+    }
+    g_presentsDone++;
+}
+
+// (wb8) one present's accounting and, every kProfWindow presents, the "prof rt" / "prof iv" lines
+// The interval is divided by the frame's vertical blanks (the game's 30 Hz scenes present every second blank on
+// purpose, natively too): "prof iv" and the fps figures are per 60 Hz blank; "30hz" counts those frames.
+void ProfPresent(uint32_t blanks)
+{
+    double now = Now();
+    P.frameExec += now - P.tickStart;   // this Tick's share up to the present
+    P.tickStart = now;
+    if (blanks < 1)
+        blanks = 1;
+    if (P.lastPresent > 0) {
+        P.iv.push_back((float)((now - P.lastPresent) / blanks));
+        P.exec.push_back((float)P.frameExec);
+        if (blanks > 1)
+            P.twoBlank++;
+    }
+    P.lastPresent = now;
+    P.frameExec = 0;
+    if (P.iv.size() < kProfWindow)
+        return;
+    std::vector<float> s = P.iv;
+    std::sort(s.begin(), s.end());
+    double sum = 0, esum = 0, emax = 0;
+    for (float v : P.iv) sum += v;
+    for (float v : P.exec) { esum += v; if (v > emax) emax = v; }
+    std::vector<float> es = P.exec;
+    std::sort(es.begin(), es.end());
+    size_t n = s.size();
+    float p99 = s[(size_t)(n * 0.99) < n ? (size_t)(n * 0.99) : n - 1];
+    Log("prof rt: fps %.1f p1 %.1f min %.1f | exec ms avg %.2f p99 %.2f max %.2f | draw ms %.2f | draws %.0f writes %.0f "
+        "%.0f KB submits %.1f | new pipes %u (%.1f ms) bgs %u (%.1f ms) | gpu lat avg %.1f max %.1f | skip inflight %u "
+        "starved %u idle %u ticks %u | raf avg %.2f max %.2f | 30hz %u",
+        1000.0 * n / sum, 1000.0 / p99, 1000.0 / s[n - 1], esum / n, es[(size_t)(n * 0.99) < n ? (size_t)(n * 0.99) : n - 1],
+        emax, P.drawMs / n, (double)P.draws / n, (double)P.writes / n, P.writeBytes / n / 1024.0, (double)P.submits / n,
+        P.pipes, P.pipeMs, P.bgs, P.bgMs, P.gpuLatN ? P.gpuLatSum / P.gpuLatN : 0.0, P.gpuLatMax, P.skipInflight, P.starved,
+        P.ticksIdle, P.ticks, P.ticks ? P.rafSum / P.ticks : 0.0, P.rafMax, P.twoBlank);
+    char line[1400];
+    int k = snprintf(line, sizeof line, "prof iv:");
+    for (size_t i = 0; i < n && k < (int)sizeof line - 8; i++)
+        k += snprintf(line + k, sizeof line - k, " %d", (int)(P.iv[i] * 10.0f + 0.5f));
+    fprintf(stderr, "deburn3: webgpu: %s\n", line);
+    P.iv.clear();
+    P.exec.clear();
+    P.draws = P.writes = P.submits = P.pipes = P.bgs = P.skipInflight = P.starved = P.ticks = P.ticksIdle = P.twoBlank = 0;
+    P.writeBytes = P.pipeMs = P.bgMs = P.rafSum = P.rafMax = P.gpuLatSum = P.gpuLatMax = P.drawMs = 0;
+    P.gpuLatN = 0;
+}
 int InFlightLimit()
 {
     static int lim = -1;
     if (lim < 0) {
         const char *e = getenv("B3_WEBGPU_INFLIGHT");
-        lim = e && *e ? atoi(e) : 2;
+        lim = e && *e ? atoi(e) : 3;   // (wb8) 3: Firefox reports a present's work done ~21 ms after its submit even
+                                       // when it keeps up (a pipeline delay): with 2 a 60 Hz frame often waited for it
     }
     return lim;
 }
@@ -2080,6 +2340,8 @@ void DoPresent(const PresentPayload &p)
         WGPUQueueWorkDoneCallbackInfo ci = WGPU_QUEUE_WORK_DONE_CALLBACK_INFO_INIT;
         ci.mode = WGPUCallbackMode_AllowSpontaneous;
         ci.callback = OnPresentWorkDone;
+        if (P.on > 0)
+            P.submitAt[g_presentsSubmitted % 64] = Now();
         wgpuQueueOnSubmittedWorkDone(E.queue, ci);
         g_presentsSubmitted++;
         uint32_t backlog = g_presentsSubmitted - g_presentsDone;
@@ -2087,6 +2349,61 @@ void DoPresent(const PresentPayload &p)
             g_backlogMax = backlog;
     }
     E.sh->framesDone.fetch_add(1, std::memory_order_release);
+    emscripten_futex_wake((volatile void *)&E.sh->framesDone, 0x7FFFFFFF);   // the game thread waits for this
+    if (P.on > 0)
+        ProfPresent(p.blanks);
+}
+
+// ---- (wb8) present cadence: one game frame per limiter period (PresentPayload::hz; times its blanks) ----
+// The game's frame limiter is off while this paces (port/xd3d/device.cpp); a present is executed in the first animation
+// frame that is at most half an animation frame before its time. Displays near the rate (57-63 Hz for 59.94) present
+// every animation frame (each present is timed from the last one, so a display a little faster or slower than the
+// rate never drops or repeats a frame: the game follows the display, as natively with VSync); faster displays (120,
+// 144, 180 Hz) keep an absolute schedule that averages the rate exactly. hz 0 = not paced: every present at once.
+struct Cadence {
+    double sched;      // when the last present was due (absolute schedule)
+    double last;       // when the last present was executed
+    double rafEma;     // the animation frame interval (moving average)
+    double lastRaf;
+} C;
+
+void CadenceTick(double now)
+{
+    if (C.lastRaf > 0) {
+        double d = now - C.lastRaf;
+        if (d > 0.5 && d < 100.0)
+            C.rafEma = C.rafEma > 0 ? C.rafEma * 0.95 + d * 0.05 : d;
+    }
+    C.lastRaf = now;
+}
+
+bool CadenceLock(float hz)
+{
+    double target = 1000.0 / hz;
+    return C.rafEma > target * 0.94 && C.rafEma < target * 1.06;
+}
+
+bool PresentDue(const PresentPayload &pp, double now)
+{
+    if (!(pp.hz > 0.0f) || C.last <= 0)
+        return true;
+    double period = 1000.0 / pp.hz * (pp.blanks ? pp.blanks : 1);
+    double raf = C.rafEma > 0 ? C.rafEma : 1000.0 / 60.0;
+    double slack = raf * 0.5;
+    double due = CadenceLock(pp.hz) ? C.last + period : C.sched + period;
+    return now >= due - slack;
+}
+
+void PresentDone(const PresentPayload &pp, double now)
+{
+    if (pp.hz > 0.0f && C.last > 0) {
+        double period = 1000.0 / pp.hz * (pp.blanks ? pp.blanks : 1);
+        double due = C.sched + period;
+        C.sched = CadenceLock(pp.hz) || now - due > period ? now : due;   // more than a period late: start again
+    } else {
+        C.sched = now;
+    }
+    C.last = now;
 }
 
 void DoRead(const ReadPayload &r)
@@ -2484,11 +2801,34 @@ void OnScope(WGPUPopErrorScopeStatus, WGPUErrorType type, WGPUStringView msg, vo
         Log("error scope %d: %.*s", (int)type, (int)msg.length, msg.data ? msg.data : "");
 }
 
-bool Tick(double, void *)
+bool Tick(double rafTime, void *)
 {
     Shared *sh = E.sh;
     if (sh->quit.load(std::memory_order_acquire))
         return false;
+    // (wb8) the cadence runs on the animation frame's own time stamp (steadier than the time this task starts); the
+    // timeout loop without requestAnimationFrame gets no stamp
+    double tickNow = rafTime > 0 ? rafTime : Now();
+    CadenceTick(tickNow);
+    if (ProfOn()) {
+        double now = Now();
+        if (P.lastTick > 0) {
+            double d = now - P.lastTick;
+            P.rafSum += d;
+            if (d > P.rafMax)
+                P.rafMax = d;
+        }
+        P.lastTick = now;
+        P.tickStart = now;
+        P.ticks++;
+    }
+    struct ProfTickEnd {
+        ~ProfTickEnd()
+        {
+            if (P.on > 0)
+                P.frameExec += Now() - P.tickStart;
+        }
+    } profTickEnd;
     static int scoped = -1;
     if (scoped < 0) {
         const char *e = getenv("B3_WEBGPU_ERRSCOPE");
@@ -2548,6 +2888,8 @@ bool Tick(double, void *)
     if (InFlightLimit() > 0 && g_presentsSubmitted - g_presentsDone >= (uint32_t)InFlightLimit()) {
         if (KeepAlive() == 1)
             KeepAlivePresent();
+        if (P.on > 0)
+            P.skipInflight++;
         return true;   // the GPU is still on earlier frames: let this animation frame pass (see OnPresentWorkDone)
     }
     {   // $B3_WEBGPU_TESTREAD=N (diagnostic, wb7): from present N, one read-back of the back buffer per animation frame
@@ -2582,12 +2924,23 @@ bool Tick(double, void *)
         }
     } keepAliveAtEnd;
     Ring &r = sh->ring;
+    bool any = false;
     for (;;) {
         uint64_t tail = r.tail.load(std::memory_order_relaxed);
-        if (tail == r.head.load(std::memory_order_acquire))
+        if (tail == r.head.load(std::memory_order_acquire)) {
+            if (P.on > 0 && !E.presentedThisTick)
+                (any ? P.starved : P.ticksIdle)++;   // the game thread had not finished a frame for this animation frame
             break;
+        }
+        any = true;
         const Header *h = (const Header *)(r.base + (tail & (r.size - 1)));
         uint32_t cmd = h->cmd, size = h->size;
+        if (cmd == CMD_PRESENT) {   // (wb8) not before its time: left for a later animation frame
+            const PresentPayload &pp = *(const PresentPayload *)((const uint8_t *)h + sizeof(Header));
+            if (!PresentDue(pp, tickNow))
+                break;
+            PresentDone(pp, tickNow);
+        }
         if (cmd != CMD_PAD)
             Execute(h);
         r.tail.store(tail + size, std::memory_order_release);
@@ -2657,6 +3010,9 @@ void CreateResources()
         j.buffer = wgpuDeviceCreateBuffer(E.device, &md);
     }
     E.openSlot = -1;
+    E.lastVsOff = E.lastPsOff = -1;
+    E.upStart = E.upLen = 0;
+    Log("executor: B3_WEBGPU_BATCH=%d%s", Batch(), ProfOn() ? ", B3_WEB_PROF on" : "");
     E.tex.resize(1, NULL);
     E.shaders.resize(1, NULL);
     // white 1x1 textures for the slots a shader declares and the game leaves empty

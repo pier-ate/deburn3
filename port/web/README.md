@@ -148,3 +148,6 @@ Add these to the address, e.g. `https://host:8000/?log=1&frame=960x720`.
 | `?frame=WxH` | The game in a fixed-size frame instead of the whole window. |
 | `?dpr=N` | Overrides the device pixel ratio used for the canvas size. |
 | `?B3_<NAME>=value` | Any of the game's environment settings, e.g. `?B3_WEBGPU_NOBC=1` (decode compressed textures on the CPU). |
+| `?B3_WEB_PROF=1` | Frame timing in the page log every 2 seconds: game thread, render thread, GPU latency, present intervals. Summarise a log with `python tools/webprof.py <log>`. |
+| `?B3_WEB_PACE=0` | The game's own frame limiter paces the game instead of the page's animation frames (the behaviour before wb8). |
+| `?B3_WEBGPU_BATCH=0` | One upload and every state call per draw (the behaviour before wb8; much slower in Firefox). |
