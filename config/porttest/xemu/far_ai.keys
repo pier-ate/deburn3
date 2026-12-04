@@ -1,0 +1,32 @@
+# (wb10) x_far_ai on the original: race.keys with RT held for 230 s from the car select (the race-training video
+# ~128 s, the load, then ~90 s of racing), so the player stops on the road about where the port's script releases
+# everything (race step 5400); the AI drivers are held on the grid by scenes.toml's pokes (m_18fa pinned to race
+# step 3600, cleared at 4800) and their gaps watched with xemurun --mem-watch.
+# Steps: 1-8 as menu.keys, 9 the main-menu cursor, 10 SELECT MODE, 11 SELECT OPTIONS, 12 SELECT CAR, 13 race start.
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: SELECT OPTION box (load / new): down = NEW PROFILE
++1.20:down*0.10
++2.40:start*0.10
+@0xce2b0:1    # step 5: name keyboard: Done
++12.00:a*0.30
+@0xd0890:1    # step 6: save question: NO
++8.00:a*0.30
+@0xd0890:1    # step 7: autosave question: YES
++8.00:up*0.15
++14.00:a*0.30
+@screen=0x559390+0x0:1    # step 8: main menu C_vt_003ABFEC
+~2.50:screen=0x559390+0x0@0x14/2==1:down*0.10    # step 9: main-menu cursor 1 = SINGLE EVENT
++1.00:a*0.10
+@screen=0x559390+0x214:1    # step 10: SELECT MODE C_vt_003ABE1C (RACE)
++3.50:a*0.10
+@screen=0x559390+0x2340:1    # step 11: SELECT OPTIONS C_vt_003ABF1C
++3.50:a*0.10
+@screen=0x559390+0x2b8:1    # step 12: SELECT CAR C_vt_003AC044
++5.00:rt*230
++3.50:a*0.10
+@0x1674b0:1    # step 13: race start (player-flow reset), after the race-training video

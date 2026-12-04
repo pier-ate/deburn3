@@ -1274,3 +1274,116 @@ delivered late, which would hit a main-thread loop the same way.
   headless Chrome) remain the only source of > 25 ms frames in races. Not ruled out: a garbage collection in the render
   worker, or the early-execution task (up to 7-9 ms in Firefox) delaying an animation frame; executing a frame's
   commands in ~2 ms slices (the encoder may stay open across tasks) would bound the latter.
+
+## Opponents vanish when left far behind (wb10, 2026-12-04)
+
+**Report** (the user, browser, the first Riviera race): "go too fast and the opponent cars disappear entirely and never
+reappear; I sat stopped on the road for a minute and no opponents came." Batch report: batches/wb10.md.
+
+**Result.** Web only. The AI's off-screen mover read a rotation matrix through a pointer to a temporary that had
+already died; clang reused the slot, the matrix was garbage, and every AI car that took that path became NaN for the
+rest of the race. Fixed in the web build copy (tools/webbuild.py WEB_SUBST, 8 sites). The native port and the original
+behave the same as each other, and they already did before the fix.
+
+### Classification: native, web and the original on one scene
+
+`x_far_ai` (config/porttest/scenes.toml, explore suite) plays a Single Event race from a fresh profile (RT and A held).
+`far_ai_hold` pins the five AI drivers' m_18fa byte (+0x18FA, at 0x73F190 + i x 0x2470). With it set,
+CB3AICar::Slot1 0x170820 runs neither the planner nor the off-screen mover, so the AI cars stay on the grid. At race
+step 4800 `far_ai_release` clears the bytes; by then the player is ~3 km ahead. At step 5400 the player lets go and
+stops. `far_ai_peeks` logs racer 0's split (0x73BAA0) and each AI driver's split (+0x18D0) and gap (+0x18A4: racer 0's
+race distance minus its own, UpdateRacerGaps 0x18E0E0). Its check is
+`wait memchanged:0x740A60 memchanged:0x749C20 timeout 900`: AI 0 and AI 4 must leave the grid. The `[scene.xemu]` block
+does the same on the original: config/porttest/xemu/far_ai.keys (race.keys with RT held for 230 s), the hold and
+release as game-time pokes, the peeks as xemurun `--peek` lines.
+
+| | AI 0 split / gap at race step 4800 (released) | 7200 | 9000 | 12600 |
+|---|---|---|---|---|
+| original (xemu, port 1361) | 690 / 2892 | 19 (lap 2) / 2062 | 274 / 438 | 800 / -2861 |
+| native (deburn3_wb10.exe) | 735 / 3035 | 56 / 1922 | 307 / 281 | 821 / -2918 |
+| web before (build/web_wb9's Node build) | 735 / 3049 | 735 / 4024 | 735 / 4024 | 735 / 4024 (cars NaN) |
+| web after (build/web_wb10) | 735 / 3049 | 56 / 1930 | 307 / 290 | 823 / -2924 |
+
+The original and the native port agree. The AI come back and pass the stopped player about 70 s after their release,
+and they cover the same distance (AI 0: 1110 splits from step 4800 to 12600 on the original, 1086 natively). Their
+desired speed (driver +0x9C4) is 48-62 m/s on both. The web build before the fix: the AI cars' placements were NaN
+from the first second after the release (`B3_STATELOG_V=1`: `car 1 nan nan nan`), and the splits never moved. The
+scene's check fails there: `SCRIPT-FAIL line 159: wait memchanged:..` on build/web_wb9/deburn3.js, PASS on
+build/web_wb10/deburn3.js.
+
+AI pace on the native port (the user found it "a bit too easy"): nothing here shows a native difference.
+CB3AIDriver::CalcCatchupSpeed 0x1734C0 is the one NONMATCHING function in the rubber-band chain. It was compared with
+the game's disassembly branch by branch and is equivalent:
+- the lap-fraction latch (m_9E8 = 0.7, m_A31);
+- the human-within-`kCatchupRankSlack[mode]`-places test;
+- speed + 45, or top speed + 45 without the car flag.
+
+The rest of the chain matches (CalculateDesiredSpeed 0x1724F0, Update 0x171A10, Slot1 0x170820, 0x1714F0,
+UpdateRacerGaps 0x18E0E0). The single race's mode object (0x4D4B40, vtable 0x3A9770) has no slot 67. So the teleport
+catch-up of C_vt_003A99A8::V67 0x25500 (an AI driver more than 140 m behind its target, or 160 m ahead of it, is
+moved 30 splits past or behind it) belongs to another mode, likely Road Rage. AI pace was compared on this one setup
+only (a held start, one track, the player stopped); a normal race against the original was not.
+
+### Root cause
+
+The AI cars far from the player are moved kinematically, not by the car physics: CB3AICar::Func_170B30 (slot 9,
+"OOR" in the tuning names). That function turns the previous direction m_19C0 towards the wanted one m_21B0 by at most
+`g_aiTuning.m_maxDesDirAngleChangeOOR` (1 degree) through
+
+    const CMatrix *t = &CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang);
+    rot.row[0].v = t->row[0].v; ...
+
+This is the matching form: the game reads the rows through EAX. It is an MSVC extension (taking the address of an
+rvalue). The temporary dies at the end of the declaration. MSVC leaves its stack slot alone; clang does not, so `rot`
+was garbage. TransformPoint(rot, m_19D0) gave a NaN direction, the matrix and the speed (Func_1204C0) followed, and
+the car never recovered. The first call after the release takes the `else` arm (m_19D0 is zero) and is fine. The
+second call measures 1.79 degrees, above the 1-degree limit, takes the rotation arm, and turns NaN. Probes with
+B3_WEB_DEBUG_SUBST printed this frame by frame.
+
+In a real race the same thing happens to any AI car that falls far enough behind to switch to the mover, as soon as
+its road bends more than 1 degree in a frame. That matches the report: the opponents vanish and never reappear.
+
+How it was found:
+1. The scene's peeks and per-step placements showed web-only NaN AI cars.
+2. An instrumented build (`B3_NANTRACE=73F1D0:10:16200`, pc-port-web.md "Race-state parity (wb4)") named the writer:
+   Func_170B30, the entry of KeyLookupSeg with row 3 already NaN. Runs at ~7 fps: the scene's `timeout_s` is 3600.
+3. Probes inside Func_170B30 named the rotation arm.
+
+### The fix: every dangling address of a temporary
+
+`tools/webscan.py --warn` now includes `-Waddress-of-temporary`. It finds 22 sites. 14 pass the address as a call
+argument, which is safe because the temporary lives to the end of the full-expression. 8 keep the pointer past the
+statement. Each of those 8 gets a WEB_SUBST in tools/webbuild.py: a named local copy, in the pointer's own scope, on
+the same line.
+
+| File | Site |
+|---|---|
+| src/ai/C_vt_003B1204.cpp | `t = &CMatrix::Rotation(..)` (this bug) |
+| src/net/C_vt_003AC6E8.cpp | `rt = &CMatrix::Rotation(..)` |
+| src/vehicle/playercarrumble.cpp | `m = &..->ToMatrix()`, `um = &uq.ToMatrix()`, `turned = &TransformDirection(..)` |
+| src/camera/C_vt_003A93BC.cpp | `lookMatrix = &CamLookAt(..)` |
+| src/camera/players.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
+
+Side effect: the camera and player-car sites were behind earlier web-vs-native state differences. In the full Node
+suite against the native baseline, the state of these scenes is now EXACT:
+- burning_lap (was t9.000)
+- face_off (t10.000)
+- grand_prix (t9.000)
+- road_rage (t5.000)
+- world_tour (t9.000)
+
+That is 10 state-EXACT verdicts instead of 5. Still differing:
+- race, t16.000 (the x87 lead, "Race-state parity (wb4)" Open 1);
+- crash, t13.017;
+- eliminator, t9.000.
+
+`webstate.py race`: identical through 15.73 s, as before.
+
+### Open
+
+- The pointers to temporaries are also undefined in standard C++ in src/. A portable form that keeps the game's
+  read-through-EAX code is not known: plain `CMatrix rot = Rotation(..)` changes the matching build. So they stay
+  web-build substitutions, and new ones show up in `webscan.py --warn`.
+- The eliminator (t9.000) and crash (t13.017) state differences are not traced.
+- The user's track (Riviera) was not run; the scene's race is the fresh profile's Single Event default. The mover is
+  the same code on every track.

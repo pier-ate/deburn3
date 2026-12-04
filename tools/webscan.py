@@ -296,7 +296,10 @@ def subst_rel(f):
 
 
 WARN_FLAGS = ["-Wdangling", "-Wdangling-gsl", "-Wreturn-stack-address", "-Wdangling-field",
-              "-Wdangling-initializer-list", "-Wuninitialized", "-Wsometimes-uninitialized"]
+              "-Wdangling-initializer-list", "-Wuninitialized", "-Wsometimes-uninitialized",
+              # (wb10) `const CMatrix *t = &CMatrix::Rotation(..);` (MSVC extension): the temporary dies at the
+              # end of the full-expression; MSVC leaves its slot alone, clang does not (the AI's NaN matrix)
+              "-Waddress-of-temporary"]
 WARN_RE = re.compile(r"^(.*?):(\d+):(\d+): warning: (.*?) \[(-W[\w-]+)\]$")
 
 

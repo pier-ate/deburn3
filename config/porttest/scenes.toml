@@ -435,6 +435,47 @@ release all
 frames 120
 """
 
+# (wb10) the race progress of the player and the five AI drivers: racer 0's split (g_raceState.racerPool[0] +0x18D0),
+# then per AI driver (g_raceState.aiDrivers 0x73F190, stride 0x2470) its split (+0x18D0) and its gap to racer 0
+# (+0x18A4: racer 0's race distance minus its own, UpdateRacerGaps 0x18E0E0; C_vt_003A99A8::V67 0x25500 re-places
+# an AI driver whose gap passes 140)
+far_ai_peeks = """
+peek 0x4D4788
+peek 0x73A1C4
+peek 0x73BAA0
+peek 0x740A60
+peek 0x740A34
+peek 0x742ED0
+peek 0x742EA4
+peek 0x745340
+peek 0x745314
+peek 0x7477B0
+peek 0x747784
+peek 0x749C20
+peek 0x749BF4
+peek 0x741578
+peek 0x7415C0
+peek 0x74159C
+peek 0x741554
+peek 0x74156C
+"""
+# the five AI drivers' m_18fa (+0x18FA): CB3AICar::Slot1 0x170820 skips the planner and the off-screen mover while it
+# is set, so they stay on the grid while the player drives away; the game never clears it itself (far_ai_release)
+far_ai_hold = """
+pin 0x740A8A/1 1
+pin 0x742EFA/1 1
+pin 0x74536A/1 1
+pin 0x7477DA/1 1
+pin 0x749C4A/1 1
+"""
+far_ai_release = """
+poke 0x740A8A/1 0
+poke 0x742EFA/1 0
+poke 0x74536A/1 0
+poke 0x7477DA/1 0
+poke 0x749C4A/1 0
+"""
+
 # main menu -> SINGLE EVENT: SELECT MODE (cursor on RACE)
 single_event = """
 cursor 0x5593A4/2 1 up down         # the main menu's cursor (g_screenMgr +0x14): 1 = SINGLE EVENT
@@ -1875,6 +1916,78 @@ wait phase=5
 frames 60
 shot e3
 """
+
+# (wb10) opponents left far behind: Single Event race, RT + boost held, then the player stops; run with
+# `--env B3_STATELOG_V=1` (each race car's position every second) and read the racers' ranks / distances
+[[scene]]
+name = "x_far_ai"
+suite = ["explore"]
+timeout_s = 3600                            # the web build's instrumented NaN-trace build runs at ~7 fps
+script = """
+use newprofile
+use single_event
+press a until screen=+0x2340 every 120
+wait phase=5
+frames 60
+press a until screen=+0x2B8 every 120
+wait phase=5
+frames 60
+use race_start_rt
+use far_ai_hold
+wait racestep>=300
+mark racing
+hold a 0
+wait racestep>=1200 timeout 20000
+use far_ai_peeks
+wait racestep>=2400 timeout 20000
+use far_ai_peeks
+wait racestep>=3600 timeout 20000
+use far_ai_peeks
+wait racestep>=4800 timeout 20000
+mark released
+unpin all
+use far_ai_release
+use far_ai_peeks
+wait memchanged:0x740A60 memchanged:0x749C20 timeout 900    # the check: AI 0 and 4 leave the grid (the web build
+wait racestep>=5400 timeout 20000                           # before wb10: their cars NaN, the splits never move)
+mark stopped
+release all
+use far_ai_peeks
+wait racestep>=6000 timeout 20000
+use far_ai_peeks
+wait racestep>=6600 timeout 20000
+use far_ai_peeks
+wait racestep>=7200 timeout 20000
+use far_ai_peeks
+wait racestep>=7800 timeout 20000
+use far_ai_peeks
+wait racestep>=8400 timeout 20000
+use far_ai_peeks
+wait racestep>=9000 timeout 20000
+use far_ai_peeks
+wait racestep>=10200 timeout 20000
+use far_ai_peeks
+wait racestep>=11400 timeout 20000
+use far_ai_peeks
+wait racestep>=12600 timeout 20000
+use far_ai_peeks
+mark waited
+"""
+[scene.xemu]                                # `porttest.py xemu --scene x_far_ai`: the same hold / release on game time;
+keys = "config/porttest/xemu/far_ai.keys"   # the peeks as xemurun PEEK lines (read the gaps from them)
+timeout_s = 820
+args = ["--macro-timeout", "200",
+        "--peek", "step12+r600-r13200/600:0x73BAA0:1",
+        "--peek", "step12+r600-r13200/600:0x740A60:1", "--peek", "step12+r600-r13200/600:0x740A34:1",
+        "--peek", "step12+r600-r13200/600:0x742ED0:1", "--peek", "step12+r600-r13200/600:0x742EA4:1",
+        "--peek", "step12+r600-r13200/600:0x745340:1", "--peek", "step12+r600-r13200/600:0x745314:1",
+        "--peek", "step12+r600-r13200/600:0x7477B0:1", "--peek", "step12+r600-r13200/600:0x747784:1",
+        "--peek", "step12+r600-r13200/600:0x749C20:1", "--peek", "step12+r600-r13200/600:0x749BF4:1",
+        "--peek", "step12+r600-r13200/600:0x741554:1"]
+pokes = [{ when = "step1+2", macro = "fixed_steps" },
+         { when = "step12+0.3-r0/swap", macro = "xemu_fe_rng" },
+         { when = "step12+r0-r3600/1", macro = "far_ai_hold" },
+         { when = "step12+r4800", macro = "far_ai_release" }]
 
 [[scene]]
 name = "x_se"

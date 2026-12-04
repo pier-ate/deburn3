@@ -122,6 +122,37 @@ WEB_SUBST = {
         ("        g_2dCorners[n] = g_2dCorners[n - 1];\n        g_2dUVs[n] = g_2dUVs[n - 1];",
          "        g_2dCorners[n] = *(CVec2 *)((size_t)&g_2dCorners[n] - 8);\n"
          "        g_2dUVs[n] = *(CVec2 *)((size_t)&g_2dUVs[n] - 8);")],
+    # (wb10) a pointer to a returned temporary kept past its full-expression (`const CMatrix *t = &F(..);`, an MSVC
+    # extension written for the matching build: the game reads the rows through EAX). The temporary dies at the `;`;
+    # MSVC leaves its stack slot alone, clang does not (the AI's off-screen mover CB3AICar::Func_170B30 read a NaN
+    # rotation, so every AI car far from the player turned NaN and vanished for the rest of the race:
+    # pc-port-web.md "Opponents vanish when left far behind (wb10)"). Each becomes a named local copy with the
+    # pointer's own scope. tools/webscan.py --warn lists them (-Waddress-of-temporary; the other 14 sites pass the
+    # address as a call argument, which the full-expression covers)
+    "src/ai/C_vt_003B1204.cpp": [
+        ("            const CMatrix *t = &CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang);",
+         "            const CMatrix t_ = CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang); "
+         "const CMatrix *t = &t_;")],
+    "src/net/C_vt_003AC6E8.cpp": [
+        ("        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);",
+         "        const CMatrix rt_ = CMatrix::Rotation(axis, angle * t); const CMatrix *rt = &rt_;")],
+    "src/vehicle/playercarrumble.cpp": [
+        ("        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix();",
+         "        const CMatrix m_ = ((CQuatPos *)((char *)&g_playerFlows[car->m_racer->m_27D0] + 0x270))->ToMatrix(); "
+         "const CMatrix *m = &m_;"),
+        ("        const CMatrix *um = &uq.ToMatrix();",
+         "        const CMatrix um_ = uq.ToMatrix(); const CMatrix *um = &um_;"),
+        ("            const CVec4 *turned = &TransformDirection(rot, vel);",
+         "            const CVec4 turned_ = TransformDirection(rot, vel); const CVec4 *turned = &turned_;")],
+    "src/camera/C_vt_003A93BC.cpp": [
+        ("        const CMatrix *lookMatrix = &CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp);",
+         "        const CMatrix lookMatrix_ = CamLookAt(&camMatrix, (CVec4 *)m_targetRaw, &g_camUp); "
+         "const CMatrix *lookMatrix = &lookMatrix_;")],
+    "src/camera/players.cpp": [
+        ("    const CMatrix *qm = &qp->ToMatrix();",
+         "    const CMatrix qm_ = qp->ToMatrix(); const CMatrix *qm = &qm_;"),
+        ("    const CMatrix *rt = &CMatrix::Rotation(axis, degrees);",
+         "    const CMatrix rt_ = CMatrix::Rotation(axis, degrees); const CMatrix *rt = &rt_;")],
     # a string literal passed as `void *` (MSVC converts it; clang only to char *)
     "src/eaonline/buddyclient.cpp": [
         ('BuddyXboxGetName(pClient->pXbox, pClient->iTitleId, "", 0x64, pClient->aXboxName);',
