@@ -4,6 +4,10 @@ Working notes for the browser build (batches wb1, wb2, ..). Sections are appende
 the whole file before adding one. Background and the open legal / architecture questions: `pc-port-future.md` "In a
 browser".
 
+**Supported browsers (user decision, 2026-12-04):** Chrome, Edge and Firefox. **Safari is unsupported.** It runs,
+but textures are missing (clean log, "BC textures native"). Don't spend work on it. The format / sampler switches
+wb7 wrote for it stay inert.
+
 ## Shaders: WGSL
 
 Status (wb2, 2026-12-02): `port/xd3d/shadergen_wgsl.cpp` emits WGSL for all four shader kinds the game generates. The

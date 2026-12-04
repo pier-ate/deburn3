@@ -11,8 +11,8 @@ docs/research/pc-port-web-assets.md.
 | Browser | Status |
 |---|---|
 | Chrome / Edge 113+ | Works. |
-| Firefox | Works, but can stop updating the picture after a few seconds (being fixed). |
-| Safari | Runs, but textures are missing (being investigated). |
+| Firefox | Works. |
+| Safari | **Not supported.** It starts, but textures are missing, and there are no plans to fix that. |
 
 Sound starts after your first click or key press (a browser rule). Online play is not available in the browser,
 because browsers cannot send raw UDP.

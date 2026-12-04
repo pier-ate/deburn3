@@ -159,7 +159,7 @@ Then open http://127.0.0.1:8000/. port/web/README.md has the details:
 - serving to other computers over HTTPS;
 - hosting with nginx or Caddy;
 - saves;
-- browser support (Chrome / Edge work; Firefox and Safari still have open issues).
+- browser support: Chrome, Edge and Firefox work, Safari is not supported.
 
 ## Playing online
 
