@@ -505,6 +505,15 @@ def publish_site():
     os.makedirs(site, exist_ok=True)
     for f in ("index.html", "serve.py"):
         shutil.copyfile(os.path.join(ROOT, "port", "web", "shell", f), os.path.join(site, f))
+    # (wb9) the WebGPU pipeline seed: a pipeline list (saves/_cache/webgpu_pipelines.bin of a session that played the
+    # scenes; the WGSL the renderer generated from the game's shaders plus pipeline states, no game files) put beside
+    # index.html, so a browser's first session creates those pipelines at start-up instead of stalling on them in the
+    # race (Firefox compiles them on its GPU process thread: ~290 ms at the race start). Source: <web out>/webgpu_seed.bin
+    # (tools/webseed.py makes it from a site's saves); none = no seed (the page then warms from its own list only).
+    seed = os.path.join(WEB, "webgpu_seed.bin")
+    if os.path.exists(seed):
+        shutil.copyfile(seed, os.path.join(site, "webgpu_seed.bin"))
+        print(f"site: webgpu_seed.bin ({os.path.getsize(seed) // 1024} KB) from {seed}")
     print(f"site: {site} (python serve.py there, or `python build/web/site/serve.py`)")
     # (wb7) game/ belongs to tools/webpack_game.py; the link never writes or deletes there. A manifest that went
     # missing anyway (seen 2026-12-02 on build/web_main/site) is put back from the copy taken before the link.

@@ -41,6 +41,15 @@ python tools/webbuild.py --browser --jobs 14 --link
 - This writes `build/web/site/`: `index.html`, `deburn3.js`, `deburn3.wasm` and `serve.py`.
 - A full compile takes about 20 s and the link 1 to 3 minutes. Later builds are incremental.
 - `--site <folder>` builds into another folder.
+- **Pipeline seed (optional).** A browser compiles each new GPU pipeline the first time a scene needs it; in Firefox that
+  holds up the picture (~0.3 s at the first race start). Every session keeps a list of its pipelines in
+  `saves/_cache/webgpu_pipelines.bin` and builds them at start-up next time. To give a browser's *first* session the
+  same head start, merge one or more such lists into a seed and build again; the build copies it into the site as
+  `webgpu_seed.bin`:
+
+  ```
+  python tools/webseed.py build/web/site/saves/_cache/webgpu_pipelines.bin --out build/web/webgpu_seed.bin
+  ```
 
 ## Packing the game data (once)
 
@@ -150,4 +159,9 @@ Add these to the address, e.g. `https://host:8000/?log=1&frame=960x720`.
 | `?B3_<NAME>=value` | Any of the game's environment settings, e.g. `?B3_WEBGPU_NOBC=1` (decode compressed textures on the CPU). |
 | `?B3_WEB_PROF=1` | Frame timing in the page log every 2 seconds: game thread, render thread, GPU latency, present intervals. Summarise a log with `python tools/webprof.py <log>`. |
 | `?B3_WEB_PACE=0` | The game's own frame limiter paces the game instead of the page's animation frames (the behaviour before wb8). |
-| `?B3_WEBGPU_BATCH=0` | One upload and every state call per draw (the behaviour before wb8; much slower in Firefox). |
+| `?B3_WEBGPU_BATCH=0` | One upload and every state call per draw (the behaviour before wb8; much slower in Firefox). `=7`: wb8's batching without wb9's shared vertex bindings. |
+| `?B3_WEBGPU_EARLY=0` | A frame's draws run in the animation frame that shows it (the behaviour before wb9) instead of as soon as the game has written them. |
+| `?B3_WEB_LOCK=0` | On 120 / 180 / 240 Hz displays, keep the game's 59.94 Hz schedule (one late frame every few seconds) instead of locking to every 2nd / 3rd / 4th display refresh (before wb9). |
+| `?B3_WEBGPU_POKE=0` / `=1` | Turns off / on the empty GPU submits that make Firefox report finished frames promptly (default: on in Firefox only). |
+| `?B3_WEBGPU_ASYNCPIPE=0` | New pipelines are created synchronously (before wb9) instead of in the background, with their draws left out until ready. |
+| `?B3_WEBGPU_PREWARM=0` | The pipeline list (`saves/_cache/webgpu_pipelines.bin`, every pipeline earlier sessions created) is neither read at start-up nor written; `=2` written, not read. `?B3_WEBGPU_SEED=0`: the site's `webgpu_seed.bin` is not read. |

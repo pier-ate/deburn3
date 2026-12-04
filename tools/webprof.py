@@ -142,29 +142,56 @@ def main():
     end_default = mark_time(rows, "bench_end") or mark_time(rows, "race_resumed") or rows[-1][0]
     t0 = bound(rows, a.frm, mark_time(rows, "race_hud") or rows[0][0])
     t1 = bound(rows, a.to, end_default)
-    iv, rt, gt = [], [], []
+    iv, dl, rt, gt, dv, hitches = [], [], [], [], [], []
     for t, s in rows:
+        if "prof hitch:" in s and t >= t0 - 60 and t <= t1:
+            hitches.append((t, s[s.index("prof hitch:") + 12:]))
         if not (t0 <= t <= t1):
             continue
         if "prof iv:" in s:
             iv += [int(x) / 10.0 for x in s.split("prof iv:", 1)[1].split()]
+        elif "prof dl:" in s:
+            dl += [int(x) / 10.0 for x in s.split("prof dl:", 1)[1].split()]
         elif "prof rt:" in s:
             rt.append(fields(s[s.index("prof rt:"):]))
+        elif "prof dv:" in s:
+            dv.append(fields(s[s.index("prof dv:"):]))
         elif "prof gt:" in s:
             gt.append(fields(s[s.index("prof gt:"):]))
     if not iv:
         sys.exit(f"webprof: no 'prof iv' lines between {t0} and {t1} s (run with ?B3_WEB_PROF=1)")
-    s = sorted(iv)
-    n = len(s)
-    pct = lambda q: s[min(n - 1, int(n * q))]
-    over = [x > 17.5 for x in iv]
-    run = best = 0
-    for o in over:
-        run = run + 1 if o else 0
-        best = max(best, run)
-    print(f"window {t0:.1f}..{t1:.1f} s {a.label}  presents/s (wall) {n / max(t1 - t0, 0.001):.1f}")
-    print(f"frames {n}  fps avg {1000.0 * n / sum(iv):.1f}  p1 {1000.0 / pct(0.99):.1f}  p0.1 {1000.0 / pct(0.999):.1f}  "
-          f"min {1000.0 / s[-1]:.1f}  >17.5ms {100.0 * sum(over) / n:.1f}%  longest run {best}")
+
+    def dist(name, ivs):
+        s = sorted(ivs)
+        n = len(s)
+        pct = lambda q: s[min(n - 1, int(n * q))]
+        over = [x > 17.5 for x in ivs]
+        run = best = 0
+        for o in over:
+            run = run + 1 if o else 0
+            best = max(best, run)
+        print(f"{name}: frames {n}  fps avg {1000.0 * n / sum(ivs):.1f}  p1 {1000.0 / pct(0.99):.1f}  "
+              f"p0.1 {1000.0 / pct(0.999):.1f}  min {1000.0 / s[-1]:.1f}  >17.5ms {100.0 * sum(over) / n:.2f}%  "
+              f">25ms {sum(x > 25.0 for x in ivs)}  longest run {best}")
+        # (wb9) the interval histogram (ms per 60 Hz blank)
+        edges = [0, 12, 15.5, 16.2, 16.9, 17.5, 20, 23, 25, 34, 1e9]
+        cnt = [0] * (len(edges) - 1)
+        for x in ivs:
+            for i in range(len(edges) - 1):
+                if edges[i] <= x < edges[i + 1]:
+                    cnt[i] += 1
+                    break
+        lab = ["<12", "12-15.5", "15.5-16.2", "16.2-16.9", "16.9-17.5", "17.5-20", "20-23", "23-25", "25-34", ">34"]
+        print("    histogram (ms): " + "  ".join(f"{l} {c}" for l, c in zip(lab, cnt) if c))
+
+    print(f"window {t0:.1f}..{t1:.1f} s {a.label}  presents/s (wall) {len(iv) / max(t1 - t0, 0.001):.1f}")
+    dist("work done (iv)", iv)
+    if dl:
+        dist("delivered (dv)", dl)
+    if hitches:
+        print(f"hitches over 25 ms (from 60 s before the window): {len(hitches)}")
+        for t, h in hitches[:12]:
+            print(f"    [{t:7.1f}] {h}")
 
     def avg(rowsx, key, mode="avg"):
         v = [r[key] for r in rowsx if key in r]
@@ -188,8 +215,13 @@ def main():
               f"gpu lat {g(rt, 'gpu lat avg')} (max {g(rt, 'gpu lat max', 'max')}), skip inflight/window "
               f"{g(rt, 'skip inflight')}, starved {g(rt, 'skip starved')}, raf {g(rt, 'raf avg')}")
         print(f"game thread: frame ms {g(gt, 'frame ms avg')} (p99 {g(gt, 'frame p99')}, max {g(gt, 'frame max', 'max')}), "
+              f"busy ms {g(gt, 'busy ms avg')} (p99 {g(gt, 'busy p99')}, max {g(gt, 'busy max', 'max')}), "
               f"record ms {g(gt, 'record ms avg')}, ring wait {g(gt, 'ring wait avg')}, disc ms {g(gt, 'disc ms avg')} "
               f"(max {g(gt, 'disc max', 'max')}), pace wait {g(gt, 'pace wait avg')}")
+        if dv:
+            print(f"present tick: ms {g(dv, 'ptick ms avg')} (p99 {g(dv, 'ptick p99')}, max {g(dv, 'ptick max', 'max')}), "
+                  f"early exec ms/frame {g(dv, 'early ms')}, pipes async/window {g(dv, 'pipes async')} not ready "
+                  f"{g(dv, 'pipes not ready')} warm {g(dv, 'pipes warm')}, pokes/window {g(dv, 'pokes')}")
 
 
 if __name__ == "__main__":

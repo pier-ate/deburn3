@@ -136,6 +136,8 @@ def main():
                     "thread, the render thread, the pool) from second T0 to T1 -> <out>/cpu_<n>.cpuprofile "
                     "(summarise with tools/webprof.py --cpuprofile)")
     ap.add_argument("--cpu-interval", type=int, default=250, help="(wb8) the profiler's sampling interval in microseconds")
+    ap.add_argument("--visible", action="store_true", help="(wb9) a real browser window instead of headless (frame "
+                    "pacing measurements: the display's vsync)")
     a = ap.parse_args()
     browser = a.browser or find_browser()
     if not browser:
@@ -151,9 +153,15 @@ def main():
     profile = a.profile or os.path.join(ROOT, "build", "web", "browser_profile_" +
                                         os.path.splitext(os.path.basename(browser))[0])
     w, h = a.size.split(",")
-    flags = ["--headless=new", "--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPUDeveloperFeatures",
+    flags = ([] if a.visible else ["--headless=new"]) + [
+             "--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPUDeveloperFeatures",
              "--ignore-gpu-blocklist", "--no-first-run", "--user-data-dir=" + profile, f"--window-size={w},{h}",
              f"--remote-debugging-port={a.debug_port}", "--remote-allow-origins=*"]
+    if a.visible:   # (wb9) a real window: the display's own vsync (headless Chrome's animation frames come from a timer)
+        # occlusion detection would stop the page's animation frames when another window covers this one
+        flags += ["--no-default-browser-check", "--disable-background-timer-throttling",
+                  "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+                  "--disable-features=CalculateNativeWinOcclusion"]
     if not a.gesture:
         flags.append("--autoplay-policy=no-user-gesture-required")
     if a.swiftshader:

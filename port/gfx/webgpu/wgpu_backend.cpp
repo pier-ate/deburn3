@@ -565,6 +565,8 @@ void PresentImpl()
         pp->hz = PacedNow() ? PortSettingsGet().fps : 0.0f;
         Commit();
         S.sh->framesQueued.fetch_add(1, std::memory_order_release);
+        // (wb9) the render thread's early execution waits for this (Atomics.waitAsync: wgpu_exec.cpp EarlyRun)
+        emscripten_futex_wake((volatile void *)&S.sh->framesQueued, 0x7FFFFFFF);
     }
     {   // (wb7 diagnostics) from game frame N, for 25 frames: B3_WEBGPU_TESTGREAD=N a back-buffer read-back by the
         // game thread (it waits for it, as a script's `shot` does), B3_WEBGPU_TESTFS=N a 3.6 MB file written to the

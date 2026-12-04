@@ -20,6 +20,7 @@
 #include "wgpu_protocol.h"
 #include "wgpu_wgsl.h"
 
+#include <emscripten/atomic.h>
 #include <emscripten/emscripten.h>
 #include <emscripten/eventloop.h>
 #include <emscripten/html5.h>
@@ -27,12 +28,15 @@
 #include <webgpu/webgpu.h>
 
 #include <math.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include <algorithm>
+#include <atomic>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -61,6 +65,9 @@ struct ShaderRec {
     uint32_t stage;
     uint32_t cubeMask;   // pixel shaders: bit i = texture i is a cube
     uint32_t uintMask;   // vertex shaders: bit i = register i is read as u32 (NORMPACKED3)
+    uint64_t hash;       // (wb9) FNV-1a of the stage and the text: one record per text (the pipeline list's names)
+    std::string text;    // (wb9) the WGSL (written to the pipeline list)
+    bool game;           // (wb9) made by the game (CMD_CREATE_SHADER): its pipelines may be created asynchronously
 };
 
 struct Tex {
@@ -148,7 +155,11 @@ struct Exec {
     std::vector<ShaderRec *> shaders;
     WGPUBindGroupLayout bgl[16];
     WGPUPipelineLayout layout[16];
-    std::unordered_map<std::string, WGPURenderPipeline> pipelines;
+    struct PipeEntry {
+        WGPURenderPipeline p;   // NULL: failed, or pending
+        bool pending;           // (wb9) an asynchronous creation has not finished
+    };
+    std::unordered_map<std::string, PipeEntry> pipelines;
     std::unordered_map<uint64_t, Sampler> samplers;
     std::unordered_map<std::string, WGPUBindGroup> bindGroups;
     uint64_t nextUid;
@@ -194,6 +205,8 @@ struct Exec {
     uint64_t upStart, upLen;
     uint8_t lastVs[3520], lastPs[544];
     int64_t lastVsOff, lastPsOff;        // ring offsets of the last uploaded constant blocks in this submit (-1 none)
+    uint8_t lastConst[256 + 256 + 16];   // (wb9) the last constant-attribute stream block of this submit
+    int64_t lastConstOff;
     struct PassCache {
         WGPURenderPipeline pipe;
         WGPUBindGroup bg;
@@ -215,14 +228,27 @@ Exec E;
 // pipelines and bind groups created (and their ms), the GPU latency (submit of a present -> onSubmittedWorkDone), the
 // animation frames lost to the in-flight limit or to an empty command ring (the game thread late), the rAF interval.
 // "prof iv": the window's present intervals in 0.1 ms (tools/webprof.py turns them into fps percentiles).
+// (wb9) also "prof dv": the *delivered* intervals, between the animation-frame time stamps of the ticks that presented
+// (the vertical blank a picture is shown at; "prof iv" is the time the present's work finished, which moves with the
+// executor's own time), divided by blanks as iv; "prof hitch" lines for a delivered interval over 25 ms per blank,
+// with what that frame did (pipelines, textures, uploads, the in-flight limit); the present tick's own time (ptick:
+// the animation-frame task that presents, the part of the work the next vertical blank waits for) and the time spent
+// executing commands outside animation frames (early: $B3_WEBGPU_EARLY).
 struct Prof {
     int on = -1;
     double lastPresent, lastTick, frameExec, tickStart;
-    std::vector<float> iv, exec;
+    std::vector<float> iv, exec, dv, ptick;
     uint32_t draws, writes, submits, pipes, bgs, skipInflight, starved, ticks, ticksIdle, twoBlank;
     double writeBytes, pipeMs, bgMs, rafSum, rafMax, gpuLatSum, gpuLatMax, drawMs;
     uint32_t gpuLatN;
     double submitAt[64];
+    // (wb9)
+    double lastPresentRaf, tickRaf, earlyMs, asyncPipeMs;
+    uint32_t earlyRuns, pipesAsync, pipesMissing, pipesWarm, warmLoaded, frameNo;
+    struct Frame {   // what the frame being executed did (reset at its present): for the hitch lines
+        uint32_t pipes, pipesAsync, missing, texCreated, uploads, skips;
+        double pipeMs, uploadKB, texMs;
+    } fr;
 };
 Prof P;
 const uint32_t kProfWindow = 120;
@@ -272,13 +298,17 @@ int EnvInt(const char *name)
     return e && *e ? atoi(e) : 0;
 }
 // (wb8) $B3_WEBGPU_BATCH: bit 1 one writeBuffer per upload batch, bit 2 constant blocks deduplicated, bit 4 redundant
-// pass state skipped; default 7 (all), 0 = the wb7 executor (a writeBuffer and every state call per draw)
+// pass state skipped; (wb9) bit 8 shared vertex / index bindings: a draw with one vertex stream gets its data at an
+// offset that is a multiple of its stride and draws from the ring bound once per pass (firstVertex / firstIndex /
+// baseVertex) instead of binding its own range, and the constant-attribute stream reuses the last equal block, so a
+// draw is usually just setBindGroup + draw; default 15 (all; wb8 was 7), 0 = the wb7 executor (a writeBuffer and every
+// state call per draw)
 int Batch()
 {
     static int v = -1;
     if (v < 0) {
         const char *e = getenv("B3_WEBGPU_BATCH");
-        v = e && *e ? atoi(e) : 7;
+        v = e && *e ? atoi(e) : 15;
     }
     return v;
 }
@@ -533,6 +563,7 @@ void Submit()
     FlushUpload();
     E.upStart = 0;
     E.lastVsOff = E.lastPsOff = -1;
+    E.lastConstOff = -1;
     if (!E.enc)
         return;
     QueryJob *job = NULL;
@@ -811,8 +842,23 @@ WGPUBindGroup GetBindGroup(uint32_t mask, Tex *const tex[kMaxTextures], Sampler 
 }
 
 // ---- shaders ----
+uint64_t ShaderHash(uint32_t stage, const char *wgsl)
+{
+    uint64_t h = 1469598103934665603ull ^ stage;
+    for (const char *p = wgsl; *p; p++) {
+        h ^= (uint8_t)*p;
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+std::unordered_map<uint64_t, ShaderRec *> g_shaderByHash;   // (wb9) one record per text (prewarmed ones included)
+
 ShaderRec *MakeShader(uint32_t stage, const char *wgsl)
 {
+    uint64_t hash = ShaderHash(stage, wgsl);
+    auto found = g_shaderByHash.find(hash);
+    if (found != g_shaderByHash.end())
+        return found->second;
     WGPUShaderSourceWGSL src = WGPU_SHADER_SOURCE_WGSL_INIT;
     src.code.data = wgsl;
     src.code.length = strlen(wgsl);
@@ -842,6 +888,10 @@ ShaderRec *MakeShader(uint32_t stage, const char *wgsl)
             if (strstr(wgsl, pat))
                 r->cubeMask |= 1u << i;
         }
+    r->hash = hash;
+    r->text = wgsl;
+    r->game = false;
+    g_shaderByHash[hash] = r;
     return r;
 }
 
@@ -1089,24 +1139,28 @@ const WGPUPrimitiveTopology kTopo[6] = {WGPUPrimitiveTopology_PointList, WGPUPri
                                         WGPUPrimitiveTopology_LineStrip, WGPUPrimitiveTopology_TriangleList,
                                         WGPUPrimitiveTopology_TriangleStrip, WGPUPrimitiveTopology_TriangleList};
 
-WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderRec *fs, const VLayout &vl, Tex *c,
-                               Tex *d, bool stripIndexed, WGPUIndexFormat idxFormat)
-{
-    PipelineState ps = psIn;
-    ps.vs = ps.ps = 0;
-    std::string key((const char *)&ps, sizeof ps);
-    key.append((const char *)&vs, sizeof vs);
-    key.append((const char *)&fs, sizeof fs);
-    WGPUTextureFormat cf = c ? c->fmt : WGPUTextureFormat_Undefined, df = d ? d->fmt : WGPUTextureFormat_Undefined;
-    key.append((const char *)&cf, sizeof cf);
-    key.append((const char *)&df, sizeof df);
-    key.push_back(stripIndexed ? (char)(1 + idxFormat) : 0);
-    auto it = E.pipelines.find(key);
-    if (it != E.pipelines.end())
-        return it->second;
-
+// A pipeline descriptor with the arrays it points to. (wb9) Filled from the key's parts only (the formats, not the
+// textures), so the pipeline list (below) can create the same pipeline before the game first draws with it.
+struct PipeDesc {
     WGPUVertexAttribute attrs[kMaxAttributes];
     WGPUVertexBufferLayout bufs[kMaxSlots];
+    WGPURenderPipelineDescriptor pd;
+    WGPUDepthStencilState dss;
+    WGPUBlendState bs;
+    WGPUColorTargetState ct;
+    WGPUFragmentState fsd;
+};
+
+// stripByte: 0, or 1 + the index format of an indexed strip (the key's last byte)
+void FillPipeDesc(PipeDesc &b, const PipelineState &ps, ShaderRec *vs, ShaderRec *fs, const VLayout &vl,
+                  WGPUTextureFormat cf, WGPUTextureFormat df, uint8_t stripByte)
+{
+    WGPUVertexAttribute *attrs = b.attrs;
+    WGPUVertexBufferLayout *bufs = b.bufs;
+    bool c = cf != WGPUTextureFormat_Undefined, d = df != WGPUTextureFormat_Undefined;
+    bool dStencil = df == WGPUTextureFormat_Depth24PlusStencil8;   // Tex::stencil (FMT_D24S8)
+    bool stripIndexed = stripByte != 0;
+    WGPUIndexFormat idxFormat = stripByte ? (WGPUIndexFormat)(stripByte - 1) : WGPUIndexFormat_Undefined;
     uint32_t na = 0;
     for (uint32_t s = 0; s < vl.nbuf; s++) {
         bufs[s] = WGPU_VERTEX_BUFFER_LAYOUT_INIT;
@@ -1125,7 +1179,8 @@ WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderR
             }
         bufs[s].attributeCount = n;
     }
-    WGPURenderPipelineDescriptor pd = WGPU_RENDER_PIPELINE_DESCRIPTOR_INIT;
+    WGPURenderPipelineDescriptor &pd = b.pd;
+    pd = WGPU_RENDER_PIPELINE_DESCRIPTOR_INIT;
     pd.layout = E.layout[fs->cubeMask];
     pd.vertex.module = vs->module;
     pd.vertex.entryPoint = SV("main");
@@ -1137,13 +1192,14 @@ WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderR
     pd.primitive.frontFace = ps.cull == CULL_CW ? WGPUFrontFace_CCW : WGPUFrontFace_CW;
     pd.primitive.cullMode = ps.cull == CULL_NONE ? WGPUCullMode_None : WGPUCullMode_Back;
 
-    WGPUDepthStencilState dss = WGPU_DEPTH_STENCIL_STATE_INIT;
+    WGPUDepthStencilState &dss = b.dss;
+    dss = WGPU_DEPTH_STENCIL_STATE_INIT;
     if (d) {
         dss.format = df;
         bool test = ps.depthTest != 0;
         dss.depthWriteEnabled = test && ps.depthWrite ? WGPUOptionalBool_True : WGPUOptionalBool_False;
         dss.depthCompare = test ? kCmp[ps.depthFunc & 7] : WGPUCompareFunction_Always;
-        if (ps.stencilEnable && d->stencil) {
+        if (ps.stencilEnable && dStencil) {
             WGPUStencilFaceState f = {kCmp[ps.stencilFunc & 7], kSop[ps.stencilFail & 7], kSop[ps.stencilDepthFail & 7],
                                       kSop[ps.stencilPass & 7]};
             dss.stencilFront = dss.stencilBack = f;
@@ -1158,9 +1214,12 @@ WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderR
         }
         pd.depthStencil = &dss;
     }
-    WGPUBlendState bs = WGPU_BLEND_STATE_INIT;
-    WGPUColorTargetState ct = WGPU_COLOR_TARGET_STATE_INIT;
-    WGPUFragmentState fsd = WGPU_FRAGMENT_STATE_INIT;
+    WGPUBlendState &bs = b.bs;
+    WGPUColorTargetState &ct = b.ct;
+    WGPUFragmentState &fsd = b.fsd;
+    bs = WGPU_BLEND_STATE_INIT;
+    ct = WGPU_COLOR_TARGET_STATE_INIT;
+    fsd = WGPU_FRAGMENT_STATE_INIT;
     ct.format = cf;   // Undefined = no colour attachment: a null target, the shader's output is ignored
     ct.writeMask = ps.colorWriteMask;
     if (c && ps.blendEnable) {
@@ -1178,14 +1237,324 @@ WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderR
     fsd.targetCount = 1;
     fsd.targets = &ct;
     pd.fragment = &fsd;
+}
+
+// ---- (wb9) asynchronous pipelines and the pipeline list ----
+// $B3_WEBGPU_ASYNCPIPE (default 1): a pipeline of the game's shaders that is not there yet is created with
+// createRenderPipelineAsync and the draws that need it are left out until it is ready (a frame or a few without that
+// object, as natively a pipeline's first use costs a frame; here the browser compiles it on its own threads instead of
+// holding up the queue: Chrome's GPU process stalled every frame behind a synchronous compile, ~20-300 ms at the race
+// start). The renderer's own pipelines (post chain, clears) stay synchronous. 0 = every pipeline synchronous (wb8).
+// $B3_WEBGPU_PREWARM (default 1): every game pipeline any session created is listed, with its two shaders' WGSL, in
+// saves/_cache/webgpu_pipelines.bin (the saves' server endpoint, else the browser's OPFS: browserfs.cpp); at start-up
+// the list's shaders and pipelines are created asynchronously, so a later session meets them ready. The list is
+// written from a helper thread 4 s after the last new pipeline (a synchronous upload of ~1 MB must not stall frames).
+// 0 = neither read nor written; 2 = written, not read.
+int AsyncPipeMode()
+{
+    static int v = -1;
+    if (v < 0)
+        v = getenv("B3_WEBGPU_ASYNCPIPE") && *getenv("B3_WEBGPU_ASYNCPIPE") ? atoi(getenv("B3_WEBGPU_ASYNCPIPE")) : 1;
+    return v;
+}
+int PrewarmMode()
+{
+    static int v = -1;
+    if (v < 0)
+        v = getenv("B3_WEBGPU_PREWARM") && *getenv("B3_WEBGPU_PREWARM") ? atoi(getenv("B3_WEBGPU_PREWARM")) : 1;
+    return v;
+}
+
+struct WarmEntry {
+    std::string state;   // PipelineState with vs / ps zeroed
+    uint64_t vs, fs;     // ShaderRec::hash
+    uint32_t cf, df;
+    uint8_t strip;
+};
+std::vector<WarmEntry> g_warm;
+std::unordered_map<std::string, bool> g_warmSeen;   // state + hashes + formats
+bool g_warmDirty;
+std::atomic<bool> g_warmSaving;
+double g_lastNewPipe;
+const char kWarmPath[] = "saves/_cache/webgpu_pipelines.bin";
+const uint32_t kWarmVersion = 1;
+
+std::string PipeKey(const PipelineState &psZeroed, ShaderRec *vs, ShaderRec *fs, WGPUTextureFormat cf, WGPUTextureFormat df,
+                    uint8_t strip)
+{
+    std::string key((const char *)&psZeroed, sizeof psZeroed);
+    key.append((const char *)&vs, sizeof vs);
+    key.append((const char *)&fs, sizeof fs);
+    key.append((const char *)&cf, sizeof cf);
+    key.append((const char *)&df, sizeof df);
+    key.push_back((char)strip);
+    return key;
+}
+
+void NoteWarm(const PipelineState &psZeroed, ShaderRec *vs, ShaderRec *fs, WGPUTextureFormat cf, WGPUTextureFormat df,
+              uint8_t strip)
+{
+    if (!PrewarmMode() || !vs->game || !fs->game)
+        return;
+    WarmEntry w;
+    w.state.assign((const char *)&psZeroed, sizeof psZeroed);
+    w.vs = vs->hash;
+    w.fs = fs->hash;
+    w.cf = (uint32_t)cf;
+    w.df = (uint32_t)df;
+    w.strip = strip;
+    std::string k = w.state;
+    k.append((const char *)&w.vs, 8);
+    k.append((const char *)&w.fs, 8);
+    k.append((const char *)&w.cf, 4);
+    k.append((const char *)&w.df, 4);
+    k.push_back((char)strip);
+    if (g_warmSeen.emplace(k, true).second) {
+        g_warm.push_back(w);
+        g_warmDirty = true;
+        g_lastNewPipe = Now();
+    }
+}
+
+struct AsyncPipe {
+    std::string key;
+    double t0;
+    bool warm;
+};
+void OnPipelineAsync(WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline, WGPUStringView message,
+                     void *u1, void *)
+{
+    AsyncPipe *a = (AsyncPipe *)u1;
+    auto it = E.pipelines.find(a->key);
+    if (status != WGPUCreatePipelineAsyncStatus_Success) {
+        static int n;
+        if (n++ < 20)
+            Log("async pipeline failed (%d): %.*s", (int)status, (int)message.length, message.data ? message.data : "");
+        if (pipeline)
+            wgpuRenderPipelineRelease(pipeline);
+        pipeline = NULL;
+    }
+    if (it != E.pipelines.end()) {
+        it->second.p = pipeline;
+        it->second.pending = false;
+    } else if (pipeline) {
+        wgpuRenderPipelineRelease(pipeline);
+    }
+    if (P.on > 0) {
+        P.pipesAsync++;
+        P.asyncPipeMs += Now() - a->t0;
+        if (a->warm)
+            P.pipesWarm++;
+    }
+    delete a;
+}
+
+void CreatePipelineAsync(const std::string &key, const PipeDesc &b, bool warm)
+{
+    Exec::PipeEntry &e = E.pipelines[key];
+    e.p = NULL;
+    e.pending = true;
+    AsyncPipe *a = new AsyncPipe{key, Now(), warm};
+    WGPUCreateRenderPipelineAsyncCallbackInfo ci = WGPU_CREATE_RENDER_PIPELINE_ASYNC_CALLBACK_INFO_INIT;
+    ci.mode = WGPUCallbackMode_AllowSpontaneous;
+    ci.callback = OnPipelineAsync;
+    ci.userdata1 = a;
+    wgpuDeviceCreateRenderPipelineAsync(E.device, &b.pd, ci);
+}
+
+WGPURenderPipeline GetPipeline(const PipelineState &psIn, ShaderRec *vs, ShaderRec *fs, const VLayout &vl, Tex *c,
+                               Tex *d, bool stripIndexed, WGPUIndexFormat idxFormat)
+{
+    PipelineState ps = psIn;
+    ps.vs = ps.ps = 0;
+    WGPUTextureFormat cf = c ? c->fmt : WGPUTextureFormat_Undefined, df = d ? d->fmt : WGPUTextureFormat_Undefined;
+    uint8_t strip = stripIndexed ? (uint8_t)(1 + idxFormat) : 0;
+    std::string key = PipeKey(ps, vs, fs, cf, df, strip);
+    auto it = E.pipelines.find(key);
+    if (it != E.pipelines.end()) {
+        if (it->second.pending && P.on > 0) {
+            P.pipesMissing++;
+            P.fr.missing++;
+        }
+        return it->second.p;   // NULL while an asynchronous creation is pending: the draw is left out
+    }
+    PipeDesc b;
+    FillPipeDesc(b, ps, vs, fs, vl, cf, df, strip);
+    NoteWarm(ps, vs, fs, cf, df, strip);
+    if (AsyncPipeMode() && vs->game && fs->game) {
+        CreatePipelineAsync(key, b, false);
+        if (P.on > 0) {
+            P.pipesMissing++;
+            P.fr.missing++;
+            P.fr.pipesAsync++;
+        }
+        return NULL;
+    }
     double t0 = P.on > 0 ? Now() : 0;
-    WGPURenderPipeline p = wgpuDeviceCreateRenderPipeline(E.device, &pd);
-    E.pipelines[key] = p;
+    WGPURenderPipeline p = wgpuDeviceCreateRenderPipeline(E.device, &b.pd);
+    Exec::PipeEntry &e = E.pipelines[key];
+    e.p = p;
+    e.pending = false;
     if (P.on > 0) {
         P.pipes++;
         P.pipeMs += Now() - t0;
+        P.fr.pipes++;
+        P.fr.pipeMs += Now() - t0;
     }
     return p;
+}
+
+// The list: "B3WP", version, sizeof(PipelineState), shader count, pipeline count; per shader: hash (8), stage (4),
+// length (4), WGSL; per pipeline: vs hash, fs hash (8 each), colour / depth format (4 each), strip (1), the state.
+void PutU32(std::string &s, uint32_t v) { s.append((const char *)&v, 4); }
+void PutU64(std::string &s, uint64_t v) { s.append((const char *)&v, 8); }
+
+void SaveWarm()
+{
+    if (!g_warmDirty || g_warmSaving || PrewarmMode() == 0 || Now() - g_lastNewPipe < 4000.0)
+        return;
+    g_warmDirty = false;
+    std::string *blob = new std::string("B3WP");
+    std::vector<ShaderRec *> shaders;
+    std::unordered_map<uint64_t, bool> have;
+    for (const WarmEntry &w : g_warm)
+        for (uint64_t h : {w.vs, w.fs})
+            if (!have.count(h)) {
+                auto f = g_shaderByHash.find(h);
+                if (f == g_shaderByHash.end())
+                    continue;
+                have[h] = true;
+                shaders.push_back(f->second);
+            }
+    PutU32(*blob, kWarmVersion);
+    PutU32(*blob, (uint32_t)sizeof(PipelineState));
+    PutU32(*blob, (uint32_t)shaders.size());
+    PutU32(*blob, (uint32_t)g_warm.size());
+    for (ShaderRec *s : shaders) {
+        PutU64(*blob, s->hash);
+        PutU32(*blob, s->stage);
+        PutU32(*blob, (uint32_t)s->text.size());
+        blob->append(s->text);
+    }
+    for (const WarmEntry &w : g_warm) {
+        PutU64(*blob, w.vs);
+        PutU64(*blob, w.fs);
+        PutU32(*blob, w.cf);
+        PutU32(*blob, w.df);
+        blob->push_back((char)w.strip);
+        blob->append(w.state);
+    }
+    Log("pipeline list: %u pipelines, %u shaders, %u KB -> %s", (unsigned)g_warm.size(), (unsigned)shaders.size(),
+        (unsigned)(blob->size() / 1024), kWarmPath);
+    g_warmSaving = true;
+    // the file system calls and the upload (a synchronous XHR in __wrap_fclose) on a thread of their own
+    pthread_t th;
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&th, &at, [](void *p) -> void * {
+            std::string *b = (std::string *)p;
+            mkdir("saves", 0777);
+            mkdir("saves/_cache", 0777);
+            if (FILE *f = fopen(kWarmPath, "wb")) {
+                fwrite(b->data(), 1, b->size(), f);
+                fclose(f);
+            }
+            delete b;
+            g_warmSaving = false;
+            return NULL;
+        }, blob) != 0) {
+        delete blob;
+        g_warmSaving = false;
+    }
+    pthread_attr_destroy(&at);
+}
+
+void ParseWarm(const std::string &b, const char *what);
+
+extern "C" int b3_http_get(const char *url, void *dest, int cap);   // port/web/shell/browserio.js (synchronous XHR)
+
+// The session's list (saves/_cache), then the site's seed (webgpu_seed.bin beside index.html, if the site has one:
+// tools/webbuild.py --site copies <web out>/webgpu_seed.bin; a list another session wrote, so a first session of a
+// new browser profile starts warm too). Both are merged; shaders and pipelines already started are skipped.
+void LoadWarm()
+{
+    if (PrewarmMode() != 1)
+        return;
+    if (FILE *f = fopen(kWarmPath, "rb")) {
+        std::string b;
+        char buf[65536];
+        size_t n;
+        while ((n = fread(buf, 1, sizeof buf, f)) > 0)
+            b.append(buf, n);
+        fclose(f);
+        ParseWarm(b, kWarmPath);
+    }
+    size_t before = g_warm.size();
+    if (getenv("B3_WEBGPU_SEED") == NULL || atoi(getenv("B3_WEBGPU_SEED")) != 0) {   // ?B3_WEBGPU_SEED=0: no seed
+        std::vector<char> buf(4 << 20);   // the benchmark's seed is 270 KB
+        int got = b3_http_get("webgpu_seed.bin", buf.data(), (int)buf.size());
+        if (got > 16)
+            ParseWarm(std::string(buf.data(), got), "webgpu_seed.bin");
+    }
+    if (g_warm.size() > before) {   // the seed's new entries go into this browser's list at the next save
+        g_warmDirty = true;
+        g_lastNewPipe = Now();
+    }
+}
+
+void ParseWarm(const std::string &b, const char *what)
+{
+    size_t at = 0;
+    auto u32 = [&](uint32_t &v) { if (at + 4 > b.size()) return false; memcpy(&v, b.data() + at, 4); at += 4; return true; };
+    auto u64 = [&](uint64_t &v) { if (at + 8 > b.size()) return false; memcpy(&v, b.data() + at, 8); at += 8; return true; };
+    uint32_t ver = 0, psz = 0, ns = 0, np = 0;
+    if (b.compare(0, 4, "B3WP") != 0 || (at = 4, !u32(ver) || !u32(psz) || !u32(ns) || !u32(np)) || ver != kWarmVersion ||
+        psz != sizeof(PipelineState)) {
+        Log("pipeline list: %s is of another build (ignored)", what);
+        return;
+    }
+    double t0 = Now();
+    uint32_t shaders = 0, pipes = 0;
+    for (uint32_t i = 0; i < ns; i++) {
+        uint64_t h;
+        uint32_t stage, len;
+        if (!u64(h) || !u32(stage) || !u32(len) || at + len > b.size())
+            return;
+        std::string text(b.data() + at, len);
+        at += len;
+        if (ShaderHash(stage, text.c_str()) != h)
+            continue;
+        ShaderRec *s = MakeShader(stage, text.c_str());
+        s->game = true;
+        shaders++;
+    }
+    for (uint32_t i = 0; i < np; i++) {
+        WarmEntry w;
+        if (!u64(w.vs) || !u64(w.fs) || !u32(w.cf) || !u32(w.df) || at + 1 + psz > b.size())
+            return;
+        w.strip = (uint8_t)b[at++];
+        w.state.assign(b.data() + at, psz);
+        at += psz;
+        auto vs = g_shaderByHash.find(w.vs), fs = g_shaderByHash.find(w.fs);
+        if (vs == g_shaderByHash.end() || fs == g_shaderByHash.end())
+            continue;
+        PipelineState ps;
+        memcpy(&ps, w.state.data(), sizeof ps);
+        NoteWarm(ps, vs->second, fs->second, (WGPUTextureFormat)w.cf, (WGPUTextureFormat)w.df, w.strip);
+        std::string key = PipeKey(ps, vs->second, fs->second, (WGPUTextureFormat)w.cf, (WGPUTextureFormat)w.df, w.strip);
+        if (E.pipelines.count(key))
+            continue;
+        VLayout vl;
+        BuildLayout(ps, vs->second->uintMask, vl);
+        PipeDesc d;
+        FillPipeDesc(d, ps, vs->second, fs->second, vl, (WGPUTextureFormat)w.cf, (WGPUTextureFormat)w.df, w.strip);
+        CreatePipelineAsync(key, d, true);
+        pipes++;
+    }
+    g_warmDirty = false;   // nothing new yet
+    P.warmLoaded += pipes;
+    Log("pipeline list: %u shaders and %u pipelines from %s started (%.1f ms)", shaders, pipes, what, Now() - t0);
 }
 
 // ---- drawing ----
@@ -1508,23 +1877,60 @@ void DoDrawInner(const DrawArgs &a, int *end)
         }
     }
     uint32_t slotOff[kMaxSlots] = {}, slotBytes[kMaxSlots] = {};
+    // (wb9, B3_WEBGPU_BATCH bit 8) the one stream with a stride is placed at a multiple of its stride from the ring's
+    // start (predBase: where this draw's block will start unless the ring fills first), the constant stream reuses the
+    // last equal block of this submit (constAt: its ring offset)
+    uint64_t predBase = (E.ringOff + 255) & ~(uint64_t)255;
+    int vbSlot = -1;
+    int64_t constAt[kMaxSlots];
+    for (uint32_t s = 0; s < kMaxSlots; s++)
+        constAt[s] = -1;
+    if (Batch() & 8) {
+        int n = 0;
+        for (uint32_t s = 0; s < vl.nbuf; s++)
+            if (vl.buf[s].stream >= 0 && vl.buf[s].stride > 0) {
+                vbSlot = (int)s;
+                n++;
+            }
+        if (n != 1)
+            vbSlot = -1;
+    }
     for (uint32_t s = 0; s < vl.nbuf; s++) {
         const VLayout::Buf &b = vl.buf[s];
         if (b.stream < 0) {
-            slotOff[s] = StagePlace(256 + 256 + 16, 16);
+            static uint8_t blk[256 + 256 + 16];
             const uint8_t *cs = a.constAttrs ? a.constAttrs : (const uint8_t *)kDefaults;
-            memcpy(E.stage.data() + slotOff[s], cs, 256);
+            memcpy(blk, cs, 256);
+            memset(blk + 256, 0, sizeof blk - 256);
             for (uint32_t i = 0; i < kMaxAttributes; i++)   // converted constants (NOBGRAVTX) at 256 + i * 16
                 if (vl.att[i].slot == s && vl.att[i].conv) {
                     float f[4] = {0, 0, 0, 1};
                     DecodeAttr(vl.att[i].src, cs + vl.att[i].srcOffset, f);
-                    memcpy(E.stage.data() + slotOff[s] + 256 + i * 16, f, 16);
+                    memcpy(blk + 256 + i * 16, f, 16);
                 }
             slotBytes[s] = 256 + 256 + 16;
+            if ((Batch() & 8) && E.lastConstOff >= 0 && !memcmp(blk, E.lastConst, sizeof blk)) {
+                constAt[s] = E.lastConstOff;
+                continue;
+            }
+            slotOff[s] = StagePlace(256 + 256 + 16, 16);
+            memcpy(E.stage.data() + slotOff[s], blk, sizeof blk);
             continue;
         }
         const uint8_t *src = a.streams[b.stream];
         uint32_t bytes = a.streamBytes[b.stream];
+        if ((int)s == vbSlot && !b.repack) {
+            uint32_t off = AlignUp((uint32_t)E.stage.size(), 4);
+            uint32_t r = (uint32_t)((predBase + off) % b.stride);
+            if (r)
+                off += b.stride - r;
+            E.stage.resize((size_t)off + bytes + 16, 0);
+            slotOff[s] = off;
+            if (bytes && src)
+                memcpy(E.stage.data() + off, src, bytes);
+            slotBytes[s] = bytes + 16;
+            continue;
+        }
         if (!b.repack) {
             slotOff[s] = StagePlace(bytes + 16, 16);
             if (bytes && src)
@@ -1535,7 +1941,16 @@ void DoDrawInner(const DrawArgs &a, int *end)
         // repack: the game's vertex (rounded up to 4), then the converted attributes as floats
         uint32_t nv = b.srcStride ? bytes / b.srcStride : 1;
         uint32_t newBytes = nv * (b.stride ? b.stride : b.extra);
-        slotOff[s] = StagePlace(newBytes + 16, 16);
+        if ((int)s == vbSlot) {   // (wb9) at a multiple of the stride from the ring's start, as above
+            uint32_t off = AlignUp((uint32_t)E.stage.size(), 4);
+            uint32_t r = (uint32_t)((predBase + off) % b.stride);
+            if (r)
+                off += b.stride - r;
+            E.stage.resize((size_t)off + newBytes + 16, 0);
+            slotOff[s] = off;
+        } else {
+            slotOff[s] = StagePlace(newBytes + 16, 16);
+        }
         uint8_t *dst = E.stage.data() + slotOff[s];
         uint32_t dstStride = b.stride ? b.stride : b.extra;
         for (uint32_t v = 0; v < nv && src; v++) {
@@ -1590,7 +2005,12 @@ void DoDrawInner(const DrawArgs &a, int *end)
     if (E.ringOff + total + 256 > kRingBytes) {
         EndPass();
         Submit();
-        if (vsAt >= 0 || psAt >= 0) {   // the deduplicated blocks were in the submitted ring: stage them again
+        bool constReused = false;
+        for (uint32_t s = 0; s < vl.nbuf; s++)
+            constReused |= constAt[s] >= 0;
+        if (vsAt >= 0 || psAt >= 0 || constReused || vbSlot >= 0) {
+            // the deduplicated blocks were in the submitted ring / the stride alignment assumed the old ring offset:
+            // stage again
             DoDrawInner(a, end);
             return;
         }
@@ -1649,6 +2069,21 @@ void DoDrawInner(const DrawArgs &a, int *end)
             E.lastPsOff = psAt;
         }
     }
+    // (wb9) the vertex bindings: the ring offset of each slot's data (a reused constant block, or this draw's)
+    uint64_t slotAt[kMaxSlots];
+    for (uint32_t s = 0; s < vl.nbuf; s++) {
+        if (constAt[s] >= 0) {
+            slotAt[s] = (uint64_t)constAt[s];
+            continue;
+        }
+        slotAt[s] = base + slotOff[s];
+        if (vl.buf[s].stream < 0 && (Batch() & 8)) {
+            memcpy(E.lastConst, E.stage.data() + slotOff[s], sizeof E.lastConst);
+            E.lastConstOff = (int64_t)slotAt[s];
+        }
+    }
+    bool shared = vbSlot >= 0 && base == predBase;   // the stride alignment held: draw from the ring bound at 0
+    uint32_t firstVertex = shared ? (uint32_t)(slotAt[vbSlot] / vl.buf[vbSlot].stride) : 0;
 
     // textures: a slot the shader declares as 2D / cube gets a texture of that kind, else a white one
     Tex *bound[kMaxTextures];
@@ -1680,7 +2115,11 @@ void DoDrawInner(const DrawArgs &a, int *end)
         pc.dyn[1] = dyn[1];
     }
     for (uint32_t s = 0; s < vl.nbuf; s++) {
-        uint64_t off = base + slotOff[s], sz = slotBytes[s];
+        uint64_t off = slotAt[s], sz = slotBytes[s];
+        if (shared && (int)s == vbSlot) {
+            off = 0;
+            sz = kRingBytes;
+        }
         if (!skip || pc.vbOff[s] != off || pc.vbSize[s] != sz) {
             wgpuRenderPassEncoderSetVertexBuffer(p, s, E.ring, off, sz);
             pc.vbOff[s] = off;
@@ -1726,15 +2165,22 @@ void DoDrawInner(const DrawArgs &a, int *end)
         E.openBegun = true;
     }
     if (indexed) {
-        if (!skip || pc.ibOff != base + idxOff || pc.ibSize != idxBytes || pc.ibFmt != (int)idxFmt) {
-            wgpuRenderPassEncoderSetIndexBuffer(p, E.ring, idxFmt, base + idxOff, idxBytes);
-            pc.ibOff = base + idxOff;
-            pc.ibSize = idxBytes;
+        uint64_t ibOff = base + idxOff, ibSize = idxBytes;
+        uint32_t firstIndex = 0;
+        if (shared) {   // (wb9) the ring as the index buffer too: firstIndex instead of an offset
+            firstIndex = (uint32_t)(ibOff / (index32 ? 4 : 2));
+            ibOff = 0;
+            ibSize = kRingBytes;
+        }
+        if (!skip || pc.ibOff != ibOff || pc.ibSize != ibSize || pc.ibFmt != (int)idxFmt) {
+            wgpuRenderPassEncoderSetIndexBuffer(p, E.ring, idxFmt, ibOff, ibSize);
+            pc.ibOff = ibOff;
+            pc.ibSize = ibSize;
             pc.ibFmt = (int)idxFmt;
         }
-        wgpuRenderPassEncoderDrawIndexed(p, idxCount, 1, 0, a.baseVertex, 0);
+        wgpuRenderPassEncoderDrawIndexed(p, idxCount, 1, firstIndex, a.baseVertex + (int32_t)firstVertex, 0);
     } else {
-        wgpuRenderPassEncoderDraw(p, a.vertexCount, 1, 0, 0);
+        wgpuRenderPassEncoderDraw(p, a.vertexCount, 1, firstVertex, 0);
     }
 }
 
@@ -2094,7 +2540,47 @@ bool ConfigureSurface(uint32_t w, uint32_t h)
 // $B3_WEBGPU_INFLIGHT (default 3 since wb8, 2 before; 0 = off) presented frames are still on the GPU. Without it, a browser whose GPU process
 // falls behind (Firefox on macOS, 2026-12-02: frames submitted at 60/s with valid surface textures, nothing shown)
 // queues frames without bound.
+// (wb9) $B3_WEBGPU_POKE: while presented frames are on the GPU, an empty queue submit every ~1 ms (a timer from
+// Atomics.waitAsync's timeout, which, unlike setTimeout, is not clamped to 4 ms). Firefox's GPU process looks for
+// finished work and runs the completion callbacks (onSubmittedWorkDone, mapAsync) when it handles a submit or its own
+// poll timer: without a submit, a frame's "done" arrives up to a poll period after the GPU finished. nfsu2.xyz does
+// the same for Firefox ("poke"). Default: on in Firefox, off elsewhere; 0 / 1 force it.
+EM_JS(int, b3_wgpu_is_firefox, (), { return navigator.userAgent.indexOf('Firefox') >= 0 ? 1 : 0; });
+int PokeMode()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("B3_WEBGPU_POKE");
+        v = e && *e ? atoi(e) : b3_wgpu_is_firefox();
+    }
+    return v;
+}
 uint32_t g_presentsSubmitted, g_presentsDone, g_backlogMax;
+bool g_poking;
+uint32_t g_pokes;
+int32_t g_pokeWord;
+void PokeStep(int32_t *, uint32_t, ATOMICS_WAIT_RESULT_T, void *)
+{
+    if (!E.running || g_presentsSubmitted == g_presentsDone || E.sh->state.load(std::memory_order_relaxed) < 0) {
+        g_poking = false;
+        return;
+    }
+    wgpuQueueSubmit(E.queue, 0, NULL);
+    g_pokes++;
+    ATOMICS_WAIT_TOKEN_T tok = emscripten_atomic_wait_async((volatile void *)&g_pokeWord, 0, PokeStep, NULL, 1.0);
+    if (!EMSCRIPTEN_IS_VALID_WAIT_TOKEN(tok))
+        g_poking = false;
+}
+void StartPoke()
+{
+    if (!PokeMode() || g_poking)
+        return;
+    g_poking = true;
+    ATOMICS_WAIT_TOKEN_T tok = emscripten_atomic_wait_async((volatile void *)&g_pokeWord, 0, PokeStep, NULL, 1.0);
+    if (!EMSCRIPTEN_IS_VALID_WAIT_TOKEN(tok))
+        g_poking = false;
+}
+
 void OnPresentWorkDone(WGPUQueueWorkDoneStatus, WGPUStringView, void *, void *)
 {
     if (P.on > 0) {
@@ -2117,13 +2603,27 @@ void ProfPresent(uint32_t blanks)
     P.tickStart = now;
     if (blanks < 1)
         blanks = 1;
+    P.frameNo++;
     if (P.lastPresent > 0) {
         P.iv.push_back((float)((now - P.lastPresent) / blanks));
         P.exec.push_back((float)P.frameExec);
         if (blanks > 1)
             P.twoBlank++;
+        if (P.lastPresentRaf > 0) {
+            double dv = (P.tickRaf - P.lastPresentRaf) / blanks;
+            P.dv.push_back((float)dv);
+            if (dv > 25.0)
+                Log("prof hitch: frame %u delivered %.1f ms after the last (blanks %u) | exec %.2f ms | pipes %u "
+                    "(%.1f ms, async %u, not ready %u) | textures %u (%.1f ms) | uploads %u (%.0f KB) | skipped by "
+                    "in-flight %u | gpu lat %.1f",
+                    P.frameNo, dv * blanks, blanks, P.frameExec, P.fr.pipes, P.fr.pipeMs, P.fr.pipesAsync, P.fr.missing,
+                    P.fr.texCreated, P.fr.texMs, P.fr.uploads, P.fr.uploadKB, P.fr.skips,
+                    P.gpuLatN ? P.gpuLatSum / P.gpuLatN : 0.0);
+        }
     }
+    memset(&P.fr, 0, sizeof P.fr);
     P.lastPresent = now;
+    P.lastPresentRaf = P.tickRaf;
     P.frameExec = 0;
     if (P.iv.size() < kProfWindow)
         return;
@@ -2143,11 +2643,35 @@ void ProfPresent(uint32_t blanks)
         emax, P.drawMs / n, (double)P.draws / n, (double)P.writes / n, P.writeBytes / n / 1024.0, (double)P.submits / n,
         P.pipes, P.pipeMs, P.bgs, P.bgMs, P.gpuLatN ? P.gpuLatSum / P.gpuLatN : 0.0, P.gpuLatMax, P.skipInflight, P.starved,
         P.ticksIdle, P.ticks, P.ticks ? P.rafSum / P.ticks : 0.0, P.rafMax, P.twoBlank);
+    {   // (wb9) the delivered intervals and the present tick
+        std::vector<float> d = P.dv, t = P.ptick;
+        std::sort(d.begin(), d.end());
+        std::sort(t.begin(), t.end());
+        double dsum = 0, tsum = 0;
+        for (float v : d) dsum += v;
+        for (float v : t) tsum += v;
+        size_t dn = d.size(), tn = t.size();
+        Log("prof dv: fps %.1f p1 %.1f min %.1f | ptick ms avg %.2f p99 %.2f max %.2f | early ms %.2f runs %u | "
+            "pipes async %u (%.1f ms) not ready %u warm %u loaded %u | pokes %u",
+            dn ? 1000.0 * dn / dsum : 0.0, dn ? 1000.0 / d[(size_t)(dn * 0.99) < dn ? (size_t)(dn * 0.99) : dn - 1] : 0.0,
+            dn ? 1000.0 / d[dn - 1] : 0.0, tn ? tsum / tn : 0.0,
+            tn ? t[(size_t)(tn * 0.99) < tn ? (size_t)(tn * 0.99) : tn - 1] : 0.0, tn ? t[tn - 1] : 0.0, P.earlyMs / n,
+            P.earlyRuns, P.pipesAsync, P.asyncPipeMs, P.pipesMissing, P.pipesWarm, P.warmLoaded, g_pokes);
+        g_pokes = 0;
+    }
     char line[1400];
     int k = snprintf(line, sizeof line, "prof iv:");
     for (size_t i = 0; i < n && k < (int)sizeof line - 8; i++)
         k += snprintf(line + k, sizeof line - k, " %d", (int)(P.iv[i] * 10.0f + 0.5f));
     fprintf(stderr, "deburn3: webgpu: %s\n", line);
+    k = snprintf(line, sizeof line, "prof dl:");
+    for (size_t i = 0; i < P.dv.size() && k < (int)sizeof line - 8; i++)
+        k += snprintf(line + k, sizeof line - k, " %d", (int)(P.dv[i] * 10.0f + 0.5f));
+    fprintf(stderr, "deburn3: webgpu: %s\n", line);
+    P.dv.clear();
+    P.ptick.clear();
+    P.earlyMs = P.asyncPipeMs = 0;
+    P.earlyRuns = P.pipesAsync = P.pipesMissing = P.pipesWarm = 0;
     P.iv.clear();
     P.exec.clear();
     P.draws = P.writes = P.submits = P.pipes = P.bgs = P.skipInflight = P.starved = P.ticks = P.ticksIdle = P.twoBlank = 0;
@@ -2347,11 +2871,13 @@ void DoPresent(const PresentPayload &p)
         uint32_t backlog = g_presentsSubmitted - g_presentsDone;
         if (backlog > g_backlogMax)
             g_backlogMax = backlog;
+        StartPoke();
     }
     E.sh->framesDone.fetch_add(1, std::memory_order_release);
     emscripten_futex_wake((volatile void *)&E.sh->framesDone, 0x7FFFFFFF);   // the game thread waits for this
     if (P.on > 0)
         ProfPresent(p.blanks);
+    SaveWarm();   // (wb9) the pipeline list, when it grew and 4 s passed since its last new pipeline
 }
 
 // ---- (wb8) present cadence: one game frame per limiter period (PresentPayload::hz; times its blanks) ----
@@ -2377,10 +2903,27 @@ void CadenceTick(double now)
     C.lastRaf = now;
 }
 
+// (wb9, $B3_WEB_LOCK, default 1) also locked when the display runs at a whole multiple of the rate (120, 180, 240 Hz
+// for 59.94: k animation frames per game frame, timed from the last present as at 60 Hz). Before (0 = wb8), those
+// displays kept the absolute 59.94 Hz schedule, which on a 180 Hz display lets one animation frame in ~540 slip: a
+// 22.2 ms frame every ~6 s (half of wb8's late frames in Firefox, most of Chrome's). The game then runs at the
+// display's 60.00 Hz, as it does natively with VSync on a 60 Hz display; 144 Hz is no multiple and keeps the schedule.
+int LockMode()
+{
+    static int v = -1;
+    if (v < 0)
+        v = getenv("B3_WEB_LOCK") && *getenv("B3_WEB_LOCK") ? atoi(getenv("B3_WEB_LOCK")) : 1;
+    return v;
+}
+
 bool CadenceLock(float hz)
 {
     double target = 1000.0 / hz;
-    return C.rafEma > target * 0.94 && C.rafEma < target * 1.06;
+    int maxK = LockMode() ? 4 : 1;
+    for (int k = 1; k <= maxK; k++)
+        if (C.rafEma * k > target * 0.94 && C.rafEma * k < target * 1.06)
+            return true;
+    return false;
 }
 
 bool PresentDue(const PresentPayload &pp, double now)
@@ -2449,7 +2992,12 @@ void DoCreateTexture(const CreateTexturePayload &c)
         Retire(old);
         E.tex[c.handle] = NULL;
     }
+    double t0 = P.on > 0 ? Now() : 0;
     E.tex[c.handle] = MakeTex(c.base, c.desc);
+    if (P.on > 0) {
+        P.fr.texCreated++;
+        P.fr.texMs += Now() - t0;
+    }
     if (!E.tex[c.handle])
         Log("cannot create a %ux%u texture (format %d)", c.desc.width, c.desc.height, (int)c.desc.format);
 }
@@ -2475,6 +3023,10 @@ void DoDestroyTexture(uint32_t h)
 void WriteTexture(const WGPUTexelCopyTextureInfo &dst, const void *data, size_t bytes, const WGPUTexelCopyBufferLayout &lay,
                   const WGPUExtent3D &ext, uint32_t rowBytes, uint32_t rows)
 {
+    if (P.on > 0) {
+        P.fr.uploads++;
+        P.fr.uploadKB += bytes / 1024.0;
+    }
     if (!UploadMode()) {
         wgpuQueueWriteTexture(E.queue, &dst, data, bytes, &lay, &ext);
         return;
@@ -2655,6 +3207,7 @@ void DoCreateShader(const ShaderPayload &p, const char *text)
     if (p.handle >= E.shaders.size())
         E.shaders.resize(p.handle + 1, NULL);
     E.shaders[p.handle] = MakeShader(p.stage, text);
+    E.shaders[p.handle]->game = true;
 }
 
 void DoDrawCmd(const DrawPayload &d, const uint8_t *blobs)
@@ -2801,11 +3354,94 @@ void OnScope(WGPUPopErrorScopeStatus, WGPUErrorType type, WGPUStringView msg, vo
         Log("error scope %d: %.*s", (int)type, (int)msg.length, msg.data ? msg.data : "");
 }
 
+// ---- (wb9) early execution: a frame's commands run as soon as the game thread has written them ----
+// $B3_WEBGPU_EARLY (default 1; 0 = wb8: everything in the animation frame that presents). The commands before a
+// present are executed (and submitted, so the GPU starts on them) in a task of their own outside the animation frames:
+// right after the tick that presented the frame before (an emscripten_set_timeout of 0), or when the game thread
+// commits the frame's present (an Atomics.waitAsync on Shared::framesQueued, which PresentImpl notifies). The tick a
+// present is due at then has only the post chain, the blit into the canvas and one submit left: the time the next
+// vertical blank waits for no longer depends on the frame's draws (Firefox: 6 ms of them, longer than a 180 Hz
+// animation frame; a present tick that ran past the blank showed the frame one blank late). Commands are never run past
+// a present (the next frame draws into the back buffer the present reads), so this is at most one frame ahead, and
+// not while the GPU in-flight limit holds the presents back.
+int EarlyMode()
+{
+    static int v = -1;
+    if (v < 0)
+        v = getenv("B3_WEBGPU_EARLY") && *getenv("B3_WEBGPU_EARLY") ? atoi(getenv("B3_WEBGPU_EARLY")) : 1;
+    return v;
+}
+bool g_earlyScheduled, g_earlyWaiting;
+void EarlyRun();
+void EarlyTimeout(void *) { g_earlyScheduled = false; EarlyRun(); }
+void ScheduleEarly()
+{
+    if (!EarlyMode() || g_earlyScheduled || !E.running)
+        return;
+    g_earlyScheduled = true;
+    emscripten_set_timeout(EarlyTimeout, 0.0, NULL);
+}
+void EarlyWoken(int32_t *, uint32_t, ATOMICS_WAIT_RESULT_T, void *) { g_earlyWaiting = false; EarlyRun(); }
+
+void EarlyRun()
+{
+    Shared *sh = E.sh;
+    if (!E.running || sh->quit.load(std::memory_order_acquire) || E.sh->state.load(std::memory_order_relaxed) < 0)
+        return;
+    if (InFlightLimit() > 0 && g_presentsSubmitted - g_presentsDone >= (uint32_t)InFlightLimit())
+        return;   // the next Tick that may present runs the frame (and schedules this again)
+    uint32_t queued = sh->framesQueued.load(std::memory_order_acquire);
+    if (queued == sh->framesDone.load(std::memory_order_relaxed)) {
+        // no complete frame in the ring: wait for the game thread's next present (whole frames only, so an occlusion
+        // query or a pending clear is never split by an early submit)
+        if (!g_earlyWaiting) {
+            ATOMICS_WAIT_TOKEN_T tok = emscripten_atomic_wait_async((volatile void *)&sh->framesQueued, queued,
+                                                                    EarlyWoken, NULL, EMSCRIPTEN_WAIT_ASYNC_INFINITY);
+            if (EMSCRIPTEN_IS_VALID_WAIT_TOKEN(tok))
+                g_earlyWaiting = true;
+            else
+                ScheduleEarly();   // committed meanwhile
+        }
+        return;
+    }
+    double t0 = P.on > 0 ? Now() : 0;
+    Ring &r = sh->ring;
+    bool ran = false, atPresent = false;
+    for (;;) {
+        uint64_t tail = r.tail.load(std::memory_order_relaxed);
+        if (tail == r.head.load(std::memory_order_acquire))
+            break;
+        const Header *h = (const Header *)(r.base + (tail & (r.size - 1)));
+        if (h->cmd == CMD_PRESENT || h->cmd == CMD_QUIT) {
+            atPresent = true;
+            break;
+        }
+        if (h->cmd != CMD_PAD)
+            Execute(h);
+        r.tail.store(tail + h->size, std::memory_order_release);
+        ran = true;
+    }
+    if (ran)
+        Submit();   // the GPU starts on the frame now (a pending clear stays pending: the next pass takes it)
+    if (P.on > 0 && ran) {
+        double d = Now() - t0;
+        P.earlyMs += d;
+        P.frameExec += d;
+        P.earlyRuns++;
+    }
+    (void)atPresent;
+}
+
 bool Tick(double rafTime, void *)
 {
     Shared *sh = E.sh;
     if (sh->quit.load(std::memory_order_acquire))
         return false;
+    P.tickRaf = rafTime > 0 ? rafTime : Now();
+    E.presentedThisTick = false;
+    struct EarlyAtEnd {
+        ~EarlyAtEnd() { ScheduleEarly(); }
+    } earlyAtEnd;
     // (wb8) the cadence runs on the animation frame's own time stamp (steadier than the time this task starts); the
     // timeout loop without requestAnimationFrame gets no stamp
     double tickNow = rafTime > 0 ? rafTime : Now();
@@ -2823,10 +3459,15 @@ bool Tick(double rafTime, void *)
         P.ticks++;
     }
     struct ProfTickEnd {
+        double begin = P.on > 0 ? Now() : 0;
         ~ProfTickEnd()
         {
-            if (P.on > 0)
-                P.frameExec += Now() - P.tickStart;
+            if (P.on > 0) {
+                double now = Now();
+                P.frameExec += now - P.tickStart;
+                if (E.presentedThisTick)
+                    P.ptick.push_back((float)(now - begin));
+            }
         }
     } profTickEnd;
     static int scoped = -1;
@@ -2888,8 +3529,10 @@ bool Tick(double rafTime, void *)
     if (InFlightLimit() > 0 && g_presentsSubmitted - g_presentsDone >= (uint32_t)InFlightLimit()) {
         if (KeepAlive() == 1)
             KeepAlivePresent();
-        if (P.on > 0)
+        if (P.on > 0) {
             P.skipInflight++;
+            P.fr.skips++;
+        }
         return true;   // the GPU is still on earlier frames: let this animation frame pass (see OnPresentWorkDone)
     }
     {   // $B3_WEBGPU_TESTREAD=N (diagnostic, wb7): from present N, one read-back of the back buffer per animation frame
@@ -3011,6 +3654,7 @@ void CreateResources()
     }
     E.openSlot = -1;
     E.lastVsOff = E.lastPsOff = -1;
+    E.lastConstOff = -1;
     E.upStart = E.upLen = 0;
     Log("executor: B3_WEBGPU_BATCH=%d%s", Batch(), ProfOn() ? ", B3_WEB_PROF on" : "");
     E.tex.resize(1, NULL);
@@ -3093,6 +3737,7 @@ void OnDevice(WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView 
     uint32_t w = E.sh->outW.load(), h = E.sh->outH.load();
     ConfigureSurface(w ? w : 640, h ? h : 480);
     CreateResources();
+    LoadWarm();   // (wb9) the pipelines earlier sessions listed, created asynchronously
     E.sh->hasBC = E.hasBC ? 1 : 0;
     E.running = true;
     E.sh->state.store(1, std::memory_order_release);
