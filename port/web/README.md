@@ -31,6 +31,19 @@ scripted tests do.
   controllers it has found, and warns about a gamepad with a non-standard mapping.
 - No rumble.
 
+**Touch controls** (phones and tablets)
+- The page shows them on any device whose main pointer is a touch screen. The **Touch controls** button, top right,
+  turns them on or off and remembers the choice. `?touch=1` / `?touch=0` also force them on or off.
+- **Left half:** a stick that starts where your thumb lands. Up is gas (right trigger), down is brake / reverse (left
+  trigger), sideways is steering. All three are analog. The stick's travel is square, so full steer and full gas work
+  at the same time. Past half way it also presses the d-pad, which moves through the menus.
+- **Right half:** A B X Y and White / Black. You can slide your thumb from one button to the next.
+- **Top:** Back and Start.
+- START on the landing card goes full screen and asks for landscape (Android).
+- The controls fade out while a gamepad is in use and come back on the next touch.
+- On a touch screen the canvas uses at most 2 device pixels per CSS pixel (`?dpr=N` overrides this).
+- iPhone and iPad are not supported: every iOS browser uses Safari's engine.
+
 **Keyboard**
 
 | Key | Xbox control |

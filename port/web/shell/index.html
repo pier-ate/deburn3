@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Burnout 3: Takedown (deburn3, browser build)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #ddd; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
@@ -51,13 +51,54 @@
   .padlist .tag { color: #888; font-size: 12.5px; }
   #help { position: fixed; inset: 0; z-index: 4; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
   #help.on { display: flex; }
+  #landing { align-items: safe center; }
+  @media (max-height: 520px), (max-width: 520px) {
+    .card { padding: 14px 18px; }
+    .card h1 { font-size: 24px; }
+    .card h2 { margin: 10px 0 4px; }
+    #btnStart { margin-top: 12px; padding: 10px; }
+  }
+  /* touch controls (phones / tablets): a floating stick on the left, buttons on the right, Back / Start at the top */
+  body.touch, #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #touch { position: fixed; inset: 0; z-index: 2; display: none; }
+  body.touch.playing #touch { display: block; }
+  #touch.idle { opacity: 0; }
+  #touch .zone { position: absolute; top: 0; bottom: 0; }
+  #tzLeft { left: 0; width: 50%; }
+  #tzRight { right: 0; width: 50%; }
+  #tBase { position: absolute; width: 34vmin; height: 34vmin; margin: -17vmin 0 0 -17vmin; border-radius: 50%;
+           border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); pointer-events: none; opacity: .5; }
+  #tBase.on { opacity: 1; }
+  #tKnob { position: absolute; left: 50%; top: 50%; width: 14vmin; height: 14vmin; margin: -7vmin 0 0 -7vmin; border-radius: 50%;
+           background: rgba(255,255,255,.45); box-shadow: 0 0 10px rgba(0,0,0,.5); }
+  #tBase .lbl { position: absolute; left: 50%; transform: translateX(-50%); font: 700 2.6vmin system-ui, sans-serif;
+                color: rgba(255,255,255,.55); letter-spacing: 1px; }
+  .tb { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+        font: 800 4.6vmin system-ui, sans-serif; color: #fff; border: 2px solid rgba(255,255,255,.4);
+        background: rgba(30,30,34,.45); pointer-events: none; text-shadow: 0 1px 2px #000; }
+  .tb.on { background: rgba(255,255,255,.55); color: #000; text-shadow: none; }
+  .tb.face { width: 15vmin; height: 15vmin; }
+  .tb.small { width: 10vmin; height: 10vmin; font-size: 3vmin; border-radius: 30%; }
+  .tb.pill { width: 15vmin; height: 7vmin; border-radius: 4vmin; font-size: 2.8vmin; }
+  .tb { transform: translate(-50%, -50%); }
+  #tBase { border-radius: 26%; }
+  #touch { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+  #tbA { border-color: #5fd35f; } #tbB { border-color: #ff5a4a; } #tbX { border-color: #4a8cff; } #tbY { border-color: #ffd24a; }
 </style>
 </head>
 <body>
 <canvas id="canvas" width="1280" height="960"></canvas>
 <div id="status">starting</div>
 <div id="audiohint">Click here (or press a key) to enable sound</div>
-<div id="tools"><button id="btnExport" title="Download saves/ and deburn3.ini as a zip">Export saves</button><button id="btnImport" title="Restore saves from a zip made by Export">Import saves</button><input id="fileImport" type="file" accept=".zip" style="display:none"></div>
+<div id="touch">
+  <div class="zone" id="tzLeft"></div><div class="zone" id="tzRight"></div>
+  <div id="tBase"><span class="lbl" style="top:4%">GAS</span><span class="lbl" style="bottom:4%">BRAKE</span><div id="tKnob"></div></div>
+  <div class="tb pill" id="tbBack" data-b="back">BACK</div><div class="tb pill" id="tbStart" data-b="start">START</div>
+  <div class="tb face" id="tbY" data-a="y">Y</div><div class="tb face" id="tbX" data-a="x">X</div>
+  <div class="tb face" id="tbB" data-a="b">B</div><div class="tb face" id="tbA" data-a="a">A</div>
+  <div class="tb small" id="tbWhite" data-a="white">WHITE</div><div class="tb small" id="tbBlack" data-a="black">BLACK</div>
+</div>
+<div id="tools"><button id="btnTouch" title="Show or hide the on-screen touch controls">Touch controls</button><button id="btnExport" title="Download saves/ and deburn3.ini as a zip">Export saves</button><button id="btnImport" title="Restore saves from a zip made by Export">Import saves</button><input id="fileImport" type="file" accept=".zip" style="display:none"></div>
 <template id="keysTpl">
   <h2>Keyboard</h2>
   <div class="keys">
@@ -84,6 +125,16 @@
     <ul id="checks"></ul>
     <h2>Controllers</h2>
     <ul id="pads" class="padlist"></ul>
+    <div id="landingTouch" style="display:none">
+      <h2>Touch controls</h2>
+      <div class="keys">
+        <div><span>Left thumb</span><span>Drag anywhere on the left half: up = gas, down = brake / reverse, sideways = steer (analog)</span></div>
+        <div><span>Right thumb</span><span>A B X Y, White / Black; slide between buttons</span></div>
+        <div><span>Top</span><span>Back / Start</span></div>
+        <div><span>Menus</span><span>The stick moves through them; A selects</span></div>
+      </div>
+      <p class="note">Hold the phone sideways. START goes full screen. The controls fade out while a controller is in use and come back on the next touch; <b>Touch controls</b> (top right) turns them off.</p>
+    </div>
     <div id="landingKeys"></div>
     <button id="btnStart" disabled>Checking&hellip;</button>
   </div>
@@ -118,7 +169,9 @@ if (frameParam) {
                                 margin: '24px auto' });
 }
 function outputSize() {
-  const dpr = parseFloat(params.get('dpr')) || window.devicePixelRatio || 1;
+  // touch screens (phones): at most 2 pixels per CSS pixel unless ?dpr says otherwise (a 3x phone screen costs 2.25x the GPU work)
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const dpr = parseFloat(params.get('dpr')) || Math.min(window.devicePixelRatio || 1, coarse ? 2 : 99);
   const cw = frameParam ? +frameParam[1] : innerWidth, ch = frameParam ? +frameParam[2] : innerHeight;
   return [Math.max(2, Math.round(cw * dpr)), Math.max(2, Math.round(ch * dpr))];
 }
@@ -188,12 +241,19 @@ function pollInput() {
     if (n === 'up') s.a |= 1 << AN.rt;
     if (n === 'down') s.a |= 1 << AN.lt;
   }
+  if (touch.on) {   // the touch overlay is pad 0 too (analog stick x and triggers, like a gamepad)
+    const s = st[0];
+    s.b |= touch.b;
+    s.a |= touch.a | (touch.lt << 8) | (touch.rt << 16);
+    if (touch.lx) s.lx = touch.lx;
+  }
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let slot = 0;
   for (const g of pads) {
     if (!g || !g.connected || slot > 3) continue;
     const s = st[slot];
     const bt = (i) => g.buttons[i] && g.buttons[i].pressed;
+    if (touch.on && (g.buttons.some((b) => b.pressed) || g.axes.some((v) => Math.abs(v) > 0.4))) touchEl.classList.add('idle');
     [[12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [9, 'start'], [8, 'back'], [10, 'ls'], [11, 'rs']]
       .forEach(([i, n]) => { if (bt(i)) s.b |= BTN[n]; });
     [[0, 'a'], [1, 'b'], [2, 'x'], [3, 'y'], [4, 'white'], [5, 'black']]
@@ -214,6 +274,132 @@ function pollInput() {
   st.forEach((s, p) => Module._b3_web_pad(p, s.b, s.a, s.lx, s.ly, s.rx, s.ry, conn));
 }
 requestAnimationFrame(pollInput);
+
+// ---- touch controls (phones / tablets; port/web/README.md "Touch controls"). On by default where the main pointer is
+// coarse (a touch screen); ?touch=1 / ?touch=0 or the Touch controls button (remembered) override it. Left half: a
+// floating stick that starts where the thumb lands; x = left stick x (steer), up = right trigger (gas), down = left
+// trigger (brake / reverse), both analog; past half way it also presses the d-pad, for the menus (as the arrow keys do).
+// The stick's travel is square, so full steer and full gas work together; a thumb past the edge drags the stick along.
+// Right half and the top: buttons, hit-tested by distance (a thumb can slide from one to the next). ----
+const touchEl = document.getElementById('touch'), tBase = document.getElementById('tBase'), tKnob = document.getElementById('tKnob');
+const touch = { on: false, b: 0, a: 0, lx: 0, lt: 0, rt: 0 };
+function setTouch(on) {
+  touch.on = on;
+  document.body.classList.toggle('touch', on);
+  document.getElementById('landingTouch').style.display = on ? '' : 'none';
+  touchReset();
+}
+const touchBtns = [...touchEl.querySelectorAll('.tb')].map((e) => ({ e, a: e.dataset.a, b: e.dataset.b, x: 0, y: 0, r: 0, w: 0, h: 0 }));
+let tu = 1, stickRest = [0, 0];
+function layoutTouch() {
+  const W = innerWidth, H = innerHeight, cs = getComputedStyle(touchEl);
+  const sl = parseFloat(cs.paddingLeft) || 0, sr = parseFloat(cs.paddingRight) || 0, st = parseFloat(cs.paddingTop) || 0;
+  tu = Math.min(W, H) / 100;                                  // 1vmin, the unit of the CSS sizes
+  const cx = W - sr - 27 * tu, cy = H - 26 * tu, d = 15 * tu;
+  const pos = { tbA: [cx, cy + d], tbB: [cx + d, cy], tbX: [cx - d, cy], tbY: [cx, cy - d],
+                tbWhite: [cx - 11 * tu, cy - 31 * tu], tbBlack: [cx + 11 * tu, cy - 31 * tu],
+                tbBack: [W / 2 - 10 * tu, st + 7 * tu], tbStart: [W / 2 + 10 * tu, st + 7 * tu] };
+  for (const t of touchBtns) {
+    [t.x, t.y] = pos[t.e.id];
+    t.e.style.left = t.x + 'px'; t.e.style.top = t.y + 'px';
+    const pill = t.e.classList.contains('pill'), small = t.e.classList.contains('small');
+    t.w = (pill ? 9.5 : 0) * tu; t.h = (pill ? 5 : 0) * tu;   // pills: a rectangle; the rest: a circle a bit larger than drawn
+    t.r = (small ? 7 : 9.5) * tu;
+  }
+  stickRest = [sl + 24 * tu, H - 26 * tu];
+  if (stick.id === null) placeStick(stickRest[0], stickRest[1], 0, 0);
+}
+function hitBtn(x, y) {
+  let best = null, bd = 1e9;
+  for (const t of touchBtns) {
+    const dx = Math.abs(x - t.x), dy = Math.abs(y - t.y);
+    const inside = t.w ? dx <= t.w && dy <= t.h : dx * dx + dy * dy <= t.r * t.r;
+    const dd = dx * dx + dy * dy;
+    if (inside && dd < bd) { best = t; bd = dd; }
+  }
+  return best;
+}
+const stick = { id: null, x0: 0, y0: 0 };
+const ptrs = new Map();   // pointerId -> the button under it (or null)
+function placeStick(x0, y0, dx, dy) {
+  tBase.style.left = x0 + 'px'; tBase.style.top = y0 + 'px';
+  tKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+function moveStick(x, y) {
+  const R = 13 * tu;                                         // travel per axis
+  let dx = x - stick.x0, dy = y - stick.y0;
+  if (dx > R) { stick.x0 += dx - R; dx = R; } else if (dx < -R) { stick.x0 += dx + R; dx = -R; }
+  if (dy > R) { stick.y0 += dy - R; dy = R; } else if (dy < -R) { stick.y0 += dy + R; dy = -R; }
+  placeStick(stick.x0, stick.y0, dx, dy);
+  const rm = (v) => { const m = Math.abs(v); return m < 0.12 ? 0 : Math.sign(v) * Math.min(1, (m - 0.12) / 0.78); };
+  const nx = dx / R, ny = dy / R, sx = rm(nx), sy = rm(ny);
+  touch.lx = Math.round(sx * 32767);
+  touch.rt = sy < 0 ? Math.round(-sy * 255) : 0;
+  touch.lt = sy > 0 ? Math.round(sy * 255) : 0;
+  stick.dpad = (nx < -0.5 ? BTN.left : 0) | (nx > 0.5 ? BTN.right : 0) | (ny < -0.5 ? BTN.up : 0) | (ny > 0.5 ? BTN.down : 0);
+}
+function touchUpdate() {
+  let a = 0, b = stick.id !== null ? stick.dpad || 0 : 0;
+  const held = new Set(ptrs.values());
+  for (const t of touchBtns) {
+    const on = held.has(t);
+    if (on && !t.e.classList.contains('on') && navigator.vibrate) navigator.vibrate(8);
+    t.e.classList.toggle('on', on);
+    if (on) { if (t.a) a |= 1 << AN[t.a]; else b |= BTN[t.b]; }
+  }
+  touch.a = a; touch.b = b;
+}
+function touchReset() {
+  ptrs.clear(); stick.id = null; stick.dpad = 0;
+  touch.lx = touch.lt = touch.rt = 0;
+  tBase.classList.remove('on');
+  placeStick(stickRest[0], stickRest[1], 0, 0);
+  touchUpdate();
+}
+touchEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  touchEl.classList.remove('idle');
+  audioResume();
+  try { touchEl.setPointerCapture(e.pointerId); } catch (err) {}
+  const hit = hitBtn(e.clientX, e.clientY);
+  if (!hit && e.clientX < innerWidth / 2 && stick.id === null) {
+    stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY;
+    tBase.classList.add('on');
+    moveStick(e.clientX, e.clientY);
+  } else {
+    ptrs.set(e.pointerId, hit);
+  }
+  touchUpdate();
+});
+touchEl.addEventListener('pointermove', (e) => {
+  if (e.pointerId === stick.id) moveStick(e.clientX, e.clientY);
+  else if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, hitBtn(e.clientX, e.clientY));
+  else return;
+  touchUpdate();
+});
+function touchUp(e) {
+  if (e.pointerId === stick.id) {
+    stick.id = null; stick.dpad = 0; touch.lx = touch.lt = touch.rt = 0;
+    tBase.classList.remove('on');
+    placeStick(stickRest[0], stickRest[1], 0, 0);
+  }
+  ptrs.delete(e.pointerId);
+  touchUpdate();
+}
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) touchEl.addEventListener(ev, touchUp);
+touchEl.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('blur', touchReset);
+window.addEventListener('resize', layoutTouch);
+{
+  const pref = params.get('touch') ?? localStorage.getItem('b3touch');
+  setTouch(pref !== null ? pref === '1' : matchMedia('(pointer: coarse)').matches);
+}
+layoutTouch();
+document.getElementById('btnTouch').addEventListener('click', () => {
+  setTouch(!touch.on);
+  localStorage.setItem('b3touch', touch.on ? '1' : '0');
+  layoutTouch();
+});
 
 // ---- sound: the mixer's AudioContext (port/web/shell/webaudio.js) starts suspended; the first user gesture resumes it ----
 const hintEl = document.getElementById('audiohint');
@@ -493,6 +679,12 @@ function start() {
   if (started) return;
   started = true;
   landing.classList.add('gone');
+  document.body.classList.add('playing');
+  if (touch.on && !params.get('autostart') && document.documentElement.requestFullscreen) {   // phones: full screen, sideways
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}))
+      .catch(() => {});
+  }
   audioResume();
   boot().catch(() => {});
 }
