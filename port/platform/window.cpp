@@ -544,8 +544,10 @@ void PortPadRead(uint32_t port, PortPadState *out)
 
 #if defined(__EMSCRIPTEN__)
 // The page's input for Xbox port `port` (0..3): `buttons` = the d-pad / Start / Back / thumb bits, `analog` = the eight
-// analog buttons as bits (A B X Y Black White LT RT), the stick axes as -32767..32767 (up positive, as the Xbox's).
-// `connected` = the bitmask of ports with a pad plugged in (bit 0 is always set: the keyboard).
+// analog buttons as bits (A B X Y Black White LT RT) in bits 0..7, plus the triggers' analog values 0..255 in bits 8..15
+// (LT) and 16..23 (RT) when a gamepad reports them (a set bit still means fully pressed: the keyboard); the stick axes
+// as -32767..32767 (up positive, as the Xbox's). `connected` = the bitmask of ports with a pad plugged in (bit 0 is
+// always set: the keyboard).
 extern "C" EMSCRIPTEN_KEEPALIVE void b3_web_pad(int port, int buttons, int analog, int lx, int ly, int rx, int ry,
                                                 int connected)
 {
@@ -555,6 +557,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE void b3_web_pad(int port, int buttons, int analo
     p.buttons = (uint16_t)buttons;
     for (int i = 0; i < 8; i++)
         p.analog[i] = (analog >> i) & 1 ? 255 : 0;
+    int lt = (analog >> 8) & 0xFF, rt = (analog >> 16) & 0xFF;
+    if (lt > p.analog[AN_LT])
+        p.analog[AN_LT] = (uint8_t)lt;
+    if (rt > p.analog[AN_RT])
+        p.analog[AN_RT] = (uint8_t)rt;
     p.thumbLX = (int16_t)lx;
     p.thumbLY = (int16_t)ly;
     p.thumbRX = (int16_t)rx;

@@ -23,7 +23,13 @@ The page first shows a landing card: a ready check (threads, WebGPU, game data),
 button (or Enter). Press **F1** in game to bring the controls up again. `?autostart=1` skips the landing card, as the
 scripted tests do.
 
-**Gamepads** use the browser's standard mapping. The first gamepad is player 1, together with the keyboard.
+**Gamepads** use the browser's standard mapping.
+- Up to four gamepads, as Xbox pads 1-4. The first is player 1, together with the keyboard.
+- Sticks, d-pad and analog triggers work as on the original. A B X Y are the face buttons, White / Black the shoulder
+  buttons, Start / Back are Menu / View.
+- A browser lists a gamepad only after one of its buttons is pressed on the page. The landing card shows the
+  controllers it has found, and warns about a gamepad with a non-standard mapping.
+- No rumble.
 
 **Keyboard**
 

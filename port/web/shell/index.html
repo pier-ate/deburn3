@@ -42,6 +42,13 @@
               color: #fff; background: linear-gradient(#ff7a2a, #d84a0a); border: 0; border-radius: 10px; cursor: pointer; }
   #btnStart:disabled { background: #333; color: #777; cursor: default; }
   #btnStart:not(:disabled):hover { filter: brightness(1.1); }
+  .padlist { list-style: none; padding: 0; margin: 0; }
+  .padlist li { margin: 3px 0; color: #bbb; }
+  .padlist li.ok::before { content: '\2713'; display: inline-block; width: 1.4em; color: #5fd35f; }
+  .padlist li.none { color: #888; }
+  .padlist li.none::before { content: '\2022'; display: inline-block; width: 1.4em; color: #666; }
+  .padlist li.warn::before { content: '!'; display: inline-block; width: 1.4em; color: #ffb347; font-weight: 700; }
+  .padlist .tag { color: #888; font-size: 12.5px; }
   #help { position: fixed; inset: 0; z-index: 4; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
   #help.on { display: flex; }
 </style>
@@ -65,8 +72,9 @@
     <div><span><kbd>Enter</kbd></span><span>Start / pause</span></div>
     <div><span><kbd>Esc</kbd></span><span>Back</span></div>
   </div>
-  <p class="note">The arrows also move through the menus. A gamepad works as an Xbox pad, with the same buttons as the
-    original. Press <kbd>F1</kbd> in game to show these controls again.</p>
+  <p class="note">The arrows also move through the menus. A controller works as an Xbox pad: sticks, d-pad and analog
+    triggers as on the original; A B X Y on the face buttons, White / Black on the shoulder buttons, Start / Back on
+    Menu / View. Press <kbd>F1</kbd> in game to show these controls again.</p>
 </template>
 <div id="landing">
   <div class="card">
@@ -74,6 +82,8 @@
     <div class="sub">deburn3 &middot; browser build</div>
     <h2>Ready check</h2>
     <ul id="checks"></ul>
+    <h2>Controllers</h2>
+    <ul id="pads" class="padlist"></ul>
     <div id="landingKeys"></div>
     <button id="btnStart" disabled>Checking&hellip;</button>
   </div>
@@ -186,8 +196,12 @@ function pollInput() {
     const bt = (i) => g.buttons[i] && g.buttons[i].pressed;
     [[12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [9, 'start'], [8, 'back'], [10, 'ls'], [11, 'rs']]
       .forEach(([i, n]) => { if (bt(i)) s.b |= BTN[n]; });
-    [[0, 'a'], [1, 'b'], [2, 'x'], [3, 'y'], [4, 'white'], [5, 'black'], [6, 'lt'], [7, 'rt']]
+    [[0, 'a'], [1, 'b'], [2, 'x'], [3, 'y'], [4, 'white'], [5, 'black']]
       .forEach(([i, n]) => { if (bt(i)) s.a |= 1 << AN[n]; });
+    // the triggers are analog (0..255 in bits 8..15 / 16..23, window.cpp b3_web_pad); a small dead zone at rest
+    const tv = (i) => { const v = g.buttons[i] ? g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0) : 0;
+                        return v < 0.04 ? 0 : Math.min(255, Math.round(v * 255)); };
+    s.a |= (tv(6) << 8) | (tv(7) << 16);
     const ax = (i) => Math.round(Math.max(-1, Math.min(1, g.axes[i] || 0)) * 32767);
     const dz = (v) => (Math.abs(v) < 7000 ? 0 : v);
     s.lx = s.lx || dz(ax(0)); s.ly = dz(-ax(1)); s.rx = dz(ax(2)); s.ry = dz(-ax(3));
@@ -404,6 +418,40 @@ window.addEventListener('keydown', (e) => {
   else if (!started && (e.code === 'Enter' || e.code === 'NumpadEnter') && !btnStart.disabled) { e.preventDefault(); start(); }
 });
 helpEl.addEventListener('click', () => helpEl.classList.remove('on'));
+
+// controllers on the landing card: browsers list a gamepad only after one of its buttons is pressed on this page
+const padsEl = document.getElementById('pads');
+let lastPads = null;
+function showPads() {
+  if (started) return;
+  const list = [];
+  for (const g of (navigator.getGamepads ? navigator.getGamepads() : []))
+    if (g && g.connected) list.push(g);
+  const sig = list.map((g) => g.index + g.id + g.mapping).join('|');
+  if (sig === lastPads) return;
+  lastPads = sig;
+  padsEl.textContent = '';
+  const li = (cls, text, tag) => {
+    const e = document.createElement('li');
+    e.className = cls;
+    e.textContent = text;
+    if (tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = '  ' + tag; e.appendChild(t); }
+    padsEl.appendChild(e);
+  };
+  if (!list.length) {
+    li('none', 'No controller detected. Connect one and press any button on it (the browser only shows a controller after a press).');
+    return;
+  }
+  list.slice(0, 4).forEach((g, n) => {
+    const name = g.id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor: \w+ Product: \w+\)\s*$/i, '').trim() || 'Gamepad';
+    if (g.mapping === 'standard') li('ok', 'Player ' + (n + 1) + ': ' + name, n === 0 ? '(with the keyboard)' : '');
+    else li('warn', 'Player ' + (n + 1) + ': ' + name, '(non-standard mapping: buttons may be mixed up)');
+  });
+}
+window.addEventListener('gamepadconnected', showPads);
+window.addEventListener('gamepaddisconnected', showPads);
+showPads();
+setInterval(showPads, 500);
 btnStart.addEventListener('click', () => start());
 
 async function checks() {
