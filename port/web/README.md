@@ -17,6 +17,22 @@ docs/research/pc-port-web-assets.md.
 Sound starts after your first click or key press (a browser rule). Online play is not available in the browser,
 because browsers cannot send raw UDP.
 
+## Controls
+
+**Gamepads** use the browser's standard mapping. The first gamepad is player 1, together with the keyboard.
+
+**Keyboard**
+
+| Key | Xbox control |
+|---|---|
+| Up / Down | Accelerate / brake (right / left trigger); also d-pad up / down in menus |
+| Left / Right | Steer (left stick); also d-pad left / right in menus |
+| Space / Left Shift | Right / left trigger |
+| Z, X, C, V | A, B, X, Y |
+| Enter | Start |
+| Esc, Backspace | Back |
+| Q, W | White, Black |
+
 ## Building
 
 Run every command from the repository root.

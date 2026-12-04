@@ -93,8 +93,10 @@ window.addEventListener('error', (e) => logLine('page error: ' + e.message));
 window.addEventListener('unhandledrejection', (e) => logLine('page rejection: ' + e.reason));
 
 // ---- input: the keyboard and the Gamepad API onto the Xbox pads (port/platform/window.cpp b3_web_pad) ----
-// Keyboard (pad 0): arrows = d-pad (left / right also steer the left stick), Enter = Start, Esc / Backspace = Back,
-// Z X C V = A B X Y, Space = right trigger, Left Shift = left trigger, Q / W = White / Black (the native defaults).
+// Keyboard (pad 0): arrows = d-pad, and like a racing game left / right also steer the left stick, up also presses the
+// right trigger (accelerate) and down the left trigger (brake / reverse); the d-pad half keeps the menus working.
+// Enter = Start, Esc / Backspace = Back, Z X C V = A B X Y, Space = right trigger, Left Shift = left trigger,
+// Q / W = White / Black.
 // Gamepads (standard mapping): south / east / west / north = A / B / X / Y, shoulders = White / Black, triggers, sticks
 // (y negated), d-pad, back / start; gamepad n is Xbox port n (port 0 is merged with the keyboard).
 const keys = new Set();
@@ -117,6 +119,8 @@ function pollInput() {
     if (n in BTN) s.b |= BTN[n]; else s.a |= 1 << AN[n];
     if (n === 'left') s.lx = -32768;
     if (n === 'right') s.lx = 32767;
+    if (n === 'up') s.a |= 1 << AN.rt;
+    if (n === 'down') s.a |= 1 << AN.lt;
   }
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let slot = 0;
