@@ -32,8 +32,9 @@ scripted tests do.
 - No rumble.
 
 **Touch controls** (phones and tablets)
-- The page shows them on any device whose main pointer is a touch screen. The **Touch controls** button, top right,
-  turns them on or off and remembers the choice. `?touch=1` / `?touch=0` also force them on or off.
+- Shown only in a mobile browser; desktops never show them or their button, touch screen or not. There the
+  **Touch controls** button, top right, turns them on or off and remembers the choice. `?touch=1` forces them on
+  anywhere (for testing), `?touch=0` off.
 - **Left half:** a stick that starts where your thumb lands. Up is gas (right trigger), down is brake / reverse (left
   trigger), sideways is steering. All three are analog. The stick's travel is square, so full steer and full gas work
   at the same time. Past half way it also presses the d-pad, which moves through the menus.
@@ -41,7 +42,7 @@ scripted tests do.
 - **Top:** Back and Start.
 - START on the landing card goes full screen and asks for landscape (Android).
 - The controls fade out while a gamepad is in use and come back on the next touch.
-- On a touch screen the canvas uses at most 2 device pixels per CSS pixel (`?dpr=N` overrides this).
+- In a mobile browser the canvas uses at most 2 device pixels per CSS pixel (`?dpr=N` overrides this).
 - iPhone and iPad are not supported: every iOS browser uses Safari's engine.
 
 **Keyboard**

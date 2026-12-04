@@ -170,7 +170,7 @@ if (frameParam) {
 }
 function outputSize() {
   // touch screens (phones): at most 2 pixels per CSS pixel unless ?dpr says otherwise (a 3x phone screen costs 2.25x the GPU work)
-  const coarse = matchMedia('(pointer: coarse)').matches;
+  const coarse = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|Mobi|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const dpr = parseFloat(params.get('dpr')) || Math.min(window.devicePixelRatio || 1, coarse ? 2 : 99);
   const cw = frameParam ? +frameParam[1] : innerWidth, ch = frameParam ? +frameParam[2] : innerHeight;
   return [Math.max(2, Math.round(cw * dpr)), Math.max(2, Math.round(ch * dpr))];
@@ -275,8 +275,8 @@ function pollInput() {
 }
 requestAnimationFrame(pollInput);
 
-// ---- touch controls (phones / tablets; port/web/README.md "Touch controls"). On by default where the main pointer is
-// coarse (a touch screen); ?touch=1 / ?touch=0 or the Touch controls button (remembered) override it. Left half: a
+// ---- touch controls (phones / tablets; port/web/README.md "Touch controls"). Only in a mobile browser (below); there
+// the Touch controls button (remembered) turns them off. Left half: a
 // floating stick that starts where the thumb lands; x = left stick x (steer), up = right trigger (gas), down = left
 // trigger (brake / reverse), both analog; past half way it also presses the d-pad, for the menus (as the arrow keys do).
 // The stick's travel is square, so full steer and full gas work together; a thumb past the edge drags the stick along.
@@ -390,9 +390,13 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) touchEl.a
 touchEl.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('blur', touchReset);
 window.addEventListener('resize', layoutTouch);
+// only in a mobile browser (Client Hints' mobile flag, else the user agent); desktops never show it or its button,
+// touch screen or not. ?touch=1 forces it on anywhere (testing), ?touch=0 off.
+const mobile = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|Mobi|iPhone|iPad|iPod/i.test(navigator.userAgent);
+if (!mobile && params.get('touch') !== '1') document.getElementById('btnTouch').style.display = 'none';
 {
-  const pref = params.get('touch') ?? localStorage.getItem('b3touch');
-  setTouch(pref !== null ? pref === '1' : matchMedia('(pointer: coarse)').matches);
+  const pref = params.get('touch') ?? (mobile ? localStorage.getItem('b3touch') : '0');
+  setTouch(pref !== null ? pref === '1' : mobile);
 }
 layoutTouch();
 document.getElementById('btnTouch').addEventListener('click', () => {
