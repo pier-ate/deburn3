@@ -456,7 +456,9 @@ def pack_blocks(blocks, width):
     return placed, max(0, y - BLOCK_GAP)
 
 
-def svg_blocks(b, today):
+def svg_blocks(b, today, full_legend=False):
+    """full_legend: list every legend entry even for a status with no tiles (tools/progressreplay.py: every replayed
+    frame gets the same height)."""
     W, M = 920, 28
     out = []
     a = out.append
@@ -606,7 +608,7 @@ def svg_blocks(b, today):
 
     y_cards, card_h = 88, 100
     y_leg = y_cards + card_h + 26
-    legend = [l for l in LEGEND if totals_all.get(l[0])]
+    legend = [l for l in LEGEND if full_legend or totals_all.get(l[0])]
     leg_rows = (len(legend) + 3) // 4
     y_body = y_leg + leg_rows * 22 + 12
     H = y_body + body_h + 44

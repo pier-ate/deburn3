@@ -56,6 +56,24 @@ def render(svg, png):
     frame.save(png)
 
 
+def render_native(svg, png, width):
+    """One SVG at its own aspect, `width` px wide (the height rounded to even for the MP4)."""
+    if os.path.exists(png) and os.path.getmtime(png) >= os.path.getmtime(svg):
+        return
+    import io
+    import re
+    import resvg_py
+    head = open(svg, encoding="utf-8").read(400)
+    m = re.search(r'width="(\d+)" height="(\d+)"', head)
+    sw, sh = int(m.group(1)), int(m.group(2))
+    w = width - width % 2
+    h = round(sh * w / sw)
+    h -= h % 2
+    img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_path=svg, background="#0d1117", width=w, height=h))))
+    img = img.convert("RGB")
+    img.crop((0, 0, img.width - img.width % 2, img.height - img.height % 2)).save(png)   # resvg may round up
+
+
 def ffmpeg_exe():
     exe = shutil.which("ffmpeg")
     if exe:
@@ -87,13 +105,21 @@ def main():
     ap.add_argument("--max-ms", type=int, default=0)
     ap.add_argument("--hold-ms", type=int, default=3000)
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "progress"))
+    ap.add_argument("--dir", help="animate the SVGs of this folder at their own aspect instead of docs/progress-history "
+                                  "(e.g. build/progress/blocks_history from tools/progressreplay.py); --out is then the "
+                                  "output name without extension: <out>.gif, <out>.mp4, scratch frames in <out>_work/")
+    ap.add_argument("--width", type=int, default=600, help="frame width in px with --dir (default 600)")
     a = ap.parse_args()
 
     try:
         import resvg_py  # noqa: F401
     except ImportError:
         sys.exit("needs resvg: pip install resvg-py")
-    names = sorted(n for n in os.listdir(HIST) if n.endswith(".svg"))
+    src = a.dir or HIST
+    names = sorted(n for n in os.listdir(src) if n.endswith(".svg"))
+    if a.dir:                               # block-map frames: native aspect, the output name from --out
+        base = os.path.abspath(a.out)
+        a.out = base + "_work"
     stamps = [stamp_of(n) for n in names]
     fdir = os.path.join(a.out, "frames")
     os.makedirs(fdir, exist_ok=True)
@@ -105,19 +131,24 @@ def main():
     frames = []
     for i, n in enumerate(names):
         png = os.path.join(fdir, n[:-4] + ".png")
-        render(os.path.join(HIST, n), png)
-        im = Image.open(png).convert("RGB").crop((0, 0, W, H))
+        if a.dir:
+            render_native(os.path.join(src, n), png, a.width)
+            im = Image.open(png).convert("RGB")
+        else:
+            render(os.path.join(src, n), png)
+            im = Image.open(png).convert("RGB").crop((0, 0, W, H))
+        fw, fh = im.size
         d = ImageDraw.Draw(im)
         label = stamps[i].strftime("%Y-%m-%d %H:%M")
         tw = d.textlength(label, font=font)
-        d.text((W - tw - 16, H - 24), label, fill=(139, 148, 158), font=font)
+        d.text((fw - tw - 16, fh - 24), label, fill=(139, 148, 158), font=font)
         frames.append(im)
         if (i + 1) % 50 == 0:
             print("rendered %d/%d" % (i + 1, len(names)), flush=True)
 
     ms = durations(stamps, a.seconds, a.gap_cap_min * 60, a.min_ms, a.max_ms, a.hold_ms)
     print("frame times: min %d ms, max %d ms (gaps capped at %g min)" % (min(ms[:-1]), max(ms[:-1]), a.gap_cap_min))
-    gif = os.path.join(a.out, "progress_history.gif")
+    gif = base + ".gif" if a.dir else os.path.join(a.out, "progress_history.gif")
     pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT) for f in frames]
     pal[0].save(gif, save_all=True, append_images=pal[1:], duration=ms, loop=0, optimize=True)
     print("%s: %d frames, %.1f s, %d KB" % (gif, len(frames), sum(ms) / 1000, os.path.getsize(gif) // 1024))
@@ -135,7 +166,7 @@ def main():
             im.save(p)
             f.write("file '%s'\nduration %.3f\n" % (p.replace("\\", "/"), d / 1000))
         f.write("file '%s'\n" % p.replace("\\", "/"))     # concat demuxer: the last duration needs a trailing entry
-    mp4 = os.path.join(a.out, "progress_history.mp4")
+    mp4 = base + ".mp4" if a.dir else os.path.join(a.out, "progress_history.mp4")
     r = subprocess.run([exe, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
                         "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20",
                         "-t", "%.3f" % (sum(ms) / 1000), mp4],      # the trailing concat entry would add one more hold
