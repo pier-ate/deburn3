@@ -36,10 +36,24 @@ def stamp_of(name):
 def render(svg, png):
     if os.path.exists(png) and os.path.getmtime(png) >= os.path.getmtime(svg):
         return
+    import io
+    import re
     import resvg_py
-    data = resvg_py.svg_to_bytes(svg_path=svg, background="#0d1117", width=W, height=H)
-    with open(png, "wb") as f:
-        f.write(bytes(data))
+    head = open(svg, encoding="utf-8").read(400)
+    m = re.search(r'width="(\d+)" height="(\d+)"', head)
+    sw, sh = (int(m.group(1)), int(m.group(2))) if m else (W, H)
+    if (sw, sh) == (W, H):
+        data = resvg_py.svg_to_bytes(svg_path=svg, background="#0d1117", width=W, height=H)
+        with open(png, "wb") as f:
+            f.write(bytes(data))
+        return
+    # another layout (the block map since 2026-12-06): fitted into the frame, aspect kept, centred
+    k = min(W / sw, H / sh)
+    fw, fh = max(1, round(sw * k)), max(1, round(sh * k))
+    img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_path=svg, background="#0d1117", width=fw, height=fh))))
+    frame = Image.new("RGB", (W, H), "#0d1117")
+    frame.paste(img.convert("RGB"), ((W - fw) // 2, (H - fh) // 2))
+    frame.save(png)
 
 
 def ffmpeg_exe():
