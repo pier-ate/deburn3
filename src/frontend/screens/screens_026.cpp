@@ -58,20 +58,11 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
     it->highlight = false;
 }
 
-// FUNCTION: 0x00087600 (NONMATCHING esc545 155 -> 55: each case is ONE text pick `cond ? a : b` passed to the
-// SetMaskItem setter plus one m_pad2c store (the game loads the bank before the je in every case and duplicates the
-// short tail into both arms of cases 1/2/4, case 8 falls into the loop end so its tail stays shared); left: count in
-// ECX and the switch scratch in EDX (game EDX / ECX); tried esc545: bit declared first, unsigned count (55), unsigned
-// short count (203). esc389 BEHAVIOUR FIX: the row bits come from 0x463C9C (g_frontEndRequest+0x24, the game's only reader), not m_1c (+0x1C); score 161 unchanged (absolute addresses are masked). register allocation: the game keeps zero in EBX, count in EDX, mask bit in ESI and the item pointer EDI+0xD, rematerialising EDI+8; ours hoists const 8 into EBX, spills the bit and caches EDI+8 in EBP; tried: index vs pointer walk, per-arm duplicated stores, merged tails; esc409 161 -> 155: no `items` local (the
-// cast at every use, also in the Setup calls, where the game rematerialises `lea edx,[edi+8]`): the bit is back in a
-// register; left: ours hoists the constant 8 into EBX (zero in EDX, the game EBX), so it saves EBP too and adds a
-// push ecx alignment pad, and the item pointer is biased to +0xC (game +0xD))
+// FUNCTION: 0x00087600
 // Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest+0x24 bits 1, 2,
 // 4 and 8: one list entry each) and re-lays out the vertical menu (the help bar decides its place).
-// f42i (55, no change; 9 variants): one ECX / EDX exchange through the whole function (count EDX in the game), the
-// tail's pos / count store order follows it. No change: the tail stores swapped, a `row` local for the switch,
-// `for (count = 0, bit = 1; ..)`, an unsigned short local for the count store, unsigned count (55); `bit = 1,
-// count = 0` 60, an `if == 0 continue` in front of the switch 76, count++ in the for header 163.
+// h1l: an if / else with SetMaskItem in each arm (a `?:` argument put count and the text in each other's register, 55);
+// no local for the item array (esc409).
 void CMaskScreenView::Func_87600(bool flag)
 {
     if (!m_4b)
@@ -83,19 +74,31 @@ void CMaskScreenView::Func_87600(bool flag)
         case 0:
             continue;
         case 1:
-            SetMaskItem(&((CMenuItem *)m_pad08)[count], (g_fe_463D49 && g_fe_463D4A) ? g_textBank->strings[0x2C6C / 4] : g_textBank->strings[0xDA4 / 4]);
+            if (g_fe_463D49 && g_fe_463D4A)
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x2C6C / 4]);
+            else
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDA4 / 4]);
             m_pad2c[count] = 2;
             break;
         case 2:
-            SetMaskItem(&((CMenuItem *)m_pad08)[count], g_fe_463D49 ? g_textBank->strings[0x271C / 4] : g_textBank->strings[0xDA8 / 4]);
+            if (g_fe_463D49)
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x271C / 4]);
+            else
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDA8 / 4]);
             m_pad2c[count] = 8;
             break;
         case 4:
-            SetMaskItem(&((CMenuItem *)m_pad08)[count], g_fe_463D49 ? g_textBank->strings[0x2720 / 4] : g_textBank->strings[0xDAC / 4]);
+            if (g_fe_463D49)
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0x2720 / 4]);
+            else
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDAC / 4]);
             m_pad2c[count] = 7;
             break;
         case 8:
-            SetMaskItem(&((CMenuItem *)m_pad08)[count], g_fe_463D4E ? g_textBank->strings[0xE98 / 4] : g_textBank->strings[0xDB0 / 4]);
+            if (g_fe_463D4E)
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xE98 / 4]);
+            else
+                SetMaskItem(&((CMenuItem *)m_pad08)[count], g_textBank->strings[0xDB0 / 4]);
             m_pad2c[count] = 0xB;
             break;
         }
@@ -937,10 +940,11 @@ static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 }
 static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
-    rec.m_00.v = tmpl.m_00.v;
+    rec.m_00 = tmpl.m_00;                   // operator=, not .v (h1l: decides the order of the held template stores)
     *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
-    *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
-    rec.m_20.v = tmpl.m_20.v;
+    *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
+    *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+    rec.m_20 = tmpl.m_20;
     *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
     *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
     rec.m_38 = tmpl.m_38;
@@ -951,7 +955,7 @@ static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextReco
     rec.m_4c = tmpl.m_4c;
 }
 
-// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING f43d 130 -> 119: the rank loop's bases are the game's now: CopyCellRecordNA copies m_10 / m_18 as CVec2 pairs (record base row + 0x18, f42h's rule), `step->c = (int)row` is the LAST step store in the source (base step->c; the store is still emitted before a / b), and the ids are walked by a pointer stepped as the body's last statement (the game's `mov edx,[esp+0x18]; add edx,4; mov [esp+0x18],edx`; `*id++` in the index 123, `id++` after the m_30 store 127); tried and worse: `(int)g_fe_56C850[i]` for c (125), the template's m_40 copied last (208), f43b's sweep best `step->b` above the colour store (127 on the old body); left: the register-held template stores m_00 / m_18 / m_10 / m_20 sit right after the m_1c store in the game, ours behind the whole EDI chain with m_00 through the `lea edx` row pointer; the count in EDX (ours EAX). w49q 353 -> 130: (1) the header blocks store `rec.m_text = strings[..]` BEFORE the centre ints m_30/m_34 and test `rec.m_text` afterwards: the game reloads the text from memory after the two intervening stores (353 -> 142); (2) the rank rows indexed (`g_fe_56C850[i][0]`, `kBoardRankIds[i - 1]`, do-while on the separate counter n) instead of walked row/step/id pointers: stores to indexed globals keep the template loads in registers (142 -> 136); (3) the three Func_ECB60 CVec2 locals declared size, zero2, anchor (emit order is the reverse of declaration; 136 -> 130). Left: the loop's pointer bases (game row+0x18 / step->c, ours row+0x14 / step->b) and the register/schedule of the loop's template loads (game reloads edi/ebx at the back edge), a=EAX/b=ECX swapped at the ECB60 call. Older: esc474 401 -> 353: the tail's screen-rect/ECB60 locals in their own block (frame 0x24 now equal: function-scope locals never share slots with the loop's), the template's m_40 copied as a float (the game's `movss xmm3,[0x56d890]`, kept in XMM3 across all four copies; the header's int m_40 is right for operator= 0x75950); fieldcheck's [eax+8] vs [eax+0xc] at +0x4b1 is NOT a wrong field: the game's loop pointer is row+0x18, ours row+0x14, every offset is shifted by 4 (m_20 both); ALIGN_NEED in the three callee stand-ins changed nothing (the function is entered aligned, so the provider rule does not apply; the dead CONV_ALIGN16_OBJ stays); left: which template fields are held in registers (game esi/edi/ebx = +0x10/+0x14/+0x18 and ecx = +0x38, ours +0x10/+0x14/+0x1c/+0x38) and the copy schedule; earlier notes: ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; was frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
+// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING h1l 119 -> 6: a plain for loop over the rows with full member paths, CVec4 operator= in the record copy, m_18 / m_1c as ints. Left: only `xor eax,eax; lea ecx,[size]` at the Func_ECB60 call, which matches (0) once the header declares (c, b, a, d, flag, e, f): merge item in the h1l report. SUPERSEDED history: f43d 130 -> 119: the rank loop's bases are the game's now: CopyCellRecordNA copies m_10 / m_18 as CVec2 pairs (record base row + 0x18, f42h's rule), `step->c = (int)row` is the LAST step store in the source (base step->c; the store is still emitted before a / b), and the ids are walked by a pointer stepped as the body's last statement (the game's `mov edx,[esp+0x18]; add edx,4; mov [esp+0x18],edx`; `*id++` in the index 123, `id++` after the m_30 store 127); tried and worse: `(int)g_fe_56C850[i]` for c (125), the template's m_40 copied last (208), f43b's sweep best `step->b` above the colour store (127 on the old body); left: the register-held template stores m_00 / m_18 / m_10 / m_20 sit right after the m_1c store in the game, ours behind the whole EDI chain with m_00 through the `lea edx` row pointer; the count in EDX (ours EAX). w49q 353 -> 130: (1) the header blocks store `rec.m_text = strings[..]` BEFORE the centre ints m_30/m_34 and test `rec.m_text` afterwards: the game reloads the text from memory after the two intervening stores (353 -> 142); (2) the rank rows indexed (`g_fe_56C850[i][0]`, `kBoardRankIds[i - 1]`, do-while on the separate counter n) instead of walked row/step/id pointers: stores to indexed globals keep the template loads in registers (142 -> 136); (3) the three Func_ECB60 CVec2 locals declared size, zero2, anchor (emit order is the reverse of declaration; 136 -> 130). Left: the loop's pointer bases (game row+0x18 / step->c, ours row+0x14 / step->b) and the register/schedule of the loop's template loads (game reloads edi/ebx at the back edge), a=EAX/b=ECX swapped at the ECB60 call. Older: esc474 401 -> 353: the tail's screen-rect/ECB60 locals in their own block (frame 0x24 now equal: function-scope locals never share slots with the loop's), the template's m_40 copied as a float (the game's `movss xmm3,[0x56d890]`, kept in XMM3 across all four copies; the header's int m_40 is right for operator= 0x75950); fieldcheck's [eax+8] vs [eax+0xc] at +0x4b1 is NOT a wrong field: the game's loop pointer is row+0x18, ours row+0x14, every offset is shifted by 4 (m_20 both); ALIGN_NEED in the three callee stand-ins changed nothing (the function is entered aligned, so the provider rule does not apply; the dead CONV_ALIGN16_OBJ stays); left: which template fields are held in registers (game esi/edi/ebx = +0x10/+0x14/+0x18 and ecx = +0x38, ours +0x10/+0x14/+0x1c/+0x38) and the copy schedule; earlier notes: ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; was frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
 // Lays the leaderboard screen's widgets out: the cell sizes, the header row (four prompts, the
 // rank labels in column 0 of the rows below) and the panel (Func_ECB60 + Func_ED6C0).
 void __stdcall Func_89330(C_vt_003ABEA4 *screen)
@@ -1023,30 +1027,16 @@ void __stdcall Func_89330(C_vt_003ABEA4 *screen)
             g_fe_467760[0][4].b = (int)FeDrawCellText;
         }
     }
-    int count = *(int *)(g_fe_56D810 + 8);
-    if (count > 1) {
-        // Rows indexed (not walked by pointers): VC then knows the stores go to g_fe_56C850 / g_fe_467760 and keeps
-        // the template loads of the four header blocks (w49q: 142 -> 136; the game keeps them in registers).
-        // The ids are a walked pointer stepped last, and step->c is the last step store (f43d: the game's bases).
-        CVec2 zero(0.0f, 0.0f);
-        int n = count - 1;
-        int i = 1;
-        const int *id = kBoardRankIds;
-        do {
-            CFeTextRecord *row = &g_fe_56C850[i][0];
-            SFeStep *step = &g_fe_467760[i][0];
-            CopyCellRecordNA(*row, g_fe_56D850);
-            row->m_text = (const char *)g_textBank->strings[*id];
-            *(int *)&row->m_30 = *(const int *)&zero.x;
-            *(int *)&row->m_34 = *(const int *)&zero.y;
-            *(float *)&row->m_40 = 35.0f;
-            row->m_20.v = g_feCaptionColour.v;
-            step->a = (int)DrawFeCellFitA;
-            step->b = (int)FeDrawCellTextA;
-            step->c = (int)row;
-            id++;
-            i++;
-        } while (--n);
+    // Rows indexed with full member paths: a row or step local moves the loop's pointer bases (h1l).
+    for (int i = 1; i < *(int *)(g_fe_56D810 + 8); i++) {
+        CopyCellRecordNA(g_fe_56C850[i][0], g_fe_56D850);
+        g_fe_56C850[i][0].m_text = (const char *)g_textBank->strings[kBoardRankIds[i - 1]];
+        *(CVec2 *)&g_fe_56C850[i][0].m_30 = CVec2(0.0f, 0.0f);
+        *(float *)&g_fe_56C850[i][0].m_40 = 35.0f;
+        g_fe_56C850[i][0].m_20 = g_feCaptionColour;
+        g_fe_467760[i][0].a = (int)DrawFeCellFitA;
+        g_fe_467760[i][0].c = (int)&g_fe_56C850[i][0];
+        g_fe_467760[i][0].b = (int)FeDrawCellTextA;
     }
 
     {

@@ -25,28 +25,32 @@ extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, 
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the record template
 extern CFeTextRecord g_fe_56C850[9];                    // 0x0056C850 the results board records
 extern float g_fe_56E008, g_fe_56DFA0, g_fe_56DDE4, g_fe_56E000;    // 0x0056E008, 0x0056DFA0, 0x0056DDE4, 0x0056E000
-extern char g_fe_56C880[], g_fe_56C884[], g_fe_56C898[];    // 0x0056C880, 0x0056C884, 0x0056C898 (fields of g_fe_56C850's rows, 0x50 apart)
-extern const char *g_fe_56C988, *g_fe_56C9D8;               // 0x0056C988, 0x0056C9D8 (row 3 / row 4 text)
 void BoardRowText();                                 // 0x8B440 (no arguments)
 // 0x1C3A80 / 0x1C4850: the row cell callbacks.
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
 
-// The record as BoardShow copies it (esc472): the game moves +0x10..+0x1C, +0x30/+0x34 and +0x44..+0x4C as
-// dwords reloaded per row and keeps only +0x38/+0x3C (ESI/EDI), +0x40 (XMM1, a float here) and the two vectors in
-// registers across the loop; with CFeTextRecord's float fields our build hoisted every float into XMM4-7.
-struct SBoardRecordBits
+// The record copy as BoardShow has it: the vectors by operator=, the 8-byte pairs as CVec2, +0x40 as a float. The pair
+// at +0x38 decides what the game keeps in registers across the row loop (m_38 / m_3c, not m_30 / m_34).
+static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
-    CVec4 m_00;
-    int   m_10, m_14, m_18, m_1c;
-    CVec4 m_20;
-    int   m_30, m_34, m_38, m_3c;
-    float m_40;
-    int   m_44, m_48, m_4c;
-};
+    rec.m_00 = tmpl.m_00;
+    *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
+    *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
+    rec.m_20 = tmpl.m_20;
+    *(CVec2 *)&rec.m_30 = *(const CVec2 *)&tmpl.m_30;
+    *(CVec2 *)&rec.m_38 = *(const CVec2 *)&tmpl.m_38;
+    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
+    rec.m_44 = tmpl.m_44;
+    rec.m_text = tmpl.m_text;
+    rec.m_4c = tmpl.m_4c;
+}
 
-// FUNCTION: 0x0008bd20 BoardShow (NONMATCHING 82; f43b: eight orders of the last six member copies (m_44 m_48 m_38 m_3c m_40 m_4c) give 82-89, none makes the loop hoist m_38 / m_3c and reload m_4c as the game does; f10d: the game hoists only m_38/m_3c (EDI/ESI) and m_40 (XMM1) and reloads m_4c per row through EBX, ours hoists m_4c too (ESI) and takes EBX for m_38; the cell constants: the game loads 110/120/140 up front and 5.0/80 when XMM1/XMM2 are free again, ours loads 110, 5.0, 80 first (same store order). Tried f10d: the record as sub-structs (quad +0x10, pair +0x30, triple +0x44) with `*dst = *src` (134) or per-member struct copies (139: block copies through lea, m_38/m_3c no longer hoisted), 110/120/140 as float locals (86), the 9.b/11.b/12.b stores first (86, the other loads still lead). Older draft note:frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
+// FUNCTION: 0x0008bd20 BoardShow (NONMATCHING h1l 82 -> 17: full member paths instead of the rec / dst / src locals, the
+// record copy as CVec2 pairs, b before a in every cell constant pair, the corner block with its own locals. Left, both
+// in shared headers (merge items in the h1l report, MATCH with the two together): Func_ECB60's parameter order (6) and
+// BoardApply taking a bool, so the call is `push 1` (11). SUPERSEDED history: f43b: eight orders of the last six member copies (m_44 m_48 m_38 m_3c m_40 m_4c) give 82-89, none makes the loop hoist m_38 / m_3c and reload m_4c as the game does; f10d: the game hoists only m_38/m_3c (EDI/ESI) and m_40 (XMM1) and reloads m_4c per row through EBX, ours hoists m_4c too (ESI) and takes EBX for m_38; the cell constants: the game loads 110/120/140 up front and 5.0/80 when XMM1/XMM2 are free again, ours loads 110, 5.0, 80 first (same store order). Tried f10d: the record as sub-structs (quad +0x10, pair +0x30, triple +0x44) with `*dst = *src` (134) or per-member struct copies (139: block copies through lea, m_38/m_3c no longer hoisted), 110/120/140 as float locals (86), the 9.b/11.b/12.b stores first (86, the other loads still lead). Older draft note:frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
 // esc472: 241 -> 86: the record copy through SBoardRecordBits (dword fields, float +0x40, CVec4 operator= for the vectors,
 // game emission order), the row's +0x30 pair as a CVec2 local declared inside the loop (hoisted after the guard),
 // g_fe_467760[0][row] direct stores, the corner values as float locals feeding CVec2 temporaries, cell 13 b before a.
@@ -63,61 +67,41 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
     g_fe_467980[9].b = 110.0f;
     g_fe_467980[9].a = -110.0f;
     g_fe_467980[10].b = 40.0f;
-    g_fe_467980[11].b = 120.0f;
-    g_fe_467980[12].b = 140.0f;
     g_fe_467980[10].a = 0.0f;
+    g_fe_467980[11].b = 120.0f;
     g_fe_467980[11].a = 5.0f;
+    g_fe_467980[12].b = 140.0f;
     g_fe_467980[12].a = 5.0f;
     g_fe_467980[13].b = 80.0f;
     g_fe_467980[13].a = 5.0f;
     for (int row = 2; row < RawAt<int>(g_fe_56D810, 12); row++) {
-        CVec2 zeroPair(0.0f, 0.0f);     // copied into the row's +0x30 through two dword moves (hoisted into the preheader)
-        CFeTextRecord *rec = &g_fe_56C850[row];
-        SBoardRecordBits *dst = (SBoardRecordBits *)rec;
-        const SBoardRecordBits *src = (const SBoardRecordBits *)&g_fe_56D850;
-        dst->m_10 = src->m_10;
-        dst->m_14 = src->m_14;
-        dst->m_18 = src->m_18;
-        dst->m_1c = src->m_1c;
-        dst->m_00 = src->m_00;
-        dst->m_20 = src->m_20;
-        dst->m_30 = src->m_30;
-        dst->m_34 = src->m_34;
-        dst->m_44 = src->m_44;
-        dst->m_48 = src->m_48;
-        dst->m_38 = src->m_38;
-        dst->m_3c = src->m_3c;
-        dst->m_40 = src->m_40;
-        dst->m_4c = src->m_4c;
-        // The game reaches these fields through other names (no store forwarding with the copy above).
+        CopyBoardRecord(g_fe_56C850[row], g_fe_56D850);
         if (row == 3)
-            g_fe_56C988 = (const char *)g_textBank->strings[0xB9C / 4];
+            g_fe_56C850[row].m_text = (const char *)g_textBank->strings[0xB9C / 4];
         else if (row == 4)
-            g_fe_56C9D8 = (const char *)g_textBank->strings[0xBAC / 4];
+            g_fe_56C850[row].m_text = (const char *)g_textBank->strings[0xBAC / 4];
         else
-            *(const char **)(g_fe_56C898 + row * 0x50) = 0;
-        *(CVec2 *)(g_fe_56C880 + row * 0x50) = zeroPair;
-        if (*(const char **)(g_fe_56C898 + row * 0x50)) {
+            g_fe_56C850[row].m_text = 0;
+        *(CVec2 *)&g_fe_56C850[row].m_30 = CVec2(0.0f, 0.0f);
+        if (g_fe_56C850[row].m_text) {
             g_fe_467760[0][row].a = (int)DrawFeCellFitA;
-            g_fe_467760[0][row].c = (int)rec;
+            g_fe_467760[0][row].c = (int)&g_fe_56C850[row];
             g_fe_467760[0][row].b = (int)FeDrawCellTextA;
         }
     }
     // The game builds each screen point as a CVec2 temporary (int copy-out) and the three Func_ECB60 points again
     // from the same four values (XMM1-4 loaded once).
-    float x0 = g_fe_56E008;
-    float y0 = g_fe_56DFA0;
-    float x2 = g_fe_56DDE4;
-    float y2 = g_fe_56E000;
-    CVec2 corner2(x2, y2);
-    CVec2 corner1(0.0f, 0.0f);
-    CVec2 corner0(x0, y0);
-    RawAt<CVec2>(screen, 8) = CVec2(x0, y0);
-    RawAt<CVec2>(screen, 0x10) = CVec2(0.0f, 0.0f);
-    RawAt<CVec2>(screen, 0x18) = CVec2(x2, y2);
-    // BEHAVIOUR FIX (0x8BFC3): anchor c = (x0, y0) ([esp+0x38] -> s+8), pivot d = (0, 0) (s+12), size b = (x2, y2)
-    // (ECX), as RawAt 8 / 0x10 / 0x18 above; the draft passed the zero pivot as the anchor and (x0, y0) as the pivot
-    g_widgetMgr.m_w49D0.Func_ECB60(0, &corner0, &corner2, &corner1, false, g_fe_56D810, g_fe_467738);
+    {
+        float x0 = g_fe_56E008, y0 = g_fe_56DFA0, x2 = g_fe_56DDE4, y2 = g_fe_56E000;
+        RawAt<CVec2>(screen, 8) = CVec2(x0, y0);
+        RawAt<CVec2>(screen, 0x10) = CVec2(0.0f, 0.0f);
+        RawAt<CVec2>(screen, 0x18) = CVec2(x2, y2);
+        CVec2 size(x2, y2);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(x0, y0);
+        // (0x8BFC3: c = anchor, b = size in ECX, d = pivot)
+        g_widgetMgr.m_w49D0.Func_ECB60(0, &anchor, &size, &pivot, false, g_fe_56D810, g_fe_467738);
+    }
     g_widgetMgr.m_w49D0.Func_ED6C0();
     SBoardFlag on;
     on.on = 1;
@@ -348,7 +332,9 @@ void __stdcall BoardApply(SBoardFlag flag)
         g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
-// FUNCTION: 0x0008c670 (NONMATCHING)
+// FUNCTION: 0x0008c670
+// h1l (73 -> MATCH): `at` as one sum ending in `+ CVec2(index * size.x, 0.0f)`: the shift is evaluated between the step
+// products and y is copied without an add (9); (float)i in a local (6), in redundant parentheses (0, permuter). Older notes:
 // w49ak (73, unchanged): `pivot * *scale` and `*scale * pivot` compile to the same code (VC loads the second operand first here; the
 // game's xmm1 / edx order comes from its xmm0 being busy with (float)i * size.x, hoisted between the two step multiplies); the shift as a
 // named local before step / after base (88, the scheduler leaves cvtsi2ss after the base temps in both), `size.x * (float)i` and
@@ -383,12 +369,10 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
     one.w = 1.0f;
     for (int i = 0; i < ctx->count; i++) {
         SBoardQuad out;
-        CVec2 step = *scale * ctx->pivot;
-        CVec2 base = *origin + step;
         CFeSprite spr;
         {
-            CVec2 at;
-            at = CVec2(base.x + (float)i * ctx->size.x, base.y);
+            float index = ((float)i);       // the parentheses decide the load order of the tint sum below (h1l)
+            CVec2 at = *origin + *scale * ctx->pivot + CVec2(index * ctx->size.x, 0.0f);
             spr.SetImage(&at, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
         }
         out.pos = spr.pos;

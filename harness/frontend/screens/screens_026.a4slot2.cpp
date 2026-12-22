@@ -42,11 +42,14 @@ bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, 
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     ALIGN_NEED();
-    CVec4 al; al.x = 1.0f; g_a4Esc[4] = &al;
+    // a is stored before anything else and the aligned local comes after the call: its address in EAX at entry swaps the
+    // registers of a and b, which the conv line does not show (h1l).
     g_a4Sink[8] = a;
     g_a4Clob();
+    CVec4 al; al.x = 1.0f; g_a4Esc[4] = &al;
     g_a4Sink[9] = (int)b;
-    g_a4Sink[10] = (int)b + (int)c + (int)d + flag + (int)e + (int)f;
+    g_a4Sink[15] = (int)b + 1;
+    g_a4Sink[10] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
 struct SFeCell026 { float a; float b; bool c; };

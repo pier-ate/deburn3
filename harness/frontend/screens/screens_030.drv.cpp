@@ -102,9 +102,11 @@ void CB3TableComponent::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_
 bool CB3TableComponent::Func_ECB60(int a, void *c, void *b, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
-    SS_ALIGNED_FRAME();
+    // a is stored first, the aligned local comes after the call: its address in EAX at entry swaps the registers of a and b
+    // (h1l; the conv line does not show it).
     g_ssSink[8] = a;
     g_ssClob();
+    SS_ALIGNED_FRAME();
     g_ssSink[10] = (int)b;
     g_ssSink[11] = (int)b + 1;
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;

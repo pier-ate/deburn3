@@ -279,25 +279,27 @@ void __stdcall InsertRecord(SRecordTable *table, int value, int player, int mode
 template <class ROW>
 static __forceinline bool SameEntry(const ROW *dst, const ROW *src)
 {
-    const unsigned short *a = dst->name;
-    const unsigned short *b = src->name;
-    while (*a) {
-        if (*a != *b)
+    for (int i = 0; dst->name[i]; i++) {
+        if (dst->name[i] != src->name[i])
             return false;
-        a++; b++;
     }
     return dst->car == src->car && dst->colour == src->colour && dst->date == src->date;
 }
+// (h1l: 3 and 0 share one return, 2 and 1 return on their own: with four plain returns the compiler
+// threads 3 and 0 past the caller's `== 2` test, which the game keeps.)
 template <class ROW, class V>
 static __forceinline int CompareEntry(V value, const ROW *dst, const ROW *src)
 {
+    int result;
     if (value > *(const V *)&dst->value)
-        return 3;
-    if (value < *(const V *)&dst->value)
-        return 0;
-    if (SameEntry(dst, src))
+        result = 3;
+    else if (value < *(const V *)&dst->value)
+        result = 0;
+    else if (SameEntry(dst, src))
         return 2;
-    return 1;
+    else
+        return 1;
+    return result;
 }
 
 // An event result row (0x30 bytes) as the merger sees it: the record row fields, then 0x14 more bytes.
@@ -312,7 +314,7 @@ struct SResultEntry
 };
 struct SResultEntries { SResultEntry rows[5]; };
 
-// FUNCTION: 0x0001e8d0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test, and the name-match break jumps straight to the outer continue in the original; tried: single-return int r, r=1 default, SameEntry helper, ternary, if/else chain with r, goto join, mode local, mode-first compare, name-match direct break (all 88), ternary 2/1 after the chain (127), unsigned r (88), switch on r (125), bool stop flag (88), less-than-first chain (98); esc374: `r = CompareValue(v, d->value); if (r == 1 && SameEntry) r = 2;` (118: setge), the same with a branchy 3/0/1 helper (147), if/else chain with a direct break on SameEntry (88), one nested ternary 3/0/2/1 (127), CompareEntry plain `inline` instead of __forceinline (88); esc390: r declared at function scope (88), `j < 5 && r != 2` loop condition (125), CompareValue then `if (r == 1) { if (SameEntry) break; } else if (r == 2) break;` (118), do-while with a row pointer (115); esc537: CompareEntry as a plain (non-inline) template is called out of line, not LTCG-inlined (209); suspect: the join block with cmp eax,2 is kept by the original but threaded here; best score 88)
+// FUNCTION: 0x0001e8d0
 // Merge the live ranked table into the saved one (src in EDX, dst and mode on the stack).
 void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
 {
@@ -322,10 +324,10 @@ void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
             continue;
         for (int j = 0; j < 5; j++) {
             SRecordRow *d = &dst->rows[j];
-            unsigned int r = CompareEntry<SRecordRow, int>(s->value, d, s);
+            int r = CompareEntry<SRecordRow, int>(s->value, d, s);
             if (r == 2)
                 break;
-            if ((int)r == mode) {
+            if (r == mode) {
                 for (int k = 4; k > j; k--)
                     dst->rows[k] = dst->rows[k - 1];
                 *d = *s;
@@ -335,7 +337,7 @@ void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
     }
 }
 
-// FUNCTION: 0x0001e9e0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary)
+// FUNCTION: 0x0001e9e0
 // As MergeScores, for the float tables.
 void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src)
 {
@@ -387,7 +389,7 @@ void __stdcall InsertResult(SResultTableV *table, int value, int player, int mod
     }
 }
 
-// FUNCTION: 0x0001ebd0 (NONMATCHING the original keeps the compare result in EAX and dispatches cmp eax,2 / cmp eax,mode after a shared join (mov eax,3 / cmp eax,2 is not threaded); here the 3/0 results are threaded straight to the mode test; tried: single-return int r, r=1 default, SameEntry helper, ternary; esc208: SResultEntry was 0x34 bytes (stride/copy now 0x30), 93 -> 88; esc374: same cause as MergeScores 0x1E8D0, whose five new forms all failed (see its note); not re-tried here)
+// FUNCTION: 0x0001ebd0
 // As MergeScores, for the event result table (0x30-byte rows).
 void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable *srcTable)
 {

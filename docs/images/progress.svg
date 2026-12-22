@@ -160,8 +160,9 @@
 <text x="149.7" y="335.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Audio <tspan fill="#9aa3ad" font-weight="400" font-size="11">69%</tspan></text>
 <rect x="49" y="350" width="202" height="13" fill="url(#p-MATCH)"/>
 <rect x="49" y="364" width="195" height="6" fill="url(#p-MATCH)"/>
-<rect x="245" y="364" width="6" height="6" fill="url(#p-NONMATCHING)"/>
-<rect x="49" y="371" width="202" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="245" y="364" width="6" height="6" fill="url(#p-DRIFT)"/>
+<rect x="49" y="371" width="6" height="6" fill="url(#p-DRIFT)"/>
+<rect x="56" y="371" width="195" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="49" y="378" width="62" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="269.3" y="320.0" width="221.5" height="72.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="270.3" y1="342.0" x2="489.8" y2="342.0" stroke="#30363d"/>
@@ -199,7 +200,8 @@
 <text x="355.6" y="415.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">World <tspan fill="#9aa3ad" font-weight="400" font-size="11">56%</tspan></text>
 <rect x="273" y="427" width="167" height="6" fill="url(#p-MATCH)"/>
 <rect x="273" y="434" width="62" height="6" fill="url(#p-MATCH)"/>
-<rect x="336" y="434" width="104" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="336" y="434" width="6" height="6" fill="url(#p-DRIFT)"/>
+<rect x="343" y="434" width="97" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="273" y="441" width="69" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="455.3" y="400.0" width="142.2" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="456.3" y1="422.0" x2="596.4" y2="422.0" stroke="#30363d"/>
@@ -242,7 +244,8 @@
 <line x1="710.7" y1="488.0" x2="881.0" y2="488.0" stroke="#30363d"/>
 <text x="795.8" y="481.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Traffic <tspan fill="#9aa3ad" font-weight="400" font-size="11">56%</tspan></text>
 <rect x="721" y="497" width="111" height="6" fill="url(#p-MATCH)"/>
-<rect x="833" y="497" width="41" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="833" y="497" width="13" height="6" fill="url(#p-DRIFT)"/>
+<rect x="847" y="497" width="27" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="721" y="504" width="48" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="38.0" y="525.0" width="186.7" height="44.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>
 <line x1="39.0" y1="547.0" x2="223.7" y2="547.0" stroke="#30363d"/>
