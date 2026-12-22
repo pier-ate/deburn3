@@ -81,7 +81,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     if (i == 4) {
         CText3D *t = (CText3D *)&g_textPos;     // 0x156EC2: this=EAX
-        t->Draw((CFont *)&g_app, g_textStr, &g_textView, g_textScale, &g_textColour);
+        // h3s: as at the game's three sites (0x156EC2, 0x156F02, 0x157169) the matrix, text and colour are the caller's
+        // locals. With globals here `view` went to ECX and Draw needed a CONV_STACK(view), whose escape cost the callers.
+        CMatrix view = g_textView;
+        CColourF colour = g_textColour;
+        char text[10];
+        text[0] = *g_textStr;
+        t->Draw((CFont *)&g_app, text, &view, g_textScale, &colour);
+        t->Draw((CFont *)&g_app, text, &view, g_textScale, &colour);
         return;
     }
     static float pos[2];

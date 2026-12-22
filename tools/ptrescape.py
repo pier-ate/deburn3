@@ -18,8 +18,17 @@ Statuses:
   ESCAPES-OURS     game R or T, our stand-in K: the stand-in makes the caller's local escape. Fix: link the real
                    body (an extra harness file that #includes the src file, as harness/score/score_007.shadow.cpp)
                    or read through the pointer (`g_s = *(const int *)p`); for game T, write through it instead.
+  PINNED-OURS      (h3s) neither side keeps the pointer in its code, but our callee's body (or one it hands the
+                   pointer to) carries CONV_STACK(p) / CONV_STACK_ASM(p) / CONV_EXPOSE(p) on a pointer or reference
+                   parameter, or CONV_STACK_THIS(): the pin takes the parameter's address, emits nothing, and the
+                   caller's locals still escape (0x1C2210 53 -> MATCH without the pins of 0x1C7710; 0x120F30,
+                   0x1A55D0 with the real callee). Found in the source: the TU's harness files plus what they include.
+                   Fix: link the unpinned real body, or drop the pin if the callee keeps its convention without it.
   KEPT-BY-GAME     game K, ours R/T: our stand-in is too transparent (store the pointer into a sink)
   (pairs that agree are counted; --all lists them)
+Columns: nm_caller_vas = `va:score` (scored now from the last harness build), our_body = file:line of our callee,
+pins = its pointer pins (`@file:line` = in a callee it forwards to), real_body = MATCH + the TU that holds the real
+body, `(linked)` when the build already uses the src/ body, NM = the src body does not match either.
 The walk is linear (no CFG) and conservative towards K on unknown stack depth, so read each row against the
 game's disassembly before acting. Keep a stand-in change only if no MATCH in the TU is lost.
 
@@ -289,6 +298,151 @@ class Walk:
         return self.memo[key]
 
 
+    def reached(self, va, regs, slots, out=None, depth=0):
+        """{function: (regs, slots)} of every followed callee that receives the pointer, `va` included."""
+        out = {} if out is None else out
+        if va in out or depth > 6 or not self.side.is_ltcg(va):
+            return out
+        out[va] = (regs, slots)
+        try:
+            ev, _, _ = self.walk(va, regs, slots)
+        except Exception:  # noqa: BLE001
+            return out
+        for kind, t, _at, rg, sl in ev:
+            if kind != 'opaque':
+                self.reached(t, rg, sl, out, depth + 1)
+        return out
+
+
+# ------------------------------------------------------------------------------------- source-level pins (h3s)
+PIN_RE = re.compile(r'\bCONV_(STACK_THIS|STACK_ASM|STACK|EXPOSE)\s*\(\s*(\w*)\s*\)')
+INC_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', re.M)
+
+
+def split_params(sig):
+    """'const CVec4 *a, int n' -> [('const CVec4 *a', 'a'), ('int n', 'n')] (nested parentheses kept together)."""
+    out, depth, cur = [], 0, ''
+    for c in sig + ',':
+        if c == ',' and depth == 0:
+            m = re.search(r'(\w+)\s*(?:\[[^\]]*\]\s*)*$', cur.split('=')[0].strip())
+            if m:
+                out.append((cur.strip(), m.group(1)))
+            cur = ''
+            continue
+        depth += (c in '(<') - (c in ')>')
+        cur += c
+    return out
+
+
+def disabled_lines(text):
+    """Line numbers inside `#if 0` blocks (their #else part is live)."""
+    out, stack = set(), []
+    for n, line in enumerate(text.split('\n'), 1):
+        s = line.strip()
+        if re.match(r'#\s*if', s):
+            stack.append(bool(re.match(r'#\s*if\s+0\b', s)))
+        elif re.match(r'#\s*else', s) and stack:
+            stack[-1] = False
+        elif re.match(r'#\s*endif', s) and stack:
+            stack.pop()
+        elif any(stack):
+            out.add(n)
+    return out
+
+
+def pointer_pins(path):
+    """[{name, line, pins}] for every function body in `path`; pins = ['STACK(p)', 'STACK_THIS', ..] on `this` or
+    on parameters declared as a pointer, reference or array. Pins on value parameters and locals are left out:
+    they do not touch what the caller's pointer points to."""
+    import standinaudit as SA
+    out, dead = [], None
+    for dd in SA.iter_defs(path):
+        if dead is None:
+            dead = disabled_lines(dd['raw'])
+        if dd['line'] in dead:
+            continue
+        pins = []
+        found = PIN_RE.findall(dd['body'])
+        if found:
+            head = SA.strip_comments(dd['raw'][dd['pos']:dd['pos'] + 2000])
+            sig = head[head.find('(') + 1:head.find('{')]
+            sig = sig[:sig.rfind(')')]
+            ptr = {n for decl, n in split_params(sig) if re.search(r'[*&\[]', decl)}
+            for kind, arg in found:
+                if kind == 'STACK_THIS':
+                    pins.append('STACK_THIS')
+                elif arg in ptr:
+                    pins.append('%s(%s)' % (kind, arg))
+        out.append({'name': dd['name'], 'line': dd['line'], 'pins': pins})
+    return out
+
+
+def symbol_matches(sym, name):
+    """Does the definition name (`A::f` or `f`) belong to the map symbol?"""
+    parts = name.split('::')
+    if XC.short(sym) != parts[-1]:
+        return False
+    if len(parts) == 1 or not sym.startswith('?'):
+        return True
+    scope = sym[1:].split('@@')[0].split('@')[1:]
+    return parts[-2] in scope
+
+
+class Pins:
+    """Bodies (with their pointer pins) visible to one TU's harness build: its files and what they #include."""
+
+    def __init__(self):
+        self.files, self.incs = {}, {}
+
+    def defs(self, path):
+        if path not in self.files:
+            try:
+                self.files[path] = pointer_pins(path)
+            except OSError:
+                self.files[path] = []
+        return self.files[path]
+
+    def closure(self, cases):
+        todo = [os.path.normpath(os.path.abspath(p)) for p in cases]
+        seen = dict.fromkeys(todo)
+        while todo:
+            p = todo.pop()
+            if p not in self.incs:
+                try:
+                    txt = open(p, encoding='utf-8', errors='replace').read()
+                except OSError:
+                    txt = ''
+                r = []
+                for inc in INC_RE.findall(txt):
+                    for base in (os.path.dirname(p), os.path.join(ROOT, 'include'), os.path.join(ROOT, 'harness'),
+                                 os.path.join(ROOT, 'src'), ROOT):
+                        q = os.path.normpath(os.path.join(base, inc))
+                        if os.path.isfile(q):
+                            r.append(q)
+                            break
+                self.incs[p] = r
+            for q in self.incs[p]:
+                if q not in seen:
+                    seen[q] = None
+                    todo.append(q)
+        return list(seen)
+
+    def lookup(self, sym, paths):
+        """[(path, def)] of the bodies that can be the map symbol `sym`; qualified names win over bare ones."""
+        hit = [(p, d) for p in paths for d in self.defs(p) if symbol_matches(sym, d['name'])]
+        qual = [h for h in hit if '::' in h[1]['name']]
+        return qual or hit
+
+
+def rel(p):
+    return os.path.relpath(p, ROOT).replace('\\', '/')
+
+
+def pin_applies(pins, regs, slots):
+    """A STACK pin homes the parameter on the stack, so only a pointer passed there can be the pinned one."""
+    return [p for p in pins if slots or p == 'STACK_THIS' and regs or p.startswith('EXPOSE') and regs]
+
+
 def verdict(k, t):
     return 'K' if k else 'T' if t else 'R'
 
@@ -301,9 +455,13 @@ def main():
     ap.add_argument('--top', type=int, default=40)
     ap.add_argument('--all', action='store_true', help='also list pairs that agree')
     ap.add_argument('--lowprio', action='store_true', help='include TUs of build/lowprio_tus.txt')
+    ap.add_argument('--no-pins', action='store_true', help='skip the source-level CONV_* pin scan')
     ap.add_argument('--matches', action='store_true', help='check MATCH functions too (stand-in hygiene)')
-    ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'reports', 'ptrescape.tsv'))
+    ap.add_argument('--out', help='default build/reports/ptrescape.tsv; ptrescape_part.tsv for a filtered run')
     a = ap.parse_args()
+    if not a.out:                               # a filtered run must not replace the tree-wide list
+        part = a.tu or a.va or a.callee
+        a.out = os.path.join(ROOT, 'build', 'reports', 'ptrescape_part.tsv' if part else 'ptrescape.tsv')
     want = {int(v, 0) for v in a.va}
     wcallee = {int(v, 0) for v in a.callee}
     low = set()
@@ -314,6 +472,7 @@ def main():
 
     import standinaudit as SA
     import datacheck
+    import dllcmp
     names = {}
     sf, _ = SA.symbols()
     names.update(sf)
@@ -331,10 +490,15 @@ def main():
     ledger = json.load(open(os.path.join(ROOT, 'build', 'progress.json')))
     tus = ledger.get('files') or ledger
     agg, nfun, cnt = {}, 0, {}
-    for rel, entry in sorted(tus.items()):
+    matched = {}                                # va -> TU whose body MATCHes (or None) from the ledger
+    for tu, entry in tus.items():
+        for k, v in (entry.get('results') or {}).items() if isinstance(entry, dict) else ():
+            matched[int(k, 16)] = tu.replace('\\', '/') if v == 'MATCH' else None
+    pins, fresh = Pins(), {}
+    for tu, entry in sorted(tus.items()):
         if not isinstance(entry, dict) or 'results' not in entry:
             continue
-        relp = rel.replace('\\', '/')
+        relp = tu.replace('\\', '/')
         if a.tu and not any(t in relp for t in a.tu):
             continue
         if relp in low:
@@ -350,9 +514,10 @@ def main():
         if not os.path.exists(dll) or not os.path.exists(mapf):
             continue
         try:
-            _, targets = datacheck.tu_targets(rel.replace('/', os.sep))
+            files, targets = datacheck.tu_targets(relp.replace('/', os.sep))
         except (SystemExit, Exception):  # noqa: BLE001
             continue
+        paths = None                            # source closure of the TU's harness build, read when needed
         syms = harness.map_symbols(mapf)
         libobj = set()
         for line in open(mapf, errors='replace'):
@@ -412,11 +577,30 @@ def main():
                 gk, gt = game.follow(g, tuple(sorted(gby[g][0])), tuple(sorted(gby[g][1])))
                 ok, ot = ours.follow(o, tuple(sorted(oby[o][0])), tuple(sorted(oby[o][1])))
                 gv, ov = verdict(gk, gt), verdict(ok, ot)
+                body, pinned = '-', []
+                if not a.no_pins:
+                    if paths is None:
+                        paths = pins.closure(files)
+                    for f, (rg, sl) in ours.reached(o, tuple(sorted(oby[o][0])), tuple(sorted(oby[o][1]))).items():
+                        for p, dd in pins.lookup(byaddr.get(f, '?'), paths):
+                            at = '%s:%d' % (rel(p), dd['line'])
+                            if f == o and body == '-':
+                                body = at
+                            got = pin_applies(dd['pins'], rg, sl)
+                            if got:
+                                pinned.append('%s%s' % (','.join(got), '' if f == o else '@' + at))
                 st = 'ESCAPES-OURS' if ov == 'K' and gv != 'K' else 'KEPT-BY-GAME' if gv == 'K' and ov != 'K' \
-                    else 'SAME'
+                    else 'PINNED-OURS' if pinned and gv != 'K' else 'SAME'
+                if va not in fresh:
+                    try:
+                        oi, oimg = dllcmp.game_insns(va)
+                        ni = harness.func_insns(text[sva - tva:], sva, next((s for s in ostarts if s > sva), None))
+                        fresh[va] = harness.score(oi, ni, oimg, (tva - 0x1000, tva + 0x1000000))
+                    except Exception:  # noqa: BLE001
+                        fresh[va] = score.get(va)
                 key = (st, relp, g, byaddr.get(o, '?'))
                 e = agg.setdefault(key, {'gv': gv, 'ov': ov, 'gw': gk or gt, 'ow': ok or ot, 'cl': set(),
-                                         'how': how, 'src': g in tset,
+                                         'how': how, 'src': g in tset, 'body': body, 'pins': ' '.join(pinned) or '-',
                                          'args': 'regs=%s slots=%s' % (','.join(sorted(gby[g][0])) or '-',
                                                                        ','.join(map(str, sorted(gby[g][1]))) or '-')})
                 e['cl'].add(va)
@@ -425,25 +609,27 @@ def main():
         cnt[st] = cnt.get(st, 0) + 1
         if st == 'SAME' and not a.all:
             continue
-        best = min((score[c] for c in e['cl'] if c in score), default=None)
+        best = min((fresh[c] for c in e['cl'] if fresh.get(c) is not None), default=None)
+        real = '-' if g not in matched else 'MATCH ' + matched[g] if matched[g] else 'NM'
+        if e['body'].startswith('src/') and real != '-':
+            real = real.split()[0] + ' (linked)'
         rows.append((st, relp, g, names.get(g, '-'), osym, e['gv'], e['ov'], e['gw'] or '-', e['ow'] or '-',
-                     len(e['cl']), best, ' '.join('%#x' % c for c in sorted(e['cl'])),
-                     e['how'] + ('/src' if e['src'] else ''), e['args']))
-    order = {'ESCAPES-OURS': 0, 'KEPT-BY-GAME': 1, 'SAME': 2}
+                     len(e['cl']), best, ' '.join('%#x:%s' % (c, fresh.get(c, '-')) for c in sorted(e['cl'])),
+                     e['how'] + ('/src' if e['src'] else ''), e['args'], e['body'], e['pins'], real))
+    order = {'ESCAPES-OURS': 0, 'PINNED-OURS': 1, 'KEPT-BY-GAME': 2, 'SAME': 3}
     rows.sort(key=lambda r: (order[r[0]], r[10] if r[10] is not None else 10 ** 9, -r[9], r[2]))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as f:
         f.write('status\ttu\tcallee\tcallee_name\tour_symbol\tgame\tours\tgame_why\tour_why\tnm_callers'
-                '\tbest_score\tnm_caller_vas\tpairing\tstack_addr_args\n')
+                '\tbest_score\tnm_caller_vas\tpairing\tstack_addr_args\tour_body\tpins\treal_body\n')
         for r in rows:
             f.write('\t'.join(('%#x' % x) if i == 2 else ('-' if x is None else str(x)) for i, x in enumerate(r))
                     + '\n')
     print('%d functions checked; callee pairs taking a stack address: %s -> %s'
           % (nfun, ' '.join('%s=%d' % kv for kv in sorted(cnt.items())), os.path.relpath(a.out, ROOT)))
     for r in rows if a.all else rows[:a.top]:
-        print('%-13s %-26s %#08x %-22s %-24s g=%s o=%s ours:%s nm=%d best=%s %s' % (
-            r[0], r[1][:26], r[2], r[3][:22], r[4][:24], r[5], r[6], r[8], r[9], '-' if r[10] is None else r[10],
-            r[11][:36]))
+        print('%-12s %s %#08x %s g=%s o=%s ours:%s [%s] | %s | pins: %s | real: %s' % (
+            r[0], r[1][:-4], r[2], r[3][:28], r[5], r[6], r[8], r[11][:48], r[14], r[15], r[16]))
 
 
 if __name__ == '__main__':

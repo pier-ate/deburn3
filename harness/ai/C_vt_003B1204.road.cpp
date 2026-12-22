@@ -28,9 +28,9 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
     return true;
 }
 
+// h3s: no CONV_STACK on out here or in src: it made 0x170B30's `dir` escape (231 -> 177 with KeyLookupSeg's pins gone).
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
-    CONV_STACK(out);
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
@@ -41,7 +41,6 @@ bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 
 bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
-    CONV_STACK(out);
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
@@ -185,7 +184,6 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 // 0x1756E0: seg=EDX, idx and ctx on the stack, ret 8.
 CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)
 {
-    CONV_STACK(idx); CONV_STACK(ctx);
     g_sinkRoad = (int)seg + (int)ctx;
     *idx = 3;
     g_fpRoad();

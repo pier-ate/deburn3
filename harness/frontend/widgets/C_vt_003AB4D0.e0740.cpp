@@ -35,4 +35,5 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
 // 0x1C1930
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_e07Sink[2] = (int)spr + (int)ctx; }
 
+#define FE_SETIMAGE_UV0_FREE        // h3s: 0xDE220's UV locals do not escape into SetImage
 #include "fe_setimage.h"

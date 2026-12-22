@@ -37,7 +37,8 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
                                const CVec4 *colour, int a, int b, int c, float height, int d,
                                float maxWidth)
 {
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
+    // h3s: no pins on pos / pivot / colour, as in src/game/game_010.cpp (0x57FA0 168 -> 161)
+    CONV_STACK(a); CONV_STACK(b);
     CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
     ALIGN_NEED();
     g_showSink[0] = *(int *)font;

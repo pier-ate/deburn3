@@ -61,9 +61,10 @@ int CScoreCombo::CurrentEvent() const
 // w9b: SetupStyledText / SetupStyledTextB (and SetupFontText) are the real render2d_005.cpp bodies (vehicle_012.r2d5.cpp).
 void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour)
 {
-    g_tagSink += (int)anchor + (int)pivot + (int)size + (int)colour;
-    pos = *anchor;
+    // h3s: the real body (src/cg1/render2d/render2d_005.cpp); the old one kept the four pointers (0x18F060 811 -> 803)
+    CVec2 off = *pivot * *size;
+    pos = *anchor - off;
     this->size = *size;
     this->colour = *colour;
-    g_tagFp();
+    draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }

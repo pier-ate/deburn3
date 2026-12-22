@@ -26,7 +26,8 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const unsigned short *text)
 {
-    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
+    // h3s: no pin on colour, as in src (0xCB5F0 68 -> 62: its colour locals do not escape)
+    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour2); CONV_STACK(height);
     CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
     g_feSink[14] = (int)text;
     g_feSink[15] = (int)pivot;

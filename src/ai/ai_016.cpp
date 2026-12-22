@@ -59,7 +59,7 @@ struct SRoadPtPair { unsigned short m_a, m_b; };
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
 {
-    CONV_STACK_THIS(); CONV_STACK(out);
+    CONV_STACK_THIS();      // no pin on out: it made the callers' vectors escape (h3s: 0x1772A0 105 -> 84)
 #define PTS ((const SRoadPtPair *)m_track->m_points)
     unsigned e0, e1, e2, e3;
     if (node == m_track->m_count - 2) {
@@ -493,7 +493,6 @@ float CRoadSeg::DistanceAtNode(float t)
 // FUNCTION: 0x00174610 ?Right0@CAILaneView@@
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
-    CONV_STACK(out);
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
@@ -505,7 +504,6 @@ bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 // FUNCTION: 0x00174680 ?Right1@CAILaneView@@
 bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
-    CONV_STACK(out);
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
@@ -1627,26 +1625,31 @@ struct SLaneStepEntry
 #define LANE_TABLE ((SLaneStepEntry *)g_pickupState[2])
 
 // Node `x` moved within the track: wrapped on a loop, else clamped to the range.
-static __forceinline unsigned short LaneWrapNode(const CRoadTrack *t, int x)
+// h3s: the track is read from the segment at each use (a track parameter: AILaneStep 21 -> 54).
+static __forceinline unsigned short LaneWrapNode(const CRoadSeg *seg, int x)
 {
-    if (t->m_loops)
-        return (unsigned short)((x + t->m_count) % t->m_count);
-    return (unsigned short)Clamp(x, 0, t->m_count - 1);
+    if (seg->m_track->m_loops)
+        return (unsigned short)((x + seg->m_track->m_count) % seg->m_track->m_count);
+    return (unsigned short)Clamp(x, 0, seg->m_track->m_count - 1);
 }
 
 // Moves a node `delta` along the segment's track (wrapping on a loop, clamped otherwise).
-// esc543: a short node (ushort: 139, int result: 135) gives the game's 16-bit load and one store.
-static __forceinline short LaneStepNode(const CRoadSeg *seg, short node, short delta)
+// h3s: two returns, not one reassigned node (AILaneStep 0x1772A0 84 -> 54: the game's xor + 16-bit load of the node).
+static __forceinline unsigned short LaneStepNode(const CRoadSeg *seg, unsigned short node, short delta)
 {
-    if (delta)
-        node = LaneWrapNode(seg->m_track, (unsigned short)node + delta);
-    return node;
+    if (!delta)
+        return node;
+    return LaneWrapNode(seg, node + delta);
 }
 
 // The tail of the lane step: the angle (degrees) between the directions at the two nodes.
 #define LANE_STEP_ANGLE(self, seg)     do {         (seg)->Point((self)->m_214, &p0);         (seg)->Point((self)->m_node218, &p1);         p0.Normalise();         p1.Normalise();         *(float *)((char *)(self) + 0x2A0) = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
-// FUNCTION: 0x001772a0 (NONMATCHING h1a 105 unchanged: *a / *c through an exposed unsigned short local (h1c rule 9) 128-150, the step written in place 157-166; w22b 122 -> 105: ONE `CVec4 p0, p1` pair at function scope for both arms' angle tail
+// FUNCTION: 0x001772a0 (NONMATCHING h3s 105 -> 13: no CONV_STACK(out) in CRoadSeg::Point 0x174740, so p0 / p1 do not escape
+// (84, slots as in the game); LaneStepNode with two returns (54); LaneWrapNode reads seg->m_track at each use (21); one
+// named `short step` for both calls (13). Left: `lea eax,[edx+esi]` operand order in the first wrap, and one scratch
+// register of rotation from the second loop's `*g = 2` arm on. No help: count + x / delta + node, a count or sum local,
+// `*i = 0` also in that loop's first arm (20) or in every arm (63), p1 before p0. History: h1a 105 unchanged: *a / *c through an exposed unsigned short local (h1c rule 9) 128-150, the step written in place 157-166; w22b 122 -> 105: ONE `CVec4 p0, p1` pair at function scope for both arms' angle tail
 // (the macro's block-scoped pair gave each arm other slots, so the compiler could not cross-jump the second Normalise;
 // declaration order p1,p0 same 105); left: the slot order (ours p0 > p1 > sqrt scratch, game scratch > p0 > p1: the
 // game's scratch float sits highest, the same as the block-scoped pair gave in arm 1), the 16-bit loads below;
@@ -1718,8 +1721,9 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
             extra = (unsigned short)(g_aiTuning.m_cornerExtraSegments * t);
             total = extra + g_aiTuning.m_cornerStartSegments;
         }
-        *a = LaneStepNode(seg, *a, (short)-total);
-        *c = LaneStepNode(seg, *c, (short)total);
+        short step = (short)total;
+        *a = LaneStepNode(seg, *a, (short)-step);
+        *c = LaneStepNode(seg, *c, step);
         LANE_STEP_ANGLE(self, seg);
         return true;
     }

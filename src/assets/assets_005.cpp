@@ -14,7 +14,8 @@ struct CDebugMesh
     unsigned char  numTris;             // +0x19
 };
 
-// FUNCTION: 0x00156f20(NONMATCHING f9c 29 (unchanged): in the game `line` shares the upper half of the ToMatrix
+// FUNCTION: 0x00156f20 (h3s MATCH 29 -> 0: CText3D::Draw's CONV_STACK(view) made `view` escape (29 -> 12 without it),
+// and the zero is written per triangle, inside the loop (12 -> 0). History: f9c 29 (unchanged): in the game `line` shares the upper half of the ToMatrix
 // return slot (-0xD0..-0x90, line at -0xB0) and view sits below at -0x110; ours has the shared slot lowest and
 // view above it, so by w6a the shared slot outranks view only in ours. No change (29): line stores through a
 // CVec4 pointer / `.v`, line at function scope, &view through a pointer local, the text's `this` as &line, a
@@ -32,11 +33,9 @@ void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVe
     view = cam->view.ToMatrix();
     CVec4 d = Vec4Sub(model->row[3], view.row[3]);
     if (LengthSq(d) < 2500.0f) {
-        CVec4 zero;
-        zero.v = _mm_setzero_ps();
         for (unsigned char t = 0; t < mesh->numTris; t++) {
             CVec4 ends[2];
-            ends[0] = zero;
+            ends[0] = CVec4(_mm_setzero_ps());
             CVec4 n;
             n.v = normals[t].v;
             for (int k = 0; k < 3; k++)

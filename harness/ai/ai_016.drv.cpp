@@ -174,8 +174,12 @@ extern "C" __declspec(dllexport) float HarnessEntry12(CRoadSeg *seg, float t)
 
 extern "C" __declspec(dllexport) void HarnessEntry13(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    v->Right0(i, out);
-    v->Right1(i, out);
+    // h3s: into the caller's local, as every game site does
+    CVec4 right;
+    v->Right0(i, &right);
+    *out = right;
+    v->Right1(i, &right);
+    out[1] = right;
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry14(unsigned char slot, int a, unsigned short f, unsigned short t)

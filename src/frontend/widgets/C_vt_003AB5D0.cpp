@@ -436,7 +436,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
     spr->pos = p;
 }
 
-// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8); esc476 1090 -> 67: both slide loops count with an unsigned __int64 (the game's add/adc + unsigned hi/lo compares; VC then unrolls the 11-loop x8 with a remainder loop and the 5-loop fully, 0x934 bytes both), SlideHint through a CVec2 copy, `lit == true` (cmp bl,1), t = 1.0 before the timer store; esc623 67 -> 42: the switch only sets a slideOut flag (AC for 2/5, true for 3/4) and the slide arms follow it as if/else (VC jump-threads case 3/4 straight into the then-arm, laid right after the AC test as in the game; the goto, case-in-if, label-after-default and duplicated-arm forms all kept the slide-in arm first); left: the SetImage locals: the game loads colour's 1.0 into xmm0 first and stores colour after the &colour push (tried: colour declared first 71, pivot split around colour 70, chained colour assignment 42; w30b: pivot, size, colour, pos 43, colour, pivot, size, pos 44; the game's load order is 0.0 (pivot.x), 1.0 (colour), 0.5 (pivot.y), 24.0 and the colour stores sink below the argument pushes))
+// FUNCTION: 0x000d5180 ?Slot0@CB3PromptsComponent@@UAEXH@Z (h3s MATCH 42 -> 0: SetImage's harness body no longer pins colour (33), the SetImage locals in the order colour, size, pivot, pos (2), g_fe_571364 / g_feUnitUV5576B0 defined in the harness (0). History: p567 harness build (was an MVP draft from the disassembly, mvploop8); esc476 1090 -> 67: both slide loops count with an unsigned __int64 (the game's add/adc + unsigned hi/lo compares; VC then unrolls the 11-loop x8 with a remainder loop and the 5-loop fully, 0x934 bytes both), SlideHint through a CVec2 copy, `lit == true` (cmp bl,1), t = 1.0 before the timer store; esc623 67 -> 42: the switch only sets a slideOut flag (AC for 2/5, true for 3/4) and the slide arms follow it as if/else (VC jump-threads case 3/4 straight into the then-arm, laid right after the AC test as in the game; the goto, case-in-if, label-after-default and duplicated-arm forms all kept the slide-in arm first); left: the SetImage locals: the game loads colour's 1.0 into xmm0 first and stores colour after the &colour push (tried: colour declared first 71, pivot split around colour 70, chained colour assignment 42; w30b: pivot, size, colour, pos 43, colour, pivot, size, pos 44; the game's load order is 0.0 (pivot.x), 1.0 (colour), 0.5 (pivot.y), 24.0 and the colour stores sink below the argument pushes))
 // Per frame (dt on the stack): when the bar shows the online hints (bit 6 / bit 36), a buddy message,
 // invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
 // (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
@@ -484,10 +484,10 @@ void CB3PromptsComponent::Slot0(int arg)
             if (!spr) {
                 spr = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer);
                 Raw<CFeSprite *>(0xA4) = spr;
-                CVec2 pivot(0.0f, 0.5f);
                 CVec4 colour;
                 colour.x = 1.0f; colour.y = 1.0f; colour.z = 1.0f; colour.w = 1.0f;
                 CVec2 size(24.0f, 24.0f);
+                CVec2 pivot(0.0f, 0.5f);
                 CVec2 pos((Raw<CFeSpriteDef *>(0x58)->pos.x - 24.0f) - 3.0f, g_fe_571364);
                 spr->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[icon],
                               &g_feUnitUV5576B0[0], &g_feUnitUV5576B0[1], 0);

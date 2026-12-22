@@ -209,10 +209,7 @@ static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *v
 // character. `font` is the debug font object and goes unused.
 void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float scale, const CColourF *colour)
 {
-    CONV_STACK(font);
-    CONV_STACK(text);
-    CONV_STACK(view);
-    CONV_STACK(colour);
+    CONV_STACK(font);       // unused; pins on the others made the callers' locals escape (h3s: 0x156D50, 0x156F20)
     CMatrix identity;
     if (!view) {
         identity.row[0] = g_vecX;

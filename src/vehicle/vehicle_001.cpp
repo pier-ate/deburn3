@@ -964,7 +964,6 @@ static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x003
 void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
 {
     CONV_STACK(car);
-    CONV_STACK(out);
     CNearCarView *s = (CNearCarView *)car;
     if (!nearest || s->m_216 == (signed char)0xFF)
         return;

@@ -13,9 +13,16 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
+#ifndef FE_SETIMAGE_COLOUR_FREE         // the same for colour (h3s: C_vt_003AB5D0, 0xD5180 42 -> 33)
     CONV_STACK(colour);
+#endif
     CONV_STACK(texture);
+    // h3s: the pin makes the callers' UV locals escape. src/cg1/render2d/render2d_005.cpp's body has none; a TU whose
+    // calls keep uv0 on the stack without it defines FE_SETIMAGE_UV0_FREE (C_vt_003AB4D0: 0xDE220 33 -> MATCH).
+    // In C_vt_003AB5B0 uv0 moves to a register without the pin (0xCB470 MATCH -> 13), so the pin is the default.
+#ifndef FE_SETIMAGE_UV0_FREE
     CONV_STACK(uv0);
+#endif
     CONV_STACK(flags);
     int *raw = (int *)this;
     raw[0xC] = (int)texture;
