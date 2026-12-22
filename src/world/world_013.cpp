@@ -183,7 +183,14 @@ void CTrafficLight::ReleaseCars()
     }
 }
 
-// FUNCTION: 0x0019e860  (NONMATCHING: same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation; esc135: the lane car's `ahead` read through GetTrafficCar(last)->ahead, as the game computes the car pointer (290 -> 281); dds2: the whole body in ddc's form, 47. esc671 (47 holds): the only real rows are the lane-car read, game `movzx eax,[laneBase]; mov esi,[g_laneCars]; add eax,edi; mov al,[eax+esi]`, ours with ESI/EAX exchanged (5-byte `mov eax,[abs]`, which shifts every jump after it); tried: an inline accessor over g_laneCars (49) or over the local (47), an index local with the global (49), `*(laneBase + approach + laneCars)` (47) / `+ g_laneCars` (49), `(laneBase + approach)[laneCars]` (47))
+static __forceinline int LaneCount(const CTrafficLight *light)
+{
+    int count = light->m_lanes->numLanes;   // a local of the inline: decides the registers of the loop test
+    return count;
+}
+
+// FUNCTION: 0x0019e860
+// h10c 12 -> 0: the loop bound through the inline LaneCount. Older history (same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation; esc135: the lane car's `ahead` read through GetTrafficCar(last)->ahead, as the game computes the car pointer (290 -> 281); dds2: the whole body in ddc's form, 47. esc671 (47 holds): the only real rows are the lane-car read, game `movzx eax,[laneBase]; mov esi,[g_laneCars]; add eax,edi; mov al,[eax+esi]`, ours with ESI/EAX exchanged (5-byte `mov eax,[abs]`, which shifts every jump after it); tried: an inline accessor over g_laneCars (49) or over the local (47), an index local with the global (49), `*(laneBase + approach + laneCars)` (47) / `+ g_laneCars` (49), `(laneBase + approach)[laneCars]` (47))
 // f9a 47 -> 19: the lane byte read twice (in the test and again for the car; VC merges the loads) 35, the lane base in
 // an int local 19; a second block-local copy of the laneCars pointer gave 7 but is a redundant alias of the local
 // (not kept). Left at 7 with that copy, 3 rows:
@@ -203,7 +210,7 @@ void CTrafficLight::ReleaseCars()
 // to date, or find the first car approaching the line that can still stop and queue it.
 void CTrafficLights::QueueCars(CTrafficLight *light)
 {
-    for (int i = 0; i < (int)light->m_lanes->numLanes; i++) {
+    for (int i = 0; i < LaneCount(light); i++) {
         int pathIndex = light->m_lanes->path[i];
         CTrafficPath *path = &g_trafficPaths[pathIndex];
         if (light->m_queued[i] != TRAFFICCAR_NONE) {

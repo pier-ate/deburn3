@@ -88,7 +88,9 @@ void C_vt_003AC150::Tick()
     }
 }
 
-// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); esc222: m_20/m_24 are m_sent[8], and the 8-step byte loop that matched OnMessage/Enter1/Func_6AE80 gives here the game's ECX zero for the two stores but no EBX zero at all (every later 0 an immediate, the push-ecx pad gone: 92); the same with the slot loop/mode load reordered (121), `int zero` for the later zeros (92), returns per case (92); the int stores kept: 17; esc291: the game's `push ecx` has no [esp] use: it is the R7b parity pad that follows the EBX push (push ebx + push esi + ret = 12), so pad and EBX vanish together; the byte loop reproduces the game's first 0x16 bytes exactly but the zero-register heuristic then no longer fires (cmp ecx,ebx -> test ecx,ecx, every later 0 an immediate: 92); the game must count one more zero use somewhere or the 8 byte stores toward EBX; best score 17)
+// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@
+// h10c 17 -> 0: f38l's form (the byte loop of Enter1 / OnMessage, and cases 0 and 2 with an arm each, as Enter1 has
+// them). Older history (the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); esc222: m_20/m_24 are m_sent[8], and the 8-step byte loop that matched OnMessage/Enter1/Func_6AE80 gives here the game's ECX zero for the two stores but no EBX zero at all (every later 0 an immediate, the push-ecx pad gone: 92); the same with the slot loop/mode load reordered (121), `int zero` for the later zeros (92), returns per case (92); the int stores kept: 17; esc291: the game's `push ecx` has no [esp] use: it is the R7b parity pad that follows the EBX push (push ebx + push esi + ret = 12), so pad and EBX vanish together; the byte loop reproduces the game's first 0x16 bytes exactly but the zero-register heuristic then no longer fires (cmp ecx,ebx -> test ecx,ecx, every later 0 an immediate: 92); the game must count one more zero use somewhere or the 8 byte stores toward EBX; best score 17)
 // f38l (17, source unchanged): the EBX zero needs FOUR dword zero stores counted before identical arms merge. The
 // 8-step byte loop (Enter1's form, the game's ECX zero) leaves three (`m_mode = 0` in cases 0/2, 3, 4): 92. The byte
 // loop plus `case 0:` and `case 2:` as two separate arms, each `Activate(); m_mode = 0; break;` (as Enter1 has two
@@ -100,14 +102,16 @@ void C_vt_003AC150::Tick()
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
 void C_vt_003AC150::Enter0()
 {
-    int zero = 0;
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
-    ((int *)m_sent)[0] = zero;
-    ((int *)m_sent)[1] = zero;
+    for (int k = 0; k < 8; k++)
+        m_sent[k] = 0;
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].m_4D = 0;
     switch (mode->ReplayType()) {
-    case 0:
+    case 0:                             // an arm each, as in Enter1; VC merges the two after counting the zero stores
+        g_screenMgr.m_s0D10.Activate();
+        m_mode = 0;
+        break;
     case 2:
         g_screenMgr.m_s0D10.Activate();
         m_mode = 0;
@@ -438,7 +442,7 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
     return 0;
 }
 
-// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING
+// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING h10c: 15 after 150 forms (scopes, pins, the slot loop as an inline).
 // h5p 27 -> 15: the slot search is the inline FindSlotOf(pl) (numSlots / id registers); the i / out2 slots and the
 // msg[11] store are left. ~900 more forms (message fill through inlines, i and out2 at other scopes, without the
 // value / screen pins) stay at 15.

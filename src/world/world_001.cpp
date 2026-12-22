@@ -114,7 +114,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             CVec4 off, q2;
             SetPair(off, q2, _mm_mul_ps(q1.v, dirScale.v), RandPointInRange(rng, &rangeB));
             q1.v = _mm_add_ps(q1.v, pos->v);
-            float r = FxRand(rng);
+            unsigned raw = rng->Int();      // stepped here, converted after the vector draw (h10c)
             CVec4 w;
             w = RandVec4InRange(rng, &rangeD);
             CStreakSegment *seg = &streak->lists[1].segs[streak->lists[1].next];
@@ -127,6 +127,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             colour[0] = vel.x;
             colour[1] = vel.y;
             colour[2] = vel.z;
+            float r = (float)raw * g_breakerRandScale;
             float fade = r * alpha.scale;
             seg->alpha = fade + alpha.base;
             seg->inner = w.w * 0.5f;

@@ -18,6 +18,7 @@
 #include "net/netvoice.h"
 #include "core/conv.h"
 #include "frontend/felist.h"
+#include "track/series.h"
 
 // Placeholder front-end globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
@@ -87,7 +88,7 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         return;
     }
     if (g_fe_463D49 && g_fe_463D4A) {
-        ((CSeriesNextView *)&g_game.series)->Slot5();
+        ((CSeries *)&g_game.series)->CSeries::Slot5();
         return;
     }
     g_menuFlow.SetState(kState_018, 0);
@@ -113,7 +114,9 @@ static __forceinline void FlowEndSequence()
     g_raceOver = false;
 }
 
-// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z (NONMATCHING best 36 (h9c, 290 -> 36): the end-of-sequence code and the FlowStepB tail are written in both switches and merged by VC; `break` (not `return`) after the last statement of each case decides that the first copy is kept (276 -> 51); `list->pos--` on the member; one `fromMessage = true` after the inner if chain (51 -> 36). Left: ENTER's `cmp [ebp+0x10],K` is split into a load and a compare in ours; 21 spellings of that compare tried. Before that, 290 (esc327, was 310): the game has the case-7 end-of-sequence code and the case-3/4 FlowStepB tail once each (non-1c case 8 `m_1c = 1; jmp` into the former, non-1c case 3 jumps into the latter after its `movzx ecx,[pos]` with ecx = pos): two gotos with a shared pos local give exactly that code, but ours places both labelled blocks after the non-1c case 8 (its goto becomes the fallthrough) instead of in the m_1c switch; case 2 is ONE FlowStepB call on a char local set in both arms (the compiler tail-duplicates the call; the char phi lives in [esp+0xc], hence `mov byte [esp+0xc],cl; mov edx,[esp+0xc]; push edx`), now all rows equal. Tried: the 1-byte struct param (stack copy right, but temporaries built in the arg slot: 341), `b = 7; break` into one shared switch (no jump threading: 399), non-1c switch first with the labels in the else (404), inline helper twice, goto endSequence alone. Left also: the ENTER block's `cmp [ebp+0x10],K` / `mov cl,1` scheduling)
+// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z
+// h10c 36 -> 0: only the driver was wrong (g_fe_463D4F, a field of the event request block, did not escape, so its load
+// passed the stores to m_18 / m_1c). Older history (h9c, 290 -> 36: the end-of-sequence code and the FlowStepB tail are written in both switches and merged by VC; `break` (not `return`) after the last statement of each case decides that the first copy is kept (276 -> 51); `list->pos--` on the member; one `fromMessage = true` after the inner if chain (51 -> 36). Left: ENTER's `cmp [ebp+0x10],K` is split into a load and a compare in ours; 21 spellings of that compare tried. Before that, 290 (esc327, was 310): the game has the case-7 end-of-sequence code and the case-3/4 FlowStepB tail once each (non-1c case 8 `m_1c = 1; jmp` into the former, non-1c case 3 jumps into the latter after its `movzx ecx,[pos]` with ecx = pos): two gotos with a shared pos local give exactly that code, but ours places both labelled blocks after the non-1c case 8 (its goto becomes the fallthrough) instead of in the m_1c switch; case 2 is ONE FlowStepB call on a char local set in both arms (the compiler tail-duplicates the call; the char phi lives in [esp+0xc], hence `mov byte [esp+0xc],cl; mov edx,[esp+0xc]; push edx`), now all rows equal. Tried: the 1-byte struct param (stack copy right, but temporaries built in the arg slot: 341), `b = 7; break` into one shared switch (no jump threading: 399), non-1c switch first with the labels in the else (404), inline helper twice, goto endSequence alone. Left also: the ENTER block's `cmp [ebp+0x10],K` / `mov cl,1` scheduling)
 // State at g_menuFlow+0x240 (the message/choice screens): runs a sequence of screen codes, stepping
 // through it with the screen results.
 void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
@@ -131,7 +134,7 @@ void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
                 break;
             case 8:
                 if (g_fe_463D49) {
-                    ((CSeriesNextView *)&g_game.series)->Restart(true);
+                    ((CSeries *)&g_game.series)->Restart(true);
                     return;
                 }
                 // fall through

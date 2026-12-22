@@ -79,7 +79,7 @@ static __forceinline void OpenSaveFlows()
     g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
 }
 
-// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING h1l 85 -> 19: results 0x31 and 0x32 leave through `break`, not `return` (0x31's tails become the kept copy, 0x32 jumps back). Left: result 0x30 loses its `je` to the common exit and the case-3 `dec eax`: the game's case 3 holds something the compiler removes only after the branches are laid out (a real store there keeps both: 20). No change: a dead load, an if or a loop or a nested switch over FlowSaveNop, a self store, a parameter store, `__asm {}`, a default arm, either case order, if chains (51). SUPERSEDED history: all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open; esc413 183 -> 149: results 0x30/0x31/0x32 are `switch (g_flowSaveScrState)` with cases 2 and 3 (the game's `mov eax,[g]; sub eax,2; jne` and the leftover case-3 `dec eax` that 0x31/0x32 cross-jump into), the empty cases calling FlowSaveNop() so the switch survives (173 without it); left: 0x30's `je` to the common exit and its `dec eax` (ours folds both), and the first-copy placement of FlowPickNext and of the 0x31 tails; esc511 149 -> 85: the ENTER arm as an if / else if / else chain puts FlowPickNext at the game's first copy; left: 0x32's `g_flowSaveScrState = 0x10` and OpenSaveFlows tails are kept in 0x32 and 0x31 jumps forward to them (the game keeps 0x31's, 0x32 jumps back); tried for that: both dev tests as if/else chains with no return (either polarity), no change; esc623: only 0x32 as `if (dev == 0 || dev == 0xD) OpenSaveFlows(); else state = 0x10;` (the game's 0x32 shape), identical build)
+// FUNCTION: 0x00064580 ?OnMessage@C_vt_003AC10C@@UAEXHHHH@Z (NONMATCHING h10c: 19 after 35 forms of how result 0x30 leaves; h1l 85 -> 19: results 0x31 and 0x32 leave through `break`, not `return` (0x31's tails become the kept copy, 0x32 jumps back). Left: result 0x30 loses its `je` to the common exit and the case-3 `dec eax`: the game's case 3 holds something the compiler removes only after the branches are laid out (a real store there keeps both: 20). No change: a dead load, an if or a loop or a nested switch over FlowSaveNop, a self store, a parameter store, `__asm {}`, a default arm, either case order, if chains (51). SUPERSEDED history: all instructions match but block layout: the game keeps the first copies of the shared FlowPickNext() call (right after the case-2 SetState arm; ENTER jumps back to it) and of the open-save-flows tail (inside case 0x31; 0x32 jumps into it), we merge both at the last copy; tried: noinline FlowPickNext, goto label pickNext, OpenSaveFlows written twice (needed for the esi=3 constant), goto open; esc413 183 -> 149: results 0x30/0x31/0x32 are `switch (g_flowSaveScrState)` with cases 2 and 3 (the game's `mov eax,[g]; sub eax,2; jne` and the leftover case-3 `dec eax` that 0x31/0x32 cross-jump into), the empty cases calling FlowSaveNop() so the switch survives (173 without it); left: 0x30's `je` to the common exit and its `dec eax` (ours folds both), and the first-copy placement of FlowPickNext and of the 0x31 tails; esc511 149 -> 85: the ENTER arm as an if / else if / else chain puts FlowPickNext at the game's first copy; left: 0x32's `g_flowSaveScrState = 0x10` and OpenSaveFlows tails are kept in 0x32 and 0x31 jumps forward to them (the game keeps 0x31's, 0x32 jumps back); tried for that: both dev tests as if/else chains with no return (either polarity), no change; esc623: only 0x32 as `if (dev == 0 || dev == 0xD) OpenSaveFlows(); else state = 0x10;` (the game's 0x32 shape), identical build)
 // The load-confirm flow state (g_menuFlow+0x4D8): forwards screen results to the screen at
 // g_screenMgr+0x3174 and, when the memory unit check passes, opens the save flows.
 void C_vt_003AC10C::OnMessage(int msg, int a, int b, int c)
@@ -426,7 +426,44 @@ static __forceinline void FlowBTitle(int text)
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVC_vt_003AC15C@@@Z (NONMATCHING esc579: 15 kept (same residue in FlowStepA/C); the game gives idx ESI and splits it at Start's this=ESI with `lea edi,[esi+0x23]`; tried split/re-read of the m_28 store (41/15), ternary, arg declared first, `&& s`, movie local, `idx += 0x23`, by-reference fader param, arg before FlowBBegin (34), block copy (43); permuter 417 variants 15; ltcg-matching.md "esc579"; esc251: 278 -> 15 with decompdecomp's body (unlock->Show per case instead of a shared goto tail, FindCarOfClass called directly, text/movie locals, the 0x13 idx/arg pair) and its stand-ins (FindCarOfClass/SetHelpOne in .stepb.cpp, .standins.cpp); left: the last case's idx takes EBX where the game uses ESI (arg EBX), same as FlowStepA/C; tried m = 1 - idx (keeping idx as arg): 43; esc288: arg as the live-across variable with idx the copy (43), a separate movie variable (43). It is one choice: the game's idx in ESI must leave ESI before Start (this=ESI), hence its early `lea edi,[esi+0x23]`; ours keeps idx in EBX (s's register, dead after the m_28 store) and adds 0x23 late)
+// CMovieScreen::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
+// profile's list. The kind is a constant at every call; the switch it leaves behind keeps `v` a value of its own
+// (h10c: the game's early `lea edi,[esi+0x23]` in FlowStepA / B / C).
+static __forceinline void FlowBMovie(int movie, int kind)
+{
+    int text = 0x547;                   // no title text
+    bool show = true;
+    int v;
+    FlowBBegin();
+    int arg = movie;
+    switch (kind) {
+    case 9:
+        text = 0xCA4;
+        if (movie < 2)
+            movie = 1 - movie;
+        v = movie + 0x23;
+        break;
+    case 8:
+        text = kFlowMovieTextA[movie];
+        v = kFlowMovieA[movie];
+        if (movie == 2) {
+            g_screenMgr.m_s37E4.m_keepMusic = true;
+            g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
+            show = false;
+        } else {
+            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kFlowMovieHelpA[movie]], 0, 80.0f);
+        }
+        break;
+    }
+    FlowBFader(v);
+    if (show)
+        g_widgetMgr.m_w6868.Setup(kind, arg);
+    FlowBTitle(text);
+}
+
+// FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVC_vt_003AC15C@@@Z
+// h10c 15 -> 0: the last case is an inlined copy of CMovieScreen::Play (0x782F0) with a constant kind (FlowBMovie), and
+// the list entry is read back through the parameter. Older history (esc579: 15 kept (same residue in FlowStepA/C); the game gives idx ESI and splits it at Start's this=ESI with `lea edi,[esi+0x23]`; tried split/re-read of the m_28 store (41/15), ternary, arg declared first, `&& s`, movie local, `idx += 0x23`, by-reference fader param, arg before FlowBBegin (34), block copy (43); permuter 417 variants 15; ltcg-matching.md "esc579"; esc251: 278 -> 15 with decompdecomp's body (unlock->Show per case instead of a shared goto tail, FindCarOfClass called directly, text/movie locals, the 0x13 idx/arg pair) and its stand-ins (FindCarOfClass/SetHelpOne in .stepb.cpp, .standins.cpp); left: the last case's idx takes EBX where the game uses ESI (arg EBX), same as FlowStepA/C; tried m = 1 - idx (keeping idx as arg): 43; esc288: arg as the live-across variable with idx the copy (43), a separate movie variable (43). It is one choice: the game's idx in ESI must leave ESI before Start (this=ESI), hence its early `lea edi,[esi+0x23]`; ours keeps idx in EBX (s's register, dead after the m_28 store) and adds 0x23 late)
 // f4d: 15 kept, 26 more forms on FlowStepC's copy of the block (same residue in all three). The optimiser canonicalises
 // every source spelling of `movie = idx + 0x23` to one IL: the add is sunk past Start/Update to the store (ours:
 // `add ebx,0x23` after the calls), so idx is live across Start (this=ESI) and cannot have ESI. Identical code (15) from:
@@ -462,21 +499,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         i = NextList6(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
-            bool setup = true;
-            FlowBBegin();
-            int text = kFlowMovieTextA[i];
-            int movie = kFlowMovieA[i];
-            if (i == 2) {
-                g_screenMgr.m_s37E4.m_keepMusic = true;
-                g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
-                setup = false;
-            } else {
-                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kFlowMovieHelpA[i]], 0, 80.0f);
-            }
-            FlowBFader(movie);
-            if (setup)
-                g_widgetMgr.m_w6868.Setup(8, i);
-            FlowBTitle(text);
+            FlowBMovie(i, 8);
             return;
         }
         s->m_stepB = 1;
@@ -527,14 +550,8 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
     case 11:
         if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
             && req->m_398 != -1) {
-            int idx = s->m_28 = req->m_398;
-            FlowBBegin();
-            int arg = idx;
-            if (idx < 2)
-                idx = 1 - idx;
-            FlowBFader(idx + 0x23);
-            g_widgetMgr.m_w6868.Setup(9, arg);
-            FlowBTitle(0xCA4);
+            s->m_28 = req->m_398;
+            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // read back through the parameter: its own register
             return;
         }
         break;
@@ -559,7 +576,8 @@ static __forceinline void FlowCTitle()
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVC_vt_003AC15C@@@Z (NONMATCHING esc579: 15, the FlowStepB idx/ESI split residue, see its note; esc251: 245 -> 15 with decompdecomp's body and stand-ins (see FlowStepB); older note: structure, jump table and every call agree; registers differ: the NextList6 result is kept in EDI where the game uses ESI, the case-0 setup flag lives on the stack instead of BL, and FindCarOfClass (stand-in) gets req=EDI/cls=ECX instead of req=EBX/cls=EDI; tried: NextList stand-in use counts (req ESI/cur EDI now right), FindCarOfClass forceinline wrapper, reading g_feMovieFadeA inside FlowBBegin (fixed the hoisted load), FindCarOfClass stand-in use counts)
+// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVC_vt_003AC15C@@@Z
+// h10c 15 -> 0 with FlowBMovie, as FlowStepB. Older history (esc579: 15, the FlowStepB idx/ESI split residue, see its note; esc251: 245 -> 15 with decompdecomp's body and stand-ins (see FlowStepB); older note: structure, jump table and every call agree; registers differ: the NextList6 result is kept in EDI where the game uses ESI, the case-0 setup flag lives on the stack instead of BL, and FindCarOfClass (stand-in) gets req=EDI/cls=ECX instead of req=EBX/cls=EDI; tried: NextList stand-in use counts (req ESI/cur EDI now right), FindCarOfClass forceinline wrapper, reading g_feMovieFadeA inside FlowBBegin (fixed the hoisted load), FindCarOfClass stand-in use counts)
 // The award step machine of mode 2 (C_vt_003AC15C): like FlowStepB with a shorter list of cars (classes 9, 8,
 // 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextList4, then the profile's last
 // unlock movie (list entry 0 counts the profile's movies).
@@ -576,21 +594,7 @@ void __stdcall FlowStepC(C_vt_003AC15C *state)
         i = NextList6(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
-            bool setup = true;
-            FlowBBegin();
-            int text = kFlowMovieTextA[i];
-            int movie = kFlowMovieA[i];
-            if (i == 2) {
-                g_screenMgr.m_s37E4.m_keepMusic = true;
-                g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
-                setup = false;
-            } else {
-                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kFlowMovieHelpA[i]], 0, 80.0f);
-            }
-            FlowBFader(movie);
-            if (setup)
-                g_widgetMgr.m_w6868.Setup(8, i);
-            FlowBTitle(text);
+            FlowBMovie(i, 8);
             return;
         }
         s->m_stepC = 1;
@@ -630,14 +634,7 @@ void __stdcall FlowStepC(C_vt_003AC15C *state)
                 FlowCTitle();
                 return;
             }
-            i = s->m_28;
-            FlowBBegin();
-            int arg = i;
-            if (i < 2)
-                i = 1 - i;
-            FlowBFader(i + 0x23);
-            g_widgetMgr.m_w6868.Setup(9, arg);
-            FlowBTitle(0xCA4);
+            FlowBMovie(s->m_28, 9);
             return;
         }
         break;
@@ -730,7 +727,8 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
     scr.m_movieReady = false;
 }
 
-// FUNCTION: 0x00064bd0 (NONMATCHING esc579: 15, the FlowStepB idx/ESI split residue, see its note; esc251: 1364 -> 15 with decompdecomp's body (CONV_STACK(state), FlowBBegin/FlowABeginB + FlowBFader + FlowBTitle spelt out instead of FlowStartMovie, unlock->Show per case, the 0x10 loop with cur/n locals) and its stand-ins (.standins.cpp: FindGoalSlot/NextList0/1/5/C_vt_003AC064::Show; .stepb.cpp FindCarOfClass + SetHelpOne XmmBusy6); left: case 0x13's idx takes EBX where the game uses ESI. Origin: MVP draft round 65; stdcall(state), ret 4, `and esp,-16` frame, jump table 0x65550)
+// FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVC_vt_003AC15C@@@Z
+// h10c 15 -> 0 with FlowBMovie, as FlowStepB. Older history (esc579: 15, the FlowStepB idx/ESI split residue, see its note; esc251: 1364 -> 15 with decompdecomp's body (CONV_STACK(state), FlowBBegin/FlowABeginB + FlowBFader + FlowBTitle spelt out instead of FlowStartMovie, unlock->Show per case, the 0x10 loop with cur/n locals) and its stand-ins (.standins.cpp: FindGoalSlot/NextList0/1/5/C_vt_003AC064::Show; .stepb.cpp FindCarOfClass + SetHelpOne XmmBusy6); left: case 0x13's idx takes EBX where the game uses ESI. Origin: MVP draft round 65; stdcall(state), ret 4, `and esp,-16` frame, jump table 0x65550)
 // The award step machine (mode 0 of C_vt_003AC15C): each call shows the next post-race screen and returns; a
 // step whose list is empty falls through to the next. 0/1: unlock movies; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the
 // car of a class the race unlocked (0x71000); 8, 0xE, 0x12: movie screen Play; 0xA: BURNOUT POINTS, 0xC:
@@ -748,21 +746,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         i = NextList6(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
-            bool setup = true;
-            FlowBBegin();
-            int text = kFlowMovieTextA[i];
-            int movie = kFlowMovieA[i];
-            if (i == 2) {
-                g_screenMgr.m_s37E4.m_keepMusic = true;
-                g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
-                setup = false;
-            } else {
-                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kFlowMovieHelpA[i]], 0, 80.0f);
-            }
-            FlowBFader(movie);
-            if (setup)
-                g_widgetMgr.m_w6868.Setup(8, i);
-            FlowBTitle(text);
+            FlowBMovie(i, 8);
             return;
         }
         s->m_stepA = 1;
@@ -870,14 +854,8 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
     case 0x13:
         if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
             && req->m_398 != -1) {
-            int idx = s->m_28 = req->m_398;
-            FlowBBegin();
-            int arg = idx;
-            if (idx < 2)
-                idx = 1 - idx;
-            FlowBFader(idx + 0x23);
-            g_widgetMgr.m_w6868.Setup(9, arg);
-            FlowBTitle(0xCA4);
+            s->m_28 = req->m_398;
+            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // read back through the parameter: its own register
             return;
         }
         break;

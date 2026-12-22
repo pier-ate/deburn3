@@ -456,7 +456,17 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 
 // ---- drafts from mvp_loop72 (written from the disassembly), unified out of B3_MVP in round M12 ----
 
-// FUNCTION: 0x0017b0a0 (NONMATCHING esc460 746 -> 64: rewritten from the disassembly (unrolled flag statements, FxSignsDiffer shared slot, while (i--) loops, switch, Abs, guarded static, case-0 field read before NewRecord, av scoped to the call; ltcg-matching.md "esc460"). Left: the game splits cnt[i]++/tot[i]++ into load/load/inc/inc/store/store (ECX/EBX), ours inc [mem]; the +0x180..0x188 += g_frameTime operand order (compiler's choice: = g_frameTime + x gave the same code); esc597 64 -> 18: the two counters loaded into locals before either store (`int c = cnt[i]; int t = tot[i]; cnt[i] = c + 1; tot[i] = t + 1;` 64 -> 30) and case 0's 6/7 select as an if/else (30 -> 18); left: c/t in EBX/ECX (game ECX/EBX; declaration order changes nothing), and the commutative order of the +0x180/+0x184/+0x188 frame-time adds (game global first, global first, field first; ours the reverse) and of acc[1] += w.y: every source order of each add (27-variant grid), a dt copy, a float pointer, acc[-3..-1] all leave 18; a neutral split `flag[0] = forced; flag[0] = flag[0] || ..` gives 16 (fixes +0x188/acc[2], flips acc[1]: VC's temporary numbering) and the permuter reached 8 only with dead new_var temporaries (not kept); w15a 18 -> 14 (cnt/tot declared after the time adds); f4b, 20 more forms, 14 unless noted (left: the +0x184 add loads the field first where the game loads g_frameTime, acc[2] += w.z the reverse, c/t in EBX/ECX): i declared at the top, a second counter for the second loop, flag[] declared before forced, tot before cnt, c/t at function scope or loaded t first or stored t first, `cnt[i] = ++c`, a Bump(int *, int *) helper with the two loads inside, `w = w * g_frameTime`, the +0x150 store as a CVec4 assignment; worse: cnt/tot declared first 18, `c = cnt[i] + 1` / `c++` before the stores 35, a Bump(int &, int &) `a++; b++` helper 54, an AddVec(acc, w) helper 30, an AddTime(float &) helper 158, forced through an if 130, a dt local 151; fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
+// The sum of two floats with the first operand in a local of the inline: decides which operand VC loads first (h10c).
+static __forceinline float FxSum(const float &a, const float &b)
+{
+    float sum = a;
+    return sum + b;
+}
+
+// FUNCTION: 0x0017b0a0 ?Fx17B0A0@@YAXPAD@Z
+// h10c 14 -> 0: the two counters indexed through fx in all four accesses (no pointer locals: ECX / EBX, 14 -> 8), the
+// second turn sum through FxSum (8 -> 2), the +0x184 time add as the documented M5 read (2 -> 0; ~180 forms without it).
+// Older history (esc460 746 -> 64: rewritten from the disassembly (unrolled flag statements, FxSignsDiffer shared slot, while (i--) loops, switch, Abs, guarded static, case-0 field read before NewRecord, av scoped to the call; ltcg-matching.md "esc460"). Left: the game splits cnt[i]++/tot[i]++ into load/load/inc/inc/store/store (ECX/EBX), ours inc [mem]; the +0x180..0x188 += g_frameTime operand order (compiler's choice: = g_frameTime + x gave the same code); esc597 64 -> 18: the two counters loaded into locals before either store (`int c = cnt[i]; int t = tot[i]; cnt[i] = c + 1; tot[i] = t + 1;` 64 -> 30) and case 0's 6/7 select as an if/else (30 -> 18); left: c/t in EBX/ECX (game ECX/EBX; declaration order changes nothing), and the commutative order of the +0x180/+0x184/+0x188 frame-time adds (game global first, global first, field first; ours the reverse) and of acc[1] += w.y: every source order of each add (27-variant grid), a dt copy, a float pointer, acc[-3..-1] all leave 18; a neutral split `flag[0] = forced; flag[0] = flag[0] || ..` gives 16 (fixes +0x188/acc[2], flips acc[1]: VC's temporary numbering) and the permuter reached 8 only with dead new_var temporaries (not kept); w15a 18 -> 14 (cnt/tot declared after the time adds); f4b, 20 more forms, 14 unless noted (left: the +0x184 add loads the field first where the game loads g_frameTime, acc[2] += w.z the reverse, c/t in EBX/ECX): i declared at the top, a second counter for the second loop, flag[] declared before forced, tot before cnt, c/t at function scope or loaded t first or stored t first, `cnt[i] = ++c`, a Bump(int *, int *) helper with the two loads inside, `w = w * g_frameTime`, the +0x150 store as a CVec4 assignment; worse: cnt/tot declared first 18, `c = cnt[i] + 1` / `c++` before the stores 35, a Bump(int &, int &) `a++; b++` helper 54, an AddVec(acc, w) helper 30, an AddTime(float &) helper 158, forced through an if 130, a dt local 151; fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
 // f38h (14, f38f's 7 forms re-run): acc as a `for` loop 14 (either operand order), the three timers through a
 // `float *tm` 16, the timers as a loop 206, the flags as a loop 398.
 void Fx17B0A0(char *fx)
@@ -478,12 +488,11 @@ void Fx17B0A0(char *fx)
     if (FxSignOne(w.x) > 0.01f)
         FXF(float, 0x180) += g_frameTime;
     if (FxSignOne(w.y) > 0.01f)
-        FXF(float, 0x184) += g_frameTime;
+        FXF(float, 0x184) = *(MATCH_VOLATILE float *)&g_frameTime + FXF(float, 0x184);   // MATCH_VOLATILE: global first (M5)
     if (FxSignOne(w.z) > 0.01f)
         FXF(float, 0x188) += g_frameTime;
     // declared here, not with acc: the declaration position alone moved 18 -> 14 (w15a); acc moved down 16
     int *cnt = &FXF(int, 0x164);
-    int *tot = &FXF(int, 0x170);
     int i = 3;
     while (i--) {                       // the game tests the counter at the bottom, then decrements (not i >= 0)
         if (flag[i]) {
@@ -500,10 +509,10 @@ void Fx17B0A0(char *fx)
             continue;
         }
         {   // both counters loaded before either store (the game: load/load/inc/inc/store/store, esc597)
-            int c = cnt[i];
-            int t = tot[i];
-            cnt[i] = c + 1;
-            tot[i] = t + 1;
+            int c = FXF(int, 0x164 + i * 4);
+            int t = FXF(int, 0x170 + i * 4);
+            FXF(int, 0x164 + i * 4) = c + 1;
+            FXF(int, 0x170 + i * 4) = t + 1;
         }
         FXF(int, 0x17C)++;
         if (i == 1) {
@@ -565,7 +574,7 @@ void Fx17B0A0(char *fx)
     }
     w *= g_frameTime;
     acc[0] += w.x;
-    acc[1] += w.y;
+    acc[1] = FxSum(acc[1], w.y);
     acc[2] += w.z;
     FXF(CVec4, 0x150).v = w.v;
 }

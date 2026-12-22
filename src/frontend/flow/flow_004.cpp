@@ -91,7 +91,10 @@ static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
     }
 }
 
-// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z (NONMATCHING esc606 53 -> 34: the Func_1E3D0 stand-in in
+// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z
+// h10c 34 -> 0: storage for the harness globals (34 -> 20), the state change written whole in every arm (VC merges the
+// tails: 20 -> 10), the ENTER mode set by if / else instead of a conditional expression (10 -> 0).
+// Older history (esc606 53 -> 34: the Func_1E3D0 stand-in in
 // flow_004.callees.cpp now has the game's convention (flag=EAX, record=EBX, region on the stack), so Func_1E5C0 takes
 // record in EAX copied to EBX (R3f) and ENTER's profile/sel land in EBX/EDI as in the game; left: 12 scratch-register
 // rows (EAX/ECX/EDX picks after CgsIDToString and in the ENTER arms' Func_74940 set-ups; permuter 700 s: none);
@@ -145,20 +148,21 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
             const CgsID *key = (const CgsID *)ER_(char *, 0x12C);
             ER_(CgsID, 0xE8) = key[0];
             ER_(CgsID, 0x140) = key[1];
-            CState *next;
             if (!*(bool *)g_fe550886_) {
                 const CgsID *entry = (const CgsID *)FindEvent((const SEventKey *)key);
                 CgsID id1 = entry[0], id2 = entry[1];
                 if (id1 == 0) {
                     ER_(int, 0x3C) = 9;
                     ER_(int, 0x30) = 0;
-                    next = g_menuFlow.FindState(0x9441407ECBC88C0Fui64);
+                    ChangeState(&g_menuFlow, 0x9441407ECBC88C0Fui64, 0);
+                    return;
                 } else if (id2 == 0) {
                     ER_(int, 0x30) = 0;
                     *(int *)(ER_(char *, 0x118) + 8) = 1;
                     *(CgsID *)ER_(char *, 0x118) = id1;
                     ER_(int, 0x3C) = EventKindOf(id1);
-                    next = g_menuFlow.FindState(0x9441407ECBC88C0Fui64);
+                    ChangeState(&g_menuFlow, 0x9441407ECBC88C0Fui64, 0);
+                    return;
                 } else {
                     char buf[20];                   // the game's frame is 0x24 (buf at esp+0x20)
                     CgsIDToString(id1, buf);
@@ -174,10 +178,9 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
                 }
             } else {
                 ER_(int, 0x30) = 1;
-                next = FindStateInline(&g_menuFlow, 0x94414036C5AD5E97ui64);
+                EnterState(&g_menuFlow, FindStateInline(&g_menuFlow, 0x94414036C5AD5E97ui64), 0);
+                return;
             }
-            EnterState(&g_menuFlow, next, 0);
-            return;
         }
         case 3:
             g_menuFlow.SetState(kState_0C0, 0);
@@ -198,7 +201,12 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
         SProfileRecord *profile = g_profile;
         g_viewSlot4CFAD0_.SetName((const UTF16 *)profile->name);
         if (b == (int)((char *)&g_menuFlow + 0x120)) {
-            g_screenMgr.m_s0CE0.Func_74940(ER_(int, 0xE0), *(bool *)g_fe550886_ ? 2 : 4, 2);
+            int mode;
+            if (*(bool *)g_fe550886_)
+                mode = 2;
+            else
+                mode = 4;
+            g_screenMgr.m_s0CE0.Func_74940(ER_(int, 0xE0), mode, 2);
             return;
         }
         int sel = ER_(int, 0xE0);

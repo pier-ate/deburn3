@@ -16,7 +16,15 @@ static __forceinline char FrameHold(const CTexAnim *anim, int index)
     return (char)atoi(number);
 }
 
-// FUNCTION: 0x0019b1e0  (NONMATCHING 2; h9c 14 -> 2: the delay read into a local before the first compare settles ECX / EDX
+// The time at which an animation's next frame is due.
+static __forceinline float DueTime(const CTexAnim *anim)
+{
+    float due = anim->delay;            // a local of the inline: fixes the operand order of the sum in the TIMED arm
+    return due + anim->lastTime;
+}
+
+// FUNCTION: 0x0019b1e0
+// h10c 2 -> 0: both due times through the inline DueTime. Older history (h9c 14 -> 2: the delay read into a local before the first compare settles ECX / EDX
 // in both pingpong arms, and with it the plain hold-last order keeps all three tails. Left: the two operands of
 // `anim->delay + anim->lastTime` in the TIMED arm load in the other order; writing that arm's sum delay-first there
 // turns the registers back (about 1,300 forms of the two sums, the compare and the holds stop at 2). h5p 54 -> 14: FrameHold in three statements puts the atoi argument in EAX; the
@@ -57,8 +65,7 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
             CTexAnim *anim = &owner->set->anims[owner->set->active[i]];
             char numFrames = anim->numFrames;
             if (numFrames > 1) {
-                float due = anim->delay;
-                if (now > due + anim->lastTime) {
+                if (now > DueTime(anim)) {
                     anim->lastTime = now;
                     if (anim->flags & TEXANIM_PINGPONG) {
                         anim->current += anim->direction;
@@ -98,7 +105,7 @@ void CTexAnimator::Update(CTexAnimOwner *owner)
                 }
             } else if (anim->flags & TEXANIM_TIMED) {
                 float t = anim->period * now;
-                float end = anim->delay + anim->lastTime;
+                float end = DueTime(anim);
                 if (t >= end) {
                     if (anim->delay != 0.0f)
                         anim->lastTime = end;

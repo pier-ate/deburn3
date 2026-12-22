@@ -17,6 +17,7 @@
 #include "net/netvoice.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/felist.h"
+#include "track/series.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -41,7 +42,7 @@ CB3FrontEnd g_frontEnd;
 CSnapSession *g_session;
 bool g_fe_463D49, g_fe_463D4A, g_fe_463D4E, g_fe_463D4F;
 unsigned short *g_fe_467730[2];
-void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC };
+void *volatile g_escape[] = { &g_game, &g_feFade, &g_raceMusicId, &g_fe_463AFC, &g_fe_463D4F };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow_013's: the original has a 16-byte-aligned EBP frame.
@@ -69,7 +70,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 // 0x2D510: this=ECX.
-void CSeriesNextView::Slot5() {
+void CSeries::Slot5() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
 // 0x72600: this=EBX, two stack args.
 bool CScreenView0D78::Show(int code, int textId)
@@ -274,7 +275,7 @@ bool CFeListPos::Next()
 // 0x2D4B0 CSeries::Restart: undo=AL, this=EDX (a tail-jumping body in the game).
 static void __fastcall RestartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
 PIN_FUNC(RestartSink);
-void CSeriesNextView::Restart(bool undo) { g_sink[5] = undo; RestartSink(0, (int)this); }
+void CSeries::Restart(bool undo) { g_sink[5] = undo; RestartSink(0, (int)this); }
 CFlowSel1C4 g_sel1;
 CFlowSel1D4 g_sel2;
 
