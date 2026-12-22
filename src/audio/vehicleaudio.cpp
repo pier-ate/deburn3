@@ -1486,7 +1486,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                 if (g_raceState.numLocal > 1)
                     p.volume = (*((char *)slot + 0x5E) == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
             }
-            slot->Set((int)g_raceState.racers[i], *(int *)&p.volume, *(int *)&p.load, *(int *)&p.layer);
+            slot->Set((CEngineAudioSource *)g_raceState.racers[i], p.volume, p.load, p.layer);
         }
     }
 }

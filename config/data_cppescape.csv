@@ -48,4 +48,5 @@ address,name,evidence
 0x00570414,g_fe_570414,g2: 0xc3370 (relink r7)
 0x00406EC0,g_fe_406EC0,g2: 0xc3370 (relink r7; one CVec2f since g2: the harness driver escapes it too, esc284)
 0x00559668,g_fe559668,g22: 0x63050 keeps `pop edi` below the two global stores (relink g22_a 3483 -> 3484 +1 -0; write-only in the image; the harness driver escapes it too)
+0x0073A1C0,g_numLocalRacers,h4h: escaping it keeps 0x10d1c0 0x142690 0x14d2c0 0x14d5f0 0x14d8a0 0x14db50 0x14ddf0 0x14f130 (relink of ltcgfull_h2; its only address-taking was 0x152F30's volatile read)
 0x0055966C,g_fe55966C,g22: 0x63050 (relink g22_a; exported together with 0x559668)

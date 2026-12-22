@@ -79,6 +79,8 @@ void CLayeredLoop::Start(int layer, CSound *sound)
 // volume local, an if/else for the rate, a slot pointer in the fail arm, a voice local before SetParams. Worse:
 // life before in (74) / bend (50) / pitch (45), after gain (45), a rate local (45), `<=` guards (55), `1 - fade`
 // (62), member-wise or cast pos copies (64-85).)
+// (h4h, 23 holds after 1231 generated forms: the rate, volume, fades and SetParams repeated in both layer arms, the
+// fail arm once per test, ramp / lerp helpers, a named life, clamp results in locals, every order of the five values.)
 // (older: this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap), free function UpdateLoopLayer(layer, loop) (sv83_02: identical, param order is not the lever); flags37 |= 4 before the fade stores fixed the fail-path schedule (53 -> 45); fail arm split first (45, same); slot pointer &m_voices[layer] (45); life read once (77, worse); suspect: allocation tie between this and layer across the ctor; best score 45)
 void CLayeredLoop::UpdateLayer(int layer)
 {

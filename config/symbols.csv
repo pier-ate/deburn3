@@ -1186,7 +1186,7 @@ address,name,kind,convention,confidence,source,notes
 0x00155BB0,CMusicStream::Resume,func,this=eax,matched,src/audio/audio_021.cpp,
 0x00155C00,CMusicStream::Stop,func,this=esi,matched,src/audio/audio_021.cpp,
 0x00155CA0,CMusicStream::PacketDone,func,stdcall,matched,src/audio/audio_021.cpp,stream packet callback
-0x00155CB0,CSoundtrackInfo::Load,func,this=eax index=stack ret 4,matched,src/audio/audio_021.cpp,
+0x00155CB0,CMusicPlayer::LoadSoundtrack,func,out=eax index=stack ret 4 (this unused),matched,src/audio/audio_021.cpp,
 0x00155D20,CMusicStream::Play,func,id=eax this=ecx ret 8,matched,src/audio/audio_021.cpp,
 0x00155D60,CMusicStream::OpenSong,func,this=esi song=eax,matched,src/audio/audio_021.cpp,
 0x00155DB0,CMusicStream::CreateDecoder,func,this=esi,matched,src/audio/audio_021.cpp,

@@ -13,9 +13,14 @@ extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
 extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
 extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
 
+struct CMusicPreset;                    // audio/musicpreset.h
+
 class CMusicPlayer
 {
 public:
+    // 0x155CB0 (out in EAX, index on the stack, ret 4; `this` is unused): reads the user soundtrack `index` of the
+    // dashboard into `out`. The unused `this` is what the callers spill (0x84B10, 0x84BA0).
+    void LoadSoundtrack(int index, CMusicPreset *out);
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
     bool Func_153F80();                 // 0x153F80 (this in EDI; CAudioGame::Release)
     void Func_155330();                 // 0x155330 (this in EAX)

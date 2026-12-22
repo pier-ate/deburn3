@@ -59,7 +59,7 @@ void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, 
 
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + c; g_coreFp(); return c != 0; }
-void CVehicleSoundBank::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundBank::Set(CEngineAudioSource *a, float b, float c, float d) { g_coreSink = (int)a + *(int *)&b + *(int *)&c + *(int *)&d; g_coreFp(); }
 void CVehicleSoundBank::Update() { g_coreSink = 17; g_coreFp(); }
 void CVehicleSoundBank::Stop() { g_coreSink = 18; g_coreFp(); }
 void CVehicleSoundBank::Release() { g_coreSink = 19; g_coreFp(); }
@@ -67,7 +67,7 @@ void CVehicleSoundBank::Release() { g_coreSink = 19; g_coreFp(); }
 char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 #pragma comment(linker, "/alternatename:?g_vehicleAudioMgr@@3UCVehicleAudioMgr@@A=?g_vehicleAudioMgrStorage@@3PADA")
 void *volatile harness_escape_mgr = g_vehicleAudioMgrStorage;
-void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundSlot::Set(CEngineAudioSource *a, float b, float c, float d) { g_coreSink = (int)a + *(int *)&b + *(int *)&c + *(int *)&d; g_coreFp(); }
 void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
 void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }
 void CVehicleSoundSlot::Release() { g_coreSink = 9; g_coreFp(); }

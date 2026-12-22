@@ -21,5 +21,5 @@ SBalance g_bal;
 extern "C" __declspec(dllexport) void HarnessEntry(SVoice **voices, float a, float b, int n)
 {
     for (int i = 0; i < n; i++)
-        g_player.PlaceEmitter(voices[i], a, b, &g_bal);
+        g_bal.PlaceEmitter(voices[i], &g_player, a, b);
 }

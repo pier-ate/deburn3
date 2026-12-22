@@ -909,15 +909,23 @@ bool CAmbientSlots::IsAnyAudible()
 // The racer-pool player car pointer (0x0073C610) and the CRT rand it feeds the front-end rev display with.
 struct CCarEntity;
 extern CCarEntity *g_playerCar;
+struct SCarRevView                      // the fields of g_playerCar the front-end rev display reads
+{
+    char  pad0[0x146C];
+    float steer;                        // +0x146C
+    char  pad1470[0x1488 - 0x1470];
+    float speed;                        // +0x1488
+};
 
-// FUNCTION: 0x00149730 (NONMATCHING 36; h2h: 20 in a scratch copy with two header changes (merge item): EngineListenerResponse takes
-// (src, gainOut, pitchOut, slot) (29 alone) and CVehicleSoundBank::Set takes (src, float, float, float); with steer read after `t` and
-// a `vol = b * d * gain` local. build/agent_h2h/bs.py, pe.py; f43a (36 unchanged, 14 forms): all six orders of gain * b * d, each also with the right pair parenthesised, give 36-37 (the emitted load order d, b, gain never becomes the game's gain, b, d); a `char *car` local for g_playerCar 36 (same code), steer read inside the rpm expression 137; esc531 62 -> 38: out[i] written at each use instead of a `float *g = out[i]` row local fixes the loop slots and the gain*b*d order; the real PlaceEmitter body (harness/audio/audio_014.placeemitter.cpp) is neutral; left: the steer load scheduled right after the speed load (XMM1, game after the fmul in XMM0; steer before/after rise/fall/first all 38), UpdateEngineDsp args ECX before EAX, `mov eax,esi` before the two lea for EngineListenerResponse; esc211 123 -> 62:voiceB at +0x98 (missing pad), real Update3D/EvaluateCurves bodies and an UpdateEngineDsp stand-in with settings in ECX, gain row indexed out[i]; left: the loop's i*0x10 and gain slots swapped ([esp+0x18]/[esp+0x1C]), the steer load scheduled early (XMM1), UpdateEngineDsp args set up ECX before EAX, gain*b*d loaded d-first, PlaceEmitter this reloaded from the arg slot instead of mov edi,esi; tried: typed groups[i] kind read, gain*(b*d), d*b*gain (emits b,d,gain), split vol/=, float locals for b/d (all 62-63); best score 62)
+// FUNCTION: 0x00149730
+// (h4h 36 -> MATCH: PlaceEmitter 0x159060 is a member of the balance (14 -> 0: the game sets ESI before `mov edi,esi`), EngineListenerResponse with src first, Set's parameters as (src, float, float, float), `rise = speed; rise *= 10.0;`
+// (keeps the fstp behind the steer store), steer read last. Earlier: esc531 out[i] at each use instead of a row local, esc211 voiceB
+// at +0x98 and the real Update3D / EvaluateCurves bodies.)
 // Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
 // (0x14A0D0) plus the front-end rev display (the car's revs follow a randomised ramp) and the
 // listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
-// a = the engine audio source (the racer), b = layer volume scale (float), c = f18 (float), d = emitter scale (float).
-void CVehicleSoundBank::Set(int a, int b, int c, int d)
+// src = the engine audio source (the racer); `layer` scales the emitters.
+void CVehicleSoundBank::Set(CEngineAudioSource *src, float volume, float load, float layer)
 {
     struct Raw
     {
@@ -936,7 +944,6 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
         CSound3D           *voiceB;             // +0x98
     };
     Raw *r = (Raw *)this;
-    CEngineAudioSource *src = (CEngineAudioSource *)a;
     if (!*((char *)src + 0x19A8)) {
         if (r->started)
             Release();
@@ -947,22 +954,22 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
     if (r->m_60)
         return;
     CEngineAudioParams params;
-    GetEngineParamsOf(&params, *src, *(float *)&c);
+    GetEngineParamsOf(&params, *src, load);
     if (g_game.feLocalPlayer != -1) {
         r->m_48 += 0.016f;
-        float speed = *(float *)((char *)g_playerCar + 0x1488);
-        float steer = *(float *)((char *)g_playerCar + 0x146C);
-        float rise = (float)(speed * 10.0);
+        float speed = ((const SCarRevView *)g_playerCar)->speed;
+        float rise = speed;
+        rise *= 10.0;
         float fall = (float)(speed * 1.5384615384615383 + 0.10000000149011612);   // game doubles 0x3FF89D89D89D89D8 (~20/13, one ulp low) and (double)0.1f (esc308)
-        float t = r->m_48;
-        if ((double)t > rand() % 1000 * 0.0025f + 0.75)
+        float steer = ((const SCarRevView *)g_playerCar)->steer;
+        if ((double)r->m_48 > rand() % 1000 * 0.0025f + 0.75)
             r->m_48 = rand() % 1000 * 0.00025f;
         float y;
         if (0.25f > r->m_48) {
             params.rpm = 1000.0f;
             y = 0.25f;
         } else if (g_k39B2B0 > r->m_48) {
-            params.rpm = (r->m_48 - 0.25f) * rise + steer;
+            params.rpm = steer + (r->m_48 - 0.25f) * rise;
             y = 1.0f;
         } else {
             params.rpm = (float)(speed - (r->m_48 - 0.35) * fall);
@@ -977,18 +984,18 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
     ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
     float gain, pitch;
     int dspCount = 0;
-    EngineListenerResponse(&gain, &pitch, (CVehicleSoundSlot *)this, src);
+    EngineListenerResponse(src, &gain, &pitch, (CVehicleSoundSlot *)this);
     for (unsigned i = 0; i < r->cfg->numGroups; i++) {
         switch (((unsigned char *)r->cfg->groups)[i * 0x10 + 0xD] & 0xF) {
         case 0:
-            ((CEngineEmitterPlayer *)src)->PlaceEmitter((SVoice *)r->voiceA[i], gain * *(float *)&b * *(float *)&d, pitch, (const SBalance *)out[i]);
+            ((const SBalance *)out[i])->PlaceEmitter((SVoice *)r->voiceA[i], (const CEngineEmitterPlayer *)src, gain * volume * layer, pitch);
             break;
         case 1:
             UpdateEngineDsp((const SDspSettings *)out[i], dspCount);
             dspCount++;
             break;
         case 2:
-            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB, *(float *)&b);
+            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB, volume);
             break;
         }
     }
@@ -1000,8 +1007,8 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
 // gain row is indexed out[i] in the loop (a walking gain pointer took EDI from the voiceB walker).
 // Per-frame engine sound of the slot: while the source car is audible, gathers its engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
-// a = the engine audio source (the racer), b = layer volume scale (float), c = f18 (float), d unused.
-void CVehicleSoundSlot::Set(int a, int b, int c, int d)
+// src = the engine audio source (the racer); `layer` is unused here.
+void CVehicleSoundSlot::Set(CEngineAudioSource *src, float volume, float load, float layer)
 {
     struct Raw
     {
@@ -1020,7 +1027,6 @@ void CVehicleSoundSlot::Set(int a, int b, int c, int d)
         bool                voiceBOn;           // +0xC8
     };
     Raw *r = (Raw *)this;
-    CEngineAudioSource *src = (CEngineAudioSource *)a;
     if (!*((char *)src + 0x19A8)) {
         if (r->started)
             Release();
@@ -1031,16 +1037,16 @@ void CVehicleSoundSlot::Set(int a, int b, int c, int d)
     if (r->m_60)
         return;
     CEngineAudioParams params;
-    GetEngineParamsOf(&params, *src, *(float *)&c);
+    GetEngineParamsOf(&params, *src, load);
     LimitParamChange(&r->prev, &params, r->cfg->limits);
     AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
     for (unsigned i = 0; i < r->cfg->numGroups; i++) {
-        ((CEngineVoice *)src)->Update3D(out[i], r->voiceA[i], *(float *)&b);
+        ((CEngineVoice *)src)->Update3D(out[i], r->voiceA[i], volume);
         if (r->voiceBOn)
-            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB[i], *(float *)&b);
+            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB[i], volume);
     }
     r->prev = params;
 }
@@ -1606,8 +1612,7 @@ void CVehicleSoundBank::Release()
 // Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
-void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleSoundSlot *slot,
-                                      CEngineAudioSource *src)
+void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
 {
     struct SrcView { char pad00[0x30]; CVec4 m_vel; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
     struct ListenerView { char pad00[0x30]; CVec3f m_pos; CVec3f m_vel; char pad48[0x54 - 0x48]; CVec3f m_dir; };
@@ -1708,7 +1713,8 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
         lat = k;
     ratio = (k - lat) / k;
     float lerpA = (AMB_F(0x168) - AMB_F(0x16C)) * ratio + AMB_F(0x16C);
-    float c = ClampF(((AMB_F(0x144) - AMB_F(0x140)) - (AMB_DIST - AMB_F(0x140))) / (AMB_F(0x144) - AMB_F(0x140)), 0.0f, 1.0f);
+    float range = AMB_F(0x144) - AMB_F(0x140);
+    float c = ClampF((range - (AMB_DIST - AMB_F(0x140))) / range, 0.0f, 1.0f);
     v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
     float newPitch = ((float)(g_random40FBB8.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
     v->pitch = newPitch;
@@ -1718,6 +1724,9 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
 }
 
 // FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// h4h 107 -> 90: the distance range in a named local (`range`) before the clamp. No effect: dropping any or all of the
+// CONV_STACK pins, t squared in place, d2 declared at the top. A branch on the dead lerp with two identical arms emits its
+// store (107 -> 96, 89 with the range), but its threshold would be invented: not used. 92 generated forms.
 // h1h 163 -> 107 (about 25 forms): the base volume multiplied in each arm (155 -> 115), the owner's direction and the
 // listener offset in one vector `d` (163 -> 155), ratio as an out parameter (115 -> 107). Left: d2 packs into a's slot (the
 // game packs t there first, so d2 gets a new one), and the dead lerp(+0x15C, +0x160, c) store at [esp+0x14] (7

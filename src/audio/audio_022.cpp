@@ -56,6 +56,8 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
 // ESCAPES-OURS row), a named `__m128 pv = pos->v` after a named dirA product with a named 0.1 scale. The pos
 // load position follows the register: the game's splat of 20.0 takes XMM0, so pos (XMM0) loads after the mulps.)
 // (esc509 170 -> 102: a named `const CVec4 *pos = &rv->pos` local used for WorldSectionAt, the ray adds and both p copies makes LTCG strength-reduce on the position pointer (edi = racer+0x40, car at [edi+0x2400]) as the game; seg[0] = rv->pos or *pos: same; left: frame 0x114 vs 0x104 (hit 0x10 higher in the game), the game re-loads *pos for the first ray add after the 20.0f temp store (ours CSEs one load) and loads dirB later; older: logic, calls, SSE ops and the block layout follow the game (174 of ~200 lines differ only through the induction base: the game strength-reduces on the racer+0x40 position pointer (edi, the WorldSectionAt arg) with the car at [edi+0x2400], ours bases on the active byte (raw offsets) or on the car field (SRacerView); also frame 0x104 vs 0x114; tried: raw byte pointer, SRacerView struct; not tried: named CVec4 *pos local as the base, separate seg temporaries)
+// (h4h, 34 holds after 925 generated forms: ten ways to write the scaled add, copy forms of *pos, pos as pointer /
+// reference / member, the scale factor in a local, the stream pointer's place, every order of the segment statements.)
 // Per-frame proximity whoosh (this on the stack, ret 4): for every local racer fast enough (25+) it casts
 // a short ray from the car (ahead along its velocity, scaled by the slot car's speed factor) into the
 // world; a hit on an ordinary surface starts the whoosh once (debounced through m_nextTime) and

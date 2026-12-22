@@ -60,11 +60,11 @@ bool CMusicPlayerImpl::Func_1535C0(const CMusicPreset *preset, int song, int mod
     return song != mode;
 }
 
-// 0x155CB0: this=EAX, index on the stack (ret 4).
-void CSoundtrackInfo::Load(int index)
+// 0x155CB0: out=EAX, index on the stack (ret 4), this unused.
+void CMusicPlayer::LoadSoundtrack(int index, CMusicPreset *out)
 {
     CONV_STACK(index);
-    m_id = index;
+    ((CSoundtrackInfo *)out)->m_id = index;
     g_plFp();
 }
 

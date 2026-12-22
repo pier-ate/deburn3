@@ -176,8 +176,8 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
 // the source's give a pitch factor (*pitchOut) and a gain factor (*gainOut) through the slot's curve at
 // +0x9C; both are 1 while the listener control is inactive.
 class CVehicleSoundSlot;
-void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleSoundSlot *slot,
-                                      CEngineAudioSource *src);
+// h2h/h4h: src is the first parameter (0x149730 sets EAX up before the two lea).
+void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot);
 
 // The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
 extern const char *g_modelSuffixLow;    // 0x003EC2D4

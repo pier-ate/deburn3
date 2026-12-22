@@ -33,13 +33,16 @@ struct CBankHandle
     char m_name[1];                     // +0x370
 };
 
+struct CEngineAudioSource;              // audio/engineaudio.h (the racer)
+
 class CVehicleSoundSet
 {
 public:
     // 0x00148EE0 (this=ECX, ret 0x10): this base's own slot 0, loads the set's bank and sounds; both Play
     // overrides call it qualified (esc56 rule; the base is never instantiated). Defined in audio_014.cpp.
     virtual bool Play(char kind, CgsID id, int c);
-    virtual void Set(int a, int b, int c, int d) = 0;
+    // Per-frame engine sound of `src`: the volume scale, the engine load and the layer (emitter) scale.
+    virtual void Set(CEngineAudioSource *src, float volume, float load, float layer) = 0;
     virtual void Update() = 0;
     virtual void Stop() = 0;
     virtual void Release() = 0;
@@ -272,7 +275,7 @@ class CVehicleSoundBank : public CVehicleSoundSet  // vtable 0x3AD148
 public:
 
     virtual bool Play(char kind, CgsID id, int c);   // 0x149510
-    virtual void Set(int a, int b, int c, int d);   // 0x149730
+    virtual void Set(CEngineAudioSource *src, float volume, float load, float layer);   // 0x149730
     virtual void Update();                          // 0x149A10
     virtual void Stop();                            // 0x149B30
     virtual void Release();                         // 0x149CC0
@@ -285,7 +288,7 @@ class CVehicleSoundSlot : public CVehicleSoundSet  // vtable 0x3AD190
 public:
 
     virtual bool Play(char kind, CgsID id, int c);   // 0x149FE0
-    virtual void Set(int a, int b, int c, int d);   // 0x14A0D0
+    virtual void Set(CEngineAudioSource *src, float volume, float load, float layer);   // 0x14A0D0
     virtual void Update();                          // 0x14A200
     virtual void Stop();                            // 0x14A2D0
     virtual void Release();                         // 0x14A3E0

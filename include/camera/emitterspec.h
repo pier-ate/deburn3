@@ -36,7 +36,16 @@ struct SVoice
     unsigned char m_flags;      // +0x31 (bit 3 = active)
 };
 
-struct SBalance { float scaleL, scaleR, a, b; };    // the four floats read through ESI
+struct CEngineEmitterPlayer;
+
+struct SBalance                 // the four floats read through ESI
+{
+    float scaleL, scaleR, a, b;
+
+    // 0x159060: this=ESI, player=EDI, voice and two floats on the stack (ret 0xC). The balance is `this` or the first
+    // argument, the player right of the voice: the caller's order (h4h: 0x149730).
+    void PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const;
+};
 
 struct CEngineEmitterPlayer
 {
@@ -44,9 +53,6 @@ struct CEngineEmitterPlayer
     float m_pos[3];             // +0x40
     char  pad4C[0x19BC - 0x4C];
     char  m_slot;               // +0x19BC index into g_playerSlots (stride 0x30)
-
-    // 0x159060: this=EDI, balance=ESI, voice and two floats on the stack (ret 0xC).
-    void PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal);
 };
 
 // 0x001CA9A0 (voice and place on the stack, ret 8).

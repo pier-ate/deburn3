@@ -4,6 +4,7 @@
 #include "core/hconst/h2.h"
 #include <math.h>
 #include "audio/musicstream.h"
+#include "audio/musicplayer.h"          // CMusicPlayer::LoadSoundtrack
 #include "core/rdataconst.h"
 
 
@@ -251,19 +252,20 @@ void __stdcall CMusicStream::PacketDone(LPVOID context, LPVOID packetContext, DW
 }
 
 // FUNCTION: 0x00155cb0
-void CSoundtrackInfo::Load(int index)
+void CMusicPlayer::LoadSoundtrack(int index, CMusicPreset *preset)
 {
+    CSoundtrackInfo *out = (CSoundtrackInfo *)preset;
     XSOUNDTRACK_DATA data;
     HANDLE find = XFindFirstSoundtrack(&data);
     for (; index; index--)
         XFindNextSoundtrack(find, &data);
     XFindClose(find);
-    m_id = data.uSoundtrackId;
-    m_songCount = data.uSongCount;
-    m_length = data.uSoundtrackLength;
-    m_4c = 0;
-    m_54 = false;
-    memcpy(m_name, data.szName, sizeof(m_name));
+    out->m_id = data.uSoundtrackId;
+    out->m_songCount = data.uSongCount;
+    out->m_length = data.uSoundtrackLength;
+    out->m_4c = 0;
+    out->m_54 = false;
+    memcpy(out->m_name, data.szName, sizeof(out->m_name));
 }
 
 // FUNCTION: 0x00155d20

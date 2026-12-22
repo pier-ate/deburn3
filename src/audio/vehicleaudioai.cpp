@@ -108,28 +108,26 @@ inline void CVehicleAudioAI::StopIdle()
     m_idleFrames = 0;
 }
 
-// FUNCTION: 0x00135900  (NONMATCHING ECX/EDX swapped between the zero register and the temporaries: game zero=ECX, loop ptr/wheels/`4`=EDX/DL, and `or bl,4` scheduled before the fades; tried: numLocal local, hoisted loop pointer, indexed loop, StopIdle call in the tail, flags-first stores, char wheels, voice load before m_idleFrames=0; suspect: regalloc tie from the byte constant 4 wanting DL; esc331: the loop without the `numLocal > 0` guard (identical code, 40). Class: pure ECX/EDX regalloc tie; best score 40; f9c (40 holds): no change from i declared before numLocal, the count read from the global in the loop, a counted-down pointer walk, `0 < numLocal`, `i != numLocal`, the idle test inverted to a goto, ids/voices store order; `m_fadeA = m_fadeB = 0.5f` is 38 with more differing rows (not kept); f42j (f42g's plain-loop rule does not apply, 40 and the same code): `muted = muted || x` with or without the guard, the count local or read from the global, a second flag after the loop, a ternary; `muted |= x` 85, `if (x) muted = true` 78; worse: unsigned i (60), do/while (105), a 2-trip loop over the voices (50), flags first (57-61))
+// FUNCTION: 0x00135900
+// h4h 40 -> MATCH: StopIdle is expanded in both arms and VC merges the copies; the uses of 0 are counted before the merge, which
+// gives the zero ECX. A shared tail behind a goto had ECX and EDX exchanged through the whole function.
+// a = the racer. Starts or updates the idle loop after five frames at rest; stops it while the car moves or its audio is muted.
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
     bool muted = false;
     UpdateCommon(racer);
     int numLocal = g_raceState.numLocal;
-    if (numLocal > 0) {
-        for (int i = 0; i < numLocal; i++) {
-            if (muted || ((const CRacerAudioView *)&g_raceState.racerPool[i])->m_muteAudio)
-                muted = true;
-            else
-                muted = false;
-        }
-        if (muted)
-            goto stop;
-    }
-    {
+    for (int i = 0; i < numLocal; i++)
+        muted = muted || ((const CRacerAudioView *)&g_raceState.racerPool[i])->m_muteAudio;
+    if (muted) {
+        m_idleFrames = 0;
+        StopIdle();
+    } else {
         const CCarIdleView *car = (const CCarIdleView *)g_playerSlots[((const CRacerAudioView *)racer)->m_slot].car;
         int wheels = 0;
         if (car->m_wheel0)
-            wheels = 1;
+            wheels++;
         if (car->m_wheel1)
             wheels++;
         if (car->m_wheel2)
@@ -137,36 +135,17 @@ void CVehicleAudioAI::Update(int a)
         if (car->m_wheel3)
             wheels++;
         if (!car->m_moving && !wheels) {
-            if (++m_idleFrames < 5)
-                return;
-            if (!m_idleVoices[0])
-                StartIdle();
-            else
-                UpdateIdle(racer);
-            return;
+            if (++m_idleFrames >= 5) {
+                if (!m_idleVoices[0])
+                    StartIdle();
+                else
+                    UpdateIdle(racer);
+            }
+        } else {
+            m_idleFrames = 0;
+            StopIdle();
         }
     }
-stop:
-    {
-        CVoice *voice = m_idleVoices[0];
-        m_idleFrames = 0;
-        if (voice) {
-            voice->m_fadeA = 0.5f;
-            voice->m_fadeB = 0.5f;
-            voice->flags37 |= 4;
-            m_idleIds[0] = 0;
-            m_idleVoices[0] = 0;
-        }
-        voice = m_idleVoices[1];
-        if (voice) {
-            voice->m_fadeA = 0.5f;
-            voice->m_fadeB = 0.5f;
-            voice->flags37 |= 4;
-            m_idleIds[1] = 0;
-            m_idleVoices[1] = 0;
-        }
-    }
-    m_idleFrames = 0;
 }
 
 // FUNCTION: 0x00135a40

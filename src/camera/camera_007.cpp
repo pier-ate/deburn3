@@ -8,12 +8,12 @@
 extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
 // PlaceVoice 0x1CA9A0 (__stdcall, camera/emitterspec.h)
 
-// FUNCTION: 0x00159060 ?PlaceEmitter@CEngineEmitterPlayer@@
+// FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
 // (esc508 132 -> MATCH: the busy query is RwSoundHandleBusy(voice->m_handle) (0x159083 pushes [voice+0x14]: behaviour
 // fix, it was called with the voice), case 2 sets `active` or returns from inside the arm (the game's own `pop ebx;
 // ret` after the flag test), volScale copied right after volL, and `ratio` as if/else (`float ratio = 1.0f;` before
 // the test hoisted the 1.0 load above it and swapped the 0.0/1.0 XMM registers for the whole function).)
-void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scaleR, const SBalance *bal)
+void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const
 {
     CONV_STACK(voice);
     bool active = false;
@@ -51,24 +51,24 @@ void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scale
     p.b45 = 0;
     p.b46 = 0;
 
-    const CVec4 &carVel = *(const CVec4 *)((char *)g_playerSlots[m_slot].car + 0xB0);
+    const CVec4 &carVel = *(const CVec4 *)((char *)g_playerSlots[player->m_slot].car + 0xB0);
     CVec4 v(carVel.v);
     p.vel[0] = v.x;
     p.vel[1] = v.y;
     p.vel[2] = v.z;
-    p.pos[0] = m_pos[0];
-    p.pos[1] = m_pos[1];
-    p.pos[2] = m_pos[2];
+    p.pos[0] = player->m_pos[0];
+    p.pos[1] = player->m_pos[1];
+    p.pos[2] = player->m_pos[2];
 
     float hi, lo;
     bool aBigger;
-    if (bal->a > bal->b) {
-        hi = bal->a;
-        lo = bal->b;
+    if (a > b) {
+        hi = a;
+        lo = b;
         aBigger = true;
     } else {
-        hi = bal->b;
-        lo = bal->a;
+        hi = b;
+        lo = a;
         aBigger = false;
     }
     float ratio;
@@ -81,8 +81,8 @@ void CEngineEmitterPlayer::PlaceEmitter(SVoice *voice, float scaleL, float scale
     else
         ratio = 1.0f - ratio;
     p.balance = ratio;
-    p.volL = bal->scaleL * scaleL;
+    p.volL = scaleL * gainL;
     p.volScale = p.volL;
-    p.volR = bal->scaleR * scaleR;
+    p.volR = scaleR * gainR;
     PlaceVoice(voice, &p);
 }

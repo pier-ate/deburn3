@@ -134,11 +134,11 @@ PIN_FUNC(XGetSoundtrackSongInfo);
 CMusicPreset g_musicPreset;
 void *volatile harness_escape_preset[] = {&g_musicPreset};
 
-// 0x155CB0: this=EAX, index on the stack (ret 4).
-void CSoundtrackInfo::Load(int index)
+// 0x155CB0: out=EAX, index on the stack (ret 4), this unused.
+void CMusicPlayer::LoadSoundtrack(int index, CMusicPreset *out)
 {
     CONV_STACK(index);
-    m_id = index;
+    ((CSoundtrackInfo *)out)->m_id = index;
     g_mpFp();
 }
 // 0x155DB0: this=ESI.

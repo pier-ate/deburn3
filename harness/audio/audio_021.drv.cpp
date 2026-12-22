@@ -91,7 +91,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CSoundtrackInfo *info, int in
     s->Update();                        // 0x153036: lea ecx,[edi+8]; jmp
     s->Stop();                          // 0x16D27: mov esi,0x4115F0
     s->Resume();                        // 0x84B02
-    info->Load(index);                  // 0x84B51
+    g_musicPlayer.LoadSoundtrack(index, (CMusicPreset *)info);   // 0x84B51
     if (s->Play(id, k, index))          // 0x15364C
         g_sink++;
 }

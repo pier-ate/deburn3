@@ -182,7 +182,11 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
     RwDspPushParam(handle, p);
 }
 
-// FUNCTION: 0x00152cc0 (NONMATCHING: lea of &value is scheduled before the div (EAX) and the call args take EAX/ECX/EDX in another rotation (game: ECX for lea, handle ECX, value EDX, &param EAX); tried: separate value/param locals, one struct, hoisted due flag, size/data order, due remainder local, id-before-value, forceinline Push helper, store via p.data, aggregate init, kind local, non-LTCG RwDspPushParam stand-in, init of data/size inside the if (68), all stores inside (77), handle local (91), pointer locals hoisted (63), direct RwDspPushParam statements (63), id-first per call (93), value-first helper params (build fail); the game's struct init sits after the div (lea ecx,[esp] follows div); suspect: allocation tie in the six-call rotation (game handle=ECX, value=EDX, &p=EAX), maybe a different param-block type/layout; best score 63)
+// FUNCTION: 0x00152cc0 (NONMATCHING 4; h4h 63 -> 4: the remainder in an `unsigned` local before the test, and the param block set up in the order data,
+// mode, size with the kind re-read from the member. Left: in the pushes of 0x20 and 0x2C the game loads the value before the handle, in
+// the other four the handle first, as ours in all six. About 1700 generated forms (build/agent_h4h/g2c.py .. g2f.py: push helpers by
+// value / reference, getters, value and handle locals, id first, the two groups of three as helpers, each kind its own arm) leave it;
+// a volatile read of both values fixes 0x20 only.)
 // Pushes the filter parameters to the DSP every m_5c-th call (this=ESI). Fields past +0x50 are
 // reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
 void CDspFilter::Commit()
@@ -197,14 +201,14 @@ void CDspFilter::Commit()
     SView *v = (SView *)this;
     if (m_mode != 1)
         return;
-    int kind = v->kind;
-    if (kind != 1 && kind != 2)
+    if (v->kind != 1 && v->kind != 2)
         return;
     struct { int value; SDspParam p; } b;
-    b.p.mode = kind;
     b.p.data = &b.value;
+    b.p.mode = v->kind;
     b.p.size = 4;
-    if (v->count % v->period == 0) {
+    unsigned phase = v->count % v->period;
+    if (phase == 0) {
         b.value = m_param[4];
         b.p.id = 0x20;
         RwDspPushParam(v->handle, &b.p);

@@ -42,7 +42,7 @@ void CEngineLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_state
 
 // The sound-slot vtable (I17), owned by audio_014.
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
-void CVehicleSoundSlot::Set(int a, int b, int c, int d) { g_coreSink = a + b + c + d; g_coreFp(); }
+void CVehicleSoundSlot::Set(CEngineAudioSource *a, float b, float c, float d) { g_coreSink = (int)a + *(int *)&b + *(int *)&c + *(int *)&d; g_coreFp(); }
 void CVehicleSoundSlot::Update() { g_coreSink = 7; g_coreFp(); }
 void CVehicleSoundSlot::Stop() { g_coreSink = 8; g_coreFp(); }
 void CVehicleSoundSlot::Release() { g_coreSink = 9; g_coreFp(); }

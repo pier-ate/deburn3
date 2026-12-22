@@ -46,19 +46,9 @@ struct SMusicSongs
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern bool g_fe_5A3759;                // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
-// FUNCTION: 0x00152f30 (NONMATCHING f7b: 25, no change. The game's test is `mov eax,[f0c]; or eax,[f10]`, the
-// shape of a 64-bit `!= 0` test of the pair at g_raceState+0xC (`*(__int64 *)&g_raceState.f0c`: same code, 25).
-// Every other row is one scratch-register step off, starting at the dead load (game EAX, ours ECX): with the
-// song computed in Play's argument list the instruction order is the game's and all 8 rows are register rows
-// (29; EAX/EDX/ECX against the game's EDX/ECX/EAX), so the dead load's register is the one thing to find;
-// `(void)(n == 1)`, `> 1`, `!= 0`, `* 2`, `n = 1; if (..) n = ..`, `cond ? n : 1`, a bool: all the same.
-// esc601: datacheck ORDER fixed, `f10 | f0c` (the game loads f0c first), still 25;
-// the dead g_numLocalRacers load wants EAX (ours ECX, 1 byte longer: every later jcc is off by one): a named
-// `n = f10|f0c; if (n) n = volatile` (29), a volatile n (29), unsigned, a ternary (25); Play's args with the song
-// inline / bank-only / `song -= bank` (25-33); esc259 29 -> 25: ddc's bank/song locals in a block for the Play call; left: Play arg loads m_550/m_554 order and scratch registers (tried mode local first/middle 29, inline args 29); earlier: the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)
-// f38m (25 holds): Allocate 0x1CE140 takes no EAX argument (it starts with `xor eax,eax`; its other callers load
-// nothing), so the load is dead in the game too. The song inline in Play's arguments with a block `n` local for
-// the test 76, with an `int n = volatile` in the if 29.
+// FUNCTION: 0x00152f30
+// h4h 25 -> MATCH: the dead g_numLocalRacers load is `if (a && b) X; else X;` with X = the Allocate statement (h2l rule 1), and
+// the song is computed in Play's argument list. The scratch-register rotation of the whole function started at that load.
 // Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
 // song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
 void CMusicPlayerImpl::Func_152F30()
@@ -67,19 +57,19 @@ void CMusicPlayerImpl::Func_152F30()
     switch (m_streamState) {
     case 0:
     case 5:
-        if (g_raceState.f10 | g_raceState.f0c) (void)*(MATCH_VOLATILE int *)&g_numLocalRacers;   // MATCH_VOLATILE: dead load kept (plain 29 -> 43)
-        m_streamObj = g_audioStreamPool.Allocate();
+        // The game loads g_numLocalRacers in an event and does not use it: two arms with the same statement, merged
+        // after code generation. What the arms tested or did differently is not known.
+        if (*(const __int64 *)&g_raceState.f0c && g_numLocalRacers > 1)
+            m_streamObj = g_audioStreamPool.Allocate();
+        else
+            m_streamObj = g_audioStreamPool.Allocate();
         if (m_streamObj == 0)
             return;
         MP_RAW(unsigned char, 0x564) &= 0xDF;
         m_streamState = 1;
     case 1:
-        {
-            int bank = s->m_bankHigh * 0x16;
-            int song = s->m_song - bank;
-            if (!m_streamObj->Play((const char *)this + 0x4C4, song, s->m_550))
-                return;
-        }
+        if (!m_streamObj->Play((const char *)this + 0x4C4, s->m_song - s->m_bankHigh * 0x16, s->m_550))
+            return;
         MP_RAW(unsigned char, 0x564) &= 0xEF;
         m_streamState = 2;
     case 2:
@@ -769,7 +759,7 @@ void CMusicPlayer::Restart()
     if (soundtrack < 1)
         preset = g_musicPreset;
     else {
-        ((CSoundtrackInfo *)&preset)->Load(soundtrack - 1);
+        LoadSoundtrack(soundtrack - 1, &preset);
         preset.m_50 = soundtrack;
     }
     unsigned char shuffle = ((unsigned char *)&g_options)[0x3A];
@@ -1290,6 +1280,8 @@ static __forceinline bool IsQuietFlowState(const CState *s)
 // HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
 // count down to the next song change, 3/4 pick the bank, 5 load it and pick a song, 6 play, 7 hand over to the
 // volume/mix and start, 8 wait for the stream to stop, 9 re-arm, 0xC wait for the cue handle.
+// (h4h, 28 holds after 538 generated forms: the hold-the-stream block repeated per arm or as a helper, the quiet-state
+// test as five kinds of helper or split by id, the entry test split, m_current with and without a local.)
 void CMusicPlayerImpl::Func_154A70()
 {
     CONV_STACK_THIS();

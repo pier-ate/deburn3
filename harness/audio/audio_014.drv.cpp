@@ -97,7 +97,7 @@ static CVehicleSoundSlot *volatile g_slotObj;
 // 0x149906: push ebp; lea edi,[esp+0x28]; lea ebx,[esp+0x34]; mov eax,esi (a frame with float locals, no vector locals).
 __declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
 {
-    EngineListenerResponse(gainOut, pitchOut, slot, src);
+    EngineListenerResponse(src, gainOut, pitchOut, slot);
 }
 // 0x13E980 CAudioGame::Init's call at 0x13E9A6: lea eax,[ebx+0x1a90] (member of the parent object, no aligned locals).
 __declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
@@ -135,7 +135,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     FxSoundSub((char *)audio, (SFxCrashCar *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
-    ((CVehicleSoundSet *)g_slotObj)->Set(r, r + 1, r + 2, r + 3);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
+    ((CVehicleSoundSet *)g_slotObj)->Set((CEngineAudioSource *)r, *(float *)&r, *(float *)&r, *(float *)&r);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)
     ((CVehicleSoundSet *)g_slotObj)->Stop();      // slot 3 of 0x3AD190
     ((CVehicleSoundSet *)g_slotObj)->Release();   // slot 4 of 0x3AD190
     if (!g_bankObj)

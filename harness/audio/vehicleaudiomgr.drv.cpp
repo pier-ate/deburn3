@@ -17,12 +17,12 @@ void CVehicleAudioAI::Release() {}
 void CVehicleAudioAI::Pause() {}
 bool CVehicleSoundSet::Play(char, CgsID, int) { return false; }     // p562: the base's own slot 0 (audio_014.cpp)
 bool CVehicleSoundBank::Play(char, CgsID, int) { return false; }
-void CVehicleSoundBank::Set(int, int, int, int) {}
+void CVehicleSoundBank::Set(CEngineAudioSource *, float, float, float) {}
 void CVehicleSoundBank::Update() {}
 void CVehicleSoundBank::Stop() {}
 void CVehicleSoundBank::Release() {}
 bool CVehicleSoundSlot::Play(char, CgsID, int) { return false; }
-void CVehicleSoundSlot::Set(int, int, int, int) {}
+void CVehicleSoundSlot::Set(CEngineAudioSource *, float, float, float) {}
 void CVehicleSoundSlot::Update() {}
 void CVehicleSoundSlot::Stop() {}
 void CVehicleSoundSlot::Release() {}
