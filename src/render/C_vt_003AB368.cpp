@@ -179,7 +179,7 @@ update:
         m->m_24 = 0.0f;
     } else if (active) {
         if (idx == 2) {
-            m->m_20 = (1.0f - (m_ref->v - src->y) / g_boostMsgRange) * g_boostMsgSlide * dt + m->m_20;
+            m->m_20 = (1.0f - (m_ref->time - src->y) / g_boostMsgRange) * g_boostMsgSlide * dt + m->m_20;
             m->m_24 = 1.0f;
         } else {
             m->m_20 = g_boostMsgRise * dt + m->m_20;
@@ -367,7 +367,7 @@ void CBoostFlames::Reset()
     m_518[0] = false;
     m_518[1] = false;
     m_518[2] = false;
-    m_518[3] = false;
+    m_small = false;
     m_51c = 0.0f;
     m_time = 0.0f;
     m_level = 0.0f;
@@ -397,8 +397,8 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     CBoostFlames *f = *(CBoostFlames * *) ctx;
     float glow = 0.0f;
     float unit = 0.25f;
-    const unsigned char *flags = (const unsigned char *) f->m_518;
-    bool small = f->m_518[3];
+    const unsigned char *flags = f->m_518;
+    bool small = f->m_small;
     if (g_game.IsShowingReplay()) {
         if (f->m_500[2] == 0.0f) {
             return;
@@ -524,7 +524,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     AdjustScalingForSplitScreen();
     CHudView *view = &m_owner->players[m_player].view;
     m_glow = glow;
-    m_ref = (const SBoostRef *)&g_raceState.racerPool[player].progress;
+    m_ref = &g_raceState.racerPool[player].progress;
     m_flamePool = m_poolId + 1;
     m_flame = view->AllocSprite(m_flamePool, m_root);
     CVec4 white;
@@ -536,8 +536,8 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     CVec2 pos(0.0f, 0.0f);
     ((CBoostSprite *)m_flame)->InitFlame(pos, pivot, white, &m_flames);
     m_flames.Reset();
-    m_flames.m_500[1] = ((float)*(int *)((char *)m_ref + 0xFC) + 1.0f) * 0.25f;
-    m_flames.m_518[3] = b2;
+    m_flames.m_500[1] = ((float)m_ref->boostBar.m_30 + 1.0f) * 0.25f;
+    m_flames.m_small = b2;
     CRandom *r = &m_rng;
     r->b = 0x02B9D6F8;
     r->a = 0xFD462907;
@@ -687,50 +687,51 @@ extern float g_bf478;  // 0x0054F478
 extern float g_bf488;  // 0x0054F488
 extern float g_bf4C0;  // 0x0054F4C0
 extern float g_bf4CC;  // 0x0054F4CC
-// FUNCTION: 0x00049fd0 (NONMATCHING f42k 305 unchanged: for the reference-count lead below, the p1 expression written out again for x and / or inv1 (310-318), a y local (329), a named y sum or `curve * y * size.y` in one statement (305, same code): y's count does not rise (CSE first). w51j 305 unchanged; CORRECTION to the older text below: the conv line shows the XMM param is v4, not y: ours takes v4 in XMM7 with v0 at [ebp+0xc] and y at [ebp+0x10] on the stack (first use `addss xmm0,[ebp+0x10]`); the game takes y in XMM5 with v4 [ebp+0xc] / v0 [ebp+0x10] on the stack and reuses v4's slot as the spill of `curve`. Probe: with v4 used twice instead of three times (l2c without v4, diagnostic only) y takes XMM7 and v4 goes to the stack, i.e. the one XMM param goes to the float param with the most references (3 v4 vs 2 y; a tie goes to y), so the game's IL has v4 referenced at most twice. No change with: `float stretch = v4` copy (folded), `curve = y * curve`, declaring y first (the stack offsets move: 304), a `const float &` helper for the v4 products (reference eliminated: 305). Fix the convention first: find the construct that makes v4 count <= 2 (the game loads it once into XMM0 and copies it to XMM2 for the 0.15 product), then re-tune the register homes. Older text:) (the older text, wrongly attributing the register to y: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
+
+static __forceinline float MixF(float a, float b, float t)
+{
+    return (b - a) * t + a;
+}
+
+// Writes one strip point (or uv) in place.
+static __forceinline void SetPoint(CVec2 &p, float x, float y)
+{
+    p.x = x;
+    p.y = y;
+}
+
+// FUNCTION: 0x00049fd0 (NONMATCHING h10b 305 -> 219: v4 pinned to the stack (CONV_STACK), so y takes the game's XMM5; MixF for the v4 blends; the points and uvs through SetPoint; inv1 and p6 computed late. f42k 305 unchanged: for the reference-count lead below, the p1 expression written out again for x and / or inv1 (310-318), a y local (329), a named y sum or `curve * y * size.y` in one statement (305, same code): y's count does not rise (CSE first). w51j 305 unchanged; CORRECTION to the older text below: the conv line shows the XMM param is v4, not y: ours takes v4 in XMM7 with v0 at [ebp+0xc] and y at [ebp+0x10] on the stack (first use `addss xmm0,[ebp+0x10]`); the game takes y in XMM5 with v4 [ebp+0xc] / v0 [ebp+0x10] on the stack and reuses v4's slot as the spill of `curve`. Probe: with v4 used twice instead of three times (l2c without v4, diagnostic only) y takes XMM7 and v4 goes to the stack, i.e. the one XMM param goes to the float param with the most references (3 v4 vs 2 y; a tie goes to y), so the game's IL has v4 referenced at most twice. No change with: `float stretch = v4` copy (folded), `curve = y * curve`, declaring y first (the stack offsets move: 304), a `const float &` helper for the v4 products (reference eliminated: 305). Fix the convention first: find the construct that makes v4 count <= 2 (the game loads it once into XMM0 and copies it to XMM2 for the 0.15 product), then re-tune the register homes. Older text:) (the older text, wrongly attributing the register to y: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
 // The flame's side strip, drawn as two triangle strips of five segment pairs from the flame's edge `y`
 // outwards, repeated with the textures of g_boostFlameTexTable until the strip's length is used up.
 // spr on the stack, v4/v0 on the stack, y in XMM5.
 void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
 {
+    CONV_STACK(v4);
     float p1 = (g_bf488 + g_bf40C + y) * spr->size.x;
-    float inv1 = 1.0f / p1;
-    float p6 = spr->size.x * g_bf4CC;
-    float l1c = g_bf478 * spr->size.y;
     float p7 = (g_bf4CC - g_bf3E0) * spr->size.x;
-    float t;
-    p6 = p6 * 0.25f;
     float p2 = (g_bf478 - g_bf4C0) * spr->size.y;
-    float l18 = (l1c + p2) * 0.5f;
-    float l10 = 24.0f;
-    float q2 = g_bf468 - g_bf4C0;
-    float curve = ((g_bf3DC - g_bf4C0) - q2) * v4 + q2;
-    float l3c = v4 * 0.05f + 1.1f;
-    float l2c = v4 * 0.15f + 1.15f;
-    CVec2 c0 = spr->pos;
-    float px = c0.x - spr->size.x * g_bf43C;
-    CVec2 at;
-    at.x = px;
-    at.y = c0.y;
-    curve *= y;
-    curve = curve * spr->size.y;
+    float curve = MixF(g_bf468 - g_bf4C0, g_bf3DC - g_bf4C0, v4);
     float inv7 = 1.0f / p7;
+    float l3c = MixF(1.1f, 1.15f, v4);
+    float l2c = MixF(1.15f, 1.3f, v4);
+    float l10 = 24.0f;
+    curve *= y;
+    curve *= spr->size.y;
+    float l1c = g_bf478 * spr->size.y;
+    float l18 = (l1c + p2) * 0.5f;
+    CVec2 at;
+    at.y = spr->pos.y;
+    at.x = spr->pos.x - spr->size.x * g_bf43C;
+    float p6 = spr->size.x * g_bf4CC;
+    float inv1 = 1.0f / p1;
+    p6 *= 0.25f;
     float x = p1;
     CVec2 corners[10];
     CVec2 uvs[10];
     do {
-        C2DTexture *tex = g_boostFlameTexTable[(int)(l10 * v0) % 41];
-        if (tex != g_2dTexture) {
-            if (g_2dBatchCount > 0) {
-                FlushBatchInline();
-            }
-            if (tex->palette) {
-                D3DDevice_SetPalette(0, tex->palette);
-            }
-            g_2dTexture = g_2dBoundTexture = tex;
-        }
+        Set2DTextureFlushed(g_boostFlameTexTable[(int)(l10 * v0) % 41]);
         float v = 1.0f;
-        px = x;
+        float px = x;
         int n = 0;
         for (int k = 0; k < 5; k++) {
             float s = px * inv1;
@@ -740,15 +741,11 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
                 top = (top - l1c) * s * 8.0f + l1c;
                 bot = (bot - l1c) * s * 8.0f + l1c;
             }
-            corners[n].x = px * l2c;
-            uvs[n].y = 0.015625f;
-            corners[n].y = top;
-            uvs[n].x = v;
+            SetPoint(corners[n], px * l2c, top);
+            SetPoint(uvs[n], v, 0.015625f);
             n++;
-            corners[n].x = px * l3c;
-            corners[n].y = bot;
-            uvs[n].x = v;
-            uvs[n].y = 0.65f;
+            SetPoint(corners[n], px * l3c, bot);
+            SetPoint(uvs[n], v, 0.65f);
             n++;
             if (p6 > px) {
                 if (0.0f >= px) {
@@ -769,16 +766,15 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
             float s = px * inv1;
             float yq = l1c;
             if (s > 0.125f) {
-                t = (s - 0.125f) * 1.14285719f;   // 8/7: game 0x3B1A88 = 0x3F924925 (esc308)
+                float t = s - 0.125f;
+                t *= 1.14285719f;       // 8/7: game 0x3B1A88 = 0x3F924925 (esc308)
                 t *= t;
                 float t4 = t * t;
-                t4 = t4 * t4;
+                t4 *= t4;
                 yq = t4 * (spr->size.y - l1c) + l1c;
             }
-            uvs[n].y = 0.984375f;
-            corners[n].x = px;
-            corners[n].y = yq;
-            uvs[n].x = v_0;
+            SetPoint(corners[n], px, yq);
+            SetPoint(uvs[n], v_0, 0.984375f);
             n += 2;
             if (p6 > px) {
                 if (0.0f >= px) {
@@ -841,7 +837,53 @@ extern float g_bf438;                   // 0x0054F438 burst particle x speed, la
 extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
-// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (NONMATCHING w53c 652 unchanged, no edit kept: the burst loop is 4 particles per iteration in both (ecx = k + 2, `lea edx,[ecx-2]` .. `[ecx+1]`); the game's pointer is esi+0x2CC = &back[1].pos[3] (stores at -0x2C..+0x54), ours esi+0x2A4 = &back[0].pos[1], the first pos store after `time`; 597 of the 717 rows are `moved` with the same multiset, so the whole diff is this loop's schedule; w49d 652 unchanged: the game's burst-loop IV is back[0] + 0x2C (`lea eax,[esi+0x2cc]`, stores at eax-0x2c..+0x44, 4 particles per iteration, ecx = k + 2), ours back[0] + 4 (esi+0x2a4): a second difference besides the x87 `fmul -15.7` / `fstp` placement (game: after the next particle's pos0/pos1 stores and the t spill; ours right after pad1); a walked `p++` pointer instead of `&back[k]` is far worse (1672); w40a 672 -> 652 (stmtsweep.py --run 2 / --run 6, plain statement order): the burst loop stores pos[1] before pos[0] (672 -> 657) and the front-spawn loop pos[2] before pos[3] (657 -> 652); skeleton 634 -> 626. Re-tested with the other fixes in: pad0 LAST as one statement (`pad1; pad2; pad0 = Rand() * -15.7`): skeleton 634 -> 262 but score 939 (ours hoists the independent lea/cvtsi2ss of pad1 above the rng integer update, the game does rng + fild first); pad1 then pad0 then pad2 (same); `float spin = RandFloatInl(m_rng)` first, then pad1, pad2, `pad0 = spin * -15.7`: skeleton 275, score 995, 734 insns (the fild then reads a stack copy [esp+0x2c] instead of [esi+0x550]); no later sweep of the burst run or the front-spawn run gains; the game's order is rng/fild, pad1, pad2, the NEXT particle's pos0/pos1 stores, `fmul -15.7`, t update, `fstp pad0`: a scheduler decision the x87 temp's statement order does not reproduce; w32d 866 -> 672: the shade tail is the game's shape: no `shadeUp` variable, ONE test after the if/else on the filling flag (`if (rising || ref108 > m_51c) {up} else {down}`; the game's else arm jumps straight into the m_51c compare because `rising` is known false there, the then-arm tests the stored byte first), 866 -> 675; `ref108 > m_51c` instead of `!(ref108 <= m_51c)` (the game's comiss operand order, -3); skeleton diff 686 -> 634 of 1440. Burst loop experiment: pad0 as the LAST statement (`p->pad[1]=..; p->pad[2]=..; p->pad[0] = Rand() * -15.7`) drops the mnemonic skeleton diff to 264 (the game's order of the x87 chain: pad1/pad2 and the next particle's pos stores before the fmul -15.7 / fstp) but the score goes UP to 948 (the cvtsi2ss of pad1 is hoisted above the rng state update in ours, the game does the rng/fild first; operands/slots then differ in all 20 particles): `float spin = Rand(); pad1; pad2; pad0 = spin * -15.7` 995 (734 insns); reverted to the draft order. The front-spawn y/x chain: the game converts y to SSE (`fst [esp+0x10]; movss xmm0,[esp+0x10]`) and does `vyRange * y + vy0` in SSE with vyRange/vy0 in XMM3/XMM4 and vxRange on the stack; ours keeps the whole chain in x87 because vyRange/vy0 are spilled (the post-burst XMM numbering, dt=XMM2/zero=XMM5 all through in the game); w11c 973 -> 866: flags[0] = `replay ? 0 : level` (the int, not the byte lb: the game's neg al/sbb/not/and eax,ebx), the fill target compared as `target > s[2]` with the then-arm first (game comiss target,[s2]; jbe else), `if (cond) rising = true` (bool store inside the branch, not `rising = cond`), the front-spawn x as maths.h MaxF(s[2] - 0.05f, 0.0f) (game maxss through stack slots), the front-spawn y taken as `unsigned yBits = m_rng.Int()` BEFORE the x asm block and converted after it (game: rng state update, MaxF asm, then `mov [esp+0x10],ecx; fild`), the end store as `m_flame->pos = CVec2(m_flamePos.x + shake, m_flamePos.y)` (game's two stack temps + int copies); w11c left: the burst loop (651 of the rows are `moved`: the game's x87 `fmul -15.7` / `fstp pad0` sit after the next particle's pos0/pos1 stores and the t spill, ours right after the fade `mulss`; tried: pad0 last (1163), rng into a `spin` local with pad0 last (1290), `p->pad[0] = Rand(); p->pad[0] *= K` (851 but +3 insns, reverted), pad1/pad2 first (1163)), the post-loop XMM numbering (game dt=XMM2 zero=XMM5 all through, ours dt=XMM1 zero=XMM3 after the burst loop, which pushes vyRange/vy0 of the front-spawn loop to stack slots), shake at [esp+0x38] (ours 0x1c, frame 0x28 vs 0x38); esc485 1050 -> 987: PlayBoostGain/Loss stand-ins with this=EAX (harness/render/C_vt_003AB368.callees.cpp, were unresolved), the cue arms as a switch with case 2 first (0x4CC43 movzx; dec; je; dec; jne); esc477 1107 -> 1050: the burst loop IS 2x unrolled in ours too (mov ecx,2); its per-particle stores were in the wrong order: the game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t to [esp+0x10] before vx to [esp+0x14] (t declared first); left there: the walked pointer's bias (game esi+0x2CC with -0x2C..+0x24 offsets, ours esi+0x2A4), the -15.7 fmul scheduled after the fade (game: before the next particle's stores), loop-head padding from the size difference; esc475 1223 -> 1107:`1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
+static __forceinline void SetPair(float *p, float x, float y)
+{
+    p[0] = x;
+    p[1] = y;
+}
+
+static __forceinline void SetByte(unsigned char &d, unsigned char v)
+{
+    d = v;
+}
+
+// The generator step as one sum (hi + ((a << 16) + b), see core/random.h); the front-spawn loop needs this
+// form, the burst loop CRandom::Int's.
+static __forceinline unsigned RandStep(CRandom &r)
+{
+    r.a = (r.a << 16) + (r.a >> 16) + r.b;
+    r.b = r.a + r.b;
+    return r.a;
+}
+
+static __forceinline float RandUnit(CRandom &r)
+{
+    unsigned bits = RandStep(r);
+    float f = (float)bits;
+    return f * kRandScale;
+}
+
+static __forceinline float RandUnitInt(CRandom &r)
+{
+    unsigned bits = r.Int();
+    float f = (float)bits;
+    return f * kRandScale;
+}
+
+// As RandUnitInt, converting the state word after the step.
+static __forceinline float RandUnitA(CRandom &r)
+{
+    r.Int();
+    return (float)(unsigned)r.a * kRandScale;
+}
+
+static __forceinline float LerpRange(float a, float b, float t)
+{
+    return t * (b - a) + a;
+}
+
+// FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z (h10b 652 -> MATCH: the particle position and velocity pairs through an inlined setter (SetPair), the random float in two locals with the spin store after the two pads, LerpF per particle instead of hoisted ranges, m_ref typed as CRaceProgress, the bar state through its own fields, `full` read before the +0x56B store, and `time = -0.5f` written in both cue branches (one store in front of the branch left the cue sum's operands exchanged, 2 rows). Older notes: w53c 652 unchanged, no edit kept: the burst loop is 4 particles per iteration in both (ecx = k + 2, `lea edx,[ecx-2]` .. `[ecx+1]`); the game's pointer is esi+0x2CC = &back[1].pos[3] (stores at -0x2C..+0x54), ours esi+0x2A4 = &back[0].pos[1], the first pos store after `time`; 597 of the 717 rows are `moved` with the same multiset, so the whole diff is this loop's schedule; w49d 652 unchanged: the game's burst-loop IV is back[0] + 0x2C (`lea eax,[esi+0x2cc]`, stores at eax-0x2c..+0x44, 4 particles per iteration, ecx = k + 2), ours back[0] + 4 (esi+0x2a4): a second difference besides the x87 `fmul -15.7` / `fstp` placement (game: after the next particle's pos0/pos1 stores and the t spill; ours right after pad1); a walked `p++` pointer instead of `&back[k]` is far worse (1672); w40a 672 -> 652 (stmtsweep.py --run 2 / --run 6, plain statement order): the burst loop stores pos[1] before pos[0] (672 -> 657) and the front-spawn loop pos[2] before pos[3] (657 -> 652); skeleton 634 -> 626. Re-tested with the other fixes in: pad0 LAST as one statement (`pad1; pad2; pad0 = Rand() * -15.7`): skeleton 634 -> 262 but score 939 (ours hoists the independent lea/cvtsi2ss of pad1 above the rng integer update, the game does rng + fild first); pad1 then pad0 then pad2 (same); `float spin = RandFloatInl(m_rng)` first, then pad1, pad2, `pad0 = spin * -15.7`: skeleton 275, score 995, 734 insns (the fild then reads a stack copy [esp+0x2c] instead of [esi+0x550]); no later sweep of the burst run or the front-spawn run gains; the game's order is rng/fild, pad1, pad2, the NEXT particle's pos0/pos1 stores, `fmul -15.7`, t update, `fstp pad0`: a scheduler decision the x87 temp's statement order does not reproduce; w32d 866 -> 672: the shade tail is the game's shape: no `shadeUp` variable, ONE test after the if/else on the filling flag (`if (rising || ref108 > m_51c) {up} else {down}`; the game's else arm jumps straight into the m_51c compare because `rising` is known false there, the then-arm tests the stored byte first), 866 -> 675; `ref108 > m_51c` instead of `!(ref108 <= m_51c)` (the game's comiss operand order, -3); skeleton diff 686 -> 634 of 1440. Burst loop experiment: pad0 as the LAST statement (`p->pad[1]=..; p->pad[2]=..; p->pad[0] = Rand() * -15.7`) drops the mnemonic skeleton diff to 264 (the game's order of the x87 chain: pad1/pad2 and the next particle's pos stores before the fmul -15.7 / fstp) but the score goes UP to 948 (the cvtsi2ss of pad1 is hoisted above the rng state update in ours, the game does the rng/fild first; operands/slots then differ in all 20 particles): `float spin = Rand(); pad1; pad2; pad0 = spin * -15.7` 995 (734 insns); reverted to the draft order. The front-spawn y/x chain: the game converts y to SSE (`fst [esp+0x10]; movss xmm0,[esp+0x10]`) and does `vyRange * y + vy0` in SSE with vyRange/vy0 in XMM3/XMM4 and vxRange on the stack; ours keeps the whole chain in x87 because vyRange/vy0 are spilled (the post-burst XMM numbering, dt=XMM2/zero=XMM5 all through in the game); w11c 973 -> 866: flags[0] = `replay ? 0 : level` (the int, not the byte lb: the game's neg al/sbb/not/and eax,ebx), the fill target compared as `target > s[2]` with the then-arm first (game comiss target,[s2]; jbe else), `if (cond) rising = true` (bool store inside the branch, not `rising = cond`), the front-spawn x as maths.h MaxF(s[2] - 0.05f, 0.0f) (game maxss through stack slots), the front-spawn y taken as `unsigned yBits = m_rng.Int()` BEFORE the x asm block and converted after it (game: rng state update, MaxF asm, then `mov [esp+0x10],ecx; fild`), the end store as `m_flame->pos = CVec2(m_flamePos.x + shake, m_flamePos.y)` (game's two stack temps + int copies); w11c left: the burst loop (651 of the rows are `moved`: the game's x87 `fmul -15.7` / `fstp pad0` sit after the next particle's pos0/pos1 stores and the t spill, ours right after the fade `mulss`; tried: pad0 last (1163), rng into a `spin` local with pad0 last (1290), `p->pad[0] = Rand(); p->pad[0] *= K` (851 but +3 insns, reverted), pad1/pad2 first (1163)), the post-loop XMM numbering (game dt=XMM2 zero=XMM5 all through, ours dt=XMM1 zero=XMM3 after the burst loop, which pushes vyRange/vy0 of the front-spawn loop to stack slots), shake at [esp+0x38] (ours 0x1c, frame 0x28 vs 0x38); esc485 1050 -> 987: PlayBoostGain/Loss stand-ins with this=EAX (harness/render/C_vt_003AB368.callees.cpp, were unresolved), the cue arms as a switch with case 2 first (0x4CC43 movzx; dec; je; dec; jne); esc477 1107 -> 1050: the burst loop IS 2x unrolled in ours too (mov ecx,2); its per-particle stores were in the wrong order: the game stores time first, then pos[0..3] (0x4C536..0x4C54A), and spills t to [esp+0x10] before vx to [esp+0x14] (t declared first); left there: the walked pointer's bias (game esi+0x2CC with -0x2C..+0x24 offsets, ours esi+0x2A4), the -15.7 fmul scheduled after the fade (game: before the next particle's stores), loop-head padding from the size difference; esc475 1223 -> 1107:`1/maxBoost` computed at the top (game divss at entry) and `rising` initialised there (mov byte [esp+0xf],0 before the first branch), m_ref re-read at each use (game reloads +0x68C 5 times), the slide position as a CVec2 copy (integer moves), the seen level loaded once into `prev` (one cmp feeds both the != and the signed < branch); left: the 20-particle burst loop is 2x unrolled and software-pipelined in the game (ecx counter from 2, t/vx spilled to [esp+0x10]/[esp+0x14]), ours keeps one iteration; MVP draft from the disassembly (mvploop35, completed
 // mvploop47; hk5_11: SinCosVec result read as a CVec4 copy `.v` right after the call, retslot agrees, 2190 -> 2187;
 // tried: hoisted `50 - u*125` before the call (2190, no change), CRandom pointer for the first Int (neutral);
 // suspect: ours is 340 insns vs the game's 719: the 20-particle burst loop and the front-particle loop are unrolled
@@ -850,140 +892,141 @@ extern float g_bf480;                   // 0x0054F480 spawned particle x speed, 
 // glow levels, the front particle spawns while the bar fills (16 per second), and the flame sprite's slide)
 void CB3HUDBoostBar::Animate(float dt)
 {
-    float *s = m_flames.m_500;
-    unsigned char *flags = (unsigned char *)m_flames.m_518;
-    float invMax = 1.0f / *(const float *)((const char *)m_ref + 0x100);
-    float shake = 0.0f;
+    unsigned char *flags = m_flames.m_518;
+    float invMax = 1.0f / m_ref->boostBar.m_size;
+    CVec2 shake(0.0f, 0.0f);
     bool rising = false;
-    s[0] = dt + s[0];
-    flags[1] = (unsigned char)m_rng.Int();
-    unsigned level = *(const int *)((const char *)m_ref +0xFC) + 1;
-    unsigned char lb = (unsigned char)level;
-    unsigned char *seen = (unsigned char *)&m_56B;
-    if (!*seen)
-        *seen = lb;
+    float &clock = m_flames.m_500[0];
+    clock = dt + clock;
+    SetByte(m_flames.m_518[1], (unsigned char)m_rng.Int());
+    int level = m_ref->boostBar.m_30 + 1;
+    if (m_56B == 0)
+        m_56B = (unsigned char)level;
     if (m_slideTime >= 0.0f) {
-        CVec2 pos = m_slidePos;
-        float t = dt + m_slideTime;
+        float t = dt;
+        t += m_slideTime;
         m_slideTime = t;
+        CVec2 pos = m_slidePos;
         if (t < 1.0f)
             pos.y = (pos.y + 150.0f) - t * 150.0f;
         m_partnerRoot->pos = pos;
     }
-    int prev = *seen;
-    float len = (float)(int)level * 0.25f;
-    s[1] = len;
-    if ((int)level != prev) {
-        s[5] = -0.5f;
-        if ((int)level < prev) {
+    int prev = m_56B;
+    float len = (float)level * 0.25f;
+    m_flames.m_500[1] = len;
+    if (level != prev) {
+        if (level < prev) {
+            m_flames.m_500[5] = -0.5f;
+            flags[2] = 1;
             float t = 0.5f;
             float vx = g_bf3EC;
             float vxStep = (g_bf438 - g_bf3EC) * 0.05f;
             float vy = (g_bf440 - g_bf420) * 0.5f + g_bf420;
-            flags[2] = 1;
             for (int k = 0; k < 20; k++) {
                 CBoostFlameParticle *p = &m_flames.back[k];
                 p->time = t;
-                p->pos[1] = 0.5f;
-                p->pos[0] = len;
-                p->pos[2] = vx;
-                p->pos[3] = vy;
-                p->_pad14[0] = RandFloatInl(m_rng) * -15.707964f;
+                SetPair(p->pos, len, 0.5f);
+                SetPair(p->pos + 2, vx, vy);
+                float spin = RandUnitInt(m_rng);
+                spin *= -15.707964f;
                 p->_pad14[1] = 1.0f - (float)k * 0.025f;
                 p->_pad14[2] = 1.0f;
+                p->_pad14[0] = spin;
                 t += 0.0495f;
                 vx += vxStep;
             }
         } else {
+            m_flames.m_500[5] = -0.5f;
             flags[2] = 2;
         }
     }
-    *seen = lb;
-    if (m_full || 1.0f < m_slideTime) {
-        float prev = s[5];
-        float t = dt + prev;
-        s[5] = t;
-        switch (flags[2]) {             // esc485: a switch (movzx; dec; je case 1; dec; jne, 0x4CC43), case 2 laid out first
+    bool full = m_full;
+    m_56B = (unsigned char)level;
+    if (full || 1.0f < m_slideTime) {
+        int mode = flags[2];
+        float prev = m_flames.m_500[5];
+        m_flames.m_500[5] = dt + m_flames.m_500[5];
+        float t = m_flames.m_500[5];
+        switch (mode) {                 // esc485: a switch (movzx; dec; je case 1; dec; jne, 0x4CC43), case 2 laid out first
         case 2:
-            if (0.3f < t) {
+            if (t > 0.3f) {
                 if (prev <= 0.3f)
                     g_sfx.PlayBoostGain();
-                if (s[5] < 0.70000005f) {
-                    float u = s[5] - 0.3f;
+                if (m_flames.m_500[5] < 0.70000005f) {
+                    float u = m_flames.m_500[5] - 0.3f;
                     CVec4 sc;
-                    sc.v = SinCosVec(u * 62.831856f).v;
-                    shake = (50.0f - u * 125.0f) * sc.x;
+                    sc = SinCosVec(u * 62.831856f);
+                    shake.x = (50.0f - u * 125.0f) * sc.x;
                 }
             }
             break;
         case 1:
-            if (prev <= 0.0f && 0.0f < t)
+            if (prev <= 0.0f && m_flames.m_500[5] > 0.0f)
                 g_sfx.PlayBoostLoss();
             break;
         }
     }
     flags[0] = g_game.IsShowingReplay() ? 0 : level;
-    if (*(const float *)((const char *)m_ref +0x110) <= *(const float *)((const char *)m_ref +0x104) || *(const char *)((const char *)m_ref +0x11E)) {
-        float target = *(const float *)((const char *)m_ref +0x104) * invMax * s[1];
-        if (target > s[2]) {
-            if (flags[2] != 2 || 1.2f < s[5]) {
-                if (0.025f < target - s[2])
+    const CRaceProgress *prog = m_ref;
+    if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
+        float target = m_flames.m_500[1] * (prog->boostBar.m_fill * invMax);
+        if (target > m_flames.m_500[2]) {
+            if (flags[2] != 2 || 1.2f < m_flames.m_500[5]) {
+                if (target - m_flames.m_500[2] > 0.025f)
                     rising = true;
-                float v = g_bf4A0 * dt + s[2];
-                s[2] = v;
-                if (target < v)
-                    s[2] = target;
+                m_flames.m_500[2] = g_bf4A0 * dt + m_flames.m_500[2];
+                if (m_flames.m_500[2] > target)
+                    m_flames.m_500[2] = target;
             }
         } else {
-            s[2] = target;
+            m_flames.m_500[2] = target;
         }
     } else {
-        s[2] = 0.0f;
+        m_flames.m_500[2] = 0.0f;
     }
-    if (*(const char *)((const char *)m_ref +0x11E) || rising) {
-        s[4] = dt * 5.0f + s[4];
-        if (1.0f < s[4])
-            s[4] = 1.0f;
+    if (prog->boostBar.m_boosting || rising) {
+        m_flames.m_500[4] = dt * 5.0f + m_flames.m_500[4];
+        if (1.0f < m_flames.m_500[4])
+            m_flames.m_500[4] = 1.0f;
         m_flames.m_time = dt * 16.0f + m_flames.m_time;
         if (1.0f <= m_flames.m_time) {
-            float vxRange = g_bf3F4 - g_bf480;
-            float vyRange = g_bf440 - g_bf420;
-            float vy0 = g_bf420;
             do {
                 CBoostFlameParticle *p = &m_flames.front[m_flames.m_528];
-                p->time = s[0];
-                unsigned yBits = m_rng.Int();
-                p->pos[0] = MaxF(s[2] - 0.05f, 0.0f);
-                float y = (float)yBits * kRandScale * 0.5f;
-                p->pos[1] = y;
-                float r = RandFloatInl(m_rng);
-                p->pos[2] = r * vxRange + g_bf480;
-                p->pos[3] = vyRange * y + vy0;
+                p->time = m_flames.m_500[0];
+                unsigned yBits = RandStep(m_rng);
+                p->pos[0] = MaxF(m_flames.m_500[2] - 0.05f, 0.0f);
+                p->pos[1] = (float)yBits * kRandScale * 0.5f;
+                float y = p->pos[1];
+                unsigned xBits = RandStep(m_rng);
+                float r = (float)xBits * kRandScale;
+                p->pos[2] = LerpRange(g_bf480, g_bf3F4, r);
+                p->pos[3] = LerpF(g_bf420, g_bf440, y);
+                float spin = RandUnit(m_rng);
                 p->_pad14[1] = 1.0f;
                 p->_pad14[2] = 1.0f;
-                p->_pad14[0] = RandFloatInl(m_rng) * -31.415928f;
+                p->_pad14[0] = spin * -31.415928f;
                 if (++m_flames.m_528 == 20)
                     m_flames.m_528 = 0;
-                m_flames.m_time = m_flames.m_time - 1.0f;
+                m_flames.m_time -= 1.0f;
             } while (1.0f <= m_flames.m_time);
         }
     } else {
         m_flame->pos = m_flamePos;
-        s[4] = s[4] - dt * 2.0f;
-        if (s[4] < 0.0f)
-            s[4] = 0.0f;
+        m_flames.m_500[4] = m_flames.m_500[4] - dt * 2.0f;
+        if (m_flames.m_500[4] < 0.0f)
+            m_flames.m_500[4] = 0.0f;
     }
-    if (rising || *(const float *)((const char *)m_ref +0x108) > m_flames.m_51c) {
-        s[3] = dt * 3.0f + s[3];
-        if (1.0f < s[3])
-            s[3] = 1.0f;
+    if (rising || m_ref->boostBar.m_earned > m_flames.m_51c) {
+        m_flames.m_500[3] = dt * 3.0f + m_flames.m_500[3];
+        if (1.0f < m_flames.m_500[3])
+            m_flames.m_500[3] = 1.0f;
     } else {
-        s[3] = s[3] - dt * 0.75f;
-        if (s[3] < 0.0f)
-            s[3] = 0.0f;
+        m_flames.m_500[3] = m_flames.m_500[3] - dt * 0.75f;
+        if (m_flames.m_500[3] < 0.0f)
+            m_flames.m_500[3] = 0.0f;
     }
-    m_flames.m_51c = *(const float *)((const char *)m_ref +0x108);
-    m_flame->pos = CVec2(m_flamePos.x + shake, m_flamePos.y);
+    m_flames.m_51c = m_ref->boostBar.m_earned;
+    m_flame->pos = m_flamePos + CVec2(shake.x, 0.0f);
 }
 
 extern float g_bf47C;                  // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
@@ -1070,110 +1113,101 @@ static __forceinline CVec4 SinCosVec2Inl(float a, float b)
 
 extern const float g_k3A69C4;  // 0x003A69C4
 extern const float g_k384A80;  // 0x00384A80
-// FUNCTION: 0x00048c00 (NONMATCHING w48c 901 -> 893 (`float run = 0.0f;` declared first, before tint: the push ebx/esi/edi now sit mid-prologue as the game's); conv line: DIFF(xmm) x is XMM2 in the game, XMM5 here (the harness verdict is `conventions differ`): the game's x web is XMM2 because nothing else uses XMM2 between entry and its first read at +0x7f (`movaps xmm6,xmm2` after the small-bar block; w4 lives in XMM0 AFTER the clear vector is stored, h3 in XMM4 first, run = xorps XMM3 stored to [esp+0x20], w40 [esp+0x24], h3 [esp+0x30], cell [esp+0x34]); ours puts w4 = size.x*0.25 in XMM2 at +0x23 so x lands in XMM5; tried w48c (reverted): x6 after the small block (x then goes to the stack, 890, DIFF(xmm+stack): a register parameter needs a use before the first branch), h3 before tint/clear (909); next: get w4 out of XMM2 (declare it after `clear`'s store: the game's order is row copy, tint mulps, h3, clear store, w4), the zero `run` as xorps not a [.rdata] load; older: w38 914 -> 901 (509 game insns vs 461 ours, mnemonic skeleton diff 269 -> 264): the uv rectangle follows the game's store pattern: `t` is a CVec2 walk (t += 6), t[0].x/.y, t[1].y, then uv += step, t[1].x, t[2].x/.y, `t[3] = t[2]` and `t[5] = t[0]` as CVec2 struct copies (the game's two int-copy pairs; scalar float stores everywhere else: a CVec2(x, y) constructor for every vertex gave 898 but 473 insns and skeleton 316: the game's t[0..2] are movss stores); tried w38 (all worse, reverted): `CVec2 *q = pts + i * 6` / `uvs + i * 12` inside the body (953), extra read pointers r1/r3/r9 for the game's *local_2d4 / *local_2d8 / *local_27c re-reads (973), h3 before tint (909); left: the game keeps five spilled pointer IVs (pts+1, pts+3, pts+9, uvs+1, uvs+4 stepping by 12 floats) plus the byte index edi, frame 0x2e4 vs 0x2a4 (48 insns), nothing in plain source produced them; earlier: w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
+// FUNCTION: 0x00048c00 (NONMATCHING h10b 893 -> 566: named du / dv / jit / org vectors with CVec2 operators instead of scalar temporaries, the uvs through SetPoint, CVec2 pts[18] / uvs[18], the random floats through inlined helpers (RandUnitA / RandUnitInt), a counted loop. Left: the game walks several pointers (&pts[0].y, &pts[1].y, &pts[4].y, &uvs[0].y, &uvs[2].x) plus a byte index, ours one index: i * 6 + k, 2-D arrays, n += 6, n += 3, float arrays and a walked q++ do not give them; x arrives in XMM5, game XMM2 (the first of the two rows left in 0x4AE40). Older: w48c 901 -> 893 (`float run = 0.0f;` declared first, before tint: the push ebx/esi/edi now sit mid-prologue as the game's); conv line: DIFF(xmm) x is XMM2 in the game, XMM5 here (the harness verdict is `conventions differ`): the game's x web is XMM2 because nothing else uses XMM2 between entry and its first read at +0x7f (`movaps xmm6,xmm2` after the small-bar block; w4 lives in XMM0 AFTER the clear vector is stored, h3 in XMM4 first, run = xorps XMM3 stored to [esp+0x20], w40 [esp+0x24], h3 [esp+0x30], cell [esp+0x34]); ours puts w4 = size.x*0.25 in XMM2 at +0x23 so x lands in XMM5; tried w48c (reverted): x6 after the small block (x then goes to the stack, 890, DIFF(xmm+stack): a register parameter needs a use before the first branch), h3 before tint/clear (909); next: get w4 out of XMM2 (declare it after `clear`'s store: the game's order is row copy, tint mulps, h3, clear store, w4), the zero `run` as xorps not a [.rdata] load; older: w38 914 -> 901 (509 game insns vs 461 ours, mnemonic skeleton diff 269 -> 264): the uv rectangle follows the game's store pattern: `t` is a CVec2 walk (t += 6), t[0].x/.y, t[1].y, then uv += step, t[1].x, t[2].x/.y, `t[3] = t[2]` and `t[5] = t[0]` as CVec2 struct copies (the game's two int-copy pairs; scalar float stores everywhere else: a CVec2(x, y) constructor for every vertex gave 898 but 473 insns and skeleton 316: the game's t[0..2] are movss stores); tried w38 (all worse, reverted): `CVec2 *q = pts + i * 6` / `uvs + i * 12` inside the body (953), extra read pointers r1/r3/r9 for the game's *local_2d4 / *local_2d8 / *local_27c re-reads (973), h3 before tint (909); left: the game keeps five spilled pointer IVs (pts+1, pts+3, pts+9, uvs+1, uvs+4 stepping by 12 floats) plus the byte index edi, frame 0x2e4 vs 0x2a4 (48 insns), nothing in plain source produced them; earlier: w18c 957 -> 914: the quad loop walks `q`/`t` pointers (`q += 6, t += 12` in the for-increment; the game's loop is pointer-stepped with a down-counted trip count: 953 -> 914; indexed `pts + i * 12`: 953) and the second corner is `(half2 + jit2) + CVec2(ox, oy)` (the game adds the jitter to the half-extent first, then the origin: 957 -> 953); tried: separate read pointers for the q[k].y re-reads (the game's `*local_2d4 = &pts[1]` pointers: 985, worse), x * 6.0f at its use (897 but x then arrives on the stack, which costs 0x4AE40 its call shape: kept x6 first; x6 as first/after clear/after w40 all give XMM4-5, the game's XMM2); left: the game spills five pointer IVs and keeps the frame at 0x2e4 (ours 0x2a4), the SSE schedule of the jitter maths; esc386: x is used in the first statement (x6) so LTCG passes it in XMM2 as the game's convention says (0x4AE40's call site 106 -> 71; this body 956 -> 971). Older note: structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
 // The flame strip's ragged trailing edge: `count` (10, small bar 5) fading rows of three jittered
 // quads (6 triangles) each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a
 // fixed seed, so the pattern is the same every frame; only `level` (0..2) scales it. level, small and
 // spr are on the stack, x (the strip's scroll) arrives in XMM2.
 void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
 {
+    CRandom rng;
+    rng.b = 0x2B9D6F8;
+    int count = 10;
+    CVec4 clear;
     float run = 0.0f;
     CVec4 tint = g_boostFlameTint * spr->colour;
-    CVec4 clear(_mm_setzero_ps());
-    float h3 = spr->size.y * 0.33333334f;
+    clear.v = _mm_setzero_ps();
     float w4 = spr->size.x * 0.25f;
     float w40 = w4 * g_k3A69C4;
-    float x6 = x * 6.0f;
-    float cell = g_k384A80;
     float step = 0.02f;
-    int count = 10;
-    CRandom rng;
+    float h3 = spr->size.y * 0.33333334f;
     rng.a = -0x2B9D6F9;
-    rng.b = 0x2B9D6F8;
+    float cell = g_k384A80;
     if (small) {
-        cell = 0.3f;
         w4 *= 0.5f;
         count = 5;
+        cell = 0.3f;
         step = 0.04f;
     }
-    CVec2 origin(x * spr->size.x + spr->pos.x + w4, spr->pos.y);
-    float slideY = g_bfEdge408 * 0.5f * spr->size.y;
-    float v =(float)count * cell + x6;
-    float pts[36];
-    float uvs[36];
-    if (count > 0) {
-        int n = count;
-        do {
-            float vPrev = v - cell;
-            if (level <= 2.0f) {
-                if (level < 0.0f)
-                    level = 0.0f;
-                float sxL = spr->size.x * level;
-                float syL = spr->size.y * level;
-                float range = g_bfEdge410 * 2.0f;
-                float a = level * 0.5f + 1.0f;
-                float b = a * h3;
-                float c = a * w40;
-                float ox = run - w40 * 0.5f;
-                float oy = slideY * level * level + h3 * 0.5f;
-                float uv = 0.130859375f;
-                CVec2 *q = (CVec2 *)pts;
-                CVec2 *t = (CVec2 *)uvs;
-                for (int i = 0; i < 3; i++, q += 6, t += 6) {
-                    float ra = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
-                    float rb = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
-                    CVec4 sc = SinCosVec2Inl(ra, rb);
-                    rng.Int();
-                    float f4 = (float)(unsigned)rng.Int() * kRandScale;
-                    float s27 = sc.x * h3;
-                    float s29 = 0.0f - sc.x * w40;
-                    float s17 = sc.y * w40;
-                    float s31 = sc.y * h3;
-                    CVec2 jit(sxL * ((g_bfEdge4B0 - g_bfEdge414) * f4 + g_bfEdge414),
-                              syL * ((g_bfEdge41C - g_bfEdge494) * f4 + g_bfEdge494));
-                    CVec2 at = jit + CVec2(ox, oy);
-                    CVec2 half = CVec2(s29 + s17, s31 + s27) * 0.5f;
-                    q[0] = at - half;
-                    q[1] = CVec2(s17 + q[0].x, q[0].y + s27);
-                    q[2] = CVec2(q[1].x + s29, s31 + q[1].y);
-                    rng.Int();
-                    float f6 = (float)(unsigned)rng.Int() * kRandScale;
-                    float t31 = sc.z * b;
-                    float t27 = sc.w * b;
-                    float t29 = sc.w * c;
-                    float t17 = 0.0f - sc.z * c;
-                    CVec2 jit2(sxL * ((g_bfEdge4B0 - g_bfEdge414) * f6 + g_bfEdge414),
-                               syL * ((g_bfEdge41C - g_bfEdge494) * f6 + g_bfEdge494));
-                    CVec2 half2 = CVec2(t17 + t29, t27 + t31) * 0.5f;
-                    q[3] = (half2 + jit2) + CVec2(ox, oy);
-                    q[4] = CVec2(q[3].x - t29, q[3].y - t31);
-                    q[5] = CVec2(q[4].x - t17, q[4].y - t27);
-                    t[0].x = vPrev;
-                    t[0].y = uv;
-                    t[1].y = uv;
-                    uv = uv + 0.037760418f;
-                    t[1].x = v;
-                    t[2].x = v;
-                    t[2].y = uv;
-                    t[3] = t[2];
-                    t[4].x = vPrev;
-                    t[4].y = uv;
-                    t[5] = t[0];
-                    oy = oy + h3;
-                }
-                float fade = level * 2.0f;
-                CVec4 col;
-                if (fade < 1.0f)
-                    col = Lerp(tint, clear, fade);
-                else
-                    col = clear;
-                col.w = tint.w * (1.0f - level * level * 0.25f);
-                Draw2DTriangles(6, &col, &origin, (const CVec2 *)pts, (const CVec2 *)uvs);
+    CVec2 origin;
+    origin.x = x * spr->size.x + spr->pos.x + w4;
+    origin.y = spr->pos.y;
+    float slideY = (g_bfEdge408 * 0.5f) * spr->size.y;
+    float v = x * 6.0f;
+    v += (float)count * cell;
+    CVec2 pts[18];
+    CVec2 uvs[18];
+    for (int n = 0; n < count; n++) {
+        float vPrev = v - cell;
+        if (level <= 2.0f) {
+            if (level < 0.0f)
+                level = 0.0f;
+            CVec2 sizeL = spr->size * level;
+            float range = g_bfEdge410 * 2.0f;
+            CVec2 org(run - w40 * 0.5f, slideY * level * level + h3 * 0.5f);
+            float a = level * 0.5f + 1.0f;
+            float c = a * w40;
+            float uv = 0.130859375f;
+            float b = a * h3;
+            CVec2 *q = pts;
+            CVec2 *t = uvs;
+            // three rows of two triangles, each triangle turned and shifted at random
+            for (int i = 0; i < 3; i++, q += 6, t += 6) {
+                float ra = (RandUnitA(rng) - 0.5f) * range;
+                float rb = (RandUnitInt(rng) - 0.5f) * range * level;
+                ra *= level;
+                CVec4 sc = SinCosVec2Inl(ra, rb);
+                rng.Int();
+                float f4 = (float)(unsigned)rng.Int() * kRandScale;
+                CVec2 jit = sizeL * CVec2((g_bfEdge4B0 - g_bfEdge414) * f4 + g_bfEdge414,
+                                          (g_bfEdge41C - g_bfEdge494) * f4 + g_bfEdge494);
+                CVec2 at = jit + org;
+                CVec2 du(sc.y * w40, sc.x * h3);
+                CVec2 dv(-(sc.x * w40), sc.y * h3);
+                q[0] = at - (dv + du) * 0.5f;
+                q[1] = q[0] + du;
+                q[2] = dv + q[1];
+                rng.Int();
+                float f6 = RandUnitA(rng);
+                CVec2 jit2 = sizeL * CVec2((g_bfEdge4B0 - g_bfEdge414) * f6 + g_bfEdge414,
+                                           (g_bfEdge41C - g_bfEdge494) * f6 + g_bfEdge494);
+                at = jit2 + org;
+                CVec2 du2(sc.w * c, sc.z * b);
+                CVec2 dv2(-(sc.z * c), sc.w * b);
+                q[3] = (dv2 + du2) * 0.5f + at;
+                q[4] = q[3] - du2;
+                q[5] = q[4] - dv2;
+                SetPoint(t[0], vPrev, uv);
+                SetPoint(t[1], v, uv);
+                uv += 0.037760418f;
+                SetPoint(t[2], v, uv);
+                t[3] = t[2];
+                SetPoint(t[4], vPrev, uv);
+                t[5] = t[0];
+                org.y += h3;
             }
-            level = level - step;
-            run = run - w40;
-            v = vPrev;
-        } while (--n != 0);
+            float fade = level * 2.0f;
+            CVec4 col;
+            if (1.0f > fade)
+                col = Lerp(tint, clear, fade);
+            else
+                col = clear;
+            col.w = tint.w * (1.0f - level * level * 0.25f);
+            Draw2DTriangles(6, &col, &origin, pts, uvs);
+        }
+        v = vPrev;
+        level = level - step;
+        run = run - w40;
     }
 }
 
@@ -1254,7 +1288,7 @@ static __forceinline void DrawFlameStrip(const CHudSprite *spr, CVec4 &col, cons
 }
 
 // mvploop47 drafts: the flame particles and the pop-up messages (p564: BoostFlameDrawA is harness-visible)
-// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING w59c 492 -> 447: the uvs are the local of the inlined helper DrawFlameStrip (a helper-local aggregate ranks above the caller's: the game's uvs sit above pts); a helper for pts or for both: 491 / 555, w49d 557 -> 492: `CVec2 uvs[4]` (and pts) declared at function scope, not in the loop block (-> 492: the game then keeps peak/life/baseC.y/deltaC.y/size.x in XMM5/6/7/4/3 across the loop and reloads five registers after Draw2DTexturedStrip, as ours now does; insns 312 -> 323 of 319); `oldest` after sA (-2); left: the game's frame is 0x1a4 (uvs above pts at +0x170, ours uvs low at +0x58: block/function scope and the declaration order of uvs/pts/col/sc do not move it), the prologue loads only K2 (1/28) and 1.0 early with K1 (1/360) loaded later into the freed XMM0 (ours hoists both K1 and K2: life/peak/p14 end in XMM5/4/3 instead of 6/5/7, two loads of params[14]); tried: the eight scalars in the game's computation order (sA.y first; 518, the register keeping is lost), uvs as `uvs[i] = CVec2(a, b)` (529), col at function scope (same); w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
+// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING h10b 447 -> 413: set-up order found by a climb, pts in the particle's block, the gravity term added to pos.y before the scaling. Left: the game sets up size, life, peak, inv1, inv2 first, and its frame is 0x1a4: an inlined quad helper that owns pts, uvs, sin / cos and the rotated vector gives that frame and the top slots but scored no better. Older: w59c 492 -> 447: the uvs are the local of the inlined helper DrawFlameStrip (a helper-local aggregate ranks above the caller's: the game's uvs sit above pts); a helper for pts or for both: 491 / 555, w49d 557 -> 492: `CVec2 uvs[4]` (and pts) declared at function scope, not in the loop block (-> 492: the game then keeps peak/life/baseC.y/deltaC.y/size.x in XMM5/6/7/4/3 across the loop and reloads five registers after Draw2DTexturedStrip, as ours now does; insns 312 -> 323 of 319); `oldest` after sA (-2); left: the game's frame is 0x1a4 (uvs above pts at +0x170, ours uvs low at +0x58: block/function scope and the declaration order of uvs/pts/col/sc do not move it), the prologue loads only K2 (1/28) and 1.0 early with K1 (1/360) loaded later into the freed XMM0 (ours hoists both K1 and K2: life/peak/p14 end in XMM5/4/3 instead of 6/5/7, two loads of params[14]); tried: the eight scalars in the game's computation order (sA.y first; 518, the register keeping is lost), uvs as `uvs[i] = CVec2(a, b)` (529), col at function scope (same); w18c 557: no change (checked the draft against Ghidra and the listing: structure, constants and the call agree; 312 vs 319 insns; the game keeps peak/oldest in XMM5/XMM6/XMM7 across the loop and reloads them after the Draw2DTexturedStrip call, ours spills peak to a slot and compares from memory; remaining rows are slot/regalloc/scheduling: 81 stack-slot, 78 operand, 45 moved); MVP draft (p564: harness-visible) from the disassembly (mvploop47); esc380: LerpDirect for both colour Lerps (the game's first reads `a` = params from [ebp+8]) 588 -> 583)
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
@@ -1263,21 +1297,20 @@ static __forceinline void DrawFlameStrip(const CHudSprite *spr, CVec4 &col, cons
 // alpha +0x1C. cdecl.
 void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
 {
-    CVec2 pts[4];
-    CVec2 size = spr->size;
+    CVec2 sC(params[16] * 0.0027777778f, params[16] * 0.035714287f);
     float life = params[12];
     float peak = params[13] * life;
     float inv1 = 1.0f / peak;
-    float inv2 = 1.0f / (life - peak);
+    float oldest = now - life;
+    CVec2 size = spr->size;
     float grav = params[17] * 0.5f;
     CVec2 sA(params[14] * 0.0027777778f, params[14] * 0.035714287f);
-    float oldest = now - life;
     CVec2 dA((params[15] - params[14]) * 0.0027777778f, (params[15] - params[14]) * 0.035714287f);
-    CVec2 sC(params[16] * 0.0027777778f, params[16] * 0.035714287f);
-    CVec2 dC((params[15] - params[16]) * 0.0027777778f, (params[15] - params[16]) * 0.035714287f);
     CVec2 baseA(spr->size.x * sA.x, spr->size.y * sA.y);
-    CVec2 deltaA(spr->size.x * dA.x, spr->size.y * dA.y);
+    CVec2 dC((params[15] - params[16]) * 0.0027777778f, (params[15] - params[16]) * 0.035714287f);
+    float inv2 = 1.0f / (life - peak);
     CVec2 baseC(spr->size.x * sC.x, spr->size.y * sC.y);
+    CVec2 deltaA(spr->size.x * dA.x, spr->size.y * dA.y);
     CVec2 deltaC(spr->size.x * dC.x, spr->size.y * dC.y);
     if (small)
         size.x = size.x * 0.5f;
@@ -1287,7 +1320,8 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
         if (q.time > oldest && now > q.time) {
             float age = now - q.time;
             CVec2 pos = *(const CVec2 *)&q.pos[0] + *(const CVec2 *)&q.pos[2] * age;
-            CVec2 centre(pos.x * size.x, size.y * (pos.y + age * age * grav));
+            pos.y += age * age * grav;
+            CVec2 centre(pos.x * size.x, size.y * pos.y);
             float ang = q._pad14[0] * age;
             CVec2 half;
             CVec4 col;
@@ -1297,14 +1331,16 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
                 col = LerpDirect(*(const CVec4 *)&params[0], *(const CVec4 *)&params[4], u);
             } else {
                 float v = (life - age) * inv2;
-                half = deltaC * v + baseC;
+                half = baseC + deltaC * v;
                 col = LerpDirect(*(const CVec4 *)&params[8], *(const CVec4 *)&params[4], v);
             }
             col.w = q._pad14[2] * col.w;
+            float scale = q._pad14[1];
+            CVec2 pts[4];
             CVec4 sc;
             sc.x = Sin(ang);
             sc.y = Cos(ang);
-            CVec4 r = sc * q._pad14[1];
+            CVec4 r = sc * scale;
             CVec2 b(half.x * (0.0f - r.x), half.y * r.y);
             CVec2 a(half.x * r.y, half.y * r.x);
             pts[0] = centre + a;
@@ -1360,7 +1396,12 @@ int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
     }
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING w49d 601 -> 586: `CVec2 zero` declared first, before scale (the game's `xorps xmm0` sits ahead of the scale products and its off/sprd constants load into XMM2/XMM3 first); black declared with it (639, worse), `CVec2(0,0) - sprd` for o3 (neutral); left: the frame (0x134 agrees) but the slots: slotrefs shows the game's per-glyph Lerp result temps at +0x70/+0x80 while ours share the shadow/black slots at +0x40/+0x50 (zero at +0x68 game, +0xb0 ours, msg +0x34 vs +0x64), i.e. in the game shadow/black stay live across the glyph loop; the first pip-block constants (g_bf454/g_bf3BC) load order and the star's int copies; w37b 767 -> 601 (landed by the coordinator; re-measured w38: 601, not touched); w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
+static __forceinline CVec2 Negate(const CVec2 &a)
+{
+    return CVec2(0.0f - a.x, 0.0f - a.y);
+}
+
+// FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING h10b 680 -> 445: the shadow / black pair and the cHi / cLo pair in two disjoint blocks (they share the slots +0x40 / +0x50), zero / off / sprd in the block around both, the glyph's points and the pip uvs through SetPoint, the pip position as a CVec2; the shadow, black and glyph parts agree but for a few slots. Left: the pip block's set-up (the game builds the position straight in its slot +0x20 and computes half height * scale.y twice; ours goes through a temporary) and the registers after it. Older: w49d 601 -> 586: `CVec2 zero` declared first, before scale (the game's `xorps xmm0` sits ahead of the scale products and its off/sprd constants load into XMM2/XMM3 first); black declared with it (639, worse), `CVec2(0,0) - sprd` for o3 (neutral); left: the frame (0x134 agrees) but the slots: slotrefs shows the game's per-glyph Lerp result temps at +0x70/+0x80 while ours share the shadow/black slots at +0x40/+0x50 (zero at +0x68 game, +0xb0 ours, msg +0x34 vs +0x64), i.e. in the game shadow/black stay live across the glyph loop; the first pip-block constants (g_bf454/g_bf3BC) load order and the star's int copies; w37b 767 -> 601 (landed by the coordinator; re-measured w38: 601, not touched); w18c 847 -> 767: the pip/star tail follows the game: `char lv = msg->level; if (lv > 0) do { lv--; if (lv == 0) scale half *= m_1C; ... } while (lv)` with walked corner/uv pointers (cp++/up++, not indexed by k), the pip's right uv read from the .rdata pool g_k388458/5C (0.4921875, 0.984375: the game hoists them, the left uv is a literal), ONE colour local `col` whose w is set to alpha*m_24 for the star and back to alpha for the pips (was a copy `sc`), the star's corners as CVec2 temps c0/c1 with `zero - c1` / `zero - c0` (int copies in the game) and `(0 - s) * hy`; tried: pip corners as CVec2 temps (pos - h / h + pos: 811, CVec2 pos/h locals 779, scalar x/px/py with CVec2 temps 820: the scalar stores win by frame layout, the game's 8 int-copy instructions stay missing), indexed pip stores (847); left: stack slot order (zero/black/colour block at the top of the game's frame, ours at the bottom: 90-100 slot rows), the pip loop's int-copy temps; older: esc567 973 -> 971: the driver no longer escapes &g_boostPipTex (tools/escprune.py); esc470 1333 -> 973: CVec2 operator form (scale = size * CVec2(g3F8, g3FC), off/sprd = style CVec2 * scale, o = sprd + off / off - sprd / zero - sprd), the shadow passes as two `do { } while (--k)` loops that flip sprd.x in place (`0.0f - sprd.x`; the black pass draws at &sprd itself), shadow = a CVec4 copy of the style, cHi/cLo = colour * hud colour (mulps), the glyph loop walking c/u pointers with pts[0]/pts[3] and uvs[0]/uvs[3] as CVec2 copies and vec4.h's asm Lerp (the game's `mov esi,[pa]; mov edi,[pb]` spills) copied to cols[0]/cols[2] (int copy + movaps); left: the pip/star tail is still the MVP draft (game: CVec2 pos/half temps, `corner = pos - h`, `h + pos`, the level == 1 test peeled before the pip loop), stack slots)
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
 // as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
@@ -1372,67 +1413,75 @@ extern const float g_k38845C;   // 0x0038845C 0.984375
 void DrawBoostGlow(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
-    const float *style = g_bfSignStyle;
-    CVec2 zero(0.0f, 0.0f);
     CVec2 scale = CVec2(g_bf3F8, g_bf3FC) * spr->size;
-    CVec2 off = *(const CVec2 *)&style[4] * scale;
-    CVec2 sprd = *(const CVec2 *)&style[6] * scale;
-    CVec4 shadow = *(const CVec4 *)style;
-    CVec4 black;
-    black.x = 0.0f;
-    black.y = 0.0f;
-    black.z = 0.0f;
-    black.w = spr->colour.w * spr->colour.w;
-    shadow.w = shadow.w * black.w;
-    Set2DTexture((C2DTexture *)g_font->texture);
-    int n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
-    // four shadow copies at off +- sprd, then four black ones at +- sprd (sprd.x flipped after each pass)
-    int k = 2;
-    do {
-        CVec2 o1 = sprd + off;
-        Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
-        CVec2 o2 = off - sprd;
-        Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
-        sprd.x = 0.0f - sprd.x;
-    } while (--k);
-    k = 2;
-    do {
-        Draw2DRects((const C2DColour *)&black, &sprd, g_2dCorners, n, g_2dUVs);
-        CVec2 o3 = zero - sprd;
-        Draw2DRects((const C2DColour *)&black, &o3, g_2dCorners, n, g_2dUVs);
-        sprd.x = 0.0f - sprd.x;
-    } while (--k);
-    CVec4 cHi = spr->colour * g_hudManager.textColour;
-    CVec4 cLo = spr->colour * g_hudManager.colourLo;
-    const float *lastX1 = &g_2dCorners[2 * n - 1].x;
-    float x0 = g_2dCorners[0].x;
-    float span = *lastX1 - x0;
-    float xs = x0 - span * 0.001f;
-    float inv = 1.0f / (span + 0.002f);
-    const CVec2 *c = g_2dCorners;
-    const CVec2 *u = g_2dUVs;
-    for (int i = 0; i < n; i++) {
-        CVec2 pts[4], uvs[4];
-        CVec4 cols[4];
-        pts[0] = *c++;
-        pts[3] = *c++;
-        uvs[0] = *u++;
-        uvs[3] = *u++;
-        pts[1].x = pts[3].x;  pts[1].y = pts[0].y;
-        pts[2].x = pts[0].x;  pts[2].y = pts[3].y;
-        uvs[1].x = uvs[3].x;  uvs[1].y = uvs[0].y;
-        uvs[2].x = uvs[0].x;  uvs[2].y = uvs[3].y;
-        cols[0] = Lerp(cHi, cLo, (pts[0].x - xs) * inv);
-        cols[2].v = cols[0].v;
-        cols[1] = Lerp(cHi, cLo, (pts[3].x - xs) * inv);
-        cols[3].v = cols[1].v;
-        Draw2DColouredVerts(&zero, pts, 4, uvs, cols);
+    const CVec2 *last;                  // the text's last corner: its right edge
+    int n;
+    {
+        CVec2 zero(0.0f, 0.0f);
+        CVec2 off = scale * *(const CVec2 *)&g_bfSignStyle[4];
+        CVec2 sprd = *(const CVec2 *)&g_bfSignStyle[6] * scale;
+        {
+            CVec4 shadow = *(const CVec4 *)g_bfSignStyle;
+            CVec4 black;
+            black.x = 0.0f;
+            black.y = 0.0f;
+            black.z = 0.0f;
+            black.w = spr->colour.w * spr->colour.w;
+            shadow.w = shadow.w * black.w;
+            Set2DTexture((C2DTexture *)g_font->texture);
+            n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
+            // four shadow copies at off +- sprd, then four black ones at +- sprd (sprd.x flipped after each pass)
+            int k = 2;
+            do {
+                CVec2 o1 = off + sprd;
+                Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
+                CVec2 o2 = off - sprd;
+                Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
+                sprd.x = 0.0f - sprd.x;
+            } while (--k);
+            k = 2;
+            do {
+                Draw2DRects((const C2DColour *)&black, &sprd, g_2dCorners, n, g_2dUVs);
+                CVec2 o3 = zero - sprd;
+                Draw2DRects((const C2DColour *)&black, &o3, g_2dCorners, n, g_2dUVs);
+                sprd.x = -sprd.x;
+            } while (--k);
+        }
+        {
+            CVec4 cHi = spr->colour * g_hudManager.textColour;
+            CVec4 cLo = spr->colour * g_hudManager.colourLo;
+            last = &g_2dCorners[2 * n - 1];
+            float x0 = g_2dCorners[0].x;
+            float span = last->x - x0;
+            float xs = x0 - span * 0.001f;
+            float inv = 1.0f / (span + 0.002f);
+            const CVec2 *c = g_2dCorners;
+            const CVec2 *u = g_2dUVs;
+            CVec2 pts[4], uvs[4];
+            CVec4 cols[4];
+            for (int i = 0; i < n; i++) {
+                pts[0] = *c++;
+                pts[3] = *c++;
+                uvs[0] = *u++;
+                uvs[3] = *u++;
+                SetPoint(pts[1], pts[3].x, pts[0].y);
+                SetPoint(pts[2], pts[0].x, pts[3].y);
+                SetPoint(uvs[1], uvs[3].x, uvs[0].y);
+                SetPoint(uvs[2], uvs[0].x, uvs[3].y);
+                cols[0] = Lerp(cHi, cLo, (pts[0].x - xs) * inv);
+                cols[2] = cols[0];
+                cols[1] = Lerp(cHi, cLo, (pts[3].x - xs) * inv);
+                cols[3] = cols[1];
+                Draw2DColouredVerts(&zero, pts, 4, uvs, cols);
+            }
+        }
     }
     if (msg->level > 0 || msg->m_24 > 0.0f) {
-        float x = (*lastX1 - spr->pos.x) + (g_bf454 * 0.5f + 12.0f) * scale.x;
-        float hy0 = g_bf3BC * 0.5f * scale.y;
+        CVec2 half(g_bf454 * 0.5f, g_bf3BC * 0.5f);
+        CVec2 pip = CVec2(half.x + 12.0f, half.y) * scale;
+        pip.x += last->x - spr->pos.x;
         float step = (g_bf454 - 6.0f) * scale.x;
-        CVec2 h(g_bf454 * 0.5f * scale.x, hy0);
+        CVec2 h = half * scale;
         CVec4 col;
         col.v = spr->colour.v;
         Set2DTextureFlushed(g_boostPipTex);
@@ -1444,33 +1493,33 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             do {
                 lv--;
                 if (lv == 0) {
-                    p.x = p.x * msg->m_1C;
-                    p.y = p.y * msg->m_1C;
+                    float f = msg->m_1C;
+                    p.x *= f;
+                    p.y *= f;
                 }
-                up->x = 0.0078125f;
-                up->y = 0.015625f;
-                *cp++ = CVec2(x, hy0) - p;
+                SetPoint(*up, 0.0078125f, 0.015625f);
+                *cp = CVec2(pip.x, pip.y) - p;
                 up++;
-                up->x = g_k388458;
-                up->y = g_k38845C;
-                *cp++ = p + CVec2(x, hy0);
+                cp++;
+                SetPoint(*up, g_k388458, g_k38845C);
+                *cp++ = p + pip;
                 up++;
-                x = x + step;
+                pip.x += step;
             } while (lv != 0);
         }
         if (msg->m_24 > 0.0f) {
             CVec4 sc = SinCosVecInl(msg->m_20);
-            CVec2 c0(sc.x * h.x, sc.y * h.y);
-            CVec2 c1(sc.y * h.x, (0.0f - sc.x) * h.y);
+            CVec2 c0 = CVec2(sc.x, sc.y) * h;
+            CVec2 c1 = CVec2(sc.y, 0.0f - sc.x) * h;
             g_2dCorners[0] = c0;
             g_2dCorners[1] = c1;
-            g_2dCorners[2] = zero - c1;
-            g_2dCorners[3] = zero - c0;
-            g_2dUVs[0].x = 0.5078125f;  g_2dUVs[0].y = 0.015625f;
-            g_2dUVs[1].x = 0.9921875f;  g_2dUVs[1].y = 0.015625f;
-            g_2dUVs[2].x = 0.5078125f;  g_2dUVs[2].y = 0.984375f;
-            g_2dUVs[3].x = 0.9921875f;  g_2dUVs[3].y = 0.984375f;
-            CVec2 at(x + spr->pos.x, spr->pos.y + hy0);
+            g_2dCorners[2] = Negate(c1);
+            g_2dCorners[3] = Negate(c0);
+            SetPoint(g_2dUVs[0], 0.5078125f, 0.015625f);
+            SetPoint(g_2dUVs[1], 0.9921875f, 0.015625f);
+            SetPoint(g_2dUVs[2], 0.5078125f, 0.984375f);
+            SetPoint(g_2dUVs[3], 0.9921875f, 0.984375f);
+            CVec2 at(pip.x + spr->pos.x, spr->pos.y + pip.y);
             col.w = spr->colour.w * msg->m_24;
             Draw2DTexturedStrip(&col, &at, g_2dCorners, 4, g_2dUVs);
         }
@@ -1497,13 +1546,6 @@ static inline float BoostTriWave(float a)
     if (f > 1.0f)
         f = 2.0f - f;
     return f;
-}
-
-// Writes one strip point (or uv) in place.
-static inline void SetPoint(CVec2 &p, float x, float y)
-{
-    p.x = x;
-    p.y = y;
 }
 
 // FUNCTION: 0x000496e0 BoostFlameSide0 (h2f 80 -> MATCH: `overhang` read once, `span` named before the product with size.x, tStep first, base before ly, `t` declared outside the loop and tested as `0.999f > t`; found by a hill climb over statement order and expression forms, no single change showed it. esc536: `const float *row = g_boostSideRows[k]` gives the game's loop pointer &rows[k][2])

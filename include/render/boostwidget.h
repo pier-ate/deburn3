@@ -21,8 +21,9 @@ struct CBoostFlames
 {
     CBoostFlameParticle front[20];      // +0x000
     CBoostFlameParticle back[20];       // +0x280
-    float       m_500[6];               // +0x500
-    bool        m_518[4];               // +0x518
+    float       m_500[6];               // +0x500 [0] clock, [1] bar length, [2] fill, [3] shade, [4] glow, [5] time in the cue
+    unsigned char m_518[3];             // +0x518 [0] segments shown (0 in a replay), [1] random byte, [2] cue (1 lost, 2 gained)
+    bool        m_small;                // +0x51B
     float       m_51c;                  // +0x51C
     float       m_time;                 // +0x520 (+= dt in Animate)
     float       m_level;                // +0x524 (level / 4)
@@ -76,7 +77,7 @@ struct SBoostMsgSrc
     signed char levelB;                 // +0x12
     signed char count;                  // +0x13
 };
-struct SBoostRef { char _pad[0xC]; float v; };      // the record at widget +0x68C (v at +0x0C)
+struct CRaceProgress;                   // game/racers.h
 
 class CB3HUDBoostBar : public CB3HUDComponent
 {
@@ -98,11 +99,11 @@ public:
     CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
     bool         m_564, m_565, m_566, m_567, m_568, m_569;   // +0x564 cleared by Init
     bool         m_glow;                // +0x56A
-    bool         m_56B;                 // +0x56B cleared by Init
+    unsigned char m_56B;                // +0x56B segment count last seen (0 = none yet; cleared by Init)
     float        m_baseY;               // +0x56C
     SBoostMsg    m_msgs[7];             // +0x570 pop-up messages
     SBoostMsg   *m_msgList;             // +0x688 live messages
-    const SBoostRef *m_ref;             // +0x68C
+    const CRaceProgress *m_ref;         // +0x68C the player's race state
     CB3HUDComponent  *m_partner;             // +0x690
     float        m_slideTime;           // +0x694 (<0: no slide)
     int          m_flamePool;           // +0x698 pool the flame sprite is in
