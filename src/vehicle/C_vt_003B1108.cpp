@@ -344,7 +344,7 @@ static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata
 // 0x0040A5B0 .data: the unit axes (1,0,0,0), (0,1,0,0), (0,0,1,0) box C takes (read with movaps at 0x1085F8..).
 extern "C" CVec4 g_satUnitAxes[3];
 
-// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING 480, w60d no change (483 with the rows as three __m128 locals loaded first AND the boxB.axis copies after the boxC axis copies; ours then still reloads rows 0 / 1 from [eax] for the axis stores and keeps row 2 in its register; reading of the game's listing: `a` (EAX) is dead after the centre sum, since the game reuses EAX for `lea eax,[esp+0x18]` right after, so the rows can only come from the spilled registers, whereas ours keeps `a` live and rematerialises the loads; a form that ends the life of `a` before the axis stores (all of a's reads in the first statements, the axis values taken from register temporaries VC cannot turn back into loads) is the open lead); w52h no change (tried: a->row[k] copied into three CVec4 locals `.v =` before the centre (505), into three __m128 locals used through CVec4(r) * mid.x and `.v =` axis stores (505): VC re-reads the rows from [eax] after the centre store instead of spilling them, the game spills them, so the game's rows were values VC could not re-read (a store it cannot prove disjoint from *a in between, or a computed value, not a plain load)); w49g no change; the cause of the 146 slot rows: the game's frame has two more 16-byte slots at [esp+0x20] / [esp+0x30] that hold a->row[1] / a->row[0] spilled right before the in-place splat multiplies (`movaps [esp+0x20],xmm5; mulps xmm5,xmm1`), and reloads them for the boxB.axis stores (row 2 is copied, `movaps xmm4,xmm6; mulps xmm4,xmm1`, so it stays in xmm6): every later local sits 0x20 higher than ours (mid [esp+0x40] vs 0x20, boxB.centre 0x160 vs 0x140, ...). Ours re-reads the rows from [eax] instead (a rematerialised load, not a CSE'd value), so no spill slot; w49g tried: rows as CVec4 locals (CVec4's copy is dword-wise: +20 mov pairs, 553), as __m128 locals (520), the axis copies last (483); w14d 557 -> 480: boxB.axis[] copied from a->row[] before the corner / extent stores (the later axis stores are then fed from the rows' spill copies; still not: the game spills row 0 / row 1 to [esp+0x20/0x30] before the in-place splat multiplies, ours re-reads [eax]); no effect: row locals as CVec4 (558) or __m128 (492), axes first (508) / last (483), `extern inline` on Func_107FD0 / Func_108080 (557); MVP draft from the disassembly (mvploop66); first compare p568; esc486 1746 -> 557: the 15 axis tests written out (the game has 15 call sites), head in CVec4 operator form (the `lea; movss; shufps` splats), CVec4 operator= / *= / unary - / Dot called from the 6th axis on (the inline budget runs out there, ours too), per-arm result stores and returns, box C axes copied from .data 0x40A5B0; tried: inline_depth(0) over the body (CSatBox ctor calls, 1572); left: frame 0x2c4 vs ours, slot layout, regalloc)
+// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING h7v 480 -> 314: the edge index is `k - k / 3 * 3`, not `k % 3` (a named or repeated quotient: 459 -> 347), the edge parameter goes through ClampF (maxss / minss, -29), p declared per arm, axes / overlap before mid. Left: the two spill slots of rows 0 / 1 described below (every later local is 0x20 off) and boxB's axis stores last; also tried: rows as values 362-371, a CMatrix copy 575 (loses 0x108EF0). Older: 480, w60d no change (483 with the rows as three __m128 locals loaded first AND the boxB.axis copies after the boxC axis copies; ours then still reloads rows 0 / 1 from [eax] for the axis stores and keeps row 2 in its register; reading of the game's listing: `a` (EAX) is dead after the centre sum, since the game reuses EAX for `lea eax,[esp+0x18]` right after, so the rows can only come from the spilled registers, whereas ours keeps `a` live and rematerialises the loads; a form that ends the life of `a` before the axis stores (all of a's reads in the first statements, the axis values taken from register temporaries VC cannot turn back into loads) is the open lead); w52h no change (tried: a->row[k] copied into three CVec4 locals `.v =` before the centre (505), into three __m128 locals used through CVec4(r) * mid.x and `.v =` axis stores (505): VC re-reads the rows from [eax] after the centre store instead of spilling them, the game spills them, so the game's rows were values VC could not re-read (a store it cannot prove disjoint from *a in between, or a computed value, not a plain load)); w49g no change; the cause of the 146 slot rows: the game's frame has two more 16-byte slots at [esp+0x20] / [esp+0x30] that hold a->row[1] / a->row[0] spilled right before the in-place splat multiplies (`movaps [esp+0x20],xmm5; mulps xmm5,xmm1`), and reloads them for the boxB.axis stores (row 2 is copied, `movaps xmm4,xmm6; mulps xmm4,xmm1`, so it stays in xmm6): every later local sits 0x20 higher than ours (mid [esp+0x40] vs 0x20, boxB.centre 0x160 vs 0x140, ...). Ours re-reads the rows from [eax] instead (a rematerialised load, not a CSE'd value), so no spill slot; w49g tried: rows as CVec4 locals (CVec4's copy is dword-wise: +20 mov pairs, 553), as __m128 locals (520), the axis copies last (483); w14d 557 -> 480: boxB.axis[] copied from a->row[] before the corner / extent stores (the later axis stores are then fed from the rows' spill copies; still not: the game spills row 0 / row 1 to [esp+0x20/0x30] before the in-place splat multiplies, ours re-reads [eax]); no effect: row locals as CVec4 (558) or __m128 (492), axes first (508) / last (483), `extern inline` on Func_107FD0 / Func_108080 (557); MVP draft from the disassembly (mvploop66); first compare p568; esc486 1746 -> 557: the 15 axis tests written out (the game has 15 call sites), head in CVec4 operator form (the `lea; movss; shufps` splats), CVec4 operator= / *= / unary - / Dot called from the 6th axis on (the inline budget runs out there, ours too), per-arm result stores and returns, box C axes copied from .data 0x40A5B0; tried: inline_depth(0) over the body (CSatBox ctor calls, 1572); left: frame 0x2c4 vs ours, slot layout, regalloc)
 // Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
 // three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
@@ -354,32 +354,32 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
 {
     const CVec4 *bb = (const CVec4 *)b;
     const CVec4 *cc = (const CVec4 *)c;
-    CSatBox boxB, boxC;
+    CSatBox boxC, boxB;
+    CVec4 axes[15];
+    float overlap[15];
     CVec4 mid = Vec4Add(bb[1], bb[0]) * 0.5f;
     boxB.centre = Vec4Add(Vec4Add(Vec4Add(a->row[3], a->row[0] * mid.x), a->row[1] * mid.y), a->row[2] * mid.z);
-    boxB.axis[0] = a->row[0];
     boxB.axis[1] = a->row[1];
+    boxB.axis[0] = a->row[0];
+    boxB.corner[1] = bb[1];
     boxB.axis[2] = a->row[2];
     boxB.corner[0] = bb[0];
-    boxB.corner[1] = bb[1];
     boxB.extent = Vec4Sub(bb[0], bb[1]) * 0.5f;
     boxC.corner[0] = cc[0];
     boxC.corner[1] = cc[1];
-    boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
     boxC.extent = Vec4Sub(cc[0], cc[1]) * 0.5f;
-    boxC.axis[0] = g_satUnitAxes[0];
     boxC.axis[1] = g_satUnitAxes[1];
     boxC.axis[2] = g_satUnitAxes[2];
-    CVec4 axes[15];
-    float overlap[15];
+    boxC.axis[0] = g_satUnitAxes[0];
+    boxC.centre = Vec4Add(cc[1], cc[0]) * 0.5f;
 #define SAT_TEST(k) \
     if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k])) return false
 #define SAT_CROSS(k, i, j) axes[k] = Vec4Cross(boxB.axis[i], boxC.axis[j]); SAT_TEST(k)
-    axes[0].v = boxB.axis[0].v; SAT_TEST(0);
-    axes[1].v = boxB.axis[2].v; SAT_TEST(1);
-    axes[2].v = boxB.axis[1].v; SAT_TEST(2);
-    axes[3].v = boxC.axis[0].v; SAT_TEST(3);
-    axes[4].v = boxC.axis[2].v; SAT_TEST(4);
+    axes[0] = boxB.axis[0]; SAT_TEST(0);
+    axes[1] = boxB.axis[2]; SAT_TEST(1);
+    axes[2] = boxB.axis[1]; SAT_TEST(2);
+    axes[3] = boxC.axis[0]; SAT_TEST(3);
+    axes[4] = boxC.axis[2]; SAT_TEST(4);
     axes[5] = boxC.axis[1]; SAT_TEST(5);
     SAT_CROSS(6, 0, 0); SAT_CROSS(7, 0, 2); SAT_CROSS(8, 0, 1);
     SAT_CROSS(9, 2, 0); SAT_CROSS(10, 2, 2); SAT_CROSS(11, 2, 1);
@@ -410,8 +410,8 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     n = axes[bi];
     if (d.Dot(n) > 0.0f)
         n *= -1.0f;
-    CVec4 p;
     if (bi < 3) {
+        CVec4 p;
         p = Func_108080((const COrientedBox *)&boxC, &(const CVec4 &)-n);
         p.v = _mm_sub_ps(p.v, (n * best).v);
         *(float *)s1 = best;
@@ -420,6 +420,7 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
         return true;
     }
     if (bi < 6) {
+        CVec4 p;
         p = Func_108080((const COrientedBox *)&boxB, &n);
         p.v = _mm_add_ps(p.v, (n * best).v);
         *(float *)s1 = best;
@@ -427,9 +428,11 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
         *dir = n;
         return true;
     }
+    CVec4 p;
     int k = bi - 6;
     int i = s_satAxisOrder[k / 3];
-    int j = s_satAxisOrder[k % 3];
+    k -= k / 3 * 3;             // not `%`: the game multiplies back (0x108D19), VC's % is an idiv
+    int j = s_satAxisOrder[k];
     float lim[6];
     CVec4 res;
     p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
@@ -441,10 +444,7 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
     if (Abs(dd) < 9.9999997e-05f)
         return false;
     float t = (m.Dot(q) - p.Dot(m)) / dd;
-    if (t < lim[2 * i])
-        t = lim[2 * i];
-    if (t > lim[2 * i + 1])
-        t = lim[2 * i + 1];
+    t = ClampF(t, lim[2 * i], lim[2 * i + 1]);
     p += boxB.axis[i] * t;
     p.v = _mm_add_ps(p.v, (n * best).v);
     *(float *)s1 = best;

@@ -75,8 +75,10 @@ void __stdcall Func_1121F0(CSlotContact *pair);
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair);
 // 0x00114730 (world=EAX, slot=ESI): not decompiled.
 bool Func_114730(void *world, CEntitySlot *slot);
-// 0x00113960 (ret 8): not decompiled; holds an aligned frame.
-void __stdcall Func_113960(void *world, CSlotContact *pair);
+// 0x00113960 (ret 8; holds an aligned frame). The body never reads the world, but the game's callers still push it: a
+// one-member struct by value keeps its stack slot under LTCG, a plain pointer is dropped (h7v, 0x1135E0).
+struct SContactWorld { void *table; };
+void __stdcall Func_113960(SContactWorld world, CSlotContact *pair);
 // 0x00112E70 (ret 8; not decompiled): the car-vs-wall sibling of HandleCarContact 0x1135E0.
 void __stdcall Func_112E70(void *world, CSlotContact *pair);
 // 0x00114F30 (this=EAX, two stack pointers, ret 8; surfaces.cpp, not decompiled): called by 0x113960 with

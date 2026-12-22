@@ -1004,76 +1004,87 @@ static __forceinline void NearestRacer(CPlayerCar *car, CNearCarView *s, float *
     s->m_1558 = 0;
     s->m_155C = 1.0f;
     for (int i = 0; i < g_raceState.numLocal; i++) {
+        CRacer *r = &g_raceState.racerPool[i];
         const CMatrix *m = car->m_matrix;
         CVec4 p;
-        p = ((CB3PlayerCar *)&g_raceState.racerPool[i])->Slot5();
+        p = ((CB3PlayerCar *)r)->Slot5();
         CVec4 d = Vec4Sub(p, m->row[3]);
         float d2 = LengthSq(d);
         s->m_1560[i] = d2;
-        if (WorldSectionAt(&g_worldStreams[i], &car->m_matrix->row[3]) != -1 && *best > d2) {
-            *nearest = &g_raceState.racerPool[i];
+        if (WorldSectionAt(&g_worldStreams[i], &car->m_matrix->row[3]) != -1 && d2 < *best) {
+            *nearest = r;
             *best = d2;
         }
     }
 }
-// FUNCTION: 0x00105bd0 (NONMATCHING w51i 287 (unchanged): `out.x = out.y = out.z = false` and a local `int n = d->m_1920; if (n == 0)` compile identically; escadd.py --each over g_raceState/g_slotCars/g_worldStreams/g_nearRange* moved nothing; the zero web takes EDI in ours because the three byte stores are immediates (no byte register needed), the game's byte stores `mov [..],cl` put the whole zero web in a byte-capable scratch (ECX); the game's later `cmp byte [eax+0x245d],0` / `[eax+0x1b93]` are memory compares where ours loads BL first; w49k 287 (unchanged, 249 insns = game): the zero is the whole prologue difference: the game keeps it in ECX (xor ecx,ecx; `cmp edx,ecx` after a real `mov edx,[eax+0x1920]`; nearest, m_1558, the loop counter and the three byte stores `mov [..],cl`), ours in EDI, whose low byte cannot be stored, so the bytes are immediates and EDI is the racer pointer later; `CNearResult out = {0.0f, 0.0f, false, false, false}` instead of the six stores gave the same code (287); structure,both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate; esc437 328 -> 287: NearestRacer updates the caller's best/nearest through pointers (game slots [esp+4]/[esp+0x10] set at entry), `const CMatrix *m` held across Slot5 (instruction count 249 = game); left: the zero lives in EDI (game: ECX scratch with byte stores from cl), streams/racer pointer slots swapped)
+// FUNCTION: 0x00105bd0 (NONMATCHING h7v 284 -> 75: the whole tail (nearest / section / Func_105FC0 / result reads) stands in both arms and the "off" arm is the inner else, without a `found` flag (a flat else-if chain 247); `CRacer *r` declared in the loop fixes the induction variable order (112 -> 75); results read b, a, z, x; the harness links WorldSectionAt's real body (-20). Left: the loop counter's stack slot (0x1c, game 0x14, three slots rotated) and the != 1.0f store: the game has the int form (`mov eax,1` / `xor eax,eax`), which `m_2198 = a != 1.0f` gives, but then z leaves BL and the total is 124. Older: w51i 287 (unchanged): `out.x = out.y = out.z = false` and a local `int n = d->m_1920; if (n == 0)` compile identically; escadd.py --each over g_raceState/g_slotCars/g_worldStreams/g_nearRange* moved nothing; the zero web takes EDI in ours because the three byte stores are immediates (no byte register needed), the game's byte stores `mov [..],cl` put the whole zero web in a byte-capable scratch (ECX); the game's later `cmp byte [eax+0x245d],0` / `[eax+0x1b93]` are memory compares where ours loads BL first; w49k 287 (unchanged, 249 insns = game): the zero is the whole prologue difference: the game keeps it in ECX (xor ecx,ecx; `cmp edx,ecx` after a real `mov edx,[eax+0x1920]`; nearest, m_1558, the loop counter and the three byte stores `mov [..],cl`), ours in EDI, whose low byte cannot be stored, so the bytes are immediates and EDI is the racer pointer later; `CNearResult out = {0.0f, 0.0f, false, false, false}` instead of the six stores gave the same code (287); structure,both duplicated racer loops, pooled constants and the 0x105FC0 call shape match; differs in register allocation: the game keeps the racer pointer in EDI, the stream pointer in a stack slot and holds m_matrix in EBX across the Slot5 vcall (ours reloads it after the call and walks four induction variables), loads m_1920 first and stores best/out zeros in a different order, and reads the slot car's section as a dword; tried: single loop, helper-inlined loop in both arms, cached position reference, int section local; permuter candidate; esc437 328 -> 287: NearestRacer updates the caller's best/nearest through pointers (game slots [esp+4]/[esp+0x10] set at entry), `const CMatrix *m` held across Slot5 (instruction count 249 = game); left: the zero lives in EDI (game: ECX scratch with byte stores from cl), streams/racer pointer slots swapped)
 void CPlayerCar::Func_105BD0()
 {
     CNearCarView *s = (CNearCarView *)this;
-    float best = FLT_MAX;
     CNearResult out;
+    float best = FLT_MAX;
+    CRacer *nearest = 0;
     out.a = 0.0f;
     out.b = 0.0f;
-    CRacer *nearest = 0;
     out.x = false;
     out.y = false;
     out.z = false;
     float a, b;
     bool x, z;
-    bool found = false;
+    // The same block stands in both arms, as in the game.
     if (s->m_1568->m_1920 == 0) {
-        if (s->m_1568->m_27D9)
+        if (s->m_1568->m_27D9) {
             NearestRacer(this, s, &best, &nearest);
-        else
-            found = true;
+            if (nearest) {
+                int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)nearest)->m_19BC].car)->m_4ACC;
+                m_217 = (signed char)sec;
+                s->m_216 = (signed char)WorldSectionAt(&g_worldStreams[(signed char)sec], &m_matrix->row[3]);
+            } else {
+                s->m_216 = (signed char)0xFF;
+            }
+            Func_105FC0(this, &out, nearest, best);
+            b = out.b;
+            a = out.a;
+            z = out.z;
+            x = out.x;
+        } else {
+            x = true;
+            out.y = true;
+            z = true;
+            a = 1.0f;
+            b = 1.0f;
+        }
     } else {
         NearestRacer(this, s, &best, &nearest);
-    }
-    if (found) {
-        out.y = true;
-        x = true;
-        z = true;
-        a = 1.0f;
-        b = 1.0f;
-    } else {
         if (nearest) {
-            CNearDriverView *r = (CNearDriverView *)nearest;
-            CNearSlotCarView *car = (CNearSlotCarView *)g_slotCars[r->m_19BC].car;
-            int sec = car->m_4ACC;
+            int sec = ((CNearSlotCarView *)g_slotCars[((CNearDriverView *)nearest)->m_19BC].car)->m_4ACC;
             m_217 = (signed char)sec;
             s->m_216 = (signed char)WorldSectionAt(&g_worldStreams[(signed char)sec], &m_matrix->row[3]);
         } else {
             s->m_216 = (signed char)0xFF;
         }
         Func_105FC0(this, &out, nearest, best);
-        a = out.a;
         b = out.b;
-        x = out.x;
+        a = out.a;
         z = out.z;
+        x = out.x;
     }
     CNearDriverView *d = s->m_1568;
     if (d->m_1688)
         z = true;
-    else if (d->m_245D || !d->m_1B93)
+    else if (d->m_245D)
+        z = false;
+    else if (!d->m_1B93)
         z = false;
     d->m_245D = false;
     d = s->m_1568;
     if (x) {
         d->m_2100 = 1.0f - a;
-        s->m_1568->m_2198 = a != 1.0f;
+        bool blending = a != 1.0f;
+        s->m_1568->m_2198 = blending;
         s->m_1534 = b * 0.97f + 0.03f;
     } else {
-        d->m_2100 = 0.0f;
+        s->m_1568->m_2100 = 0.0f;
         s->m_1568->m_2198 = true;
         s->m_1534 = 0.03f;
     }

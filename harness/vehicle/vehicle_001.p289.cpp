@@ -46,17 +46,39 @@ void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best)
 }
 
 CWorldStream g_worldStreams[2];         // 0x007397C8
-// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL). Read-only like the game's (esc103: it only reads the
-// stream and calls a point-in-box leaf; an opaque body made the callers reload globals after the call).
+// 0x1AD4A0 (stream, pos on the stack, ret 8) and the point-in-box leaf it calls: the real bodies' shape, with raw
+// offsets (h7v: 0x105BD0 -20 against the short read-only stand-in; src/world/worldstream.cpp has the source).
+struct SBlockBoundsH { CVec4 x, z, offset; };
+static bool BlockContainsH(const SBlockBoundsH *bounds, const CVec4 *pos)
+{
+    float x = pos->x;
+    float z = pos->z;
+    CVec4 v;
+    v.v = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(bounds->x.v, _mm_load1_ps(&x)),
+                                _mm_mul_ps(bounds->z.v, _mm_load1_ps(&z))), bounds->offset.v);
+    if (v.x < 0.0f || v.y < 0.0f || v.z < 0.0f || v.w < 0.0f)
+        return false;
+    return true;
+}
+template <class T> static __forceinline T &FieldH(void *p, int off) { return *(T *)((char *)p + off); }
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
-    CONV_STACK(stream);
-    CONV_STACK(pos);
-    // esc416: CLOB_XMM1-3 + CLOB_ECX/EDX (the game's set; xmmclobber --gp FEWER-live xmm1 for 0x105BD0) changed
-    // no score in the TU: not kept.
-    const int *s = (const int *)stream;
-    for (int i = s[3]; i < s[19]; i++)
-        if (pos->x < ((const float *)s)[i + 0x5F])
-            return (char)i;
+    if (!FieldH<char>(stream, 0x44))
+        return -1;
+    int first = FieldH<int>(stream, 0x4C) - 4;
+    if (first < 0)
+        first += FieldH<int>(stream, 0x0C);
+    int last = first + 9;
+    int slot;
+    if (first < last) {
+        int n = FieldH<int>(stream, 0x0C);
+        int i = first;
+        do {
+            slot = i % n;
+            if (BlockContainsH((const SBlockBoundsH *)((char *)FieldH<void *>(stream, 0x17C + slot * 4) + 0x70), pos))
+                return slot;
+            i++;
+        } while (i < last);
+    }
     return -1;
 }
