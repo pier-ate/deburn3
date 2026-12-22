@@ -791,7 +791,13 @@ void CB3AIAvoidanceMap::CheckTraffic()
     }
 }
 
-// FUNCTION: 0x0016e5e0 (NONMATCHING h1a 80 -> 43: the racer row's address taken first and copied after start / end, one function-scope toBox for both tails (the game's frame 0x58), start before the time step, the time step read from the tuning at both uses; left: start's copy stored after the first pushes, half in XMM2, the box push; worse: tail through a pointer local 171, carPos shared 143, `CVec4 start = *pos` 135; the permuter's 39 truncates a float through int (wrong); esc467 1040 (stub) -> 96 with the real body, CheckTraffic 0x16EA40 and AddTrafficCars
+// A flow car's position, returned by value: the game copies the row through a stack temporary with integer moves.
+static __forceinline CVec4 FlowCarPosition(const CAIFlowCar *c)
+{
+    return c->m_matrix->row[3];
+}
+
+// FUNCTION: 0x0016e5e0 (MATCH h2a, 43 -> 0: the last tail reads the car's position through a by-value getter (22); the crashing tail moves `end` in place and builds `start` last from a saved __m128; before that: h1a 80 -> 43: the racer row's address taken first and copied after start / end, one function-scope toBox for both tails (the game's frame 0x58), start before the time step, the time step read from the tuning at both uses; left: start's copy stored after the first pushes, half in XMM2, the box push; worse: tail through a pointer local 171, carPos shared 143, `CVec4 start = *pos` 135; the permuter's 39 truncates a float through int (wrong); esc467 1040 (stub) -> 96 with the real body, CheckTraffic 0x16EA40 and AddTrafficCars
 // still MATCH: m_racer->m_car re-read per use, `racecar` a bool the game reads as a byte (CONV_EXPOSE: re-loaded into
 // CL, not cached in BL), `pos = &m->row[3]` its own pointer (EDI) beside m (EBX), so `this` stays in ESI; maths.h MaxF
 // for the clamps (asm maxss through slots), `dir(diff.v)` / `start(pos->v)` vector copies, `v * t` (operator* load1).
@@ -834,10 +840,13 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         CVec4 carDir = *(const CVec4 *)((const char *)car + 0xC0);     // car +0xC0 (unit velocity direction)
         if (-0.3f > carDir.Dot(dir))
             return;
-        const CVec4 *racerPos = &car->m_matrix->row[3];         // address first, copied after start / end (h1a)
-        CVec4 start(pos->v);
-        CVec4 end(_mm_add_ps(pos->v, (v * g_aiTuning.m_dtBetweenEndVehicle).v));
+        const CVec4 *racerPos = &car->m_matrix->row[3];         // address first, copied after end (h1a)
+        // end starts as the position and is moved in place; start is built last from the saved position (h2a)
+        CVec4 end(pos->v);
+        __m128 from = end.v;
+        end.v = _mm_add_ps(end.v, (v * g_aiTuning.m_dtBetweenEndVehicle).v);
         CVec4 carPos = *racerPos;
+        CVec4 start(from);
         toBox.v = _mm_sub_ps(start.v, carPos.v);
         float side = m_racer->m_1af0.Dot(toBox);
         AIAddSweptBox(this, kind, side, dist, g_aiTuning.m_dtBetweenEndVehicle * 0.5f, &start, &end,
@@ -875,8 +884,7 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
     } else {
         time = MaxF(time, 0.0f) * 2.0f;
     }
-    CVec4 carPos = car->m_matrix->row[3];
-    toBox.v = _mm_sub_ps(pos->v, carPos.v);
+    toBox.v = _mm_sub_ps(pos->v, FlowCarPosition(car).v);
     float side = m_racer->m_1af0.Dot(toBox);
     AIAddSweptBox(this, kind, side, reach * 0.6666667f, time, (CVec4 *)pos, (CVec4 *)pos,
                   (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
@@ -1286,7 +1294,12 @@ int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map)
 // the rest regalloc moves), `pos` row loaded before `m1.row[2]` (197), `q` declared after `v0` (127: the game's q copy is interleaved with the
 // cover/e splats but ours keeps row 3 sunk to the add either way). Row 3 (`pos`) is the one load the game issues with rows 0-2 and keeps in XMM1
 // (addps xmm1, xmm7 = pos + v0, v0 in XMM7 copied from vel in XMM0); ours reloads it from [eax+0x30] after v0.
-// FUNCTION: 0x0016ec70 (NONMATCHING h1a 122 unchanged: AddBox's row-address-first form 174-177, every row through matrix locals 141; w49ac 208 -> 122: `CAIAvoidRacer *r0 = m_racer` read into a local at the top of the body (the rel computation and the zero-length fallback use r0), then a second `r = m_racer` before `dir` (the game's racer load sits in EAX right after car->m_matrix, and re-read into EBX after the NormaliseLength call): the first half of the loop now matches row for row; one local used for both = this in EBX (conv DIFF, 148); `cm` at the top of the body = 204 (this in EBX); fwd temp / dt before dist / m2 rows from m1: no change or worse; left: dt/cover XMM homes (game xmm4/xmm3, ours xmm7/xmm2: the allocator gives the rows (right/up/row2: 3 refs each) xmm4-6 before dt), the game loads row 3 with the three other rows and keeps it in xmm1 (ours sinks the load) and stores m1/m2 rows 0-1 after the pushes in xmm5/xmm6; earlier: the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229); f13b 223 -> 208: the game keeps rows 0-1 only in XMM5/XMM6 and stores them into m1 and m2 last (after the pushes), stores m1.row[2] at once and reloads it for m2.row[2], and loads car->m_vel once: rows 0-1 and row 3 as named locals (right/up/pos), vel as a .v local, m1/m2 rows 0-1 written after s2; this also gives the game's rel/d/dir slots 0x60/0x50/0x70. Left: the game loads row 3 with the other rows (ours sinks the load to the add), which leaves it no free register for row 2 (hence its reload from m1), dt in XMM4/cover in XMM3 (ours XMM7/XMM2), our m1 rows 0-1 stores land before the pushes; `m1.row[3].v = cm->row[3].v; m1.row[3] += v0` loads row 3 early but stores it twice and reloads dt (223), `m2.row[2] = m1.row[2]` through operator= same 208)
+// h2a (about 600 forms on the last block): all of it now runs in the game's order; what is left is one XMM rotation (game: cover XMM3, dt XMM4,
+// rows 0-1 XMM5 / XMM6, v0 XMM7; ours rows 4 / 5, cover 6, dt 7, v0 3), rows 2 / 3 loaded in the other order, and the head's racer load one
+// row early. `m1.row[i].v = cm->row[i].v; m2.row[i].v = m1.row[i].v` gives the game's XMM homes, but stores m1's rows 0-1 at once.
+// FUNCTION: 0x0016ec70 (NONMATCHING h2a 122 -> 34: the racer car's position through FlowCarPosition (116), the time step read from the tuning at
+// each use (106), then both steps and the racer position computed before the first row 3 add, and row 3 read before the m1.row[2] store (34).
+// h1a 122 unchanged: AddBox's row-address-first form 174-177, every row through matrix locals 141; w49ac 208 -> 122: `CAIAvoidRacer *r0 = m_racer` read into a local at the top of the body (the rel computation and the zero-length fallback use r0), then a second `r = m_racer` before `dir` (the game's racer load sits in EAX right after car->m_matrix, and re-read into EBX after the NormaliseLength call): the first half of the loop now matches row for row; one local used for both = this in EBX (conv DIFF, 148); `cm` at the top of the body = 204 (this in EBX); fwd temp / dt before dist / m2 rows from m1: no change or worse; left: dt/cover XMM homes (game xmm4/xmm3, ours xmm7/xmm2: the allocator gives the rows (right/up/row2: 3 refs each) xmm4-6 before dt), the game loads row 3 with the three other rows and keeps it in xmm1 (ours sinks the load) and stores m1/m2 rows 0-1 after the pushes in xmm5/xmm6; earlier: the game keeps len/cover in stack slots ([esp+0x10]/[esp+0x14]) and holds the car matrix rows in xmm5/xmm6, storing rows 0-1 of both matrices only after the pushes, with row 2 stored early; this build keeps len/cover in XMM registers and orders the matrix copies/spills differently (frame size 0xF8 and the 0x28-byte callee-pop call match); tried: member-wise row copies, CMatrix copy-construct, rcar local first, copy2; esc436 295 -> 223: `dir.v = r->m_1af0.v` (the game's movaps copy; `CVec4 dir = ..` is the dword copy-ctor), m1 rows copied with .v and m2 rows 0-2 read from m1 (the game forwards m1's registers), m1.row[3] += v0 in place, dt read once into a local (game xmm4); left: the game stores m1/m2 rows 0-1 only after the pushes and m1.row[2] early (only the address-taken rows go to memory early), ours stores all m1 rows at once; tried: m2 copies before q/v0 (235), vel as a .v local (229); f13b 223 -> 208: the game keeps rows 0-1 only in XMM5/XMM6 and stores them into m1 and m2 last (after the pushes), stores m1.row[2] at once and reloads it for m2.row[2], and loads car->m_vel once: rows 0-1 and row 3 as named locals (right/up/pos), vel as a .v local, m1/m2 rows 0-1 written after s2; this also gives the game's rel/d/dir slots 0x60/0x50/0x70. Left: the game loads row 3 with the other rows (ours sinks the load to the add), which leaves it no free register for row 2 (hence its reload from m1), dt in XMM4/cover in XMM3 (ours XMM7/XMM2), our m1 rows 0-1 stores land before the pushes; `m1.row[3].v = cm->row[3].v; m1.row[3] += v0` loads row 3 early but stores it twice and reloads dt (223), `m2.row[2] = m1.row[2]` through operator= same 208)
 // For every flow car that would cross the racer's path soon: the car's velocity relative to the racer gives
 // the time until they meet (`cover`, 0 when already within 12 m), and the box swept by the car's matrix over
 // the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
@@ -1315,8 +1328,9 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         float lim = 0.0f - r->m_2448;
         if (lim > side)
             continue;
+        // A block of its own from here: it gives rel / d / dir / m1 the game's stack slots (77 -> 34, h2a).
+        {
         float dist = d.NormaliseLength();
-        float dt = g_aiTuning.m_dtBetweenEndVehicle;
         float cover;
         if (dist < 12.0f) {
             cover = 0.0f;
@@ -1327,7 +1341,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
             cover = dist / (dp * len);
             if (cover < 0.0f)
                 continue;
-            cover = cover - dt * 0.5f;
+            cover = cover - g_aiTuning.m_dtBetweenEndVehicle * 0.5f;
             if (cover < 0.0f)
                 cover = 0.0f;
             else if (cover > 8.0f)
@@ -1338,23 +1352,24 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         CVec4 right, up, pos, vel;
         right.v = cm->row[0].v;
         up.v = cm->row[1].v;
+        pos.v = cm->row[3].v;                   // read before the m1 store (h2a: then the load stays with the rows)
         m1.row[2].v = cm->row[2].v;
-        pos.v = cm->row[3].v;
-        CVec4 q = ((CAIFlowCar *)r->m_car)->m_matrix->row[3];
         vel.v = car->m_vel.v;
         CVec4 v0 = vel * cover;
         m2.row[2] = m1.row[2];
-        float e = dt + cover;
-        pos = Vec4Add(pos, v0);
-        m1.row[3].v = pos.v;
-        m2.row[3] = Vec4Add(pos, vel * e);
-        float s2 = dir.Dot(Vec4Sub(pos, q));
+        float e = g_aiTuning.m_dtBetweenEndVehicle + cover;
+        CVec4 v1 = vel * e;
+        CVec4 racerPos = FlowCarPosition((CAIFlowCar *)r->m_car);
+        m1.row[3].v = _mm_add_ps(pos.v, v0.v);
+        m2.row[3].v = _mm_add_ps(m1.row[3].v, v1.v);
+        float s2 = dir.Dot(Vec4Sub(m1.row[3], racerPos));
         m1.row[0].v = right.v;
         m1.row[1].v = up.v;
         m2.row[0].v = right.v;
         m2.row[1].v = up.v;
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
                       &g_trafficDrivers[car->m_slot].m_body->boxMin);
+        }
     }
 }
 
