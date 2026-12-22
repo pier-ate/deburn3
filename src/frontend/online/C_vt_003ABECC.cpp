@@ -6,6 +6,7 @@
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
+#include "game/savegame.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/menudesc.h"
 #include "core/textbank.h"
@@ -374,7 +375,6 @@ static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
     return 0;
 }
 
-bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 // esc575: Func_9A3A0 and Func_9A8D0 sit under aligned callers; their direct g_sfx calls carried the aligned context
@@ -387,7 +387,9 @@ static __forceinline void OptionsSfx141440() { g_sfx.Func_141440(); }
 // OnlineEnterWait's WaitTextBoxOffset (C_vt_003ABE34).
 static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
 
-// FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@ (NONMATCHING score 20 (esc155 lead: IsTrackOpen 0x1BCC0 has exactly two callers, 0x9A660 here and 0x797A6 in 0x79590, the only two functions with this dead g_profile store; 0x8D020 and 0x78DD0 run the same loop without IsTrackOpen and have no store. So the store is a hoisted loop-invariant `g_profile` spilled for the IsTrackOpen call (its profile/this argument, dropped by LTCG after the caller's register allocation). esc155 tried in the harness, all eliminated the load entirely (20): `g_profile->IsOpen(id)` as a thiscall and as a __stdcall member stand-in, a stand-in with a dead `*(int *)this` read, a free `IsOpen2(g_profile, id)` with an unused first param; untried: the real profile_001 body as that member, a this-using body. esc153:the text box is solved (two texture reads, member-form SetupTextBox, anchor/size statics and pivot 0x4A2F90 fixed, BodyDisabled); left: the game loads g_profile (0x44CFBC) into region's home [ebp-0xc] right before PickRandomTrackInRegion (a dead store; the same in 0x79590), which shifts the loop padding and the pair-index register (EDX vs EAX); tried: SetItemOn int overload (fixed the setne), CgsID pair store, per-field pair stores, esc153: PickRandomTrackInRegion through an inline member on g_profile (by value and by const ref), an unused `prof = g_profile` local, `region = (int)g_profile` first)
+// FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@
+// The `profile` local comes before `region`, as in 0x79590: IsTrackOpen never uses its `this`, so only a dead load and
+// spill of g_profile is left of it (h2l / h4l).
 // Left/right on one option column of page 1 (the column picked by m_list.pos, seven of them): steps the
 // value with wrap-around, redraws the item and, on the first two columns, rebuilds the dependent track
 // list, then shows the matching description text box and the select/disabled hint.
@@ -500,6 +502,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
         } else {
+            SProfileRecord *profile = g_profile;
             int region = *(int *)((char *)this + 0xfc + m_6e8 * 4);
             CgsID pick = PickRandomTrackInRegion(region);
             m_pairs[0].a = (int)pick;
@@ -507,7 +510,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
             *(int *)((char *)this + 0x210) = 1;
             for (int i = 0; i < g_game.trackList.count; i++) {
                 CgsID id = g_game.trackList.ids[i];
-                if (IsTrackOpen(id) && g_game.trackList.GetRegion(id) == region) {
+                if (profile->IsTrackOpen(id) && g_game.trackList.GetRegion(id) == region) {
                     *(CgsID *)&m_pairs[*(int *)((char *)this + 0x210)] = id;
                     int t = FindTrackIndex(id);
                     int text = t > -1 ? g_optionTextIds[t] : 0x4e9;

@@ -3185,6 +3185,8 @@ case labels inside an `if`, fall-through), and VC laid those out the same way ea
 - **A variable addend folds into `lea` with either source form.** `g_feTextHeap += len + 0x20` in 0x9C360 builds
   the game's `lea edx,[eax+ecx*2+0x40]` (its heap rows are equal); 0x73CE0 / 0x782F0 (`g = buf + length + 4`,
   `g = dst + WStrLen(..) + .. + 0x42`) are lea in the game too. The rule only decides constant advances.
+  CORRECTED (h4l): the `lea` itself is the same, but `+=` after `dst = g;` also matters for a variable length: it
+  decides whether an unrelated text pointer is spilled and reloaded (0x782F0 81 -> 8, then MATCH).
 - **Sweep.** Game-side scan of every NONMATCHING function in build/reports/scores.tsv for `mov rA,[M]` followed
   within 6-14 instructions by `mov rB,rA`, `add/sub rA,..`, `mov [M],rA` (scanner build/agent_esc625/gscan.py,
   deleted after the run; the `lea` mode looks for `lea rB,[rA+..]; mov [M],rB`): 57 hits at 6, all on g_feTextHeap

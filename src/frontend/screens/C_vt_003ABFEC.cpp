@@ -145,7 +145,9 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     g_feTexDict.m_layers[outer].mode = 8;
 }
 
-// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING f43f 81 -> 48 (267 vs 267 insns): the format text of case 5 and `v` are ONE address-taken local, a two-member record { text, value } (the game's adjacent slots [esp+0x28] / [esp+0x2C]; FormatInt 0x589E0 takes a va_list-style pointer in EAX and its wrapper 0x817D0 passes `&dst + 1`): the text is stored to the frame and the frame is the game's `sub esp,0x24` with every slot in place. Left (case 5): the game computes the text into EAX, stores it at once and RELOADS it for the push behind the two length loops, with the milestone value in ECX stored last; ours forwards the text in EDX to the push and stores the value first (tried: named loads in front of the stores, a two-element union array, the value stored through `int *need = &fmt.value`: all 48); cases 10 / 9 take ECX / EDX for `1 - movie` (ours EDX / EAX). Before: w50f 166 -> 81 (265 vs 267 insns):cases 1/2/4 set textId and style BEFORE the Func_CA200 call (the game's stores sit between the call's argument load and the call), cases 9/10 modify `movie` itself (`if (movie < 2) movie = 1 - movie; v = movie + 0x23`, no copy `m`: arg already holds the original), case 3 stores textId, style, arg in that order, case 8 sets m_0f before m_fade. Left: the game spills s2 (the kPlayText5b string) to [esp+0x28] with v at [esp+0x2c], frame sub 0x24 against ours 0x14, v/arg slot order; tried w50f: s2 declared before s1 (87 -> worse). w25d 181 -> 166: case 5's `need` is the SAME local as the cases' movie id
+// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z
+// h4l: matched by `g_feTextHeap += len` in case 5 and the milestone in a local of its own.
+// History before the match: w50f 166 -> 81: cases 1/2/4 set textId and style BEFORE the Func_CA200 call (the game's stores sit between the call's argument load and the call), cases 9/10 modify `movie` itself (`if (movie < 2) movie = 1 - movie; v = movie + 0x23`, no copy `m`: arg already holds the original), case 3 stores textId, style, arg in that order, case 8 sets m_0f before m_fade. Left: the game spills s2 (the kPlayText5b string) to [esp+0x28] with v at [esp+0x2c], frame sub 0x24 against ours 0x14, v/arg slot order; tried w50f: s2 declared before s1 (87 -> worse). w25d 181 -> 166: case 5's `need` is the SAME local as the cases' movie id
 // `v` (the game's default arm reads [esp+0x2C], which is also the slot FormatInt(&v, ..) writes: one address-taken local, no `need`);
 // the text-heap length is computed before g_feTextHeap is read (the game's `mov esi,[0x559278]` sits after both strlen loops);
 // `int arg = movie` after the m_fade store (the game's `mov [esp+0x24],ebx` at 0x78392 is after `movss [esi+8],xmm0`). Left: the game
@@ -161,8 +163,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     int  textId = 0x547;                // no title text
     int  style = 5;
     bool show = true;
-    struct { const UTF16 *text; int value; } fmt;
-    int &v = fmt.value;   // esc635: unset for a outside the cases; the game's default (0x7863B) reads [esp+0x2C] unset too
+    int  v;                             // esc635: unset for a outside the cases, as in the game (0x7863B)
     SetCurrentScreen(this);
     m_0f = false;
     if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
@@ -205,17 +206,17 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         v = kPlayMovie4[movie];
         break;
     case 5: {
-        const UTF16 *s1 = g_textBank->strings[g_modeTextIdsOn0[movie]];
-        fmt.text = g_textBank->strings[kPlayText5b[movie]];
+        const UTF16 *name = g_textBank->strings[g_modeTextIdsOn0[movie]];
+        const UTF16 *format = g_textBank->strings[kPlayText5b[movie]];
         textId = 0x6D7;
         style = 7;
-        v = g_milestoneNeed[movie];     // the same local as the other cases' movie id (its address goes to FormatInt)
-        int len = WStrLen(s1) + WStrLen(kPlayTextSep) + 0x42;
+        int need = g_milestoneNeed[movie];
+        int len = WStrLen(name) + WStrLen(kPlayTextSep) + 0x42;
         UTF16 *dst = g_feTextHeap;
-        g_feTextHeap = dst + len;
-        FormatInt(&fmt.value, dst, fmt.text);
+        g_feTextHeap += len;            // not `= dst + len`: the game keeps `format` in its stack slot (81 -> 0)
+        FormatInt(&need, dst, format);
         WStrCat(dst, kPlayTextSep);
-        WStrCat(dst, s1);
+        WStrCat(dst, name);
         g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, 80.0f);
         v = kPlayMovie5[movie];
         break;

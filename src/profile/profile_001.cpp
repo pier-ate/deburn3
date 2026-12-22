@@ -255,8 +255,9 @@ void MarkGoals(SProfileRecord *record, const unsigned *mask)
     }
 }
 
+// A member that never uses `this`: its two callers load g_profile for it (h2l).
 // FUNCTION: 0x0001bcc0
-bool __stdcall IsTrackOpen(CgsID id)
+bool SProfileRecord::IsTrackOpen(CgsID id)
 {
     if (g_game.trackList.Find(id) < 0)
         return false;

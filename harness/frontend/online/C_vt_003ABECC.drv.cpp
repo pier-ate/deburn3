@@ -8,6 +8,7 @@
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
+#include "game/savegame.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
 CRandom g_feRandom;                     // 0x004D1FD8
@@ -63,8 +64,10 @@ static volatile float g_eccF[4];
 // 0x1582D0 GetEventTrack: cdecl, id on the stack, returns EDX:EAX.
 static volatile CgsID g_eccTrack;
 CgsID GetEventTrack(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccTrack; }
-// 0x1BCC0 IsTrackOpen: stdcall, id on the stack (ret 8).
-bool __stdcall IsTrackOpen(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccSink[4] != 0; }
+// 0x1BCC0 SProfileRecord::IsTrackOpen: `this` unused, id on the stack (ret 8).
+SProfileRecord *g_profile;              // 0x0044CFBC
+void *volatile g_escapeProfileECC = &g_profile;
+bool SProfileRecord::IsTrackOpen(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccSink[4] != 0; }
 void COnlineScreen3ABECC::Slot1() {}
 
 // Callees of 0x9A8D0 / 0x9BBA0.

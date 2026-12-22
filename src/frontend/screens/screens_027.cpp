@@ -243,12 +243,10 @@ static __forceinline void FeFaderAlign89DC0()
     CONV_ALIGN16_OBJ();
 }
 
-// FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z (NONMATCHING esc585: still 21; the align helper moved above
-// this annotation (tryfn --variants replaces up to the first closing brace); `this` cast again after D4700 (21), a
-// second view local there (21), m_04 stored after the if through `this` (28: ours then splits view into ECX at entry,
-// EDI from the global store and a reload before the m_04 store, the game holds ESI from entry to the global store
-// and reloads once after D4700), m_08/global store through `this` (21); permuter --gen mix 600 s 21 -> 20 only by
-// adding a g_feCurrentScreen test around D5DD0 (behaviour change, rejected); esc328 24 -> 21: the dead CVec4 moved from the body into a call-free inline helper (R11) and Func_D5DD0's stand-in in the P23_D5DD0_EBX form now takes this in EBX directly as the game; left: the game keeps `view` in ESI and re-reads it from [ebp+8] after D4700, ours keeps it in EDI; m_04 store after the if with D5DD0 in EBX: 28 (still worse); esc304: Func_D5DD0's stand-in with the game's body shape (P23_D5DD0_SHAPE: member stores, three Allocs, an escaped CVec2) takes this in a register like the game, 24 -> 22, but ESI where the game has EBX; giving the stand-in ESI/EDI-param calls (the game's SetupFontText/SetImage) moves it to EDI and then the stack; with this in a register the m_04 store after the if (the game's place) scores 29: the game keeps `view` in ESI and reloads it after Start/Update, which needs D5DD0's this in EBX first; esc257: ddc's `view->m_04 = 0` before the help-line test (the game stores it after the two calls; sunk by the compiler) 31 -> 24 (ddc 22): this now in EDI loaded once, the game ESI and reloaded after D4700. Before: the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function, no `screen` copy local (same 43), no dead CVec4 (58: frame not aligned, this in EBP), `layer+1+1` index; suspect: live-range split of the stack `this` around the Start/Update ESI calls, maybe SetCurrentScreen inline + phase=0 / an inlined fader Open helper (untested); esc113: fader lo/hi reads through the global at the top (esc112 rule) fix the fader block, 43 -> 31; what is left is the `this` register (ESI in the game, EDI reloaded in ours))
+// FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z
+// h4l 21 -> MATCH: the whole screen-state block (SetCurrentScreen's four stores) in front of the fader block, not in the
+// order the scheduler left it in the game, together with the m_04 store behind the if (either change alone: 21 / 28).
+// History before the match: esc328 24 -> 21: the dead CVec4 moved from the body into a call-free inline helper (R11) and Func_D5DD0's stand-in in the P23_D5DD0_EBX form now takes this in EBX directly as the game; left: the game keeps `view` in ESI and re-reads it from [ebp+8] after D4700, ours keeps it in EDI; m_04 store after the if with D5DD0 in EBX: 28 (still worse); esc304: Func_D5DD0's stand-in with the game's body shape (P23_D5DD0_SHAPE: member stores, three Allocs, an escaped CVec2) takes this in a register like the game, 24 -> 22, but ESI where the game has EBX; giving the stand-in ESI/EDI-param calls (the game's SetupFontText/SetImage) moves it to EDI and then the stack; with this in a register the m_04 store after the if (the game's place) scores 29: the game keeps `view` in ESI and reloads it after Start/Update, which needs D5DD0's this in EBX first; esc257: ddc's `view->m_04 = 0` before the help-line test (the game stores it after the two calls; sunk by the compiler) 31 -> 24 (ddc 22): this now in EDI loaded once, the game ESI and reloaded after D4700. Before: the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function, no `screen` copy local (same 43), no dead CVec4 (58: frame not aligned, this in EBP), `layer+1+1` index; suspect: live-range split of the stack `this` around the Start/Update ESI calls, maybe SetCurrentScreen inline + phase=0 / an inlined fader Open helper (untested); esc113: fader lo/hi reads through the global at the top (esc112 rule) fix the fader block, 43 -> 31; what is left is the `this` register (ESI in the game, EDI reloaded in ours))
 // f7d (21, unchanged): CONV_STACK_THIS is not what puts `this` on the stack here (without it: same code for the
 // m_04-after-the-if forms, 28; 48 for the current form), the driver's constant `this` push does. With m_04 after the if
 // (the game's place) VC reloads `this` from [ebp+8] as the game does, but picks ECX at entry, EDI from the global
@@ -267,14 +265,14 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
         g_feFade.Reset();
         g_feFlag_55927D = false;
     }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 0;
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
-    g_feScreenTimer = 0.0f;
-    g_feCurrentScreen = view;
-    g_feFlag_55927F = false;
-    g_feScreenPhase = 0;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
@@ -288,11 +286,11 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
         fader.Update();
     }
     g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
-    view->m_04 = 0;
     if (view->m_08) {
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w0D08.Func_C9F50();
     }
+    view->m_04 = 0;
     g_widgetMgr.m_w5B3C.Func_D5DD0();
     return true;
 }

@@ -178,23 +178,18 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
 
 // The game calls the plain WStrCopy (0x1B2DF0, R6e) out of line here (esc41: was inline_depth(0) around WStrCpy).
-// f12d (106, no change kept): the game calls FindCarIndex TWICE: 0x81DCE in case 19 (case 22 jumps back to it, 0x81E3E)
-// and 0x81EEB in case 25, which is a full copy of its own (its own 0x4EA arm at 0x81F07 and WStrCopy(out, text) at
-// 0x81F20). The game's block order is 19 [id, FindCarIndex, table arm, jmp], 20, 21, 22 [check, jmp back], then the
-// 0x4EA arm / text load / the one L"---" copy (0x81E55, every case's fallback), 23, 24 [the WStrCopy(out, text) that
-// mode 0, 19, 21, 22 share], 25. Tried: a CopyCarName forceinline helper in all three cases, and the same written
-// out with function-scope id/car/text (136 each: three full copies, nothing merged); case 25 as its own copy with
-// 19/22 sharing through a label in 19, a label in 22, or a `haveCar` label after each case's own FindCarIndex call
-// (121 each, same code: 315 instructions as the game, but VC lays the shared block out in case 22 and keeps the
-// L"---" copy in case 25). Open: which source makes VC keep the shared head in the EARLIER case.
-// FUNCTION: 0x00081bb0 FormatGoalText (NONMATCHING f43b 106 unchanged: the game keeps the carText head (pushes,
-// FindCarIndex, the table load) in case 19 and lays the text tail (the 0x4EA arm, the strings load, the copy and the
-// "---" fallback) out behind case 22's `jmp`; ours moves the whole carText block behind case 22. A forceinline
-// GoalCarText(out, id) at all three sites 130, at cases 22 + 25 128, at 22 only 112, at 25 only 121; the ?: as an
-// if / else 106. esc540 136 -> 106: cases 22 and 25 jump into case 19's
-// FindCarIndex/text tail (game 0x81E3E `jmp 0x81DCC`; one `mov eax,0x4ea` arm at 0x81E40): one function-scope
-// `CgsID id` + `goto carText`; left: ours lays the shared carText block out last (game: inside case 19) and
-// case 20's L"---" copy is not merged; esc281 and older notes follow. Prologue, switch table, cases 0-10, 12-29 match; the game keeps case 11's sign handling as its own full copy (dx temp) while ours merges its minus-sign arm into the shared case 1..10 tail (ax temp); tried: per-case returns, break to a tail after the switch, goto into case 10 (tail laid out there), reordered case-11 statements, case 13 own copy; esc281: FormatSigned negates before the minus-sign store (the game's `neg` fills the load-use gap; NegB form, build/agent_esc281/e1.cpp), 197 -> 136, the remaining diff is the extra `mov eax,0x4ea` arm near +0x234)
+
+// The bank text of an id, inlined: read through this helper the shared `text` below gets ECX as in the game; with
+// `g_textBank->strings[..]` written in the function it gets EAX (score 19).
+static __forceinline const UTF16 *GoalBankText(int id)
+{
+    return g_textBank->strings[id];
+}
+
+// FUNCTION: 0x00081bb0 FormatGoalText
+// h4l 106 -> MATCH: cases 19, 21, 22 and 24 set `text` and break to one WStrCopy after the switch; VC then merges case
+// 22's car lookup into case 19's and leaves case 25, which copies for itself, alone. Tried before (97-274): a copy in
+// every case, a goto into case 19, the lookup as one inline helper, if / else instead of early returns.
 // Writes goal `goal`'s name (mode 0) or its current value text (mode 1) into `out`.
 bool FormatGoalText(int goal, int mode, UTF16 *out)
 {
@@ -211,7 +206,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     }
     int value;
-    CgsID id;
+    const UTF16 *text;
     switch (goal) {
     case 1: value = *(const int *)(rec + 0x40); goto fmt;
     case 2: value = *(const int *)(rec + 0x44); goto fmt;
@@ -240,7 +235,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     case 12: FormatBankText(out, g_44D1C0, 0xAD); return true;
     case 13:
         FormatSigned(out, g_44D1BC);
-        FormatBankText(out, g_44D1BC, g_settingsCol0[2].d + g_settingsCol0[1].d + g_settingsCol0[0].d);
+        FormatBankText(out, g_44D1BC, g_settingsCol0[0].d + g_settingsCol0[1].d + g_settingsCol0[2].d);
         return true;
     case 14: FormatBankText(out, g_44D168, 10); return true;
     case 15: FormatBankText(out, g_profileCompletion, 0xAD); return true;
@@ -254,18 +249,14 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         FormatBankText(out, g_settingsCol0[2].a + g_settingsCol0[2].b + g_settingsCol0[2].c, g_settingsCol0[2].d);
         return true;
     case 19: {
-        id = ProfileCar();
+        CgsID id = ProfileCar();
         if (id == 0)
             id = 0x5B55839B95EB4000ui64;
-    carText:
         int car = FindCarIndex(id);
         if (car != -1) {
-            int textId = car > -1 ? g_carTextIds[car] : 0x4EA;
-            const UTF16 *text = g_textBank->strings[textId];
-            if (text) {
-                WStrCopy(out, text);
-                return true;
-            }
+            text = GoalBankText(car > -1 ? g_carTextIds[car] : 0x4EA);
+            if (text)
+                break;
         }
         WStrCopy(out, L"---");  // esc391 BEHAVIOUR FIX: every fallback is L"---" (0x3913F8, 0x81E55), was L"--"
         return true;
@@ -279,17 +270,22 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     case 21:
         if (g_44D134 > 0.0f) {
-            const UTF16 *text = g_textBank->strings[GetTrackNameId(FindTrackIndex(SelectedTrackA()))];
-            WStrCopy(out, text);
-            return true;
+            text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackA())));
+            break;
         }
         WStrCopy(out, L"---");
         return true;
     case 22:
         if (g_44D134 > 0.0f) {
-            id = CarAOf(g_profile);
-            if (id != 0)
-                goto carText;
+            CgsID id = CarAOf(g_profile);
+            if (id != 0) {
+                int car = FindCarIndex(id);
+                if (car != -1) {
+                    text = GoalBankText(car > -1 ? g_carTextIds[car] : 0x4EA);
+                    if (text)
+                        break;
+                }
+            }
         }
         WStrCopy(out, L"---");
         return true;
@@ -302,17 +298,24 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     case 24:
         if (g_44D13C > 0.0f) {
-            const UTF16 *text = g_textBank->strings[GetTrackNameId(FindTrackIndex(SelectedTrackB()))];
-            WStrCopy(out, text);
-            return true;
+            text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackB())));
+            break;
         }
         WStrCopy(out, L"---");
         return true;
     case 25:
         if (g_44D13C > 0.0f) {
-            id = CarBOf(g_profile);
-            if (id != 0)
-                goto carText;
+            CgsID id = CarBOf(g_profile);
+            if (id != 0) {
+                int car = FindCarIndex(id);
+                if (car != -1) {
+                    text = GoalBankText(car > -1 ? g_carTextIds[car] : 0x4EA);
+                    if (text) {
+                        WStrCopy(out, text);    // its own copy in the game (0x81F20); with `break` here: 2
+                        return true;
+                    }
+                }
+            }
         }
         WStrCopy(out, L"---");
         return true;
@@ -323,6 +326,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     case 0:  FormatCountText(out, g_profileScore); return true;
     default: return true;
     }
+    WStrCopy(out, text);
     return true;
 }
 
@@ -421,10 +425,14 @@ extern const float g_k3A35C4;  // 0x003A35C4
 extern const float g_k398CC0;  // 0x00398CC0
 extern const float g_k395BE0;  // 0x00395BE0
 
-// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING w52i: returns bool true as the game (`mov al,1` at 0x82285 before the epilogue; the caller 0x8198D ignores it), return type in the decorated name; esc638 72 -> 64: AssignRef on the m_630 and m_634
-// head stores (66 single/pair variants over the 11 head stores, 64-115; m_678 alone 68); left: the zero and `gap`
-// take XMM2/XMM3 the other way round (game zero XMM3), the m_610 load takes ECX (game reuses EDX after the m_630
-// store) and the (-1,-1) CVec2 temp's slots. Older: instruction sequence/callees/stores in the same order, but the loop's base register differs (ours bases the cell rows on the text field, +0x28, game on the cell start) and the hoisted constants load in another order; tried: one build, struct view from the disassembly; permuter candidate)
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@QAE_NXZ (NONMATCHING h4l 54 -> 28: the second loop
+// written through full member paths, cell by cell and then hook by hook, no row pointers (52); a climb over the head
+// block's statement order (42), then both AssignRefs first (28). Left: zero and g_k3A35C4 take XMM2/XMM3 the other way
+// round (game zero XMM3), the m_630 / m_634 values take EAX/ECX (game EDX twice), and the last `m_2C = 0` is one row
+// early. Tried: inlined setters for the columns, cells, hooks and list (67-219), `nrow` as a pointer (77), AssignRef on
+// the column / m_680 / m_2C stores (28-47), other orders for the CVec2 locals (32-34).
+// w52i: returns bool true as the game (`mov al,1` at 0x82285; the caller 0x8198D ignores it). esc638 72 -> 64:
+// AssignRef on the m_630 and m_634 head stores.)
 // Builds the goal list: the column table, the name and description cells and the list widget.
 bool C_vt_003ABEB4::Func_82010()
 {
@@ -434,51 +442,47 @@ bool C_vt_003ABEB4::Func_82010()
     // matching: AssignRef is a plain store; its dead reference result moves the head block's schedule (esc631/esc636)
     AssignRef(v->m_630, v->hooks);
     AssignRef(v->m_634, v->m_610);
-    *(CVec2 *) v->m_618 = CVec2((-1.0f), (-1.0f));
-    v->m_674 = 48.0f;
-    v->m_678 = 304.0f;
-    v->m_62C = &v->m_674;
     v->m_620 = 5;
     v->m_624 = 2;
     v->m_628 = v->columns;
+    v->m_62C = &v->m_674;
+    *(CVec2 *)v->m_618 = CVec2(-1.0f, -1.0f);
+    v->m_674 = 48.0f;
     v->m_67C = false;
-    v->m_680 = 0.0f;
-    v->m_688 = false;
+    v->m_678 = 304.0f;
     v->m_684 = 136.0f;
     float c0 = g_fe_56BD78;
-    float gap = g_k3A35C4;
-    for (int i = 0; 5 > i; i++) {
-        if (i == 0) {
+    v->m_680 = 0.0f;
+    v->m_688 = false;
+    for (int i = 0; i < 5; i++) {
+        if (i == 0)
             v->columns[i].x = 0.0f;
-        } else {
-            v->columns[i].x = gap;
-        }
+        else
+            v->columns[i].x = g_k3A35C4;
         v->columns[i].y = c0;
         v->columns[i].flag = false;
     }
     CVec2 left(0.0f, 0.5f);
     CVec2 right(1.0f, 0.5f);
     for (int i = 0; i < 5; i++) {
-        SGoalRow *drow = &v->descRows[i];
-        SGoalRow *nrow = &v->nameRows[i];
-        *(CVec2 *) drow->cell.pivot = left;
-        *(CVec4 *) drow->cell.colour = colour;
-        drow->cell.text = v->descs[i];
-        drow->cell.scale = c0;
-        drow->cell.font = g_fontSmall;
-        *(CVec2 *) nrow->cell.pivot = right;
-        drow->cell.m_2C = 0;
-        *(CVec4 *) nrow->cell.colour = colour;
-        nrow->cell.text = v->names[i];
-        nrow->cell.scale = c0;
-        nrow->cell.font = g_fontSmall;
+        *(CVec2 *)v->descRows[i].cell.pivot = left;
+        *(CVec4 *)v->descRows[i].cell.colour = colour;
+        v->descRows[i].cell.text = v->descs[i];
+        v->descRows[i].cell.scale = c0;
+        v->descRows[i].cell.font = g_fontSmall;
+        v->descRows[i].cell.m_2C = 0;
+        *(CVec2 *)v->nameRows[i].cell.pivot = right;
+        *(CVec4 *)v->nameRows[i].cell.colour = colour;
+        v->nameRows[i].cell.text = v->names[i];
+        v->nameRows[i].cell.scale = c0;
+        v->nameRows[i].cell.font = g_fontSmall;
+        v->nameRows[i].cell.m_2C = 0;
         v->hooks[2 * i].draw = (void (*)())DrawFeCellFitB;
         v->hooks[2 * i].drawText = (void (*)())FeDrawCellText;
-        v->hooks[2 * i].row = drow;
-        v->hooks[2 * i + 1].row = nrow;
-        nrow->cell.m_2C = 0;
+        v->hooks[2 * i].row = &v->descRows[i];
         v->hooks[2 * i + 1].draw = (void (*)())DrawFeCellFitB;
         v->hooks[2 * i + 1].drawText = (void (*)())FeDrawCellText;
+        v->hooks[2 * i + 1].row = &v->nameRows[i];
     }
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(5.2e+02f, g_k398CC0);

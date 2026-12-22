@@ -15,6 +15,7 @@
 #include "cg1/cgsid.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
+#include "game/savegame.h"                           // SProfileRecord, g_profile
 #include "frontend/fecommon.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"   // g_onlinePlayers
 #include "frontend/p17_fe.h"                         // CScreenView2A08 (0x78DD0)
@@ -168,8 +169,6 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
 
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
-bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
-extern struct SProfileRecord *g_profile;        // 0x0044CFBC (game/savegame.h; once g_goalSet)
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
@@ -178,9 +177,9 @@ static const int kVariantMode23[1] = { 2 };             // 0x3900F4
 
 template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@ (NONMATCHING h2l: 0 in a scratch copy once IsTrackOpen 0x1BCC0 is a
-// member of SProfileRecord (its `this` unused) called on a local `profile = g_profile` declared before `region`: the dead
-// load and spill are that `this`. Needs game/savegame.h and profile_001 (merge item A of build/reports/h2l.txt). w20d: score 51 = the dead g_profile load+spill only (10 bytes) plus the loop-head padding it shifts (`jmp`/`lea esp,[esp]`/`nop` before the loop in ours, none in the game; every later row is a +5 jump displacement or an EAX/ECX/EDX swap); the twin 0x8D020 has no IsTrackOpen call and no such store, so it gives no shape for it: IsTrackOpen 0x1BCC0 has two callers (0x797A6 here, 0x9A660) and never reads ECX; all else identical; the game also loads g_goalSet (0x44CFBC) into the lo slot [esp+0x34] right before PickRandomTrackAInRegion (a dead store, then i overwrites it) and ours drops it; tried: lo = (int)g_goalSet (eliminated), switch(mode) order 2/3,default,1, lo set per case, case-3 store orders, IsTrackOpen as a member called on g_goalSet with unused this (no change); esc157: real body as a member whose `this` is only passed to an out-of-line member (this kept as a stack arg, load inside the loop, 49), the same with a __forceinline member (this dropped, 51), a folded `self != this` use (51), g_goalSet not escaped + written in HarnessEntry (still not hoisted: the loop's stand-ins call through clobber pointers); hk3_04: CONV_STACK_THIS dropped (51), char* p (51); the game's IsTrackOpen 0x1BCC0 takes only the CgsID (no g_goalSet read), so the g_goalSet load+spill is a dead `this` of a member call the source makes on g_goalSet; a member STrackOpenQuery::IsTrackOpen (stub = free IsTrackOpen) is the untried shape; the 49 attempt (build/attempts/0x79590/best.cpp) used g_race names and the cast-member form but does not re-score 49 under the current driver; suspect: the spilled this of an unused-this member call; esc340: a PIN_METHOD'd STrackOpenQuery::IsTrackOpen called on g_profile keeps `mov ecx,[g_profile]` INSIDE the loop (55; also with g_profile un-escaped): the game hoists the load above the loop (so it knows no loop callee writes g_profile) and LTCG later drops the ECX reload the callee never reads, leaving only the spill store; needs non-clobbering stand-ins for the loop callees 0x1AECC0/0x1575A0/0x157630 before the member form can be judged; best score 51)
+// FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@
+// The `profile` local must come before `region`: IsTrackOpen never uses its `this`, so the game keeps only a dead
+// load and spill of g_profile in front of the random pick (h2l / h4l).
 // Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
 // row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list.
 void C_vt_003AC0F8::Func_79590()
@@ -259,6 +258,7 @@ void C_vt_003AC0F8::Func_79590()
         At79590<CgsID>(p, 0xF0) = PickRandomTrackA();
         At79590<int>(p, 0x1E0) = 1;
     } else {
+        SProfileRecord *profile = g_profile;
         int region = At79590<int>(p, 0xCC + At79590<int>(p, 0x6B4) * 4);
         At79590<CgsID>(p, 0xF0) = PickRandomTrackAInRegion(region);
         At79590<int>(p, 0x1E0) = 1;
@@ -270,7 +270,7 @@ void C_vt_003AC0F8::Func_79590()
                 continue;
             if (g_game.trackList.IsEnabled(id))
                 continue;
-            if (!IsTrackOpen(id))
+            if (!profile->IsTrackOpen(id))
                 continue;
             if (g_game.trackList.GetRegion(id) != region)
                 continue;

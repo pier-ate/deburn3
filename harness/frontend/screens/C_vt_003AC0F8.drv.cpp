@@ -10,6 +10,7 @@ extern const float g_k398CC0 = 240.0f;
 #include "assets/idlist.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
+#include "game/savegame.h"
 #define SS_GLOBALS
 #define SS_PLAY
 #define SS_FADE
@@ -36,8 +37,8 @@ int FindTrackIndex(CgsID id)
     return -1;
 }
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
-// 0x1BCC0 IsTrackOpen: the real body (profile_001).
-bool __stdcall IsTrackOpen(CgsID id)
+// 0x1BCC0 SProfileRecord::IsTrackOpen: the real body (profile_001).
+bool SProfileRecord::IsTrackOpen(CgsID id)
 {
     if (g_game.trackList.Find(id) < 0)
         return false;

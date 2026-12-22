@@ -56,7 +56,49 @@ static __forceinline void FeFaderOpen7()
     g_feTexDict.m_layers[lo].mode = 8;
 }
 
-// FUNCTION: 0x000769f0 (NONMATCHING f43d 100 unchanged: f43b's stmtsweep best (`m_item14.m_max = ..` behind `m_item74.m_value`, 94) is NOT the game's store order (+0x24 emitted behind +0x84; the game stores it at 0x76A55 right after item04): rejected; item74 in the game's emitted order min, max, name, value, step 108; w26c 148 -> 100: the harness did not escape the SetCurrentScreen globals (g_feCurrentScreen, g_feFlag_55927F, g_feScreenTimer, g_feScreenPhase) or g_mode_4D4C74 / g_raceState (screens_010.activate.cpp g_actEscape3), so their stores sank below the item stores; item stores in the game's order (item14 max first, item44/item5C max first); left: the item-store schedule (ours hoists the float / 1 / INT_MAX constants and the 0x80/0x84 stores, the game keeps the order), the game reads m_numShown as a dword for `m_list.count` (ours narrows to `mov ax, word`: pointer-local / int-local forms did not change it); escaping g_debugSwitch_* gives 97 but breaks Apply 0x771D0 (stores stay in order there); esc649 183 -> 148: the frame now matches (`and esp,-16; push ecx`): the driver's stand-ins for SetText 0xC9240, Refresh 0xD3AF0, Func_D4700 and Setup 0xF0EA0 had no W, so this not-AE function had no provider count; with ALIGN_NEED-style W in all four (screens_010.activate.cpp) it is a provider (>= 4 W callees) and FeFaderOpen7's dead CVec4 makes the realign 16; left: store scheduling (item fields interleaved, constants in EAX/ECX); esc328 188 -> 184: fader block in the esc326 form (FeFaderOpen7, CONV_ALIGN16_OBJ inside); the `and esp,-16` frame still does not appear, also with ALIGN_UNTRUSTED_CALL in the driver (the game's caller 0x6779A); the game's frame: is `push ebp; mov ebp,esp; and esp,-16; push ecx` (unexplained 16-byte alignment, as at 0x7E960/0x85440) and its stores are scheduled differently (item fields interleaved, constants kept in EAX/ECX); tried: aligned CVec4 local in the Setup stand-in, unused CVec4/CVec2/double locals, hand-expanded SetCurrentScreen, item store order)
+// Fill in one menu entry each (inlined; the store order name, value, min, max, step decides the caller's code).
+static __forceinline void SetFuncItem(C_vt_003ABF24 &item, const char *name, void (*func)(int), int arg)
+{
+    item.m_name = name;
+    item.m_func = func;
+    item.m_arg = arg;
+}
+
+static __forceinline void SetIntItem(C_vt_003AC074 &item, const char *name, int value, int min, int max, int step)
+{
+    item.m_name = name;
+    item.m_value = value;
+    item.m_min = min;
+    item.m_max = max;
+    item.m_step = step;
+}
+
+static __forceinline void SetTimeItem(C_vt_003ABF64 &item, const char *name, float value, float min, float max, float step)
+{
+    item.m_name = name;
+    item.m_value = value;
+    item.m_min = min;
+    item.m_max = max;
+    item.m_step = step;
+}
+
+static __forceinline void SetBoolItem(C_vt_003AC01C &item, const char *name, bool value)
+{
+    item.m_name = name;
+    item.m_value = value;
+}
+
+// The int parameter keeps the count a dword read, as in the game (0x76B94).
+static __forceinline void InitList(CFeListPos &list, int count)
+{
+    list.pos = 0;
+    list.count = count;
+}
+
+// FUNCTION: 0x000769f0
+// h4l 100 -> MATCH: the entries are filled in by inlined setters (each argument is evaluated before the entry's first
+// store); the same stores written out here, in any order, scored 94-108. The `and esp,-16` frame needs the W callees
+// of harness/frontend/screens/screens_010.activate.cpp (esc649) and FeFaderOpen7's dead object (esc328).
 // NOTE: config/tu_split.csv lists this function as 0x1F bytes (0x769F0..0x76A10, cut by the
 // 0x76A10 "start"); it really runs to 0x76C86. Becomes the current screen, fills in the entries'
 // names and limits, lays the list out and opens the plain backdrop.
@@ -64,48 +106,16 @@ bool C_vt_003ABF74::Activate()
 {
     SetCurrentScreen(this);
 
-    m_item04.m_name = "FORCE COMPLETION";
-    m_item04.m_func = ForceCompletion;
-    m_item04.m_arg = (int)this;
-
-    m_item14.m_max = g_raceState.numRacers;
-    m_item14.m_name = "FIN. POSITION";
-    m_item14.m_value = 1;
-    m_item14.m_min = 1;
-    m_item14.m_step = 1;
-
-    m_item2C.m_name = "FIN. SCORE";
-    m_item2C.m_value = 0;
-    m_item2C.m_min = 0;
-    m_item2C.m_step = 100;
-    m_item2C.m_max = 0x7FFFFFFF;
-
-    m_item44.m_max = 0x7FFFFFFF;
-    m_item44.m_name = "FIN. CASH";
-    m_item44.m_value = 0;
-    m_item44.m_min = 0;
-    m_item44.m_step = 1000;
-
-    m_item5C.m_max = 0x7FFFFFFF;
-    m_item5C.m_step = 1;
-    m_item5C.m_name = "FIN. TAKEDOWNS";
-    m_item5C.m_value = 0;
-    m_item5C.m_min = 0;
-
-    m_item74.m_name = "FIN. TIME";
-    m_item74.m_value = 60.0f;
-    m_item74.m_min = 0.0f;
-    m_item74.m_max = 3600.0f;
-    m_item74.m_step = 1.0f;
-
-    m_item8C.m_name = "R.RAGE INVINCIBLE";
-    m_item8C.m_value = !g_mode_4D4C74;
-    m_item98.m_name = "SHOW POSITION";
-    m_item98.m_value = g_debugSwitch_4A1D47;
-    m_itemA4.m_name = "LT. MESSAGES";
-    m_itemA4.m_value = g_debugSwitch_4A1D48;
-    m_itemB0.m_name = "LT. CRASH";
-    m_itemB0.m_value = g_debugSwitch_4A1D49;
+    SetFuncItem(m_item04, "FORCE COMPLETION", ForceCompletion, (int)this);
+    SetIntItem(m_item14, "FIN. POSITION", 1, 1, g_raceState.numRacers, 1);
+    SetIntItem(m_item2C, "FIN. SCORE", 0, 0, 0x7FFFFFFF, 100);
+    SetIntItem(m_item44, "FIN. CASH", 0, 0, 0x7FFFFFFF, 1000);
+    SetIntItem(m_item5C, "FIN. TAKEDOWNS", 0, 0, 0x7FFFFFFF, 1);
+    SetTimeItem(m_item74, "FIN. TIME", 60.0f, 0.0f, 3600.0f, 1.0f);
+    SetBoolItem(m_item8C, "R.RAGE INVINCIBLE", !g_mode_4D4C74);
+    SetBoolItem(m_item98, "SHOW POSITION", g_debugSwitch_4A1D47);
+    SetBoolItem(m_itemA4, "LT. MESSAGES", g_debugSwitch_4A1D48);
+    SetBoolItem(m_itemB0, "LT. CRASH", g_debugSwitch_4A1D49);
 
     m_numShown = 0;
     BuildList();
@@ -115,8 +125,7 @@ bool C_vt_003ABF74::Activate()
         m_texts[i] = text;
         text[0] = 0;
     }
-    m_list.pos = 0;
-    m_list.count = m_numShown;
+    InitList(m_list, m_numShown);
     RefreshTexts();
 
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, kScreenWidth, false);

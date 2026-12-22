@@ -37,7 +37,8 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
 }
 
 // FUNCTION: 0x000ed6c0 ?Func_ED6C0@CB3TableComponent@@QAEXXZ (NONMATCHING esc627 57 -> 56: invSize->y written
-// before ->x (the game stores +0x20 first; both orders keep k*38/k*19 in the wrong homes: the game XMM6 = k*38 and
+// before ->x (h4l 56 unchanged: invSize through an inlined setter or a (w, h, k) helper, y first 56, x first 57; the row
+// index through an inlined helper with its argument read first, a uchar or unsigned local 56) (the game stores +0x20 first; both orders keep k*38/k*19 in the wrong homes: the game XMM6 = k*38 and
 // [esp+0xc] = k*19, ours the reverse); `(flags & 0x10) == 0` for i 59, the bound read first 56; esc610 73 -> 58: invSize through a named
 // `CVec2 *invSize` (SetRowType 0xE3F20's slot form; with ky/kx/inv locals 77-85); esc400 140 -> 96 -> 73: the CharPos/CharSize
 // stand-ins store through an unknown pointer (`*g_wild9 = 0`), so the caller reloads m_18 and m_18[i] after each call as

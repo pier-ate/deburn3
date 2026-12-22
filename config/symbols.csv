@@ -994,7 +994,7 @@ address,name,kind,convention,confidence,source,notes
 0x0001BB80,SelectedTrackB,func,,matched,src/profile/profile_001.cpp,
 0x0001BBA0,CarBOf,func,record=EAX,matched,src/profile/profile_001.cpp,
 0x0001BC90,MarkGoals,func,record=ESI mask=EDX,matched,src/profile/profile_001.cpp,
-0x0001BCC0,IsTrackOpen,func,CgsID on stack ret 8,matched,src/profile/profile_001.cpp,
+0x0001BCC0,SProfileRecord::IsTrackOpen,func,thiscall (this unused) CgsID on stack ret 8,matched,src/profile/profile_001.cpp,
 0x0001BD10,ProfileCar,func,,matched,src/profile/profile_001.cpp,
 0x0001CE70,UpdateUnlockedCars,func,record=EDI,matched,src/profile/profile_001.cpp,
 0x0001D490,UpdateGoals,func,record=EDX,likely,src/profile/profile_001.cpp,NONMATCHING
@@ -1892,7 +1892,7 @@ address,name,kind,convention,confidence,source,notes
 0x00078160,C_vt_003ABFEC::Func_78160,func,this=eax,guess,,phase 1 of Slot0; not decompiled
 0x000817D0,FormatCountText,func,cdecl,matched,src/frontend/screens/screens_021.cpp,FormatInt of text 0x3B4; value address-taken
 0x00081800,FormatDistanceText,func,dst=esi,likely,src/frontend/screens/screens_021.cpp,NONMATCHING store placement; metres on stack
-0x00081BB0,FormatGoalText,func,goal=ecx mode=edx out=stack caller-pop,likely,,not decompiled; goal text formatter
+0x00081BB0,FormatGoalText,func,goal=ecx mode=edx out=stack caller-pop,matched,src/frontend/screens/screens_021.cpp,goal text formatter
 0x00082010,C_vt_003ABEB4::Func_82010,func,this=esi,guess,,not decompiled; called by Show
 0x00082290,RefreshGoalTexts,func,stdcall,matched,src/frontend/screens/screens_021.cpp,fills 5 goal rows of C_vt_003ABEB4
 0x000828C0,C_vt_003AC004::AllGoalsMet,func,this=eax,matched,src/frontend/screens/screens_021.cpp,
@@ -2538,7 +2538,7 @@ address,name,kind,convention,confidence,source,notes
 0x00076430,Func_76430,func,stdcall this-on-stack(screen) mode-on-stack ret 8 returns true,matched,frontend/screens/C_vt_003ABF4C,opens the C_vt_003ABF4C screen for mode 0..2
 0x00076500,C_vt_003ABF4C::Slot0,func,thiscall virtual,matched,frontend/screens/C_vt_003ABF4C,
 0x00089950,ChoiceViewShow,func,this=esi mode-on-stack ret 4 returns true,matched,frontend/screens/screens_027,CChoiceView::Show
-0x00089DC0,C_vt_003ABE0C::Func_89DC0,func,this-on-stack flag=al ret 4 returns true,nonmatching,frontend/screens/screens_027,ScreenRefresh; screen register differs
+0x00089DC0,C_vt_003ABE0C::Func_89DC0,func,this-on-stack flag=al ret 4 returns true,matched,src/frontend/screens/screens_027.cpp,ScreenRefresh
 0x00089EE0,C_vt_003ABE0C::Slot0,func,thiscall virtual,matched,frontend/screens/screens_027,
 0x000816D0,Func_816D0,func,page=esi,matched,frontend/screens/C_vt_003ABE9C,rebuilds the extras icon row (0..4)
 0x00081550,C_vt_003ABE9C::Slot0,func,thiscall virtual,matched,frontend/screens/C_vt_003ABE9C,
@@ -3508,7 +3508,7 @@ address,name,kind,convention,confidence,source,notes
 0x000BDF10,CB3CarouselComponent::CanPageForward,func,custom(this=eax),high,p117_fe,
 0x000CD780,FeVec4Equal,func,custom(eax,ecx),high,p117_fe,b-a all zero (inline asm)
 0x00079360,C_vt_003AC0F8::Func_79360,func,custom(this=edi),low,p117_fe,callee of slot0 (not decompiled)
-0x00079590,C_vt_003AC0F8::Func_79590,func,stdcall(this),low,p117_fe,callee of slot0 (not decompiled)
+0x00079590,C_vt_003AC0F8::Func_79590,func,stdcall(this),matched,src/frontend/screens/C_vt_003AC0F8.cpp,callee of slot0
 0x00061570,FindLoadScreenRacerInfo,function,custom,medium,p120_fe,racer-info block of the racer with the smallest timer
 0x00060EE0,Func_60EE0,function,custom(eax=block),medium,p120_fe,load screen block config
 0x000BDF90,FeLobbyCursorHasVariants,function,custom,medium,p120_fe,min(count,6)>1 of cursor player

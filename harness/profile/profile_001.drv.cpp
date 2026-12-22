@@ -79,7 +79,6 @@ void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
 extern const signed char g_milestoneTrack[10] = { 1 };
 extern const unsigned g_milestoneNeed[10] = { 2 };
 void MarkGoals(SProfileRecord *record, const unsigned *mask);
-bool __stdcall IsTrackOpen(CgsID id);
 CgsID ProfileCar();
 void UpdateUnlockedCars(const SProfileRecord *record);
 void UpdateGoals(const SProfileRecord *record);
@@ -259,7 +258,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_out = SelectedTrackB();
     g_out = CarBOf(g_goalSetRec);
     MarkGoals(&g_rec, g_mask);
-    if (IsTrackOpen(id))
+    if (g_goalSetRec->IsTrackOpen(id))
         g_sink = 1;
     g_out = ProfileCar();
     UpdateUnlockedCars(g_goalSetRec);
