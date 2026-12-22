@@ -403,10 +403,31 @@ struct CAiProgress
 {
     char      pad00[0x0C];
     float     m_time;                   // +0x0C
-    char      pad10[0x5EC - 0x10];
-    CAiRacer *m_5EC;                    // +0x5EC
-    float     m_5F0;                    // +0x5F0
+    char      pad10[0xC8 - 0x10];
+    CAiRacer *m_C8;                     // +0xC8 the racer it belongs to
+    char      padCC[0x5EC - 0xCC];
+    CAiRacer *m_5EC;                    // +0x5EC the racer last met
+    float     m_5F0;                    // +0x5F0 time of that meeting (-1 = none)
 };
+// CRaceProgress::TimeSinceMarkA's body (0x198190), expanded in line by 0x105340: the mark at +0x1598 of the
+// progress's racer is less than `window` seconds old (negative = unset).
+static __forceinline bool MarkedWithin(const CAiProgress *p, float window)
+{
+    if (0.0f > p->m_C8->m_1598)
+        return false;
+    if (p->m_C8->m_10DC > window + p->m_C8->m_1598)
+        return false;
+    return true;
+}
+// The racer last met, if the meeting is less than `window` seconds old.
+static __forceinline CAiRacer *MetWithin(const CAiProgress *p, float window)
+{
+    if (p->m_5F0 == -1.0f)
+        return 0;
+    if (p->m_time > window + p->m_5F0)
+        return 0;
+    return p->m_5EC;
+}
 // The car as 0x105340 reads it (beyond CCarFields).
 struct CAiCar
 {
@@ -480,9 +501,30 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
         return;
 }
 
-static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv, bool drifting, bool revving)
+// FUNCTION: 0x00105340 (h1e 120 -> MATCH: (1) the near-racer tests are two inlined CRaceProgress
+// members (TimeSinceMarkA 0x198190's body and a last-met getter) that reach the racer through the progress back
+// pointer +0xC8: the two arms' opponent loads are then different trees and VC no longer hoists them above the mode
+// test (92); (2) the pedal arms written out per arm, no shared labels: VC lays the arms out and merges the tails as
+// the game does (71); (3) `else ramp = 1.0f` instead of an initialiser (65); (4) the sign union MATCH_VOLATILE (58);
+// (5) the spelling of the two arms' last-met tests (13); (6) matching: the five redundant parentheses in the body
+// (`revving`, the 5 mph test, `ramp`, the g_5A3A10 test, the 13.4112f test) decide which operand of the two
+// `+0x5F0 + window` sums is loaded first; without them 13, with other subsets 0 / 2 / 13 / 55 / 60.
+// esc441: the ClampedDotR stand-in must be opaque: the game re-loads 0/1/-1 after that call)
+// Steering and throttle/brake for the AI-driven car (this=EDI; called from Func_104D30 when the racer's mode is 1): a
+// reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
+// (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
+void CPlayerCar::Func_105340()
 {
-    if (!(0.5f > drv->m_190C) || !(drv->m_23C4 > 0.0f) || !(c->m_BC * 2.2369363f < 5.0f)) {
+    CPlayerCar *self = this;
+    CAiCar *c = (CAiCar *)this;
+    CAiRacer *drv = c->m_1568;
+    bool drifting = drv->m_2190 != 0 && drv->m_2189;
+    bool revving = c->m_1470 <= (c->m_149C * 9.549296f);
+    if (c->m_157C != -1.0f) {
+        Countdown105340(this, c);
+        return;
+    }
+    if (!(0.5f > drv->m_190C) || !(drv->m_23C4 > 0.0f) || !((c->m_BC * 2.2369363f) < 5.0f)) {
         c->m_1578 = -1.0f;
     } else if (c->m_1578 == -1.0f) {
         c->m_1578 = 1.0f;
@@ -510,17 +552,18 @@ static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv,
     drv = c->m_1568;
     CAiRacer *r = c->m_13F4;
     if (drv->m_23F8 != 2) {
-        CAiRacer *o = r->m_1198;
         CAiProgress *p = (CAiProgress *)((char *)r + 0x10D0);
-        if (!(0.0f > o->m_1598) && !(o->m_10DC > (o->m_1598 + c->m_13E4)) && p->m_5F0 != -1.0f &&
-            !(p->m_time > (p->m_5F0 + c->m_13E4)) && p->m_5EC && p->m_5EC->m_1920 == 0) {
+        CAiRacer *met;
+        if (MarkedWithin(p, c->m_13E4) && (met = MetWithin(p, c->m_13E4)) != 0 && met->m_1920 == 0) {
             c->m_1534 = 0.05f;
             switch (drv->m_23F8) {
             case 0:
                 if (((CRaceProgress *)p)->TimeSinceMarkA(c->m_13E4 * g_41A4AC)) {
                     steer = c->m_1408;
                 } else {
-                    union { float f; unsigned u; } sign;
+                    // MATCH_VOLATILE: only form found that loads the sign back into its own register (the
+                    // game's `movss xmm1,[sign]; subss xmm0,xmm1`), as in ai_003.cpp 0x169E80 / 0x16A4E0
+                    MATCH_VOLATILE union { float f; unsigned u; } sign;
                     sign.f = steer;
                     sign.u = (sign.u & 0xBF800000u) | 0x3F800000u;
                     steer = 0.0f - sign.f;
@@ -532,9 +575,9 @@ static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv,
             }
         }
     } else {
-        CAiRacer *o = r->m_1198;
-        if (!(0.0f > o->m_1598) && !(o->m_10DC > c->m_13E4 + o->m_1598) && r->m_16C0 != -1.0f &&
-            !(r->m_10DC > c->m_13E4 + r->m_16C0) && r->m_16BC && r->m_16BC->m_1920 == 0)
+        CAiProgress *p = (CAiProgress *)((char *)r + 0x10D0);
+        if (MarkedWithin(p, c->m_13E4) && p->m_5F0 != -1.0f && !(p->m_time > p->m_5F0 + c->m_13E4) &&
+            p->m_5EC && p->m_5EC->m_1920 == 0)
             c->m_1534 = g_k3A69C4;
     }
     c->m_1408 = steer;
@@ -549,15 +592,22 @@ static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv,
             c->m_1408 = -1.0f;
         }
         float diff = drv->m_23C4 - c->m_BC;
-        if (diff > 1.0f)
-            goto L596a;
-        if (0.0f - g_5A3A10 > diff)
+        if (diff > 1.0f) {
+            c->m_1404 = 0.0f;
+            c->m_1414 = 1.0f;
+            c->m_1400 = 1.0f;
+            goto ramp;
+        }
+        if ((0.0f - g_5A3A10) > diff)
             goto reverse;
         c->m_1404 = 0.0f;
-        if (revving)
-            goto L5972;
-        c->m_1414 = 0.0f;
-        c->m_1400 = 0.0f;
+        if (!revving) {
+            c->m_1414 = 0.0f;
+            c->m_1400 = 0.0f;
+        } else {
+            c->m_1414 = 1.0f;
+            c->m_1400 = 1.0f;
+        }
         goto ramp;
     } else {
         int st = c->m_1524;
@@ -569,15 +619,20 @@ static __forceinline void Main105340(CPlayerCar *self, CAiCar *c, CAiRacer *drv,
             if (r->m_134C == 0)
                 goto ramp;
             c->m_1404 = 0.0f;
-            goto L597a;
+            c->m_1400 = 1.0f;
+            goto ramp;
         }
         if (!drifting && 0.0f - g_5A39EC > diff)
             goto reverse;
-        if (revving)
-            goto L596a;
-        c->m_1414 = 0.0f;
-        c->m_1400 = 0.0f;
-        c->m_1404 = 0.0f;
+        if (!revving) {
+            c->m_1414 = 0.0f;
+            c->m_1400 = 0.0f;
+            c->m_1404 = 0.0f;
+        } else {
+            c->m_1404 = 0.0f;
+            c->m_1414 = 1.0f;
+            c->m_1400 = 1.0f;
+        }
         goto ramp;
     }
 reverse:
@@ -597,19 +652,15 @@ done:
     }
     c->m_13FC = 0;
     return;
-L596a:
-    c->m_1404 = 0.0f;
-L5972:
-    c->m_1414 = 1.0f;
-L597a:
-    c->m_1400 = 1.0f;
 ramp:
     {
-        float ramp = 1.0f;
+        float ramp;
         if (c->m_1574 > g_worldTime)
-            ramp = 1.0f - (c->m_1574 - g_worldTime) * 0.5f;
+            ramp = 1.0f - ((c->m_1574 - g_worldTime) * 0.5f);
+        else
+            ramp = 1.0f;
         if (c->m_1400 != c->m_156C) {
-            if (c->m_1400 == 1.0f && 13.4112f > c->m_BC)
+            if ((c->m_1400 == 1.0f) && (13.4112f > c->m_BC))
                 c->m_1574 = -1.0f;
             else
                 c->m_1574 = ramp * 2.0f + g_worldTime;
@@ -630,23 +681,6 @@ ramp:
         goto done;
     }
     goto tail;
-}
-
-// FUNCTION: 0x00105340 (NONMATCHING w3c 122 -> 120: parentheses `(o->m_1598 + c->m_13E4)` in the near-racer tests; no change: `2 != m_23F8`, swapping the sum operands, `float sf = sign.f` (stack-slot row), parenthesised ramp exprs; esc441 350 -> 122: the constant hoisting was the ClampedDotR stand-in (the game caller re-loads 0/1/-1 after that call as if it clobbered every XMM register; the p349 stand-in is now opaque), then `mode != 2` arm first and the `!(k > x)` compare forms. Left: the drift arm's `1414 = 0; 1400 = 0; goto ramp` tail is merged into the else arm's zero block (ours reorders it 1404, 1414, 1400; the game keeps both); `c->m_13E4 + o->m_1598` loads 13E4 first whatever the source order; `m_23F8` is loaded into EAX before the cmp (game: cmp mem). tried: main body as a forceinline helper (no change), `r` assigned per arm (240), chained `1400 = 1414 = 0` in the drift arm (no change), `!= -1` vs `<= 0` countdown shape, switch for the mode, progress-view arm, countdown in a forceinline helper, leaf TimeSinceMarkA stand-in)
-// Steering and throttle/brake for the AI-driven car (this=EDI; called from Func_104D30 when the racer's mode is 1): a
-// reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
-// (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
-void CPlayerCar::Func_105340()
-{
-    CAiCar *c = (CAiCar *)this;
-    CAiRacer *drv = c->m_1568;
-    bool drifting = drv->m_2190 != 0 && drv->m_2189;
-    bool revving = c->m_1470 <= c->m_149C * 9.549296f;
-    if (c->m_157C != -1.0f) {
-        Countdown105340(this, c);
-        return;
-    }
-    Main105340(this, c, drv, drifting, revving);
 }
 
 // FUNCTION: 0x00104d30

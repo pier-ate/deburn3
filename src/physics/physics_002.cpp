@@ -330,7 +330,10 @@ CVec4 CPartFx::PartPos(int part)
     }
 }
 
-// FUNCTION: 0x00128a20 (NONMATCHING f43k: CONV_EXPOSE(rb) 70 -> 53 rejected: the game never stores the rb vector (`subps xmm3,xmm4` feeds `mulps` in a register, 0x128BA2); esc182: `CVec4 pa; pa = PartMatrix(*nearA).row[3];` reads row 3 through EAX and gives the game's dead `add eax,0x30`; esc50_slots: after the loop the game re-reads *nearA through ESI, copies row[3] straight from PartMatrix's result, and uses a second CMatrix temp at [esp+0x70] for PartMatrix(*nearB) (frame 0xa8 vs ours 0x68); tried: i!=6 loop, game-order `d1 <= d` branch (85/91), CMatrix temps in fn/block/loop scope (85/89/95), PartMatrix(a) without reload (98), nearB stored before nearA (75, kept), b declared first (75, kept); suspect: the second CMatrix temp and slot order of the loop; best score 75; esc533 75 -> 70: *nearA stored before *nearB (the game's a lives on the stack, b in EBX; `mov [eax],cl; mov [esi],bl`), both PartMatrix calls in ONE comma expression `pa = ..(*nearA).row[3], pb = ..(*nearB).row[3], dir = pa - pb` (two temps alive at once: the game's second CMatrix at [esp+0x70], frame 0xa8 now agrees; `_mm_sub_ps((pa = ..), (pb = ..))` calls nearB first, right-to-left), a/b declared before d1/d2; tried esc533: const CVec4 & / const CMatrix & bindings (88/85); left: the game re-reads *nearB after the first call (`movsx ecx,[esi]`, nearB in ESI) where ours forwards BL, and the loop scalar slots (game d 0xc, d1 0x10, d2 0x14, a 0x28))
+// FUNCTION: 0x00128a20 (NONMATCHING 26; h1e 70 -> 26: the *nearB re-read, and ta / tb as Vec4Sub(..).Dot(dir) with no
+// ra / rb locals (the game multiplies in pos's register); left: slots only (game d/ta 0xc, d1/pa/len 0x10, d2 0x14,
+// a/tb 0x28; ours never shares pa's slot with the loop scalars). No effect on the slots: blocks around the loop and /
+// or the tail, the normalise as an inline helper or with __m128 locals, a DistSq helper, declaration orders. f43k: CONV_EXPOSE(rb) 70 -> 53 rejected: the game never stores the rb vector (`subps xmm3,xmm4` feeds `mulps` in a register, 0x128BA2); esc182: `CVec4 pa; pa = PartMatrix(*nearA).row[3];` reads row 3 through EAX and gives the game's dead `add eax,0x30`; esc50_slots: after the loop the game re-reads *nearA through ESI, copies row[3] straight from PartMatrix's result, and uses a second CMatrix temp at [esp+0x70] for PartMatrix(*nearB) (frame 0xa8 vs ours 0x68); tried: i!=6 loop, game-order `d1 <= d` branch (85/91), CMatrix temps in fn/block/loop scope (85/89/95), PartMatrix(a) without reload (98), nearB stored before nearA (75, kept), b declared first (75, kept); suspect: the second CMatrix temp and slot order of the loop; best score 75; esc533 75 -> 70: *nearA stored before *nearB (the game's a lives on the stack, b in EBX; `mov [eax],cl; mov [esi],bl`), both PartMatrix calls in ONE comma expression `pa = ..(*nearA).row[3], pb = ..(*nearB).row[3], dir = pa - pb` (two temps alive at once: the game's second CMatrix at [esp+0x70], frame 0xa8 now agrees; `_mm_sub_ps((pa = ..), (pb = ..))` calls nearB first, right-to-left), a/b declared before d1/d2; tried esc533: const CVec4 & / const CMatrix & bindings (88/85); left: the game re-reads *nearB after the first call (`movsx ecx,[esi]`, nearB in ESI) where ours forwards BL, and the loop scalar slots (game d 0xc, d1 0x10, d2 0x14, a 0x28))
 // Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
 // onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
 // along the segment.
@@ -361,7 +364,9 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
     CVec4 pa;
     CVec4 pb;
     CVec4 dir;
-    pa = PartMatrix(*nearA).row[3], pb = PartMatrix(*nearB).row[3], dir.v = _mm_sub_ps(pa.v, pb.v);
+    // MATCH_VOLATILE: the game re-reads *nearB after the first PartMatrix call; a plain read is forwarded from the
+    // store above (70 -> 44), as with const CVec4 & / const CMatrix & bindings (85-88)
+    pa = PartMatrix(*nearA).row[3], pb = PartMatrix(*(MATCH_VOLATILE char *)nearB).row[3], dir.v = _mm_sub_ps(pa.v, pb.v);
     __m128 sq = _mm_mul_ps(dir.v, dir.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 ls = _mm_add_ss(sq, yzwx);
@@ -373,12 +378,8 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
     float len;
     _mm_store_ss(&len, lv.v);
     dir.v = _mm_mul_ps(dir.v, _mm_shuffle_ps(inv, inv, 0));
-    CVec4 ra;
-    ra.v = _mm_sub_ps(pos->v, pa.v);
-    float ta = ra.Dot(dir);
-    CVec4 rb;
-    rb.v = _mm_sub_ps(pos->v, pb.v);
-    float tb = rb.Dot(dir);
+    float ta = Vec4Sub(*pos, pa).Dot(dir);
+    float tb = Vec4Sub(*pos, pb).Dot(dir);
     if (ta < 0.0f && tb > 0.0f)
         *t = tb / len;
     else if (ta > 0.0f)
@@ -1328,7 +1329,12 @@ void CPartDyn::Func_12C5F0()
     }
 }
 
-// FUNCTION: 0x0012cef0 (NONMATCHING esc545 168 -> 111: `float ey` read once at the loop top, used by both arms,
+// FUNCTION: 0x0012cef0 (NONMATCHING 8; h1e 111 -> 8: (1) the `d * ratio` product as a local before the ratio test
+// (111 -> 56, also puts XMM3/XMM4 right); (2) the model's y read inside the else arm before the call (MATCH_VOLATILE
+// below) and after the call in the first arm (56 -> 8). Left: 8 [pose + n*64] operands with base and index swapped
+// (game [edx+esi+0x730], ours [esi+edx+0x730]); no change from getters, char / int / row addressing, 0x1C + n vs
+// n + 0x1C, parentheses, loop shapes, test order; bool / != 0 arm test and an `int part = n` copy swap the model
+// operands instead (11). Older notes: esc545 168 -> 111: `float ey` read once at the loop top, used by both arms,
 // cannot be sunk into one arm past the call, so n=EBX and the frame 0x74 are right; left: the game loads ey inside the
 // arm (after the arm test, before the call) where ours hoists it above `test al,al`, XMM3/XMM4 swapped, and the
 // `ratio > 0.2f` product computed before the jbe in the game. Per-arm ey locals sink again (168). The probe below is
@@ -1348,12 +1354,15 @@ void CPartFxEnd::Func_12CEF0(bool wide)
     for (int j = 0; j < 2; j++) {
         CVec4 d;
         float gap;
-        float ey = m_model->ent[n].b.y;
         if ((wide && j == 0) || (!wide && j == 1)) {
             d.v = _mm_sub_ps(m_pose->mats[0x1C + n].row[3].v, pos.v);
-            gap = PartAnchor(wide, 1).y - ey;
+            gap = PartAnchor(wide, 1).y - m_model->ent[n].b.y;
         } else {
             d.v = _mm_sub_ps(pos.v, m_pose->mats[0x1C + n].row[3].v);
+            // MATCH_VOLATILE: the game reads the model's y before the call and keeps it in XMM2 across it; a plain
+            // read (local, helper argument, read-then-subtract, CVec4 copy) sinks below the call (127-219), one
+            // shared read at the loop top is hoisted above the arm test (56)
+            float ey = *(MATCH_VOLATILE float *)&m_model->ent[n].b.y;
             gap = ey - PartAnchor(wide, 1).y;
         }
         d.y += gap;
@@ -1365,8 +1374,9 @@ void CPartFxEnd::Func_12CEF0(bool wide)
         e.v = _mm_sub_ps(m_model->ent[n].b.v, PartAnchor(wide, 1).v);
         float ratio = len / e.Length();
         d.Normalise();
+        CVec4 axis = d * ratio;
         if (ratio > 0.2f)
-            m_pose->mats[0x1C + n].row[0] = d * ratio;
+            m_pose->mats[0x1C + n].row[0] = axis;
         m_pose->mats[0x1C + n].row[1] = Vec4Cross(m_pose->mats[0x1C + n].row[2], m_pose->mats[0x1C + n].row[0]);
         m_pose->mats[0x1C + n].row[1].Normalise();
         m_pose->mats[0x1C + n].row[2] = Vec4Cross(m_pose->mats[0x1C + n].row[0], m_pose->mats[0x1C + n].row[1]);
@@ -2414,7 +2424,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 extern CVec4 g_debrisScaleA;            // 0x0040AF40
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z (NONMATCHING 35; f42j: `bool one2` in every declaration (37 -> 35); f42g: the last parameter is a bool in the game (`mov al,[ebp+0x30]; test al,al`; the 10 declarations in 5 TUs say int): testing it as `(char)one2` here scores 35 in the harness; not in, the type should change in all declarations together (the relink could not judge it: recompiling this TU into the f42 snapshot loses 0x12F9B0 with or without the change, relinks f42g_r1 / f42g_r2). The NormaliseLook stand-in is now the real 0xAB-byte body (ptrescape ESCAPES-OURS): neutral; for the car store no change or worse: an int-pointer slot 36, a block-scoped car local 35, AssignRef on m_01c 64, on m_17c 157, on both 201. Before: 58; f16a, no change:the whole diff hangs on the car copy: ours emits `mov eax,[car]; mov [esi+0x1c],eax` right after the +0xC store, while EAX is free; the game first loads the switch value (+0x38) into EAX, so the copy waits for EDX (after the +0x3C store) and every later EAX/ECX/EDX temp is one step on. Same code from: m_01c stored before m_17c, a `sizeClass = fx->m_038` local read before the stores. w9d 138 -> 58: (1) behaviour fix: `if (one != 2)` (was `c != 2`; the game's edi holds `one` there since 0x12FBBF and c is dead after the size-class test): 138 -> 125; (2) the height reads through the `def` parameter (`((const SCarDefinition *)def)->model`, the game's EBX = def until the height test), not fx->def: ours no longer parks def in ECX at entry, so c arrives in ECX and the entry convention is the game's regs[eax ecx] ret 0x2c (conv SAME): 125 -> 58; left: the car store loads `[ebp+0xc]` before the two/one stores (game after), the TransformPoint/Direction argument leas use ECX/EDX where the game uses EAX/ECX, one stack slot (+0x10 vs +0x14); a parameter reorder (esc224) leaves both register params on the stack, tried); esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z (h1e 35 -> MATCH: the owner id is ONE 64-bit store after the car store, `*(CgsID *)fx->m_008 = owner`; two dword stores took the car's load early. History: f42j: `bool one2` in every declaration (37 -> 35); f42g: the last parameter is a bool in the game (`mov al,[ebp+0x30]; test al,al`; the 10 declarations in 5 TUs say int): testing it as `(char)one2` here scores 35 in the harness; not in, the type should change in all declarations together (the relink could not judge it: recompiling this TU into the f42 snapshot loses 0x12F9B0 with or without the change, relinks f42g_r1 / f42g_r2). The NormaliseLook stand-in is now the real 0xAB-byte body (ptrescape ESCAPES-OURS): neutral; for the car store no change or worse: an int-pointer slot 36, a block-scoped car local 35, AssignRef on m_01c 64, on m_17c 157, on both 201. Before: 58; f16a, no change:the whole diff hangs on the car copy: ours emits `mov eax,[car]; mov [esi+0x1c],eax` right after the +0xC store, while EAX is free; the game first loads the switch value (+0x38) into EAX, so the copy waits for EDX (after the +0x3C store) and every later EAX/ECX/EDX temp is one step on. Same code from: m_01c stored before m_17c, a `sizeClass = fx->m_038` local read before the stores. w9d 138 -> 58: (1) behaviour fix: `if (one != 2)` (was `c != 2`; the game's edi holds `one` there since 0x12FBBF and c is dead after the size-class test): 138 -> 125; (2) the height reads through the `def` parameter (`((const SCarDefinition *)def)->model`, the game's EBX = def until the height test), not fx->def: ours no longer parks def in ECX at entry, so c arrives in ECX and the entry convention is the game's regs[eax ecx] ret 0x2c (conv SAME): 125 -> 58; left: the car store loads `[ebp+0xc]` before the two/one stores (game after), the TransformPoint/Direction argument leas use ECX/EDX where the game uses EAX/ECX, one stack slot (+0x10 vs +0x14); a parameter reorder (esc224) leaves both register params on the stack, tried); esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK. esc433: all three game sites pass ecx = 0xc (0x12de9, 0x12ec9, 0x1110e2); a second driver call site (12 again) and CONV_STACK_ASM(def) on top of CONV_STACK: no change (c stays at [ebp+8]; ours caches `one` in EDI at entry where the game loads it at 0x12fbbf, so no callee-saved home is left for c); esc450 305 -> 138: `d.v = dir->v` (operator= was a call under depth(0)), `if (0.0f >= dist) return`, switch case 1 as its own arm (the game's dec/je chain), the matrix copied row by row through a `src` pointer (4 movaps, was rep movsd), the scale push as if/else (the game's je/push/jmp/push), `if (1.0f >= fx->m_024)`; left: the convention (c=ECX->EDI) and the stores that follow from it)
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
 // definition and model, normalises the launch direction (flattened when it is mostly vertical and the
 // piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
@@ -2471,12 +2481,11 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
         else if (owner == 0x77042838671E0800ULL)
             fx->m_038 = 2;
     }
-    fx->m_008[1] = (int)(owner >> 32);
     fx->m_03c = two;
     fx->m_040 = one;
     fx->m_17c = dist;
     fx->m_01c = (int)car;
-    fx->m_008[0] = (int)owner;
+    *(CgsID *)fx->m_008 = owner;        // h1e: one 64-bit store here (two dword stores: 35; elsewhere in the run: 6-38)
     *(int *)((char *)fx + 0x188) = 0;
     switch (fx->m_038) {
     case 0:

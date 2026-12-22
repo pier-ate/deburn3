@@ -2010,7 +2010,10 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING 37; f43j 55 -> 37: CONV_EXPOSE(points) (local-exposure sweep): the game keeps
+// FUNCTION: 0x001987a0 (NONMATCHING 31; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
+// nested ifs (the game's failed inner test falls into the second pair, 0x19894C). h1e, no better: kind picked by
+// a ternary 49, a value local for the bonus 41-55, a (combo, head, rb, points) helper with one of them exposed
+// 58-81; a volatile read keeps rb's load early but VC then spills rb, not points (59-89). f43j 55 -> 37: CONV_EXPOSE(points) (local-exposure sweep): the game keeps
 // points at [esp+0x10] (stored at 0x1987F9, reloaded at 0x198811) and kind at [esp+0x14]; with points in memory
 // the frame is the game's `sub esp,8` and kind gets its `mov [slot],4 / 3` stores by itself. Left: the game
 // loads points (EDX) and rb (ECX) right after Func_197F90, before head is formed, and never stores points back
@@ -2073,15 +2076,10 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     RawAt<float>(pa, 0x5F0) = RawAt<float>(pa, 0xC);
     if (!head) {
         CRacer *ra = RawAt<CRacer *>(a, 0x13F4);
-        if (ra->progress.kind == 0) {
-            CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
-            if (rb->progress.kind == 1)
-                ((CAIBehaviour *)((char *)rb + 0x1B70))->StartFlash(1);
-        } else if (ra->progress.kind == 1) {
-            CRacer *rb = RawAt<CRacer *>(b, 0x13F4);
-            if (rb->progress.kind == 0)
-                ((CAIBehaviour *)((char *)ra + 0x1B70))->StartFlash(1);
-        }
+        if (ra->progress.kind == 0 && RawAt<CRacer *>(b, 0x13F4)->progress.kind == 1)
+            ((CAIBehaviour *)((char *)RawAt<CRacer *>(b, 0x13F4) + 0x1B70))->StartFlash(1);
+        else if (ra->progress.kind == 1 && RawAt<CRacer *>(b, 0x13F4)->progress.kind == 0)
+            ((CAIBehaviour *)((char *)ra + 0x1B70))->StartFlash(1);
     }
     return true;
 }
@@ -2229,9 +2227,9 @@ extern char g_scoreEvtVt3F7598_[];      // 0x003F7598
 static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, unsigned char b17)
 {
     char *e = base + at;                 // e = +0x358-style record start (vt at +0xC)
-    e[0x13] = (char)b17;
     *(char **)(e + 0x18) = base;
     *(char **)(e + 0x0C) = vt;
+    e[0x13] = (char)b17;
     *(int *)(e + 0x14) = kind;
     *(float *)(e + 0x00) = 0.0f;
     *(int *)(e + 0x04) = *(int *)(base + 0x0C);   // the time base, re-read for every record (the game does not cache it)
@@ -2241,7 +2239,14 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
     e[0x12] = (char)0xFF;
 }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING w18d 334 -> 97 (81 with a `tagFirst` flag that stored the +0x13 byte before or after the vtable store per record, dropped as a scheduling-only form; 0 MATCH lost): (1) the XMM0/XMM1 swap came from the start-key copy: the game copies the 16-byte vector with movaps (`CVec4 pos(((const CVec4 *)**(char ***)(this+0x294))->v)`), our scalar copy kept 0.0f live in XMM0; with the vector copy the zero lives longest and takes XMM1; (2) InitScoreEvt reads the time base inside the record (was an argument evaluated first); the +0x13 byte is stored first when its value already sits in AL (records 0x374/0x390/0x564/0x598/0x5C4), after the vtable store when it is a byte immediate (0x3AC, 0x418); (3) +0x528[i] is a float 0.0f store (movss xmm1) not an int zero; (4) the game has no `if (seg)` around the last-split store (null seg read, see comment); (5) split cursors stored through an `int *sp` (the racer pointer is re-read after the +0x34C store). Left: grid in EAX/ESI at the +0x34C store (game reloads +0x34C into ESI instead of keeping grid), the h/idx stack slots swapped (game h 0x14, idx 0x18, found 0x1C; ours idx 0x14, h 0x18; declaration order does not move them), the start (game loads the racer into ESI, stores, then lea esi,[edi+0xCC]; ours lea first), g_game read via EAX vs ECX, +0x5B9 dword + +0x5BD word zero stores use a second zero (xor edx,edx) in the game (memset(.,0,7) 3 more; ebx/bx in ours), loop-head padding. Tried before w18d: record store order, tb re-read per record, CVec4 zero stores, neg/sbb for !CanRestart, split zero runs, racer re-read)
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 43; h1e 97 -> 43: InitScoreEvt's
+// +0x13 byte after the vtable store (every record agrees now, no flag needed: 81), the six met-flags at +0x5B9 as a
+// byte loop (VC's own `xor edx,edx` dword + word), no `grid` local (the racer's grid slot read twice), and a `node`
+// copy of idx for KeyLookup as in KeyAcquire 0x174960 (h / idx slots as in the game). Left: `node` shares found's
+// slot, the game's shares idx's (`mov [esp+18],ecx` onto itself); the racer in EAX at the start (game ESI), and the
+// EAX/ECX/EDX rotation behind both. h1e tried: the whole KeyAcquire body inlined (stores of *flag appear, 69-76),
+// CONV_EXPOSE(found) (node gets a third slot, 49), found through a pointer / reference, node at function scope,
+// splits read twice (47), racer / bar locals, racers through g_racerSlots73A1A8. w18d 334 -> 97 (81 with a `tagFirst` flag that stored the +0x13 byte before or after the vtable store per record, dropped as a scheduling-only form; 0 MATCH lost): (1) the XMM0/XMM1 swap came from the start-key copy: the game copies the 16-byte vector with movaps (`CVec4 pos(((const CVec4 *)**(char ***)(this+0x294))->v)`), our scalar copy kept 0.0f live in XMM0; with the vector copy the zero lives longest and takes XMM1; (2) InitScoreEvt reads the time base inside the record (was an argument evaluated first); the +0x13 byte is stored first when its value already sits in AL (records 0x374/0x390/0x564/0x598/0x5C4), after the vtable store when it is a byte immediate (0x3AC, 0x418); (3) +0x528[i] is a float 0.0f store (movss xmm1) not an int zero; (4) the game has no `if (seg)` around the last-split store (null seg read, see comment); (5) split cursors stored through an `int *sp` (the racer pointer is re-read after the +0x34C store). Left: grid in EAX/ESI at the +0x34C store (game reloads +0x34C into ESI instead of keeping grid), the h/idx stack slots swapped (game h 0x14, idx 0x18, found 0x1C; ours idx 0x14, h 0x18; declaration order does not move them), the start (game loads the racer into ESI, stores, then lea esi,[edi+0xCC]; ours lea first), g_game read via EAX vs ECX, +0x5B9 dword + +0x5BD word zero stores use a second zero (xor edx,edx) in the game (memset(.,0,7) 3 more; ebx/bx in ours), loop-head padding. Tried before w18d: record store order, tb re-read per record, CVec4 zero stores, neg/sbb for !CanRestart, split zero runs, racer re-read)
 bool CB3Score::Prepare(int slot)
 {
     ((CB3FinishedScore *)this)->Prepare((short)slot);
@@ -2280,14 +2285,13 @@ bool CB3Score::Prepare(int slot)
     S_(int, 0x338) = 0;
     S_(float, 0x33C) = -1.0f;
     S_(float, 0x340) = -1.0f;
-    int grid = *(int *)(S_(char *, 0xC8) + 0x18D0);
     int *sp = &S_(int, 0x344);       // the split cursors: start, current, grid slot, half flag
-    if (grid < 0 || g_raceState.numSplits <= 0) {
+    if (*(int *)(S_(char *, 0xC8) + 0x18D0) < 0 || g_raceState.numSplits <= 0) {   // the racer's grid slot
         sp[3] = -1;
         sp[2] = -1;
         sp[0] = -1;
     } else {
-        sp[2] = grid;
+        sp[2] = *(int *)(S_(char *, 0xC8) + 0x18D0);
         sp[1] = *(int *)(S_(char *, 0xC8) + 0x18CC);
         sp[0] = sp[2];
         sp[3] = (sp[2] < g_raceState.numSplits / 2 + 1) - 1;
@@ -2364,8 +2368,8 @@ bool CB3Score::Prepare(int slot)
     InitScoreEvt(self, 0x598, g_scoreEvtVt3F7580_, 4, 3);
     S_(int, 0x5B4) = -1;
     S_(char, 0x5B8) = 0;
-    S_(int, 0x5B9) = 0;                      // the met-flags, one byte per opposing slot (RacerMet 0x233)
-    S_(short, 0x5BD) = 0;
+    for (int i = 0; i < 6; i++)              // the met-flags, one byte per opposing slot (RacerMet 0x233)
+        S_(char, 0x5B9 + i) = 0;
     S_(char, 0x5BF) = 0;
     S_(float, 0x5C0) = -1.0f;
     InitScoreEvt(self, 0x5C4, g_scoreEvtVt3F7598_, 5, 3);
@@ -2389,9 +2393,10 @@ bool CB3Score::Prepare(int slot)
     if ((pos.x != 0.0f || pos.y != 0.0f || pos.z != 0.0f) && g_pickupState[5] > 0) {
         KeyFind(&h, &idx, &flag, (CKeyCtx *)&pos);
         if (h) {
-            seg = (CRoadSeg *)KeyLookup(idx, (unsigned)h, &idx, (CKeyCtx *)&pos);
-            found = idx;
-            ((CKeyHandle *)seg)->Score(idx, (CKeyCtx *)&pos);
+            unsigned short node = idx;       // KeyLookup walks its own copy, as in KeyAcquire 0x174960
+            seg = (CRoadSeg *)KeyLookup(idx, (unsigned)h, &node, (CKeyCtx *)&pos);
+            found = node;
+            ((CKeyHandle *)seg)->Score(node, (CKeyCtx *)&pos);
         }
     }
     // The game has no `if (seg)` here: with no start key found it reads through the null segment (low memory,
@@ -2817,6 +2822,8 @@ static __forceinline void MvpInlineBoost(char *p, float boost)
 // own extern object (an undefined `g_raceOuter739C80`, racers at +0x528, with or without numRacers through
 // it): 194, different code, not checked row by row. A stand-alone `extern char *g_racers73A1A8[8]`: 152.
 // Not tried: a harness-defined object at 0x739C80 holding g_raceState at +0x504 for the whole TU.
+// h1e: slots[i] written at every use (223, with the timer the same way 218), re-read after partnerA 188, read inside
+// the flag arm 153, through a reference 152: none makes VC reduce the global index.
 // Per racer i: while i's takedown flag (+0x55E[i]) is up and neither car was rammed in the last second, the timer
 // +0x528[i] (start +0x540[i]) runs; past 0.3 s it is our takedown of i (+0x580 = i): the grade time +0x564 grows,
 // the grade +0x575 steps up the table at +0x570, boost 15/s goes into the bar. The first frame without one pays
@@ -2982,8 +2989,10 @@ bool __stdcall DetectCrashNearMiss(char *p, int idx, const CMatrix *wreckMat, co
 // call at 0x19560E); the traffic loop inlines it. `inline` makes the wrapper a COMDAT (esc327/esc174).
 inline __declspec(noinline) float CrashLengthOf(const CVec4 &v) { return v.Length(); }
 
-// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (NONMATCHING 22, f5b 39 -> 22: the traffic car's matrix pointer is a
-// local named BEFORE the DetectCrashNearMiss call and read again after it (the argument temps then take the game's
+// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (h1e 22 -> MATCH: the delay tunable read as
+// MATCH_VOLATILE in `K + left`, the documented exception; a volatile read of `left` in the compare also matches, in
+// the sum it scores 6; plain forms tried by h1e: `due = K; due += left` 42, `C - left > K` 28, a reference to K 22.
+// History, f5b 39 -> 22: the traffic car's matrix pointer is a local named BEFORE the DetectCrashNearMiss call and read again after it (the argument temps then take the game's
 // ECX box / EAX m). Left: only `K + left` (game `movss xmm0,[K]; addss xmm0,[ebx]`, ours reuses the compare's xmm0);
 // f5b tried: the second read as P_(0x440 + i*4) (59), a by-value CrashTimeSet(left) helper or `float t = left` for
 // the compare (42 each: still shared, and the boost tail changes). f16a: `left + K` no change; the second read as
@@ -3074,7 +3083,9 @@ void DetectAndScoreCrashEscape(char *p)
         } else {
             if (p[0x438 + i] && !isNear[i])
                 left = P_(float, 0xC);
-            if (left >= 0.0f && P_(float, 0xC) > g_score3F73D8 + left) {
+            // MATCH_VOLATILE: only form found that loads the tunable first and adds `left` from memory again
+            // (rule M5, as FxTrackAir 0x17B980); every plain spelling reuses the compared value (list above).
+            if (left >= 0.0f && P_(float, 0xC) > *(MATCH_VOLATILE float *)&g_score3F73D8 + left) {
                 left = -1.0f;
                 P_(float, 0x458 + i * 4) = P_(float, 0xC);
                 P_(int, 0x434)++;
