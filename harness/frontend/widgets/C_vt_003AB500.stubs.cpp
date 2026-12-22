@@ -68,34 +68,7 @@ void CSfxPlayer::Func_1421A0()
     }
 }
 
-// 0x5DFD0 MeasurePromptText (E44D0's inlined SetPromptText): scale=EAX, view on the stack, caller-pop; an
-// EBP frame holding an 8-aligned local; returns a fade-table index.
-struct CPromptTextView;
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
-{
-    CONV_STACK(view);
-    ALIGN_NEED();
-    g_stubSink[13] = (int)scale;
-    // esc186: the game's 0x5DFD0 is a leaf: asm clobbers instead of g_stubClob() (esc184's form)
-    __asm { xorps xmm0, xmm0 }
-    __asm { xorps xmm1, xmm1 }
-    __asm { xorps xmm2, xmm2 }
-    __asm { xorps xmm3, xmm3 }
-    __asm { xorps xmm4, xmm4 }
-    __asm { xorps xmm5, xmm5 }
-    __asm { xorps xmm6, xmm6 }
-    __asm { xorps xmm7, xmm7 }
-    __asm { xor ecx, ecx }
-    __asm { xor edx, edx }
-    g_stubSink[12] = (int)view;
-    return g_stubSink[14];
-}
-struct CHudSprite;
-void PromptDrawA(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_stubSink[15] = (int)spr; }
-float g_hudPromptTable[16];
-struct CUiFadeEntry { float a, b; };
-CUiFadeEntry g_uiFadeTable[16];
-void *volatile g_escapeE44D0[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };
+// 0x5DFD0 MeasurePromptText and PromptDrawA: the real bodies (C_vt_003AB500.prompt.cpp, h8w).
 
 #ifdef FE_TITLETEXT_GAMEBODY
 // esc282: the game's body is shared in widget_standins.h; the copy below is disabled.

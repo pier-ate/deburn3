@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB478.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
 #include "core/textbank.h"

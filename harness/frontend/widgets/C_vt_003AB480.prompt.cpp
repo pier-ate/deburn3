@@ -1,0 +1,6 @@
+// h8w: the real CHudSprite::SetPromptText (0x5AA60), MeasurePromptText (0x5DFD0) and PromptDrawA for
+// src/frontend/widgets/C_vt_003AB480.cpp. What game_010.cpp needs beyond these stays unresolved.
+#include "../../../src/game/game_010.cpp"
+float g_hudPromptTable[16];
+CUiFadeEntry g_uiFadeTable[64];
+void *volatile g_prompt480Esc[] = { g_hudPromptTable, g_uiFadeTable, (void *)&PromptDrawA };

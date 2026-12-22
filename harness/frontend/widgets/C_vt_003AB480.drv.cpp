@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB480.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/C_vt_003AB480.h"
 #define FE_REAL_FREEROOT
 #define FE_W3B_SET

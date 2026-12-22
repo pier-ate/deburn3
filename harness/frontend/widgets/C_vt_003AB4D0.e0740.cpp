@@ -17,12 +17,28 @@ CTextBank *g_textBank;
 struct CTexture *g_feTexture464514;
 void *volatile g_e07Esc[] = { &g_feTexture464514 };   // h1i: inside g_carSlots (+0x4FC), whose address the game takes
 
-// 0x1581F0: event index in EAX, text id returned; caller-pop.
+// 0x1581F0: the real body (assets_011.cpp), h8w: 0xE0740 27 -> 21.
 int EventKindText(int event)
 {
-    g_e07Sink[0] = event;
-    g_e07Clob();
-    return g_e07Sink[1];
+    switch (g_eventKinds[event]) {
+    case 0:
+        return 0xBDA;
+    case 1:
+        return 0xBDB;
+    case 2:
+        return 0xBDC;
+    case 3:
+        return 0xBDD;
+    case 4:
+        return 0xBDE;
+    case 5:
+        return 0xC28;
+    case 6:
+        return 0x9A9;
+    case 7:
+        return 0xB2E;
+    }
+    return 0x15E;
 }
 
 // 0x1C51A0: a text sprite draw callback (only its address is stored).

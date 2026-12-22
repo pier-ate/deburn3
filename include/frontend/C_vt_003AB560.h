@@ -95,10 +95,9 @@ public:
     char          m_E85[0xE90 - 0xE85];
 };
 
-extern float g_fe_406788;               // 0x00406788 (.data, 536.0)
-extern float g_fe_40678C;               // 0x0040678C (.data, 272.0: with g_fe_406788 the table size)
-extern float g_fe_406780, g_fe_406784;  // 0x00406780, 0x00406784 (.data, 544.0, 272.0: the panel size)
-extern float g_fe_406790, g_fe_406794;  // 0x00406790, 0x00406794 (.data, 48.0, 112.0: the root position)
+extern CVec2 g_fe_406780;               // 0x00406780 (.data, 544.0, 272.0: the panel size)
+extern CVec2 g_fe_406788;               // 0x00406788 (.data, 536.0, 272.0: the table size)
+extern CVec2 g_fe_406790;               // 0x00406790 (.data, 48.0, 112.0: the root position)
 
 #define BUDDY_OFF(m) ((int)&((CB3BuddyDisplayComponent *)0)->m)
 typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];

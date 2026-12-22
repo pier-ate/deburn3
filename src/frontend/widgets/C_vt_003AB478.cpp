@@ -84,12 +84,12 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
 {
     view->font = font;
     view->text = text;
-    view->m_10 = (unsigned char)a;
-    view->m_13 = (unsigned char)d;
     view->scale = 1.0f;
     view->m_0c = 0.0f;
+    view->m_10 = (unsigned char)a;
     view->type = (char)c;
     view->m_12 = 0;
+    view->m_13 = (unsigned char)d;
     view->tableValue = g_hudPromptTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
@@ -135,6 +135,12 @@ static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const C
 }
 
 // FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ (NONMATCHING w50b 395 -> 382: the SetPromptText / SetText calls' pivot and computed position are by-reference temporaries (PromptTextRef / TitleTextRef, one fresh CVec2(0.5, 0.5) per call as the game: its pivot temps share the slot of the final loop's `c` at 0x30) and the title's `p` is a copy-init of g_fe4065A0[3] (only x goes through memory); still frame 0x44 vs 0x34: our ints v0/v1/v2/root start 8 bytes higher (a CVec2-sized slot at the very bottom is allocated and never referenced) and size / offset sit 8 higher than the game's 0x20 / 0x28; tried w50b with no change: `*pos - pivot * size` without the `offset` local, FeInlinePromptText taking the pivot as a float (by-value CVec2 is C2719); older: frame 0x44 vs game 0x34: address-taken CVec2 locals do not share the game's slots, and the schedule of the inline SetPromptText block differs (~300 diff lines, mostly offset-shifted copies); control flow, switch table, callee conventions (font=EAX/this=EDI, text=ECX), layer=EBX, edi=&m_0C and the rolled alpha loop agree; tried: for vs do-while loop (do-while rolls it), function-scope pivot and pos (frame 0x54), by-reference temporary pivot for the inline block, block-scoped pivot per call)
+// h8w 346 -> 53: the driver links the real SetPromptText / MeasurePromptText / SetText bodies and escapes g_textBank and
+// g_font (207: the old stand-ins kept their pointer arguments, so the caller's vectors escaped); the common stores of
+// case 7 and case 11 are written once after the if (VC duplicates the tail into both arms). Left: the second prompt's
+// block only. The game keeps v1 in EDI from the compare to the text load, the new sprite in EDX and copies it to EDI
+// last; ours reloads the sprite from m_sprites[2]. A sprite local or m_sprites[2] for the store takes EDI away from v1
+// (143); about 60 forms of the block tried (slot pointers, by-reference helpers, text / font locals, statement orders).
 // Builds the widget's prompt sprites for the current mode: a backdrop text (string 0x389) in m_0C,
 // the mode's prompt text in m_10 (and a second one in m_14), and an optional title pair in m_1C/m_18.
 // Then marks both heap layers and clears the alpha of all five sprites.
@@ -167,24 +173,19 @@ void C_vt_003AB478::Func_B8BC0()
         v0 = g_fe395728[Raw<int>(0x78)];
         break;
     case 7:
-        if (Raw<int>(0x78) > -1) {
+        if (Raw<int>(0x78) > -1)
             v2 = g_carTextIds[Raw<int>(0x78)];
-            v0 = 0xB35;
-            v1 = 0xB36;
-        } else {
+        else
             v2 = 0x4EA;
-            v0 = 0xB35;
-            v1 = 0xB36;
-        }
+        v0 = 0xB35;
+        v1 = 0xB36;
         break;
     case 11:
-        if (Raw<int>(0x78) == 3) {
+        if (Raw<int>(0x78) == 3)
             v0 = 0xC9F;
-            v1 = v0 + 1;
-        } else {
+        else
             v0 = Raw<int>(0x78) * 2 + 0xC30;
-            v1 = v0 + 1;
-        }
+        v1 = v0 + 1;
         break;
     case 9:
     case 10:
@@ -205,10 +206,12 @@ void C_vt_003AB478::Func_B8BC0()
     Raw<CVec2>(0x28) = m_sprites[1]->pos;
     Raw<CVec2>(0x38) = m_sprites[1]->size;
     if (v1 != 0xF90) {
-        m_sprites[2] = g_feTexDict.Alloc(root, m_layer);
-        PromptTextRef((CHudSprite *)m_sprites[2], (const wchar_t *)g_textBank->strings[v1],
-                      CVec2(g_fe4065A0[2].x + g_fe4065A0[1].x, g_fe4065A0[2].y + g_fe4065A0[1].y), CVec2(0.5f, 0.5f), 0,
-                      24.0f);
+        CFeSpriteDef **slot = &m_sprites[2];
+        *slot = g_feTexDict.Alloc(root, m_layer);
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 pos;
+        pos = g_fe4065A0[2] + g_fe4065A0[1];
+        PromptTextRef((CHudSprite *)m_sprites[2], (const wchar_t *)g_textBank->strings[v1], pos, pivot, 0, 24.0f);
         Raw<CVec2>(0x30) = m_sprites[2]->pos;
         Raw<CVec2>(0x40) = m_sprites[2]->size;
     }

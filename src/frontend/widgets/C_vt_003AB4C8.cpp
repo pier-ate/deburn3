@@ -19,7 +19,7 @@
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 extern const float g_k398B94;           // 0x00398B94 21.0f (.rdata, inside a float table at 0x398B80; not the LTCG pool)
 extern CFont *g_fontSmall;              // 0x004D6188
-extern float g_fe_408A28;               // 0x00408A28 (256.0)
+extern CVec2 g_fe_408A28;               // 0x00408A28 (256.0, 24.0: the item box's size)
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern float g_fe_572034;               // 0x00572034
@@ -293,7 +293,7 @@ bool CB3VOptionsSelectComponent::Func_EF170(const SMenuHeader *header, float cen
     m_D4 = (int)FeAddChildInline(root);
     FeResetRect((CFeSpriteDef *)m_D4);
     FeSetPos((CFeSpriteDef *)m_D4, g_fe_572104[0], Raw<float>(0xE4) - 48.0f);
-    FeSetSize((CFeSpriteDef *)m_D4, g_fe_408A28 - 5.0f, h + 64.0f);
+    FeSetSize((CFeSpriteDef *)m_D4, g_fe_408A28.x - 5.0f, h + 64.0f);
     g_feTexDict.m_layers[m_layer + 3].m_0C = m_D4;
     m_D8 = (int)FeAddChildInline(root);
     FeResetRect((CFeSpriteDef *)m_D8);
@@ -342,7 +342,7 @@ void CB3VOptionsSelectComponent::Func_EF450(int item, int firstWord, bool select
         style = (selected != 0);
     float maxW;
     if (it->type == 0)
-        maxW = g_fe_572104[1] + g_fe_408A28 - 68.0f;
+        maxW = g_fe_572104[1] + g_fe_408A28.x - 68.0f;
     else
         maxW = g_fe_572104[it->type] - 68.0f - 40.0f;
     float height;
@@ -536,7 +536,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     } else {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(x, y);
-        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &pivot, (const CVec2 *)&g_fe_408A28, 5, 0.0f);
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &pivot, &g_fe_408A28, 5, 0.0f);
     }
     CItem4C8 *it = &Items()[item];
     int style = it->disabled ? 2 : (Raw<int>(0xDC) == item);

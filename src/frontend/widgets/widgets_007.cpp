@@ -493,13 +493,13 @@ bool C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
 }
 
 extern float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;    // 0x571B2C, 0x571BEC, 0x571B24, 0x571BA4
-extern float g_fe_4084C8, g_fe_4084CC;  // 0x004084C8 / 0x004084CC (18.0f each, .data)
+extern CVec2 g_fe_4084C8;               // 0x004084C8 (18.0f, 18.0f, .data)
 extern CFont *g_fontSmall;              // 0x004D6188
 
 template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
 
 extern float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;   // 0x571AA8, 0x571B94, 0x571B64, 0x571AD0
-extern float g_fe_4084C0, g_fe_4084C4;  // 0x004084C0 / 0x004084C4 (64.0f, 32.0f, .data)
+extern CVec2 g_fe_4084C0;               // 0x004084C0 (64.0f, 32.0f, .data)
 extern CVec4 g_fe_4084F0;               // 0x004084F0 (.data: 1.0f first)
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 
@@ -618,7 +618,7 @@ static __forceinline void FeListImage(CFeSpriteDef *spr, const CVec2 *pos, const
 }
 
 // h7w (72, no change kept): a template climb over the text / image helpers, the sums and the pitch read found 70 at best.
-// FUNCTION: 0x000eb5e0 (NONMATCHING esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
+// FUNCTION: 0x000eb5e0 (NONMATCHING h8w 72 -> 70: 0x4084C0 / 0x4084C8 declared as the CVec2s they are; esc592 98 -> 72: y0 written `k + g` (VC loads a sum's operands in reverse, esc578: the game
 // loads g_fe_571B2C into XMM0 and adds the hoisted k in XMM6; 91 -> 72), FeListText's font/text/1-over-w stores
 // through named slot locals as the matched SetupFontText 0x1C1B20 (98 -> 91). Tried: the slots in FeListTextAt too (121), only
 // the 1/w slot (95), off before the slot stores (98), `float ax = x` or `CVec2 anc(x, row->y)` before the 1/w store for (a)
@@ -666,7 +666,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
                      (PFN_FeSpriteDraw)Draw2DTextB, 20.0f);
     }
     if (!texts)
-        y1 += g_fe_4084C4 * 0.5f;
+        y1 += g_fe_4084C0.y * 0.5f;
     for (j = 1; j <= rows; j++) {
         CFeBlock *block = FeListTakeBlock(&g_feTexDict.m_layers[WAt<short>(w, 8) + 1].blocks);
         CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
@@ -702,7 +702,7 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
         CVec2 uv1(1.0f, 1.0f);
         CVec2 at(colX[2] - 10.0f, (float)(j - 1) * pitch + y1);
         CVec2 piv(0.0f, 0.5f);
-        FeListImage(WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12), &at, &piv, (const CVec2 *)&g_fe_4084C0, &colour, tex,
+        FeListImage(WAt<CFeSpriteDef *>(w, 0x94 + (j - 1) * 12), &at, &piv, &g_fe_4084C0, &colour, tex,
                     &uv0, &uv1, frame);
     }
 }
@@ -748,7 +748,7 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         CFeSpriteDef *a = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
         float y = (float)i * g_fe_571BA4 + x0;
-        SetGoalImage(a, CVec2(left, y + 3.0f), pivot, *(const CVec2 *)&g_fe_4084C8, *(const CVec4 *)g_feCameraTarget,
+        SetGoalImage(a, CVec2(left, y + 3.0f), pivot, g_fe_4084C8, *(const CVec4 *)g_feCameraTarget,
                      (&g_feArrowTexture)[arrow], uv0, uv1);
         CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
         WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;

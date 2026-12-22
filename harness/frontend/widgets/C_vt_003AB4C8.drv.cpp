@@ -26,7 +26,7 @@ static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
 extern CFont *g_fontSmall;
-extern float g_fe_408A28;
+extern CVec2 g_fe_408A28;
 float g_fe_572104[9];
 float g_fe_572034;
 float g_fe_572070;
@@ -69,7 +69,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 }
 CFont *g_font;
 CFont *g_fontSmall;
-float g_fe_408A28 = 256.0f;
+CVec2 g_fe_408A28(256.0f, 24.0f);
 // w48k: 0x141400 CSfxPlayer::Func_141400 (this=EAX, calls out): was an opaque cdecl call (UNRES-REGS).
 #include "audio/sfxplayer.h"
 void CSfxPlayer::Func_141400() { g_sink[13] = (int)this; g_clob(); }

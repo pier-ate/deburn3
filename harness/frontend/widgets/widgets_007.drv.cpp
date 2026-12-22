@@ -285,12 +285,12 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
 
 // Globals of 0xEBE20 (the goal-selector row builder).
 float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;
-float g_fe_4084C8, g_fe_4084CC;
+CVec2 g_fe_4084C0, g_fe_4084C8;
 // w49ad: the pitch 0x571BA4 is escaped: the game reads it from memory in 0xEBE20's loop (`mulss xmm0,[0x571ba4]`)
 // while `left` (0x571B24, a local declared in the loop body) stays hoisted in XMM7; escaping 0x571B24 instead
 // (esc404) reversed the two (224 -> 141 with the in-loop locals).
 void *volatile g_ebeEscape[] = { &g_fe_571BA4 };
-float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0, g_fe_4084C0, g_fe_4084C4;     // 0xEB5E0
+float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;     // 0xEB5E0
 CVec4 g_fe_4084F0;
 CFont *g_fontSmall;
 extern "C" CTexture *g_arrowStorage[32];

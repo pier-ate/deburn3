@@ -16,7 +16,7 @@ static void *volatile g_s560Esc[8];
 CB3Game g_game;
 CSfxPlayer g_sfx;
 CBuddyClient g_buddyClient;
-float g_fe_406788 = 536.0f;
+CVec2 g_fe_406788(536.0f, 272.0f);
 void *volatile g_s560Globals[] = { &g_game, &g_sfx, &g_buddyClient, &g_fe_406788 };
 
 static void __fastcall MenuSink560(int a, int b) { g_s560Sink[20] = a + b; g_s560Clob(); }
@@ -78,7 +78,7 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m
 #include "net/fesprites.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/eventrequest.h"
-float g_fe_406780 = 544.0f, g_fe_406784 = 272.0f, g_fe_40678C = 272.0f, g_fe_406790 = 48.0f, g_fe_406794 = 112.0f;
+CVec2 g_fe_406780(544.0f, 272.0f), g_fe_406790(48.0f, 112.0f);
 __declspec(align(16)) char g_feCameraTarget[16];            // 0x557990
 CVec4 g_feListColour;                                       // 0x557980
 CFeUVRect g_feIconUVs[8];                                   // 0x5576B0
@@ -86,7 +86,7 @@ int g_46469C;                                               // 0x46469C
 CFont *g_fontSmall;                                         // 0x4D6188
 CCarSlots g_carSlots;                                       // 0x464018
 void *volatile g_s560Esc3[] = { g_feCameraTarget, &g_feListColour, g_feIconUVs, &g_46469C, &g_fontSmall, &g_carSlots,
-                                /* esc284: g_fe_406780/406784 unescaped (game W0 A0) */ &g_fe_40678C, &g_fe_406790, &g_fe_406794 };
+                                /* esc284: g_fe_406780 unescaped (game W0 A0) */ &g_fe_406790 };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {

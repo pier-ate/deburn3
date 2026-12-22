@@ -174,14 +174,14 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     ResetSprite(root);
     m_root = root;
     ResetSprite(m_root);
-    m_root->pos = *(const CVec2 *)&g_fe_406790;
+    m_root->pos = g_fe_406790;
 
     CFeSpriteDef *panel = g_feTexDict.Alloc((int)m_root, m_layer);
     m_E70 = panel;
     {
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
-        const CVec2 *size = (const CVec2 *)&g_fe_406780;
+        const CVec2 *size = &g_fe_406780;
         CVec2 *inv = &panel->invSize;       // h7w: the panel's data slots (+0x20..+0x2C) through one pointer
         *inv = CVec2(1.0f / size->x, 1.0f / size->y);
         ((int *)inv)[2] = 0x1F;             // m_28: the panel's corner flags
@@ -196,7 +196,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, 1.0f);
-        m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feListColour, &listPivot, (const CVec2 *)&g_fe_406788);
+        m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feListColour, &listPivot, &g_fe_406788);
     }
 
     m_table.rowDims = &m_rowDims[0];
@@ -205,7 +205,7 @@ bool CB3BuddyDisplayComponent::Func_BAB00(int arg)
     m_table.cols = 4;
     m_table.cells = &m_hdrRow;
     m_table.textEnd = m_E68;
-    m_table.size = *(const CVec2 *)&g_fe_406788;
+    m_table.size = g_fe_406788;
     m_colDims[0].a = 9.0f;
     // esc347: literals, not ddc03's g_k3A7F34 reads (219 -> 178): the game's movss loads of 9.0/10.0/155.0
     // from .rdata are ordinary literal-pool loads, and an opaque global changes the scheduling
@@ -723,7 +723,7 @@ void CB3BuddyDisplayComponent::Func_BC3E0()
     anchor.x = 7.0f;
     CVec2 tmp;
     CVec2 size = *FeTextCharSize(m_E6C, &tmp, m_list.pos + 1);
-    size.x = g_fe_406788 - 4.0f;
+    size.x = g_fe_406788.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
     m_E7C->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
 }

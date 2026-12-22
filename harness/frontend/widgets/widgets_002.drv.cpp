@@ -28,25 +28,7 @@ void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne,
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf like the real one.
 // esc676: CFeTexDict::Alloc = the real render2d_006.cpp body (r2d6 case file).
 
-// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
-static volatile float g_promptSinkF;
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
-{
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
-    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
-    g_sk[8] = *(int *)font;
-    g_sk[8] += *text;
-    g_clob();
-    g_promptSinkF = *(float *)font;
-    g_promptSinkF = *(float *)font + 1.0f;
-    g_promptSinkF = *(float *)font + 2.0f;
-    g_promptSinkF = *(float *)font + 3.0f;
-    g_promptSinkF = *(float *)font + 4.0f;
-    this->colour.x = 1.0f;
-    this->pos.x = 2.0f;
-    for (int i = 0; i < g_sk[8]; i++)
-        g_clob();
-}
+// 0x5AA60 CHudSprite::SetPromptText: the real body (widgets_002.prompt.cpp, h8w: 0xB7E60 225 -> 210).
 
 CSfxPlayer g_sfx;                       // 0x00411560
 void *volatile g_escapeSfx002[] = { &g_sfx };
