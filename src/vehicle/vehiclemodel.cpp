@@ -437,7 +437,8 @@ extern CLock g_lockOther;               // 0x003FA014
 // h2c levers: TryAcquire's result through one `held` local (self->base is then re-read after the join, 181 -> 160);
 // Alloc rounds with the member `align`, not its parameter (160 -> 35); size and Init before the index, count before
 // nbytes (35 -> 2). No effect on the leas: size + p, cur += size, char * members or p, int size, the argument order,
-// a named byte count (6), an AllocBytes helper (210), 12 forms of the lock / Init / failure tests.
+// a named byte count (6), an AllocBytes helper (210), 12 forms of the lock / Init / failure tests. h3c, also 2: a char
+// *cur, cur = p then +=, an AlignUp helper, cur aligned in place; worse: unsigned short / int nbytes (39 / 256).
 // esc653: `and esp,-16` comes from the CVec4 row copies (CVec4::operator= temporaries); Alloc's early `result = 0;
 // return 0` gives jbe/xor where result stays live and sbb/not/and where it is dead; Release twice on the first three
 // failures, one inlined-Release guard per late exit (lists / lists[j][i] failures share the success tail); harness
@@ -1846,7 +1847,7 @@ void UpdateSpeedSpread(CModelSpeedView *m);                 // 0x18E710
 #pragma inline_depth(0)
 static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 #pragma inline_depth()
-// FUNCTION: 0x0018d790 (NONMATCHING layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
+// FUNCTION: 0x0018d790 (NONMATCHING h3c 27 unchanged, ~75 forms: every KeyAcquire parameter order (27 or 55), declaration orders, value / reference wrappers, a TrackKey member helper (29-44), a stored bool (72-75); left: game mode=EDI, idx=EAX, the key stored after the idx load. Earlier: layout and prologue now match (and esp,-16, this=EBX, ctx=ESI, early-out block last); the original spills the `m_19bd != 0` argument of Func_11F890 through a stack byte at [esp+0x1c] and reloads it as a dword (ours keeps it in EBX), keeps the flag byte at [esp+0x13] (ours 0x12) and loads m_18c4/m_1920 before m_18ca; tried: CONV_ALIGN_NEED vs a dead CVec4 local, operator= (calls out of line under inline_depth(0)), unsigned short vs unsigned idx, local declaration orders, flat vs nested early-out)
 // f10a 78 -> 62: the Func_11F890 flag as `bool b = true; if (!m_19bd) b = false;` (the game's two byte stores
 // around a jne; `!= 0` and `? true : false` give setne). f11a 62 -> 57: CVehicle::Func_11F890's first parameter is
 // a bool (vehiclesim.h; the game keeps it in its own dword slot 0x1C and pushes it with a dword load: the slot rows

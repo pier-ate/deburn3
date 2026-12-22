@@ -249,9 +249,11 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
 }
 // 0x110AF0: bank and dt pushed (caller 0x1AA85A: lea eax,[ebp+0x3C910]; push edx; push eax).
 void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);
-PIN_FUNC(EntityBankUpdate_110AF0);          // stack convention (ret 8) in the original
+// h3c: not pinned. A pinned (address-taken) target has no aligned entry; the game's only caller is aligned, which keeps
+// both arguments on the stack and gives the frame its pad dword (0x224).
 extern "C" __declspec(dllexport) void HarnessEntry50(char *base, float dt)
 {
+    ALIGN_PROVIDER();
     EntityBankUpdate_110AF0(base + 0x3C910, dt);
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(CB3TrafficVehicle *drv)

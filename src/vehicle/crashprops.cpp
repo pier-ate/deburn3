@@ -556,7 +556,20 @@ static __forceinline void CrashStartPart(SCrashCarView *dyn, const CVec4 *vel, C
     ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)vel, (int)rng, limit, false);
 }
 
-// FUNCTION: 0x0010e690 (NONMATCHING w50a 163 -> 134: one CVec4 `rel` for the velocity direction, the transformed point and the offset
+// A vector over a scalar (the divisor by value: the game keeps the tested speed in XMM1 and stores a copy for the splat).
+static __forceinline CVec4 Vec4Div(const CVec4 &a, float s)
+{
+    CVec4 r;
+    r.v = _mm_div_ps(a.v, _mm_load1_ps(&s));
+    return r;
+}
+
+// FUNCTION: 0x0010e690 (NONMATCHING h3c 134 -> 67: `oth` set in each arm of the both-dynamic test (carA is no longer spilled: 44 points), a
+// `spd` local read inside the id test and tested before it is divided by, the 0.5f splat written out; left: dyn->m_matrix is loaded above the
+// speed division (that starts an EAX/ECX rotation), TransformPoint's result temp has its own slot (frame 0x68 for 0x58; `CVec4 rel =
+// TransformPoint(..)` with a separate direction vector gives 0x58 but puts that vector in lo's slot: 97), and the two halves of the last
+// threshold are folded to one fmul (LerpF, weights as arguments, / 2.0f, doubles, casts: no gain).
+// w50a 163 -> 134:one CVec4 `rel` for the velocity direction, the transformed point and the offset
 // (`rel = TransformPoint(..); rel = Vec4Sub(rel, ..)`): the frame's vector slots now follow the game's (rel at [esp+0x38], hi 0x44, lo 0x58;
 // stack-slot rows 9 -> 3, insns 349 = game); `CVec4 rel = TransformPoint(..)` + separate v 156 (v shares lo's slot), v in a block 156, hi/lo copies
 // first 214-217, dyn/oth initialised at the declaration 461, `mb` local for the second shift 206; left: the TransformPoint result goes through a
@@ -598,13 +611,14 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
         oth = carA;
     } else if (!bStatic) {
         unsigned ma = 1u << carA->m_slot;
-        oth = carB;
         if ((ma & 0x930) == 0 || ((1 << carB->m_slot) & 2) == 0) {
             if (((1 << carB->m_slot) & 0x930) == 0)
                 return;
             if ((ma & 2) == 0)
                 return;
             oth = carA;
+        } else {
+            oth = carB;
         }
         local58 = (hit->m_energy - 20000.0f) * 2.5e-05f;
         fval = (oth->m_part->m_370 - 0.5f) * 2.0f;
@@ -615,32 +629,35 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
     }
     if (((1 << dyn->m_slot) & 0x930) == 0)
         return;
-    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL && oth->m_vel.w > 31.2861118f && hit->m_energy > 2400.0f) {
-        float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
+    if (g_trafficCarIds[dyn->m_idx] == 0x77042838671E0800ULL) {
         float spd = oth->m_vel.w;
-        CVec4 rel;                  // the other car's velocity direction first, then its offset from the box centre
-        rel.v = _mm_div_ps(oth->m_vel.v, _mm_load1_ps(&spd));
-        float c = Abs(dyn->m_matrix->row[2].Dot(rel));
-        CVec4 hi;
-        hi.v = dyn->m_hi.v;
-        CVec4 lo;
-        lo.v = dyn->m_lo.v;
-        rel = TransformPoint(dyn->m_70, oth->m_matrix->row[3]);
-        rel = Vec4Sub(rel, Vec4Add(hi, lo) * 0.5f);
-        float fa = Abs(rel.z);
-        float f1 = MinF(f, 1.0f);
-        float f2 = MinF(f, 1.0f);
-        float score = ((1.0f - (1.0f / ((hi.z - lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
-        if (g_game.IsShowingReplay())
-            score *= 8.0f;
-        if (rng->Float() < score) {
-            CrashStartPart(dyn, &hi, rng, rel.z);
-            if (!g_game.IsShowingReplay())
+        if (spd > 31.2861118f && hit->m_energy > 2400.0f) {
+            float f = (hit->m_energy - 2400.0f) * 5.6818182e-05f;
+            CVec4 rel;              // the other car's velocity direction first, then its offset from the box centre
+            rel = Vec4Div(oth->m_vel, spd);
+            float c = Abs(dyn->m_matrix->row[2].Dot(rel));
+            CVec4 hi;
+            hi.v = dyn->m_hi.v;
+            CVec4 lo;
+            lo.v = dyn->m_lo.v;
+            rel = TransformPoint(dyn->m_70, oth->m_matrix->row[3]);
+            float half = 0.5f;
+            rel.v = _mm_sub_ps(rel.v, _mm_mul_ps(_mm_add_ps(hi.v, lo.v), _mm_load1_ps(&half)));
+            float fa = Abs(rel.z);
+            float f1 = MinF(f, 1.0f);
+            float f2 = MinF(f, 1.0f);
+            float score = ((1.0f - (1.0f / ((hi.z - lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
+            if (g_game.IsShowingReplay())
+                score *= 8.0f;
+            if (rng->Float() < score) {
+                CrashStartPart(dyn, &hi, rng, rel.z);
+                if (!g_game.IsShowingReplay())
+                    return;
+                if (g_fe_5A3759)
+                    return;
+                oth->m_boostTime = g_worldTime;
                 return;
-            if (g_fe_5A3759)
-                return;
-            oth->m_boostTime = g_worldTime;
-            return;
+            }
         }
     }
     local58 = (hit->m_energy - 10000.0f) * 2e-05f;
@@ -915,7 +932,7 @@ struct SMvpCrashRec
 static inline void CrashCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
 
-// FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
+// FUNCTION: 0x0010dd20 ?Func_10DD20@CSlotCar@@ (NONMATCHING h3c 214 -> 193: la / lb at the pair arm's scope; the frame is 0x10 too big because the game puts the first TransformPoint temporary in lb's slot and the later ones apart (0x20 / 0x50 / 0xC0, operator= results 0x50 / 0xC0 / 0x50) where ours keeps one slot for all three; worse: named points (241-266), a point helper (642), q / p reusing la / lb (206-226), v at the outer scope (231). esc685 916 -> 214, harness-visible now: the game's convention (this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8), same instruction count +-2, and the caller Func_10DCA0 0x10DCA0 keeps its MATCH against the real body. What fixed the convention: the body follows the game's structure (pair arm first; one `inv` assigned twice; row-2 pointers fwd/fwdB kept; TransformPoint 0x13CA0 and operator= called out of line; the kick strength a float local stored once per arm; ClampF; the two tail arms each store the whole record) and the params are declared stack-first, EAX one last (esc224: declared (zeroA, slot, table, zeroB) slot took EAX). Left: 86 stack-slot rows (game frame 0xC8: lb/v/q share +0x20, la/p +0x40, temporaries +0x50/+0xC0, inv/st +0x60; ours la +0x50, lb +0x60, inv +0x70: a namesearch.py / scope job), `lea eax,[ecx+edx]` for the record address, lea order at the two Func_10D9E0 calls; 3 variants)
 // The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
 // record: a car pair (pair != 0) picks a kick from the contact quadrants (Func_125380 + Func_125100 up the car), a
@@ -953,9 +970,8 @@ void CSlotCar::Func_10DD20(void *table, int zeroB, int slot, int zeroA)
         const CVec4 *fwdB;
         const CVec4 *boxB;
         int flags;
+        CVec4 la, lb;       // the contact point in each car's space (declared out here: h3c, 214 -> 193)
         {
-            // the contact point in each car's space
-            CVec4 la, lb;
             CMatrix inv;
             inv = *m;
             NormaliseLook(&inv);
