@@ -295,7 +295,7 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
 // multiply per arm of `if (useVolumeA)` (a select-then-multiply `(flag ? a : b) * level` is sunk past the ctor).
 // Starts the one-shot fade-in voice: once the fade time has come, ramps volume and pitch along the
 // time between m_680 and m_684 (this=EAX, pos=EDX, time=XMM0, useVolumeA on the stack, ret 4).
-void CTrackAudio::Func_150480(const CVec4 *pos, float time, bool useVolumeA)
+void CTrackAudio::Func_150480(bool useVolumeA, const CVec4 *pos, float time)
 {
     CTrackAudioFade *fade = (CTrackAudioFade *)this;
     if (fade->m_8DF)
@@ -791,7 +791,7 @@ void CTrackAudio::Func_14E960(const CTrackCue *cue)
         case 7: {
             CCueCar *carB = cue->m_b->m_car;
             if (!carB->m_2BA)
-                Func_150480(&carB->m_matrix->row[3], carB->m_194, 0);
+                Func_150480(false, &carB->m_matrix->row[3], carB->m_194);
             else
                 CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_194);
             return;
@@ -813,7 +813,7 @@ void CTrackAudio::Func_14E960(const CTrackCue *cue)
         case 7: {
             CCueCar *carB = cue->m_b->m_car;
             if (!carB->m_2BA)
-                Func_150480(&carB->m_matrix->row[3], carB->m_194, 0);
+                Func_150480(false, &carB->m_matrix->row[3], carB->m_194);
             else
                 CueDispatch(this, 0, carB->m_2B8, &carB->m_matrix->row[3], carB->m_194);
             return;

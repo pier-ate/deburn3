@@ -296,7 +296,7 @@ static __declspec(noinline) void CallCrashSparks(SFxFlashCar *car, CB3EffectsMan
 }
 static __declspec(noinline) void CallTrail(SFxTrailCar *car, CB3EffectsManager *fx)
 {
-    FxTrailSparks(car, fx);                     // 0x183b5e: eax = car, edi = fx
+    FxTrailSparks(fx, car);                   // 0x183b5e: eax = car, edi = fx
 }
 static __declspec(noinline) void CallRand4(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
 {
@@ -336,7 +336,7 @@ static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
 {
     g_burstReq.rec = rec;
     g_burstReq.slot = (signed char)slot;
-    g_burstReq.Burst(&g_effectsManager);
+    FxBurst186E70(&g_effectsManager, &g_burstReq);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
@@ -367,7 +367,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     ((SFxCrashCarEx *)e)->DoVehicleFire(&g_effectsManager, 1.0f);   // 0x18199a: push 1.0f; push fx; ecx = car
     FxCrashUpdate(&g_effectsManager, (SFxCrashCar *)e);     // 0x1aa8b7: eax = g_effectsManager, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
-    hc->HitSound(tbl[0], arg);  // 0x183ada: esi = byte table lookup, edi = car
+    hc->HitSound((CB3EffectsManager *)arg, tbl[0]);  // 0x183ada: esi = byte table lookup, edi = car
     ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_effectsManager)
     g_effectsManager.ClearLists();          // 0x1ae4a4
     g_effectsManager.ResetAnchor();         // 0x1ae474

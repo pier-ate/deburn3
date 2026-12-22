@@ -88,7 +88,7 @@ __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)
 // 0x183B03: edx = pos, t in XMM0, push flag, mov eax,0x40F270 (a plain frame, no aligned locals).
 __declspec(noinline) void FadeCaller(CCarEntity *car, float t, bool flag)
 {
-    g_trackAudio.Func_150480(&car->m_matrix->row[3], t, flag);
+    g_trackAudio.Func_150480(flag, &car->m_matrix->row[3], t);
 }
 const unsigned char *g_cueTable;
 CTrackCue *volatile g_cue;

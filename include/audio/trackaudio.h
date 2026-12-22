@@ -106,8 +106,8 @@ struct CTrackAudio
     void Func_14E960(const CTrackCue *cue);
     // 0x0014E7D0 (this and t on the stack, ret 8; cue=ESI, pos=EDI; realigns the stack; not decompiled).
     void Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t);
-    // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4).
-    void Func_150480(const CVec4 *pos, float t, bool flag);
+    // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4; h2b: flag declared first, the callers push it last).
+    void Func_150480(bool flag, const CVec4 *pos, float t);
     void Func_14F690(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8 (p155_aud, not decompiled)
     void Func_14F3E0(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0 (p155_aud, not decompiled)
     void Func_14E510(int idx, const CVec4 *pos, bool one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC

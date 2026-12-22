@@ -36,7 +36,7 @@ void CScrapeEmitter::AddPoint(CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &no
 // this=EAX here (entry SAME, 0x1A1 bytes against the game's 0x19F), and FxHitContact still scores 12 with the
 // same two `push 0` / `add edx,0x30` rows: the callee is not the cause. The stand-in stays (same code, less to
 // keep in step).
-void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
+void CTrackAudio::Func_150480(bool flag, const CVec4 *pos, float t)
 {
     CONV_STACK(flag);
     g_f407 = t;

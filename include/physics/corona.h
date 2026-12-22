@@ -90,7 +90,7 @@ struct SFxHitCar
     float        m_194;                 // +0x194 intensity
     char         pad198[0x204 - 0x198];
     SFxCarVec30 *m_vecs;                // +0x204
-    void HitSound(int type, int arg);   // 0x186BB0 (this=EDI, type=ESI, arg on the stack, ret 4)
+    void HitSound(CB3EffectsManager *fx, int type);   // 0x186BB0 (this=EDI, type=ESI, fx on the stack, ret 4; h2b: fx first)
     void Func_187E40(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8; not yet decompiled)
 };
 // Speed ramp of a spark/scrape effect (mvploop60): no effect below minSpeed (m/s), the rate goes from minRate to
@@ -178,8 +178,10 @@ struct SFxBurstReq
     bool         pending;               // +0x09
     signed char  slot;                  // +0x0A
     char         pad0B[5];
-    void Burst(struct CB3EffectsManager *fx);   // 0x00186E70 (this=ECX, fx on the stack, ret 4)
 };
+// 0x00186E70 (req=ECX, fx on the stack, ret 4; h2b: the game's caller loads req, then pushes fx, so fx is the
+// first parameter: probably a member of the effects manager).
+void __stdcall FxBurst186E70(struct CB3EffectsManager *fx, SFxBurstReq *req);
 // 0x17E600 is RandPointInRange (core/random.h; CRandom::PointInRange is its inline wrapper): rng=ECX, range on the
 // stack, return slot=EAX, ret 4.
 
@@ -257,8 +259,8 @@ struct SFxTrailCar                                         // the car record as 
     char           pad2B8[3];
     char           flag;                                   // +0x2BB passed on to the spawner
 };
-// 0x186C20 (car=EAX, fx=EDI, caller-pop).
-void FxTrailSparks(SFxTrailCar *car, CB3EffectsManager *fx);
+// 0x186C20 (car=EAX, fx=EDI, caller-pop; h2b: fx declared first, the game's call loads car, then fx).
+void FxTrailSparks(CB3EffectsManager *fx, SFxTrailCar *car);
 
 // ---- added by p263_phys: 0x1803C0 (crash effects update, matrix-carrying variant of 0x180520) ----
 struct SFxCrashRacer                                       // the racer at car+0x13F4
