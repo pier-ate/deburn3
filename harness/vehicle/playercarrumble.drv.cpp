@@ -79,9 +79,8 @@ PIN_METHOD(CVehicle, InitRacerSlot, PFN_irs);
 // esc448: 0x11BE50 keeps plain thiscall (this=ECX) at all three game call sites: pin it.
 // esc680: no pin needed, it is the car base's own virtual slot 0 (CCarSlot9Base::Func_11BE50).
 typedef void (CPlayerCar::*PFN_pc_i)(int);
-// 0x123000 is slot 0 of C_vt_003B1188 (address-taken: car=ECX, unused EDX, dt pushed); ours had moved it to EDI.
-void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);
-void *volatile harness_pin_crashparts = (void *)&Mvp_CrashParts_123000;   // (PIN_FUNC's name would make the TARGET substring ambiguous)
+// 0x123000 is slot 0 of C_vt_003B1188 (address-taken: this=ECX, dt pushed); ours had moved it to EDI.
+void (CVehicle::*volatile harness_pin_crashparts)(float) = &CVehicle::CrashStep;   // (PIN_METHOD's name would make the TARGET substring ambiguous)
 
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *cursor, int n)
 {

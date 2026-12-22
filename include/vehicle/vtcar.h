@@ -12,6 +12,17 @@
 struct CMeshSurface { char pad00[4]; unsigned char type; };
 struct CMeshItem { char pad00[0x60]; CMeshSurface *surface; };
 
+// A surface id word: surface type in the low byte, flags in the high byte. The setter is a masked clear and an or
+// (h1c): `lea eax,[eax+edx*2]; mov byte ptr [eax],0x26` in 0x122D00 and `and byte ptr [m],0` in 0x11AEF0 are its two
+// halves after constant folding; a bit-field or byte member store folds the address instead.
+struct CSurfaceId
+{
+    unsigned short word;
+
+    int  Type() const { return word & 0xFF; }
+    void SetType(int type) { word &= 0xFF00; word |= type; }
+};
+
 // A list of up to 0x60 contact triangles at +0x200: count, matrix array, surface ids.
 struct CContactList { int count; CMatrix *tris; short *ids; };
 

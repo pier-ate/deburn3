@@ -1840,8 +1840,11 @@ static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 // f10a 78 -> 62: the Func_11F890 flag as `bool b = true; if (!m_19bd) b = false;` (the game's two byte stores
 // around a jne; `!= 0` and `? true : false` give setne). f11a 62 -> 57: CVehicle::Func_11F890's first parameter is
 // a bool (vehiclesim.h; the game keeps it in its own dword slot 0x1C and pushes it with a dword load: the slot rows
-// are gone). Left: m_1920 loaded into EDI right after m_key and m_node through `xor eax,eax; mov ax` (a `mode`
-// local / idx declared last: 63-80).
+// are gone).
+// h1c 57 -> 27: idx a real `unsigned short` whose address is passed (`xor eax,eax; mov ax,[m]`, as KeyAcquire's own
+// copy) and declared last, with a `mode` local after key. Left: register picks before the KeyAcquire call only (game
+// mode=EDI, idx=EAX; ours mode=EAX, idx=EDX, key stored earlier). Tried: `!!mode`, `mode ? true : false`, `0 != mode`,
+// a ctx local (27), unsigned mode 29, idx first 35, no mode local 44-46, a bool local 72-75.
 void CModelSlot1::Func_18D790()
 {
     if (*m_1798 == 0)
@@ -1853,20 +1856,21 @@ void CModelSlot1::Func_18D790()
     }
     if (g_pickupState[5] > 0) {
         CKeyHandle *key = m_key;
-        unsigned idx = m_node;
+        int mode = m_1920;
         unsigned char flag = m_keyFlag;
         float out = m_keyOut;
-        if (!KeyAcquire(&key, &flag, &out, m_1920 != 0, (unsigned short *)&idx, (CKeyCtx *)&m_40))
+        unsigned short idx = m_node;
+        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)&m_40))
             m_1904++;
         if (key) {
             m_keyFlag = flag;
             m_key = key;
-            m_node = (unsigned short)idx;
+            m_node = idx;
             m_keyOut = out;
             CRoadSeg *seg = (CRoadSeg *)key;
-            m_18fc = (seg->m_track->m_nodes[(unsigned short)idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[(unsigned short)idx].m_flags & 7) == 3;
-            m_18d0 = *(const short *)&seg->m_track->m_nodes[(unsigned short)idx];
-            seg->Point((unsigned short)idx, &m_18e0);
+            m_18fc = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
+            m_18d0 = *(const short *)&seg->m_track->m_nodes[idx];
+            seg->Point(idx, &m_18e0);
             VmNormaliseOutOfLine(m_18e0);
         } else {
             CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;

@@ -693,6 +693,11 @@ struct CCarResetView
     int     m_1524;                     // +0x1524
 };
 
+// h1c 89 -> 28: no matrix pointer locals after the section query (c->m_matrix re-read per use), the ride position as
+// one intrinsic expression over `h`. Left: `mov ecx,eax` (the second copy of m_1390) and the second xorps before the
+// 0x1440 store, and hit.normal's load above the matrix copy's first store. Tried on those: sub-object Reset(gear)
+// helpers 35, a second local 28, a reference setter 35, direct member stores 38, `*p40 = *p30` worse, the normal in a
+// __m128 or CVec4 local 28, Vec4Add over a temporary 53, row-by-row matrix copy 78.
 // FUNCTION: 0x0011f890 ?Func_11F890@CVehicle@@QAE_N_NH@Z (NONMATCHING esc622 133 -> 123: m_1430/m_1440 through
 // `int *` slots; left: the game copies t to ECX for m_1440 and loads m_matrix into EDX (ours m into ECX), the second
 // xorps before m_1440; no effect: a float* over m_141C..m_142C, `*p40 = *p30` (127), `= c->m_1430` (134), a t2
@@ -728,14 +733,13 @@ bool CVehicle::Func_11F890(bool a, int b)
     zero.v = _mm_setzero_ps();
     CONV_EXPOSE(zero);
     _mm_store_ps(&c->m_c0.x, m->row[2].v);
-    m = c->m_matrix;
-    c->m_216 = WorldSectionAt(&g_worldStreams[c->m_217], &m->row[3]);
+    c->m_216 = WorldSectionAt(&g_worldStreams[c->m_217], &c->m_matrix->row[3]);
     if (c->m_216 != -1 || (c->m_215 != 2 && c->m_215 != 3)) {
         CVec4 seg[2];
-        _mm_store_ps(&seg[0].x, m->row[3].v);
-        seg[0].y = m->row[3].y + 4.0f;
-        _mm_store_ps(&seg[1].x, m->row[3].v);
-        seg[1].y = m->row[3].y - 5.0f;
+        seg[0] = c->m_matrix->row[3];
+        seg[0].y = c->m_matrix->row[3].y + 4.0f;
+        seg[1] = c->m_matrix->row[3];
+        seg[1].y = c->m_matrix->row[3].y - 5.0f;
         SGroundHit hit;                 // hit position, surface normal
         if (!g_worldStreams[c->m_217].QueryB(c->m_216, seg, &hit)) {
             CVec4 t0;
@@ -753,10 +757,9 @@ bool CVehicle::Func_11F890(bool a, int b)
             Func_123FD0(g_frameTime);
             return false;
         } else {
-            CMatrix *mat = c->m_matrix;
             float h = m_wheels[0].m_00;
-            *mat = LookAt(hit.normal, mat->row[2]);
-            c->m_matrix->row[3] = Vec4Add(hit.pos, hit.normal * h);
+            *c->m_matrix = LookAt(hit.normal, c->m_matrix->row[2]);
+            c->m_matrix->row[3].v = _mm_add_ps(hit.pos.v, _mm_mul_ps(hit.normal.v, _mm_load1_ps(&h)));
             c->m_matrix->Orthonormalise();
             SetCarMatrix((CVtCar *)this, c->m_matrix);
             c->m_c0 = c->m_matrix->row[2];
@@ -1531,11 +1534,6 @@ struct CRumbleHead
     char *m_4;
     char *m_8;
 };
-struct CRumbleSurf                       // one entry of the surface pool (m_8): type byte + flags byte
-{
-    unsigned char type;
-    unsigned char flags;
-};
 extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (the pools sit right behind it)
 extern char g_rumblePoolA[];            // 0x005A3AB0
 extern char g_rumblePoolB[];            // 0x005A52B0
@@ -2278,9 +2276,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 // Engine/gearbox step of the block at car+0x1448 (0x00121560, MVP draft below: ESI = block, EDI = boost flag,
 // three stack dwords, ret 0xC, result in ST0). Called by the crash step here and by Func_11ECF0 (drive force).
 // Not decompiled (trap; reached only while the car is crashed, +0x210).
-// car=ECX, dt on the stack, ret 4: __fastcall with an unused EDX, so slot 0 of C_vt_003B1188 (alias _f_00123000)
-// has the original's convention (it was __stdcall car,dt ret 8 until mvploop74).
-void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000
+// 0x123000 is CVehicle::CrashStep (vehiclesim.h; h1c).
 // esc661/esc663/esc665: Func_11BE50 and traffic_001's PoolCarUpdate have aligned frames and call 0x123000 directly, as
 // the game does. That context has to reach DetachPart 0x125A50 (its `car` stays on the stack) but must stop before
 // CarMgrFind 0x111340 -> BindMgrObj 0x1069C0 (game: part=EAX, car=ECX). So the cut is at the two CarMgrFind calls
@@ -2535,7 +2531,12 @@ void CVehicle::Func_119D60(int arg)
         g_breakerState.m_numAwards[slot + 4] = 1;
 }
 
-// FUNCTION: 0x00123790 ?CastWheelRay@CVehicle@@ (NONMATCHING regalloc: frame, ret 0x10, block layout, the Dot/Length
+// FUNCTION: 0x00123790 ?CastWheelRay@CVehicle@@
+// h1c 92 -> MATCH: the three triangle corners are written as car->list->tris[i].row[k] in the call's arguments. A named
+// `tri` pointer let c2 share the loop's +0x200 load and the i * 0x40 offset across the Dot (EAX / EDX stayed live, `ok`
+// spilled, this / id in the wrong registers); with the argument form it reloads the list, keeps the offset in memory
+// and every home follows (this ESI, id EDI, ok CL). 0x1239C0 171 -> 148 with the `this` home.
+// Earlier notes (superseded): (regalloc: frame, ret 0x10, block layout, the Dot/Length
 // sequences and the call match; the game homes this/id/i in ESI/EDI/EBX (ours EBX/ESI/EDI), keeps the 0x40 tri offset
 // in memory only (ours caches it in EDX, so `ok` spills), and loads the id as xor edx,edx/mov dl/and edx,0xff (ours
 // movzx; same unsolved idiom as 0x11FFA0); tried: __stdcall free function (same body), skip flag, locals at the top,
@@ -2562,13 +2563,14 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
     *dist = 999.0f;
     *idx = -1;
     for (int i = 0; i < CarAt<CContactList *>(car, 0x200)->count; i++) {
-        unsigned short sid = CarAt<CContactList *>(car, 0x200)->ids[i];
-        int id = sid & 0xFF;
+        int id = ((const CSurfaceId *)CarAt<CContactList *>(car, 0x200)->ids)[i].Type();
         bool ok = !driven || CarAt<char>(car, 0x210) || id == 0x26 || (id >= 0 && id <= 0xB) || (id >= 0xC && id <= 0x14);
         if ((!CarAt<char>(car, 0x210) || !(CarAt<CContactList *>(car, 0x200)->tris[i].row[3].Dot(car->m_matrix->row[1]) < 0.25f)) && ok) {
-            const CVec4 *tri = CarAt<CContactList *>(car, 0x200)->tris[i].row;
+            // each corner is reached through +0x200 again (no local pointer to the triangle: see h1c above)
             float t, u, v;
-            if (IntersectSegmentTriangle(seg, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < *dist) {
+            if (IntersectSegmentTriangle(seg, &CarAt<CContactList *>(car, 0x200)->tris[i].row[0],
+                                         &CarAt<CContactList *>(car, 0x200)->tris[i].row[1],
+                                         &CarAt<CContactList *>(car, 0x200)->tris[i].row[2], &t, &u, &v) && t < *dist) {
                 *dist = t;
                 *idx = i;
             }
@@ -2586,9 +2588,24 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
     return *idx >= 0;
 }
 
-struct CRow3 { float x, y, z; };          // the xyz view of a CVec4 row (a triangle normal copied as a 12-byte struct)
+struct CRow3                            // the xyz view of a CVec4 row (a triangle normal copied member by member)
+{
+    float x, y, z;
+    CRow3 &operator=(const CRow3 &o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+struct SWheelRide                       // a wheel record's ride values (car + 0x870 + w * 0xC0)
+{
+    float radius;                       // +0x00
+    char  pad04[0x24 - 4];
+    float restHeight;                   // +0x24
+};
 
-// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@ (NONMATCHING w57b 218 -> 171: the surface id is a type/flags union (`union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } sid`, `b = sid.type`, final test `(char)sid.w == 0x26`): the game's word store into a stack slot, dword read and `cmp byte [slot],0x26` (218 -> 173 -> 171, same view as 0x11AEF0's surf); the up-row select as if/else with a store in each arm (the ternary picked a pointer and loaded once), the ids re-read from a fresh [this+0x200] (218 -> 200 with these two); left: the spill slot ranking (game [ebp-0xc]=ecx wheel loop counter / [-8]=... ours numbered another way), CastWheelRay homes, the segment loop's list/offset registers. Earlier w49ac 219 -> 218: the hit's normal copy `*(CRow3 *)(p + 0x490) = *(const CRow3 *)&tri[3]` (a 12-byte struct copy: the game's `mov esi,[edx]; mov [eax],esi` x3 through two pointers, not three float stores); the game also RE-READS the list in the hit arm (`mov edx,[ecx+0x200]; mov eax,[edx+4]; lea edx,[eax+i*0x40+0x30]`): writing that (`CarAt<CContactList *>(this, 0x200)->tris[i].row[3]`) makes the arm identical bar ECX/EAX but scores 226 (380 insns vs 394), so it is not kept; tried w49ac, no gain: CastWheelRay `ok` as int (91 vs 92: dword slot, i*0x40 slot moves) or as if(driven) ok = ... (145), top.y = B + A (same), the loop test through a fresh [this+0x200] read without the tail `cl =` (244). Root of the `ok` spill in CastWheelRay (0x123790): the game keeps `ok` in CL because its Dot block takes EDX/EAX scratch (rule 6 scratch rotation), ours takes ECX; `this` ends in EDI because ours CSEs the [+0x200] list read across the Dot (one this-use fewer than id: w16a rule 1), the game re-reads it after the Dot (EAX was clobbered by `mov eax,[eax+4]`); the three frame spill slots [ebp-4/-8/-0xc] are ranked wm > n > ps in the game, ps > wm > n in ours; earlier w22c 588 -> 219: no `n` local (the game re-reads m_numWheels in every loop test and
+// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@
+// h1c 171 -> MATCH: CastWheelRay 0x123790 (this=ESI) 148; no `tri` / `cl` / `p` pointer locals: every access goes through
+// this->list->tris[i] or this->parts again (148 -> 76), the shadow normal is a memberwise operator= of a 3-float vector
+// (the game's fold of .x plus `lea` for .y/.z; a plain struct copy forms the address first: 76 -> 6), radius / rest height read
+// through one wheel record pointer (6 -> 0: as car + 0x870 / 0x894 accesses the sum loads +0x894 first in either order).
+// Earlier notes (superseded): (w57b 218 -> 171:the surface id is a type/flags union (`union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } sid`, `b = sid.type`, final test `(char)sid.w == 0x26`): the game's word store into a stack slot, dword read and `cmp byte [slot],0x26` (218 -> 173 -> 171, same view as 0x11AEF0's surf); the up-row select as if/else with a store in each arm (the ternary picked a pointer and loaded once), the ids re-read from a fresh [this+0x200] (218 -> 200 with these two); left: the spill slot ranking (game [ebp-0xc]=ecx wheel loop counter / [-8]=... ours numbered another way), CastWheelRay homes, the segment loop's list/offset registers. Earlier w49ac 219 -> 218: the hit's normal copy `*(CRow3 *)(p + 0x490) = *(const CRow3 *)&tri[3]` (a 12-byte struct copy: the game's `mov esi,[edx]; mov [eax],esi` x3 through two pointers, not three float stores); the game also RE-READS the list in the hit arm (`mov edx,[ecx+0x200]; mov eax,[edx+4]; lea edx,[eax+i*0x40+0x30]`): writing that (`CarAt<CContactList *>(this, 0x200)->tris[i].row[3]`) makes the arm identical bar ECX/EAX but scores 226 (380 insns vs 394), so it is not kept; tried w49ac, no gain: CastWheelRay `ok` as int (91 vs 92: dword slot, i*0x40 slot moves) or as if(driven) ok = ... (145), top.y = B + A (same), the loop test through a fresh [this+0x200] read without the tail `cl =` (244). Root of the `ok` spill in CastWheelRay (0x123790): the game keeps `ok` in CL because its Dot block takes EDX/EAX scratch (rule 6 scratch rotation), ours takes ECX; `this` ends in EDI because ours CSEs the [+0x200] list read across the Dot (one this-use fewer than id: w16a rule 1), the game re-reads it after the Dot (EAX was clobbered by `mov eax,[eax+4]`); the three frame spill slots [ebp-4/-8/-0xc] are ranked wm > n > ps in the game, ps > wm > n in ours; earlier w22c 588 -> 219: no `n` local (the game re-reads m_numWheels in every loop test and
 // bound), up0 copied first, MaxF/MinF (the inline-asm header helpers) for hi/lo, no `ps` local (the part-state pointer is re-read
 // per use), rad/rest read straight from memory in the two Y expressions (no register locals), the state-2 droop as a CVec4
 // temp (zero + .y) added with Vec4Add, topY/botY [6] (slot order of the game's frame), the ray direction length as
@@ -2621,8 +2638,9 @@ void CVehicle::Func_1239C0()
         top[w] = wm->row[3];
         bot[w] = top[w];
         float travel = w < 2 ? CarAt<float>(this, 0xCAC) : CarAt<float>(this, 0xCBC);
-        top[w].y = CarAt<float>(this, 0x870 + w * 0xC0) + CarAt<float>(this, 0x894 + w * 0xC0);
-        bot[w].y = CarAt<float>(this, 0x894 + w * 0xC0) - travel * 0.75f - CarAt<float>(this, 0x870 + w * 0xC0);
+        const SWheelRide *ride = &CarAt<SWheelRide>(this, 0x870 + w * 0xC0);
+        top[w].y = ride->radius + ride->restHeight;
+        bot[w].y = ride->restHeight - travel * 0.75f - ride->radius;
         topY[w] = top[w].y;
         botY[w] = bot[w].y;
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] == 2) {
@@ -2643,16 +2661,14 @@ void CVehicle::Func_1239C0()
         float dist;
         if (CarAt<char *>(this, 0xCC4)[0x4AC + w] != 3 && CastWheelRay(&top[w], &bot[w], &idx, &dist)) {
             W[0xB3] = 1;
-            const CVec4 *tri = (const CVec4 *)&CarAt<CContactList *>(this, 0x200)->tris[idx];
-            if (tri[3].y < g_k3A69B4)
+            if (CarAt<CContactList *>(this, 0x200)->tris[idx].row[3].y < g_k3A69B4)
                 *(CVec4 *)(W + 0x20) = m_matrix->row[1];
             else
-                *(CVec4 *)(W + 0x20) = tri[3];
-            union { unsigned short w; struct { unsigned short type : 8, flags : 8; }; } sid;
-            sid.w = (unsigned short)CarAt<CContactList *>(this, 0x200)->ids[idx];
-            int b = sid.type;
-            if ((b >= 0 && b <= 0xB) || (b >= 0xC && b <= 0x14) || (char)sid.w == 0x26)
-                *(unsigned short *)(W + 0xB0) = sid.w;
+                *(CVec4 *)(W + 0x20) = CarAt<CContactList *>(this, 0x200)->tris[idx].row[3];
+            CSurfaceId sid = ((const CSurfaceId *)CarAt<CContactList *>(this, 0x200)->ids)[idx];
+            int b = sid.Type();
+            if ((b >= 0 && b <= 0xB) || (b >= 0xC && b <= 0x14) || sid.Type() == 0x26)
+                *(CSurfaceId *)(W + 0xB0) = sid;
             float len = dir.Length();
             *(CVec4 *)(W + 0x10) = MvpAdd(top[w], dir * (dist / len));
             *(float *)(W + 0x64) = (topY[w] - dist) + *(float *)(W + 0x50);
@@ -2671,18 +2687,17 @@ void CVehicle::Func_1239C0()
     seg[1] = seg[0];
     seg[1].y = m_matrix->row[3].y - 30.0f;
     CarAt<float>(CarAt<char *>(this, 0xCC4), 0x49C) = 9999.0f;
-    CContactList *cl = CarAt<CContactList *>(this, 0x200);
-    for (int i = 0; i < cl->count; i++) {
-        const CVec4 *tri = (const CVec4 *)&cl->tris[i];
+    for (int i = 0; i < CarAt<CContactList *>(this, 0x200)->count; i++) {
         float t, u, v;
-        if (IntersectSegmentTriangle(seg, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < best) {
+        if (IntersectSegmentTriangle(seg, &CarAt<CContactList *>(this, 0x200)->tris[i].row[0],
+                                     &CarAt<CContactList *>(this, 0x200)->tris[i].row[1],
+                                     &CarAt<CContactList *>(this, 0x200)->tris[i].row[2], &t, &u, &v) && t < best) {
             best = t;
-            char *p = CarAt<char *>(this, 0xCC4);
-            CarAt<float>(p, 0x49C) = t * 30.0f;
-            CarAt<CRow3>(p, 0x490) = *(const CRow3 *)&tri[3];   // three dwords through pointers (w49ac: the game re-reads the list here, but that scores 226)
+            CarAt<float>(CarAt<char *>(this, 0xCC4), 0x49C) = t * 30.0f;
+            CarAt<CRow3>(CarAt<char *>(this, 0xCC4), 0x490) =
+                *(const CRow3 *)&CarAt<CContactList *>(this, 0x200)->tris[i].row[3];
             CarAt<unsigned short>(this, 0x1160) = (unsigned short)CarAt<CContactList *>(this, 0x200)->ids[i];
         }
-        cl = CarAt<CContactList *>(this, 0x200);
     }
     CarAt<char>(this, 0x1352) = 1;
 }
@@ -4120,15 +4135,48 @@ tail:
 }
 #undef MvpDot3
 
-// esc685 (esc568 wrapper): Func_11BE50 holds an aligned frame; calling CSlotCar::Func_10DD20 0x10DD20 from its own
-// body re-homes that function's EBX `this` on the stack in the whole-program link (with CrashStartRacer above
-// at the Func_10DCA0 sites, sublink crashprops + playercarrumble: regs eax ecx -> eax ecx ebx).
-static __forceinline void CrashStartWall(void *car, int slot, void *rec)
+extern CB3GameMode g_teamRules2;            // 0x004D4CF4
+extern CB3GameMode g_crashRules2P;          // 0x004D4DA4
+
+// Func_10DCA0 0x10DCA0's body (crashprops.cpp), which the game expands in 0x11BE50: starts the car's crash for `slot`,
+// or for the racer's own slot in a replay and in the shared-crash modes. (esc685: it also keeps the 0x10DD20 call out
+// of the aligned caller's own body, which would re-home that function's EBX `this` in the whole-program link.)
+static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
-    ((CSlotCar *)car)->Func_10DD20(g_64ACE8, 0, slot, (int)rec);
+    CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
+    if (!mode->V40()) {
+        if (g_session) {
+            void *m = *(void **)((char *)g_session + 0x1B8);
+            if (m == (void *)&g_teamRules2 || m == (void *)&g_crashRules2P || m == (void *)g_modeA)
+                goto usePlayerSlot;
+        }
+        car->Func_10DD20(table, zeroB, slot, zeroA);
+        return;
+    }
+usePlayerSlot:
+    car->Func_10DD20(table, zeroB, CarAt<signed char>(CarAt<char *>(car, 0x13F4), 0x19BC), zeroA);
 }
 
-// FUNCTION: 0x0011be50 ?Func_11BE50@CCarSlot9Base@@ (NONMATCHING esc448 494 -> 247; MVP draft (p564: harness-visible) from the pseudo-C/disassembly)
+// True (and `half` set) when the physics runs as two half steps: the normal race state, and state 2 in the two
+// slow-motion modes. The early return gives the game's jump over the re-test of `half`.
+static __forceinline bool StepsInHalves(void *car, bool &half)
+{
+    if (CarAt<int>(CarAt<char *>(car, 0x13F4), 0x1920) == 0)
+        half = true;
+    if (CarAt<int>(CarAt<char *>(car, 0x13F4), 0x1920) == 2) {
+        void *mode = *(void **)((char *)g_session + 0x1B8);
+        if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
+            return half = true;
+    }
+    return half;
+}
+
+// FUNCTION: 0x0011be50 ?Func_11BE50@CCarSlot9Base@@
+// h1c 64 -> MATCH: the slot choice before the 0x10DD20 call is Func_10DCA0 0x10DCA0 expanded inline (push order; 34 -> 28);
+// 0x123000 is a member (no `xor edx,edx`; 28 -> 18); the half-step test is an inline helper that sets `half` through a
+// reference and returns it (18 -> 0: the second arm's `jmp` over the re-test); +0x1530 written as `x = x + dt` (the
+// game's late addss), the lit flag set in both arms, the +0x1920 state re-read through the racer (64 -> 34).
+// History: (esc448 494 -> 247; MVP draft (p564: harness-visible) from the pseudo-C/disassembly)
 // esc448: driver pins 0x11BE50 and 0x123000 (both plain thiscall/fastcall in the game: 463), stand-in for 0x10DD20
 // (harness/vehicle/playercarrumble.p10dd20.cpp; ours still pushes `this`, game EBX), model/racer pointers re-read per
 // statement (365), the crash record + slot re-read tail (BEHAVIOUR FIX, 328), `float &dt` on the argument slot
@@ -4146,8 +4194,6 @@ static __forceinline void CrashStartWall(void *car, int slot, void *rec)
 // contacts (0x11BC60), input (slot 9), the light/brake flags of the model, then one step (two half steps in the
 // normal race state, restoring the wheel positions) of drive, body contact, wheel contacts, suspension and
 // integration; wheel parts, the model, the definition copy, then the finish checks of the crash modes.
-extern CB3GameMode g_teamRules2;            // 0x004D4CF4
-extern CB3GameMode g_crashRules2P;          // 0x004D4DA4
 void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0 (virtual: thiscall without a pin)
 {
     float &dt = *(float *)&arg;         // esc448: the game reads and halves/doubles dt in its argument slot [ebp+8]
@@ -4156,7 +4202,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
     if (!CarAt<char>(racer, 0x19A8))
         return;
     if (CarAt<char>(this, 0x210)) {
-        CarAt<float>(this, 0x1530) += dt;
+        CarAt<float>(this, 0x1530) = CarAt<float>(this, 0x1530) + dt;
         if (CarAt<int>(this, 0x14C8) != 0) {
             CarAt<int>(this, 0x14C8) = 0;
             CarAt<int>(this, 0x14A4) = 1;
@@ -4165,7 +4211,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
         ((CGearbox *)((char *)this + 0x1448))->Step(0, 0.0f, 0.0f, 0);
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
             UpdatePlayerControls((CCtlCarView *)this);
-        Mvp_CrashParts_123000(car, 0, dt);
+        car->CrashStep(dt);
         car->Func_11C720();
         return;
     }
@@ -4185,27 +4231,21 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
         if (CarAt<int>(this, 0x14C8) != 0) {
             racer = CarAt<char *>(this, 0x13F4);
             int rs = CarAt<int>(racer, 0x1920);
-            if (rs == 1 || (rs == 0 && CarAt<char>(racer, 0x27D8)) ? CarAt<char>(this, 0x1552)
-                                                                     : CarAt<float>(this, 0x1420) > 0.1f)
+            if (rs != 1 && (rs != 0 || !CarAt<char>(racer, 0x27D8))) {
+                if (CarAt<float>(this, 0x1420) > 0.1f)
+                    CarAt<char *>(this, 0xCC0)[0x58] |= 0x10;
+            } else if (CarAt<char>(this, 0x1552)) {
                 CarAt<char *>(this, 0xCC0)[0x58] |= 0x10;
+            }
         }
         if (CarAt<int>(this, 0x14C8) == -1)
             CarAt<char *>(this, 0xCC0)[0x58] |= 0x80;
         CarAt<char *>(this, 0xCC0)[0x58] |= CarAt<unsigned char>(CarAt<char *>(this, 0x13F4), 0x18FF);
     }
-    racer = CarAt<char *>(this, 0x13F4);
-    int rs = CarAt<int>(racer, 0x1920);
     bool half = false;
-    if (rs == 0)
-        half = true;
-    if (rs == 2) {
-        void *mode = *(void **)((char *)g_session + 0x1B8);
-        if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
-            half = true;
-    }
     CVec4 saveA[6], saveB[6];           // per wheel, up to six: the game's are 0x60 apart at esp+0x20/+0x80
     int steps;
-    if (half) {
+    if (StepsInHalves(this, half)) {
         dt *= 0.5f;
         steps = 2;
         for (int w = 0; w < m_numWheels; w++) {
@@ -4290,16 +4330,7 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
     rec.surface = 0x26;
     rec.z8 = 0;
     rec.zC = 0;
-    int idx = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
-    int slot;
-    if (!((*(CB3GameMode **)((char *)g_session + 0x1B8))->V40()
-          || (g_session && (*(void **)((char *)g_session + 0x1B8) == (void *)&g_teamRules2
-                            || *(void **)((char *)g_session + 0x1B8) == (void *)&g_crashRules2P
-                            || *(void **)((char *)g_session + 0x1B8) == (void *)g_modeA))))
-        slot = idx;
-    else
-        slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
-    CrashStartWall(this, slot, &rec);
+    StartCrashInline(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC), 0, (int)&rec);
     int finish = g_envSlotValue[CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC)];
     if (finish == 2) {
         ((CSlotCar *)this)->Func_125100(0x10, 0.65f, (char *)m_matrix + 0x10);
@@ -4462,18 +4493,12 @@ __forceinline void CVtCar::BodyContactStep()
 
 #include "vehicle/crashprops.h"
 
-// One 0x40-byte contact triangle (four SSE rows, as the game copies it).
-static __forceinline void RumbleCopy64(char *dst, const char *src)
-{
-    CVec4 *d = (CVec4 *)dst;
-    const CVec4 *s = (const CVec4 *)src;
-    d[0].v = s[0].v;
-    d[1].v = s[1].v;
-    d[2].v = s[2].v;
-    d[3].v = s[3].v;
-}
-
-// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING w57b 187 -> 96: the game's four copies are NOT one form: loop 1 (4 triangles) and the two extra lists are 64-byte STRUCT assignments (`((CContactTri *)h->m_4)[n] = src` with the list index `n` read once for the 0x60 test: loop 1 gives `add eax,[edx+4]` + the walk pointer's early `add ecx,0x40`, the lists give `[eax+ebx]` first), loop 2 (6 triangles) stays RumbleCopy64 (`mov ebx,[edx+4]`; [eax+ebx]); left: the four surface byte stores are `lea eax,[eax+edx*2]; mov byte [eax]` in the game (a typed CRumbleSurf element or a named element pointer folds the same: tried), loop 1 / loop 2 head pad (jmp over a pad in the game's loop 1, ours in loop 2), loop 2's count increment in EBX (ours EDX), the last loop's `[eax+edi+0x4b2]` operand order. Earlier esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
+// FUNCTION: 0x00122d00 CarGatherContacts
+// h1c 96 -> MATCH: the surface byte is written by the surface id's setter `word &= 0xFF00; word |= type` (CSurfaceId,
+// vtcar.h): after constant folding only `lea eax,[eax+edx*2]; mov byte ptr [eax],0x26` is left, the address kept in a
+// register by the (deleted) second access. All four copies are struct assignments; loop 2 steps `src` after the tail,
+// loop 1 before it (`add ecx,0x40` last / first in the game).
+// Earlier notes (superseded where they differ): (w57b 187 -> 96: the game's four copies are NOT one form: loop 1 (4 triangles) and the two extra lists are 64-byte STRUCT assignments (`((CContactTri *)h->m_4)[n] = src` with the list index `n` read once for the 0x60 test: loop 1 gives `add eax,[edx+4]` + the walk pointer's early `add ecx,0x40`, the lists give `[eax+ebx]` first), loop 2 (6 triangles) stays RumbleCopy64 (`mov ebx,[edx+4]`; [eax+ebx]); left: the four surface byte stores are `lea eax,[eax+edx*2]; mov byte [eax]` in the game (a typed CRumbleSurf element or a named element pointer folds the same: tried), loop 1 / loop 2 head pad (jmp over a pad in the game's loop 1, ours in loop 2), loop 2's count increment in EBX (ours EDX), the last loop's `[eax+edi+0x4b2]` operand order. Earlier esc463 867 -> 187: every statement re-reads the head at +0x200 (RUMBLE_HEAD/RUMBLE_TAIL), the fixed 4/6-triangle loops as `int i = N; do { .. } while (--i);` walking a src pointer (a counted for loop was unrolled: 4x, 6 by 3), the walk pointer biased +0x20 as the game's (c + 0x11F0, rows from src - 0x20), `count > 0` guards before the extra-list for loops; left: ours pushes EBP and keeps h->m_4 in EBP in loop 1 (the game adds [edx+4] straight into the destination there and uses EBX only in loop 2), the surface byte store is `lea eax,[eax+edx*2]; mov byte [eax]` in the game (ours folds it), loop-head pad/jmp (follows code size); car=ECX)
 // The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
 // world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
 // +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
@@ -4490,11 +4515,11 @@ void __fastcall CarGatherContacts(CVehicle *car)
     g_rumbleHead.m_8 = g_rumblePoolB;
     ((CVtCar *)c)->CollectSurfaces();
     // esc463: every statement re-reads the list head at +0x200 (the game reloads it after each store); the entry
-    // is a 2-byte record cleared as a short and then given its surface byte.
+    // is a surface id word, cleared and then given its type.
 #define RUMBLE_HEAD (CarAt<CRumbleHead *>(c, 0x200))
 #define RUMBLE_TAIL(surf_) \
-    *(short *)(RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0 * 2) = 0; \
-    { CRumbleSurf *e_ = (CRumbleSurf *)RUMBLE_HEAD->m_8 + RUMBLE_HEAD->m_0; e_->type = (surf_); } \
+    ((CSurfaceId *)RUMBLE_HEAD->m_8)[RUMBLE_HEAD->m_0].word = 0; \
+    ((CSurfaceId *)RUMBLE_HEAD->m_8)[RUMBLE_HEAD->m_0].SetType(surf_); \
     RUMBLE_HEAD->m_0++
     int n0 = RUMBLE_HEAD->m_0;
     if (CarAt<char>(c, 0x1350)) {
@@ -4517,9 +4542,9 @@ void __fastcall CarGatherContacts(CVehicle *car)
             int i = 6;
             do {
                 CRumbleHead *h = RUMBLE_HEAD;
-                RumbleCopy64(h->m_4 + h->m_0 * 0x40, src - 0x20);
-                src += 0x40;
+                ((CContactTri *)h->m_4)[h->m_0] = *(const CContactTri *)(src - 0x20);
                 RUMBLE_TAIL(0x26);
+                src += 0x40;
             } while (--i);
         } else {
             CarAt<char>(c, 0x1350) = 0;     // sic: the original clears +0x1350 here too
@@ -4572,15 +4597,17 @@ static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
 // i++; off += 4; } while (i < count); }`: a SOURCE byte offset declared inside the zero-trip guard gives `[eax+ebx]`
 // (pointer, offset), `[ebx+ecx]` at the single-use load, and `mov ebx,K` after the `jle`; `off += 4` before `i++` or
 // `++i` in the condition: 12; a guarded `for` with off in its init: 94; docs/research/batches/r1.md. Earlier: f32a 5 -> 5: 37 more forms of the `[eax+ebx]` rows, none moves them (pointer name / type, struct and 2-D array views, element pointers, sum order, inline offset helper, in-loop `int off` even when read after the loop); a SOURCE induction variable gives the game's order at all three kinds of site (`[eax+ebx]`, `[eax+ebx+0x30]`, `[ebx+ecx]`) but its `mov ebx,0xf90` stays before the zero-trip test wherever it is declared (9); 0x12C860's wear loop has the same rows; docs/research/batches/f32a.md. f31a 16 -> 5 (insns 446 of 446):the drag force is a named CVec4 assigned with operator= (`dragForce = dir * drag; force += dragForce`): spd gets the game's xmm1 and the vector xmm2 (an unnamed temporary or a `CVec4 x = ..` initialiser gives the reverse), and the `[edx+esi+0x4ac]` row follows (that row flips with the number of locals declared before it); left, 5 rows of one kind: the float reads at pointer + strength-reduced offset are `[eax+ebx]` in the game (pointer first) and `[ebx+eax]` in ours at the three multi-use sites (the single-use site `[ebx+ecx]` matches); 25 source forms did not move them, only a second source induction variable does (`mov ebx,0xf90` then sits before the zero-trip test: not the game's); see docs/research/batches/f31a.md. Earlier (f30a/w44) 87 -> 16: the +0x1354 increment as `x = x + 1` on a signed char and `steps = 2; dt *= 0.5f` order. w43b 839 -> 87 (skeleton diff 248 -> 16): `f += d * k` and the 0.95f / 0.9f damps as CVec4 operators (the game's aligned frame, mulps), CVec4::Dot members + maths.h Abs + LengthSq in the settle tests, the matrix pointer re-read per use, all four counted loops as BARE `for` (the bound is a field of this: one entry test, the bound re-read at the bottom; `if (n > 0) do {} while` hoisted it: 179 -> 87), no `integrate` flag (`if (!+0x20E) Func_123FD0(dt)` after the big if: VC threads the 20E stores), `if (half) {dt *= 0.5f; steps = 2;} else steps = 1;`, g_crashSettleFrames a real global, `!(0.05f >= x)` for the game's `comiss c,x; jae`; left: spd in xmm1 (game) vs xmm2 (ours) at the head (~25 rows of register numbers), `[eax+ebx]` vs `[ebx+eax]` address order in the damage-load loops (3 sites, tried dmg+constant expressions: no change), `+0x1354++` is load/inc cl/store in the game (ours `inc byte [m]`; char/signed char same), steps merged through EAX in the game; earlier: MVP draft from the disassembly; esc485 850 -> 839: CCarView::Func_125CF0 real leaf (this=ESI) and g_trackAudio defined + escaped in harness/vehicle/playercarrumble.callees.cpp, conventions now all SAME; car=ECX, dt on the stack; harness-visible since esc59: it used to cost 0x1202A0 its match, which was a module-size effect on 0x1202A0's own inlining, fixed there with Vec4Add; see that function)
-// FUNCTION: 0x00123000 Mvp_CrashParts_123000
+// FUNCTION: 0x00123000 ?CrashStep@CVehicle@@QAEXM@Z
+// h1c: a thiscall member (was __fastcall with a dummy EDX argument, which its callers loaded with an extra
+// `xor edx,edx` the game does not have: 0x11BE50, 0x120F30).
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
 // 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the
 // broken-part steps 0x126520.
-void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
+void CVehicle::CrashStep(float dt)
 {
-    char *c = (char *)car;
+    char *c = (char *)this;
     bool half = false;
     if (g_fe_5A3759) {
         void *mode = *(void **)((char *)g_session + 0x1B8);
@@ -4652,7 +4679,7 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     if (CarAt<char>(c, 0x116B)) {
         char *dmg = CarAt<char *>(c, 0xCC4);
         if (!dmg[0x4AC] && !dmg[0x4AD] && spd > 5.0f)
-            Func_125E20(car);
+            Func_125E20(this);
         else
             CarAt<char>(c, 0x116B) = 0;
     }
@@ -4715,15 +4742,22 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
             CarAt<char>(c, 0x1354) = 0;
         }
         if (!CarAt<char>(c, 0x20E))
-            car->Func_123FD0(dt);
-        ((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt);
+            Func_123FD0(dt);
+        ((CVehicleBaseView *)this)->CVehicleBaseView::Func_109560(dt);
     }
     if (half)
         dt *= 2.0f;
     for (i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
         if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + i) == 2)
-            Func_126520(car, i, dt);
+            Func_126520(this, i, dt);
     }
+}
+
+// The old free-function name of CVehicle::CrashStep, still declared and called by src/traffic/traffic_001.cpp (0x120F30).
+// h1c merge item: call `((CVehicle *)car)->CrashStep(dt)` there and delete this forwarder.
+void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
+{
+    car->CrashStep(dt);
 }
 
 #ifdef B3_WHOLE_PROGRAM
