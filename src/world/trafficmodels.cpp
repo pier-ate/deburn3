@@ -72,72 +72,6 @@ static __forceinline void BuildRouteFrameAt(const CVec4 *w, const CMatrix *a, co
     BuildRouteFrame(w, a, b, out, ref);
 }
 
-// esc458: core/maths.h's MMX Min/Max as forced inlines for GetFrame: the plain-inline header copies stay out-of-line
-// calls even inside its `#pragma inline_depth(1)` island (the harness map has ?Min@@/?Max@@ and GetFrame calls them),
-// the game expands them; these __forceinline copies expand in the island (362 -> 244) but not without it (363).
-static __forceinline int MinForced(int a, int b)
-{
-#if defined(_M_IX86)
-    int r;
-    __asm {
-        movd    mm0, a
-        movd    mm1, b
-        pcmpgtd mm0, mm1
-        pand    mm1, mm0
-        pandn   mm0, a
-        por     mm0, mm1
-        movd    r, mm0
-        emms
-    }
-    return r;
-#else
-    return a < b ? a : b;
-#endif
-}
-
-static __forceinline int MaxForced(int a, int b)
-{
-#if defined(_M_IX86)
-    int r;
-    __asm {
-        movd    mm0, b
-        movd    mm1, b
-        pcmpgtd mm0, a
-        pand    mm1, mm0
-        pandn   mm0, a
-        por     mm0, mm1
-        movd    r, mm0
-        emms
-    }
-    return r;
-#else
-    return a > b ? a : b;
-#endif
-}
-
-// esc456: a + (b - a) * t in hand SSE asm, the operands through their own slots (GetFrame's
-// `mov [a],ecx; mov esi,[a]; mov edi,[b]; movaps xmm0,[edi]; subps xmm0,[esi]; movss xmm1,t; shufps`).
-static __forceinline CVec4 LerpVecAsm(const CVec4 *a, const CVec4 *b, float t)
-{
-    CVec4 r;
-#if defined(_M_IX86)
-    __asm {
-        mov     esi, a
-        mov     edi, b
-        movaps  xmm0, [edi]
-        subps   xmm0, [esi]
-        movss   xmm1, t
-        shufps  xmm1, xmm1, 0
-        mulps   xmm0, xmm1
-        addps   xmm0, [esi]
-        movaps  r, xmm0
-    }
-#else
-    r.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(b->v, a->v), _mm_set1_ps(t)), a->v);
-#endif
-    return r;
-}
-
 // esc550: GetFrame out of the depth-0 region; the game calls only GetX/GetZ (0x11540/0x116D0), SplineBasis and
 // BuildRouteFrame out of line, through these wrappers.
 static __forceinline float TmGetX(const CVec4 &v) { return v.GetX(); }
@@ -149,18 +83,7 @@ static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CV
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0019ffa0 (NONMATCHING w51l 239 unchanged: the index clamp is now `MinForced(MaxForced(i + k - 1, 0), last)`, the game's operand roles (the hoisted constant 0 is Max's b at [esp+0x4c], the clamped value Max's a at [esp+0xa0]; last is Min's b, hoisted at [esp+0x1c]) with the same score; slotrefs.py: the game's vector/scalar slot ranks match ours, but ours puts tv (CVec4, 4 stores + 2 leas) at the lowest slots (+0x14..+0x20) where the game has it at +0x54 and the clamp param slots (zero, last, Max/Min results) at +0x14..+0x20 (ours +0x1c/+0x14/+0x18/+0x5c and Min's `a` +0x30 vs +0x20); w49o: re-measured 239, 254 insns vs the game's 258, no change made (the vector slot table of slotrefs.py has the same shape in both: lerp/ed slots at the same ranks, the game has 4 more scalar-slot rows around the Min/Max param slots); structure/callees right (GetX/GetZ out of line, Max/Min/Lerp expanded by hand, SplineBasis 0x19EBA0 MATCHES, UpdateFrame MATCHES) but frame is 0x1a4 vs 0x1b4 and the orig keeps lat at +0x30, i at +0x48 (reloaded each iteration), zero at +0x4c, Max/Min param slots at +0xa0/+0x20/+0x1c, tv at +0x50; ours allocates those slots elsewhere; tried: header Min/Max/Lerp inline (Min/Max stay out of line, GetX/GetZ inlined), forceinline wrappers under inline_depth(0), spelled-out asm with plain locals, spelled-out asm with by-value param slots;
-// esc550 244 -> 239: out of the function-wide inline_depth(0) and its depth(1) islands: GetX/GetZ/SplineBasis
-// through forwarding wrappers (244, same), CVec4 ed[8] and dir.Normalise() instead of the __m128 array and the hand
-// copy (239); maths.h Min/Max instead of MinForced/MaxForced 290; left: the game keeps i in a stack slot
-// ([esp+0x48], reloaded per loop pass) and the 121 stack-slot rows that follow (frame 0x1a4 vs 0x1b4).
-// esc458 362 -> 244: the index clamp through TU-local __forceinline MinForced/MaxForced (maths.h's plain-inline asm
-// Min/Max were still out-of-line calls in the island); left: 94 stack-slot rows (frame 0x1a4 vs 0x1b4); vec4.h's
-// Lerp(ed[a], ed[b], t) for the six LerpVecAsm calls was 392 (worse, measured before the Min/Max change);
-// esc456 602 -> 362: the core/maths.h MMX Min/Max and an asm LerpVecAsm (pointer params, `mov esi,a; mov edi,b`) as
-// __forceinline calls inside `#pragma inline_depth(1)` islands of the depth-0 body (was __m128 intrinsics); __m128
-// storage for ed[] (a CVec4 array calls the vector constructor iterator under depth 0: 376); GetX/GetZ stay
-// out-of-line calls as in the game; left: frame 0x1a4 vs 0x1b4, the opening schedule and slot choices)
+// FUNCTION: 0x0019ffa0 (NONMATCHING h2d 239 -> 3: the four blended points are one array in an inner block (slots), `idx = i + k - 1; idx = Clamp(idx, ..)` on one variable (the game's dead store of idx, i spilled), `count - 1` written at each use instead of a `last` local, maths.h Clamp / vec4.h Lerp instead of the TU-local copies, t squared in place. Left, 3 rows: ours squares the copy (y in XMM1, stored after z), the game squares t itself (y in XMM0, stored before z). Tried about 150 orders of the {t^3, t^2, t} block: storing z after the product gives t in XMM1 and the lat.x store below its load (14-17))
 // Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
 // path points around t, blends them across the lane, fits the cubic spline and builds the frame from it.
 __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
@@ -172,41 +95,46 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
     CVec4 lat;
     lat.x = m_34;
     int count = tab->count;
-    int last = count - 1;
     int i = (int)t;
-    if (i >= last) {
+    if (i >= count - 1) {
         i = count - 2;
-        t = (float)last;
+        t = (float)(count - 1);
     }
-    const CPathEdge *edges = tab->edges;
     const CVec4 *points = tab->points;
-    float f = t - (float)i;
-    CVec4 tv;
+    const CPathEdge *edges = tab->edges;
+    CVec4 tv;                           // {t^3, t^2, t, 1}
     tv.w = 1.0f;
-    tv.y = f * f;
-    tv.z = f;
-    tv.x = tv.y * f;
+    t -= (float)i;
+    float frac = t;
+    t *= t;
+    tv.y = t;
+    tv.z = frac;
+    tv.x = t * frac;
 
-    CVec4 ed[8];                        // (calls the vector constructor iterator under depth 0)
+    CVec4 ed[8];                        // left and right edge of the four points
     for (int k = 0; k < 4; k++) {
-        int idx = MinForced(MaxForced(i + k - 1, 0), last);
-        ed[2 * k].v = points[edges[idx].left].v;
-        ed[2 * k + 1].v = points[edges[idx].right].v;
+        int idx = i + k - 1;
+        idx = Clamp(idx, 0, count - 1);
+        ed[2 * k] = points[edges[idx].left];
+        ed[2 * k + 1] = points[edges[idx].right];
     }
 
-    CVec4 ahead = LerpVecAsm(&ed[2], &ed[4], TmGetZ(tv));
-    CVec4 behind = LerpVecAsm(&ed[3], &ed[5], TmGetZ(tv));
-    CVec4 pt0 = LerpVecAsm(&ed[0], &ed[1], TmGetX(lat));
-    CVec4 pt1 = LerpVecAsm(&ed[2], &ed[3], TmGetX(lat));
-    CVec4 pt2 = LerpVecAsm(&ed[4], &ed[5], TmGetX(lat));
-    CVec4 pt3 = LerpVecAsm(&ed[6], &ed[7], TmGetX(lat));
+    CVec4 ahead = Lerp(ed[2], ed[4], TmGetZ(tv));
+    CVec4 behind = Lerp(ed[3], ed[5], TmGetZ(tv));
+    {
+        CVec4 pt[4];
+        pt[0] = Lerp(ed[0], ed[1], TmGetX(lat));
+        pt[1] = Lerp(ed[2], ed[3], TmGetX(lat));
+        pt[2] = Lerp(ed[4], ed[5], TmGetX(lat));
+        pt[3] = Lerp(ed[6], ed[7], TmGetX(lat));
 
-    CVec4 dir = Vec4Sub(ahead, behind);
-    dir.Normalise();
+        CVec4 dir = Vec4Sub(ahead, behind);
+        dir.Normalise();
 
-    CMatrix posM, tanM;
-    TmSplineBasis(&pt0, &pt1, &pt2, &pt3, &posM, &tanM);
-    BuildRouteFrameAt(&tv, &posM, &tanM, &out->m, &dir);
+        CMatrix posM, tanM;
+        TmSplineBasis(&pt[0], &pt[1], &pt[2], &pt[3], &posM, &tanM);
+        BuildRouteFrameAt(&tv, &posM, &tanM, &out->m, &dir);
+    }
 }
 
 // The body of CTrafficCar::Reset, also expanded inline by CB3TrafficSystem::ResetAll (0x1A10E0).
@@ -3909,11 +3837,22 @@ static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
 // below it in ltcgfull (esc57/esc65). A call written in a forceinline helper carries no aligned context (esc500).
 static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool flag, float now) { j->Update(flag, now); }
 
+// CTrafficRacer (traffic/trafficcar.h) with every field Update fills in.
+struct __declspec(align(16)) CRacerViewRec
+{
+    CMatrix       m_matrix;             // +0x00 the car's matrix (row 3 = CTrafficRacer::pos)
+    CVec4         m_pos;                // +0x40 position from the entity slot
+    CVec4         m_vel;                // +0x50
+    int           m_60, m_64;           // +0x60 x and z of the physics object's +0xE80 vector
+    unsigned char active;               // +0x68
+    unsigned char m_69;
+};
+
 // 0x1A20F0 CB3TrafficSystem::Update (traffic=EBX): drains the removed-driver ring into the pending queue, reads the
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
-// FUNCTION: 0x001a20f0 (NONMATCHING w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
+// FUNCTION: 0x001a20f0 (NONMATCHING h2d 192 -> 159: the racer views are a typed array (CRacerViewRec view[]), the two fields copied from the physics object are both loaded before they are stored, and the lane-car bitmap loop has its own n / word / pointer names. Left: slots [esp+0x14] / [esp+0x18] still swapped, n in EDI and bits in memory in the lane-car loop (ours the reverse), the one-racer branch's store order. The permuter (480 s) reached 146; its 151 needed a dummy local and an int bit counter, not used (the 146 variant was not read); w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
 // Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
 // and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
 void TrafficUpdate_1A20F0(void *traffic)
@@ -3921,7 +3860,7 @@ void TrafficUpdate_1A20F0(void *traffic)
     char *tw = (char *)traffic;
     unsigned short progress[2];
     int racers;
-    CTrafficRacer view[TRAFFIC_MAX_RACERS];
+    CRacerViewRec view[TRAFFIC_MAX_RACERS];
     char *list[TRAFFIC_MAX_CARS];
     if (!TW_AT(char, 0x363BB))
         return;
@@ -3972,31 +3911,34 @@ void TrafficUpdate_1A20F0(void *traffic)
     for (int i = 0; i < count; i++) {
         char *car = (char *)g_raceState.racers[i];
         char *slot = *(char **)((char *)g_entitySlots + 0xC + i * 0x30);
-        char *r = (char *)&view[i];
         __m128 pos = ((CVec4 *)(slot + 0xB0))->v;
         if (*(int *)(car + 0x1920) == 0) {
-            char *phys = *(char **)(car + 0x50);
-            r[0x69] = car[0x18FD];
-            ((CVec4 *)(r + 0x40))->v = pos;
-            *(int *)(r + 0x60) = *(int *)(phys + 0xE80);
-            *(int *)(r + 0x64) = *(int *)(phys + 0xE88);
-            r[0x68] = 1;
+            const char *phys = *(char **)(car + 0x50);
+            view[i].m_69 = car[0x18FD];
+            int x = *(int *)(phys + 0xE80);
+            int z = *(int *)(phys + 0xE88);
+            view[i].m_pos.v = pos;
+            view[i].m_64 = z;
+            view[i].m_60 = x;
+            view[i].active = 1;
             if (g_trafficFrozenFlag) {
-                *(CMatrix *)r = g_trafficFrozenView.ToMatrix();
-                *(CVec4 *)(r + 0x50) = *(CVec4 *)((char *)&g_trafficFrozenView + 0x10);
+                view[i].m_matrix = g_trafficFrozenView.ToMatrix();
+                view[i].m_vel = *(CVec4 *)((char *)&g_trafficFrozenView + 0x10);
             } else {
-                *(CMatrix *)r = *(CMatrix *)(car + 0x10);
-                *(CVec4 *)(r + 0x50) = ((CRacerCalls *)car)->Velocity();
+                view[i].m_matrix = *(CMatrix *)(car + 0x10);
+                view[i].m_vel = ((CRacerCalls *)car)->Velocity();
             }
         } else {
-            char *phys = *(char **)(car + 0x50);
-            r[0x68] = 0;
-            ((CVec4 *)(r + 0x40))->v = pos;
-            *(int *)(r + 0x60) = *(int *)(phys + 0xE80);
-            *(int *)(r + 0x64) = *(int *)(phys + 0xE88);
-            r[0x69] = 0;
-            *(CMatrix *)r = *(CMatrix *)(car + 0x10);
-            *(CVec4 *)(r + 0x50) = ((CRacerCalls *)car)->Velocity();
+            const char *phys = *(char **)(car + 0x50);
+            view[i].active = 0;
+            int x = *(int *)(phys + 0xE80);
+            int z = *(int *)(phys + 0xE88);
+            view[i].m_pos.v = pos;
+            view[i].m_64 = z;
+            view[i].m_60 = x;
+            view[i].m_69 = 0;
+            view[i].m_matrix = *(CMatrix *)(car + 0x10);
+            view[i].m_vel = ((CRacerCalls *)car)->Velocity();
         }
     }
     for (int i = 0; i < count; i++) {
@@ -4005,11 +3947,11 @@ void TrafficUpdate_1A20F0(void *traffic)
         TW_AT(char, 0x3635C + i) = 0;
     }
     // Lane cars in use (bitmap +0x36300 over the 254 records at +0x2A4D0).
+    char *laneCar = tw + 0x2A4D0;
     int n = 0;
-    char *rec = tw + 0x2A4D0;
-    int w = 0;
+    int word = 0;
     for (int base = 0; base < 0xFE; base += 0x20) {
-        unsigned bits = TW_AT(unsigned, 0x36300 + (unsigned short)w * 4);
+        unsigned bits = TW_AT(unsigned, 0x36300 + (unsigned short)word * 4);
         unsigned b = 1;
         unsigned char nb = 0x20;
         if (base >= 0xDE)
@@ -4017,11 +3959,11 @@ void TrafficUpdate_1A20F0(void *traffic)
         int j = nb;
         do {
             if (bits & b)
-                list[n++] = rec;
+                list[n++] = laneCar;
             b <<= 1;
-            rec += 0x50;
+            laneCar += 0x50;
         } while (--j);
-        w++;
+        word++;
     }
     int hudCars = g_hudCarCount;
     for (int i = 0; i < n; i++)
@@ -4032,9 +3974,9 @@ void TrafficUpdate_1A20F0(void *traffic)
         if (list[i][0x4B] & 1)
             ((CTrafficCar *)list[i])->SettleOnLane();
     // Active drivers (bitmap +0x362E0 over the records at +0x127D0, +0x363AB of them).
+    int w = 0;
+    char *rec = tw + 0x127D0;
     n = 0;
-    rec = tw + 0x127D0;
-    w = 0;
     unsigned bits = TW_AT(unsigned, 0x362E0);
     for (int base = 0; base < TW_AT(unsigned char, 0x363AB); base += 0x20) {
         unsigned b = 1;
@@ -4052,7 +3994,7 @@ void TrafficUpdate_1A20F0(void *traffic)
         bits = TW_AT(unsigned, 0x362E0 + (unsigned short)w * 4);
     }
     for (int i = 0; i < n; i++)
-        ((CB3TrafficVehicle *)list[i])->Update(view, count);
+        ((CB3TrafficVehicle *)list[i])->Update((CTrafficRacer *)view, count);
     for (int i = 0; i < n; i++)
         if (*(int *)(list[i] + 0x10C))
             ((CB3TrafficVehicle *)list[i])->UpdateTrailerPosition();

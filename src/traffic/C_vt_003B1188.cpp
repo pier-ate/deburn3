@@ -876,6 +876,9 @@ extern float g_frameTime;                              // 0x0060EA1C
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
 // FUNCTION: 0x00125e20 (NONMATCHING)
+// h2d 280 -> 141: `at = Vec4Add(up, P)` (operand order, the largest step), `G = (-1.0f / len) * mag`, the two impulse scales
+// written inside the product, `up` before `pivot`, fwd assigned before right, vF a const reference to the Dot result.
+// About 700 combinations of term parentheses, orders and named products tried. Left: the home of `right` (see w51i) and the scalar slots.
 // w51i (280, unchanged): the register diff starts at `right`: the game holds it in XMM3 and the Dot temp / 999.0 / vR^2 sum in XMM4 (so len
 // stays in XMM4 to the end: `mulss xmm0,xmm4`, `divss xmm0,xmm4`), ours holds right in XMM4 and the short webs in XMM3 (len reloaded
 // from its slot). Declaring `CVec4 fwd, right` first: same code; `const CMatrix &frame = i < 2 ? A : *bm` for both rows: 396 (worse);
@@ -936,15 +939,15 @@ void Func_125E20(CVehicle *car)
         V.v = ((CPlayerCar *)c)->VelocityAt(&P).v;
         CVec4 right, fwd;
         if (i < 2) {
-            right = A.row[0];
             fwd = A.row[2];
+            right = A.row[0];
         } else {
             CMatrix *bm = CarField<CMatrix *>(c, 0x204);
-            right = bm->row[0];
             fwd = bm->row[2];
+            right = bm->row[0];
         }
         float vR = right.Dot(V);
-        float vF = fwd.Dot(V);
+        const float &vF = fwd.Dot(V);
         float roll = spin * CarField<float>(w, -0xC);
         spin = vF / CarField<float>(w, -0xC);
         spin = MinF(spin, 999.0f);
@@ -957,8 +960,8 @@ void Func_125E20(CVehicle *car)
         float steep, c2, c3;
         if (i < 2) {
             steep = 60.0f;
-            c3 = 150000.0f;
             c2 = 2.3f;
+            c3 = 150000.0f;
         } else {
             steep = 12.0f;
             float x = speed * 0.025f;
@@ -987,18 +990,16 @@ void Func_125E20(CVehicle *car)
         float edge = ((ang - -0.4f) / roll) * t1 * len * 0.5f;
         float denom = (sinCone2 - sinNeg) - cosNeg2 * 0.8f;
         float mag = curve / denom * t2 * k5 + edge;
-        float G = -1.0f / len * mag;
-        float side = G * vR;
-        CVec4 imp = right * side;
+        float G = (-1.0f / len) * mag;
+        CVec4 imp = right * (G * vR);
         CCarEntity *e = (CCarEntity *)c;
         CVec4 up = CarField<CMatrix *>(c, 0x204)->row[1] * g_crashWheelLever;
-        CVec4 at = Vec4Add(P, up);
+        CVec4 at = Vec4Add(up, P);
         e->ApplyImpulse(imp, at);
-        float lon = G * slip;
-        imp = fwd * lon;
+        imp = fwd * (G * slip);
         CMatrix *bm = CarField<CMatrix *>(c, 0x204);
-        CVec4 pivot = bm->row[3];
         up = bm->row[1] * g_crashWheelLever;
+        CVec4 pivot = bm->row[3];
         at = Vec4Add(pivot, up);
         e->ApplyImpulse(imp, at);
     }
