@@ -222,7 +222,9 @@ void CLobbyFlowState::RejoinResult(int result)
 CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
-// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING esc420 193 -> 122: the c==2 arm ends in its own `return;` (143 -> 122: the game keeps the c==0 copy of Show(0x44F) and jumps back from c==2; without the return both arms are one block placed at c==2);case 5 calls RejoinResult, a second function with JoinResult's body (the game keeps the case 4 and 5 blocks apart; the linker folded the callees) 193 -> 156; the Joined block's m_done/0x13A8 stores written in the other order so it no longer merges whole with the first arm 156 -> 143 (the game cross-jumps only the tail from the 0x13A8 store; ours now keeps two full copies; either block reordered scores the same). Left: the game's Joined does load/or/store around the push where ours does `or [mem],1`; prev in ESI vs EAX in the kState compares; ApplyResult's this in ECX (game EDX; it is NONMATCHING in this TU). Tried for the c chain: goto into the c==0 arm (same), switch (jump table, worse). Before:
+// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING h11c 122 -> 80: `prev` is the CState pointer, its id read at each
+// compare (the game's `cmp [esi+8]`); both g_tourEvent words stored before Open; the 64-bit id tested as `!= 0`. Left: ApplyResult's
+// this in ECX (game EDX), EAX / ECX / EDX rotations, Joined's split load/or/store. esc420 193 -> 122: the c==2 arm ends in its own `return;` (143 -> 122: the game keeps the c==0 copy of Show(0x44F) and jumps back from c==2; without the return both arms are one block placed at c==2);case 5 calls RejoinResult, a second function with JoinResult's body (the game keeps the case 4 and 5 blocks apart; the linker folded the callees) 193 -> 156; the Joined block's m_done/0x13A8 stores written in the other order so it no longer merges whole with the first arm 156 -> 143 (the game cross-jumps only the tail from the 0x13A8 store; ours now keeps two full copies; either block reordered scores the same). Left: the game's Joined does load/or/store around the push where ours does `or [mem],1`; prev in ESI vs EAX in the kState compares; ApplyResult's this in ECX (game EDX; it is NONMATCHING in this TU). Tried for the c chain: goto into the c==0 arm (same), switch (jump table, worse). Before:
 // frame (and esp,-8, sub esp,0x1dc) and dispatch match; the game merges the c==2 Show(0x44F) into the c==0 block (je back), ours keeps a second copy; the lobby-record stores/loads schedule differs around GetGameParams (game: push before mov ecx; or [mem],1 directly in the first arm), all stand-in conventions read the same; tried: CONV_ALIGN_NEED, text[92]->[100] (frame size), CgsID without 64-bit compose, unsigned char info bytes)
 // Message handler of the online lobby-flow state: msg 5 forwards a screen result (b) to the handler of
 // the sub-state in the byte at +0x18 (CLobbyFlowState); msg 3 (enter) opens the lobby screen for the
@@ -286,10 +288,10 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
             }
             SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
-            CgsID prev = reinterpret_cast<CState *>(b)->m_id;
-            if (prev == kState_018 || c != 0) {
+            CState *prev = reinterpret_cast<CState *>(b);
+            if (prev->m_id == kState_018 || c != 0) {
                 if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
-                    || prev != kState_630)
+                    || prev->m_id != kState_630)
                     goto Joined;
                 if (g_fe_564900[0x701] == 0 && g_fe_564900[0x702] == 0) {
                     g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
@@ -319,13 +321,13 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
                     ((unsigned *)&g_tourTrack)[0] = rec.m_trackLo;
                     ((unsigned *)&g_tourTrack)[1] = rec.m_trackHi;
                     ((unsigned *)&g_tourEvent)[0] = rec.m_eventLo;
-                    scr->Open((int)rec.m_name);
                     ((unsigned *)&g_tourEvent)[1] = rec.m_eventHi;
+                    scr->Open((int)rec.m_name);
                     scr->At<char>(8) = 1;
                     st->m_done = 1;
                 }
             } else {
-                if (prev == kState_6F8 && (g_fe_463B70 | g_fe_463B74) != 0)
+                if (prev->m_id == kState_6F8 && *(CgsID *)&g_fe_463B70 != 0)
                     goto Joined;
                 scr->At<int>(0x1394) = (unsigned char)info.m_1b[2];
                 scr->At<int>(0x1398) = (unsigned char)info.m_18[1];
@@ -542,16 +544,19 @@ void LobbyFlowStartGame(int result)
 extern const int g_fe_38DF64[];         // 0x0038DF64 vehicle class -> list class
 extern bool g_fe_5A3759;                // 0x005A3759
 
-// FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@ (NONMATCHING esc41: the host test is the shared IsSessionHost inline (score 276 -> 243, branch offsets now 2 bytes long); logic and block order follow the game (3 attempts); differs in the register plan: the game holds a zero constant in EBX from 0x6DF37 (cmp byte [..],bl; push ebx x3; mov [0x559660],ebx) and info.m_mode in EDI (reloaded after FindPlayer), ours keeps zero as immediates and mode in EBP/EDI differently, so every later block shifts; bool isTeam is spilled to the dead arg slot in the game; tried: mode local vs info.m_mode, ternary vs if/else sel, goto vs flag form for the none/owner path, if/else bools)
+// FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@ (NONMATCHING h11c 217 -> 197, and 0 in a scratch build with two driver
+// changes: the GetGameInfo stand-in keeps its `out` pointer (CONV_STACK(out)), which the real body does not, so info.m_mode gets
+// a second home here; and OpenCarShow takes all ten arguments on the stack. Source side: one `lobby` pointer, info.m_mode read at
+// each use, the car lookup whole in each arm, the 64-bit id tested in the argument itself.)
 // Picks the vehicle class the lobby game uses (the host's, or ours) and opens the car-show screen on it.
 void CLobbyFlowState::ShowLobbyCar()
 {
     SLobbyGameInfo info;
     int cls = 7;
     g_netSession.m_lobby.GetGameInfo(&info);
-    int mode = info.m_mode;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
     int sel;
-    if (mode == 1 && g_localPlayerKey.m_32)
+    if (info.m_mode == 1 && g_localPlayerKey.m_32)
         sel = ((unsigned char *)&info)[0x19];
     else
         sel = ((unsigned char *)&info)[0x1D];
@@ -559,30 +564,32 @@ void CLobbyFlowState::ShowLobbyCar()
         cls = 7;
     } else if (sel == 1) {
         if (!g_netSession.IsGameOwner()) {
-            CLobbyClient *lobby = &g_netSession.m_lobby;
-            int id = g_fe_5A3759 ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
-            CgsID car;
+            int id;
+            if (g_fe_5A3759)
+                id = g_netSession.m_hostPlayerId;
+            else
+                id = lobby->GetHostPlayerId();
             if (id < 0) {
-                car = *(CgsID *)((char *)lobby + 0x6BC);
+                CgsID car = *(CgsID *)((char *)lobby + 0x6BC);
+                if (car)
+                    cls = g_vehicleCategory[FindCarIndex(car)];
             } else {
                 CNetPlayer *player = g_netSession.FindPlayer(g_netSession.GetHostId());
-                car = *(CgsID *)((char *)player + 0x4D8);
+                CgsID car = *(CgsID *)((char *)player + 0x4D8);
+                if (car)
+                    cls = g_vehicleCategory[FindCarIndex(car)];
             }
-            if (car)
-                cls = g_vehicleCategory[FindCarIndex(car)];
         } else if (g_netSession.IsGameOwner()) {
-            m_done = 0;
             cls = 7;
+            m_done = 0;
         }
     } else {
         cls = sel - 2;
     }
     m_done = 0;
     g_tourSetup.cls[g_tourSetup.index] = g_fe_38DF64[cls];
-    CLobbyClient *lobby = &g_netSession.m_lobby;
     CgsID owner;
     bool isTeam;
-    bool one;
     if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
         goto none;
     if (cls != 7) {
@@ -595,16 +602,13 @@ void CLobbyFlowState::ShowLobbyCar()
 none:
     owner = 0;
 show:
-    if (mode == 2 || mode == 3 || mode == 4)
+    if (info.m_mode == 2 || info.m_mode == 3 || info.m_mode == 4)
         isTeam = true;
     else
         isTeam = false;
     CarShow().m_phase = 0;
-    if (g_fe_463B70 | g_fe_463B74)
-        one = true;
-    else
-        one = false;
-    ::OpenCarShow(&CarShow(), g_fe_38DF64[cls], owner, isTeam, 1, one, 0, 0);
+    // The flag: the first player's car id (0x463B70, 64 bits) is set.
+    ::OpenCarShow(&CarShow(), g_fe_38DF64[cls], owner, isTeam, 1, *(CgsID *)&g_fe_463B70 != 0, 0, 0);
 }
 
 // FUNCTION: 0x0006e060

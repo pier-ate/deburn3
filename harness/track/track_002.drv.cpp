@@ -1,5 +1,7 @@
 // Harness driver for src/track/track_002.cpp. The only caller is CAppState::DrawDebug (0x13FB0, call at 0x1401E).
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT56 -inlfcsw20"
 // The CRGBA::Set copy is out of line in the game (this=ESI, colour=ECX); see inline_depth in the source.
+#include <xtl.h>
 #include "core/matrix.h"
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
@@ -32,11 +34,12 @@ RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 void BeginDebugDraw() { g_opaque(); }
 void BindShadowTexture(void *texture) { g_sink = (int)texture + 7; g_opaque(); }
 void ResetAlphaBlend() { g_sink = 6; g_opaque(); }
-// esc431: 0x43EC0 takes both on the stack, caller-pop (ours was a=EAX, b=ECX).
-// w31b: the real body (D3DDevice_SetVertexShaderConstant4 from d3d8ltcg.lib + a RwXbDrawWithState stand-in) is
-// still called out of line here, where the game expands it inside its loop's copy of the link drawing (score
-// unchanged 1053), so the opaque stand-in stays.
-void DrawShadowConst5(int a, int b) { CONV_STACK(a); CONV_STACK(b); g_sink = a + b; g_opaque(); }
+// h11c: 0x43EC0 DrawShadowConst5 is an inline copy in the source (called for the picked link, expanded in the loop); what it
+// calls is escaped here as in the game.
+float g_shadowConst[4];                 // 0x004D6730
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = mode + b + a + size; g_opaque(); }
+PIN_FUNC(RwXbDrawWithState);
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, g_shadowConst };
 
 void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &g_raceState };
 

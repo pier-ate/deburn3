@@ -680,7 +680,8 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 // no-aligned-object wrapper so the callee keeps its convention.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
-// FUNCTION: 0x001a2b20 (NONMATCHING h9c 454 -> 375: the model table through one pointer local (fewer `this` uses: `this` is
+// FUNCTION: 0x001a2b20 (NONMATCHING h11c 375 -> 355: the random byte as `Next() & 0xFF`, the lift vector named. Its three failure
+// exits share one tail in the game (`push flag; jmp`), ours keeps copies. h9c 454 -> 375: the model table through one pointer local (fewer `this` uses: `this` is
 // ESI as in the game, 422) and the side offset in a named float before the m_00 store (375). Left: d EBX / route EDI are
 // swapped in ours, and the game does the side offset on the x87 with float constants. Older notes: w59c 454, unchanged: the game's `this` is ESI (ReleaseCar's this, no copy at its 7 sites) and route EDI (Place's this needs `mov esi,edi`, then `this` is reloaded from [ebp+8] after the call), push edi shrink-wrapped after the entry checks; ours the swap; tried: SpawnRelease as a macro (`w->ReleaseCar` direct: 545, this still EDI), d declared before route (454, same); w22a 516 -> 454: `a2` is passed to Setup as the game does, a raw dword push, which VC emits only when the callee's parameter is also unsigned char (probe build/agent_w22a/t1.cpp: `g(int, unsigned char)` pushes the dword, `g(int, int)` movzx's), so Setup 0x1A7210 is now `Setup(int type, unsigned char flags)` (include/traffic/trafficcar.h, traffic_003.cpp, still MATCH; decorated name ...QAE_NHE@Z); w22a leads: the game re-reads the key-loop bound `movsx edx,[esi+0x34450]` at the loop bottom (ours keeps it in a register; a volatile read gives 445 but is not plausible), `this` in ESI (ReleaseCar's this=ESI) and route in EDI where ours has them swapped (a `CTrafficRoute *placed` alias for Place folded: same 454); the game's three failure tails (`Release(d, flag); FreeRoute(route); return 0`) are tail-merged only where the registers agree, which follows from the this/route swap; older: structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
 CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
@@ -736,18 +737,19 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
                 route->m_08 = d->m_body->boxMin.z;
                 route->m_0C = d->m_body->boxMax.z;
             }
-            d->m_128 = (float)(unsigned char)((CRandomGen *)&m_seedA)->Next();
+            d->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // the game's `and eax,0xff`, no movzx
             d->m_17a |= 1;
             ((CTrafficCar *)d->m_route)->UpdateFrame();
             d->m_matrix = ((CTrafficFrame *)((char *)this + 0x2F430))[((CTrafficCar *)d->m_route)->m_49].m;
-            d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_120;
+            CVec4 lift = d->m_matrix.row[1] * d->m_120;
+            d->m_matrix.row[3] += lift;
             if (!(d->m_174 & 4) || type == 8)
                 ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
             d->m_171 = 0;
             d->m_c9 = a0;
             if (type == 7 || type == 8 || type == 9) {
-                CB3TrafficVehicle *cur = d;
                 int n = (type == 7) + 1;
+                CB3TrafficVehicle *cur = d;
                 for (int k = 0; k < n; k++) {
                     CB3TrafficVehicle *t = PopPending();
                     if (t == 0) {
@@ -769,7 +771,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
                     t->m_c9 = a0;
                     if (t->m_body != 0)
                         route->m_0C = t->m_body->boxMax.z + cur->m_134 + t->m_138;
-                    t->m_128 = (float)(unsigned char)((CRandomGen *)&m_seedA)->Next();
+                    t->m_128 = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
                     t->m_17a |= 1;
                     t->m_matrix = cur->m_matrix;
                     if (type == 8 || type == 9)
@@ -2903,6 +2905,7 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 #include "gamemodes/gamemode.h"
 #include "game/eventrequest.h"
 #include "assets/events.h"
+#include "assets/trackregion.h"
 #include "core/vec4.h"
 #include "world/trafficaxle.h"
 
@@ -2914,24 +2917,38 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t);
 
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 
-static __forceinline void TrafficLoad_AddId(CB3TrafficSystem *tw, int lo, int hi)
+static __forceinline void TrafficLoad_AddId(CB3TrafficSystem *tw, CgsID id)
 {
-    int n = TW_AT(signed char, 0x34450);
-    TW_AT(int, 0x34390 + n * 8) = lo;
-    TW_AT(int, 0x34394 + n * 8) = hi;
+    TW_AT(CgsID, 0x34390 + TW_AT(signed char, 0x34450) * 8) = id;
     TW_AT(signed char, 0x34450)++;
+}
+
+// An axle back off the lane; ClearAxle below with m_points stored earlier (the game's schedule here).
+static __forceinline void TrafficLoad_ClearAxle(CTrafficAxle *a)
+{
+    a->m_path = 0xFF;
+    a->m_point = -1;
+    a->m_driver = 0xFF;
+    a->m_points = 0;
+    a->m_quad.v[0] = 0xFFFF;
+    a->m_quad.v[1] = 0xFFFF;
+    a->m_quad.v[2] = 0xFFFF;
+    a->m_quad.v[3] = 0xFFFF;
+    a->m_pos.x = 0.0f;
+    a->m_pos.y = 0.0f;
+    a->m_pos.z = 0.0f;
+    a->m_pos.w = 0.0f;
+    a->m_dir.x = 0.0f;
+    a->m_dir.y = 1.0f;
+    a->m_dir.z = 0.0f;
 }
 
 // One of the six (id, ..) lists of the traffic data (pointer at +off, count at +off+4, 0x18-byte entries).
 static __forceinline void TrafficLoad_AddList(CB3TrafficSystem *tw, int off)
 {
     for (int i = 0; i < *(int *)((char *)tw->m_data + off + 4); i++) {
-        char *entries = *(char **)((char *)tw->m_data + off);
-        // esc468: the game stores the low word before it loads the high one
-        int lo = *(int *)(entries + i * 0x18);
-        int n = TW_AT(signed char, 0x34450);
-        TW_AT(int, 0x34390 + n * 8) = lo;
-        TW_AT(int, 0x34394 + n * 8) = *(int *)(entries + i * 0x18 + 4);
+        // written whole in the loop: through TrafficLoad_AddId the game's low-store-before-high-load order goes away
+        TW_AT(CgsID, 0x34390 + TW_AT(signed char, 0x34450) * 8) = *(CgsID *)(*(char **)((char *)tw->m_data + off) + i * 0x18);
         TW_AT(signed char, 0x34450)++;
     }
 }
@@ -2939,11 +2956,10 @@ static __forceinline void TrafficLoad_AddList(CB3TrafficSystem *tw, int off)
 // An optional single id (mask bit at +0xB5, id at data+k*8).
 static __forceinline void TrafficLoad_AddMasked(CB3TrafficSystem *tw, int bit, int off)
 {
-    char *data = (char *)tw->m_data;
-    if (*(unsigned char *)(data + 0xB5) & bit) {
-        unsigned lo = *(unsigned *)(data + off), hi = *(unsigned *)(data + off + 4);
-        if (hi > 0 || lo > 0)
-            TrafficLoad_AddId(tw, lo, hi);
+    if (*((unsigned char *)tw->m_data + 0xB5) & bit) {
+        CgsID id = *(CgsID *)((char *)tw->m_data + off);
+        if (id > 0)
+            TrafficLoad_AddId(tw, id);
     }
 }
 
@@ -2959,43 +2975,32 @@ static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
 #define tw this
-// FUNCTION: 0x001a13f0 (NONMATCHING)
-// Structure, store sets and callee conventions agree. esc45: `this` now arrives in EAX and is copied to ESI as
-// in the game (it is passed to SetLanesFromData 0x1A2770, which takes this=ESI; before, CRoadNode::Init's
-// wrong links=ESI convention competed for ESI and `this` went to EDI direct). Left: frame `sub esp,0x14` vs
-// the game's `push ecx` (one spilled counter [esp+0xc]), the lock pointer is EDI in both now but the
-// held/lock set-up order and the owner==2 pick (game jne to `mov ecx,edi`, ours lea + je) differ, then the
-// homes of the list/mask loops. tried: named `tw = this` copy vs `#define tw this`, six/five unrolled list
-// and mask helpers, forceinline wrappers for the five same-TU callees (they keep ReleaseCar 0x1A3970 and
-// StepLinks 0x1A5FE0 matching), driver caller shapes (dedicated entry, loop caller, aligned provider: no
-// effect on the convention), if/else for the lock pick (identical output).
-// p515: the lock loop now walks pointers (`lk`, `held`, signed-compare against the end) which fixes the
-// `mov edi,locks / lea ebx,held` order and the `jl`; the lock pick still differs (game: cmp; jne ->
-// `mov ecx,edi`, fall-through `lea ecx,[edi+0x4c0]; jmp`; ours lea first then `je`; tried ternary, if/else,
-// delta int: worse). Frame still sub esp,0x14 vs push ecx.
-// esc468 966 -> 739: the frame's fifth row is one zero-vector store (`frame[4].v = _mm_setzero_ps()`, the game's
-// `movaps [eax+0x20], xmm4`); with four float stores the car loop was unrolled by 2 (add eax,0xa0) = 781; the
-// list entries store the low word before loading the high one (739, only register homes left in those loops);
-// the stats loop walks the id list by pointer (`*ids; ids++`, the game's ebx += 8): 716.
-// The game also stores 0xFF to the car's m_49 just before `m_49 = i` (a kept dead store): plain, earlier, or
-// via tw->m_cars[i][0x49] all get deleted in ours; a volatile store keeps it (795 before the zero-row fix) but
-// was not kept. Left: frame (push ecx: the stats-loop counter lives in [esp+0xc]), the driver-loop axle stores use ebx=0xFF / eax=0xFFFF
-// (ours ebx=0xFFFF), the lock pick, regalloc in the list loops.
+// FUNCTION: 0x001a13f0 (NONMATCHING h11c 716 -> 5: ids as whole CgsIDs, m_data read at every use, ClearAxle / ResetCarFields
+// / TrackIndexOf inlined, the unsigned 0xFF bytes of the junctions (one EBX constant), memset for the light queue, the lock
+// taken in both arms. Left: the spring block's base register is the length field in the game (edi-0x98), the damping
+// field here: with the length first and a literal 5000.0f instead of g_k3A3408 it is 1 row, but that literal
+// breaks CBreakerState::AwardTotal 0x17DBE0 in the link (f39d); and `[eax+edx]` / `[edx+eax]` in the m_110 clear.)
+// esc45: the same-TU callees go through forceinline wrappers, which keeps ReleaseCar 0x1A3970 and StepLinks 0x1A5FE0.
+// esc468: the frame's fifth row is one zero-vector store; with four float stores the car loop is unrolled by 2.
 bool CB3TrafficSystem::UpdateLoad()
 {
-    char *data;
     switch (TW_AT(int, 0x374F8)) {
     case 1:
     case 0x18: {
         CLock *lk = g_trafficModelLocks;
         int *held = &TW_AT(int, 0x343F0);
-        for (; (int)lk < (int)(g_trafficModelLocks + 12); lk++, held++) {
+        for (; (int)lk < (int)(g_trafficModelLocks + 12); lk++) {
             if (*held == 0) {
-                CLock *lock = (g_localOwnerId != 2) ? lk : lk + 0x4C;
-                *held = lock->TryAcquire(g_localOwnerId);
-                if (*held == 0)
+                int got;
+                if (g_localOwnerId == 2)
+                    got = lk[0x4C].TryAcquire(g_localOwnerId);
+                else
+                    got = lk->TryAcquire(g_localOwnerId);
+                *held = got;
+                if (!got)
                     return false;
             }
+            held++;
         }
         TW_AT(int, 0x374F8) = 2;
     }
@@ -3019,13 +3024,20 @@ bool CB3TrafficSystem::UpdateLoad()
     case 3: {
         if (!TrafficLoad_ModelLoad(tw))
             return false;
-        CgsID *ids = &TW_AT(CgsID, 0x34390);
         for (int i = 0; i < TW_AT(signed char, 0x34450); i++) {
             CVehicleStats *s = &g_vehicleStats[i];
             s->m_cfg[0] = 0;
-            s->m_springs.SetDefaults();
-            TrafficLoad_RegisterStats(s, *ids);
-            ids++;              // esc468: the game walks the id list by pointer (ebx += 8)
+            // CVehicleSprings::SetDefaults in another order
+            s->m_springs.mass = 1000.0f;
+            s->m_springs.frontSpringDamping = g_k3A3408;
+            s->m_springs.frontAttachHeight = 0.1f;
+            s->m_springs.frontSpringForce = 60000.0f;
+            s->m_springs.frontSpringLength = 0.2f;
+            s->m_springs.rearSpringDamping = g_k3A3408;
+            s->m_springs.rearAttachHeight = 0.1f;
+            s->m_springs.rearSpringForce = 60000.0f;
+            s->m_springs.rearSpringLength = 0.2f;
+            TrafficLoad_RegisterStats(s, TW_AT(CgsID, 0x34390 + i * 8));
         }
         TW_AT(int, 0x374F8) = 4;
     }
@@ -3034,17 +3046,8 @@ bool CB3TrafficSystem::UpdateLoad()
         for (int i = 0; i < 254; i++) {
             char *d = (char *)tw->m_drivers[i];
             ((CB3TrafficVehicle *)d)->Reset();
-            for (int a = 0; a < 2; a++) {
-                CTrafficAxle *axle = (CTrafficAxle *)(d + a * 0x30);
-                axle->m_path = 0xFF;
-                axle->m_point = -1;
-                axle->m_driver = 0xFF;
-                float *f = (float *)axle;
-                f[0] = f[1] = f[2] = f[3] = 0.0f;
-                f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f;
-                axle->m_quad.v[0] = axle->m_quad.v[1] = axle->m_quad.v[2] = axle->m_quad.v[3] = 0xFFFF;
-                axle->m_points = 0;
-            }
+            TrafficLoad_ClearAxle(&((CTrafficAxle *)d)[0]);
+            TrafficLoad_ClearAxle(&((CTrafficAxle *)d)[1]);
             ((CB3TrafficVehicle *)d)->m_index = (unsigned char)i;
         }
         for (int i = 0; i < 254; i++) {
@@ -3055,49 +3058,15 @@ bool CB3TrafficSystem::UpdateLoad()
             frame[3] = g_vecOrigin;
             frame[4].v = _mm_setzero_ps();
             CTrafficCar *c = (CTrafficCar *)tw->m_cars[i];
-            c->m_flags &= 0xE2;
-            c->mode = 0;
-            c->m_38 = 0;
-            c->m_47 = 0xFF;
-            c->path = 0xFF;
-            c->behind = 0xFF;
-            c->ahead = 0xFF;
-            c->m_2C = 0.0f;
-            c->m_00 = 0.0f;
-            c->m_04 = 0.0f;
-            c->pathParam = 0.0f;
-            c->m_34 = 0.0f;
-            c->m_20 = 0.0f;
-            c->m_1C = 0.0f;
-            c->m_08 = 5.0f;
-            c->m_0C = -5.0f;
-            c->m_4A = 0xFF;
-            c->m_lateral = 0.0f;
-            c->stopDistance = -1.0f;
-            c->m_14 = 5.0f;
-            c->m_4D = 0;
-            c->m_18 = 0.0f;
-            c->m_owner = 0xFF;
-            c->m_24 = 0.0f;
-            c->m_4C = 0;
-            c->m_48 = 0;
-            c->m_42 = 0xFF;
-            c->m_43 = 0xFF;
-            c->m_3C = 0xFFFF;
-            c->m_3E = 0xFFFF;
-            c->m_49 = (unsigned char)i;
+            ResetCarFields(c);
+            c->m_49 = 0xFF;                         // the game stores both
+            tw->m_cars[i][0x49] = (char)i;
         }
         TrafficLoad_Init(tw);
         tw->m_36340 = g_trackTable73A164[2] / 2;
         tw->m_363AB = 0xFE;
-        data = (char *)tw->m_data;
-        if (!data) {
-            tw->m_363B0 = 0;
-            tw->m_numNodes = 0;
-            tw->m_363AE = 0;
-            tw->m_numLights = 0;
-        } else {
-            if (*(unsigned char *)(data + 0xB4) & 1) {
+        if (tw->m_data) {
+            if (*(unsigned char *)((char *)tw->m_data + 0xB4) & 1) {
                 CLink *cur = g_game.current;
                 if (cur) {
                     CB3GameMode *mode = cur->mode;
@@ -3108,8 +3077,8 @@ bool CB3TrafficSystem::UpdateLoad()
             } else {
                 TW_AT(unsigned char, 0x363B7) = 0;
             }
-            TW_AT(unsigned char, 0x363BA) = (*(unsigned char *)(data + 0xB4) >> 1) & 1;
-            if (*(unsigned char *)(data + 0xB4) & 4) {
+            TW_AT(unsigned char, 0x363BA) = (*(unsigned char *)((char *)tw->m_data + 0xB4) >> 1) & 1;
+            if (*(unsigned char *)((char *)tw->m_data + 0xB4) & 4) {
                 TW_AT(unsigned char, 0x363B8) = 1;
                 for (int n = 0; n < 255; n++) {
                     CRoadNode *node = (CRoadNode *)((char *)tw + 4 + n * 0x118);
@@ -3134,14 +3103,21 @@ bool CB3TrafficSystem::UpdateLoad()
             // junctions (+0x116EC, 0x20 each) from the 0x58-byte records at data+0x2C
             tw->m_363B0 = *(unsigned char *)((char *)tw->m_data + 0x30);
             for (int i = 0; i < tw->m_363B0; i++) {
-                char *j = (char *)tw + 0x116EC + i * 0x20;
                 char *rec = *(char **)((char *)tw->m_data + 0x2C) + i * 0x58;
+                unsigned char *j = (unsigned char *)tw + 0x116EC + i * 0x20;
                 *(char **)j = rec;
                 j[0x14] = 0;
                 *(int *)(j + 0x10) = -1;
-                j[0x15] = j[0x16] = j[0x17] = j[0x18] = (char)0xFF;
-                *(float *)(j + 4) = *(float *)(j + 8) = *(float *)(j + 0xC) = 0.0f;
-                j[0x19] = j[0x1A] = j[0x1B] = 0;
+                j[0x15] = 0xFF;
+                j[0x16] = 0xFF;
+                j[0x17] = 0xFF;
+                j[0x18] = 0xFF;
+                *(float *)(j + 4) = 0.0f;
+                *(float *)(j + 8) = 0.0f;
+                *(float *)(j + 0xC) = 0.0f;
+                j[0x19] = 0;
+                j[0x1A] = 0;
+                j[0x1B] = 0;
                 *(bool *)(j + 0x1C) = *(int *)(rec + 0x50) == 4;
             }
             // road nodes from the 0x10-byte link lists at data+0x3C
@@ -3151,7 +3127,7 @@ bool CB3TrafficSystem::UpdateLoad()
                 const CNodeLinks *links = (const CNodeLinks *)(*(char **)((char *)tw->m_data + 0x3C) + i * 0x10);
                 if (!TrafficLoad_NodeInit(node, links))
                     return false;
-                for (int k = 0; k < node->m_links->numLinks; k++) {
+                for (int k = 0; k < ((CRoadNode *)((char *)tw + 4 + i * 0x118))->m_links->numLinks; k++) {
                     unsigned char *p = (unsigned char *)&g_trafficPaths[node->m_links->path[k]];
                     p[6 + p[0x48]] = (unsigned char)i;
                     p[0x1E + p[0x48]] = (unsigned char)k;
@@ -3171,27 +3147,26 @@ bool CB3TrafficSystem::UpdateLoad()
             tw->m_numLights = *(unsigned char *)((char *)tw->m_data + 0x38);
             for (int i = 0; i < tw->m_numLights; i++) {
                 CTrafficLight *l = &tw->m_lights[i];
+                CLightLanes *lanes = (CLightLanes *)(*(char **)((char *)tw->m_data + 0x34) + i * 0x18);
                 l->m_phase = 2;
                 l->m_phaseStart = 0.0f;
-                *(int *)l->m_queued = -1;
-                l->m_lanes = (CLightLanes *)(*(char **)((char *)tw->m_data + 0x34) + i * 0x18);
+                memset(l->m_queued, 0xFF, sizeof(l->m_queued));
+                l->m_lanes = lanes;
                 l->m_phaseLength = *(float *)l->m_timing;
             }
             for (int i = 0; i < tw->m_numLights; i++) {
-                const unsigned char *lanes = (const unsigned char *)tw->m_lights[i].m_lanes;
-                for (int k = 0; k < lanes[0x14]; k++) {
-                    int bit = lanes[0x10 + k];
+                for (int k = 0; k < ((const unsigned char *)tw->m_lights[i].m_lanes)[0x14]; k++) {
+                    int bit = ((const unsigned char *)tw->m_lights[i].m_lanes)[0x10 + k];
                     tw->m_36320[bit / 32] |= 1 << (bit % 32);
                 }
             }
+        } else {
+            tw->m_363B0 = 0;
+            tw->m_numNodes = 0;
+            tw->m_363AE = 0;
+            tw->m_numLights = 0;
         }
-        int v = 0;
-        for (; v < 0x24; v++) {
-            if (g_trackVariants[v] == *(const CgsID *)&g_raceState.f0c)
-                break;
-        }
-        if (v == 0x24)
-            v = -1;
+        int v = TrackIndexOf(*(const CgsID *)&g_raceState.f0c);
         tw->m_laneChoice[0] = g_trackVariantLanes[v][0];
         tw->m_laneChoice[1] = g_trackVariantLanes[v][1];
         tw->m_laneChoice[2] = g_trackVariantLanes[v][2];
