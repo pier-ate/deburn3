@@ -342,8 +342,10 @@ typedef char CheckSize_SFxUpdCarDmg[((char *)&((SFxUpdCar *)0)->damage - (char *
 // 0x18A170 (this=ECX = the two vectors at car+0x1D0, three stack dwords, ret 0xC; world_001, not yet decompiled).
 struct SFxCarRows { CVec4 a, b; void Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v); };
 // 0x184BE0 (this=ECX, fx and the two points floats by value on the stack, ret 0xC; not yet decompiled).
-// 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass; not yet decompiled).
-void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxCrashCarEx *car, const SFxPoints *pts);
+// 0x181130 (fx, car, pts on the stack, ret 0xC; DoVehicleGlass). `car` has the type the body reads (corona.cpp): a cast copy
+// of the parameter in the body rotates EAX / ECX / EDX (h6b).
+struct SFxGlassCar;
+void __stdcall FxDoVehicleGlass(CB3EffectsManager *fx, SFxGlassCar *car, const SFxPoints *pts);
 
 // ---- added by p342_phys: 0x1820D0 / 0x1824C0 (steam and glass particle spawners) ----
 // One entry of the 0x3A3648 table (stride 0x38): which streak of the effects object the particles go
