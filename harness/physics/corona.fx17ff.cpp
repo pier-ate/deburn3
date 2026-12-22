@@ -6,6 +6,7 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/xmmparam.h"
+#include "common/leafclob.h"
 #pragma inline_depth(0)
 #include "../../src/app/app_001.cpp"
 #pragma inline_depth()
@@ -33,5 +34,6 @@ void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel
     XmmBusy5();
     g_tpSinkF = height;
     g_tpSink = (int)&pos + (int)&vel + (int)time + (int)this;
+    CLOB_XMM5(); CLOB_EDX();   // h1b: the game's body writes XMM0-5 and EAX/ECX/EDX
     // esc248 (ddc): no opaque call: the real 0x365D0 calls nothing, so its callers keep XMM6/XMM7 live across it.
 }
