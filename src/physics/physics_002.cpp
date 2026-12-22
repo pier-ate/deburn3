@@ -1058,7 +1058,8 @@ static __forceinline bool TriangleAngles(float a, float b, float c, float *angA,
     return true;
 }
 
-// FUNCTION: 0x0012a210 (NONMATCHING 6; h2e 284 -> 6: rewritten with the indexed PF_DAMAGE / PF_MODEL arrays, and both
+// FUNCTION: 0x0012a210 (NONMATCHING 6; h3e, 6 more forms of the last sum: CVec4 operators or keep0 assigned 6, the row
+// re-read 28, a named upper matrix / an inline end helper 50, chained store 169; h2e 284 -> 6: rewritten with the indexed PF_DAMAGE / PF_MODEL arrays, and both
 // triangle solves as one inline helper with out pointers (239 -> 141: it keeps the angle products at their definition and
 // gives the frame and every slot), the pose span through a named pointer to its first end, `end` assigned.
 // Left: keep0 in XMM3 and row 2 in XMM2 at the last sum (game XMM2 / XMM3); about 50 forms of that sum: 6, or
@@ -1748,87 +1749,21 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
     obj->m_hits[idx].kind = 3;
 }
 
-// The effects object as 0x12AD60 sees it (the same object as CPartFx / CPartDyn): the bound car, the
-// part box scale selector at +0x38 and the push direction and time it feeds MovePartClamped.
-struct SPartPlay
-{
-    char   pad00[0x08];
-    int    m_08, m_0c;                  // +0x08 / +0x0C: the two words passed in
-    char   pad10[0x38 - 0x10];
-    int    m_38;                        // +0x38: box scale selector (0: 0.75 box, 1: 0.9 box, 2: 0.75 box, else unit)
-    char   pad3C[0x47 - 0x3C];
-    char   m_47;                        // +0x47
-    char   pad48[0x140 - 0x48];
-    CVec4  m_140;                       // +0x140
-    CVec4  m_150;                       // +0x150 (xyz = push direction (0, 0, 1))
-    char   pad160[0x17C - 0x160];
-    float  m_17c;                       // +0x17C
-};
-struct SPlaySlot { CVec4 pos; char pad10[0x30]; };      // 0x40 bytes, from layout +0xA0
-struct SPlayLayout
-{
-    char      pad00[0x90];
-    CVec4     m_90;                     // +0x90
-    SPlaySlot slots[6];                 // +0xA0
-    CVec4     m_220;                    // +0x220 (y = +0x224)
-    char      pad230[0xA70 - 0x230];
-    float     m_a70;                    // +0xA70
-};
-extern CVec4 g_boxScale45;
-extern CVec4 g_boxScaleB;
-extern CVec4 g_boxScaleOne;
-
-// The box one pushed part of 0x12AD60 is limited to: the part's slot position stretched along x and
-// pulled in along y, between the min and the max of two corners.
-static __forceinline void PlayPart(SPartPlay *self, SPlayLayout *L, int slotIdx, int part)
-{
-    CVec4 slot = ((SPlaySlot *)((char *)L + 0xA0))[slotIdx].pos;   // integer copy, then one movaps load/store
-    CVec4 pp;
-    pp.v = slot.v;
-    CVec4 sc;
-    switch (self->m_38) {
-    case 0:
-    case 2:
-        sc = g_boxScale45;
-        break;
-    case 1:
-        sc = g_boxScaleB;
-        break;
-    default:
-        sc = g_boxScaleOne;
-        break;
-    }
-    CVec4 q;
-    q.v = _mm_mul_ps(pp.v, sc.v);
-    float f = L->m_a70;
-    CVec4 v;
-    v.v = _mm_add_ps(L->slots[0].pos.v, (L->m_90 * f).v);
-    v.y = v.y + (L->m_220.y - L->slots[0].pos.y) * 0.5f;
-    CVec4 top = v;                      // the game copies v with integer moves and reads top.z
-    float bx = (pp.x - q.x) * 1.4f + pp.x;
-    float qy = (pp.z - top.z) * 0.5f + pp.y;
-    float by = (pp.y - qy) * 0.5f + pp.y;
-    q.y = qy;
-    q.z = top.z;
-    CVec4 b;
-    b = pp;
-    b.x = bx;
-    b.y = by;
-    // esc463: collisionhull.h's asm Vec4Min/Vec4Max (they take ESI/EDI, which is what homes `this` in EBX).
-    CVec4 bounds[2];
-    bounds[0].v = b.v;
-    bounds[1].v = q.v;
-    CVec4 mn = Vec4Min(bounds[1], bounds[0]);
-    CVec4 mx = Vec4Max(bounds[1], bounds[0]);
-    bounds[1].v = mn.v;
-    bounds[0].v = mx.v;
-    ((CPartFx *)self)->MovePartClamped(part, &self->m_150, self->m_17c * 0.012f, bounds);
-}
-
 #pragma inline_depth(0)                 // the game calls CVec4::operator= (0x116A0) out of line here
 static __forceinline void PeAssignOutOfLine(CVec4 &d, const CVec4 &s) { d = s; }
 #pragma inline_depth()
-// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z (NONMATCHING w23c: unchanged 310; `sum *= 0.5f; Assign(.., sum)` calls CVec4::operator*= (0x115C0) out of line here (312, instruction count 302 = the game by accident); the game's order is s5 copy (table +0x14), s4 copy, addps, THEN the 0.5 load; esc550: the function-wide inline_depth(0) and its depth(1) islands lifted (only operator= through PeAssignOutOfLine), 310 -> 330; then the damage local dropped (`m_b = ..; if (!m_b)`, the 0x101B store through m_b: the game reloads [ebx+0x14]): car arrives in EAX as in the game (conv SAME), 330 -> 310; frame now 0x58 (game 0x88, was 0x28); left: the 0.5 constant is loaded before the s5/s4 copies and the add sinks to the mulps, s5/s4/half slots; tried: half by assignment / declared first, Vec4Add, sum declared first (310), s4/s5 by assignment (368); esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
+
+// The rest position of a part in the model (PartPos's default case).
+static __forceinline CVec4 ModelPartPos(const CPartFx *fx, int part)
+{
+    return fx->m_model->slot[g_partSlotTable[part]].pos;
+}
+
+// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@HHMM@Z
+// h3e 310 -> MATCH: the two part boxes are GetBoxFrom<true> with the part a constant (156), each box a local of
+// PlayEffect's own block instead of a helper's (31), and the push direction set through the pointer that is then
+// passed to MovePartClamped (0; stores through fx->m_150[] and a second address expression: 31).
+// Superseded notes: (w23c: unchanged 310; `sum *= 0.5f; Assign(.., sum)` calls CVec4::operator*= (0x115C0) out of line here (312, instruction count 302 = the game by accident); the game's order is s5 copy (table +0x14), s4 copy, addps, THEN the 0.5 load; esc550: the function-wide inline_depth(0) and its depth(1) islands lifted (only operator= through PeAssignOutOfLine), 310 -> 330; then the damage local dropped (`m_b = ..; if (!m_b)`, the 0x101B store through m_b: the game reloads [ebx+0x14]): car arrives in EAX as in the game (conv SAME), 330 -> 310; frame now 0x58 (game 0x88, was 0x28); left: the 0.5 constant is loaded before the s5/s4 copies and the add sinks to the mulps, s5/s4/half slots; tried: half by assignment / declared first, Vec4Add, sum declared first (310), s4/s5 by assignment (368); esc463 530 -> 310: PlayPart's bounds through collisionhull.h's asm Vec4Min/Vec4Max (bounds[0] = b, bounds[1] = q, mn/mx of (bounds[1], bounds[0]), stored back) puts `this` in EBX as the game has it (the asm takes ESI/EDI), and `CVec4 top = v` (the game copies v with integer moves and reads top.z); left: car arrives in ECX (game EAX: damage/def then swap EAX/ECX), s5/s4/half slots (game 0x10/0x30/0x20, ours 0x20/0x10/0x50), the game's slot-pos temp is a separate copy before `pp` (int copy then movaps load/store; `CVec4 slot = ..; pp.v = slot.v` is coalesced); older note: convention (car=EAX, four stack dwords, ret 0x10) and the body through the m_140 / m_150 setup, slot copies and the 0.06 / 0.012 constants are as the game in shape; differs: the game keeps this in EBX directly (ours arrives in ECX and is copied to EDI), keeps bounds/A/B/v in separate slots (frame 0x88 vs ours 0x28) and the CPartFx::MovePartClamped / PosePart call-site register set-up is unchecked past that; tried: CarDamage()/CarDef() written out (the inline_depth(0) pragma stops them inlining), CVec4 sum via intrinsics, forceinline PlayPart helper)
 // Plays the part-closing effect for the car: binds to its parts, opens the flaps by the intensity
 // and pushes the two end parts of the layout inwards between their box corners.
 void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, float duration)
@@ -1840,39 +1775,40 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
     m_car = car;
     if (!car)
         return;
-    m_b = *(CCarDamage **)((char *)car + 0xCC4);
+    m_b = CarDamage(car);
     if (!m_b)
         return;
-    CCarDef *def = *(CCarDef **)((char *)car + 0xCC0);
-    m_a = def;
-    if (!def)
+    m_a = CarDef(car);
+    if (!m_a)
         return;
-    m_c = def->m_layout;
+    m_c = ((CCarDef *)m_a)->m_layout;
     if (!m_c)
         return;
     if (intensity <= 0.0f)
         return;
-    SPartPlay *self = (SPartPlay *)this;
-    self->m_08 = a;
-    self->m_0c = b;
-    self->m_47 = 1;
-    ((unsigned char *)m_b)[0x101B] = 1;
-    ((CPartFx *)this)->Func_1298B0(intensity * 0.06f);
-    self->m_17c = intensity;
-    SPlayLayout *L = (SPlayLayout *)m_c;
-    CVec4 s5 = ((SPlaySlot *)((char *)L + 0xA0))[g_partSlotTable[5]].pos;
-    CVec4 s4 = ((SPlaySlot *)((char *)L + 0xA0))[g_partSlotTable[4]].pos;
-    CVec4 sum;
-    sum.v = _mm_add_ps(s4.v, s5.v);
-    CVec4 half = sum * 0.5f;
-    PeAssignOutOfLine(self->m_140, half);
-    self->m_150.x = 0.0f;
-    self->m_150.y = 0.0f;
-    self->m_150.z = 1.0f;
-    PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[4], 4);
-    PlayPart(self, (SPlayLayout *)m_c, g_partSlotTable[5], 5);
-    PosePart((CPartFx *)this, 1);
-    PosePart((CPartFx *)this, 2);
+    SCarPartFx *fx = (SCarPartFx *)this;
+    CPartFx *parts = (CPartFx *)this;   // the same object
+    ((int *)&fx->m_owner)[0] = a;
+    ((int *)&fx->m_owner)[1] = b;
+    fx->m_047 = 1;
+    fx->damage->m_101b = 1;
+    parts->Func_1298B0(intensity * 0.06f);
+    fx->m_17c = intensity;
+    PeAssignOutOfLine(fx->m_140, Vec4Add(ModelPartPos(parts, 4), ModelPartPos(parts, 5)) * 0.5f);
+    CVec4 *dir = (CVec4 *)fx->m_150;
+    dir->x = 0.0f;
+    dir->y = 0.0f;
+    dir->z = 1.0f;
+    {
+        CDebugBox box4;
+        GetBoxFrom<true>((CPhysicsDebug *)this, 4, ModelPartPos(parts, 4), &box4);
+        parts->MovePartClamped(4, dir, fx->m_17c * 0.012f, &box4.min);
+        CDebugBox box5;
+        GetBoxFrom<true>((CPhysicsDebug *)this, 5, ModelPartPos(parts, 5), &box5);
+        parts->MovePartClamped(5, dir, fx->m_17c * 0.012f, &box5.min);
+    }
+    PosePart(parts, 1);
+    PosePart(parts, 2);
 }
 
 // FUNCTION: 0x0012b280
@@ -3002,7 +2938,7 @@ static __forceinline void DamageSetF(const SCarPartFx *fx, int off, float v)
     *(float *)((char *)fx->damage + off) = v;
 }
 
-// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z (NONMATCHING 208; f39f 243 -> 208: GetBoxFrom's Split min / max blocks scoped with their own pb / pa, see 0x12C860; LEAD (f39f, not applied): the 35 stack-slot rows follow the IDENTIFIERS of the five boxes, not their declaration order (esc669: their addresses go to an inlined asm helper): `python tools/namesearch.py physics/physics_002 0x12EBA0 --locals b0,b1,b4,b5,b6 --full-tu --no-solve` reaches 145 with random names (b0=pb2 b1=b11 b4=dkh b5=p22 b6=b6Hi; 1886 builds, never lower); 67 readable sets scored one by one give 159-214 (aabb_0.. / bndA.. / dbA.. / pbA.. 159, p0..p6 and boxA..boxE 166, frontL/frontR/rearL/rearR/roof 188; build/agent_f39f/nsets1.txt, nsets2.log), declaration orders 208: a readable set that reaches 145 is wanted before renaming; earlier 243; f23a: the 89 regalloc rows are one XMM choice repeated in the five boxes: the game loads 1.4 and 0.5 into XMM2/XMM3 at the top of the first box block (0x12EC35, while XMM1 still holds the anchor product) and both size temps use XMM1 (x stored at 0x12ECC0 before y starts); ours gives 1.4 XMM1 once the product is dead, the two temps XMM2/XMM3 and 0.5 XMM2 after the first; tried in GetBoxFrom (GetBox 0x128D40 shares it): pos.x before the part switch (408), y before x or x through a named float (304), named 1.4 / 0.5 float locals and `+=` forms (243); docs/research/batches/f23a.md; w10b 299 -> 243: `SCarDamage *dm = fx->damage` for the level/pending block (a byte store to level made fx->damage reload before the pending store), `level = 2` before `pending |= 1` (tools/stmtsweep.py); left (w10b): the slot order of the f spills and boxes follows the IL order of the f computations: computing f5..f1 in that source order gives the game's frame 0x118 and f1 private above the boxes (box order b5,b1,b0,b6,b4 vs the game's b5,b0,b1,b6,b4) but moves the asm (393), so no source-order lever; tried (all no gain or worse): ternary WearFrac (257), declaring lo/hi in another order (284), f1+f2+f5*3 (243, same), f5 and f1 swapped statement orders (393, 345). w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
+// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z (NONMATCHING 208; h3e no change, 21 forms: anchors via ModelPartPos / PartPos / GetBox copies, literal pool vs named 1.4f, commuted sums, stretch helpers, named sizes 208; boxes and fractions in an inner block 222; fraction order 270-465; `pos.x - (ext.x - pos.x) * 1.4f` 334. Left: the game keeps 1.4 / 0.5 in XMM2 / XMM3 with temps in XMM1, and the box slots; f39f 243 -> 208: GetBoxFrom's Split min / max blocks scoped with their own pb / pa, see 0x12C860; LEAD (f39f, not applied): the 35 stack-slot rows follow the IDENTIFIERS of the five boxes, not their declaration order (esc669: their addresses go to an inlined asm helper): `python tools/namesearch.py physics/physics_002 0x12EBA0 --locals b0,b1,b4,b5,b6 --full-tu --no-solve` reaches 145 with random names (b0=pb2 b1=b11 b4=dkh b5=p22 b6=b6Hi; 1886 builds, never lower); 67 readable sets scored one by one give 159-214 (aabb_0.. / bndA.. / dbA.. / pbA.. 159, p0..p6 and boxA..boxE 166, frontL/frontR/rearL/rearR/roof 188; build/agent_f39f/nsets1.txt, nsets2.log), declaration orders 208: a readable set that reaches 145 is wanted before renaming; earlier 243; f23a: the 89 regalloc rows are one XMM choice repeated in the five boxes: the game loads 1.4 and 0.5 into XMM2/XMM3 at the top of the first box block (0x12EC35, while XMM1 still holds the anchor product) and both size temps use XMM1 (x stored at 0x12ECC0 before y starts); ours gives 1.4 XMM1 once the product is dead, the two temps XMM2/XMM3 and 0.5 XMM2 after the first; tried in GetBoxFrom (GetBox 0x128D40 shares it): pos.x before the part switch (408), y before x or x through a named float (304), named 1.4 / 0.5 float locals and `+=` forms (243); docs/research/batches/f23a.md; w10b 299 -> 243: `SCarDamage *dm = fx->damage` for the level/pending block (a byte store to level made fx->damage reload before the pending store), `level = 2` before `pending |= 1` (tools/stmtsweep.py); left (w10b): the slot order of the f spills and boxes follows the IL order of the f computations: computing f5..f1 in that source order gives the game's frame 0x118 and f1 private above the boxes (box order b5,b1,b0,b6,b4 vs the game's b5,b0,b1,b6,b4) but moves the asm (393), so no source-order lever; tried (all no gain or worse): ternary WearFrac (257), declaring lo/hi in another order (284), f1+f2+f5*3 (243, same), f5 and f1 swapped statement orders (393, 345). w8d 957 -> 299: no m/d/an/kind locals (the game re-reads fx->model/damage/m_038), inv computed twice, weighted sum as separate statements, MinF(w,1) store, float 1.0f flag stores, per-asm-block out/&max copies in GetBoxFrom<true> (out home shares the scale temp's slot); left: frame 0x128 vs 0x118 (f1's spill slot lands below the boxes in ours, above in the game; f4 shares the 0x14 slot in the game), box order b5,b0,b1,b6,b4 in the game vs b1,b4,b5,b0,b6 (names do not move it), the game hoists 0.4/1.4/0.5 into xmm4/xmm2/xmm3 (ours xmm4/xmm1/xmm2); the earlier note: first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); esc200: each anchor copied into a block-local `CVec4 r` before GetBoxFrom gives the game's integer-move copy (`lea edx,[..+0xa0]; mov esi,[edx]; mov [esp+0x4c],esi ..; movaps`), 1137 -> 957; iterated once)
 void __stdcall Func_12EBA0(SCarPartFx *fx)
 {
     // The five part boxes of GetBox 0x128D40 (parts 0, 1, 4, 5, 6), expanded inline. GetBox leaves the lane
@@ -3497,7 +3433,7 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 248; h2e no change, 18 forms (248-350): named centre / along / across / pivot, one reused mid, one- and two-element local arrays, the perpendicular in its own scope. Frame 0x124 in the game, 0x114 ours: kb is spilled at esp+0x7c inside a 16-byte hole at 0x70, and p shares its slot (0x50) with down / perp (ours with d); ka is ESI, ours EBX. w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 248; h3e no change, 13 forms: the hinge call through a wrapper with fx or this, with or without a fx local: Func_12D640 gets EBX but `this` goes to the stack (329-333, and 0x12F820 / 0x12FA40 lose their MATCH); no fx local at all 244 (casts everywhere, not kept); CONV_EXPOSE(ka) 327, (kb) 248; the pair pointers named 248; h2e no change, 18 forms (248-350): named centre / along / across / pivot, one reused mid, one- and two-element local arrays, the perpendicular in its own scope. Frame 0x124 in the game, 0x114 ours: kb is spilled at esp+0x7c inside a 16-byte hole at 0x70, and p shares its slot (0x50) with down / perp (ours with d); ka is ESI, ours EBX. w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->

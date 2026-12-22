@@ -2010,7 +2010,8 @@ extern float g_tradeBoost;                     // 0x003F742C (3.0)
 extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
-// FUNCTION: 0x001987a0 (NONMATCHING 31; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
+// FUNCTION: 0x001987a0 (NONMATCHING 31; h3e no change, 10 forms: a separate `total` local 55 (kind exposed 54), ternary
+// total 41, step helper variants 48-92, const-ref parameters 59-61; h1e 37 -> 31: the closing flash tests are `A && B .. else if (C && D)`, not
 // nested ifs (the game's failed inner test falls into the second pair, 0x19894C). h1e, no better: kind picked by
 // a ternary 49, a value local for the bonus 41-55, a (combo, head, rb, points) helper with one of them exposed
 // 58-81; a volatile read keeps rb's load early but VC then spills rb, not points (59-89). f43j 55 -> 37: CONV_EXPOSE(points) (local-exposure sweep): the game keeps
@@ -2239,7 +2240,9 @@ static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, u
     e[0x12] = (char)0xFF;
 }
 
-// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 43; h1e 97 -> 43: InitScoreEvt's
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING 43; h3e no change, 17 forms: the key lookup as an inline helper (segment and index
+// through out pointers 50, returned 104, a {segment, index} struct 80, &idx as the output 54), the racer through `slot`, a
+// slots pointer or a g_world view 43. Left: racer in ESI first, `node` in found's slot, one register rotation; h1e 97 -> 43: InitScoreEvt's
 // +0x13 byte after the vtable store (every record agrees now, no flag needed: 81), the six met-flags at +0x5B9 as a
 // byte loop (VC's own `xor edx,edx` dword + word), no `grid` local (the racer's grid slot read twice), and a `node`
 // copy of idx for KeyLookup as in KeyAcquire 0x174960 (h / idx slots as in the game). Left: `node` shares found's
@@ -2803,7 +2806,39 @@ static __forceinline void MvpInlineBoost(char *p, float boost)
         P_(float, 0x104) = P_(float, 0x100);
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING draft from the disassembly (mvploop56), harness-visible (p555); progress=ESI;
+// The entity manager's block that holds the racer slots, as the strength reducer needs it: racers[] at the same member
+// offset (+0x528) as the progress object's takedown timers gives the game's `mov ecx,0x739C80; sub ecx,esi`.
+struct CWorldRaceBlock
+{
+    char    pad000[0x528];
+    CRacer *racers[kMaxRacers];         // +0x528 (0x73A1A8)
+};
+struct CWorldRaceView
+{
+    char            pad00000[0x12B280];
+    CWorldRaceBlock race;               // +0x12B280 (0x739C80)
+};
+
+// True when the car of progress object `prog` was rammed within the last `window` seconds: `off` is the car's hit time
+// (+0x1598 / +0x1690), < 0 = never. The car pointer is re-read at each use, as in the game.
+static __forceinline bool CarHitWithin(const char *prog, int off, float window)
+{
+    if (0.0f > *(const float *)(*(const char *const *)(prog + 0xC8) + off))
+        return false;
+    if (*(const float *)(*(const char *const *)(prog + 0xC8) + 0x10DC) > *(const float *)(*(const char *const *)(prog + 0xC8) + off) + window)
+        return false;
+    return true;
+}
+
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; h3e 152 -> 8: (1) the racer slots read as a nested member of
+// g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
+// (2) the four rammed tests as CarHitWithin (88), which takes the progress object and re-reads its car pointer
+// (racer + 0x10D0 is racer i's own progress object): the game's second [racer+0x1198] load, and the register homes once
+// no `own` local is left (23, 8 with the plain sum). Left: `[edi+ecx]` base / index order, and the grade sum loads
+// g_frameTime first in the game (`movss xmm0,[g_frameTime]; mov ecx,[esi+0x564]; addss xmm0,[esi+0x564]`). About 50 forms
+// of that sum: 8, or 11-50 (operand order, redundant parentheses alone and in pairs over the function's sums, `g = dt;
+// g += ..`, references, inline helpers, a nested timer struct, the clock as a member of g_world).
+// Superseded notes:
 // esc456 369 -> 152: if/else arms instead of `continue`, the partner window = MaxF(1.0f, 1.0f) (the game's maxss of two
 // 1.0 slots), `p = 0` / `else if` / `else p = ..` partner chains, the grade search as a walking pointer (`t--`). Left:
 // the game strength-reduces the racer read onto the timer pointer (edi = timer, racer = [edi + (slots - 0x528 - p)]),
@@ -2832,7 +2867,7 @@ void DetectNonSlamTakedowns(char *p)
 {
     bool found = false;
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        char *racer = (char *)g_raceState.racers[i];
+        char *racer = (char *)((CWorldRaceView *)&g_world)->race.racers[i];
         float *timer = &P_(float, 0x528 + i * 4);
         if (p[0x55E + i]) {
             float win = MaxF(1.0f, 1.0f);    // the game's `maxss` of two 1.0 slots
@@ -2850,18 +2885,13 @@ void DetectNonSlamTakedowns(char *p)
                 partnerB = 0;
             else
                 partnerB = *(char **)(racer + 0x16BC);
-            char *own = P_(char *, 0xC8);
             bool rammed = false;
-            if (partnerB == own) {
-                if ((!(0.0f > *(float *)(*(char **)(racer + 0x1198) + 0x1598)) &&
-                     !(*(float *)(*(char **)(racer + 0x1198) + 0x10DC) > *(float *)(*(char **)(racer + 0x1198) + 0x1598) + 1.0f)) ||
-                    (!(0.0f > *(float *)(*(char **)(racer + 0x1198) + 0x1690)) &&
-                     !(*(float *)(*(char **)(racer + 0x1198) + 0x10DC) > *(float *)(*(char **)(racer + 0x1198) + 0x1690) + 1.0f)))
+            if (partnerB == P_(char *, 0xC8)) {
+                // racer + 0x10D0: racer i's progress object (a named pointer for it: 219)
+                if (CarHitWithin(racer + 0x10D0, 0x1598, 1.0f) || CarHitWithin(racer + 0x10D0, 0x1690, 1.0f))
                     rammed = true;
             }
-            if (partnerA == racer &&
-                ((!(0.0f > *(float *)(own + 0x1598)) && !(*(float *)(own + 0x10DC) > *(float *)(own + 0x1598) + 1.0f)) ||
-                 (!(0.0f > *(float *)(own + 0x1690)) && !(*(float *)(own + 0x10DC) > *(float *)(own + 0x1690) + 1.0f)))) {
+            if (partnerA == racer && (CarHitWithin(p, 0x1598, 1.0f) || CarHitWithin(p, 0x1690, 1.0f))) {
                 *timer = 0.0f;
             } else if (rammed) {
                 *timer = 0.0f;
@@ -3878,7 +3908,7 @@ extern const unsigned char g_slamMessages[5];   // 0x003A4B38
 // A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
 struct STakedownZone
 {
-    int           trackA, trackB;       // +0x00 the track CgsID (g_raceState.f0c/f10)
+    CgsID         track;                // +0x00 the track id (compared with g_raceState.f0c/f10)
     unsigned char msg;                  // +0x08
     unsigned char sectionMin;           // +0x09
     unsigned char sectionMax;           // +0x0A
@@ -3890,7 +3920,7 @@ struct STakedownCar
 {
     int region;                         // +0x00 GetTrackRegion
     int variant;                        // +0x04 the driver's +0x171, < 0 = any
-    int idA, idB;                       // +0x08 the traffic model's CgsID
+    CgsID model;                        // +0x08 the traffic model's id
     int msg;                            // +0x10
     int pad;
 };
@@ -3901,7 +3931,39 @@ extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 static __forceinline int ScMin(int a, int b) { return Min(a, b); }
 static __forceinline int ScMax(int a, int b) { return Max(a, b); }
 #pragma inline_depth()
-// FUNCTION: 0x001994d0 (NONMATCHING w59e 375 -> 340: the zone and car loops index the tables at every use (`g_takedownCars[i].msg` after the break; the game re-indexes `shl eax,4; movzx eax,[eax+0x3a4bc8]` / `lea edx,[edi+edi*2]; [edx*8+0x3a5000]` while the compares walk an induction pointer, so `i` stays live) instead of a `const STakedownCar &e` / `const STakedownZone &z` reference (375 -> 346), and `points` is declared right after `now` before `single` (340); left: the game's IV pointers sit on other fields (zones: sectionMin, ours trackB; cars: variant, ours idA), the game keeps `points` in EBX on the non-slam path (cached copy of its slot) and `single` / the zone loop's `i` in stack slots, ours gives EBX to `single` / `i`, the points load sits after the slam test in the game (ours at the top); w49c 436 -> 375: the harness stand-in CWorldStream::SectionOfB (harness/score/score.credit.cpp) takes this=ECX, slot=ESI like the game (the esc356 two-call body; conv line DIFF(regs) before; 0x198E60 stays 14); FindTrackIndex's stand-in now reads both CgsID dwords (conv probe said stack[+4] only, cosmetic); then: MVP draft from the disassembly, mvploop82; w23a (436, no change): the allocation differs function-wide, not one block: the game homes combo in EBP, `points` in EBX (loaded at +0x7F) and keeps `single` (the `sete` at +0x1F), `special` and `victim` in stack slots (victim reloaded into EDX per stretch), ours homes combo in ESI, `single` in EBX and `points` in a slot. Tried: `single` as a direct g_raceState.numLocal == 1 at both uses (478), CONV_EXPOSE(victim) (puts victim in its slot like the game, 435, `single` still takes EBX: dropped, adds an __asm for 1 point); esc550 479 -> 428: out of the function-wide inline_depth(0), Min/Max through the ScMin/ScMax wrappers (lifted without them: 479); left: the game takes combo from the stack into EBP (ours ESI), `single` kept in a stack byte, the 0x128 counter re-read after the Min call; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones); esc646: score 436 since esc583 pinned this to its declared thiscall in score.drv.cpp (the game's convention; 0x198E60 22 -> 14): the 428 was measured under LTCG's custom convention, so 436 is the faithful number, kept)
+
+// CScoreCombo::Post for kind 3, expanded in place (the revenge award of Credit): keeps the highest message while it
+// shows, and pays no points in a mode that does not count them.
+static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool force)
+{
+    if (g_game.IsShowingReplay())
+        return;
+    if (combo->m_award > msg) {
+        if (g_game.current->mode->ScoreFlags() & 3)
+            combo->m_awardValue = ScMax(points, combo->m_awardValue);
+    } else {
+        combo->m_11 = force;
+        if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
+            if (!(g_game.current->mode->ScoreFlags() & 3))
+                points = 0;
+            combo->m_award = msg;
+            combo->m_awardValue = ScMax(points, combo->m_awardValue);
+            combo->m_awardTime = RAWF(float, combo->m_racer, 0x10DC);
+            combo->m_showAward = true;
+        }
+    }
+}
+
+// FUNCTION: 0x001994d0 (NONMATCHING 116; h3e 340 -> 116, about 60 forms: the revenge award through PostHere, whose
+// parameters give the game's esi = points / edi = 0xA7 copies (315, and combo lands in EBP); `Min(n - 1, 4) - 1` in
+// the long chain; one `signature` local for the bit; +0xAC through a named pointer; `driver` as its own copy and the
+// two variant arms each setting the message (206 -> 170); the model id as one CgsID local (123) and both table ids
+// compared as CgsIDs, which puts the loop pointers on sectionMin / variant like the game; `points` loaded after
+// `msg` (the game's prologue row for row; 107 with it at the top, but then the prologue differs).
+// Left: the switch and the `== 4` test share one byte load in ours (the game reads +0x173 twice) and the variant is
+// compared in memory; a volatile read, or the variant in a local, moves `single` into EBX (303-313). From the slam
+// arm on the scratch registers are one step rotated (game ECX, ours EAX): that is most of the remaining rows.
+// Superseded notes: w59e 375 -> 340: the zone and car loops index the tables at every use (`g_takedownCars[i].msg` after the break; the game re-indexes `shl eax,4; movzx eax,[eax+0x3a4bc8]` / `lea edx,[edi+edi*2]; [edx*8+0x3a5000]` while the compares walk an induction pointer, so `i` stays live) instead of a `const STakedownCar &e` / `const STakedownZone &z` reference (375 -> 346), and `points` is declared right after `now` before `single` (340); left: the game's IV pointers sit on other fields (zones: sectionMin, ours trackB; cars: variant, ours idA), the game keeps `points` in EBX on the non-slam path (cached copy of its slot) and `single` / the zone loop's `i` in stack slots, ours gives EBX to `single` / `i`, the points load sits after the slam test in the game (ours at the top); w49c 436 -> 375: the harness stand-in CWorldStream::SectionOfB (harness/score/score.credit.cpp) takes this=ECX, slot=ESI like the game (the esc356 two-call body; conv line DIFF(regs) before; 0x198E60 stays 14); FindTrackIndex's stand-in now reads both CgsID dwords (conv probe said stack[+4] only, cosmetic); then: MVP draft from the disassembly, mvploop82; w23a (436, no change): the allocation differs function-wide, not one block: the game homes combo in EBP, `points` in EBX (loaded at +0x7F) and keeps `single` (the `sete` at +0x1F), `special` and `victim` in stack slots (victim reloaded into EDX per stretch), ours homes combo in ESI, `single` in EBX and `points` in a slot. Tried: `single` as a direct g_raceState.numLocal == 1 at both uses (478), CONV_EXPOSE(victim) (puts victim in its slot like the game, 435, `single` still takes EBX: dropped, adds an __asm for 1 point); esc550 479 -> 428: out of the function-wide inline_depth(0), Min/Max through the ScMin/ScMax wrappers (lifted without them: 479); left: the game takes combo from the stack into EBP (ours ESI), `single` kept in a stack byte, the 0x128 counter re-read after the Min call; esc449: RawAt/RacerNoAwards written as the RAWF macro (they were 34 out-of-line calls under the function's inline_depth(0); the game makes 16, the Min/Max/Post/table/vcall ones); esc646: score 436 since esc583 pinned this to its declared thiscall in score.drv.cpp (the game's convention; 0x198E60 22 -> 14): the 428 was measured under LTCG's custom convention, so 436 is the faithful number, kept)
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
 // a racer 0x9D, a signature zone/car from the tables, aftertouch 0xA9, or the flagB kind), posts it with the
 // points, counts the kind (racer +0x118C flagB, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
@@ -3909,7 +3971,6 @@ static __forceinline int ScMax(int a, int b) { return Max(a, b); }
 void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
 {
     float now = RAWF(float, combo->m_racer, 0x10DC);
-    int points = g_takedownPoints;
     bool single = g_raceState.numLocal == 1;
     if (this) {
         RAWF(bool, combo, 9) = m_byRacer;
@@ -3923,6 +3984,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     RAWF(char, combo, 6) = RAWF(char, combo->m_racer, 0x1689 + RAWF(signed char, victim, 0x19BC));
     RAWF(float, combo, 0xF8 + RAWF(signed char, victim, 0x19BC) * 4) = now;
     int msg = 0x93;
+    int points = g_takedownPoints;
     if (RAWF(char, combo, 8)) {
         msg = g_slamMessages[ScMin(RAWF(int, combo, 0x128), 4)];
         RAWF(int, combo, 0x128)++;
@@ -3936,7 +3998,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 msg = 0x9D;
                 if (single && RAWF(char, victim, 0x15CC) == 1) {
                     for (int i = 0; i < 67; i++) {
-                        if (g_raceState.f0c != g_takedownZones[i].trackA || g_raceState.f10 != g_takedownZones[i].trackB)
+                        if (*(const CgsID *)&g_raceState.f0c != g_takedownZones[i].track)
                             continue;
                         char *car = (char *)g_slotCars[RAWF(signed char, victim, 0x19BC)].car;
                         int slot = RAWF(signed char, car, 0x216);
@@ -3965,20 +4027,26 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 case 11: msg = 0x9C; break;
                 }
                 if (single) {
-                    if (RAWF(char, d, 0x173) == 4) {
-                        char *tow = RAWF(char *, RAWF(char *, RAWF(char *, d, 0x16C), 0xC), 0x2424);
+                    char *driver = d;
+                    if (RAWF(char, driver, 0x173) == 4) {
+                        char *tow = RAWF(char *, RAWF(char *, RAWF(char *, driver, 0x16C), 0xC), 0x2424);
                         if (tow)
-                            d = (char *)&g_trafficDrivers[RAWF(unsigned char, tow, 0x2429)];
+                            driver = (char *)&g_trafficDrivers[RAWF(unsigned char, tow, 0x2429)];
                     }
-                    const int *ids = (const int *)((char *)&g_trafficSystem + 0x34390) + RAWF(unsigned char, d, 0x176) * 2;
-                    int idA = ids[0], idB = ids[1];
+                    CgsID model = ((const CgsID *)((char *)&g_trafficSystem + 0x34390))[RAWF(unsigned char, driver, 0x176)];
                     int track = FindTrackIndex(*(CgsID *)&g_raceState.f0c);
                     if (track != -1) {
                         for (int i = 0; i < 8; i++) {
-                            if (GetTrackRegion(track) != g_takedownCars[i].region || idA != g_takedownCars[i].idA
-                                || idB != g_takedownCars[i].idB)
+                            if (GetTrackRegion(track) != g_takedownCars[i].region || model != g_takedownCars[i].model)
                                 continue;
-                            if (g_takedownCars[i].variant < 0 || RAWF(char, d, 0x171) == (char)g_takedownCars[i].variant) {
+                            if (g_takedownCars[i].variant >= 0) {
+                                if (RAWF(char, driver, 0x171) == (char)g_takedownCars[i].variant) {
+                                    msg = g_takedownCars[i].msg;
+                                    points = 1500;
+                                    special = true;
+                                    break;
+                                }
+                            } else {
                                 msg = g_takedownCars[i].msg;
                                 points = 1500;
                                 special = true;
@@ -3997,8 +4065,9 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         RAWF(int, combo, 0x12C) = -1;
         if (special) {
             if (msg >= 0xAF && msg <= 0xC2) {
-                RAWF(int, combo, 0x12C) = msg - 0xAF;
-                RAWF(unsigned, combo->m_racer, 0x1178) |= 1u << (msg - 0xAF);
+                int signature = msg - 0xAF;
+                RAWF(int, combo, 0x12C) = signature;
+                RAWF(unsigned, combo->m_racer, 0x1178) |= 1u << signature;
             }
             RAWF(int, combo->m_racer, 0x1190)++;
         } else {
@@ -4019,39 +4088,22 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             int n = ++RAWF(int, combo, 0x11C);
             chain = g_takedownChainWindowB + now;
             if (n > 1) {
-                int k = ScMin(n - 1, 4);
-                points += g_takedownChainPoints[3 + k];
-                combo->Post(k + 0x9E, points, 3, combo->m_11);
+                int k = ScMin(n - 1, 4) - 1;
+                points += g_takedownChainPoints[4 + k];
+                combo->Post(k + 0x9F, points, 3, combo->m_11);
             }
         }
         if (RAWF(char, combo, 6)) {
-            // the revenge award: CScoreCombo::Post(0xA7, points, 3, m_11) expanded in place
-            bool force = combo->m_11;
             points += g_revengePoints;
-            if (!g_game.IsShowingReplay()) {
-                if (combo->m_award > 0xA7) {
-                    if (g_game.current->mode->ScoreFlags() & 3)
-                        combo->m_awardValue = ScMax(points, combo->m_awardValue);
-                } else {
-                    combo->m_11 = force;
-                    if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
-                        int value = points;
-                        if (!(g_game.current->mode->ScoreFlags() & 3))
-                            value = 0;
-                        combo->m_award = 0xA7;
-                        combo->m_awardValue = ScMax(value, combo->m_awardValue);
-                        combo->m_awardTime = RAWF(float, combo->m_racer, 0x10DC);
-                        combo->m_showAward = true;
-                    }
-                }
-            }
+            PostHere(combo, 0xA7, points, combo->m_11);
         }
     }
     CRaceProgress *p = (CRaceProgress *)((char *)combo->m_racer + 0x10D0);
     if (g_game.current->mode->ScoreFlags() & 3) {
         int v = (int)(float)points;
+        int *takedownTotal = &RAWF(int, p, 0xAC);
         RAWF(int, p, 0x4C) += v;
-        RAWF(int, p, 0xAC) += v;
+        *takedownTotal += v;
     }
 }
 #undef RAWF
