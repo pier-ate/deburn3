@@ -1,5 +1,5 @@
 // Harness driver for src/render/graphicsmgr.cpp.
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // 0x3D890: CreateSurface with the surface in EDI, three pushes, caller pops.
 #include <xtl.h>

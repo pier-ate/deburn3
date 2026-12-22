@@ -176,6 +176,9 @@ typedef enum _D3DCUBEMAP_FACES {
     D3DCUBEMAP_FACE_FORCE_DWORD = 0x7fffffff
 } D3DCUBEMAP_FACES;
 
+// A lock through the write-combined alias (the library ORs 0xF0000000 into pBits; InitCubeProbe 0x40B90). The port
+// ignores it: both aliases map the same memory (port/contiguous.h).
+#define D3DLOCK_TILED 0x00000040L
 #define D3DUSAGE_RENDERTARGET 0x00000001L
 #define D3DUSAGE_DEPTHSTENCIL 0x00000002L
 #define D3DCOMMON_TYPE_MASK 0x00070000

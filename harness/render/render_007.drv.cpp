@@ -1,6 +1,6 @@
 // Harness driver for src/render/render_007.cpp (run with rw.standins.cpp).
 // Real d3d8ltcg.lib: D3DDevice_SetVertexShaderConstant1 (0x34F840), called by CStreak::DrawList.
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 extern const float g_k395BE0 = 128.0f;      // 0x00395BE0 (rdataconst.h)
 #include <xtl.h>
 #include "render/graphicsmgr.h"

@@ -1,6 +1,6 @@
 // Harness driver for src/render/render_006.cpp.
 // Real d3d8ltcg.lib (RULES 17/19): SetVertexShaderConstant4 (0x34F8F0).
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include <xtl.h>
 #include "render/graphicsmgr.h"

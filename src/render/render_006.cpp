@@ -18,7 +18,7 @@ struct CFlareUV { float u, v; };
 extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
 
-// FUNCTION: 0x00032930 (NONMATCHING h2f 236 -> 203: the rows copy-constructed (`CVec4 a(m->row[0])`), inv declared after the first scale, det summed with `+=` in the game's y, z, x order; 196 with x before z, not landed because it is not the game's sum. ~390 climber builds of element order, operand order, sign-vector order. w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
+// FUNCTION: 0x00032930 (NONMATCHING h9b: 203 holds, 146 climber builds of a rewrite in the natural order, best 235. h2f 236 -> 203: the rows copy-constructed (`CVec4 a(m->row[0])`), inv declared after the first scale, det summed with `+=` in the game's y, z, x order; 196 with x before z, not landed because it is not the game's sum. ~390 climber builds of element order, operand order, sign-vector order. w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
 // In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)); `this` in EAX.
 extern inline void MatrixInverse(CMatrix *m)     // h1f: a COMDAT in the game: 0x33130 reloads EAX = &m after it
 {
@@ -293,13 +293,12 @@ namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 // One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
 struct SFlareGhost { float pos, size, r, g, b; int uvSet; };
 extern const SFlareGhost g_flareGhostTab[12];       // 0x00386A70
-struct SFlareUVSet { int w[8]; };                   // the four corners' uv pairs (0x20 bytes)
+struct SFlareUVSet { CVec2 uv[4]; };                // the four corners' uv pairs (0x20 bytes)
 extern const SFlareUVSet g_flareGhostUV[8];         // 0x003FB9E0
 
 static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
 {
-    CVec2 t = CVec2(u, w);
-    *(CFlareUV *)&v.u = *(CFlareUV *)&t;
+    *(CVec2 *)&v.u = CVec2(u, w);
 }
 
 static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, float x1, float y1)
@@ -312,6 +311,11 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
 
 // FUNCTION: 0x00033740 (NONMATCHING h1f 389 -> 356: BlurSlotSet as a COMDAT gives the `xor ecx,ecx` reloads; w19b 630 -> 447 (433 of the game's 441 instructions): the ghost colours are `signed char` (a float -> int cast whose only use is `& 0xff` narrows to the x87 + _ftol2 unsigned-char conversion; the game has cvttss2si + `and ecx,0xff`; `short` also gives cvttss2si and a plain `and` but scores 565 vs 546 here), the ghost uv table is an 8-int-word set copied word by word (the game's load/store pairs through one register, not a CVec2 pair copy), `CVec4 col(g_flareSunB.v)` is one movaps (the CVec4 copy-ctor is four integer moves: -76), the z-enable is `zEnable = TRUE; if (g_flareNoZ) zEnable = FALSE;` (the ternary / if-else form becomes setcc, the game branches: -23); left: r/g/b live in ESI/EDI/EBX where the game has EBX/ESI/EDI (the whole ghost loop is rotated: gh in ESI, scale EDI), the head's rect-corner schedule (right = cx + halfW in place), `xor ecx,ecx` before each BlurSlotSet (the game treats the callee as clobber-all), deferred `add esp` after the shader calls; older: structure follows the game: clamps (cmovg, MinF), colour pack, ghost loop, inlined d3d palette release; schedule differs from the first load: the game loads the four screen/projection globals in a different interleaving and keeps rect corners in [esp+0x14..0x20] with frame 0x54 vs ours 0x64; the ghost/UV tables 0x386A70/0x3FB9E0 are assumed layouts; tried: ternary clamps, MinF for the visible fraction, hoisting the four rect floats before the range test)
 
+// h9b (356 -> 189): everything outside the ghost loop has the game's instructions now. The screen centre is a CVec2, the
+// uv helper assigns the CVec2 temporary directly (a named CVec2 copied through a struct cast inside the helper stopped VC
+// from merging the `add esp` of the three draw calls; the same text as a macro did not), SetRenderState once per arm, the ghost colours are plain ints packed after the uv
+// copy, the ghost's corners are locals. Left: the game multiplies copies of r / g / b by `scale` (kept in EDI), ours
+// copies of `scale` (in ECX), and the registers that follow; operand order, int channels and a scale helper: 189-202.
 // w49c: 447 -> 395: the ghost uv words are indexed `g_flareGhostUV[uvSet].w[..]` from an int `uvSet` read just before
 // the k loop. A `const SFlareUVSet &uv` reference made ours hold the set pointer in ESI (+ `add esi, base`), pushing the
 // gh pointer to EDI at +0x14; the game keeps gh in ESI at +4 and indexes the table by `eax + 0x3fb9e0`. Reading
@@ -322,20 +326,19 @@ void FlushFlareC()
 {
     if (g_flareBehind)
         return;
-    float cx = g_flareScreenW * g_flareProjX;
-    float cy = g_flareScreenH * g_flareProjY;
+    CVec2 c(g_flareScreenW * g_flareProjX, g_flareScreenH * g_flareProjY);
     float halfW = g_flareInvFov * g_flareSizeX;
     float halfH = g_flareAspect * halfW;
-    float left = cx - halfW;
-    float right = cx + halfW;
-    float top = cy - halfH;
-    float bottom = cy + halfH;
-    if ((-6.5f) >= cx || (-6.5f) >= cy || cx >= (float)g_flareWidth + 6.5f || cy >= (float)g_flareHeight + 6.5f)
+    float left = c.x - halfW;
+    float right = c.x + halfW;
+    float top = c.y - halfH;
+    float bottom = c.y + halfH;
+    if ((-6.5f) >= c.x || (-6.5f) >= c.y || c.x >= (float)g_flareWidth + 6.5f || c.y >= (float)g_flareHeight + 6.5f)
         return;
-    int x1 = (int)(cx + 7.0f);
-    int x0 = (int)(cx - 7.0f);
-    int y0 = (int)(cy - 7.0f);
-    int y1 = (int)(cy + 7.0f);
+    int x0 = (int)(c.x - 7.0f);
+    int x1 = (int)(c.x + 7.0f);
+    int y0 = (int)(c.y - 7.0f);
+    int y1 = (int)(c.y + 7.0f);
     if (x0 < 0) x0 = 0;
     if (x1 > g_flareWidth) x1 = g_flareWidth;
     if (y0 < 0) y0 = 0;
@@ -364,10 +367,10 @@ void FlushFlareC()
     int a = (int)(unsigned int)(g_flareFade * 255.0f);
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
     g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = colour;
-    unsigned int zEnable = D3DZB_TRUE;
     if (g_flareNoZ)
-        zEnable = D3DZB_FALSE;
-    RwXbSetRenderStateOOL(0x8f, zEnable);
+        RwXbSetRenderStateOOL(0x8f, D3DZB_FALSE);
+    else
+        RwXbSetRenderStateOOL(0x8f, D3DZB_TRUE);
     RwXbSetRenderStateOOL(0x3b, 1);
     RwXbSetRenderStateOOL(0x3c, 0);
     RwXbSetRenderStateOOL(0x3e, 1);
@@ -391,23 +394,25 @@ void FlushFlareC()
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
             int bits = *(int *)&seed;
             int scale = (0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff)) * 0x40;
-            signed char cr = (signed char)((float)((int)(r * scale) / 0xff00) * gh->r);
-            signed char cg = (signed char)((float)((int)(g * scale) / 0xff00) * gh->g);
-            signed char cb = (signed char)((float)((int)(b * scale) / 0xff00) * gh->b);
             float mx = (float)(g_flareWidth / 2);
             float my = (float)(g_flareHeight / 2);
-            float px = (cx - mx) * gh->pos + mx;
-            float py = (cy - my) * gh->pos + my;
+            float px = (c.x - mx) * gh->pos + mx;
+            float py = (c.y - my) * gh->pos + my;
             float sx = gh->size * halfW * 0.5f;
             float sy = gh->size * halfH * 0.5f;
-            unsigned int c = (((cr & 0xff) | g_flareAlpha << 8) << 8 | (cg & 0xff)) << 8 | (cb & 0xff);
+            int cr = (int)((float)((int)(r * scale) / 0xff00) * gh->r);
+            int cg = (int)((float)((int)(g * scale) / 0xff00) * gh->g);
+            int cb = (int)((float)((int)(b * scale) / 0xff00) * gh->b);
+            float gx0 = px - sx;
+            float gy0 = py - sy;
+            float gx1 = px + sx;
+            float gy1 = py + sy;
+            FlareCorners(g_flareSunVerts, gx0, gy0, gx1, gy1);
             int uvSet = gh->uvSet;
-            for (int k = 0; k < 4; k++) {
-                ((int *)&g_flareSunVerts[k].u)[0] = g_flareGhostUV[uvSet].w[2 * k];
-                ((int *)&g_flareSunVerts[k].u)[1] = g_flareGhostUV[uvSet].w[2 * k + 1];
-            }
-            FlareCorners(g_flareSunVerts, px - sx, py - sy, px + sx, py + sy);
-            g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = c;
+            for (int k = 0; k < 4; k++)
+                *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
+            unsigned int ghost = ((g_flareAlpha << 8 | (cr & 0xff)) << 8 | (cg & 0xff)) << 8 | (cb & 0xff);
+            g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = ghost;
             RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
         }
     }
@@ -425,9 +430,7 @@ void FlushFlareC()
     if (res) {
         res[2] = *(unsigned int *)(dev + 0x2c);
         unsigned int *r2 = *(unsigned int **)(dev + 0xf98);
-        unsigned int cnt = *r2 - 0x80000;
-        *r2 = cnt;
-        if ((cnt & 0x78ffff) == 0)
+        if (((*r2 -= 0x80000) & 0x78ffff) == 0)
             D3D::DestroyResource((D3DResource *)r2);
     }
     *(unsigned int *)(dev + 0xf98) = 0;
@@ -801,7 +804,7 @@ static __forceinline void TrailClamp255(CVec4 &v)
     v = Vec4Min(v, k255);
 }
 
-// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING score 262 (w59c, was 401: the 255 vector is the local of an inlined helper TrailClamp255, which puts it at the top of the frame below g as the game's; left 262: the game's ring pointer (12 refs, a real local) sits below c (9), ours above c (a compiler spill); tried, no better: a walking `rp++` ring pointer in both pools / pool 1 / pool 2 (296 / 283 / 275), c block-scoped per pool (581), a separate c2 for pool 2 (442), DrawTrailRing taking the ring by pointer (262, same); w52c, was 442: the interval's ta/tb/ua/ub are function-level floats assigned in both pools' k loops, so the two pools share one set of four slots like the game (the game's slots 0xbc/0xb8/0x104/0xcc are stored in pool 1 and re-read in pool 2); left: the frame still differs by the slot ORDER: the game's k255 (CVec4, 5 refs) sits at the very top of the frame directly below g, ours in the middle (0x74..0x80), which pushes every float temp 0x10 down; k255 at function level (before or after g, before `def`) or in the k loop: 577 / 401, no change of the slot; a `const CTrailRing *` local assigned per ring is optimised away (401); declaring c / ta.. in another order: no change; slot map game->ours: c is at the game's raw +0x20 (ours +0x10), the ring pointer at +0x1c (ours +0x2c, above c); f26a, was 459: TrailPointAt's sum vector `q` is one function-level scratch passed by reference like esc617's quad locals: the frame is now the game's 0x204 (was 0x224); the same for TrailNormalised's sqrt local is neutral (it already shared); left: 334 stack-slot rows, the slot ORDER (game slot 0x1c = the ring pointer is ours 0x2c/0x60, the game's 0x50/0x60/0x98..0xdc each hold values ours keeps in 2-4 different slots), 47 jump/operand rows that follow them); w29a 459, no change; 1369 insns vs 1370, frame 0x224 vs 0x204: the game keeps the ring pointer in a real local slot [esp+0x1c] just below `g` (12 refs), ours spills it above all locals ([esp+0x2c]); a `const CTrailRing *` local, a function-level pointer assigned per ring, a CVec4-returning TrailSplat255() temporary for the 255 clamp (528, frame 0x234): no better; the game's k255 sits at the very top of its frame, ours mid-frame; stmtsweep: none better; esc617 551 -> 459: DrawTrailRing's quad locals p0..v3/uv0..uv3 declared once here and passed by reference (frame 0x234 -> 0x224, game 0x204); a struct of them 1101; left: the rest of each expansion's temporaries (TransformPoint results, TrailNormalised/TrailPointAt locals) still get a slot per pool, the game's one; esc493: SetVertexData4f(D3DVSDE_POSITION), the game's 0x101A00 header; esc492 559; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
+// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING h9b: 262 holds, 118 climber builds over how the ring reaches the loops (reference, pointer, indexed at each use, its two fields) and how c is written. score 262 (w59c, was 401: the 255 vector is the local of an inlined helper TrailClamp255, which puts it at the top of the frame below g as the game's; left 262: the game's ring pointer (12 refs, a real local) sits below c (9), ours above c (a compiler spill); tried, no better: a walking `rp++` ring pointer in both pools / pool 1 / pool 2 (296 / 283 / 275), c block-scoped per pool (581), a separate c2 for pool 2 (442), DrawTrailRing taking the ring by pointer (262, same); w52c, was 442: the interval's ta/tb/ua/ub are function-level floats assigned in both pools' k loops, so the two pools share one set of four slots like the game (the game's slots 0xbc/0xb8/0x104/0xcc are stored in pool 1 and re-read in pool 2); left: the frame still differs by the slot ORDER: the game's k255 (CVec4, 5 refs) sits at the very top of the frame directly below g, ours in the middle (0x74..0x80), which pushes every float temp 0x10 down; k255 at function level (before or after g, before `def`) or in the k loop: 577 / 401, no change of the slot; a `const CTrailRing *` local assigned per ring is optimised away (401); declaring c / ta.. in another order: no change; slot map game->ours: c is at the game's raw +0x20 (ours +0x10), the ring pointer at +0x1c (ours +0x2c, above c); f26a, was 459: TrailPointAt's sum vector `q` is one function-level scratch passed by reference like esc617's quad locals: the frame is now the game's 0x204 (was 0x224); the same for TrailNormalised's sqrt local is neutral (it already shared); left: 334 stack-slot rows, the slot ORDER (game slot 0x1c = the ring pointer is ours 0x2c/0x60, the game's 0x50/0x60/0x98..0xdc each hold values ours keeps in 2-4 different slots), 47 jump/operand rows that follow them); w29a 459, no change; 1369 insns vs 1370, frame 0x224 vs 0x204: the game keeps the ring pointer in a real local slot [esp+0x1c] just below `g` (12 refs), ours spills it above all locals ([esp+0x2c]); a `const CTrailRing *` local, a function-level pointer assigned per ring, a CVec4-returning TrailSplat255() temporary for the 255 clamp (528, frame 0x234): no better; the game's k255 sits at the very top of its frame, ours mid-frame; stmtsweep: none better; esc617 551 -> 459: DrawTrailRing's quad locals p0..v3/uv0..uv3 declared once here and passed by reference (frame 0x234 -> 0x224, game 0x204); a struct of them 1101; left: the rest of each expansion's temporaries (TransformPoint results, TrailNormalised/TrailPointAt locals) still get a slot per pool, the game's one; esc493: SetVertexData4f(D3DVSDE_POSITION), the game's 0x101A00 header; esc492 559; esc488 776, from 2900): only stack slots and loop-head padding are left, frame 0x234 vs the game's 0x204: the game gives both pools' DrawTrailRing copies the same slots, ours lays them out separately; esc492: ring.life copied to a local before the colour (776 -> 640), k255 stored x first, MaxF before the x store (603), the big pool's dead per-point colour /128 as a template flag (559; a bool param 1320, a pointer param 1496: the history search stops unrolling))
 // trail on the stack (ret 4). Normal pool: one quad list over every history interval younger than the
 // def's max age (+0x5C), rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
 // (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.

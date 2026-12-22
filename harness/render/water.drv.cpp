@@ -1,6 +1,6 @@
 #include "common/align.h"
 // Real xgraphicsltcg.lib for XGMatrixReflect/XGMatrixMultiply (RULES 17); h1f: and d3d8ltcg.lib (water.d3d.cpp).
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // Harness driver for src/render/water.cpp (run with water.d3d.cpp).
 // Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
 // (SetViewTransforms: view pushed), 0x42C85 and 40 others (NormaliseLook: matrix pushed),

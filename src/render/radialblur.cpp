@@ -1404,6 +1404,8 @@ static __forceinline void DrawLoadingRule(CVec2 *q, CVec2 *origin, const CVec4 *
 // FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING 96.4%: frame, statics (guard bits of 0x754C30),
 // colours and the bar quads match. Left: the two Draw2DFlatRects calls set ECX (colour) before EAX (rects), the game
 // EAX first; in the rule quads the game keeps y in XMM7 and computes sy*y in a copy of sy, ours multiplies y in place.
+// h9b (74 holds): 150 climber builds and 12 single forms of the rule helper (y by reference, by pointer, by index into
+// s_loadingRuleY, both rules in one loop, six scaling loops, constructors), none lower.
 // f42k (78 holds): the rule helper with its loop operands swapped, `*=`, y by reference, q[1] / q[3] first, the y
 // components first, the scale in locals, Set(): same code; scaled on assignment without a loop 219, interleaved
 // per element 273, a named y + 2 179, y scaled first in the loop 166, a do-while walk 482; stmtsweep (374 moves)

@@ -144,12 +144,14 @@
 <text x="46.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Matched</tspan> identical bytes</text>
 <rect x="244.0" y="204.0" width="12" height="12" rx="2.5" fill="url(#g-NONMATCHING)"/>
 <text x="262.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Not matched yet</tspan> still differs</text>
-<rect x="460.0" y="204.0" width="12" height="12" rx="2.5" fill="url(#g-unattempted)"/>
-<text x="478.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Not started</tspan> no source yet</text>
-<rect x="676.0" y="204.0" width="12" height="12" rx="2.5" fill="url(#g-gen)"/>
-<text x="694.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Generated</tspan> compiler-written initialisers</text>
-<rect x="28.0" y="226.0" width="12" height="12" rx="2.5" fill="url(#g-lib)"/>
-<text x="46.0" y="236.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Library</tspan> original code, not decompiled</text>
+<rect x="460.0" y="204.0" width="12" height="12" rx="2.5" fill="url(#g-DRIFT)"/>
+<text x="478.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Drift</tspan> was matching, now differs</text>
+<rect x="676.0" y="204.0" width="12" height="12" rx="2.5" fill="url(#g-unattempted)"/>
+<text x="694.0" y="214.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Not started</tspan> no source yet</text>
+<rect x="28.0" y="226.0" width="12" height="12" rx="2.5" fill="url(#g-gen)"/>
+<text x="46.0" y="236.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Generated</tspan> compiler-written initialisers</text>
+<rect x="244.0" y="226.0" width="12" height="12" rx="2.5" fill="url(#g-lib)"/>
+<text x="262.0" y="236.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="start"><tspan fill="#f0f6fc" font-weight="600">Library</tspan> original code, not decompiled</text>
 <rect x="28" y="270" width="864" height="413" rx="8" fill="url(#g-card)" stroke="#30363d"/>
 <text x="460.0" y="292.0" font-size="15" fill="#f0f6fc" font-weight="600" text-anchor="middle">Game code</text>
 <text x="460.0" y="309.0" font-size="12" fill="#9aa3ad" font-weight="400" text-anchor="middle">64.4% matched · 968 KB</text>
@@ -181,7 +183,8 @@
 <text x="799.8" y="335.0" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">Physics <tspan fill="#9aa3ad" font-weight="400" font-size="11">63%</tspan></text>
 <rect x="728" y="350" width="146" height="13" fill="url(#p-MATCH)"/>
 <rect x="728" y="364" width="111" height="6" fill="url(#p-MATCH)"/>
-<rect x="840" y="364" width="34" height="6" fill="url(#p-NONMATCHING)"/>
+<rect x="840" y="364" width="6" height="6" fill="url(#p-DRIFT)"/>
+<rect x="847" y="364" width="27" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="728" y="371" width="146" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="728" y="378" width="55" height="6" fill="url(#p-NONMATCHING)"/>
 <rect x="38.0" y="400.0" width="218.0" height="58.0" rx="5" fill="url(#g-block)" stroke="#30363d"/>

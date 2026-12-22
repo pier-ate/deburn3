@@ -3,7 +3,7 @@
 // EDX), 0x31CE2/0x335F2 (BlurSlotSet: slot ECX, id ESI, value EDI), 0x3D9E7 (BeginView: this EAX,
 // view ECX), 0x307D2 (DrawBlurParts: view matrix in EAX, set in ESI, five pushes, callee pops).
 // Real d3d8ltcg.lib (RULES 17/19): SetVertexShaderConstant4 / SetStreamSource.
-// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include <xtl.h>
 #include "core/conv.h"
 #include "common/pin.h"

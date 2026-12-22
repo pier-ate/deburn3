@@ -988,7 +988,7 @@ void CB3HUDBoostBar::Animate(float dt)
 
 extern float g_bf47C;                  // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
 
-// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING h2f: 62 holds, two climbs over statement order and operand forms (125 builds in the second) found nothing lower. Older: score 76 (esc348; the old note's convention/frame differences are gone): 47 regalloc in the glow block only: the game loads corners[3].x, corners[2].x, corners[3].y before computing k = 5 - glow*4, ours loads corners[2].x after k, so XMM2/3/4/5 roles shift; tried (esc348): ctr before k (133); esc534, no gain: `CVec2 d = corners[3] - corners[2]` after k (76, same code), d before k,
+// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING h9b: 62 holds, 170 climber builds with lerp / scale-about-a-point helpers, the corners through references, copies or pointers, k in four places. h2f: 62 holds, two climbs over statement order and operand forms (125 builds in the second) found nothing lower. Older: score 76 (esc348; the old note's convention/frame differences are gone): 47 regalloc in the glow block only: the game loads corners[3].x, corners[2].x, corners[3].y before computing k = 5 - glow*4, ours loads corners[2].x after k, so XMM2/3/4/5 roles shift; tried (esc348): ctr before k (133); esc534, no gain: `CVec2 d = corners[3] - corners[2]` after k (76, same code), d before k,
 // c2/c3 copies before k, c2 copy only, k inlined into both corner lines (all worse); untried: explicit component statements)
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
 // width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the

@@ -1,4 +1,6 @@
 // Harness driver for src/render/skids.cpp (run with skids.d3d.cpp and skids.rw.cpp).
+// h9b: the real d3d8ltcg.lib instead of the stand-ins; same DrawSkids 0x3BA10 as in the whole-program link.
+// HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED /d2:"-inlT58 -inlfcsw20"
 // Call sites: 0x17F24B Init (mgr in EDX), 0x17F33C Update (EDI), 0x17F7B1 Render (pushed),
 // 0x1808B3/0x18090C CSkidMgr::AddPoint (trail in EDI, type in EDX, 4 pushes), 0x44E87 BeginSkids.
 #include "render/skids.h"
