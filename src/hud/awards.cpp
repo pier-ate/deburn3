@@ -94,7 +94,11 @@ void CB3HUDTakedowns::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a010  (NONMATCHING: the copy is the plain WStrCopy 0x1B2DF0 (esc41); esc425 221 -> 92: the height constants are .rdata objects g_k3A7F34/g_k3A7950 (game keeps 10.0 in XMM1 and multiplies twice; harness/hud/awards.consts.nogl.cpp), each SetupFontText call gets its own zero/pos CVec2 pair in a block (the game re-stores the zero and rebuilds pos with y kept in XMM5), the label's pos.x/size.x read into float locals first, the second x computed before `spr = m_nextCount`, and SetText's stand-in given the game's convention (this + 7 on the stack, awards.standins.cpp); left: stack-slot packing of the first block (game: Lerp temp at +0x30, ours +0x50; pos/pivot declared before colour: 195, worse); esc536 (92): game Lerp temp 0x30 reused for pos, colour 0x40, pivot 0x28; colour assigned / at the top (92) / before lx (186), pos+pivot in a nested block (112), a cnt local (92) or no local (153) for m_nextCount; f10b (64 now): the game keeps m_nextCount in EBX (over `this`) and copies it to ESI for the call, with m_next in EAX for nx; ours has it in ESI and m_next in EBX; a separate `count` local used after the second SetupFontText is copy-propagated away (64, no change))
+// FUNCTION: 0x0005a010  (NONMATCHING h5h 64 -> 40: m_next re-read into a local for nx (the game's EAX; m_nextCount then gets EBX and
+// is copied to ESI for the call), the first scale stored through a pointer, height before the literal's copy. Left, all
+// scheduling: the colour copy one push early in the SetText set-up, the last two float steps of height, the bank's strings load,
+// g_hudFontTextDraw before the textScale.y store. No gain (60 forms): text + scale helpers, param locals, name / threshold
+// locals, colour through a pointer / const / second copy. Older: the copy is the plain WStrCopy 0x1B2DF0 (esc41); esc425 221 -> 92: the height constants are .rdata objects g_k3A7F34/g_k3A7950 (game keeps 10.0 in XMM1 and multiplies twice; harness/hud/awards.consts.nogl.cpp), each SetupFontText call gets its own zero/pos CVec2 pair in a block (the game re-stores the zero and rebuilds pos with y kept in XMM5), the label's pos.x/size.x read into float locals first, the second x computed before `spr = m_nextCount`, and SetText's stand-in given the game's convention (this + 7 on the stack, awards.standins.cpp); left: stack-slot packing of the first block (game: Lerp temp at +0x30, ours +0x50; pos/pivot declared before colour: 195, worse); esc536 (92): game Lerp temp 0x30 reused for pos, colour 0x40, pivot 0x28; colour assigned / at the top (92) / before lx (186), pos+pivot in a nested block (112), a cnt local (92) or no local (153) for m_nextCount; f10b (64 now): the game keeps m_nextCount in EBX (over `this`) and copies it to ESI for the call, with m_next in EAX for nx; ours has it in ESI and m_next in EBX; a separate `count` local used after the second SetupFontText is copy-propagated away (64, no change))
 
 void CB3HUDTakedowns::Refresh()
 {
@@ -133,9 +137,9 @@ void CB3HUDTakedowns::Refresh()
 
     const wchar_t *name = g_textBank->strings[g_awardNames[next]];
     int threshold = m_progress->thresholds[next];
+    float height = m_pulse * g_k3A7F34 * g_k3A7F34 + g_k3A7950;
     char at[13];
     memcpy(at, " AWARDED AT ", sizeof(at));
-    float height = m_pulse * g_k3A7F34 * g_k3A7F34 + g_k3A7950;
     wchar_t wideAt[16];
     Utf8ToUnicode(at, wideAt, 15);
     FormatInt((wchar_t *)WStrCopy((UTF16 *)m_nextText, (const UTF16 *)wideAt), threshold);
@@ -149,8 +153,10 @@ void CB3HUDTakedowns::Refresh()
         ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudManager.textColour,
                                              (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
     }
-    spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
-    float nx = (float)(int)(m_next->size.x + m_next->pos.x);
+    CVec2 *textScale = &spr->textScale;
+    *textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
+    CHudSprite *label = m_next;
+    float nx = (float)(int)(label->size.x + label->pos.x);
     spr = m_nextCount;
     {
         CVec2 zero(0.0f, 0.0f);

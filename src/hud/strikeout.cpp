@@ -1057,9 +1057,9 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     short *c4 = &m_c4;
     *c4 = m_poolId;
     int *p138 = &m_138;
-    *p138 = 0;
     short *p13c = &m_13c;
-    *p13c = 0;
+    m_138 = 0;
+    *p13c = (short)*p138;               // h5h: the pair's second half read back from the first (20 -> 18)
     m_130 = -5.0f;
     m_134 = 0;
     m_118 = g_k3A7950;

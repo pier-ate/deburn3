@@ -138,7 +138,11 @@ void CLetterboxWidget::Rebuild(int mode)
     view->pools[pool].flags = 1;
 }
 
-// FUNCTION: 0x00050f60  (NONMATCHING: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change; esc441: 231 with g_feTexture464658 escaped in the driver; esc520 231 -> 132: the bar positions as in-place `pos = s_xPos; pos -= / += move` (fadeIn now in EBX, view spilled, as the game); left: the game computes slide before topSize.y*t and finishes both top components before storing (named topAt = top - move: 165; CVec2(0,h)*t: 190))
+// FUNCTION: 0x00050f60  (NONMATCHING h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and
+// bottomMove.y is loaded, then scaled. Left: one shared `at` for the three positions gives every slot of the game
+// (+0x18 for it, +0x20 for the temporaries) but 90-93; the top bar's two subtractions finish before either store, with the shift in a
+// copy of slide. No gain (~450 forms): CVec2 * t products (212+), helpers with float parameters, all orders of at / slide / drop.
+// Older: register allocation; the game keeps fadeIn in EBX and spills the view pointer, here the view takes EBX and fadeIn is reloaded; tried: scalar vs CVec2-temporary maths, local copy of fadeIn, lazy view; esc428 261 -> 251: m_prompt read at every use (the game reloads [edi+0x34] for the colour store), pos stored after the colour is built; pool declared before view: no change; esc441: 231 with g_feTexture464658 escaped in the driver; esc520 231 -> 132: the bar positions as in-place `pos = s_xPos; pos -= / += move` (fadeIn now in EBX, view spilled, as the game); left: the game computes slide before topSize.y*t and finishes both top components before storing (named topAt = top - move: 165; CVec2(0,h)*t: 190))
 void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int prevState)
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -157,7 +161,10 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     m_topBar->pos = topAt;
     m_topLine->pos = CVec2(s_topPos.x, topAt.y + s_topSize.y);
 
-    CVec2 bottomMove(slide, s_bottomSize.y * t);
+    CVec2 bottomMove;
+    bottomMove.x = slide;
+    bottomMove.y = s_bottomSize.y;
+    bottomMove.y *= t;
     CVec2 bottomAt = s_bottomPos;
     bottomAt += bottomMove;     // in place: the game stores x before it computes y
     m_bottomBar->pos = bottomAt;
@@ -165,9 +172,9 @@ void CLetterboxWidget::UpdateTransition(float t, bool fadeIn, int state, int pre
     m_bottomBar->pos = bottomAt + bottomMove;
 
     if (!(view->pools[pool].flags & 1)) {
-        CVec2 anchor = s_promptPos;
-        CVec2 pos(anchor.x + slide - m_prompt->size.x,
-                  anchor.y + (kScreenHeight - s_promptPos.y) * t - m_prompt->size.y);
+        CVec2 pos = s_promptPos;
+        pos += CVec2(slide, (kScreenHeight - s_promptPos.y) * t);
+        pos -= m_prompt->size;
         CVec4 colour;
         colour.x = colour.y = colour.z = 1.0f;
         colour.w = 1.0f - t;

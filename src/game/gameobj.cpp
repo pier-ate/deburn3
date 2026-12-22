@@ -578,7 +578,7 @@ static __forceinline void InitClockInline(CRaceClock *c)
     c->m_time = 0.0f;
 }
 // The start-if-stopped tail after it. The game still tests the just-cleared m_running (`mov al,bl; cmp al,bl`
-// at 0x163F4); ours folds the test away, in this inline or open-coded (esc482: same score).
+// at 0x16304): it stays when each inline gets its own address expression (h5h).
 static __forceinline void StartClockInline(CRaceClock *c)
 {
     if (!c->m_running) {
@@ -600,7 +600,10 @@ static __forceinline void StopRumbleInline(CInput *in)
 static inline CLock *StatusLock(int off) { return reinterpret_cast<CLock *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 
-// FUNCTION: 0x00015f10 (NONMATCHING w22a 125 -> 114: g_localOwnerId added to the driver's escape array (the game reloads [0x3FA644] into EDX before every TryAcquire call 0x18BB0: its lock write may alias the global, ours CSE'd it across the second call; same lesson as esc653 / vehiclemodel.p289.cpp); left: queue pointer in ESI + `mov edi,esi` for the Update call and the constant 7 in EDI from the dispatch (state := 7 and `cmp [..+4],edi`), frame `sub esp,8`, the [0x2E200] store after the `test ecx,ecx`, the clock-start test `mov al,bl; cmp al,bl`; esc567 139 -> 133: the driver no longer escapes &g_frameCount (esc339's re-escape went stale; tools/escprune.py); esc482 420 -> 139: callee stand-ins with the game's conventions (harness/game/gameobj.callees.cpp), CRaceClock::Init and CInput::StopRumble inlined as the game does, LoadTextBank's real leaf body, g_textBank/g_audioTime escaped, members in the tail but RaceField in the switch (members there: 195), device read above the flag stores. Left: the constant 7 the game keeps in EDI from the dispatch (state 7 store + `cmp [ecx+4],edi` / `dec [eax+4]` at 0x1618C; ours `cmp ecx,7` and queue in EDI instead of ESI), frame `sub esp,8` vs our 4 (the game leaves the first local slot unused), the folded m_running test after the clock init (0x163F4), g_profile stored as an immediate (0x161D5), eatrax xorps register, tail store order)
+// FUNCTION: 0x00015f10 (NONMATCHING h5h 114 -> 53: the tuning file's header reached twice (7 in EDI, queue in ESI), the clock's address
+// written at each inline (its m_running test stays), +0x2E1FC read before the +0x2E200 store. Left: frame 8 against our 4 (the first
+// slot is unused in the game), g_profile stored as an immediate (ours from EBX), three loop pads. No gain: order of the two bank
+// pointers, clearing them, a second alignment need. Older: w22a 125 -> 114: g_localOwnerId added to the driver's escape array (the game reloads [0x3FA644] into EDX before every TryAcquire call 0x18BB0: its lock write may alias the global, ours CSE'd it across the second call; same lesson as esc653 / vehiclemodel.p289.cpp); left: queue pointer in ESI + `mov edi,esi` for the Update call and the constant 7 in EDI from the dispatch (state := 7 and `cmp [..+4],edi`), frame `sub esp,8`, the [0x2E200] store after the `test ecx,ecx`, the clock-start test `mov al,bl; cmp al,bl`; esc567 139 -> 133: the driver no longer escapes &g_frameCount (esc339's re-escape went stale; tools/escprune.py); esc482 420 -> 139: callee stand-ins with the game's conventions (harness/game/gameobj.callees.cpp), CRaceClock::Init and CInput::StopRumble inlined as the game does, LoadTextBank's real leaf body, g_textBank/g_audioTime escaped, members in the tail but RaceField in the switch (members there: 195), device read above the flag stores. Left: the constant 7 the game keeps in EDI from the dispatch (state 7 store + `cmp [ecx+4],edi` / `dec [eax+4]` at 0x1618C; ours `cmp ecx,7` and queue in EDI instead of ESI), frame `sub esp,8` vs our 4 (the game leaves the first local slot unused), the folded m_running test after the clock init (0x163F4), g_profile stored as an immediate (0x161D5), eatrax xorps register, tail store order)
 // One step of the start-up load sequence (state at +0x2E1E8, 1..0x18): each state starts the next
 // file read through the load queue and waits for it; the last one resets the clocks, the app flags,
 // the sprite views and the options/tuning singletons. Returns true once everything is loaded.
@@ -634,8 +637,9 @@ bool CB3Game::LoadStep()
         RaceField<int>(this, 0x2E1FC) = StatusLock(0x14)->TryAcquire(g_localOwnerId);
         {
             int head = StatusLock(0x24)->TryAcquire(g_localOwnerId);
+            int text = RaceField<int>(this, 0x2E1FC);   // read before the store below (0x15FFB)
             RaceField<int>(this, 0x2E200) = head;
-            if (RaceField<int>(this, 0x2E1FC) == 0 || head == 0)
+            if (text == 0 || head == 0)
                 return false;
         }
         {
@@ -671,9 +675,10 @@ bool CB3Game::LoadStep()
         RaceField<int>(this, 0x2AE48) = RaceField<int>(this, 0x2E204);
         ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself (0x16170: eax = +0x2E204)
         {
-            char *hdr = *(char **)(RaceField<int>(this, 0x2AE48) + 4);
-            if (*(int *)(hdr + 4) >= 7)
-                (*(int *)(hdr + 4))--;
+            // h5h: the header is reached through the file twice, which keeps the constant 7 in a register
+            char *file = (char *)RaceField<int>(this, 0x2AE48);
+            if (*(int *)(*(char **)(file + 4) + 4) >= 7)
+                (*(int *)(*(char **)(file + 4) + 4))--;
         }
         CountCourseEvents();
         CheckVehicleDb();
@@ -723,9 +728,9 @@ bool CB3Game::LoadStep()
         g_flag3F7B14 = true;
     }
     // esc482: CRaceClock::Init (0x1B5A80) inlined here, then the start-if-stopped tail (0x163E3..0x16430).
-    CRaceClock *clock = reinterpret_cast<CRaceClock *>(p + 0x7040);
-    InitClockInline(clock);
-    StartClockInline(clock);
+    // h5h: the clock's address written at both uses; through one pointer the m_running test folds away.
+    InitClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
+    StartClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
     g_420C60 = 0;
     g_app2609 = 0;
     g_4A719C = 0;

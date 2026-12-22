@@ -38,7 +38,9 @@ static const unsigned char s_boostPolys[4][5] =
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
 static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 
-// FUNCTION: 0x0004fca0  (NONMATCHING w49af 189 -> 130: the two GetPlayerCar(0) reads (right, left) come BEFORE the
+// FUNCTION: 0x0004fca0  (NONMATCHING h5h 130 -> 122: the poly's vertex index is a byte offset into both tables. No gain: every
+// position of t / f / pulse among the reads (122-185), pulse from an inline or in a block, glow in a block of its own (215),
+// colour declared then assigned (148). Older: w49af 189 -> 130: the two GetPlayerCar(0) reads (right, left) come BEFORE the
 // fraction f and pulse in the source (the game's first player-count test precedes cvttss2si; f, pulse sit between the
 // two tests); left: pulse is spilled at [esp+0x7c] next to fade[] in the game (ours XMM3 + [esp+0x58]; its 1.0 constant is
 // loaded after f*f, ours before), lit/dim/glow slots (the game's lit 0x20, dim 0x30, and the Lerp result / glow
@@ -88,9 +90,9 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
         CVec2 *q = uv[k];
         int j = n;
         do {
-            int v = poly[j];
-            *p++ = verts[v];
-            *q++ = s_boostUV[v];
+            unsigned at = poly[j] * sizeof(CVec2);      // byte offset into both tables (0x50039 `shl ecx,3`)
+            *p++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(verts) + at);
+            *q++ = *reinterpret_cast<const CVec2 *>(reinterpret_cast<const char *>(s_boostUV) + at);
         } while (--j);
         float a = fade[k] * pulse;
         a = a * 2.0f - a * a;
