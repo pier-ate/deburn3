@@ -22,12 +22,11 @@ void EndEffectPass();
 void PushEffectTarget();
 void (*g_drawHook)(int);
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };
-struct SDomeRing { SDomeVert v[8]; };
-SDomeRing g_domeRings[33];
+SDomeVert g_domeVerts[33 * 8];
 float g_domeLoA, g_domeLoB, g_domeHiA, g_domeHiB, g_domeStepT = 0.1f, g_domeStepA = 0.2f;
 int g_effectDrawArg2;
 void BuildEffectDome(int pass);
-void *volatile g_domeEscape[] = { g_domeRings, &g_domeLoA, &g_domeLoB, &g_domeHiA, &g_domeHiB, &g_domeStepT, &g_domeStepA, &g_effectDrawArg2 };
+void *volatile g_domeEscape[] = { g_domeVerts,&g_domeLoA, &g_domeLoB, &g_domeHiA, &g_domeHiB, &g_domeStepT, &g_domeStepA, &g_effectDrawArg2 };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int pass)
 {

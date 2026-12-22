@@ -63,18 +63,19 @@ void RelocateBlurFile(SBlurFile *file);                     // 0x31010 (file in 
 void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
 void ResetBlurDeviceState();                                // 0x31800 (placeholder name)
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
-void __stdcall DrawBlurParts(const CMatrix *view, SBlurSet *set, CGraphicsManager *gm, int unused1,
+// (h11b) The order of the parameters, manager and cull mode first, follows from 0x303D0's argument set-up.
+void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
                              float unused2, unsigned short mask, unsigned short arg);   // 0x31E10 (view EAX, set ESI)
 
 // 0x31E70 (view EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
-void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
+void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int count, SBlurSet *set,
                                     float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices);
 
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): blur geometry set-up. The
 // two structs are opaque here (vertex buffers at geo+0x48 and +0x54, matrix source at src+0x5C).
 struct SBlurGeometry;
 struct SBlurGeometrySrc;
-void __stdcall SetBlurGeometry(SBlurGeometry *geo, const SBlurGeometrySrc *src, float constant, float scale);
+void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
 #include "track/texdict.h"
 

@@ -4777,7 +4777,7 @@ address,name,kind,convention,confidence,source,notes
 0x0039CEB8,kRockIdG,data,,medium,p326_audi,CgsID[17] table all zero (Func_14DDF0 id 76716724D9535000)
 0x0039CF40,kRockIdC,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 5970064FC9FA8000)
 0x0039CFC8,kRockIdD,data,,medium,p326_audi,CgsID[17] table (Func_14DDF0 id 5B568999817A5C00)
-0x00032020,BuildEffectDome,func,cdecl,likely,p327_rend,builds 33x8 vertex dome into g_domeRings and uploads vertices+1344 indices (pass 0/1)
+0x00032020,BuildEffectDome,func,cdecl,likely,p327_rend,builds 33x8 vertex dome into g_domeVerts and uploads vertices+1344 indices (pass 0/1)
 0x00048C00,BoostFlameEdge,func,custom,guess,p327_rend,stack spr/level/small + x in XMM2
 0x0004A740,BoostFlameDrawA,func,cdecl,guess,p327_rend,(params table spr particles count level small)
 0x000488A0,BoostFlameFrame,func,custom,guess,p327_rend,frame=ECX spr=ESI x=XMM2 glow on stack
@@ -4788,7 +4788,7 @@ address,name,kind,convention,confidence,source,notes
 0x003FCB10,g_boostFlameParamsA,data,,guess,p327_rend,float table passed to 0x4A740
 0x003FCB60,g_boostFlameParamsB,data,,guess,p327_rend,float table passed to 0x4A740
 0x00460938,g_boostFlameTex,data,,guess,p327_rend,C2DTexture* bound by DrawBoostFlames
-0x004D7060,g_domeRings,data,,likely,p327_rend,33 rings x 8 vertices x 0x20 bytes
+0x004D7060,g_domeVerts,data,,likely,p327_rend,33 rings x 8 vertices x 0x20 bytes
 0x00752F70,g_2dTextSlant,data,,likely,p328_cg1,float read by FeTextRectsA (glyph slant = invWidth*size.x*this/(size.y*2)); 0.0 in the XBE image
 0x0017F360,CB3EffectsManager::Func_17F360,func,thiscall_esi,medium,p330_phys,per-frame: UpdateSparks(g_fxFireSys) + wobble stamp on 24 slots + additive RNG step
 0x0012A8B0,CPartFx::Func_12A8B0,func,thiscall_esi_stack5,medium,p330_phys,hinge swing between two parts: ret 0x14

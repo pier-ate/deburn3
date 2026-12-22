@@ -124,14 +124,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     BlurSlotSet(0, 0xb, 4);
     BlurSlotSet(a, 1, 3);
     BlurSlotSet(b, 2, 3);
-    SetBlurGeometry(g_geo, g_geoSrc, g_blurArg0, g_blurArg1);
+    SetBlurGeometry(g_geoSrc, g_geo, g_blurArg0, g_blurArg1);
     ResetBlurDeviceState();                 // 0x1A52AA etc.
     QuadAligned(b);
     g_sinkP = (const void *)(int)InitGlassOverlay(&g_graphicsManager);
     g_sinkP = (const void *)(int)InitBlurView((SBlurView *)s);
     WaterAligned(a);
     WaterAligned2(b);
-    DrawBlurParts(&g_view[0], s, &g_graphicsManager, a, 1.0f, 0x3ff, g_passArg);
+    DrawBlurParts(&g_graphicsManager, a, &g_view[0], s, 1.0f, 0x3ff, g_passArg);
     DirsAligned(a, b);
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
     g_graphicsManager.Func_2EE70();         // 0x16D12: this=ESI
@@ -140,7 +140,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     ModelBlur();
     CreateEffectTargets(&g_graphicsManager);   // 0x2EFBC
     InitBlurEffects(&g_graphicsManager);       // 0x3CB60: gm pushed
-    DrawBlurPartsSkinned(&g_view[0], 8, &g_graphicsManager, b, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
+    DrawBlurPartsSkinned(&g_graphicsManager, b, &g_view[0], 8, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
 }
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"

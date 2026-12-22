@@ -242,16 +242,15 @@ static __forceinline void FixupInline(CPackedTable *t)
 // Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
 // The game calls Fixup out of line for the first image and expands it for the other two (the compiler's per-site
 // choice); w35's per-site flag that reproduced it (497) is not kept as implausible source: Fixup expanded at every
-// site scores 759, called at every site 863.
+// site scores 696 (h11b; 759 with a named copy of dst), called at every site 863 (w35, with that copy).
 static __forceinline void CopyResourceImage(const SResourceImage &img, char *&dst)
 {
     CPackedTable *src = img.table;
-    CPackedTable *copy = (CPackedTable *)dst;
-    memcpy(copy, src, img.size);
+    memcpy(dst, src, img.size);
     FixupInline(src);
-    FixupInline(copy);
+    FixupInline((CPackedTable *)dst);
     for (int i = 0; i < src->m_count; i++)
-        D3DResource_Register((D3DResource *)src->m_entries[i].m_data, copy->m_entries[i].m_data);
+        D3DResource_Register((D3DResource *)src->m_entries[i].m_data, ((CPackedTable *)dst)->m_entries[i].m_data);
     dst += img.size;
 }
 
@@ -259,7 +258,12 @@ static __forceinline void CopyResourceImage(const SResourceImage &img, char *&ds
 #define GM_VS(decl, fn, off) D3DDevice_CreateVertexShader(decl, fn, GM_FIELD(off), 0)
 #define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
 
-// FUNCTION: 0x0003c8a0 (NONMATCHING w35: harness 1203 -> 759 (497 with a per-site call-or-expand flag for Fixup, not kept; see CopyResourceImage). Left: `this` is on the stack in
+// FUNCTION: 0x0003c8a0 (NONMATCHING h11b 759 -> 696: `dst` used directly, no named copy; `target` before the raster store. With
+//   the first image in a helper of its own that CALLS Fixup (separate copy of CopyResourceImage, not kept) 420, and then every
+//   row left comes from `this`: ours homes it in EBP, and a parameter homed in EBP stays on the stack; the game has it in EBX.
+//   The constant 1 of the 27 inlined CreatePixelShader (2 stores each) and the image source outrank it for EBX: one store less
+//   per create in a scratch copy puts `this` in EAX / EBX. No effect: shader block, image block as inline members, typed fields,
+//   a gm local, one GM_PS helper, -inlT 48..90. An `inline` Fixup is expanded at all six sites from -inlT 63 up, never mixed. w35: harness 1203 -> 759 (497 with a per-site call-or-expand flag for Fixup, not kept; see CopyResourceImage). Left: `this` is on the stack in
 //   ours (`push ebx; push ebp; mov ebp,[esp+0xc]; ... ret 4`), EAX in the game (`push ecx; push ebx..; mov ebx,eax`), which
 //   renames every register and makes the last call a call instead of the game's `jmp Reset2DRenderState`. Same in the
 //   whole-program link (relink of ltcgfull_g22: 480). The `this` home flips with the BODY: the shader block alone (50 creates)
@@ -349,8 +353,8 @@ void CGraphicsManager::Construct()
     *GM_FIELD(0x4F4) = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);
     RwRaster *zRaster = RwRasterCreate(640, 480, 32, 1);
-    *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
     CRenderTarget *target = (CRenderTarget *)GM_FIELD(0x8F0);
+    *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
     target->CreateFromRasters(raster, zRaster);
     target->m_90 = 1.0f;
 

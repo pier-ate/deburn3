@@ -1,7 +1,6 @@
 // Radial-blur parameter TU (config/tu_split.csv tu 85, 0x458C0-0x45EE0, .CRT$XCU segment 79).
-// Not yet attempted: 0x459C0 (the blur set-up, 0x51B bytes; called from 0x1AE620). It calls nine
-// helpers with LTCG conventions (0x13E50, 0x40AE0, 0x13CA0, 0x13C10, 0x11570, 0x116A0, 0x115C0,
-// 0x36220, 0x328B0) that each need a stand-in with matching register usage first.
+// 0x459C0 (the blur set-up, called from 0x1AE620) calls nine helpers with LTCG conventions (0x13E50, 0x40AE0,
+// 0x13CA0, 0x13C10, 0x11570, 0x116A0, 0x115C0, 0x36220, 0x328B0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/radialblur.h"
 #include "core/matrix.h"
@@ -39,7 +38,7 @@ CVec4 CosV(const CVec4 &a)
 struct SBlurParams
 {
     CVec4 pos;                          // +0x00 view position + 10 * forward
-    float f10, f14;                     // +0x10 blur centre (0.5 +- offset)
+    CVec2 centre;                       // +0x10 blur centre (0.5 +- offset)
     float f18, f1c;                     // +0x18 blur scale
     float f20;                          // +0x20 blur strength
     float f24;                          // +0x24 time stamp (g_audioTime)
@@ -62,7 +61,23 @@ typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1]
 extern CVec4 g_blurDir;                 // 0x0054F230
 extern CVec4 g_blurOne;                 // 0x003FC750
 
-// FUNCTION: 0x000459c0 (NONMATCHING w60c 349 -> 334: the game's `movss [esp+0xc],xmm0; lea edx,[esp+0xc]; movss xmm0,[edx]; shufps` is `float ten = 10.0f; _mm_load1_ps(&ten)` (a stack float read through a pointer, as the `tt` of the chase branch), declared before the ToMatrix call; tried, no gain: a __forceinline LoadViewMatrix() helper returning the matrix (349; with a local copy 374; `CMatrix view; view = LoadViewMatrix()` 347), `CMatrix cam = f(); CMatrix view = cam;` with pos read from cam or view (356), `CMatrix view; view = f()` with the load1 ten (356), swapped operands of the two blur-centre sums (no change: VC canonicalises the sum order); left: the single ToMatrix slot (ours NRVO frame 0x88, the game 0xC8 with the rows pulled into XMM and stored back before NormaliseLook), and in the early branch the game stores f10 then reloads it for the radius where ours keeps both sums in registers; older: w49i 349 unchanged: the game's ToMatrix result slot is ONE slot (frame 0xC8, matrix at 0x50, row 1 spilled at 0xA0): rows loaded from [eax] right after the call in the order 1,2,3,0 (xmm0 spilled, xmm3, xmm4, xmm6), rows 2/3 used from registers for `pos`, all four stored back to the same slot just before NormaliseLook; tried: `CMatrix view; view = f();` 360 (a second slot, frame 0xD8, loads and stores interleaved L0 S0 L1 S1..), `const CMatrix &cam = f(); .. CMatrix view = cam;` before NormaliseLook 388 (reads through the slot, frame 0xE8); the same unsolved class as 0x156D50's esc664 (no form gives the hoisted loads with late stores); the game's two `xor al,al` returns share one epilogue only in ours; older: w23c 419 -> 349: `a`/`b` (racer +0x11B8/BC - 1) are read only inside `if (!strong)` after the f11EE test, as the game (was hoisted above the flag test: 385), `!(0.00784f > amount)` gives the game's `comiss xmm2(K), xmm0; ja` (376), `CVec2 d = CVec2(p->f10, p->f14) - CVec2(ox, oy)` for the blur-radius vector (the game builds dx/dy in two stack floats and copies them through EAX/ECX: 355), `grip = (1-a2^2)(1-b2^2)*0.65f` in its own local then `grip * amount` (the game multiplies by 0.65 before amount; one expression is reassociated to x*amount*0.65: 349); left: the ToMatrix result (view) is NRVO'd into one slot in ours, the game loads its four rows from the return pointer into xmm6/xmm0/xmm3/xmm4, uses row2/row3 from registers and stores all four back into the same slot just before NormaliseLook (frame 0xc8 vs 0x98), the game stores p->f10 after dx is computed (ours right after the add), zero for the `> 0` tests is a memory operand in the game and a kept xmm3 in ours; older: convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy, CosV result read via .v copy (444 -> 439, kept), inline _mm_mul_ps instead of *= (476, worse), set1 constant for ten (438), oldTime before oldPos (449, worse), set1 for divide scale (437, kept), set1 for blur-direction scale (446, worse); suspect: ToMatrix result kept in registers in the game, so the matrix local/frame differs; best score 437; esc460 437 -> 419: BEHAVIOUR FIX, the game calls DivideInPlace(q, dt) at 0x45CD4 and keeps using the divided q (the draft divided a copy w), found from the conv verdict pairing 0x458C0 against our Length; the game's matrix slot is reused: rows are loaded from the ToMatrix return slot into xmm6/xmm0(spilled)/xmm3/xmm4 and stored back into the SAME slot before NormaliseLook; tried: `CMatrix look = view; NormaliseLook(&look)` (461), plus `CMatrix view; view = ..` (462))
+static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y * v.y); }
+static __forceinline void AddBoth(CVec2 &v, float h) { v.x += h; v.y += h; }
+static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
+static __forceinline float BoostBlend(float x, float y)
+{
+    float a = x - 1.0f;
+    float b = y - 1.0f;
+    return (1.0f - a * a) * (1.0f - b * b) * 0.65f;
+}
+// The four rows of a matrix held in registers (taken straight from a call's result).
+struct SMatrixRows
+{
+    __m128 r0, r1, r2, r3;
+    __forceinline SMatrixRows(const CMatrix &m) { r0 = m.row[0].v; r1 = m.row[1].v; r2 = m.row[2].v; r3 = m.row[3].v; }
+};
+
+// FUNCTION: 0x000459c0 (NONMATCHING h11b 334 -> 196: the four rows are taken from the ToMatrix result by an inline constructor and stored into a matrix again only for NormaliseLook (the game's `[eax]` loads, frame 0xC8); `if (!racer.car) return false;`; one vector k for the cosine and its scale; the centre is a CVec2 (Set, += through a helper, `centre - CVec2(ox, oy)`); `half` named once and used twice stops VC factoring 0.5 out. Left: the 0.0f register (the game keeps it for `f20 = 0` and `last > 0` only and compares the blend against memory; a second symbol for the same constant gives the game's row load order and frame, a duplicate-constant form that is not allowed), f24 stored before f20 in the game, 1.0f loaded late in the early branch, slot order. ~900 climber builds. w60c 349 -> 334: the game's `movss [esp+0xc],xmm0; lea edx,[esp+0xc]; movss xmm0,[edx]; shufps` is `float ten = 10.0f; _mm_load1_ps(&ten)` (a stack float read through a pointer, as the `tt` of the chase branch), declared before the ToMatrix call; tried, no gain: a __forceinline LoadViewMatrix() helper returning the matrix (349; with a local copy 374; `CMatrix view; view = LoadViewMatrix()` 347), `CMatrix cam = f(); CMatrix view = cam;` with pos read from cam or view (356), `CMatrix view; view = f()` with the load1 ten (356), swapped operands of the two blur-centre sums (no change: VC canonicalises the sum order); left: the single ToMatrix slot (ours NRVO frame 0x88, the game 0xC8 with the rows pulled into XMM and stored back before NormaliseLook), and in the early branch the game stores f10 then reloads it for the radius where ours keeps both sums in registers; older: w49i 349 unchanged: the game's ToMatrix result slot is ONE slot (frame 0xC8, matrix at 0x50, row 1 spilled at 0xA0): rows loaded from [eax] right after the call in the order 1,2,3,0 (xmm0 spilled, xmm3, xmm4, xmm6), rows 2/3 used from registers for `pos`, all four stored back to the same slot just before NormaliseLook; tried: `CMatrix view; view = f();` 360 (a second slot, frame 0xD8, loads and stores interleaved L0 S0 L1 S1..), `const CMatrix &cam = f(); .. CMatrix view = cam;` before NormaliseLook 388 (reads through the slot, frame 0xE8); the same unsolved class as 0x156D50's esc664 (no form gives the hoisted loads with late stores); the game's two `xor al,al` returns share one epilogue only in ours; older: w23c 419 -> 349: `a`/`b` (racer +0x11B8/BC - 1) are read only inside `if (!strong)` after the f11EE test, as the game (was hoisted above the flag test: 385), `!(0.00784f > amount)` gives the game's `comiss xmm2(K), xmm0; ja` (376), `CVec2 d = CVec2(p->f10, p->f14) - CVec2(ox, oy)` for the blur-radius vector (the game builds dx/dy in two stack floats and copies them through EAX/ECX: 355), `grip = (1-a2^2)(1-b2^2)*0.65f` in its own local then `grip * amount` (the game multiplies by 0.65 before amount; one expression is reassociated to x*amount*0.65: 349); left: the ToMatrix result (view) is NRVO'd into one slot in ours, the game loads its four rows from the return pointer into xmm6/xmm0/xmm3/xmm4, uses row2/row3 from registers and stores all four back into the same slot just before NormaliseLook (frame 0xc8 vs 0x98), the game stores p->f10 after dx is computed (ours right after the add), zero for the `> 0` tests is a memory operand in the game and a kept xmm3 in ours; older: convention EAX=player/EDI=p matches; the ToMatrix result is kept in registers in the game (rows to xmm6/xmm3/xmm4, row1 spilled) and the matrix local is rebuilt only for NormaliseLook, ours copies all rows into a local, frame 0xa8 vs 0xc8; racer fields reached as [ebx+0x73c610] in the game; tried: pragma inline_depth(0) (calls CMatrix::operator= out of line), HARNESS-LINK inlT56, m = f() vs CMatrix m = f(), racer view macro vs pointer local, old pos as .v copy, CosV result read via .v copy (444 -> 439, kept), inline _mm_mul_ps instead of *= (476, worse), set1 constant for ten (438), oldTime before oldPos (449, worse), set1 for divide scale (437, kept), set1 for blur-direction scale (446, worse); suspect: ToMatrix result kept in registers in the game, so the matrix local/frame differs; best score 437; esc460 437 -> 419: BEHAVIOUR FIX, the game calls DivideInPlace(q, dt) at 0x45CD4 and keeps using the divided q (the draft divided a copy w), found from the conv verdict pairing 0x458C0 against our Length; the game's matrix slot is reused: rows are loaded from the ToMatrix return slot into xmm6/xmm0(spilled)/xmm3/xmm4 and stored back into the SAME slot before NormaliseLook; tried: `CMatrix look = view; NormaliseLook(&look)` (461), plus `CMatrix view; view = ..` (462))
 bool BlurSetup(int player, SBlurParams *p)
 {
 #define racer (((CBlurRacerView *)g_raceState.racerPool)[player])
@@ -70,12 +85,12 @@ bool BlurSetup(int player, SBlurParams *p)
     oldPos.v = p->pos.v;
     float oldTime = p->f24;
     float now = g_audioTime;
-    float ten = 10.0f;
-    CMatrix view = ((CQuatPos *)((char *)*(void **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
-    p->pos.v = _mm_add_ps(view.row[3].v, _mm_mul_ps(view.row[2].v, _mm_load1_ps(&ten)));
-    p->f24 = now;
+    SMatrixRows view(((CQuatPos *)((char *)*(void **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix());
+    p->pos.v = _mm_add_ps(view.r3, ScaleRow(view.r2, 10.0f));
     p->f20 = 0.0f;
-    if (racer.car)
+    p->f24 = now;
+    if (!racer.car)
+        return false;
     {
         float last = racer.car->lastBoostTime;
         if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
@@ -86,38 +101,35 @@ bool BlurSetup(int player, SBlurParams *p)
                 CVec4 k;
                 float tt = t;
                 k.v = _mm_mul_ps(g_blurDir.v, _mm_load1_ps(&tt));
-                CVec4 c;
-                c.v = CosV(k).v;
-                c *= g_blurOne;
-                p->f10 = c.y + c.x;
-                p->f14 = c.w + c.z;
-                float len = Sqrt(p->f10 * p->f10 + p->f14 * p->f14);
-                p->f10 += 0.5f;
-                p->f14 += 0.5f;
+                k.v = CosV(k).v;
+                k *= g_blurOne;
+                p->centre.Set(k.x + k.y, k.z + k.w);
+                float len = Sqrt(p->centre.x * p->centre.x + p->centre.y * p->centre.y);
+                AddBoth(p->centre, 0.5f);
                 len += 0.5f;
                 float u = t * 3.3333333f;
                 float s = 1.0f - u * u;
                 p->f20 = s;
-                float v = 1.0f - ((s * 0.9f + 0.1f) / len) * 0.012f;
-                p->f18 = v;
-                p->f1c = v;
+                p->f1c = p->f18 = 1.0f - ((p->f20 * 0.9f + 0.1f) / len) * 0.012f;
                 return true;
             }
         }
         bool strong = (g_playerFlows[player].m_flags & 0x400) != 0;
         if (!strong)
         {
-            if (!racer.f11EE)
-                return false;
-            float a = racer.f11B8 - 1.0f;
-            float b = racer.f11BC - 1.0f;
-            if (!((1.0f - a * a) * (1.0f - b * b) * 0.65f > 0.0f))
+            if (!racer.f11EE || !(BoostBlend(racer.f11B8, racer.f11BC) > 0.0f))
                 return false;
         }
         float dt = now - oldTime;
-        NormaliseLook(&view);
-        CVec4 q = TransformPoint(view, oldPos);
-        if (0.0f < dt)
+        CMatrix look;
+        look.row[0].v = view.r0;
+        look.row[1].v = view.r1;
+        look.row[2].v = view.r2;
+        look.row[3].v = view.r3;
+        NormaliseLook(&look);
+        CVec4 q;
+        q.v = TransformPoint(look, oldPos).v;
+        if (!(0.0f >= dt))
         {
             q.z -= 10.0f;
             DivideInPlace(q, dt);           // 0x45CD4: q itself is divided (the returned copy is dropped)
@@ -132,11 +144,12 @@ bool BlurSetup(int player, SBlurParams *p)
                 q *= 0.998f / mn;
                 float ox = q.x > 0.0f ? 0.0f : 1.0f;
                 float oy = q.y > 0.0f ? 0.0f : 1.0f;
-                p->f14 = q.y + 0.5f;
-                p->f10 = q.x + 0.5f;
-                CVec2 d = CVec2(p->f10, p->f14) - CVec2(ox, oy);
-                float len = Sqrt(d.y * d.y + d.x * d.x);
-                float v = 1.0f - ((amount * 0.5f + 0.5f) / len) * 0.012f;
+                p->centre.x = q.x + 0.5f;
+                p->centre.y = q.y + 0.5f;
+                CVec2 d = p->centre - CVec2(ox, oy);
+                float len = Radius(d);
+                float half = 0.5f;
+                float v = 1.0f - (amount * half + half) / len * 0.012f;
                 p->f18 = v;
                 p->f1c = v;
                 p->f20 = amount;

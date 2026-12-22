@@ -203,7 +203,7 @@ static __forceinline void StreakQuadVertex(CStreakVertex *vtx, const CVec4 &off,
     *(CStreakUV *)&vtx->u = *(CStreakUV *)&t;
 }
 
-// FUNCTION: 0x00034130 (NONMATCHING w48f (no change, 1061; not edited): conv `this` EDI vs EBX is a weight tie-break (regwebs.py: game this
+// FUNCTION: 0x00034130 (NONMATCHING h11b 1061 -> 1020: `sn * 1.4142135f` is a named local in cases 3 and 4 (the game loads +1.41421 only and subtracts from 0; the one-expression form folded to -1.41421, the constset row), case 5's t is computed in t itself. Tried with it (~420 climber builds, annealed): look per case (the game has three slots, 0x90 / 0x70 / 0x80), a function-wide angle, corner orders, scopes of t and r, k as double: no better. w48f (no change, 1061; not edited): conv `this` EDI vs EBX is a weight tie-break (regwebs.py: game this
 // w=10807 below seg/ESI 17872, ours this 391 above seg 344); the `L`-depth counts regwebs prints for the game (LLL, LLLL) come from the
 // backward `jmp T` of cases 5/2/3 (layout), not real loops; w46b (no change, 1061): the game's spin angle `a` (cases 1, 5, 3, 4: fstp/fld [esp+0xc], the loop's `a += 1.57`) is ONE function-wide variable at the lowest slot ([esp+0xc], 14 references); declaring `float a;` once beside `t` and assigning it in the four cases gives that slot (ours [esp+0xc] n=12) but scores 1132 (stack-slot rows 208 -> 314): the game's q CVec4 (cases 2/3: 8 `lea` + 2 stores + 1 load = 11 references, slot [esp+0x20]) outranks the float `t` (10), ours has q at 9 (7 lea + 2 st) and `t` above it, so t / q swap and the whole low frame shifts; the lead is two more references on q (none found that is not a dead store); conv: game `this` = EDI, ours EBX (allocation-order tie, w40a); tools: slotrefs.py tables of the game (xbedis dumps 4 KB per call: dump 0x35130 for the rest) vs `harness.py --dump`; older: w40a 1173 -> 1061(skeleton diff 423 -> 218): (1) cases 2/3 `q.y = pos.y / H * cam->viewWindowY` was reassociated to `viewWindowY / H * pos.y` (w39b): float locals qy = pos.y / H, qx = pos.x / W, then the multiplies (through the member q.y it was worse, 1176); (2) case 5 `sn * sn * cs * 2.0f` came out (cs*sn)*sn: `s2 = sn * sn; s2c = s2 * cs; u1.y = s2c * 2.0f`; (3) ONE function-wide `float t` is the third LerpCall argument of all five LerpCall sites (the two size arms, cases 5/2/3 and the burst loop): the game's six `movss [esp+0x30],xmm; mov ecx,[esp+0x30]; push` share one slot, ours made a high slot per site (1173 -> 1061, slot now 0x2c vs the game's 0x30); tried after it: case 5 `double t2 = cs*inner*sn; t = (float)(t2+t2+outer)` = the game's x87 chain (skeleton 218 -> 211) scores 1062 (kept the float form); left: the arm tails of 5/2/3 are still cross-jumped (game: T = the colour.w block sits after case 1's scale and cases 5/2/3 each have `lea ecx,[esp+0xe4]; call 0x328b0; jmp T`; ours merges the `lea ecx; call` into case 3's copy and T follows it), case 4's loop state lives in memory in the game ([esp+0x2c4] vertex, [0x2cc] count, [0x23c] rp) and in registers in ours; earlier w32d 1173 unchanged (skeleton diff 423 of 1989; case order 0,1,5,2,3,4 and the call sequence are the game's): case 5's k as the double expression `(float)(cs * inner * sn * 2.0 + outer)` (the game's x87 chain fld/fmul/fmul/fadd st,st/fadd/fstp) 1173 -> 1210 (skeleton 423 -> 414), reverted; the structural gap left is the arm tails: the game gives each of cases 5, 2, 3 its own `push eax; lea; lea; call operator*=; jmp 0x34A50`, ours cross-jumps the three into one shared tail (jmp to a block holding `lea ecx,[esp+0xe4]; call`), and the game's four ftol-free arms keep cs/sn in stack slots (fsin/fcos -> fstp [esp+0x2d0]/[0x2d8]); w13b 1645 -> 1173, frame now the game's 0x598, 996 insns vs 993: the three constant vectors are built in a block temp then assigned (`sq2 = t`: 4 movaps, not dword copies); near/far clip are CViewCamera fields (+0x84/+0x88: behaviour fix, they were read from the RwCamera) and the far clip re-reads g_currentView; gx/gy and the inv window pair are CVec2 copies; `i < (unsigned)count` head/tail; nearRange/farRange before W/H; each Lerp arm has its own LerpCall (the game cross-jumps the shared size tail: k0/k1 locals loaded per arm); the fade is one asm min(min(a,b),c) (StreakMin3) tested `!(fade > 0.005f)`; world assigned after the two off[].x stores; StreakPackColour inline with FloatToInt in alpha,r,g,b order (cvttss2si, 1372 -> 1258); the quad's u,v go through a CVec2 temp and a dword copy (1258 -> 1173); tried and reverted: case 5's k as `(float)(cs * inner * sn * 2.0 + outer)` reproduces the game's x87 sequence (fld cs; fmul inner; fmul sn; fadd st,st; fadd outer; fstp) but scored 1205 (slots) vs 1173; left: stack slot layout (253 `!s` rows: e.g. gx 0x2e8 vs 0x290, view 0x39c vs 0x3ac, t/k float-arg temp at [esp+0x30] vs a high slot), case 2/3 q.y load order (ours loads cam+0x6c first), 6-pointer vertex induction vs ours 5; esc470: conv verdict now agrees: the ??_H vector constructor iterator call took count/ptr in EAX/ECX (ret 8) until harness/render/render_007.vctor.nogl.cpp gave it a native caller (stdcall, 4 pushes, ret 0x10, as the game): 1636 -> 1645 (two more pushes, kept as the right form); tried esc470 and reverted: q/v/look as per-case locals (1712, no unmerge), case 5's k written in the LerpCall argument (1655; the game computes `cs * inner * sn`, `fadd st0,st0`, `+ outer` on x87, ours stays SSE either way); left: case 2's q.y loads (game pos.y / H * cam->viewWindowY from locals, ours starts from [cam+0x6c]), seg in ESI vs our EBX. esc452: proj/world matrices declared then assigned (game 4 movaps each, ours had rep movsd) 1754 -> 1636. Convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
 void CStreak::DrawList(CStreakList *list)
@@ -390,10 +390,10 @@ void CStreak::DrawList(CStreakList *list)
                 r[3] = -r[1];
                 sz *= sq2;
                 off[0].v = (r[0] * sz).v;
-                float t2 = cs * seg->inner * sn;
+                t = cs * seg->inner * sn;
+                t = t + t + seg->outer;
                 off[1].v = (r[1] * sz).v;
                 off[2].v = (r[2] * sz).v;
-                t = t2 + t2 + seg->outer;
                 off[3].v = (r[3] * sz).v;
                 colour *= LerpCall(s->one, s->zero, t);
                 colour.w = seg->v * colour.w;
@@ -425,11 +425,12 @@ void CStreak::DrawList(CStreakList *list)
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
-                u0.x = 0.0f - sn * 1.4142135f;
+                float s14 = sn * 1.4142135f;    // named: `0.0f - sn * K` folds the sign into K
+                u0.x = 0.0f - s14;
                 u0.y = cs * 1.4142135f;
                 u0.z = 0.0f;
                 u1.x = cs * 1.4142135f;
-                u1.y = sn * 1.4142135f;
+                u1.y = s14;
                 u1.z = 0.0f;
                 off[0].v = (sz * u0).v;
                 off[1].v = (sz * u1).v;
@@ -480,11 +481,12 @@ void CStreak::DrawList(CStreakList *list)
                 r[3].v = u3.v;
                 r[2].v = u2.v;
                 CVec4 d0, d1;
-                d0.x = 0.0f - sn * 1.4142135f;
+                float s14 = sn * 1.4142135f;
+                d0.x = 0.0f - s14;
                 d0.y = cs * 1.4142135f;
                 d0.z = 0.0f;
                 d1.x = cs * 1.4142135f;
-                d1.y = sn * 1.4142135f;
+                d1.y = s14;
                 d1.z = 0.0f;
                 off[0].v = (sz * d0).v;
                 off[1].v = (sz * d1).v;
