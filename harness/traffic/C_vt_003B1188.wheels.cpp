@@ -1,6 +1,6 @@
 // Stand-ins for the callees of Func_125E20 (0x125E20): CMatrix::Rotation 0x11900, CMatrix::operator* 0x116E0 and
-// TransformPoint 0x13CA0 as the real out-of-line bodies, TorqueAt 0x106590 as the real body, VelocityAt 0x1066A0
-// as a stand-in with the original's convention (this=ECX, slot=EAX, p on the stack), and the two globals it reads.
+// TransformPoint 0x13CA0 as the real out-of-line bodies, TorqueAt 0x106590 and VelocityAt 0x1066A0
+// as the real bodies, and the globals Func_125E20 reads.
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/playercar.h"
@@ -25,11 +25,14 @@ float g_crashPartSpinKeep = 0.98f;      // 0x003EBF78
 float g_crashPartSwing = 0.05f;         // 0x003EBF7C
 float g_crashPartKnockOff = 300.0f;     // 0x003EBF80
 
-static CVec4 g_velAtSrc;
+// 0x1066A0: this=ECX, return slot=EAX, p on the stack, ret 4; the real body (src/vehicle/C_vt_003B1108.cpp).
+// h3d: a stand-in with CONV_STACK(p) made the caller's point escape (as in traffic_001.tow.cpp, 0x120F30).
 extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
-    CONV_STACK(p);
+    CVec4 pos = m_matrix->row[3];
     CVec4 out;
-    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_velAtSrc.v), *(const __m128 *)((const char *)this + 0xB0));
+    CVec4 tmp0;
+    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
     return out;
 }

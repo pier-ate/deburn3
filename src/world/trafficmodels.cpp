@@ -83,6 +83,7 @@ static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CV
 }
 #pragma inline_depth()
 
+// h3d (3 holds, 8 forms): the square / cube stepped through a `float &` 3 or 17.
 // FUNCTION: 0x0019ffa0 (NONMATCHING h2d 239 -> 3: the four blended points are one array in an inner block (slots), `idx = i + k - 1; idx = Clamp(idx, ..)` on one variable (the game's dead store of idx, i spilled), `count - 1` written at each use instead of a `last` local, maths.h Clamp / vec4.h Lerp instead of the TU-local copies, t squared in place. Left, 3 rows: ours squares the copy (y in XMM1, stored after z), the game squares t itself (y in XMM0, stored before z). Tried about 150 orders of the {t^3, t^2, t} block: storing z after the product gives t in XMM1 and the lat.x store below its load (14-17))
 // Frame of the route at parameter t, shifted sideways by m_34: samples the lane-edge vertices of the four
 // path points around t, blends them across the lane, fits the cubic spline and builds the frame from it.
@@ -478,6 +479,8 @@ struct CTrafficWorldView;
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 extern bool g_752D80;                   // 0x00752D80
 
+// h3d (44 holds, 10 forms): case-5 spellings, `m_section && edgebits`, `(int)stage`, a negated case 7: 44; `m_stage++`
+// in case 1 46; `unsigned char &stage` 103.
 // FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI), stage declared before section (78), no section local (60), int section / stage after rec / unsigned section (all 58 tie), CLoadData local (build error); suspect: StepLaneSpan convention (its src body puts span in ECX, game EAX; StepLaneSpan itself 670) + regalloc tie of the section/stage bytes; best score 58)
 // f39c (44 today, conventions of all four callees agree; 8 more forms, none better): the compare operands swapped
 // 48, stage read before rec 66, `int stage` 100; a `sections` local, `switch (world->m_stage)`, `sections + n`,
@@ -1341,7 +1344,10 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
 // while pt is still live in EAX. Also 25-55: pos-first add 29, origin / racer->pos pointer locals 29, the vector
 // locals declared first 29, the size expression in the argument list 32, pos computed before up 55.
 extern char g_corona[];  // 0x005A9A00
-// FUNCTION: 0x001a55d0 (NONMATCHING 25; f39c (11 more forms, none kept): the one root is that ours loads `origin` ([ebp+8]) into EDX right after the model load, before t is stored, where the game loads it into ECX after pt is formed and racer right after the load1 of t; every other register follows. Insensitive to: pointer locals for origin / racer, pt->pos first (29), operator* for up (29), a size local (29), named pointers to pt->pos / racer->pos (29), the whole body or its pos / diff part in a local forceinline helper with the arguments in either order (24, the same rows with pt->pos first; not kept: a helper only for one row); same instructions;GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; esc217 also tried CVec4::operator*(-1.0f) for up (29 with add(pos,origin), 25 with add(origin,pos)), no pt local (45), pt before t (29); best score 25; f7b: every pos-first form scores the same 29 (copy then `+=` / `-=`, `.v` copies, reference locals for *origin and racer->pos, __m128 locals, one helper for pos and diff): the game creates its scratch values in the order &t (EDX), origin (ECX), racer (EDX) and loads both parameters before the multiply, ours origin first)
+// FUNCTION: 0x001a55d0
+// h3d 25 -> MATCH: (1) the harness FxGlowStreak is the real body: the old stand-in kept its a / b pointers, so diff and
+// up escaped; (2) `model->points[i]` written out at both uses, plain CVec4 operators (45 with the old stand-in).
+// History (all measured against the old stand-in): f39c (11 more forms, none kept): the one root is that ours loads `origin` ([ebp+8]) into EDX right after the model load, before t is stored, where the game loads it into ECX after pt is formed and racer right after the load1 of t; every other register follows. Insensitive to: pointer locals for origin / racer, pt->pos first (29), operator* for up (29), a size local (29), named pointers to pt->pos / racer->pos (29), the whole body or its pos / diff part in a local forceinline helper with the arguments in either order (24, the same rows with pt->pos first; not kept: a helper only for one row); same instructions;GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; esc217 also tried CVec4::operator*(-1.0f) for up (29 with add(pos,origin), 25 with add(origin,pos)), no pt local (45), pt before t (29); best score 25; f7b: every pos-first form scores the same 29 (copy then `+=` / `-=`, `.v` copies, reference locals for *origin and racer->pos, __m128 locals, one helper for pos and diff): the game creates its scratch values in the order &t (EDX), origin (ECX), racer (EDX) and loads both parameters before the multiply, ours origin first)
 // f39f (25 holds, 8 more forms): `model->points[i].up` in the product with pt declared after up 45-46, the pos
 // sum before up 50-55, diff before up 52, __m128 copies or pointers of origin / racer taken where the game loads
 // the two parameters 29-41.
@@ -1350,16 +1356,11 @@ extern char g_corona[];  // 0x005A9A00
 // an `__m128 o = origin->v` local, the add nested in the sub's argument (build/agent_f42a/gen_1a55d0.py).
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
-    float t = (-1.0f);
-    const CGlowPoint *pt = &model->points[i];
-    CVec4 up;
-    up.v = _mm_mul_ps(pt->up.v, _mm_load1_ps(&t));
-    CVec4 pos;
-    pos.v = _mm_add_ps(origin->v, pt->pos.v);
-    CVec4 diff;
-    diff.v = _mm_sub_ps(pos.v, racer->pos.v);
-    t = diff.NormaliseLength() * 0.004f + 1.5f;
-    FxGlowStreak(&diff, &up, (struct SFxGlowOwner *)g_corona, (const RwV3d *)&pos, vel, t);
+    CVec4 up = model->points[i].up * -1.0f;
+    CVec4 pos = Vec4Add(model->points[i].pos, *origin);
+    CVec4 diff = Vec4Sub(pos, racer->pos);
+    float size = diff.NormaliseLength() * 0.004f + 1.5f;
+    FxGlowStreak(&diff, &up, (struct SFxGlowOwner *)g_corona, (const RwV3d *)&pos, vel, size);
 }
 
 // The per-lane tables a car's m_38 points to (p246_world): limits indexed by the car's m_47.
@@ -1379,7 +1380,10 @@ static __forceinline float UnitSignOf(float x)
     return s.f;
 }
 
-// FUNCTION: 0x001a0b70 (NONMATCHING 23; f29a (23 holds, 29 more forms, specs build/agent_f29a/tm1.py..tm4.py, docs/research/batches/f29a.md; the w41 whole-program link also scores 23): reading of the rows: VC hoists the load of the Abs result as early as its register is free; the game's sits in XMM2 right after the fstp because d2 is still live in XMM0, ours waits for XMM0 (after the sign's first store), and the game then loads the sign into XMM0 and multiplies sign * difference without destroying XMM2, as VC does for a register VARIABLE (block 1's `over`) but never for an expression temporary. Same code (23): the difference kept in `result`, `lim2`, `param` or a function-wide `over` shared with block 1 (one statement or `= Abs(d2); -= m2`), `(a2 -= m2)` inside the product, `(Abs(d2) - m2) * UnitSignOf(d2) * 0.15f`, `0.15f * (..)`, a by-value `SignedF(sign, v)` helper, a `LaneSteer(d, m)` helper with an `over` local, the same helper with a constant dead-zone flag shared by both blocks, a pointer-cast sign that writes its parameter in one statement. Other: `(Abs(d2) - m2) * (UnitSignOf(d2) * 0.15f)` 20 but the wrong product (the constant times the sign first: not kept), `result = (..) * 0.15f; result *= sign` 31, `d2 = sign * (..)` 40, a pointer-cast sign with a `u` local 52-56, a named sign local 52, an inline-asm sign helper (mov eax / and / or) 195-220 (EAX is saved around it; the game's sign is plain C). f18b (23 holds, 16 more forms of the last product, specs build/agent_f18b/tm1.py / tm2.py): VC always computes `Abs(d2) - m2` into a fresh register and multiplies by the sign from memory (`subss xmm0,xmm1; mulss xmm0,[sign]`); the game has the difference in a register VARIABLE (XMM2, loaded while d2 is still in XMM0), loads the sign into XMM0 and multiplies sign * difference, exactly the shape of the first block, where `over` is a two-use variable. Same code (23): `a2 -= m2` as its own statement, `0.15f * (sign * a2)`, a `const float &` sign helper, a `SignedOver(d, over)` helper, `m2 = Abs(d2) - m2`. Worse: `ad` + named sign local 52 (the sign gets a second slot, frame +4), sign helpers that write through `*(unsigned *)&x` 52, `sign * 0.15f * (Abs(d2) - m2)` or a helper taking (d, m) 40 (sign body before the fabs), `d2 = UnitSignOf(d2)` 52, an in-place `ToUnitSign(d2)` by reference 38 (d2 homed in memory), `result = sign; result *= a2; result *= 0.15f` 79. What keeps a single-use difference a variable in the game is open. f16b 29 -> 23:the neighbour loop reads `((CLaneLimits *) car->m_38)->behind[car->m_47]` / `->ahead[..]` in each arm with no `t` / `idx` locals: VC hoists the two common loads itself, m_38 into ECX and m_47 into EAX as the game ((1) below is done; a `t` local alone or an `idx` local alone: 29). Left: only (2), the last product. f16b tried for it without change (same code): `float ad = Abs(d2); result = UnitSignOf(d2) * (ad - m2) * 0.15f`, `(ad - m2) * UnitSignOf(d2) * 0.15f`, the product then `result *= 0.15f` as two statements, `ad -= m2`, function-scope `over` and `m` shared with the first block; a named `sign` local 52-58. The first block's product matches because `over` is already in XMM2 for its compare. Older notes: near-miss, structure/branches/callees/x87 helpers right:orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms; esc310: datacheck says the game reads 0.44704/0.12/0.15 from const objects outside the float pool (0x3A5958, 0x3A5A44, 0x384A80), but opaque nogl externs score 55-64 against the literals' 29, so keep the literals; f5b (29, no change): what is left today is (1) the neighbour loop's hoisted loads, game t = m_38 in ECX then idx = m_47 in EAX, ours EAX / ECX (`idx` declared before `t` gives the registers but loads idx first: 48 together with (2)'s one-expression form), (2) the last product: the game loads Abs(d2) into XMM2 right after the fstp, builds the sign, then `subss xmm2,m2; mulss sign,xmm2`; ours loads it after the sign's first store and multiplies by the sign from memory. `UnitSignOf(d2) * a2 * 0.15f` = same code (29), `UnitSignOf(d2) * (Abs(d2) - m2) * 0.15f` evaluates the sign first (48), an `ad` local 29, a named `sign` local 58)
+// h3d 0x1A0B70, 23 -> MATCH: `gap -= m2` through a `float &` local. VC then treats the difference as a register
+// variable (loads it early, multiplies without destroying it), which no by-value local or helper gave. Merged-arm
+// forms (each m2 arm with its own result) 157-207.
+// FUNCTION: 0x001a0b70 (history: 23; f29a (23 holds, 29 more forms, specs build/agent_f29a/tm1.py..tm4.py, docs/research/batches/f29a.md; the w41 whole-program link also scores 23): reading of the rows: VC hoists the load of the Abs result as early as its register is free; the game's sits in XMM2 right after the fstp because d2 is still live in XMM0, ours waits for XMM0 (after the sign's first store), and the game then loads the sign into XMM0 and multiplies sign * difference without destroying XMM2, as VC does for a register VARIABLE (block 1's `over`) but never for an expression temporary. Same code (23): the difference kept in `result`, `lim2`, `param` or a function-wide `over` shared with block 1 (one statement or `= Abs(d2); -= m2`), `(a2 -= m2)` inside the product, `(Abs(d2) - m2) * UnitSignOf(d2) * 0.15f`, `0.15f * (..)`, a by-value `SignedF(sign, v)` helper, a `LaneSteer(d, m)` helper with an `over` local, the same helper with a constant dead-zone flag shared by both blocks, a pointer-cast sign that writes its parameter in one statement. Other: `(Abs(d2) - m2) * (UnitSignOf(d2) * 0.15f)` 20 but the wrong product (the constant times the sign first: not kept), `result = (..) * 0.15f; result *= sign` 31, `d2 = sign * (..)` 40, a pointer-cast sign with a `u` local 52-56, a named sign local 52, an inline-asm sign helper (mov eax / and / or) 195-220 (EAX is saved around it; the game's sign is plain C). f18b (23 holds, 16 more forms of the last product, specs build/agent_f18b/tm1.py / tm2.py): VC always computes `Abs(d2) - m2` into a fresh register and multiplies by the sign from memory (`subss xmm0,xmm1; mulss xmm0,[sign]`); the game has the difference in a register VARIABLE (XMM2, loaded while d2 is still in XMM0), loads the sign into XMM0 and multiplies sign * difference, exactly the shape of the first block, where `over` is a two-use variable. Same code (23): `a2 -= m2` as its own statement, `0.15f * (sign * a2)`, a `const float &` sign helper, a `SignedOver(d, over)` helper, `m2 = Abs(d2) - m2`. Worse: `ad` + named sign local 52 (the sign gets a second slot, frame +4), sign helpers that write through `*(unsigned *)&x` 52, `sign * 0.15f * (Abs(d2) - m2)` or a helper taking (d, m) 40 (sign body before the fabs), `d2 = UnitSignOf(d2)` 52, an in-place `ToUnitSign(d2)` by reference 38 (d2 homed in memory), `result = sign; result *= a2; result *= 0.15f` 79. What keeps a single-use difference a variable in the game is open. f16b 29 -> 23:the neighbour loop reads `((CLaneLimits *) car->m_38)->behind[car->m_47]` / `->ahead[..]` in each arm with no `t` / `idx` locals: VC hoists the two common loads itself, m_38 into ECX and m_47 into EAX as the game ((1) below is done; a `t` local alone or an `idx` local alone: 29). Left: only (2), the last product. f16b tried for it without change (same code): `float ad = Abs(d2); result = UnitSignOf(d2) * (ad - m2) * 0.15f`, `(ad - m2) * UnitSignOf(d2) * 0.15f`, the product then `result *= 0.15f` as two statements, `ad -= m2`, function-scope `over` and `m` shared with the first block; a named `sign` local 52-58. The first block's product matches because `over` is already in XMM2 for its compare. Older notes: near-miss, structure/branches/callees/x87 helpers right:orig keeps the 0.0f constant in XMM6 (hoisted) and spills result at S+8 with the Abs temp at S+4, ours result at S+4/Abs temp S+8 and zero reloaded from XMM0/memory; tried: own = *limit local, count/result declaration order, result=0 in both else arms; esc310: datacheck says the game reads 0.44704/0.12/0.15 from const objects outside the float pool (0x3A5958, 0x3A5A44, 0x384A80), but opaque nogl externs score 55-64 against the literals' 29, so keep the literals; f5b (29, no change): what is left today is (1) the neighbour loop's hoisted loads, game t = m_38 in ECX then idx = m_47 in EAX, ours EAX / ECX (`idx` declared before `t` gives the registers but loads idx first: 48 together with (2)'s one-expression form), (2) the last product: the game loads Abs(d2) into XMM2 right after the fstp, builds the sign, then `subss xmm2,m2; mulss sign,xmm2`; ours loads it after the sign's first store and multiplies by the sign from memory. `UnitSignOf(d2) * a2 * 0.15f` = same code (29), `UnitSignOf(d2) * (Abs(d2) - m2) * 0.15f` evaluates the sign first (48), an `ad` local 29, a named `sign` local 58)
 // Steering offset toward the closest slower car on this car's lane (and, unless one was found on the lane itself,
 // on its two neighbouring lanes), averaged over the cars found and clamped to +-12% of the car's m_00.
 float TrafficCarLaneOffset(CTrafficCar *car)
@@ -1466,8 +1470,10 @@ float TrafficCarLaneOffset(CTrafficCar *car)
                                     } else {
                                         m2 = lim2;
                                     }
-                                    float a2 = Abs(d2) - m2;
-                                    result = a2 * 0.150000006f * UnitSignOf(d2);
+                                    float gap = Abs(d2);
+                                    float &over = gap;      // stepped through a reference: stays in its own register
+                                    over -= m2;
+                                    result = UnitSignOf(d2) * over * 0.150000006f;
                                 }
                             }
                         }
@@ -2055,7 +2061,10 @@ typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 // count / table sit in EBP / EBX+spill instead of EBX / EBP; `mov cx,bx; dec cx` vs `lea`. Tried, about 160 forms: cur as
 // ushort / int / through __int64 (115, 246), end as if/else (84-102), `table->count - 1` re-read (the game's dec, 105+),
 // guarded do-while (83), CONV_EXPOSE(cur), side as nested ?:, min as ?: (all 83).
-// FUNCTION: 0x001a0750 (NONMATCHING 83; older notes: f13a 230 -> 93: `w` is read in each arm after its own 0xFF test (the game has two `mov si,[esi+edi*2]`), the isLast arm comes first with `w > back`, and p is `&points[i]` inside the loop (VC's own strength reduction gives the `sub esi,0x12` walk and frees a register: frame is now the game's `push ecx`). Left: the game moves cur EAX -> EBP after _ftol2 and loads keep into AL after the call; ours keeps cur in EAX and loads keep into BL before the call (so count EBP / points EBX+spill instead of EBX / EBP), and `mov cx,bx; dec cx` is still `lea`. Tried f13a: `unsigned short last = keep ? ..` without `end` (keep in AL, count/points right, but cur coalesces with last in ECX: `inc ecx`, frame 8: 109), `int cur` (cvttss2si, 243), table->m_08 read inside the loop (149), `last = count; last--` (same lea). Older note, esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
+// FUNCTION: 0x001a0750
+// h3d 83 -> MATCH: (1) the clamp re-reads the member and steps the 16-bit local (`last = (unsigned short)table->count;
+// last--;`, not `count - 1`): the `dec cx` and every register home follow (83 -> 18); (2) the distance clamp as if / else
+// with a store per arm, not `?:` (18 -> 0). History: f13a 230 -> 93: `w` is read in each arm after its own 0xFF test (the game has two `mov si,[esi+edi*2]`), the isLast arm comes first with `w > back`, and p is `&points[i]` inside the loop (VC's own strength reduction gives the `sub esi,0x12` walk and frees a register: frame is now the game's `push ecx`). Left: the game moves cur EAX -> EBP after _ftol2 and loads keep into AL after the call; ours keeps cur in EAX and loads keep into BL before the call (so count EBP / points EBX+spill instead of EBX / EBP), and `mov cx,bx; dec cx` is still `lea`. Tried f13a: `unsigned short last = keep ? ..` without `end` (keep in AL, count/points right, but cur coalesces with last in ECX: `inc ecx`, frame 8: 109), `int cur` (cvttss2si, 243), table->m_08 read inside the loop (149), `last = count; last--` (same lea). Older note, esc427 230: the game clamps `last` with a 16-bit `mov cx,bx; dec cx` where ours has `lea ecx,[edi-1]`; `last = (unsigned short)count; last--;` folds to the same lea (no change, reverted); instruction stream equivalent, same shape (walking pointer p, separate points[idx] check), but register homes/spills differ: orig count=EBX, points=EBP, p=ESI, side=EDI, isLast kept in AL, frame is push ecx; mine spills count/isLast/cur (sub esp,8) and keeps side in EBP; tried: ptr-walk vs indexed, HasLaneLink helper (setne materialised), inline check, cur as ushort)
 // Finds the first point (searching down from the car's position) of the lane table where this lane joins
 // another path; *link receives that path, *dist and *pos the offset into it and the point's position.
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
@@ -2066,8 +2075,9 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
     CDistanceTable *table = path->curve.m_table;
     int count = table->count;
     unsigned short last = (unsigned short) end;
-    if (last >= count) {
-        last = (count - 1);
+    if (last >= table->count) {
+        last = (unsigned short) table->count;
+        last--;
     }
     int side;
     if (lane) {
@@ -2112,7 +2122,10 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsig
                 back = 4;
             }
             *pos = (i - back);
-            *dist = (w > back) ? (float)(w - back) : 0.0f;
+            if (w > back)
+                *dist = (float)(w - back);
+            else
+                *dist = 0.0f;
             return true;
         }
         *pos = (float) i;
@@ -2396,6 +2409,10 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // call), and the game sets end = hi in front of the first test and in the latch. Tried (about 150 combinations,
 // build/agent_h1d/ls*.py): start / end assigned before / after the call and at the top / bottom, compare against hi or
 // end, for(;;) / if + do-while, CONV_EXPOSE of lo / hi / node / next / end, links and junction locals.
+// h3d (52 holds, about 125 forms): CONV_EXPOSE(path) disagrees with the game, which keeps path in EBX across
+// both finds, but without it the best is 77, with `while (end = hi, node->.. <= hi)`: path EBX and node EDI as in the
+// game, `start` stored too early and the frame 4 larger. The clamp through a by-value Min 54, by-reference Min 104, a
+// `?:` on next 75, an `int &` 216, one RunLink per arm 346.
 // FUNCTION: 0x001a3470 (NONMATCHING 52; older notes: w49ai 169 (older numbers below are stale: the span convention matches now): rows differ only in registers/slots from the FindLink calls on: the game keeps lo in ESI across both FindLink calls (`end` = lo coalesced, node EDI, next EBP) and so lets nextPoint share lo's slot [esp+0x14]; path at [esp+0x18], end spill [0x1C], pos [0x20]; ours reloads lo into EBP after the calls, nextPoint [0x18], pos [0x1C], path [0x20], end [0x24]; also the game loads node->m_links->point[point] into EBX for the loop test (`cmp ebx,esi`), ours folds the load into the cmp; w49ai tried: point/nextPoint/pos declaration order (169, slot order follows reference counts), lo as the carried variable (`RunLink(.., lo, end, ..); lo = end`, no `end` local: 276); span arrives in ECX instead of EAX (game: `mov cx,[eax]`, ours `mov ax,[ecx]`), so every span load and the lo/hi arms differ; the game's pushes are ebx,ebp,esi,edi with the span in EAX; FreeRoute/Reset expanded by hand; tried: FreeRoute call vs expanded (expanded matches the game inline); node->m_links check moved before the FindLinkAfter call (670 -> 660); `kind` read inline from span instead of a local (660 -> 549, kept); lo/hi ternaries (552, worse); start hoisted above the calls (679, worse); suspect: the span register param's home (ECX vs EAX) under LTCG, not the return-value reads; best score 549)
 // Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
 // mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
@@ -3852,7 +3869,10 @@ struct __declspec(align(16)) CRacerViewRec
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
-// FUNCTION: 0x001a20f0 (NONMATCHING h2d 192 -> 159: the racer views are a typed array (CRacerViewRec view[]), the two fields copied from the physics object are both loaded before they are stored, and the lane-car bitmap loop has its own n / word / pointer names. Left: slots [esp+0x14] / [esp+0x18] still swapped, n in EDI and bits in memory in the lane-car loop (ours the reverse), the one-racer branch's store order. The permuter (480 s) reached 146; its 151 needed a dummy local and an int bit counter, not used (the 146 variant was not read); w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
+// h3d 0x1A20F0, 159 -> 148: progress[0] stored before leadLap, +0x363A0 read at both uses, the inactive racer's flags
+// stored after its position. About 270 forms: `pos` as a CVec4 local or a pointer 193-268 (it is an __m128), the
+// lane-car loop with its own count local, for loops or a bitmap pointer (all 148-160).
+// FUNCTION: 0x001a20f0 (NONMATCHING 148; h2d 192 -> 159: the racer views are a typed array (CRacerViewRec view[]), the two fields copied from the physics object are both loaded before they are stored, and the lane-car bitmap loop has its own n / word / pointer names. Left: slots [esp+0x14] / [esp+0x18] still swapped, n in EDI and bits in memory in the lane-car loop (ours the reverse), the one-racer branch's store order. The permuter (480 s) reached 146; its 151 needed a dummy local and an int bit counter, not used (the 146 variant was not read); w51l 257 -> 192, insns 467 -> 465: the car's physics pointer is one local per arm of the racer view loop (`char *phys = *(char **)(car + 0x50)`, then +0xE80 / +0xE88 read through it: the game reads [car+0x50] once, ours reloaded it between the two field copies because the stores to r may alias car); declared AFTER the byte store in arm 1 it is 268 (463 insns), so it stays first in both arms; left: the pair [esp+0x14]/[esp+0x18] is swapped everywhere (game: leadProgress/i at +0x14, the slot pointer at +0x18; ours the other way round; swapping the n/w declarations, a function-scope `i`, the slot/r declaration order: no change), the game schedules the pos store after the two field loads and takes phys in EAX (ours EDI, hoisted above the byte store), the lead stores before progress[0] in the one-racer branch; w49h 366 -> 257: traffic=EBX now matches; the racer count and cars are read through g_raceState (numRacers / racers[i]: the game indexes the global array `[i*4+0x73A1A8]`, no induction pointer: 366 -> 331) and g_hudCarCount is read into a local before the UpdateSpeed loop (the game hoists it and spills it: 331 -> 257). Left: the racer-view loop keeps i and the slot pointer in memory in the game ([esp+0x14]/[esp+0x18]; ESI=r, EDI=slot temp) where ours keeps i in ESI; the lane-car bitmap loop keeps n in EDI and `bits` in memory `test [esp+0x30],eax` (ours the other way: bits in EDI, n in memory; hoisting `bits` to function scope 288 worse); n/w slots swapped ([esp+0x14]/[esp+0x18]); ours has 0x10 bytes less frame between the small slots and the view array; earlier: harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
 // Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
 // and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
 void TrafficUpdate_1A20F0(void *traffic)
@@ -3889,15 +3909,14 @@ void TrafficUpdate_1A20F0(void *traffic)
         char *rc = em + 0x12B7D0;
         racers = 1;
         leadProgress = ((CRacerCalls *)rc)->Progress();
-        leadLap = (unsigned char)(*(unsigned char *)(rc + 0x10E4) + 1);
         progress[0] = leadProgress;
+        leadLap = (unsigned char)(*(unsigned char *)(rc + 0x10E4) + 1);
     }
     float now = g_worldTime;
     if (TW_AT(char, 0x363BD)) {
         TrafficStepSectionLoad(tw, now);
     } else if (TW_AT(char, 0x363B7)) {
-        float at = TW_AT(float, 0x363A0);
-        if (at > 0.0f && now > at)
+        if (TW_AT(float, 0x363A0) > 0.0f && now > TW_AT(float, 0x363A0))
             TW_AT(char, 0x363BD) = 1;
     } else {
         unsigned short from = TW_AT(unsigned short, 0x363A4);
@@ -3930,12 +3949,12 @@ void TrafficUpdate_1A20F0(void *traffic)
             }
         } else {
             const char *phys = *(char **)(car + 0x50);
-            view[i].active = 0;
             int x = *(int *)(phys + 0xE80);
             int z = *(int *)(phys + 0xE88);
             view[i].m_pos.v = pos;
             view[i].m_64 = z;
             view[i].m_60 = x;
+            view[i].active = 0;
             view[i].m_69 = 0;
             view[i].m_matrix = *(CMatrix *)(car + 0x10);
             view[i].m_vel = ((CRacerCalls *)car)->Velocity();

@@ -155,17 +155,26 @@ CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *
 float g_breakerRandScale = 1.0f / 4294967296.0f;
 SFxGlowOwner g_fxGlowOwner;
 
-// 0x187BE0 (real: src/physics/corona.cpp): a=EAX, b=ECX, owner/pos/vel/size on the stack (ret 0x10).
+void (*volatile g_glowAdd)(CGlowPool *, const RwV3d *, const CVec4 *, float, float, float);
+// 0x42B00 (render_016.cpp): this=ECX, pos=EDX, four on the stack, ret 0x10; hands both vectors on.
+void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float a, float b, float c)
+{
+    CONV_STACK(dir);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    g_glowAdd(this, &pos, &dir, a, b, c);
+}
+
+// 0x187BE0: a=EAX, b=ECX, owner/pos/vel/size on the stack (ret 0x10); the real body (src/physics/corona.cpp).
+// h3d: the earlier stand-in stored a and b, so Streak 0x1A55D0's vectors escaped (25 -> MATCH).
 void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *vel, float size)
 {
-    CONV_STACK(owner);
-    CONV_STACK(pos);
-    CONV_STACK(vel);
-    CONV_STACK(size);
-    g_s2 = (int)a;
-    g_s3 = (int)b;
-    g_fp2();
-    g_s2 = (int)owner + (int)pos + (int)vel + (int)size;
+    float d = b->Dot(*a);
+    if (d > 0.0f) {
+        CVec4 dir = *vel * d;
+        owner->pool.Add(*pos, dir, 400.0f, size, 0.5f);
+    }
 }
 
 // p136_world

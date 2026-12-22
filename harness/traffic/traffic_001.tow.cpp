@@ -1,7 +1,7 @@
 // esc464: callees of PoolCarUpdate's tow link (0x120F30, 0x121051-0x121383): the out-of-line vector helpers
 // (operator- 0x11570, operator*= 0x115C0, Normalise 0x11640, TransformPoint 0x13CA0, Dot 0x13C60) as the real
-// bodies, TorqueAt 0x106590 as the real body (ApplyImpulse 0x1064B0's callee), VelocityAt 0x1066A0 and
-// Func_10F8D0 as stand-ins with the original's conventions. Same pattern as C_vt_003B1188.wheels.cpp.
+// bodies, TorqueAt 0x106590 (ApplyImpulse 0x1064B0's callee), VelocityAt 0x1066A0 and Func_10F8D0 as the real
+// bodies. Same pattern as C_vt_003B1188.wheels.cpp.
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/playercar.h"
@@ -17,13 +17,15 @@ extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const C
     out = Vec4Cross(Vec4Sub(point, GetPosition()), force);
 }
 
-static CVec4 g_velAtSrc;
-// 0x1066A0: this=ECX, return slot=EAX, p on the stack, ret 4.
+// 0x1066A0: this=ECX, return slot=EAX, p on the stack, ret 4; the real body (src/vehicle/C_vt_003B1108.cpp).
+// h3d: a stand-in with CONV_STACK(p) made the caller's pa / pb escape (slots and an unfolded subps: 0x120F30).
 extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 {
-    CONV_STACK(p);
+    CVec4 pos = m_matrix->row[3];
     CVec4 out;
-    out.v = _mm_add_ps(_mm_mul_ps(p->v, g_velAtSrc.v), *(const __m128 *)((const char *)this + 0xB0));
+    CVec4 tmp0;
+    tmp0 = Vec4Cross(m_D0, Vec4Sub(*p, pos));
+    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)&m_B0);
     return out;
 }
 

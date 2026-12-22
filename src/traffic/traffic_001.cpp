@@ -44,11 +44,15 @@ void CCarView::Func_120800(int arg)
     CarMgrCall(&g_carMgr, this, 0, *(bool *)&arg);
 }
 
-// h1d 89 -> 83: 0x123000 is called as the member CVehicle::CrashStep (h1c), not as a __fastcall with a dummy EDX, so the
-// `xor edx,edx` in front of the call is gone. Left: stack slots (the call's return slot is also vb at [esp+0x10] in the
-// game), AL/CL in the first block, one extra instruction.
-// FUNCTION: 0x00120f30 ?PoolCarUpdate@@ (NONMATCHING 83; older notes: p561 promoted draft from the disassembly (mvploop63); slot 0 of
-// C_vt_003B11EC (C_vt_003B11EC::V00 in symbols.csv), this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)
+// h3d 83 -> MATCH: (1) the harness VelocityAt is the real body: the stand-in's CONV_STACK(p) made pa / pb escape (90 -> 47
+// together with (2)); (2) the closing velocity vb - va is its own vector, so vb shares the calls' return slot; (3) j is
+// declared with the other vectors (47 -> 9): it escapes into operator-'s asm, so it lives through its whole scope;
+// (4) a reference local for the last m_force[4] add keeps its store above the speed compare (9 -> 3); (5) two adjacent
+// `if (!m_242C)` guards instead of a nested one (3 -> 0, AL for CL).
+// h1d 89 -> 83: 0x123000 is called as the member CVehicle::CrashStep (h1c), not as a __fastcall with a dummy EDX.
+// FUNCTION: 0x00120f30 ?PoolCarUpdate@@
+// Slot 0 of C_vt_003B11EC (C_vt_003B11EC::V00 in symbols.csv), this=ECX, dt on the stack, ret 4: __fastcall with an
+// unused EDX gives the same frame.
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0): keeps the
 // "in a section" state +0x242C in step with the section byte +0x216 (leaving: reset 0x104840; entering: forces
 // cleared 0x1213C0), sets the settled flag +0x20E for itself and its tow partner (+0x2424), then runs the wreck
@@ -61,19 +65,9 @@ void CCarView::Func_120800(int arg)
 // tiny vec4.h inlines here (operator*= 0x115C0, Dot 0x13C60, LengthSq 0x38BC0, operator- 0x11570) = the body
 // is under `#pragma inline_depth(0)`, with operator+= written as _mm_add_ps and maths.h Abs as inline asm on a
 // named copy; imp.y from two named locals (else `x*-1000 + y` folds into `y - x*1000`); the m_speed test
-// re-reads the partner pointer; Dot is this=self row, o=other row. Left: 56 stack-slot rows (game: the call
-// return slot doubles as vb at esp+0x10, imp/n share 0x40, va at 0x90; declaration orders, `CVec4 vb = F()`,
-// `n = diff`: no change), `xor edx,edx` for 0x123000's dummy EDX param, al/cl in the first block, pa-pb
-// subps from memory (ours loads pb first). Permuter candidate.
-// esc669 (89, no change kept): not a scope case. Both sides pack by lifetime, with other partners: game
-// {imp, n} 0x40, {call return slot, vb} 0x10, {pb, v} 0x20, diff 0x30, pa 0x50, j 0x60, a 0x70, b 0x80, va 0x90;
-// ours {imp, v} 0x10, {return slot, n} 0x60, {va, j} 0x70, diff 0x20, pa 0x30, pb 0x40, vb 0x50, a 0x80, b 0x90.
-// Lost: every CVec4 declared up front at the tow block's top in the game's slot order descending / ascending /
-// statement order 104 (with n up front too 98).
-// f10a (89, nothing kept): ptrescape.py says all 10 callees that take a local's address agree with the game
-// (no stand-in keeps a pointer), so the slots are not a harness effect. Insensitive (89 each): diff as a copy of
-// pa then `-= pb`, pb read through a cast, the four results declared at their calls, in other orders, vb used
-// as the shared result temp of all four calls, vb under another name; `CVec4 vb = F()` 106.
+// re-reads the partner pointer; Dot is this=self row, o=other row.
+// Slots: {imp, n} 0x40, {call return slot, vb, closing} 0x10, {pb, v} 0x20, diff 0x30, pa 0x50, j 0x60, a 0x70,
+// b 0x80, va 0x90. ptrescape.py does not see CONV_STACK escapes (f10a's "not a harness effect" was wrong).
 #pragma inline_depth(0)
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
@@ -92,9 +86,9 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
     if (!car[0x242C]) {
         car[0x1353] |= 3;
         Func_104840(0, (CPlayerCar *)car);
-        if (!car[0x242C])
-            return;
     }
+    if (!car[0x242C])
+        return;
     char *partner = *(char **)(car + 0x2424);
     if (partner) {
         if ((signed char)car[0x216] != -1 && (signed char)partner[0x216] != -1) {
@@ -131,6 +125,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         CVec4 b;
         b.v = (*(const STowHitch **)((char *)other + 0x13A0))->m_rear->v;
         CVec4 pb, pa, va, vb;               // results copied out of the return slots with movaps
+        CVec4 j;                            // the impulse
         pb.v = TransformPoint(*other->m_matrix, b).v;
         pa.v = TransformPoint(*self->m_matrix, a).v;
         va.v = ((CPlayerCar *)self)->VelocityAt(&pa).v;
@@ -151,16 +146,17 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             CVec4 n;
             n.v = diff.v;
             n.Normalise();
-            vb.v = _mm_sub_ps(vb.v, va.v);
-            CVec4 j;
-            Func_10F8D0((CImpactBody *)self, (CImpactBody *)other, &pa, &pb, &vb, &n, 0.0f, &j);
+            CVec4 closing;
+            closing.v = _mm_sub_ps(vb.v, va.v);
+            Func_10F8D0((CImpactBody *)self, (CImpactBody *)other, &pa, &pb, &closing, &n, 0.0f, &j);
             j.v = (-j).v;
             j.y = 0.0f;
             diff *= 0.5f;
             diff.y = 0.0f;
             other->m_force[4].v = _mm_add_ps(other->m_force[4].v, diff.v);
             diff.v = (-diff).v;
-            self->m_force[4].v = _mm_add_ps(self->m_force[4].v, diff.v);
+            CVec4 &force = self->m_force[4];
+            force.v = _mm_add_ps(force.v, diff.v);
             if (5.0f > self->m_speed && (*(CCarView **)(car + 0x2424))->m_speed > 5.0f) {
                 CVec4 v = self->m_vel;
                 v *= 5.0f;
@@ -322,6 +318,9 @@ extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idl
 
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
 
+// h3d (38 holds, 28 forms): the clamp as an inlined Approach(float &, ..) helper (7 bodies), up / dn stepped through a
+// `float &` or pointer: same code; negated tests 44, `up < w - m_result` 77, the clamp written in both arms of the gear
+// test 84, only `up += m_result` in both arms 54.
 // FUNCTION: 0x00121560 (NONMATCHING 38, f16a 58 -> 38: (1) the boost-range block reads the racer's member object
 // through ONE pointer local (`state = racer + 0x10D0`, fields +0xC / +0xF0 / +0x121): VC folds the offsets back
 // onto the racer (`[eax+0x10dc]`) and leaves the game's dead `add eax, 0x10d0` in front of `test cl,cl` (58 -> 46);
