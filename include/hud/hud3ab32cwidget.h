@@ -30,7 +30,7 @@ public:
 };
 
 // 0x0004ED40 (index=EAX, buf=ECX, size and msg on the stack, caller-pop): "[+ ]<message> ".
-void FormatScoreLine(int index, UTF16 *buf, int size, const CScoreMessage *msg);
+void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg);
 
 // 0x0004E450: the pop-up bar's draw callback (address taken by SetPopupBar).
 void HudDrawPopupBar(CHudSprite *spr, void *ctx);

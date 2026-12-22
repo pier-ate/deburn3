@@ -600,7 +600,10 @@ static __forceinline void StopRumbleInline(CInput *in)
 static inline CLock *StatusLock(int off) { return reinterpret_cast<CLock *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 
-// FUNCTION: 0x00015f10 (NONMATCHING h5h 114 -> 53: the tuning file's header reached twice (7 in EDI, queue in ESI), the clock's address
+// FUNCTION: 0x00015f10 (NONMATCHING h7d 53 -> 34: Func_63590's stand-in needs an aligned stack like the real body (the frame of 8);
+// CONV_ALIGN_NEED here is not needed. Left: g_profile's store takes its value from EBX (the game: an immediate) and the four
+// bytes that shift every jump. MATCH in scratch when the record at 0x44CB20 and g_profile (its +0x49C) are one object and the
+// store goes to that object's member (merge item, 51 files name g_profile). h5h 114 -> 53: the tuning file's header reached twice (7 in EDI, queue in ESI), the clock's address
 // written at each inline (its m_running test stays), +0x2E1FC read before the +0x2E200 store. Left: frame 8 against our 4 (the first
 // slot is unused in the game), g_profile stored as an immediate (ours from EBX), three loop pads. No gain: order of the two bank
 // pointers, clearing them, a second alignment need. Older: w22a 125 -> 114: g_localOwnerId added to the driver's escape array (the game reloads [0x3FA644] into EDX before every TryAcquire call 0x18BB0: its lock write may alias the global, ours CSE'd it across the second call; same lesson as esc653 / vehiclemodel.p289.cpp); left: queue pointer in ESI + `mov edi,esi` for the Update call and the constant 7 in EDI from the dispatch (state := 7 and `cmp [..+4],edi`), frame `sub esp,8`, the [0x2E200] store after the `test ecx,ecx`, the clock-start test `mov al,bl; cmp al,bl`; esc567 139 -> 133: the driver no longer escapes &g_frameCount (esc339's re-escape went stale; tools/escprune.py); esc482 420 -> 139: callee stand-ins with the game's conventions (harness/game/gameobj.callees.cpp), CRaceClock::Init and CInput::StopRumble inlined as the game does, LoadTextBank's real leaf body, g_textBank/g_audioTime escaped, members in the tail but RaceField in the switch (members there: 195), device read above the flag stores. Left: the constant 7 the game keeps in EDI from the dispatch (state 7 store + `cmp [ecx+4],edi` / `dec [eax+4]` at 0x1618C; ours `cmp ecx,7` and queue in EDI instead of ESI), frame `sub esp,8` vs our 4 (the game leaves the first local slot unused), the folded m_running test after the clock init (0x163F4), g_profile stored as an immediate (0x161D5), eatrax xorps register, tail store order)
@@ -610,7 +613,6 @@ static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterp
 bool CB3Game::LoadStep()
 {
     CONV_STACK_THIS();
-    CONV_ALIGN_NEED();      // esc694: a deleted 8-aligned temporary (R7b W): harness 133 -> 125
     char *p = reinterpret_cast<char *>(this);
     CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(p + 0x7C3C);
     queue->Update();

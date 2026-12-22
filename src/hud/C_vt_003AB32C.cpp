@@ -144,7 +144,7 @@ bool CB3HUDCrashCombo::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x0004ed40
-void FormatScoreLine(int index, UTF16 *buf, int size, const CScoreMessage *msg)
+void FormatScoreLine(UTF16 *buf, int size, int index, const CScoreMessage *msg)
 {
     CONV_STACK(size);
     if (index)
@@ -214,10 +214,15 @@ static CVec2 kPopScale(0.0015625f, 0.04f);     // 0x003FCD30 (x), 0x003FCD34 (y)
 // (WStrFormat's arg4) away in the whole program.
 static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CScoreMessage *msg)
 {
-    FormatScoreLine(index, buf, size, msg);
+    FormatScoreLine(buf, size, index, msg);
 }
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING h5h: FormatScoreLine 0x4ED40's order (buf, size, index, msg) gives 178 (its header is
+// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING h7d: 42 with FormatScoreLine 0x4ED40 as (buf, size, index, msg) (merge item),
+// 57 without. The harness was at fault: with the real render2d_006 bodies (.r2d6.cpp) and without the
+// call-free SetPalette stand-in the slots agree. Then: the line width in its own variable before `slide`, the midpoint in two
+// floats, idx-- after the colour. Left: `add esp, 8` right after FormatScoreLine (ours defers it), the corner loop's own
+// `test n / jle` in front of the do-while (for loops unroll 4x: 529+; guards on n / j / a bool / in a helper are removed),
+// size.x loaded before pos.x in at.x (12 forms: no change), two loop pads. h5h: FormatScoreLine 0x4ED40's order (buf, size, index, msg) gives 178 (its header is
 // shared: merge item). No gain: `at` / `scale` built whole (191-209), the corner scale about c as CVec2 products (230+) or as a
 // helper with its own count test (195). Older: w51r 187 re-read, no source change: the game's float temps sit at [esp+0x18..0x2c] (clamp lo/hi/result 0x24/0x28/0x18, lead 0x28, grow 0x2c) where ours sit at 0x10..0x24, nothing in the game touches [esp+0x10..0x17]; the scale product temp and the corner-loop `c` share [esp+0x30] in the game (ours 0x20 / 0x30), the loop's `*p*f+c` result temp is [esp+0x50] (ours 0x90, next to col); so the game's low area holds two more 8-byte objects than ours and its CVec2 products are shared expression temporaries; w49af 187 re-read, no change: frame 0x114 agrees; the game's slots sit 8 (clamp temp 0x18 vs 0x10), 16 (scale temp 0x30 vs 0x20) and 32 (zero 0x58 vs 0x38) bytes above ours, so it holds extra low locals; the Lerp temp and col share [esp+0x80] in the game (ours separate 0x90/0x80); moving `zero` beside offs[] 212; esc453: CVec2/CVec4 operator form (scale = size * kPopScale
 // as a .data CVec2, offs[1]/offs[3] = CVec2(0,0) - .., col = Lerp(..) * colour, corners scaled by `*p = *p * f + c`
@@ -286,7 +291,8 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     while (msg) {
         FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
         float w = MeasureFontAdvance(g_hudFont, (const unsigned short *)buf);
-        at.x -= w * scale.x * 25.0f * slide + lead;
+        w = w * scale.x * 25.0f;
+        at.x -= w * slide + lead;
         slide = 1.0f;
         lead = 0.0f;
         int n = LayoutSlantedText(&scale, &at, buf, spr);
@@ -294,8 +300,9 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
             if (1.0f > grow) {
                 float f = LerpF(1.5f, 1.0f, grow);
                 float k = 1.0f - f;
-                CVec2 c((g_2dCorners[n - 1].x + g_2dCorners[0].x) * 0.5f * k,
-                        (spr->size.y * 0.5f + spr->pos.y) * k);
+                float midX = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * 0.5f;
+                float midY = spr->size.y * 0.5f + spr->pos.y;
+                CVec2 c(midX * k, midY * k);
                 CVec2 *p = g_2dCorners;
                 int j = n;
                 do {
@@ -310,8 +317,8 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         }
         if (0.0f > at.x)
             return;
-        idx--;
         col = g_hudManager.white * spr->colour;
+        idx--;
         msg = ((CFxSlot *)ctx->owner)->NextEntry();
     }
 }

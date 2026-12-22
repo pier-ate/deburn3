@@ -54,7 +54,24 @@ static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudS
     return spr;
 }
 
-// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (NONMATCHING w51r 233 -> 225 (302 insns = 302): the title text is read at the call, `SetText(.., g_textBank->strings[id])`, no `text` local (the game loads g_textBank after the colour join and stores colB right after the first three pushes; with the local ours loads it before the pushes); tried, no gain: a file-local `const CVec2 &` wrapper for pos/pivot as expression temporaries (233: the first/last block order is unchanged, pos/pivot stores still come before colB's), colA/colB/t declared at function scope (225, the frame stays 0x58 vs 0x68: t and colB still share one slot in ours, the game has t 0x40 / colB 0x50 / colA 0x60 apart), `for (k < 5) m_50[k] = 0` instead of five stores (259: ebx stays the zero register, the game zeroes the five stores with ECX and `xor ebx,ebx` after them). Left: ours hoists 210.0f into XMM6 (a free register in the loops; the game has XMM6/XMM7 as loop temporaries, the `(g-g)*32` product in XMM6, and reloads 210.0 per use), slot layout of colA/colB/t, the zero register of the m_50 stores. Older: w49ab 233 re-measured, insns 302 = 302, frame 0x68 vs 0x58: the game has 0x10 more (colA at the top of the frame, t 0x40, colB 0x50, pos/pivot 4-byte pairs); declaring colB before colA changes nothing (slot order follows use, not declaration); ours hoists 210.0f into XMM6 before the first loop (+1 insn row) where the game reloads it per use; esc616 373 -> 339: both bars' u/v through
+// Places a split-bar sprite: its texture scale for the current HUD grid, then position, size and colour (the block of the
+// front-end's SetSplitBar, C_vt_003AB500.cpp).
+static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size)
+{
+    float *uv = &spr->u;
+    float k = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    uv[0] = 0.0f;
+    uv[1] = k * (size.y / size.x);
+    spr->pos = anchor - size * pivot;
+    spr->size = size;
+    spr->colour = g_hudManager.barColour;
+    spr->draw = DrawSplitBar;
+}
+
+// FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ (h7d 225 -> MATCH: the real SetText in the harness 225 -> 185; both bars
+// through the inlined SetSplitBar with the sprite re-read from m_bars[] 185 -> 69; the racer loop's own counter `k`, not the
+// sprite loop's `i` 69 -> 50; m_50 cleared by a do-while, which gives its zero a register of its own 50 -> 0.
+// History before that: w51r 233 -> 225: the title text is read at the call, `SetText(.., g_textBank->strings[id])`, no `text` local (the game loads g_textBank after the colour join and stores colB right after the first three pushes; with the local ours loads it before the pushes); tried, no gain: a file-local `const CVec2 &` wrapper for pos/pivot as expression temporaries (233: the first/last block order is unchanged, pos/pivot stores still come before colB's), colA/colB/t declared at function scope (225, the frame stays 0x58 vs 0x68: t and colB still share one slot in ours, the game has t 0x40 / colB 0x50 / colA 0x60 apart), `for (k < 5) m_50[k] = 0` instead of five stores (259: ebx stays the zero register, the game zeroes the five stores with ECX and `xor ebx,ebx` after them). Left: ours hoists 210.0f into XMM6 (a free register in the loops; the game has XMM6/XMM7 as loop temporaries, the `(g-g)*32` product in XMM6, and reloads 210.0 per use), slot layout of colA/colB/t, the zero register of the m_50 stores. Older: w49ab 233 re-measured, insns 302 = 302, frame 0x68 vs 0x58: the game has 0x10 more (colA at the top of the frame, t 0x40, colB 0x50, pos/pivot 4-byte pairs); declaring colB before colA changes nothing (slot order follows use, not declaration); ours hoists 210.0f into XMM6 before the first loop (+1 insn row) where the game reloads it per use; esc616 373 -> 339: both bars' u/v through
 // `float *uv = &s->u` (hud_007's esc107 form). Older: written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct; esc441 429 -> 373: the driver's inline Alloc now has render2d_006's FeMoveBlock link form (`used` read once, `b->next = used` in both arms: the game's two `mov [eax],ecx`); costs 0x58F80 1259 -> 1291 (it calls Alloc out of line); left: view in EBX (game spills it to [esp+0x14], then BL holds the finished flag), frame 0x78 vs 0x68; tried: the tail bar sprite in its own block (no change), H13_SETTEXT_SAME (372, 0x58F80 1298))
 void CB3HUDScoreList::Init()
 {
@@ -74,38 +91,22 @@ void CB3HUDScoreList::Init()
         m_sprites[i] = InitAllocSprite(view, m_poolNext, m_root);
     for (; i < 12; i++)
         m_sprites[i] = 0;
-    m_50[0] = 0;
-    m_50[1] = 0;
-    m_50[2] = 0;
-    m_50[3] = 0;
-    m_50[4] = 0;
+    int c = 0;
+    do {
+        m_50[c] = 0;
+    } while (++c < 5);
     int j = 0;
-    for (i = 0; i < g_raceState.numRacers; i++) {
-        if (g_raceState.racers[i]->progress.finished)
+    int k;
+    for (k = 0; k < g_raceState.numRacers; k++) {
+        if (g_raceState.racers[k]->progress.finished)
             continue;
-        CHudSprite *s = InitAllocSprite(view, m_poolBase, m_root);
-        CVec2 size(210.0f, 24.0f);
-        m_bars[j] = s;
-        float *uv = &s->u;
-        uv[0] = 0.0f;
-        uv[1] = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (24.0f / 210.0f);
+        m_bars[j] = InitAllocSprite(view, m_poolBase, m_root);
         float y = (float)j * kHud013_90 + 120.0f;
-        s->pos = CVec2(-30.0f, y) - size * CVec2(0.0f, 0.0f);
-        s->size = size;
-        s->colour = g_hudManager.barColour;
-        s->draw = DrawSplitBar;
+        SetSplitBar(m_bars[j], CVec2(-30.0f, y), CVec2(0.0f, 0.0f), CVec2(210.0f, 24.0f));
         j++;
     }
-    CHudSprite *s = InitAllocSprite(view, m_poolBase, m_root);
-    CVec2 size(210.0f, 27.0f);
-    m_bars[i] = s;
-    float *uv = &s->u;
-    uv[0] = 0.0f;
-    uv[1] = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 210.0f);
-    s->pos = CVec2(-30.0f, 0.0f) - size * CVec2(0.0f, 0.0f);
-    s->size = size;
-    s->colour = g_hudManager.barColour;
-    s->draw = DrawSplitBar;
+    m_bars[k] = InitAllocSprite(view, m_poolBase, m_root);
+    SetSplitBar(m_bars[k], CVec2(-30.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(210.0f, 27.0f));
     CVec4 colA, colB;
     int id;
     if (g_raceState.racerPool[0].progress.finished) {

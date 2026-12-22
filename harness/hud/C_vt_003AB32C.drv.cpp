@@ -57,7 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     switch (i) {
     case 0: CallSetBar(&g_sprite, g_dt, g_dt + 1.0f, g_dt * 2.0f, g_ctx); break;    // 0x4EEC2
     case 2: g_widget.Init(0, 8, 2); break;                                          // 0x53345
-    case 1: FormatScoreLine(g_idx, g_buf, 0x40, &g_msg); break;                     // 0x4E774
+    case 1: FormatScoreLine(g_buf, 0x40, g_idx, &g_msg); break;                     // 0x4E774
     }
     g_widgets[0]->Update(g_dt);
     g_widgets[0]->UpdateTransition(g_dt, g_idx != 0, g_idx, g_idx + 1);      // vtable slot 1

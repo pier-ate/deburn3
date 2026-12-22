@@ -1,5 +1,4 @@
 // Harness driver for src/hud/hud_013.cpp (speed accessor).
-#define H13_SETTEXT_SAME
 #include "hud/racestate.h"
 #include "hud/hud013widget.h"
 #include "common/conv.h"
@@ -30,14 +29,6 @@ static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 #include "common/inttowstr_comdat.h"
-// 0xF67B0 MeasureFeText: text=EAX, flags on the stack (caller pops), width in XMM0; a leaf in the game
-// (XMM5-7 survive it).
-float MeasureFeText(const unsigned short *text, unsigned char flags)
-{
-    CONV_STACK(flags);
-    CLOB_XMM2(); CLOB_XMM3();   // esc418: the game's set is XMM0-3 (xmmclobber FEWER!)
-    return (float)text[0] * g_fmtF + flags;
-}
 // 0x1C1A60 Draw2DImage: only its address is taken.
 struct CFeSprite;
 struct CFeImageCtx;
@@ -75,61 +66,10 @@ bool CB3HUDComponent::Init(int nPools, int player, int nSprites, int nTexts, int
     g_initAl = &al;
     return true;
 }
-// 0x1C6850 CFeTexDict::Alloc: the real out-of-line body (this=ECX, layer=EAX, parent on the stack: Func_58F80 calls it).
-// w32c: the game inlines it into Init instead, which hud_013.cpp expands itself (InitAllocSprite); one `inline`
-// definition with a member-pointer pin (esc431) gave Func_58F80 the declared convention and merged its two calls.
-CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
-{
-    CFeHeap *heap = m_layers[layer].blocks.heap;
-    CFeBlockList *list = &m_layers[layer].blocks;
-    CFeBlock *block = heap->freeList;
-    if (block) {
-        heap->freeList = block->next;
-        if (block->next)
-            block->next->prev = 0;
-        // esc441: render2d_006's FeMoveBlock link form (used read once, `b->next = used` in both arms): the
-        // game's `mov [eax],ecx` in both arms of Init's inlined copies.
-        CFeBlock *used = list->used;
-        if (!used) {
-            block->next = used;
-        } else {
-            block->next = used;
-            used->prev = block;
-        }
-        list->used = block;
-    }
-    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)((char *)spr + 0x38) = parent;
-    return spr;
-}
+// 0x1C6850 CFeTexDict::Alloc (Func_58F80 calls it): the real body, hud_013.r2d6.cpp. The game inlines it into Init instead,
+// which hud_013.cpp expands itself (InitAllocSprite).
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
-int g_h13SetTextSink;
-void (*volatile g_h13SetTextFp)();
-// 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
-// esc52: pointer params kept on the stack with `volatile` (same callee code as CONV_STACK) so the
-// caller's CVec2/CVec4 locals don't escape (CONV_STACK on a pointer param costs the caller a 16-byte slot).
-void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVec4 *volatile colour, const CVec4 *volatile colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)    // esc230: CHudSprite::SetText is a view of this (hudwidget.h)
-{
-#ifdef H13_SETTEXT_SAME
-    // esc431: hud_012.standins.cpp's form (pos pinned too, text/pivot summed into an OWN sink with an own call)
-    // gives conv SAME, but 0x58AD0 429 -> 424 and 0x58F80 1259 -> 1278: off. CONV_STACK(pos) with the shared
-    // g_initI sink put pivot on the stack too (ret 0x24; 426 / 1299). The default form has pos=EDI.
-    CONV_STACK_THIS(); CONV_STACK(height); CONV_STACK(pos);
-    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
-    g_h13SetTextSink = (int)text;
-    g_h13SetTextSink += (int)pivot;
-    g_h13SetTextFp();
-#else
-    CONV_STACK_THIS(); CONV_STACK(height);
-    CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
-    g_initI = (int)text;
-    g_initI += (int)pivot;
-    g_fp();
-#endif
-    this->pos = *pos;
-    this->colour = *colour;
-    this->colour.w = colour2->w + height + scale + maxWidth + flags;
-}
+// 0xF68E0 SetText and 0xF67B0 MeasureFeText: the real bodies, hud_013.settext.cpp (h7d: Init 225 -> 185).
 
 // Base-class virtuals the vtable references (0x4E1B0 / 0x4E2F0).
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { CONV_STACK(t); CONV_STACK(a); g_sink13 = (int)t + a + b + fadeIn; }

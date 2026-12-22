@@ -38,7 +38,13 @@ static const unsigned char s_boostPolys[4][5] =
 static __m128 s_boostTint = { 0.2764706f, 0.3627451f, 0.5f, 1.0f }; // 0x003FCF70
 static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 
-// FUNCTION: 0x0004fca0  (NONMATCHING h5h 130 -> 122: the poly's vertex index is a byte offset into both tables. No gain: every
+// FUNCTION: 0x0004fca0  (NONMATCHING h7d 122 -> 12. The harness was at fault (184 / 122 there, 52 in the whole-program link):
+// the real render2d_006.cpp now stands for the 2D draws and hud_standins.h is gone. Then: one CVec4 `colour` and one `k` for both
+// loops (52 -> 34, the game's shared slot), the uv row and the second loop's corner row each in a pointer local, pos / uv
+// declared at the top (-> 12). Left: the first loop's fade pointer and row offset sit in each other's spill slot ([esp+0x18] /
+// [esp+0x1c]), and ECX / EDX swap where the fade pointer is stepped; ~2,000 variants of the loop heads, the fade
+// statements, the declarations and the draw arguments: nothing below 12. Notes below are from the wrong harness.
+// h5h 130 -> 122: the poly's vertex index is a byte offset into both tables. No gain: every
 // position of t / f / pulse among the reads (122-185), pulse from an inline or in a block, glow in a block of its own (215),
 // colour declared then assigned (148). Older: w49af 189 -> 130: the two GetPlayerCar(0) reads (right, left) come BEFORE the
 // fraction f and pulse in the source (the game's first player-count test precedes cvttss2si; f, pulse sit between the
@@ -60,6 +66,8 @@ static __m128 s_boostGlow = { 0.8f, 0.7f, 0.6f, 1.0f };            // 0x003FCF80
 // [esp+0x7c] next to fade (ours keeps it in XMM3; CONV_EXPOSE(pulse) puts it at the frame bottom: 295))
 void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
 {
+    CVec2 pos[4][4];
+    CVec2 uv[4][4];
     float right = GetPlayerCar(0)->steerRight;
     float left = 0.0f - GetPlayerCar(0)->steerLeft;
     float t = g_padTime * 2.0f;
@@ -81,13 +89,14 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
 
     Set2DTexture(g_boostTexture);
 
-    CVec2 pos[4][4];
-    CVec2 uv[4][4];
-    for (int k = 0; k < 4; k++) {
+    CVec4 colour;
+    int k;
+    for (k = 0; k < 4; k++) {
         const unsigned char *poly = s_boostPolys[k];
         int n = poly[0];
         CVec2 *p = pos[k];
-        CVec2 *q = uv[k];
+        CVec2 *uvs = uv[k];
+        CVec2 *q = uvs;
         int j = n;
         do {
             unsigned at = poly[j] * sizeof(CVec2);      // byte offset into both tables (0x50039 `shl ecx,3`)
@@ -97,15 +106,15 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
         float a = fade[k] * pulse;
         a = a * 2.0f - a * a;
         fade[k] = a;
-        CVec4 colour = Lerp(dim, lit, a);
-        Draw2DTexturedStrip(&colour, &spr->pos, pos[k], n, uv[k]);
+        colour = Lerp(dim, lit, a);
+        Draw2DTexturedStrip(&colour, &spr->pos, pos[k], n, uvs);
     }
     HudFlush(1);
 
-    CVec4 glow;
-    glow.v = _mm_mul_ps(s_boostGlow, spr->colour.v);
-    for (int k = 0; k < 4; k++) {
+    colour.v = _mm_mul_ps(s_boostGlow, spr->colour.v);
+    for (k = 0; k < 4; k++) {
         if (fade[k] > 0.01f) {
+            const CVec2 *corners = pos[k];
             int n = s_boostPolys[k][0];
             CVec2 *q = uv[k];
             int j = n;
@@ -113,8 +122,8 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
                 q->x = 1.0f - q->x;
                 q++;
             } while (--j);
-            glow.w = fade[k] * fade[k];
-            Draw2DTexturedStrip(&glow, &spr->pos, pos[k], n, uv[k]);
+            colour.w = fade[k] * fade[k];
+            Draw2DTexturedStrip(&colour, &spr->pos, corners, n, uv[k]);
         }
     }
     HudFlush(0);

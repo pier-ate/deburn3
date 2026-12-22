@@ -133,7 +133,8 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (NONMATCHING h4l 55 unchanged, 24 forms: the count as an inlined function with a return per arm
+// FUNCTION: 0x000759f0 (NONMATCHING h7d 55 unchanged (41 in the whole-program link: the score's slot is shared there): ~375 forms of
+// the count, the compares, the cell store order and the session read; the real FormatInt / Func_ECB60 bodies (95). h4l 55 unchanged, 24 forms: the count as an inlined function with a return per arm
 // (55, with the + 1 outside 73), stored in each arm 111, as a ?: 55; the compare through a by-value helper, by reference
 // or with best / current locals 68; zero before size 70. h2l 79 -> 55: Func_ECB60's parameter order (79 -> 73); the score reaches FormatInt by
 // reference (71); the count stored first, then each cell's y before its x (63: the constant loads interleave as in the

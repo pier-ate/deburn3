@@ -4,6 +4,7 @@
 #include "score/scoremessage.h"
 #include "core/conv.h"
 #define HUD_REAL_WIDGET_BASE
+#define HUD_REAL_RENDER2D006            // Draw2DTexturedStrip, Set2DMode, Flush2D, Alloc: C_vt_003AB32C.r2d6.cpp
 #include "hud_standins.h"
 #include "net/fesprites.h"
 
@@ -24,20 +25,6 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 }
 
 // 0x4E450 HudDrawPopupBar is real source now (p555).
-// esc100: 0x1C7710 Draw2DTexturedStrip in the game's order (was unresolved under /FORCE): corners stored
-// first = EAX, colour pinned to ECX by a shift count, origin/count/uvs on the stack.
-#include "cg1/twod.h"
-int g_stripColourShift;
-void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
-                         const CVec2 *uvs)
-{
-    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
-    g_sink = (int)corners;
-    g_stripColourShift <<= (int)colour;
-    g_clobber();
-    g_sink = (int)origin + count + (int)uvs;
-}
-
 
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }
 

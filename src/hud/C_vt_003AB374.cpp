@@ -39,14 +39,35 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x00050a70  (NONMATCHING w51r 102 unchanged: the bars through a `static __forceinline SetBlackBar(bar, at, size)` helper (colour a local of each expansion) or through a by-value `Rgba(r,g,b,a)` helper both give 278 = 278 insns (the bottom bar's w/x/y/z re-stores appear, the game's 4 missing rows) but score 210: the first bar's pos/size/colour/draw is then emitted as one block in source order (the game's top block interleaves the colour stores after the position stores and loads 1.0 into XMM1 before the first product), 64 stack-slot rows (the colour slots no longer share 0x40/0x50), so the named shared `col` stays; w51m 217 -> 102 (278 insns = 278): (1) the prompt arm is `CVec2 promptSize(1,1); prompt->pos = s_promptPos - promptSize * CVec2(0,0); prompt->size = promptSize;` like the bar arms (1 * 0 folds to the constant but the product's result temp [esp+0x20] stays: the game's `mov [0x38],xmm0 / mov eax,[0x38] / mov [0x20],eax / subss`; w49ab's plain `- CVec2(0,0)` folded the whole subtraction) 217 -> 164; (2) first line block stores black x,y,z,w, then col, and declares `pivot` last (the game's store order) 164 -> 155; (3) the second line block uses the two function-scope colours in swapped roles (`col` = the outer black, `black` = the blue-white centre: the game's slots there are black at 0x40, centre at 0x50, the reverse of block 1; slots follow the variable, not the role) 155 -> 102. Left: the game re-stores the bottom bar's colour (w at +0x1CD, x/y/z after the bottom product: a block-local copy at the same slot; `CVec4 col2` in the arm 198-236, duplicate col stores 114-128, a block per bar 248 are all worse), the 1.0 constant loaded into XMM1 before the first product (ours after), scheduling of the stores. w49ab 217 re-measured (265 insns vs 278): the final `prompt->pos = s_promptPos - CVec2(0, 0)` was folded to a plain copy by ours; the arms before it keep their `size * CVec2(0,0)` mulss (x*0 is not folded). w23d 348 -> 217: (1) harness: CFeBarSprite::Setup conv was DIFF because the harness _ftol2 was a /GL naked stand-in that keeps ECX, so Setup's `this` went to ECX; the game's _ftol2 clobbers it and Setup takes this=ESI, outer=EDI, ret 0x14 (the real body's frac stays on the stack too): C_vt_003AB374.ftol2.nogl.cpp (the hud_013 body) + HUD_OWN_FTOL2 in the standins file -> conv SAME, 348 -> 303; (2) the glow-line anchors are CVec2 temporaries copied out (`anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y)`: the game stores x, y into a temp and copies through eax/ecx) 303 -> 252; (3) slot sharing: one `col` CVec4 for the bars' black and the lines' centre colour (game slot 0x40), one `black` CVec4 for the lines' outer colour and the prompt's transparent colour (slot 0x50): frame 0x64 -> 0x54, 252 -> 217. Left: the game keeps zero/1.0 in XMM1/XMM2 from the entry (ours reloads), the store order of the centre/outer/pivot floats before each Setup call, the prompt arm's `s_promptPos - CVec2(0,0)` (ours folds x - 0, the game keeps both subss through a CVec2 temp copy; a named `CVec2 origin` did not stop the fold). Older notes: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour; esc441 422 -> 348: each mode-3 SetImage call in its own block with its own white/pivot (the game re-stores both before the second call), white stored x..w one by one, g_feTexture464658 escaped in the driver (the game re-reads it after the leaf SetImage). Left: the else arm's zero/1.0 loads (ours hoists them to the entry) and the frame (0x64 vs 0x54); CFeBarSprite::Setup is conv DIFF here (frac in XMM0, ret 0x10; game frac on the stack, ret 0x14): a driver site with a variable frac did not move it, CONV_STACK(frac) in widgets_001.cpp is untested)
+static __forceinline CVec4 MakeColour(float r, float g, float b, float a)
+{
+    CVec4 c;
+    c.x = r;
+    c.y = g;
+    c.z = b;
+    c.w = a;
+    return c;
+}
+
+// An untextured sprite whose top left corner is at `at`.
+static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const CVec2 &size, const CVec4 &colour)
+{
+    spr->pos = at - size * CVec2(0.0f, 0.0f);
+    spr->size = size;
+    spr->colour = colour;
+    spr->draw = (HudDrawFn)Draw2DSprite;
+}
+
+// FUNCTION: 0x00050a70  (NONMATCHING h7d 102 -> 43: the bars and the prompt are one inlined setter taking its colour as a
+// MakeColour(..) temporary; each edge line has its own outer / centre pair. Left: only the clear colour, one variable at +0x50 read by
+// both arms in the game; reading `clear` in the last arm gives the game's instructions but moves it to +0x40 / +0x60 (~2,500 forms).
+// w51r 102 unchanged: the bars through a `static __forceinline SetBlackBar(bar, at, size)` helper (colour a local of each expansion) or through a by-value `Rgba(r,g,b,a)` helper both give 278 = 278 insns (the bottom bar's w/x/y/z re-stores appear, the game's 4 missing rows) but score 210: the first bar's pos/size/colour/draw is then emitted as one block in source order (the game's top block interleaves the colour stores after the position stores and loads 1.0 into XMM1 before the first product), 64 stack-slot rows (the colour slots no longer share 0x40/0x50), so the named shared `col` stays; w51m 217 -> 102 (278 insns = 278): (1) the prompt arm is `CVec2 promptSize(1,1); prompt->pos = s_promptPos - promptSize * CVec2(0,0); prompt->size = promptSize;` like the bar arms (1 * 0 folds to the constant but the product's result temp [esp+0x20] stays: the game's `mov [0x38],xmm0 / mov eax,[0x38] / mov [0x20],eax / subss`; w49ab's plain `- CVec2(0,0)` folded the whole subtraction) 217 -> 164; (2) first line block stores black x,y,z,w, then col, and declares `pivot` last (the game's store order) 164 -> 155; (3) the second line block uses the two function-scope colours in swapped roles (`col` = the outer black, `black` = the blue-white centre: the game's slots there are black at 0x40, centre at 0x50, the reverse of block 1; slots follow the variable, not the role) 155 -> 102. Left: the game re-stores the bottom bar's colour (w at +0x1CD, x/y/z after the bottom product: a block-local copy at the same slot; `CVec4 col2` in the arm 198-236, duplicate col stores 114-128, a block per bar 248 are all worse), the 1.0 constant loaded into XMM1 before the first product (ours after), scheduling of the stores. w49ab 217 re-measured (265 insns vs 278): the final `prompt->pos = s_promptPos - CVec2(0, 0)` was folded to a plain copy by ours; the arms before it keep their `size * CVec2(0,0)` mulss (x*0 is not folded). w23d 348 -> 217: (1) harness: CFeBarSprite::Setup conv was DIFF because the harness _ftol2 was a /GL naked stand-in that keeps ECX, so Setup's `this` went to ECX; the game's _ftol2 clobbers it and Setup takes this=ESI, outer=EDI, ret 0x14 (the real body's frac stays on the stack too): C_vt_003AB374.ftol2.nogl.cpp (the hud_013 body) + HUD_OWN_FTOL2 in the standins file -> conv SAME, 348 -> 303; (2) the glow-line anchors are CVec2 temporaries copied out (`anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y)`: the game stores x, y into a temp and copies through eax/ecx) 303 -> 252; (3) slot sharing: one `col` CVec4 for the bars' black and the lines' centre colour (game slot 0x40), one `black` CVec4 for the lines' outer colour and the prompt's transparent colour (slot 0x50): frame 0x64 -> 0x54, 252 -> 217. Left: the game keeps zero/1.0 in XMM1/XMM2 from the entry (ours reloads), the store order of the centre/outer/pivot floats before each Setup call, the prompt arm's `s_promptPos - CVec2(0,0)` (ours folds x - 0, the game keeps both subss through a CVec2 temp copy; a named `CVec2 origin` did not stop the fold). Older notes: constants 0.0/1.0 hoisted to the function entry instead of loaded per branch; stack layout of the colour/pivot locals; tried: separate pivot per branch, per-call colour locals, w-first black colour; esc441 422 -> 348: each mode-3 SetImage call in its own block with its own white/pivot (the game re-stores both before the second call), white stored x..w one by one, g_feTexture464658 escaped in the driver (the game re-reads it after the leaf SetImage). Left: the else arm's zero/1.0 loads (ours hoists them to the entry) and the frame (0x64 vs 0x54); CFeBarSprite::Setup is conv DIFF here (frac in XMM0, ret 0x10; game frac on the stack, ret 0x14): a driver site with a variable frac did not move it, CONV_STACK(frac) in widgets_001.cpp is untested)
 void CLetterboxWidget::Rebuild(int mode)
 {
     CONV_STACK_THIS();
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId + 2;
     const wchar_t *text = 0;
-    CVec4 col;      // the bars' black, then the edge lines' centre colour (one 16-byte slot in the game)
 
     if (mode == 3) {
         {
@@ -74,67 +95,58 @@ void CLetterboxWidget::Rebuild(int mode)
             text = g_textBank->strings[g_messageTextIds[id]];
     } else {
         CHudSprite *top = m_topBar;
-        top->pos = s_topPos - s_topSize * CVec2(0.0f, 0.0f);
-        top->size = s_topSize;
-        col.w = 1.0f;
-        col.x = 0.0f;
-        col.y = 0.0f;
-        col.z = 0.0f;
-        top->colour = col;
-        top->draw = (HudDrawFn)Draw2DSprite;
+        SetPlainSprite(top, s_topPos, s_topSize, MakeColour(0.0f, 0.0f, 0.0f, 1.0f));
         CHudSprite *bottom = m_bottomBar;
-        bottom->pos = s_bottomPos - s_bottomSize * CVec2(0.0f, 0.0f);
-        bottom->size = s_bottomSize;
-        bottom->colour = col;
-        bottom->draw = (HudDrawFn)Draw2DSprite;
+        SetPlainSprite(bottom, s_bottomPos, s_bottomSize, MakeColour(0.0f, 0.0f, 0.0f, 1.0f));
     }
 
-    // The glowing edge lines: a blue-white centre fading to black at the outer quarters. `black` (the outer
-    // colour) is the same local as the prompt's clear colour below: the game shares one 16-byte slot.
-    CVec4 black;
+    // The glowing edge lines: a blue-white centre fading to black at the outer quarters.
     {
+        CVec4 outer;
+        CVec4 centre;
         CVec2 anchor;
         anchor = CVec2(s_topPos.x, s_topPos.y + s_topSize.y);
-        black.x = 0.0f;
-        black.y = 0.0f;
-        black.z = 0.0f;
-        black.w = 1.0f;
-        col.x = 0.47f;
-        col.y = 0.72f;
-        col.z = 1.0f;
-        col.w = 1.0f;
+        outer.x = 0.0f;
+        outer.y = 0.0f;
+        outer.z = 0.0f;
+        outer.w = 1.0f;
+        centre.x = 0.47f;
+        centre.y = 0.72f;
+        centre.z = 1.0f;
+        centre.w = 1.0f;
         CVec2 pivot(0.0f, 0.0f);
-        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &col, 0.0f, &black);
+        ((CFeBarSprite *)m_topLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
     }
     {
+        CVec4 outer;
+        CVec4 centre;
         CVec2 anchor;
         anchor = CVec2(s_bottomPos.x, s_bottomPos.y + s_bottomSize.y);
-        col.x = 0.0f;
-        col.y = 0.0f;
-        col.z = 0.0f;
-        col.w = 1.0f;
-        black.x = 0.47f;
-        black.y = 0.72f;
-        black.z = 1.0f;
-        black.w = 1.0f;
+        outer.x = 0.0f;
+        outer.y = 0.0f;
+        outer.z = 0.0f;
+        outer.w = 1.0f;
+        centre.x = 0.47f;
+        centre.y = 0.72f;
+        centre.z = 1.0f;
+        centre.w = 1.0f;
         CVec2 pivot(0.0f, 1.0f);
-        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &black, 0.0f, &col);
+        ((CFeBarSprite *)m_bottomLine)->Setup(&anchor, &pivot, &s_lineSize, &centre, 0.0f, &outer);
     }
 
-    black.x = black.y = black.z = black.w = 0.0f;       // transparent from here on
-    if (text) {
-        CVec2 one(1.0f, 1.0f);
-        m_prompt->SetPromptText(g_hudFont, &s_promptPos, &one, &black, 1, 1, 0, 36.0f, text, 1, FLT_MAX);
-        view->pools[pool].flags = 0;
-        return;
+    // The prompt starts transparent: laid out when there is a message, an empty sprite otherwise.
+    {
+        CVec4 clear;
+        clear.x = clear.y = clear.z = clear.w = 0.0f;
+        if (text) {
+            CVec2 one(1.0f, 1.0f);
+            m_prompt->SetPromptText(g_hudFont, &s_promptPos, &one, &clear, 1, 1, 0, 36.0f, text, 1, FLT_MAX);
+            view->pools[pool].flags = 0;
+            return;
+        }
+        SetPlainSprite(m_prompt, s_promptPos, CVec2(1.0f, 1.0f), MakeColour(0.0f, 0.0f, 0.0f, 0.0f));
+        view->pools[pool].flags = 1;
     }
-    CHudSprite *prompt = m_prompt;
-    CVec2 promptSize(1.0f, 1.0f);
-    prompt->pos = s_promptPos - promptSize * CVec2(0.0f, 0.0f);
-    prompt->size = promptSize;
-    prompt->colour = black;
-    prompt->draw = (HudDrawFn)Draw2DSprite;
-    view->pools[pool].flags = 1;
 }
 
 // FUNCTION: 0x00050f60  (NONMATCHING h5h 132 -> 82: the prompt's position is one vector updated in place (pos += move; pos -= size) and

@@ -27,6 +27,9 @@ struct CPoolRec
     int          pad;
 };
 
+// h7d: a driver that links the real render2d_006.cpp (harness/hud/<tu>.r2d6.cpp) defines HUD_REAL_RENDER2D006 first, and
+// this header then leaves out Alloc / Free / Flush2D / Set2DMode.
+#ifndef HUD_REAL_RENDER2D006
 CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
 {
     CHudSprite *parent = (CHudSprite *)parentId;
@@ -67,6 +70,7 @@ void CFeTexDict::Free(int pool, void *mem)
         n->next->prev = n;
     rec->hdr->freeList = n;
 }
+#endif
 
 // ---- 0xF67B0 text measure (text=EAX, flags on the stack, caller pops, ret XMM0) and 0xF68E0
 //      text layout (sprite + 7 more on the stack, ret 0x20, pivot=ECX, text=EAX)
@@ -531,22 +535,28 @@ int   g_polyMode;
 // it; the game keeps it in ESI). Only hud_003 and C_vt_003AB32C reach Set2DMode/Flush2D among the includers.
 static void (*volatile g_hud2dClob)();
 static volatile int g_hud2dModeSink;
+#ifndef HUD_REAL_RENDER2D006
 void Flush2D()
 {
     g_hud2dClob();
     g_2dBatchCount = 0;
 }
+#endif
 // The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
 // caller's harness (harness/hud/hud_003.standins.cpp), in the game's declaration order.
 // esc230: HudFlush is a __forceinline view of Set2DMode 0x1C82E0. esc451: the game's mode=ESI, live across an
 // opaque call (as strikeout.drv.cpp).
+#ifndef HUD_REAL_RENDER2D006
 void Set2DMode(int mode)
 {
     g_hud2dModeSink = mode;
     g_hud2dClob();
     g_hud2dModeSink += mode;
 }
+#endif
+#ifndef HUD_REAL_RENDER2D006            // a call-free body: the real 2D draws would seem to keep the XMM registers
 extern "C" __declspec(naked) void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     __asm ret 8
 }
+#endif

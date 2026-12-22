@@ -74,9 +74,13 @@ C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 D3DPalette *g_2dLastPalette;
+// h7d: opaque, not a leaf: a call-free body let LTCG keep XMM values across the 2D draws' flush path (0x5C380 232 -> 193,
+// the whole-program link's registers).
+static void (*volatile g_palFp)();
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_2dLastPalette = palette;
+    g_palFp();
     (void)stage;
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;
