@@ -173,7 +173,8 @@ static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)
 
 SPartVertRefEx g_partVerts;                 // 0x00478A48 (first dword: the vertex array)
 SPartBoxPts g_partBoxOut;
-void *volatile harness_escape_box[] = {&g_partVerts};
+extern float g_frameTime;                   // h2e: written every frame by the game loop, so escaped (0x12A8B0 136 -> 81)
+void *volatile harness_escape_box[] = {&g_partVerts, &g_frameTime};
 static __declspec(noinline) void CallBox()
 {
     SPartBoxPts *r = PartBoxFromVerts(&g_partVerts, &g_partBoxOut);     // 0x131764: eax = out, edx = 0x478a48

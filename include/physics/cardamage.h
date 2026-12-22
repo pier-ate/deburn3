@@ -20,6 +20,7 @@
 #ifndef PHYSICS_CARDAMAGE_H
 #define PHYSICS_CARDAMAGE_H
 
+#include "core/defs.h"
 #include "core/matrix.h"
 
 enum { CAR_MAX_PARTS = 6, CAR_MAX_WHEELS = 4 };
@@ -125,7 +126,7 @@ struct SCarPartFx
 {
     int             rngSeed;            // +0x000 x87 CRandom state (0x12FEE0: seed = seed*0x10000 + (seed>>16) + step)
     int             rngStep;            // +0x004
-    int             m_008[2];           // +0x008 zeroed (0x12AD60, 0x1314D0)
+    CgsID           m_owner;            // +0x008 the piece owner's id (0x12FA40), zeroed by 0x12FEE0, 0x12AD60, 0x1314D0
     SCarDefinition *def;                // +0x010 (CPartFx::m_matrix, CPartDyn::m_owner)
     SCarDamage     *damage;             // +0x014 the containing block (CPartFx::m_pose, CPartDyn::m_pose)
     SCarPartModel  *model;              // +0x018

@@ -956,8 +956,6 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     float d = amount - angle;
     float lim = ClampF(d, -20.0f, g_k3A7950);
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
-// f4c: the same copy through CVec4::operator= (see CopyMatrixRows): 0x12A210 353 -> 337; 0x12A8B0 is worse with it (205 -> 399).
-#define PF_VROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0] = s_[0]; d_[1] = s_[1]; d_[2] = s_[2]; d_[3] = s_[3]; }
     CVec4 keep0;
     keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
     CopyMatrixRows((CMatrix *)((char *)m_pose + ((i + 0x18) << 7)),
@@ -1032,7 +1030,40 @@ float CPartFx::Func_129FF0(float scale, unsigned char squash, float *zOut, float
 #ifndef PF_ROWS
 #define PF_ROWS(dst, src) { const CVec4 *s_ = (const CVec4 *)(src); CVec4 *d_ = (CVec4 *)(dst);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
 #endif
-// FUNCTION: 0x0012a210 (NONMATCHING w58c 287 -> 284 (`swing` pointer declared before `q`; neutral: `*swing = *swing + q`, a named `sw` read, the swing re-read through m_pose (287); the second half's `angA`/`angB` as `x = ATan2(..); x *= K` (287): the game multiplies by K at the definition (K once in xmm6, products stored at +0x20/+0x2c) and subtracts the spilled products at the Func_129640 calls, ours keeps the raw fpatan results in their slots and multiplies at the call arguments (`mulss xmm0,[K]; subss xmm0,[ang1]` after the ACosDeg call): the 10 missing / 9 extra rows); w51e 337 -> 287: the type-0 branch written as `if (len <= 0.0f) { else-arm } else { angle > 180 fix }` (the game lays the len <= 0 arm out first, falling through; 337 -> 304) and the second half's pose radii read/written through `((float *)((char *)m_pose + 0xF30))[i * 2 (+ 1)]` per use instead of a named `radii` pointer (the game re-reads m_pose and stores `[eax+ebx*8+0xf30]` directly; 304 -> 287). Left: the game loads the swing slot AFTER q (`mulss; movss [esp+0xc],q; addss xmm0,[swing]`: ours hoists the swing load above the multiply; `*swing += q` and the hoisted `one` constant did not change it), the second half's angA/angB products are computed eagerly in the game (stored at +0x34a/+0x378, K=57.29578 kept in xmm6, 1.0 in xmm7 and 0 in xmm3 across the call) and sunk to their use in ours (a named `rem2 = len - a2` as in the first half: no change), pose addressing `[eax+edi+..]` vs ours `[edi+eax+..]` (SIB order), stack slots 0xc/0x14/0x1c/0x20 rotated; esc440 (385, no change): the game's three Func_129640 result temps sit at esp+0x50 / 0xa0 / 0xe0 (the first one shared with the later operator* results); tried: named `CMatrix m1/m2/m3 = Func_129640(..)` per call and `const CMatrix &mN = ..` (both 465, frame still 0xa4: the copies fold away); esc200: PF_ROWS source-before-destination (as 0x129D00) 461 -> 385. Earlier: convention (this=EAX, three stack dwords, ret 0xc), the maths, call order and constants follow the game, but only one compare run was spent (batch budget): frame 0xa4 vs 0x114 (the game keeps three separate CMatrix result slots for the three 0x129640 calls and the two operator* results share one; ours reuses one slot), the part-search loop keeps i in a stack slot where the game walks `int *p` with i<=n checked inside the loop and an `if (-1 < i)` test after, the swing store and the length/Length spills differ; tried: nothing beyond the first transcription; not tried: pointer-walk search loop, named CMatrix locals per call, inline_depth(0))
+// The canonical records behind CPartFx's two view pointers (physics/cardamage.h). Macros on purpose: an inline taking the
+// CPartFx * moves 0x12A8B0's register homes (0 -> 176).
+#define PF_DAMAGE ((SCarDamage *)m_pose)
+#define PF_MODEL ((SCarPartModel *)m_model)
+
+static __forceinline CVec4 ScaleVec(const CVec4 &a, float s)
+{
+    float t = s;
+    CVec4 r;
+    r.v = _mm_mul_ps(a.v, _mm_load1_ps(&t));
+    return r;
+}
+
+// The two angles (degrees) at the base c of the triangle with sides a, b, c; false if there is no such triangle.
+static __forceinline bool TriangleAngles(float a, float b, float c, float *angA, float *angB)
+{
+    if (c <= 0.0f)
+        return false;
+    float x = ((a * a - b * b) / c + c) * 0.5f;
+    float h2 = a * a - x * x;
+    if (h2 < 0.0f)
+        return false;
+    float h = Sqrt(h2);
+    *angA = ATan2(h, x) * 57.29578f;
+    *angB = ATan2(h, c - x) * 57.29578f;
+    return true;
+}
+
+// FUNCTION: 0x0012a210 (NONMATCHING 6; h2e 284 -> 6: rewritten with the indexed PF_DAMAGE / PF_MODEL arrays, and both
+// triangle solves as one inline helper with out pointers (239 -> 141: it keeps the angle products at their definition and
+// gives the frame and every slot), the pose span through a named pointer to its first end, `end` assigned.
+// Left: keep0 in XMM3 and row 2 in XMM2 at the last sum (game XMM2 / XMM3); about 50 forms of that sum: 6, or
+// 2 with the first product's factors exchanged (then mulps goes into the factor), others 30-166.
+// Superseded notes: w58c 287 -> 284 (`swing` pointer declared before `q`; neutral: `*swing = *swing + q`, a named `sw` read, the swing re-read through m_pose (287); the second half's `angA`/`angB` as `x = ATan2(..); x *= K` (287): the game multiplies by K at the definition (K once in xmm6, products stored at +0x20/+0x2c) and subtracts the spilled products at the Func_129640 calls, ours keeps the raw fpatan results in their slots and multiplies at the call arguments (`mulss xmm0,[K]; subss xmm0,[ang1]` after the ACosDeg call): the 10 missing / 9 extra rows); w51e 337 -> 287: the type-0 branch written as `if (len <= 0.0f) { else-arm } else { angle > 180 fix }` (the game lays the len <= 0 arm out first, falling through; 337 -> 304) and the second half's pose radii read/written through `((float *)((char *)m_pose + 0xF30))[i * 2 (+ 1)]` per use instead of a named `radii` pointer (the game re-reads m_pose and stores `[eax+ebx*8+0xf30]` directly; 304 -> 287). Left: the game loads the swing slot AFTER q (`mulss; movss [esp+0xc],q; addss xmm0,[swing]`: ours hoists the swing load above the multiply; `*swing += q` and the hoisted `one` constant did not change it), the second half's angA/angB products are computed eagerly in the game (stored at +0x34a/+0x378, K=57.29578 kept in xmm6, 1.0 in xmm7 and 0 in xmm3 across the call) and sunk to their use in ours (a named `rem2 = len - a2` as in the first half: no change), pose addressing `[eax+edi+..]` vs ours `[edi+eax+..]` (SIB order), stack slots 0xc/0x14/0x1c/0x20 rotated; esc440 (385, no change): the game's three Func_129640 result temps sit at esp+0x50 / 0xa0 / 0xe0 (the first one shared with the later operator* results); tried: named `CMatrix m1/m2/m3 = Func_129640(..)` per call and `const CMatrix &mN = ..` (both 465, frame still 0xa4: the copies fold away); esc200: PF_ROWS source-before-destination (as 0x129D00) 461 -> 385. Earlier: convention (this=EAX, three stack dwords, ret 0xc), the maths, call order and constants follow the game, but only one compare run was spent (batch budget): frame 0xa4 vs 0x114 (the game keeps three separate CMatrix result slots for the three 0x129640 calls and the two operator* results share one; ours reuses one slot), the part-search loop keeps i in a stack slot where the game walks `int *p` with i<=n checked inside the loop and an `if (-1 < i)` test after, the swing store and the length/Length spills differ; tried: nothing beyond the first transcription; not tried: pointer-walk search loop, named CMatrix locals per call, inline_depth(0))
 // Two-bone solve for the type-4 part: the swing is accumulated into the pose, the part's two segment
 // matrices are re-derived from the triangle formed by the pair's rest length and the pose's lengths
 // (law of cosines; the pair angle and gap from 0x129FF0), the angle clamped to +-25 degrees, and the
@@ -1042,45 +1073,26 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
     CONV_STACK(intensity);
     CONV_STACK(duration);
     CONV_STACK(flag);
-    int i = -1;
-    for (int k = 0; k < m_model->count; k++) {
-        if (m_model->ids[k] == 4) {
-            i = k;
-            break;
-        }
-    }
+    int i = FindPartId(m_model, 4);
     if (i < 0)
         return;
-    float *swing = (float *)((char *)m_pose + 0xF90) + i;
-    float q = intensity * 0.25f;
-    *swing = q + *swing;
-    float *radii = (float *)((char *)m_pose + 0xF30) + i * 2;
-    float r0 = radii[0];
-    float r1 = radii[1];
-    int off = i << 7;
-    const CVec4 *pa = (const CVec4 *)((char *)m_pose + off + 0xC30);
-    const CVec4 *pb = (const CVec4 *)((char *)m_pose + off + 0xC70);
-    float poseLen = Vec4Sub(*pb, *pa).Length();
-    const CVec4 *ma = (const CVec4 *)((char *)m_model + off + 0x2A0);
-    const CVec4 *mb = (const CVec4 *)((char *)m_model + off + 0x2E0);
-    float modelLen = Sqrt(LengthSq(Vec4Sub(*mb, *ma)));
+    PF_DAMAGE->partF90[i] += intensity * 0.25f;
+    float r0 = ((float *)PF_DAMAGE->pairData)[i * 2];
+    float r1 = ((float *)PF_DAMAGE->pairData)[i * 2 + 1];
+    const CVec4 *poseA = &PF_DAMAGE->partPairB[i * 2].row[3];
+    CVec4 poseSpan;
+    poseSpan.v = _mm_sub_ps(PF_DAMAGE->partPairB[i * 2 + 1].row[3].v, poseA->v);
+    float poseLen = poseSpan.Length();
+    float modelLen = Sqrt(LengthSq(Vec4Sub(PF_MODEL->pairRest[i * 2 + 1].row[3], PF_MODEL->pairRest[i * 2].row[3])));
     if (poseLen > 0.0f) {
-        if (modelLen <= 0.0f)
+        float ang1, ang2;
+        if (!TriangleAngles(r0, r1, modelLen, &ang1, &ang2))
             return;
-        float r0sq = r0 * r0;
-        float a1 = ((r0sq - r1 * r1) / modelLen + modelLen) * 0.5f;
-        float t1 = r0sq - a1 * a1;
-        if (t1 < 0.0f)
-            return;
-        float root1 = Sqrt(t1);
-        float ang1 = ATan2(root1, a1) * 57.29578f;
-        float rem = modelLen - a1;
-        float ang2 = ATan2(root1, rem) * 57.29578f;
         float z;
         float angle;
         float len = Func_129FF0(modelLen, (unsigned char)flag, &z, &angle);
         if (len <= 0.0f) {
-            len = (1.0f - q) * poseLen;
+            len = (1.0f - intensity * 0.25f) * poseLen;
             float lo = modelLen * 0.8f;
             if (len < lo)
                 len = lo;
@@ -1090,19 +1102,13 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
                 angle -= 360.0f;
         }
         float clamped = ClampF(angle, -25.0f, 25.0f);
-        r0 = ((float *)((char *)m_pose + 0xF30))[i * 2];
-        r1 = ((float *)((char *)m_pose + 0xF30))[i * 2 + 1];
-        if (len <= 0.0f)
+        r0 = ((float *)PF_DAMAGE->pairData)[i * 2];
+        r1 = ((float *)PF_DAMAGE->pairData)[i * 2 + 1];
+        float angA, angB;
+        if (!TriangleAngles(r0, r1, len, &angA, &angB))
             return;
-        float a2 = ((r0 * r0 - r1 * r1) / len + len) * 0.5f;
-        float t2 = r0 * r0 - a2 * a2;
-        if (t2 < 0.0f)
-            return;
-        float root2 = Sqrt(t2);
-        float angA = ATan2(root2, a2) * 57.29578f;
-        float angB = ATan2(root2, len - a2) * 57.29578f;
-        ((float *)((char *)m_pose + 0xF30))[i * 2] = r0;
-        ((float *)((char *)m_pose + 0xF30))[i * 2 + 1] = r1;
+        ((float *)PF_DAMAGE->pairData)[i * 2] = r0;
+        ((float *)PF_DAMAGE->pairData)[i * 2 + 1] = r1;
         float c = ((modelLen * modelLen + len * len) - z * z) / (modelLen * len * 2.0f);
         c = ClampF(c, -1.0f, 1.0f);
         float acosDeg = ACosDeg(c);
@@ -1111,37 +1117,50 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
         axis.y = 0.0f;
         axis.z = 0.0f;
         CVec4 keep0;
-        keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
-        PF_VROWS((char *)m_pose + ((i + 0x18) << 7),
-                 Func_129640((const CMatrix *)((char *)m_model + off + 0x270), angA - ang1 - acosDeg, &axis, 0).row);
-        PF_VROWS((char *)m_pose + off + 0xC40,
-                 Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), ang2 - angB - acosDeg, &axis, 0).row);
-        PF_VROWS((char *)m_pose + off + 0xC40,
-                 Func_129640((const CMatrix *)((char *)m_pose + off + 0xC40), clamped, &g_partAngleAxis, 0).row);
-        ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
-        CVec4 *rowA = (CVec4 *)((char *)m_pose + off);
-        CVec4 t;
-        t.v = _mm_sub_ps(_mm_add_ps(keep0.v, (rowA[0xC20 / 16] * r0).v), (rowA[0xC60 / 16] * r1).v);
-        rowA[0xC70 / 16].v = t.v;
+        keep0.v = PF_DAMAGE->partPairB[i * 2].row[3].v;
+        CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2],
+                       Func_129640(&PF_MODEL->pairRest[i * 2], angA - ang1 - acosDeg, &axis, 0));
+        CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + 1],
+                       Func_129640(&PF_MODEL->pairRest[i * 2 + 1], ang2 - angB - acosDeg, &axis, 0));
+        CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + 1],
+                       Func_129640(&PF_DAMAGE->partPairB[i * 2 + 1], clamped, &g_partAngleAxis, 0));
+        PF_DAMAGE->partPairB[i * 2].row[3].v = keep0.v;
+        CVec4 end;
+        end = Vec4Sub(Vec4Add(keep0, ScaleVec(PF_DAMAGE->partPairB[i * 2].row[2], r0)),
+                      ScaleVec(PF_DAMAGE->partPairB[i * 2 + 1].row[2], r1));
+        PF_DAMAGE->partPairB[i * 2 + 1].row[3] = end;
     }
-    {
-        CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
-        PF_VROWS((char *)m_pose + ((i + 0x12) << 7), &r2);
-    }
-    {
-        CMatrix r3 = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
-        PF_VROWS((char *)m_pose + off + 0x940, &r3);
-    }
+    CMatrix r2 = PF_MODEL->partRest[8 + i * 2] * PF_DAMAGE->partPairB[i * 2];
+    PF_DAMAGE->partPairA[i * 2] = r2;
+    CMatrix r3 = PF_MODEL->partRest[8 + i * 2 + 1] * PF_DAMAGE->partPairB[i * 2 + 1];
+    PF_DAMAGE->partPairA[i * 2 + 1] = r3;
     MarkPart(4);
     if (duration > 0.0f)
         g_trackAudio.Func_14EAC0(&m_matrix->row[3], duration);
 }
 
-// esc548: kept function-wide. A Length-only wrapper with FindPartId/ClampF expanded scored 222 (205 here): ours then
-// hoists the g_frameTime * 100 step out of the angle loop (the game recomputes it per pass); a byte-offset angle
-// loop re-reading m_pose gave 223.
-#pragma inline_depth(0)                 // the game calls CVec4::Length and CMatrix::operator* out of line here
-// FUNCTION: 0x0012a8b0 (NONMATCHING w49ac (205, no change): the game's angle loop walks the POSE matrix offset itself, `edi = (i + 0x18) << 7` stepped by 0x40 (pose store [ecx+edi], model matrix at `lea eax,[edi+eax-0x990]`) and the angle as a byte offset in a stack slot (`[esp+0x18]`, += 4, pose re-read per pass); written as `o = (i + 0x18) << 7` with `m_model + o - 0x990` it scores 241 (206 insns), with the byte-offset angle too 226, byte-offset alone 215: the i/EDI-EBX homes then swap; the game also recomputes g_frameTime * 100 per pass, ours hoists it (g_frameTime is not defined by the TU's harness files: a driver `float g_frameTime;` is a duplicate symbol, so find where case5 defines it before escaping it); esc427 249 -> 205: each pair of PartMatrix/PartPos results in ONE full-expression `_mm_sub_ps(F(b).v, F(a).v)` (args evaluated right to left, so a is called first; the two return temps get their own slots: frame 0xa8 -> the game's 0xe8, 231 -> 210), the clamp's hi/lo declared (hi first) before the Length calls (the game stores 1.0/0.0 before them: 205); left: the swing add through a pointer (game: mov ecx,eax; addss; lea; store), PartPos(a) read first after the calls, the Length results' slots (game x 0x14, lo 0x18, hi 0x1c, t 0x20) and the i/a register homes; earlier: convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
+static __forceinline CVec4 CopyVec(const CVec4 &a)
+{
+    CVec4 r;
+    r.v = a.v;
+    return r;
+}
+
+static __forceinline float LengthOutOfLine(const CVec4 &v)
+{
+    float len;
+#pragma inline_depth(0)                 // the game calls CVec4::Length (0x13C10) here
+    len = v.Length();
+#pragma inline_depth()
+    return len;
+}
+
+// FUNCTION: 0x0012a8b0
+// h2e 205 -> MATCH: rewritten at the normal inline depth (only Length is held out of line) with indexed
+// PF_DAMAGE / PF_MODEL arrays instead of byte offsets: the strength-reduced walks of the angle loop then come out as in
+// the game. The other pieces: g_frameTime escaped in the driver (the game reloads it per pass), CMatrix r as a named
+// product, the first difference with a copied right operand (CopyVec), the blend factor through its own float.
+// Superseded notes: w49ac (205, no change):the game's angle loop walks the POSE matrix offset itself, `edi = (i + 0x18) << 7` stepped by 0x40 (pose store [ecx+edi], model matrix at `lea eax,[edi+eax-0x990]`) and the angle as a byte offset in a stack slot (`[esp+0x18]`, += 4, pose re-read per pass); written as `o = (i + 0x18) << 7` with `m_model + o - 0x990` it scores 241 (206 insns), with the byte-offset angle too 226, byte-offset alone 215: the i/EDI-EBX homes then swap; the game also recomputes g_frameTime * 100 per pass, ours hoists it (g_frameTime is not defined by the TU's harness files: a driver `float g_frameTime;` is a duplicate symbol, so find where case5 defines it before escaping it); esc427 249 -> 205: each pair of PartMatrix/PartPos results in ONE full-expression `_mm_sub_ps(F(b).v, F(a).v)` (args evaluated right to left, so a is called first; the two return temps get their own slots: frame 0xa8 -> the game's 0xe8, 231 -> 210), the clamp's hi/lo declared (hi first) before the Length calls (the game stores 1.0/0.0 before them: 205); left: the swing add through a pointer (game: mov ecx,eax; addss; lea; store), PartPos(a) read first after the calls, the Length results' slots (game x 0x14, lo 0x18, hi 0x1c, t 0x20) and the i/a register homes; earlier: convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
 // Swings the hinge part with type id `id` between parts a and b: accumulates `dt` into its swing, moves the two
 // rotation angles (+-20 degrees, by +-dt*100 depending on whether part == a), rebuilds its rotated matrices,
 // blends the second one's position towards the first by the parts' distance ratio, recomputes the two dependent
@@ -1149,93 +1168,57 @@ void CPartFx::Func_12A210(float intensity, float duration, int flag)
 void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
 {
     CONV_STACK(id); CONV_STACK(part); CONV_STACK(a); CONV_STACK(b); CONV_STACK(dt);
-    int i = -1;
-    // FindPartId, expanded by hand (inline_depth(0))
     CVec4 axis;
     axis.x = 0.0f;
     axis.y = 1.0f;
     axis.z = 0.0f;
-    for (int k = 0; k < m_model->count; k++) {
-        if (id == m_model->ids[k]) {
-            i = k;
-            break;
-        }
-    }
+    int i = FindPartId(m_model, id);
     if (i < 0)
         return;
-    if (*((unsigned char *)m_pose + 0x4B2 + i) == 3)
+    if (PF_DAMAGE->partState[i] == 3)
         return;
-    float *swing = (float *)((char *)m_pose + 0xF90) + i;
-    *swing = dt * 0.25f + *swing;
-    CVec4 d;
-    d.v = _mm_sub_ps(PartMatrix(b).row[3].v, PartMatrix(a).row[3].v); // esc427: one full-expression, two return slots
+    PF_DAMAGE->partF90[i] += dt * 0.25f;
+
+    CVec4 d = Vec4Sub(PartMatrix(b).row[3], CopyVec(PartMatrix(a).row[3]));
     CVec4 span;
-    span.v = _mm_sub_ps(PartPos(b).v, PartPos(a).v);
-    float hi = 1.0f;
-    float lo = 0.0f;
-    float t = d.Length() / span.Length();
-    {
-        float x = t;
 #if defined(_M_IX86)
-        // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
-        __asm movss xmm0, x
-        __asm maxss xmm0, lo
-        __asm minss xmm0, hi
-        __asm movss t, xmm0
+    // The call results' addresses taken in statements of their own (their return slots stay untouched until the read):
+    // the only form found that loads *posA first; every one-expression form loads *posB first (score 2).
+    const CVec4 *posA = &PartPos(a);
+    const CVec4 *posB = &PartPos(b);
+    span = Vec4Sub(*posB, *posA);
 #else
-        t = x > lo ? x : lo;
-        t = t < hi ? t : hi;
+    span = Vec4Sub(PartPos(b), PartPos(a));
 #endif
-    }
-    int off = i << 7;
-    float *ang = (float *)((char *)m_pose + 0xF00 + i * 8);
-    int o = off;
-    for (int k = 0; k < 2; k++, o += 0x40, ang++) {
-        float v = *ang;
+    float t = ClampF(LengthOutOfLine(d) / LengthOutOfLine(span), 0.0f, 1.0f);
+
+    // two segments per hinge part: pairFlag[] holds their angles (floats), partPairB[] the rotated rest matrices
+    for (int k = 0; k < 2; k++) {
+        float angle = ((float *)PF_DAMAGE->pairFlag)[i * 2 + k];
         float step = g_frameTime * 100.0f;
         if (part == a)
-            v = v - step;
+            angle -= step;
         else
-            v = step + v;
-        float lim;
-        {
-            float x = v, hi = g_k3A7950, lo = -20.0f;
-#if defined(_M_IX86)
-            // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line
-            // (w62a: a __forceinline wrapper around ClampF scores 205 -> 255).
-            __asm movss xmm0, x
-            __asm maxss xmm0, lo
-            __asm minss xmm0, hi
-            __asm movss lim, xmm0
-#else
-            lim = x > lo ? x : lo;
-            lim = lim < hi ? lim : hi;
-#endif
-        }
-        PF_ROWS((char *)m_pose + 0xC00 + o,
-                Func_129640((const CMatrix *)((char *)m_model + 0x270 + o), lim, &axis, 0).row);
-        *ang = lim;
+            angle = step + angle;
+        float lim = ClampF(angle, -20.0f, g_k3A7950);
+        CopyMatrixRows(&PF_DAMAGE->partPairB[i * 2 + k],
+                       Func_129640(&PF_MODEL->pairRest[i * 2 + k], lim, &axis, 0));
+        ((float *)PF_DAMAGE->pairFlag)[i * 2 + k] = lim;
     }
     {
-        CVec4 *p0 = (CVec4 *)((char *)m_pose + off + 0xC30);
-        CVec4 *p1 = (CVec4 *)((char *)m_pose + off + 0xC70);
-        p1->v = _mm_add_ps(p0->v, _mm_mul_ps(_mm_sub_ps(p1->v, p0->v), _mm_set1_ps(t)));
+        float f = t;
+        CVec4 step = Vec4Sub(PF_DAMAGE->partPairB[i * 2 + 1].row[3], PF_DAMAGE->partPairB[i * 2].row[3]);
+        step.v = _mm_mul_ps(step.v, _mm_load1_ps(&f));
+        PF_DAMAGE->partPairB[i * 2 + 1].row[3] = Vec4Add(PF_DAMAGE->partPairB[i * 2].row[3], step);
     }
-    for (int k = 0; k < 2; k++, off += 0x40) {
-        CMatrix r = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + off + 0xC00);
-        PF_ROWS((char *)m_pose + off + 0x900, &r);
+    for (int k = 0; k < 2; k++) {
+        CMatrix r = PF_MODEL->partRest[8 + i * 2 + k] * PF_DAMAGE->partPairB[i * 2 + k];
+        PF_DAMAGE->partPairA[i * 2 + k] = r;
     }
-    int j = -1;
-    for (int k = 0; k < m_model->count; k++) {
-        if (id == m_model->ids[k]) {
-            j = k;
-            break;
-        }
-    }
+    int j = FindPartId(m_model, id);
     if (j >= 0)
-        m_pose->flags[j] = 1;
+        PF_DAMAGE->partFlags[j] = 1;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x0012ac00
 void CPartFx::Func_12AC00(int part, float a, float t)
@@ -2278,7 +2261,14 @@ static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float 
     return r;
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING w49ai: the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
+// z of an edge point as a fraction of the anchor segment, whose z extent is dz. Taking dz and dividing here keeps the
+// game's division after both edge points (0x130C80 175 -> 164; `inv` before the points divides at once).
+static __forceinline float ProbeUnitZ(const SPartAnchorOwner *owner, float z, float dz)
+{
+    return (z * 0.5f - owner->m_40->b.z) * (1.0f / dz);
+}
+
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 80; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
 // fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
 // least 0.2 and pulls the two extra points onto their edges when they fall behind.
@@ -2321,13 +2311,16 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     e1->y = MinF(cap, e1->y);
     e3->y = MinF(cap, e3->y);
 
-    float inv = 1.0f / (m_owner->m_40->a.z - m_owner->m_40->b.z);
+    float dz = m_owner->m_40->a.z - m_owner->m_40->b.z;
     SPartBoxState *c = m_state;
-    CVec4 P;                            // one local for both edge points (the game's V and W share its slot)
-    P = ProbeEdgePoint(m_box->v7f0, m_box->v7e0, c->fa7c, (c->f264 - c->f164) * 0.4f);
-    float z0 = (P.z * 0.5f - m_owner->m_40->b.z) * inv;
-    P = ProbeEdgePoint(m_box->v730, m_box->v720, c->fa70, (m_state->f224 - m_state->f0a4) * 0.5f);
-    float z1 = (P.z * 0.5f - m_owner->m_40->b.z) * inv;
+    const SPartBoxCorners *box = m_box;
+    // front's height difference goes through m_state again: the game copies the pointer to a second register for it
+    CVec4 front;
+    front = ProbeEdgePoint(box->v7f0, box->v7e0, c->fa7c, (m_state->f264 - m_state->f164) * 0.4f);
+    float z0 = ProbeUnitZ(m_owner, front.z, dz);
+    CVec4 rear;
+    rear = ProbeEdgePoint(box->v730, box->v720, c->fa70, (m_state->f224 - m_state->f0a4) * 0.5f);
+    float z1 = ProbeUnitZ(m_owner, rear.z, dz);
     CVec4 q, q2, r, s;
     q.x = 1.0f; q.y = 1.0f; q.z = z0;
     q2.x = 0.0f; q2.y = 1.0f; q2.z = z0;
@@ -2349,20 +2342,20 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
         c3->y = y;
         c4->y = y;
     }
-    CVec4 A0;
-    A0.v = c1->v;
-    CVec4 d1v = Vec4Sub(*c1, *c3);
     CVec4 B0;
-    B0.v = c3->v;
+    B0 = *c3;
+    CVec4 A0;
+    A0 = *c1;
+    CVec4 d1v = Vec4Sub(A0, B0);
     CVec4 d2v = Vec4Sub(*c2, *c4);
     if (d1v.Length() < 0.2f || d2v.Length() < 0.2f) {
         c1->z = c1->z + 0.1f;
         c3->z = c1->z - 0.1f;
         c2->z = c1->z + 0.1f;
         c4->z = c1->z - 0.1f;
-        A0 = *c1;
-        d1v = Vec4Sub(*c1, *c3);
         B0 = *c3;
+        A0 = *c1;
+        d1v = Vec4Sub(A0, B0);
         d2v = Vec4Sub(*c2, *c4);
     }
     d1v.Normalise();
@@ -2485,7 +2478,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     fx->m_040 = one;
     fx->m_17c = dist;
     fx->m_01c = (int)car;
-    *(CgsID *)fx->m_008 = owner;        // h1e: one 64-bit store here (two dword stores: 35; elsewhere in the run: 6-38)
+    fx->m_owner = owner;                // h1e: one 64-bit store here (two dword stores: 35; elsewhere in the run: 6-38)
     *(int *)((char *)fx + 0x188) = 0;
     switch (fx->m_038) {
     case 0:
@@ -2890,8 +2883,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
         damage->partF90[i] = 0.0f;
     }
     fx->m_01c = 0;
-    fx->m_008[0] = 0;
-    fx->m_008[1] = 0;
+    fx->m_owner = 0;
     fx->def = 0;
     fx->damage = 0;
     fx->model = 0;
@@ -3505,7 +3497,7 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 {
     EdgeDots(a, b, c, o, n);
 }
-// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING 248; h2e no change, 18 forms (248-350): named centre / along / across / pivot, one reused mid, one- and two-element local arrays, the perpendicular in its own scope. Frame 0x124 in the game, 0x114 ours: kb is spilled at esp+0x7c inside a 16-byte hole at 0x70, and p shares its slot (0x50) with down / perp (ours with d); ka is ESI, ours EBX. w49l 248 (no change): the game keeps ka in memory (one store at [esp+0x2c], four reloads) and kb as a spill in EBX at the end (stored once at [esp+0x7c], loaded once into EBX for PosePart(kb) and pair[kb]); ours keeps ka in EBX and reloads kb twice: the register pick follows NearestParts' &pairA/&pairB address registers (game ESI/EBX, ours EBX/ESI); a `static __forceinline SolveHinge(fx)` wrapper around Func_12D640 gives it fx=EBX like the game (conv SAME) but turns THIS function's `this` into a stack param (ret 4, score 333): not kept; esc449 654 -> 248: the hinge block in the game's vector-operator form (Vec4Add/Vec4Sub/operator*(float) expanded; operator=, operator+=, unary - and Normalise as out-of-line calls under statement-scoped inline_depth(0)), CMatrix rot assigned (Rotation temp + 4 movaps copy), fx->damage / fx->model re-read at each use, wide/r1/r2 uninitialised on the s == 8 path, `!(0.0f >= len)`; left: the game's frame is 0x10 bigger (kb spilled at esp+0x7c inside a 16-byte hole, every vector slot above v 0x10 higher), ka in EBX vs the game's ESI (NearestParts' pairA/pairB address registers swapped), Func_12D640 stand-in is stack cdecl vs the game's EBX. Earlier: MVP draft from the disassembly; this=EAX; tried: TransformDirection result read as `CVec4 r; r = f(); r.Normalise();` (kept, 666->654), direct store into partInput row then Normalise (707), copy-constructed temp then normalise (675); suspect: the body's block/local layout around the transform (game copies to esp+0x64 and normalises esp+0x60) and the 0x12E450/0x12E3A0 callee shapes; best score 654)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
