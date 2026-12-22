@@ -564,20 +564,23 @@ struct CHitMassCar
 };
 struct CHitCar;
 
-// (M (r x n)) x r.
-static __forceinline CVec4 HitAngular(const CMat3 &m, const CVec4 &r, const CVec4 &n)
+// v * m (v's w ignored).
+static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 {
-    CVec4 rxn = Vec4Cross(r, n);
-    float x = rxn.x, y = rxn.y, z = rxn.z;
+    float x = v.x, y = v.y, z = v.z;
     __m128 pz = _mm_mul_ps(m.row[2].v, _mm_load1_ps(&z));
     __m128 py = _mm_mul_ps(m.row[1].v, _mm_load1_ps(&y));
     __m128 px = _mm_mul_ps(m.row[0].v, _mm_load1_ps(&x));
     CVec4 w;
     w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
-    return Vec4Cross(w, r);
+    return w;
 }
 
-// FUNCTION: 0x0010a490 (NONMATCHING 133; h2e no gain worth keeping, 45 forms: one CMat3 w for d / t / w with a single result temp, the rotation in an inline RotateInertia(CMat3 *w, m), gives the game's frame, r and tmp slots (190) but w at 0x20 under rxn (game rxn 0x20, w 0x30); computing both M (r x n) products before the two crosses with r, the game's order, on top 175; a block for d / r / rt / t 132; box tensor + rotation as one inline (253), returned by value (306), row * float operators (265-287). Next: what puts rxn below w. w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, d, rt); d = *Mat3Mul(&tmp, r, d);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
+// FUNCTION: 0x0010a490 (NONMATCHING 25; h4e 133 -> 25: d and w each in their own block (disjoint lifetimes: they share the
+// game's slot 0x30, a function-scope matrix never does) and one `rxn` for both arms (99), then the order of the two
+// crosses and of the j sum by a hill climb over the statement orders (25). Left: r and tmp hold each other's slots (game
+// r 0x90, tmp 0xC0; declaration order, `rt = r = ..`, `res` for the second product too: no change) and two movaps copies
+// at the final ca + cb (as Vec4Add or with a second copy of ca: 98-115). Earlier, 133: h2e no gain worth keeping, 45 forms: one CMat3 w for d / t / w with a single result temp, the rotation in an inline RotateInertia(CMat3 *w, m), gives the game's frame, r and tmp slots (190) but w at 0x20 under rxn (game rxn 0x20, w 0x30); computing both M (r x n) products before the two crosses with r, the game's order, on top 175; a block for d / r / rt / t 132; box tensor + rotation as one inline (253), returned by value (306), row * float operators (265-287). Next: what puts rxn below w. w14d no change (133): game slots d/t/w 0x30 (one object), rxn 0x20 (gap filler below it), rt 0x60, r 0x90, tmp 0xC0; ours with d reused (196) puts d at 0x20, rxn 0x50, tmp 0x90, r 0xC0; separate tmp1/tmp2 (191), reuse into a `t` while d stays (151), a `CMat3 &w = d` alias (196) and stmtsweep over the d zero stores (no gain), permuter 130 (not applicable); esc398: the game's d, t and w share one slot (esp+0x30; rt 0x60, r 0x90, the Mat3Mul result tmp 0xC0): reusing d for both products (`d = *Mat3Mul(&tmp, d, rt); d = *Mat3Mul(&tmp, r, d);`) gives the game's 0xEC frame but scores 196 (r/tmp slots swapped, d at 0x20, the MaxF x/y/z slots shifted; declaration order of tmp/r/rt/d and `CMat3 &t = d` references change nothing); a d-only block (142) or everything in a block (135) did not share; next: why r and tmp swap with the reused d. esc368: 135 -> 133 with the out-pointer Mat3Mul and one shared tmp result (t = *Mat3Mul(&tmp, ..)); writing straight into t/w was 199; esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
 // The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
 // (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
 // restitution in the `stamp` slot (a float's bits).
@@ -589,29 +592,46 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     float y = MaxF(a->m_1d4, 0.0f - a->m_1e4);
     float z = MaxF(a->m_1d8, 0.0f - a->m_1e8);
     CMatrix *m = a->m_matrix;
-    CMat3 d;
-    SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
-    SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
-    SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
-    CMat3 r;
-    r = *(CMat3 *)m;
-    CMat3 rt;
-    rt = r;
-    Mat3Transpose(&rt);
-    CMat3 t;
-    CMat3 tmp;
-    t = *Mat3Mul(&tmp, d, rt);
-    CMat3 w;
-    w = *Mat3Mul(&tmp, r, t);
-    float vn = normal->Dot(*vel);
-    CVec4 ra = Vec4Sub(*point, m->row[3]);
-    CVec4 rb = Vec4Sub(*point, b->m_a0);
-    CVec4 ca = HitAngular(a->m_invInertia, ra, *normal);
-    CVec4 cb = HitAngular(w, rb, *normal);
-    CVec4 sum = Vec4Add(ca, cb);
-    float j = (0.0f - ((*(float *)&stamp + 1.0f) * vn)) / (1.0f / a->m_mass + 1.0f / b->m_mass + sum.Dot(*normal));
+    CMat3 r, rt, tmp;
+    CMat3 *res;
+    {
+        CMat3 d;                        // the inverse inertia in box space
+        SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
+        SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
+        SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
+        r = *(CMat3 *)m;
+        rt = r;
+        Mat3Transpose(&rt);
+        res = Mat3Mul(&tmp, d, rt);
+    }
+    float vn;
+    CVec4 sum;
+    {
+        CMat3 w;                        // and in the world
+        w = *res;
+        w = *Mat3Mul(&tmp, r, w);
+        vn = normal->Dot(*vel);
+        CVec4 ra = Vec4Sub(*point, m->row[3]);
+        CVec4 rb = Vec4Sub(*point, b->m_a0);
+        CVec4 rxn;
+        rxn = Vec4Cross(ra, *normal);
+        CVec4 wa = HitRotate(a->m_invInertia, rxn);
+        // ca = wa x ra, interleaved with the other body's terms as in the game
+        __m128 wa1 = _mm_shuffle_ps(wa.v, wa.v, 0xC9);
+        __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
+        rxn = Vec4Cross(rb, *normal);
+        CVec4 wb = HitRotate(w, rxn);
+        CVec4 cb = Vec4Cross(wb, rb);
+        __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
+        __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
+        CVec4 ca;
+        ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
+        sum = cb;
+        sum += ca;
+    }
+    float j = (0.0f - (1.0f + *(float *)&stamp) * vn) / (sum.Dot(*normal) + (1.0f / b->m_mass + 1.0f / a->m_mass));
     float mag = -(float)fabs(j);
-    force->v = _mm_mul_ps(normal->v, _mm_load1_ps(&mag));
+    *force = *normal * mag;
     return j;
 }
 
@@ -1048,7 +1068,10 @@ struct CVtCarBody
     bool           m_213;               // +0x213
 };
 
-// FUNCTION: 0x001073e0 (NONMATCHING 72; h3e, 16 more forms: imp declared next to v, a depth / off / base local, n through a
+// FUNCTION: 0x001073e0
+// h4e: 72 -> MATCH. What did it: TriangleBoxTest 0x1B1050 declared (box, c, b, a, out) (7 -> 0), no CONV_STACK(out) in the harness copy of TriangleBoxTest (the pin made n escape: 43), touch as its own vector (9), the
+// two sums and hits cleared before the car's fields (the game's `xor edx,edx` before the byte store).
+// Superseded notes: h3e, 16 more forms: imp declared next to v, a depth / off / base local, n through a
 // pointer, touch and depth as inline helpers 72, both h1e swaps together 77, no list local 163; h1e, 21 forms, no real move: `n.Dot(Vec4Sub(..))` operand swap 70, `touch = n * k;
 // touch += pos; sumP += touch` 69 (both only shift the same rows); scope / order of imp and v, addend order (84), v by
 // constructor (113), n at function top (99), `off` before (112). Left: n in XMM1 and the imp / v slots 0x70 / 0x60. w14d 124 -> 72: Func_106720 as a COMDAT (`extern inline`, ours kept v in XMM6 across it; 74) and `m_198 = 0` before `m_hit = false` (the byte store takes dl; 72); left: the game keeps the hit-arm normal in XMM1 (ours XMM2, then reloads it after the dot product's shuffle temporaries), TriangleBoxTest's `push eax` after the register leas, frame slots (game: v = sumP/-up slot 0x60, imp = n slot 0x70; ours imp 0x60, v and the VelocityAt return temp 0x70); tried: off/depth locals (72), sumP before sumN (101); esc225: the TriangleBoxTest stand-in now has the game's b=ECX/a=EDX/box=EDI convention (was EAX/EDX/ESI) and the car is in EBX, list in ESI like the game (287 -> 235); a row-3 reference for the position copy (`add eax,0x30`) 229; left: the game keeps list->count in ECX for both the early return and the loop guard (ours re-reads it) with the entry zero in EDX for the byte stores, the triangle walk by a byte offset at [esp+0x1C] and XMM numbering in the hit arm; tried before: separate zero stores, list reload placement, loop condition through car->m_contacts, per-use list->tris[i] expressions vs a triangle pointer, CONV_STACK; esc225: do-while under a count guard (333); best score 229)
@@ -1061,10 +1084,6 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     CVec4 tq;
     CVec4 imp;
     CContactList *list = car->m_contacts;
-    car->m_198 = 0;
-    car->m_hit = false;
-    car->m_194 = 0.0f;
-    car->m_213 = false;
     CVec4 sumN;
     sumN.x = 0.0f;
     sumN.y = 0.0f;
@@ -1074,6 +1093,10 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     sumP.y = 0.0f;
     sumP.z = 0.0f;
     int hits = 0;
+    car->m_hit = false;
+    car->m_198 = 0;
+    car->m_194 = 0.0f;
+    car->m_213 = false;
     int count = list->count;
     if (count == 0) {
         return;
@@ -1087,9 +1110,11 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     for (int i = 0; i < count; i++) {
         if (0.1f > car->m_up.Dot(list->tris[i].row[3])) {
             CVec4 n;
-            if (TriangleBoxTest(&list->tris[i].row[1], &list->tris[i].row[2], (const CAabb *) & pos, &list->tris[i].row[0], &n)) {
+            if (TriangleBoxTest((const CAabb *)&pos, &list->tris[i].row[0], &list->tris[i].row[1], &list->tris[i].row[2], &n)) {
                 sumN += n;
-                sumP += Vec4Add(n * (0.0f - pos.w), pos);
+                CVec4 touch = n * (0.0f - pos.w);
+                touch += pos;
+                sumP += touch;
                 car->m_hit = true;
                 car->m_push += n * MaxF(0.0f, pos.w - Vec4Sub(pos, list->tris[i].row[0]).Dot(n));
                 list = car->m_contacts;

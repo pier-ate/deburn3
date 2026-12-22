@@ -147,7 +147,8 @@ struct SFloatMesh
 
 // 0x001B1050 (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop; not decompiled): does the
 // triangle (a, b, c) touch the box; out receives its normal.
-bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out);
+// The order is the callers' evaluation order, right to left (h4e: 0x1073E0).
+bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
 
 // 0x001B1780 (mesh=EAX, seg, cb and user on the stack, caller-pop; aligned frame; p351): casts the segment against a
 // float-vertex mesh, calling cb for every triangle hit (a quad's second triangle is p2 p1 p3); stops (0) when cb

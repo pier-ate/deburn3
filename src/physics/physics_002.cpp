@@ -330,9 +330,26 @@ CVec4 CPartFx::PartPos(int part)
     }
 }
 
-// FUNCTION: 0x00128a20 (NONMATCHING 26; h1e 70 -> 26: the *nearB re-read, and ta / tb as Vec4Sub(..).Dot(dir) with no
-// ra / rb locals (the game multiplies in pos's register); left: slots only (game d/ta 0xc, d1/pa/len 0x10, d2 0x14,
-// a/tb 0x28; ours never shares pa's slot with the loop scalars). No effect on the slots: blocks around the loop and /
+// CVec4::NormaliseLength 0x2C0D0's body, which the game expands inline in NearestParts.
+static __forceinline float NormaliseLengthInl(CVec4 *d)
+{
+    __m128 sq = _mm_mul_ps(d->v, d->v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_sqrt_ss(len);
+    float length;
+    _mm_store_ss(&length, len);
+    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), len);
+    d->v = _mm_mul_ps(d->v, _mm_shuffle_ps(inv, inv, 0));
+    return length;
+}
+
+// FUNCTION: 0x00128a20 (h4e 26 -> MATCH: the two parts and the two distances as local arrays: an array of scalars shares
+// its slot with pa / len, plain scalars never do (26 -> 4); the normalise is NormaliseLength's body, length stored before
+// the division (0). History: h1e 70 -> 26: the *nearB re-read, and ta / tb as Vec4Sub(..).Dot(dir) with no
+// ra / rb locals (the game multiplies in pos's register). No effect on the slots: blocks around the loop and /
 // or the tail, the normalise as an inline helper or with __m128 locals, a DistSq helper, declaration orders. f43k: CONV_EXPOSE(rb) 70 -> 53 rejected: the game never stores the rb vector (`subps xmm3,xmm4` feeds `mulps` in a register, 0x128BA2); esc182: `CVec4 pa; pa = PartMatrix(*nearA).row[3];` reads row 3 through EAX and gives the game's dead `add eax,0x30`; esc50_slots: after the loop the game re-reads *nearA through ESI, copies row[3] straight from PartMatrix's result, and uses a second CMatrix temp at [esp+0x70] for PartMatrix(*nearB) (frame 0xa8 vs ours 0x68); tried: i!=6 loop, game-order `d1 <= d` branch (85/91), CMatrix temps in fn/block/loop scope (85/89/95), PartMatrix(a) without reload (98), nearB stored before nearA (75, kept), b declared first (75, kept); suspect: the second CMatrix temp and slot order of the loop; best score 75; esc533 75 -> 70: *nearA stored before *nearB (the game's a lives on the stack, b in EBX; `mov [eax],cl; mov [esi],bl`), both PartMatrix calls in ONE comma expression `pa = ..(*nearA).row[3], pb = ..(*nearB).row[3], dir = pa - pb` (two temps alive at once: the game's second CMatrix at [esp+0x70], frame 0xa8 now agrees; `_mm_sub_ps((pa = ..), (pb = ..))` calls nearB first, right-to-left), a/b declared before d1/d2; tried esc533: const CVec4 & / const CMatrix & bindings (88/85); left: the game re-reads *nearB after the first call (`movsx ecx,[esi]`, nearB in ESI) where ours forwards BL, and the loop scalar slots (game d 0xc, d1 0x10, d2 0x14, a 0x28))
 // Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
 // onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
@@ -340,44 +357,32 @@ CVec4 CPartFx::PartPos(int part)
 void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 {
     CONV_STACK(pos);
-    int b = 7;
-    int a = 7;
-    float d1 = 3.402823466e+38f;
-    float d2 = 3.402823466e+38f;
+    int nearest[2] = {7, 7};
+    float distSq[2] = {3.402823466e+38f, 3.402823466e+38f};
     for (int i = 0; i < 7; i++) {
         if (i != 6) {
             CVec4 diff = Vec4Sub(PartMatrix(i).row[3], *pos);
             float d = LengthSq(diff);
-            if (d1 > d) {
-                b = a;
-                d2 = d1;
-                a = i;
-                d1 = d;
-            } else if (d < d2) {
-                b = i;
-                d2 = d;
+            if (distSq[0] > d) {
+                nearest[1] = nearest[0];
+                distSq[1] = distSq[0];
+                nearest[0] = i;
+                distSq[0] = d;
+            } else if (d < distSq[1]) {
+                nearest[1] = i;
+                distSq[1] = d;
             }
         }
     }
-    *nearA = (char)a;
-    *nearB = (char)b;
+    *nearA = (char)nearest[0];
+    *nearB = (char)nearest[1];
     CVec4 pa;
     CVec4 pb;
     CVec4 dir;
     // MATCH_VOLATILE: the game re-reads *nearB after the first PartMatrix call; a plain read is forwarded from the
     // store above (70 -> 44), as with const CVec4 & / const CMatrix & bindings (85-88)
     pa = PartMatrix(*nearA).row[3], pb = PartMatrix(*(MATCH_VOLATILE char *)nearB).row[3], dir.v = _mm_sub_ps(pa.v, pb.v);
-    __m128 sq = _mm_mul_ps(dir.v, dir.v);
-    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-    __m128 ls = _mm_add_ss(sq, yzwx);
-    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-    ls = _mm_add_ss(ls, zwxy);
-    CVec4 lv;
-    lv.v = _mm_sqrt_ss(ls);
-    __m128 inv = _mm_div_ss(_mm_load1_ps(&kVec4One), lv.v);
-    float len;
-    _mm_store_ss(&len, lv.v);
-    dir.v = _mm_mul_ps(dir.v, _mm_shuffle_ps(inv, inv, 0));
+    float len = NormaliseLengthInl(&dir);
     float ta = Vec4Sub(*pos, pa).Dot(dir);
     float tb = Vec4Sub(*pos, pb).Dot(dir);
     if (ta < 0.0f && tb > 0.0f)
@@ -2204,7 +2209,7 @@ static __forceinline float ProbeUnitZ(const SPartAnchorOwner *owner, float z, fl
     return (z * 0.5f - owner->m_40->b.z) * (1.0f / dz);
 }
 
-// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 80; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING 80; h4e no change: a hill climb over the operand / store order of the corner sums reaches only 75, MinF as a pointer / reference form 115, y sums in an array or in the fields 80-336; h2e 175 -> 80: ProbeUnitZ with 1 / dz inside (164), a box local plus m_state re-read for the front height difference (105), front / rear declared and then assigned (84), B0 before A0 (80). Not applied: the permuter reaches 32 with three meaningless aliases that only work together (a second pointer for e2 from the top, one for verts before the corner probes, and the index 3 in a local). Left: o8->y's sum goes into XMM1 (game XMM0) and shifts the pushes, the 0.05 of the width tests is loaded after the first length (game before it, XMM1), load order of *c1 / *c3; neutral: o8 sum order / parentheses / through y4, width test through inline helpers, a named width or 0.05f literal. Superseded notes: w49ai:the first 0x1F7 bytes match row for row; the game keeps dz = a.z - b.z in XMM0 (never written between +2D2 and the divss at +3D8) across V and W and divides just before the z0/z1 products, with the 1.0 load after V's store, while ours divides at once and reuses XMM0 as a temp: that shifts the registers of everything after +2DA (the 56 regalloc rows); w49ai tried: `dz` early + `pz0 = P.z` read right after V + `inv = 1/dz` after W (224, worse than the one-P form 175: the game reads V.z from its stack copy after W, rows +3DC), `o8->y = m_s[3] + y4` (no change: VC normalises the commutative add); esc433: 289 -> 206: A0/B0 are `CVec4 A0; A0.v = c1->v;` (the game copies with movaps; the copy-construct gave four dword moves through EBX, esc401). Convention SAME (this=EDX). Left: the game computes the inv denominator (a.z - b.z) early but the divss after W, and hoists W's v720 load and the 0.5 constant (xmm4/xmm5) above V; ours divides at once. Tried esc433: `o8->y = m_s[3] + y4` (no change), inv after W (213), `dz` early + `inv = 1/dz` after W (207); esc558 206 -> 175: V and W are ONE local P assigned twice with z0 computed between (the game's slot 0x30 holds V, then W, then q: VC packs struct fields per dword, V.z dies just before W.z is stored); tried esc558: `vz = P.z` + inv after W (216), dz early + inv between (226), z0/z1 unscaled then `*= inv` (243), V's dy through m_state (201); left: divss still early (the game's 1.0 load comes after V's store, divss after W), c in EAX (game ECX with a `mov edx,ecx` copy for f264/f164), o6/o4 y-sum operand order)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
 // fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
 // least 0.2 and pulls the two extra points onto their edges when they fall behind.

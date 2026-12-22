@@ -750,10 +750,9 @@ static __forceinline float LengthSqInl(const CVec4 &v)
 // Sphere (xyz centre, w radius = box->a) against the triangle (a, b, c): writes the triangle's normal to
 // out and returns whether the sphere touches it. (Ericson's TestSphereTriangle, with the nearest vertex
 // picked by comparing the squared distances and the three edge tests done on lane vectors.)
-bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
+bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
-    CONV_STACK(c);
-    CONV_STACK(out);
+    CONV_STACK(c);          // no pin on out: it made the callers' normal escape (h4e: 0x1073E0)
     CVec4 p, q, r;
     p.v = _mm_sub_ps(c->v, box->a.v);
     q.v = _mm_sub_ps(b->v, box->a.v);
@@ -1032,7 +1031,7 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
         c.y = verts[p[0] * 3 + 1];
         c.z = verts[p[0] * 3 + 2];
         CVec4 normal;
-        if (TriangleBoxTest(&b, &a, bx, &c, &normal)) {
+        if (TriangleBoxTest(bx, &c, &b, &a, &normal)) {
             h.indices = p;
             h.verts = verts;
             h.triIndex = 0;
@@ -1053,7 +1052,7 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
             c2.x = verts[p[2] * 3];
             c2.y = verts[p[2] * 3 + 1];
             c2.z = verts[p[2] * 3 + 2];
-            if (TriangleBoxTest(&b2, &d, bx, &c2, &normal)) {
+            if (TriangleBoxTest(bx, &c2, &b2, &d, &normal)) {
                 h.indices = p;
                 h.verts = verts;
                 h.triIndex = 1;
@@ -1553,7 +1552,7 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
             hit.c = DequantVertex(rec[3], mesh);
         }
         CVec4 n;
-        if (TriangleBoxTest(&hit.b, &hit.c, (const CAabb *)sphere, &hit.a, &n)) {
+        if (TriangleBoxTest((const CAabb *)sphere, &hit.a, &hit.b, &hit.c, &n)) {
             hit.indices = rec;
             hit.verts = verts;
             hit.triIndex = 0;

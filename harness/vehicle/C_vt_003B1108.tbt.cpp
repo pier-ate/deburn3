@@ -24,10 +24,10 @@ extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CV
 #pragma inline_depth()
 
 // 0x1B1050
-bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
+bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
     CONV_STACK(c);
-    CONV_STACK(out);
+    // h4e: no pin on `out` (it made 0x1073E0's `n` escape; out stays on the stack without it)
     CVec4 p, q, r;
     p.v = _mm_sub_ps(c->v, box->a.v);
     q.v = _mm_sub_ps(b->v, box->a.v);

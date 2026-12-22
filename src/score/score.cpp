@@ -2830,7 +2830,9 @@ static __forceinline bool CarHitWithin(const char *prog, int off, float window)
     return true;
 }
 
-// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; h3e 152 -> 8: (1) the racer slots read as a nested member of
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING 8; h4e no change, ~180 forms: the grade block as an inline of
+// ThresholdUpdate 0x192D20 and the tail as an inline reset 8-44, volatile g_frameTime 11 (fixes the sum, moves the EDX
+// load), a second name for `p` fixes `[edi+ecx]` but flips the timer sum (7, not applied); h3e 152 -> 8: (1) the racer slots read as a nested member of
 // g_world whose innermost offset equals the timers' (+0x528): the game's preheader and `[edi + ecx]` read (194 alone);
 // (2) the four rammed tests as CarHitWithin (88), which takes the progress object and re-reads its car pointer
 // (racer + 0x10D0 is racer i's own progress object): the game's second [racer+0x1198] load, and the register homes once
@@ -3154,7 +3156,37 @@ static __forceinline void ScoreCarCue(CVehicle *car)
     car->Func_119C90();
 }
 
-// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 341 (w7c, was 391; w6d 721): w7c: the harness stand-in Func_1204C0 (score.fold.cpp) now has the game's convention (this=EAX, aligned frame: the old `this + (int)(t*t)` form homed it in ECX, conv verdict "differs"), the air points through MvpScorePoints (`add [edi+0xb8],eax` as in the game), `P_(0x3AC) + g_frameTime` operand order, the countdown's `kind && A0` arms swapped and `!(x >= 0.0f)` for the NaN-taking `jb` (game `comiss x,[0]; jb`), case 2's gate test as `2E0 >= 2DC + 1` (permuter; flips the jl/jge polarity: 356 -> 341, equivalent for ints). Not reproduced: the game's three separate StartLap calls (cross-jump merges ours; the game's esi copy is hoisted above case 2's test) and ns laid out after GO (ours: ns first; the permuter reached 296 only with a semantic change, [179c]=1 moved into the Reset block and `now` not re-read: rejected); `or ebx,-1` hoisted for the 3E8/3EC/5B4 stores (game: `or eax,-1` after the CalcTakedowns call, cmp/store 5B4 with immediates: unsigned compare / chain assign / local `none`: no change); `mov [2d6],al` vs imm (p[0x2D6] = p[0x11E] folds to imm). w6d: MVP draft from the disassembly, harness-visible (p566); progress=EAX. w6d: the racer's 0x19D0 zero is one CVec4 store (movaps), `d.Length()` and `CVec4::Dot` for the distance and the facing test (the game uses the inline SSE forms), the air tracking is `if (!p[0x11E]) {p[0x2D6] = 0;} else {..}` (the air block sits behind the else arm), `bool kind = ReplayType() == 2` (sete/test). Left: the game hoists `mov esi,edi` (progress for the three StartLap/GateCheck calls) above the case-2 branch and keeps two separate StartLap calls, ours cross-jumps them into one at the end (every later jump target is 0x15 bytes off); frame 0x14 vs 0x24 (ours keeps `d` 16 bytes higher); ebx holds -1 here for the 0x3E8/0x3EC/0x5B4 stores, the game uses eax and an immediate; the near-miss/crash-escape hunks in the else branch are untouched)
+#define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))
+// CScoreCombo::Post for the air award, expanded in place: like PostHere below, with the "counts score" bit alone, and
+// the award's level stored behind it.
+static __forceinline void PostAir(CScoreCombo *combo, int msg, int points, bool force, const signed char &level)
+{
+    if (g_game.IsShowingReplay())
+        return;
+    if (combo->m_award > msg) {
+        if (g_game.current->mode->ScoreFlags() & 1)
+            combo->m_awardValue = Max(points, combo->m_awardValue);
+    } else {
+        combo->m_11 = force;
+        if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
+            if (!(g_game.current->mode->ScoreFlags() & 1))
+                points = 0;
+            combo->m_award = msg;
+            combo->m_awardValue = Max(points, combo->m_awardValue);
+            combo->m_awardTime = RAWF(float, combo->m_racer, 0x10DC);
+            combo->m_showAward = true;
+            RAWF(int, combo, 0x13C) = level;
+        }
+    }
+}
+#undef RAWF
+
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING 226; h4e 341 -> 226: the countdown test as one `(..) || (..)` with the
+// not-started arm as its else (282), the gate test as `2DC >= 2E0`, the quarter count computed at both uses (239), the
+// air award through PostAir and +0x2D6 stored from the tested byte (226). Left: -1 lives in EBX (game: `or eax,-1`
+// after the takedown call and immediates for +0x5B4; an __int64 -1 or memset of +0x3E8 does not help), `old` and the
+// racer count are not kept in EBX / ECX, two g_worldTime loads are scheduled above the +0x179C store, and the loads of
+// g_frameTime and +0x3AC are swapped (both source orders 226). Earlier: 341 (w7c, was 391; w6d 721): w7c: the harness stand-in Func_1204C0 (score.fold.cpp) now has the game's convention (this=EAX, aligned frame: the old `this + (int)(t*t)` form homed it in ECX, conv verdict "differs"), the air points through MvpScorePoints (`add [edi+0xb8],eax` as in the game), `P_(0x3AC) + g_frameTime` operand order, the countdown's `kind && A0` arms swapped and `!(x >= 0.0f)` for the NaN-taking `jb` (game `comiss x,[0]; jb`), case 2's gate test as `2E0 >= 2DC + 1` (permuter; flips the jl/jge polarity: 356 -> 341, equivalent for ints). Not reproduced: the game's three separate StartLap calls (cross-jump merges ours; the game's esi copy is hoisted above case 2's test) and ns laid out after GO (ours: ns first; the permuter reached 296 only with a semantic change, [179c]=1 moved into the Reset block and `now` not re-read: rejected); `or ebx,-1` hoisted for the 3E8/3EC/5B4 stores (game: `or eax,-1` after the CalcTakedowns call, cmp/store 5B4 with immediates: unsigned compare / chain assign / local `none`: no change); `mov [2d6],al` vs imm (p[0x2D6] = p[0x11E] folds to imm). w6d: MVP draft from the disassembly, harness-visible (p566); progress=EAX. w6d: the racer's 0x19D0 zero is one CVec4 store (movaps), `d.Length()` and `CVec4::Dot` for the distance and the facing test (the game uses the inline SSE forms), the air tracking is `if (!p[0x11E]) {p[0x2D6] = 0;} else {..}` (the air block sits behind the else arm), `bool kind = ReplayType() == 2` (sete/test). Left: the game hoists `mov esi,edi` (progress for the three StartLap/GateCheck calls) above the case-2 branch and keeps two separate StartLap calls, ours cross-jumps them into one at the end (every later jump target is 0x15 bytes off); frame 0x14 vs 0x24 (ours keeps `d` 16 bytes higher); ebx holds -1 here for the 0x3E8/0x3EC/0x5B4 stores, the game uses eax and an immediate; the near-miss/crash-escape hunks in the else branch are untouched)
 void ScoreUpdate(CRaceProgress *progress)
 {
     char *p = (char *)progress;
@@ -3174,53 +3206,49 @@ void ScoreUpdate(CRaceProgress *progress)
     case 0: {                                           // grid: the countdown
         bool kind = ScoreMode()->ReplayType() == 2;
         float now = g_worldTime;
-        if (!(kind && p[0xA0])) {
-            if (!(P_(float, 0x280) >= 0.0f))
-                goto notStarted;
-        } else if (!(P_(float, 0x280) >= 0.0f && 3.0f >= P_(float, 0x280) - now)) {
-            goto notStarted;
-        }
-        if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0) {
-            char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
-            ((CVehicle *)obj)->Func_1204C0(g_scoreStartArg60E5CC);
-            char *racer = P_(char *, 0xC8);
-            if (*(int *)(racer + 0x1920) == 0 && racer[0x27D8] != 1) {
-                racer[0x27D8] = 1;
-                ((CVec4 *)(racer + 0x19D0))->v = _mm_setzero_ps();
-                ((CAIPlanner *)(racer + 0x1A00))->Reset();
-            }
-            *(int *)(P_(char *, 0xC8) + 0x179C) = 1;
-            now = g_worldTime;
-        }
-        float t;
-        if (now > P_(float, 0x280)) {                   // the start time has passed: GO
-            char *racer = P_(char *, 0xC8);
-            if (*(int *)(racer + 0x1920) == 0) {
-                if (racer[0x27D8]) {
-                    racer[0x27D8] = 0;
-                    *(float *)(*(char **)(racer + 0x2440) + 0x1534) = 1.0f;
-                    if (*(int *)(*(char **)(racer + 0x2440) + 0x1524) == 4)
-                        *(int *)(*(char **)(racer + 0x2440) + 0x1524) = 0;
+        if ((kind && p[0xA0] && P_(float, 0x280) >= 0.0f && 3.0f >= P_(float, 0x280) - now)
+            || ((!kind || !p[0xA0]) && P_(float, 0x280) >= 0.0f)) {
+            if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0) {
+                char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
+                ((CVehicle *)obj)->Func_1204C0(g_scoreStartArg60E5CC);
+                char *racer = P_(char *, 0xC8);
+                if (*(int *)(racer + 0x1920) == 0 && racer[0x27D8] != 1) {
+                    racer[0x27D8] = 1;
+                    ((CVec4 *)(racer + 0x19D0))->v = _mm_setzero_ps();
+                    ((CAIPlanner *)(racer + 0x1A00))->Reset();
                 }
-                ((CMvpScoreFlow *)(g_scorePlayerFlows4CFB20 + *(int *)(racer + 0x27D0) * 0xC50))->Notify(0x11, 0);
+                *(int *)(P_(char *, 0xC8) + 0x179C) = 1;
                 now = g_worldTime;
             }
-            t = now - P_(float, 0x280);
-            P_(int, 0x27C) = 2;
+            float t;
+            if (now > P_(float, 0x280)) {               // the start time has passed: GO
+                char *racer = P_(char *, 0xC8);
+                if (*(int *)(racer + 0x1920) == 0) {
+                    if (racer[0x27D8]) {
+                        racer[0x27D8] = 0;
+                        *(float *)(*(char **)(racer + 0x2440) + 0x1534) = 1.0f;
+                        if (*(int *)(*(char **)(racer + 0x2440) + 0x1524) == 4)
+                            *(int *)(*(char **)(racer + 0x2440) + 0x1524) = 0;
+                    }
+                    ((CMvpScoreFlow *)(g_scorePlayerFlows4CFB20 + *(int *)(racer + 0x27D0) * 0xC50))->Notify(0x11, 0);
+                    now = g_worldTime;
+                }
+                t = now - P_(float, 0x280);
+                P_(int, 0x27C) = 2;
+            } else {
+                if (1.4f >= P_(float, 0x280) - now)
+                    HudSetAllStates(&g_hudManager);
+                P_(int, 0x44) = *(short *)p;
+                t = 0.0f;
+            }
+            P_(float, 0xC) = t;
+            if (P_(float, 0x28C) == -1.0f)
+                ProgressStartLap(progress);
         } else {
-            if (1.4f >= P_(float, 0x280) - now)
-                HudSetAllStates(&g_hudManager);
+            P_(char *, 0xC8)[0x18F8] = 0;
             P_(int, 0x44) = *(short *)p;
-            t = 0.0f;
+            P_(float, 0xC) = 0.0f;
         }
-        P_(float, 0xC) = t;
-        if (P_(float, 0x28C) == -1.0f)
-            ProgressStartLap(progress);
-        break;
-    notStarted:
-        P_(char *, 0xC8)[0x18F8] = 0;
-        P_(int, 0x44) = *(short *)p;
-        P_(float, 0xC) = 0.0f;
         break;
     }
     case 1:                                             // rolling start
@@ -3241,10 +3269,10 @@ void ScoreUpdate(CRaceProgress *progress)
         P_(float, 0x2C8) = P_(float, 0xC) - P_(float, 0x2CC);
         if (P_(float, 0x28C) == -1.0f)
             ProgressStartLap(progress);
-        else if (P_(int, 0x2E0) >= P_(int, 0x2DC) + 1)
-            ScoreGateCheckB(progress);
-        else
+        else if (P_(int, 0x2DC) >= P_(int, 0x2E0))
             ScoreGateA(progress);
+        else
+            ScoreGateCheckB(progress);
         break;
     default:
         ((CBoostBar *)(p + 0xCC))->Update((CRacer *)P_(char *, 0xC8));
@@ -3316,11 +3344,10 @@ void ScoreUpdate(CRaceProgress *progress)
                 P_(int, 0x34C) = pos;
                 P_(int, 0x348) = *(int *)(racer + 0x18CC);
                 int hi = g_scoreRacerCount73A188 * 3 / 4 + 1;
-                int lo = g_scoreRacerCount73A188 / 4 + 1;
                 if (old > hi) {
-                    if (P_(int, 0x34C) < lo)
+                    if (P_(int, 0x34C) < g_scoreRacerCount73A188 / 4 + 1)
                         P_(int, 0x350)++;
-                } else if (old < lo && P_(int, 0x34C) > hi) {
+                } else if (old < g_scoreRacerCount73A188 / 4 + 1 && P_(int, 0x34C) > hi) {
                     P_(int, 0x350)--;
                 }
                 P_(int, 0x344) = P_(int, 0x34C);
@@ -3330,8 +3357,9 @@ void ScoreUpdate(CRaceProgress *progress)
     ((CBoostBar *)(p + 0xCC))->Update((CRacer *)racer);
 
     bool trackAir = false;
-    if (!p[0x11E]) {
-        p[0x2D6] = 0;
+    char inAir = p[0x11E];
+    if (!inAir) {
+        p[0x2D6] = inAir;
     } else {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
         if (*(float *)(obj + 0xBC) * g_k38994C > 120.0f) {            // faster than 120 mph
@@ -3363,23 +3391,7 @@ void ScoreUpdate(CRaceProgress *progress)
             int pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
             MvpScorePoints(p, pts);
             pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
-            if (!g_game.IsShowingReplay()) {
-                if (P_(int, 0x254) > 0x75) {
-                    if (ScoreMode()->CountsScore() & 1)
-                        P_(int, 0x258) = Max(pts, P_(int, 0x258));
-                } else {
-                    p[0x135] = 0;
-                    if (!P_(char *, 0x26C)[0x18FA]) {
-                        if (!(ScoreMode()->CountsScore() & 1))
-                            pts = 0;
-                        P_(int, 0x254) = 0x75;
-                        P_(int, 0x258) = Max(pts, P_(int, 0x258));
-                        P_(int, 0x25C) = *(int *)(P_(char *, 0x26C) + 0x10DC);
-                        p[0x134] = 1;
-                        P_(int, 0x260) = (signed char)p[0x3BD];
-                    }
-                }
-            }
+            PostAir((CScoreCombo *)(p + 0x124), 0x75, pts, false, P_(signed char, 0x3BD));
         }
         P_(int, 0x3B4) = P_(int, 0x3AC);
         p[0x3BE] = p[0x3BD];
@@ -3927,10 +3939,6 @@ struct STakedownCar
 extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
 
 #define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))     // esc449: RawAt is a call under inline_depth(0)
-#pragma inline_depth(0)                 // esc550: the game calls Min (0x114E0) and Max (0x11510) out of line here
-static __forceinline int ScMin(int a, int b) { return Min(a, b); }
-static __forceinline int ScMax(int a, int b) { return Max(a, b); }
-#pragma inline_depth()
 
 // CScoreCombo::Post for kind 3, expanded in place (the revenge award of Credit): keeps the highest message while it
 // shows, and pays no points in a mode that does not count them.
@@ -3940,21 +3948,24 @@ static __forceinline void PostHere(CScoreCombo *combo, int msg, int points, bool
         return;
     if (combo->m_award > msg) {
         if (g_game.current->mode->ScoreFlags() & 3)
-            combo->m_awardValue = ScMax(points, combo->m_awardValue);
+            combo->m_awardValue = Max(points, combo->m_awardValue);
     } else {
         combo->m_11 = force;
         if (!RAWF(char, combo->m_racer, 0x18FA) || force) {    // RacerNoAwards
             if (!(g_game.current->mode->ScoreFlags() & 3))
                 points = 0;
             combo->m_award = msg;
-            combo->m_awardValue = ScMax(points, combo->m_awardValue);
+            combo->m_awardValue = Max(points, combo->m_awardValue);
             combo->m_awardTime = RAWF(float, combo->m_racer, 0x10DC);
             combo->m_showAward = true;
         }
     }
 }
 
-// FUNCTION: 0x001994d0 (NONMATCHING 116; h3e 340 -> 116, about 60 forms: the revenge award through PostHere, whose
+// FUNCTION: 0x001994d0 (h4e 116 -> MATCH: Min / Max called directly instead of through __forceinline wrappers: a wrapper's
+// argument temp takes a scratch register turn, which had rotated EAX / ECX / EDX from the first call on (87 -> 10 -> 0);
+// `m_08` read again for `driver` instead of a shared local (87: the game reads +0x173 twice).
+// History: h3e 340 -> 116, about 60 forms: the revenge award through PostHere, whose
 // parameters give the game's esi = points / edi = 0xA7 copies (315, and combo lands in EBP); `Min(n - 1, 4) - 1` in
 // the long chain; one `signature` local for the bit; +0xAC through a named pointer; `driver` as its own copy and the
 // two variant arms each setting the message (206 -> 170); the model id as one CgsID local (123) and both table ids
@@ -3986,7 +3997,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     int msg = 0x93;
     int points = g_takedownPoints;
     if (RAWF(char, combo, 8)) {
-        msg = g_slamMessages[ScMin(RAWF(int, combo, 0x128), 4)];
+        msg = g_slamMessages[Min(RAWF(int, combo, 0x128), 4)];
         RAWF(int, combo, 0x128)++;
         RAWF(int, combo->m_racer, 0x118C)++;
         points = g_takedownSlamPoints;
@@ -4014,8 +4025,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                     }
                 }
             } else if (m_byTraffic) {
-                char *d = m_08;
-                switch (RAWF(signed char, d, 0x173)) {
+                switch (RAWF(signed char, m_08, 0x173)) {
                 case 1: msg = 0x94; break;
                 case 2: msg = 0x95; break;
                 case 3: msg = 0x96; break;
@@ -4027,7 +4037,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 case 11: msg = 0x9C; break;
                 }
                 if (single) {
-                    char *driver = d;
+                    char *driver = m_08;
                     if (RAWF(char, driver, 0x173) == 4) {
                         char *tow = RAWF(char *, RAWF(char *, RAWF(char *, driver, 0x16C), 0xC), 0x2424);
                         if (tow)
@@ -4078,7 +4088,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             int n = ++RAWF(int, combo, 0x114);
             quick = g_takedownChainWindowA + now;
             if (n > 1) {
-                int k = ScMin(n - 2, 4);
+                int k = Min(n - 2, 4);
                 points += g_takedownChainPoints[k];
                 combo->Post(k + 0xA3, points, 3, combo->m_11);
             }
@@ -4088,7 +4098,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             int n = ++RAWF(int, combo, 0x11C);
             chain = g_takedownChainWindowB + now;
             if (n > 1) {
-                int k = ScMin(n - 1, 4) - 1;
+                int k = Min(n - 1, 4) - 1;
                 points += g_takedownChainPoints[4 + k];
                 combo->Post(k + 0x9F, points, 3, combo->m_11);
             }
