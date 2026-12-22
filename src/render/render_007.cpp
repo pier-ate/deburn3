@@ -623,24 +623,28 @@ void CStreak::Init(int defIndex)
 // reload did not come back with the Dir stores as statements, through `const float *n = &d.x`, through a
 // `CVec4 *pd = &d` used for Normalise and the reads, or with Dir() re-read for [2] (19 each; `c0[2] = d.y` 28).
 // By-value CVec4 parameters do not compile (C2719).
+// h2f 19 -> 12: max.w stored in both arms (VC hoists it to the game's entry store) and `limit` declared at the top.
+// Left: 8 slot rows (max at +0x20 with limit, game +0x30) and the d.y reload. Same 12: max / limit / d in any
+// declaration order, d in its own block, max's block inside; 22: the Dir stores as statements; ~250 climber builds.
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
+    CVec4 limit;
     CVec4 max;
-    max.w = 1.0f;       // the game's store at entry (the ddc body set .w on a dead copy: max.w was garbage)
-    if (0 != Style()->bright) {
+    if (Style()->bright) {
         max.x = 1.99f;
         max.y = 1.99f;
         max.z = 1.99f;
+        max.w = 1.0f;
     } else {
         max.x = 1.0f;
         max.y = 1.0f;
         max.z = 1.0f;
+        max.w = 1.0f;
     }
     {
-        CVec4 limit;    // f42a: block scope (23 -> 19: the entry pushes schedule as the game's)
         limit = max;
         ColourA() = colour * Style()->scaleA;
         ColourB() = colour * Style()->scaleB;
@@ -876,7 +880,9 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // through one by-value setter (SetPointVec: the game's `movaps xmm2,xmm0` for y = w in the plain arm). Left: the
 // game loads `this` into the pool register EBX and adds 0x94 / 0x40 in two arms, pos in EBP from the entry; ours
 // has pool = EBP, `add ebp,0x40` / `add ebp,0x54`. Tried on top: pool as ternary, if/else, reference,
-// `(CTrailPool *)this` + offset, a CTrail local, `pool--` (69), all 70 with big = ECX. w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
+// `(CTrailPool *)this` + offset, a CTrail local, `pool--` (69), all 70 with big = ECX. h2f (68 holds): 4 pool forms x
+// 4 current-increment forms x 2 places 70-97, the two pins at 5 places each 68, ~280 climber builds: 64 only by
+// moving the pool->current store in front of `index`, which is not the game's place for it (not landed). w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
 // add of `this` and the convention agree for the GPRs (big = EAX as the game; the old `if (big) pool = &pools[1]; else
 // pool = &pools[0]` and the byte/ternary forms give big = ECX; `&pools[big ? 1 : 0]` 156, `&pools[big]` 176), then the
 // permuter's reorder of the bounce stores (pos.z after the vel.y load, pos.w split in two statements, vel.x after vel.y,

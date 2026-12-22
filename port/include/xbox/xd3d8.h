@@ -387,6 +387,20 @@ HRESULT WINAPI D3DTexture_GetLevelDesc(D3DTexture *pThis, UINT Level, D3DSURFACE
 HRESULT WINAPI D3DTexture_GetSurfaceLevel(D3DTexture *pThis, UINT Level, D3DSurface **ppSurfaceLevel);
 HRESULT WINAPI D3DTexture_LockRect(D3DTexture *pThis, UINT Level, D3DLOCKED_RECT *pLockedRect, CONST RECT *pRect, DWORD Flags);
 D3DSurface *WINAPI D3DCubeTexture_GetCubeMapSurface2(D3DCubeTexture *pThis, D3DCUBEMAP_FACES FaceType, UINT Level);
+// The out-parameter forms the XDK's D3D8.h defines inline over the functions above (InitCubeProbe 0x40B90).
+inline HRESULT WINAPI D3DDevice_CreateCubeTexture(UINT EdgeLength, UINT Levels, DWORD Usage, D3DFORMAT Format,
+                                                  D3DPOOL, D3DCubeTexture **ppCubeTexture)
+{
+    *ppCubeTexture = (D3DCubeTexture *)D3DDevice_CreateTexture2(EdgeLength, EdgeLength, 1, Levels, Usage, Format,
+                                                                D3DRTYPE_CUBETEXTURE);
+    return *ppCubeTexture ? S_OK : E_OUTOFMEMORY;
+}
+inline HRESULT WINAPI D3DCubeTexture_GetCubeMapSurface(D3DCubeTexture *pThis, D3DCUBEMAP_FACES FaceType, UINT Level,
+                                                       D3DSurface **ppCubeMapSurface)
+{
+    *ppCubeMapSurface = D3DCubeTexture_GetCubeMapSurface2(pThis, FaceType, Level);
+    return S_OK;
+}
 void WINAPI D3DSurface_LockRect(D3DSurface *pThis, D3DLOCKED_RECT *pLockedRect, CONST RECT *pRect, DWORD Flags);
 void WINAPI D3DDevice_GetScreenSpaceOffset(float *pX, float *pY);
 void WINAPI D3DDevice_SetScreenSpaceOffset(float x, float y);

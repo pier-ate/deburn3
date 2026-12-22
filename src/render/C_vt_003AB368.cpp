@@ -391,7 +391,7 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v);                        
 extern const float g_k388380;   // 0x00388380  0.130859375f (.rdata object, not the LTCG pool; defined in the .vctor.nogl.cpp)
 extern const float g_k388384;   // 0x00388384  0.244140625f
 
-// FUNCTION: 0x0004ae40 (NONMATCHING f42k 71 -> 29: `frame--` right after `x -= unit` in the t < 0.3 arm (tools/stmtsweep.py; it sat in front of the Draw2DRects call): the corner block's size.x load and the uv constant schedule are the game's now. Left: unit / y slots ([ebp-0xc] / [ebp-8]) and their XMM0 / XMM1 reload roles exchanged, the BoostFlameSide2 call (0x49FD0's own convention: y in XMM5). Tried f42k: y read ahead of the replay test and tested as `y == 0.0f` (77-96), `unit *= 0.5f`, `unit > y`, the blend operands swapped (29, same code), unit / y statement or declaration positions (33-68), a second sweep pass (nothing). esc386 106 -> 71: the call to BoostFlameEdge 0x48C00 now passes x in XMM2 with three pushes as the game, after BoostFlameEdge's body uses x in its first statement (`float x6 = x * 6.0f`; before, LTCG pushed x as a 4th stack arg; costs 0x48C00 956 -> 971); the two iterator calls now agree (push 0x1A9C40); uv v0/v1 read the .rdata objects g_k388380/4 as the game (neutral). Left: unit/y slots swapped ([ebp-0xc]/[ebp-8]: game unit at -0xc), the case-2 corner block loads spr->size.x into XMM3 before the corners[0].x store (ours unit*size.x after it) and the uv constant schedule; tried (esc386): unit declared after y (130) / before glow (113), `unit * spr->size.x` (106), a c0 local (106); older: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
+// FUNCTION: 0x0004ae40 (NONMATCHING h2f: 122 climber builds over statement order and operand forms, none under 29. f42k 71 -> 29: `frame--` right after `x -= unit` in the t < 0.3 arm (tools/stmtsweep.py; it sat in front of the Draw2DRects call): the corner block's size.x load and the uv constant schedule are the game's now. Left: unit / y slots ([ebp-0xc] / [ebp-8]) and their XMM0 / XMM1 reload roles exchanged, the BoostFlameSide2 call (0x49FD0's own convention: y in XMM5). Tried f42k: y read ahead of the replay test and tested as `y == 0.0f` (77-96), `unit *= 0.5f`, `unit > y`, the blend operands swapped (29, same code), unit / y statement or declaration positions (33-68), a second sweep pass (nothing). esc386 106 -> 71: the call to BoostFlameEdge 0x48C00 now passes x in XMM2 with three pushes as the game, after BoostFlameEdge's body uses x in its first statement (`float x6 = x * 6.0f`; before, LTCG pushed x as a 4th stack arg; costs 0x48C00 956 -> 971); the two iterator calls now agree (push 0x1A9C40); uv v0/v1 read the .rdata objects g_k388380/4 as the game (neutral). Left: unit/y slots swapped ([ebp-0xc]/[ebp-8]: game unit at -0xc), the case-2 corner block loads spr->size.x into XMM3 before the corners[0].x store (ours unit*size.x after it) and the uv constant schedule; tried (esc386): unit declared after y (130) / before glow (113), `unit * spr->size.x` (106), a c0 local (106); older: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
 void DrawBoostFlames(CHudSprite *spr, void *ctx)
 {
     CBoostFlames *f = *(CBoostFlames * *) ctx;
@@ -595,19 +595,10 @@ extern float       g_spriteTuneA;       // 0x0054F444
 extern float       g_spriteTuneB;       // 0x0054F45C
 extern float       g_spriteTuneC;       // 0x0054F3D8
 
-// FUNCTION: 0x00049e40 (NONMATCHING f42k 94 -> 51: the corner statements in the order [1].x, [0].y, [0].x, [1].y
-// with `c.w = a` in front of them (tools/stmtsweep.py, two passes + 12 orders: [1].x first alone 63, the other
-// orders 54-64, uvs before the corners 81): the statement that uses the grow chain's result goes first after it.
-// Left: the colour store / reload two rows late, k's 0.5 in XMM0 for XMM2, the size.x products in XMM1 / XMM2
-// exchanged, tuneA loaded early and 0.22 late (game: the reverse); no change (51) from 9 forms of the grow
-// expression (operand orders, two statements with `*=` / `+=`, a span local, one expression); tuneA local 58.
-// h1f (51 holds): corners in the natural order, by hand or through a by-value setter, with a lerp helper 99; c.w
-// restored after the uvs 94; CVec2 constructor assignments 139.
-// esc384 104 -> 94: `alpha * 0.5f + 0.5f` in one expression compiles to
-// (alpha + 1.0) * 0.5; two statements keep the game's mul/add on one 0.5 register. Left: ours computes corners[0]
-// before the grow chain, the game after it (reusing the tuneA register of 0.22 - tuneA); tried: tuneA local (94),
-// CVec2 ctor corners (135), k next to grow (94/104), 0.5f + a*0.5f (104), 3-step grow (94), corners after uvs (worse); f10b: `spr->size * CVec2(tuneA, tuneB)` corners 116.
-// Older note: only the frame layout and scheduling: the game keeps the colour vector at [esp+0x30] and the two corners at [esp+0x20] (ours swaps them) and loads the 0.0039/0.06/0.94 constants into xmm4-6 first; tried: declaration order of c/corners/uvs, compute order, CVec4 rect for the corners, align(16) corners, per-step temporaries for the constant folding)
+// FUNCTION: 0x00049e40 (h2f 51 -> MATCH: `corners` declared just before its first store instead of at the top (99
+// there with the same statements), the corners in their natural order, and c.w restored right after the scale.
+// esc384: `alpha * 0.5f + 0.5f` in one expression compiles to (alpha + 1.0) * 0.5; two statements keep the
+// game's mul / add on one 0.5 register.)
 // Draws one textured rectangle for a HUD sprite: the sprite's colour is scaled by a brightness derived from
 // `shade` (nibbles swapped) and `alpha` (alpha itself is kept), the rectangle spans two scaled corners of
 // the sprite's size, at the sprite's position. spr in ESI, shade in AL, alpha on the stack.
@@ -615,13 +606,13 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
 {
     CONV_STACK(alpha);
     CVec2 uvs[2];
-    CVec2 corners[2];
     CVec4 c = g_boostSpriteTint * spr->colour;
     float a = c.w;
     float t = (float)((shade >> 4) | (shade << 4)) * 0.003921569f;
     t = t * g_k387C04;
     t = t + 0.94f;
     c *= (t * alpha);
+    c.w = a;
     float k = alpha * 0.5f;
     k = k + 0.5f;
     float g = (float)shade * 0.003921569f;
@@ -629,10 +620,10 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     g = g + 0.94f;
     float grow = g * k;
     grow = grow * (0.22f - g_spriteTuneA) + g_spriteTuneA;
-    c.w = a;
-    corners[1].x = spr->size.x * grow;
-    corners[0].y = spr->size.y * g_spriteTuneB;
+    CVec2 corners[2];
     corners[0].x = spr->size.x * g_spriteTuneA;
+    corners[0].y = spr->size.y * g_spriteTuneB;
+    corners[1].x = spr->size.x * grow;
     corners[1].y = spr->size.y * g_spriteTuneC;
     uvs[0].x = 0.0f;
     uvs[0].y = 0.0f;
@@ -997,7 +988,7 @@ void CB3HUDBoostBar::Animate(float dt)
 
 extern float g_bf47C;                  // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
 
-// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING score 76 (esc348; the old note's convention/frame differences are gone): 47 regalloc in the glow block only: the game loads corners[3].x, corners[2].x, corners[3].y before computing k = 5 - glow*4, ours loads corners[2].x after k, so XMM2/3/4/5 roles shift; tried (esc348): ctr before k (133); esc534, no gain: `CVec2 d = corners[3] - corners[2]` after k (76, same code), d before k,
+// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING h2f: 62 holds, two climbs over statement order and operand forms (125 builds in the second) found nothing lower. Older: score 76 (esc348; the old note's convention/frame differences are gone): 47 regalloc in the glow block only: the game loads corners[3].x, corners[2].x, corners[3].y before computing k = 5 - glow*4, ours loads corners[2].x after k, so XMM2/3/4/5 roles shift; tried (esc348): ctr before k (133); esc534, no gain: `CVec2 d = corners[3] - corners[2]` after k (76, same code), d before k,
 // c2/c3 copies before k, c2 copy only, k inlined into both corner lines (all worse); untried: explicit component statements)
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
 // width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
@@ -1515,29 +1506,31 @@ static inline void SetPoint(CVec2 &p, float x, float y)
     p.y = y;
 }
 
-// FUNCTION: 0x000496e0 BoostFlameSide0 (NONMATCHING esc536 90 -> 80: `const float *row = g_boostSideRows[k]` (the game's loop pointer is &rows[k][2], [eax-8]; indexing the table directly gave &rows[k][1]); left: the prologue order (the game multiplies (2 g424 + 1) by inv9 in a register before size.x, ours reassociates inv9 last and loads ColA early) and tStep kept in XMM2 across the loop (reloaded at the back edge) where ours reads it as a memory operand; tried esc536: a named stepK product (129), non-const inv9 (129), a g424 local (84), t as the loop condition (90))
+// FUNCTION: 0x000496e0 BoostFlameSide0 (h2f 80 -> MATCH: `overhang` read once, `span` named before the product with size.x, tStep first, base before ly, `t` declared outside the loop and tested as `0.999f > t`; found by a hill climb over statement order and expression forms, no single change showed it. esc536: `const float *row = g_boostSideRows[k]` gives the game's loop pointer &rows[k][2])
 // The flame's body behind the bar: two coloured strips (rows top-mid and mid-bottom of g_boostSideRows) along x
 // from -g424 widths in steps of (2 g424 + 1) / 9 widths, one row per step until k / (9 y) reaches 1, the colour
 // mixed from ColA to ColB by the row's mix plus a 0.4 triangle wave moving with v * 1.8. cdecl.
 void BoostFlameSide0(CHudSprite *spr, float y, float v)
 {
-    const float inv9 = 0.11111111f;
-    float base = g_bf3B0 * spr->size.y;
-    float x = 0.0f - g_bf424 * spr->size.x;
-    float step = (g_bf424 * 2.0f + 1.0f) * inv9 * spr->size.x;
-    float tStep = inv9 / y;
-    float ly = g_bf460 * spr->size.y;
-    CVec4 cA = g_boostSideColA * spr->colour;
-    CVec4 cB = g_boostSideColB * spr->colour;
-    float phase = v * 1.8f;
     CVec2 pts1[20], pts2[20], uvs1[20], uvs2[20];
     CVec4 cols1[20], cols2[20];
-    int n = 0;
-    float fk;
+    const float inv9 = 0.11111111f;
+    float tStep = inv9 / y;
+    float overhang = g_bf424;
+    float x = -(overhang * spr->size.x);
+    float span = (overhang * 2.0f + 1.0f) * inv9;
+    float step = span * spr->size.x;
+    float base = g_bf3B0 * spr->size.y;
+    float ly = spr->size.y * g_bf460;
+    CVec4 cA = g_boostSideColA * spr->colour;
     int k = 0;
+    CVec4 cB = g_boostSideColB * spr->colour;
+    int n = 0;
+    float phase = v * 1.8f;
+    float t;
     do {
-        fk = (float)k;
-        float t = fk * tStep;
+        float fk = (float)k;
+        t = fk * tStep;
         float u = t * 0.2421875f + 0.75f;
         const float *row = g_boostSideRows[k];
         float yA = row[0] * ly + base;
@@ -1553,9 +1546,9 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
         SetPoint(pts1[n], x, yB);  SetPoint(uvs1[n], u, 0.0625f);       cols1[n] = c2;
         SetPoint(pts2[n], x, yC);  SetPoint(uvs2[n], u, 0.123046875f);  cols2[n] = c3;
         n++;
-        x = step + x;
+        x = x + step;
         k++;
-    } while (fk * tStep < 0.999f);
+    } while (0.999f > t);
     Set2DTexture(g_boostFlameTex);
     Draw2DColouredVerts(&spr->pos, pts1, n, uvs1, cols1);
     Draw2DColouredVerts(&spr->pos, pts2, n, uvs2, cols2);
@@ -1570,25 +1563,25 @@ extern float g_bf4B4;                   // 0x0054F4B4 side tiles: start beyond t
 extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 extern const CVec4 g_boostTileTint;     // 0x003FCAF0
 
-// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING convention (y,v stack, spr=EDI) and frame 0xCC match; ~172 diff lines of load scheduling/operand order (game loads the tuning floats first and multiplies in XMM3/XMM2); f10b 66 -> 48: `inv = 1 / tile` declared after origin, before the colours (the divide now sits after the origin stores). Left: g_bf3F0 / g_bf43C live in XMM7 / XMM5 in the game with inv in XMM4, ours XMM5 / XMM4 with inv in XMM1, and xmin's multiply is two rows late. inv right after tile gives the game's three registers but the divide 12 rows early (59); inv after yTop 84; x after rate 69, x after origin 89)
+// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING h2f 48 -> 39: `cols` declared first, then inv, black, yBot and cols[0] last; the parentheses around tile's product count (50 without them). Left: g_bf43C in XMM4 (game XMM5), inv in XMM1 (game XMM4), black's zero loaded early, the tint product after yBot; 92 orders of the four statements and ~340 climber builds give 39 or more. Convention (y,v stack, spr=EDI) and frame 0xCC match; ~172 diff lines of load scheduling/operand order (game loads the tuning floats first and multiplies in XMM3/XMM2); f10b 66 -> 48: `inv = 1 / tile` declared after origin, before the colours (the divide now sits after the origin stores). Left: g_bf3F0 / g_bf43C live in XMM7 / XMM5 in the game with inv in XMM4, ours XMM5 / XMM4 with inv in XMM1, and xmin's multiply is two rows late. inv right after tile gives the game's three registers but the divide 12 rows early (59); inv after yTop 84; x after rate 69, x after origin 89)
 // spr=EDI. Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
 // (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
 void BoostFlameSide1(float y, float v, CHudSprite *spr)
 {
+    CVec4 cols[4];
     float x = (g_bf43C + g_bf4B4 + y) * spr->size.x;
     float xmin = spr->size.x * g_bf3E4;
-    float tile = spr->size.x * g_bf44C;
+    float tile = (spr->size.x * g_bf44C);
     float stride = (g_bf44C - g_bf450) * spr->size.x;
     float yTop = g_bf3F0 * spr->size.y;
     float rate = 30.0f;
     CVec2 origin(spr->pos.x - spr->size.x * g_bf43C, spr->pos.y);
     float inv = 1.0f / tile;
-    CVec4 cols[4];
-    cols[0] = g_boostTileTint * spr->colour;
-    float yBot = (g_bf418 + g_bf3F0) * spr->size.y;
     CVec4 black;
     black.x = 0.0f;  black.y = 0.0f;  black.z = 0.0f;  black.w = 1.0f;
+    float yBot = (g_bf418 + g_bf3F0) * spr->size.y;
+    cols[0] = g_boostTileTint * spr->colour;
     cols[1] = cols[0];
     cols[2] = cols[0] * black;
     cols[3] = cols[2];
@@ -1645,7 +1638,7 @@ extern float g_bf4AC;  // 0x0054F4AC
 extern float g_bf4B8;  // 0x0054F4B8
 extern const float g_k3A795C;  // 0x003A795C
 extern CVec4 g_boostGlowTint;  // 0x003FCB00
-// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING w49ac (222, no change): the game's statement order is exactly the source's (fade, xEnd, yT, yB, uScale, c, clear, xs); tried `cols[k].v = c.v` for the four c stores and four per-use `.v = _mm_setzero_ps()` stores with no `clear` local (222 / 222, 154 insns): c is still spilled at its definition (frame 0x134) while the game spills uScale ([esp+8]) and fade ([esp+0xc]) and keeps c in XMM7; ours keeps the 1.0 constant (xmm7) and uScale (xmm4) in registers, i.e. the allocation order, not the source order or operator=, decides; w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
+// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING h2f 222 -> 120: the colour first, the per-vertex stores in the order a hill climb over their positions found (~400 builds), the x of the cut fade kept in `x` itself; the frame is the game's 0x124 now. The same statements in tidy per-vertex x, y, u, v, colour orders (8 orders per vertex group, ~150 builds) reach only 210. w49ac (222, no change): the game's statement order is exactly the source's (fade, xEnd, yT, yB, uScale, c, clear, xs); tried `cols[k].v = c.v` for the four c stores and four per-use `.v = _mm_setzero_ps()` stores with no `clear` local (222 / 222, 154 insns): c is still spilled at its definition (frame 0x134) while the game spills uScale ([esp+8]) and fade ([esp+0xc]) and keeps c in XMM7; ours keeps the 1.0 constant (xmm7) and uScale (xmm4) in registers, i.e. the allocation order, not the source order or operator=, decides; w26a 228 -> 222: `CVec4 c` assigned after uScale and before `clear` (the game's `mulps xmm7,xmm0` comes right after the uScale divss and before the zero store); clear before c: 224; left: the game keeps c in XMM7 and `clear` in a stack slot (the slot below cols), ours the reverse (c in [esp+0x98]), so ours reloads clear (xmm4) for cols[n-2]/[n-1]; pts/uvs slots still swapped; older: structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores; esc425 at 228: ours now puts pts at +0x20 and uvs at +0x60 (game the reverse) whatever the declaration order (`CVec2 pts[8], uvs[8];` unchanged 228), and c is still spilled to +0x98 where the game keeps the zero temp)
 // One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out over g4AC widths
 // at both ends (transparent ends; 6 points when the strip is shorter than two fades, else 8), texture
 // g_boostGlowTex[(int)(v * 25) % 20]. cdecl.
@@ -1653,24 +1646,24 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
 {
     CVec2 uvs[8], pts[8];
     CVec4 cols[8];
-    float fade = spr->size.x * g_bf4AC;
-    float xEnd = (g_bf470 + y) * spr->size.x;
-    float yT = spr->size.y * g_bf430;
-    float yB = (g_bf4B8 + g_bf430) * spr->size.y;
-    float uScale = (g_bf470 + g_bf458 + 1.0f) / spr->size.x;
     CVec4 c = g_boostGlowTint * spr->colour;
+    float yT = g_bf430 * spr->size.y;
     CVec4 clear(_mm_setzero_ps());
     float xs = (0.0f - g_bf458) * spr->size.x;
-    float len = xEnd - xs;
-    pts[0].x = xs;
-    pts[0].y = yT;
-    pts[1].x = xs;
-    pts[1].y = yB;
-    uvs[0].x = 0.0f;
-    uvs[0].y = 0.0f;
+    float fade = g_bf4AC * spr->size.x;
+    float yB = (g_bf430 + g_bf4B8) * spr->size.y;
     uvs[1].x = 0.0f;
     uvs[1].y = 1.0f;
+    pts[0].y = yT;
+    pts[1].x = xs;
+    float xEnd = (y + g_bf470) * spr->size.x;
+    float len = xEnd - xs;
+    uvs[0].x = 0.0f;
+    uvs[0].y = 0.0f;
+    float uScale = (g_bf458 + g_bf470 + 1.0f) / spr->size.x;
+    pts[1].y = yB;
     cols[0] = clear;
+    pts[0].x = xs;
     cols[1] = clear;
     int n;
     float x;
@@ -1678,40 +1671,39 @@ void BoostFlameSide3(CHudSprite *spr, float y, float v)
         x = (xEnd + xs) * 0.5f;
         n = 6;
     } else {
-        float x1 = fade + xs;
-        pts[2].x = x1;
+        x = xs + fade;
         pts[2].y = yT;
-        pts[3].x = x1;
-        pts[3].y = yB;
-        uvs[2].x = (x1 - xs) * uScale;
-        uvs[2].y = 0.0f;
-        uvs[3].x = (x1 - xs) * uScale;
-        uvs[3].y = 1.0f;
         cols[2] = c;
+        uvs[2].x = (x - xs) * uScale;
+        pts[3].x = x;
+        pts[3].y = yB;
+        uvs[3].x = uvs[2].x;
+        uvs[3].y = 1.0f;
+        uvs[2].y = 0.0f;
+        pts[2].x = x;
         cols[3] = c;
-        x = xEnd - fade;
         n = 8;
+        x = xEnd - fade;
     }
-    float u = (x - xs) * uScale;
     pts[n - 4].x = x;
     pts[n - 4].y = yT;
-    uvs[n - 4].x = u;
+    uvs[n - 4].x = (x - xs) * uScale;
     uvs[n - 4].y = 0.0f;
     cols[n - 4] = c;
     pts[n - 3].x = x;
-    pts[n - 3].y = yB;
-    uvs[n - 3].x = u;
+    uvs[n - 3].x = (x - xs) * uScale;
     uvs[n - 3].y = 1.0f;
     cols[n - 3] = c;
-    float uEnd = len * uScale;
+    pts[n - 3].y = yB;
     pts[n - 2].x = xEnd;
-    pts[n - 2].y = yT;
-    uvs[n - 2].x = uEnd;
-    uvs[n - 2].y = 0.0f;
-    cols[n - 2] = clear;
-    pts[n - 1].x = xEnd;
-    pts[n - 1].y = yB;
+    float uEnd = len * uScale;
     uvs[n - 1].x = uEnd;
+    uvs[n - 2].x = uEnd;
+    pts[n - 2].y = yT;
+    uvs[n - 2].y = 0.0f;
+    pts[n - 1].x = xEnd;
+    cols[n - 2] = clear;
+    pts[n - 1].y = yB;
     uvs[n - 1].y = 1.0f;
     cols[n - 1] = clear;
     Set2DTexture(g_boostGlowTex[(int)(v * g_k3A795C) % 20]);

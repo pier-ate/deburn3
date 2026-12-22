@@ -18,37 +18,44 @@ struct CFlareUV { float u, v; };
 extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"            // g_k3B168C (1.0f, opaque pool read)
 
-// FUNCTION: 0x00032930 (NONMATCHING w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
+// FUNCTION: 0x00032930 (NONMATCHING h2f 236 -> 203: the rows copy-constructed (`CVec4 a(m->row[0])`), inv declared after the first scale, det summed with `+=` in the game's y, z, x order; 196 with x before z, not landed because it is not the game's sum. ~390 climber builds of element order, operand order, sign-vector order. w51k re-measured 236, no change: det's three products in any source order (`a.x*row0.x + y*b.x + z*c.x`, operands swapped, all identical asm: VC canonicalises the commutative order, the game's y,z,x vs ours z,x,y follows from ours hoisting c.x into XMM1 early) and swapping the one/neg declaration order (only the .rdata layout moves) change nothing; the game's inv lives in the slot [esp+0xc] that the later `operator*=(float)` temporaries reuse (stores xmm3 back to it), i.e. its range is split by pressure at the det (a.y/a.z in XMM4/5 there, b.y/c.y/b.z/c.z in XMM0-3); ours loads b.y,b.z right after the b copy (game: b.z, c.y, c.z, b.y in use order) and so frees no register for it; slot order a/b/c = 0x10/0x20/0x30 in the game, b/c/a in ours (all nine elements are read once after value numbering: a tie by last use, not a source form found); w49o 242 -> 236: the sign vectors and inv take their 1.0f / -1.0f from the opaque pool objects `g_k3B168C[0]` / `g_k3B16C0` (harness/render/render_006.consts.nogl.cpp): the game loads both into XMM0/XMM1 at entry, a literal -1.0f was loaded late into XMM4. Left: the row copies sit at 0x30/0x10/0x20 in ours, 0x10/0x20/0x30 in the game (declaration order of a/b/c does not move them; a separate `CVec4 a; a = row0;` is 367), inv in a stack slot, the divide's 1.0 reloaded from memory (`g_k3B168C[0] / det` scored the same). older: esc426 246 -> 242: `float inv = 1.0f; if (!IsNearZero(det)) inv = 1.0f / det;` (the game stores 1.0 into inv's slot at entry with the sign vectors and divides over it); still left: the game keeps inv in a STACK slot (ours XMM4; CONV_EXPOSE(inv) 244, worse), row copies a/b/c at 0x10/0x20/0x30 (ours 0x30/0x10/0x20); structure right (cofactors, sign vectors, det/IsNearZero, operator*=(float), operator-) but schedule/regs differ: game loads b.z,c.y,c.z,b.y into regs right after the row copies, ours reloads from memory and puts a/b/c at other slots; tried: row copy order, sp/sn first, float locals, inv first)
 // In-place inverse of an affine matrix (rows 0-2 by adjugate / determinant, row 3 = -(t * R^-1)); `this` in EAX.
 extern inline void MatrixInverse(CMatrix *m)     // h1f: a COMDAT in the game: 0x33130 reloads EAX = &m after it
 {
-    CVec4 a = m->row[0];
-    CVec4 b = m->row[1];
-    CVec4 c = m->row[2];
     CVec4 sp, sn;
-    float one = g_k3B168C[0], neg = g_k3B16C0;
-    sp.x = one; sp.y = neg; sp.z = one;
-    sn.x = neg; sn.y = one; sn.z = neg;
-    float inv = one;
+    CVec4 a(m->row[0]);
+    CVec4 b(m->row[1]);
+    CVec4 c(m->row[2]);
+    float one = g_k3B168C[0];
+    sp.x = one;
+    sp.z = one;
+    float neg = g_k3B16C0;
+    sn.x = neg;
+    sp.y = neg;
+    sn.z = neg;
+    sn.y = one;
 
-    m->row[0].x = c.z * b.y - c.y * b.z;
-    m->row[0].y = a.y * c.z - a.z * c.y;
-    m->row[0].z = a.y * b.z - a.z * b.y;
+    m->row[0].x = b.y * c.z - c.y * b.z;
+    m->row[0].y = c.z * a.y - c.y * a.z;
+    m->row[0].z = b.z * a.y - b.y * a.z;
     m->row[0] *= sp;
-    float det = m->row[0].y * b.x + m->row[0].z * c.x + a.x * m->row[0].x;
+    float inv = g_k3B168C[0];
+    float det = m->row[0].y * b.x;
+    det += c.x * m->row[0].z;
+    det += m->row[0].x * a.x;
     if (!IsNearZero(det))
-        inv = 1.0f / det;
+        inv = g_k3B168C[0] / det;
     m->row[0] *= inv;
 
+    m->row[1].z = b.z * a.x - a.z * b.x;
     m->row[1].x = c.z * b.x - b.z * c.x;
     m->row[1].y = c.z * a.x - a.z * c.x;
-    m->row[1].z = b.z * a.x - a.z * b.x;
     m->row[1] *= sn;
     m->row[1] *= inv;
 
-    m->row[2].x = c.y * b.x - b.y * c.x;
-    m->row[2].y = c.y * a.x - a.y * c.x;
     m->row[2].z = b.y * a.x - a.y * b.x;
+    m->row[2].y = a.x * c.y - c.x * a.y;
+    m->row[2].x = c.y * b.x - c.x * b.y;
     m->row[2] *= sp;
     m->row[2] *= inv;
 
@@ -438,7 +445,7 @@ void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callb
 // game XCU initialisers). FlushFlareA reads it from memory.
 float g_flareSkyVScale = 0.765625f;
 
-// FUNCTION: 0x00033130 (NONMATCHING h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
+// FUNCTION: 0x00033130 (NONMATCHING h2f: 101 climber builds over statement order and operand forms, none under 19. h1f 99 -> 19: skyU as a reference (-37), MatrixInverse and BlurSlotSet as
 // COMDATs (-7, -17: the game reloads EAX = &m and ECX = 0 after them), the first vertex x before the colour and the
 // second texture bind after it (-14). Left (5 moved rows): the game loads and stores the second bind through ECX
 // before the green conversion takes ECX, ours the reverse. Tried: 9 colour forms (nested ARGB, by-reference / by-value
@@ -874,7 +881,7 @@ extern bool g_hudHidden;                // 0x0073BACA (the first racer's byte; s
 struct CCarEntity;
 extern CCarEntity *g_playerCar;         // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
-// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING esc582: 16: the negated environment colour's temp and `dir` swap
+// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING h2f: 102 climber builds over statement order and operand forms, none under 16. esc582: 16: the negated environment colour's temp and `dir` swap
 // homes (game temp 0x40, dir 0x50 shared with the quads' col) plus 5 scratch picks; `CVec4 dir = -..` / temp argument
 // / `const CVec4 &env` 85, env copy + dir init 16, one function-level vector for dir and both cols 29, function-level
 // col 25, permuter 600 s; f4c: 20 more forms, all 16 or 85 with the same two facts: (a) operator-'s result r and
