@@ -569,7 +569,14 @@ static __forceinline void PromptGradientQuads(const CVec2 *dir, const CVec2 *spa
 // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
 CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
 
-// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING w39b 724 -> 709: the rotation scale as separate statements (`k = size.x / size.y; k *= scale; b = -1.0f / k; b *= sc.x`): the one-expression chains were reassociated by VC to `scale / size.y * size.x` and `sc.x / k * -1` (a different rounding than the game's size.x / size.y * scale and (-1 / k) * sc.x; same rule as ex/shear of esc497); left: the rotation loop: the game has TWO induction pointers (ecx = &g[i] for vertex 0's x load and stores, eax = &g[i + 1] for vertices 1-3 and vertex 0's y at [eax-4]) with the iteration count in [esp+0x14] (dec through edx), ours one pointer with the count in ECX; the game's products are `copy(a) * y`, `copy(c) * y` (y loaded once into xmm3, never the destination), ours `y * a` (y copied) then `y * c`; tried w39b, no gain: y/x in float locals before the products (identical code), a walking `CVec2 *v` loop (751), an unsigned counter (726), `CVec2 &v = g[i]` or a PromptRotate(const CVec2 &, a, b, c) helper (720 but skeleton 193 -> 251: loop operand roles further from the game's); earlier: esc497 937 -> 837: the spr/ctx home swap was the driver's SinCosVec stand-in, which never read its angle (LTCG dropped the push; the stand-in now names it in asm as the game's `fld [ebp+8]`): homes now spr=EBX ctx=EDI as the game; DrawGradientQuads through the PromptGradientQuads wrapper (R11, esc44); ex/shear one statement per product (the one-expression chains were reassociated); o1..o5 each in its own block (frame 0xC4 -> 0x94, game 0x84); corner rotation as named p1 = (a,c)*y, p2 = (c,b)*x, p1 + p2; left: frame 0x94 vs 0x84, the rotation loop's slots/registers (game product temps 0x20..0x2C copied to 0x30..0x3C, sum at 0x40), 0.5 for halfBlack scheduled early (xmm5); tried: view declared before the measure call (same), named p1/p2 for offA/offB (855) and the centre (836); esc470 1461 -> 937: rewritten in CVec2 operator form (esc451/467: far2 = CVec2(ex, ey) * k, the rotation as `(c, b) * v.x + (a, c) * v.y` for the corners, the centre, dir/span and both shadow offsets; the corner loop now 4x unrolled as the game's), black/halfBlack as `_mm_setzero_ps` + `black * 0.5f`, `!(Abs(m) <= K)` for the game's `comiss K,x; jae`, fade written in each argument list, .v colour copies; left: spr/ctx homes still swapped (game spr=EBX, ctx=EDI), frame 0xC4 vs 0x84, the rotation loop's product order (game: a*y, c*y, c*x, b*x strictly in order; `(a,c)*y + (c,b)*x` scored 956), DrawGradientQuads' convention (game dir=EAX span=ECX uvs=EDX; ours dir on the stack: its draft body decides); earlier: SinCosVec through .v (1479 -> 1461))
+// `p` in the frame of the two axes.
+static __forceinline CVec2 RotateBy(const CVec2 &xAxis, const CVec2 &yAxis, const CVec2 &p)
+{
+    return xAxis * p.x + yAxis * p.y;
+}
+
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING h8d 645 -> 505: the two rotation axes as named vectors before the corner loop
+// (-> 533 alone), the loop's sum in one expression, span before dir; about 670 more forms: none lower. w39b 724 -> 709: the rotation scale as separate statements (`k = size.x / size.y; k *= scale; b = -1.0f / k; b *= sc.x`): the one-expression chains were reassociated by VC to `scale / size.y * size.x` and `sc.x / k * -1` (a different rounding than the game's size.x / size.y * scale and (-1 / k) * sc.x; same rule as ex/shear of esc497); left: the rotation loop: the game has TWO induction pointers (ecx = &g[i] for vertex 0's x load and stores, eax = &g[i + 1] for vertices 1-3 and vertex 0's y at [eax-4]) with the iteration count in [esp+0x14] (dec through edx), ours one pointer with the count in ECX; the game's products are `copy(a) * y`, `copy(c) * y` (y loaded once into xmm3, never the destination), ours `y * a` (y copied) then `y * c`; tried w39b, no gain: y/x in float locals before the products (identical code), a walking `CVec2 *v` loop (751), an unsigned counter (726), `CVec2 &v = g[i]` or a PromptRotate(const CVec2 &, a, b, c) helper (720 but skeleton 193 -> 251: loop operand roles further from the game's); earlier: esc497 937 -> 837: the spr/ctx home swap was the driver's SinCosVec stand-in, which never read its angle (LTCG dropped the push; the stand-in now names it in asm as the game's `fld [ebp+8]`): homes now spr=EBX ctx=EDI as the game; DrawGradientQuads through the PromptGradientQuads wrapper (R11, esc44); ex/shear one statement per product (the one-expression chains were reassociated); o1..o5 each in its own block (frame 0xC4 -> 0x94, game 0x84); corner rotation as named p1 = (a,c)*y, p2 = (c,b)*x, p1 + p2; left: frame 0x94 vs 0x84, the rotation loop's slots/registers (game product temps 0x20..0x2C copied to 0x30..0x3C, sum at 0x40), 0.5 for halfBlack scheduled early (xmm5); tried: view declared before the measure call (same), named p1/p2 for offA/offB (855) and the centre (836); esc470 1461 -> 937: rewritten in CVec2 operator form (esc451/467: far2 = CVec2(ex, ey) * k, the rotation as `(c, b) * v.x + (a, c) * v.y` for the corners, the centre, dir/span and both shadow offsets; the corner loop now 4x unrolled as the game's), black/halfBlack as `_mm_setzero_ps` + `black * 0.5f`, `!(Abs(m) <= K)` for the game's `comiss K,x; jae`, fade written in each argument list, .v colour copies; left: spr/ctx homes still swapped (game spr=EBX, ctx=EDI), frame 0xC4 vs 0x84, the rotation loop's product order (game: a*y, c*y, c*x, b*x strictly in order; `(a,c)*y + (c,b)*x` scored 956), DrawGradientQuads' convention (game dir=EAX span=ECX uvs=EDX; ours dir on the stack: its draft body decides); earlier: SinCosVec through .v (1479 -> 1461))
 // Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
@@ -592,8 +599,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     shear *= spr->size.x;
     shear *= view->scale;
     shear *= -0.4f;
+    CVec2 offB(shear + ex, ey);
     CVec2 offA(shear - ex, ey);
-    CVec2 offB(ex + shear, ey);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -609,19 +616,16 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         float a = sc.x * k;
         float c = sc.y;
         // rotation by (a c; c b): v' = (c, b) * v.x + (a, c) * v.y (the game evaluates the right operand first)
-        // (esc497: the two products as named locals, (a, c) * y first: the game stores each product
-        // and copies it into a second slot before the sum, 0x5ADC0..0x5AE35)
-        for (int i = 0; i < count; i++) {
-            CVec2 p1 = CVec2(a, c) * g_2dCorners[i].y;
-            CVec2 p2 = CVec2(c, b) * g_2dCorners[i].x;
-            g_2dCorners[i] = p1 + p2;
-        }
+        CVec2 yAxis(a, c);
+        CVec2 xAxis(c, b);
+        for (int i = 0; i < count; i++)
+            g_2dCorners[i] = xAxis * g_2dCorners[i].x + yAxis * g_2dCorners[i].y;
         CVec2 h = spr->size * 0.5f;
-        pos = h + spr->pos - (CVec2(c, b) * h.x + CVec2(a, c) * h.y);
-        dir = CVec2(c, b) * spr->size.x;
-        span = CVec2(a, c) * spr->size.y;
-        offA = CVec2(c, b) * offA.x + CVec2(a, c) * offA.y;
-        offB = CVec2(c, b) * offB.x + CVec2(a, c) * offB.y;
+        pos = h + spr->pos - RotateBy(xAxis, yAxis, h);
+        span = yAxis * spr->size.y;
+        dir = xAxis * spr->size.x;
+        offA = RotateBy(xAxis, yAxis, offA);
+        offB = RotateBy(xAxis, yAxis, offB);
     } else {
         pos = spr->pos;
         dir.x = spr->size.x;
@@ -632,7 +636,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     Set2DTexture(((CPromptFont *)view->font)->texture);
     // (esc497: each origin in its own block so the slots can be shared, as the game's frame does: esc474)
     {
-        CVec2 o1 = far2 + pos;
+        CVec2 o1 = pos + far2;
         Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
     }
     {

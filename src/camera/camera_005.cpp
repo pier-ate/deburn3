@@ -29,6 +29,9 @@ extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8
 extern const int g_carRank[NUM_CARS] = {            // 0x003A02E8
 #include "carrank.inc"
 };
+extern const int g_carTextIds[NUM_CARS] = {         // 0x0039FFB8
+#include "cartextids.inc"
+};
 extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620
 #include "carunlockevents.inc"
 };

@@ -391,7 +391,8 @@ picked:
 #endif
 SCarId __stdcall PickEventCar(const SCarPick *picks, int stage, CEventRequest *request, int slot);
 
-// FUNCTION: 0x0005f0a0 (NONMATCHING h5h: 77 holds; without either CONV_EXPOSE 93-112, seven forms of the car compare and three of the
+// FUNCTION: 0x0005f0a0 (NONMATCHING h8d 77 -> 68: the car compare on whole 64-bit ids (168 before the pins); a climb over
+// 575 forms of the colour search gives nothing lower. h5h: 77 holds; without either CONV_EXPOSE 93-112, seven forms of the car compare and three of the
 // colour step 77-141. Older: h2k 122 -> 77: PickEventCar's stand-in takes picks in EAX and stage in ECX as the game's (118), the opponent index and the colour live in stack slots (CONV_EXPOSE: the game stores both at every write; stage EDI and index EBP now agree, 98 -> 82) and the picked car is compared through a reference (77); left: extra re-reads of the index, slot numbering (game colour 0xc, uses 0x10, bestUses 0x14, k 0x18, best 0x1c, i 0x20), the inner compare's registers; no gain: index copies, nested compares, exposing slot too (141), permuter 600 s 72 (`short best`: not applied); earlier: structure and instruction shapes agree; only the register homes of stage/picks/loop index differ (game EDI/ESI/EBP with picks and the index spilled around the colour loop, here rotated); tried: slot local vs recomputed m_used+i, PickEventCar as SCarId __stdcall; esc411: the PickEventCar stand-in took request in EDX (game: on the stack): CONV_STACK(request) in the driver (172 -> 160, picks now ESI as in the game); the j-loop bound written `request->m_used + i` (the game recomputes it for the down-counter) while `slot` stays for the cars/colour indexing (160 -> 122); left: stage/slot EBP vs the game's EDI and i EDI vs EBP (one swap), which also makes ours hoist cars[slot].lo into a stack temp where the game keeps i's spill slot; class: regalloc, permuter; best score 122)
 // w50g (122 kept): regwebs.py shows the cause of the EDI/EBP swap: the game's stage web is EDI and STARTS AFTER the
 // memset (`mov edi,[esp+0x2c]` follows the rep stosd, which owns EDI), ours starts at the prologue (`mov ebp,[esp+0x24]`
@@ -472,9 +473,7 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
                 do {
                     int uses = 0;
                     for (int j = 0; j < request->m_used + i; j++) {
-                        const SCarId &other = request->m_cars[j];
-                        if (other.lo == request->m_cars[slot].lo
-                            && other.hi == request->m_cars[slot].hi
+                        if (*(CgsID *)&request->m_cars[j] == *(CgsID *)&request->m_cars[slot]
                             && request->m_colours[j] == colour)
                             uses++;
                     }
@@ -556,7 +555,12 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
     return &g_crashSetup1P;
 }
 
-// FUNCTION: 0x0005f7b0 (NONMATCHING w20a (twin 0x5F4A0, lookalike 0.843): the twin has no track local (`data->track = request->m_track` per arm, tail reads data->track) = 103 here; the game keeps the pair in registers and reloads it from data in the default arm (hi first: edi=[0x4d47a4], ebp=[0x4d47a0]); w20a also tried `data->track = request->m_track; track = data->track;` per arm (34) and `track = data->track = request->m_track;` (34); only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP), game stores each half right after its load; tried: tail local copy, default arm reload, local declared at top / after memset / initialised from data->track (68), chained assignment, no local (103), data store before local copy (118), const& in FindTrackIndexInList, swapped compare (58), index local; suspect: __int64 pair allocation order, maybe a different track-copy shape; best score 32)
+// The two words of a 64-bit id (a macro: an inline function here costs SetupMultiRace 0x5F4A0 its match).
+#define ID_WORDS(id) (*(SCarId *)&(id))
+
+// FUNCTION: 0x0005f7b0
+// h8d 32 -> MATCH: the track id copied word by word, low first in the arms (-> 22), high first in the default arm.
+// Before (all __int64 copies): w20a (twin 0x5F4A0, lookalike 0.843): the twin has no track local (`data->track = request->m_track` per arm, tail reads data->track) = 103 here; the game keeps the pair in registers and reloads it from data in the default arm (hi first: edi=[0x4d47a4], ebp=[0x4d47a0]); w20a also tried `data->track = request->m_track; track = data->track;` per arm (34) and `track = data->track = request->m_track;` (34); only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP), game stores each half right after its load; tried: tail local copy, default arm reload, local declared at top / after memset / initialised from data->track (68), chained assignment, no local (103), data store before local copy (118), const& in FindTrackIndexInList, swapped compare (58), index local; suspect: __int64 pair allocation order, maybe a different track-copy shape; best score 32)
 // The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A.
 CRaceSetup *SetupTeamRace(CEventRequest *request)
 {
@@ -570,7 +574,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     data->cars[1] = request->m_cars[1];
     data->colours[1] = request->m_colours[1];
     data->flag = request->m_171 != false;
-    CgsID track;
+    SCarId track;                       // the id as two words: the game copies and stores them one at a time
     switch (request->m_rules[1]) {
     case 0:
         g_game.crashSetup2P.m_mode = &g_teamRules0;
@@ -581,8 +585,10 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
             data->cars[2 + i] = request->m_cars[request->m_used + i];
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
-        track = request->m_track;
-        data->track = track;
+        track.lo = ID_WORDS(request->m_track).lo;
+        ID_WORDS(data->track).lo = track.lo;
+        track.hi = ID_WORDS(request->m_track).hi;
+        ID_WORDS(data->track).hi = track.hi;
         data->event = CgsIDFromString("OffSgRcF");
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
@@ -594,31 +600,38 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
             data->cars[2 + i] = request->m_cars[request->m_used + i];
             data->colours[2 + i] = request->m_colours[request->m_used + i];
         }
-        track = request->m_track;
-        data->track = track;
+        track.lo = ID_WORDS(request->m_track).lo;
+        ID_WORDS(data->track).lo = track.lo;
+        track.hi = ID_WORDS(request->m_track).hi;
+        ID_WORDS(data->track).hi = track.hi;
         data->event = CgsIDFromString("OffRRgeF");
         break;
     case 2:
         g_game.crashSetup2P.m_mode = &g_teamRules2;
         data->numB = 0;
         data->flag = true;
-        track = request->m_track;
-        data->track = track;
+        track.lo = ID_WORDS(request->m_track).lo;
+        ID_WORDS(data->track).lo = track.lo;
+        track.hi = ID_WORDS(request->m_track).hi;
+        ID_WORDS(data->track).hi = track.hi;
         data->event = request->m_firstEvent;
         break;
     case 3:
         g_game.crashSetup2P.m_mode = &g_teamRules3;
         data->numB = 0;
         data->flag = true;
-        track = request->m_track;
-        data->track = track;
+        track.lo = ID_WORDS(request->m_track).lo;
+        ID_WORDS(data->track).lo = track.lo;
+        track.hi = ID_WORDS(request->m_track).hi;
+        ID_WORDS(data->track).hi = track.hi;
         data->event = request->m_firstEvent;
         break;
     default:
-        track = data->track;
+        track.hi = ID_WORDS(data->track).hi;
+        track.lo = ID_WORDS(data->track).lo;
         break;
     }
-    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(track)]);
+    g_game.trackList.GetTrackPath(data->trackPath, g_game.trackList.ids[FindTrackIndexInList(*(CgsID *)&track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_game.crashSetup2P;
 }

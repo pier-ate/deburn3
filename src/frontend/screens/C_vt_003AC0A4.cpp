@@ -324,7 +324,7 @@ static __forceinline unsigned char RacerFlags(int i)
 }
 
 // The row a player's takedown flags select (4..6, or 9 for none); `m` = the breaker state flag.
-static __forceinline int PickRow(unsigned a, unsigned c, bool m)
+static __forceinline int PickRow(unsigned char a, unsigned char c, bool m)
 {
     if (a & 1)
         return 4;
@@ -352,13 +352,15 @@ static __forceinline int RowArg(int pick)
     return 0;
 }
 
-// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING w50f 392 -> 312 (338 vs 344 insns; `bool any = false; int most = 0;` declared FIRST in the function (before the splitScreen if/else) gives the game's frame slots [esp+0xf] any / [esp+0x10] most / [esp+0x14] players: declared before loop 2 (353) or before the max loop (327-340) the slots and homes differ, and `bool any; ... any = false;` later is 353 again); `Kind[a + start] = q->splitScreen ? 0xA : 9` is an if/else of two stores (the ternary made setne/add), and idxA/idxB are one if/else assigning both (the ternaries made setne/sete): the second half now has the game's branch shapes; the pointer-walked first loop keeps start in BL as the game. Tried w50f: start declared first (404), most declared first (366), `m` read at each PickRow call (370), the first loop indexed (388, zero register ebx hoisted), `char any`. Still: the game keeps players in EAX (spilled to [esp+0x14], most [esp+0x10]), rowKind in EBP, any in [esp+0xf] and start in EBX through loop 2; ours has players EDX, rowKind EAX, start in BL plus a spill copy at [esp+0xf], `most = 0` through a zero register (the game stores the immediate) and any in DL. Earlier note: the game keeps rowKind in EBP and spills players/most/any, with start in EBX after the first loop; ours keeps players in EBX, spills rowKind and start, and emits cmovg for the max; the logic, branch shapes and constants agree; tried: players/rowKind as setne vs if/else, start declared first vs after the max loop, == 2 compare in PickRow)
+// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING h8d 312 -> 168: the player indices picked again in
+// the split-screen arm (-> 245 alone), PickRow on bytes, the flag bytes in locals, rb in if / else, the first loop
+// indexed. Left: the game keeps rowKind in EBP and spills players; `most = 0` is stored after players there. w50f 392 -> 312 (338 vs 344 insns; `bool any = false; int most = 0;` declared FIRST in the function (before the splitScreen if/else) gives the game's frame slots [esp+0xf] any / [esp+0x10] most / [esp+0x14] players: declared before loop 2 (353) or before the max loop (327-340) the slots and homes differ, and `bool any; ... any = false;` later is 353 again); `Kind[a + start] = q->splitScreen ? 0xA : 9` is an if/else of two stores (the ternary made setne/add), and idxA/idxB are one if/else assigning both (the ternaries made setne/sete): the second half now has the game's branch shapes; the pointer-walked first loop keeps start in BL as the game. Tried w50f: start declared first (404), most declared first (366), `m` read at each PickRow call (370), the first loop indexed (388, zero register ebx hoisted), `char any`. Still: the game keeps players in EAX (spilled to [esp+0x14], most [esp+0x10]), rowKind in EBP, any in [esp+0xf] and start in EBX through loop 2; ours has players EDX, rowKind EAX, start in BL plus a spill copy at [esp+0xf], `most = 0` through a zero register (the game stores the immediate) and any in DL. Earlier note: the game keeps rowKind in EBP and spills players/most/any, with start in EBX after the first loop; ours keeps players in EBX, spills rowKind and start, and emits cmovg for the max; the logic, branch shapes and constants agree; tried: players/rowKind as setne vs if/else, start declared first vs after the max loop, == 2 compare in PickRow)
 // Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
 // that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
 void C_vt_003AC0A4::Func_73490(bool flag)
 {
     CRowQueue *q = Q(this);
-    bool any = false;
+    int any = 0;
     int most = 0;
     int rowKind, players;
     if (q->splitScreen) {
@@ -369,9 +371,8 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         players = 1;
     }
     unsigned char start = q->count;
-    unsigned char *flags = &g_73B934;
-    for (int i = players; i > 0; i--, flags += 0x27e0) {
-        unsigned char f = *flags;
+    for (int p = 0; p < players; p++) {
+        unsigned char f = (&g_73B934)[p * 0x27e0];
         int n = 0;
         if (f & 1)
             n++;
@@ -413,7 +414,7 @@ void C_vt_003AC0A4::Func_73490(bool flag)
             Kind(this)[a + start] = 8;
             Arg(this)[a + start] = 0;
             Value(this)[a + start] = 0;
-            any = true;
+            any = 1;
         }
     }
     q->count += most;
@@ -428,10 +429,27 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         idxB = 1;
     }
     bool m = g_breakerState.m_4fa;
-    int ra = RowArg(PickRow((&g_73B934)[idxA * 0x27e0], q->splitScreen ? (&g_73B934)[idxB * 0x27e0] : 0, m));
-    int rb = 0;
+    unsigned char flagsA = (&g_73B934)[idxA * 0x27e0];
+    unsigned char flagsB;
     if (q->splitScreen)
+        flagsB = (&g_73B934)[idxB * 0x27e0];
+    else
+        flagsB = 0;
+    int ra = RowArg(PickRow(flagsA, flagsB, m));
+    int rb;
+    if (!q->splitScreen) {
+        rb = 0;
+    } else {
+        // The game picks the two player indices again here.
+        if (flag) {
+            idxB = 0;
+            idxA = 1;
+        } else {
+            idxB = 1;
+            idxA = 0;
+        }
         rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
+    }
     CLink *session = (CLink *)g_session;
     if (q->splitScreen && session->mode->V39()) {
         Kind(this)[q->count] = 0xB;

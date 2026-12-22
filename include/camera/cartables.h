@@ -13,6 +13,7 @@ enum { NUM_CARS = 67, NUM_TRAFFIC_IDS = 40, NUM_UNLOCK_EVENTS = 26 };
 extern const CgsID g_carIds[NUM_CARS];              // 0x0039FC90
 extern const int   g_carClass[NUM_CARS];            // 0x003A01D8
 extern const int   g_carRank[NUM_CARS];             // 0x003A02E8
+extern const int   g_carTextIds[NUM_CARS];          // 0x0039FFB8 text id of the car's name
 extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS];   // 0x003A06F0
 extern const int   g_carNameIds[NUM_CARS];           // 0x003A03F8 (p19_fe: per car, the text bank id of its name)
 

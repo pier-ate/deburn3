@@ -54,7 +54,22 @@ struct SPopFont
 // TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
 static float kPop_5ac = 0.6f;
 
-// FUNCTION: 0x0004e960 (NONMATCHING w51r 331 unchanged (re-read: conv SAME; `unsigned short ch = *text; font->Find(ch)` identical build; the diff is the first Find's homes, game char=ECX font=EDI spr=EBX vs ours char=EDI font=ECX spr=ESI, then XMM numbering: the game keeps its constants in XMM2/4/5/6/7 with XMM3 as the only temporary, ours uses XMM0); w49i 331 unchanged: read first, conv SAME; `0.0f <= g->uv.x` is the same code (the game keeps 0.0 in XMM7 hoisted out of the loop and compares `comiss xmm3,xmm7`, ours `comiss xmm0,[pool 0.0]`); the c[1]/uv[1]/c[4]/uv[4] y copies are movss through XMM3 in the game (value reloaded from the c[2].y / uv[2].y memory, not forwarded), dword copies in ours; w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
+static __forceinline void SetXY(CVec2 &p, float x, float y)
+{
+    p.x = x;
+    p.y = y;
+}
+
+// Slants one text corner: the further above `bottom`, the further right.
+static __forceinline void SkewX(CVec2 &p, float bottom, float slant)
+{
+    p.x += (bottom - p.y) * slant;
+}
+
+// FUNCTION: 0x0004e960 (NONMATCHING h8d 331 -> 140: the skews through an inlined helper on `CVec2 &` (-> 279), slant in three
+// statements, `off +` first (-> 210: 0.0 is now hoisted into a register, as in the game), the mixed corners through SetXY,
+// which loads x and y before either store (-> 140; 198 with c[0] copied after the second skew). Left: the game reads the
+// skews' y through the base pointer and copies c[0] after two of them; the first Find's registers. 1060 more forms: none lower. w51r 331 unchanged (re-read: conv SAME; `unsigned short ch = *text; font->Find(ch)` identical build; the diff is the first Find's homes, game char=ECX font=EDI spr=EBX vs ours char=EDI font=ECX spr=ESI, then XMM numbering: the game keeps its constants in XMM2/4/5/6/7 with XMM3 as the only temporary, ours uses XMM0); w49i 331 unchanged: read first, conv SAME; `0.0f <= g->uv.x` is the same code (the game keeps 0.0 in XMM7 hoisted out of the loop and compares `comiss xmm3,xmm7`, ours `comiss xmm0,[pool 0.0]`); the c[1]/uv[1]/c[4]/uv[4] y copies are movss through XMM3 in the game (value reloaded from the c[2].y / uv[2].y memory, not forwarded), dword copies in ours; w27c 441 -> 331, block by block against the game: (1) the size is ONE stack
 // CVec2 updated in place, `size = font->texSize; size = size * *scale; size = size * 25.0f` (the game copies texSize
 // to [ebp-0x30] as two dwords, multiplies with scale->x loaded first, and assigns each product back to that slot);
 // (2) bottom and slant come before it (with (1) the convention stays scale=EAX/offset=ECX, unlike esc444's form);
@@ -72,7 +87,9 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
     const SPopFont *font = (const SPopFont *)g_hudFont;
     const SPopGlyph *g = font->Find(*text);
     float bottom = spr->size.y + spr->pos.y;
-    float slant = scale->x * kPop_5ac * 0.6f;
+    float slant = scale->x;
+    slant *= kPop_5ac;
+    slant *= 0.6f;
     CVec2 size = font->texSize;
     size = size * *scale;
     size = size * 25.0f;
@@ -83,23 +100,19 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
         if (g->uv.x >= 0.0f) {
             if (n > 0x1f7)
                 return n;
-            c[3] = g->offset * size + off;
+            c[3] = off + g->offset * size;
             uv[3] = g->uv;
-            c[2] = c[3] + g->uvSize * size;
+            c[2] = g->uvSize * size + c[3];
             uv[2] = g->uv + g->uvSize;
-            c[1].x = c[3].x;
-            c[1].y = c[2].y;
-            uv[1].x = uv[3].x;
-            uv[1].y = uv[2].y;
-            c[4].x = c[2].x;
-            c[4].y = c[3].y;
-            uv[4].x = uv[2].x;
-            uv[4].y = uv[3].y;
-            c[1].x = (bottom - c[1].y) * slant + c[1].x;
-            c[2].x = (bottom - c[2].y) * slant + c[2].x;
+            SetXY(c[1], c[3].x, c[2].y);
+            SetXY(uv[1], uv[3].x, uv[2].y);
+            SetXY(c[4], c[2].x, c[3].y);
+            SetXY(uv[4], uv[2].x, uv[3].y);
+            SkewX(c[1], bottom, slant);
+            SkewX(c[2], bottom, slant);
+            SkewX(c[3], bottom, slant);
+            SkewX(c[4], bottom, slant);
             c[0] = c[1];
-            c[3].x = (bottom - c[3].y) * slant + c[3].x;
-            c[4].x = (bottom - c[4].y) * slant + c[4].x;
             uv[0] = uv[1];
             c += 5;
             uv += 5;
@@ -113,7 +126,7 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
         c++;
         uv++;
         n++;
-        off.x = g->advance * size.x + off.x;
+        off.x += g->advance * size.x;
         g = ((const SPopFont *)g_hudFont)->Find(*text);
     }
 }

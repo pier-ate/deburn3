@@ -43,6 +43,8 @@ TABLES = [
     ("g_carRank", 0x3A02E8, 67, "i32", "src/camera/carrank.inc"),
     ("g_carUnlockEvents", 0x3A0620, 26, "u64", "src/camera/carunlockevents.inc"),
     ("g_trafficIds", 0x3A06F0, 40, "u64", "src/camera/trafficids.inc"),
+    # h8d: the car names' text ids (four users, defined nowhere)
+    ("g_carTextIds", 0x39FFB8, 67, "i32", "src/camera/cartextids.inc"),
 ]
 KINDS = {"u64": ("<Q", 8, "0x%016Xui64"), "u32": ("<I", 4, "0x%08X"), "i32": ("<i", 4, "%d")}
 

@@ -86,25 +86,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     g_sink += *src;
     g_fp();
 }
-// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
-static volatile float g_promptSinkF;
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
-{
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
-    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
-    g_sink = *(int *)font;
-    g_sink += *text;
-    g_fp();
-    g_promptSinkF = *(float *)font;
-    g_promptSinkF = *(float *)font + 1.0f;
-    g_promptSinkF = *(float *)font + 2.0f;
-    g_promptSinkF = *(float *)font + 3.0f;
-    g_promptSinkF = *(float *)font + 4.0f;
-    this->colour.x = 1.0f;
-    this->pos.x = 2.0f;
-    for (int i = 0; i < g_sink; i++)
-        g_fp();
-}
+// 0x5AA60 CHudSprite::SetPromptText and 0x5C380 StrikeSpriteDraw: the real bodies, in strikeout.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
 CSfxPlayer g_sfx;
@@ -121,9 +103,6 @@ void *volatile harness_escape_strike3[] = { &g_sfx, &g_textBank };
 // CB3HUDComponent's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
 void CB3HUDComponent::Slot2(bool on, int state, int prevState) { g_sink = state; }
-
-// 0x5C380: the award sprite's draw callback (cdecl).
-void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink = (int)spr + (int)ctx; }
 
 // 0x4E100 CB3HUDComponent::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14);
 // holds an aligned local (the original's frame is realign16: it pads its callers).

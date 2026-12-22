@@ -30,8 +30,7 @@ static __declspec(noinline) void __fastcall WrapSink540(int a, int b) { g_wrapSi
 void *volatile g_wrapSinkPin540[] = { (void *)&WrapSink540 };
 static float g_tcF540, g_tcF2540;
 // The real body (ddcb4: the sink-shaped stand-in moved 0xC1ED0's call set-up).
-float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
-                           const unsigned short **next, bool flag)
+float __stdcall FeWrapLine(const unsigned short *text, const unsigned short **cursor, CFont *font, float scale, const unsigned short **next, bool flag)
 {
     // NEED but not W: 0xC1ED0 keeps one fixed aligned frame around its FeWrapLine calls (all pushes at
     // entry), while 0xC21F0, which calls only FeWrapLine, is not NEED (depth 1) and shrink-wraps its saves.
