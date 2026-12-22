@@ -9,8 +9,7 @@ static void *volatile g_tpStubSink[4];
 char g_feCameraTarget[16];
 static void TextPanelDrawStub(CFeSpriteDef *spr, void *ctx) { g_tpStubSink[0] = spr; }
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { TextPanelDrawStub, TextPanelDrawStub };
-void CHudSprite::SetPromptText(CFont *font, const unsigned short *text, const CVec2 *pos, const CVec2 *pivot,
-                               const CVec4 *colour, int a, int b, int c, float h, int d, float e)
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float h, const unsigned short *text, int d, float e)
 {
     g_tpStubSink[1] = (void *)text;
 }

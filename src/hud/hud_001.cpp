@@ -55,8 +55,7 @@ void CB3HUDCrashStyle::SetLabel(bool bonus)
     CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     CVec2 pivot(0.0f, 0.6f);
     CVec2 pos(x, -10.0f);
-    m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
-                     g_textBank->strings[bonus ? 0x8A5 : 0x8A4]);
+    m_label->SetText(&pos, &pivot, &colour, &colour2, 27.0f, 1.25f, g_textBank->strings[bonus ? 0x8A5 : 0x8A4], 1, FLT_MAX);
 }
 
 // esc682 (esc568 wrapper): SetCount holds CVec4 locals; its direct IntToWStr call took the hub's dst=EAX away in
@@ -85,7 +84,7 @@ void CB3HUDCrashStyle::SetCount()
     colour2 = g_hudManager.colourHi;
     CVec2 pivot(0.0f, 0.6f);
     CVec2 pos(x, -10.0f);
-    ((CFeSprite *)m_counter)->SetText(&pos, &colour, &colour2, 45.0f, 1.25f, 0x21, FLT_MAX, &pivot, m_text);
+    ((CFeSprite *)m_counter)->SetText(&pos, &pivot, &colour, &colour2, 45.0f, 1.25f, m_text, 0x21, FLT_MAX);
     CHudSprite *counter = m_counter;
     m_size = counter->size;
     CVec2 half = m_size * 0.5f;

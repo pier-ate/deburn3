@@ -34,9 +34,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 // esc676: CFeTexDict::Alloc = the real render2d_006.cpp body (r2d6 case file).
 
 #include "frontend/widgets/fe_setimage.h"
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const unsigned short *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);

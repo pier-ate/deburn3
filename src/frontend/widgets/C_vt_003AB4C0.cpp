@@ -495,8 +495,7 @@ bool CB3HelpBarComponent::Func_CA200(const unsigned short *text)
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(g_fe_570868, g_fe_570848);
-        ((CHudSprite *)m_sprites[0])->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot,
-                                                    (const CVec4 *)g_feCameraTarget, 1, 1, 0, 28.0f, 0, FLT_MAX);
+        ((CHudSprite *)m_sprites[0])->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0, 28.0f, (const wchar_t *)text, 0, FLT_MAX);
     }
     return true;
 }
@@ -548,13 +547,13 @@ bool CB3HelpBarComponent::Func_CA3A0(const unsigned short *text, const unsigned 
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(45.0f, g_fe_570848);
-        ((CFeSprite *)m_sprites[0])->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot, text);
+        ((CFeSprite *)m_sprites[0])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, 1.25f, text, 1, FLT_MAX);
     }
     Func_CA700(0, false);
     if (two) {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(g_fe_570820 - 120.0f, g_fe_570848);
-        ((CFeSprite *)m_sprites[3])->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot, text2);
+        ((CFeSprite *)m_sprites[3])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, 1.25f, text2, 1, FLT_MAX);
         Func_CA700(0, true);            // esc382: the game pushes 1 (last) then 0 (pos); was (1, false)
     }
     for (int i = 0; i < 2; i++) {
@@ -711,16 +710,14 @@ void CB3HelpBarComponent::Func_CA700(int pos, bool last)
     g_engineDuckTime = g_worldTime + g_k3A7F34;
     if (last) {
         CVec2 at(m_sprites[3]->pos.x - g_k3A7950, g_fe_570848);
-        ((CFeSprite *)m_sprites[2])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,
-                                             &s_pivotRight, text);
+        ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, 30.0f, 1.25f, text, 1, FLT_MAX);
         Raw<bool>(0x70) = true;
         Raw<float>(0x58) = g_audioTime;
         Raw<CVec2>(0x30) = m_sprites[2]->size;
         Raw<CVec2>(0x40) = m_sprites[2]->pos;
     } else {
         CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950, g_fe_570848);
-        ((CFeSprite *)m_sprites[1])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,
-                                             &s_pivotLeft, text);
+        ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, 1.25f, text, 1, FLT_MAX);
         Raw<bool>(0x6F) = true;
         Raw<float>(0x54) = g_audioTime;
         Raw<CVec2>(0x28) = m_sprites[1]->size;

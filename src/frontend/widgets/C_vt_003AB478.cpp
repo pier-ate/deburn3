@@ -127,11 +127,11 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
 static __forceinline void PromptTextRef(CHudSprite *spr, const wchar_t *text, const CVec2 &pos, const CVec2 &pivot,
                                         int c, float height)
 {
-    spr->SetPromptText(g_font, text, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, c, height, 0, FLT_MAX);
+    spr->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, c, height, text, 0, FLT_MAX);
 }
 static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const unsigned short *text)
 {
-    spr->SetText(&pos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, FLT_MAX, &pivot, text);
+    spr->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
 }
 
 // FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ (NONMATCHING w50b 395 -> 382: the SetPromptText / SetText calls' pivot and computed position are by-reference temporaries (PromptTextRef / TitleTextRef, one fresh CVec2(0.5, 0.5) per call as the game: its pivot temps share the slot of the final loop's `c` at 0x30) and the title's `p` is a copy-init of g_fe4065A0[3] (only x goes through memory); still frame 0x44 vs 0x34: our ints v0/v1/v2/root start 8 bytes higher (a CVec2-sized slot at the very bottom is allocated and never referenced) and size / offset sit 8 higher than the game's 0x20 / 0x28; tried w50b with no change: `*pos - pivot * size` without the `offset` local, FeInlinePromptText taking the pivot as a float (by-value CVec2 is C2719); older: frame 0x44 vs game 0x34: address-taken CVec2 locals do not share the game's slots, and the schedule of the inline SetPromptText block differs (~300 diff lines, mostly offset-shifted copies); control flow, switch table, callee conventions (font=EAX/this=EDI, text=ECX), layer=EBX, edi=&m_0C and the rolled alpha loop agree; tried: for vs do-while loop (do-while rolls it), function-scope pivot and pos (frame 0x54), by-reference temporary pivot for the inline block, block-scoped pivot per call)

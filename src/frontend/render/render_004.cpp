@@ -98,9 +98,7 @@ static inline CVec4 FeVec4Min(const CVec4 &a, const CVec4 &b)
 // parameters, 1/sx and 1/height in locals, Place written out (62), `one.x / sx` (58).)
 // Lays a string out in this sprite: its width is measured, scaled by height * scale and limited to
 // maxWidth; the sprite is placed at pos - pivot * size and takes the colour(s) and a draw callback.
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const unsigned short *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS();
     CONV_STACK(height);

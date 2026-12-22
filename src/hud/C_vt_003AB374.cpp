@@ -124,8 +124,7 @@ void CLetterboxWidget::Rebuild(int mode)
     black.x = black.y = black.z = black.w = 0.0f;       // transparent from here on
     if (text) {
         CVec2 one(1.0f, 1.0f);
-        m_prompt->SetPromptText(g_hudFont, text, &s_promptPos, &one, &black, 1, 1, 0, 36.0f, 1,
-                                FLT_MAX);
+        m_prompt->SetPromptText(g_hudFont, &s_promptPos, &one, &black, 1, 1, 0, 36.0f, text, 1, FLT_MAX);
         view->pools[pool].flags = 0;
         return;
     }

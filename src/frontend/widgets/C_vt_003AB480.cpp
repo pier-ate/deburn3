@@ -150,9 +150,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     // the prompt text (right-aligned: pivot x 1.0, esc474 behaviour fix; the draft had 0.5)
     {
         const wchar_t **label = (const wchar_t **)&g_textBank->strings[kRowString[index]];
-        ((CHudSprite *)item->sprite)->SetPromptText(g_font, *label, TempVec2(CVec2(kRowX0, y)),
-                                                    TempVec2(CVec2(1.0f, 0.5f)), (const CVec4 *)g_feCameraTarget,
-                                                    kRowPrompt[index], 2, 0, 32.0f, 0, 3.4028235e38f);
+        ((CHudSprite *)item->sprite)->SetPromptText(g_font, TempVec2(CVec2(kRowX0, y)), TempVec2(CVec2(1.0f, 0.5f)), (const CVec4 *)g_feCameraTarget, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
     }
 }
 
@@ -301,8 +299,7 @@ static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short 
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 pos(kCentreA, y);
-        ((CHudSprite *)*slot)->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
-                                             1, 1, 0, 36.0f, 0, FLT_MAX);
+        ((CHudSprite *)*slot)->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0, 36.0f, (const wchar_t *)text, 0, FLT_MAX);
     }
     static float limit = kScreenW - 60.0f;
     CVec2 size = (*slot)->size;

@@ -618,7 +618,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     }
     CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
     icon->tex0 = spr;
-    spr->SetPromptText(g_font, title, pos, &p, &colour, def->a, 2, def->stages, 44.0f, 0, maxWidth);
+    spr->SetPromptText(g_font, pos, &p, &colour, def->a, 2, def->stages, 44.0f, title, 0, maxWidth);
     }
     CHudSprite *t0 = (CHudSprite *)icon->tex0;
     icon->width = t0->size.x;

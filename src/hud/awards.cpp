@@ -66,8 +66,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, kHudTop - 22.0f);
-        m_label->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX, &pivot,
-                         g_textBank->strings[text]);
+        m_label->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, g_textBank->strings[text], 9, FLT_MAX);
     }
     Refresh();
     return true;
@@ -113,8 +112,7 @@ void CB3HUDTakedowns::Refresh()
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(0.0f, g_hudFont->baseline);
         CVec2 pos(lw + lx + 8.0f, 47.0f);
-        m_count->SetText(&pos, &g_hudManager.colourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
-                         &pivot, m_countText);
+        m_count->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, kHudTextHeight, 1.5f, m_countText, 1, FLT_MAX);
     }
     if (!m_icons)
         return;

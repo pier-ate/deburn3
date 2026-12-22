@@ -124,7 +124,7 @@ void CB3HUDScoreList::Init()
     }
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    m_sprites[n - 1]->SetText(&pos, &colA, &colB, 40.0f, 1.0f, 0x21, FLT_MAX, &pivot, g_textBank->strings[id]);
+    m_sprites[n - 1]->SetText(&pos, &pivot, &colA, &colB, 40.0f, 1.0f, g_textBank->strings[id], 0x21, FLT_MAX);
     Func_58F80(this);
 }
 
@@ -355,8 +355,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             }
             CVec2 tpos(kHud013_8c, y);
             CVec2 tpivot(1.0f, 0.0f);
-            w->m_sprites[slot * 2 + 1]->SetText(&tpos, &colA, &colB, 24.0f, 1.0f, 0x41, FLT_MAX,
-                                                &tpivot, buf);
+            w->m_sprites[slot * 2 + 1]->SetText(&tpos, &tpivot, &colA, &colB, 24.0f, 1.0f, buf, 0x41, FLT_MAX);
         }
 
         // The racer's name, shortened with an ellipsis to fit left of the distance.
@@ -378,7 +377,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         }
         CVec2 npos(0.0f, y);
         CVec2 npivot(0.0f, 0.0f);
-        w->m_sprites[slot * 2]->SetText(&npos, &colA, &colB, 24.0f, 1.0f, flags, FLT_MAX, &npivot, name);
+        w->m_sprites[slot * 2]->SetText(&npos, &npivot, &colA, &colB, 24.0f, 1.0f, name, flags, FLT_MAX);
         slot++;
     }
 }

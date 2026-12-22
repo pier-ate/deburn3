@@ -22,9 +22,7 @@ CFeUVRect g_feIconUVs[16];              // 0x005576B0
 CTextBank *g_textBank;                  // 0x004D532C
 CCarSlots g_carSlots;                   // 0x00464018
 // 0xF68E0 CFeSprite::SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const unsigned short *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     // h3s: no pin on colour, as in src (0xCB5F0 68 -> 62: its colour locals do not escape); h5w: nor on pos (33 -> 31)
     CONV_STACK_THIS(); CONV_STACK(colour2); CONV_STACK(height);

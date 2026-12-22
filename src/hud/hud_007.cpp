@@ -35,8 +35,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
-                              &pivot, g_textBank->strings[TEXT_LAP]);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, g_textBank->strings[TEXT_LAP], 9, FLT_MAX);
     Refresh();
 
     float width;
@@ -99,8 +98,7 @@ void CB3HUDLapTimer::Refresh()
     m_totalText[1] = (wchar_t)(m_shownLaps + '0');
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, align,
-                                  FLT_MAX, &pivot, m_totalText);
+        ((CFeSprite *)m_sprites[TOTAL])->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, m_totalText, align, FLT_MAX);
     }
 
     float height;
@@ -118,8 +116,7 @@ void CB3HUDLapTimer::Refresh()
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
-        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &g_hudManager.colourLo, &colour, height, 1.5f, align,
-                                    FLT_MAX, &pivot, m_currentText);
+        ((CFeSprite *)m_sprites[CURRENT])->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, height, 1.5f, m_currentText, align, FLT_MAX);
     }
 
     float s = m_pulse * g_k3A2D50;

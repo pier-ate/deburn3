@@ -48,8 +48,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
         CVec2 pivot(1.0f, g_hudFont->baseline);
         CVec2 pos(-18.0f, kBarHeight * -0.3f);
-        m_sprites[UNIT]->SetText(&pos, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, 0x11, FLT_MAX,
-                                 &pivot, unitText);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, unitText, 0x11, FLT_MAX);
     }
 
     m_text[0] = '0';
@@ -65,8 +64,7 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
         np->x = at.x;
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, t);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        m_sprites[NUMBER]->SetText(np, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, 0x31,
-                                   FLT_MAX, &pivot, m_text);
+        m_sprites[NUMBER]->SetText(np, &pivot, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, m_text, 0x31, FLT_MAX);
     }
     m_shownSpeed = 0.0f;
     return true;
@@ -85,8 +83,7 @@ void CB3HUDSpeedo::Update(float dt)
         FormatInt(m_text, (int)speed);
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, 0x71,
-                                   FLT_MAX, &pivot, m_text);
+        ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, 48.0f, 1.5f, m_text, 0x71, FLT_MAX);
         m_shownSpeed = m_car->speed;
     }
 }

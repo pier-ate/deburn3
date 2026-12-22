@@ -109,8 +109,7 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
         c2.w = 0.0f;
         textY = s_textY;
         CVec2 textPos(320.0f, textY);
-        ((CFeSprite *)m_0c)->SetText(&textPos, &c1, &c2, 22.0f, 1.0f, 0, FLT_MAX, &g_fePivotHalf,
-                                     g_textBank->strings[0xC1]);
+        ((CFeSprite *)m_0c)->SetText(&textPos, &g_fePivotHalf, &c1, &c2, 22.0f, 1.0f, g_textBank->strings[0xC1], 0, FLT_MAX);
     }
     {
         c1 = *(CVec4 *)g_feCameraTarget;

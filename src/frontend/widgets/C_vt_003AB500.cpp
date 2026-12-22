@@ -521,8 +521,7 @@ void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index,
     item->m_10[dst] = (CFeSpriteDef *)spr;
     CVec2 pivot(1.0f, 0.7f);
     CVec2 pos(sw + x - 50.0f, y);
-    spr->SetPromptText(g_font, (const wchar_t *)w->m_130, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
-                       1, 1, 1, 28.0f, 0, FLT_MAX);
+    spr->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 1, 28.0f, (const wchar_t *)w->m_130, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000e4840
@@ -2195,7 +2194,7 @@ void CB3PostEventComponent::Func_E46D0(int index, float v, int a, int b)
     item->m_10[a] = (CFeSpriteDef *) spr;
     CVec2 pivot(v, 0.5f);
     CVec2 pos((width - 60.0f) * v + refX + 30.0f, 0.0f);
-    spr->SetPromptText(g_font, (const wchar_t *) text, &pos, &pivot, (const CVec4 *) g_feCameraTarget, 1, 1, 0, 36.0f, 0, FLT_MAX);
+    spr->SetPromptText(g_font, &pos, &pivot, (const CVec4 *) g_feCameraTarget, 1, 1, 0, 36.0f, (const wchar_t *) text, 0, FLT_MAX);
 }
 
 #include "game/teamcrashtally.h"        // the two numbers shown by the crash-breaker screen (0x004D4960; f42h: was `extern int g_fe_4D4960[2]`)
@@ -2313,7 +2312,7 @@ void CB3PostEventComponent::Func_E6320(int index, int textA, int textB, int coun
     item->m_10[0] = label;
     CVec2 labelPivot(0.5f, 0.5f);
     CVec2 labelPos(320.0f, 0.0f);
-    ((CHudSprite *)label)->SetPromptText(g_font, text, &labelPos, &labelPivot, &g_feWhite, 1, 1, 0, 28.0f, 0, FLT_MAX);
+    ((CHudSprite *)label)->SetPromptText(g_font, &labelPos, &labelPivot, &g_feWhite, 1, 1, 0, 28.0f, text, 0, FLT_MAX);
     spr = item->m_00;
     label = item->m_10[0];
     // The bar grows to the label's width plus 30 on each side; row y and height stay.

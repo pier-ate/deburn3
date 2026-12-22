@@ -36,9 +36,7 @@ CTexture *CTexDict::Find(const char *name)
 }
 
 // 0xF68E0 CFeSprite::SetText.
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const unsigned short *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     ALIGN_NEED();
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);

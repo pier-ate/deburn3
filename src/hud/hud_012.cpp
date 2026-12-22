@@ -608,8 +608,7 @@ void CB3HUDScore::Refresh(float dt)
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(7.0f, kBar_c38 - 22.0f);
-            ((CHudSprite *)m_20)->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, 9, FLT_MAX,
-                                          &pivot, g_textBank->strings[0x7DB]);
+            ((CHudSprite *)m_20)->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         CVec2 size(190.0f, 27.0f);
@@ -632,8 +631,7 @@ void CB3HUDScore::Refresh(float dt)
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(14.0f, kBar_c38 - 22.0f);
-        ((CHudSprite *)m_24)->SetText(&pos, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, 0x41,
-                                      FLT_MAX, &pivot, (wchar_t *)m_padE8);
+        ((CHudSprite *)m_24)->SetText(&pos, &pivot, &g_hudManager.barColour, &g_hudManager.colourLo, 30.0f, 1.0f, (wchar_t *)m_padE8, 0x41, FLT_MAX);
     }
     {
         CVec4 c2;
@@ -700,7 +698,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             pos.y = 0.0f;
             // esc439: CFeSprite::SetText directly; under inline_depth(0) the __forceinline CHudSprite::SetText
             // view stays an out-of-line wrapper (this=ECX, ret 0x24: the conv DIFF esc437 saw)
-            ((CFeSprite *)e->m_00)->SetText(&pos, &colour, &colour2, 28.0f, 1.25f, 0x11, kBar_bb8, &pivot, buf);
+            ((CFeSprite *)e->m_00)->SetText(&pos, &pivot, &colour, &colour2, 28.0f, 1.25f, buf, 0x11, kBar_bb8);
             break;
         }
         case 9: {
@@ -711,8 +709,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             pos.y = 0.0f;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
-            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudManager.barColour, 4, 2, 0,
-                                                32.0f, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
+            spr->SetPromptText(g_font, &pos, &pivot, &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 10:
@@ -725,8 +722,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             pos.y = 0.0f;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
-            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudManager.barColour, 1, 2, 0,
-                                                32.0f, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
+            spr->SetPromptText(g_font, &pos, &pivot, &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, kBar_bb8);   // esc208: push 0x42000000 (was 128.0f)
             break;
         }
         case 24: {
@@ -758,8 +754,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
                 pivot.y = 0.0f;
                 pos.x = 0.0f;
                 pos.y = 0.0f;
-                ((CFeSprite *)e->m_00)->SetText(&pos, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
-                                             &pivot, buf);
+                ((CFeSprite *)e->m_00)->SetText(&pos, &pivot, &g_hudManager.colourHi, &g_hudManager.colourHi, 30.0f, 1.25f, buf, 9, kBar_bb8);
             }
             break;
         }

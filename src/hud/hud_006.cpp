@@ -71,8 +71,7 @@ void CB3HUDLap::Update(float dt)
         m_sprites[LABEL] = view->AllocSprite(pool, root);
         m_sprites[ICON] = view->AllocSprite(pool, root);
         const unsigned short *text = g_textBank->strings[TEXT_BUTTON_PROMPT];
-        m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, 20.0f)), &g_hudManager.white, &g_hudManager.white,
-                                  kLabelHeight, 1.0f, 0xB, 124.0f, TempVec2(CVec2(1.0f, 0.5f)), text);
+        m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, 20.0f)), TempVec2(CVec2(1.0f, 0.5f)), &g_hudManager.white, &g_hudManager.white, kLabelHeight, 1.0f, text, 0xB, 124.0f);
     }
 
     float stick = pad->Button16();
@@ -103,8 +102,7 @@ void CB3HUDLap::Update(float dt)
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
             const unsigned short *text = g_textBank->strings[TEXT_BONUS_EVENT];
-            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), &g_hudManager.white, &g_hudManager.white,
-                                      22.0f, 1.0f, 0xB, kScreenRight - 30.0f, TempVec2(CVec2(1.0f, 0.0f)), text);
+            m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), TempVec2(CVec2(1.0f, 0.0f)), &g_hudManager.white, &g_hudManager.white, 22.0f, 1.0f, text, 0xB, kScreenRight - 30.0f);
         }
     } else if (m_sprites[BONUS]) {
         view->FreeSprite(pool, m_sprites[BONUS]);

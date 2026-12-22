@@ -32,13 +32,11 @@ void PromptDrawA(CHudSprite *spr, void *ctx);       // 0x5AC20
 void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/strikeout.h)
 
-// FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@QAEXPAUCFont@@PBGPBUCVec2@@2PBUCVec4@@HHHMHM@Z
+// FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@
 // (head stores written in the view's field-declaration order)
 // Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
 // picks the draw callback by `type` (this=EDI, font=EAX, text=ECX, the rest on the stack).
-void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
-                               const CVec4 *colour, int a, int b, int c, float height, int d,
-                               float maxWidth)
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     CONV_STACK(c);                      // the game keeps it on the stack (byte store first)
     CPromptTextView *view = (CPromptTextView *)((char *)this + 0x20);

@@ -94,9 +94,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
         FormatTitleText(buf, (const wchar_t *)g_textBank->strings[0xF4], 0x20, false);
         CVec2 pivot2(0.5f, 1.15f);
         CVec2 pos(width, y);
-        ((CHudSprite *)d.sprites[9 + index])->SetPromptText(g_font, buf, &pos, &pivot2,
-                                                            (const CVec4 *)g_feCameraTarget, 1, 2, 0,
-                                                            d.itemH * 0.75f, 0, FLT_MAX);
+        ((CHudSprite *)d.sprites[9 + index])->SetPromptText(g_font, &pos, &pivot2, (const CVec4 *)g_feCameraTarget, 1, 2, 0, d.itemH * 0.75f, buf, 0, FLT_MAX);
     }
 }
 

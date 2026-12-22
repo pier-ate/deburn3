@@ -81,10 +81,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 
     {   // esc535: the title read first, pos/pivot as argument-list temporaries (80 -> 74)
     const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];
-    ((CHudSprite *)sprites[0])->SetPromptText(g_font, title, TempVec2(CVec2(v->left + 24.0f, midY)),
-                                                TempVec2(CVec2(0.0f, 0.5f)),
-                                                (const CVec4 *)g_feCameraTarget, 1, 1, 0, v->height * 1.1f, 0,
-                                                FLT_MAX);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_font, TempVec2(CVec2(v->left + 24.0f, midY)), TempVec2(CVec2(0.0f, 0.5f)), (const CVec4 *)g_feCameraTarget, 1, 1, 0, v->height * 1.1f, title, 0, FLT_MAX);
     }
     LayoutTexts();
     return true;

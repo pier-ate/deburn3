@@ -141,8 +141,7 @@ void C_vt_003AB5C8::BuildPanel()
     m_title = title;
     {
     CVec2 titlePivot(1.0f, 0.0f);
-    title->SetText(&s_titlePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, 3.4028235e38f,
-                   &titlePivot, g_textBank->strings[0x9AB]);
+    title->SetText(&s_titlePos, &titlePivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, g_textBank->strings[0x9AB], 0x21, 3.4028235e38f);
     }
 }
 

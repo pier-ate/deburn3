@@ -1410,9 +1410,7 @@ void CB3SatNavComponent::Func_DC3E0()
     {
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(kBarBase * 0.5f, 78.0f);
-        ((CFeSprite *)Raw<CFeSpriteDef *>(0x244))->SetText(&pos, &g_feTextColour, &g_feTextColour2, 24.0f, 1.0f, 0x12,
-                                                          FLT_MAX, &pivot,
-                                                          g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_fe55A078)]]);
+        ((CFeSprite *)Raw<CFeSpriteDef *>(0x244))->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, 24.0f, 1.0f, g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_fe55A078)]], 0x12, FLT_MAX);
     }
     {
         CFeSpriteDef *box = Raw<CFeSpriteDef *>(0x240);
@@ -2908,8 +2906,7 @@ static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slo
     wchar_t *text = (wchar_t *)((char *)w + 0x8F0);
     FormatTitleText(text, (const wchar_t *)g_textBank->strings[244], 0x20, false);
     CVec2 pivot(rev, 1.0f);
-    ((CHudSprite *)*slot2)->SetPromptText(g_font, text, &pt, &pivot, (const CVec4 *)g_feCameraTarget, 1, 2, 0,
-                                          60.0f, 0, FLT_MAX);
+    ((CHudSprite *)*slot2)->SetPromptText(g_font, &pt, &pivot, (const CVec4 *)g_feCameraTarget, 1, 2, 0, 60.0f, text, 0, FLT_MAX);
 }
 
 extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)

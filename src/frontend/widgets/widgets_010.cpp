@@ -108,8 +108,7 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
     } else if ((char)a10) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;
-        ((CHudSprite *)spr)->SetPromptText(g_font, (const wchar_t *)text, textPos, textPivot,
-                                           (const CVec4 *)g_feCameraTarget, 1, 0, 0, height, 0, FLT_MAX);
+        ((CHudSprite *)spr)->SetPromptText(g_font, textPos, textPivot, (const CVec4 *)g_feCameraTarget, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
     } else {
         CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;

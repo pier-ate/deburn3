@@ -62,8 +62,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
     w->m_0C = head;
     if (kind == 2) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(V(s_layout[0]), &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, 0x33, 400.0f,
-                      &pivot, g_textBank->strings[textId]);
+        head->SetText(V(s_layout[0]), &pivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[textId], 0x33, 400.0f);
         return true;
     }
     int base;
@@ -116,8 +115,7 @@ bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    head->SetText(V(s_layout[0]), &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, 0x33, 400.0f,
-                  &headPivot, g_textBank->strings[base]);
+    head->SetText(V(s_layout[0]), &headPivot, &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, g_textBank->strings[base], 0x33, 400.0f);
 
     CFeSprite *hdrImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
     w->m_10 = hdrImg;

@@ -28,8 +28,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
-                              g_textBank->strings[TEXT_TIMER_LABEL]);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, 27.0f, 1.0f, g_textBank->strings[TEXT_TIMER_LABEL], 9, FLT_MAX);
 
     CHudSprite *label = m_sprites[LABEL];
     CVec2 size(174.0f, 27.0f);
@@ -93,7 +92,7 @@ void CB3HUDTimer::Refresh()
 
     CVec2 pivot(1.0f, g_hudFont->baseline);
     CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, 47.0f);
-    m_sprites[TIME]->SetText(&pos, &colour, &colour2, 56.0f, 1.25f, 0x61, FLT_MAX, &pivot, m_text);
+    m_sprites[TIME]->SetText(&pos, &pivot, &colour, &colour2, 56.0f, 1.25f, m_text, 0x61, FLT_MAX);
 
     if ((m_blink && t < 2.0f) || m_progress->startTimer < 0.0f)
         ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags | 1;

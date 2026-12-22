@@ -8,9 +8,7 @@ static void (*volatile g_promptClob)();
 static volatile int g_promptSink;
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 static volatile float g_promptSinkF;
-void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *volatile pos, const CVec2 *volatile pivot,
-                               const CVec4 *volatile colour, int a, int b, int c, float height, int d,
-                               float maxWidth)
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *volatile pos, const CVec2 *volatile pivot, const CVec4 *volatile colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     // esc52: volatile pointer params (no CONV_STACK) so the caller's locals don't escape
     CONV_STACK(a); CONV_STACK(b);

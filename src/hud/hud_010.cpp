@@ -117,9 +117,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         CVec2 pos(0.0f, kHudTop - 22.0f);
         // esc347: CFeSprite::SetText called directly, not through CHudSprite's forceinline view (esc230's view
         // cost 206 -> 276 here; one direct call of the two is enough)
-        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY,
-                                                 1.0f, 9, FLT_MAX, &pivot,
-                                                 (const unsigned short *)g_textBank->strings[TEXT_POSITION]);
+        ((CFeSprite *)m_sprites[LABEL])->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, (const unsigned short *)g_textBank->strings[TEXT_POSITION], 9, FLT_MAX);
     }
 
     float width;
@@ -158,8 +156,7 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
         *lp = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, 1, FLT_MAX,
-                              &totalPivot, m_totalText);
+    m_sprites[TOTAL]->SetText(&pos, &totalPivot, &colour, &g_hudManager.colourHi, kHudTextHeight, 1.5f, m_totalText, 1, FLT_MAX);
     return true;
 }
 
@@ -254,8 +251,7 @@ void CB3HUDPos::Refresh()
         pivot.y = g_hudFont->baseline;
         height = 56.0f;
     }
-    m_sprites[POSITION]->SetText(&pos, &colour, &colour2, height, 1.5f, 0x41, FLT_MAX, &pivot,
-                                 m_posText);
+    m_sprites[POSITION]->SetText(&pos, &pivot, &colour, &colour2, height, 1.5f, m_posText, 0x41, FLT_MAX);
 
     CVec2 *ps = &m_sprites[POSITION]->pos;
     *ps = m_sprites[POSITION]->pos -m_sprites[POSITION]->size * scale * 0.5f;

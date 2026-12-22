@@ -112,7 +112,7 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
         {
             CVec2 pivot(1.0f, 0.0f);
             CVec2 pos(g_fe_56FFC4 - (g_fe_406938.x + 8.0f), 76.0f);
-            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, FLT_MAX, &pivot, text);
+            w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
         }
         {
             CVec2 pivot(1.0f, 0.5f);
@@ -139,8 +139,7 @@ void CB3CarouselComponent::Func_BD0D0()
         {
             CVec2 pivot(1.0f, 1.0f);
             CVec2 pos(g_fe_57005C, 380.0f);
-            Raw<CFeSprite *>(0x21C)->SetText(&pos, &g_feTextColour, &g_feTextColour2, g_fe_570014, 1.5f,
-                                             0x21, FLT_MAX, &pivot, text);
+            Raw<CFeSprite *>(0x21C)->SetText(&pos, &pivot, &g_feTextColour, &g_feTextColour2, g_fe_570014, 1.5f, text, 0x21, FLT_MAX);
         }
     }
 }
@@ -1079,8 +1078,7 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
             CVec2 pos;
             EntryPos(&pos, w, idx);
             if (!it->f6)
-                ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, 0x21, FLT_MAX,
-                                              &g_fe_406900, g_feLockGlyph);
+                ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406900, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, g_feLockGlyph, 0x21, FLT_MAX);
             CVec4 colour;
             if (!it->f6)
                 memcpy(&colour, &g_fe_406960, sizeof colour);

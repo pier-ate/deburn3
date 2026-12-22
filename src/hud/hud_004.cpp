@@ -23,8 +23,7 @@ void CB3HUDEscapeDistance::Init()
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 labelPos(0.0f, kHudTop - 22.0f);
-    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
-                                             &pivot, g_textBank->strings[TEXT_DISTANCE]);
+    ((CFeSprite *)m_sprites[LABEL])->SetText(&labelPos, &pivot, &g_hudManager.white, &g_hudManager.white, kSafeMarginY, 1.0f, g_textBank->strings[TEXT_DISTANCE], 9, FLT_MAX);
     CVec2 barSize(216.0f, 27.0f);
     CVec2 barPos(30.0f, 14.0f);
     CHudSprite *bar = m_sprites[BAR];
@@ -124,8 +123,7 @@ void CB3HUDEscapeDistance::Refresh()
     {
         CVec2 pivot(0.0f, g_hudFont->baseline);
         CVec2 pos(x, y);
-        m_sprites[NUMBER]->SetText(&pos, &colour, &g_hudManager.colourHi, 25.0f, 1.0f, 0x61, FLT_MAX,
-                                   &pivot, m_text);
+        m_sprites[NUMBER]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 25.0f, 1.0f, m_text, 0x61, FLT_MAX);
     }
     {
         CHudSprite *number = m_sprites[NUMBER];
@@ -135,7 +133,6 @@ void CB3HUDEscapeDistance::Refresh()
         colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
         CVec2 pivot(0.0f, g_hudFont->baseline);
         CVec2 pos(nw + nx + 5.0f, y);
-        m_sprites[UNIT]->SetText(&pos, &colour, &g_hudManager.colourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
-                                 &pivot, text);
+        m_sprites[UNIT]->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.0f, text, 1, FLT_MAX);
     }
 }

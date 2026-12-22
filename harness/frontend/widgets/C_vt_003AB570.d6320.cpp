@@ -44,9 +44,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
 void PromptDrawA(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr + (int)ctx; g_d63Clob(); }
 void PromptDrawB(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr - (int)ctx; g_d63Clob(); }
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx) { g_d63Sink = (int)spr ^ (int)ctx; g_d63Clob(); }
-void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
-                               const CVec4 *colour, int a, int b, int c, float height, int d,
-                               float maxWidth)
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     CONV_STACK(c);                      // the game keeps it on the stack (byte store first)
     CPromptTextView *view = (CPromptTextView *)((char *)this + 0x20);

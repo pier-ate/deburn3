@@ -11,9 +11,7 @@
 #ifndef H6_SETTEXT_REAL
 int g_h6SetTextSink;
 void (*volatile g_h6SetTextFp)();
-void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour, const CVec4 *volatile colour2,
-                        float height, float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const wchar_t *text)
+void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVec4 *volatile colour, const CVec4 *volatile colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS(); CONV_STACK(height); CONV_STACK(pos);
     CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);

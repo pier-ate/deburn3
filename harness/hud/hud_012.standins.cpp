@@ -155,9 +155,7 @@ void HudDrawNothing(CHudSprite *spr, void *ctx);
 #elif defined(H12_SETTEXT_OWN)
 int g_h12SetTextSink;
 void (*volatile g_h12SetTextFp)();
-void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour, const CVec4 *volatile colour2,
-                        float height, float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const wchar_t *text)
+void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVec4 *volatile colour, const CVec4 *volatile colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS(); CONV_STACK(height); CONV_STACK(pos);
     CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
@@ -170,9 +168,7 @@ void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour,
     spr->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
 #else
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const wchar_t *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
 {
     CHudSprite *spr = (CHudSprite *)this;
     CVec4 white;

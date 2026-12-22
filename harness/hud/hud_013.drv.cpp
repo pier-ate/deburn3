@@ -108,9 +108,7 @@ void (*volatile g_h13SetTextFp)();
 // 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
 // esc52: pointer params kept on the stack with `volatile` (same callee code as CONV_STACK) so the
 // caller's CVec2/CVec4 locals don't escape (CONV_STACK on a pointer param costs the caller a 16-byte slot).
-void CFeSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour, const CVec4 *volatile colour2,
-                        float height, float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const wchar_t *text)    // esc230: CHudSprite::SetText is a view of this (hudwidget.h)
+void CFeSprite::SetText(const CVec2 *volatile pos, const CVec2 *pivot, const CVec4 *volatile colour, const CVec4 *volatile colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)    // esc230: CHudSprite::SetText is a view of this (hudwidget.h)
 {
 #ifdef H13_SETTEXT_SAME
     // esc431: hud_012.standins.cpp's form (pos pinned too, text/pivot summed into an OWN sink with an own call)

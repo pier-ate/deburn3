@@ -48,8 +48,7 @@ int FindTrackIndex(CgsID id) { g_sink521 = (int)id + (int)(id >> 32); CLOB_ECX()
 // esc691: the real body (hud_008.settext.cpp includes src/frontend/render/render_004.cpp) replaces the stand-in.
 #define H8_SETTEXT_REAL
 #ifndef H8_SETTEXT_REAL
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
-                        unsigned char flags, float maxWidth, const CVec2 *pivot, const wchar_t *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);

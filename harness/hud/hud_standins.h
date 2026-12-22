@@ -148,9 +148,7 @@ void HudDrawNothing(CHudSprite *spr, void *ctx);
 // esc425: a unit that needs the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20)
 // defines HUD_SETTEXT_OWN and its own stand-in (awards.standins.cpp).
 #ifndef HUD_SETTEXT_OWN
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const wchar_t *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
 {
     CHudSprite *spr = (CHudSprite *)this;
     CVec4 white;

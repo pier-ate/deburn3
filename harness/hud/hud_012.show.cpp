@@ -33,9 +33,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 }
 
 // 0x5AA60 CHudSprite::SetPromptText: font=EAX, text=ECX, this=EDI, nine on the stack, ret 0x24.
-void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
-                               const CVec4 *colour, int a, int b, int c, float height, int d,
-                               float maxWidth)
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     // h3s: no pins on pos / pivot / colour, as in src/game/game_010.cpp (0x57FA0 168 -> 161)
     CONV_STACK(a); CONV_STACK(b);

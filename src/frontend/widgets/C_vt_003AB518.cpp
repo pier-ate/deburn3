@@ -393,10 +393,7 @@ CGt2dFrame *C_vt_003AB518::Func_C3E90(unsigned short style, int id)
         if (kind == 8 || kind == 9) {
             float h = g_c518Heights[kind];
             void **strings = (void **)g_textBank->strings;
-            ((CHudSprite *)d.current)->SetPromptText(g_font, (const wchar_t *)strings[id],
-                                                     TempVec2(CVec2(g_fe_570418 * 0.5f, g_fe_570414)),
-                                                     TempVec2(CVec2(0.5f, 0.0f)), (const CVec4 *)g_feCameraTarget,
-                                                     1, 1, 0, h, 0, FLT_MAX);
+            ((CHudSprite *)d.current)->SetPromptText(g_font, TempVec2(CVec2(g_fe_570418 * 0.5f, g_fe_570414)), TempVec2(CVec2(0.5f, 0.0f)), (const CVec4 *)g_feCameraTarget, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = d.current;
             CVec2 pivot(0.5f, 0.0f);

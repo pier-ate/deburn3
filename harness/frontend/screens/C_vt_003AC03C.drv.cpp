@@ -279,9 +279,7 @@ const int g_carTextIds[2] = { 0x611, 0x612 };
 float g_fe_570014, g_fe_57005C;
 CVec4 g_feTextColour, g_feTextColour2;
 CFeTexDict g_feTexDict;
-void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                        float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                        const unsigned short *text)
+void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
     CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);

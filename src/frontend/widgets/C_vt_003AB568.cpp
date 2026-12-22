@@ -96,8 +96,7 @@ CgsID C_vt_003AB568::Refresh()
     {
         CVec2 namePivot(1.0f, 0.5f);
         CVec2 namePos(s_arrowX - (g_carArrowSize.x + 8.0f), s_arrowY);
-        m_name->SetText(&namePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, FLT_MAX,
-                        &namePivot, text);
+        m_name->SetText(&namePos, &namePivot, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
     }
 
     {

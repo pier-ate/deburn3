@@ -76,18 +76,14 @@ struct CHudSprite
 
     // Lay out a text string in this sprite: CFeSprite::SetText 0x000F68E0 (`this` and seven more on
     // the stack, ret 0x20; text in EAX, pivot in ECX). esc230: a __forceinline view (see SetImage).
-    __forceinline void SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                               float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                               const wchar_t *text)
+    __forceinline void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
     {
-        ((CFeSprite *)this)->SetText(pos, colour, colour2, height, scale, flags, maxWidth, pivot,
-                                     (const unsigned short *)text);
+        ((CFeSprite *)this)->SetText(pos, pivot, colour, colour2, height, scale, (const unsigned short *)text, flags, maxWidth);
     }
 
     // Lay out a prompt string in a font (0x0005AA60, not decompiled yet): this=EDI, font=EAX,
     // text=ECX, the rest on the stack (ret 0x24).
-    void SetPromptText(struct CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
-                       const CVec4 *colour, int a, int b, int c, float height, int d, float maxWidth);
+    void SetPromptText(struct CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth);
     // (esc68) No SetFontText view here: call ((CFeSpriteDef *)spr)->SetupFontText (frontend/feicons.h).
     // A second name for 0x1C1B20 became an /ALTERNATENAME alias in the final link, and an alias target
     // keeps its declared convention (this=ECX, all on the stack) instead of the game's ESI/EAX/XMM2.

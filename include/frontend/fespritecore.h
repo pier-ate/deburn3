@@ -39,9 +39,7 @@ struct CFeSprite
 
     // 0xF68E0 (the HUD's CHudSprite::SetText): lays a string out in this sprite. this and the
     // next seven on the stack (ret 0x20), text=EAX, pivot=ECX.
-    void SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                 float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
-                 const unsigned short *text);
+    void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth);
 };
 
 // 0x1C1930 (2D library, render2d_005): the plain coloured-quad draw callback. One declaration for the front

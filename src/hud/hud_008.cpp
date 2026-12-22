@@ -38,7 +38,7 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - g_k388E90, g_hudSmall + by - g_k388F08);
-            w->m_20->SetText(&pos, &colour, &g_hudManager.colourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
+            w->m_20->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, 1.25f, (const wchar_t *)((char *)w + 0x40), 0x61, FLT_MAX);
         }
     }
     if (w->m_cc)
@@ -264,15 +264,14 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             pos.x = x;
             y = g_hudSmall - g_k388F08;
             pos.y = y;
-            w->m_2c->SetText(&pos, &g_hudManager.colourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
+            w->m_2c->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, 1.25f, w->text, 0x61, FLT_MAX);
         }
     }
     if (showText) {
         // The label: left edge, the time's line, clipped 2 short of the time text.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, y);
-        w->m_28->SetText(&pos, &g_hudManager.white, &g_hudManager.white, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pivot,
-                         g_textBank->strings[0x7E7]);
+        w->m_28->SetText(&pos, &pivot, &g_hudManager.white, &g_hudManager.white, g_hudHeight, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
     } else {
         // The countdown icon: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);

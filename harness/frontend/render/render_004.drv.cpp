@@ -47,7 +47,7 @@ static __declspec(noinline) void CallSetText(const unsigned short *text, unsigne
                                              const CVec2 *pos, const CVec4 *c1, const CVec4 *c2, float h, float sc,
                                              float mw, const CVec2 *pivot)
 {
-    spr->SetText(pos, c1, c2, h, sc, flags, mw, pivot, text);
+    spr->SetText(pos, pivot, c1, c2, h, sc, text, flags, mw);
 }
 static void (*volatile g_setTextPin)(const unsigned short *, unsigned char, CFeSprite *, const CVec2 *, const CVec4 *,
                                      const CVec4 *, float, float, float, const CVec2 *) = CallSetText;

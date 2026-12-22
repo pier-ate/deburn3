@@ -94,9 +94,7 @@ bool C_vt_003AB4B0::Func_C4170()
         m_spriteA = g_feTexDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        ((CHudSprite *)m_spriteA)->SetPromptText(g_font, (const wchar_t *)dst, &pos, &pivot,
-                                                 (const CVec4 *)g_feCameraTarget,
-                                                 ((int *)&g_frontEndRequest)[3], 1, 0, 42.0f, 0, FLT_MAX);
+        ((CHudSprite *)m_spriteA)->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)g_feCameraTarget, ((int *)&g_frontEndRequest)[3], 1, 0, 42.0f, (const wchar_t *)dst, 0, FLT_MAX);
     }
     text = ((const unsigned short **)&g_frontEndRequest)[2];
     if (text) {
@@ -110,9 +108,7 @@ bool C_vt_003AB4B0::Func_C4170()
         m_spriteB = g_feTexDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(0.0f, 22.0f);
-        ((CHudSprite *)m_spriteB)->SetPromptText(g_font, (const wchar_t *)dst, &pos, &pivot,
-                                                 (const CVec4 *)&g_fe_4A32C0,
-                                                 ((int *)&g_frontEndRequest)[3], 1, 0, 28.0f, 0, FLT_MAX);
+        ((CHudSprite *)m_spriteB)->SetPromptText(g_font, &pos, &pivot, (const CVec4 *)&g_fe_4A32C0, ((int *)&g_frontEndRequest)[3], 1, 0, 28.0f, (const wchar_t *)dst, 0, FLT_MAX);
     }
     return true;
 }

@@ -169,8 +169,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         colour.w = 1.0f;
         CVec2 textPivot(0.5f, 0.5f);
         CVec2 textPos(g_fe_5714a0, g_fe_5714c0);
-        ((CHudSprite *)m_0c)->SetPromptText(g_font, 0, &textPos, &textPivot, &colour, 1, 0, 0,
-                                            38.0f, 0, FLT_MAX);
+        ((CHudSprite *)m_0c)->SetPromptText(g_font, &textPos, &textPivot, &colour, 1, 0, 0, 38.0f, 0, 0, FLT_MAX);
     }
     // The game lays mode 1 out falling into the `ext = size` copy shared with the default and jumps
     // from mode 2 straight to the halving (0xD6533 -> 0xD64A7): a goto, not an if/else chain (esc522).

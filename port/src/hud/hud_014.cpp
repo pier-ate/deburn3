@@ -53,7 +53,7 @@ static int PortSpeedoLanguage(CB3HUDSpeedo *speedo)
             CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
             CVec2 pivot(1.0f, g_hudFont->baseline);
             CVec2 pos(-18.0f, kBarHeight * -0.3f);
-            unit->SetText(&pos, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, 0x11, FLT_MAX, &pivot, text);
+            unit->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, kUnitHeight, 1.25f, text, 0x11, FLT_MAX);
         }
     }
     return lang;

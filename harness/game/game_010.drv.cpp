@@ -31,7 +31,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, c
                                                    const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
                                                    float height, int d, float maxWidth)
 {
-    s->SetPromptText(font, text, pos, pivot, colour, a, b, c, height, d, maxWidth);
+    s->SetPromptText(font, pos, pivot, colour, a, b, c, height, text, d, maxWidth);
 }
 
 #include "game/eventrequest.h"

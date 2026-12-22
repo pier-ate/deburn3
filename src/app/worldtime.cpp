@@ -487,7 +487,7 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
 static __forceinline void RaceMsgPrompt(CHudSprite *spr, const UTF16 *msg, const CVec2 &pos, const CVec2 &pivot,
                                         const CVec4 &tint, float height)
 {
-    spr->SetPromptText(g_font, (const wchar_t *)msg, &pos, &pivot, &tint, 1, 2, 0, height, 0, 3.402823466e+38f);
+    spr->SetPromptText(g_font, &pos, &pivot, &tint, 1, 2, 0, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
 }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING w50i 168 -> 149: the SetPromptText pos / pivot / tint as expression temporaries through RaceMsgPrompt (const-reference parameters): frame 0xB8 = the game's (was 0xD8); left: the (1,1,1,1)/255 divps is computed late (game: before the scale builder; moving the unit above `scale` 172), colour in XMM1 vs the game's XMM3; w49ai: the 0x20 frame difference is slot sharing: in the game the (1,1,1,1) temp is stored at [esp+0x10] (the arms' colour slot, rows +24B..+25D) and the 255 splat source at [esp+0x20] (shared with the scale builder), ours puts them at [esp+0x60..0x6C] / [0x38]; an explicit `{ CVec4 one; ..; unit.v = div }` block around the unit computation does not make them share (168; unit before scale 170), so sequential-block sharing is not triggered for the forceinline helpers' locals; esc523: 361 -> 180: the colour is a register value built per arm

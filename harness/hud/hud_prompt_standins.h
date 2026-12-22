@@ -6,9 +6,7 @@
 static void (*volatile g_promptClobber)();
 static volatile int g_promptSink;
 static volatile float g_promptSinkF;
-void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
-                               const CVec4 *colour, int a, int b, int c, float height, int d,
-                               float maxWidth)
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     CONV_STACK(pos);
     CONV_STACK(pivot);

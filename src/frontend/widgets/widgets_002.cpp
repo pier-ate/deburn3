@@ -955,7 +955,7 @@ static __forceinline void ShowPrompt(CFeTallyObj *t, const wchar_t *text, int st
 {
     CVec2 pivot(g_k3B1684, 0.0f);           // the game loads its 0.5 from 0x3B1684 (esc255 from ddc)
     CVec2 pos(0.0f, 0.0f);
-    ((CHudSprite *)t->m_0c)->SetPromptText(g_font, text, &pos, &pivot, colour, style, 0, 0, 52.0f, 0, FLT_MAX);
+    ((CHudSprite *)t->m_0c)->SetPromptText(g_font, &pos, &pivot, colour, style, 0, 0, 52.0f, text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000b7a30 ?FeTallySetMode@@ (NONMATCHING w51c 394 unchanged (analysis): arm 0 (head + inline ShowPrompt) matches the game instruction for instruction through its `lea eax/ecx`; the whole difference is WHERE the shared prompt tail lives. Game: the tail (`push 0x4064f0; push eax; push ecx; mov eax,font; mov edi,[esi+0xc]; mov ecx,ebx; movss [ebp-8]; movss [ebp-0x10]; call; epilogue`) sits in arm 0 and arms 3 and 4 jump into it (`jmp +0x74` after their own `lea eax,[ebp-0x14] / lea ecx,[ebp-0xc]`, arm 4 `jmp +0x7b` after `push eax`); arms 1 and 2 keep a full inline tail each. Ours: arm 0 jumps forward into arm 3's tail, arm 2 and arm 4 keep their own. A second inline copy `ShowPromptTop` with pos declared before pivot (arm 0 only): 410 (arm 0 then stores xorps first: the original ShowPrompt arm 0 is right); w28c 453 -> 394: the prompt arms (0-4) end in `return` (each arm has its own epilogue in the game); left: the game's case 0 builds pivot/pos in swapped stack slots ([ebp-0xc] pivot, [ebp-0x14] pos) against cases 1-3 and cases 3/4 jump into case 0's push tail (0xB7AA4), ours merges cases 0 and 2 (identical in source) and the style-4 arm differently: 360 vs 347 insns; esc255: now declared (t, text, ...) as ddc (R9: the game's call sites set text up before t); before that: the game has text=EAX (copied to EBX) and t=ECX, ours puts text on the stack and t in EAX, so every offset and the prologue differ; the case bodies and jump table follow the original (14 cases, tail-merged prompt calls not checked); tried: member function, free __stdcall (text, t, ...))
@@ -1183,8 +1183,7 @@ void CFeTallyObj::ShowCentre(int parent, bool second, const wchar_t *text)
         m_sprite[0] = m_dict->Alloc(parent, m_layerA);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 pos(0.0f, 55.0f);
-    ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, text, &pos, &pivot, &g_feColourOne, style, 1, 0,
-                                               42.0f, 0, FLT_MAX);
+    ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000b8550
@@ -1197,8 +1196,7 @@ void CFeTallyObj::ShowLeft(int parent, bool second, const wchar_t *text)
             m_sprite[0] = m_dict->Alloc(parent, m_layerA);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(-120.0f, 55.0f);
-        ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, text, &pos, &pivot, &g_feColourOne, style, 1,
-                                                   0, 42.0f, 0, FLT_MAX);
+        ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
     }
 }
 
@@ -1212,8 +1210,7 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
             m_sprite[1] = m_dict->Alloc(parent, m_layerA);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(120.0f, 55.0f);
-        ((CHudSprite *)m_sprite[1])->SetPromptText(g_font, text, &pos, &pivot, &g_feColourOne, style, 1,
-                                                   0, 42.0f, 0, FLT_MAX);
+        ((CHudSprite *)m_sprite[1])->SetPromptText(g_font, &pos, &pivot, &g_feColourOne, style, 1, 0, 42.0f, text, 0, FLT_MAX);
     }
 }
 
