@@ -104,7 +104,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         p[2].x = a.x;
         p[3].x = r[2].x;
         p[3].y = c.y;
-        Draw2DFlatRects(p, &shadow, &zero, 2);
+        Draw2DFlatRects(&shadow, &zero, p, 2);
     }
     if (t->flags & 0x20) {
         lo = g_fePanelColourA * spr->colour;

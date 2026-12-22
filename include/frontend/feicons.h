@@ -116,8 +116,7 @@ struct CFeSpriteDef
     // scale=EDI, the rest on the stack (ret 0x14). The height reaches SetupFontText in XMM2
     // straight from the caller: declared as a third float after two unused leading floats (LTCG
     // gives the first two XMM0/XMM1, the third XMM2).
-    void SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
-                         const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, CFont *font);
+    void SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, const CVec4 *colour, CFont *font);
     void SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
                           const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
                           CFont *font);

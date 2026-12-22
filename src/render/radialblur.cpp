@@ -30,7 +30,7 @@ void HudEndBatch();                                                             
 void Set2DMode(int mode);                                                       // 0x1C82E0 (mode in ESI)
 void Flush2D();                                                                 // 0x1C69C0
 extern unsigned int g_2dBatchCount;                                             // 0x004A1B9C
-void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);   // 0x1C75C0
+void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);   // 0x1C75C0
 static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                           // 0x386738 (more entries follow)                                                  // 0x004D6C90
 
 extern float g_padTime;  // 0x004AE200
@@ -191,7 +191,7 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     HudBeginBatch();
     Set2DMode(kScreenQuadModes[mode]);
     CVec4 tint = *colour * scale;
-    Draw2DFlatRects(rect, &tint, rect, 1);
+    Draw2DFlatRects(&tint, rect, rect, 1);
     Set2DMode(0);
     if (g_2dBatchCount > 0)
         Flush2D();
@@ -1463,7 +1463,7 @@ void __stdcall RenderLoadingFrame(float progress)
         q[i].x = s_scale.x * q[i].x;
         q[i].y = s_scale.y * q[i].y;
     }
-    Draw2DFlatRects(q, &light, &origin, 1);
+    Draw2DFlatRects(&light, &origin, q, 1);
 
     light.x = 0.0f;
     light.y = 0.0f;
@@ -1477,7 +1477,7 @@ void __stdcall RenderLoadingFrame(float progress)
         q[i].x = s_scale.x * q[i].x;
         q[i].y = s_scale.y * q[i].y;
     }
-    Draw2DFlatRects(q, &light, &origin, 1);
+    Draw2DFlatRects(&light, &origin, q, 1);
 
     // The fill, two pixels in, as two vertical gradients meeting at 423.75.
     light.x = 0.36f;

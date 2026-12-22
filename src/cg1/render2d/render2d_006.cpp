@@ -175,7 +175,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
         rect[0] = spr->pos - off;
         rect[1] = spr->size + spr->pos + off;
         CVec2 origin(0.0f, 0.0f);
-        Draw2DFlatRects(rect, &spr->colour, &origin, 1);
+        Draw2DFlatRects(&spr->colour, &origin, rect, 1);
     }
     CVec2 ratio;
     ratio = spr->size / ctx->invSize;
@@ -1321,7 +1321,7 @@ int Step2DPool(int acc, CFeHeapLayer *rec)
 
 // Queues `count` untextured axis-aligned rectangles, rects[2i]/[2i+1] offset by origin.
 // FUNCTION: 0x001c75c0 Draw2DFlatRects (h6d 44 -> MATCH, as Draw2DRects 0x1C7430: no `used` local, one pointer per vertex, CVec2::Set. History: esc528 52 -> 44: w->colour stored after w->pos (the game's store order); left: the entry jmp / used in EDX (esc340) and v->pos.y copied into w[1].pos.y through XMM0 in the game (ours an int copy; tried: no y0 local, y0 declared at the loop top, y0 read before w[1].pos.x, CVec2 ctor for w[1].pos); prologue to the first MinU matches; the original enters the loop head by jmp with the batch count in EDX, n in ESI and writes vertices through two pointers (v and v+0x34) with ebx = origin; mine hoists the first n test and uses one base; tried: while-count loop, used-local with reload in loop, pointer-walk rects++; esc237: scored 94; v[1]/v[3] corners as `CVec2(x, y)` constructors 124 (the game copies the x halves as ints and the y halves through XMM0), reload at the loop bottom 97, CONV_STACK_ASM pins 94; esc265 (ddc's body): the rects pointer through two chained local copies (without them 65), w = v + 2 as the second base, y halves read into floats before the corner stores, `if (g_2dModeB != 2) {...}` 94 -> 52; left: loop-head jmp/batch count in EDX, the count store and two corner stores scheduled differently; esc340: the game's entry `jmp` skips the loop-top reload of g_2dBatchCount because the entry read is already in EDX (partial redundancy on the entry edge), so the do { used = g_2dBatchCount; ... } form is right and the cause is `used` in EAX (ours) vs EDX; tried: for(;;) with `if (count <= 0) break; used = g_2dBatchCount;` at the bottom (51, no jmp, reload not rotated), count -= n before v (55), no entry `used` local (52), `used += 4 * n; g_2dBatchCount = used;` (52); best score 52)
-void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
+void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count)
 {
     CONV_STACK(origin);
     CONV_STACK(count);

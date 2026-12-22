@@ -166,7 +166,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx)
     rect[0] = spr->pos;
     rect[1] = CVec2(spr->pos.x + spr->size.x, spr->pos.y + spr->size.y);
     CVec2 origin(0.0f, 0.0f);
-    Draw2DFlatRects(rect, &spr->colour, &origin, 1);
+    Draw2DFlatRects(&spr->colour, &origin, rect, 1);
 }
 
 // FUNCTION: 0x001c19a0
@@ -223,9 +223,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 }
 
 // FUNCTION: 0x001c1bf0
-void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *scale,
-                                   const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
-                                   CFont *font)
+void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, const CVec4 *colour, CFont *font)
 {
     SetupFontText(font, anchor, pivot, colour, text, g_2dTextDraw[style], height);
     CVec2 ts(scale->x / size.x, scale->y / size.y);
@@ -970,7 +968,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
         break;
     case 1:
     case 2:
-        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, text, &cell->scale, &at, pivot, &cell->colour, cell->font);
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, text, &at, pivot, &cell->scale, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
@@ -1034,7 +1032,7 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
         break;
     case 1:
     case 2:
-        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &anchor, &pivot, &cell->colour, cell->font);
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &anchor, &pivot, &cell->scale, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
@@ -1043,9 +1041,9 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c3db0 (NONMATCHING h6d: MATCH once SetupStyledText (frontend/feicons.h) takes its parameters in the order
-// 0123467589 (text after anchor), with CONV_EXPOSE(scaled) removed, spr declared right after the empty-text test and `off = *offset *
-// *pivot`; without the header change those three edits give 102. h3g (88 unchanged): 0x1C4320's forms without CONV_EXPOSE(scaled): off at the top, `at` in a block, the product written twice, scaled in a block, pivot before or after: 102 at best. f43k 102 -> 88: CONV_EXPOSE(scaled), the game builds `scaled` / `out.pos` in stack slots and copies them through EAX/ECX/EDX (0x1C3F0E..0x1C3F9D: mulss -> [esp+0x20], copy to [esp+0x18], addss from it); the frame is now 0xb8 (game 0xb4 + the EBX push) and the registers of the copy chain match; f43a (102 unchanged): the whole diff is still the game's `push ebx` at entry (pivot in EBX, EDI only for &cell->scale and the Vec4Min copy); a `const CVec2 *sc = &cell->scale` local (in the arm, at the top, before pivot) to make the two live ranges overlap 107, a `text` local 107, `*offset * *pivot` with it 108; esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
+// FUNCTION: 0x001c3db0 (h6d 88 -> MATCH: SetupStyledText (frontend/feicons.h) takes `scale` after `pivot`, no CONV_EXPOSE(scaled),
+// spr declared right after the empty-text test, `off = *offset * *pivot`; without the header order these edits give 102. The notes
+// below are from before that. h3g (88 unchanged): 0x1C4320's forms without CONV_EXPOSE(scaled): off at the top, `at` in a block, the product written twice, scaled in a block, pivot before or after: 102 at best. f43k 102 -> 88: CONV_EXPOSE(scaled), the game builds `scaled` / `out.pos` in stack slots and copies them through EAX/ECX/EDX (0x1C3F0E..0x1C3F9D: mulss -> [esp+0x20], copy to [esp+0x18], addss from it); the frame is now 0xb8 (game 0xb4 + the EBX push) and the registers of the copy chain match; f43a (102 unchanged): the whole diff is still the game's `push ebx` at entry (pivot in EBX, EDI only for &cell->scale and the Vec4Min copy); a `const CVec2 *sc = &cell->scale` local (in the arm, at the top, before pivot) to make the two live ranges overlap 107, a `text` local 107, `*offset * *pivot` with it 108; esc412 (126 unchanged): the 0x10 shift is NOT a missing object: the game pushes EBX (pivot) as a third callee-saved register and, under `and esp,-16`, the 4-byte push costs 12 bytes of pad (sub 0xb4 + 3 pushes = 0xc0, ours 0xa8 + 2 = 0xb0); the full diff is a pure +0x10 slot shift plus the pivot register, so the one lever is getting pivot into EBX: the game copies the off product temp into off with EAX and ECX interleaved with the at sums (ours copies with EAX alone first, leaving ECX free for pivot); tried esc412: `CVec2 off; off = ..` (131), `CVec2 at; at = ..` (131), both (137), `*offset * *pivot` (132). esc395: every game local sits 0x10 higher than ours and pivot is in callee-saved EBX; `CVec4 tint;` declared then assigned: 137. esc216: 147 -> 126 with `CVec2 scaled;` declared then assigned (as 0x1c3750);structure, stack args, callee conventions and op order match; the pivot pointer is lea ebx in the game (ours ecx, so the CVec2 temp copies schedule through eax/ecx differently) and the game frame is 0x10 larger (an extra 16-byte object below the temporaries); tried: offset/pivot operand order, pivot as CVec2 member vs cast, named off temp, white after the early return)
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
 // the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
@@ -1063,17 +1061,17 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     white.w = 1.0f;
     if (*cell->text == 0)
         return;
-    const CVec2 *pivot = &cell->pivot;
-    CVec2 off = *offset * cell->pivot;
-    CVec2 at = *pos + off;
     CFeSpriteDef spr;
+    const CVec2 *pivot = &cell->pivot;
+    CVec2 off = *offset * *pivot;
+    CVec2 at = *pos + off;
     switch (cell->style) {
     case 0:
         spr.SetupFontText(cell->font, &at, pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA, cell->height);
         break;
     case 1:
     case 2:
-        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &cell->scale, &at, pivot, &cell->colour, cell->font);
+        spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->style, cell->text, &at, pivot, &cell->scale, &cell->colour, cell->font);
         break;
     case 3:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->colour, cell->font, (int)cell);
@@ -1084,7 +1082,6 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     out.size = spr.size;
     out.colour = spr.colour;
     CVec2 scaled;                       // esc216: declared, then assigned (0x1C3750/0x1C3A80 114 -> 78)
-    CONV_EXPOSE(scaled);
     scaled = xf->scale * out.pos;
     out.pos = xf->offset + scaled;
     out.size = out.size * xf->scale;

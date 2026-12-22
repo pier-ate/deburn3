@@ -179,7 +179,7 @@ static __declspec(noinline) void DrawRectsAligned(CVec4 *col, const CVec2 *origi
 static __declspec(noinline) void FlatRectsAligned(const CVec2 *rects, const CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
-    Draw2DFlatRects(rects, col, origin, count);
+    Draw2DFlatRects(col, origin, rects, count);
 }
 
 static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *v2, const CVec4 *c1, int style)

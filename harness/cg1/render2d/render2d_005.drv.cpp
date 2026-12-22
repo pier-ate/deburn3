@@ -95,7 +95,7 @@ void *volatile harness_escape[] = {&g_owner, (void *)&FeDrawCellText, (void *)&F
 // The game's callers of these helpers have 8-aligned frames (named CVec2 locals).
 #define FE_ALIGNED_FRAME() CVec2 fe_v(1.0f, 2.0f); g_feAligned = &fe_v
 static __declspec(noinline) void Call6(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
-{ FE_ALIGNED_FRAME(); node->SetupStyledText(0.f, 0.f, g_feSink[0], 2, text, v2, v2, v2 + 1, col, g_font); }
+{ FE_ALIGNED_FRAME(); node->SetupStyledText(0.f, 0.f, g_feSink[0], 2, text, v2, v2 + 1, v2, col, g_font); }
 static __declspec(noinline) void Call7(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)
 { FE_ALIGNED_FRAME(); node->SetupStyledTextB(0.f, 0.f, g_feSink[2], 2, text, v2, v2, v2 + 1, col, g_font); }
 static __declspec(noinline) void Call8(CFeSpriteDef *node, const unsigned short *text, CVec2 *v2, CVec4 *col, int style)

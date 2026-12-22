@@ -580,7 +580,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         float k = moneyTag ? 0.9f : 0.03f;
         CVec2 scl(k, k);
         CVec2 pivot(flagScale, 0.0f);
-        spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, 2, text, &scl, &anchor, &pivot, &col1, g_font);
+        spr.SetupStyledText(0.0f, 0.0f, bar * 2.0f, 2, text, &anchor, &pivot, &scl, &col1, g_font);
         TagDrawSprite(spr, out);
     }
 
@@ -593,7 +593,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         CVec2 scl(0.9f, 0.9f);
         CVec2 pivot(0.0f, 1.0f);
         float lineH = bar * 2.0f;
-        spr.SetupStyledText(0.0f, 0.0f, lineH, 2, g_hudTagName, &scl, &anchor, &pivot, &col2, g_font);
+        spr.SetupStyledText(0.0f, 0.0f, lineH, 2, g_hudTagName, &anchor, &pivot, &scl, &col2, g_font);
         TagDrawSprite(spr, out);
 
         CVec2 rectSize(4.0f, lineH + tagH + bar);
@@ -621,12 +621,12 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         rr[0].x = x0;
         rr[1].x = w * 34.0f + x0;
         rr[1].y = w * 5.0f + base;
-        Draw2DFlatRects(rr, &s_black, &CVec2(0.0f, 0.0f), 1);
+        Draw2DFlatRects(&s_black, &CVec2(0.0f, 0.0f), rr, 1);
         rr[0].x = x0 + w;
         rr[0].y = base;
         rr[1].x = TAG_BUMP((void *)b) * 32.0f * w + rr[0].x;
         rr[1].y = w * 4.0f + base;
-        Draw2DFlatRects(rr, &col2, &CVec2(0.0f, 0.0f), 1);
+        Draw2DFlatRects(&col2, &CVec2(0.0f, 0.0f), rr, 1);
     }
 
     if (name) {

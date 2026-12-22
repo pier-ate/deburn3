@@ -101,6 +101,6 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x001
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x001C4850
 
 // 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.
-void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);
+void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);
 
 #endif
