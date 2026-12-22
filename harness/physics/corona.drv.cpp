@@ -1,6 +1,8 @@
-// HARNESS-LINK: /d2:"-inlT60 -inlfcsw20" /OPT:REF /FORCE:UNRESOLVED
-// esc417: T60, not the game's T56: at T56 this module out-lines TransformPoint in 0x180EE0/0x181780, whose
-// game copies expand it (189 -> 81, 191 -> 76); T57 = T56, T60/66/72 identical, no other function changes.
+// HARNESS-LINK: /d2:"-inlT54 -inlfcsw20" /OPT:REF /FORCE:UNRESOLVED
+// h8b: T54 (was T60, esc417, for 0x180EE0 / 0x181780, which now expand TransformPoint through their own
+// __forceinline copies). T60 hid that the whole-program link calls CVec4::Dot x6 in 0x187E40 (54 here, 444 there)
+// and TransformPoint in the loop of 0x17FB10 (27 / 366), T56 that it calls operator- in 0x187E40 (40 / 180);
+// T54 shows all three and loses no match (T52 calls more than the link does in 0x1807C0).
 // Harness driver for src/physics/corona.cpp: call sites shaped like the originals.
 #include "render/sparkpool.h"
 #include "world/environment.h"

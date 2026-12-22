@@ -979,6 +979,10 @@ static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT
 // (the game's fiadd reads the temp slot, not the rect); (6) the harness D3DDevice_Begin stores the push pointer
 // before the state flags. Earlier (esc466/esc488): D3DDevice_End 0x350320 is called out of line (D3D_END_OUTOFLINE),
 // and the four scissor float->int conversions are `fstp [slot]; cvttss2si eax,[slot]` (FloatToInt, inline asm).
+// h8b: in the whole-program link (879) the first cause is still D3DDevice_End, expanded at all three sites there and
+// called in the game (the harness's own End is out of line). Relinks that leave it expanded: the vertex and fill helpers
+// as plain inlines (3319: the helpers become calls), the vertices as macros in this body (879), End behind an
+// `if (gm)`, in a do-while(0) (879) or in a forceinline helper with a bool (1320).
 // The view's bloom texture, in three screen passes of one big triangle each:
 //   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
 //      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;

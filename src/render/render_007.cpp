@@ -626,6 +626,8 @@ void CStreak::Init(int defIndex)
 // h2f 19 -> 12: max.w stored in both arms (VC hoists it to the game's entry store) and `limit` declared at the top.
 // Left: 8 slot rows (max at +0x20 with limit, game +0x30) and the d.y reload. Same 12: max / limit / d in any
 // declaration order, d in its own block, max's block inside; 22: the Dir stores as statements; ~250 climber builds.
+// h8b (~290 forms, 12 holds): 6 scopes of max / limit / d x copy through a reference, a pointer or `.v` x max set by a
+// helper: all 12; limit from a ternary of by-value helpers 50-103, assigned per arm 34; the Dir stores by const reference 22.
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
@@ -882,7 +884,8 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // has pool = EBP, `add ebp,0x40` / `add ebp,0x54`. Tried on top: pool as ternary, if/else, reference,
 // `(CTrailPool *)this` + offset, a CTrail local, `pool--` (69), all 70 with big = ECX. h2f (68 holds): 4 pool forms x
 // 4 current-increment forms x 2 places 70-97, the two pins at 5 places each 68, ~280 climber builds: 64 only by
-// moving the pool->current store in front of `index`, which is not the game's place for it (not landed). w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
+// moving the pool->current store in front of `index`, which is not the game's place for it (not landed). h8b: 14 pin
+// sets x 3 pool forms 68-84 (only the vel pin matters), 92 climber builds with def / a def local per arm 68. w2a 144 -> 120: `CTrailPool *pool = pools; if (big) pool++;` makes the pool an in-place
 // add of `this` and the convention agree for the GPRs (big = EAX as the game; the old `if (big) pool = &pools[1]; else
 // pool = &pools[0]` and the byte/ternary forms give big = ECX; `&pools[big ? 1 : 0]` 156, `&pools[big]` 176), then the
 // permuter's reorder of the bounce stores (pos.z after the vel.y load, pos.w split in two statements, vel.x after vel.y,
