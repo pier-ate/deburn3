@@ -156,42 +156,23 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);
 
-// The record copy as BoardShow does it (esc472): dword fields, float +0x40, vectors through CVec4 operator=.
-#define BOARD_COPY_TEMPLATE(rec) CopyBoardTemplate(rec)
-static __forceinline void CopyBoardTemplate(CFeTextRecord *d)
-{
-    const CFeTextRecord *o = &g_fe_56D850;
-    d->m_00 = o->m_00;
-    *(CVec2 *)&d->m_10 = *(const CVec2 *)&o->m_10;
-    *(CVec2 *)&d->m_18 = *(const CVec2 *)&o->m_18;
-    d->m_20 = o->m_20;
-    *(CVec2 *)&d->m_30 = *(const CVec2 *)&o->m_30;
-    d->m_38 = o->m_38;
-    d->m_3c = o->m_3c;
-    *(float *)&d->m_40 = *(const float *)&o->m_40;
-    d->m_44 = o->m_44;
-    d->m_text = o->m_text;
-    d->m_4c = o->m_4c;
-}
+// The board's rows and its text cells (5 per row), indexed at every use: a pointer local moves the base registers.
+#define BOARD_ROWS  ((SBoardEntry *)g_onlineBoard)
+#define BOARD_CELLS ((CFeTextRecord (*)[5])g_fe_56C850)
 
-// Bounded copy of a UTF-16 string into a 0x23-character cell (Criterion's inline wcsncpy).
-#define BOARD_COPY_TEXT(dst, src)                                                                      \
-    do {                                                                                               \
-        UTF16 *d_ = (dst);                                                                             \
-        const UTF16 *s_ = (src);                                                                       \
-        *d_ = *s_;                                                                                     \
-        for (;;) {                                                                                     \
-            if (d_ >= (dst) + 0x22) {                                                                  \
-                *d_ = 0;                                                                               \
-                break;                                                                                 \
-            }                                                                                          \
-            if (*s_ == 0)                                                                              \
-                break;                                                                                 \
-            s_++;                                                                                      \
-            d_++;                                                                                      \
-            *d_ = *s_;                                                                                 \
-        }                                                                                              \
-    } while (0)
+// Bounded copy of a UTF-16 string (the body of WStrNCpy 0x1B2E20).
+static __forceinline UTF16 *CopyCellText(UTF16 *dst, const UTF16 *src, int size)
+{
+    UTF16 *last = dst + size - 1;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return dst;
+        *++dst = *++src;
+    }
+    *last = 0;
+    return last;
+}
 
 // The game calls the header inline Min (0x114E0, core/maths.h) out of line here; the harness stand-in is
 // this extern "C" name and the final link resolves it to the out-of-line copy.
@@ -213,7 +194,7 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
     FormatTime(out, seconds);
 }
 
-// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING w53a re-measured 611, nothing kept: 12 spellings of loop 1's `used && !f1` (f1 first, char locals, nested ifs, `||`/continue, `!= 0 && == 0`, `n -= ..`, pointer walk) give the same code; in ours the field VC takes as the pointer IV base is compared with `cmp byte [ecx],0` and the others are loaded into a register, in the game the base is f1 (+1) in loops 1 and 2, name (+0x34) in the name loop, score (+0x2c) in loop 3 (ours +0 / +3 / +0): the max-offset field for loops 1, 3 and the name loop, loop 2's base is not the highest access (rule not found). Older: w49q 645 -> 615: `const __m128 sel = g_feColourSelected.v` before the name loop (the game keeps the colour in XMM0 across loop 1; a per-row global read is never hoisted) + the harness Utf8ToUnicode as a plain real leaf (the old opaque/COMDAT stand-in made XMM0 dead across the call: sel spilled, 654). Tried, no gain: bool flag types, pointer-walk/nested-if forms of the n-- loop (the game bases its row pointer on the 2nd flag byte and loads `used` into BL, ours bases on `used`), exact xmmclobber write sets for IntToWStr/FormatTime/Min (622: loops 2/3 then hoist their CVec2 constants into XMM2-5, the game's do not), CVec2 pair copies through locals (757), operator= out of line (790). Left: slot order (game idx 0x10 < n 0x14 < cur 0x18, ours reversed), loop pointer bases (+0x34 / +1 / +0x2c), the template copy schedule (game pairs `ld,ld,st,st` through ECX/EDX). Older: w33a 741 -> 645 (skeleton diff 280 -> 110, insns 394 -> 410 of 426): (1) the template copy through SBoardRecordBits in BoardShow's order (dword fields, float +0x40, CVec4 vectors; the game's copy is operator='s dword form, not CFeTextRecord's float fields): 741 -> 712; (2) the name loop's text copy written twice, `if (idx <= n) {copy} else if (used) {Utf8ToUnicode; cur++} else {copy}` (the game has two copies; the `||` form shares one): 712 -> 645. Left: the loop pointers' bias (game cur base = the name field in loop 1, f1 (+1) in loop 2, score (+0x2c) in loop 3; ours +3 in loop 2), the three CVec2 constant pairs hoisted before loop 1, regalloc. Older note: frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
+// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING h11d 611 -> 33: (1) the rows as `g_onlineBoard[pos].member` with an int position (no row pointer): VC then takes the second member read as the loop pointer's base, as the game does in every loop; (2) the cells through the full global path at every store, and BoardShow's CopyBoardRecord for the template copy; (3) one function-scope idx / pos for all loops (slot order); (4) the text copy as an inlined function. Left: store order around the FormatTime and Min calls. Older: w53a re-measured 611, nothing kept: 12 spellings of loop 1's `used && !f1` (f1 first, char locals, nested ifs, `||`/continue, `!= 0 && == 0`, `n -= ..`, pointer walk) give the same code; in ours the field VC takes as the pointer IV base is compared with `cmp byte [ecx],0` and the others are loaded into a register, in the game the base is f1 (+1) in loops 1 and 2, name (+0x34) in the name loop, score (+0x2c) in loop 3 (ours +0 / +3 / +0): the max-offset field for loops 1, 3 and the name loop, loop 2's base is not the highest access (rule not found). Older: w49q 645 -> 615: `const __m128 sel = g_feColourSelected.v` before the name loop (the game keeps the colour in XMM0 across loop 1; a per-row global read is never hoisted) + the harness Utf8ToUnicode as a plain real leaf (the old opaque/COMDAT stand-in made XMM0 dead across the call: sel spilled, 654). Tried, no gain: bool flag types, pointer-walk/nested-if forms of the n-- loop (the game bases its row pointer on the 2nd flag byte and loads `used` into BL, ours bases on `used`), exact xmmclobber write sets for IntToWStr/FormatTime/Min (622: loops 2/3 then hoist their CVec2 constants into XMM2-5, the game's do not), CVec2 pair copies through locals (757), operator= out of line (790). Left: slot order (game idx 0x10 < n 0x14 < cur 0x18, ours reversed), loop pointer bases (+0x34 / +1 / +0x2c), the template copy schedule (game pairs `ld,ld,st,st` through ECX/EDX). Older: w33a 741 -> 645 (skeleton diff 280 -> 110, insns 394 -> 410 of 426): (1) the template copy through SBoardRecordBits in BoardShow's order (dword fields, float +0x40, CVec4 vectors; the game's copy is operator='s dword form, not CFeTextRecord's float fields): 741 -> 712; (2) the name loop's text copy written twice, `if (idx <= n) {copy} else if (used) {Utf8ToUnicode; cur++} else {copy}` (the game has two copies; the `||` form shares one): 712 -> 645. Left: the loop pointers' bias (game cur base = the name field in loop 1, f1 (+1) in loop 2, score (+0x2c) in loop 3; ours +3 in loop 2), the three CVec2 constant pairs hoisted before loop 1, regalloc. Older note: frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ; esc174: Min_114E0 driver stand-in clobbers like the COMDAT original, 756 -> 741)
 // Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
 // flag) and its n/idx spill slots are [esp+0x14]/[esp+0x10] (ours 0x18/0x1c); the name-cell loop falls into the
 // text copy where ours lays the Utf8ToUnicode arm first (tried `idx <= n || !used` if/else flip: no change);
@@ -225,104 +206,92 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
 // and the score cell (column 4), each a copy of the record template plus its draw callback.
 void __stdcall BoardApply(bool flag)
 {
-    int count = g_raceState.numRacers;
-    int n = count;
-    for (int i = 0; i < count; i++) {
+    int n = g_raceState.numRacers;
+    for (int i = 0; i < g_raceState.numRacers; i++) {
         if (*((char *)g_raceState.racers[i] + 0x1170))
             n--;
     }
-    SBoardEntry *board = (SBoardEntry *)g_onlineBoard;
     for (int r = 0; r < *(int *)(g_fe_56D810 + 8); r++) {
-        if (board[r].used && !board[r].f1)
+        if (BOARD_ROWS[r].used && !BOARD_ROWS[r].f1)
             n--;
     }
-    CFeTextRecord (*recs)[5] = (CFeTextRecord (*)[5])g_fe_56C850;
-    SBoardEntry *cur = board;
-    // w49q: the game keeps the selected colour in XMM0 across the name loop (a local; a global read per row is
-    // not hoisted), which needs Utf8ToUnicode to be a plain leaf in the harness (it keeps XMM0).
-    const __m128 sel = g_feColourSelected.v;
-    for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
+    int idx;
+    int pos;
+    pos = 0;
+    for (idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
         UTF16 *name = g_fe_467A28[idx - 1][1];
         if (idx <= n) {
-            BOARD_COPY_TEXT(name, g_textBank->strings[0x958 / 4]);
-        } else if (cur->used) {
-            Utf8ToUnicode(cur->name, name, 0x23);
-            cur++;
+            CopyCellText(name, g_textBank->strings[0x958 / 4], 0x23);
+        } else if (BOARD_ROWS[pos].used) {
+            Utf8ToUnicode(BOARD_ROWS[pos].name, name, 0x23);
+            pos++;
         } else {
-            BOARD_COPY_TEXT(name, g_textBank->strings[0x958 / 4]);
+            CopyCellText(name, g_textBank->strings[0x958 / 4], 0x23);
         }
-        CFeTextRecord *rec = &recs[idx][2];
-        BOARD_COPY_TEMPLATE(rec);
-        rec->m_text = (const char *)name;
-        SFeStep *step = &g_fe_467760[idx][2];
-        step->c = (int)rec;
-        rec->m_20.v = sel;
-        *(CVec2 *)&rec->m_30 = CVec2(0.0f, 0.5f);
-        step->a = (int)DrawFeCellFitA;
+        CopyBoardRecord(BOARD_CELLS[idx][2], g_fe_56D850);
+        BOARD_CELLS[idx][2].m_text = (const char *)g_fe_467A28[idx - 1][1];
+        BOARD_CELLS[idx][2].m_20 = g_feColourSelected;
+        *(CVec2 *)&BOARD_CELLS[idx][2].m_30 = CVec2(0.0f, 0.5f);
+        g_fe_467760[idx][2].a = (int)DrawFeCellFitA;
+        g_fe_467760[idx][2].c = (int)&BOARD_CELLS[idx][2];
     }
-    cur = board;
-    // (loop 2 and 3 below)
-    for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
-        if (idx > n && cur->used) {
+    pos = 0;
+    for (idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
+        if (idx > n && BOARD_ROWS[pos].used) {
             UTF16 *text = g_fe_467A28[idx - 1][2];
-            SFeStep *step = &g_fe_467760[idx][3];
-            if (!cur->f1) {
-                CFeTextRecord *rec = &recs[idx][3];
-                BOARD_COPY_TEMPLATE(rec);
-                *(CVec2 *)&rec->m_30 = CVec2(0.5f, 0.0f);
-                if (cur->f3) {
-                    BoardApplyTime(text, cur->time);
-                    rec->m_20.v = g_feColourSelected.v;
-                    step->a = (int)DrawFeCellFitB;
-                    rec->m_text = (const char *)text;
-                    step->c = (int)rec;
+            if (!BOARD_ROWS[pos].f1) {
+                CopyBoardRecord(BOARD_CELLS[idx][3], g_fe_56D850);
+                *(CVec2 *)&BOARD_CELLS[idx][3].m_30 = CVec2(0.5f, 0.0f);
+                if (BOARD_ROWS[pos].f3) {
+                    BoardApplyTime(text, BOARD_ROWS[pos].time);
+                    BOARD_CELLS[idx][3].m_20 = g_feColourSelected;
+                    g_fe_467760[idx][3].a = (int)DrawFeCellFitB;
+                    g_fe_467760[idx][3].c = (int)&BOARD_CELLS[idx][3];
+                    BOARD_CELLS[idx][3].m_text = (const char *)g_fe_467A28[idx - 1][2];
                 } else {
-                    if (cur->f2) {
-                        BOARD_COPY_TEXT(text, g_textBank->strings[0x2c60 / 4]);
-                        rec->m_20.v = g_feCaptionColour[1].v;
+                    if (BOARD_ROWS[pos].f2) {
+                        CopyCellText(text, g_textBank->strings[0x2c60 / 4], 0x23);
+                        BOARD_CELLS[idx][3].m_20 = g_feCaptionColour[1];
                     } else {
-                        BOARD_COPY_TEXT(text, g_textBank->strings[0xba8 / 4]);
-                        rec->m_20.v = g_feCaptionColour[0].v;
+                        CopyCellText(text, g_textBank->strings[0xba8 / 4], 0x23);
+                        BOARD_CELLS[idx][3].m_20 = g_feCaptionColour[0];
                     }
-                    step->a = (int)DrawFeCellFitA;
-                    rec->m_text = (const char *)text;
-                    step->c = (int)rec;
+                    g_fe_467760[idx][3].a = (int)DrawFeCellFitA;
+                    BOARD_CELLS[idx][3].m_text = (const char *)g_fe_467A28[idx - 1][2];
+                    g_fe_467760[idx][3].c = (int)&BOARD_CELLS[idx][3];
                 }
             } else {
-                SBoardIconSlot *icon = &g_fe_56DB60[idx - 1];
-                icon->count = Min_114E0(5, cur->count);
-                icon->texture = g_fe_4608F4;
-                icon->size = CVec2(28.0f, 28.0f);
-                icon->colour = g_feColourSelected;
-                icon->uv0 = CVec2(0.0f, 0.0f);
-                icon->uv1 = CVec2(1.0f, 1.0f);
-                icon->pivot = CVec2(0.0f, 0.5f);
-                step->c = (int)icon;
-                step->a = (int)BoardIconStrip;
+                g_fe_56DB60[idx - 1].count = Min_114E0(5, BOARD_ROWS[pos].count);
+                g_fe_56DB60[idx - 1].texture = g_fe_4608F4;
+                g_fe_56DB60[idx - 1].size = CVec2(28.0f, 28.0f);
+                g_fe_56DB60[idx - 1].colour = g_feColourSelected;
+                g_fe_56DB60[idx - 1].uv0 = CVec2(0.0f, 0.0f);
+                g_fe_56DB60[idx - 1].uv1 = CVec2(1.0f, 1.0f);
+                g_fe_56DB60[idx - 1].pivot = CVec2(0.0f, 0.5f);
+                g_fe_467760[idx][3].c = (int)&g_fe_56DB60[idx - 1];
+                g_fe_467760[idx][3].a = (int)BoardIconStrip;
             }
-            cur++;
+            pos++;
         }
     }
-    cur = board;
-    for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
-        if (idx > n && cur->used) {
+    pos = 0;
+    for (idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
+        if (idx > n && BOARD_ROWS[pos].used) {
             UTF16 *text = g_fe_467A28[idx - 1][3];
             UTF16 *digits = text;
-            int score = cur->score;
+            int score = BOARD_ROWS[pos].score;
             if (score < 0) {
-                *text = g_minusSign;
+                *digits = g_minusSign;
                 score = -score;
-                digits = text + 1;
+                digits++;
             }
             BoardApplyDigits(digits, score);
-            CFeTextRecord *rec = &recs[idx][4];
-            BOARD_COPY_TEMPLATE(rec);
-            SFeStep *step = &g_fe_467760[idx][4];
-            rec->m_20.v = g_feCaptionColour[0].v;
-            rec->m_text = (const char *)text;
-            step->a = (int)DrawFeCellFitB;
-            step->c = (int)rec;
-            cur++;
+            CopyBoardRecord(BOARD_CELLS[idx][4], g_fe_56D850);
+            BOARD_CELLS[idx][4].m_text = (const char *)g_fe_467A28[idx - 1][3];
+            BOARD_CELLS[idx][4].m_20 = g_feCaptionColour[0];
+            g_fe_467760[idx][4].a = (int)DrawFeCellFitB;
+            g_fe_467760[idx][4].c = (int)&BOARD_CELLS[idx][4];
+            pos++;
         }
     }
     if (flag)

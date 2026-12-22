@@ -773,42 +773,19 @@ static __forceinline void CopyCellText(UTF16 *dst, const UTF16 *src)
     *end = 0;
 }
 
-static __forceinline void CopyCellRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
+static __forceinline void CopyBoardCell(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
-    rec.m_00.v = tmpl.m_00.v;
-    *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
-    *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
-    *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
-    *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
-    rec.m_20.v = tmpl.m_20.v;
-    *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
-    *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
-    rec.m_38 = tmpl.m_38;
-    rec.m_3c = tmpl.m_3c;
-    rec.m_40 = tmpl.m_40;
+    rec.m_00 = tmpl.m_00;
+    *(CVec2 *)&rec.m_10 = *(const CVec2 *)&tmpl.m_10;
+    *(CVec2 *)&rec.m_18 = *(const CVec2 *)&tmpl.m_18;
+    rec.m_20 = tmpl.m_20;
+    *(CVec2 *)&rec.m_30 = *(const CVec2 *)&tmpl.m_30;
+    *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
+    *(CVec2 *)&rec.m_38 = *(const CVec2 *)&tmpl.m_38;
     rec.m_44 = tmpl.m_44;
     rec.m_text = tmpl.m_text;
     rec.m_4c = tmpl.m_4c;
-}
-
-// A column of centred numbers: the template gets the caption colour, the half-way anchor and the
-// cell's text, then a copy of it becomes the row's record.
-static __forceinline void BoardNumberCell(int row, int column, UTF16 *text, const CVec2 &centre)
-{
-    CFeTextRecord &rec = g_fe_56C850[row][column];
-    CopyCellRecord(rec, g_fe_56D850);
-    // w49q: the template's centre first, then the record's own fields (513 -> 496).
-    *(int *)&g_fe_56D850.m_30 = *(const int *)&centre.x;
-    *(int *)&g_fe_56D850.m_34 = *(const int *)&centre.y;
-    rec.m_20.v = g_feCaptionColour.v;
-    *(int *)&rec.m_30 = *(const int *)&centre.x;
-    *(int *)&rec.m_34 = *(const int *)&centre.y;
-    g_fe_56D850.m_20.v = g_feCaptionColour.v;
-    rec.m_text = (const char *)text;
-    g_fe_56D850.m_text = (const char *)text;
-    g_fe_467760[row][column].a = (int)DrawFeCellFitA;
-    g_fe_467760[row][column].c = (int)&rec;
 }
 
 // esc44 wrapper (esc73): Slot2's own CVec2 locals limited FormatTime 0x63FD0 -> FormatArgs 0x641C0 to two
@@ -825,7 +802,7 @@ static __forceinline void BoardSignedDigits(UTF16 *p, unsigned n)
     IntToWStr(p, n, 1, 0);
 }
 
-// FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@ (NONMATCHING w52d 496, no gain: tried and reverted (score identical, IV base still row+0 in loop 1 where the game's is row+0x34 = m_player; loops 2-4 already match theirs row+0xC/+8/+0x10 = the member read twice): a `player` local / pointer-to-member / raw-cast read of r.m_player before or inside the used test; BoardNumberCell taking centre as two floats (the Start/7C210 scalar lever) -> identical. w49q 513 -> 496: BoardNumberCell stores the template's centre/colour/text before the record's own fields (the game interleaves tmpl.m_30, rec.m_20, rec.m_30, tmpl.m_34, ...). Tried, no gain: CVec2 pair copies in CopyCellRecord (568: paired `ld,ld` loads like the game but a worse schedule overall), one function-scope `int j` for the four column loops (517: moved cur to 0x1c, idx still highest), the game's exact interleave order (499). Same findings as BoardApply 0x8BFF0: the game bases the board-row pointer on the 2nd member (+0x34 / +0xC / +8) and slot order is idx < cur. Older: frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A; esc281: `value = -value` before the minus-sign store, 536 -> 530)
+// FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@ (NONMATCHING h11d 490 -> 43 (behaviour fix: the TEMPLATE takes colour and text before the copy, and the (0.5, 0.5) pivot only in the first time column; the draft copied first and set the pivot in all three number columns); CopyBoardCell in CVec2 pairs; cells through the global path. Left: loops 1 and 4 walk row+0, the game row+0x34 / +0x10. Older: w52d 496, no gain: tried and reverted (score identical, IV base still row+0 in loop 1 where the game's is row+0x34 = m_player; loops 2-4 already match theirs row+0xC/+8/+0x10 = the member read twice): a `player` local / pointer-to-member / raw-cast read of r.m_player before or inside the used test; BoardNumberCell taking centre as two floats (the Start/7C210 scalar lever) -> identical. w49q 513 -> 496: BoardNumberCell stores the template's centre/colour/text before the record's own fields (the game interleaves tmpl.m_30, rec.m_20, rec.m_30, tmpl.m_34, ...). Tried, no gain: CVec2 pair copies in CopyCellRecord (568: paired `ld,ld` loads like the game but a worse schedule overall), one function-scope `int j` for the four column loops (517: moved cur to 0x1c, idx still highest), the game's exact interleave order (499). Same findings as BoardApply 0x8BFF0: the game bases the board-row pointer on the 2nd member (+0x34 / +0xC / +8) and slot order is idx < cur. Older: frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A; esc281: `value = -value` before the minus-sign store, 536 -> 530)
 // w59d (496 unchanged): the loop's IV base is the member with the MOST references counted before dead-code removal / CSE, ties
 // to the first: a probe reading r.m_player twice (second read stored to a global, 508, +4 insns) gives base row+0x34 = the game's
 // `mov cl,[eax-0x34]`; a dead second read (`(void)`) or the SBoardRowReset overlay (m_34) changes nothing. Fixing the base alone
@@ -845,58 +822,69 @@ void C_vt_003ABEA4::Slot2(int arg)
     } else {
         skip = true;
     }
-    CVec2 nameCentre(0.0f, 0.5f);
-    for (int j = 1; j < *(int *)(g_fe_56D810 + 8); j++) {
-        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
-        UTF16 *text = g_fe_467A28[j - 1][0];
+    // Each cell: the template takes the cell's colour and text (the first time column also the centred pivot), then
+    // a copy of it becomes the row's record.
+    int j;
+    int row;
+    row = 0;
+    for (j = 1; j < *(int *)(g_fe_56D810 + 8); j++, row++) {
+        const SBoardRowReset &r = ((SBoardRowReset *)g_onlineBoard)[row];
+        UTF16 *text = g_fe_467A28[row][0];
         if (r.m_used) {
             char buf[0x23];
-            _snprintf(buf, 0x23, "%s", (const char *)r.m_player);
+            _snprintf(buf, 0x23, "%s", (const char *)r.m_34);
             Utf8ToUnicode(buf, text, 0x23);
         } else {
             CopyCellText(text, g_textBank->strings[0x256]);
         }
-        CFeTextRecord &rec = g_fe_56C850[j][1];
-        CopyCellRecord(rec, g_fe_56D850);
-        rec.m_20.v = g_feColourSelected.v;
-        *(int *)&rec.m_30 = *(const int *)&nameCentre.x;
-        *(int *)&rec.m_34 = *(const int *)&nameCentre.y;
-        rec.m_text = (const char *)text;
-        g_fe_467760[j][1].a = (int)DrawFeCellFitA;
-        g_fe_467760[j][1].c = (int)&rec;
-        g_fe_56D850.m_20.v = g_feColourSelected.v;
+        g_fe_56D850.m_20 = g_feColourSelected;
         g_fe_56D850.m_text = (const char *)text;
+        CopyBoardCell(g_fe_56C850[j][1], g_fe_56D850);
+        *(CVec2 *)&g_fe_56C850[j][1].m_30 = CVec2(0.0f, 0.5f);
+        g_fe_467760[j][1].a = (int)DrawFeCellFitA;
+        g_fe_467760[j][1].c = (int)&g_fe_56C850[j][1];
     }
-    for (int j = 1; j < *(int *)(g_fe_56D810 + 8); j++) {
-        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+    row = 0;
+    for (j = 1; j < *(int *)(g_fe_56D810 + 8); j++, row++) {
+        const SBoardRowReset &r = ((SBoardRowReset *)g_onlineBoard)[row];
         if (r.m_used) {
-            UTF16 *text = g_fe_467A28[j - 1][1];
-            if (FLT_MAX == *(const float *)((const char *)&r + 0xC))
+            UTF16 *text = g_fe_467A28[row][1];
+            if (FLT_MAX == r.m_0C)
                 CopyCellText(text, g_textBank->strings[0x257]);
             else
-                BoardFormatTime(text, *(const float *)((const char *)&r + 0xC));
-            CVec2 centre(0.5f, 0.5f);
-            BoardNumberCell(j, 2, text, centre);
+                BoardFormatTime(text, r.m_0C);
+            g_fe_56D850.m_20 = g_feCaptionColour;
+            *(CVec2 *)&g_fe_56D850.m_30 = CVec2(0.5f, 0.5f);
+            g_fe_56D850.m_text = (const char *)text;
+            CFeTextRecord &rec = g_fe_56C850[j][2];
+            CopyBoardCell(rec, g_fe_56D850);
+            g_fe_467760[j][2].a = (int)DrawFeCellFitA;
+            g_fe_467760[j][2].c = (int)&rec;
         }
     }
-    for (int j = 1; j < *(int *)(g_fe_56D810 + 8); j++) {
-        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+    row = 0;
+    for (j = 1; j < *(int *)(g_fe_56D810 + 8); j++, row++) {
+        const SBoardRowReset &r = ((SBoardRowReset *)g_onlineBoard)[row];
         if (r.m_used) {
-            UTF16 *text = g_fe_467A28[j - 1][2];
-            if (FLT_MAX == *(const float *)((const char *)&r + 0x8))
+            UTF16 *text = g_fe_467A28[row][2];
+            if (FLT_MAX == r.m_08)
                 CopyCellText(text, g_textBank->strings[0x257]);
             else
-                BoardFormatTime(text, *(const float *)((const char *)&r + 0x8));
-            CVec2 centre(0.5f, 0.5f);
-            BoardNumberCell(j, 3, text, centre);
+                BoardFormatTime(text, r.m_08);
+            g_fe_56D850.m_text = (const char *)text;
+            g_fe_56D850.m_20 = g_feCaptionColour;
+            CFeTextRecord &rec = g_fe_56C850[j][3];
+            CopyBoardCell(rec, g_fe_56D850);
+            g_fe_467760[j][3].a = (int)DrawFeCellFitA;
+            g_fe_467760[j][3].c = (int)&rec;
         }
     }
-    int count = *(int *)(g_fe_56D810 + 8);
-    for (int j = 1; j < count; j++) {
-        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+    row = 0;
+    for (j = 1; j < *(int *)(g_fe_56D810 + 8); j++, row++) {
+        const SBoardRowReset &r = ((SBoardRowReset *)g_onlineBoard)[row];
         if (r.m_used) {
-            int value = *(const int *)((const char *)&r + 0x10);
-            UTF16 *text = g_fe_467A28[j - 1][3];
+            int value = r.m_10;
+            UTF16 *text = g_fe_467A28[row][3];
             UTF16 *dst = text;
             if (value < 0) {
                 value = -value;         // before the store: the game's `neg` fills the load-use gap (esc281)
@@ -904,8 +892,12 @@ void C_vt_003ABEA4::Slot2(int arg)
                 dst = text + 1;
             }
             BoardSignedDigits(dst, value);
-            CVec2 centre(0.5f, 0.5f);
-            BoardNumberCell(j, 4, text, centre);
+            g_fe_56D850.m_20 = g_feCaptionColour;
+            g_fe_56D850.m_text = (const char *)text;
+            CFeTextRecord &rec = g_fe_56C850[j][4];
+            CopyBoardCell(rec, g_fe_56D850);
+            g_fe_467760[j][4].a = (int)DrawFeCellFitA;
+            g_fe_467760[j][4].c = (int)&rec;
         }
     }
     if (!skip)

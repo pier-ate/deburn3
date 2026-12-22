@@ -191,6 +191,20 @@ static __forceinline void ScoreTenthDigit(UTF16 *s, unsigned tenth)
     IntToWStr(s, tenth, 1, 0);
 }
 
+// One decimal, with a minus sign in front of a negative value.
+static __forceinline void ScoreDistance(UTF16 *s, float value)
+{
+    if (value < 0.0f) {
+        *s = g_minusSign;
+        s++;
+        value = 0.0f - value;
+    }
+    int whole = (int)value;
+    s = FormatInt(s, whole);
+    *s = g_decimalPoint;
+    ScoreTenthDigit(s + 1, (unsigned)((value - (float)whole) * 10.0f));
+}
+
 // CRaceProgress::LapDistance (0x194380) expanded.
 static __forceinline float RacerLapDistance(CRaceProgress *p)
 {
@@ -206,18 +220,12 @@ static __forceinline float RacerLapDistance(CRaceProgress *p)
     return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 
-// The racer holding race position `rank` (the last racer if none does) and its index.
-static __forceinline CRacer *RacerAtPosition(int rank, int *index)
+// The distance driven since the lap's start mark (0 before it is set).
+static __forceinline float RacerDriven(CRaceProgress *p)
 {
-    CRacer *r = 0;
-    int i = 0;
-    for (; i < g_raceState.numRacers; i++) {
-        r = g_raceState.racers[i];
-        if (r->progress.rank == rank)
-            break;
-    }
-    *index = i;
-    return r;
+    if (p->lapStart == -1.0f)
+        return 0.0f;
+    return RacerLapDistance(p) - p->lapStart;
 }
 
 // The sprite slots of row `slot`: [2*slot] is the name, [2*slot+1] the distance text; m_50[slot]
@@ -231,8 +239,8 @@ static __forceinline CHudSprite *&IconSprite(CB3HUDScoreList *w, int slot)
 // Func_58F80 while our build called the header member out of line.
 static __forceinline void ScoreListFree(CFeTexDict *dict, void *mem, int layer)
 {
-    CFeBlock *block = (CFeBlock *)mem - 1;
     CFeBlockList *list = &dict->m_layers[layer].blocks;
+    CFeBlock *block = (CFeBlock *)mem - 1;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -247,17 +255,25 @@ static __forceinline void ScoreListFree(CFeTexDict *dict, void *mem, int layer)
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING w53d 656 (the sign write as a named element pointer `UTF16 *sign = s++; *sign = g_minusSign;`: identical build); w53b 656 unchanged: RacerAtPosition taking the 0-based position and comparing `rank == pos + 1` inside the loop is the identical build (656; the front end hoists the sum as before); the game recomputes `lea eax,[esi+1]` per iteration only because the loop pos/slot/w take ESI/EDI/EBX and r/idx go to [esp+0x1c]/[esp+0x20] (ours keeps r in EBX and pos in a stack slot); w48f 1182 -> 656 (skeleton 251 -> 98, 544 insns vs 550): (1) the arm layout was the whole `moved` mass: `bool showIcon = retired || (kind == 2 && ai->disabled); if (showIcon) {icon} else {text}` gives the game's icon-first layout (`jne icon; cmp kind; jne text; test; je text; icon: .. jmp end; text:`), written straight into the `if (..)` VC puts the else arm first in either source order (probe build/agent_w48f/lay.cpp F1-F8 vs G1; the w45a/w32c notes below that say the layout is not controllable are superseded); 1182 -> 713; (2) the harness SetText stand-in with the game's convention (H13_SETTEXT_SAME, pivot=ECX; it was a loss before the layout) 713 -> 708 (Init 240 -> 233); (3) SHudImageCtx uv0/uv1 are CVec2 members assigned from CVec2 temporaries (the game's movss [esp+k] / mov r,[esp+k] / mov [ctx],r pairs): 708 -> 656; left: homes (game w=EBX, pos=ESI, slot=EDI and r only on the stack [esp+0x1c]; ours w=EDI, slot=ESI, r=EBX, pos on the stack; out-pointer / non-forceinline RacerAtPosition forms are the identical build), frame 0xc4 vs 0xe4, game recomputes `lea eax,[esi+1]` (rank) inside the inner loop while ours hoists it, `total` in xmm3 vs xmm0; older: w45a (no change, 1182): re-tried the icon arm written first as `if (retired || (kind == 2 && ai->disabled)) {icon} else {text}` (1200, skeleton 251 -> 250: the compiler lays the arms out the same, text first, so the game's icon-first layout is not source order); RacerAtPosition with the count read once into a local (`int count = g_raceState.numRacers`) is the identical build (the inner loop's reload of the global is a register-pressure reload: the game keeps the count in EDX and the index in ECX, ours the reverse); w32c 1280 -> 1182 (skeleton diff 296 -> 251): the harness now has the REAL out-of-line CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, as the game's calls) and Init expands InitAllocSprite (TU-local forceinline copy) instead of the pinned inline member (the pin gave 58F80 the declared convention and merged its two Alloc calls); condition written text-arm-first; left: the compiler lays the icon arm out after the name part (the game: icon arm first, jmp over the text arm) whatever the source order (tried both), register homes (game w=EBX, pos=ESI, slot=EDI; frame 0xe4 vs 0xc4). esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCB3HUDScoreList@@@Z (NONMATCHING h11d 651 -> 517: the position search as a plain while loop, ScoreDistance and RacerDriven as inlines, SetText's vectors as temporaries, `avail` per arm. Left: homes (game: pos / slot split between ESI / EDI and their stack slots, r and idx only on the stack), frame 0xe4 vs 0xd4. Older: w53d 656 (the sign write as a named element pointer `UTF16 *sign = s++; *sign = g_minusSign;`: identical build); w53b 656 unchanged: RacerAtPosition taking the 0-based position and comparing `rank == pos + 1` inside the loop is the identical build (656; the front end hoists the sum as before); the game recomputes `lea eax,[esi+1]` per iteration only because the loop pos/slot/w take ESI/EDI/EBX and r/idx go to [esp+0x1c]/[esp+0x20] (ours keeps r in EBX and pos in a stack slot); w48f 1182 -> 656 (skeleton 251 -> 98, 544 insns vs 550): (1) the arm layout was the whole `moved` mass: `bool showIcon = retired || (kind == 2 && ai->disabled); if (showIcon) {icon} else {text}` gives the game's icon-first layout (`jne icon; cmp kind; jne text; test; je text; icon: .. jmp end; text:`), written straight into the `if (..)` VC puts the else arm first in either source order (probe build/agent_w48f/lay.cpp F1-F8 vs G1; the w45a/w32c notes below that say the layout is not controllable are superseded); 1182 -> 713; (2) the harness SetText stand-in with the game's convention (H13_SETTEXT_SAME, pivot=ECX; it was a loss before the layout) 713 -> 708 (Init 240 -> 233); (3) SHudImageCtx uv0/uv1 are CVec2 members assigned from CVec2 temporaries (the game's movss [esp+k] / mov r,[esp+k] / mov [ctx],r pairs): 708 -> 656; left: homes (game w=EBX, pos=ESI, slot=EDI and r only on the stack [esp+0x1c]; ours w=EDI, slot=ESI, r=EBX, pos on the stack; out-pointer / non-forceinline RacerAtPosition forms are the identical build), frame 0xc4 vs 0xe4, game recomputes `lea eax,[esi+1]` (rank) inside the inner loop while ours hoists it, `total` in xmm3 vs xmm0; older: w45a (no change, 1182): re-tried the icon arm written first as `if (retired || (kind == 2 && ai->disabled)) {icon} else {text}` (1200, skeleton 251 -> 250: the compiler lays the arms out the same, text first, so the game's icon-first layout is not source order); RacerAtPosition with the count read once into a local (`int count = g_raceState.numRacers`) is the identical build (the inner loop's reload of the global is a register-pressure reload: the game keeps the count in EDX and the index in ECX, ours the reverse); w32c 1280 -> 1182 (skeleton diff 296 -> 251): the harness now has the REAL out-of-line CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, as the game's calls) and Init expands InitAllocSprite (TU-local forceinline copy) instead of the pinned inline member (the pin gave 58F80 the declared convention and merged its two Alloc calls); condition written text-arm-first; left: the compiler lays the icon arm out after the name part (the game: icon arm first, jmp over the text arm) whatever the source order (tried both), register homes (game w=EBX, pos=ESI, slot=EDI; frame 0xe4 vs 0xc4). esc449 1291 -> 1282: FreeInline expanded through ScoreListFree; left: ours lays the text branch first and merges the two Alloc calls into one; earlier: register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
 // Written from the disassembly: the race standings, one row per unfinished racer in position order
 // (name left, distance to the finish or a retired icon right).
 void __stdcall Func_58F80(CB3HUDScoreList *w)
 {
     CHudView *view = &w->m_owner->players[w->m_player].view;
     CFeTexDict *dict = (CFeTexDict *)view;
+    int pos = 0;
     int slot = 0;
-    for (int pos = 0; pos < g_raceState.numRacers; pos++) {
-        int idx;
-        CRacer *r = RacerAtPosition(pos + 1, &idx);
+    for (; pos < g_raceState.numRacers; pos++) {
+        // The racer holding this race position (the last racer if none does).
+        int idx = 0;
+        CRacer *r = 0;
+        while (idx < g_raceState.numRacers) {
+            r = g_raceState.racers[idx];
+            if (r->progress.rank == pos + 1)
+                break;
+            idx++;
+        }
         if (r->progress.finished)
             continue;
 
@@ -265,12 +281,13 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
         unsigned char flags;
         if (r == &g_raceState.racerPool[0]) {
             colA = g_hudManager.barColour;
+            colB = g_hudManager.white;
             flags = 1;
         } else {
             colA = g_hudManager.white;
+            colB = g_hudManager.white;
             flags = 9;
         }
-        colB = g_hudManager.white;
         float y = (float)slot * kHud013_90 + 120.0f;
 
         bool showIcon = r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled);
@@ -313,11 +330,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
                 distance = total - p->SplitDistance() - p->distanceOffset;
             } else {
                 float total = RaceLength(p->numLaps);
-                float lap;
-                if (p->lapStart == -1.0f)
-                    lap = 0.0f;
-                else
-                    lap = RacerLapDistance(p) - p->lapStart;
+                float lap = RacerDriven(p);
                 distance = total - lap;
             }
 
@@ -331,16 +344,7 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
             }
 
             UTF16 *buf = (UTF16 *)((char *)w + (slot + 2) * 0x40);
-            UTF16 *s = buf;
-            float value = distance;
-            if (distance < 0.0f) {
-                value = 0.0f - distance;
-                *s++ = g_minusSign;
-            }
-            int whole = (int)value;
-            s = FormatInt(s, whole);
-            *s = g_decimalPoint;
-            ScoreTenthDigit(s + 1, (unsigned)((value - (float)whole) * 10.0f));
+            ScoreDistance(buf, distance);
             HudNCat(buf, space, 0x20);
             HudNCat(buf, unitText, 0x20);
 
@@ -354,31 +358,29 @@ void __stdcall Func_58F80(CB3HUDScoreList *w)
                 colA = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
                 colB = g_hudManager.colourHi;
             }
-            CVec2 tpos(kHud013_8c, y);
-            CVec2 tpivot(1.0f, 0.0f);
-            w->m_sprites[slot * 2 + 1]->SetText(&tpos, &tpivot, &colA, &colB, 24.0f, 1.0f, buf, 0x41, FLT_MAX);
+            w->m_sprites[slot * 2 + 1]->SetText(&CVec2(kHud013_8c, y), &CVec2(1.0f, 0.0f), &colA, &colB, 24.0f, 1.0f, buf, 0x41, FLT_MAX);
         }
 
         // The racer's name, shortened with an ellipsis to fit left of the distance.
-        CHudSprite *right = w->m_sprites[slot * 2 + 1] ? w->m_sprites[slot * 2 + 1] : IconSprite(w, slot);
-        float avail = right->pos.x - w->m_sprites[slot * 2]->pos.x - 10.0f;
+        float avail;
+        if (w->m_sprites[slot * 2 + 1])
+            avail = w->m_sprites[slot * 2 + 1]->pos.x - w->m_sprites[slot * 2]->pos.x - 10.0f;
+        else
+            avail = IconSprite(w, slot)->pos.x - w->m_sprites[slot * 2]->pos.x - 10.0f;
         UTF16 *name = (UTF16 *)((char *)w + (slot + 0xE) * 0x20);
         HudNCpy(name, (const UTF16 *)((char *)r + 0x1984), 16);
-        unsigned nameFlags = flags | 0x40;
-        float width = MeasureFeText(name, nameFlags) * 24.0f;
+        float width = MeasureFeText(name, flags | 0x40) * 24.0f;
         if (width > avail) {
-            float ellipsis = MeasureFeText(L"\x2026", nameFlags);
+            float ellipsis = MeasureFeText(L"\x2026", flags | 0x40);
             int len = WStrLen(name);
-            while (len > 1 && ellipsis + width > avail) {
+            while (len > 1 && width + ellipsis > avail) {
                 len--;
                 name[len] = 0;
-                width = MeasureFeText(name, nameFlags) * 24.0f;
+                width = MeasureFeText(name, flags | 0x40) * 24.0f;
             }
             HudCat(name, L"\x2026");
         }
-        CVec2 npos(0.0f, y);
-        CVec2 npivot(0.0f, 0.0f);
-        w->m_sprites[slot * 2]->SetText(&npos, &npivot, &colA, &colB, 24.0f, 1.0f, name, flags, FLT_MAX);
+        w->m_sprites[slot * 2]->SetText(&CVec2(0.0f, y), &CVec2(0.0f, 0.0f), &colA, &colB, 24.0f, 1.0f, name, flags, FLT_MAX);
         slot++;
     }
 }

@@ -68,7 +68,7 @@ CFeUVRect g_feIconUVs[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fe_5718E0 = (float)(int)ctx; }
-void *volatile g_escapeEBC[] = { &g_feTexDict.m_layers, &g_feFade, &g_feColourHighlight };
+void *volatile g_escapeEBC[] = { &g_feArrowTexture, &g_feTexDict.m_layers, &g_feFade, &g_feColourHighlight };
 UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 

@@ -19,6 +19,7 @@ __declspec(align(16)) char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/ALTERNATENAME:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
 int            g_language;
 float          g_frameTime;
+void *volatile g_escStepTime[] = { &g_frameTime };     // h11d: the game re-reads g_frameTime at each use
 bool           g_fe_5A3759;
 unsigned char  g_463C60;
 
