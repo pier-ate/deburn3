@@ -323,7 +323,10 @@ template <class T> static inline T &At(void *p, int off) { return *(T *)((char *
 // h3d (38 holds, 28 forms): the clamp as an inlined Approach(float &, ..) helper (7 bodies), up / dn stepped through a
 // `float &` or pointer: same code; negated tests 44, `up < w - m_result` 77, the clamp written in both arms of the gear
 // test 84, only `up += m_result` in both arms 54.
-// FUNCTION: 0x00121560 (NONMATCHING 38, f16a 58 -> 38: (1) the boost-range block reads the racer's member object
+// h8v 38 -> 2: `float w = wheel; w *= m_final * m_ratio[gear - 1];` in two statements gives up / dn the game's XMM1 / XMM2 in the
+// clamp (splitting `limit` or the breaker arm's `w` the same way does it too: one more float copy anywhere above turns the
+// register order). The two rows left are the limit / w reload order f29a found to be a harness artifact.
+// FUNCTION: 0x00121560 (NONMATCHING in the harness only (2), 0 in the whole-program relink since h8v: do not tune the source; f16a 58 -> 38: (1) the boost-range block reads the racer's member object
 // through ONE pointer local (`state = racer + 0x10D0`, fields +0xC / +0xF0 / +0x121): VC folds the offsets back
 // onto the racer (`[eax+0x10dc]`) and leaves the game's dead `add eax, 0x10d0` in front of `test cl,cl` (58 -> 46);
 // (2) the downshift arm stores the int m_80 = gear - 1 BEFORE the float m_58 = 0.35f in source: VC still emits the
@@ -383,7 +386,8 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     int gear = m_80;
     if (gear == 1 && wheel < 0.0f)
         wheel *= 100.0f;
-    float w = wheel * (m_final * m_ratio[gear - 1]);
+    float w = wheel;
+    w *= (m_final * m_ratio[gear - 1]);
     float idle = m_idle * 0.10471976f;
     float down = m_down * 0.10471976f;
     float shiftUp = m_limit * 0.10471976f;

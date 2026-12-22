@@ -204,10 +204,10 @@ bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *o
 
 // 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
 // (src/vehicle/C_vt_003B1108.cpp). esc225: declared (a, b, c): callers set up c, b, a (R9), 0x108EF0 MATCH.
-bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir);
+bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 // 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
 // the optional point and direction results by the matrix p4.
-bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1);
+bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 
 extern float g_hevyTuning[3];                  // 0x0041A4EC (c, b, a of the heavy-car tuning triple)
 

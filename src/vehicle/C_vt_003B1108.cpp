@@ -350,7 +350,7 @@ extern "C" CVec4 g_satUnitAxes[3];
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
 // from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
 // point of the two edges, and *depth gets the overlap.
-bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
+bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     const CVec4 *bb = (const CVec4 *)b;
     const CVec4 *cc = (const CVec4 *)c;
@@ -458,7 +458,7 @@ bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *
 // The wrapper needs depth 1 to inline; the transforms and the matrix product stay out of line at depth 1.
 static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
 {
-    return Func_1084E0(a, b, c, s1, pt, dir);
+    return Func_1084E0(b, c, a, s1, pt, dir);
 }
 #pragma inline_depth(1)
 // The returned temporary is read through the address the callee returns in EAX.
@@ -466,7 +466,7 @@ static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const 
 // FUNCTION: 0x00108ef0
 // esc225: MATCH once 0x1084E0 got its three register params (SatTest wrapper above) and its declaration
 // order (a, b, c) (game sets up ECX=c, EDX=b, EAX=a: R9).
-bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1)
+bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     // CVec4/CMatrix assignment would be out of line under inline_depth(0): copy the rows as __m128.
     const CMatrix &t = *m * *a;
@@ -576,7 +576,9 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
     return w;
 }
 
-// FUNCTION: 0x0010a490 (NONMATCHING 25; h4e 133 -> 25: d and w each in their own block (disjoint lifetimes: they share the
+// FUNCTION: 0x0010a490 (NONMATCHING 6; h8v 25 -> 6: ca / cb declared together outside w's block, the sum initialised from
+// Vec4Add(ca, cb) after it (the game's two movaps copies), force written with the intrinsic. Left: only r and tmp hold each
+// other's slots; 65 forms tried (declaration orders, names, chained copies, inline helpers, second temps). h4e 133 -> 25: d and w each in their own block (disjoint lifetimes: they share the
 // game's slot 0x30, a function-scope matrix never does) and one `rxn` for both arms (99), then the order of the two
 // crosses and of the j sum by a hill climb over the statement orders (25). Left: r and tmp hold each other's slots (game
 // r 0x90, tmp 0xC0; declaration order, `rt = r = ..`, `res` for the second product too: no change) and two movaps copies
@@ -605,9 +607,9 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
         res = Mat3Mul(&tmp, d, rt);
     }
     float vn;
-    CVec4 sum;
+    CVec4 ca, cb;                       // each body's angular part of the denominator
     {
-        CMat3 w;                        // and in the world
+        CMat3 w;                       // and in the world
         w = *res;
         w = *Mat3Mul(&tmp, r, w);
         vn = normal->Dot(*vel);
@@ -618,20 +620,18 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
         CVec4 wa = HitRotate(a->m_invInertia, rxn);
         // ca = wa x ra, interleaved with the other body's terms as in the game
         __m128 wa1 = _mm_shuffle_ps(wa.v, wa.v, 0xC9);
+        __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
         __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
+        __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
         rxn = Vec4Cross(rb, *normal);
         CVec4 wb = HitRotate(w, rxn);
-        CVec4 cb = Vec4Cross(wb, rb);
-        __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
-        __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
-        CVec4 ca;
+        cb = Vec4Cross(wb, rb);
         ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
-        sum = cb;
-        sum += ca;
     }
+    CVec4 sum = Vec4Add(ca, cb);
     float j = (0.0f - (1.0f + *(float *)&stamp) * vn) / (sum.Dot(*normal) + (1.0f / b->m_mass + 1.0f / a->m_mass));
     float mag = -(float)fabs(j);
-    *force = *normal * mag;
+    force->v = _mm_mul_ps(normal->v, _mm_load1_ps(&mag));
     return j;
 }
 

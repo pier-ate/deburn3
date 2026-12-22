@@ -64,7 +64,10 @@ static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, c
 // mass order a-then-b 22 (register rows only).
 // h5v (22 holds; a climb over the statement orders and 14 forms): the two crosses and the sum through reference-returning
 // assignment helpers 22-41. 0x10A490 ends in the same instructions and misses the same two movaps copies.
-// FUNCTION: 0x0010f8d0 Func_10F8D0 (NONMATCHING w21a: the twins 0x1220F0/0x106720 are the one-body form of ImpactSpin/ImpactAngular already used here and say nothing about the ca/cb sum; re-measured: ImpactSpin x2 + Vec4Cross(wb, rb) + Vec4Cross(wa, ra) + Vec4Add(ca, cb) 86 (ra1 shuffle late), explicit wa1/ra1 + Vec4Add(ca, cb) 57, `CVec4 sum = ImpactAngular(..); sum = Vec4Add(sum, ca)` 41, current form 22; also the mass divides: game divides a (ECX) first, ours b first (register rows only); esc585: still 22, the only rows are the two crosses' schedule
+// h8v (22 -> MATCH): `CVec4 ca, cb;` declared together, cb assigned from ImpactAngular, ca computed after it, the sum from
+// Vec4Add(ca, cb) (the game's two movaps copies, 2); the denominator built by three statements, b's 1 / mass first (0).
+// The notes above and below are the history before that.
+// FUNCTION: 0x0010f8d0 Func_10F8D0 (h8v MATCH; w21a: the twins 0x1220F0/0x106720 are the one-body form of ImpactSpin/ImpactAngular already used here and say nothing about the ca/cb sum; re-measured: ImpactSpin x2 + Vec4Cross(wb, rb) + Vec4Cross(wa, ra) + Vec4Add(ca, cb) 86 (ra1 shuffle late), explicit wa1/ra1 + Vec4Add(ca, cb) 57, `CVec4 sum = ImpactAngular(..); sum = Vec4Add(sum, ca)` 41, current form 22; also the mass divides: game divides a (ECX) first, ours b first (register rows only); esc585: still 22, the only rows are the two crosses' schedule
 // (the game finishes cb's subps and copies it to XMM3 before ca's products; ours interleaves them); the natural
 // forms are far worse: two ImpactAngular calls + Vec4Add(ca, cb) 111, Vec4Add of the two calls 126, ImpactSpin +
 // cb + Vec4Cross(wa, ra) 86; ca's subps folded into the add with cb (`_mm_add_ps(ca, cb.v)`, also as a named
@@ -74,24 +77,25 @@ static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, c
 float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out)
 {
     CONV_STACK(n);
-    __m128 nv = n->v;                   // n stays in XMM1 for the final scale
     float vn = n->Dot(*vel);
     CVec4 ra = Vec4Sub(*pa, a->m_matrix->row[3]);
     CVec4 rb = Vec4Sub(*pb, b->m_matrix->row[3]);
+    CVec4 ca, cb;
     CVec4 wa = ImpactSpin(a, ra, *n);
     __m128 wa1 = _mm_shuffle_ps(wa.v, wa.v, 0xC9);
-    __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
-    CVec4 cb = ImpactAngular(b, rb, *n);
     __m128 wa2 = _mm_shuffle_ps(wa1, wa1, 0xC9);
+    __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
     __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
-    CVec4 ca;
+    cb = ImpactAngular(b, rb, *n);
     ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
-    CVec4 sum = Vec4Add(cb, ca);
+    CVec4 sum = Vec4Add(ca, cb);
     float num = (e + 1.0f) * vn;
-    float denom = sum.Dot(*n) + (1.0f / b->m_mass + 1.0f / a->m_mass);
+    float denom = 1.0f / b->m_mass;
+    denom += 1.0f / a->m_mass;
+    denom += sum.Dot(*n);
     float j = (0.0f - num) / denom;
     float mag = 0.0f - fabsf(j);
-    out->v = _mm_mul_ps(nv, _mm_load1_ps(&mag));
+    out->v = _mm_mul_ps(n->v, _mm_load1_ps(&mag));
     return j;
 }
 
@@ -1301,7 +1305,7 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
 // (hubscan: this object, depth 1); with it 0x108EF0 matches there and 0x113890 scores 74 -> 60 in its harness.
 static __forceinline bool CrashedHullTest(const CMatrix *m, void *hullB, int hullA)
 {
-    return Func_1084E0(m, hullB, hullA, 0, 0, 0);
+    return Func_1084E0(hullB, hullA, m, 0, 0, 0);
 }
 
 static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObject *objA, void *hullB, int hullA)
@@ -1317,6 +1321,7 @@ static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObjec
 #pragma inline_depth(1)
 // h5v (40 holds, 27 forms): helper signatures, named or re-read slot pointers, matrix parameters by reference: 40 or more;
 // the pins of HandleCrashedPair (54) and Func_113960 (50) have to stay.
+// h8v: 40 -> 33, Func_1084E0's parameters are (b, c, a, s1, pt, dir) (47 in the whole-program relink).
 // FUNCTION: 0x00113890 (NONMATCHING h3c 40 unchanged: CrashedPairHulls taking (a, b), (a, b, objA), the pair or the car's matrix, hulls read before / after / inside: 40-50; CrashKindIsLow for the type test 67. w49s: 40 (w49r) re-measured after the harness fix; the game loads objA, adds 0x70 and pushes it, then reads hullA through a copy of pair->a (edx) and hullB, ours reads both hulls before the objA spill; `CEntitySlot *a = pair->a` / `*b` locals, hulls inside the call, hullB before hullA: 40, 40, 47, 47 (no change or worse); left: 6 moved + 6 regalloc rows (the pair->a reload in edx vs eax, hull load order); earlier: frame and copy shape: game frame 0x84, ours 0x94; game keeps objA in a stack slot [esp+8] before the matrix call and reads it after (ours keeps it in a register); game copies tmp to prod with inline movaps rows, ours too but at other offsets; tried: hull locals before/after the matrix, hulls inline in the call, objA after the matrix, prod = tmp (operator=, 96), CMatrix prod(tmp) and copy-ctor prod = tmp (84), block-scoped tmp (84), prod from the call directly (102); suspect: a missing local/slot that holds objA across the call; best score 84. esc348: the call to 0x114730 now matches (slot=ESI, world=EAX); what is left is Func_1084E0's c, which our build pushes (game ECX) since Func_111CD0 calls this through CrashedPairCall: 60 without that wrapper but then 0x114730 is 209 (Init vec on the stack), 74 with it; a forceinline wrapper around the Func_1084E0 call inside CrashedPairHulls (needs depth 2, which would inline operator*) is untried; esc367: score now 74, scorebisect confirms the 68 -> 74 step is esc348 (2d6a0f27), the deliberate trade for 0x114730 192 -> 159)
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 {
@@ -1775,13 +1780,14 @@ static inline CVec4 SlotNegate(const CVec4 *d)
     return -*d;
 }
 
-// 0x113960 calls both the negation and operator= out of line for `d = -s` (its other copies are inline): the
-// wrapper's own calls are compiled under inline_depth(0), the wrapper itself is inlined (__forceinline: as plain
-// inline 0x113960's inlining budget leaves it a call).
+// 0x113960 calls both the negation and operator= out of line for `d = -s` (its other copies are inline). operator=
+// is called from this wrapper, compiled under inline_depth(0) and itself inlined (__forceinline: as plain inline
+// 0x113960's inlining budget leaves it a call); the negation is written in 0x113960 itself (inside the wrapper its
+// argument is a register copy, `mov eax,edi`, where the game has `lea eax,[esp+0x70]`).
 #pragma inline_depth(0)
-static __forceinline void SlotSetNegated(CVec4 *d, const CVec4 *s)
+static __forceinline void SlotAssign(CVec4 &d, const CVec4 &s)
 {
-    *d = -*s;
+    d = s;
 }
 #pragma inline_depth()
 
@@ -1792,12 +1798,16 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
     return *kind == 2 || *kind == 0 || *kind == 1;
 }
 
+// h8v 81 -> 13: the two negated vectors go through SlotAssign with `-dir` / `-imp` written at the call (only operator= sits
+// under inline_depth(0)): that is the `mov eax,edi` below. The last 13 were the argument set-up of the box-box call:
+// Func_108EF0's parameters are (b, m, c, p4, a, s1, pt, dir) (13 -> 0). In the whole-program relink it still scores 159:
+// after the SlotKindIsLow call the game reloads `pair` and its slot from the stack, ours keeps them in registers.
 // h5v 285 -> 81: Func_114F30 without its pointer pins (293 -> 263 with the real callees now in the harness), one `r` for
 // the three push arms (it gets the game's slot, frame 0x2B4) and a CVec4 of its own for the blend (169), the boxes in a
 // block of their own around the box-box call with both matrices read as locals (81). Left, a handful of rows and the
 // jump targets behind them: `mov eax,edi` for `lea eax,[esp+0x70]` (&dir again after the call), the registers of the
 // box-box call's arguments (matB as an argument expression gives the game's EAX / ECX but moves its push: 86).
-// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING; history: h3c 285 unchanged: boxes in their own block or helper (329), a box struct (313), `work.contactNormal = -dir` (310), dA / dB in the one-sided pushes (305); stand-ins without pinned pointers: VelocityAt 273 but 0x1121F0 158 -> 264, SetupPair / ApplyForce no change, the real GenerateContacts body worse (287, 0x112E70 375 -> 407). w58c 285 (no change: the whole box-box block (boxA, boxB, pt, dir, depth) moved into a `static __forceinline` helper so depth would be a local of an inlined body packed with the operator*(float) argument temporaries: identical code, frame still 0x2c4; the game puts depth at the shared 4-byte slot 0x10); w49l 285 (no change; conventions agree, 570 insns each; frame 0x2c4 vs the game's 0x2b4: the one 16-byte slot is NOT `depth`: `float &depth = imp.x` removes depth's own slot and the frame stays 0x2c4, 285; boxA/boxB/pt/dir declaration order has no effect, 285; the extra slot is among the CVec4 temporaries the game packs lower: its vectors at 0x14/0x24/0x44/0x64/0x74/0x84/0x94/0xa4, ours also 0xb4, and the box copies sit boxA low / boxB high in the game, boxB low in ours); w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
+// FUNCTION: 0x00113960 ?Func_113960@@ (history: h3c 285 unchanged: boxes in their own block or helper (329), a box struct (313), `work.contactNormal = -dir` (310), dA / dB in the one-sided pushes (305); stand-ins without pinned pointers: VelocityAt 273 but 0x1121F0 158 -> 264, SetupPair / ApplyForce no change, the real GenerateContacts body worse (287, 0x112E70 375 -> 407). w58c 285 (no change: the whole box-box block (boxA, boxB, pt, dir, depth) moved into a `static __forceinline` helper so depth would be a local of an inlined body packed with the operator*(float) argument temporaries: identical code, frame still 0x2c4; the game puts depth at the shared 4-byte slot 0x10); w49l 285 (no change; conventions agree, 570 insns each; frame 0x2c4 vs the game's 0x2b4: the one 16-byte slot is NOT `depth`: `float &depth = imp.x` removes depth's own slot and the frame stays 0x2c4, 285; boxA/boxB/pt/dir declaration order has no effect, 285; the extra slot is among the CVec4 temporaries the game packs lower: its vectors at 0x14/0x24/0x44/0x64/0x74/0x84/0x94/0xa4, ours also 0xb4, and the box copies sit boxA low / boxB high in the game, boxB low in ours); w16d 311 -> 285 (both found by the permuter and kept as plain source: the normal-blend copy of `rel` reuses the dead `vA` instead of a new CVec4 `t` (302; frame 0x2d4 -> 0x2c4, game 0x2b4), and `CVec4 imp` is declared at function scope (285: the slot rows 95 -> 88); hoisting `rel` too = 285, ptA/ptB/n = 315; the permuter's other 285 form had a no-op `if (carB) {}` and a wrapped body, not kept); one 16-byte slot left; namesearch.py INSENSITIVE (16 builds: not an identifier-slot case); `float depth` at function scope = 311; game: `depth` shares the 4-byte scratch slot 0x10 of the operator*(float) argument temps (ours: own slot 0x8c), boxA 0x50/0x60, pt 0x70, boxB 0x90/0xa0, work 0xb0 (ours work 0xd0); 96.4%: code shape matches; the stack frame is 0x2d4 vs the game's 0x2b4, so most
 // remaining rows are slot offsets. The tail reads pair->a directly (a `sa` local makes VC cache the type byte in a spill);
 // the stores before each tow update are _mm_store_ps (the game reloads the tow pointer after them; only those two:
 // more of them swap carA/carB between ESI/EBX).)
@@ -1832,14 +1842,14 @@ void __stdcall Func_113960(SContactWorld world, CSlotContact *pair)
             CMatrix *matA = TrafAt<CMatrix *>(carA, 0x204);
             boxB[0] = TrafAt<CVec4>(carB, 0x1D0).v;
             boxB[1] = TrafAt<CVec4>(carB, 0x1E0).v;
-            pair->hit = Func_108EF0((const CMatrix *)(carB + 0x70), &pt, &dir, boxA, matA, (int)boxB, matB, &depth);
+            pair->hit = Func_108EF0(boxA, matA, (int)boxB, matB, (const CMatrix *)(carB + 0x70), &depth, &pt, &dir);
         }
         if (pair->hit) {
             work.f1E4 = 1;
             work.matrixA.row[3].v = _mm_add_ps(TrafAt<CMatrix *>(carA, 0x204)->row[3].v, (dir * depth * 0.5f).v);
             work.matrixB.row[3].v = _mm_sub_ps(TrafAt<CMatrix *>(carB, 0x204)->row[3].v, (dir * depth * 0.5f).v);
             work.contactPoint = pt;
-            SlotSetNegated(&work.contactNormal, &dir);
+            SlotAssign(work.contactNormal, -dir);
         }
     } else {
         pair->hit = SetupPair(&work, true, (CCollisionBody *)carA, (CCollisionBody *)carB);
@@ -1916,7 +1926,7 @@ void __stdcall Func_113960(SContactWorld world, CSlotContact *pair)
                 ((CCarEntity *)carA)->ApplyForce(imp, ptA);
             } else {
                 ((CCarEntity *)carA)->ApplyForce(imp, ptA);
-                SlotSetNegated(&imp, &imp);
+                SlotAssign(imp, -imp);
                 ((CCarEntity *)carB)->ApplyForce(imp, ptB);
             }
             pair->depth = j;

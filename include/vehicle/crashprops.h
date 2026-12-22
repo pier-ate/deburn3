@@ -94,7 +94,7 @@ void Func_10ED30(CRecordTable *table, CVehicle *car);
 void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt);
 
 // 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4; declared edge before quadrant so they land in ESI/EDX): where a point lies in a two-corner box.
-void __stdcall Func_10D9E0(const CVec4 *box, int *edge, int *quadrant, const CVec4 *pt);
+void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
 
 // 0x10EC10's car view (src/vehicle/crashprops.cpp): +0x2424 the towed car, +0x2428 its flag.
 struct CSlotCar;

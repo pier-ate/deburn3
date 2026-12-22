@@ -59,7 +59,7 @@ static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, in
 static __declspec(noinline) void BoxCall(CCrashRecords *recs)
 {
     CVec4 pt = g_vecOut;
-    Func_10D9E0((const CVec4 *)recs, &g_zeroA, &g_zeroB, &pt);
+    Func_10D9E0(&pt, (const CVec4 *)recs, &g_zeroB, &g_zeroA);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)

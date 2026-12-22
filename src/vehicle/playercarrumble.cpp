@@ -957,7 +957,8 @@ typedef char CheckOffset_SPlayerCarView_racer[offsetof(struct SPlayerCarView, m_
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001AFF70 (ret 0x10)
 extern char g_contactLock;              // 0x00478A30
 
-// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (NONMATCHING esc678 26 -> 17 with the real WalkMesh in the harness (playercarrumble.math001.cpp; = the whole-program score): `add eax,0x30` now sits before the q.z load as in the game; left: `lea edi,[edi+g_worldStreams]` vs our `add`, and the id address computed once before the branch; tried esc678 against the real callee: `char *id` local in three spellings (35 each), ws through an int local / byte arithmetic / `ws += stream` (17 each). esc540 46 -> 26:|vel| read into a local BEFORE the count store (the game loads [esi+0x1d0] above `mov [contacts],0`; a load cannot move above a store through another pointer); left: `add eax,0x30` before q.z (pos materialised between q.y and q.z), `lea edi,[edi+streams]` vs our `add`, and the id address computed once; tried esc540: `char *id` local (44), ternary (112), q.x/q.y off m_matrix (33), ws after q.w (26). esc398 134 -> 46: the id byte is an if/else with the store in each arm (the ternary became setge/dec/and/add and its extra register forced the EBX zero hoist and the 0x28 frame), q copied through a `CVec4 *pos = &row[3]` local; left: the game computes the id address once before the branch (`lea eax,[eax+edx*2]`; a short*/char* pointer local was worse, 64-74), materialises pos (`add eax,0x30`) for q.z only, and stores count = 0 after the vel square; tried esc398: for loop (387). Earlier: unrolled for, do-while loop)
+// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (h8v 17 -> MATCH: the id byte through CSurfaceId::SetType in each arm (3), then the stream
+// taken once for the section query and again into `ws` after it. Older notes, NONMATCHING then: esc678 26 -> 17 with the real WalkMesh in the harness (playercarrumble.math001.cpp; = the whole-program score): `add eax,0x30` now sits before the q.z load as in the game; left: `lea edi,[edi+g_worldStreams]` vs our `add`, and the id address computed once before the branch; tried esc678 against the real callee: `char *id` local in three spellings (35 each), ws through an int local / byte arithmetic / `ws += stream` (17 each). esc540 46 -> 26:|vel| read into a local BEFORE the count store (the game loads [esi+0x1d0] above `mov [contacts],0`; a load cannot move above a store through another pointer); left: `add eax,0x30` before q.z (pos materialised between q.y and q.z), `lea edi,[edi+streams]` vs our `add`, and the id address computed once; tried esc540: `char *id` local (44), ternary (112), q.x/q.y off m_matrix (33), ws after q.w (26). esc398 134 -> 46: the id byte is an if/else with the store in each arm (the ternary became setge/dec/and/add and its extra register forced the EBX zero hoist and the 0x28 frame), q copied through a `CVec4 *pos = &row[3]` local; left: the game computes the id address once before the branch (`lea eax,[eax+edx*2]`; a short*/char* pointer local was worse, 64-74), materialises pos (`add eax,0x30`) for q.z only, and stores count = 0 after the vel square; tried esc398: for loop (387). Earlier: unrolled for, do-while loop)
 // Collects the contact triangles around the player car: queries the world mesh of the streamed
 // block under it (radius = speed this frame plus `a` frames' worth), then adds the six hull poses.
 void CVehicle::Func_11BC60(int a)
@@ -977,10 +978,10 @@ void CVehicle::Func_11BC60(int a)
     q.z = pos->z;
     float speed = v->m_vel.Length();    // esc540: read before the count store, as in the game (46 -> 26)
     v->m_contacts->count = 0;
-    CWorldStream *ws = &g_worldStreams[v->m_stream];
     q.w = speed + step;
     g_contactLock = 0;
-    v->m_section = WorldSectionAt(ws, &v->m_matrix->row[3]);
+    v->m_section = WorldSectionAt(&g_worldStreams[v->m_stream], &v->m_matrix->row[3]);
+    CWorldStream *ws = &g_worldStreams[v->m_stream];
     SStreamBlock *blk = ws->ReadyB(v->m_section);
     if (blk)
         WalkMesh(blk->m_A0, &q, (void *)PlayerContactCallback, this);
@@ -991,9 +992,9 @@ void CVehicle::Func_11BC60(int a)
                 v->m_contacts->tris[v->m_contacts->count] = v->m_hull[i];
                 v->m_contacts->ids[v->m_contacts->count] = 0;
                 if (i < 2)
-                    *(char *)&v->m_contacts->ids[v->m_contacts->count] = 0x26;
+                    ((CSurfaceId &)v->m_contacts->ids[v->m_contacts->count]).SetType(0x26);
                 else
-                    *(char *)&v->m_contacts->ids[v->m_contacts->count] = 0x1A;
+                    ((CSurfaceId &)v->m_contacts->ids[v->m_contacts->count]).SetType(0x1A);
                 v->m_contacts->count++;
                 i++;
             } while (i < 6);
@@ -4248,14 +4249,14 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
         CarAt<char *>(this, 0xCC0)[0x58] |= CarAt<unsigned char>(CarAt<char *>(this, 0x13F4), 0x18FF);
     }
     bool half = false;
-    CVec4 saveA[6], saveB[6];           // per wheel, up to six: the game's are 0x60 apart at esp+0x20/+0x80
+    __m128 saveA[6], saveB[6];          // per wheel, up to six: the game's are 0x60 apart at esp+0x20/+0x80
     int steps;
     if (StepsInHalves(this, half)) {
         dt *= 0.5f;
         steps = 2;
         for (int w = 0; w < m_numWheels; w++) {
-            saveA[w] = CarAt<CVec4>(this, 0x820 + w * 0xC0);
-            saveB[w] = CarAt<CVec4>(this, 0x830 + w * 0xC0);
+            saveA[w] = CarAt<CVec4>(this, 0x820 + w * 0xC0).v;
+            saveB[w] = CarAt<CVec4>(this, 0x830 + w * 0xC0).v;
         }
     } else {
         steps = 1;
@@ -4286,8 +4287,8 @@ void CCarSlot9Base::Func_11BE50(int arg)    // esc680: the car base's own slot 0
     } while (--left);
     if (half) {
         for (int w = 0; w < m_numWheels; w++) {
-            CarAt<CVec4>(this, 0x850 + w * 0xC0) = saveA[w];
-            CarAt<CVec4>(this, 0x860 + w * 0xC0) = saveB[w];
+            CarAt<CVec4>(this, 0x850 + w * 0xC0).v = saveA[w];
+            CarAt<CVec4>(this, 0x860 + w * 0xC0).v = saveB[w];
         }
         dt *= 2.0f;
     }
